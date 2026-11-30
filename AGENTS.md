@@ -97,8 +97,8 @@ before you write or amend an ADR.
   descriptions, design documents, READMEs, and skills, says what an item is and does now. It never
   says what the item or a cited standard replaced, or what changed from an earlier version. Commits
   and PRs hold that history. If a decision behind the change passes the test in "Architecture
-  Decision Records", record it in an ADR, and link the ADR from the document. To learn why the code
-  is as it is, read the current docs and the ADRs.
+  Decision Records", record it in an ADR, and link the ADR from the design doc. A source file names
+  no ADR. To learn why the code is as it is, read the current docs and the ADRs.
 - **All English text must follow the [`plain-english`](.claude/skills/plain-english/SKILL.md)
   skill.** This covers JSDoc, inline comments, Storybook descriptions, commit messages, PR titles
   and bodies, and error and toast strings. **Never** ship AI-slop wording. That means: an em dash
@@ -865,7 +865,7 @@ A skill is a domain-specific knowledge bundle that loads into the agent's contex
 | ------- | -------- | ------ |
 | Universal dev rules (all code) | AGENTS.md | Always |
 | Domain knowledge for work on one area, such as components or pages | .claude/skills/{name}/SKILL.md | On trigger |
-| Large reference data (lookup tables) | .claude/skills/{name}/references/*.md | On demand |
+| Large reference data (lookup tables), few-shot examples, and examples taken from the codebase | .claude/skills/{name}/references/*.md | On demand |
 | Live external data queries | MCP tools / WebFetch | Runtime |
 | Decisions that later work must follow | docs/adr/ | On demand |
 | Project status and strategy | Linear | Runtime |
@@ -891,7 +891,8 @@ Do NOT create a skill when:
 
 1. Create `.claude/skills/{name}/SKILL.md` with frontmatter (name, description, version)
 2. Write procedures and decision rules in the body
-3. Put lookup/reference data in `.claude/skills/{name}/references/` as separate markdown files
+3. Put lookup data, few-shot examples, and examples taken from the codebase in
+   `.claude/skills/{name}/references/` as separate markdown files
 4. Add staleness headers to reference files. The minimum is `last-verified` and `update-frequency`. Add `source` to say where the data comes from. Only add domain-specific fields when they apply.
 5. If reference content derives from source code, note the source file in the header
 6. Consider adding a **Self-Improvement** section if the skill covers a domain that evolves through usage (templates, conventions, examples). This section instructs the agent to propose updates to the skill when the user corrects or refines a pattern during use.
@@ -928,7 +929,7 @@ version: 0.1.0
 ### Best Practices
 
 - Skills are auto-discovered. Do not list other skills inside a skill. A pointer to a prerequisite or next skill is fine.
-- Keep SKILL.md focused on procedures and decision rules. Move large reference or lookup data into `references/`.
+- Keep SKILL.md focused on procedures and decision rules. Move large reference or lookup data, few-shot examples, and examples taken from the codebase into `references/`.
 - Include "Authoritative Sources" section with URLs for live lookup when references are insufficient
 - Include staleness instructions so the agent knows when to prompt for updates
 - **Keep authoritative data as-is in terms of content.** When including external reference data (e.g., taxonomy files, standards documents), store it in its original form or a lossless format conversion. Do not rewrite, summarize, or reinterpret authoritative content. A copy that stays as it is cannot drift from the source.
