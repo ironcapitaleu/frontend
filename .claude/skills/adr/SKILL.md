@@ -8,7 +8,7 @@ description: >
   long-term trade-offs for the system or the team. Also use for one that a later engineer will
   question. Also use when you remove history or a past decision from a document, to check whether
   the decision needs an ADR first.
-version: 0.2.0
+version: 0.3.0
 allowed-tools: [Read, Write, Edit, Bash, AskUserQuestion, mcp__Linear__get_issue, mcp__Linear__save_comment, mcp__github__list_pull_requests, mcp__github__pull_request_read]
 ---
 
@@ -52,8 +52,10 @@ To write an ADR:
    one. Add 1, and use four digits. If `docs/adr/` does not exist yet, create it and start at `0001`. Name
    the file `NNNN-<short-description>.md`, with a few kebab-case words that name the subject.
 5. **Write the ADR** from the template. Follow the `plain-english` skill.
-6. **Link it.** Each design doc that describes the affected code links to the ADR. If the decision
-   adds a rule for all code, add the rule to `AGENTS.md` with a link to the ADR.
+6. **Link it.** Each design doc that describes the affected code links to the ADR. No source file,
+   such as a `.ts`, `.tsx`, or `.css` file, links or names it. If the code looks wrong without the
+   reason, its JSDoc or comment states the reason in its own words. If the decision adds a rule for
+   all code, add the rule to `AGENTS.md` with a link to the ADR.
 7. **Ship it** in the PR into `dev` that first acts on the decision. A decision from a ticket
    without a PR, such as a SPIKE, ships in the first PR that changes the code. A past decision
    that leaves a document ships in the PR that removes it. Name the ADR in the PR description,
@@ -87,7 +89,7 @@ Record the answer in the `Status` row of the ADR, as "Amend or Supersede" says.
 
 | Field | Value |
 | ----- | ----- |
-| Status | <Proposed. <Who> confirms \| Accepted by <who> on YYYY-MM-DD ([<TICKET> comment `<id>`](link) or [ironcapitaleu/frontend#NNN](link)) \| Superseded by ADR NNNN> |
+| Status | <Proposed. <Who> confirms \| Accepted by <who> on YYYY-MM-DD ([<TICKET> comment `<id>`](link), accessed YYYY-MM-DD, or [ironcapitaleu/frontend#NNN](link), accessed YYYY-MM-DD) \| Superseded by ADR NNNN> |
 | Date | YYYY-MM-DD |
 | Deciders | <who decides> |
 | Ticket | <[STA-123](link): the ticket that needs the decision, with its ID as the link text, or "None"> |
@@ -127,7 +129,9 @@ decision.>
 ## Sources
 
 <Each source of a fact above, with its date: a code or data file at a fixed commit, an accepted or
-a superseded ADR, a URL to a page that does not change, a ticket comment, or a command. Never a
+a superseded ADR, a URL to a page that does not change, a ticket comment, or a command. A link to a
+page or an item outside the repository names the date you read it, as
+`([Title](https://…), accessed YYYY-MM-DD)`. Never a
 design document, a guideline, a skill, or a Proposed ADR, even at a fixed commit. Never a link to a
 file on a branch.>
 ```
@@ -151,7 +155,8 @@ add sections.
 - An agent sets the status "Proposed" and asks the decider. Only the decider named in the ADR
   accepts it, by their own answer to the question.
 - Never rewrite the decision of an accepted ADR. Amend it or supersede it.
-- Every count, size, and time has a date and a source.
+- Every count, size, and time has a date and a source. Every link to a page or an item outside the
+  repository names the date you read it.
 - If an ADR links a Linear item, the link text names the item: a ticket by its ID, a comment by its
   ticket ID and comment ID, and a document by "Linear document" and its title. If the link breaks,
   the text still names the item.
