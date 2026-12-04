@@ -525,11 +525,10 @@ margin, and free cash flow.
 The filter rail holds one section per column group, in the order of the
 table. Each numeric filter is a `DistributionSlider` over the values of all
 companies. A filter excludes a company whose value is missing. Revenue and net
-debt span a wide range, so their sliders use a quantile track: the thumb moves
-by rank, and the label shows the value at that rank. Each bar covers an equal
-span of values on a signed log scale, so its height still shows how many
-companies it holds. STA-730 adds this mode to `DistributionSlider`. The other
-sliders use a linear track and bars of equal width.
+debt span a wide range, so their sliders use a signed log scale, with a linear
+band around zero: the thumb and the bars share one axis, and each bar covers
+an equal span of values on it. STA-730 adds this mode to `DistributionSlider`.
+The other sliders use a linear scale.
 
 | Filter | Field of `screener.json` | Bound |
 | ------ | ------------------------ | ----- |
@@ -576,8 +575,8 @@ The preview is a side sheet with these parts, from top to bottom:
    company and the bound.
 3. **Key figures.** Every gold column of the table, in a three-column grid.
    A flow reads over the TTM period, and a balance at the latest quarter end.
-   The 1-year change in shares compares the latest quarter end with the
-   balance sheet date about a year before.
+   The 1-year change in shares is `shares_change_1y` as `gold/DESIGN.md`
+   defines it.
 4. **Charts.** Four charts of the last ten fiscal years, from
    `companies/{cik}.json`, in this order:
    - **Revenue**: bars of `lines.Revenue`. The latest year takes `primary`.
