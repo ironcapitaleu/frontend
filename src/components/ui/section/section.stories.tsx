@@ -2,11 +2,18 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { Heading } from "../heading";
 import { Text } from "../text";
-import { Container, Section } from "./section";
+import {
+	Container,
+	SECTION_DIVIDERS,
+	SECTION_SPACINGS,
+	Section,
+} from "./section";
 
 /**
  * A `Section` is a full-width page band with consistent padding, a vertical
- * rhythm, and an optional hairline divider. It pairs with `Container`, the
+ * rhythm, and an optional ink rule. A 2 px rule opens a band, and a double
+ * rule closes a page header. A band has no fill and no side borders. It pairs
+ * with `Container`, the
  * centered reading column that caps line length. Together they give every
  * static page the same measure and rhythm.
  */
@@ -20,13 +27,14 @@ const meta: Meta<typeof Section> = {
 	argTypes: {
 		spacing: {
 			control: "select",
-			options: ["default", "lg", "xl"],
+			options: SECTION_SPACINGS,
 			description: "Vertical rhythm of the band",
 		},
 		divider: {
 			control: "select",
-			options: ["none", "top", "bottom"],
-			description: "Hairline rule that separates one band from the next",
+			options: SECTION_DIVIDERS,
+			description:
+				"Ink rule that separates one band from the next: a 2 px rule at the top, or a double rule at the bottom",
 		},
 	},
 	args: {
@@ -53,7 +61,7 @@ export const Playground: Story = {
 	),
 };
 
-/** Two bands separated by a top divider, showing the vertical rhythm. */
+/** Two bands separated by the 2 px ink rule of a top divider, showing the vertical rhythm. */
 export const StackedBands: Story = {
 	parameters: {
 		controls: { disable: true },
@@ -81,7 +89,10 @@ export const StackedBands: Story = {
 	),
 };
 
-/** The wide reading column used by index-style pages such as the sitemap. */
+/**
+ * A page header in the wide reading column, closed by the double rule of a
+ * bottom divider, as on index-style pages such as the sitemap.
+ */
 export const WideContainer: Story = {
 	parameters: {
 		controls: { disable: true },

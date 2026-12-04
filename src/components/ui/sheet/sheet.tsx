@@ -31,7 +31,7 @@ function SheetClose({ ...props }: SheetPrimitive.Close.Props) {
 
 /**
  * The sheet panel, with its backdrop and portal. A sheet floats above the
- * page, so it is one of the few surfaces that casts a shadow (DESIGN.md §4).
+ * page, so it takes the `popover` fill and casts a shadow (DESIGN.md §4).
  * A close button sits in the top-right corner unless `showCloseButton` is
  * `false`.
  */

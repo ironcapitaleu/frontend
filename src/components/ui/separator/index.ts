@@ -1,1 +1,1 @@
-export { Separator } from "./separator";
+export { SEPARATOR_VARIANTS, Separator, separatorVariants } from "./separator";
