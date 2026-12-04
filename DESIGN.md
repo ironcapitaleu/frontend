@@ -179,6 +179,99 @@ The chart tokens name series.
   try a color before you edit the tokens, run the `dataviz` skill's palette
   validator.
 
+### Charts
+
+These rules hold for every chart of the product: the company page (§8), the
+screener (§7), and Side by Side. A page section adds rules for its own charts
+and never breaks these.
+
+**Form.**
+
+- **An amount per period is a bar.** Revenue, free cash flow, and other flows
+  draw one bar per period. A balance, such as cash or debt, also draws one bar
+  per period end.
+- **A ratio or a count over time is a line.** Margins, growth, and shares
+  outstanding draw straight segments between the periods. A line is never
+  smoothed, and a single line has no area fill.
+- **One value axis.** A chart never has two value scales. Two measures of a
+  different unit go in two charts.
+- **Bars start at zero.** The value axis of a bar chart holds zero. A negative
+  value draws below the zero line. A line chart holds zero too, unless every
+  value lies far from it, such as shares outstanding.
+- **Parts of a whole stack.** Segments stack in one bar per period, in the
+  order of their legend. A negative part, such as the operating loss of a
+  segment, draws below the zero line.
+
+**Marks.**
+
+- **Bars** are at most 24 px wide and leave the rest of their slot empty. The
+  data end takes the 2 px radius of §4. The end on the zero line is square.
+- **A 2 px gap** in the page color separates bars side by side and the parts
+  of a stack. A mark never takes a stroke around it.
+- **Lines** are 2 px wide with round joins. Markers are 8 px dots with a 2 px
+  ring in the page color. A line shows a marker at its latest value only, and
+  at the period under the pointer.
+- **Grid lines** are horizontal `border` hairlines. A chart has no vertical
+  grid lines and no axis line, except the zero line, a 1 px rule in
+  `foreground`.
+- **Axis text** is `muted-foreground` in mono at `text-xs`. Value ticks are
+  round numbers in a short form, such as `100B` or `25%`. The caption of the
+  chart names the unit and the currency.
+- **Period labels** name the fiscal year, such as `FY2025`. On a quarterly
+  axis, the label names the quarter, such as `Q3 FY2025`, and the axis prints
+  one label per fiscal year.
+- **No draw-in motion.** A chart does not animate on load. A change of period
+  or company redraws at once.
+
+**Gaps in the data.**
+
+- **A missing value draws nothing.** A bar chart keeps the empty slot of the
+  period. A line breaks at the period and never joins its neighbors across the
+  gap. A missing value never draws as zero.
+- **A reported zero draws a 1 px mark** on the zero line, so it never reads as
+  a missing value.
+- **A derived value draws hatched.** A derived quarter (see `gold/DESIGN.md` in
+  `arkad`) is a bar with a 45° hatch in its series color on the page color, or
+  a hollow marker on a line. Its legend adds a hatched swatch named "Derived
+  quarter" when the chart shows one.
+
+**Legend and labels.**
+
+- **A legend sits above the plot** when a chart has two or more series. It is
+  left-aligned, in `muted-foreground`, in the order of the series. A swatch
+  mirrors its mark: a square for a bar, a short line for a line.
+- **One series takes no legend.** The card title names it.
+- **Direct labels are few.** A line can carry its name and latest value at its
+  end, for up to five lines whose ends do not collide. A chart never prints a
+  number on every bar.
+
+**Tooltip.**
+
+- **The tooltip shows one period.** Hover, focus, or a tap shows it. On a bar
+  chart, the full slot of the period is the target, at least 24 px wide. On a
+  line chart, a vertical `border` hairline follows the pointer and snaps to the
+  nearest period.
+- **The tooltip lists every series of the period.** The period comes first,
+  such as `Q3 FY2025, ended 2025-06-28`. Each row then shows the value in mono
+  `foreground`, the series name in `muted-foreground`, and a short line in the
+  series color. A missing value reads "no value". A derived value adds
+  "derived".
+- **The tooltip is a floating surface.** It takes the `popover` fill and the
+  shadow of §4. It never covers the period under the pointer.
+- **A keyboard reaches every value.** The plot is one tab stop. The arrow keys
+  move between periods and show the tooltip. `Escape` hides it.
+
+**The "Data" button.**
+
+- **Every chart has a "Data" button** in its card header, at the right of the
+  title. It swaps the chart for a table of the same values, and the button
+  then reads "Chart".
+- **The table follows §6.** One row per series, one column per period, newest
+  period first. A missing value is a dimmed `—`. A derived value takes a dotted
+  underline.
+- **The button is a toggle.** It carries `aria-pressed`. The choice holds for
+  that card until the page reloads.
+
 ### Theming
 
 - Dark mode is class-based: the `.dark` class on an ancestor swaps the token
