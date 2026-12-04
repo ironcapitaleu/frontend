@@ -24,8 +24,8 @@ type SheetStoryArgs = ComponentProps<typeof SheetContent> & {
  * dialog built on base-ui: focus moves into the panel and stays there, and
  * Escape or a click on the backdrop closes it.
  *
- * The panel uses the `background` surface with a hairline on its inner edge,
- * and it casts the one shadow a floating surface earns. Below the `sm`
+ * The panel takes the `popover` fill with a hairline on its inner edge, and
+ * it casts a shadow, as only floating surfaces do. Below the `sm`
  * breakpoint a side panel fills the screen width.
  */
 const meta: Meta<SheetStoryArgs> = {

@@ -2,6 +2,11 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * A section of a page, set as in print: a 2 px rule in `foreground` ink opens
+ * it, and the title sits under the rule. It has no fill, no side borders, and
+ * no shadow (DESIGN.md §4). `size="sm"` tightens the gaps.
+ */
 function Card({
 	className,
 	size = "default",
@@ -12,7 +17,7 @@ function Card({
 			data-slot="card"
 			data-size={size}
 			className={cn(
-				"ring-foreground/10 bg-card text-card-foreground gap-4 overflow-hidden rounded-xl py-4 text-sm ring-1 has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col",
+				"min-w-0 border-t-2 border-foreground text-card-foreground gap-3 pt-3.5 text-sm data-[size=sm]:gap-2 data-[size=sm]:pt-2.5 group/card flex flex-col",
 				className,
 			)}
 			{...props}
@@ -20,12 +25,13 @@ function Card({
 	);
 }
 
+/** The title block under the rule: title, description, and an optional action. */
 function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			data-slot="card-header"
 			className={cn(
-				"gap-1 rounded-t-xl px-4 group-data-[size=sm]/card:px-3 [.border-b]:pb-4 group-data-[size=sm]/card:[.border-b]:pb-3 group/card-header @container/card-header grid auto-rows-min items-start has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto]",
+				"gap-1 [.border-b]:pb-3 group-data-[size=sm]/card:[.border-b]:pb-2 group/card-header @container/card-header grid auto-rows-min items-start has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto]",
 				className,
 			)}
 			{...props}
@@ -33,12 +39,13 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
+/** The serif title of the section. */
 function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			data-slot="card-title"
 			className={cn(
-				"text-base leading-snug font-medium group-data-[size=sm]/card:text-sm",
+				"font-serif text-lg leading-snug font-normal group-data-[size=sm]/card:text-base",
 				className,
 			)}
 			{...props}
@@ -46,6 +53,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
+/** A short line under the title, in `muted-foreground`. */
 function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
@@ -56,6 +64,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
+/** A control at the end of the title block, such as a period toggle. */
 function CardAction({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
@@ -69,22 +78,18 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
+/** The body of the section. */
 function CardContent({ className, ...props }: React.ComponentProps<"div">) {
-	return (
-		<div
-			data-slot="card-content"
-			className={cn("px-4 group-data-[size=sm]/card:px-3", className)}
-			{...props}
-		/>
-	);
+	return <div data-slot="card-content" className={cn(className)} {...props} />;
 }
 
+/** A closing row under a hairline, for actions or a source note. */
 function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			data-slot="card-footer"
 			className={cn(
-				"bg-muted/50 rounded-b-xl border-t p-4 group-data-[size=sm]/card:p-3 flex items-center",
+				"border-t border-border pt-3 group-data-[size=sm]/card:pt-2 flex items-center",
 				className,
 			)}
 			{...props}
@@ -102,5 +107,5 @@ export {
 	CardContent,
 };
 
-// Export size options for Storybook
+/** Every size a `Card` takes. */
 export const CARD_SIZES = ["default", "sm"] as const;

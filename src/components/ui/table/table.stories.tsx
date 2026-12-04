@@ -17,11 +17,16 @@ type TableStoryArgs = {
 	showNotes: boolean;
 	constrainedWidth: boolean;
 	rowCount: number;
+	selectedRow: number;
 };
 
 /**
- * A `Table` displays structured data in rows and columns.
- * Use it to help users scan, compare, and understand relationships between values.
+ * A `Table` sets structured data in rows and columns, as in a printed paper.
+ * A 2 px ink rule opens the header, a 1 px ink rule closes it, and a 1 px ink
+ * rule closes the table. Every second row takes a faint `muted` stripe, so the
+ * eye holds its row across a wide table. A selected row takes the `accent`
+ * fill and a 2 px `primary` mark at its start. Numbers are mono and
+ * right-aligned.
  */
 function InvoicesTableStory({
 	showCaption,
@@ -30,6 +35,7 @@ function InvoicesTableStory({
 	showNotes,
 	constrainedWidth,
 	rowCount,
+	selectedRow,
 }: TableStoryArgs) {
 	const visibleInvoices = invoices.slice(0, rowCount);
 	const colCount = showNotes ? 5 : 4;
@@ -59,8 +65,11 @@ function InvoicesTableStory({
 						</TableCell>
 					</TableRow>
 				) : (
-					visibleInvoices.map((invoice) => (
-						<TableRow key={invoice.invoice}>
+					visibleInvoices.map((invoice, index) => (
+						<TableRow
+							key={invoice.invoice}
+							data-state={index === selectedRow ? "selected" : undefined}
+						>
 							<TableCell className="font-medium">{invoice.invoice}</TableCell>
 							<TableCell>{invoice.paymentStatus}</TableCell>
 							<TableCell>{invoice.paymentMethod}</TableCell>
@@ -69,7 +78,7 @@ function InvoicesTableStory({
 									{invoice.note}
 								</TableCell>
 							) : null}
-							<TableCell className="text-right">
+							<TableCell className="text-right font-monospace">
 								{invoice.totalAmount}
 							</TableCell>
 						</TableRow>
@@ -80,7 +89,9 @@ function InvoicesTableStory({
 				<TableFooter>
 					<TableRow>
 						<TableCell colSpan={colCount - 1}>Total</TableCell>
-						<TableCell className="text-right">$2,500.00</TableCell>
+						<TableCell className="text-right font-monospace">
+							$2,500.00
+						</TableCell>
 					</TableRow>
 				</TableFooter>
 			) : null}
@@ -104,6 +115,7 @@ const meta: Meta<typeof InvoicesTableStory> = {
 		showNotes: false,
 		constrainedWidth: false,
 		rowCount: 7,
+		selectedRow: -1,
 	},
 	argTypes: {
 		showCaption: { control: "boolean" },
@@ -112,6 +124,13 @@ const meta: Meta<typeof InvoicesTableStory> = {
 		showNotes: { control: "boolean" },
 		constrainedWidth: { control: "boolean" },
 		rowCount: { control: "number", min: 0, max: 7, step: 1 },
+		selectedRow: {
+			control: "number",
+			min: -1,
+			max: 6,
+			step: 1,
+			description: "Index of the selected row, or -1 for none",
+		},
 	},
 };
 
@@ -178,14 +197,11 @@ const invoices: Invoice[] = [
 	},
 ];
 
-/**
- * Interactive playground for the Table component.
- */
-
 // ==========================================
 // PLAYGROUND
 // ==========================================
 
+/** Interactive playground for the Table component. */
 export const Playground: Story = {
 	render: (args) => <InvoicesTableStory {...args} />,
 };
@@ -258,5 +274,20 @@ export const Empty: Story = {
 };
 
 // ==========================================
-// ADDITIONAL EXAMPLES
+// STATE STORIES
 // ==========================================
+
+/**
+ * A selected row takes the `accent` fill and a 2 px `primary` mark at its
+ * start. Set `data-state="selected"` on the row. The selected row here is the
+ * fourth, a striped row, so the fill shows against the stripe.
+ */
+export const SelectedRow: Story = {
+	parameters: {
+		controls: { disable: true },
+	},
+	render: (args) => <InvoicesTableStory {...args} />,
+	args: {
+		selectedRow: 3,
+	},
+};

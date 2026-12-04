@@ -12,9 +12,11 @@ import {
 import { Button } from "../button";
 
 /**
- * A `Card` is a layout container used to group related content.
- * Use a `Card` when you need to present related content as repeatable, scannable units—especially in lists or grids. Optionally, it can also allow a single, clear action per unit.
- * It can be interactive or non-interactive.
+ * A `Card` is a section of a page, set as in a printed paper. A 2 px rule in
+ * `foreground` ink opens it, and the serif title sits under the rule. It has
+ * no fill, no side borders, and no shadow, so rules and whitespace separate
+ * the sections, not boxes. Use it to group related content, such as one
+ * chart or one table with its title and source note.
  */
 const meta: Meta<typeof Card> = {
 	title: "Components/Card",
@@ -35,10 +37,7 @@ const meta: Meta<typeof Card> = {
 export default meta;
 type Story = StoryObj<typeof Card>;
 
-/**
- * Default interactive playground for the Card component.
- * Use the controls to explore different configurations.
- */
+/** Interactive playground for the Card component. */
 export const Playground: Story = {
 	render: (args) => (
 		<Card {...args} className="max-w-md">
@@ -62,9 +61,7 @@ export const Playground: Story = {
 // SIZE STORIES
 // ==========================================
 
-/**
- * Default size card - standard padding and spacing.
- */
+/** The default size: a 14 px gap under the rule and 12 px between parts. */
 export const Default: Story = {
 	args: {
 		size: "default",
@@ -80,8 +77,8 @@ export const Default: Story = {
 			</CardHeader>
 			<CardContent>
 				<p>
-					This card uses the default size with standard padding (16px) and gap
-					spacing.
+					This section uses the default size. Its content aligns with the rule,
+					with no inner padding at the sides.
 				</p>
 			</CardContent>
 			<CardFooter>
@@ -94,9 +91,7 @@ export const Default: Story = {
 	),
 };
 
-/**
- * Small size card - compact padding and spacing.
- */
+/** The small size: tighter gaps under the rule and between parts. */
 export const Small: Story = {
 	args: {
 		size: "sm",
@@ -112,8 +107,8 @@ export const Small: Story = {
 			</CardHeader>
 			<CardContent>
 				<p>
-					This card uses the small size with compact padding (12px) and gap
-					spacing.
+					This section uses the small size, for dense pages such as a side
+					panel.
 				</p>
 			</CardContent>
 			<CardFooter>
@@ -127,9 +122,7 @@ export const Small: Story = {
 // COMPOSITION STORIES
 // ==========================================
 
-/**
- * Card with action button in header.
- */
+/** A section with a control at the end of its title block. */
 export const WithHeaderAction: Story = {
 	render: () => (
 		<Card className="max-w-md">
@@ -153,9 +146,7 @@ export const WithHeaderAction: Story = {
 	),
 };
 
-/**
- * Card with only title and content (no description or footer).
- */
+/** A section with only a title and content. */
 export const Simple: Story = {
 	render: () => (
 		<Card className="max-w-md">
@@ -169,9 +160,7 @@ export const Simple: Story = {
 	),
 };
 
-/**
- * Card with multiple content sections.
- */
+/** A section with several content blocks and a footer under a hairline. */
 export const MultipleContentSections: Story = {
 	render: () => (
 		<Card className="max-w-md">
@@ -204,25 +193,21 @@ export const MultipleContentSections: Story = {
 	),
 };
 
-/**
- * Size comparison - shows both card sizes side by side.
- */
+/** Both sizes side by side, 40 px apart, as sections sit on a page. */
 export const SizeComparison: Story = {
 	parameters: {
 		controls: { disable: true },
 	},
 	render: () => (
-		<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+		<div className="grid grid-cols-1 md:grid-cols-2 gap-10">
 			<div className="space-y-2">
 				<Card size="default" className="max-w-md">
 					<CardHeader>
 						<CardTitle>Default Size</CardTitle>
-						<CardDescription>Standard padding and spacing</CardDescription>
+						<CardDescription>Standard gaps under the rule</CardDescription>
 					</CardHeader>
 					<CardContent>
-						<p>
-							This card demonstrates the default size with standard spacing.
-						</p>
+						<p>This section uses the default size.</p>
 					</CardContent>
 					<CardFooter>
 						<Button size="sm">Action</Button>
@@ -237,10 +222,10 @@ export const SizeComparison: Story = {
 				<Card size="sm" className="max-w-md">
 					<CardHeader>
 						<CardTitle>Small Size</CardTitle>
-						<CardDescription>Compact padding and spacing</CardDescription>
+						<CardDescription>Tighter gaps under the rule</CardDescription>
 					</CardHeader>
 					<CardContent>
-						<p>This card demonstrates the small size with compact spacing.</p>
+						<p>This section uses the small size.</p>
 					</CardContent>
 					<CardFooter>
 						<Button size="xs">Action</Button>
@@ -251,7 +236,3 @@ export const SizeComparison: Story = {
 		</div>
 	),
 };
-
-// ==========================================
-// ADDITIONAL EXAMPLES
-// ==========================================

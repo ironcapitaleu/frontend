@@ -105,7 +105,9 @@ function LoadedManagement({
 						<Table>
 							<TableHeader>
 								<TableRow>
-									<TableHead className="sticky left-0 bg-card">Name</TableHead>
+									<TableHead className="sticky left-0 bg-inherit">
+										Name
+									</TableHead>
 									<TableHead>Role</TableHead>
 									<TableHead className="text-right">Tenure in years</TableHead>
 									<TableHead>Independence</TableHead>
@@ -115,7 +117,7 @@ function LoadedManagement({
 								{management.people.map((row, position) => (
 									// biome-ignore lint/suspicious/noArrayIndexKey: the section fixes the order of the rows, and two people can share a name
 									<TableRow key={position}>
-										<TableHead scope="row" className="sticky left-0 bg-card">
+										<TableHead scope="row" className="sticky left-0 bg-inherit">
 											{row.name}
 										</TableHead>
 										<TableCell>{row.role}</TableCell>
@@ -253,7 +255,7 @@ function CeoPayCard({
 				<Table aria-label="CEO pay by year">
 					<TableHeader>
 						<TableRow>
-							<TableHead className="sticky left-0 bg-card">Year</TableHead>
+							<TableHead className="sticky left-0 bg-inherit">Year</TableHead>
 							{PAY_PARTS.map(([key, label]) => (
 								<TableHead key={key} className="text-right">
 									{label}
@@ -265,7 +267,7 @@ function CeoPayCard({
 						{ceoPay.map((year, position) => (
 							// biome-ignore lint/suspicious/noArrayIndexKey: a year can repeat or be missing, and the rows keep their order
 							<TableRow key={position}>
-								<TableHead scope="row" className="sticky left-0 bg-card">
+								<TableHead scope="row" className="sticky left-0 bg-inherit">
 									{yearLabel(year.fiscalYear, true)}
 								</TableHead>
 								{PAY_PARTS.map(([key]) => (
@@ -335,14 +337,14 @@ function InsiderTradesCard({
 				<Table aria-label="Insider buying and selling by year">
 					<TableHeader>
 						<TableRow>
-							<TableHead className="sticky left-0 bg-card">Year</TableHead>
+							<TableHead className="sticky left-0 bg-inherit">Year</TableHead>
 							<TableHead className="text-right">Net shares</TableHead>
 						</TableRow>
 					</TableHeader>
 					<TableBody>
 						{years.map((year, position) => (
 							<TableRow key={year.key}>
-								<TableHead scope="row" className="sticky left-0 bg-card">
+								<TableHead scope="row" className="sticky left-0 bg-inherit">
 									{year.label}
 								</TableHead>
 								<FigureCell
