@@ -77,12 +77,12 @@ function formatNumber(num: number): string {
 	return num.toLocaleString();
 }
 
-interface MetricCardProps {
+interface MetricProps {
 	label: string;
 	value: string;
 }
 
-function MetricCard({ label, value }: MetricCardProps) {
+function Metric({ label, value }: MetricProps) {
 	return (
 		<div>
 			<p>{label}</p>
@@ -141,22 +141,19 @@ function CompanyDetails({ company }: { company: CompanyResult }) {
 			<CardContent>
 				<h3>Key Information</h3>
 				<div>
-					<MetricCard
+					<Metric
 						label="Market Cap"
 						value={`$${formatNumber(company.marketCap)}`}
 					/>
-					<MetricCard label="Sector" value={company.sector} />
-					<MetricCard label="Industry" value={company.industry} />
+					<Metric label="Sector" value={company.sector} />
+					<Metric label="Industry" value={company.industry} />
 					{company.employees && (
-						<MetricCard
-							label="Employees"
-							value={formatNumber(company.employees)}
-						/>
+						<Metric label="Employees" value={formatNumber(company.employees)} />
 					)}
 					{company.founded && (
-						<MetricCard label="Founded" value={String(company.founded)} />
+						<Metric label="Founded" value={String(company.founded)} />
 					)}
-					<MetricCard label="Headquarters" value={company.headquarters} />
+					<Metric label="Headquarters" value={company.headquarters} />
 				</div>
 
 				<Separator />
@@ -225,42 +222,38 @@ function EmptyState({
 	onQuickSearch: (term: string) => void;
 }) {
 	return (
-		<Card>
-			<CardContent>
-				<Search />
-				<h3>Search for Companies</h3>
-				<p>
-					Enter a company name or stock symbol to get detailed company
-					information, financial data, and recent news.
-				</p>
-				<div>
-					<Button variant="outline" onClick={() => onQuickSearch("AAPL")}>
-						Apple
-					</Button>
-					<Button variant="outline" onClick={() => onQuickSearch("TSLA")}>
-						Tesla
-					</Button>
-					<Button variant="outline" onClick={() => onQuickSearch("NVDA")}>
-						NVIDIA
-					</Button>
-				</div>
-			</CardContent>
-		</Card>
+		<div>
+			<Search />
+			<h3>Search for Companies</h3>
+			<p>
+				Enter a company name or stock symbol to get detailed company
+				information, financial data, and recent news.
+			</p>
+			<div>
+				<Button variant="outline" onClick={() => onQuickSearch("AAPL")}>
+					Apple
+				</Button>
+				<Button variant="outline" onClick={() => onQuickSearch("TSLA")}>
+					Tesla
+				</Button>
+				<Button variant="outline" onClick={() => onQuickSearch("NVDA")}>
+					NVIDIA
+				</Button>
+			</div>
+		</div>
 	);
 }
 
 function NoResultsState({ searchTerm }: { searchTerm: string }) {
 	return (
-		<Card>
-			<CardContent>
-				<SearchX />
-				<h3>No results found</h3>
-				<p>
-					No company found matching "{searchTerm}". Try searching for a
-					different company name or symbol.
-				</p>
-			</CardContent>
-		</Card>
+		<div>
+			<SearchX />
+			<h3>No results found</h3>
+			<p>
+				No company found matching "{searchTerm}". Try searching for a different
+				company name or symbol.
+			</p>
+		</div>
 	);
 }
 
@@ -324,26 +317,22 @@ function CompanySearch({ companies = SAMPLE_COMPANIES }: CompanySearchProps) {
 			<Separator />
 
 			<section>
-				<Card>
-					<CardContent>
-						<div>
-							<Input
-								type="text"
-								placeholder="Search by company name or symbol (e.g., Apple, AAPL)"
-								value={searchTerm}
-								onChange={handleSearchTermChange}
-								onKeyDown={handleKeyDown}
-							/>
-							<Button
-								onClick={handleSearch}
-								disabled={isSearching || !searchTerm.trim()}
-							>
-								<Search />
-								{isSearching ? "Searching..." : "Search"}
-							</Button>
-						</div>
-					</CardContent>
-				</Card>
+				<div>
+					<Input
+						type="text"
+						placeholder="Search by company name or symbol (e.g., Apple, AAPL)"
+						value={searchTerm}
+						onChange={handleSearchTermChange}
+						onKeyDown={handleKeyDown}
+					/>
+					<Button
+						onClick={handleSearch}
+						disabled={isSearching || !searchTerm.trim()}
+					>
+						<Search />
+						{isSearching ? "Searching..." : "Search"}
+					</Button>
+				</div>
 			</section>
 
 			{selectedCompany && (
