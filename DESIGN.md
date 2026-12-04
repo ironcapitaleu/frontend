@@ -915,9 +915,9 @@ The page has these regions, from top to bottom:
 1. **Masthead.** "Side by Side" in `font-classic`, and one line of muted copy.
 2. **Companies.** One removable chip per filled slot, in slot order. A chip
    carries the swatch of its slot, the ticker in mono, and the name. "+ Add a
-   company" shows the count, such as "3 of 5", and opens a search over the
+   company" shows the count of held slots, such as "3 of 5", and opens a search over the
    names and tickers of `companies.json`. The search leaves out the companies
-   already chosen. At five companies the button turns off.
+   already chosen. When no slot is free, the button turns off.
 3. **Switches.** Two toggle groups (§6): Annual and Quarterly, then Linear and
    Log. The scale group hides for operating margin.
 4. **Metric strip.** Six tabs (§6) in the order of the table under "Data".
@@ -938,7 +938,7 @@ The page has these regions, from top to bottom:
 ### Rules for Side by Side
 
 These rules hold for the charts of this page. Where they differ from the
-chart rules of §3 and §6, they win on this page: amounts draw as lines, the
+chart rules of §3, §6, and §8, they win on this page: amounts draw as lines, the
 slots can skip a color, and the small charts carry no legend.
 
 - **Every metric draws as a line,** amounts too. Five companies over eleven

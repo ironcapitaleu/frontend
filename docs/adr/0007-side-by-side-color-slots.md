@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-04 ([STA-706 comment `15c5273b`](https://linear.app/state-machine/issue/STA-706#comment-15c5273b), accessed 2026-12-04) |
+| Status | Accepted by the project lead on 2026-12-04 ([STA-706 comment `15c5273b`](https://linear.app/state-machine/issue/STA-706#comment-15c5273b), accessed 2026-12-04). The lead confirmed the corrected ΔE figures on 2026-12-04 ([STA-706 comment `95d5a488`](https://linear.app/state-machine/issue/STA-706#comment-95d5a488), accessed 2026-12-04) |
 | Date | 2026-12-04 |
 | Deciders | The project lead |
 | Ticket | [STA-706](https://linear.app/state-machine/issue/STA-706) |
@@ -29,7 +29,8 @@ When the reader removes a company from the middle, the page keeps one rule and b
 Terms:
 
 - **Slot**: one of five places for a company, numbered 1 to 5. Slot `n` draws in `chart-n`.
-- **Free slot**: a slot with no company, after a removal.
+- **Free slot**: a slot with no entry, after a removal. An entry with an unknown ticker holds its
+  slot until the reader removes it.
 
 ## Decision
 
@@ -39,7 +40,7 @@ Terms:
 2. **The URL holds the slots in order.** `companies` lists the tickers by slot, and an empty entry
    is a free slot: `?companies=AAPL,,NVDA` draws Apple in `chart-1` and NVIDIA in `chart-3`. The
    page drops empty entries at the end.
-3. **The page holds at most five companies.** "+ Add a company" turns off at five, so no series
+3. **The page holds at most five companies.** "+ Add a company" turns off when no slot is free, so no series
    folds into a group.
 4. **Color never names a company alone.** The legend and the direct labels name every line of the
    main chart, and the tooltip names the lines of every chart.
@@ -73,8 +74,8 @@ pairs that are not neighbors pass in both themes.
 ## Consequences
 
 - A link with a free slot shows the same colors to every reader.
-- A chart with a free slot can show three pairs that the CI check does not measure, at ΔE 7.9 at
-  worst for color-blind readers (`chart-2` and `chart-5`, dark).
+- A chart with a free slot can show pairs that the CI check does not measure. Three of them miss a
+  threshold, and the worst is ΔE 7.9 for color-blind readers (`chart-2` and `chart-5`, dark).
 - The page needs a legend or direct labels on the main chart in every state with two or more
   companies.
 - A change of the chart tokens changes the table above. Measure the pairs again with the new
