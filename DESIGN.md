@@ -440,14 +440,14 @@ The screener is the product's main working surface, so the modern pole leads.
 The masthead title is the one classical moment on the page. The company
 preview repeats it once: the company's name is its serif title, because the
 sheet speaks about one company as a whole. The reference mockup is the
-[screener design canvas](https://claude.ai/artifact/Euyw43dhj7tqEbXUexsbfB),
-drawn on the gold fixtures of six companies.
+[screener design canvas](https://claude.ai/artifact/Euyw43dhj7tqEbXUexsbfB)
+(accessed 2026-12-04), drawn on the gold fixtures of six companies.
 
 ### Data
 
 The screener reads `screener.json` of the gold files, schema version 1
 ([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `arkad`). The file holds one entry per company: the latest fundamentals and
+in `arkad`, accessed 2026-12-04). The file holds one entry per company: the latest fundamentals and
 the metrics over the trailing twelve months (TTM). It holds no prices. The
 company preview also reads `companies/{cik}.json` of the selected row, and only
 when the preview opens.
@@ -511,7 +511,7 @@ groups:
 
 | Group | Column | Waits for |
 | ----- | ------ | --------- |
-| Valuation | Market cap, P/E, P/FCF, P/cash | Prices ([STA-281](https://linear.app/state-machine/issue/STA-281)) |
+| Valuation | Market cap, P/E, P/FCF, P/cash | Prices ([STA-281](https://linear.app/state-machine/issue/STA-281), accessed 2026-12-04) |
 | Shareholder yield | Dividend yield, buyback yield | Prices (STA-281) |
 | Price | Price, 1M change, 52-week range | Prices (STA-281) |
 | Balance sheet | Quick ratio, current ratio | New fields in `screener.json` |
