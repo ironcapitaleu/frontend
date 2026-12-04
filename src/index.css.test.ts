@@ -19,6 +19,7 @@ import { describe, expect, it } from "vitest";
 
 type Linear = readonly [number, number, number];
 type Tokens = ReadonlyMap<string, Linear>;
+type Pair = [string, string];
 
 const CSS = readFileSync("src/index.css", "utf8");
 const THEMES: Record<"light" | "dark", Tokens> = {
@@ -26,16 +27,18 @@ const THEMES: Record<"light" | "dark", Tokens> = {
 	dark: tokensOf(blockAfter(".dark {")),
 };
 const CHARTS = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"];
-const NEIGHBORS = CHARTS.slice(1).map((chart, index) => [CHARTS[index], chart]);
+const NEIGHBORS = CHARTS.slice(1).map(
+	(chart, index): Pair => [CHARTS[index], chart],
+);
 const TEXT_INKS = ["muted-foreground", "positive", "negative", "destructive"];
-/** `destructive` is not here: a destructive menu item takes its own red fill, never `accent`. */
+/** `destructive` is not here: no component puts destructive text on `accent`. */
 const ROW_INKS = ["muted-foreground", "positive", "negative"];
 const TEXT_PAIRS = [
-	...TEXT_INKS.flatMap((ink) => [
+	...TEXT_INKS.flatMap((ink): Pair[] => [
 		[ink, "background"],
 		[ink, "muted"],
 	]),
-	...ROW_INKS.map((ink) => [ink, "accent"]),
+	...ROW_INKS.map((ink): Pair => [ink, "accent"]),
 ];
 
 const MACHADO: Record<"protan" | "deutan", readonly Linear[]> = {
@@ -63,7 +66,7 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 		};
 
 		it.each(
-			CHARTS.flatMap((chart) => [
+			CHARTS.flatMap((chart): Pair[] => [
 				[chart, "background"],
 				[chart, "popover"],
 			]),
