@@ -826,7 +826,181 @@ The stories `PrintedOnA4` and `PrintedOnLetter` check that each page fits.
 
 ---
 
-## 9. Quick reference for contributors
+## 9. Side by Side
+
+> **Target state.** This section records the Side by Side page that the lead
+> approved on 2026-12-04 (Linear STA-706), drawn on the
+> [design canvas](https://claude.ai/artifact/6LZs8WQ9nFFAK5q3vj5vJi) on the
+> gold fixtures of six companies, in both themes.
+> [ADR 0007](./docs/adr/0007-side-by-side-color-slots.md) records why the
+> page holds its companies in five color slots. The page is not built yet. The
+> build tickets of the MVP Integration epic build it.
+
+Side by Side puts up to five companies on one chart and follows one figure over
+the years. The page is product machinery, so the modern pole leads. The
+masthead title is the one classical moment.
+
+### URL
+
+The page is public, at `/side-by-side`, and the sitemap lists it. The query
+string holds the whole view, so a shared link opens the same chart with the
+same colors.
+
+| Parameter | Values | Default |
+| --------- | ------ | ------- |
+| `companies` | Up to five tickers, separated by commas, in slot order. An empty entry is a free slot. | None: the empty state |
+| `metric` | `revenue`, `operating-income`, `net-income`, `capital-expenditures`, `free-cash-flow`, `operating-margin` | `revenue` |
+| `period` | `annual`, `quarterly` | `annual` |
+| `scale` | `linear`, `log` | `linear` |
+
+For example, `/side-by-side?companies=AAPL,,NVDA&metric=free-cash-flow`
+shows Apple in `chart-1` and NVIDIA in `chart-3`, with slot 2 free.
+
+- **A ticker matches without regard to case,** against every ticker of a
+  company in `companies.json`. The page then writes the main ticker of that
+  company in upper case: `goog` becomes `GOOGL`.
+- **The page cleans the URL with `replace`.** It writes the main tickers,
+  drops a second entry of the same company, drops entries after the fifth and
+  empty entries at the end, and leaves out each parameter at its default. An
+  unknown value of `metric`, `period`, or `scale` falls back to the default.
+- **A change of the view also uses `replace`.** Adding or removing a company,
+  or picking a metric, period, or scale, leaves no history entry. Back leaves
+  the page.
+- **`scale=log` with `operating-margin`** draws a linear axis, because a margin
+  can be 0 or less. The URL keeps the parameter, so the next amount metric
+  opens on the log scale again.
+
+### Data
+
+The page reads two kinds of gold file
+([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
+in `ironcapitaleu/arkad` defines their fields):
+
+- `companies.json`, to resolve the tickers of the URL to CIKs and to name the
+  chips before any company file arrives.
+- `companies/{cik}.json`, one file per chosen company. A file with a
+  `schema_version` that the reader does not know counts as a failed file.
+
+The page reads through a port (AGENTS.md "Dependency Injection & Ports") and
+needs only the `annual` and `quarterly` blocks of `financials`:
+
+| Metric | Gold field |
+| ------ | ---------- |
+| Revenue | `lines.Revenue` |
+| Operating income | `lines.OperatingIncome` |
+| Net income | `lines.NetIncome` |
+| Capital expenditures | `lines.CapitalExpenditures` |
+| Free cash flow | `metrics.free_cash_flow` |
+| Operating margin | `metrics.operating_margin` |
+
+The table of region 7 also reads `metrics.revenue_growth`. The annual view
+shows the fiscal years that end on or after 1 January ten years before the
+year of `as_of`. The quarterly view shows the quarters that end on or after
+1 January five years before that year. With `as_of` 2026-12-04, the annual
+view starts in 2016 and the quarterly view in 2021.
+
+The page compares amounts in one currency. A company file whose `currency`
+differs from the currency of the first loaded company takes no line. Its chip
+reads "Reports in EUR", with its own currency.
+
+### Regions
+
+The page has these regions, from top to bottom:
+
+1. **Masthead.** "Side by Side" in `font-classic`, and one line of muted copy.
+2. **Companies.** One removable chip per filled slot, in slot order. A chip
+   carries the swatch of its slot, the ticker in mono, and the name. "+ Add a
+   company" shows the count, such as "3 of 5", and opens a search over the
+   names and tickers of `companies.json`. The search leaves out the companies
+   already chosen. At five companies the button turns off.
+3. **Switches.** Two toggle groups (§6): Annual and Quarterly, then Linear and
+   Log. The scale group hides for operating margin.
+4. **Metric strip.** Six tabs (§6) in the order of the table under "Data".
+5. **Main chart.** A section titled with the metric, with the unit and the
+   range in its caption, and the "Data" button. One line per company. Under
+   the plot, one muted line names the source: the 10-K and 10-Q filings of
+   each company, through the gold files of `as_of`.
+6. **Three small charts.** The first three of operating margin, net income,
+   free cash flow, and revenue that are not the metric of the main chart, on a
+   linear axis. They carry no legend and no direct labels, because the chips
+   name the colors. The tooltip still names each company.
+7. **Latest Fiscal Year.** After a double rule (§4), a table with one row per
+   company in slot order. The columns are the end of the fiscal year, revenue,
+   revenue growth, operating income, operating margin, net income, free cash
+   flow, and capital expenditures. Each row shows the latest annual period of
+   its own company. The company name links to its company page (§8).
+
+### Rules for Side by Side
+
+These rules hold for the charts of this page, on top of the chart rules of
+§3 and §6.
+
+- **Every metric draws as a line,** amounts too. Five companies over eleven
+  years make 55 bars, which no reader can follow as five series.
+- **The time axis is a date axis.** Ticks sit on 1 January and name the
+  calendar year. Each point sits on the day its period ends, so NVIDIA's
+  fiscal year that ends in January sits eleven months left of Amazon's year
+  that ends in December. The page never moves a period to another year.
+- **The tooltip shows one period per company:** the period whose end lies
+  nearest the pointer, within half a period. A tie takes the earlier period.
+  Each row names the end date of its period, such as "ended 2025-09-27".
+- **The "Data" table has one column per calendar year** in which a fiscal year
+  ends, or per calendar quarter in which a quarter ends. A row header names the
+  company and the month its fiscal year ends, such as "NVIDIA, ends January".
+- **The log scale shows amounts above 0 only.** Its ticks are 1, 2, and 5
+  times a power of ten. A value of 0 or less breaks the line as a missing
+  value does. One muted line under the plot names each company and period that
+  the scale leaves out.
+- **Colors follow the slot.** Slot 1 draws in `chart-1`, slot 5 in `chart-5`.
+  A removed company frees its slot, and the other companies keep their colors.
+  A new company takes the lowest free slot.
+- **Five slots, five colors.** The page never shows a sixth company, so no
+  series folds into a group.
+- **Color never names a company alone.** The legend and the direct labels
+  name every line of the main chart, and the tooltip names the lines of every
+  chart. A free slot can put two colors next to each other that are not
+  neighbors in the chart order, and the CI check of §3 covers neighbors only.
+- **Direct labels name the company** at the end of its line, at least 14 px
+  apart. On a phone, a label is the ticker.
+
+### Phone Layout
+
+Below 768 px:
+
+- The header shows the menu button (AGENTS.md "Navigation, Mobile Patterns").
+- The chips and the two toggle groups wrap.
+- The metric strip scrolls sideways, like the tab strip of the company page.
+- The main chart takes the full width and 240 px of height.
+- The three small charts stack in one column.
+- The table scrolls sideways, and its first column stays fixed.
+
+From 768 px, the desktop layout holds. The small charts sit in a grid of
+`repeat(auto-fit, minmax(280px, 1fr))`, so they take three columns on a
+desktop and fewer on a narrow window.
+
+### States
+
+- **Empty.** With no company in the URL, the page shows "Choose the companies
+  to compare", one line of muted copy, the search field, and a link to
+  `?companies=AAPL,MSFT,GOOGL`.
+- **Loading.** The chips show at once from `companies.json`, and each chip
+  whose file is still loading reads "Loading". The chart shows its grid lines
+  and the caption "Loading 2 of 3 companies", with `aria-busy`. The table rows
+  show as `muted` bars. The chart draws once every file has loaded or failed,
+  so the axis does not jump.
+- **One company.** One line, with a direct label and no legend.
+- **A failed file.** The chip keeps its slot and its color, reads "Could not
+  load" in `destructive`, and offers "Retry". The other companies draw.
+- **An unknown ticker.** A dashed chip reads "Unknown ticker" with the ticker
+  in mono. Its slot stays free. Removing the chip cleans the URL.
+- **`companies.json` fails.** The page shows the failed state with "Retry" and
+  no chips.
+- **A missing value** breaks the line and never draws as 0. A company whose
+  first value comes late starts its line late.
+
+---
+
+## 10. Quick reference for contributors
 
 - **Hold the dual mandate:** classical foundation, modern spark. Ask of any
   screen — does it feel _timeless AND modern, trustworthy AND elegant_? If it's
