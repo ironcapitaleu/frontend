@@ -469,8 +469,8 @@ Rules for the screener:
 
 > **Target state.** This section records the chart-first company page that the
 > lead approved on 2026-12-04 (Linear STA-698), drawn on the
-> [design canvas](https://claude.ai/artifact/TnD2L1fbpUsAqbsrG7UqJd) on the
-> gold fixtures of six companies, in both themes.
+> [design canvas](https://claude.ai/artifact/TnD2L1fbpUsAqbsrG7UqJd),
+> accessed 2026-12-04, on the gold fixtures of six companies, in both themes.
 > [ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md) records why
 > the page shows what the company file holds. The page in
 > `src/pages/company/` still follows the earlier seven-tab design on sample
@@ -488,8 +488,12 @@ top to bottom and then left to right.
 
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `ironcapitaleu/arkad` defines every field. The page reads schema version 1.
+in `ironcapitaleu/arkad` (accessed 2026-12-04) defines every field. The page reads schema version 1.
 A file with another `schema_version` renders the failed state with no data.
+Schema version 2 ([STA-707](https://linear.app/state-machine/issue/STA-707),
+accessed 2026-12-04) adds the field `axis` to each segment: `business` or
+`geographic`. When the page moves to version 2, Segments shows the business
+segments, and a switch above the cards shows the geographic ones.
 
 The page reads its data through the `CompanyGateway` port (AGENTS.md
 "Dependency Injection & Ports"). The file adapter resolves the ticker of the
@@ -660,7 +664,7 @@ A segment takes its `name`. A segment that a company renamed or stopped
 leaves a gap, as §3 "Charts" says. A sixth segment and later fold into one
 "Other" part, as §3 "Chart colors" says. The operating margin of a segment is
 a dimmed `—` when a value is missing or the revenue is not above zero.
-[STA-716](https://linear.app/state-machine/issue/STA-716) adds Sankey charts
+[STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
 of the income statement and the segments, and decides where they sit.
 
 ### Shareholder Returns
@@ -696,7 +700,7 @@ These parts of the earlier design leave the page until their data exists.
 
 | Part | Waits for |
 | ---- | --------- |
-| The Valuation tab, and the price and 52-week range in the masthead | Prices: the price vendor of [STA-281](https://linear.app/state-machine/issue/STA-281) |
+| The Valuation tab, and the price and 52-week range in the masthead | Prices: the price vendor of [STA-281](https://linear.app/state-machine/issue/STA-281), accessed 2026-12-04 |
 | The Relationships tab | Gold data from 13F filings, Form 4, and 10-K Exhibit 21. Out of scope of the MVP Integration epic |
 | The Management tab | Gold data from the proxy statement (DEF 14A). Out of scope of the MVP Integration epic |
 | The source card, the "Sources" chip, and the sources index | A schema version of the company file that names the filing of each value |
