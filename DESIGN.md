@@ -217,10 +217,9 @@ ticket that compares other libraries first.
   of a stack. A mark never takes a stroke around it.
 - **Lines** are 2 px wide with round joins. Markers are 8 px dots with a 2 px
   ring in the page color. A line shows a marker at its latest value, at the
-  period under the pointer, and a hollow marker at each derived value. A
-  derived latest value, or a derived value under the pointer, takes the
-  hollow marker. A hollow marker is an 8 px
-  ring, 2 px wide, in the series color, filled with the page color.
+  period under the pointer, and at each derived value. A derived value always
+  takes a hollow marker. A hollow marker is an 8 px ring, 2 px wide, in the
+  series color, filled with the page color.
 - **Grid lines** are horizontal `border` hairlines. A chart has no vertical
   grid lines and no axis line, except the zero line, a 1 px rule in
   `foreground`.
