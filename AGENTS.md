@@ -903,7 +903,14 @@ Do NOT create a skill when:
    `.claude/skills/{name}/references/` as separate markdown files
 4. Add staleness headers to reference files. The minimum is `last-verified` and `update-frequency`. Add `source` to say where the data comes from. Only add domain-specific fields when they apply.
 5. If reference content derives from source code, note the source file in the header
-6. Consider adding a **Self-Improvement** section if the skill covers a domain that evolves through usage (templates, conventions, examples). This section instructs the agent to propose updates to the skill when the user corrects or refines a pattern during use.
+6. If a reference file holds few-shot examples or examples taken from the codebase, its first
+   paragraph says three things:
+   - The file is a snapshot of the date in `last-verified`.
+   - The file is a full list, or it is not.
+   - Where an example differs from the rules of `SKILL.md`, the rules decide.
+
+   A lookup table or a quoted standard needs no such paragraph.
+7. Consider adding a **Self-Improvement** section if the skill covers a domain that evolves through usage (templates, conventions, examples). This section instructs the agent to propose updates to the skill when the user corrects or refines a pattern during use.
 
 **Minimal SKILL.md example:**
 
@@ -940,6 +947,10 @@ version: 0.1.0
 - Keep SKILL.md focused on procedures and decision rules. Move large reference or lookup data, few-shot examples, and examples taken from the codebase into `references/`.
 - Include "Authoritative Sources" section with URLs for live lookup when references are insufficient
 - Include staleness instructions so the agent knows when to prompt for updates
+- **Rules in `SKILL.md`, examples in `references/`.** `SKILL.md` keeps the rules and points to the
+  reference file. A rule stays true when the code changes. An example taken from the codebase
+  drifts. In `references/`, the header dates the example, and the first paragraph says how far it
+  holds. So a new component or a moved file makes the example out of date, not the rule
 - **Keep authoritative data as-is in terms of content.** When including external reference data (e.g., taxonomy files, standards documents), store it in its original form or a lossless format conversion. Do not rewrite, summarize, or reinterpret authoritative content. A copy that stays as it is cannot drift from the source.
 
 ---
