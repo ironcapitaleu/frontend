@@ -19,7 +19,7 @@ import { describe, expect, it } from "vitest";
 
 type Linear = readonly [number, number, number];
 type Tokens = ReadonlyMap<string, Linear>;
-type Pair = [string, string];
+type Pair = readonly [string, string];
 
 const CSS = readFileSync("src/index.css", "utf8");
 const THEMES: Record<"light" | "dark", Tokens> = {
