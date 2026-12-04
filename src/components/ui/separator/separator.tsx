@@ -1,6 +1,7 @@
 import { Separator as SeparatorPrimitive } from "@base-ui/react/separator";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import type { Assert, SameMembers } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const separatorVariants = cva(
@@ -45,7 +46,21 @@ function Separator({
 	);
 }
 
-export { Separator, separatorVariants };
-
 /** Every weight a `Separator` takes. */
-export const SEPARATOR_VARIANTS = ["hairline", "rule", "double"] as const;
+const SEPARATOR_VARIANTS = ["hairline", "rule", "double"] as const;
+
+// Fails the type check when a weight exists in `separatorVariants` and not in
+// `SEPARATOR_VARIANTS`, or the other way round, so the two lists cannot drift.
+type SeparatorVariantsListed = Assert<
+	SameMembers<
+		NonNullable<VariantProps<typeof separatorVariants>["variant"]>,
+		(typeof SEPARATOR_VARIANTS)[number]
+	>
+>;
+
+export {
+	SEPARATOR_VARIANTS,
+	Separator,
+	type SeparatorVariantsListed,
+	separatorVariants,
+};

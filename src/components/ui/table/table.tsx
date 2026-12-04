@@ -35,7 +35,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
 		<thead
 			data-slot="table-header"
 			className={cn(
-				"border-t-2 border-b border-foreground [&_th]:font-semibold [&_th]:text-muted-foreground",
+				"border-t-2 border-b border-foreground [&>tr:hover]:bg-background [&_th]:font-semibold [&_th]:text-muted-foreground",
 				className,
 			)}
 			{...props}
@@ -43,13 +43,16 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
 	);
 }
 
-/** The body rows. Every second row that is not selected takes the `muted` stripe. */
+/**
+ * The body rows. Every second row takes the `muted` stripe. A striped row that
+ * is selected, or under the pointer on a device that can hover, takes `accent`.
+ */
 function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
 	return (
 		<tbody
 			data-slot="table-body"
 			className={cn(
-				"[&>tr:nth-child(even):not(:hover):not([data-state=selected])]:bg-muted",
+				"[&>tr:nth-child(even)]:bg-muted [&>tr:nth-child(even)[data-state=selected]]:bg-accent [@media(hover:hover)]:[&>tr:nth-child(even):hover]:bg-accent",
 				className,
 			)}
 			{...props}

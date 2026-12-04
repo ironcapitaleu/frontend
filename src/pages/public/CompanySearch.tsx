@@ -84,12 +84,10 @@ interface MetricCardProps {
 
 function MetricCard({ label, value }: MetricCardProps) {
 	return (
-		<Card>
-			<CardContent>
-				<p>{label}</p>
-				<p>{value}</p>
-			</CardContent>
-		</Card>
+		<div>
+			<p>{label}</p>
+			<p>{value}</p>
+		</div>
 	);
 }
 

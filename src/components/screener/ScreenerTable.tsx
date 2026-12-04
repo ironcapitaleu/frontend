@@ -72,7 +72,7 @@ function ScreenerTable({
 					<col style={{ width: 120 }} />
 				</colgroup>
 				<TableHeader>
-					<TableRow className="hover:bg-transparent">
+					<TableRow>
 						{COLUMN_GROUPS.map((group, index) => (
 							<th
 								// biome-ignore lint/suspicious/noArrayIndexKey: the group row is positional
@@ -88,7 +88,7 @@ function ScreenerTable({
 							</th>
 						))}
 					</TableRow>
-					<TableRow className="hover:bg-transparent">
+					<TableRow>
 						<TableHead scope="col" className="px-4 text-muted-foreground">
 							Company
 						</TableHead>
