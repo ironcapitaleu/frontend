@@ -193,10 +193,12 @@ ticket that compares other libraries first.
   draw one bar per period. A balance, such as cash or debt, also draws one bar
   per period end.
 - **A change against an earlier period is a bar,** such as revenue growth or
-  the change in shares outstanding. A share of one amount in another for one
-  period, such as returns over free cash flow, is a bar too.
-- **A level over time is a line.** Margins, the R&D share, and shares
-  outstanding draw straight segments between the periods. A line is never
+  the change in shares outstanding.
+- **A payout is a bar.** A share that can pass 100%, such as returns over
+  free cash flow, reads as an amount per period.
+- **A level over time is a line.** Margins, the R&D share, other shares that
+  stay between 0% and 100%, and shares outstanding draw straight segments
+  between the periods. A line is never
   smoothed, and a single line has no area fill.
 - **One value axis.** A chart never has two value scales. Two measures of a
   different unit go in two charts.
@@ -216,7 +218,8 @@ ticket that compares other libraries first.
   of a stack. A mark never takes a stroke around it.
 - **Lines** are 2 px wide with round joins. Markers are 8 px dots with a 2 px
   ring in the page color. A line shows a marker at its latest value, at the
-  period under the pointer, and a hollow marker at each derived value.
+  period under the pointer, and a hollow marker at each derived value. A
+  derived latest value takes the hollow marker.
 - **Grid lines** are horizontal `border` hairlines. A chart has no vertical
   grid lines and no axis line, except the zero line, a 1 px rule in
   `foreground`.
@@ -238,8 +241,9 @@ ticket that compares other libraries first.
   a missing value.
 - **A derived value draws hatched.** A derived quarter (see `gold/DESIGN.md` in
   `arkad`) is a bar with a 45° hatch in its series color on the page color, or
-  the hollow marker of "Marks" on a line. Its legend adds a hatched swatch named "Derived
-  quarter" when the chart shows one.
+  the hollow marker of "Marks" on a line. When the chart shows one, its
+  legend adds an entry named "Derived quarter": a hatched swatch on a bar
+  chart, or a hollow marker on a line chart.
 
 **Legend and labels.**
 
@@ -566,9 +570,10 @@ list them.
 - **Period labels.** The page dates each period by its period end minus
   7 days, so a 52/53-week year that ends a few days into the next month
   keeps its month. A fiscal year takes the year of that date, such as
-  `FY2026` for Apple's year that ends on 2026-09-26. A quarter takes its
-  number in the fiscal year that `fiscal_year_end_month` sets, such as
-  `Q3 FY2026`.
+  `FY2026` for Apple's year that ends on 2026-09-26. A quarter takes the
+  fiscal year that ends with it or after it, by `fiscal_year_end_month`, and
+  its number in that year, such as `Q1 FY2027` for Apple's quarter that ends
+  on 2026-12-26.
 - **A missing value and a derived quarter** follow §3 "Charts": a missing
   value draws nothing and reads as a dimmed `—`, and a derived quarter draws
   hatched and takes a dotted underline in a table. A line under the statement
