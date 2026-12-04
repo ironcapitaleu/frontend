@@ -131,7 +131,7 @@ function LargestFundsCard({
 				<Table>
 					<TableHeader>
 						<TableRow>
-							<TableHead className="sticky left-0 bg-card">Fund</TableHead>
+							<TableHead className="sticky left-0 bg-inherit">Fund</TableHead>
 							<TableHead className="text-right">Shares</TableHead>
 							<TableHead className="text-right">Of the company</TableHead>
 							<TableHead className="text-right">
@@ -144,7 +144,7 @@ function LargestFundsCard({
 							const row = relationships.funds[position];
 							return (
 								<TableRow key={position}>
-									<TableHead scope="row" className="sticky left-0 bg-card">
+									<TableHead scope="row" className="sticky left-0 bg-inherit">
 										{row.fund}
 									</TableHead>
 									<FigureCell figure={row.shares} format={formatShares} />
@@ -224,7 +224,7 @@ function SubsidiariesCard({
 				<Table>
 					<TableHeader>
 						<TableRow>
-							<TableHead className="sticky left-0 bg-card">
+							<TableHead className="sticky left-0 bg-inherit">
 								Subsidiary
 							</TableHead>
 							<TableHead>Jurisdiction</TableHead>
@@ -234,7 +234,7 @@ function SubsidiariesCard({
 						{relationships.subsidiaries.map((row, position) => (
 							// biome-ignore lint/suspicious/noArrayIndexKey: the section fixes the order of the rows, and Exhibit 21 can repeat a name
 							<TableRow key={position}>
-								<TableHead scope="row" className="sticky left-0 bg-card">
+								<TableHead scope="row" className="sticky left-0 bg-inherit">
 									{row.name}
 								</TableHead>
 								<ClaimCell claim={row.jurisdiction} />
@@ -270,7 +270,9 @@ function StakesCard({
 				<Table>
 					<TableHeader>
 						<TableRow>
-							<TableHead className="sticky left-0 bg-card">Company</TableHead>
+							<TableHead className="sticky left-0 bg-inherit">
+								Company
+							</TableHead>
 							<TableHead className="text-right">Shares</TableHead>
 							<TableHead className="text-right">Stake</TableHead>
 						</TableRow>
@@ -279,7 +281,7 @@ function StakesCard({
 						{relationships.stakes.map((row, position) => (
 							// biome-ignore lint/suspicious/noArrayIndexKey: the section fixes the order of the rows, and a stake can have no ticker
 							<TableRow key={position}>
-								<TableHead scope="row" className="sticky left-0 bg-card">
+								<TableHead scope="row" className="sticky left-0 bg-inherit">
 									{row.ticker !== null && hasCompanyPage(row.ticker) ? (
 										<Link
 											to={`/companies/${row.ticker.value}`}

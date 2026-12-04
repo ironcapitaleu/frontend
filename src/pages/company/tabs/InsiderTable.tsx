@@ -29,7 +29,7 @@ export function InsiderTable({
 		<Table>
 			<TableHeader>
 				<TableRow>
-					<TableHead className="sticky left-0 bg-card">Insider</TableHead>
+					<TableHead className="sticky left-0 bg-inherit">Insider</TableHead>
 					<TableHead>Role</TableHead>
 					<TableHead className="text-right">Shares</TableHead>
 				</TableRow>
@@ -38,7 +38,7 @@ export function InsiderTable({
 				{insiders.map((row, position) => (
 					// biome-ignore lint/suspicious/noArrayIndexKey: the section fixes the order of the rows, and two insiders can share a name and role
 					<TableRow key={position}>
-						<TableHead scope="row" className="sticky left-0 bg-card">
+						<TableHead scope="row" className="sticky left-0 bg-inherit">
 							{row.name}
 						</TableHead>
 						<TableCell>{row.role}</TableCell>
