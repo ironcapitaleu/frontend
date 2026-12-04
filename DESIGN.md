@@ -192,14 +192,18 @@ ticket that compares other libraries first.
 - **An amount per period is a bar.** Revenue, free cash flow, and other flows
   draw one bar per period. A balance, such as cash or debt, also draws one bar
   per period end.
-- **A ratio or a count over time is a line.** Margins, growth, and shares
+- **A change against an earlier period is a bar,** such as revenue growth or
+  the change in shares outstanding. A share of one amount in another for one
+  period, such as returns over free cash flow, is a bar too.
+- **A level over time is a line.** Margins, the R&D share, and shares
   outstanding draw straight segments between the periods. A line is never
   smoothed, and a single line has no area fill.
 - **One value axis.** A chart never has two value scales. Two measures of a
   different unit go in two charts.
 - **Bars start at zero.** The value axis of a bar chart holds zero. A negative
-  value draws below the zero line. A line chart holds zero too, unless every
-  value lies far from it, such as shares outstanding.
+  value draws below the zero line. A line chart holds zero too, unless zero
+  squeezes every value into the top quarter of the plot, such as shares
+  outstanding.
 - **Parts of a whole stack.** Segments stack in one bar per period, in the
   order of their legend. A negative part, such as the operating loss of a
   segment, draws below the zero line.
@@ -211,8 +215,8 @@ ticket that compares other libraries first.
 - **A 2 px gap** in the page color separates bars side by side and the parts
   of a stack. A mark never takes a stroke around it.
 - **Lines** are 2 px wide with round joins. Markers are 8 px dots with a 2 px
-  ring in the page color. A line shows a marker at its latest value only, and
-  at the period under the pointer.
+  ring in the page color. A line shows a marker at its latest value, at the
+  period under the pointer, and a hollow marker at each derived value.
 - **Grid lines** are horizontal `border` hairlines. A chart has no vertical
   grid lines and no axis line, except the zero line, a 1 px rule in
   `foreground`.
@@ -234,7 +238,7 @@ ticket that compares other libraries first.
   a missing value.
 - **A derived value draws hatched.** A derived quarter (see `gold/DESIGN.md` in
   `arkad`) is a bar with a 45° hatch in its series color on the page color, or
-  a hollow marker on a line. Its legend adds a hatched swatch named "Derived
+  the hollow marker of "Marks" on a line. Its legend adds a hatched swatch named "Derived
   quarter" when the chart shows one.
 
 **Legend and labels.**
@@ -415,9 +419,7 @@ generates each new piece with its full file set.
   not accented. A removable chip carries its swatch when it names a series.
 - **Switches and toggle groups.** The on state is `primary`, the off track
   is `input`.
-- **Charts.** A legend above the plot for two or more series, and direct
-  labels at the line ends for up to five. Grid lines are `border` hairlines,
-  axis text is `muted-foreground` in mono.
+- **Charts.** Follow §3 "Charts".
 
 ---
 
@@ -482,7 +484,7 @@ Rules for the screener:
 > the page shows what the company file holds. The page in
 > `src/pages/company/` still follows the earlier seven-tab design on sample
 > data for one made-up company. The build tickets of the "Company page"
-> milestone of the MVP Integration epic bring it to this section.
+> milestone of the MVP Integration epic make it match this section.
 
 The company page is part of the product machinery, so the modern pole leads.
 The company name in the masthead is in `font-classic`. The name speaks about
@@ -516,7 +518,9 @@ returns five sections in app-owned types:
 | Filings | `filings` | Filings |
 
 A ticker that `Ticker.parse` rejects, or that `companies.json` does not list,
-renders the missing state. The fake gateways of the tests serve the six
+renders the missing state. A company has a page when `companies.json`
+lists its ticker. The screener preview asks the same list, so the preview
+never links to a missing page. The fake gateways of the tests serve the six
 fixtures of `arkad/gold/fixtures/`.
 
 ### Tabs
@@ -559,20 +563,20 @@ list them.
 - **The period window.** An annual chart shows every fiscal year of the file,
   from 2014. A quarterly chart shows the latest 20 quarters, five fiscal
   years. The "Data" table and the statement table hold every period.
-- **Period labels.** A fiscal year takes the year of its period end, such as
+- **Period labels.** The page dates each period by its period end minus
+  7 days, so a 52/53-week year that ends a few days into the next month
+  keeps its month. A fiscal year takes the year of that date, such as
   `FY2026` for Apple's year that ends on 2026-09-26. A quarter takes its
   number in the fiscal year that `fiscal_year_end_month` sets, such as
-  `Q3 FY2026`. The page counts from the period end minus 7 days, so a fiscal
-  year that ends on 1 February still counts as a January year end.
+  `Q3 FY2026`.
 - **A missing value and a derived quarter** follow §3 "Charts": a missing
   value draws nothing and reads as a dimmed `—`, and a derived quarter draws
   hatched and takes a dotted underline in a table. A line under the statement
   table explains the dotted underline.
-- **The page shows no source cards for now.** Schema version 1 lists the
-  filings, but no value names its filing. The masthead names the date of the
-  data and says that it comes from SEC filings, and the Filings tab lists
-  every filing. The source cards return with a schema version that names the
-  filing of each value.
+- **The page shows no source cards**
+  ([ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md)). The
+  masthead names the date of the data and says that it comes from SEC
+  filings, and the Filings tab lists every filing.
 - **Short or empty history shows as it is.** A company with fewer periods
   shows the periods it has. A growth rate needs the period a year before and
   otherwise shows a dimmed `—`. A card with no figures, such as segments for a
@@ -702,7 +706,7 @@ filing index on SEC EDGAR. On a phone, the chips scroll sideways in one row.
 
 ### Waits for Data
 
-These parts of the earlier design leave the page until their data exists.
+These parts stay off the page until their data exists.
 [ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md) lists them.
 
 | Part | Waits for |
