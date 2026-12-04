@@ -4,14 +4,24 @@ import { describe, expect, it } from "vitest";
 
 import { SITEMAP_MEMBERS, discoverPageModules } from "./sitemap";
 
-// The path part of every <loc> in public/sitemap.xml, sorted. The XML lists
-// absolute URLs, so the origin is stripped to compare paths against the registry.
-function sitemapXmlPaths(): string[] {
+// The URL of every <loc> in public/sitemap.xml.
+function sitemapXmlUrls(): URL[] {
 	const xml = readFileSync("public/sitemap.xml", "utf8");
-	const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
-		(match) => new URL(match[1]).pathname,
+	return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+		(match) => new URL(match[1]),
 	);
-	return paths.sort();
+}
+
+// The paths of the sitemap URLs, sorted, to compare against the registry.
+function sitemapXmlPaths(): string[] {
+	return sitemapXmlUrls()
+		.map((url) => url.pathname)
+		.sort();
+}
+
+// The distinct origins of the sitemap URLs.
+function sitemapXmlOrigins(): string[] {
+	return [...new Set(sitemapXmlUrls().map((url) => url.origin))];
 }
 
 describe("sitemap consistency", () => {
@@ -29,6 +39,14 @@ describe("sitemap consistency", () => {
 		const expectedResult = SITEMAP_MEMBERS.map((member) => member.path).sort();
 
 		const result = sitemapXmlPaths();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name only the canonical origin in the sitemap xml", () => {
+		const expectedResult = ["https://arkadic.com"];
+
+		const result = sitemapXmlOrigins();
 
 		expect(result).toEqual(expectedResult);
 	});
