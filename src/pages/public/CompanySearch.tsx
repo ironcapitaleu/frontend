@@ -156,8 +156,6 @@ function CompanyDetails({ company }: { company: CompanyResult }) {
 					<Metric label="Headquarters" value={company.headquarters} />
 				</div>
 
-				<Separator />
-
 				<div>
 					<Card>
 						<CardHeader>
