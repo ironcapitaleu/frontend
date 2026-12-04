@@ -19,6 +19,7 @@ function sitemapXmlPaths(): string[] {
 		.sort();
 }
 
+// The distinct origins of the sitemap URLs.
 function sitemapXmlOrigins(): string[] {
 	return [...new Set(sitemapXmlUrls().map((url) => url.origin))];
 }
