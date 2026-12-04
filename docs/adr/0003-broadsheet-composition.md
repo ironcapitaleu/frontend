@@ -62,7 +62,7 @@ fixtures.
   `positive`, `negative`, and `destructive` were checked on `muted` in both themes on
   2026-12-04. `src/index.css.test.ts` repeats the check on every CI run.
 - The selected row uses `accent`, one step stronger than the stripe, so selection never reads as
-  a stripe.
+  a stripe. `muted-foreground`, `positive`, and `negative` keep 4.5:1 on `accent` in both themes.
 - Pills (`rounded-full`) stay for avatars and status dots only.
 
 ## Open Questions
@@ -76,4 +76,6 @@ fixtures.
 - Contrast of text on `muted`, computed on 2026-12-04 with `contrast()` of the `dataviz` skill's
   `validate_palette.js`: light `muted-foreground` 6.03:1, `positive` 4.81:1, `negative` 5.52:1,
   `destructive` 4.65:1, dark `muted-foreground` 6.90:1, `positive` 7.44:1, `negative` 6.60:1,
-  `destructive` 6.01:1.
+  `destructive` 6.01:1. On `accent`, computed on 2026-12-04 with the same WCAG formula in
+  `src/index.css.test.ts`: light `muted-foreground` 5.73:1, `positive` 4.60:1, `negative` 5.21:1,
+  dark `muted-foreground` 6.30:1, `positive` 6.78:1, `negative` 6.04:1.

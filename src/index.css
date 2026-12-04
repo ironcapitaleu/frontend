@@ -29,7 +29,7 @@
 	--secondary-foreground: oklch(0.215 0.011 80.6);
 	--muted: oklch(0.947 0.012 84.6);
 	--muted-foreground: oklch(0.463 0.016 78.2);
-	--accent: oklch(0.921 0.016 82.8);
+	--accent: oklch(0.93 0.016 82.8);
 	--accent-foreground: oklch(0.215 0.011 80.6);
 	--destructive: oklch(0.55 0.22 27.325);
 	/* Gain and loss share lightness and chroma, so neither outweighs the other.
@@ -52,7 +52,7 @@
 	--sidebar-foreground: oklch(0.215 0.011 80.6);
 	--sidebar-primary: oklch(0.347 0.075 257.2);
 	--sidebar-primary-foreground: oklch(0.968 0.009 84.6);
-	--sidebar-accent: oklch(0.921 0.016 82.8);
+	--sidebar-accent: oklch(0.93 0.016 82.8);
 	--sidebar-accent-foreground: oklch(0.215 0.011 80.6);
 	--sidebar-border: oklch(0.875 0.018 81.3);
 	--sidebar-ring: oklch(0.347 0.075 257.2);

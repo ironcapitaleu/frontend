@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
  * - each chart color reaches 3:1 on `background` and on `popover`,
  * - each neighbor pair in the chart order stays at least ΔE 8 apart for protan
  *   and deutan readers, and at least ΔE 15 apart for normal vision,
- * - each text ink reaches 4.5:1 on `background` and on `muted`.
+ * - each text ink reaches 4.5:1 on `background` and on `muted`, and each ink
+ *   of a table row also on `accent`, the fill of the selected row.
  *
  * ΔE is the distance in OKLab, times 100. Color-blind vision is simulated with
  * the Machado, Oliveira and Fernandes (2009) matrices at severity 1.0.
@@ -27,6 +28,15 @@ const THEMES: Record<"light" | "dark", Tokens> = {
 const CHARTS = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"];
 const NEIGHBORS = CHARTS.slice(1).map((chart, index) => [CHARTS[index], chart]);
 const TEXT_INKS = ["muted-foreground", "positive", "negative", "destructive"];
+/** `destructive` is not here: a destructive menu item takes its own red fill, never `accent`. */
+const ROW_INKS = ["muted-foreground", "positive", "negative"];
+const TEXT_PAIRS = [
+	...TEXT_INKS.flatMap((ink) => [
+		[ink, "background"],
+		[ink, "muted"],
+	]),
+	...ROW_INKS.map((ink) => [ink, "accent"]),
+];
 
 const MACHADO: Record<"protan" | "deutan", readonly Linear[]> = {
 	protan: [
@@ -58,57 +68,54 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 				[chart, "popover"],
 			]),
 		)("should reach 3:1 when %s sits on %s", (chart, surface) => {
-			const expectedResult = true;
+			const expectedResult = 3;
 
-			const result = contrast(color(chart), color(surface)) >= 3;
+			const result = contrast(color(chart), color(surface));
 
-			expect(result).toBe(expectedResult);
+			expect(result).toBeGreaterThanOrEqual(expectedResult);
 		});
 
 		it.each(NEIGHBORS)(
 			"should stay ΔE 8 apart for color-blind readers when %s sits next to %s",
 			(first, second) => {
-				const expectedResult = true;
+				const expectedResult = 8;
 
-				const result =
-					Math.min(
-						deltaE(
-							simulate(color(first), "protan"),
-							simulate(color(second), "protan"),
-						),
-						deltaE(
-							simulate(color(first), "deutan"),
-							simulate(color(second), "deutan"),
-						),
-					) >= 8;
+				const result = Math.min(
+					deltaE(
+						simulate(color(first), "protan"),
+						simulate(color(second), "protan"),
+					),
+					deltaE(
+						simulate(color(first), "deutan"),
+						simulate(color(second), "deutan"),
+					),
+				);
 
-				expect(result).toBe(expectedResult);
+				expect(result).toBeGreaterThanOrEqual(expectedResult);
 			},
 		);
 
 		it.each(NEIGHBORS)(
 			"should stay ΔE 15 apart for normal vision when %s sits next to %s",
 			(first, second) => {
-				const expectedResult = true;
+				const expectedResult = 15;
 
-				const result = deltaE(color(first), color(second)) >= 15;
+				const result = deltaE(color(first), color(second));
 
-				expect(result).toBe(expectedResult);
+				expect(result).toBeGreaterThanOrEqual(expectedResult);
 			},
 		);
 
-		it.each(
-			TEXT_INKS.flatMap((ink) => [
-				[ink, "background"],
-				[ink, "muted"],
-			]),
-		)("should reach 4.5:1 when %s text sits on %s", (ink, surface) => {
-			const expectedResult = true;
+		it.each(TEXT_PAIRS)(
+			"should reach 4.5:1 when %s text sits on %s",
+			(ink, surface) => {
+				const expectedResult = 4.5;
 
-			const result = contrast(color(ink), color(surface)) >= 4.5;
+				const result = contrast(color(ink), color(surface));
 
-			expect(result).toBe(expectedResult);
-		});
+				expect(result).toBeGreaterThanOrEqual(expectedResult);
+			},
+		);
 	},
 );
 
@@ -190,7 +197,6 @@ function oklab([r, g, b]: Linear): Linear {
 
 /** Clamps each channel to the range 0 to 1. */
 function clamp([r, g, b]: Linear): Linear {
-	return [r, g, b].map((channel) =>
-		Math.min(1, Math.max(0, channel)),
-	) as unknown as Linear;
+	const unit = (channel: number) => Math.min(1, Math.max(0, channel));
+	return [unit(r), unit(g), unit(b)];
 }
