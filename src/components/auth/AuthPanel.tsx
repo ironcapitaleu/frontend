@@ -9,10 +9,10 @@ export function AuthPanel({ children }: { children: ReactNode }) {
 	return (
 		<div className="flex-1 flex flex-col items-center justify-center px-6 py-12 lg:px-8">
 			<div className="w-full max-w-sm flex flex-col gap-8">
-				<Link to="/" aria-label="Iron Capital home" className="self-center">
+				<Link to="/" aria-label="Arkadic home" className="self-center">
 					<img
 						src="/icon.svg"
-						alt="Iron Capital"
+						alt="Arkadic"
 						className="w-12 h-12 rounded-full object-cover"
 					/>
 				</Link>

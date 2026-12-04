@@ -28,12 +28,12 @@ describe("supabaseAuthGateway", () => {
 	describe("getCurrentUser", () => {
 		it("should return the mapped user when the auth server confirms a signed-in user", async () => {
 			auth.getUser.mockResolvedValue({
-				data: { user: { id: "user-1", email: "investor@ironcapital.test" } },
+				data: { user: { id: "user-1", email: "investor@arkadic.test" } },
 			});
 
 			const expectedResult = {
 				id: "user-1",
-				email: "investor@ironcapital.test",
+				email: "investor@arkadic.test",
 			};
 
 			const result = await supabaseAuthGateway().getCurrentUser();
@@ -193,11 +193,11 @@ describe("supabaseAuthGateway", () => {
 
 			const expectedResult = {
 				id: "user-1",
-				email: "investor@ironcapital.test",
+				email: "investor@arkadic.test",
 			};
 
 			vendorCallback("SIGNED_IN", {
-				user: { id: "user-1", email: "investor@ironcapital.test" },
+				user: { id: "user-1", email: "investor@arkadic.test" },
 			} as unknown as Session);
 			const result = received[0];
 

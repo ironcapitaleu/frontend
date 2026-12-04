@@ -7,7 +7,7 @@ describe("Footer", () => {
 	it("should display the current year in the copyright notice", () => {
 		render(<Footer />);
 
-		const expectedResult = `© ${new Date().getFullYear()} Iron Capital. All rights reserved.`;
+		const expectedResult = `© ${new Date().getFullYear()} Arkadic. All rights reserved.`;
 
 		const result = screen.getByText(/All rights reserved/i);
 
