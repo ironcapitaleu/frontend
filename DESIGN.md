@@ -160,7 +160,9 @@ The chart tokens name series.
 - **Assign in order, never skip.** A chart with three series takes `chart-1`,
   `chart-2`, and `chart-3`. Each pair of neighbors in this order stays apart
   for protan and deutan readers, and each color reaches 3:1 on the page in
-  both themes. A pair that skips a step is not checked.
+  both themes. A pair that skips a step is not checked. Side by Side (§9)
+  holds its colors in slots and can skip a step
+  ([ADR 0007](./docs/adr/0007-side-by-side-color-slots.md)).
 - **Color follows the entity.** When the reader adds or removes a series,
   such as a company in a comparison, the others keep their colors. A filter
   never repaints the series that stay.
@@ -830,8 +832,8 @@ The stories `PrintedOnA4` and `PrintedOnLetter` check that each page fits.
 
 > **Target state.** This section records the Side by Side page that the lead
 > approved on 2026-12-04 (Linear STA-706), drawn on the
-> [design canvas](https://claude.ai/artifact/6LZs8WQ9nFFAK5q3vj5vJi) on the
-> gold fixtures of six companies, in both themes.
+> [design canvas](https://claude.ai/artifact/6LZs8WQ9nFFAK5q3vj5vJi)
+> (accessed 2026-12-04) on the gold fixtures of six companies, in both themes.
 > [ADR 0007](./docs/adr/0007-side-by-side-color-slots.md) records why the
 > page holds its companies in five color slots. The page is not built yet. The
 > build tickets of the MVP Integration epic build it.
@@ -859,10 +861,12 @@ shows Apple in `chart-1` and NVIDIA in `chart-3`, with slot 2 free.
 - **A ticker matches without regard to case,** against every ticker of a
   company in `companies.json`. The page then writes the main ticker of that
   company in upper case: `goog` becomes `GOOGL`.
-- **The page cleans the URL with `replace`.** It writes the main tickers,
-  drops a second entry of the same company, drops entries after the fifth and
-  empty entries at the end, and leaves out each parameter at its default. An
-  unknown value of `metric`, `period`, or `scale` falls back to the default.
+- **The page cleans the URL with `replace`,** in this order. It writes the
+  main tickers. It empties a second entry of the same company, so that slot
+  is free and the slots after it keep their colors. It drops entries after the
+  fifth and empty entries at the end. It leaves out each parameter at its
+  default. An unknown value of `metric`, `period`, or `scale` falls back to
+  the default.
 - **A change of the view also uses `replace`.** Adding or removing a company,
   or picking a metric, period, or scale, leaves no history entry. Back leaves
   the page.
@@ -874,7 +878,7 @@ shows Apple in `chart-1` and NVIDIA in `chart-3`, with slot 2 free.
 
 The page reads two kinds of gold file
 ([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `ironcapitaleu/arkad` defines their fields):
+in `ironcapitaleu/arkad`, accessed 2026-12-04, defines their fields):
 
 - `companies.json`, to resolve the tickers of the URL to CIKs and to name the
   chips before any company file arrives.
@@ -900,7 +904,8 @@ year of `as_of`. The quarterly view shows the quarters that end on or after
 view starts in 2016 and the quarterly view in 2021.
 
 The page compares amounts in one currency. A company file whose `currency`
-differs from the currency of the first loaded company takes no line. Its chip
+differs from the currency of the loaded company in the lowest slot takes no
+line. Its chip
 reads "Reports in EUR", with its own currency.
 
 ### Regions
@@ -932,8 +937,9 @@ The page has these regions, from top to bottom:
 
 ### Rules for Side by Side
 
-These rules hold for the charts of this page, on top of the chart rules of
-§3 and §6.
+These rules hold for the charts of this page. Where they differ from the
+chart rules of §3 and §6, they win on this page: amounts draw as lines, the
+slots can skip a color, and the small charts carry no legend.
 
 - **Every metric draws as a line,** amounts too. Five companies over eleven
   years make 55 bars, which no reader can follow as five series.
@@ -958,8 +964,7 @@ These rules hold for the charts of this page, on top of the chart rules of
   series folds into a group.
 - **Color never names a company alone.** The legend and the direct labels
   name every line of the main chart, and the tooltip names the lines of every
-  chart. A free slot can put two colors next to each other that are not
-  neighbors in the chart order, and the CI check of §3 covers neighbors only.
+  chart.
 - **Direct labels name the company** at the end of its line, at least 14 px
   apart. On a phone, a label is the ticker.
 
@@ -992,7 +997,8 @@ desktop and fewer on a narrow window.
 - **A failed file.** The chip keeps its slot and its color, reads "Could not
   load" in `destructive`, and offers "Retry". The other companies draw.
 - **An unknown ticker.** A dashed chip reads "Unknown ticker" with the ticker
-  in mono. Its slot stays free. Removing the chip cleans the URL.
+  in mono. The entry holds its slot and draws no line. A new company skips
+  that slot. Removing the chip frees the slot and cleans the URL.
 - **`companies.json` fails.** The page shows the failed state with "Retry" and
   no chips.
 - **A missing value** breaks the line and never draws as 0. A company whose

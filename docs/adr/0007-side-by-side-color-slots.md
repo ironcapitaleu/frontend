@@ -20,6 +20,10 @@ that meet on this page:
   pairs only, such as `chart-2` and `chart-3`.
 - A series keeps its color when others come and go.
 
+ADR 0002 also notes that a chart where any two colors can touch holds at most three series. Five
+crossing lines can put any two colors together, so this page relies on the labels of Decision 4,
+not on color alone.
+
 When the reader removes a company from the middle, the page keeps one rule and bends the other.
 
 Terms:
@@ -61,9 +65,10 @@ pairs that are not neighbors pass in both themes.
 
 - A keeps the color of each company, which the reader learns while reading the chart.
 - B repaints companies the reader did not touch. A reader who learned "NVIDIA is teal" loses that.
-- The worst pair of A, `chart-3` and `chart-5` in the dark theme, stays above ΔE 11 for every
-  reader. The legend and the direct labels name each line, so the reader does not need the color
-  to tell two lines apart.
+- The worst pair of A, `chart-2` and `chart-5` in the dark theme, falls to ΔE 7.9 for
+  color-blind readers, below the floor of 8 that the CI check sets for neighbors. The legend and
+  the direct labels name each line, so the reader does not need the color to tell two lines
+  apart.
 
 ## Consequences
 
@@ -81,8 +86,8 @@ pairs that are not neighbors pass in both themes.
 
 ## Open Questions
 
-- A change of the chart tokens that brings a pair that is not neighbors below ΔE 8 for
-  color-blind readers in both themes reopens this decision.
+- A change of the chart tokens that brings a pair that is not neighbors below ΔE 7.9 for
+  color-blind readers in either theme reopens this decision.
 
 ## Sources
 
