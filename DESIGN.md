@@ -913,7 +913,7 @@ reads "Reports in EUR", with its own currency.
 The page has these regions, from top to bottom:
 
 1. **Masthead.** "Side by Side" in `font-classic`, and one line of muted copy.
-2. **Companies.** One removable chip per filled slot, in slot order. A chip
+2. **Companies.** One removable chip per held slot, in slot order. A chip
    carries the swatch of its slot, the ticker in mono, and the name. "+ Add a
    company" shows the count of held slots, such as "3 of 5", and opens a search over the
    names and tickers of `companies.json`. The search leaves out the companies
@@ -985,9 +985,10 @@ desktop and fewer on a narrow window.
 
 ### States
 
-- **Empty.** With no company in the URL, the page shows "Choose the companies
+- **Empty.** With no entry in the URL, the page shows "Choose the companies
   to compare", one line of muted copy, the search field, and a link to
-  `?companies=AAPL,MSFT,GOOGL`.
+  `?companies=AAPL,MSFT,GOOGL`. When every entry is an unknown ticker, the
+  page shows the dashed chips above the same empty state.
 - **Loading.** The chips show at once from `companies.json`, and each chip
   whose file is still loading reads "Loading". The chart shows its grid lines
   and the caption "Loading 2 of 3 companies", with `aria-busy`. The table rows

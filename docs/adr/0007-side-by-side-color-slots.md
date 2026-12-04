@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-04 ([STA-706 comment `15c5273b`](https://linear.app/state-machine/issue/STA-706#comment-15c5273b), accessed 2026-12-04). The lead confirmed the corrected ΔE figures on 2026-12-04 ([STA-706 comment `95d5a488`](https://linear.app/state-machine/issue/STA-706#comment-95d5a488), accessed 2026-12-04) |
+| Status | Accepted by the project lead on 2026-12-04 ([STA-706 comment `15c5273b`](https://linear.app/state-machine/issue/STA-706#comment-15c5273b), accessed 2026-12-04). The lead confirmed the corrected ΔE figures and the rule that an unknown ticker holds its slot, with its effect on the term "free slot" and Decision 3, on 2026-12-04 ([STA-706 comment `95d5a488`](https://linear.app/state-machine/issue/STA-706#comment-95d5a488), accessed 2026-12-04) |
 | Date | 2026-12-04 |
 | Deciders | The project lead |
 | Ticket | [STA-706](https://linear.app/state-machine/issue/STA-706) |
@@ -29,7 +29,7 @@ When the reader removes a company from the middle, the page keeps one rule and b
 Terms:
 
 - **Slot**: one of five places for a company, numbered 1 to 5. Slot `n` draws in `chart-n`.
-- **Free slot**: a slot with no entry, after a removal. An entry with an unknown ticker holds its
+- **Free slot**: a slot with no entry. An entry with an unknown ticker holds its
   slot until the reader removes it.
 
 ## Decision
