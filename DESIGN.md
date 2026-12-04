@@ -115,56 +115,102 @@ Two scales coexist as tokens:
 
 ## 3. Color
 
-The color story is the same balance: a **black-on-white classical base** (the
-temple mark, the reading surface) with a **single modern accent** used as a
-spark. The base is what makes the product feel timeless and trustworthy; the
-accent is what makes it feel alive and current. Restraint is what keeps the
-accent meaningful — the more sparingly it appears, the more modern and
-intentional it reads.
+The palette is **Broadsheet**: warm ink on ivory paper, like a fine financial
+paper, with **one ink-navy accent** used as a spark. The paper and the ink make
+the product feel timeless and trustworthy. The accent makes it feel alive.
+Restraint keeps the accent meaningful: the less often it appears, the more it
+says. The dark theme is neutral near-black with no tint, and a periwinkle
+accent. The [design canvas](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU)
+shows the palette on a company page tab, the screener, and the comparison page,
+in both themes. [ADR 0002](./docs/adr/0002-broadsheet-palette.md) records why
+this palette won.
 
-Colors are defined as CSS custom properties in `oklch()` and exposed to Tailwind
-as `--color-*` theme tokens. **Always style with the semantic tokens**
+Colors are CSS custom properties in `oklch()`, exposed to Tailwind as
+`--color-*` theme tokens. **Always style with the semantic tokens**
 (`bg-background`, `text-foreground`, `text-muted-foreground`, `border-border`,
-`bg-primary`, …) — never hard-code hex or raw `oklch()` in components, so that
-light/dark theming keeps working.
+`bg-primary`, and so on). Never hard-code hex or raw `oklch()` in components,
+so that light and dark theming keeps working.
 
-| Semantic token          | Role                                                   |
-| ----------------------- | ------------------------------------------------------ |
-| `background`/`foreground` | Page surface and primary ink.                        |
-| `primary`               | Brand accent — a blue-violet (hue ≈ 264).              |
-| `secondary` / `muted`   | Quiet surfaces and secondary text.                     |
-| `accent`                | Subtle hover/active fills.                             |
-| `destructive`           | Errors and dangerous actions (red).                    |
-| `positive` / `negative` | Gains and losses in data. Not for UI state.            |
-| `border` / `input` / `ring` | Hairlines, field borders, focus rings.             |
-| `chart-1` … `chart-5`   | Data-visualization series (blue-violet ramp). Each step reaches 3:1 on the card in both themes. The light ramp darkens from 1 to 5 and the dark ramp lightens, so `chart-1` is the quietest step in both. |
-| `sidebar-*`             | Sidebar-specific surface/accent variants.              |
+| Semantic token | Light | Dark | Role |
+| -------------- | ----- | ---- | ---- |
+| `background` | ivory paper | near-black | Page surface. |
+| `foreground` | warm black | off-white | Primary ink, and the ink of rules (§4). |
+| `card` | same as `background` | same as `background` | Sections sit on the page, so a card has no fill of its own. |
+| `popover` | a step toward white | a step toward grey | Floating surfaces: popovers, sheets, dialogs. |
+| `primary` | ink navy (hue ≈ 257) | periwinkle (hue ≈ 276) | The accent. Primary actions, the active tab, focus rings, the selected row mark. |
+| `secondary` / `muted` | warm grey-ivory | dark grey | Quiet fills: table stripes, inactive tracks. |
+| `muted-foreground` | warm grey | mid grey | Secondary text. Reaches 4.5:1 on `background` and `muted`. |
+| `accent` | a step darker than `muted` | a step lighter than `muted` | Hover fills and the selected table row. |
+| `destructive` | red | red | Errors and dangerous actions. |
+| `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
+| `border` / `input` / `ring` | warm hairline | dark hairline | Hairlines, field borders, focus rings. `ring` is the accent. |
+| `chart-1` … `chart-5` | navy, ochre, teal, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
+| `sidebar-*` | | | Sidebar variants of the tokens above. |
 
 `bg-input-opaque` paints the `input` fill as an opaque layer over the page
 background. Use it where an `input` surface sits on top of another fill, such
 as the rejected side of a slider that fills to its end. The dark `--input` is
 translucent, so plain `bg-input` there shows the fill underneath. It assumes
-the page background behind it, so on a card or popover surface it does not
-match.
+the page background behind it, so on a popover surface it does not match.
+
+### Chart colors
+
+The chart tokens name series. They are not steps of one ramp.
+
+- **Assign in order, never skip.** A chart with three series takes `chart-1`,
+  `chart-2`, and `chart-3`. Each pair of neighbors in this order stays apart
+  for protan and deutan readers, and each color reaches 3:1 on the page in
+  both themes. A pair that skips a step is not checked.
+- **Color follows the entity.** When the reader adds or removes a series,
+  such as a company in a comparison, the others keep their colors. A filter
+  never repaints the series that stay.
+- **Five colors at most.** A sixth series and later fold into one group drawn
+  in `chart-5`, or the chart splits into small multiples.
+- **Emphasis is not a series.** To stress one bar of a single series, such as
+  the latest year, draw it in `primary` and the rest in `chart-1`.
+- **Text keeps the text inks.** Labels, values, and legends use `foreground`
+  and `muted-foreground`, never a series color. A swatch beside the text
+  carries the identity.
+- **Check before you change.** Validate a change to a chart color with the
+  `dataviz` skill's palette validator in both themes, against `background` and
+  `popover`.
 
 ### Theming
 
 - Dark mode is class-based: the `.dark` class on an ancestor swaps the token
   values, driven by the `@custom-variant dark (&:is(.dark *))` declaration.
-- The palette is intentionally **low-chroma and restrained** — accent color is
-  used sparingly for emphasis, not decoration. Treat the accent as the modern
-  spark against the classical base: a little goes a long way.
+- The dark theme is chosen, not inverted. Its chart colors keep the light hues
+  and order, stepped for the dark page.
+- The palette is **low-chroma and restrained**. The accent marks emphasis,
+  never decoration.
 
 ---
 
 ## 4. Shape & elevation
 
-- **Radius** is driven by a single `--radius` base (`0.625rem`) with a derived
-  scale (`--radius-sm` … `--radius-4xl`). Prefer the `rounded-*` utilities that
-  map to these over ad-hoc pixel radii.
-- **Elevation is quiet.** Separation comes primarily from hairline `border`
-  tokens; shadows are reserved for genuinely floating surfaces (dialogs,
-  popovers). Avoid heavy drop shadows on inline content.
+> **Target state.** The colors of §3 are built. The composition below is the
+> target of STA-702 (frames, tables, radius) and STA-703 (controls). Audit
+> the components against it once both land.
+
+The page is composed like a printed page: **rules and whitespace separate,
+boxes do not.**
+[ADR 0003](./docs/adr/0003-broadsheet-composition.md) records why.
+
+- **Radius** comes from one `--radius` base with a derived scale
+  (`--radius-sm` … `--radius-4xl`). The target base is `0.125rem` (2 px), so
+  corners read as square without looking sharp. Prefer the `rounded-*`
+  utilities over pixel radii. Pills (`rounded-full`) stay for avatars and
+  status dots only.
+- **Rules, not boxes.** A section opens with a 2 px rule in `foreground` ink,
+  with its serif title under the rule. A section has no fill and no side
+  borders. A hairline in `border` divides lighter things, such as the tab strip
+  from the content.
+- **A double rule divides page regions,** such as two blocks of cards that
+  answer different questions.
+- **Elevation is quiet.** Only floating surfaces (popovers, sheets, dialogs)
+  take the `popover` fill and a shadow. Inline content never casts a shadow.
+- **Spacing.** 40 px between sections side by side, 48 px between page
+  regions, 40 px page margins on a desktop.
 
 ---
 
@@ -241,6 +287,32 @@ Two consequences shape everything we build:
 The `design` skill walks this decomposition; the `component-scaffold` skill
 generates each new piece with its full file set.
 
+### Composition
+
+> **Target state.** STA-702 and STA-703 build these rules into
+> `src/components/ui`.
+
+- **Tables.** A 2 px ink rule above the header, a 1 px ink rule under it, and
+  a 1 px ink rule closes the table. Rows alternate: every second row takes a
+  faint `muted` tint, so the eye holds its row across a wide table. The
+  stripes replace the hairlines between rows. The header has no fill. Numbers
+  are mono and right-aligned. A selected row takes the `accent` fill and a
+  2 px `primary` mark at its start.
+- **Tabs.** Plain text on the page, with a hairline under the strip. The
+  active tab is `foreground` ink in semibold with a 2 px `primary` underline.
+  No pill and no track fill.
+- **Buttons.** The primary action of a view is a solid `primary` fill. Other
+  buttons are outlined in ink or `border`, with no fill. All carry
+  `.btn-tactile`.
+- **Presets and filter chips.** Outlined in `muted-foreground` at the 2 px
+  radius. The active preset is inverted (`bg-foreground text-background`),
+  not accented. A removable chip carries its swatch when it names a series.
+- **Switches and toggle groups.** The on state is `primary`, the off track
+  is `input`.
+- **Charts.** A legend above the plot for two or more series, and direct
+  labels at the line ends for up to five. Grid lines are `border` hairlines,
+  axis text is `muted-foreground` in mono.
+
 ---
 
 ## 7. The Screener
@@ -261,7 +333,7 @@ The page has these regions, from top to bottom:
 
 1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy, and
    the `SearchBar`.
-2. **Strategy presets.** One row of pill buttons. The active preset is inverted
+2. **Strategy presets.** One row of preset buttons. The active preset is inverted
    (`bg-foreground text-background`), not accented.
 3. **Filter rail and results.** On a desktop (1024 px and wider), a 256 px
    filter rail sits left of the results. Below 1024 px, the rail moves into a
@@ -273,8 +345,8 @@ The page has these regions, from top to bottom:
 Rules for the screener:
 
 - **The accent appears in one place.** The selected part of each filter
-  histogram uses `chart-3`. The selected row carries a thin accent mark. Nothing
-  else on the page is accented.
+  histogram uses `primary`. The selected row carries a thin `primary` mark.
+  Nothing else on the page is accented.
 - **Numbers are mono and right-aligned.** A missing value is a dimmed `—`.
 - **Gains and losses use `positive` and `negative`.** A flat value (0.0%) is
   neutral. Never use raw Tailwind colors such as `emerald-500`. This rule is
@@ -283,8 +355,8 @@ Rules for the screener:
 - **Flags are outlined, not colored.** A marker such as "Near Low" uses the
   outline badge in `foreground` ink. It stands out by its border, and the
   accent stays reserved for the histograms.
-- **Hairlines separate, shadows float.** The table and the summary strip sit in
-  bordered frames. Only the preview sheet casts a shadow.
+- **Rules separate, shadows float.** The table and the summary strip follow
+  the table rules of §6. Only the preview sheet casts a shadow.
 - **Column groups carry meaning.** The table groups its columns under
   Valuation, Balance sheet, Shareholder yield, and Price.
 - **The preview never links to a missing page.** For a company without a
@@ -561,7 +633,7 @@ Financials has these cards, from top to bottom:
    total liabilities and equity. For cash flow, it draws operating cash flow,
    capital expenditure and share repurchases. The chart draws the fiscal
    years whatever the annual and quarterly switch says.
-   The lines use `chart-1`, `chart-3` and `chart-5`. A reported zero draws
+   The lines use `chart-1`, `chart-2` and `chart-3`. A reported zero draws
    a thin mark on the zero line, so it never reads as a missing year. Each
    bar's tap target is at least 24 × 24 px. This is an exception to the
    44 × 44 px rule in AGENTS.md "Navigation — Mobile Patterns": three
