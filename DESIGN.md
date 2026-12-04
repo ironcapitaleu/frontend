@@ -197,9 +197,8 @@ ticket that compares other libraries first.
 - **A payout is a bar.** A share that can pass 100%, such as returns over
   free cash flow, reads as an amount per period.
 - **A level over time is a line.** Margins, the R&D share, other shares that
-  stay between 0% and 100%, and shares outstanding draw straight segments
-  between the periods. A line is never
-  smoothed, and a single line has no area fill.
+  never pass 100%, and shares outstanding draw straight segments between the
+  periods. A line is never smoothed, and a single line has no area fill.
 - **One value axis.** A chart never has two value scales. Two measures of a
   different unit go in two charts.
 - **Bars start at zero.** The value axis of a bar chart holds zero. A negative
@@ -219,7 +218,8 @@ ticket that compares other libraries first.
 - **Lines** are 2 px wide with round joins. Markers are 8 px dots with a 2 px
   ring in the page color. A line shows a marker at its latest value, at the
   period under the pointer, and a hollow marker at each derived value. A
-  derived latest value takes the hollow marker.
+  derived latest value takes the hollow marker. A hollow marker is an 8 px
+  ring, 2 px wide, in the series color, filled with the page color.
 - **Grid lines** are horizontal `border` hairlines. A chart has no vertical
   grid lines and no axis line, except the zero line, a 1 px rule in
   `foreground`.
