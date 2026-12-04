@@ -431,48 +431,191 @@ generates each new piece with its full file set.
 
 ## 7. The Screener
 
-> **Target state.** This section records the approved screener redesign
-> (Linear epic P-STA-8). The shipped page reaches it through the PR stack that
-> starts at STA-199. Audit the live page against this section once that stack
-> lands.
+> **Target state.** This section records the approved design of the screener
+> on the gold files (Linear STA-699). The shipped page runs on sample data.
+> The build tickets of the Screener milestone of the epic MVP Integration
+> reach this design. Audit the live page against this section once they land.
 
 The screener is the product's main working surface, so the modern pole leads.
 The masthead title is the one classical moment on the page. The company
 preview repeats it once: the company's name is its serif title, because the
-sheet speaks about one company as a whole. The reference
-mockup is the
-[screener design canvas](https://claude.ai/artifact/8YXQqfS71dsioyMn4jvXfr).
+sheet speaks about one company as a whole. The reference mockup is the
+[screener design canvas](https://claude.ai/artifact/Euyw43dhj7tqEbXUexsbfB)
+(accessed 2026-12-04), drawn on the gold fixtures of six companies.
+
+### Data
+
+The screener reads `screener.json` of the gold files, schema version 1
+([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
+in `arkad`, accessed 2026-12-04). The file holds one entry per company: the latest fundamentals and
+the metrics over the trailing twelve months (TTM). It holds no prices. The
+company preview also reads `companies/{cik}.json` of the selected row, and only
+when the preview opens.
+
+- **A value of `null` is a missing value.** It reads as a dimmed `—`, never
+  as 0.
+- **A column without a gold field never shows in the table.** The column
+  picker lists it, disabled, with the line "Waits for prices" or "Waits for
+  data". The filter rail lists its filter the same way.
+- **The rows carry no charts.** A chart in a row needs a history per company,
+  and `screener.json` holds the latest values only. The charts live in the
+  company preview.
+
+### Layout
 
 The page has these regions, from top to bottom:
 
-1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy, and
-   the `SearchBar`.
-2. **Strategy presets.** One row of preset buttons. The active preset is inverted
+1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy
+   with the `as_of` date of the file, and the `SearchBar`.
+2. **Presets.** One row of preset buttons. The active preset is inverted
    (`bg-foreground text-background`), not accented.
 3. **Filter rail and results.** On a desktop (1024 px and wider), a 256 px
    filter rail sits left of the results. Below 1024 px, the rail moves into a
    sheet behind a "Filters" button.
-4. **Results.** A count and removable filter chips, a strip of medians for the
-   result set, then the table. Below 768 px, the table becomes a list of cards.
+4. **Results.** A count, removable filter chips, and the "Columns" button. A
+   strip of medians for the result set follows, then the table. Below 768 px,
+   the table becomes a list of cards with four figures each.
 5. **Company preview.** A side sheet that opens on a selected row.
 
-Rules for the screener:
+### Columns
 
-- **The accent appears in one place.** The selected part of each filter
+The table groups its columns. A group shows as a small-caps label above the
+column headers, with a hairline on its left. The company column leads every
+row: the name, then the ticker and the latest quarter end in mono.
+
+| Group | Column | Field of `screener.json` | Shown |
+| ----- | ------ | ------------------------ | ----- |
+| Company | Name, ticker | `name`, `ticker` | Always |
+| Company | Latest quarter | `latest_quarter_end` | Always, under the name |
+| Size and growth | Revenue | `revenue_ttm` | Default |
+| Size and growth | Growth | `revenue_growth_ttm` | Default |
+| Size and growth | Net income | `net_income_ttm` | Picker |
+| Margins | Gross | `gross_margin_ttm` | Default |
+| Margins | Operating | `operating_margin_ttm` | Default |
+| Margins | Net | `net_margin_ttm` | Default |
+| Margins | R&D share | `research_development_share_ttm` | Picker |
+| Cash flow | Free cash flow | `free_cash_flow_ttm` | Default |
+| Cash flow | FCF margin | `free_cash_flow_margin_ttm` | Default |
+| Balance sheet | Cash and investments | `cash_and_investments` | Picker |
+| Balance sheet | Long-term debt | `long_term_debt` | Picker |
+| Balance sheet | Net debt | `net_debt` | Default |
+| Balance sheet | Equity | `equity` | Picker |
+| Shares | Shares outstanding | `shares_outstanding` | Picker |
+| Shares | Shares, 1Y change | `shares_change_1y` | Default |
+
+"Default" columns show until the reader changes the set in the column
+picker. "Picker" columns show once the reader turns them on.
+
+These columns wait for data. The picker lists them, disabled, in their own
+groups:
+
+| Group | Column | Waits for |
+| ----- | ------ | --------- |
+| Valuation | Market cap, P/E, P/FCF, P/cash | Prices ([STA-281](https://linear.app/state-machine/issue/STA-281), accessed 2026-12-04) |
+| Shareholder yield | Dividend yield, buyback yield | Prices (STA-281) |
+| Price | Price, 1M change, 52-week range | Prices (STA-281) |
+| Balance sheet | Quick ratio, current ratio | New fields in `screener.json` |
+| Company | Sector, country | New fields in `screener.json`: the SIC code and the country |
+
+On a phone, each card shows four fixed figures: revenue, growth, operating
+margin, and free cash flow.
+
+### Filters
+
+The filter rail holds one section per column group, in the order of the
+table. Each numeric filter is a `DistributionSlider` over the values of all
+companies. A filter excludes a company whose value is missing. Revenue and net
+debt span a wide range, so their sliders use a signed log scale, with a linear
+band around zero: the thumb and the bars share one axis, and each bar covers
+an equal span of values on it. STA-730 adds this mode to `DistributionSlider`.
+The other sliders use a linear scale.
+
+| Filter | Field of `screener.json` | Bound |
+| ------ | ------------------------ | ----- |
+| Search | `name`, `ticker` | Text |
+| Revenue | `revenue_ttm` | Minimum |
+| Revenue growth | `revenue_growth_ttm` | Minimum |
+| Gross margin | `gross_margin_ttm` | Minimum |
+| Operating margin | `operating_margin_ttm` | Minimum |
+| Net margin | `net_margin_ttm` | Minimum |
+| FCF margin | `free_cash_flow_margin_ttm` | Minimum |
+| Net debt | `net_debt` | Maximum |
+| Shares, 1Y change | `shares_change_1y` | Maximum |
+
+The strip of medians shows the median growth, operating margin, FCF margin,
+net debt, and 1-year change in shares of the result set.
+
+### Presets
+
+A preset is named after its filters, never after a strategy or a judgment.
+The product shows facts from filings and gives no investment advice.
+
+| Preset | Filter | State |
+| ------ | ------ | ----- |
+| Revenue growth ≥ 20% | `revenue_growth_ttm` ≥ 0.20 | Active |
+| Operating margin ≥ 30% | `operating_margin_ttm` ≥ 0.30 | Active |
+| FCF margin ≥ 15% | `free_cash_flow_margin_ttm` ≥ 0.15 | Active |
+| Shares, 1Y change ≤ 0% | `shares_change_1y` ≤ 0 | Active |
+| P/E ≤ 12 and P/FCF ≤ 12 | P/E, P/FCF | Disabled, waits for prices |
+| P/E ≤ 20 and dividend yield ≥ 2% | P/E, dividend yield | Disabled, waits for prices |
+| Quick ratio ≥ 1 and current ratio ≥ 1.5 | Quick ratio, current ratio | Disabled, waits for data |
+| Within 20% of the 52-week low, down ≥ 3% in a month | 52-week low, 1M change | Disabled, waits for prices |
+
+A disabled preset is outlined in a dashed `border` with `muted-foreground`
+text and the line "Waits for prices" or "Waits for data", as its row says. It
+turns active when its fields exist.
+
+### Company preview
+
+The preview is a side sheet with these parts, from top to bottom:
+
+1. **Title.** The company name in `font-classic`, then the ticker, the CIK,
+   and the end of the TTM period in mono.
+2. **Why it matched.** One line per active filter, with the value of the
+   company and the bound.
+3. **Key figures.** Every gold column of the table, in a three-column grid.
+   A flow reads over the TTM period, and a balance at the latest quarter end.
+   The 1-year change in shares is `shares_change_1y` as `gold/DESIGN.md`
+   defines it.
+4. **Charts.** Four charts of the last ten fiscal years, from
+   `companies/{cik}.json`, in this order:
+   - **Revenue**: bars of `lines.Revenue`. The latest year takes `primary`.
+   - **Margins**: lines of `metrics.gross_margin`, `metrics.operating_margin`,
+     and `metrics.net_margin`.
+   - **Free cash flow and shareholder returns**: bars of
+     `metrics.free_cash_flow` and `metrics.shareholder_returns`, side by side.
+   - **Shares outstanding**: a line of `shares.shares_outstanding` at the
+     balance sheet date within 45 days of each fiscal year end, as card 4.4
+     of §8 takes it. A caption names each split that `shares.split_factor`
+     shows, as card 1.6 of §8 does.
+5. **Footer.** "Open company page" as the inverted primary action, and
+   "Close".
+
+The charts follow the shared chart rules of §3. They show fiscal years only:
+the company page owns the quarterly view. While the company file loads, each
+chart shows a skeleton of its plot. If the file fails to load, one line of
+`muted-foreground` text replaces the charts, and the key figures stay.
+
+### Rules for the screener
+
+- **The accent appears in three places.** The selected part of each filter
   histogram uses `primary`. The selected row carries a thin `primary` mark.
-  Nothing else on the page is accented.
+  The latest bar of the preview's revenue chart uses `primary`. Nothing else
+  on the page is accented.
 - **Numbers are mono and right-aligned.** A missing value is a dimmed `—`.
-- **Gains and losses use `positive` and `negative`.** A flat value (0.0%) is
-  neutral. Never use raw Tailwind colors such as `emerald-500`. This rule is
+- **Gains and losses use `positive` and `negative`.** Only revenue growth and
+  free cash flow take them, by the sign of the value. The 1-year change in
+  shares and net debt stay in `foreground` ink with their sign, because
+  a color on them reads as a judgment. The strip of medians and the phone
+  cards follow the same rule. A flat value (0.0%) is neutral.
+  Never use raw Tailwind colors such as `emerald-500`. This rule is
   documentation only for now, because the `SearchBar` gradient still uses raw
   colors. STA-210 migrates it and adds a CI gate.
-- **Flags are outlined, not colored.** A marker such as "Near Low" uses the
-  outline badge in `foreground` ink. It stands out by its border, and the
-  accent stays reserved for the histograms.
+- **Flags are outlined, not colored.** A flag, such as "Near Low" once
+  prices exist (STA-281), uses the outline badge in `foreground` ink. It stands out by its border, and the
+  accent stays reserved.
 - **Rules separate, shadows float.** The table and the summary strip follow
   the table rules of §6. Only the preview sheet casts a shadow.
-- **Column groups carry meaning.** The table groups its columns under
-  Valuation, Balance sheet, Shareholder yield, and Price.
 - **The preview never links to a missing page.** For a company without a
   company page, the footer shows the "Open company page" button disabled, with
   "Company page coming soon" below it in `muted-foreground`. §8 names the
