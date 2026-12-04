@@ -1,4 +1,4 @@
-# Iron Capital — Documentation Guidelines
+# Arkadic — Documentation Guidelines
 
 This document defines the standards for writing frontend documentation. It tells
 you **what** to document, **how** to structure it, and **where** examples live.

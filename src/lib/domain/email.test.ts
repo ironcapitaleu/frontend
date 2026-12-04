@@ -14,9 +14,9 @@ function reasonOf(raw: string): InvalidEmailReason | "accepted" {
 
 describe("Email", () => {
 	it("should expose the normalised value when the input is valid", () => {
-		const expectedResult = "investor@ironcapital.test";
+		const expectedResult = "investor@arkadic.test";
 
-		const result = Email.parse("  Investor@IronCapital.test  ").value;
+		const result = Email.parse("  Investor@Arkadic.test  ").value;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -24,15 +24,15 @@ describe("Email", () => {
 	it("should expose the local part when constructed", () => {
 		const expectedResult = "investor";
 
-		const result = Email.parse("investor@ironcapital.test").localPart;
+		const result = Email.parse("investor@arkadic.test").localPart;
 
 		expect(result).toBe(expectedResult);
 	});
 
 	it("should expose the domain when constructed", () => {
-		const expectedResult = "ironcapital.test";
+		const expectedResult = "arkadic.test";
 
-		const result = Email.parse("investor@ironcapital.test").domain;
+		const result = Email.parse("investor@arkadic.test").domain;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -40,8 +40,8 @@ describe("Email", () => {
 	it("should treat two emails with the same address as equal", () => {
 		const expectedResult = true;
 
-		const result = Email.parse("investor@ironcapital.test").equals(
-			Email.parse("INVESTOR@ironcapital.test"),
+		const result = Email.parse("investor@arkadic.test").equals(
+			Email.parse("INVESTOR@arkadic.test"),
 		);
 
 		expect(result).toBe(expectedResult);
@@ -50,25 +50,25 @@ describe("Email", () => {
 	it("should treat two emails with different addresses as unequal", () => {
 		const expectedResult = false;
 
-		const result = Email.parse("investor@ironcapital.test").equals(
-			Email.parse("analyst@ironcapital.test"),
+		const result = Email.parse("investor@arkadic.test").equals(
+			Email.parse("analyst@arkadic.test"),
 		);
 
 		expect(result).toBe(expectedResult);
 	});
 
 	it("should serialise to the plain string when JSON-stringified", () => {
-		const expectedResult = '"investor@ironcapital.test"';
+		const expectedResult = '"investor@arkadic.test"';
 
-		const result = JSON.stringify(Email.parse("investor@ironcapital.test"));
+		const result = JSON.stringify(Email.parse("investor@arkadic.test"));
 
 		expect(result).toBe(expectedResult);
 	});
 
 	it("should render as the plain string in a template literal", () => {
-		const expectedResult = "investor@ironcapital.test";
+		const expectedResult = "investor@arkadic.test";
 
-		const result = `${Email.parse("investor@ironcapital.test")}`;
+		const result = `${Email.parse("investor@arkadic.test")}`;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -88,23 +88,23 @@ describe("Email", () => {
 describe("Email validity", () => {
 	const cases: ReadonlyArray<{ input: string; valid: boolean }> = [
 		// Accepted
-		{ input: "investor@ironcapital.test", valid: true },
-		{ input: "  Investor@IronCapital.test  ", valid: true },
+		{ input: "investor@arkadic.test", valid: true },
+		{ input: "  Investor@Arkadic.test  ", valid: true },
 		{ input: "a@b.co", valid: true },
 		// Plus-addressing aliases
 		{ input: "some-user+alias@gmail.com", valid: true },
-		{ input: "investor+monthly-report@ironcapital.test", valid: true },
+		{ input: "investor+monthly-report@arkadic.test", valid: true },
 		// Subdomains (and both together)
-		{ input: "analyst@research.ironcapital.test", valid: true },
+		{ input: "analyst@research.arkadic.test", valid: true },
 		{ input: "first.last+tag@sub.domain.co.uk", valid: true },
 		// Rejected
 		{ input: "   ", valid: false },
-		{ input: "investor.ironcapital.test", valid: false },
-		{ input: "investor@ironcapital", valid: false },
-		{ input: "@ironcapital.test", valid: false },
-		{ input: "investor@corp@ironcapital.test", valid: false },
-		{ input: "in vestor@ironcapital.test", valid: false },
-		{ input: "investor@ironcapital.test.", valid: false },
+		{ input: "investor.arkadic.test", valid: false },
+		{ input: "investor@arkadic", valid: false },
+		{ input: "@arkadic.test", valid: false },
+		{ input: "investor@corp@arkadic.test", valid: false },
+		{ input: "in vestor@arkadic.test", valid: false },
+		{ input: "investor@arkadic.test.", valid: false },
 	];
 
 	it.each(cases)(
@@ -123,11 +123,11 @@ describe("Email validity", () => {
 describe("Email rejection reasons", () => {
 	const cases: ReadonlyArray<{ input: string; reason: InvalidEmailReason }> = [
 		{ input: "   ", reason: "empty" },
-		{ input: "in vestor@ironcapital.test", reason: "contains-whitespace" },
-		{ input: "investor.ironcapital.test", reason: "missing-at" },
-		{ input: "investor@corp@ironcapital.test", reason: "multiple-at" },
-		{ input: "@ironcapital.test", reason: "empty-local-part" },
-		{ input: "investor@ironcapital", reason: "invalid-domain" },
+		{ input: "in vestor@arkadic.test", reason: "contains-whitespace" },
+		{ input: "investor.arkadic.test", reason: "missing-at" },
+		{ input: "investor@corp@arkadic.test", reason: "multiple-at" },
+		{ input: "@arkadic.test", reason: "empty-local-part" },
+		{ input: "investor@arkadic", reason: "invalid-domain" },
 	];
 
 	it.each(cases)(

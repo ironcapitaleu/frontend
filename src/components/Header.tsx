@@ -33,10 +33,10 @@ function Header() {
 					aria-label="Main navigation"
 					className="flex items-center justify-between h-16"
 				>
-					<Link to="/" aria-label="Iron Capital home">
+					<Link to="/" aria-label="Arkadic home">
 						<img
 							src="/icon.svg"
-							alt="Iron Capital"
+							alt="Arkadic"
 							className="w-9 h-9 rounded-full object-cover"
 						/>
 					</Link>

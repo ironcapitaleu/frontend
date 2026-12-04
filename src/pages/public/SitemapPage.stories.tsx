@@ -5,7 +5,7 @@ import SitemapPage from "./SitemapPage";
 
 /**
  * The Sitemap page: a static, three-column index of the site's routes grouped
- * under Iron Capital, Tools, and Account. It holds no state and takes no props,
+ * under Arkadic, Tools, and Account. It holds no state and takes no props,
  * so its single meaningful state is the rendered link index — captured here for
  * the visual (Layer 2) record. Wrapped in a `MemoryRouter` because every entry
  * is a react-router `<Link>`.

@@ -1,4 +1,4 @@
-# Iron Capital — Frontend Testing Doctrine
+# Arkadic — Frontend Testing Doctrine
 
 This document is the single source of truth for **how we write frontend tests**.
 It is a companion to [AGENTS.md](./AGENTS.md) (general engineering guidelines)
@@ -121,16 +121,16 @@ So do not end on a matcher that drops `expectedResult` — an argument-less
 `expect(el).toBeInTheDocument()`, where `expectedResult` lived only in the query,
 is *not* the shape. And prefer asserting **what the content actually is** over a
 `true`/`false` presence flag: `expect(result).toBe(true)` tells a failing reader
-nothing, `expect(result).toBe("Iron Capital")` tells them everything.
+nothing, `expect(result).toBe("Arkadic")` tells them everything.
 
 - **Rendered text (default)** — assert the text against the expected string.
   Reach for a jest-dom matcher that *takes* the expected value so it keeps the
   pretty-diff:
 
   ```ts
-  const expectedResult = "Iron Capital";
+  const expectedResult = "Arkadic";
 
-  const result = screen.getByRole("heading", { name: /Iron Capital/i });
+  const result = screen.getByRole("heading", { name: /Arkadic/i });
 
   expect(result).toHaveTextContent(expectedResult);
   ```
@@ -139,7 +139,7 @@ nothing, `expect(result).toBe("Iron Capital")` tells them everything.
   `toHaveAttribute(name, expectedResult)` follow the same shape — use the one
   that names the outcome. For an element with no text of its own (an icon link
   carrying an `aria-label`), assert its accessible name:
-  `expect(result).toHaveAccessibleName("Iron Capital home")`.
+  `expect(result).toHaveAccessibleName("Arkadic home")`.
 
 - **Pure existence / absence (fallback)** — only when there is genuinely no
   content to compare, reduce to a boolean: `const result = screen.queryByText("…")

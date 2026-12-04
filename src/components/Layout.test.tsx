@@ -30,7 +30,7 @@ describe("Layout", () => {
 			</Routes>,
 		);
 
-		const expectedResult = `© ${new Date().getFullYear()} Iron Capital. All rights reserved.`;
+		const expectedResult = `© ${new Date().getFullYear()} Arkadic. All rights reserved.`;
 
 		const result = screen.getByText(/All rights reserved/i);
 
