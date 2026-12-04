@@ -14,6 +14,15 @@ function sitemapXmlPaths(): string[] {
 	return paths.sort();
 }
 
+// The distinct origins of the <loc> entries in public/sitemap.xml.
+function sitemapXmlOrigins(): string[] {
+	const xml = readFileSync("public/sitemap.xml", "utf8");
+	const origins = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+		(match) => new URL(match[1]).origin,
+	);
+	return [...new Set(origins)];
+}
+
 describe("sitemap consistency", () => {
 	it("should register every discovered page module and no phantom pages", () => {
 		const expectedResult = SITEMAP_MEMBERS.map(
@@ -29,6 +38,14 @@ describe("sitemap consistency", () => {
 		const expectedResult = SITEMAP_MEMBERS.map((member) => member.path).sort();
 
 		const result = sitemapXmlPaths();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name only the canonical origin in the sitemap xml", () => {
+		const expectedResult = ["https://arkadic.com"];
+
+		const result = sitemapXmlOrigins();
 
 		expect(result).toEqual(expectedResult);
 	});
