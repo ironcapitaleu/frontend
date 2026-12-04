@@ -206,8 +206,8 @@ export function loadedSections<K extends CompanySectionKey>(
 
 /** The two sides of each pair of bars in card 1.4, with the chart token of each. */
 export const SIDES = [
-	{ key: "assets", label: "Assets", fill: "bg-chart-2" },
-	{ key: "liabilities", label: "Liabilities", fill: "bg-chart-3" },
+	{ key: "assets", label: "Assets", fill: "bg-chart-1" },
+	{ key: "liabilities", label: "Liabilities", fill: "bg-chart-2" },
 ] as const;
 
 /** How one bar of card 1.4 draws. */

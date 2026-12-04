@@ -14,85 +14,90 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.13 0.028 261.692);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.13 0.028 261.692);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.13 0.028 261.692);
-	--primary: oklch(0.488 0.243 264.376);
-	--primary-foreground: oklch(0.97 0.014 254.604);
-	--secondary: oklch(0.967 0.001 286.375);
-	--secondary-foreground: oklch(0.21 0.006 285.885);
-	--muted: oklch(0.967 0.003 264.542);
-	--muted-foreground: oklch(0.551 0.027 264.364);
-	--accent: oklch(0.967 0.003 264.542);
-	--accent-foreground: oklch(0.21 0.034 264.665);
-	--destructive: oklch(0.577 0.245 27.325);
+	/* Broadsheet: warm ivory paper and warm black ink, with one ink-navy accent. */
+	--background: oklch(0.968 0.009 84.6);
+	--foreground: oklch(0.215 0.011 80.6);
+	/* Sections sit on the paper, so a card has the page's color. Floating
+	   surfaces lift a step toward white. */
+	--card: oklch(0.968 0.009 84.6);
+	--card-foreground: oklch(0.215 0.011 80.6);
+	--popover: oklch(0.986 0.006 84.6);
+	--popover-foreground: oklch(0.215 0.011 80.6);
+	--primary: oklch(0.347 0.075 257.2);
+	--primary-foreground: oklch(0.968 0.009 84.6);
+	--secondary: oklch(0.947 0.012 84.6);
+	--secondary-foreground: oklch(0.215 0.011 80.6);
+	--muted: oklch(0.947 0.012 84.6);
+	--muted-foreground: oklch(0.463 0.016 78.2);
+	--accent: oklch(0.93 0.016 82.8);
+	--accent-foreground: oklch(0.215 0.011 80.6);
+	--destructive: oklch(0.55 0.22 27.325);
 	/* Gain and loss share lightness and chroma, so neither outweighs the other.
-	   Chroma 0.14 is the most the green holds inside sRGB at this lightness. */
-	--positive: oklch(0.52 0.14 150);
-	--negative: oklch(0.52 0.14 27);
-	--border: oklch(0.928 0.006 264.531);
-	--input: oklch(0.928 0.006 264.531);
-	--ring: oklch(0.707 0.022 261.325);
-	/* Every chart step reaches 3:1 on the card, as WCAG 1.4.11 asks of a
-	   graphical object. The ramp darkens from chart-1 to chart-5. */
-	--chart-1: oklch(0.65 0.15 251.813);
-	--chart-2: oklch(0.623 0.214 259.815);
-	--chart-3: oklch(0.546 0.245 262.881);
-	--chart-4: oklch(0.488 0.243 264.376);
-	--chart-5: oklch(0.424 0.199 265.638);
+	   At 0.50 and 0.13 both reach 4.5:1 on `muted`. */
+	--positive: oklch(0.5 0.13 150);
+	--negative: oklch(0.5 0.13 27);
+	--border: oklch(0.875 0.018 81.3);
+	--input: oklch(0.875 0.018 81.3);
+	--ring: oklch(0.347 0.075 257.2);
+	/* Chart colors name series, in a fixed order: navy, ochre, teal, plum,
+	   olive. Each reaches 3:1 on the paper, and each neighbor pair stays apart
+	   for protan and deutan readers. */
+	--chart-1: oklch(0.549 0.13 255.1);
+	--chart-2: oklch(0.469 0.105 64.9);
+	--chart-3: oklch(0.629 0.11 185.3);
+	--chart-4: oklch(0.43 0.131 340);
+	--chart-5: oklch(0.57 0.13 130.2);
 	--radius: 0.625rem;
-	--sidebar: oklch(0.985 0.002 247.839);
-	--sidebar-foreground: oklch(0.13 0.028 261.692);
-	--sidebar-primary: oklch(0.546 0.245 262.881);
-	--sidebar-primary-foreground: oklch(0.97 0.014 254.604);
-	--sidebar-accent: oklch(0.967 0.003 264.542);
-	--sidebar-accent-foreground: oklch(0.21 0.034 264.665);
-	--sidebar-border: oklch(0.928 0.006 264.531);
-	--sidebar-ring: oklch(0.707 0.022 261.325);
+	--sidebar: oklch(0.947 0.012 84.6);
+	--sidebar-foreground: oklch(0.215 0.011 80.6);
+	--sidebar-primary: oklch(0.347 0.075 257.2);
+	--sidebar-primary-foreground: oklch(0.968 0.009 84.6);
+	--sidebar-accent: oklch(0.93 0.016 82.8);
+	--sidebar-accent-foreground: oklch(0.215 0.011 80.6);
+	--sidebar-border: oklch(0.875 0.018 81.3);
+	--sidebar-ring: oklch(0.347 0.075 257.2);
 }
 
 /* The dark tokens are for the screen. Paper is white, so a page printed from
    the dark theme keeps the light tokens of `:root`. */
 @media screen {
+	/* Neutral near-black with no tint, and a periwinkle accent. */
 	.dark {
-		--background: oklch(0.13 0.028 261.692);
-		--foreground: oklch(0.985 0.002 247.839);
-		--card: oklch(0.21 0.034 264.665);
-		--card-foreground: oklch(0.985 0.002 247.839);
-		--popover: oklch(0.21 0.034 264.665);
-		--popover-foreground: oklch(0.985 0.002 247.839);
-		--primary: oklch(0.42 0.18 266);
-		--primary-foreground: oklch(0.97 0.014 254.604);
-		--secondary: oklch(0.274 0.006 286.033);
-		--secondary-foreground: oklch(0.985 0 0);
-		--muted: oklch(0.278 0.033 256.848);
-		--muted-foreground: oklch(0.707 0.022 261.325);
-		--accent: oklch(0.278 0.033 256.848);
-		--accent-foreground: oklch(0.985 0.002 247.839);
+		--background: oklch(0.15 0 0);
+		--foreground: oklch(0.967 0 0);
+		--card: oklch(0.15 0 0);
+		--card-foreground: oklch(0.967 0 0);
+		--popover: oklch(0.2 0 0);
+		--popover-foreground: oklch(0.967 0 0);
+		--primary: oklch(0.755 0.126 276);
+		--primary-foreground: oklch(0.15 0 0);
+		--secondary: oklch(0.218 0 0);
+		--secondary-foreground: oklch(0.967 0 0);
+		--muted: oklch(0.218 0 0);
+		--muted-foreground: oklch(0.715 0 0);
+		--accent: oklch(0.252 0 0);
+		--accent-foreground: oklch(0.967 0 0);
 		--destructive: oklch(0.704 0.191 22.216);
 		--positive: oklch(0.72 0.14 150);
 		--negative: oklch(0.72 0.14 27);
-		--border: oklch(1 0 0 / 10%);
+		--border: oklch(0.285 0 0);
 		--input: oklch(1 0 0 / 15%);
-		--ring: oklch(0.551 0.027 264.364);
-		/* The dark ramp runs the other way: it lightens from chart-1 to chart-5,
-		   so chart-1 stays the quietest step and each one reaches 3:1 on the card. */
-		--chart-1: oklch(0.6 0.2 262);
-		--chart-2: oklch(0.67 0.17 260);
-		--chart-3: oklch(0.74 0.13 257);
-		--chart-4: oklch(0.81 0.085 254);
-		--chart-5: oklch(0.88 0.05 252);
-		--sidebar: oklch(0.21 0.034 264.665);
-		--sidebar-foreground: oklch(0.985 0.002 247.839);
-		--sidebar-primary: oklch(0.623 0.214 259.815);
-		--sidebar-primary-foreground: oklch(0.97 0.014 254.604);
-		--sidebar-accent: oklch(0.278 0.033 256.848);
-		--sidebar-accent-foreground: oklch(0.985 0.002 247.839);
-		--sidebar-border: oklch(1 0 0 / 10%);
-		--sidebar-ring: oklch(0.551 0.027 264.364);
+		--ring: oklch(0.755 0.126 276);
+		/* The same five hues in the same order, stepped for the dark page. Each
+		   reaches 3:1 on the background and on the popover. */
+		--chart-1: oklch(0.66 0.13 255.1);
+		--chart-2: oklch(0.58 0.13 64.8);
+		--chart-3: oklch(0.681 0.115 185.3);
+		--chart-4: oklch(0.58 0.131 340.3);
+		--chart-5: oklch(0.661 0.131 130.2);
+		--sidebar: oklch(0.2 0 0);
+		--sidebar-foreground: oklch(0.967 0 0);
+		--sidebar-primary: oklch(0.755 0.126 276);
+		--sidebar-primary-foreground: oklch(0.15 0 0);
+		--sidebar-accent: oklch(0.252 0 0);
+		--sidebar-accent-foreground: oklch(0.967 0 0);
+		--sidebar-border: oklch(0.285 0 0);
+		--sidebar-ring: oklch(0.755 0.126 276);
 	}
 }
 

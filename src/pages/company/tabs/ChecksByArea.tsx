@@ -186,7 +186,7 @@ function Ring({ met, total }: { met: number; total: number }) {
 			>
 				{[
 					["stroke-muted-foreground/30", "1 0"],
-					["stroke-chart-2", `${share} 1`],
+					["stroke-chart-1", `${share} 1`],
 				].map(([ink, dash]) => (
 					<circle
 						key={ink}

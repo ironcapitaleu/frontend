@@ -126,8 +126,8 @@ function miniBars(series: Series): MiniBars {
  * It draws the years the series has, up to the last ten. A negative value
  * draws below the zero line. A reported zero draws a 2 px mark on the zero
  * line. A missing or non-finite point leaves a gap with a small dot on the
- * zero line, so it never reads as zero. The latest year
- * draws in a stronger fill. The bars form a list, one item per year. The
+ * zero line, so it never reads as zero. The earlier years draw in `chart-1`,
+ * and the latest year in the stronger `primary`. The bars form a list, one item per year. The
  * name of each item is its year and value, with a dash for a missing year.
  * A known year's bar is a button, so hover, focus, a click or a tap opens its
  * card. A missing year has no source, so it is no button. There are no axes. The chart fills the width of
@@ -189,7 +189,7 @@ function MiniBarChart({
 									className={cn(
 										"absolute inset-x-0 mx-auto block max-w-6",
 										bar.value > 0 ? "rounded-t-sm" : "rounded-b-sm",
-										index === bars.length - 1 ? "bg-chart-3" : "bg-chart-1",
+										index === bars.length - 1 ? "bg-primary" : "bg-chart-1",
 									)}
 									style={barStyle(bar)}
 								/>

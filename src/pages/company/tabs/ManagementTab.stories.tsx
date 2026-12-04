@@ -435,7 +435,7 @@ export const PayPartsAgree: Story = {
 	},
 };
 
-/** Cards 6.2 and 6.5 in the dark theme. The four parts of pay take `chart-1` to `chart-4` of the dark ramp, and the insider bars take `chart-1`, each at 3:1 on the card. */
+/** Cards 6.2 and 6.5 in the dark theme. The four parts of pay take the dark steps of `chart-1` to `chart-4`, and the insider bars take `chart-1`, each at 3:1 on the card. */
 export const PayDark: Story = {
 	globals: { theme: "dark" },
 };

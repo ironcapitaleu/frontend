@@ -1,0 +1,77 @@
+# ADR 0003: Compose Pages with Rules and Striped Tables, Not Boxes
+
+| Field | Value |
+| ----- | ----- |
+| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04) |
+| Date | 2026-12-04 |
+| Deciders | The project lead |
+| Ticket | [STA-701](https://linear.app/state-machine/issue/STA-701) |
+
+## Context
+
+The components of `src/components/ui` used the composition of shadcn: filled cards with a border
+and a 10 px radius (`--radius: 0.625rem`), tabs on a filled track, pill buttons, and tables with a
+hairline under each row. On 2026-12-04 the lead asked for a "luxurious editorial feel" and said
+"it's rather about coloring, composition, etc. for me right now for the components" (STA-701,
+accessed 2026-12-04).
+
+The choice binds the restyle tickets STA-702 (frames, tables, radius) and STA-703 (controls), the
+chart-first company page (STA-698), the chart-first screener (STA-699), and the comparison page.
+
+Terms:
+
+- **Rule**: a horizontal line in `foreground` ink, 1 px or 2 px, as in print.
+- **Hairline**: a 1 px line in `border`.
+- **Stripe**: the faint `muted` fill of every second table row.
+
+## Decision
+
+1. **Rules separate, boxes do not.** A section opens with a 2 px rule, its serif title under it.
+   A section has no fill and no side borders. A double rule divides page regions.
+2. **The radius base drops to `0.125rem` (2 px).**
+3. **Tables follow print, with stripes.** A 2 px rule above the header, a 1 px rule under it, a
+   1 px rule at the end. Every second row takes a stripe, which replaces the hairlines between
+   rows. A selected row takes the `accent` fill and a 2 px `primary` mark at its start.
+4. **Controls stay quiet.** Tabs are text with a 2 px `primary` underline on the active one.
+   Buttons other than the primary action are outlined. The active preset is inverted.
+5. **Only floating surfaces cast a shadow.**
+
+## Options Considered
+
+Drawn on 2026-12-04 on the design canvas
+([Arkadic: Color and Composition Directions](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU),
+accessed 2026-12-04), each on Apple's Margins tab and the six-company screener from the gold
+fixtures.
+
+| Option | Sections | Radius | Tabs | Tables |
+| ------ | -------- | ------ | ---- | ------ |
+| **A: Broadsheet (chosen), with stripes** | open, 2 px ink rule on top | 2 px | text, underline | ink rules, striped rows |
+| B: Private Bank | white cards, 1 px border | 10 px | segmented track | header band, hairlines |
+| C: Gallery | open, hairline under the title | 0 | inverted block | no lines, wide rows |
+
+- The lead chose A: "I like the open layout for 1 & 2" (2026-12-04). Screenshots 1 and 2 showed A.
+- The lead then asked for stripes: "use slight off coloring for different rows in tables so that
+  one row appears in a slightly different color than the ones above or below it", and "In an
+  alternating way" (2026-12-04). A drew hairlines between rows. The stripes replace them.
+
+## Consequences
+
+- STA-702 and STA-703 restyle the components. Until both merge, the components keep the shadcn
+  composition with the new colors.
+- The stripe is `muted` on `background`. Text on a stripe keeps 4.5:1: `muted-foreground`,
+  `positive`, and `negative` were checked on `muted` in both themes on 2026-12-04.
+- The selected row uses `accent`, one step stronger than the stripe, so selection never reads as
+  a stripe.
+- Pills (`rounded-full`) stay for avatars and status dots only.
+
+## Open Questions
+
+- A table on a phone below 768 px turns into a list of cards (`DESIGN.md` §7). Whether those cards
+  take rules or stripes is open. STA-702 answers it.
+
+## Sources
+
+- STA-701 description and the lead's answers in the session of 2026-12-04, accessed 2026-12-04.
+- Contrast of text on `muted`, computed on 2026-12-04 with `contrast()` of the `dataviz` skill's
+  `validate_palette.js`: light `muted-foreground` 6.03:1, `positive` 4.81:1, `negative` 5.52:1,
+  dark `muted-foreground` 6.90:1, `positive` 7.44:1, `negative` 6.60:1.

@@ -147,7 +147,7 @@ function ScreenerTable({
 										className={cn(
 											"px-4 py-2.5",
 											isSelected &&
-												"shadow-[inset_3px_0_0_var(--color-chart-3)]",
+												"shadow-[inset_3px_0_0_var(--color-primary)]",
 										)}
 									>
 										<button

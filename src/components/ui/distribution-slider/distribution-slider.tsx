@@ -47,7 +47,7 @@ interface DistributionSliderProps
  * at the ends.
  *
  * While the slider narrows the range, the bars that lie wholly inside it take
- * the `chart-3` accent. The track and thumbs stay in neutral ink, so the
+ * the `primary` accent. The track and thumbs stay in neutral ink, so the
  * histogram carries the only color. This is the one accent on the screener page
  * (DESIGN.md §7). Use a plain `Slider` when no distribution is available.
  */
@@ -113,7 +113,7 @@ function DistributionSlider({
 						data-selected={selected[index] || undefined}
 						className={cn(
 							"flex-1 rounded-t-[1px] transition-colors",
-							selected[index] ? "bg-chart-3" : "bg-muted-foreground/25",
+							selected[index] ? "bg-primary" : "bg-muted-foreground/25",
 						)}
 						style={{
 							// A bar with any company stays at least 2 px, taller than

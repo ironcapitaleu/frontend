@@ -62,7 +62,7 @@ export const Full: Story = {
 
 		const expectedResult = true;
 
-		const result = bars[bars.length - 1]?.classList.contains("bg-chart-3");
+		const result = bars[bars.length - 1]?.classList.contains("bg-primary");
 
 		await expect(result).toBe(expectedResult);
 	},

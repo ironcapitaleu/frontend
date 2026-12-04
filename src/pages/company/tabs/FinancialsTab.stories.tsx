@@ -333,8 +333,8 @@ export const BarTargetsNearTheEdge: Story = {
 };
 
 /**
- * The chart in the dark theme. Each line's fill comes from the dark chart
- * ramp and reaches 3:1 on the dark card, so the three lines read apart.
+ * The chart in the dark theme. Each line takes the dark step of its chart
+ * color and reaches 3:1 on the dark card, so the three lines read apart.
  */
 export const ChartDark: Story = {
 	globals: { ...desktop, theme: "dark" },
