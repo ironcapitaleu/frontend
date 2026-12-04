@@ -1,6 +1,6 @@
 # Iron Capital Frontend
 
-A modern React + Vite application for Iron Capital's investment partnership website (ironcapital.eu).
+A modern React + Vite application for Iron Capital's investment partnership website (arkadic.com).
 
 ## Features
 
