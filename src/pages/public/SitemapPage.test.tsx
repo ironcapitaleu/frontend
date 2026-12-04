@@ -25,12 +25,12 @@ describe("SitemapPage", () => {
 		expect(result).toHaveAttribute("href", expectedResult);
 	});
 
-	it("should group the site's routes under the Iron Capital heading", () => {
+	it("should group the site's routes under the Arkadic heading", () => {
 		render(<SitemapPage />);
 
-		const expectedResult = "Iron Capital";
+		const expectedResult = "Arkadic";
 
-		const result = screen.getByRole("heading", { name: "Iron Capital" });
+		const result = screen.getByRole("heading", { name: "Arkadic" });
 
 		expect(result).toHaveTextContent(expectedResult);
 	});

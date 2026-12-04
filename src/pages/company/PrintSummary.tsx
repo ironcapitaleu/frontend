@@ -175,7 +175,7 @@ function PrintMasthead({ masthead }: { masthead: MastheadSection }) {
 		<header className="flex items-end justify-between gap-6 border-b-2 border-foreground pb-3">
 			<div className="flex min-w-0 flex-col gap-1">
 				<p className="font-classic text-base uppercase tracking-widest">
-					Iron Capital
+					Arkadic
 				</p>
 				<h1 className="font-classic text-4xl font-medium leading-tight">
 					{masthead.name}

@@ -10,7 +10,7 @@ describe("Header", () => {
 
 		const expectedResult = "/";
 
-		const result = screen.getByRole("link", { name: "Iron Capital home" });
+		const result = screen.getByRole("link", { name: "Arkadic home" });
 
 		expect(result).toHaveAttribute("href", expectedResult);
 	});

@@ -7,9 +7,9 @@ describe("HomePage", () => {
 	it("should render the brand heading", () => {
 		render(<HomePage />);
 
-		const expectedResult = "Iron Capital";
+		const expectedResult = "Arkadic";
 
-		const result = screen.getByRole("heading", { name: "Iron Capital" });
+		const result = screen.getByRole("heading", { name: "Arkadic" });
 
 		expect(result).toHaveTextContent(expectedResult);
 	});
@@ -17,7 +17,7 @@ describe("HomePage", () => {
 	it("should render the brand heading at document level 1", () => {
 		render(<HomePage />);
 
-		const expectedResult = "Iron Capital";
+		const expectedResult = "Arkadic";
 
 		const result = screen.getByRole("heading", { level: 1 });
 

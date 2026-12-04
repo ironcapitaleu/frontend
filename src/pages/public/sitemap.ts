@@ -29,24 +29,24 @@ export interface SitemapMember {
 // against it. An entry with no page file, or a page file with no entry, fails
 // sitemap.test.ts.
 export const SITEMAP_MEMBERS: SitemapMember[] = [
-	{ module: "HomePage", path: "/", label: "Home", group: "Iron Capital" },
+	{ module: "HomePage", path: "/", label: "Home", group: "Arkadic" },
 	{
 		module: "AboutPage",
 		path: "/about",
 		label: "About",
-		group: "Iron Capital",
+		group: "Arkadic",
 	},
 	{
 		module: "ContactPage",
 		path: "/contact",
 		label: "Contact",
-		group: "Iron Capital",
+		group: "Arkadic",
 	},
 	{
 		module: "PrivacyPage",
 		path: "/privacy",
 		label: "Privacy Policy",
-		group: "Iron Capital",
+		group: "Arkadic",
 	},
 	{ module: "CompanySearch", path: "/search", label: "Search", group: "Tools" },
 	{
