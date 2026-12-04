@@ -33,7 +33,7 @@
 	--accent-foreground: oklch(0.215 0.011 80.6);
 	--destructive: oklch(0.55 0.22 27.325);
 	/* Gain and loss share lightness and chroma, so neither outweighs the other.
-	   Chroma 0.13 is the most the green holds inside sRGB at this lightness. */
+	   At 0.50 and 0.13 both reach 4.5:1 on `muted`. */
 	--positive: oklch(0.5 0.13 150);
 	--negative: oklch(0.5 0.13 27);
 	--border: oklch(0.875 0.018 81.3);

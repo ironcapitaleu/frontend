@@ -59,7 +59,8 @@ fixtures.
 - STA-702 and STA-703 restyle the components. Until both merge, the components keep the shadcn
   composition with the new colors.
 - The stripe is `muted` on `background`. Text on a stripe keeps 4.5:1: `muted-foreground`,
-  `positive`, and `negative` were checked on `muted` in both themes on 2026-12-04.
+  `positive`, `negative`, and `destructive` were checked on `muted` in both themes on
+  2026-12-04. `src/index.css.test.ts` repeats the check on every CI run.
 - The selected row uses `accent`, one step stronger than the stripe, so selection never reads as
   a stripe.
 - Pills (`rounded-full`) stay for avatars and status dots only.
@@ -74,4 +75,5 @@ fixtures.
 - STA-701 description and the lead's answers in the session of 2026-12-04, accessed 2026-12-04.
 - Contrast of text on `muted`, computed on 2026-12-04 with `contrast()` of the `dataviz` skill's
   `validate_palette.js`: light `muted-foreground` 6.03:1, `positive` 4.81:1, `negative` 5.52:1,
-  dark `muted-foreground` 6.90:1, `positive` 7.44:1, `negative` 6.60:1.
+  `destructive` 4.65:1, dark `muted-foreground` 6.90:1, `positive` 7.44:1, `negative` 6.60:1,
+  `destructive` 6.01:1.

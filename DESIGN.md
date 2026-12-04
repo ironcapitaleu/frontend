@@ -155,7 +155,7 @@ the page background behind it, so on a popover surface it does not match.
 
 ### Chart colors
 
-The chart tokens name series. They are not steps of one ramp.
+The chart tokens name series.
 
 - **Assign in order, never skip.** A chart with three series takes `chart-1`,
   `chart-2`, and `chart-3`. Each pair of neighbors in this order stays apart
@@ -171,9 +171,12 @@ The chart tokens name series. They are not steps of one ramp.
 - **Text keeps the text inks.** Labels, values, and legends use `foreground`
   and `muted-foreground`, never a series color. A swatch beside the text
   carries the identity.
-- **Check before you change.** Validate a change to a chart color with the
-  `dataviz` skill's palette validator in both themes, against `background` and
-  `popover`.
+- **Check before you change.** `src/index.css.test.ts` checks both themes on
+  every CI run. Neighbors stay ΔE 8 apart for protan and deutan readers and
+  ΔE 15 apart for normal vision. Each chart color reaches 3:1 on `background`
+  and `popover`. Each text ink reaches 4.5:1 on `background` and `muted`. To
+  try a color before you edit the tokens, run the `dataviz` skill's palette
+  validator.
 
 ### Theming
 
@@ -294,8 +297,8 @@ generates each new piece with its full file set.
 
 - **Tables.** A 2 px ink rule above the header, a 1 px ink rule under it, and
   a 1 px ink rule closes the table. Rows alternate: every second row takes a
-  faint `muted` tint, so the eye holds its row across a wide table. The
-  stripes replace the hairlines between rows. The header has no fill. Numbers
+  faint `muted` tint, so the eye holds its row across a wide table. Rows
+  have no hairlines between them. The header has no fill. Numbers
   are mono and right-aligned. A selected row takes the `accent` fill and a
   2 px `primary` mark at its start.
 - **Tabs.** Plain text on the page, with a hairline under the strip. The
