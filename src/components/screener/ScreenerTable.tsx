@@ -62,14 +62,7 @@ function ScreenerTable({
 	const isSorted = (field: keyof Stock) => sortConfig?.field === field;
 
 	return (
-		<div
-			data-slot="screener-table"
-			className={cn(
-				"overflow-hidden rounded-xl border border-border bg-card",
-				className,
-			)}
-			{...props}
-		>
+		<div data-slot="screener-table" className={className} {...props}>
 			<Table className="min-w-[880px] table-fixed text-base">
 				<colgroup>
 					<col style={{ width: 150 }} />
@@ -78,8 +71,8 @@ function ScreenerTable({
 					))}
 					<col style={{ width: 120 }} />
 				</colgroup>
-				<TableHeader className="bg-muted/60 [&_tr]:border-0 [&_tr:last-child]:border-b">
-					<TableRow className="hover:bg-transparent">
+				<TableHeader>
+					<TableRow>
 						{COLUMN_GROUPS.map((group, index) => (
 							<th
 								// biome-ignore lint/suspicious/noArrayIndexKey: the group row is positional
@@ -95,7 +88,7 @@ function ScreenerTable({
 							</th>
 						))}
 					</TableRow>
-					<TableRow className="hover:bg-transparent">
+					<TableRow>
 						<TableHead scope="col" className="px-4 text-muted-foreground">
 							Company
 						</TableHead>
@@ -139,17 +132,9 @@ function ScreenerTable({
 										if (window.getSelection()?.toString()) return;
 										onSelect(stock.symbol);
 									}}
-									className="cursor-pointer data-[state=selected]:bg-muted/70"
+									className="cursor-pointer"
 								>
-									{/* The accent mark sits on the first cell. Chrome and Safari
-									    paint no box-shadow on a row of a collapsed table. */}
-									<TableCell
-										className={cn(
-											"px-4 py-2.5",
-											isSelected &&
-												"shadow-[inset_3px_0_0_var(--color-primary)]",
-										)}
-									>
+									<TableCell className="px-4 py-2.5">
 										<button
 											type="button"
 											aria-haspopup="dialog"

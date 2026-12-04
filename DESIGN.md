@@ -192,25 +192,23 @@ The chart tokens name series.
 
 ## 4. Shape & elevation
 
-> **Target state.** The colors of §3 are built. The composition below is the
-> target of STA-702 (frames, tables, radius) and STA-703 (controls). Audit
-> the components against it once both land.
-
 The page is composed like a printed page: **rules and whitespace separate,
 boxes do not.**
 [ADR 0003](./docs/adr/0003-broadsheet-composition.md) records why.
 
-- **Radius** comes from one `--radius` base with a derived scale
-  (`--radius-sm` … `--radius-4xl`). The target base is `0.125rem` (2 px), so
-  corners read as square without looking sharp. Prefer the `rounded-*`
-  utilities over pixel radii. Pills (`rounded-full`) stay for avatars and
-  status dots only.
-- **Rules, not boxes.** A section opens with a 2 px rule in `foreground` ink,
-  with its serif title under the rule. A section has no fill and no side
-  borders. A hairline in `border` divides lighter things, such as the tab strip
-  from the content.
+- **Radius** comes from one `--radius` base of `0.125rem` (2 px), so corners
+  read as square without looking sharp. The scale (`--radius-sm` …
+  `--radius-4xl`) multiplies the base, from half of it to three times it, so
+  every step stays near square. Prefer the `rounded-*` utilities over pixel
+  radii. Pills (`rounded-full`) stay for avatars and status dots only.
+- **Rules, not boxes.** A section (`Card`) opens with a 2 px rule in
+  `foreground` ink, with its serif title under the rule. A section has no fill
+  and no side borders. A hairline in `border` divides lighter things, such as
+  the tab strip from the content. `Separator` draws all three weights:
+  `hairline`, `rule`, and `double`.
 - **A double rule divides page regions,** such as two blocks of cards that
-  answer different questions.
+  answer different questions, or a page header from its body (the `bottom`
+  divider of a `Section` band).
 - **Elevation is quiet.** Only floating surfaces (popovers, sheets, dialogs)
   take the `popover` fill and a shadow. Inline content never casts a shadow.
 - **Spacing.** 40 px between sections side by side, 48 px between page
@@ -293,15 +291,24 @@ generates each new piece with its full file set.
 
 ### Composition
 
-> **Target state.** STA-702 and STA-703 build these rules into
-> `src/components/ui`.
-
+- **Sections.** `Card` is a section: the 2 px ink rule, the serif title
+  under it, and the content aligned with the rule, with no inner padding at
+  the sides. A footer sits under a hairline. Sections side by side keep
+  40 px apart.
 - **Tables.** A 2 px ink rule above the header, a 1 px ink rule under it, and
-  a 1 px ink rule closes the table. Rows alternate: every second row takes a
-  faint `muted` tint, so the eye holds its row across a wide table. Rows
-  have no hairlines between them. The header has no fill. Numbers
-  are mono and right-aligned. A selected row takes the `accent` fill and a
-  2 px `primary` mark at its start.
+  a 1 px ink rule closes the table. Rows alternate: every second body row
+  takes the `muted` stripe, so the eye holds its row across a wide table.
+  Rows have no hairlines between them. The header has no fill, and its labels
+  are `muted-foreground` in semibold. Numbers are mono and right-aligned. A
+  row under the pointer and a selected row take the `accent` fill, and a
+  selected row also takes a 2 px `primary` mark at its start
+  (`data-state="selected"`). Rows are opaque, so a sticky first column takes
+  `bg-inherit` and keeps the row's fill.
+
+> **Target state.** The rules for tabs, buttons, chips, switches, and charts
+> below are the target of STA-703. Audit the controls against them once it
+> lands.
+
 - **Tabs.** Plain text on the page, with a hairline under the strip. The
   active tab is `foreground` ink in semibold with a 2 px `primary` underline.
   No pill and no track fill.
