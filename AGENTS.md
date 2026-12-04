@@ -106,6 +106,14 @@ before you write or amend an ADR.
   restricted modal (`should`, `may`, `might`, `could`, `would`), a phrasal verb (`spin up`,
   `reach out`, `dive into`, `set up`), or AI vocabulary (`delve`, `crucial`, `seamless`, `robust`,
   `comprehensive`, `leverage`, `showcase`).
+- **Date each external link.** Each link to a page or an item outside the repository names the date
+  you read it: `([Title](https://…), accessed YYYY-MM-DD)`. Such an item is a web page, a ticket, a
+  ticket comment, or a pull request. A page outside the repository changes without notice, and the
+  date lets a reader tell a later change of the page from an error in the text. If you read the
+  page again and it still says the same, change the date. If it changed, correct the text, then
+  change the date. In an accepted or a superseded ADR, never change a link or its date. A bare ID
+  with no link, a relative link to a file in this repository, a URL that code requests, and a link
+  that no text relies on need no date.
 
 ---
 
