@@ -524,7 +524,10 @@ margin, and FCF margin.
 
 The filter rail holds one section per column group, in the order of the
 table. Each numeric filter is a `DistributionSlider` over the values of all
-companies. A filter excludes a company whose value is missing.
+companies. A filter excludes a company whose value is missing. Revenue and net
+debt span several orders of magnitude, so their sliders place the bins by
+quantile: each bin holds the same number of companies. The other sliders use
+bins of equal width.
 
 | Filter | Field of `screener.json` | Bound |
 | ------ | ------------------------ | ----- |
@@ -551,14 +554,15 @@ The product shows facts from filings and gives no investment advice.
 | Revenue growth ≥ 20% | `revenue_growth_ttm` ≥ 0.20 | Active |
 | Operating margin ≥ 30% | `operating_margin_ttm` ≥ 0.30 | Active |
 | FCF margin ≥ 15% | `free_cash_flow_margin_ttm` ≥ 0.15 | Active |
-| Fewer shares than a year ago | `shares_change_1y` < 0 | Active |
+| Shares, 1Y change ≤ 0% | `shares_change_1y` ≤ 0 | Active |
 | P/E ≤ 12 and P/FCF ≤ 12 | P/E, P/FCF | Disabled, waits for prices |
 | P/E ≤ 20 and dividend yield ≥ 2% | P/E, dividend yield | Disabled, waits for prices |
 | Quick ratio ≥ 1 and current ratio ≥ 1.5 | Quick ratio, current ratio | Disabled, waits for data |
 | Within 20% of the 52-week low, down ≥ 3% in a month | 52-week low, 1M change | Disabled, waits for prices |
 
 A disabled preset is outlined in a dashed `border` with `muted-foreground`
-text and the line "Waits for data". It turns active when its fields exist.
+text and the line "Waits for prices" or "Waits for data", as its row says. It
+turns active when its fields exist.
 
 ### Company preview
 
@@ -568,8 +572,8 @@ The preview is a side sheet with these parts, from top to bottom:
    and the end of the TTM period in mono.
 2. **Why it matched.** One line per active filter, with the value of the
    company and the bound.
-3. **Key figures.** Every gold column of the table, TTM, in a three-column
-   grid.
+3. **Key figures.** Every gold column of the table, in a three-column grid.
+   A flow reads over the TTM period, and a balance at the latest quarter end.
 4. **Charts.** Four charts of the last ten fiscal years, from
    `companies/{cik}.json`, in this order:
    - **Revenue**: bars of `lines.Revenue`. The latest year takes `primary`.
@@ -577,14 +581,17 @@ The preview is a side sheet with these parts, from top to bottom:
      and `metrics.net_margin`.
    - **Free cash flow and shareholder returns**: bars of
      `metrics.free_cash_flow` and `metrics.shareholder_returns`, side by side.
-   - **Shares outstanding**: a line of `shares.shares_outstanding` at each
-     fiscal year end.
-5. **Footer.** "Open company page" as the primary action, and "Close".
+   - **Shares outstanding**: a line of `shares.shares_outstanding` at the
+     balance sheet date within 45 days of each fiscal year end, as card 4.4
+     of §8 takes it. A caption names each split that `shares.split_factor`
+     shows, as card 1.6 of §8 does.
+5. **Footer.** "Open company page" as the inverted primary action, and
+   "Close".
 
 The charts follow the shared chart rules of §3. They show fiscal years only:
 the company page owns the quarterly view. While the company file loads, each
-chart shows a skeleton of its plot. If the file fails to load, the charts
-give way to one line of `muted-foreground` text, and the key figures stay.
+chart shows a skeleton of its plot. If the file fails to load, one line of
+`muted-foreground` text replaces the charts, and the key figures stay.
 
 ### Rules for the screener
 
@@ -596,12 +603,13 @@ give way to one line of `muted-foreground` text, and the key figures stay.
 - **Gains and losses use `positive` and `negative`.** Only revenue growth and
   free cash flow take them, by the sign of the value. The 1-year change in
   shares and net debt stay in `foreground` ink with their sign, because
-  a color on them reads as a judgment. A flat value (0.0%) is neutral.
+  a color on them reads as a judgment. The strip of medians and the phone
+  cards follow the same rule. A flat value (0.0%) is neutral.
   Never use raw Tailwind colors such as `emerald-500`. This rule is
   documentation only for now, because the `SearchBar` gradient still uses raw
   colors. STA-210 migrates it and adds a CI gate.
-- **Flags are outlined, not colored.** A marker such as "Near Low" uses the
-  outline badge in `foreground` ink. It stands out by its border, and the
+- **Flags are outlined, not colored.** A flag, such as "Near Low" once
+  prices exist (STA-281), uses the outline badge in `foreground` ink. It stands out by its border, and the
   accent stays reserved.
 - **Rules separate, shadows float.** The table and the summary strip follow
   the table rules of §6. Only the preview sheet casts a shadow.

@@ -39,7 +39,7 @@ const DIVIDEND_YIELDS = [
  * `primary` accent. The rest stay in a quiet tint of `muted-foreground`, and
  * the slider track and thumbs stay neutral. A bar that the range only partly
  * covers stays quiet, so the accent never runs past a thumb. It can stop up to
- * one bar short of a thumb. This histogram is the one accent on the screener
+ * one bar short of a thumb. DESIGN.md §7 names every accent of the screener
  * page.
  *
  * The component is controlled. Each story below keeps its range in state.
