@@ -12,7 +12,7 @@ import { toAuthFailure, toAuthUser } from "./mappers";
 function makeUser(overrides: Partial<User> = {}): User {
 	return {
 		id: "user-1",
-		email: "investor@ironcapital.test",
+		email: "investor@arkadic.test",
 		...overrides,
 	} as unknown as User;
 }

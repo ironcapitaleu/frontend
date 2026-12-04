@@ -1,6 +1,6 @@
-# Iron Capital Frontend
+# Arkadic Frontend
 
-A modern React + Vite application for Iron Capital's investment partnership website (arkadic.com).
+A modern React + Vite application for Arkadic's investment partnership website (arkadic.com).
 
 ## Features
 
@@ -153,4 +153,4 @@ The full design language is documented in [DESIGN.md](./DESIGN.md). Highlights:
 
 ## License
 
-Private - Iron Capital Investment Partnership
+Private - Arkadic Investment Partnership

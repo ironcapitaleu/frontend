@@ -403,8 +403,7 @@ function ContactForm({
 							<TextLink render={<Link to="/privacy" />}>
 								Privacy Policy
 							</TextLink>{" "}
-							and consent to Iron Capital processing my data to handle this
-							inquiry.
+							and consent to Arkadic processing my data to handle this inquiry.
 						</label>
 						{errors.privacyConsent && (
 							<p className="text-xs text-destructive">

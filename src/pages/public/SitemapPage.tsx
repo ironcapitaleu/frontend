@@ -8,7 +8,7 @@ import { discoverSitemapMembers, type SitemapMember } from "./sitemap";
 // The order the group headings appear in. A member whose group is not listed
 // here would not render, so sitemap.test.ts checks the rendered links against
 // the registry and fails if a new group is missing from this list.
-const GROUP_ORDER = ["Iron Capital", "Tools", "More"];
+const GROUP_ORDER = ["Arkadic", "Tools", "More"];
 
 interface SitemapSectionProps {
 	title: string;

@@ -25,9 +25,9 @@ function WhoWeAreSection() {
 			<Container className="flex flex-col gap-6">
 				<Heading variant="section">Who We Are</Heading>
 				<Text>
-					Iron Capital is the data controller responsible for the personal data
-					you provide through this website. We are based in Zürich, Switzerland.
-					You can reach us at{" "}
+					Arkadic is the data controller responsible for the personal data you
+					provide through this website. We are based in Zürich, Switzerland. You
+					can reach us at{" "}
 					<TextLink href="mailto:contact@ironcapital.eu">
 						contact@ironcapital.eu
 					</TextLink>
@@ -181,9 +181,8 @@ function RetentionSection() {
 					<strong className="text-foreground font-medium">90 days</strong> from
 					the date of submission. After this period, we permanently delete the
 					data from our systems (inbox and any copies). This period covers the
-					data that Iron Capital directly holds. Third-party processors listed
-					above retain data according to their own policies, which we do not
-					control.
+					data that Arkadic directly holds. Third-party processors listed above
+					retain data according to their own policies, which we do not control.
 				</Text>
 			</Container>
 		</Section>

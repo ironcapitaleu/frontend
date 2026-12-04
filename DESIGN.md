@@ -1,6 +1,6 @@
-# Iron Capital — Design Language
+# Arkadic — Design Language
 
-This document describes the design language of the Iron Capital frontend — its
+This document describes the design language of the Arkadic frontend — its
 intent first, and how that intent shows up in the code. It is a companion to
 [AGENTS.md](./AGENTS.md): where AGENTS.md covers **how to build** layouts (Grid
 vs. Flexbox, spacing, responsive methodology), this document covers **what the
@@ -20,7 +20,7 @@ document in the same pass.
 
 ## 1. Character — the dual mandate
 
-Iron Capital is **timeless classics, reinterpreted for a modern age.** The whole
+Arkadic is **timeless classics, reinterpreted for a modern age.** The whole
 design language lives in the tension between two poles held in balance — never
 one at the expense of the other.
 
@@ -42,7 +42,7 @@ responds instantly.
 
 **The synthesis.** Don't pick a side. A purely traditional design would read as a
 legacy institution; a purely modern one would read as just another
-machine-learning startup with no principles underneath. Iron Capital is the
+machine-learning startup with no principles underneath. Arkadic is the
 **best of both**: the timeless values of great investing, expressed through a
 modern, trustworthy, elegant product. Classical foundation, modern spark.
 
@@ -677,7 +677,7 @@ shareholder-returns block. So the Overview route also loads the income, cash
 flow and shareholder-returns figures that the printed page needs. The printed
 page has these regions, from top to bottom:
 
-1. **Masthead.** The Iron Capital wordmark, the company name, the listings,
+1. **Masthead.** The Arkadic wordmark, the company name, the listings,
    sector, country and currency. On the right sit the price, the 52-week range,
    and the date of the closing price.
 2. **Key figures.** One strip of the eight key figures. Each figure except

@@ -7,7 +7,7 @@ function HeroSection() {
 		<section className="flex flex-col items-center gap-8 text-center w-full max-w-3xl">
 			<div className="flex flex-col items-center">
 				<Heading level={1} variant="hero">
-					Iron Capital
+					Arkadic
 				</Heading>
 				<Text font="sans" tone="muted" className="text-center max-w-sm">
 					Research businesses.

@@ -9,10 +9,10 @@ describe("App", () => {
 	it("should render the brand heading when the home page loads", async () => {
 		render(<App />);
 
-		const expectedResult = "Iron Capital";
+		const expectedResult = "Arkadic";
 
 		const result = await screen.findByRole("heading", {
-			name: /Iron Capital/i,
+			name: /Arkadic/i,
 		});
 
 		expect(result).toHaveTextContent(expectedResult);
@@ -31,10 +31,10 @@ describe("App", () => {
 	it("should render the home navigation link when the home page loads", async () => {
 		render(<App />);
 
-		const expectedResult = "Iron Capital home";
+		const expectedResult = "Arkadic home";
 
 		const result = await screen.findByRole("link", {
-			name: /Iron Capital home/i,
+			name: /Arkadic home/i,
 		});
 
 		expect(result).toHaveAccessibleName(expectedResult);
