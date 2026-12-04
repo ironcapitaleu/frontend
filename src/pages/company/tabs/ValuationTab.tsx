@@ -243,14 +243,14 @@ function RatioRow({ range }: { range: RatioRange }) {
 			<div className="flex flex-col gap-3">
 				<RangeRow
 					label={{ short: "Own", long: "Own 10 years" }}
-					band="bg-chart-2"
+					band="bg-chart-1"
 					figures={[range.ownLow, range.ownMedian, range.ownHigh]}
 					now={range.now}
 					scale={scale}
 				/>
 				<RangeRow
 					label={{ short: "Sector", long: "Sector quartiles" }}
-					band="bg-chart-4"
+					band="bg-chart-2"
 					figures={
 						sector
 							? [sector.lowerQuartile, sector.median, sector.upperQuartile]
