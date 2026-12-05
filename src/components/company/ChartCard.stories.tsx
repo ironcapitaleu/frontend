@@ -1,0 +1,291 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, within } from "storybook/test";
+
+import { ChartCard, type ChartSeriesProps } from "./ChartCard";
+
+const percent = (value: number) => `${value.toFixed(1)}%`;
+const billions = (value: number) => `$${(value / 1e9).toFixed(1)}B`;
+
+/** The R&D share of revenue over seven fiscal years, oldest first. */
+const ANNUAL: ChartSeriesProps = {
+	periods: [2020, 2021, 2022, 2023, 2024, 2025, 2026].map((year) => ({
+		label: `FY${year}`,
+		end: `${year}-09-26`,
+	})),
+	series: [
+		{
+			key: "share",
+			name: "R&D share of revenue",
+			points: [6.8, 6.0, 6.7, 7.8, 8.0, 8.3, 9.6].map((value) => ({ value })),
+			format: percent,
+		},
+	],
+};
+
+/** The same years, with the R&D spend and the revenue as two more series. FY2023 has no R&D spend. */
+const MISSING_VALUE: ChartSeriesProps = {
+	periods: ANNUAL.periods,
+	series: [
+		...ANNUAL.series,
+		{
+			key: "rnd",
+			name: "R&D",
+			points: [18.8, 21.9, 26.3, null, 31.4, 34.6, 40.1].map((value) => ({
+				value: value === null ? null : value * 1e9,
+			})),
+			format: billions,
+		},
+		{
+			key: "revenue",
+			name: "Revenue",
+			points: [274.5, 365.8, 394.3, 383.3, 391.0, 416.2, 418.0].map(
+				(value) => ({ value: value * 1e9 }),
+			),
+			format: billions,
+		},
+	],
+};
+
+/** Four quarters of R&D spend. Q4 FY2025 is derived: the year minus three quarters. */
+const DERIVED_QUARTER: ChartSeriesProps = {
+	periods: [
+		{ label: "Q1 FY2025", end: "2024-12-28" },
+		{ label: "Q2 FY2025", end: "2025-03-29" },
+		{ label: "Q3 FY2025", end: "2025-06-28" },
+		{ label: "Q4 FY2025", end: "2025-09-27" },
+	],
+	series: [
+		{
+			key: "rnd",
+			name: "R&D",
+			points: [
+				{ value: 8.3e9 },
+				{ value: 8.6e9 },
+				{ value: 8.9e9 },
+				{ value: 8.8e9, derived: true },
+			],
+			format: billions,
+		},
+	],
+};
+
+/** A stand-in for the plot, since the card draws no chart of its own. */
+const chart = (
+	<div
+		role="img"
+		aria-label="R&D share of revenue, FY2020 to FY2026"
+		className="h-40 rounded-sm bg-muted"
+	/>
+);
+
+/** The card of a chart, with the "Data" button that swaps the chart for a table. */
+const meta: Meta<typeof ChartCard> = {
+	title: "Company/ChartCard",
+	component: ChartCard,
+	tags: ["autodocs"],
+	args: {
+		number: "1.7",
+		title: "Research and Development",
+		caption: "FY2020 to FY2026 · Percent of revenue",
+		chart,
+		data: ANNUAL,
+	},
+};
+
+export default meta;
+type Story = StoryObj<typeof ChartCard>;
+
+/** Presses the "Data" button and returns the table that replaces the chart. */
+async function openTable(canvasElement: HTMLElement) {
+	const canvas = within(canvasElement);
+	await userEvent.click(canvas.getByRole("button", { name: "Data" }));
+	return canvas.findByRole("table");
+}
+
+/** Play test: the card shows the chart, and the "Data" button is not pressed. */
+export const ChartView: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "false";
+
+		const result = within(canvasElement)
+			.getByRole("button", { name: "Data" })
+			.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The chart view in the dark theme. */
+export const ChartViewDark: Story = {
+	...ChartView,
+	globals: { theme: "dark" },
+};
+
+/**
+ * Play test: pressing "Data" shows the table, newest year first, and the
+ * pressed button reads "Chart".
+ */
+export const TableView: Story = {
+	play: async ({ canvasElement, step }) => {
+		const table = await openTable(canvasElement);
+
+		await step("the columns run newest first", async () => {
+			const expectedResult = [
+				"Series",
+				"FY2026",
+				"FY2025",
+				"FY2024",
+				"FY2023",
+				"FY2022",
+				"FY2021",
+				"FY2020",
+			];
+
+			const result = within(table)
+				.getAllByRole("columnheader")
+				.map((header) => header.textContent);
+
+			await expect(result).toEqual(expectedResult);
+		});
+
+		await step("the pressed button reads Chart", async () => {
+			const expectedResult = "true";
+
+			const result = within(canvasElement)
+				.getByRole("button", { name: "Chart" })
+				.getAttribute("aria-pressed");
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/** The table view in the dark theme. */
+export const TableViewDark: Story = {
+	...TableView,
+	globals: { theme: "dark" },
+};
+
+/**
+ * Play test: FY2023 has no R&D spend, so its cell shows a dimmed `—` that a
+ * screen reader skips, and reads "no value" in its place.
+ */
+export const MissingValue: Story = {
+	args: {
+		caption: "FY2020 to FY2026 · Percent of revenue and USD",
+		data: MISSING_VALUE,
+	},
+	play: async ({ canvasElement, step }) => {
+		const table = await openTable(canvasElement);
+		const row = within(table)
+			.getByRole("rowheader", { name: "R&D" })
+			.closest("tr") as HTMLTableRowElement;
+		const cell = within(row).getAllByRole("cell")[3];
+
+		await step("a screen reader skips the dash", async () => {
+			const expectedResult = "true";
+
+			const result = within(cell).getByText("—").getAttribute("aria-hidden");
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("only a screen reader reads no value", async () => {
+			const expectedResult = true;
+
+			const result = within(cell)
+				.getByText("no value")
+				.classList.contains("sr-only");
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/** The missing value in the dark theme. */
+export const MissingValueDark: Story = {
+	...MissingValue,
+	globals: { theme: "dark" },
+};
+
+/**
+ * Play test: the derived Q4 FY2025 comes first, takes a dotted underline, and
+ * reads ", derived" to a screen reader.
+ */
+export const DerivedQuarter: Story = {
+	args: {
+		title: "Research and Development Spend",
+		caption: "Q1 FY2025 to Q4 FY2025 · USD",
+		data: DERIVED_QUARTER,
+	},
+	play: async ({ canvasElement, step }) => {
+		const table = await openTable(canvasElement);
+		const cell = within(table).getAllByRole("cell")[0];
+
+		await step("the derived quarter comes first", async () => {
+			const expectedResult = "Q4 FY2025";
+
+			const result = within(table).getAllByRole("columnheader")[1].textContent;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the derived value takes a dotted underline", async () => {
+			const expectedResult = "dotted";
+
+			const result = getComputedStyle(
+				within(cell).getByText("$8.8B"),
+			).textDecorationStyle;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("a screen reader reads derived", async () => {
+			const expectedResult = "$8.8B, derived";
+
+			const result = cell.textContent;
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/** The derived quarter in the dark theme. */
+export const DerivedQuarterDark: Story = {
+	...DerivedQuarter,
+	globals: { theme: "dark" },
+};
+
+/** Play test: on a phone, the first column of the table stays fixed. */
+export const TableViewPhone: Story = {
+	args: { data: MISSING_VALUE },
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const table = await openTable(canvasElement);
+
+		const expectedResult = "sticky";
+
+		const result = getComputedStyle(
+			within(table).getByRole("rowheader", { name: "R&D" }),
+		).position;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: on a desktop, the first column of the table does not stay fixed. */
+export const TableViewDesktop: Story = {
+	args: { data: MISSING_VALUE },
+	globals: { viewport: { value: "desktop", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const table = await openTable(canvasElement);
+
+		const expectedResult = "static";
+
+		const result = getComputedStyle(
+			within(table).getByRole("rowheader", { name: "R&D" }),
+		).position;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
