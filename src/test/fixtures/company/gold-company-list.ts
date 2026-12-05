@@ -1,11 +1,11 @@
 /**
  * # Gold company list
  *
- * `companies.json` of schema version 1: the CIK, name and tickers of the six
+ * `companies.json` of schema version 2: the CIK, name and tickers of the six
  * companies of `gold-company-files.ts`.
  *
  * - Source: `gold/fixtures/companies.json` in `ironcapitaleu/arkad`, commit
- *   `65c781e82d8cb7ee6e5dee01cb4dc5a2ec30cb66`, the commit of
+ *   `cf579dcda8784acea4c3dfeebb588d00c8979c67`, the commit of
  *   `gold-company-files.ts`.
  * - Copied on 2026-12-05. The JSON values are the same as at the source
  *   commit.

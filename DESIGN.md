@@ -301,6 +301,37 @@ first.
 - **The button is a toggle.** It carries `aria-pressed`. The choice holds for
   that card until the page reloads.
 
+**Focus.** [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md)
+records why the legend focuses a series by fading the others.
+
+- **Each legend entry is a toggle button** with `aria-pressed`. A click,
+  `Enter`, or `Space` changes the focus.
+- **The first click focuses one series.** Each later click adds a series to the
+  focus or takes it out. A focus that holds no series, or every series, clears
+  itself.
+- **The other series fade to an opacity of 0.25:** their marks and legend
+  swatches. They keep their place, and the axes keep their range. A focused
+  series draws above the faded ones.
+- **The direct labels of a faded series turn `muted-foreground`** and keep full
+  opacity, so they keep 4.5:1.
+- **A focused entry takes a `muted` fill** and keeps its text in `foreground`.
+  The entries of the faded series keep their text in `muted-foreground`.
+- **A hover previews the focus.** On a device with a fine pointer, a hover on
+  a legend entry or on a mark adds its series to the focus until the pointer
+  leaves. With no focus, the hovered series alone keeps full color. On a line
+  chart, the mark is the nearest line within 12 px of the pointer. Keyboard
+  focus on a legend entry previews it too. A preview never changes the lasting
+  focus, and a touch shows none.
+- **"Show all" clears the focus.** The button follows the last legend entry
+  while a focus holds. `Escape` on a legend entry clears the focus too, so a
+  keyboard user leaves a focus without a pointer.
+- **The fade takes 150 ms** on `opacity` alone. With `prefers-reduced-motion`,
+  it takes none.
+- **The tooltip and the "Data" table keep every series.** The rows of a faded
+  series take `muted-foreground`.
+- **The focus holds for that card** until the page reloads. Side by Side (§9)
+  keeps it in the URL instead.
+
 ### Theming
 
 - Dark mode is class-based: the `.dark` class on an ancestor swaps the token
@@ -489,9 +520,9 @@ sheet speaks about one company as a whole. The reference mockup is the
 
 ### Data
 
-The screener reads `screener.json` of the gold files, schema version 1
+The screener reads `screener.json` of the gold files, schema version 2
 ([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `arkad`, accessed 2026-12-04). The file holds one entry per company: the latest fundamentals and
+in `arkad`, accessed 2026-12-05). The file holds one entry per company: the latest fundamentals and
 the metrics over the trailing twelve months (TTM). It holds no prices. The
 company preview also reads `companies/{cik}.json` of the selected row, and only
 when the preview opens.
@@ -690,12 +721,11 @@ top to bottom and then left to right.
 
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `ironcapitaleu/arkad` (accessed 2026-12-04) defines every field. The page reads schema version 1.
+in `ironcapitaleu/arkad` (accessed 2026-12-05) defines every field. The page reads schema version 2.
 A file with another `schema_version` renders the failed state with no data.
-Schema version 2 ([STA-707](https://linear.app/state-machine/issue/STA-707),
-accessed 2026-12-04) adds the field `axis` to each segment: `business` or
-`geographic`. When the page moves to version 2, Segments shows the business
-segments, and a switch above the cards shows the geographic ones.
+Each segment carries an `axis`: `business` or `geographic`. When the page reads
+the company file, Segments shows the business segments, and a switch above the
+cards shows the geographic ones.
 
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). No page reads it yet. The company page reads the sample
@@ -766,12 +796,26 @@ list them.
   keeps its month. A fiscal year takes the year of that date, such as
   `FY2026` for Apple's year that ends on 2026-09-26. A quarter takes the
   fiscal year that ends with it or after it, and its number in that year,
-  such as `Q1 FY2027` for Apple's quarter that ends on 2026-12-26. The month
-  of the fiscal year end is the month of the latest annual period end, dated
-  the same way, so a quarter and a year that end on the same day name the
-  same fiscal year. A company with no annual period takes
-  `fiscal_year_end_month`, or calendar quarters when that is `null`. The
-  shares outstanding take the label of a quarter.
+  such as `Q1 FY2027` for Apple's quarter that ends on 2026-12-26. A
+  quarter takes the year end month of the first annual period that ends with
+  it or after it, dated the same way, so a quarter and a year that end on the
+  same day name the same fiscal year. A quarter after the latest annual
+  period takes the month of the latest filing for a fiscal year
+  (`fiscal_period` `FY`), such as a `10-KT`, when that filing ends more than
+  7 days after the period. Otherwise it takes the month of the period.
+  - **A company that moves its year end** labels the quarters of each old
+    year by the old month. A transition period, the short period of a
+    `10-KT`, has no annual period, so its quarters take the new month. For a
+    move from a December to a June year end, the quarter that ends on
+    2024-09-30 reads `Q3 FY2024`, and the quarter that ends on 2025-03-31
+    reads `Q3 FY2025`. Before the first annual period of the new year exists,
+    the `10-KT` gives the new month.
+  - **A company with no annual period** takes the month of the period of
+    report of its latest filing for a fiscal year (`fiscal_period` `FY`),
+    dated the same way. Without such a filing it takes
+    `fiscal_year_end_month`, or calendar quarters when that is `null`.
+
+  The shares outstanding take the label of a quarter.
 - **A missing value and a derived quarter** follow §3 "Charts": a missing
   value draws nothing and reads as a dimmed `—`, and a derived quarter draws
   hatched and takes a dotted underline in a table. A line under the statement
@@ -930,7 +974,9 @@ These parts stay off the page until their data exists.
 > [design canvas](https://claude.ai/artifact/6LZs8WQ9nFFAK5q3vj5vJi)
 > (accessed 2026-12-04) on the gold fixtures of six companies, in both themes.
 > [ADR 0007](./docs/adr/0007-side-by-side-color-slots.md) records why the
-> page holds its companies in five color slots. The page is not built yet. The
+> page holds its companies in five color slots.
+> [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md) records
+> why a focus fades the other companies. The page is not built yet. The
 > build tickets of the MVP Integration epic build it.
 
 Side by Side puts up to five companies on one chart and follows one figure over
@@ -949,6 +995,7 @@ same colors.
 | `metric` | `revenue`, `operating-income`, `net-income`, `capital-expenditures`, `free-cash-flow`, `operating-margin` | `revenue` |
 | `period` | `annual`, `quarterly` | `annual` |
 | `scale` | `linear`, `log` | `linear` |
+| `focus` | Tickers of held companies, separated by commas. | None: every company at full color |
 
 For example, `/side-by-side?companies=AAPL,,NVDA&metric=free-cash-flow`
 shows Apple in `chart-1` and NVIDIA in `chart-3`, with slot 2 free.
@@ -961,9 +1008,14 @@ shows Apple in `chart-1` and NVIDIA in `chart-3`, with slot 2 free.
   is free and the slots after it keep their colors. It drops entries after the
   fifth and empty entries at the end. It leaves out each parameter at its
   default. An unknown value of `metric`, `period`, or `scale` falls back to
-  the default.
+  the default. In `focus`, it writes the main tickers in slot order and drops
+  an unknown ticker, a ticker of no held company, and a second entry of the
+  same company. It leaves out `focus` when it names no company or every held
+  company with a known ticker. It cleans `focus` from `companies.json` alone,
+  as it cleans `companies`.
 - **A change of the view also uses `replace`.** Adding or removing a company,
-  or picking a metric, period, or scale, leaves no history entry. Back leaves
+  picking a metric, period, or scale, or changing the focus leaves no history
+  entry. Removing a focused company takes it out of `focus`. Back leaves
   the page.
 - **`scale=log` with `operating-margin`** draws a linear axis, because a margin
   can be 0 or less. The URL keeps the parameter, so the next amount metric
@@ -1016,7 +1068,17 @@ The page has these regions, from top to bottom:
    carries the swatch of its slot, the ticker in mono, and the name. "+ Add a
    company" shows the count of held slots, such as "3 of 5", and opens a search over the
    names and tickers of `companies.json`. The search leaves out the companies
-   already chosen. When no slot is free, the button turns off.
+   already chosen. When no slot is free, the button turns off. A chip is the
+   legend of every chart of the page. A chip is two buttons side by side: its
+   body, a toggle with `aria-pressed`, and its ×. A hover on the body previews
+   the focus, and a click sets it, as on a legend entry (§3 "Focus"). The ×
+   removes the company. A chip with no line (an unknown ticker, a failed file,
+   or another currency) takes no focus, and its body is not a toggle. An
+   unknown ticker leaves `focus` when the page cleans it. A failed file or
+   another currency keeps its ticker in `focus`, so the focus returns when the
+   company draws. While the focus names no company that draws a line, or
+   every one, nothing fades and "Show all" hides. The chips of the focus that
+   draw a line stay pressed. A hover then previews as with no focus.
 3. **Switches.** Two toggle groups (§6): Annual and Quarterly, then Linear and
    Log. The scale group hides for operating margin.
 4. **Metric strip.** Six tabs (§6) in the order of the table under "Data".
@@ -1066,6 +1128,11 @@ out values of 0 or less, the slots can skip a color, and the small charts carry 
   chart.
 - **Direct labels name the company** at the end of its line, at least 14 px
   apart. On a phone, a label is the ticker.
+- **One focus holds for the whole page.** The chips, the legend of the main
+  chart, and `focus` in the URL show the same focus. The main chart, the three
+  small charts, and the rows of the table fade the other companies. A preview
+  from a chip, a legend entry, or a mark of any chart reaches every chart and
+  the table. A company added while a focus holds joins the faded companies.
 
 ### Phone Layout
 

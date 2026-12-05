@@ -1,12 +1,12 @@
 /**
- * A made-up company file of schema version 1 with two fiscal years and two
+ * A made-up company file of schema version 2 with two fiscal years and two
  * quarters, and a fiscal year that ends in January. Each annual metric has
  * its own values. A test spreads it and changes one field to arrange a case,
  * such as a short column.
  */
 export function minimalCompanyFile() {
 	return {
-		schema_version: 1,
+		schema_version: 2,
 		as_of: "2026-12-04",
 		company: {
 			cik: "0000000001",
@@ -49,6 +49,7 @@ export function minimalCompanyFile() {
 			fiscal_year_ends: ["2025-01-26", "2026-01-25"],
 			segments: [
 				{
+					axis: "business",
 					member: "exmp:WidgetsMember",
 					name: "Widgets",
 					revenue: [60, -5],
@@ -60,7 +61,7 @@ export function minimalCompanyFile() {
 			accession_number: ["0000000001-26-000001"],
 			form: ["10-K"],
 			filed: ["2026-03-01"],
-			period_of_report: [null],
+			period_of_report: [null] as (string | null)[],
 			fiscal_year: [2026],
 			fiscal_period: ["FY"],
 		},

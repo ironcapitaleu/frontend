@@ -85,7 +85,7 @@ export class MissingGuardInput extends CompanyFailure {
 }
 
 /**
- * Error indicating that a company file has a `schema_version` other than 1,
+ * Error indicating that a company file has a `schema_version` other than 2,
  * the version that `parseCompanyFile` reads. The page shows its failed state.
  */
 export class UnexpectedSchemaVersion extends CompanyFailure {
@@ -95,7 +95,7 @@ export class UnexpectedSchemaVersion extends CompanyFailure {
 	constructor(version: string) {
 		super(
 			"UnexpectedSchemaVersion",
-			"The company file has a schema version other than 1",
+			"The company file has a schema version the app does not read",
 			`Input: '${version}'`,
 		);
 		this.version = version;
@@ -131,7 +131,7 @@ export class InvalidCompanyFile extends CompanyFailure {
 	constructor(field: string, expected: string) {
 		super(
 			"InvalidCompanyFile",
-			"The company file does not match schema version 1",
+			"The company file does not match its schema",
 			`Reason: '${field} is not ${expected}'`,
 		);
 		this.field = field;
@@ -140,7 +140,7 @@ export class InvalidCompanyFile extends CompanyFailure {
 
 /**
  * Error indicating that `companies.json`, the list of the companies with a
- * company file, does not match schema version 1. The page shows its failed
+ * company file, does not match its schema. The page shows its failed
  * state.
  */
 export class InvalidCompanyList extends CompanyFailure {
@@ -150,7 +150,7 @@ export class InvalidCompanyList extends CompanyFailure {
 	constructor(reason: string) {
 		super(
 			"InvalidCompanyList",
-			"The company list does not match schema version 1",
+			"The company list does not match its schema",
 			`Reason: '${reason}'`,
 		);
 		this.reason = reason;

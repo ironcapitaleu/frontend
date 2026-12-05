@@ -10,7 +10,7 @@ import type { ScreenerRow, ScreenerSnapshot, ScreenerSource } from "./source";
 export const SCREENER_FILE_URL = "/data/screener.json";
 
 /** The schema version of `screener.json` that the adapter reads. */
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 /** The part of an HTTP response that the adapter reads. A `Response` of `fetch` is one. */
 export interface FileResponse {
@@ -44,10 +44,10 @@ export function fileScreenerSource({
 }
 
 /**
- * Turns the columns of a parsed `screener.json`, schema version 1, into one
+ * Turns the columns of a parsed `screener.json`, schema version 2, into one
  * {@link ScreenerRow} per company. A `null` entry stays `null`.
  *
- * @throws UnexpectedSchemaVersion when `schema_version` is not 1.
+ * @throws UnexpectedSchemaVersion when `schema_version` is not 2.
  * @throws UnequalColumnLengths when a column differs in length from `cik`.
  * @throws InvalidScreenerFile when the file does not match its schema.
  */

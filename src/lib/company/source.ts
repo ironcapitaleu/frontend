@@ -17,7 +17,7 @@ export interface CompanySource {
 	 * @throws MissingCompany when no company has the ticker.
 	 * @throws FailedCompanyRequest when a file did not load.
 	 * @throws InvalidCompanyList when `companies.json` does not match its schema.
-	 * @throws UnexpectedSchemaVersion when the company file has a schema version other than 1.
+	 * @throws UnexpectedSchemaVersion when the company file has a schema version other than 2.
 	 * @throws UnequalColumnLengths when two columns of one table of the company file differ in length.
 	 * @throws InvalidCompanyFile when the company file does not match its schema.
 	 */

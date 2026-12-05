@@ -1,5 +1,5 @@
 {
-	"schema_version": 1,
+	"schema_version": 2,
 	"as_of": "2026-12-04",
 	"columns": {
 		"cik": [
@@ -13,18 +13,18 @@
 		"name": [
 			"Apple Inc.",
 			"MICROSOFT CORP",
-			"AMAZON.COM, INC.",
+			"AMAZON COM INC",
 			"NVIDIA CORP",
-			"META PLATFORMS, INC.",
-			"ALPHABET INC."
+			"Meta Platforms, Inc.",
+			"Alphabet Inc."
 		],
 		"tickers": [
 			["AAPL"],
 			["MSFT"],
 			["AMZN"],
 			["NVDA"],
-			["META"],
-			["GOOGL", "GOOG"]
+			["META", "METAM"],
+			["GOOGL", "GOOG", "GOOGN", "GOOGM"]
 		]
 	}
 }

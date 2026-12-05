@@ -164,7 +164,7 @@ describe("useComparisonSeries", () => {
 			json: async () =>
 				url.endsWith("/companies.json")
 					? goldCompanyList
-					: { ...(goldCompanyFiles.AAPL as object), schema_version: 2 },
+					: { ...(goldCompanyFiles.AAPL as object), schema_version: 1 },
 		});
 		const { result: hook } = renderSeries(fileCompanySource({ fetchFile }), [
 			"AAPL",
@@ -172,7 +172,7 @@ describe("useComparisonSeries", () => {
 
 		const expectedResult = {
 			status: "failed",
-			error: new UnexpectedSchemaVersion("2"),
+			error: new UnexpectedSchemaVersion("1"),
 		};
 
 		await settled(hook);

@@ -69,6 +69,13 @@ export function monthSpan(endsOn: IsoDate, months: number): string {
 	return `${firstText} – ${lastText}`;
 }
 
+/** Returns the days from `from` to `to`, negative if `to` is earlier. */
+export function daysBetween(from: IsoDate, to: IsoDate): number {
+	return (
+		(Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS
+	);
+}
+
 function shiftedDate(endsOn: IsoDate): Date {
 	return new Date(Date.parse(`${endsOn}T00:00:00Z`) - SHIFT_DAYS * DAY_MS);
 }

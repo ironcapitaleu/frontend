@@ -1,7 +1,7 @@
 /**
  * One company of the screener: the latest fundamentals and the metrics over
  * the trailing twelve months (TTM). It holds one field for each column of
- * `screener.json` of the gold files, schema version 1.
+ * `screener.json` of the gold files, schema version 2.
  *
  * Amounts are in units of `currency`. Ratios are fractions: `0.25` means 25%.
  * Dates are ISO 8601 calendar dates, such as `2026-09-30`. `null` is a missing
@@ -61,7 +61,7 @@ export interface ScreenerSource {
 	 * Resolves the screener data.
 	 *
 	 * @throws FailedScreenerRequest when the file did not load.
-	 * @throws UnexpectedSchemaVersion when the file has a schema version other than 1.
+	 * @throws UnexpectedSchemaVersion when the file has a schema version other than 2.
 	 * @throws UnequalColumnLengths when two columns of the file differ in length.
 	 * @throws InvalidScreenerFile when the file does not match its schema.
 	 */

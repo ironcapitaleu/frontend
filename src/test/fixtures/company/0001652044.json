@@ -1,10 +1,10 @@
 {
-	"schema_version": 1,
+	"schema_version": 2,
 	"as_of": "2026-12-04",
 	"company": {
 		"cik": "0001652044",
-		"name": "ALPHABET INC.",
-		"tickers": ["GOOGL", "GOOG"],
+		"name": "Alphabet Inc.",
+		"tickers": ["GOOGL", "GOOG", "GOOGN", "GOOGM"],
 		"currency": "USD",
 		"fiscal_year_end_month": 12,
 		"sic": "7370"
@@ -215,6 +215,11 @@
 					21175000000, 22956000000, 28960000000, 29198000000, 31885000000,
 					33380000000
 				],
+				"GrossProfit": [
+					46825000000, 55134000000, 65272000000, 77270000000, 89961000000,
+					97795000000, 146698000000, 156633000000, 174062000000, 203712000000,
+					240301000000
+				],
 				"IncomeTaxExpense": [
 					3303000000, 4672000000, 14531000000, 4177000000, 5282000000,
 					7813000000, 14701000000, 11356000000, 11922000000, 19697000000,
@@ -321,6 +326,11 @@
 					65124000000, 91652000000, 91495000000, 101746000000, 125299000000,
 					164713000000
 				],
+				"OperatingExpenses": [
+					27465000000, 31418000000, 39094000000, 49746000000, 55730000000,
+					56571000000, 67984000000, 81791000000, 89769000000, 91322000000,
+					111262000000
+				],
 				"OperatingIncome": [
 					19360000000, 23716000000, 26178000000, 27524000000, 34231000000,
 					41224000000, 78714000000, 74842000000, 84293000000, 112390000000,
@@ -409,7 +419,34 @@
 					96135000000
 				]
 			},
-			"derived": {},
+			"derived": {
+				"GrossProfit": [
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true
+				],
+				"OperatingExpenses": [
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true
+				]
+			},
 			"metrics": {
 				"gross_margin": [
 					0.624425, 0.610754, 0.588805, 0.564761, 0.555805, 0.535784, 0.569398,
@@ -1723,6 +1760,18 @@
 					57828000000,
 					58117000000
 				],
+				"GrossProfit": [
+					9828000000, 11182000000, 10902000000, 11144000000, 11638000000,
+					13141000000, 12609000000, 13370000000, 13752000000, 15403000000,
+					14955000000, 15637000000, 16624000000, 18056000000, 17679000000,
+					18774000000, 19459000000, 21358000000, 20327000000, 21648000000,
+					22931000000, 25055000000, 22177000000, 19744000000, 25056000000,
+					30818000000, 31211000000, 35653000000, 37497000000, 42337000000,
+					38412000000, 39581000000, 37934000000, 40706000000, 39175000000,
+					42688000000, 43464000000, 48735000000, 46827000000, 49235000000,
+					51794000000, 55856000000, 53873000000, 57389000000, 60977000000,
+					68062000000, 68625000000, 73853000000, 76158000000
+				],
 				"IncomeTaxExpense": [
 					933000000, 819000000, 1089000000, 1025000000, 912000000, 277000000,
 					922000000, 1242000000, 984000000, 1524000000, 1393000000, 853000000,
@@ -2329,6 +2378,18 @@
 					45790000000,
 					39069000000,
 					42290000000
+				],
+				"OperatingExpenses": [
+					6104000000, 6783000000, 6455000000, 6319000000, 6930000000,
+					7761000000, 7267000000, 7402000000, 7985000000, 8764000000,
+					8387000000, 11505000000, 8842000000, 10360000000, 10046000000,
+					15729000000, 10834000000, 13137000000, 13719000000, 12468000000,
+					13754000000, 15789000000, 14200000000, 13361000000, 13843000000,
+					15167000000, 14774000000, 16292000000, 16466000000, 20452000000,
+					18318000000, 20128000000, 20799000000, 22546000000, 21760000000,
+					20850000000, 22121000000, 25038000000, 21355000000, 21810000000,
+					23273000000, 24884000000, 23267000000, 26118000000, 29749000000,
+					32128000000, 28929000000, 33083000000, 35582000000
 				],
 				"OperatingIncome": [
 					3724000000, 4399000000, 4447000000, 4825000000, 4708000000,
@@ -3093,6 +3154,57 @@
 					true,
 					true
 				],
+				"GrossProfit": [
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true
+				],
 				"IncomeTaxExpense": [
 					false,
 					true,
@@ -3447,6 +3559,57 @@
 					true,
 					true,
 					false,
+					true,
+					true
+				],
+				"OperatingExpenses": [
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
 					true,
 					true
 				],
@@ -4145,6 +4308,7 @@
 		],
 		"segments": [
 			{
+				"axis": "business",
 				"member": "GoogleInc.",
 				"name": "Google",
 				"revenue": [
@@ -4175,6 +4339,7 @@
 				]
 			},
 			{
+				"axis": "business",
 				"member": "GoogleCloud",
 				"name": "Google Cloud",
 				"revenue": [
@@ -4205,6 +4370,7 @@
 				]
 			},
 			{
+				"axis": "business",
 				"member": "GoogleServices",
 				"name": "Google Services",
 				"revenue": [
@@ -4235,6 +4401,7 @@
 				]
 			},
 			{
+				"axis": "business",
 				"member": "AllOtherSegments",
 				"name": "Other Bets",
 				"revenue": [
@@ -4245,6 +4412,130 @@
 					-3456000000, -2741000000, -2734000000, -3358000000, -4824000000,
 					-4476000000, -4051000000, -4636000000, -4095000000, -4444000000,
 					-7515000000
+				]
+			},
+			{
+				"axis": "geographic",
+				"member": "AmericasExcludingUnitedStates",
+				"name": "Other Americas",
+				"revenue": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					18320000000,
+					20418000000,
+					23902000000
+				],
+				"operating_income": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
+				]
+			},
+			{
+				"axis": "geographic",
+				"member": "AsiaPacific",
+				"name": "APAC",
+				"revenue": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					51514000000,
+					56815000000,
+					67680000000
+				],
+				"operating_income": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
+				]
+			},
+			{
+				"axis": "geographic",
+				"member": "EMEA",
+				"name": "EMEA",
+				"revenue": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					91038000000,
+					102127000000,
+					117152000000
+				],
+				"operating_income": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
+				]
+			},
+			{
+				"axis": "geographic",
+				"member": "US",
+				"name": "United States",
+				"revenue": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					146286000000,
+					170447000000,
+					194229000000
+				],
+				"operating_income": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
 				]
 			}
 		]
