@@ -452,6 +452,20 @@ export const DerivedTooltip: Story = {
 };
 
 /** Moves the pointer to the middle of the bar of `period` and `series`. */
+/** Taps an element with a touch, as a phone does. */
+function tapAt(element: Element | null) {
+	if (!element) throw new Error("Nothing to tap");
+	const { left, top, width, height } = element.getBoundingClientRect();
+	element.dispatchEvent(
+		new PointerEvent("pointerdown", {
+			bubbles: true,
+			clientX: left + width / 2,
+			clientY: top + height / 2,
+			pointerType: "touch",
+		}),
+	);
+}
+
 function pointAt(canvasElement: HTMLElement, period: number, series: number) {
 	const bar = canvasElement.querySelector(
 		`[data-period="${period}"][data-series="${series}"]`,
@@ -526,6 +540,56 @@ export const HoverOneBar: Story = {
 
 			await expect(result).toBe(expectedResult);
 		});
+
+		await step(
+			"the tooltip covers no bar of the latest period, on its left",
+			async () => {
+				pointAt(canvasElement, 12, 1);
+				const expectedResult = false;
+
+				const tooltip = await waitFor(() => {
+					const found = canvasElement.querySelector(
+						'[data-slot="period-tooltip"]',
+					);
+					if (!found?.textContent?.includes("FY2026")) throw new Error();
+					return found.getBoundingClientRect();
+				});
+				const result = [
+					...canvasElement.querySelectorAll('[data-period="12"]'),
+				].some((bar) => {
+					const box = bar.getBoundingClientRect();
+					return box.right > tooltip.left && box.left < tooltip.right;
+				});
+
+				await expect(result).toBe(expectedResult);
+			},
+		);
+	},
+};
+
+/** A tap on a bar, a tap outside, then the keyboard: the tooltip shows. */
+export const TapThenKeyboard: Story = {
+	args: {
+		...APPLE_CAPITAL_EXPENDITURES,
+		label: "Capital expenditures, FY2014 to FY2026",
+	},
+	play: async ({ canvasElement }) => {
+		const tooltipShows = () =>
+			canvasElement.querySelector('[data-slot="period-tooltip"]') !== null;
+		tapAt(canvasElement.querySelector('[data-period="3"]'));
+		await waitFor(() => {
+			if (!tooltipShows()) throw new Error();
+		});
+		tapAt(document.body);
+		await waitFor(() => {
+			if (tooltipShows()) throw new Error();
+		});
+		const page = await focusFirstPeriod(canvasElement);
+		const expectedResult = "FY2014 · Oct 2013 – Sep 2014";
+
+		const result = await page.findByText(expectedResult);
+
+		await expect(result.textContent).toBe(expectedResult);
 	},
 };
 

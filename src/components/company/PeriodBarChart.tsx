@@ -142,7 +142,6 @@ export function PeriodBarChart({
 	const plot = React.useRef<HTMLDivElement>(null);
 	const slots = React.useRef<SlotGeometry | null>(null);
 	const [hovered, setHovered] = React.useState<HoveredBar | null>(null);
-	const [pointerOnPlot, setPointerOnPlot] = React.useState(false);
 	const pick = (event: React.PointerEvent) => {
 		const surface = plot.current?.querySelector(".recharts-surface");
 		if (!surface || !slots.current) return;
@@ -158,9 +157,9 @@ export function PeriodBarChart({
 			),
 			boxOf: (period, index) => boxOf(surface, origin, period, index),
 		});
-		setPointerOnPlot(true);
 		setHovered((current) => {
-			if (sameBar(current, picked) || !picked) return picked && current;
+			if (!picked) return null;
+			if (sameBar(current, picked)) return current;
 			const x = event.clientX - origin.left;
 			const bars = series
 				.map((_, index) => boxOf(surface, origin, picked.period, index))
@@ -227,10 +226,7 @@ export function PeriodBarChart({
 				onPointerMove={pick}
 				onPointerDown={pick}
 				onPointerLeave={(event) => {
-					if (event.pointerType !== "touch") {
-						setHovered(null);
-						setPointerOnPlot(false);
-					}
+					if (event.pointerType !== "touch") setHovered(null);
 				}}
 				// A click with the mouse keeps the focus off the plot, so it never opens the keyboard tooltip.
 				onMouseDown={(event) => event.preventDefault()}
@@ -282,7 +278,7 @@ export function PeriodBarChart({
 							cursor={false}
 							content={(content: TooltipContentProps) => (
 								<KeyboardTooltip
-									pointerOnPlot={pointerOnPlot}
+									barPicked={hovered !== null}
 									content={content}
 									periods={periods}
 									series={series}
@@ -620,22 +616,22 @@ function Legend({
 
 /**
  * Maps the period that the keyboard reaches onto a {@link PeriodTooltip} with
- * one row per series. It shows nothing while the pointer is on the plot.
+ * one row per series. It shows nothing while the pointer or a tap picks a bar.
  */
 function KeyboardTooltip({
-	pointerOnPlot,
+	barPicked,
 	content,
 	periods,
 	series,
 }: {
-	pointerOnPlot: boolean;
+	barPicked: boolean;
 	content: TooltipContentProps;
 	periods: ChartSeriesProps["periods"];
 	series: ChartSeriesProps["series"];
 }) {
 	const index = Number(content.activeIndex);
 	if (
-		pointerOnPlot ||
+		barPicked ||
 		!content.active ||
 		!Number.isInteger(index) ||
 		!periods[index]
