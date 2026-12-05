@@ -1,0 +1,347 @@
+import { describe, expect, it } from "vitest";
+
+import type { ScreenerRow } from "@/lib/screener/source";
+
+import {
+	type BoundField,
+	describeActiveFilters,
+	EMPTY_FILTERS,
+	type FilterDescription,
+	type FilterState,
+	filterRows,
+	type NumericRowField,
+	sortRows,
+} from "./screener.logic";
+
+/** A row with every numeric field `null`, and `overrides` on top. */
+function makeRow(
+	cik: string,
+	overrides: Partial<ScreenerRow> = {},
+): ScreenerRow {
+	return {
+		cik,
+		ticker: `T${cik}`,
+		name: `Company ${cik}`,
+		currency: "USD",
+		latestQuarterEnd: "2026-09-30",
+		revenueTtm: null,
+		revenueGrowthTtm: null,
+		grossMarginTtm: null,
+		operatingMarginTtm: null,
+		netIncomeTtm: null,
+		netMarginTtm: null,
+		researchDevelopmentShareTtm: null,
+		freeCashFlowTtm: null,
+		freeCashFlowMarginTtm: null,
+		cashAndInvestments: null,
+		longTermDebt: null,
+		netDebt: null,
+		equity: null,
+		sharesOutstanding: null,
+		sharesChange1y: null,
+		...overrides,
+	};
+}
+
+function withFilters(overrides: Partial<FilterState>): FilterState {
+	return { ...EMPTY_FILTERS, ...overrides };
+}
+
+/** The ciks of `rows`, in order. */
+function ciks(rows: readonly ScreenerRow[]): string[] {
+	return rows.map((row) => row.cik);
+}
+
+/**
+ * Each bound filter with its row field, a bound, and a value beyond the bound.
+ * A minimum excludes a smaller value, a maximum a larger one.
+ */
+const BOUNDS: {
+	field: BoundField;
+	rowField: NumericRowField;
+	bound: number;
+	beyond: number;
+}[] = [
+	{ field: "revenueMin", rowField: "revenueTtm", bound: 1e9, beyond: 9e8 },
+	{
+		field: "revenueGrowthMin",
+		rowField: "revenueGrowthTtm",
+		bound: 0.2,
+		beyond: 0.19,
+	},
+	{
+		field: "grossMarginMin",
+		rowField: "grossMarginTtm",
+		bound: 0.4,
+		beyond: 0.39,
+	},
+	{
+		field: "operatingMarginMin",
+		rowField: "operatingMarginTtm",
+		bound: 0.3,
+		beyond: 0.29,
+	},
+	{ field: "netMarginMin", rowField: "netMarginTtm", bound: 0.1, beyond: 0.09 },
+	{
+		field: "freeCashFlowMarginMin",
+		rowField: "freeCashFlowMarginTtm",
+		bound: 0.15,
+		beyond: 0.14,
+	},
+	{ field: "netDebtMax", rowField: "netDebt", bound: 0, beyond: 1e6 },
+	{
+		field: "sharesChange1yMax",
+		rowField: "sharesChange1y",
+		bound: 0,
+		beyond: 0.01,
+	},
+];
+
+describe("filterRows", () => {
+	it("should keep every row when no filter is set", () => {
+		const rows = [makeRow("1"), makeRow("2", { revenueTtm: 5e9 })];
+
+		const expectedResult = ["1", "2"];
+
+		const result = ciks(filterRows(rows, EMPTY_FILTERS));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([
+		{ search: "company 1", label: "the name", expected: ["1"] },
+		{ search: "t2", label: "the ticker in another case", expected: ["2"] },
+		{ search: "zzz", label: "neither the name nor a ticker", expected: [] },
+	])(
+		"should keep the rows that match $label when the search is set",
+		({ search, expected }) => {
+			const rows = [makeRow("1", { ticker: null }), makeRow("2")];
+			const filters = withFilters({ search });
+
+			const expectedResult = expected;
+
+			const result = ciks(filterRows(rows, filters));
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each(BOUNDS)(
+		"should keep the row at the bound and drop the row beyond it when $field is set",
+		({ field, rowField, bound, beyond }) => {
+			const rows = [
+				makeRow("at", { [rowField]: bound }),
+				makeRow("beyond", { [rowField]: beyond }),
+			];
+			const filters = withFilters({ [field]: bound });
+
+			const expectedResult = ["at"];
+
+			const result = ciks(filterRows(rows, filters));
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each(BOUNDS)(
+		"should drop a row whose value is null when $field is set",
+		({ field, bound }) => {
+			const rows = [makeRow("missing")];
+			const filters = withFilters({ [field]: bound });
+
+			const expectedResult: string[] = [];
+
+			const result = ciks(filterRows(rows, filters));
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should keep a row whose value is null for a filter that is not set", () => {
+		const rows = [makeRow("1", { revenueGrowthTtm: 0.3, netDebt: null })];
+		const filters = withFilters({ revenueGrowthMin: 0.2 });
+
+		const expectedResult = ["1"];
+
+		const result = ciks(filterRows(rows, filters));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep only the rows that meet every filter when several are set", () => {
+		const rows = [
+			makeRow("both", { operatingMarginTtm: 0.35, sharesChange1y: -0.02 }),
+			makeRow("margin only", {
+				operatingMarginTtm: 0.35,
+				sharesChange1y: 0.02,
+			}),
+			makeRow("shares only", {
+				operatingMarginTtm: 0.1,
+				sharesChange1y: -0.02,
+			}),
+		];
+		const filters = withFilters({
+			operatingMarginMin: 0.3,
+			sharesChange1yMax: 0,
+		});
+
+		const expectedResult = ["both"];
+
+		const result = ciks(filterRows(rows, filters));
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("sortRows", () => {
+	const rows = [
+		makeRow("mid", { netDebt: 0 }),
+		makeRow("missing", { netDebt: null }),
+		makeRow("low", { netDebt: -5e9 }),
+		makeRow("high", { netDebt: 5e9 }),
+	];
+
+	it("should order the rows from low to high with null last when the direction is ascending", () => {
+		const expectedResult = ["low", "mid", "high", "missing"];
+
+		const result = ciks(sortRows(rows, "netDebt", "asc"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should order the rows from high to low with null last when the direction is descending", () => {
+		const expectedResult = ["high", "mid", "low", "missing"];
+
+		const result = ciks(sortRows(rows, "netDebt", "desc"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the input order of rows when their values are equal", () => {
+		const tied = [
+			makeRow("first", { revenueGrowthTtm: 0.1 }),
+			makeRow("second", { revenueGrowthTtm: 0.1 }),
+			makeRow("third", { revenueGrowthTtm: 0.1 }),
+		];
+
+		const expectedResult = ["first", "second", "third"];
+
+		const result = ciks(sortRows(tied, "revenueGrowthTtm", "desc"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave the input in its order when it sorts a copy", () => {
+		const input = [...rows];
+
+		const expectedResult = ["mid", "missing", "low", "high"];
+
+		sortRows(input, "netDebt", "asc");
+		const result = ciks(input);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("describeActiveFilters", () => {
+	it("should return no description when no filter is set", () => {
+		const filters = EMPTY_FILTERS;
+
+		const expectedResult: FilterDescription[] = [];
+
+		const result = describeActiveFilters(filters);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([
+		{
+			filters: { search: "apple" },
+			expected: { field: "search", label: "Search", value: "apple" },
+		},
+		{
+			filters: { revenueMin: 1.5e9 },
+			expected: { field: "revenueMin", label: "Revenue", value: "≥ 1.5B" },
+		},
+		{
+			filters: { revenueGrowthMin: 0.2 },
+			expected: {
+				field: "revenueGrowthMin",
+				label: "Revenue growth",
+				value: "≥ 20%",
+			},
+		},
+		{
+			filters: { grossMarginMin: 0.155 },
+			expected: {
+				field: "grossMarginMin",
+				label: "Gross margin",
+				value: "≥ 15.5%",
+			},
+		},
+		{
+			filters: { operatingMarginMin: 0.3 },
+			expected: {
+				field: "operatingMarginMin",
+				label: "Operating margin",
+				value: "≥ 30%",
+			},
+		},
+		{
+			filters: { netMarginMin: -0.05 },
+			expected: { field: "netMarginMin", label: "Net margin", value: "≥ −5%" },
+		},
+		{
+			filters: { freeCashFlowMarginMin: 0.15 },
+			expected: {
+				field: "freeCashFlowMarginMin",
+				label: "FCF margin",
+				value: "≥ 15%",
+			},
+		},
+		{
+			filters: { netDebtMax: -5e8 },
+			expected: { field: "netDebtMax", label: "Net debt", value: "≤ −500M" },
+		},
+		{
+			filters: { sharesChange1yMax: -0.0001 },
+			expected: {
+				field: "sharesChange1yMax",
+				label: "Shares, 1Y change",
+				value: "≤ 0%",
+			},
+		},
+	] satisfies {
+		filters: Partial<FilterState>;
+		expected: FilterDescription;
+	}[])(
+		"should name the filter with its bound when $expected.field is set to $expected.value",
+		({ filters, expected }) => {
+			const state = withFilters(filters);
+
+			const expectedResult = [expected];
+
+			const result = describeActiveFilters(state);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should list the filters in the order of the design when several are set", () => {
+		const filters = withFilters({
+			sharesChange1yMax: 0,
+			revenueMin: 1e9,
+			search: "a",
+		});
+
+		const expectedResult: FilterDescription[] = [
+			{ field: "search", label: "Search", value: "a" },
+			{ field: "revenueMin", label: "Revenue", value: "≥ 1B" },
+			{ field: "sharesChange1yMax", label: "Shares, 1Y change", value: "≤ 0%" },
+		];
+
+		const result = describeActiveFilters(filters);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
