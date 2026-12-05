@@ -11,6 +11,7 @@ import { alwaysEmptyScreenerSource } from "../../test/fixtures/screener/always-e
 import { alwaysFailingScreenerSource } from "../../test/fixtures/screener/always-failing";
 import { alwaysLoadedScreenerSource } from "../../test/fixtures/screener/always-loaded";
 import { makeScreenerRow } from "../../test/fixtures/screener/screener-rows";
+import screenerFile from "../../test/fixtures/screener/screener.json";
 import { render, screen, within } from "../../test/render";
 import StockScreener from "./StockScreener";
 
@@ -49,6 +50,12 @@ const manyCompaniesSource: ScreenerSource = {
 /** The number of company rows in the table body. */
 function tableRowCount(): number {
 	return tableNames().length;
+}
+
+/** The number of result cards in the card list. */
+async function cardCount(): Promise<number> {
+	const cards = await screen.findByRole("list", { name: "Companies" });
+	return within(cards).getAllByRole("listitem").length;
 }
 
 /** The result count the reader sees, for example "6 of 6 companies". */
@@ -129,20 +136,21 @@ describe("StockScreener", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should show the error line when the file holds an unknown schema version", async () => {
+	it("should show the error line and no table when the file holds an unknown schema version", async () => {
+		const file = { ...screenerFile, schema_version: 3 };
 		const screenerSource = fileScreenerSource({
 			fetchFile: async () => ({
 				ok: true,
 				status: 200,
-				json: async () => ({ schema_version: 3 }),
+				json: async () => file,
 			}),
 		});
 		render(<StockScreener />, { screenerSource });
 
-		const expectedResult = "Try again";
+		const expectedResult = null;
 
-		const result = (await screen.findByRole("button", { name: "Try again" }))
-			.textContent;
+		await screen.findByText("The screener data did not load.");
+		const result = screen.queryByRole("table");
 
 		expect(result).toBe(expectedResult);
 	});
@@ -445,6 +453,68 @@ describe("StockScreener", () => {
 		const result = (await screen.findByRole("dialog")).querySelector(
 			"p",
 		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the first 100 cards of the results when the file holds more", async () => {
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+
+		const expectedResult = 100;
+
+		const result = await cardCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show 100 rows again when the search changes after Show more", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+
+		// Every made-up name holds "Company", so the search keeps all 150 rows.
+		const expectedResult = 100;
+
+		await user.click(
+			await screen.findByRole("button", { name: "Show 50 more" }),
+		);
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
+			"Company",
+		);
+		const result = tableRowCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show 100 rows again when the sort changes after Show more", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+
+		const expectedResult = 100;
+
+		await user.click(
+			await screen.findByRole("button", { name: "Show 50 more" }),
+		);
+		await user.click(
+			within(screen.getByRole("table")).getByRole("button", {
+				name: "Revenue",
+			}),
+		);
+		const result = tableRowCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should move focus to the first new row when the reader presses Show more", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+
+		const expectedResult = "Company 101";
+
+		await user.click(
+			await screen.findByRole("button", { name: "Show 50 more" }),
+		);
+		const result = document.activeElement?.firstElementChild?.textContent;
 
 		expect(result).toBe(expectedResult);
 	});

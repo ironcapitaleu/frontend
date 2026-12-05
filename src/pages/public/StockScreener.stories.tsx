@@ -9,6 +9,7 @@ import { alwaysLoadedCompanySource } from "@/test/fixtures/company/always-loaded
 import { alwaysEmptyScreenerSource } from "@/test/fixtures/screener/always-empty";
 import { alwaysFailingScreenerSource } from "@/test/fixtures/screener/always-failing";
 import { alwaysLoadedScreenerSource } from "@/test/fixtures/screener/always-loaded";
+import { makeScreenerRow } from "@/test/fixtures/screener/screener-rows";
 
 import StockScreener from "./StockScreener";
 
@@ -17,6 +18,21 @@ const companySource = alwaysLoadedCompanySource();
 /** A source that never answers, so the page stays in its loading state. */
 const neverAnsweringSource: ScreenerSource = {
 	load: () => new Promise(() => {}),
+};
+
+/** A source that serves 150 made-up companies, more than one step of the list. */
+const manyCompaniesSource: ScreenerSource = {
+	load: async () => ({
+		asOf: "2026-12-04",
+		rows: Array.from({ length: 150 }, (_, index) =>
+			makeScreenerRow({
+				cik: String(index + 1).padStart(10, "0"),
+				ticker: `C${index + 1}`,
+				name: `Company ${index + 1}`,
+				revenueTtm: (index + 1) * 1_000_000,
+			}),
+		),
+	}),
 };
 
 /**
@@ -80,10 +96,13 @@ export const Failed: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = { retry: "Try again", table: null };
+		const expectedResult = {
+			line: "The screener data did not load.",
+			table: null,
+		};
 
 		const result = {
-			retry: (await canvas.findByRole("button", { name: "Try again" }))
+			line: (await canvas.findByText("The screener data did not load."))
 				.textContent,
 			table: canvas.queryByRole("table"),
 		};
@@ -140,6 +159,15 @@ export const Mobile: Story = {
 export const MobileLoading: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	parameters: { screenerSource: neverAnsweringSource },
+	play: async ({ canvasElement }) => {
+		const expectedResult = 6;
+
+		const result = canvasElement.querySelectorAll(
+			'[aria-busy="true"] > [data-slot="skeleton"]',
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** A tablet width: the table replaces the card list. */
@@ -188,6 +216,34 @@ export const SearchAndPreview: Story = {
 		const result = {
 			afterSearch,
 			preview: dialog.querySelector("h2")?.textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * A file with 150 companies. The list shows 100 of them and a "Show 50 more"
+ * button. A press shows the other 50, the button leaves, and focus moves to
+ * the first new row.
+ */
+export const ShowMore: Story = {
+	globals: { viewport: { value: "desktop", isRotated: false } },
+	parameters: { screenerSource: manyCompaniesSource },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = { rows: 150, button: null, focus: "Company 101" };
+
+		await userEvent.click(
+			await canvas.findByRole("button", { name: "Show 50 more" }),
+		);
+		const result = {
+			rows: within(canvas.getByRole("table")).getAllByRole("row").length - 2,
+			button: canvas.queryByRole("button", { name: /^Show \d+ more$/ }),
+			focus:
+				canvasElement.ownerDocument.activeElement?.firstElementChild
+					?.textContent,
 		};
 
 		await expect(result).toEqual(expectedResult);

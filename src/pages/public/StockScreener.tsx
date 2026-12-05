@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CompanyPreview } from "@/components/screener/CompanyPreview";
 import { ScreenerResultCard } from "@/components/screener/ScreenerResultCard";
@@ -35,6 +35,9 @@ const NO_ROWS: readonly ScreenerRow[] = [];
 /** How many results the table and the card list show at first, and add per "Show more". */
 const PAGE_SIZE = 100;
 
+/** How many skeleton cards stand in for the result cards while the data loads. */
+const SKELETON_CARDS = 6;
+
 /** The sort choices on a phone, where the table headers are not visible. */
 const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
 	{ label: "Default order", sort: null },
@@ -70,10 +73,6 @@ const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
  * of its rows. If the file fails to load, one line and a "Try again" button
  * take the place of the results. A file without companies shows one line
  * that says so.
- *
- * The table and the card list show the first 100 results. "Show more" adds
- * the next 100, so a file of thousands of companies renders in steps. The
- * count, the medians, and the sort cover every result.
  *
  * Below 768 px, the table turns into a list of result cards with a sort menu.
  * The layout is recorded in DESIGN.md §7.
@@ -165,7 +164,18 @@ function ScreenerResults({
 	const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
 	const [selectedCik, setSelectedCik] = useState<string | null>(null);
 	const [previewOpen, setPreviewOpen] = useState(false);
-	const [shownCount, setShownCount] = useState(PAGE_SIZE);
+	// The step belongs to one search and one sort. A change of either shows
+	// the first `PAGE_SIZE` results again, so a keystroke never redraws more.
+	const [step, setStep] = useState({ count: PAGE_SIZE, filters, sortConfig });
+	const shownCount =
+		step.filters === filters && step.sortConfig === sortConfig
+			? step.count
+			: PAGE_SIZE;
+	const lists = useRef<HTMLDivElement>(null);
+	// A new object per press, so each press focuses even at the same index.
+	const [focusRequest, setFocusRequest] = useState<{ index: number } | null>(
+		null,
+	);
 
 	const universe = rows ?? NO_ROWS;
 	const results = useMemo(() => {
@@ -185,6 +195,27 @@ function ScreenerResults({
 		setSelectedCik(cik);
 		setPreviewOpen(true);
 	};
+
+	const showMore = () => {
+		setFocusRequest({ index: shownCount });
+		setStep({ count: shownCount + PAGE_SIZE, filters, sortConfig });
+	};
+
+	// After "Show more", focus moves to the first new row, because the button
+	// unmounts once every result shows. The table and the cards both render,
+	// and a row of the hidden layout cannot take focus, so the loop tries both.
+	useEffect(() => {
+		if (focusRequest === null || lists.current === null) return;
+		const { index } = focusRequest;
+		const buttons = lists.current.querySelectorAll<HTMLButtonElement>(
+			'button[aria-haspopup="dialog"]',
+		);
+		const half = buttons.length / 2;
+		for (const button of [buttons[index], buttons[half + index]]) {
+			button?.focus();
+			if (document.activeElement === button) return;
+		}
+	}, [focusRequest]);
 
 	return (
 		<>
@@ -222,46 +253,48 @@ function ScreenerResults({
 				<ScreenerSummary matched={results} universe={rows} />
 			)}
 
-			<ScreenerTable
-				className="hidden md:block"
-				rows={shown}
-				loading={rows === null}
-				sortConfig={sortConfig}
-				onSort={(field) =>
-					setSortConfig((previous) => nextSortConfig(previous, field))
-				}
-				selectedCik={previewOpen ? selectedCik : null}
-				onSelect={selectRow}
-			/>
+			<div ref={lists} className="flex flex-col gap-4">
+				<ScreenerTable
+					className="hidden md:block"
+					rows={shown}
+					loading={rows === null}
+					sortConfig={sortConfig}
+					onSort={(field) =>
+						setSortConfig((previous) => nextSortConfig(previous, field))
+					}
+					selectedCik={previewOpen ? selectedCik : null}
+					onSelect={selectRow}
+				/>
 
-			<div className="md:hidden">
-				{rows === null ? (
-					<div aria-busy="true" className="flex flex-col gap-3">
-						{Array.from({ length: 6 }, (_, index) => (
-							// biome-ignore lint/suspicious/noArrayIndexKey: the skeleton cards are positional
-							<Skeleton key={index} className="h-24 w-full" />
-						))}
-					</div>
-				) : results.length === 0 ? (
-					<p className="py-12 text-center text-lg text-muted-foreground">
-						{NO_MATCHES}
-					</p>
-				) : (
-					<ul aria-label="Companies" className="border-t border-border">
-						{shown.map((row) => (
-							<li key={row.cik}>
-								<ScreenerResultCard row={row} onSelect={selectRow} />
-							</li>
-						))}
-					</ul>
-				)}
+				<div className="md:hidden">
+					{rows === null ? (
+						<div aria-busy="true" className="flex flex-col gap-3">
+							{Array.from({ length: SKELETON_CARDS }, (_, index) => (
+								// biome-ignore lint/suspicious/noArrayIndexKey: the skeleton cards are positional
+								<Skeleton key={index} className="h-24 w-full" />
+							))}
+						</div>
+					) : results.length === 0 ? (
+						<p className="py-12 text-center text-lg text-muted-foreground">
+							{NO_MATCHES}
+						</p>
+					) : (
+						<ul aria-label="Companies" className="border-t border-border">
+							{shown.map((row) => (
+								<li key={row.cik}>
+									<ScreenerResultCard row={row} onSelect={selectRow} />
+								</li>
+							))}
+						</ul>
+					)}
+				</div>
 			</div>
 
 			{hiddenCount > 0 ? (
 				<Button
 					variant="outline"
 					className="btn-tactile h-11 self-center px-4 text-lg"
-					onClick={() => setShownCount((previous) => previous + PAGE_SIZE)}
+					onClick={showMore}
 				>
 					Show {Math.min(PAGE_SIZE, hiddenCount)} more
 				</Button>
