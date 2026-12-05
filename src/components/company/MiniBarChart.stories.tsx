@@ -179,3 +179,22 @@ export const Phone: Story = {
 		await expect(result).toHaveAccessibleName(expectedResult);
 	},
 };
+
+/**
+ * Play test: a bar rounds its data end at 2 px, apart from the radius base of
+ * the controls.
+ */
+export const BarRadius: Story = {
+	play: async ({ canvasElement }) => {
+		// The bars are aria-hidden, so no role query reaches them.
+		const bar = canvasElement.querySelector<HTMLElement>(
+			"[data-slot=mini-bar-chart-bar]",
+		);
+
+		const expectedResult = "2px";
+
+		const result = bar ? getComputedStyle(bar).borderTopLeftRadius : null;
+
+		await expect(result).toBe(expectedResult);
+	},
+};

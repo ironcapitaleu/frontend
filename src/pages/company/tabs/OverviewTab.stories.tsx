@@ -629,13 +629,16 @@ export const FinancialPositionBarRadius: Story = {
 		const card = await within(canvasElement).findByRole("region", {
 			name: "1.4 Financial Position",
 		});
-		const bar = card.querySelector<HTMLElement>(
-			"[data-slot=position-bar].rounded-t-\\[2px\\]",
-		);
+		const bar = card.querySelector<HTMLElement>("[data-slot=position-bar]");
+		const style = bar ? getComputedStyle(bar) : null;
 
 		const expectedResult = "2px";
 
-		const result = bar ? getComputedStyle(bar).borderTopLeftRadius : null;
+		// A bar rounds its data end: the top above the zero line, the bottom below.
+		const result =
+			style?.borderTopLeftRadius === "0px"
+				? style.borderBottomLeftRadius
+				: (style?.borderTopLeftRadius ?? null);
 
 		await expect(result).toBe(expectedResult);
 	},
