@@ -55,14 +55,14 @@ type Story = StoryObj<typeof MiniBarChart>;
 /** Ten fiscal years of revenue, all positive. The latest year draws in a stronger fill. */
 export const Full: Story = {
 	play: async ({ canvasElement }) => {
-		// The bars are aria-hidden, so no role query reaches them.
+		// A bar is a plain span with no role, so no role query reaches it.
 		const bars = canvasElement.querySelectorAll(
 			'[data-slot="mini-bar-chart-bar"]',
 		);
 
 		const expectedResult = true;
 
-		const result = bars[bars.length - 1]?.classList.contains("bg-chart-3");
+		const result = bars[bars.length - 1]?.classList.contains("bg-primary");
 
 		await expect(result).toBe(expectedResult);
 	},
@@ -177,5 +177,24 @@ export const Phone: Story = {
 		const result = await screen.findByRole("dialog");
 
 		await expect(result).toHaveAccessibleName(expectedResult);
+	},
+};
+
+/**
+ * Play test: a bar rounds its data end at 2 px, apart from the radius base of
+ * the controls.
+ */
+export const BarRadius: Story = {
+	play: async ({ canvasElement }) => {
+		// A bar is a plain span with no role, so no role query reaches it.
+		const bar = canvasElement.querySelector<HTMLElement>(
+			"[data-slot=mini-bar-chart-bar]",
+		);
+
+		const expectedResult = "2px";
+
+		const result = bar ? getComputedStyle(bar).borderTopLeftRadius : null;
+
+		await expect(result).toBe(expectedResult);
 	},
 };

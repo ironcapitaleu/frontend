@@ -21,7 +21,7 @@ function HeroSection() {
 
 function WhoWeAreSection() {
 	return (
-		<Section divider="top">
+		<Section>
 			<Container className="flex flex-col gap-6">
 				<Heading variant="section">Who We Are</Heading>
 				<Text>

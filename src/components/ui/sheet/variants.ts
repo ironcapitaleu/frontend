@@ -8,7 +8,7 @@ import type { Assert, SameMembers } from "@/lib/types";
  * width (100%), so it enters from off screen.
  */
 const sheetContentVariants = cva(
-	"data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 fixed z-50 flex flex-col bg-background shadow-lg outline-none duration-200",
+	"data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 fixed z-50 flex flex-col bg-popover text-popover-foreground shadow-lg outline-none duration-200",
 	{
 		variants: {
 			side: {

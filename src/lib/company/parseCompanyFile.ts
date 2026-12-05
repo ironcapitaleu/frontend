@@ -1,0 +1,454 @@
+import type {
+	CompanyFile,
+	CompanyProfile,
+	FiledReport,
+	FinancialMetrics,
+	FinancialsBlock,
+	FiscalPeriod,
+	ReportForm,
+	ReportPeriod,
+	SegmentAxis,
+	SegmentsHistory,
+	ShareCount,
+} from "./companyFile";
+import {
+	InvalidCompanyFile,
+	UnequalColumnLengths,
+	UnexpectedSchemaVersion,
+} from "./errors";
+import {
+	daysBetween,
+	fiscalQuarterLabel,
+	fiscalYearLabel,
+	labelYearEndMonth,
+} from "./periodLabels";
+import type { IsoDate, Nullable } from "./types";
+
+/** The schema version of the company file that this parser reads. */
+const SCHEMA_VERSION = 2;
+
+/**
+ * The year end month of a company with no annual period and no
+ * `fiscal_year_end_month`. Its quarters follow the calendar year.
+ */
+const CALENDAR_YEAR_END_MONTH = 12;
+
+const REPORT_FORMS: readonly ReportForm[] = [
+	"10-K",
+	"10-Q",
+	"10-KT",
+	"10-QT",
+	"10-K/A",
+	"10-Q/A",
+	"10-KT/A",
+	"10-QT/A",
+];
+
+const REPORT_PERIODS: readonly ReportPeriod[] = ["FY", "Q1", "Q2", "Q3", "Q4"];
+
+const SEGMENT_AXES: readonly SegmentAxis[] = ["business", "geographic"];
+
+/**
+ * The days by which the period of report of an annual report can differ from
+ * the end of its annual period. `gold/DESIGN.md` in `arkad` sets it.
+ */
+const ANNUAL_REPORT_WINDOW_DAYS = 7;
+
+/** The gold name of each metric, by its key in {@link FinancialMetrics}. */
+const METRIC_FIELDS: Readonly<Record<keyof FinancialMetrics, string>> = {
+	grossMargin: "gross_margin",
+	operatingMargin: "operating_margin",
+	netMargin: "net_margin",
+	researchDevelopmentShare: "research_development_share",
+	freeCashFlow: "free_cash_flow",
+	freeCashFlowMargin: "free_cash_flow_margin",
+	shareholderReturns: "shareholder_returns",
+	cashAndInvestments: "cash_and_investments",
+	revenueGrowth: "revenue_growth",
+};
+
+type Labeler = (endsOn: IsoDate) => string;
+
+/**
+ * Parses a company file, `companies/{cik}.json` of schema version 2, into its
+ * five sections. It keeps every `null` as `null`.
+ *
+ * @throws UnexpectedSchemaVersion when `schema_version` is not 2.
+ * @throws UnequalColumnLengths when two columns of one table differ in length.
+ * @throws InvalidCompanyFile when a field is missing or has the wrong type.
+ */
+export function parseCompanyFile(json: unknown): CompanyFile {
+	const file = readObject(json, "file");
+	const version = file.schema_version;
+	if (version !== SCHEMA_VERSION) {
+		throw new UnexpectedSchemaVersion(String(version));
+	}
+	const company = readCompany(file);
+	const financials = readObject(file.financials, "financials");
+	const annual = readBlock(
+		financials.annual,
+		"financials.annual",
+		fiscalYearLabel,
+	);
+	const filings = readFilings(file.filings);
+	const quarterLabel = quarterLabeler(
+		annual.periods,
+		latestAnnualReport(filings),
+		company.fiscalYearEndMonth ?? CALENDAR_YEAR_END_MONTH,
+	);
+	return {
+		company,
+		financials: {
+			annual,
+			quarterly: readBlock(
+				financials.quarterly,
+				"financials.quarterly",
+				quarterLabel,
+			),
+		},
+		shares: readShares(file.shares, quarterLabel),
+		segments: readSegments(file.segments),
+		filings,
+	};
+}
+
+/**
+ * Labels each quarter by the year end month of the first annual period that
+ * ends with the quarter or after it. A quarter after the latest annual period
+ * takes the month of the latest annual report, such as a 10-KT, when that
+ * report ends a later year. Otherwise it takes the month of the latest annual
+ * period. With neither, every quarter takes `fallbackMonth`. DESIGN.md §8
+ * "Period labels" holds the rule.
+ */
+function quarterLabeler(
+	annualPeriods: readonly FiscalPeriod[],
+	latestReport: Nullable<IsoDate>,
+	fallbackMonth: number,
+): Labeler {
+	const trailingYearEnd = laterYearEnd(
+		annualPeriods.at(-1)?.endsOn ?? null,
+		latestReport,
+	);
+	return (endsOn) => {
+		const yearEnd =
+			annualPeriods.find((period) => period.endsOn >= endsOn)?.endsOn ??
+			trailingYearEnd;
+		const yearEndMonth =
+			yearEnd === null ? fallbackMonth : labelYearEndMonth(yearEnd);
+		return fiscalQuarterLabel(endsOn, yearEndMonth);
+	};
+}
+
+/**
+ * Returns the period of report of the latest filing for a fiscal year
+ * (`fiscal_period` `FY`), or `null` if no filing names one.
+ */
+function latestAnnualReport(
+	filings: readonly FiledReport[],
+): Nullable<IsoDate> {
+	return (
+		filings
+			.filter((filing) => filing.fiscalPeriod === "FY")
+			.map((filing) => filing.periodOfReport)
+			.filter((date): date is IsoDate => date !== null)
+			.sort()
+			.at(-1) ?? null
+	);
+}
+
+/**
+ * Returns the end of the latest year: `report` when it ends a year after
+ * `annualEnd`, and `annualEnd` otherwise. A report within
+ * {@link ANNUAL_REPORT_WINDOW_DAYS} of `annualEnd` is the report of that year.
+ */
+function laterYearEnd(
+	annualEnd: Nullable<IsoDate>,
+	report: Nullable<IsoDate>,
+): Nullable<IsoDate> {
+	if (report === null) {
+		return annualEnd;
+	}
+	if (annualEnd === null) {
+		return report;
+	}
+	return daysBetween(annualEnd, report) > ANNUAL_REPORT_WINDOW_DAYS
+		? report
+		: annualEnd;
+}
+
+function readCompany(file: Record<string, unknown>): CompanyProfile {
+	const company = readObject(file.company, "company");
+	return {
+		cik: readString(company.cik, "company.cik"),
+		name: readString(company.name, "company.name"),
+		tickers: readArray(company.tickers, "company.tickers", readString),
+		currency: readString(company.currency, "company.currency"),
+		fiscalYearEndMonth: nullable(readMonth)(
+			company.fiscal_year_end_month,
+			"company.fiscal_year_end_month",
+		),
+		sic: nullable(readString)(company.sic, "company.sic"),
+		asOf: readDate(file.as_of, "as_of"),
+	};
+}
+
+function readBlock(
+	value: unknown,
+	path: string,
+	label: Labeler,
+): FinancialsBlock {
+	const block = readObject(value, path);
+	const periods = readPeriods(block.period_ends, `${path}.period_ends`, label);
+	const count = periods.length;
+	const lines = readColumns(
+		block.lines,
+		`${path}.lines`,
+		count,
+		readNullableNumber,
+	);
+	const derived = readColumns(
+		block.derived,
+		`${path}.derived`,
+		count,
+		readBoolean,
+	);
+	const metricsObject = readObject(block.metrics, `${path}.metrics`);
+	const metric = (key: keyof FinancialMetrics) =>
+		readColumn(
+			metricsObject[METRIC_FIELDS[key]],
+			`${path}.metrics.${METRIC_FIELDS[key]}`,
+			count,
+			readNullableNumber,
+		);
+	const noValues: readonly null[] = periods.map(() => null);
+	const noDerived: readonly boolean[] = periods.map(() => false);
+	return {
+		periods,
+		concepts: [...lines.keys()],
+		line: (concept) => lines.get(concept) ?? noValues,
+		derived: (concept) => derived.get(concept) ?? noDerived,
+		metrics: {
+			grossMargin: metric("grossMargin"),
+			operatingMargin: metric("operatingMargin"),
+			netMargin: metric("netMargin"),
+			researchDevelopmentShare: metric("researchDevelopmentShare"),
+			freeCashFlow: metric("freeCashFlow"),
+			freeCashFlowMargin: metric("freeCashFlowMargin"),
+			shareholderReturns: metric("shareholderReturns"),
+			cashAndInvestments: metric("cashAndInvestments"),
+			revenueGrowth: metric("revenueGrowth"),
+		},
+	};
+}
+
+function readShares(value: unknown, label: Labeler): readonly ShareCount[] {
+	const shares = readObject(value, "shares");
+	const periods = readPeriods(shares.period_ends, "shares.period_ends", label);
+	const count = periods.length;
+	const outstanding = readColumn(
+		shares.shares_outstanding,
+		"shares.shares_outstanding",
+		count,
+		readNumber,
+	);
+	const splitFactor = readColumn(
+		shares.split_factor,
+		"shares.split_factor",
+		count,
+		readNumber,
+	);
+	return periods.map((period, index) => ({
+		period,
+		sharesOutstanding: outstanding[index],
+		splitFactor: splitFactor[index],
+	}));
+}
+
+function readSegments(value: unknown): SegmentsHistory {
+	const segments = readObject(value, "segments");
+	const fiscalYears = readPeriods(
+		segments.fiscal_year_ends,
+		"segments.fiscal_year_ends",
+		fiscalYearLabel,
+	);
+	const count = fiscalYears.length;
+	return {
+		fiscalYears,
+		segments: readArray(
+			segments.segments,
+			"segments.segments",
+			(entry, path) => {
+				const segment = readObject(entry, path);
+				return {
+					axis: readOneOf(SEGMENT_AXES)(segment.axis, `${path}.axis`),
+					member: readString(segment.member, `${path}.member`),
+					name: readString(segment.name, `${path}.name`),
+					revenue: readColumn(
+						segment.revenue,
+						`${path}.revenue`,
+						count,
+						readNullableNumber,
+					),
+					operatingIncome: readColumn(
+						segment.operating_income,
+						`${path}.operating_income`,
+						count,
+						readNullableNumber,
+					),
+				};
+			},
+		),
+	};
+}
+
+function readFilings(value: unknown): readonly FiledReport[] {
+	const filings = readObject(value, "filings");
+	const accessionNumbers = readArray(
+		filings.accession_number,
+		"filings.accession_number",
+		readString,
+	);
+	const count = accessionNumbers.length;
+	const column = <T>(
+		key: string,
+		read: (entry: unknown, path: string) => T,
+	): readonly T[] => readColumn(filings[key], `filings.${key}`, count, read);
+	const forms = column("form", readOneOf(REPORT_FORMS));
+	const filed = column("filed", readDate);
+	const periodsOfReport = column("period_of_report", nullable(readDate));
+	const fiscalYears = column("fiscal_year", nullable(readNumber));
+	const fiscalPeriods = column(
+		"fiscal_period",
+		nullable(readOneOf(REPORT_PERIODS)),
+	);
+	return accessionNumbers.map((accessionNumber, index) => ({
+		accessionNumber,
+		form: forms[index],
+		filedOn: filed[index],
+		periodOfReport: periodsOfReport[index],
+		fiscalYear: fiscalYears[index],
+		fiscalPeriod: fiscalPeriods[index],
+	}));
+}
+
+function readPeriods(
+	value: unknown,
+	path: string,
+	label: Labeler,
+): readonly FiscalPeriod[] {
+	return readArray(value, path, readDate).map((endsOn) => ({
+		endsOn,
+		label: label(endsOn),
+	}));
+}
+
+/** Reads an object of columns, such as `lines`, each with `count` entries. */
+function readColumns<T>(
+	value: unknown,
+	path: string,
+	count: number,
+	read: (entry: unknown, path: string) => T,
+): ReadonlyMap<string, readonly T[]> {
+	return new Map(
+		Object.entries(readObject(value, path)).map(([key, column]) => [
+			key,
+			readColumn(column, `${path}.${key}`, count, read),
+		]),
+	);
+}
+
+/** Reads one column of a table and checks that it has `count` entries. */
+function readColumn<T>(
+	value: unknown,
+	path: string,
+	count: number,
+	read: (entry: unknown, path: string) => T,
+): readonly T[] {
+	const column = readArray(value, path, read);
+	if (column.length !== count) {
+		throw new UnequalColumnLengths(path, column.length, count);
+	}
+	return column;
+}
+
+function readArray<T>(
+	value: unknown,
+	path: string,
+	read: (entry: unknown, path: string) => T,
+): readonly T[] {
+	if (!Array.isArray(value)) {
+		throw new InvalidCompanyFile(path, "an array");
+	}
+	return value.map((entry, index) => read(entry, `${path}[${index}]`));
+}
+
+function readObject(value: unknown, path: string): Record<string, unknown> {
+	if (typeof value !== "object" || value === null || Array.isArray(value)) {
+		throw new InvalidCompanyFile(path, "an object");
+	}
+	return value as Record<string, unknown>;
+}
+
+function readString(value: unknown, path: string): string {
+	if (typeof value !== "string") {
+		throw new InvalidCompanyFile(path, "text");
+	}
+	return value;
+}
+
+function readNumber(value: unknown, path: string): number {
+	if (typeof value !== "number" || !Number.isFinite(value)) {
+		throw new InvalidCompanyFile(path, "a number");
+	}
+	return value;
+}
+
+function readNullableNumber(value: unknown, path: string): Nullable<number> {
+	return nullable(readNumber)(value, path);
+}
+
+function readBoolean(value: unknown, path: string): boolean {
+	if (typeof value !== "boolean") {
+		throw new InvalidCompanyFile(path, "a boolean");
+	}
+	return value;
+}
+
+function readMonth(value: unknown, path: string): number {
+	const month = readNumber(value, path);
+	if (!Number.isInteger(month) || month < 1 || month > 12) {
+		throw new InvalidCompanyFile(path, "a month from 1 to 12");
+	}
+	return month;
+}
+
+function readDate(value: unknown, path: string): IsoDate {
+	const text = readString(value, path);
+	const parsed = Date.parse(`${text}T00:00:00Z`);
+	if (
+		!/^\d{4}-\d{2}-\d{2}$/.test(text) ||
+		Number.isNaN(parsed) ||
+		!new Date(parsed).toISOString().startsWith(text)
+	) {
+		throw new InvalidCompanyFile(path, "a date");
+	}
+	return text as IsoDate;
+}
+
+function readOneOf<T extends string>(
+	options: readonly T[],
+): (value: unknown, path: string) => T {
+	return (value, path) => {
+		const match = options.find((option) => option === value);
+		if (match === undefined) {
+			throw new InvalidCompanyFile(path, `one of ${options.join(", ")}`);
+		}
+		return match;
+	};
+}
+
+function nullable<T>(
+	read: (value: unknown, path: string) => T,
+): (value: unknown, path: string) => Nullable<T> {
+	return (value, path) => (value === null ? null : read(value, path));
+}

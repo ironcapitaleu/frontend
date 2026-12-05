@@ -76,7 +76,7 @@ function ScreenerResultCard({
 				onSelect(stock.symbol);
 			}}
 			className={cn(
-				"flex w-full cursor-pointer flex-col gap-3 px-3 py-4 data-[state=selected]:bg-muted/70 data-[state=selected]:shadow-[inset_3px_0_0_var(--color-chart-3)]",
+				"flex w-full cursor-pointer flex-col gap-3 px-3 py-4 data-[state=selected]:bg-muted/70 data-[state=selected]:shadow-[inset_3px_0_0_var(--color-primary)]",
 				className,
 			)}
 		>

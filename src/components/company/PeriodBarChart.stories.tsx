@@ -1,0 +1,705 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import type { FinancialsBlock, FiscalPeriod } from "@/lib/company/companyFile";
+import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
+import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
+import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
+import { formatInUnit } from "./format";
+import { PeriodBarChart } from "./PeriodBarChart";
+
+/** The latest 20 quarters, five fiscal years (DESIGN.md §8 "The period window"). */
+const QUARTER_WINDOW = 20;
+
+const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const meta = parseCompanyFile(goldCompanyFiles.META);
+
+const usd = (value: number) => formatInUnit(value, "usd");
+const percent = (value: number) => formatInUnit(value, "percent");
+
+function toChartPeriods(periods: readonly FiscalPeriod[]): ChartPeriod[] {
+	return periods.map(({ label, endsOn }) => ({ label, end: endsOn }));
+}
+
+/** One series of the lines of `block`, with its derived flags. */
+function lineSeries(
+	block: FinancialsBlock,
+	concept: string,
+	name: string,
+): ChartSeries {
+	const derived = block.derived(concept);
+	return {
+		key: concept,
+		name,
+		points: block
+			.line(concept)
+			.map((value, index) => ({ value, derived: derived[index] })),
+		format: usd,
+	};
+}
+
+/** Keeps the latest `count` periods of a chart. */
+function latest(
+	{ periods, series }: ChartSeriesProps,
+	count: number,
+): ChartSeriesProps {
+	return {
+		periods: periods.slice(-count),
+		series: series.map((one) => ({
+			...one,
+			points: one.points.slice(-count),
+		})),
+	};
+}
+
+/** Card 1.1: Apple revenue and net income by fiscal year. */
+const APPLE_REVENUE_AND_NET_INCOME: ChartSeriesProps = {
+	periods: toChartPeriods(apple.financials.annual.periods),
+	series: [
+		lineSeries(apple.financials.annual, "Revenue", "Revenue"),
+		lineSeries(apple.financials.annual, "NetIncome", "Net income"),
+	],
+};
+
+/** Apple revenue by quarter. Each fourth quarter is derived: the year minus three quarters. */
+const APPLE_QUARTERLY_REVENUE: ChartSeriesProps = latest(
+	{
+		periods: toChartPeriods(apple.financials.quarterly.periods),
+		series: [lineSeries(apple.financials.quarterly, "Revenue", "Revenue")],
+	},
+	QUARTER_WINDOW,
+);
+
+/** Card 1.3: Apple revenue growth, one series with the latest year in `primary`. */
+const APPLE_REVENUE_GROWTH: ChartSeriesProps = {
+	periods: toChartPeriods(apple.financials.annual.periods),
+	series: [
+		{
+			key: "revenueGrowth",
+			name: "Revenue growth",
+			points: apple.financials.annual.metrics.revenueGrowth.map((value) => ({
+				value,
+			})),
+			format: percent,
+		},
+	],
+};
+
+/** Apple capital expenditures. FY2015 has no value in the file. */
+const APPLE_CAPITAL_EXPENDITURES: ChartSeriesProps = {
+	periods: APPLE_REVENUE_AND_NET_INCOME.periods,
+	series: [
+		lineSeries(
+			apple.financials.annual,
+			"CapitalExpenditures",
+			"Capital expenditures",
+		),
+	],
+};
+
+/** Card 3.2: Meta operating income by segment. Reality Labs runs at a loss. */
+const META_OPERATING_INCOME_BY_SEGMENT: ChartSeriesProps = {
+	periods: toChartPeriods(meta.segments.fiscalYears),
+	series: meta.segments.segments.map((segment) => ({
+		key: segment.member,
+		name: segment.name,
+		points: segment.operatingIncome.map((value) => ({ value })),
+		format: usd,
+	})),
+};
+
+/** Card 3.1: Apple revenue by segment. Every part is positive, so the parts stack. */
+const APPLE_REVENUE_BY_SEGMENT: ChartSeriesProps = {
+	periods: toChartPeriods(apple.segments.fiscalYears),
+	series: apple.segments.segments.map((segment) => ({
+		key: segment.member,
+		name: segment.name,
+		points: segment.revenue.map((value) => ({ value })),
+		format: usd,
+	})),
+};
+
+/** Made-up parts of a whole: the second part turns to a loss in FY2024 and FY2025. */
+const STACKED_LOSS: ChartSeriesProps = {
+	periods: [2022, 2023, 2024, 2025].map((year) => ({
+		label: `FY${year}`,
+		end: `${year}-12-31`,
+	})),
+	series: [
+		{
+			key: "core",
+			name: "Core",
+			points: [8e9, 9e9, 10e9, 11e9].map((value) => ({ value })),
+			format: usd,
+		},
+		{
+			key: "new",
+			name: "New business",
+			points: [1e9, 0.5e9, -2e9, -3e9].map((value) => ({ value })),
+			format: usd,
+		},
+	],
+};
+
+/** Made-up values: FY2023 of the first series is missing, and FY2024 is a reported zero. */
+const MISSING_AND_ZERO: ChartSeriesProps = {
+	periods: [2021, 2022, 2023, 2024, 2025].map((year) => ({
+		label: `FY${year}`,
+		end: `${year}-12-31`,
+	})),
+	series: [
+		{
+			key: "buybacks",
+			name: "Repurchases",
+			points: [4e9, 5e9, null, 0, 6e9].map((value) => ({ value })),
+			format: usd,
+		},
+		{
+			key: "dividends",
+			name: "Dividends",
+			points: [2e9, 2.2e9, 2.4e9, 2.5e9, 2.7e9].map((value) => ({ value })),
+			format: usd,
+		},
+	],
+};
+
+const meta_: Meta<typeof PeriodBarChart> = {
+	title: "Company/PeriodBarChart",
+	component: PeriodBarChart,
+	tags: ["autodocs"],
+	args: {
+		...APPLE_REVENUE_AND_NET_INCOME,
+		label: "Revenue and net income, FY2014 to FY2026",
+	},
+	decorators: [
+		(Story) => (
+			<div className="p-4">
+				<Story />
+			</div>
+		),
+	],
+};
+
+export default meta_;
+
+type Story = StoryObj<typeof PeriodBarChart>;
+
+/** Returns the top edge of the zero rule on the screen, in px. */
+function zeroRuleTop(canvasElement: HTMLElement): number {
+	const rule = canvasElement.querySelector(".recharts-reference-line line");
+	if (!rule) throw new Error("The chart has no zero rule");
+	return rule.getBoundingClientRect().top;
+}
+
+/** Counts the negative marks that draw below the zero rule, by where they sit on the screen. */
+function marksBelowZero(canvasElement: HTMLElement): number {
+	const zero = zeroRuleTop(canvasElement);
+	return [...canvasElement.querySelectorAll('[data-mark="negative"]')].filter(
+		(mark) => mark.getBoundingClientRect().top >= zero,
+	).length;
+}
+
+/** Card 1.1: Apple revenue and net income, two series side by side. */
+export const RevenueAndNetIncome: Story = {};
+
+/** Card 1.1 in the light theme. */
+export const RevenueAndNetIncomeLight: Story = {
+	globals: { theme: "light" },
+};
+
+/**
+ * Card 3.2: Meta operating income by segment, side by side. A part can be a
+ * loss, so the segments do not stack. The losses of Reality Labs draw below
+ * the zero line, each against zero.
+ */
+export const OperatingIncomeBySegment: Story = {
+	args: {
+		...META_OPERATING_INCOME_BY_SEGMENT,
+		label: "Operating income by segment, FY2019 to FY2025",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = 7;
+
+		const result = marksBelowZero(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Card 3.2 in the light theme. */
+export const OperatingIncomeBySegmentLight: Story = {
+	...OperatingIncomeBySegment,
+	globals: { theme: "light" },
+};
+
+/** Card 3.1: Apple revenue by segment, five parts stacked in the order of the legend. */
+export const RevenueBySegment: Story = {
+	args: {
+		...APPLE_REVENUE_BY_SEGMENT,
+		label: "Revenue by segment, FY2015 to FY2026",
+		layout: "stacked",
+	},
+};
+
+/** Card 3.1 in the light theme. */
+export const RevenueBySegmentLight: Story = {
+	...RevenueBySegment,
+	globals: { theme: "light" },
+};
+
+/**
+ * Play test: a stacked part that turns to a loss draws below the zero line,
+ * whatever its place in the legend. The made-up second part loses money in
+ * FY2024 and FY2025.
+ */
+export const StackedLoss: Story = {
+	args: {
+		...STACKED_LOSS,
+		label: "Operating income by part, FY2022 to FY2025",
+		layout: "stacked",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = 2;
+
+		const result = marksBelowZero(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Apple revenue for the latest 20 quarters. Each fourth quarter is derived,
+ * so it draws hatched, and the legend adds "Derived quarter". The axis prints
+ * one label per fiscal year.
+ */
+export const DerivedQuarters: Story = {
+	args: {
+		...APPLE_QUARTERLY_REVENUE,
+		label: "Revenue, Q1 FY2022 to Q4 FY2026",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Derived quarter";
+
+		const result = within(canvasElement).getByRole("listitem").textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The derived quarters in the light theme. */
+export const DerivedQuartersLight: Story = {
+	...DerivedQuarters,
+	globals: { theme: "light" },
+};
+
+/** Card 1.3: Apple revenue growth, one series with the latest year in `primary`. */
+export const LatestInPrimary: Story = {
+	args: {
+		...APPLE_REVENUE_GROWTH,
+		label: "Revenue growth, FY2014 to FY2026",
+		emphasizeLatest: true,
+		formatTick: (value: number) => `${Math.round(value * 100)}%`,
+	},
+};
+
+/** The latest year in `primary`, in the light theme. */
+export const LatestInPrimaryLight: Story = {
+	...LatestInPrimary,
+	globals: { theme: "light" },
+};
+
+/**
+ * Play test: a missing value draws nothing and keeps its slot, and a reported
+ * zero draws a 1 px mark on the zero line.
+ */
+export const MissingAndZero: Story = {
+	args: {
+		...MISSING_AND_ZERO,
+		label: "Repurchases and dividends, FY2021 to FY2025",
+	},
+	play: async ({ canvasElement, step }) => {
+		await step("eight bars and one zero mark draw", async () => {
+			const expectedResult = { bars: 8, zeros: 1 };
+
+			const result = {
+				bars: canvasElement.querySelectorAll('[data-mark="positive"]').length,
+				zeros: canvasElement.querySelectorAll('[data-mark="zero"]').length,
+			};
+
+			await expect(result).toEqual(expectedResult);
+		});
+
+		await step("the zero mark sits on the zero rule, above it", async () => {
+			const expectedResult = true;
+
+			const mark = canvasElement.querySelector('[data-mark="zero"]');
+			const bottom = mark?.getBoundingClientRect().bottom ?? Number.NaN;
+			const result = Math.abs(bottom - zeroRuleTop(canvasElement)) <= 0.5;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("FY2023 draws no repurchases bar", async () => {
+			const expectedResult = null;
+
+			const result = canvasElement.querySelector(
+				'[data-period="2"][data-series="0"]',
+			);
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/** A missing value and a reported zero in the light theme. */
+export const MissingAndZeroLight: Story = {
+	...MissingAndZero,
+	globals: { theme: "light" },
+};
+
+/** Tabs to the plot, which shows the tooltip of the first period. */
+async function focusFirstPeriod(canvasElement: HTMLElement) {
+	await userEvent.tab();
+	return within(canvasElement);
+}
+
+/**
+ * Play test: the plot is one tab stop. The arrow keys move the tooltip
+ * between periods, and it lists every series of the period. `Escape` hides it. FY2015 has no capital expenditures,
+ * so its row reads "no value".
+ */
+export const Keyboard: Story = {
+	args: {
+		...APPLE_CAPITAL_EXPENDITURES,
+		label: "Capital expenditures, FY2014 to FY2026",
+	},
+	play: async ({ canvasElement, step }) => {
+		const page = await focusFirstPeriod(canvasElement);
+
+		await step("Tab shows the first period", async () => {
+			const expectedResult = "FY2014 · Oct 2013 – Sep 2014";
+
+			const result = await page.findByText(expectedResult);
+
+			await expect(result.textContent).toBe(expectedResult);
+		});
+
+		await step("the right arrow moves to the next period", async () => {
+			await userEvent.keyboard("{ArrowRight}");
+			const expectedResult = "Capital expendituresno value";
+
+			const result = await waitFor(() => {
+				const tooltip = canvasElement.querySelector(
+					'[data-slot="period-tooltip"]',
+				);
+				if (!tooltip?.textContent?.includes("FY2015")) throw new Error();
+				return tooltip.querySelector("dl")?.textContent;
+			});
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the left arrow moves back", async () => {
+			await userEvent.keyboard("{ArrowLeft}");
+			const expectedResult = "FY2014 · Oct 2013 – Sep 2014";
+
+			const result = await page.findByText(expectedResult);
+
+			await expect(result.textContent).toBe(expectedResult);
+		});
+
+		await step("Escape hides the tooltip", async () => {
+			await userEvent.keyboard("{Escape}");
+			const expectedResult = "hidden";
+
+			const result = await waitFor(() => {
+				const wrapper = canvasElement.querySelector(
+					".recharts-tooltip-wrapper",
+				);
+				if (!(wrapper instanceof HTMLElement)) throw new Error();
+				const { visibility } = getComputedStyle(wrapper);
+				if (visibility !== "hidden") throw new Error();
+				return visibility;
+			});
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/**
+ * Play test: a derived quarter adds "derived" to its tooltip row. Tab shows
+ * Q1 FY2022, the first quarter in the chart, so three right arrows reach
+ * Q4 FY2022.
+ */
+export const DerivedTooltip: Story = {
+	args: DerivedQuarters.args,
+	play: async ({ canvasElement }) => {
+		await focusFirstPeriod(canvasElement);
+		await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
+		const expectedResult = "Revenue$90.1B derived";
+
+		const result = await waitFor(() => {
+			const tooltip = canvasElement.querySelector(
+				'[data-slot="period-tooltip"]',
+			);
+			if (!tooltip?.textContent?.includes("Q4 FY2022")) throw new Error();
+			return tooltip.querySelector("dl")?.textContent;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Taps an element with a touch, as a phone does. */
+function tapAt(element: Element | null) {
+	if (!element) throw new Error("Nothing to tap");
+	const { left, top, width, height } = element.getBoundingClientRect();
+	element.dispatchEvent(
+		new PointerEvent("pointerdown", {
+			bubbles: true,
+			clientX: left + width / 2,
+			clientY: top + height / 2,
+			pointerType: "touch",
+		}),
+	);
+}
+
+/** Moves the pointer to the middle of the bar of `period` and `series`. */
+function pointAt(canvasElement: HTMLElement, period: number, series: number) {
+	const bar = canvasElement.querySelector(
+		`[data-period="${period}"][data-series="${series}"]`,
+	);
+	if (!bar) throw new Error(`No bar for period ${period}, series ${series}`);
+	const { left, top, width, height } = bar.getBoundingClientRect();
+	bar.dispatchEvent(
+		new PointerEvent("pointermove", {
+			bubbles: true,
+			clientX: left + width / 2,
+			clientY: top + height / 2,
+			pointerType: "mouse",
+		}),
+	);
+}
+
+/**
+ * Play test: the pointer on one bar shows that bar only. The tooltip names
+ * its series and value, with the period on a quiet line under it, and the
+ * other bars fade.
+ */
+export const HoverOneBar: Story = {
+	play: async ({ canvasElement, step }) => {
+		pointAt(canvasElement, 2, 1);
+
+		await step("the tooltip shows the net income of FY2016", async () => {
+			const expectedResult = "Net income$45.7BFY2016 · Oct 2015 – Sep 2016";
+
+			const result = await waitFor(() => {
+				const tooltip = canvasElement.querySelector(
+					'[data-slot="period-tooltip"]',
+				);
+				if (!tooltip) throw new Error();
+				return tooltip.textContent;
+			});
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the other bars fade", async () => {
+			const expectedResult = { hovered: "1", other: "0.4" };
+
+			const result = {
+				hovered: canvasElement
+					.querySelector('[data-period="2"][data-series="1"]')
+					?.getAttribute("opacity"),
+				other: canvasElement
+					.querySelector('[data-period="2"][data-series="0"]')
+					?.getAttribute("opacity"),
+			};
+
+			await expect(result).toEqual(expectedResult);
+		});
+
+		await step("the tooltip covers no bar of the period", async () => {
+			const expectedResult = false;
+			pointAt(canvasElement, 2, 0);
+
+			const tooltip = await waitFor(() => {
+				const found = canvasElement.querySelector(
+					'[data-slot="period-tooltip"]',
+				);
+				if (!found?.textContent?.startsWith("Revenue")) throw new Error();
+				return found.getBoundingClientRect();
+			});
+			const result = [
+				...canvasElement.querySelectorAll('[data-period="2"]'),
+			].some((bar) => {
+				const box = bar.getBoundingClientRect();
+				return box.right > tooltip.left && box.left < tooltip.right;
+			});
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step(
+			"the tooltip covers no bar of the latest period, on its left",
+			async () => {
+				const expectedResult = false;
+				pointAt(canvasElement, 12, 1);
+
+				const tooltip = await waitFor(() => {
+					const found = canvasElement.querySelector(
+						'[data-slot="period-tooltip"]',
+					);
+					if (!found?.textContent?.includes("FY2026")) throw new Error();
+					return found.getBoundingClientRect();
+				});
+				const result = [
+					...canvasElement.querySelectorAll('[data-period="12"]'),
+				].some((bar) => {
+					const box = bar.getBoundingClientRect();
+					return box.right > tooltip.left && box.left < tooltip.right;
+				});
+
+				await expect(result).toBe(expectedResult);
+			},
+		);
+	},
+};
+
+/** A tap on a bar, a tap outside, then the keyboard: the tooltip shows. */
+export const TapThenKeyboard: Story = {
+	args: {
+		...APPLE_CAPITAL_EXPENDITURES,
+		label: "Capital expenditures, FY2014 to FY2026",
+	},
+	play: async ({ canvasElement }) => {
+		const tooltipShows = () =>
+			canvasElement.querySelector('[data-slot="period-tooltip"]') !== null;
+		tapAt(canvasElement.querySelector('[data-period="3"]'));
+		await waitFor(() => {
+			if (!tooltipShows()) throw new Error();
+		});
+		tapAt(document.body);
+		await waitFor(() => {
+			if (tooltipShows()) throw new Error();
+		});
+		const page = await focusFirstPeriod(canvasElement);
+		const expectedResult = "visible";
+
+		const label = await page.findByText("FY2014 · Oct 2013 – Sep 2014");
+		const result = getComputedStyle(
+			label.closest(".recharts-tooltip-wrapper") ?? label,
+		).visibility;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Shows a chart with a button that keeps only its latest five periods. */
+function ChartThatLosesPeriods() {
+	const [data, setData] = useState(APPLE_REVENUE_AND_NET_INCOME);
+	return (
+		<div className="grid gap-2">
+			<button type="button" onClick={() => setData(latest(data, 5))}>
+				Latest five years
+			</button>
+			<PeriodBarChart {...data} label="Revenue and net income" />
+		</div>
+	);
+}
+
+/**
+ * Play test: the data changes while the pointer rests on a bar of a period
+ * that the new data lacks. The chart draws the new periods and shows no tooltip.
+ */
+export const DataChangesUnderPointer: Story = {
+	render: () => <ChartThatLosesPeriods />,
+	play: async ({ canvasElement }) => {
+		const tooltipShows = () =>
+			canvasElement.querySelector('[data-slot="period-tooltip"]') !== null;
+		pointAt(canvasElement, 12, 1);
+		await waitFor(() => {
+			if (!tooltipShows()) throw new Error();
+		});
+		// `click()` sends no pointerdown, so the tap-outside handler stays out of this test.
+		within(canvasElement)
+			.getByRole("button", { name: "Latest five years" })
+			.click();
+		const expectedResult = { periods: 5, tooltipShows: false };
+
+		await waitFor(() => {
+			if (canvasElement.querySelector('[data-period="5"]')) throw new Error();
+		});
+		const result = {
+			periods: new Set(
+				[...canvasElement.querySelectorAll("[data-period]")].map((bar) =>
+					bar.getAttribute("data-period"),
+				),
+			).size,
+			tooltipShows: tooltipShows(),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Shows a chart whose parent builds new arrays of the same data on each render. */
+function ChartThatRerenders() {
+	const [renders, setRenders] = useState(0);
+	const data = latest(APPLE_REVENUE_AND_NET_INCOME, 5);
+	return (
+		<div className="grid gap-2">
+			<button type="button" onClick={() => setRenders((count) => count + 1)}>
+				Render again
+			</button>
+			<output>Renders: {renders}</output>
+			<PeriodBarChart {...data} label="Revenue and net income" />
+		</div>
+	);
+}
+
+/**
+ * Play test: the parent renders again with new arrays of the same periods and
+ * series while the pointer rests on a bar. The tooltip stays.
+ */
+export const SameDataUnderPointer: Story = {
+	render: () => <ChartThatRerenders />,
+	play: async ({ canvasElement }) => {
+		const tooltip = () =>
+			canvasElement.querySelector('[data-slot="period-tooltip"]');
+		pointAt(canvasElement, 4, 1);
+		await waitFor(() => {
+			if (!tooltip()) throw new Error();
+		});
+		// `click()` sends no pointerdown, so the tap-outside handler stays out of this test.
+		within(canvasElement).getByRole("button", { name: "Render again" }).click();
+		await within(canvasElement).findByText("Renders: 1");
+		const expectedResult = true;
+
+		const result = tooltip() !== null;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The pointer on one bar, in the light theme. */
+export const HoverOneBarLight: Story = {
+	...HoverOneBar,
+	globals: { theme: "light" },
+};
+
+/** Card 1.1 on a phone, 390 px wide. */
+export const Phone: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** Card 3.2 on a desktop, in the light theme. */
+export const Desktop: Story = {
+	args: OperatingIncomeBySegment.args,
+	globals: {
+		theme: "light",
+		viewport: { value: "desktop", isRotated: false },
+	},
+};

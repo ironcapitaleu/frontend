@@ -11,11 +11,13 @@ const sectionVariants = cva("w-full px-6", {
 			lg: "py-20",
 			xl: "py-24",
 		},
-		// Hairline rule that separates one band from the next.
+		// The rule that separates one band from the next. A 2 px ink rule opens
+		// a band. A double rule closes a page header and sets it off from the
+		// body (DESIGN.md §4).
 		divider: {
 			none: "",
-			top: "border-t border-border/50",
-			bottom: "border-b border-border/50",
+			top: "border-t-2 border-foreground",
+			bottom: "border-b-[3px] border-double border-foreground",
 		},
 	},
 	defaultVariants: {
@@ -39,8 +41,9 @@ const containerVariants = cva("mx-auto w-full", {
 
 /**
  * A full-width page band with consistent horizontal padding, a vertical
- * rhythm, and an optional hairline divider. Pair it with `Container` to hold
- * the reading column.
+ * rhythm, and an optional ink rule: a 2 px rule at the top, or a double rule
+ * at the bottom of a page header. It has no fill and no side borders. Pair it
+ * with `Container` to hold the reading column.
  */
 function Section({
 	className,

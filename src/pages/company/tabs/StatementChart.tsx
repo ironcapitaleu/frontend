@@ -14,10 +14,10 @@ import {
 } from "./financialsTable";
 
 /**
- * The fill of each line, in chart order. Far apart on the ramp, so they tell
- * apart. A line past the last fill starts the list again.
+ * The fill of each line, in chart order. Neighbors in the chart order stay
+ * apart for color-blind readers. A line past the last fill starts the list again.
  */
-const INKS = ["bg-chart-1", "bg-chart-3", "bg-chart-5"];
+const INKS = ["bg-chart-1", "bg-chart-2", "bg-chart-3"];
 
 /** The height of the plot in px. It matches the `h-56` class of the plot. */
 const PLOT_HEIGHT = 224;

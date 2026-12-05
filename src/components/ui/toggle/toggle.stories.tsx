@@ -41,7 +41,7 @@ function ToggleStory({ label, icon, ...props }: ToggleStoryArgs) {
 			{icon === "italic" ? <ItalicIcon /> : null}
 			{icon === "underline" ? <UnderlineIcon /> : null}
 			{icon === "bookmark" ? (
-				<BookmarkIcon className="transition-colors group-data-[state=on]/toggle:fill-current group-data-[state=on]/toggle:stroke-current" />
+				<BookmarkIcon className="transition-colors group-data-pressed/toggle:fill-current" />
 			) : null}
 			{label}
 		</Toggle>
@@ -155,15 +155,16 @@ export const WithText: Story = {
 	},
 };
 
+/** A filled icon marks the pressed item, so the item takes no ink fill. */
 export const Bookmark: Story = {
 	render: () => (
 		<Toggle
 			aria-label="Toggle bookmark"
 			size="sm"
 			variant="outline"
-			className="aria-pressed:bg-transparent"
+			className="data-pressed:bg-transparent data-pressed:text-foreground data-pressed:hover:bg-accent"
 		>
-			<BookmarkIcon className="group-aria-pressed/toggle:fill-blue-500 group-aria-pressed/toggle:stroke-blue-500 transition-colors" />
+			<BookmarkIcon className="group-data-pressed/toggle:fill-current transition-colors" />
 			Bookmark
 		</Toggle>
 	),

@@ -12,11 +12,13 @@ export abstract class CompanyFailure extends Error {
 		name: string,
 		description: string,
 		tail: string | null,
+		cause?: unknown,
 	) {
 		super(
 			tail === null
 				? `[${name}] ${description}`
 				: `[${name}] ${description}, ${tail}`,
+			cause === undefined ? undefined : { cause },
 		);
 		this.name = name;
 	}
@@ -47,11 +49,16 @@ export class FailedCompanyRequest extends CompanyFailure {
 	/** The detail of the failure, or `null` when the caller gave none. */
 	readonly reason: string | null;
 
-	constructor(reason?: string) {
+	/**
+	 * @param reason The detail of the failure, such as `HTTP status 404`.
+	 * @param cause The error that the request threw, kept as `cause` for its stack.
+	 */
+	constructor(reason?: string, cause?: unknown) {
 		super(
 			"FailedCompanyRequest",
 			"The company request did not complete",
 			reason ? `Reason: '${reason}'` : null,
+			cause,
 		);
 		this.reason = reason ? reason : null;
 	}
@@ -74,6 +81,79 @@ export class MissingGuardInput extends CompanyFailure {
 		);
 		this.metric = metric;
 		this.input = input;
+	}
+}
+
+/**
+ * Error indicating that a company file has a `schema_version` other than 2,
+ * the version that `parseCompanyFile` reads. The page shows its failed state.
+ */
+export class UnexpectedSchemaVersion extends CompanyFailure {
+	/** The version as the file holds it, written as text. */
+	readonly version: string;
+
+	constructor(version: string) {
+		super(
+			"UnexpectedSchemaVersion",
+			"The company file has a schema version the app does not read",
+			`Input: '${version}'`,
+		);
+		this.version = version;
+	}
+}
+
+/**
+ * Error indicating that two columns of one table of a company file differ in
+ * length, so the entries of a row do not line up.
+ */
+export class UnequalColumnLengths extends CompanyFailure {
+	/** The path of the column that differs, such as `shares.split_factor`. */
+	readonly column: string;
+
+	constructor(column: string, length: number, expectedLength: number) {
+		super(
+			"UnequalColumnLengths",
+			"Two columns of one table differ in length",
+			`Reason: '${column} has ${length} of ${expectedLength} entries'`,
+		);
+		this.column = column;
+	}
+}
+
+/**
+ * Error indicating that a field of a company file is missing or holds a value
+ * of the wrong type, such as a text where a number belongs.
+ */
+export class InvalidCompanyFile extends CompanyFailure {
+	/** The path of the field, such as `financials.annual.period_ends[3]`. */
+	readonly field: string;
+
+	constructor(field: string, expected: string) {
+		super(
+			"InvalidCompanyFile",
+			"The company file does not match its schema",
+			`Reason: '${field} is not ${expected}'`,
+		);
+		this.field = field;
+	}
+}
+
+/**
+ * Error indicating that `companies.json`, the list of the companies with a
+ * company file, does not match its schema. The page shows its failed
+ * state.
+ */
+export class InvalidCompanyList extends CompanyFailure {
+	/** What is wrong, such as `columns.cik[2] is not a CIK of ten digits`. */
+	readonly reason: string;
+
+	constructor(reason: string) {
+		super(
+			"InvalidCompanyList",
+			"The company list does not match its schema",
+			`Reason: '${reason}'`,
+		);
+		this.reason = reason;
 	}
 }
 

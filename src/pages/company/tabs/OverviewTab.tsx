@@ -385,7 +385,7 @@ function PositionBars({ rows }: { rows: readonly PositionRow[] }) {
 													data-slot="position-bar"
 													className={cn(
 														"absolute inset-x-0",
-														value < 0 ? "rounded-b-sm" : "rounded-t-sm",
+														value < 0 ? "rounded-b-[2px]" : "rounded-t-[2px]",
 														side.fill,
 													)}
 													style={barStyle({ top, height })}

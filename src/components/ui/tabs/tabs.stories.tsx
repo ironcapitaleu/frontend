@@ -66,7 +66,7 @@ function TabsStory({
 				</TabsList>
 
 				<TabsContent value="account">
-					<div className="rounded-lg border p-4">
+					<div className="py-2">
 						<div className="text-sm font-medium">Account</div>
 						<p className="mt-1 text-sm text-muted-foreground">
 							Manage your account details.
@@ -75,7 +75,7 @@ function TabsStory({
 				</TabsContent>
 
 				<TabsContent value="password">
-					<div className="rounded-lg border p-4">
+					<div className="py-2">
 						<div className="text-sm font-medium">Password</div>
 						<p className="mt-1 text-sm text-muted-foreground">
 							Update your password settings.
@@ -84,7 +84,7 @@ function TabsStory({
 				</TabsContent>
 
 				<TabsContent value="settings">
-					<div className="rounded-lg border p-4">
+					<div className="py-2">
 						<div className="text-sm font-medium">Settings</div>
 						<p className="mt-1 text-sm text-muted-foreground">
 							Configure preferences for your workspace.
@@ -114,7 +114,8 @@ export const Playground: Story = {
 // ==========================================
 
 /**
- * Default pill-style tabs.
+ * The strip of the house: plain text over a `border` hairline. The active tab
+ * is `foreground` ink in semibold with a 2 px `primary` underline.
  */
 export const Default: Story = {
 	parameters: {
@@ -127,7 +128,8 @@ export const Default: Story = {
 };
 
 /**
- * Line variant highlights the active tab with an indicator.
+ * The strip with no hairline, for a strip that sits on a rule already. The
+ * active tab keeps its underline.
  */
 export const Line: Story = {
 	parameters: {
@@ -144,7 +146,8 @@ export const Line: Story = {
 // ==========================================
 
 /**
- * Vertical tabs are useful for sidebar navigation patterns.
+ * Vertical tabs, for a list of sections at the side. The hairline runs beside
+ * the tabs, and the active tab takes its mark on it.
  */
 export const Vertical: Story = {
 	parameters: {
@@ -153,7 +156,6 @@ export const Vertical: Story = {
 	render: (args) => <TabsStory {...args} />,
 	args: {
 		orientation: "vertical",
-		listVariant: "line",
 	},
 };
 
@@ -201,3 +203,75 @@ export const SwitchesPanelOnClick: Story = {
 // ==========================================
 // ADDITIONAL EXAMPLES
 // ==========================================
+
+/**
+ * Play test: the tab the reader picks shows its underline.
+ */
+export const UnderlinesPickedTab: Story = {
+	parameters: {
+		controls: { disable: true },
+	},
+	render: (args) => <TabsStory {...args} />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const password = canvas.getByRole("tab", { name: "Password" });
+
+		const expectedResult = "1";
+
+		await userEvent.click(password);
+		const result = getComputedStyle(password, "::after").opacity;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: once the reader picks another tab, the first tab loses its
+ * underline.
+ */
+export const MovesUnderlineToPickedTab: Story = {
+	parameters: {
+		controls: { disable: true },
+	},
+	render: (args) => <TabsStory {...args} />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const account = canvas.getByRole("tab", { name: "Account" });
+
+		const expectedResult = "0";
+
+		await userEvent.click(canvas.getByRole("tab", { name: "Password" }));
+		const result = getComputedStyle(account, "::after").opacity;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: the underline of the active tab is `primary`. The hidden probe
+ * carries `bg-primary`, so the test reads the token's color in the active
+ * theme.
+ */
+export const UnderlinesInPrimary: Story = {
+	parameters: {
+		controls: { disable: true },
+	},
+	render: (args) => (
+		<>
+			<TabsStory {...args} />
+			<span data-testid="primary-probe" className="hidden bg-primary" />
+		</>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const account = canvas.getByRole("tab", { name: "Account" });
+
+		const expectedResult = getComputedStyle(
+			canvas.getByTestId("primary-probe"),
+		).backgroundColor;
+
+		const result = getComputedStyle(account, "::after").backgroundColor;
+
+		await expect(result).toBe(expectedResult);
+	},
+};

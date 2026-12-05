@@ -6,8 +6,8 @@ import { FilterChip, FilterChipToggle } from ".";
 /**
  * A `FilterChip` names one active filter, with its bound in mono and a button
  * that removes it. The screener shows a row of chips above the results. The
- * chip sits on the `muted` surface with a hairline `border`, so it reads as a
- * quiet tag next to the result count.
+ * chip is outlined in `muted-foreground` at the `rounded-lg` radius, with no fill, so
+ * it reads as a quiet tag next to the result count.
  *
  * The remove button is labelled "Remove {label} filter" for screen readers.
  * Its hit area is 44 by 44 px and stays inside the chip's right edge. It
@@ -139,7 +139,10 @@ export const RemovesOnClick: Story = {
 	},
 };
 
-/** `FilterChipToggle` calls `onPressedChange` with the new state when pressed. */
+/**
+ * `FilterChipToggle` calls `onPressedChange` with the new state when pressed.
+ * The pressed chip is inverted (`bg-foreground text-background`).
+ */
 export const Toggle: Story = {
 	render: (args) => (
 		<div className="flex gap-1.5">
