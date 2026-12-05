@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-05 ([STA-741 comment `f99fe1bd`](https://linear.app/state-machine/issue/STA-741#comment-f99fe1bd), accessed 2026-12-05) |
+| Status | Accepted by the project lead on 2026-12-05 ([STA-741 comment `f99fe1bd`](https://linear.app/state-machine/issue/STA-741#comment-f99fe1bd), accessed 2026-12-05). Amendment 1: accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#449](https://github.com/ironcapitaleu/frontend/pull/449), accessed 2026-12-05) |
 | Date | 2026-12-05 |
 | Deciders | The project lead |
 | Ticket | [STA-741](https://linear.app/state-machine/issue/STA-741) (accessed 2026-12-05) |
@@ -34,6 +34,27 @@ Terms:
 2. **The pointer and the keyboard show the same tooltip.** The plot stays one tab stop, and the
    arrow keys move the same tooltip between periods.
 3. **No line fades under the pointer.** The hairline and the markers mark the period.
+
+## Amendment 1: Side by Side Shows the Nearest Period of Each Company
+
+Date: 2026-12-05.
+
+**Reason.** The comparison chart of Side by Side (STA-740) draws several companies on a date axis.
+Each point sits on the day its period ends, and the fiscal years of the companies end in different
+months: NVIDIA in January, Microsoft in June, Apple in September, Amazon in December. The companies
+share no period, so the chart has no slot for a hairline to snap to. This answers the open question
+"Whether Side by Side follows".
+
+**Decision.**
+
+1. **On the comparison chart, the tooltip shows one period per company.** Each company shows the
+   period whose end lies nearest the pointer, within half a period. A company with no period end
+   that near takes no row. The tooltip still lists every company that has a row.
+2. **The hairline follows the pointer and does not snap.** Each company marks its own period.
+3. Decisions 2 and 3 hold as they are. The keyboard shows the same tooltip, and no line fades.
+
+**Consequences.** The rows of one tooltip can name periods that end up to half a period apart.
+Each row names the end date of its period, so the reader sees which period each value belongs to.
 
 ## Options Considered
 

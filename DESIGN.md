@@ -1146,7 +1146,13 @@ The page has these regions, from top to bottom:
 
 These rules hold for the charts of this page. Where they differ from the
 chart rules of §3, §6, and §8, they win on this page: the log scale leaves
-out values of 0 or less, the slots can skip a color, and the small charts carry no legend.
+out values of 0 or less, the slots can skip a color, the small charts carry no
+legend, the tooltip shows one period per company, and the direct labels follow
+"Direct labels" below.
+
+`ComparisonLineChart` in `src/components/sideBySide/` draws the main chart by
+these rules, and `comparisonTable` in `comparisonChart.ts` builds its "Data"
+table for `ChartCard`. No page uses it yet.
 
 - **Every metric draws as a line,** amounts too. Five companies over eleven
   years make 55 bars, which no reader can follow as five series.
@@ -1156,12 +1162,24 @@ out values of 0 or less, the slots can skip a color, and the small charts carry 
   that ends in December. The page never moves a period to another year.
 - **The tooltip shows one period per company:** the period whose end lies
   nearest the pointer, within half a period. A tie takes the earlier period.
-  Each row names the end date of its period, such as "ended 2025-09-27".
+  Each row names the end date of its period, such as "ended 2025-09-27". Half
+  a period is 185.5 days for a year and 49 days for a quarter: half of a
+  53-week year and of a 14-week quarter. A company with no period end that
+  near takes no row. The hairline follows the pointer and does not snap,
+  because the companies share no period. The keyboard moves through the
+  period ends of every company, oldest first.
+  [ADR 0013](./docs/adr/0013-line-tooltip-shows-the-whole-period.md),
+  Amendment 1, records why.
 - **The "Data" table has one column per calendar year** in which a fiscal year
-  ends, or per calendar quarter in which a quarter ends. A row header names the
-  company and the month its fiscal year ends, such as "NVIDIA, ends January".
+  ends, or per calendar quarter in which a quarter ends. A quarter of a
+  52/53-week calendar can end up to 7 days after the month end it stands for,
+  so the table moves the end of a quarter back 7 days before it picks the
+  column. Apple's quarter that ends on 1 July 2023 sits in Q2 2023. A fiscal
+  year never moves. A row header names the company and the month its fiscal
+  year ends, such as "NVIDIA, ends January".
 - **The log scale shows amounts above 0 only.** Its ticks are 1, 2, and 5
-  times a power of ten. A value of 0 or less breaks the line as a missing
+  times a power of ten. When that gives more than seven ticks, the axis keeps
+  the powers of ten alone. A value of 0 or less breaks the line as a missing
   value does. One muted line under the plot names each company and period that
   the scale leaves out.
 - **Colors follow the slot.** Slot 1 draws in `chart-1`, slot 5 in `chart-5`.
@@ -1172,8 +1190,9 @@ out values of 0 or less, the slots can skip a color, and the small charts carry 
 - **Color never names a company alone.** The legend and the direct labels
   name every line of the main chart, and the tooltip names the lines of every
   chart.
-- **Direct labels name the company** at the end of its line, at least 14 px
-  apart. On a phone, a label is the ticker.
+- **Direct labels name the company** at the end of its line, at least 16 px
+  apart. Each line with a drawn value takes a label, because the latest
+  periods of the companies end in different months. On a phone, a label is the ticker.
 - **One focus holds for the whole page.** The chips, the legend of the main
   chart, and `focus` in the URL show the same focus. The main chart, the three
   small charts, and the rows of the table fade the other companies. A preview
