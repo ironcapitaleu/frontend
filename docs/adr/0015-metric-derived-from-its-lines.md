@@ -1,8 +1,8 @@
-# ADR 0014: A Metric Is a Derived Quarter Where Its Lines Are
+# ADR 0015: A Metric Is a Derived Quarter Where Its Lines Are
 
 | Field | Value |
 | ----- | ----- |
-| Status | Proposed. The project lead confirms |
+| Status | Accepted by the project lead on 2026-12-05 ([STA-748 comment `3eb1a1a8`](https://linear.app/state-machine/issue/STA-748#comment-3eb1a1a8), accessed 2026-12-05) |
 | Date | 2026-12-05 |
 | Deciders | The project lead |
 | Ticket | [STA-748](https://linear.app/state-machine/issue/STA-748) (accessed 2026-12-05) |
@@ -38,7 +38,8 @@ The legend names only the first kind. The annual block holds no derived quarters
 ## Options Considered
 
 Measured on 2026-12-05 on the six gold fixtures of `src/test/fixtures/company/` at commit `ca60977`,
-with `overviewCards` of this PR. "Hatched" counts the gross margin points that draw hatched.
+with `overviewCards` of ironcapitaleu/frontend#451. "Hatched" counts the gross margin points that
+draw hatched.
 
 | Option | Gross margin hatched, latest 20 quarters | Gross margin hatched, annual | Apple free cash flow hatched, latest 20 quarters |
 | ------ | ---------------------------------------- | ---------------------------- | ------------------------------------------------ |
@@ -72,7 +73,8 @@ with `overviewCards` of this PR. "Hatched" counts the gross margin points that d
 ## Sources
 
 - The counts: `overviewCards(file, view)` of `src/pages/company/tabs/overviewCards.ts` run on the
-  six fixtures by a Vitest probe on 2026-12-05, at commit `ca60977` plus this PR.
+  six fixtures by a Vitest probe on 2026-12-05, at commit `ca60977` plus
+  ironcapitaleu/frontend#451 at commit `39e8f41`.
 - The inputs of each metric: a Python check on 2026-12-05 over every value of the six fixtures at
   commit `ca60977`. Each non-null `gross_margin`, `operating_margin`, and `net_margin` equals its
   line over `Revenue` (378 values each). Each `free_cash_flow` equals `OperatingCashFlow` minus

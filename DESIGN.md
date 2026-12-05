@@ -844,7 +844,7 @@ list them.
     quarter where a line it reads is a derived quarter, as
     `derivedQuarters` in `src/lib/company/` computes it. An annual value is
     never a derived quarter.
-    [ADR 0014](./docs/adr/0014-metric-derived-from-its-lines.md) records why.
+    [ADR 0015](./docs/adr/0015-metric-derived-from-its-lines.md) records why.
 - **The page shows no source cards**
   ([ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md)). The
   masthead names the date of the data and says that it comes from SEC
