@@ -308,4 +308,54 @@ describe("ComparisonLineChart", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should show the strip when the chart has one line", () => {
+		render(
+			<ComparisonLineChart label="Revenue" lines={[NVIDIA]} period="annual" />,
+		);
+
+		const expectedResult = 1;
+
+		const result = screen.getAllByRole("listitem").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should head the strip with the latest quarter when the periods are quarters", () => {
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA]}
+				period="quarterly"
+			/>,
+		);
+
+		const expectedResult = "Latest quarter";
+
+		const result = screen
+			.getByRole("region", { name: "Legend" })
+			.querySelector("p")?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the quarter ends in the tooltip title when the periods are quarters", async () => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA]}
+				period="quarterly"
+			/>,
+		);
+		await user.tab();
+
+		const expectedResult = "Nearest quarter ends to January 2016";
+
+		const result = document.querySelector(
+			'[data-slot="comparison-tooltip"] p',
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
 });

@@ -39,6 +39,7 @@ const COMPACT = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 1,
 });
 
+/** Writes the month of the pointer in the tooltip title, such as "July 2024". */
 const MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
 	month: "long",
 	year: "numeric",
@@ -73,7 +74,7 @@ export interface ComparisonLineChartProps
  * the line. On the log scale a value of 0 or less breaks it too, and a muted
  * line under the plot names each point left out. A readout strip above the
  * plot names each company with its latest value, and serves as the legend.
- * The tooltip is a table pinned to the top of the plot: per company, the
+ * The tooltip is a grid of rows pinned to the top of the plot: per company, the
  * period whose end lies nearest the pointer, within half a period. A dashed
  * hairline follows the pointer. The plot is one tab stop: the arrow keys move
  * through the period ends, and `Escape` hides the tooltip. When the files
@@ -379,12 +380,12 @@ function ReadoutStrip({
 								/>
 								{line.name}
 							</span>
-							<span className="font-monospace text-base font-medium">
+							<span className="font-monospace text-xl font-medium">
 								{latest === undefined || latest.value === null
 									? "no value"
 									: line.format(latest.value)}
 							</span>
-							<span className="font-monospace text-[0.6875rem] text-muted-foreground">
+							<span className="font-monospace text-sm text-muted-foreground">
 								{latest ? `ended ${latest.periodEnd}` : ""}
 							</span>
 						</li>
@@ -396,8 +397,9 @@ function ReadoutStrip({
 }
 
 /**
- * The tooltip: a table pinned to the top of the plot, under a title that names
- * the month of the pointer. A row shows a short line in the slot color, the
+ * The tooltip: a grid of rows pinned to the top of the plot, under a title that
+ * names the month of the pointer. Below `md` it sits under the plot at full
+ * width, so it never covers the points it names. A row shows a short line in the slot color, the
  * name, the end date of the period, and the value in mono. A missing value
  * reads "no value".
  */
@@ -416,7 +418,7 @@ function ComparisonTooltip({
 	return (
 		<div
 			data-slot="comparison-tooltip"
-			className="pointer-events-none absolute top-2 z-10 grid w-max min-w-64 gap-2 rounded-lg bg-popover px-3 py-2.5 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/10"
+			className="pointer-events-none static z-10 mt-2 grid w-full gap-2 rounded-lg bg-popover px-3 py-2.5 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/10 md:absolute md:top-2 md:mt-0 md:w-max md:min-w-64"
 			style={style}
 		>
 			<p className="text-xs font-semibold">{title}</p>
@@ -431,7 +433,7 @@ function ComparisonTooltip({
 							/>
 							{line.name}
 						</dt>
-						<dd className="font-monospace text-[0.6875rem] text-muted-foreground">
+						<dd className="font-monospace text-sm text-muted-foreground">
 							{point.periodEnd}
 						</dd>
 						<dd className="text-right">

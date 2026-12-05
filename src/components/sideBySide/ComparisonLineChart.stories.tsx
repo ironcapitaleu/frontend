@@ -96,9 +96,26 @@ export const OneCompanyLight: Story = {
 	globals: { theme: "light" },
 };
 
-/** The strip and the plot at a phone width. */
+/**
+ * Play test: the strip and the plot at a phone width. The keyboard opens the
+ * tooltip, which sits under the plot, so it covers no point it names.
+ */
 export const Phone: Story = {
 	globals: { viewport: { value: "mobile1" } },
+	play: async ({ canvasElement }) => {
+		await userEvent.tab();
+		const expectedResult = "static";
+
+		const result = await waitFor(() => {
+			const tooltip = canvasElement.querySelector(
+				'[data-slot="comparison-tooltip"]',
+			);
+			if (!tooltip) throw new Error();
+			return getComputedStyle(tooltip).position;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /**
@@ -345,6 +362,48 @@ export const NearestPeriod: Story = {
 		const result = await tooltipEnds(canvasElement, "2026-01-25");
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Waits for the tooltip, and returns the side of the plot it is pinned to. */
+async function tooltipSide(canvasElement: HTMLElement) {
+	return waitFor(() => {
+		const tooltip = canvasElement.querySelector<HTMLElement>(
+			'[data-slot="comparison-tooltip"]',
+		);
+		if (!tooltip) throw new Error();
+		return tooltip.style.left === "" ? "right" : "left";
+	});
+}
+
+/**
+ * Play test: the tooltip sits on the half of the plot away from the pointer.
+ * The pointer in 2025 puts it on the left, and the pointer in 2017 on the
+ * right.
+ */
+export const TooltipSide: Story = {
+	play: async ({ canvasElement, step }) => {
+		await step("the pointer on the right half", async () => {
+			pointAtDate(canvasElement, "2025-08-15");
+			const expectedResult = "left";
+
+			const result = await tooltipSide(canvasElement);
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the pointer on the left half", async () => {
+			pointAtDate(canvasElement, "2017-06-30");
+			const expectedResult = "right";
+
+			const result = await waitFor(async () => {
+				const side = await tooltipSide(canvasElement);
+				if (side !== "right") throw new Error();
+				return side;
+			});
+
+			await expect(result).toBe(expectedResult);
+		});
 	},
 };
 

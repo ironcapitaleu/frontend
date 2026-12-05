@@ -1170,15 +1170,16 @@ table for `ChartCard`. No page uses it yet.
   that ends in December. The page never moves a period to another year.
 - **The tooltip shows one period per company:** the period whose end lies
   nearest the pointer, within half a period. A tie takes the earlier period.
-  Each row names the end date of its period, such as "ended 2025-09-27". Half
+  Each row names the end date of its period, such as "2025-09-27". Half
   a period is 185.5 days for a year and 49 days for a quarter: half of a
   53-week year and of a 14-week quarter. A company with no period end that
-  near takes no row. The tooltip is a table pinned to the top of the plot, on
-  the half away from the pointer, under a title that names the month of the
+  near takes no row. The tooltip is a grid of rows pinned to the top of the
+  plot, on the half away from the pointer, under a title that names the month of the
   pointer, such as "Nearest fiscal year ends to July 2024". Its columns are
   the name, the end date in mono, and the value in mono. A dashed hairline in
   `muted-foreground` follows the pointer and does not snap, because the
-  companies share no period. The keyboard moves through the
+  companies share no period. On a phone the tooltip sits under the plot at
+  full width, so it never covers the points it names. The keyboard moves through the
   period ends of every company, oldest first.
   [ADR 0013](./docs/adr/0013-line-tooltip-shows-the-whole-period.md),
   Amendment 1, records why.
