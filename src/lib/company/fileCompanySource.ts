@@ -44,10 +44,7 @@ export function fileCompanySource({
 	const loadCompanyList = (): Promise<ListedFile> => {
 		if (companyList === null) {
 			companyList = requestJson(`${baseUrl}/companies.json`, fetchFile).then(
-				(json) => ({
-					ciks: parseCompanyList(json),
-					listings: parseCompanyListings(json),
-				}),
+				readListedFile,
 			);
 			companyList.catch(() => {
 				companyList = null;
@@ -85,25 +82,7 @@ interface ListedFile {
  * @throws InvalidCompanyList when the file does not match its schema.
  */
 export function parseCompanyList(json: unknown): CompanyList {
-	const file = readObject(json, "the file");
-	if (file.schema_version !== SCHEMA_VERSION) {
-		throw new InvalidCompanyList(`schema_version is not ${SCHEMA_VERSION}`);
-	}
-	const columns = readObject(file.columns, "columns");
-	const ciks = readColumn(columns, "cik", isCik, "a CIK of ten digits");
-	const tickers = readColumn(columns, "tickers", isTickers, "a list of texts");
-	if (tickers.length !== ciks.length) {
-		throw new InvalidCompanyList(
-			`columns.tickers has ${tickers.length} of ${ciks.length} entries`,
-		);
-	}
-	const list = new Map<string, string>();
-	ciks.forEach((cik, index) => {
-		for (const ticker of tickers[index]) {
-			list.set(ticker.toUpperCase(), cik);
-		}
-	});
-	return list;
+	return readListedFile(json).ciks;
 }
 
 /**
@@ -113,19 +92,38 @@ export function parseCompanyList(json: unknown): CompanyList {
  * @throws InvalidCompanyList when the file does not match its schema.
  */
 export function parseCompanyListings(json: unknown): CompanyListing[] {
-	parseCompanyList(json);
-	const columns = (json as { columns: Record<string, unknown> }).columns;
-	const tickers = columns.tickers as readonly (readonly string[])[];
-	const names = readColumn(columns, "name", isText, "a text");
-	if (names.length !== tickers.length) {
-		throw new InvalidCompanyList(
-			`columns.name has ${names.length} of ${tickers.length} entries`,
-		);
+	return [...readListedFile(json).listings];
+}
+
+/** Checks a parsed `companies.json` once, and reads its CIKs by ticker and its listings. */
+function readListedFile(json: unknown): ListedFile {
+	const file = readObject(json, "the file");
+	if (file.schema_version !== SCHEMA_VERSION) {
+		throw new InvalidCompanyList(`schema_version is not ${SCHEMA_VERSION}`);
 	}
-	return names.map((name, index) => ({
-		name,
-		tickers: tickers[index].map((ticker) => ticker.toUpperCase()),
-	}));
+	const columns = readObject(file.columns, "columns");
+	const ciks = readColumn(columns, "cik", isCik, "a CIK of ten digits");
+	const tickers = readColumn(columns, "tickers", isTickers, "a list of texts");
+	const names = readColumn(columns, "name", isText, "a text");
+	for (const [label, column] of [
+		["tickers", tickers],
+		["name", names],
+	] as const) {
+		if (column.length !== ciks.length) {
+			throw new InvalidCompanyList(
+				`columns.${label} has ${column.length} of ${ciks.length} entries`,
+			);
+		}
+	}
+	const list = new Map<string, string>();
+	const listings = ciks.map((cik, index) => {
+		const upper = tickers[index].map((ticker) => ticker.toUpperCase());
+		for (const ticker of upper) {
+			list.set(ticker, cik);
+		}
+		return { name: names[index], tickers: upper };
+	});
+	return { ciks: list, listings };
 }
 
 async function requestJson(

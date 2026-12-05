@@ -19,6 +19,7 @@ export interface CompanyChipProps {
 	name?: string;
 	/** The color slot, `1` to `5`. */
 	slot: number;
+	/** What the chip shows after the name. */
 	status: CompanyChipStatus;
 	/** Removes the company and frees its slot. */
 	onRemove: () => void;

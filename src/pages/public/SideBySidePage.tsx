@@ -248,6 +248,8 @@ function chipStatus(
 			? { kind: "drawn" }
 			: { kind: "other-currency", currency: slot.company.currency };
 	}
+	// A missing file fails the same way again, so its chip offers no Retry.
+	if (slot.status === "missing") return { kind: "unknown" };
 	return { kind: "failed", onRetry: () => series.retry(entry.ticker) };
 }
 
@@ -352,9 +354,8 @@ function MainChart({
 			/>
 			{series.settled && asOf && (
 				<p className="text-xs text-muted-foreground">
-					Source: the {view.period === "annual" ? "10-K" : "10-Q"} filings of
-					each company, through the gold files of{" "}
-					<span className="font-monospace">{asOf}</span>.
+					Source: the 10-K and 10-Q filings of each company, through the gold
+					files of <span className="font-monospace">{asOf}</span>.
 				</p>
 			)}
 		</div>
