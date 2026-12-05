@@ -1181,7 +1181,8 @@ table for `ChartCard`. No page uses it yet.
   companies share no period. Below 768 px the tooltip sits under the plot at
   full width, so it never covers the points it names. Its slot keeps the
   height of a tooltip with a row per company, so the page under the chart
-  never moves. The keyboard moves through the
+  never moves. While no tooltip shows, a muted hint in the slot reads "Tap
+  the chart to read a year", or "a quarter". The keyboard moves through the
   period ends of every company, oldest first.
   [ADR 0013](./docs/adr/0013-line-tooltip-shows-the-whole-period.md),
   Amendment 1, records why.

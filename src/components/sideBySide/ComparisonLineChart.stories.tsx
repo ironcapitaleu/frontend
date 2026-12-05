@@ -99,7 +99,8 @@ export const OneCompanyLight: Story = {
 /**
  * Play test: the strip and the plot at a phone width. The keyboard opens the
  * tooltip, which sits under the plot, so it covers no point it names. Its slot
- * keeps its height, so the page under the chart stays still. The first stop
+ * keeps its height, so the page under the chart stays still. A hint fills the
+ * slot until the tooltip opens. The first stop
  * names two companies, so the tooltip is shorter than its slot and keeps the
  * height of its own rows.
  */
@@ -112,6 +113,9 @@ export const Phone: Story = {
 		if (!chart)
 			throw new Error("[MissingChart] The comparison chart did not render");
 		const heightBefore = chart.offsetHeight;
+		const hintBefore = canvasElement.querySelector(
+			'[data-slot="comparison-tooltip-hint"]',
+		)?.textContent;
 		await userEvent.tab();
 		const tooltip = await waitFor(() => {
 			const found = canvasElement.querySelector<HTMLElement>(
@@ -125,6 +129,14 @@ export const Phone: Story = {
 			const expectedResult = "static";
 
 			const result = getComputedStyle(tooltip).position;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the hint fills the slot before the tooltip opens", async () => {
+			const expectedResult = "Tap the chart to read a year";
+
+			const result = hintBefore;
 
 			await expect(result).toBe(expectedResult);
 		});

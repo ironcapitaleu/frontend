@@ -321,6 +321,24 @@ describe("ComparisonLineChart", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should invite a tap on a quarter when the periods are quarters", () => {
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA]}
+				period="quarterly"
+			/>,
+		);
+
+		const expectedResult = "Tap the chart to read a quarter";
+
+		const result = document.querySelector(
+			'[data-slot="comparison-tooltip-hint"]',
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should head the strip with the latest quarter when the periods are quarters", () => {
 		render(
 			<ComparisonLineChart
