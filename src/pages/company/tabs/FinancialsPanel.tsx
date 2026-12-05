@@ -1,9 +1,11 @@
 import * as React from "react";
 
 import {
+	ChartCard,
 	type DataCell,
 	DataCellText,
 } from "../../../components/company/ChartCard";
+import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { Button } from "../../../components/ui/button";
 import {
 	Card,
@@ -27,6 +29,7 @@ import {
 import { saveCsvFile } from "../../../lib/saveCsvFile";
 import { cn } from "../../../lib/utils";
 import type { TabPanelProps } from "./index";
+import { statementChart } from "./statementChart";
 import { statementCsv, statementCsvName } from "./statementCsv";
 import {
 	cellFormat,
@@ -48,9 +51,9 @@ const FIRST_COLUMN =
 /**
  * The panel of Financials (DESIGN.md §8 "Financials"). The row of controls
  * holds the statement switch and the Annual / Quarterly switch on the left,
- * and the "Download CSV" button on the right. Card 2.2 shows the table of the
- * chosen statement and view, every period newest first. The button saves the
- * same table as a CSV file.
+ * and the "Download CSV" button on the right. Card 2.1 draws the three main
+ * lines of the chosen statement as bars, and card 2.2 shows its table, every
+ * period newest first. The button saves the same table as a CSV file.
  */
 export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 	const [statement, setStatement] = React.useState<StatementKey>("income");
@@ -59,7 +62,12 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 		[file, statement, period],
 	);
 	const { currency, tickers, cik } = file.company;
-	const title = STATEMENTS.find(({ key }) => key === statement)?.title ?? "";
+	const { label, title } =
+		STATEMENTS.find(({ key }) => key === statement) ?? STATEMENTS[0];
+	const chart = React.useMemo(
+		() => statementChart(file, statement, period, label),
+		[file, statement, period, label],
+	);
 	const download = () =>
 		saveCsvFile(
 			statementCsvName(tickers[0] ?? cik, statement, period),
@@ -82,6 +90,20 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 					Download CSV
 				</Button>
 			</div>
+			<ChartCard
+				number="2.1"
+				title={title}
+				caption={chart.caption}
+				data={chart.data}
+				chart={
+					<PeriodBarChart
+						periods={chart.data.periods}
+						series={chart.data.series}
+						label={chart.label}
+					/>
+				}
+				className="min-w-0"
+			/>
 			<StatementCard
 				number="2.2"
 				title={`${title} Table`}
@@ -162,7 +184,8 @@ function StatementCard({
 				{table.hasDerived && (
 					<p className="text-sm text-muted-foreground">
 						A dotted underline marks a derived quarter. It is the fiscal year or
-						the year to date minus the quarters before it.
+						the year to date minus the quarters before it. Hatched bars mark the
+						same quarters in the chart.
 					</p>
 				)}
 			</CardContent>

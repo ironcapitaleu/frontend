@@ -31,8 +31,8 @@ const WIDTHS = {
 
 /**
  * The Financials panel on the gold company file of Apple: the statement
- * switch, the Annual / Quarterly switch, the "Download CSV" button, and card
- * 2.2. Each statement shows annual and quarterly, in both themes, at 1280 px
+ * switch, the Annual / Quarterly switch, the "Download CSV" button, and cards
+ * 2.1 and 2.2. Each statement shows annual and quarterly, in both themes, at 1280 px
  * and at 390 px.
  */
 const meta: Meta<typeof FinancialsPanel> = {
@@ -61,7 +61,7 @@ type Story = StoryObj<typeof FinancialsPanel>;
 
 /**
  * A story of `statement` in `view`, in `theme` at `width`. Its play test
- * presses the statement and checks the title of card 2.2.
+ * presses the statement and checks the titles of cards 2.1 and 2.2.
  */
 function statementStory(
 	statement: StatementKey,
@@ -78,11 +78,13 @@ function statementStory(
 			const canvas = within(canvasElement);
 			await userEvent.click(canvas.getByRole("button", { name: label }));
 
-			const expectedResult = `2.2 ${title} Table`;
+			const expectedResult = [`2.1 ${title}`, `2.2 ${title} Table`];
 
-			const result = canvas.getByRole("heading", { level: 2 }).textContent;
+			const result = canvas
+				.getAllByRole("heading", { level: 2 })
+				.map((heading) => heading.textContent);
 
-			await expect(result).toBe(expectedResult);
+			await expect(result).toEqual(expectedResult);
 		},
 	};
 }
@@ -316,6 +318,34 @@ export const ScrollsWithFixedLines: Story = {
 				nameLeft: name.getBoundingClientRect().left,
 			};
 		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's quarterly income statement at 1280 px. Card 2.1 draws
+ * the latest 20 quarters, and its legend names "Derived quarter".
+ */
+export const ChartOfLatestQuarters: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(
+			within(canvasElement).getByRole("region", {
+				name: "2.1 Income Statement",
+			}),
+		);
+
+		const expectedResult = {
+			caption: "Q1 FY2022 to Q4 FY2026 · USD",
+			legend: true,
+		};
+
+		const result = {
+			caption: card.getByText(/· USD$/).textContent,
+			legend: (await card.findAllByText("Derived quarter")).length > 0,
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},
