@@ -1109,6 +1109,10 @@ These rules hold for the charts of this page. Where they differ from the
 chart rules of §3, §6, and §8, they win on this page: the log scale leaves
 out values of 0 or less, the slots can skip a color, and the small charts carry no legend.
 
+`ComparisonLineChart` in `src/components/sideBySide/` draws the main chart by
+these rules, and `comparisonTable` in `comparisonChart.ts` builds its "Data"
+table for `ChartCard`. No page uses it yet.
+
 - **Every metric draws as a line,** amounts too. Five companies over eleven
   years make 55 bars, which no reader can follow as five series.
 - **The time axis is a date axis.** Ticks sit on 1 January and name the
@@ -1117,12 +1121,17 @@ out values of 0 or less, the slots can skip a color, and the small charts carry 
   that ends in December. The page never moves a period to another year.
 - **The tooltip shows one period per company:** the period whose end lies
   nearest the pointer, within half a period. A tie takes the earlier period.
-  Each row names the end date of its period, such as "ended 2025-09-27".
+  Each row names the end date of its period, such as "ended 2025-09-27". Half
+  a period is 185.5 days for a year and 49 days for a quarter: half of a
+  53-week year and of a 14-week quarter. A company with no period end that
+  near takes no row. The keyboard moves through the period ends of every
+  company, oldest first.
 - **The "Data" table has one column per calendar year** in which a fiscal year
   ends, or per calendar quarter in which a quarter ends. A row header names the
   company and the month its fiscal year ends, such as "NVIDIA, ends January".
 - **The log scale shows amounts above 0 only.** Its ticks are 1, 2, and 5
-  times a power of ten. A value of 0 or less breaks the line as a missing
+  times a power of ten. When that gives more than seven ticks, the axis keeps
+  the powers of ten alone. A value of 0 or less breaks the line as a missing
   value does. One muted line under the plot names each company and period that
   the scale leaves out.
 - **Colors follow the slot.** Slot 1 draws in `chart-1`, slot 5 in `chart-5`.
