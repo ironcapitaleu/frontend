@@ -137,7 +137,24 @@ describe("PeriodLineChart", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should draw no end label when the labels take more than a quarter of the chart width", async () => {
+	it("should draw no end label for a line when its latest period has no value", async () => {
+		const series = [
+			GROSS,
+			{ ...NET, points: [...NET.points.slice(0, 4), { value: null }] },
+		];
+
+		const expectedResult = ["Gross margin 48.0%"];
+
+		const container = renderChart(series);
+		await act(async () => {});
+		const result = [
+			...container.querySelectorAll('[data-slot="end-labels"] text'),
+		].map((label) => label.textContent);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw no end label when the labels leave the plot less than two thirds of the chart width", async () => {
 		chartWidth = 320;
 		const series = [GROSS, NET];
 

@@ -241,6 +241,21 @@ export const MarginsLight: Story = {
 };
 
 /**
+ * Play test: card 1.2 at the width of a card in one column of a desktop,
+ * 540 px. The plot keeps two thirds of the chart, so the end labels show.
+ */
+export const MarginsAtCardWidth: Story = {
+	...Margins,
+	decorators: [
+		(Story) => (
+			<div className="w-[540px]">
+				<Story />
+			</div>
+		),
+	],
+};
+
+/**
  * Card 1.6: NVIDIA shares outstanding. The values lie far from zero, so the
  * value axis spans the values alone.
  */
@@ -387,7 +402,7 @@ export const DerivedUnderPointer: Story = {
 
 /**
  * Card 3.4: Apple operating margin by segment. The ends of the five lines
- * collide, so no line carries a label and the legend alone names them.
+ * collide, so no line carries a label. The legend names the lines.
  */
 export const EndLabelsCollide: Story = {
 	args: {
@@ -514,9 +529,21 @@ export const DataChangesUnderPointer: Story = {
 	},
 };
 
-/** Card 1.2 on a phone, 390 px wide. */
+/** Play test: card 1.2 on a phone. The labels would take the plot, so none shows. */
 export const Phone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const expectedResult = 0;
+
+		await waitFor(() => {
+			if (!canvasElement.querySelector(".recharts-line-curve")) {
+				throw new Error();
+			}
+		});
+		const result = endLabels(canvasElement).length;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** Card 1.6 on a desktop, in the light theme. */

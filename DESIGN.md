@@ -271,11 +271,14 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   mirrors its mark: a square for a bar, a short line for a line.
 - **One series takes no legend.** The card title names it. The "Derived
   quarter" entry still shows when a derived value shows.
-- **Direct labels are few.** A line can carry its name and latest value at its
-  end, for up to five lines whose ends lie at least 16 px apart. The labels
-  show only when they take at most a quarter of the chart width, so on a
-  phone the legend or the card title names the lines. A chart never prints a number on
-  every bar.
+- **Direct labels are few.** A line can carry its name and its value in the
+  latest period at its end, for up to five lines whose ends lie at least
+  16 px apart. A line with no value in the latest period carries no label,
+  so a label never sits beside a period the line does not reach. The labels
+  show only when the plot keeps at least two thirds of the chart width. A
+  chart card in one column of a desktop, about 540 px wide, shows them, and
+  a phone does not. The legend still names every line of a chart of two or
+  more. A chart never prints a number on every bar.
 
 **Tooltip.**
 

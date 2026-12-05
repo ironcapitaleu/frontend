@@ -21,7 +21,6 @@ import {
 	axisLabels,
 	endLabelsFit,
 	hasDerived,
-	lineRuns,
 	oldestFirst,
 	restingMarkers,
 	seriesColor,
@@ -58,11 +57,11 @@ interface LineRow {
 	readonly values: readonly (number | null)[];
 }
 
-/** The end label of one line: its name and its latest value. */
+/** The end label of one line: its name and its value in the latest period. */
 interface EndLabel {
 	readonly name: string;
 	readonly value: number;
-	/** The latest value as the series writes it, such as `27.6%`. */
+	/** The value in the latest period as the series writes it, such as `27.6%`. */
 	readonly text: string;
 }
 
@@ -91,8 +90,10 @@ export interface PeriodLineChartProps
  * round joins. A missing value breaks its line, and a value with no value
  * next to it keeps a marker, so it still shows. The latest value of a line
  * takes a solid marker, and each derived value a hollow one. Up to five lines
- * carry their name and latest value at their end when the ends do not
- * collide. The pointer snaps a `border` hairline to the nearest period, marks
+ * that hold a value in the latest period carry their name and that value at
+ * their end, when the labels do not collide and leave the plot two thirds of
+ * the chart width. The legend names every line of a chart of two or more. The
+ * pointer snaps a `border` hairline to the nearest period, marks
  * that period on every line, and shows every series of the period in a
  * {@link PeriodTooltip}. The plot is one tab stop, and the arrow keys move
  * the same tooltip between periods. A chart with no value draws no plot and
@@ -225,7 +226,7 @@ export function PeriodLineChart({
 							const markerWhere =
 								(shows: (index: number) => boolean) =>
 								({ cx, cy, index }: MarkerPlace) =>
-									shows(index) && points[index]?.value != null ? (
+									shows(index) && (points[index]?.value ?? null) !== null ? (
 										<Marker
 											key={index}
 											place={{ cx, cy, index }}
@@ -264,10 +265,13 @@ export function PeriodLineChart({
 	);
 }
 
-/** Returns the end label of a line: its latest value with the name, or `null` when it has no value. */
+/**
+ * Returns the end label of a line: its name and its value in the latest
+ * period. A line with no value there ends before the labels, so it takes
+ * none, and the legend names it.
+ */
 function endLabelOf({ name, points, format }: ChartSeries): EndLabel | null {
-	const last = lineRuns(points).at(-1)?.last;
-	const value = last === undefined ? null : points[last].value;
+	const value = points.at(-1)?.value ?? null;
 	if (value === null) return null;
 	return { name, value, text: format(value) };
 }

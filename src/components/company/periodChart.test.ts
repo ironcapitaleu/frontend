@@ -562,7 +562,22 @@ describe("endLabelsFit", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should drop the labels when they take more than a quarter of the chart width", () => {
+	it("should fit the labels when the plot keeps two thirds of a card 540 px wide", () => {
+		const ends = [10, 70, 90];
+
+		const expectedResult = true;
+
+		const result = endLabelsFit({
+			...LABELS,
+			labelWidth: 162,
+			chartWidth: 540,
+			ends,
+		});
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should drop the labels when the plot keeps less than two thirds of the chart width", () => {
 		const ends = [10, 70, 90];
 
 		const expectedResult = false;

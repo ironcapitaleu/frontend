@@ -387,11 +387,11 @@ export function restingMarkers(points: readonly ChartPoint[]): number[] {
 const MAX_END_LABELS = 5;
 
 /**
- * Returns `true` when every line can carry its name and latest value at its
- * end: at most five lines, the ends of any two lie at least `labelHeight` px
- * apart, and the labels take at most a quarter of the chart width. `ends`
- * holds the height of the latest value of each line on the plot, in px, or
- * `null` for a line with no value.
+ * Returns `true` when the lines can carry their name and latest value at
+ * their end: at most five lines, the labels that draw lie at least
+ * `labelHeight` px apart, and the plot keeps at least two thirds of the chart
+ * width. `ends` holds the height of the value of each line in the latest
+ * period, in px, or `null` for a line that draws no label.
  */
 export function endLabelsFit({
 	ends,
@@ -404,7 +404,7 @@ export function endLabelsFit({
 	readonly labelWidth: number;
 	readonly chartWidth: number;
 }): boolean {
-	if (ends.length > MAX_END_LABELS || labelWidth * 4 > chartWidth) {
+	if (ends.length > MAX_END_LABELS || labelWidth * 3 > chartWidth) {
 		return false;
 	}
 	const places = ends.filter((end) => end !== null).sort((a, b) => a - b);
