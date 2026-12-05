@@ -211,13 +211,13 @@ under test, and pass a fake gateway to arrange the auth world.
 ### Pure function — happy path + edge
 
 ```ts
-it("should filter out stocks below the market-cap threshold when a minimum is set", () => {
-  const stocks = [smallCap, largeCap];
-  const criteria = { minMarketCap: 1_000_000_000 };
+it("should leave out the rows below the revenue bound when a minimum is set", () => {
+  const rows = [smallRow, largeRow];
+  const filters = { ...EMPTY_FILTERS, revenueMin: 1_000_000_000 };
 
-  const expectedResult = [largeCap];
+  const expectedResult = [largeRow];
 
-  const result = filterStocks(stocks, criteria);
+  const result = filterRows(rows, filters);
 
   expect(result).toEqual(expectedResult);
 });
