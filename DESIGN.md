@@ -685,8 +685,9 @@ accessed 2026-12-04) adds the field `axis` to each segment: `business` or
 `geographic`. When the page moves to version 2, Segments shows the business
 segments, and a switch above the cards shows the geographic ones.
 
-The page reads its data through the `CompanySource` port (AGENTS.md
-"Dependency Injection & Ports"). The file adapter, `fileCompanySource`,
+The company page reads its data through the `CompanySource` port (AGENTS.md
+"Dependency Injection & Ports"). Until the page moves to it, the page reads the
+sample data through `CompanyGateway`. The file adapter, `fileCompanySource`,
 resolves the ticker of the URL to a CIK through `companies.json`, which it
 fetches once per page load. It fetches the company file once and returns five
 sections in app-owned types. `CompanySourceProvider` injects the adapter, and

@@ -16,7 +16,9 @@ export function alwaysLoadedCompanySource(): CompanySource {
 	return {
 		load: async (ticker) => {
 			const file = files.find((candidate) =>
-				candidate.company.tickers.includes(ticker.value),
+				candidate.company.tickers.some(
+					(listed) => listed.toUpperCase() === ticker.value,
+				),
 			);
 			if (file === undefined) {
 				throw new MissingCompany(ticker);

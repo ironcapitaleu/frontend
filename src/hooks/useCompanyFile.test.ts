@@ -158,6 +158,26 @@ describe("useCompanyFile", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should keep the loaded state of the new symbol when the old symbol answers after it", async () => {
+		const loaded = alwaysLoadedCompanySource();
+		const apple = await loaded.load(Ticker.parse("AAPL"));
+		const microsoft = await loaded.load(Ticker.parse("MSFT"));
+		const { source, answer } = answeredByTest();
+		const { result: hook, rerender } = renderCompanyFile(
+			source,
+			Ticker.parse("AAPL"),
+		);
+		rerender({ ticker: Ticker.parse("MSFT") });
+
+		const expectedResult = { status: "loaded", file: microsoft };
+
+		await act(async () => answer("MSFT", microsoft));
+		await act(async () => answer("AAPL", apple));
+		const result = hook.current;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should start no new load when a new Ticker instance has the same symbol", async () => {
 		let loads = 0;
 		const loaded = alwaysLoadedCompanySource();

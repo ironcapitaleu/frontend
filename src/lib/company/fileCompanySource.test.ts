@@ -180,6 +180,40 @@ describe("fileCompanySource", () => {
 		await expect(result).rejects.toEqual(expectedResult);
 	});
 
+	it("should keep the thrown error as the cause when the request throws", async () => {
+		const thrown = new TypeError("Failed to fetch");
+		const source = fileCompanySource({
+			fetchFile: async () => {
+				throw thrown;
+			},
+		});
+
+		const expectedResult = thrown;
+
+		const result = await source
+			.load(Ticker.parse("AAPL"))
+			.catch((error: FailedCompanyRequest) => error.cause);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should share one request of companies.json when two loads start before it answers", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFixtures(requested) });
+
+		const expectedResult = 1;
+
+		await Promise.all([
+			source.load(Ticker.parse("AAPL")),
+			source.load(Ticker.parse("GOOGL")),
+		]);
+		const result = requested.filter((url) =>
+			url.endsWith("/companies.json"),
+		).length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should reject with no reason when the request throws a value that is not an error", async () => {
 		const source = fileCompanySource({
 			fetchFile: async () => {
