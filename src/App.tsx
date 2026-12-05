@@ -17,10 +17,11 @@ import StockScreener from "./pages/public/StockScreener";
  * The application's route table.
  *
  * Why no router or providers here? They are supplied by the host — `main.tsx` in
- * production (`AuthProvider`, `CompanyGatewayProvider`, `CompanySourceProvider`
- * and `BrowserRouter`) and the custom test `render` (the same providers with a
- * `MemoryRouter`) — so `App` can be mounted on any route with an injected auth
- * gateway, company gateway and company source.
+ * production (`AuthProvider`, `CompanyGatewayProvider`, `CompanySourceProvider`,
+ * `ScreenerSourceProvider` and `BrowserRouter`) and the custom test `render`
+ * (the same providers with a `MemoryRouter`) — so `App` can be mounted on any
+ * route with an injected auth gateway, company gateway, company source and
+ * screener source.
  */
 function App() {
 	return (
