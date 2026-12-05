@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import servedScreenerFile from "../../../scripts/gold-files/fixtures/screener.json?raw";
 import screenerFile from "../../test/fixtures/screener/screener.json";
 import {
 	FailedScreenerRequest,
@@ -59,6 +60,15 @@ describe("parseScreenerFile", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should return one row per company when given the file that the build serves", () => {
+		const expectedResult = 6;
+
+		const result = parseScreenerFile(JSON.parse(servedScreenerFile)).rows
+			.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should return one row per company when given the fixture", () => {
 		const expectedResult = 6;
 
@@ -110,10 +120,10 @@ describe("parseScreenerFile", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should throw an UnexpectedSchemaVersion when the schema version is 2", () => {
-		const file = { ...screenerFile, schema_version: 2 };
+	it("should throw an UnexpectedSchemaVersion when the schema version is 1", () => {
+		const file = { ...screenerFile, schema_version: 1 };
 
-		const expectedResult = new UnexpectedSchemaVersion(2).message;
+		const expectedResult = new UnexpectedSchemaVersion(1).message;
 
 		const result = () => parseScreenerFile(file);
 
@@ -308,15 +318,15 @@ describe("fileScreenerSource", () => {
 		await expect(result).rejects.toEqual(expectedResult);
 	});
 
-	it("should reject with an UnexpectedSchemaVersion when the file has schema version 2", async () => {
+	it("should reject with an UnexpectedSchemaVersion when the file has schema version 1", async () => {
 		const source = fileScreenerSource({
 			fetchFile: answering(200, async () => ({
 				...screenerFile,
-				schema_version: 2,
+				schema_version: 1,
 			})),
 		});
 
-		const expectedResult = new UnexpectedSchemaVersion(2);
+		const expectedResult = new UnexpectedSchemaVersion(1);
 
 		const result = source.load();
 

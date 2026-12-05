@@ -1,5 +1,5 @@
 {
-	"schema_version": 1,
+	"schema_version": 2,
 	"as_of": "2026-12-04",
 	"company": {
 		"cik": "0001045810",
@@ -3209,6 +3209,7 @@
 		],
 		"segments": [
 			{
+				"axis": "business",
 				"member": "AllOther",
 				"name": "All Other",
 				"revenue": [
@@ -3241,6 +3242,7 @@
 				]
 			},
 			{
+				"axis": "business",
 				"member": "ComputeAndNetworking",
 				"name": "Compute & Networking",
 				"revenue": [
@@ -3273,6 +3275,7 @@
 				]
 			},
 			{
+				"axis": "business",
 				"member": "Gpu",
 				"name": "GPU",
 				"revenue": [
@@ -3305,6 +3308,7 @@
 				]
 			},
 			{
+				"axis": "business",
 				"member": "Graphics",
 				"name": "Graphics",
 				"revenue": [
@@ -3337,6 +3341,7 @@
 				]
 			},
 			{
+				"axis": "business",
 				"member": "TegraProcessor",
 				"name": "Tegra Processor",
 				"revenue": [
@@ -3358,6 +3363,138 @@
 					-239000000,
 					-9000000,
 					303000000,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
+				]
+			},
+			{
+				"axis": "geographic",
+				"member": "ChinaIncludingHongKong",
+				"name": "China (incl. Hong Kong)",
+				"revenue": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					12330000000,
+					25048000000,
+					19677000000
+				],
+				"operating_income": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
+				]
+			},
+			{
+				"axis": "geographic",
+				"member": "OtherCountries",
+				"name": "Other Countries",
+				"revenue": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					2147000000,
+					4367000000,
+					4299000000
+				],
+				"operating_income": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
+				]
+			},
+			{
+				"axis": "geographic",
+				"member": "TW",
+				"name": "Taiwan",
+				"revenue": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					14912000000,
+					23600000000,
+					42345000000
+				],
+				"operating_income": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
+				]
+			},
+			{
+				"axis": "geographic",
+				"member": "US",
+				"name": "United States",
+				"revenue": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					31533000000,
+					77482000000,
+					149617000000
+				],
+				"operating_income": [
+					null,
+					null,
+					null,
+					null,
 					null,
 					null,
 					null,

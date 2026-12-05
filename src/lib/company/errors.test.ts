@@ -104,7 +104,7 @@ describe("InvalidCompanyList", () => {
 		const failure = new InvalidCompanyList("columns is not an object");
 
 		const expectedResult =
-			"[InvalidCompanyList] The company list does not match schema version 1, Reason: 'columns is not an object'";
+			"[InvalidCompanyList] The company list does not match schema version 2, Reason: 'columns is not an object'";
 
 		const result = failure.message;
 

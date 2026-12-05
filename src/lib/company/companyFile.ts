@@ -2,7 +2,7 @@ import type { IsoDate, Nullable } from "./types";
 
 /**
  * The five sections of a company file, `companies/{cik}.json` of schema
- * version 1, in the app's own types. `parseCompanyFile` builds it. DESIGN.md
+ * version 2, in the app's own types. `parseCompanyFile` builds it. DESIGN.md
  * §8 "Data" names the tabs that read each section.
  */
 export interface CompanyFile {
@@ -93,14 +93,18 @@ export interface ShareCount {
 	readonly splitFactor: number;
 }
 
-/** The revenue and the operating income of each business segment, by fiscal year. */
+/** The revenue and the operating income of each segment, by fiscal year. */
 export interface SegmentsHistory {
 	readonly fiscalYears: readonly FiscalPeriod[];
 	readonly segments: readonly Segment[];
 }
 
-/** One business segment. Each array has one entry per fiscal year. */
+/** How a segment splits the company: by line of business, or by region. */
+export type SegmentAxis = "business" | "geographic";
+
+/** One segment of the company. Each array has one entry per fiscal year. */
 export interface Segment {
+	readonly axis: SegmentAxis;
 	/** The member as filed, such as `aapl:AmericasSegmentMember`. */
 	readonly member: string;
 	/** The name that the page prints, such as `Americas`. */

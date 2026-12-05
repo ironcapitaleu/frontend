@@ -477,9 +477,9 @@ sheet speaks about one company as a whole. The reference mockup is the
 
 ### Data
 
-The screener reads `screener.json` of the gold files, schema version 1
+The screener reads `screener.json` of the gold files, schema version 2
 ([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `arkad`, accessed 2026-12-04). The file holds one entry per company: the latest fundamentals and
+in `arkad`, accessed 2026-12-05). The file holds one entry per company: the latest fundamentals and
 the metrics over the trailing twelve months (TTM). It holds no prices. The
 company preview also reads `companies/{cik}.json` of the selected row, and only
 when the preview opens.
@@ -678,12 +678,10 @@ top to bottom and then left to right.
 
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `ironcapitaleu/arkad` (accessed 2026-12-04) defines every field. The page reads schema version 1.
+in `ironcapitaleu/arkad` (accessed 2026-12-05) defines every field. The page reads schema version 2.
 A file with another `schema_version` renders the failed state with no data.
-Schema version 2 ([STA-707](https://linear.app/state-machine/issue/STA-707),
-accessed 2026-12-04) adds the field `axis` to each segment: `business` or
-`geographic`. When the page moves to version 2, Segments shows the business
-segments, and a switch above the cards shows the geographic ones.
+Each segment carries an `axis`: `business` or `geographic`. Segments shows
+the business segments, and a switch above the cards shows the geographic ones.
 
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). No page reads it yet. The company page reads the sample
@@ -754,12 +752,23 @@ list them.
   keeps its month. A fiscal year takes the year of that date, such as
   `FY2026` for Apple's year that ends on 2026-09-26. A quarter takes the
   fiscal year that ends with it or after it, and its number in that year,
-  such as `Q1 FY2027` for Apple's quarter that ends on 2026-12-26. The month
-  of the fiscal year end is the month of the latest annual period end, dated
-  the same way, so a quarter and a year that end on the same day name the
-  same fiscal year. A company with no annual period takes
-  `fiscal_year_end_month`, or calendar quarters when that is `null`. The
-  shares outstanding take the label of a quarter.
+  such as `Q1 FY2027` for Apple's quarter that ends on 2026-12-26. A
+  quarter takes the year end month of the first annual period that ends with
+  it or after it, dated the same way, so a quarter and a year that end on the
+  same day name the same fiscal year. A quarter after the latest annual
+  period takes the month of that period.
+  - **A company that moves its year end** labels the quarters of each old
+    year by the old month. A transition period, the short period of a
+    `10-KT`, has no annual period, so its quarters take the new month. For a
+    move from a December to a June year end, the quarter that ends on
+    2024-09-30 reads `Q3 FY2024`, and the quarter that ends on 2025-03-31
+    reads `Q3 FY2025`.
+  - **A company with no annual period** takes the month of the period of
+    report of its latest filing for a fiscal year (`fiscal_period` `FY`),
+    dated the same way. Without such a filing it takes
+    `fiscal_year_end_month`, or calendar quarters when that is `null`.
+
+  The shares outstanding take the label of a quarter.
 - **A missing value and a derived quarter** follow §3 "Charts": a missing
   value draws nothing and reads as a dimmed `—`, and a derived quarter draws
   hatched and takes a dotted underline in a table. A line under the statement
