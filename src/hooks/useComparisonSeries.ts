@@ -133,10 +133,7 @@ export function useComparisonSeries(
 	return { ...series, retry };
 }
 
-/**
- * Starts a load of `symbol` through the source of `loads`, under a new token.
- * The outcome counts only while that token is still the one of the symbol.
- */
+/** Starts a load of `symbol` through the source of `loads`, under a new token. */
 function startLoad(
 	loads: MutableRefObject<Loads>,
 	symbol: string,
