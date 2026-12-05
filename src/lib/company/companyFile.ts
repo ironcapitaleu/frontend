@@ -50,7 +50,10 @@ export interface FinancialsHistory {
  */
 export interface FinancialsBlock {
 	readonly periods: readonly FiscalPeriod[];
-	/** The standard concepts that the company reports, such as `Revenue`. */
+	/**
+	 * The standard concepts that the company reports, such as `Revenue`, by the
+	 * keys of `lines`. A derived flag of a concept without a line is left out.
+	 */
 	readonly concepts: readonly string[];
 	/**
 	 * Returns the values of the line of `concept`. A missing value is `null`.
@@ -126,7 +129,10 @@ export interface FiledReport {
 	readonly accessionNumber: string;
 	readonly form: ReportForm;
 	readonly filedOn: IsoDate;
-	/** The end of the period that the report covers, near a period end. */
+	/**
+	 * The end of the period that the report covers, as filed. It can differ
+	 * from the period end by a few days.
+	 */
 	readonly periodOfReport: Nullable<IsoDate>;
 	readonly fiscalYear: Nullable<number>;
 	readonly fiscalPeriod: Nullable<ReportPeriod>;

@@ -107,7 +107,7 @@ export class UnequalColumnLengths extends CompanyFailure {
 		super(
 			"UnequalColumnLengths",
 			"Two columns of one table differ in length",
-			`Reason: '${column} has ${length} entries, not ${expectedLength}'`,
+			`Reason: '${column} has ${length} of ${expectedLength} entries'`,
 		);
 		this.column = column;
 	}

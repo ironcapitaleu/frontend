@@ -15,13 +15,20 @@ import {
 	UnequalColumnLengths,
 	UnexpectedSchemaVersion,
 } from "./errors";
-import { fiscalQuarterLabel, fiscalYearLabel } from "./periodLabels";
+import {
+	fiscalQuarterLabel,
+	fiscalYearEndMonth,
+	fiscalYearLabel,
+} from "./periodLabels";
 import type { IsoDate, Nullable } from "./types";
 
 /** The schema version of the company file that this parser reads. */
 const SCHEMA_VERSION = 1;
 
-/** The quarters of a company without a fiscal year end month follow the calendar year. */
+/**
+ * The year end month of a company with no fiscal year and no
+ * `fiscal_year_end_month`. Its quarters follow the calendar year.
+ */
 const CALENDAR_YEAR_END_MONTH = 12;
 
 const REPORT_FORMS: readonly ReportForm[] = [
@@ -67,18 +74,23 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 		throw new UnexpectedSchemaVersion(String(version));
 	}
 	const company = readCompany(file);
-	const yearEndMonth = company.fiscalYearEndMonth ?? CALENDAR_YEAR_END_MONTH;
+	const financials = readObject(file.financials, "financials");
+	const annual = readBlock(
+		financials.annual,
+		"financials.annual",
+		fiscalYearLabel,
+	);
+	const latestYearEnd = annual.periods.at(-1)?.endsOn;
+	const yearEndMonth =
+		latestYearEnd === undefined
+			? (company.fiscalYearEndMonth ?? CALENDAR_YEAR_END_MONTH)
+			: fiscalYearEndMonth(latestYearEnd);
 	const quarterLabel: Labeler = (endsOn) =>
 		fiscalQuarterLabel(endsOn, yearEndMonth);
-	const financials = readObject(file.financials, "financials");
 	return {
 		company,
 		financials: {
-			annual: readBlock(
-				financials.annual,
-				"financials.annual",
-				fiscalYearLabel,
-			),
+			annual,
 			quarterly: readBlock(
 				financials.quarterly,
 				"financials.quarterly",
@@ -305,7 +317,7 @@ function readObject(value: unknown, path: string): Record<string, unknown> {
 
 function readString(value: unknown, path: string): string {
 	if (typeof value !== "string") {
-		throw new InvalidCompanyFile(path, "a text");
+		throw new InvalidCompanyFile(path, "text");
 	}
 	return value;
 }

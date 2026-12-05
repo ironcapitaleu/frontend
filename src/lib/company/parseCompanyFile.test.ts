@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { goldCompanyFiles } from "../../test/fixtures/company/gold-company-files";
-import { minimalCompanyFile } from "../../test/fixtures/company/minimal-company-file";
+import {
+	minimalCompanyFile,
+	minimalMetrics,
+} from "../../test/fixtures/company/minimal-company-file";
 import {
 	InvalidCompanyFile,
 	UnequalColumnLengths,
@@ -182,9 +185,61 @@ describe("parseCompanyFile on a made-up file", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should count calendar quarters when the fiscal year end month is null", () => {
+	it("should read each metric from its gold field when the file is valid", () => {
+		const expectedResult = {
+			grossMargin: [0.1, 0.11],
+			operatingMargin: [0.2, 0.21],
+			netMargin: [0.3, 0.31],
+			researchDevelopmentShare: [0.4, 0.41],
+			freeCashFlow: [5, 6],
+			freeCashFlowMargin: [0.5, 0.51],
+			shareholderReturns: [7, 8],
+			cashAndInvestments: [9, 10],
+			revenueGrowth: [null, 0.6],
+		};
+
+		const result = parseCompanyFile(minimalCompanyFile()).financials.annual
+			.metrics;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the year of the annual label when a quarter ends with a year that ends in the first days of a month", () => {
+		const file = minimalCompanyFile();
+		file.financials.annual.period_ends = ["2025-01-04", "2026-01-03"];
+		file.financials.quarterly.period_ends = ["2025-10-04", "2026-01-03"];
+
+		const expectedResult = ["Q3 FY2025", "Q4 FY2025"];
+
+		const result = parseCompanyFile(file).financials.quarterly.periods.map(
+			(period) => period.label,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should take the year end month from the annual periods when the fiscal year end month is null", () => {
 		const file = minimalCompanyFile();
 		file.company.fiscal_year_end_month = null;
+
+		const expectedResult = ["Q3 FY2026", "Q4 FY2026"];
+
+		const result = parseCompanyFile(file).financials.quarterly.periods.map(
+			(period) => period.label,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should count calendar quarters when the file has no annual period and no fiscal year end month", () => {
+		const file = minimalCompanyFile();
+		file.company.fiscal_year_end_month = null;
+		file.financials.annual = {
+			period_ends: [],
+			lines: { Revenue: [] },
+			derived: {},
+			metrics: minimalMetrics(0),
+		};
 
 		const expectedResult = ["Q4 FY2025", "Q1 FY2026"];
 
@@ -252,7 +307,7 @@ describe("parseCompanyFile errors", () => {
 
 	it("should throw UnequalColumnLengths when a metric is shorter than the periods", () => {
 		const file = minimalCompanyFile();
-		file.financials.annual.metrics.gross_margin = [null];
+		file.financials.annual.metrics.gross_margin = [0.1];
 
 		const expectedResult = UnequalColumnLengths;
 
@@ -299,7 +354,7 @@ describe("parseCompanyFile errors", () => {
 		file.financials.annual.lines.Revenue = [100];
 
 		const expectedResult =
-			"[UnequalColumnLengths] Two columns of one table differ in length, Reason: 'financials.annual.lines.Revenue has 1 entries, not 2'";
+			"[UnequalColumnLengths] Two columns of one table differ in length, Reason: 'financials.annual.lines.Revenue has 1 of 2 entries'";
 
 		const result = () => parseCompanyFile(file);
 

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { fiscalQuarterLabel, fiscalYearLabel } from "./periodLabels";
+import {
+	fiscalQuarterLabel,
+	fiscalYearEndMonth,
+	fiscalYearLabel,
+} from "./periodLabels";
 import type { IsoDate } from "./types";
 
 const date = (text: string) => text as IsoDate;
@@ -76,6 +80,26 @@ describe("fiscalQuarterLabel", () => {
 		const expectedResult = "Q1 FY2026";
 
 		const result = fiscalQuarterLabel(date("2026-03-31"), 12);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("fiscalYearEndMonth", () => {
+	it("should name December when a 52/53-week year ends in the first days of January", () => {
+		const expectedResult = 12;
+
+		const result = fiscalYearEndMonth(date("2026-01-03"));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the quarter of the same fiscal year as the annual label when a year ends on 2026-01-03", () => {
+		const endsOn = date("2026-01-03");
+
+		const expectedResult = "Q4 FY2025";
+
+		const result = fiscalQuarterLabel(endsOn, fiscalYearEndMonth(endsOn));
 
 		expect(result).toBe(expectedResult);
 	});
