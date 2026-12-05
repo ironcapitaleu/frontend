@@ -35,6 +35,11 @@ const manyCompaniesSource: ScreenerSource = {
 	}),
 };
 
+/** The number of company rows or cards in `layout`: one button each opens the preview. */
+function rowButtonCount(layout: HTMLElement): number {
+	return layout.querySelectorAll('button[aria-haspopup="dialog"]').length;
+}
+
 /**
  * The screener page on the six gold fixture companies. "The Screener" is the
  * page's one serif title, above the date of the data and the search bar.
@@ -239,7 +244,34 @@ export const ShowMore: Story = {
 			await canvas.findByRole("button", { name: "Show 50 more" }),
 		);
 		const result = {
-			rows: within(canvas.getByRole("table")).getAllByRole("row").length - 2,
+			rows: rowButtonCount(canvas.getByRole("table")),
+			button: canvas.queryByRole("button", { name: /^Show \d+ more$/ }),
+			focus:
+				canvasElement.ownerDocument.activeElement?.firstElementChild
+					?.textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * `ShowMore` at a phone width. The table hides, so after the press focus moves
+ * to the first new card.
+ */
+export const MobileShowMore: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	parameters: { screenerSource: manyCompaniesSource },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = { cards: 150, button: null, focus: "Company 101" };
+
+		await userEvent.click(
+			await canvas.findByRole("button", { name: "Show 50 more" }),
+		);
+		const result = {
+			cards: rowButtonCount(canvas.getByRole("list", { name: "Companies" })),
 			button: canvas.queryByRole("button", { name: /^Show \d+ more$/ }),
 			focus:
 				canvasElement.ownerDocument.activeElement?.firstElementChild
