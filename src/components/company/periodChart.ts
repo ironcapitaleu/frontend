@@ -269,3 +269,60 @@ function nearestPart(
 	});
 	return best;
 }
+
+/** Where one bar mark draws on the value axis, in px from the top of the plot. */
+export interface MarkSpan {
+	/** Sets which end takes the radius: the top of a positive mark, the bottom of a negative one. A zero takes none. */
+	readonly kind: "positive" | "negative" | "zero";
+	readonly top: number;
+	readonly height: number;
+}
+
+/** What {@link markSpan} reads. All lengths are in px. */
+export interface MarkInput {
+	/** The `y` of the bar as Recharts gives it. */
+	readonly y: number;
+	/** The `height` of the bar as Recharts gives it. It is negative for some negative bars. */
+	readonly height: number;
+	readonly value: number;
+	/** The room to leave at the base of the bar, such as the gap to the part below in a stack. */
+	readonly gap: number;
+	/** The height of the mark of a reported zero, and the least height of any mark. */
+	readonly zeroMark: number;
+	/** The width of the zero rule. */
+	readonly zeroLine: number;
+}
+
+/**
+ * Places one bar mark. A reported zero draws a mark of `zeroMark` px just
+ * above its base, so it sits on the zero rule and not under it. Any other
+ * value leaves `gap` px at its base, and is at least `zeroMark` px tall, so
+ * a small part still shows. A mark never reaches past its data end: a part
+ * smaller than its gap fills the gap from its data end inward.
+ */
+export function markSpan({
+	y,
+	height,
+	value,
+	gap,
+	zeroMark,
+	zeroLine,
+}: MarkInput): MarkSpan {
+	if (value === 0) {
+		return { kind: "zero", top: y - zeroLine / 2 - zeroMark, height: zeroMark };
+	}
+	const top = Math.min(y, y + height);
+	const bottom = Math.max(y, y + height);
+	const size = Math.max(bottom - top - gap, zeroMark);
+	return value > 0
+		? {
+				kind: "positive",
+				top: Math.max(top, bottom - gap - size),
+				height: size,
+			}
+		: {
+				kind: "negative",
+				top: Math.min(top + gap, bottom - size),
+				height: size,
+			};
+}

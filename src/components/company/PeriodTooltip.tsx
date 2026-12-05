@@ -20,8 +20,7 @@ export interface PeriodTooltipProps extends React.ComponentProps<"div"> {
  * `foreground`. A missing value reads "no value", and a derived value adds
  * "derived". A quiet line under the rows names the period and its months, such as
  * `FY2025 · Oct 2024 – Sep 2025`.
- * The bar chart and the line chart both show it, so a reader meets the same
- * tooltip on every chart.
+ * `PeriodBarChart` shows it.
  */
 export function PeriodTooltip({
 	period,

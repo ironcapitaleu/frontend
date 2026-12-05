@@ -22,6 +22,7 @@ import {
 	axisLabels,
 	type BarBox,
 	type PickedBar,
+	markSpan,
 	pickBar,
 	hasDerived,
 	oldestFirst,
@@ -100,7 +101,8 @@ export function PeriodBarChart({
 	className,
 	...props
 }: PeriodBarChartProps) {
-	const patternId = React.useId().replace(/:/g, "");
+	// A pattern id goes into `url(#…)`, so it keeps only the characters that need no escape.
+	const patternId = React.useId().replace(/[^\w-]/g, "");
 	const { periods, series } = React.useMemo(
 		() => oldestFirst({ periods: givenPeriods, series: givenSeries }),
 		[givenPeriods, givenSeries],
@@ -450,9 +452,9 @@ function BarTooltip({
 /**
  * One bar of a {@link PeriodBarChart}. The data end takes the 2 px radius,
  * and the end on the zero line stays square. A part of a stack that does not
- * sit on the zero line leaves a 1 px gap to the part below it. A missing
- * value draws nothing, and a reported zero draws a 1 px mark that sits on
- * the zero line, above its rule.
+ * sit on the zero line leaves a 1 px gap to the part below it.
+ * {@link markSpan} places it. A missing value draws nothing, and a reported
+ * zero draws a 1 px mark that sits on its base, above the rule.
  */
 function BarMark({
 	shape,
@@ -484,35 +486,38 @@ function BarMark({
 	const y = Number(shape.y);
 	const height = Number(shape.height);
 	if (value === null || !Number.isFinite(x + y + width + height)) return null;
-	if (value === 0) {
+	const span = markSpan({
+		y,
+		height,
+		value,
+		gap: part !== null && !part.onZeroLine ? STACK_GAP : 0,
+		zeroMark: ZERO_MARK,
+		zeroLine: ZERO_LINE,
+	});
+	if (span.kind === "zero") {
 		return (
 			<rect
 				data-mark="zero"
 				{...place}
 				x={x}
-				y={y - ZERO_LINE / 2 - ZERO_MARK}
+				y={span.top}
 				width={width}
-				height={ZERO_MARK}
+				height={span.height}
 				fill={zeroFill}
 			/>
 		);
 	}
-	const top = Math.min(y, y + height);
-	const bottom = Math.max(y, y + height);
-	const gap = part !== null && !part.onZeroLine ? STACK_GAP : 0;
-	const size = Math.max(bottom - top - gap, ZERO_MARK);
-	const positive = value > 0;
 	return (
 		<Rectangle
-			data-mark={positive ? "positive" : "negative"}
+			data-mark={span.kind}
 			{...place}
 			x={x}
-			y={positive ? bottom - gap - size : top + gap}
+			y={span.top}
 			width={width}
-			height={size}
+			height={span.height}
 			fill={fill}
 			radius={
-				positive
+				span.kind === "positive"
 					? [BAR_RADIUS, BAR_RADIUS, 0, 0]
 					: [0, 0, BAR_RADIUS, BAR_RADIUS]
 			}

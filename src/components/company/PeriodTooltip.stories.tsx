@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect } from "storybook/test";
 
 import { PeriodTooltip } from "./PeriodTooltip";
 
@@ -52,9 +52,10 @@ type Story = StoryObj<typeof PeriodTooltip>;
  */
 export const DerivedAndMissing: Story = {
 	play: async ({ canvasElement }) => {
-		const expectedResult = "no value";
+		const expectedResult =
+			"Revenue$102.5B derivedNet income$27.5B derivedCapital expendituresno value";
 
-		const result = within(canvasElement).getByText("no value").textContent;
+		const result = canvasElement.querySelector("dl")?.textContent;
 
 		await expect(result).toBe(expectedResult);
 	},

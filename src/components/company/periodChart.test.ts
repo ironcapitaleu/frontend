@@ -4,6 +4,7 @@ import type { ChartSeries } from "./ChartCard";
 import {
 	axisLabels,
 	hasDerived,
+	markSpan,
 	oldestFirst,
 	type PickInput,
 	periodMonths,
@@ -349,5 +350,77 @@ describe("periodMonths", () => {
 		const result = periodMonths({ label: "FY2025", end: "2025-09-27" });
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("markSpan", () => {
+	const base = { gap: 0, zeroMark: 1, zeroLine: 1 };
+
+	it("should draw a positive bar from its data end to its base when it has no gap", () => {
+		const expectedResult = { kind: "positive", top: 50, height: 50 };
+
+		const result = markSpan({ ...base, y: 50, height: 50, value: 10 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave the gap at the base of a positive part when it sits on another part", () => {
+		const expectedResult = { kind: "positive", top: 50, height: 49 };
+
+		const result = markSpan({ ...base, y: 50, height: 50, value: 10, gap: 1 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave the gap at the top of a negative part when it hangs under another part", () => {
+		const expectedResult = { kind: "negative", top: 101, height: 19 };
+
+		const result = markSpan({ ...base, y: 100, height: 20, value: -4, gap: 1 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read a negative height when Recharts gives one for a negative bar", () => {
+		const expectedResult = { kind: "negative", top: 100, height: 20 };
+
+		const result = markSpan({ ...base, y: 120, height: -20, value: -4 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep a part smaller than its gap at its data end when the part is positive", () => {
+		const expectedResult = { kind: "positive", top: 80, height: 1 };
+
+		const result = markSpan({
+			...base,
+			y: 80,
+			height: 0.5,
+			value: 1,
+			gap: 1,
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep a part smaller than its gap at its data end when the part is negative", () => {
+		const expectedResult = { kind: "negative", top: 99.5, height: 1 };
+
+		const result = markSpan({
+			...base,
+			y: 100,
+			height: 0.5,
+			value: -1,
+			gap: 1,
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw a reported zero just above the zero rule when the value is zero", () => {
+		const expectedResult = { kind: "zero", top: 98.5, height: 1 };
+
+		const result = markSpan({ ...base, y: 100, height: 0, value: 0 });
+
+		expect(result).toEqual(expectedResult);
 	});
 });

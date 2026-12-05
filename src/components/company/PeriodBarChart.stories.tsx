@@ -184,6 +184,21 @@ export default meta_;
 
 type Story = StoryObj<typeof PeriodBarChart>;
 
+/** Returns the top edge of the zero rule on the screen, in px. */
+function zeroRuleTop(canvasElement: HTMLElement): number {
+	const rule = canvasElement.querySelector(".recharts-reference-line line");
+	if (!rule) throw new Error("The chart has no zero rule");
+	return rule.getBoundingClientRect().top;
+}
+
+/** Counts the negative marks that draw below the zero rule, by where they sit on the screen. */
+function marksBelowZero(canvasElement: HTMLElement): number {
+	const zero = zeroRuleTop(canvasElement);
+	return [...canvasElement.querySelectorAll('[data-mark="negative"]')].filter(
+		(mark) => mark.getBoundingClientRect().top >= zero,
+	).length;
+}
+
 /** Card 1.1: Apple revenue and net income, two series side by side. */
 export const RevenueAndNetIncome: Story = {};
 
@@ -205,9 +220,7 @@ export const OperatingIncomeBySegment: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = 7;
 
-		const result = canvasElement.querySelectorAll(
-			'[data-mark="negative"]',
-		).length;
+		const result = marksBelowZero(canvasElement);
 
 		await expect(result).toBe(expectedResult);
 	},
@@ -248,9 +261,7 @@ export const StackedLoss: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = 2;
 
-		const result = canvasElement.querySelectorAll(
-			'[data-mark="negative"]',
-		).length;
+		const result = marksBelowZero(canvasElement);
 
 		await expect(result).toBe(expectedResult);
 	},
@@ -307,7 +318,7 @@ export const MissingAndZero: Story = {
 		label: "Repurchases and dividends, FY2021 to FY2025",
 	},
 	play: async ({ canvasElement, step }) => {
-		await step("four bars and one zero mark draw for repurchases", async () => {
+		await step("eight bars and one zero mark draw", async () => {
 			const expectedResult = { bars: 8, zeros: 1 };
 
 			const result = {
@@ -316,6 +327,26 @@ export const MissingAndZero: Story = {
 			};
 
 			await expect(result).toEqual(expectedResult);
+		});
+
+		await step("the zero mark sits on the zero rule, above it", async () => {
+			const expectedResult = true;
+
+			const mark = canvasElement.querySelector('[data-mark="zero"]');
+			const bottom = mark?.getBoundingClientRect().bottom ?? Number.NaN;
+			const result = bottom <= zeroRuleTop(canvasElement) + 0.5;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("FY2023 draws no repurchases bar", async () => {
+			const expectedResult = null;
+
+			const result = canvasElement.querySelector(
+				'[data-period="2"][data-series="0"]',
+			);
+
+			await expect(result).toBe(expectedResult);
 		});
 	},
 };
