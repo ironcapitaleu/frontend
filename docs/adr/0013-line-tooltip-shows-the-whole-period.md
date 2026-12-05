@@ -42,7 +42,8 @@ Date: 2026-12-05.
 **Reason.** The comparison chart of Side by Side (STA-740) draws several companies on a date axis.
 Each point sits on the day its period ends, and the fiscal years of the companies end in different
 months: NVIDIA in January, Microsoft in June, Apple in September, Amazon in December. The companies
-share no period, so the chart has no slot for a hairline to snap to.
+share no period, so the chart has no slot for a hairline to snap to. This answers the open question
+"Whether Side by Side follows".
 
 **Decision.**
 
