@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /**
  * A data table, set as in print. A 2 px ink rule opens the header, a 1 px ink
  * rule closes it, and a 1 px ink rule closes the table. Every second body row
- * takes a `muted` stripe in place of hairlines. The container scrolls sideways
+ * takes a `stripe` fill in place of hairlines. The container scrolls sideways
  * when the table is wider than the page (DESIGN.md §6).
  */
 function Table({ className, ...props }: React.ComponentProps<"table">) {
@@ -44,7 +44,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
 }
 
 /**
- * The body rows. Every second row takes the `muted` stripe. A striped row that
+ * The body rows. Every second row takes the `stripe` fill. A striped row that
  * is selected, or under the pointer on a device that can hover, takes `accent`.
  */
 function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
@@ -52,7 +52,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
 		<tbody
 			data-slot="table-body"
 			className={cn(
-				"[&>tr:nth-child(even)]:bg-muted [&>tr:nth-child(even)[data-state=selected]]:bg-accent [@media(hover:hover)]:[&>tr:nth-child(even):hover]:bg-accent",
+				"[&>tr:nth-child(even)]:bg-stripe [&>tr:nth-child(even)[data-state=selected]]:bg-accent [@media(hover:hover)]:[&>tr:nth-child(even):hover]:bg-accent",
 				className,
 			)}
 			{...props}

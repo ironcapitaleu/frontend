@@ -11,7 +11,10 @@ import { describe, expect, it } from "vitest";
  * - each neighbor pair in the chart order stays at least ΔE 8 apart for protan
  *   and deutan readers, and at least ΔE 15 apart for normal vision,
  * - each text ink reaches 4.5:1 on `background` and on `muted`, and each ink
- *   of a table row also on `accent`, the fill of the selected row,
+ *   of a table row also on `stripe`, the fill of a striped row, and on
+ *   `accent`, the fill of the selected row,
+ * - the table `stripe` reaches 1.1:1 on `background`, so a striped row reads
+ *   apart from a plain one,
  * - `destructive` text reaches 4.5:1 on `popover`, and on each tinted fill a
  *   component lays under it (`bg-destructive/5`), blended over the surface the
  *   component sits on, as the browser blends it.
@@ -41,7 +44,10 @@ const TEXT_PAIRS = [
 		[ink, "background"],
 		[ink, "muted"],
 	]),
-	...ROW_INKS.map((ink): Pair => [ink, "accent"]),
+	...ROW_INKS.flatMap((ink): Pair[] => [
+		[ink, "stripe"],
+		[ink, "accent"],
+	]),
 	["destructive", "popover"] as Pair,
 ];
 
@@ -136,6 +142,14 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 				expect(result).toBeGreaterThanOrEqual(expectedResult);
 			},
 		);
+
+		it("should reach 1.1:1 when stripe sits on background", () => {
+			const expectedResult = 1.1;
+
+			const result = contrast(color("stripe"), color("background"));
+
+			expect(result).toBeGreaterThanOrEqual(expectedResult);
+		});
 
 		it.each(TEXT_PAIRS)(
 			"should reach 4.5:1 when %s text sits on %s",
