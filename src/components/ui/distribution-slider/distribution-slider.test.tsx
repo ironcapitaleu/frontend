@@ -1,6 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { fireEvent } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
-import { binValues, describeRange, selectBins } from ".";
+import { render, screen } from "@/test/render";
+
+import {
+	DistributionSlider,
+	type DistributionSliderProps,
+	binValues,
+	describeRange,
+	selectBins,
+} from ".";
 
 const oneDecimal = (value: number) => value.toFixed(1);
 
@@ -154,6 +163,107 @@ describe("describeRange", () => {
 		const expectedResult = "5.0 – 15.0";
 
 		const result = describeRange([5, 15], 0, 40, oneDecimal);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+/** Renders a P/E slider over 0 to 40 with `overrides` on top, and returns its change handler. */
+function renderSlider(overrides: Partial<DistributionSliderProps> = {}) {
+	const onValueChange = vi.fn();
+	render(
+		<DistributionSlider
+			label="P/E"
+			values={[4, 12, 18, 25, 33, null]}
+			min={0}
+			max={40}
+			value={[0, 40]}
+			onValueChange={onValueChange}
+			{...overrides}
+		/>,
+	);
+	return onValueChange;
+}
+
+/** The accessible names of the thumbs, left to right. */
+function thumbNames(): string[] {
+	return screen
+		.getAllByRole("slider")
+		.map((thumb) => thumb.getAttribute("aria-label") ?? "");
+}
+
+describe("DistributionSlider", () => {
+	it("should name a minimum and a maximum thumb when the reader sets both bounds", () => {
+		renderSlider();
+
+		const expectedResult = ["P/E minimum", "P/E maximum"];
+
+		const result = thumbNames();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name one maximum thumb when the reader sets the upper bound only", () => {
+		renderSlider({ bounds: "upper" });
+
+		const expectedResult = ["P/E maximum"];
+
+		const result = thumbNames();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name one minimum thumb when the reader sets the lower bound only", () => {
+		renderSlider({ bounds: "lower" });
+
+		const expectedResult = ["P/E minimum"];
+
+		const result = thumbNames();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the upper end at the maximum when the single lower thumb moves", () => {
+		const onValueChange = renderSlider({ bounds: "lower" });
+
+		const expectedResult = [1, 40];
+
+		fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowRight" });
+		const result = onValueChange.mock.lastCall?.[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the lower end at the minimum when the single upper thumb moves", () => {
+		const onValueChange = renderSlider({ bounds: "upper" });
+
+		const expectedResult = [0, 39];
+
+		fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowLeft" });
+		const result = onValueChange.mock.lastCall?.[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should report both ends when the minimum thumb of a two-thumb slider moves", () => {
+		const onValueChange = renderSlider();
+
+		const expectedResult = [1, 40];
+
+		fireEvent.keyDown(screen.getByRole("slider", { name: "P/E minimum" }), {
+			key: "ArrowRight",
+		});
+		const result = onValueChange.mock.lastCall?.[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should state the bound in the readout when the range is narrowed", () => {
+		renderSlider({ value: [0, 20] });
+
+		const expectedResult = "≤ 20.0";
+
+		const result = document.querySelector("output")?.textContent;
 
 		expect(result).toBe(expectedResult);
 	});

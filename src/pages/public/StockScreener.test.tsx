@@ -359,4 +359,93 @@ describe("StockScreener", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should name a descending header sort in the sort menu when the header is clicked twice", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = "Gross margin, highest first";
+
+		await screen.findByText(/of \d+ companies/);
+		const header = within(screen.getByRole("table")).getByRole("button", {
+			name: "Gross margin",
+		});
+		await user.click(header);
+		await user.click(header);
+		// Deviation from TESTING.md §2.2: the trigger also holds the arrow icon,
+		// so the value slot is read on its own.
+		const result = screen
+			.getByRole("combobox", { name: "Sort" })
+			.querySelector('[data-slot="select-value"]')?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should sort the table by the choice of the sort menu when the reader picks one", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = "descending";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.click(screen.getByRole("combobox", { name: "Sort" }));
+		await user.click(
+			await screen.findByRole("option", { name: "Revenue, highest first" }),
+		);
+		const result = within(screen.getByRole("table"))
+			.getByRole("button", { name: "Revenue" })
+			.closest("th")
+			?.getAttribute("aria-sort");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should open the company preview when the reader taps a result card", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = "Alphabet Inc.";
+
+		const cards = await screen.findByRole("list", { name: "Companies" });
+		const card = within(cards)
+			.getAllByRole("listitem")
+			.find((item) => item.textContent?.startsWith("Alphabet Inc."));
+		await user.click(
+			card?.querySelector('[data-slot="screener-result-card"]') ?? cards,
+		);
+		const result = (await screen.findByRole("dialog")).querySelector(
+			"h2",
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should open the preview with the CIK only when the reader clicks a figure in the row of a company without a ticker", async () => {
+		const user = userEvent.setup();
+		const screenerSource: ScreenerSource = {
+			load: async () => ({
+				asOf: "2026-12-04",
+				rows: [
+					makeScreenerRow({
+						cik: "0000000007",
+						ticker: null,
+						name: "Untraded Holdings",
+						latestQuarterEnd: null,
+						revenueTtm: 5_000_000,
+					}),
+				],
+			}),
+		};
+		render(<StockScreener />, { screenerSource });
+
+		const expectedResult = "CIK 0000000007";
+
+		const table = await screen.findByRole("table");
+		await user.click(await within(table).findByText("5.0M"));
+		const result = (await screen.findByRole("dialog")).querySelector(
+			"p",
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
 });
