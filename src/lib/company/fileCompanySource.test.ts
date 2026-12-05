@@ -74,6 +74,71 @@ describe("fileCompanySource", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should resolve the company file of the CIK when loaded with the CIK", async () => {
+		const source = fileCompanySource({ fetchFile: servingFixtures() });
+
+		const expectedResult = "Apple Inc.";
+
+		const result = (await source.load(Ticker.parse("0000320193"))).company.name;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should resolve a ticker in upper case when the file writes it in lower case", async () => {
+		const serve = servingFixtures();
+		const lowerCaseList = listWith((list) => {
+			(list.columns as { tickers: string[][] }).tickers[0] = ["brk.b"];
+		});
+		const fetchFile: FetchFile = async (url) =>
+			url.endsWith("/companies.json")
+				? { ok: true, status: 200, json: async () => lowerCaseList }
+				: serve(url);
+		const source = fileCompanySource({ fetchFile });
+
+		const expectedResult = "0000320193";
+
+		const result = (await source.load(Ticker.parse("BRK.B"))).company.cik;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should list the companies of companies.json when asked for the list", async () => {
+		const source = fileCompanySource({ fetchFile: servingFixtures() });
+
+		const expectedResult = parseCompanyList(goldCompanyList);
+
+		const result = await source.listCompanies();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should request companies.json once when asked for the list and then loaded", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFixtures(requested) });
+
+		const expectedResult = 1;
+
+		await source.listCompanies();
+		await source.load(Ticker.parse("AAPL"));
+		const result = requested.filter((url) =>
+			url.endsWith("/companies.json"),
+		).length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should reject with FailedCompanyRequest when companies.json answers 500 to the list", async () => {
+		const source = fileCompanySource({
+			fetchFile: failingAt(`${GOLD_FILES_URL}/companies.json`, 500),
+		});
+
+		const expectedResult = new FailedCompanyRequest("HTTP status 500");
+
+		const result = source.listCompanies();
+
+		await expect(result).rejects.toEqual(expectedResult);
+	});
+
 	it("should read both files from the base URL when given a base URL", async () => {
 		const requested: string[] = [];
 		const serve = servingFixtures();
@@ -264,43 +329,49 @@ describe("fileCompanySource", () => {
 });
 
 describe("parseCompanyList", () => {
-	it("should map the main ticker of each company when given the list that the build serves", () => {
-		const expectedResult = "0001652044";
+	it("should read the main ticker of each company when given the list that the build serves", () => {
+		const expectedResult = "GOOGL";
 
-		const result = parseCompanyList(JSON.parse(servedCompanyList)).get("GOOGL");
+		const result = parseCompanyList(JSON.parse(servedCompanyList)).find(
+			(listing) => listing.cik === "0001652044",
+		)?.tickers[0];
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should map every ticker of the fixture to its CIK when given the fixture", () => {
+	it("should read the CIK, name and tickers of each company when given the fixture", () => {
 		const expectedResult = [
-			["AAPL", "0000320193"],
-			["MSFT", "0000789019"],
-			["AMZN", "0001018724"],
-			["NVDA", "0001045810"],
-			["META", "0001326801"],
-			["METAM", "0001326801"],
-			["GOOGL", "0001652044"],
-			["GOOG", "0001652044"],
-			["GOOGN", "0001652044"],
-			["GOOGM", "0001652044"],
+			{ cik: "0000320193", name: "Apple Inc.", tickers: ["AAPL"] },
+			{ cik: "0000789019", name: "MICROSOFT CORP", tickers: ["MSFT"] },
+			{ cik: "0001018724", name: "AMAZON COM INC", tickers: ["AMZN"] },
+			{ cik: "0001045810", name: "NVIDIA CORP", tickers: ["NVDA"] },
+			{
+				cik: "0001326801",
+				name: "Meta Platforms, Inc.",
+				tickers: ["META", "METAM"],
+			},
+			{
+				cik: "0001652044",
+				name: "Alphabet Inc.",
+				tickers: ["GOOGL", "GOOG", "GOOGN", "GOOGM"],
+			},
 		];
 
-		const result = [...parseCompanyList(goldCompanyList)];
+		const result = parseCompanyList(goldCompanyList);
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should map a ticker in upper case when the file writes it in lower case", () => {
+	it("should read an empty list of tickers when a company has no ticker", () => {
 		const file = listWith((list) => {
-			(list.columns as { tickers: string[][] }).tickers[0] = ["brk.b"];
+			(list.columns as { tickers: string[][] }).tickers[0] = [];
 		});
 
-		const expectedResult = "0000320193";
+		const expectedResult: readonly string[] = [];
 
-		const result = parseCompanyList(file).get("BRK.B");
+		const result = parseCompanyList(file)[0].tickers;
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should throw InvalidCompanyList when the file is not an object", () => {
@@ -370,6 +441,34 @@ describe("parseCompanyList", () => {
 
 		const expectedResult = new InvalidCompanyList(
 			"columns.tickers[1] is not a list of texts",
+		);
+
+		const result = () => parseCompanyList(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw InvalidCompanyList when a name is an empty text", () => {
+		const file = listWith((list) => {
+			(list.columns as { name: string[] }).name[3] = "";
+		});
+
+		const expectedResult = new InvalidCompanyList(
+			"columns.name[3] is not a text",
+		);
+
+		const result = () => parseCompanyList(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw InvalidCompanyList when name is shorter than cik", () => {
+		const file = listWith((list) => {
+			(list.columns as { name: string[] }).name.pop();
+		});
+
+		const expectedResult = new InvalidCompanyList(
+			"columns.name has 5 of 6 entries",
 		);
 
 		const result = () => parseCompanyList(file);

@@ -1,14 +1,17 @@
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { MissingCompany } from "../../../lib/company/errors";
+import { parseCompanyList } from "../../../lib/company/fileCompanySource";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import type { CompanySource } from "../../../lib/company/source";
 import { goldCompanyFiles } from "./gold-company-files";
+import { goldCompanyList } from "./gold-company-list";
 
 /**
  * A {@link CompanySource} fake that serves the six company files of
  * `gold-company-files.ts`. Any ticker of a company works, such as `GOOG` for
  * Alphabet. A ticker of no fixture company rejects with
- * {@link MissingCompany}. Use it to arrange the loaded state.
+ * {@link MissingCompany}. `listCompanies` resolves the six companies of
+ * `gold-company-list.ts`. Use it to arrange the loaded state.
  */
 export function alwaysLoadedCompanySource(): CompanySource {
 	const files: readonly CompanyFile[] =
@@ -25,5 +28,6 @@ export function alwaysLoadedCompanySource(): CompanySource {
 			}
 			return file;
 		},
+		listCompanies: async () => parseCompanyList(goldCompanyList),
 	};
 }

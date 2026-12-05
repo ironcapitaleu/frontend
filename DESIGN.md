@@ -794,7 +794,10 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 
 A ticker that `Ticker.parse` rejects, or that `companies.json` does not list,
 renders the missing state. A company has a page when `companies.json`
-lists its ticker. The screener preview asks the same list, so the preview
+lists it. The URL names the company by its first ticker, or by its CIK of ten
+digits when it has no ticker
+([ADR 0018](./docs/adr/0018-company-page-by-cik.md)). The home search opens
+the page by the same rule. The screener preview asks the same list, so the preview
 never links to a missing page. The fake sources of the tests serve the six
 fixtures in `src/test/fixtures/company/`, copies of `gold/fixtures/` of
 `arkad`.

@@ -49,6 +49,7 @@ function countingSource(): { source: CompanySource; loads: string[] } {
 	return {
 		loads,
 		source: {
+			listCompanies: async () => [],
 			load: (ticker) => {
 				loads.push(ticker.value);
 				return loaded.load(ticker);
@@ -61,6 +62,7 @@ function countingSource(): { source: CompanySource; loads: string[] } {
 function reportingIn(symbol: string, currency: string): CompanySource {
 	const loaded = alwaysLoadedCompanySource();
 	return {
+		listCompanies: async () => [],
 		load: async (ticker) => {
 			const file = await loaded.load(ticker);
 			return ticker.value === symbol
@@ -72,7 +74,10 @@ function reportingIn(symbol: string, currency: string): CompanySource {
 
 describe("useComparisonSeries", () => {
 	it("should return a loading slot and settled false when the source has not answered yet", () => {
-		const source: CompanySource = { load: () => new Promise<never>(() => {}) };
+		const source: CompanySource = {
+			listCompanies: async () => [],
+			load: () => new Promise<never>(() => {}),
+		};
 		const { result: hook } = renderSeries(source, ["AAPL"]);
 
 		const expectedResult = { slots: [{ status: "loading" }], settled: false };
@@ -201,6 +206,7 @@ describe("useComparisonSeries", () => {
 	it("should take the currency of the lowest loaded slot when the first slot failed", async () => {
 		const loaded = reportingIn("AAPL", "EUR");
 		const source: CompanySource = {
+			listCompanies: async () => [],
 			load: (ticker) =>
 				ticker.value === "MRDN"
 					? Promise.reject(new FailedCompanyRequest())
@@ -269,6 +275,7 @@ describe("useComparisonSeries", () => {
 	it("should keep the result of the new source when the old source answers after it", async () => {
 		let answerOld: (file: CompanyFile) => void = () => {};
 		const oldSource: CompanySource = {
+			listCompanies: async () => [],
 			load: () =>
 				new Promise((resolve) => {
 					answerOld = resolve;
@@ -336,6 +343,7 @@ describe("useComparisonSeries", () => {
 		let calls = 0;
 		const loaded = alwaysLoadedCompanySource();
 		const source: CompanySource = {
+			listCompanies: async () => [],
 			load: (ticker) => {
 				calls += 1;
 				return calls === 1
@@ -358,6 +366,7 @@ describe("useComparisonSeries", () => {
 	it("should ignore the result of the earlier load when retried while it runs", async () => {
 		const answers: ((file: CompanyFile) => void)[] = [];
 		const source: CompanySource = {
+			listCompanies: async () => [],
 			load: () => new Promise((resolve) => answers.push(resolve)),
 		};
 		const loaded = alwaysLoadedCompanySource();

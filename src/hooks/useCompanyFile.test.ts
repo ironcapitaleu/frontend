@@ -36,6 +36,7 @@ function answeredByTest(): {
 	const answers = new Map<string, (file: CompanyFile) => void>();
 	return {
 		source: {
+			listCompanies: async () => [],
 			load: (ticker) =>
 				new Promise((resolve) => answers.set(ticker.value, resolve)),
 		},
@@ -45,7 +46,10 @@ function answeredByTest(): {
 
 describe("useCompanyFile", () => {
 	it("should return the loading state when the source has not answered yet", () => {
-		const source: CompanySource = { load: () => new Promise<never>(() => {}) };
+		const source: CompanySource = {
+			listCompanies: async () => [],
+			load: () => new Promise<never>(() => {}),
+		};
 		const { result: hook } = renderCompanyFile(source, Ticker.parse("AAPL"));
 
 		const expectedResult = { status: "loading" };
@@ -111,6 +115,7 @@ describe("useCompanyFile", () => {
 	it("should return the failed state when the source throws instead of rejecting", async () => {
 		const error = new TypeError("Cannot read the list");
 		const source: CompanySource = {
+			listCompanies: async () => [],
 			load: () => {
 				throw error;
 			},
@@ -182,6 +187,7 @@ describe("useCompanyFile", () => {
 		let loads = 0;
 		const loaded = alwaysLoadedCompanySource();
 		const source: CompanySource = {
+			listCompanies: async () => [],
 			load: (ticker) => {
 				loads += 1;
 				return loaded.load(ticker);
