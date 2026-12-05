@@ -471,6 +471,39 @@ export const NoPeriodNearby: Story = {
 	},
 };
 
+/** Apple's revenue without its fiscal years 2019 to 2021, so no period ends near 2020. */
+const APPLE_WITH_GAP = linesOf(["AAPL"], "revenue").map((line) => ({
+	...line,
+	points: line.points.filter(
+		({ periodEnd }) => periodEnd < "2019-01-01" || periodEnd > "2022-01-01",
+	),
+}));
+
+/**
+ * Play test: a pointer in a gap where no period ends nearby opens no tooltip,
+ * and the hint does not come back to ask for a tap again.
+ */
+export const NoPeriodInGap: Story = {
+	args: {
+		lines: APPLE_WITH_GAP,
+		label: "Revenue, with fiscal years 2019 to 2021 left out",
+	},
+	play: async ({ canvasElement }) => {
+		pointAtDate(canvasElement, "2020-09-01");
+		const expectedResult = null;
+
+		const result = await waitFor(() => {
+			const hint = canvasElement.querySelector(
+				'[data-slot="comparison-tooltip-hint"]',
+			);
+			if (hint) throw new Error();
+			return canvasElement.querySelector('[data-slot="comparison-tooltip"]');
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /**
  * Play test: the plot is one tab stop. Tab shows the first period end, the
  * right arrow moves to the next, and `Escape` hides the tooltip.

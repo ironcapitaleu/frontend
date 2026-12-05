@@ -319,7 +319,7 @@ export function ComparisonLineChart({
 						: ""}
 				</p>
 				<div className="mt-2 grid md:contents">
-					{/* Below 768 px this hidden copy keeps the slot as tall as a tooltip with a row per company, so the page under the chart never moves. A hint fills the slot while no tooltip shows. */}
+					{/* Below 768 px this hidden copy keeps the slot as tall as a tooltip with a row per company, so the page under the chart never moves. A hint fills the slot until the first tap. */}
 					<ComparisonTooltip
 						aria-hidden="true"
 						data-slot="comparison-tooltip-reserve"
@@ -330,24 +330,26 @@ export function ComparisonLineChart({
 							return point ? [{ line, point }] : [];
 						})}
 					/>
-					{at === null || picked.length === 0 ? (
+					{at === null ? (
 						<p
 							aria-hidden="true"
 							data-slot="comparison-tooltip-hint"
-							className="col-start-1 row-start-1 self-center text-center text-xs text-muted-foreground md:hidden"
+							className="col-start-1 row-start-1 self-center text-center text-sm text-muted-foreground md:hidden"
 						>
 							Tap the chart to read a {period === "annual" ? "year" : "quarter"}
 						</p>
 					) : (
-						<ComparisonTooltip
-							title={tooltipTitle(period, at)}
-							rows={picked.map(({ line, point }) => ({ line, point }))}
-							style={
-								tooltipLeft
-									? { left: (span.current?.left ?? 0) + TOOLTIP_INSET }
-									: { right: TOOLTIP_INSET }
-							}
-						/>
+						picked.length > 0 && (
+							<ComparisonTooltip
+								title={tooltipTitle(period, at)}
+								rows={picked.map(({ line, point }) => ({ line, point }))}
+								style={
+									tooltipLeft
+										? { left: (span.current?.left ?? 0) + TOOLTIP_INSET }
+										: { right: TOOLTIP_INSET }
+								}
+							/>
+						)
 					)}
 				</div>
 			</div>
