@@ -46,20 +46,19 @@ const TEXT_PAIRS = [
 ];
 
 /**
- * The surfaces under each component that can tint a fill with `destructive`.
- * A component file that tints one and is missing here fails the test, so a
- * new tint gets its contrast check.
+ * The surfaces under each source file that tints a fill with `destructive`.
+ * A file under `src` that tints one and is missing here fails the test, so a
+ * new tint gets its contrast check. A listed file with no tint fails too, so
+ * the list names only what the test checks.
  */
 const DESTRUCTIVE_FILL_SURFACES: Readonly<Record<string, readonly string[]>> = {
-	"src/components/ui/badge/badge.tsx": ["background", "muted", "popover"],
-	"src/components/ui/button/variants.ts": ["background", "muted", "popover"],
 	"src/components/ui/dropdown-menu/dropdown-menu.tsx": ["popover"],
 	"src/components/ui/menubar/menubar.tsx": ["popover"],
 };
-const COMPONENT_FILES = readdirSync("src/components", { recursive: true })
-	.map((path) => `src/components/${path}`)
+const SOURCE_FILES = readdirSync("src", { recursive: true })
+	.map((path) => `src/${path}`)
 	.filter((path) => /(?<!\.stories|\.test)\.tsx?$/.test(path));
-const TINTING_FILES = COMPONENT_FILES.filter((path) =>
+const TINTING_FILES = SOURCE_FILES.filter((path) =>
 	readFileSync(path, "utf8").includes("bg-destructive/"),
 );
 /** Each tint as `[file, percent, surface]`, checked in both themes. */
@@ -164,11 +163,21 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 );
 
 describe("destructive fills", () => {
-	it("should list the surfaces of every component that tints a fill with destructive", () => {
+	it("should list the surfaces of every source file that tints a fill with destructive", () => {
 		const expectedResult: string[] = [];
 
 		const result = TINTING_FILES.filter(
 			(path) => !(path in DESTRUCTIVE_FILL_SURFACES),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list only files that tint a fill with destructive", () => {
+		const expectedResult: string[] = [];
+
+		const result = Object.keys(DESTRUCTIVE_FILL_SURFACES).filter(
+			(path) => !TINTING_FILES.includes(path),
 		);
 
 		expect(result).toEqual(expectedResult);

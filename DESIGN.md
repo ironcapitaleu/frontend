@@ -440,8 +440,8 @@ generates each new piece with its full file set.
   `card` surface. Focus draws a solid 1 px `ring` around the frame, with no
   glow. The `SearchBar` gradient (§5) is the one glow.
 - **Destructive text.** `destructive` text sits on a bare surface or on a
-  tint of at most 5%, such as the focused destructive item of a menu. That
-  keeps it at 4.5:1 in both themes. `src/index.css.test.ts` blends each tint
+  tint of at most 5%, such as the focused destructive item of a menu.
+  `src/index.css.test.ts` blends each tint
   a component lays under it over the surface it sits on, and checks the
   ratio. [ADR 0008](./docs/adr/0008-destructive-text-on-bare-or-faint-fills.md)
   records why.

@@ -274,7 +274,7 @@ function ControlSwitch<K extends string>({
 				<ToggleGroupItem
 					key={option.key}
 					value={option.key}
-					className="data-pressed:bg-foreground data-pressed:text-background"
+					className="data-pressed:border-foreground data-pressed:bg-foreground data-pressed:text-background data-pressed:hover:bg-foreground/90"
 				>
 					{option.label}
 				</ToggleGroupItem>

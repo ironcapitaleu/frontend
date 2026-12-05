@@ -5,7 +5,7 @@
 | Status | Proposed. The project lead confirms |
 | Date | 2026-12-05 |
 | Deciders | The project lead |
-| Ticket | [STA-703](https://linear.app/state-machine/issue/STA-703) |
+| Ticket | [STA-703](https://linear.app/state-machine/issue/STA-703) (accessed 2026-12-05) |
 
 ## Context
 
@@ -34,9 +34,10 @@ Terms:
 2. **The destructive button and badge are outlined, with no fill.** Hover darkens the outline. This
    also follows the outlined buttons of `DESIGN.md` §6.
 3. **The focused destructive item of a menu takes a 5% tint** in both themes, over `popover`.
-4. **`src/index.css.test.ts` checks each tint.** It lists the surfaces under each component that
-   tints a fill with `destructive`, blends each tint over each surface, and checks 4.5:1. A
-   component file with a tint that the list misses fails the test.
+4. **`src/index.css.test.ts` checks each tint.** It lists the surfaces under each source file
+   that tints a fill with `destructive`, blends each tint over each surface, and checks 4.5:1. A
+   file under `src` with a tint that the list misses fails the test. A listed file with no tint
+   fails too. The outlined button and badge have no tint, so the list holds the two menus.
 
 ## Options Considered
 
@@ -65,7 +66,7 @@ WCAG 2 contrast of `destructive` text on the blended fill.
 - The focused destructive menu item is fainter. Its tint differs from `popover` by 1.09:1 in the
   light theme and 1.06:1 in the dark theme, against 1.19:1 and 1.13:1 at the 10% and 20% tints of
   before.
-- A new component that tints a fill with `destructive` must name its surfaces in the test.
+- A new source file that tints a fill with `destructive` must name its surfaces in the test.
 - The check reads each tint in both themes, so a tint set for one theme only, such as
   `dark:bg-destructive/20`, must pass in the light theme too.
 

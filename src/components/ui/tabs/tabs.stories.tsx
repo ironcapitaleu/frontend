@@ -205,21 +205,51 @@ export const SwitchesPanelOnClick: Story = {
 // ==========================================
 
 /**
- * Play test: the tab the reader picks takes the `primary` underline.
+ * Play test: once the reader picks another tab, the first tab loses its
+ * underline.
  */
-export const UnderlinesActiveTab: Story = {
+export const MovesUnderlineToPickedTab: Story = {
 	parameters: {
 		controls: { disable: true },
 	},
 	render: (args) => <TabsStory {...args} />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const password = canvas.getByRole("tab", { name: "Password" });
+		const account = canvas.getByRole("tab", { name: "Account" });
 
-		const expectedResult = "1";
+		const expectedResult = "0";
 
-		await userEvent.click(password);
-		const result = getComputedStyle(password, "::after").opacity;
+		await userEvent.click(canvas.getByRole("tab", { name: "Password" }));
+		const result = getComputedStyle(account, "::after").opacity;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: the underline of the active tab is `primary`. The hidden probe
+ * carries `bg-primary`, so the test reads the token's color in the active
+ * theme.
+ */
+export const UnderlinesInPrimary: Story = {
+	parameters: {
+		controls: { disable: true },
+	},
+	render: (args) => (
+		<>
+			<TabsStory {...args} />
+			<span data-testid="primary-probe" className="hidden bg-primary" />
+		</>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const account = canvas.getByRole("tab", { name: "Account" });
+
+		const expectedResult = getComputedStyle(
+			canvas.getByTestId("primary-probe"),
+		).backgroundColor;
+
+		const result = getComputedStyle(account, "::after").backgroundColor;
 
 		await expect(result).toBe(expectedResult);
 	},

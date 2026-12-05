@@ -384,7 +384,6 @@ export const FillsPressedItemWithPrimary: Story = {
 		).backgroundColor;
 
 		await userEvent.click(quarterly);
-		await userEvent.unhover(quarterly);
 
 		await waitFor(() =>
 			expect(getComputedStyle(quarterly).backgroundColor).toBe(expectedResult),

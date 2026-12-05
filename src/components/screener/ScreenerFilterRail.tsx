@@ -225,7 +225,7 @@ function UniverseChips({
 						key={option}
 						value={option}
 						className={cn(
-							"data-pressed:border-foreground data-pressed:bg-foreground data-pressed:text-background",
+							"data-pressed:border-foreground data-pressed:bg-foreground data-pressed:text-background data-pressed:hover:bg-foreground/90",
 							mono && option !== ALL && "font-monospace",
 						)}
 					>
