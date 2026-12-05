@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import type * as React from "react";
 
+import type { ScreenerRow } from "@/lib/screener/source";
 import { cn } from "@/lib/utils";
-import type { Stock } from "./sample.logic";
 
 import { buildSummaryCells } from "./ScreenerSummary.logic";
 import { CHANGE_TONE_CLASS } from "./format";
@@ -10,20 +10,21 @@ import { CHANGE_TONE_CLASS } from "./format";
 /** Props for {@link ScreenerSummary}. */
 interface ScreenerSummaryProps
 	extends Omit<React.ComponentProps<"section">, "children"> {
-	/** The stocks that pass the current filters, a subset of `universe`. */
-	matched: readonly Stock[];
-	/** Every stock the screener searches. */
-	universe: readonly Stock[];
+	/** The rows that pass the current filters, a subset of `universe`. */
+	matched: readonly ScreenerRow[];
+	/** Every row the screener searches. */
+	universe: readonly ScreenerRow[];
 }
 
 /**
- * A strip of four medians above the results: P/E, P/FCF, dividend yield, and
- * the 1M change. Each cell also prints the universe median, so the reader
- * judges at a glance how cheap or how beaten down the current screen is.
+ * A strip of five medians above the results: revenue growth, operating
+ * margin, FCF margin, net debt, and the 1-year change in shares. Each cell
+ * also prints the universe median, so the reader compares the current screen
+ * with every company at a glance.
  *
- * The 1M median takes the `positive` or `negative` token. A median without
- * data reads `—`. The strip shows two columns on a phone and four from the
- * `md` breakpoint.
+ * The growth median takes the `positive` or `negative` token, as the growth
+ * column of the table does. A median without data reads `—`. The strip shows
+ * two columns on a phone and five from the `md` breakpoint.
  */
 function ScreenerSummary({
 	matched,
@@ -43,13 +44,13 @@ function ScreenerSummary({
 			{...props}
 		>
 			{/* The hairlines are a 1 px gap over the border token. They stay even
-			    only while the grid is full, so keep the cell count a multiple of
-			    four. */}
-			<dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-4">
+			    only while the grid is full, so the last of the five cells spans
+			    both columns on a phone. */}
+			<dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-5">
 				{cells.map((cell) => (
 					<div
 						key={cell.label}
-						className="flex flex-col gap-1 bg-card px-4 py-3"
+						className="flex flex-col gap-1 bg-card px-4 py-3 last:col-span-2 md:last:col-span-1"
 					>
 						<dt className="text-sm font-medium tracking-wider text-muted-foreground uppercase">
 							{cell.label}

@@ -1,20 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { fakeStockScreenerResults } from "@/test/fixtures/stocks/fake-stock-screener-results";
+import { makeScreenerRow } from "@/test/fixtures/screener/screener-rows";
 
 import {
 	COLUMN_GROUPS,
+	COLUMNS,
 	LEADING_COLUMNS,
-	NUMBER_COLUMNS,
 	type NumberColumn,
-	TRAILING_COLUMNS,
+	cellInk,
+	cellText,
 	columnGroups,
+	companyDetail,
+	headerName,
 } from "./ScreenerTable.logic";
 
 const numberColumn = (group?: string): NumberColumn => ({
-	field: "price",
+	field: "revenueTtm",
+	label: "Revenue",
+	short: "Revenue",
 	width: 60,
-	label: "Price",
 	group,
 	format: () => "",
 });
@@ -31,7 +35,7 @@ describe("columnGroups", () => {
 		const expectedResult = [
 			{ label: "", span: 1 },
 			{ label: "A", span: 2 },
-			{ label: "B", span: 3 },
+			{ label: "B", span: 2 },
 		];
 
 		const result = columnGroups(columns);
@@ -39,13 +43,14 @@ describe("columnGroups", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should name the four groups over the real columns when the table renders", () => {
+	it("should name the five groups of DESIGN.md when the table renders the default columns", () => {
 		const expectedResult = [
 			{ label: "", span: LEADING_COLUMNS },
-			{ label: "Valuation", span: 4 },
-			{ label: "Balance sheet", span: 2 },
-			{ label: "Shareholder yield", span: 2 },
-			{ label: "Price", span: 2 + TRAILING_COLUMNS },
+			{ label: "Size and growth", span: 2 },
+			{ label: "Margins", span: 3 },
+			{ label: "Cash flow", span: 2 },
+			{ label: "Balance sheet", span: 1 },
+			{ label: "Shares", span: 1 },
 		];
 
 		const result = COLUMN_GROUPS;
@@ -54,16 +59,202 @@ describe("columnGroups", () => {
 	});
 });
 
-describe("NUMBER_COLUMNS", () => {
-	it("should mute the 1M change when a stock is flat over the month", () => {
-		const flat = { ...fakeStockScreenerResults[0], changePercent1M: 0.02 };
-		const change = NUMBER_COLUMNS.find(
-			(column) => column.field === "changePercent1M",
-		);
+describe("companyDetail", () => {
+	it("should join the ticker and the latest quarter end when the row has both", () => {
+		const row = makeScreenerRow({
+			ticker: "AAPL",
+			latestQuarterEnd: "2026-09-26",
+		});
+
+		const expectedResult = "AAPL · 2026-09-26";
+
+		const result = companyDetail(row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should print the quarter end alone when the row has no ticker", () => {
+		const row = makeScreenerRow({ ticker: null });
+
+		const expectedResult = "2026-09-30";
+
+		const result = companyDetail(row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should print the ticker alone when the row has no quarter end", () => {
+		const row = makeScreenerRow({ latestQuarterEnd: null });
+
+		const expectedResult = "ACME";
+
+		const result = companyDetail(row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should print a dash when the row has neither a ticker nor a quarter end", () => {
+		const row = makeScreenerRow({ ticker: null, latestQuarterEnd: null });
+
+		const expectedResult = "—";
+
+		const result = companyDetail(row);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("headerName", () => {
+	it("should put the visible header first when the label does not contain it", () => {
+		const column = COLUMNS.freeCashFlowTtm;
+
+		const expectedResult = "FCF, Free cash flow";
+
+		const result = headerName(column);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the label when it contains the visible header", () => {
+		const column = COLUMNS.revenueGrowthTtm;
+
+		const expectedResult = "Revenue growth";
+
+		const result = headerName(column);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("cellText", () => {
+	it("should print a dash when the value is missing", () => {
+		const row = makeScreenerRow();
+
+		const expectedResult = "—";
+
+		const result = cellText(COLUMNS.revenueTtm, row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should print an amount in short form when the column holds an amount", () => {
+		const row = makeScreenerRow({ netDebt: -33_419_000_000 });
+
+		const expectedResult = "−33.4B";
+
+		const result = cellText(COLUMNS.netDebt, row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should print a signed percentage when the column holds a change", () => {
+		const row = makeScreenerRow({ sharesChange1y: 0.013883 });
+
+		const expectedResult = "+1.4%";
+
+		const result = cellText(COLUMNS.sharesChange1y, row);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("cellInk", () => {
+	it("should dim the cell when the value is missing", () => {
+		const row = makeScreenerRow();
+
+		const expectedResult = "text-muted-foreground/60";
+
+		const result = cellInk(COLUMNS.revenueGrowthTtm, row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take the positive ink when revenue growth is a gain", () => {
+		const row = makeScreenerRow({ revenueGrowthTtm: 0.15 });
+
+		const expectedResult = "text-positive";
+
+		const result = cellInk(COLUMNS.revenueGrowthTtm, row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take the negative ink when revenue growth is a loss", () => {
+		const row = makeScreenerRow({ revenueGrowthTtm: -0.08 });
+
+		const expectedResult = "text-negative";
+
+		const result = cellInk(COLUMNS.revenueGrowthTtm, row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take the neutral ink when revenue growth rounds to 0.0%", () => {
+		const row = makeScreenerRow({ revenueGrowthTtm: 0.0004 });
 
 		const expectedResult = "text-muted-foreground";
 
-		const result = change?.toneOf?.(flat);
+		const result = cellInk(COLUMNS.revenueGrowthTtm, row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take the positive ink when free cash flow is above zero", () => {
+		const row = makeScreenerRow({ freeCashFlowTtm: 136_056_000_000 });
+
+		const expectedResult = "text-positive";
+
+		const result = cellInk(COLUMNS.freeCashFlowTtm, row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take the negative ink when free cash flow is below zero", () => {
+		const row = makeScreenerRow({ freeCashFlowTtm: -46_892_000_000 });
+
+		const expectedResult = "text-negative";
+
+		const result = cellInk(COLUMNS.freeCashFlowTtm, row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the foreground ink when the shares grow over one year", () => {
+		const row = makeScreenerRow({ sharesChange1y: 0.013883 });
+
+		const expectedResult = null;
+
+		const result = cellInk(COLUMNS.sharesChange1y, row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the foreground ink when the shares shrink over one year", () => {
+		const row = makeScreenerRow({ sharesChange1y: -0.016313 });
+
+		const expectedResult = null;
+
+		const result = cellInk(COLUMNS.sharesChange1y, row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the foreground ink when net debt is below zero", () => {
+		const row = makeScreenerRow({ netDebt: -33_419_000_000 });
+
+		const expectedResult = null;
+
+		const result = cellInk(COLUMNS.netDebt, row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the foreground ink when net debt is above zero", () => {
+		const row = makeScreenerRow({ netDebt: 117_342_000_000 });
+
+		const expectedResult = null;
+
+		const result = cellInk(COLUMNS.netDebt, row);
 
 		expect(result).toBe(expectedResult);
 	});

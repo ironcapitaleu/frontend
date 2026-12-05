@@ -13,10 +13,7 @@ import {
 	findActivePreset,
 	isActiveNumericFilter,
 	isNearFiftyTwoWeekLow,
-	median,
-	nextSortConfig,
 	railFilters,
-	sortStocks,
 } from "./sample.logic";
 
 function makeStock(symbol: string, overrides: Partial<Stock> = {}): Stock {
@@ -385,112 +382,6 @@ describe("filterStocks", () => {
 	});
 });
 
-describe("sortStocks", () => {
-	it("should order by a numeric field ascending", () => {
-		const stocks = [
-			makeStock("MID", { peRatio: 15 }),
-			makeStock("LOW", { peRatio: 5 }),
-			makeStock("HIGH", { peRatio: 30 }),
-		];
-
-		const expectedResult = ["LOW", "MID", "HIGH"];
-
-		const result = sortStocks(stocks, "peRatio", "asc").map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should order by a numeric field descending", () => {
-		const stocks = [
-			makeStock("MID", { peRatio: 15 }),
-			makeStock("LOW", { peRatio: 5 }),
-			makeStock("HIGH", { peRatio: 30 }),
-		];
-
-		const expectedResult = ["HIGH", "MID", "LOW"];
-
-		const result = sortStocks(stocks, "peRatio", "desc").map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should order by a string field with locale ordering ascending", () => {
-		const stocks = [
-			makeStock("CCC", { name: "Charlie" }),
-			makeStock("AAA", { name: "Alpha" }),
-			makeStock("BBB", { name: "Bravo" }),
-		];
-
-		const expectedResult = ["Alpha", "Bravo", "Charlie"];
-
-		const result = sortStocks(stocks, "name", "asc").map((s) => s.name);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should place null values last when sorting ascending", () => {
-		const stocks = [
-			makeStock("NUL", { peRatio: null }),
-			makeStock("LOW", { peRatio: 5 }),
-			makeStock("HIGH", { peRatio: 30 }),
-		];
-
-		const expectedResult = ["LOW", "HIGH", "NUL"];
-
-		const result = sortStocks(stocks, "peRatio", "asc").map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should place null values last when sorting descending", () => {
-		const stocks = [
-			makeStock("NUL", { peRatio: null }),
-			makeStock("LOW", { peRatio: 5 }),
-			makeStock("HIGH", { peRatio: 30 }),
-		];
-
-		const expectedResult = ["HIGH", "LOW", "NUL"];
-
-		const result = sortStocks(stocks, "peRatio", "desc").map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should keep null rows in input order when several values are null", () => {
-		const stocks = [
-			makeStock("N1", { peRatio: null }),
-			makeStock("LOW", { peRatio: 5 }),
-			makeStock("N2", { peRatio: null }),
-			makeStock("N3", { peRatio: null }),
-			makeStock("HIGH", { peRatio: 30 }),
-			makeStock("N4", { peRatio: null }),
-		];
-
-		// V8 happens to keep this order even with a comparator that calls two
-		// nulls unequal, so this pins the stability the JSDoc promises rather
-		// than reproducing a V8 failure.
-		const expectedResult = ["LOW", "HIGH", "N1", "N2", "N3", "N4"];
-
-		const result = sortStocks(stocks, "peRatio", "asc").map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should not mutate the input array", () => {
-		const stocks = [
-			makeStock("MID", { peRatio: 15 }),
-			makeStock("LOW", { peRatio: 5 }),
-		];
-
-		const expectedResult = ["MID", "LOW"];
-
-		sortStocks(stocks, "peRatio", "asc");
-		const result = stocks.map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-});
-
 describe("isNearFiftyTwoWeekLow", () => {
 	it.each([
 		{ price: 60, within: "at the 20% band edge", expected: true },
@@ -600,58 +491,6 @@ describe("countActiveFilters", () => {
 			expect(result).toBe(expectedResult);
 		},
 	);
-});
-
-describe("median", () => {
-	it("should return the middle value when the count is odd", () => {
-		const values = [9, 1, 5];
-
-		const expectedResult = 5;
-
-		const result = median(values);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should return the mean of the two middle values when the count is even", () => {
-		const values = [4, 1, 3, 2];
-
-		const expectedResult = 2.5;
-
-		const result = median(values);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should ignore null entries when some values are missing", () => {
-		const values = [null, 7, null, 3, 5];
-
-		const expectedResult = 5;
-
-		const result = median(values);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should ignore NaN entries when a value is not a number", () => {
-		const values = [Number.NaN, 4, 2];
-
-		const expectedResult = 3;
-
-		const result = median(values);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should return null when no number is present", () => {
-		const values = [null, null];
-
-		const expectedResult = null;
-
-		const result = median(values);
-
-		expect(result).toBe(expectedResult);
-	});
 });
 
 function presetById(id: string) {
@@ -868,48 +707,5 @@ describe("describeActiveFilters", () => {
 		const result = describeActiveFilters(filters).map((entry) => entry.value);
 
 		expect(result).toEqual(expectedResult);
-	});
-});
-
-describe("nextSortConfig", () => {
-	it("should sort ascending when the first column is activated on an unsorted table", () => {
-		const expectedResult = { field: "peRatio", direction: "asc" };
-
-		const result = nextSortConfig(null, "peRatio");
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should sort ascending when a new column is activated", () => {
-		const expectedResult = { field: "peRatio", direction: "asc" };
-
-		const result = nextSortConfig(
-			{ field: "price", direction: "desc" },
-			"peRatio",
-		);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should sort descending when the ascending column is activated again", () => {
-		const expectedResult = { field: "peRatio", direction: "desc" };
-
-		const result = nextSortConfig(
-			{ field: "peRatio", direction: "asc" },
-			"peRatio",
-		);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should remove the sort when the descending column is activated again", () => {
-		const expectedResult = null;
-
-		const result = nextSortConfig(
-			{ field: "peRatio", direction: "desc" },
-			"peRatio",
-		);
-
-		expect(result).toBe(expectedResult);
 	});
 });
