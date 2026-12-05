@@ -249,7 +249,7 @@ function chipStatus(
 			: { kind: "other-currency", currency: slot.company.currency };
 	}
 	// A missing file fails the same way again, so its chip offers no Retry.
-	if (slot.status === "missing") return { kind: "unknown" };
+	if (slot.status === "missing") return { kind: "failed" };
 	return { kind: "failed", onRetry: () => series.retry(entry.ticker) };
 }
 

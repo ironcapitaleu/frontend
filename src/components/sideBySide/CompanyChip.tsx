@@ -7,7 +7,7 @@ import { slotColor } from "./comparisonChart";
 export type CompanyChipStatus =
 	| { readonly kind: "drawn" }
 	| { readonly kind: "loading" }
-	| { readonly kind: "failed"; readonly onRetry: () => void }
+	| { readonly kind: "failed"; readonly onRetry?: () => void }
 	| { readonly kind: "unknown" }
 	| { readonly kind: "other-currency"; readonly currency: string };
 
@@ -29,7 +29,8 @@ export interface CompanyChipProps {
  * One company of Side by Side (DESIGN.md §9 "Regions" and "States"). The chip
  * carries the swatch of its slot, the ticker in mono, the name, and a ×
  * that removes the company. A loading file reads "Loading". A failed file
- * reads "Could not load" and offers "Retry", and keeps its swatch. A company
+ * reads "Could not load" and keeps its swatch. It offers "Retry" when a
+ * retry can help. A company
  * in another currency reads "Reports in EUR", with its currency. An unknown
  * ticker shows as a dashed chip with no swatch that reads "Unknown ticker".
  */
@@ -83,13 +84,15 @@ function ChipStatus({ status }: { status: CompanyChipStatus }) {
 			return (
 				<>
 					<span className="text-destructive">Could not load</span>
-					<button
-						type="button"
-						className="btn-tactile rounded-xs underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-						onClick={status.onRetry}
-					>
-						Retry
-					</button>
+					{status.onRetry && (
+						<button
+							type="button"
+							className="btn-tactile rounded-xs underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							onClick={status.onRetry}
+						>
+							Retry
+						</button>
+					)}
 				</>
 			);
 		case "unknown":

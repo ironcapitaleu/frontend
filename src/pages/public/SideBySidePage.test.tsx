@@ -159,6 +159,24 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should not read Unknown ticker when a company of the list has no file", async () => {
+		const loaded = alwaysLoadedCompanySource();
+		const noMetaFile: CompanySource = {
+			load: (ticker) =>
+				ticker.value === "META"
+					? Promise.reject(new MissingCompany(ticker))
+					: loaded.load(ticker),
+		};
+		renderPage("?companies=AAPL,META", { companySource: noMetaFile });
+
+		const expectedResult = null;
+
+		await screen.findByText(/^Source:/);
+		const result = screen.queryByText("Unknown ticker");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should show the empty state when the URL names no company", async () => {
 		renderPage("");
 

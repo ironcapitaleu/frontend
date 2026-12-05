@@ -77,7 +77,8 @@ interface ListedFile {
 
 /**
  * Reads the `cik` and `tickers` columns of a parsed `companies.json`, schema
- * version 2, into a map from each ticker to its CIK.
+ * version 2, into a map from each ticker to its CIK. It checks the whole
+ * file, `name` included.
  *
  * @throws InvalidCompanyList when the file does not match its schema.
  */

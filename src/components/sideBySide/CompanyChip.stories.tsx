@@ -46,6 +46,16 @@ export const Failed: Story = {
 	},
 };
 
+/** A company of the list with no file: it reads "Could not load" and offers no "Retry". */
+export const NoFile: Story = {
+	args: {
+		ticker: "META",
+		name: "Meta Platforms, Inc.",
+		slot: 4,
+		status: { kind: "failed" },
+	},
+};
+
 /** The failed chip in the dark theme. */
 export const FailedDark: Story = { ...Failed, globals: { theme: "dark" } };
 

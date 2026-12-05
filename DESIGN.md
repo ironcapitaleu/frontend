@@ -1238,6 +1238,9 @@ desktop and fewer on a narrow window.
 - **One company.** One line, with a direct label and no legend.
 - **A failed file.** The chip keeps its slot and its color, reads "Could not
   load" in `destructive`, and offers "Retry". The other companies draw.
+- **A company with no file.** `companies.json` lists the company, but its
+  file is missing. The chip reads "Could not load" as a failed file does, and
+  offers no "Retry".
 - **An unknown ticker.** A dashed chip reads "Unknown ticker" with the ticker
   in mono. The entry holds its slot and draws no line. A new company skips
   that slot. Removing the chip frees the slot and cleans the URL.
