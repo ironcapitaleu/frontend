@@ -191,9 +191,9 @@ screener (§7), and Side by Side (§9). A page section adds rules for its own
 charts and never breaks these. The charts use shadcn Chart on Recharts
 (`src/components/ui/chart`). Every bar chart of one company uses
 `PeriodBarChart`, every line chart of one company uses `PeriodLineChart`, and
-every period chart uses `PeriodTooltip`. No page uses them yet. The company
-page draws its charts with `StatementChart` and `MiniBarChart`, which do not
-follow these rules yet. A chart whose form
+every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.4 draw with
+them. `StatementChart` and `MiniBarChart` do not follow these rules yet. A
+chart whose form
 Recharts cannot draw gets a ticket that compares other libraries first.
 
 **Form.**
@@ -726,9 +726,9 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > [ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md) records why
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the five tabs, and the Annual /
-> Quarterly switch of this section. Each tab shows an empty panel until the
-> build ticket of the tab in the "Company page" milestone of the MVP
-> Integration epic draws its cards.
+> Quarterly switch of this section. Overview draws cards 1.1 to 1.4. Each
+> other tab shows an empty panel until the build ticket of the tab in the
+> "Company page" milestone of the MVP Integration epic draws its cards.
 
 The company page is part of the product machinery, so the modern pole leads.
 The company name in the masthead is in `font-classic`. The name speaks about
@@ -839,6 +839,12 @@ list them.
   value draws nothing and reads as a dimmed `—`, and a derived quarter draws
   hatched and takes a dotted underline in a table. A line under the statement
   table explains the dotted underline.
+  - **A metric is derived where its lines are.** The file flags derived
+    values per line and not per metric. A quarterly metric is a derived
+    quarter where a line it reads is a derived quarter, as
+    `derivedQuarters` in `src/lib/company/` computes it. An annual value is
+    never a derived quarter.
+    [ADR 0014](./docs/adr/0014-metric-derived-from-its-lines.md) records why.
 - **The page shows no source cards**
   ([ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md)). The
   masthead names the date of the data and says that it comes from SEC
