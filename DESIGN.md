@@ -191,9 +191,10 @@ ticket that compares other libraries first.
 
 **Form.**
 
-- **An amount per period is a bar.** Revenue, free cash flow, and other flows
-  draw one bar per period. A balance, such as cash or debt, also draws one bar
-  per period end.
+- **An amount per period is a bar** on a chart of one company. Revenue, free
+  cash flow, and other flows draw one bar per period. A balance, such as cash
+  or debt, also draws one bar per period end. Side by Side (§9) draws amounts
+  as lines.
 - **A change against an earlier period is a bar,** such as revenue growth or
   the change in shares outstanding.
 - **A payout is a bar.** A share that can pass 100%, such as returns over
@@ -228,9 +229,10 @@ ticket that compares other libraries first.
 - **Axis text** is `muted-foreground` in mono at `text-xs`. Value ticks are
   round numbers in a short form, such as `100B` or `25%`. The caption of the
   chart names the unit and the currency.
-- **Period labels** name the fiscal year, such as `FY2025`. On a quarterly
-  axis, the label names the quarter, such as `Q3 FY2025`, and the axis prints
-  one label per fiscal year.
+- **Period labels** on a chart of one company name the fiscal year, such as
+  `FY2025`. On a quarterly axis, the label names the quarter, such as
+  `Q3 FY2025`, and the axis prints one label per fiscal year. Side by Side
+  (§9) names calendar years on a date axis.
 - **No draw-in motion.** A chart does not animate on load. A change of period
   or company redraws at once.
 
@@ -980,8 +982,8 @@ The page has these regions, from top to bottom:
 ### Rules for Side by Side
 
 These rules hold for the charts of this page. Where they differ from the
-chart rules of §3, §6, and §8, they win on this page: amounts draw as lines, the
-slots can skip a color, and the small charts carry no legend.
+chart rules of §3, §6, and §8, they win on this page: the slots can skip a
+color, and the small charts carry no legend.
 
 - **Every metric draws as a line,** amounts too. Five companies over eleven
   years make 55 bars, which no reader can follow as five series.
