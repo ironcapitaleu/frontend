@@ -145,7 +145,9 @@ export const PresetChipAndPreview: Story = {
 			canvas.getByRole("button", { name: "Remove Dividend yield filter" }),
 		);
 		const afterChipRemoved = count();
-		await userEvent.click(canvas.getByRole("button", { name: /^BETA/ }));
+		await userEvent.click(
+			canvas.getByRole("button", { name: /^Beta Industries/ }),
+		);
 		const dialog = await page.findByRole("dialog");
 		const result = {
 			afterPreset,

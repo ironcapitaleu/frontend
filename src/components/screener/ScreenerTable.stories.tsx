@@ -3,19 +3,22 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { type SortConfig, nextSortConfig, sortStocks } from "./sample.logic";
-import { fakeStockScreenerResults } from "@/test/fixtures/stocks/fake-stock-screener-results";
+import { STORY_SCREENER_ROWS } from "@/test/fixtures/screener/screener-rows";
 
 import { ScreenerTable } from "./ScreenerTable";
+import { type SortConfig, nextSortConfig, sortRows } from "./screener.logic";
 
 /**
- * The screener's results table. The columns sit under four groups, numbers are
- * right-aligned in mono, and a missing value reads as a dimmed dash. The last
- * column places the price inside its 52-week range with a `RangeBar`.
+ * The screener's results table with the default columns of DESIGN.md §7, in
+ * five groups. The company cell shows the name, then the ticker and the latest
+ * quarter end in mono. Numbers are right-aligned in mono, and a missing value
+ * reads as a dimmed dash. Growth and free cash flow take `positive` or
+ * `negative` by sign.
  *
- * Each story keeps the sort and the selection in state, so the headers and
- * rows respond as they do on the page. `onSort` and `onSelect` also reach the
- * Actions panel.
+ * The stories run on the six gold fixture companies and one company with
+ * missing figures. Each story keeps the sort and the selection in state, so
+ * the headers and rows respond as they do on the page. `onSort` and
+ * `onSelect` also reach the Actions panel.
  */
 const meta: Meta<typeof ScreenerTable> = {
 	title: "Screener/ScreenerTable",
@@ -25,17 +28,17 @@ const meta: Meta<typeof ScreenerTable> = {
 		layout: "padded",
 	},
 	args: {
-		stocks: fakeStockScreenerResults,
+		rows: STORY_SCREENER_ROWS,
 		sortConfig: null,
-		selectedSymbol: null,
+		selectedCik: null,
 		onSort: fn(),
 		onSelect: fn(),
 	},
 	argTypes: {
-		stocks: { control: { disable: true } },
+		rows: { control: { disable: true } },
 		sortConfig: { control: { disable: true } },
 		// The render wrapper reads it once on mount, so a control does nothing.
-		selectedSymbol: { control: { disable: true } },
+		selectedCik: { control: { disable: true } },
 		onSort: { control: { disable: true } },
 		onSelect: { control: { disable: true } },
 		className: { control: { disable: true } },
@@ -44,23 +47,23 @@ const meta: Meta<typeof ScreenerTable> = {
 		const [sortConfig, setSortConfig] = useState<SortConfig | null>(
 			args.sortConfig,
 		);
-		const [selected, setSelected] = useState(args.selectedSymbol ?? null);
+		const [selected, setSelected] = useState(args.selectedCik ?? null);
 		const rows = sortConfig
-			? sortStocks(args.stocks, sortConfig.field, sortConfig.direction)
-			: args.stocks;
+			? sortRows(args.rows, sortConfig.field, sortConfig.direction)
+			: args.rows;
 		return (
 			<ScreenerTable
 				{...args}
-				stocks={rows}
+				rows={rows}
 				sortConfig={sortConfig}
-				selectedSymbol={selected}
+				selectedCik={selected}
 				onSort={(field) => {
 					setSortConfig((previous) => nextSortConfig(previous, field));
 					args.onSort(field);
 				}}
-				onSelect={(symbol) => {
-					setSelected(symbol);
-					args.onSelect(symbol);
+				onSelect={(cik) => {
+					setSelected(cik);
+					args.onSelect(cik);
 				}}
 			/>
 		);
@@ -70,29 +73,32 @@ const meta: Meta<typeof ScreenerTable> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The rows in input order. GAMMA shows the dimmed dashes of missing data. */
+/**
+ * The rows in input order. Amazon's free cash flow reads in `negative`. The
+ * last row shows the dimmed dashes of missing figures.
+ */
 export const Default: Story = {};
 
-/** Sorted by dividend yield, highest first. The column takes a light tint. */
+/** Sorted by revenue, highest first. The column takes a light tint. */
 export const Sorted: Story = {
-	args: { sortConfig: { field: "dividendYield", direction: "desc" } },
+	args: { sortConfig: { field: "revenueTtm", direction: "desc" } },
 };
 
 /**
- * BETA is selected, so its row carries the accent mark on its left edge. The
- * list is sorted by dividend yield too, and on the selected row the selection
- * tint wins over the sorted column's tint.
+ * Microsoft is selected, so its row carries the accent mark on its left edge.
+ * The list is sorted by operating margin too, and on the selected row the
+ * selection tint wins over the sorted column's tint.
  */
 export const Selected: Story = {
 	args: {
-		selectedSymbol: "BETA",
-		sortConfig: { field: "dividendYield", direction: "desc" },
+		selectedCik: "0000789019",
+		sortConfig: { field: "operatingMarginTtm", direction: "desc" },
 	},
 };
 
 /** No row passes the filters. The table keeps its headers and says so. */
 export const Empty: Story = {
-	args: { stocks: [] },
+	args: { rows: [] },
 };
 
 /**
@@ -104,25 +110,30 @@ export const Tablet: Story = {
 	globals: { viewport: { value: "tablet", isRotated: false } },
 };
 
-/** Two clicks on the P/E header sort the column from the highest P/E down. */
+/**
+ * Two clicks on the Growth header sort the column from the highest growth
+ * down. The row without a growth figure sorts last.
+ */
 export const SortsByColumn: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const header = canvas.getByRole("button", { name: "P/E" });
+		const header = canvas.getByRole("button", { name: "Revenue growth" });
 
 		const expectedResult = {
 			sort: "descending",
-			firstRow: "DELTA",
+			firstRow: "NVIDIA CORP",
+			lastRow: "Sparse Filings Corp",
 		};
 
 		await userEvent.click(header);
 		await userEvent.click(header);
-		const firstCompany = canvas.getAllByRole("button", {
-			name: /· (US|DE)$/,
-		})[0];
+		const names = canvas
+			.getAllByRole("button", { name: / · / })
+			.map((button) => button.querySelector("span")?.textContent);
 		const result = {
 			sort: header.closest("th")?.getAttribute("aria-sort"),
-			firstRow: firstCompany.querySelector("span")?.textContent,
+			firstRow: names[0],
+			lastRow: names[names.length - 1],
 		};
 
 		await expect(result).toEqual(expectedResult);
@@ -133,9 +144,9 @@ export const SortsByColumn: Story = {
 export const SelectsWithKeyboard: Story = {
 	play: async ({ args, canvasElement }) => {
 		const canvas = within(canvasElement);
-		const company = canvas.getByRole("button", { name: /^BETA/ });
+		const company = canvas.getByRole("button", { name: /^MICROSOFT CORP/ });
 
-		const expectedResult = { state: "selected", reported: "BETA" };
+		const expectedResult = { state: "selected", reported: "0000789019" };
 
 		company.focus();
 		await userEvent.keyboard("{Enter}");
@@ -153,9 +164,9 @@ export const SelectsByRowClick: Story = {
 	play: async ({ args, canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = "BETA";
+		const expectedResult = "0001018724";
 
-		await userEvent.click(canvas.getByText("$200.00"));
+		await userEvent.click(canvas.getByText("797.5B"));
 		const result = (args.onSelect as ReturnType<typeof fn>).mock.lastCall?.[0];
 
 		await expect(result).toBe(expectedResult);

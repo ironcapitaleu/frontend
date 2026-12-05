@@ -18,6 +18,7 @@ import type {
 	MastheadSection,
 	MetricKey,
 } from "@/lib/company/types";
+import type { ScreenerRow } from "@/lib/screener/source";
 
 // The Meridian sections, as the company page reads them.
 const MERIDIAN_SECTIONS = completeSections({
@@ -361,3 +362,34 @@ export const SAMPLE_STOCKS: readonly Stock[] = [
 		weekHigh52: 100.12,
 	},
 ];
+
+/**
+ * The screener row of a sample stock, so the table, the medians, and the
+ * cards render the sample data. The sample holds no fundamentals, so every
+ * figure is `null` and reads as a dash. The CIK holds the symbol, so the page
+ * selects a row and its stock by the same key.
+ */
+export function sampleRow(stock: Stock): ScreenerRow {
+	return {
+		cik: stock.symbol,
+		ticker: stock.symbol,
+		name: stock.name,
+		currency: "USD",
+		latestQuarterEnd: null,
+		revenueTtm: null,
+		revenueGrowthTtm: null,
+		grossMarginTtm: null,
+		operatingMarginTtm: null,
+		netIncomeTtm: null,
+		netMarginTtm: null,
+		researchDevelopmentShareTtm: null,
+		freeCashFlowTtm: null,
+		freeCashFlowMarginTtm: null,
+		cashAndInvestments: null,
+		longTermDebt: null,
+		netDebt: null,
+		equity: null,
+		sharesOutstanding: null,
+		sharesChange1y: null,
+	};
+}

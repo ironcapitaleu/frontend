@@ -1,4 +1,4 @@
-// Pure filter and sort logic over `ScreenerRow`, the row of `screener.json` of
+// Pure filter, sort, and median logic over `ScreenerRow`, the row of `screener.json` of
 // the gold files. DESIGN.md §7, "Filters", lists the filters.
 
 import type { ScreenerRow } from "@/lib/screener/source";
@@ -33,6 +33,12 @@ export type BoundField = Exclude<keyof FilterState, "search">;
 
 /** The direction a sort orders the rows in. */
 export type SortDirection = "asc" | "desc";
+
+/** Which field the rows are sorted by, and in which direction. */
+export interface SortConfig {
+	readonly field: NumericRowField;
+	readonly direction: SortDirection;
+}
 
 /** One active filter, worded for a chip or the "Why it matched" list. */
 export interface FilterDescription {
@@ -180,6 +186,38 @@ export function sortRows(
 		if (bv === null) return -1;
 		return direction === "asc" ? av - bv : bv - av;
 	});
+}
+
+/**
+ * The sort after the reader activates the header of `field`. A new field
+ * sorts ascending, a second activation sorts descending, and a third removes
+ * the sort.
+ */
+export function nextSortConfig(
+	previous: SortConfig | null,
+	field: NumericRowField,
+): SortConfig | null {
+	if (!previous || previous.field !== field) return { field, direction: "asc" };
+	if (previous.direction === "asc") return { field, direction: "desc" };
+	return null;
+}
+
+/**
+ * The median of the finite numbers in `values`, ignoring `null` and `NaN`
+ * entries. Returns `null` when no number is left, so a caller renders a dash
+ * instead of a misleading zero.
+ */
+export function median(values: readonly (number | null)[]): number | null {
+	const sorted = values
+		.filter(
+			(value): value is number => value !== null && Number.isFinite(value),
+		)
+		.sort((a, b) => a - b);
+	if (sorted.length === 0) return null;
+	const middle = Math.floor(sorted.length / 2);
+	return sorted.length % 2 === 1
+		? sorted[middle]
+		: (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
 /**

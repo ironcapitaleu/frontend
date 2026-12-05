@@ -51,7 +51,7 @@ describe("App", () => {
 
 		await user.click(
 			within(await screen.findByRole("table")).getByRole("button", {
-				name: /^MRDN/,
+				name: /^Meridian Semiconductor/,
 			}),
 		);
 		await user.click(

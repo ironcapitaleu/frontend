@@ -5,12 +5,15 @@ import { fakeStockScreenerResults } from "@/test/fixtures/stocks/fake-stock-scre
 import {
 	MISSING,
 	changeTone,
+	formatAmount,
 	formatMarketCap,
 	formatMetric,
 	formatNumber,
 	formatPercent,
 	formatPrice,
+	formatRatio,
 	formatSignedPercent,
+	formatSignedRatio,
 } from "./format";
 
 describe("formatNumber", () => {
@@ -160,6 +163,62 @@ describe("formatMetric", () => {
 		const expectedResult = MISSING;
 
 		const result = formatMetric(gamma.peRatio, "peRatio");
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("formatRatio", () => {
+	it("should read a fraction as a percentage when the value is a margin", () => {
+		const margin = 0.487856;
+
+		const expectedResult = "48.8%";
+
+		const result = formatRatio(margin);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("formatSignedRatio", () => {
+	it("should read a fraction as a signed percentage when the value is a gain", () => {
+		const growth = 0.150598;
+
+		const expectedResult = "+15.1%";
+
+		const result = formatSignedRatio(growth);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("formatAmount", () => {
+	it("should write billions with one decimal when the amount is large", () => {
+		const revenue = 59_957_000_000;
+
+		const expectedResult = "60.0B";
+
+		const result = formatAmount(revenue);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write a true minus when the amount is negative", () => {
+		const freeCashFlow = -46_892_000_000;
+
+		const expectedResult = "−46.9B";
+
+		const result = formatAmount(freeCashFlow);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should print no sign when a negative amount rounds to zero", () => {
+		const amount = -0.04;
+
+		const expectedResult = "0.0";
+
+		const result = formatAmount(amount);
 
 		expect(result).toBe(expectedResult);
 	});

@@ -9,6 +9,8 @@ import {
 	type FilterDescription,
 	type FilterState,
 	filterRows,
+	median,
+	nextSortConfig,
 	type NumericRowField,
 	sortRows,
 } from "./screener.logic";
@@ -377,5 +379,97 @@ describe("describeActiveFilters", () => {
 		const result = describeActiveFilters(filters);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("nextSortConfig", () => {
+	it("should sort ascending when the first field is activated on unsorted rows", () => {
+		const expectedResult = { field: "revenueTtm", direction: "asc" };
+
+		const result = nextSortConfig(null, "revenueTtm");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should sort ascending when a new field is activated", () => {
+		const previous = { field: "netDebt", direction: "desc" } as const;
+
+		const expectedResult = { field: "revenueTtm", direction: "asc" };
+
+		const result = nextSortConfig(previous, "revenueTtm");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should sort descending when the ascending field is activated again", () => {
+		const previous = { field: "revenueTtm", direction: "asc" } as const;
+
+		const expectedResult = { field: "revenueTtm", direction: "desc" };
+
+		const result = nextSortConfig(previous, "revenueTtm");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should remove the sort when the descending field is activated again", () => {
+		const previous = { field: "revenueTtm", direction: "desc" } as const;
+
+		const expectedResult = null;
+
+		const result = nextSortConfig(previous, "revenueTtm");
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("median", () => {
+	it("should return the middle value when the count is odd", () => {
+		const values = [9, 1, 5];
+
+		const expectedResult = 5;
+
+		const result = median(values);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return the mean of the two middle values when the count is even", () => {
+		const values = [4, 1, 3, 2];
+
+		const expectedResult = 2.5;
+
+		const result = median(values);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should ignore null entries when some values are missing", () => {
+		const values = [null, 7, null, 3, 5];
+
+		const expectedResult = 5;
+
+		const result = median(values);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should ignore NaN entries when a value is not a number", () => {
+		const values = [Number.NaN, 4, 2];
+
+		const expectedResult = 3;
+
+		const result = median(values);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when no number is present", () => {
+		const values = [null, null];
+
+		const expectedResult = null;
+
+		const result = median(values);
+
+		expect(result).toBe(expectedResult);
 	});
 });

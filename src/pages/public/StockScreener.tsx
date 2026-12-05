@@ -3,26 +3,28 @@ import { useMemo, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 
 import { CompanyPreview } from "@/components/screener/CompanyPreview";
-import { METRICS, type MetricField } from "@/components/screener/format";
 import { ScreenerFilterRail } from "@/components/screener/ScreenerFilterRail";
 import { ScreenerResultCard } from "@/components/screener/ScreenerResultCard";
 import { ScreenerSummary } from "@/components/screener/ScreenerSummary";
 import { NO_MATCHES, ScreenerTable } from "@/components/screener/ScreenerTable";
+import { NUMBER_COLUMNS } from "@/components/screener/ScreenerTable.logic";
 import {
 	EMPTY_FILTERS,
 	type FilterState,
 	STRATEGY_PRESETS,
-	type SortConfig,
 	type Stock,
 	applyPreset,
 	countActiveFilters,
 	describeActiveFilters,
 	filterStocks,
 	findActivePreset,
-	nextSortConfig,
 	railFilters,
-	sortStocks,
 } from "@/components/screener/sample.logic";
+import {
+	type SortConfig,
+	nextSortConfig,
+	sortRows,
+} from "@/components/screener/screener.logic";
 import SearchBar from "@/components/SearchBar";
 import { Button } from "@/components/ui/button";
 import { FilterChip } from "@/components/ui/filter-chip";
@@ -42,37 +44,30 @@ import {
 import { hasCompanyPage as hasSampleCompanyPage } from "@/lib/company/sampleCompanies";
 import { cn } from "@/lib/utils";
 
-import { SAMPLE_STOCKS } from "./StockScreener.sample";
-
-/** Names for the sortable columns that are not key figures. */
-const SORT_NAMES: Partial<Record<keyof Stock, string>> = {
-	price: "Price",
-	changePercent1M: "1M change",
-};
+import { SAMPLE_STOCKS, sampleRow } from "./StockScreener.sample";
 
 /** The sort choices on a phone, where the table headers are not visible. */
 const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
 	{ label: "Default order", sort: null },
 	{
-		label: "Dividend, highest first",
-		sort: { field: "dividendYield", direction: "desc" },
+		label: "Revenue, highest first",
+		sort: { field: "revenueTtm", direction: "desc" },
 	},
 	{
-		label: "Buyback, highest first",
-		sort: { field: "buybackYield", direction: "desc" },
-	},
-	{ label: "P/E, lowest first", sort: { field: "peRatio", direction: "asc" } },
-	{
-		label: "P/FCF, lowest first",
-		sort: { field: "priceToFcf", direction: "asc" },
+		label: "Revenue growth, highest first",
+		sort: { field: "revenueGrowthTtm", direction: "desc" },
 	},
 	{
-		label: "1M change, lowest first",
-		sort: { field: "changePercent1M", direction: "asc" },
+		label: "Operating margin, highest first",
+		sort: { field: "operatingMarginTtm", direction: "desc" },
 	},
 	{
-		label: "Market cap, highest first",
-		sort: { field: "marketCap", direction: "desc" },
+		label: "Free cash flow, highest first",
+		sort: { field: "freeCashFlowTtm", direction: "desc" },
+	},
+	{
+		label: "Net debt, lowest first",
+		sort: { field: "netDebt", direction: "asc" },
 	},
 ];
 
@@ -96,6 +91,10 @@ interface StockScreenerProps {
  * presets, a filter rail, and the results with their medians. Selecting a
  * result opens the company preview.
  *
+ * The filters and the preview read the sample stocks. The table, the medians,
+ * and the cards read the rows that `sampleRow` makes of them, so every figure
+ * reads as a dash, and the sort orders rows of equal figures.
+ *
  * From 1024 px the filter rail sits left of the results. Below it, the rail
  * moves into a sheet behind a "Filters" button. Below 768 px, the table turns
  * into a list of result cards with a sort menu. The layout is recorded in
@@ -111,10 +110,11 @@ export default function StockScreener({
 	const [previewOpen, setPreviewOpen] = useState(false);
 	const [filtersOpen, setFiltersOpen] = useState(false);
 
+	const universe = useMemo(() => stocks.map(sampleRow), [stocks]);
 	const results = useMemo(() => {
-		const filtered = filterStocks(stocks, filters);
+		const filtered = filterStocks(stocks, filters).map(sampleRow);
 		return sortConfig
-			? sortStocks(filtered, sortConfig.field, sortConfig.direction)
+			? sortRows(filtered, sortConfig.field, sortConfig.direction)
 			: filtered;
 	}, [stocks, filters, sortConfig]);
 
@@ -243,16 +243,16 @@ export default function StockScreener({
 							</div>
 						</div>
 
-						<ScreenerSummary matched={results} universe={stocks} />
+						<ScreenerSummary matched={results} universe={universe} />
 
 						<ScreenerTable
 							className="hidden md:block"
-							stocks={results}
+							rows={results}
 							sortConfig={sortConfig}
 							onSort={(field) =>
 								setSortConfig((previous) => nextSortConfig(previous, field))
 							}
-							selectedSymbol={previewOpen ? selectedSymbol : null}
+							selectedCik={previewOpen ? selectedSymbol : null}
 							onSelect={selectStock}
 						/>
 
@@ -263,13 +263,9 @@ export default function StockScreener({
 								</p>
 							) : (
 								<ul aria-label="Companies" className="border-t border-border">
-									{results.map((stock) => (
-										<li key={stock.symbol}>
-											<ScreenerResultCard
-												stock={stock}
-												highlightField={sortConfig?.field ?? null}
-												onSelect={selectStock}
-											/>
+									{results.map((row) => (
+										<li key={row.cik}>
+											<ScreenerResultCard row={row} onSelect={selectStock} />
 										</li>
 									))}
 								</ul>
@@ -320,10 +316,8 @@ function sortId(sort: SortConfig | null): string {
 
 /** Names a sort that the menu does not list, such as one set from a header. */
 function describeSort({ field, direction }: SortConfig): string {
-	const name =
-		field in METRICS
-			? METRICS[field as MetricField].label
-			: (SORT_NAMES[field] ?? field);
+	const column = NUMBER_COLUMNS.find((candidate) => candidate.field === field);
+	const name = column?.label ?? field;
 	return `${name}, ${direction === "asc" ? "lowest first" : "highest first"}`;
 }
 
