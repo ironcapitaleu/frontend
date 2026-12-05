@@ -983,7 +983,7 @@ The page has these regions, from top to bottom:
 
 These rules hold for the charts of this page. Where they differ from the
 chart rules of §3, §6, and §8, they win on this page: the log scale leaves
-out zero, the slots can skip a color, and the small charts carry no legend.
+out values of 0 or less, the slots can skip a color, and the small charts carry no legend.
 
 - **Every metric draws as a line,** amounts too. Five companies over eleven
   years make 55 bars, which no reader can follow as five series.
