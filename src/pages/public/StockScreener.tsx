@@ -206,17 +206,21 @@ function ScreenerResults({
 
 	// After "Show more", focus moves to the first new row, because the button
 	// unmounts once every result shows. The table and the cards both render,
-	// and a row of the hidden layout cannot take focus, so the loop tries both.
+	// and a row of the hidden layout cannot take focus, so the loop tries the
+	// row at `index` in each layout.
 	useEffect(() => {
 		if (focusRequest === null || lists.current === null) return;
 		const { index } = focusRequest;
-		const buttons = lists.current.querySelectorAll<HTMLButtonElement>(
-			'button[aria-haspopup="dialog"]',
-		);
-		const half = buttons.length / 2;
-		for (const button of [buttons[index], buttons[half + index]]) {
+		const layouts = [
+			lists.current.querySelector("table"),
+			lists.current.querySelector('ul[aria-label="Companies"]'),
+		];
+		for (const layout of layouts) {
+			const button = layout?.querySelectorAll<HTMLButtonElement>(
+				'button[aria-haspopup="dialog"]',
+			)[index];
 			button?.focus();
-			if (document.activeElement === button) return;
+			if (button !== undefined && document.activeElement === button) return;
 		}
 	}, [focusRequest]);
 
