@@ -998,8 +998,8 @@ shows Apple in `chart-1` and NVIDIA in `chart-3`, with slot 2 free.
   default. An unknown value of `metric`, `period`, or `scale` falls back to
   the default. In `focus`, it writes the main tickers in slot order and drops
   a ticker of no held company and a second entry of the same company. It
-  leaves out `focus` when it names no company or every company that draws a
-  line.
+  leaves out `focus` when it names no company or every held company. It
+  cleans `focus` from `companies.json` alone, as it cleans `companies`.
 - **A change of the view also uses `replace`.** Adding or removing a company,
   picking a metric, period, or scale, or changing the focus leaves no history
   entry. Removing a focused company takes it out of `focus`. Back leaves
@@ -1060,8 +1060,11 @@ The page has these regions, from top to bottom:
    body, a toggle with `aria-pressed`, and its ×. A hover on the body previews
    the focus, and a click sets it, as on a legend entry (§3 "Focus"). The ×
    removes the company. A chip with no line (an unknown ticker, a failed file,
-   or another currency) takes no focus. Its body is no toggle, and `focus`
-   drops its ticker.
+   or another currency) takes no focus, and its body is not a toggle. An
+   unknown ticker leaves `focus` when the page cleans it. A failed file or
+   another currency keeps its ticker in `focus`, so the focus returns when the
+   company draws. While the focus names every company that draws a line,
+   nothing fades and "Show all" hides.
 3. **Switches.** Two toggle groups (§6): Annual and Quarterly, then Linear and
    Log. The scale group hides for operating margin.
 4. **Metric strip.** Six tabs (§6) in the order of the table under "Data".
