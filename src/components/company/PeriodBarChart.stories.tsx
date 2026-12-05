@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import type { FinancialsBlock, FiscalPeriod } from "@/lib/company/companyFile";
@@ -591,6 +592,93 @@ export const TapThenKeyboard: Story = {
 		const result = getComputedStyle(
 			label.closest(".recharts-tooltip-wrapper") ?? label,
 		).visibility;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Shows a chart with a button that keeps only its latest five periods. */
+function ChartThatLosesPeriods() {
+	const [data, setData] = useState(APPLE_REVENUE_AND_NET_INCOME);
+	return (
+		<div className="grid gap-2">
+			<button type="button" onClick={() => setData(latest(data, 5))}>
+				Latest five years
+			</button>
+			<PeriodBarChart {...data} label="Revenue and net income" />
+		</div>
+	);
+}
+
+/**
+ * Play test: the data changes while the pointer rests on a bar of a period
+ * that the new data lacks. The chart draws the new periods and shows no tooltip.
+ */
+export const DataChangesUnderPointer: Story = {
+	render: () => <ChartThatLosesPeriods />,
+	play: async ({ canvasElement }) => {
+		const tooltipShows = () =>
+			canvasElement.querySelector('[data-slot="period-tooltip"]') !== null;
+		pointAt(canvasElement, 12, 1);
+		await waitFor(() => {
+			if (!tooltipShows()) throw new Error();
+		});
+		// `click()` sends no pointerdown, so the tap-outside handler stays out of this test.
+		within(canvasElement)
+			.getByRole("button", { name: "Latest five years" })
+			.click();
+		const expectedResult = { periods: 5, tooltipShows: false };
+
+		await waitFor(() => {
+			if (canvasElement.querySelector('[data-period="5"]')) throw new Error();
+		});
+		const result = {
+			periods: new Set(
+				[...canvasElement.querySelectorAll("[data-period]")].map((bar) =>
+					bar.getAttribute("data-period"),
+				),
+			).size,
+			tooltipShows: tooltipShows(),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Shows a chart whose parent builds new arrays of the same data on each render. */
+function ChartThatRerenders() {
+	const [renders, setRenders] = useState(0);
+	const data = latest(APPLE_REVENUE_AND_NET_INCOME, 5);
+	return (
+		<div className="grid gap-2">
+			<button type="button" onClick={() => setRenders((count) => count + 1)}>
+				Render again
+			</button>
+			<output>Renders: {renders}</output>
+			<PeriodBarChart {...data} label="Revenue and net income" />
+		</div>
+	);
+}
+
+/**
+ * Play test: the parent renders again with new arrays of the same periods and
+ * series while the pointer rests on a bar. The tooltip stays.
+ */
+export const SameDataUnderPointer: Story = {
+	render: () => <ChartThatRerenders />,
+	play: async ({ canvasElement }) => {
+		const tooltip = () =>
+			canvasElement.querySelector('[data-slot="period-tooltip"]');
+		pointAt(canvasElement, 4, 1);
+		await waitFor(() => {
+			if (!tooltip()) throw new Error();
+		});
+		// `click()` sends no pointerdown, so the tap-outside handler stays out of this test.
+		within(canvasElement).getByRole("button", { name: "Render again" }).click();
+		await within(canvasElement).findByText("Renders: 1");
+		const expectedResult = true;
+
+		const result = tooltip() !== null;
 
 		await expect(result).toBe(expectedResult);
 	},

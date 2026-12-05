@@ -88,7 +88,8 @@ export interface PeriodBarChartProps
  * a negative value or part draws below the zero line. The pointer or a tap
  * on the column of a bar shows that bar alone in a {@link PeriodTooltip}, and
  * the other bars fade. The plot is one tab stop: focus and the arrow keys show
- * every series of a period, and `Escape` hides the tooltip.
+ * every series of a period, and `Escape` hides the tooltip. A change of
+ * periods, series or layout also hides the tooltip that the pointer shows.
  * `ChartCard` holds it, and its "Data" table lists the same values.
  */
 export function PeriodBarChart({
@@ -142,6 +143,17 @@ export function PeriodBarChart({
 	const plot = React.useRef<HTMLDivElement>(null);
 	const slots = React.useRef<SlotGeometry | null>(null);
 	const [hovered, setHovered] = React.useState<HoveredBar | null>(null);
+	const dataKey = JSON.stringify([
+		periods.map(({ label }) => label),
+		series.map(({ key }) => key),
+		layout,
+	]);
+	const [hoveredDataKey, setHoveredDataKey] = React.useState(dataKey);
+	if (hoveredDataKey !== dataKey) {
+		// The picked bar holds a period, a series and a box of the old data, so it is dropped.
+		setHoveredDataKey(dataKey);
+		setHovered(null);
+	}
 	const pick = (event: React.PointerEvent) => {
 		const surface = plot.current?.querySelector(".recharts-surface");
 		if (!surface || !slots.current) return;
