@@ -20,6 +20,9 @@ Artificial Analysis. The lead chose three things in a form the same day:
 - On Side by Side, the focus lives in the URL, as `?focus=AAPL,MSFT`.
 - A click sets the focus. A hover shows no preview.
 
+Later the same day, the lead asked for a hover preview as well, on the legend and on the marks of
+the plot, from two screenshots of Artificial Analysis.
+
 The charts of Artificial Analysis were checked in a browser on 2026-12-05
 ([Artificial Analysis](https://artificialanalysis.ai), accessed 2026-12-05):
 
@@ -43,7 +46,11 @@ and the URL contract of Side by Side.
    ones.
 3. **Each legend entry is a toggle button** with `aria-pressed`. A "Show all" link follows the
    legend while a focus holds. `Escape` on a legend entry clears the focus.
-4. **A hover shows no preview.** Only a click, `Enter`, or `Space` changes the focus.
+4. **A hover previews the focus.** On a device with a fine pointer, a hover on a legend entry or
+   on a mark of the plot adds its series to the focus until the pointer leaves. With no focus, the
+   hovered series alone keeps full color. A preview never changes the lasting focus or the URL.
+   Keyboard focus on a legend entry previews it too. A touch shows no preview, because a tap
+   opens the tooltip.
 5. **The tooltip and the "Data" table keep every series.** The rows of a faded series take
    `muted-foreground`.
 6. **On Side by Side, the focus lives in the URL** as the parameter `focus`, and applies to every
@@ -52,16 +59,17 @@ and the URL contract of Side by Side.
 
 ## Options Considered
 
-- **A, fade the other series from a toggle in the legend (chosen).** The reader keeps the context
-  of the whole chart and sees where the focused series sit in it. A focus that adds no data
-  needs no new load and no new axis.
+- **A, fade the other series from a toggle in the legend, with a hover preview (chosen).** The
+  reader keeps the context of the whole chart and sees where the focused series sit in it. A
+  focus that adds no data needs no new load and no new axis. The preview shows the effect of a
+  click before the click.
 - **B, hide the other series and rescale the axes.** This is the default legend click of Recharts.
   A small series fills the plot, but the reader loses the scale against the others, and the axis
   jumps on each click. On Side by Side, a hidden company also breaks the rule that the chips name
   every line on the chart.
-- **C, the focus of Artificial Analysis, with a hover preview.** The lead chose click only. On a
-  phone, a hover does not exist, and on a desktop, a pointer that crosses the legend makes the
-  chart flicker.
+- **C, A without the hover preview.** The lead first chose it, then asked for the preview. A
+  pointer that crosses the legend makes the chart flicker, and the 150 ms fade of the design
+  softens it.
 - **D, no focus.** The reader removes companies to compare fewer. That loses the slots and the
   colors of the removed companies.
 
@@ -74,6 +82,7 @@ and the URL contract of Side by Side.
 - A faded series at 0.25 holds less than 3:1 against the page. It is context, not a reading
   target, and the tooltip and the table still give its values in full.
 - The legend entry is a button, so the legend joins the tab order.
+- A pointer that crosses the legend or the plot fades the chart in and out.
 
 ## Open Questions
 
@@ -87,3 +96,5 @@ and the URL contract of Side by Side.
 - [Artificial Analysis](https://artificialanalysis.ai) (accessed 2026-12-05): the legend, the
   opacity of 0.25, the hover preview, and the URL that stays the same.
 - The form answers of the project lead in the session of 2026-12-05: scope, URL, and click only.
+- The messages of the project lead later in that session: the hover preview, on the legend and on
+  the marks.

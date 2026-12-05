@@ -293,7 +293,7 @@ ticket that compares other libraries first.
 records why the legend focuses a series by fading the others.
 
 - **Each legend entry is a toggle button** with `aria-pressed`. A click,
-  `Enter`, or `Space` changes the focus. A hover changes nothing.
+  `Enter`, or `Space` changes the focus.
 - **The first click focuses one series.** Each later click adds a series to the
   focus or takes it out. A focus that holds no series, or every series, clears
   itself.
@@ -302,6 +302,12 @@ records why the legend focuses a series by fading the others.
   focused series draws above the faded ones.
 - **A focused entry takes a `muted` fill** and keeps its text in `foreground`.
   The entries of the faded series keep their text in `muted-foreground`.
+- **A hover previews the focus.** On a device with a fine pointer, a hover on
+  a legend entry or on a mark adds its series to the focus until the pointer
+  leaves. With no focus, the hovered series alone keeps full color. On a line
+  chart, the mark is the nearest line within 12 px of the pointer. Keyboard
+  focus on a legend entry previews it too. A preview never changes the lasting
+  focus, and a touch shows none.
 - **"Show all" clears the focus.** The link follows the last legend entry while
   a focus holds. `Escape` on a legend entry clears the focus too.
 - **The fade takes 150 ms** on `opacity` alone. With `prefers-reduced-motion`,
@@ -1046,8 +1052,9 @@ The page has these regions, from top to bottom:
    company" shows the count of held slots, such as "3 of 5", and opens a search over the
    names and tickers of `companies.json`. The search leaves out the companies
    already chosen. When no slot is free, the button turns off. A chip is the
-   legend of every chart of the page: a click on its body sets the focus as a
-   legend entry does (§3 "Focus"), and its × removes the company.
+   legend of every chart of the page: a hover on its body previews the focus,
+   and a click sets it, as on a legend entry (§3 "Focus"). Its × removes the
+   company.
 3. **Switches.** Two toggle groups (§6): Annual and Quarterly, then Linear and
    Log. The scale group hides for operating margin.
 4. **Metric strip.** Six tabs (§6) in the order of the table under "Data".
