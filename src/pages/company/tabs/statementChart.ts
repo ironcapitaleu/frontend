@@ -3,18 +3,14 @@ import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import {
 	amountFormat,
+	lineSeries,
 	periodSpan,
 	type SeriesSource,
 	toChartPeriod,
 	toChartSeries,
 	windowStart,
-} from "./overviewCards";
+} from "./chartSeries";
 import type { StatementKey } from "./statementTable";
-
-/** A series of one line, whose value is derived where the line is. */
-function lineSeries(key: string, name: string, line: string): SeriesSource {
-	return { key, name, line, reads: [line] };
-}
 
 /** The three series of each statement, as DESIGN.md §8 "Financials" names them. */
 const SERIES: Readonly<Record<StatementKey, readonly SeriesSource[]>> = {
