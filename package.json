@@ -8,7 +8,7 @@
 	},
 	"scripts": {
 		"dev": "vite",
-		"build": "vite build",
+		"build": "node scripts/gold-files/fetch.mjs && vite build && node scripts/gold-files/count.mjs",
 		"format:check": "biome format --colors=force",
 		"format:fix": "biome format --write",
 		"lint:check": "biome lint --colors=force",

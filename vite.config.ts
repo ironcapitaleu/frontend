@@ -52,7 +52,7 @@ export default defineConfig({
 				extends: true,
 				test: {
 					name: "unit",
-					include: ["src/**/*.test.{ts,tsx}"],
+					include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs"],
 					environment: "jsdom",
 					setupFiles: ["./src/test/setup.ts"],
 					globals: true,
