@@ -142,6 +142,7 @@ export function PeriodBarChart({
 	const plot = React.useRef<HTMLDivElement>(null);
 	const slots = React.useRef<SlotGeometry | null>(null);
 	const [hovered, setHovered] = React.useState<HoveredBar | null>(null);
+	const [pointerOnPlot, setPointerOnPlot] = React.useState(false);
 	const pick = (event: React.PointerEvent) => {
 		const surface = plot.current?.querySelector(".recharts-surface");
 		if (!surface || !slots.current) return;
@@ -157,16 +158,23 @@ export function PeriodBarChart({
 			),
 			boxOf: (period, index) => boxOf(surface, origin, period, index),
 		});
-		setHovered((current) =>
-			sameBar(current, picked)
-				? current
-				: picked && {
-						...picked,
-						box: boxOf(surface, origin, picked.period, picked.series),
-						x: event.clientX - origin.left,
-						y: event.clientY - origin.top,
-					},
-		);
+		setPointerOnPlot(true);
+		setHovered((current) => {
+			if (sameBar(current, picked) || !picked) return picked && current;
+			const x = event.clientX - origin.left;
+			const bars = series
+				.map((_, index) => boxOf(surface, origin, picked.period, index))
+				.filter((box) => box !== null);
+			return {
+				...picked,
+				box: boxOf(surface, origin, picked.period, picked.series),
+				periodLeft: Math.min(x, ...bars.map(({ left }) => left)),
+				periodRight: Math.max(x, ...bars.map(({ right }) => right)),
+				plotWidth: plot.current?.clientWidth ?? 0,
+				x,
+				y: event.clientY - origin.top,
+			};
+		});
 	};
 	React.useEffect(() => {
 		if (!hovered) return;
@@ -219,7 +227,10 @@ export function PeriodBarChart({
 				onPointerMove={pick}
 				onPointerDown={pick}
 				onPointerLeave={(event) => {
-					if (event.pointerType !== "touch") setHovered(null);
+					if (event.pointerType !== "touch") {
+						setHovered(null);
+						setPointerOnPlot(false);
+					}
 				}}
 				// A click with the mouse keeps the focus off the plot, so it never opens the keyboard tooltip.
 				onMouseDown={(event) => event.preventDefault()}
@@ -271,7 +282,7 @@ export function PeriodBarChart({
 							cursor={false}
 							content={(content: TooltipContentProps) => (
 								<KeyboardTooltip
-									pointerOnPlot={hovered !== null}
+									pointerOnPlot={pointerOnPlot}
 									content={content}
 									periods={periods}
 									series={series}
@@ -320,12 +331,7 @@ export function PeriodBarChart({
 					</BarChart>
 				</ChartContainer>
 				{hovered && (
-					<BarTooltip
-						hovered={hovered}
-						periods={periods}
-						series={series}
-						plotWidth={plot.current?.clientWidth ?? 0}
-					/>
+					<BarTooltip hovered={hovered} periods={periods} series={series} />
 				)}
 			</div>
 		</div>
@@ -336,6 +342,12 @@ export function PeriodBarChart({
 interface HoveredBar extends PickedBar {
 	/** The drawn bar, or `null` for a missing value. */
 	readonly box: BarBox | null;
+	/** The left edge of the bars of the period, or the pointer if it lies further left. */
+	readonly periodLeft: number;
+	/** The right edge of the bars of the period, or the pointer if it lies further right. */
+	readonly periodRight: number;
+	/** The width of the plot when the pointer picked the bar. */
+	readonly plotWidth: number;
 	readonly x: number;
 	readonly y: number;
 }
@@ -419,22 +431,21 @@ function SlotProbe({
 
 /**
  * The tooltip of the bar under the pointer: one row for its series, beside
- * the bar. It moves to the left of the bar near the right edge of the plot.
+ * the bars of its period, so it covers none of them. It moves to the left of
+ * the period near the right edge of the plot.
  */
 function BarTooltip({
 	hovered,
 	periods,
 	series,
-	plotWidth,
 }: {
 	hovered: HoveredBar;
 	periods: ChartSeriesProps["periods"];
 	series: ChartSeriesProps["series"];
-	plotWidth: number;
 }) {
-	const right = hovered.box?.right ?? hovered.x;
-	const left = hovered.box?.left ?? hovered.x;
-	const flips = right > plotWidth * 0.6;
+	const right = hovered.periodRight;
+	const left = hovered.periodLeft;
+	const flips = right > hovered.plotWidth * 0.6;
 	return (
 		<PeriodTooltip
 			className="pointer-events-none absolute z-10"
@@ -609,7 +620,7 @@ function Legend({
 
 /**
  * Maps the period that the keyboard reaches onto a {@link PeriodTooltip} with
- * one row per series. It shows nothing while the pointer picks a bar.
+ * one row per series. It shows nothing while the pointer is on the plot.
  */
 function KeyboardTooltip({
 	pointerOnPlot,

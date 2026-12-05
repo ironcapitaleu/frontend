@@ -334,7 +334,7 @@ export const MissingAndZero: Story = {
 
 			const mark = canvasElement.querySelector('[data-mark="zero"]');
 			const bottom = mark?.getBoundingClientRect().bottom ?? Number.NaN;
-			const result = bottom <= zeroRuleTop(canvasElement) + 0.5;
+			const result = Math.abs(bottom - zeroRuleTop(canvasElement)) <= 0.5;
 
 			await expect(result).toBe(expectedResult);
 		});
@@ -504,6 +504,27 @@ export const HoverOneBar: Story = {
 			};
 
 			await expect(result).toEqual(expectedResult);
+		});
+
+		await step("the tooltip covers no bar of the period", async () => {
+			pointAt(canvasElement, 2, 0);
+			const expectedResult = false;
+
+			const tooltip = await waitFor(() => {
+				const found = canvasElement.querySelector(
+					'[data-slot="period-tooltip"]',
+				);
+				if (!found?.textContent?.startsWith("Revenue")) throw new Error();
+				return found.getBoundingClientRect();
+			});
+			const result = [
+				...canvasElement.querySelectorAll('[data-period="2"]'),
+			].some((bar) => {
+				const box = bar.getBoundingClientRect();
+				return box.right > tooltip.left && box.left < tooltip.right;
+			});
+
+			await expect(result).toBe(expectedResult);
 		});
 	},
 };

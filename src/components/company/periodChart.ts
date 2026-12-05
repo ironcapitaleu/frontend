@@ -65,7 +65,7 @@ export interface StackPart {
  * loss always draws below the zero line, whatever its place in the legend.
  * A missing value is `null` and takes no part. Recharts stacks the bars with
  * `stackOffset="sign"` by the same rule, and the bar marks read this result
- * to place the 2 px gap between parts.
+ * to place the gap between parts.
  */
 export function stackParts(
 	values: readonly (number | null)[],
