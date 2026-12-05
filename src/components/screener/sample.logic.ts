@@ -1,6 +1,9 @@
 // Pure filter, sort, and preset logic over the sample type `Stock`, with its
 // price fields. The screener components render the sample data through it.
-// `screener.logic.ts` holds the filters and the sort over `ScreenerRow`.
+// `screener.logic.ts` holds the filters and the sort over `ScreenerRow`. Both
+// modules export `FilterState`, `EMPTY_FILTERS`, `FilterDescription`,
+// `SortDirection`, and `describeActiveFilters`, with other shapes. Code over
+// `ScreenerRow` imports them from `screener.logic.ts`.
 
 /** A single screened security, in the shape the screener table renders. */
 export interface Stock {

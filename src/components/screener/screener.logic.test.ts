@@ -112,6 +112,12 @@ describe("filterRows", () => {
 		{ search: "company 1", label: "the name", expected: ["1"] },
 		{ search: "t2", label: "the ticker in another case", expected: ["2"] },
 		{ search: "zzz", label: "neither the name nor a ticker", expected: [] },
+		{
+			search: " company 1 ",
+			label: "the name, with spaces around",
+			expected: ["1"],
+		},
+		{ search: "  ", label: "anything, as only spaces", expected: ["1", "2"] },
 	])(
 		"should keep the rows that match $label when the search is set",
 		({ search, expected }) => {
@@ -231,7 +237,7 @@ describe("sortRows", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should leave the input in its order when it sorts a copy", () => {
+	it("should not reorder the input array when it sorts the rows", () => {
 		const input = [...rows];
 
 		const expectedResult = ["mid", "missing", "low", "high"];
@@ -254,9 +260,23 @@ describe("describeActiveFilters", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should return no description when the search holds only spaces", () => {
+		const filters = withFilters({ search: "  " });
+
+		const expectedResult: FilterDescription[] = [];
+
+		const result = describeActiveFilters(filters);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it.each([
 		{
 			filters: { search: "apple" },
+			expected: { field: "search", label: "Search", value: "apple" },
+		},
+		{
+			filters: { search: " apple " },
 			expected: { field: "search", label: "Search", value: "apple" },
 		},
 		{
@@ -302,6 +322,10 @@ describe("describeActiveFilters", () => {
 		{
 			filters: { netDebtMax: -5e8 },
 			expected: { field: "netDebtMax", label: "Net debt", value: "≤ −500M" },
+		},
+		{
+			filters: { netDebtMax: -0.04 },
+			expected: { field: "netDebtMax", label: "Net debt", value: "≤ 0" },
 		},
 		{
 			filters: { sharesChange1yMax: -0.0001 },

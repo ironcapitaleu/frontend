@@ -11,7 +11,9 @@ export type NumericRowField = {
 /**
  * The filters of the screener. A numeric bound is in the unit of its field:
  * an amount in units of the row's currency, a ratio as a fraction (`0.2`
- * means 20%). `null` means no bound, and an empty `search` means no search.
+ * means 20%). An amount bound compares the amount as filed, whatever the
+ * currency of the row. `null` means no bound. A `search` that is empty or
+ * holds only spaces means no search, and spaces around the text are ignored.
  */
 export interface FilterState {
 	/** Text that the name or the ticker of a row contains, in any case. */
@@ -123,6 +125,17 @@ export const EMPTY_FILTERS: FilterState = {
 	sharesChange1yMax: null,
 };
 
+/** Formats the size of a ratio bound in percent, such as `15.5`. */
+const PERCENT_FORMAT = new Intl.NumberFormat("en-US", {
+	maximumFractionDigits: 1,
+});
+
+/** Formats the size of an amount bound in short form, such as `1.5B`. */
+const AMOUNT_FORMAT = new Intl.NumberFormat("en-US", {
+	notation: "compact",
+	maximumFractionDigits: 1,
+});
+
 /**
  * Returns the rows that match the search and every active bound, in input
  * order. An active bound excludes a row whose value is `null`. A bound is
@@ -135,7 +148,7 @@ export function filterRows(
 	rows: readonly ScreenerRow[],
 	filters: FilterState,
 ): ScreenerRow[] {
-	const query = filters.search.toLowerCase();
+	const query = filters.search.trim().toLowerCase();
 	return rows.filter(
 		(row) =>
 			matchesSearch(row, query) &&
@@ -177,10 +190,9 @@ export function sortRows(
 export function describeActiveFilters(
 	filters: FilterState,
 ): FilterDescription[] {
+	const query = filters.search.trim();
 	const search: FilterDescription[] =
-		filters.search === ""
-			? []
-			: [{ field: "search", label: "Search", value: filters.search }];
+		query === "" ? [] : [{ field: "search", label: "Search", value: query }];
 	const bounds = BOUND_FILTERS.flatMap((filter) => {
 		const bound = filters[filter.field];
 		if (bound === null) return [];
@@ -214,17 +226,6 @@ function isWithinBound(
 	if (value === null) return false;
 	return filter.kind === "min" ? value >= bound : value <= bound;
 }
-
-/** Formats the size of a ratio bound in percent, such as `15.5`. */
-const PERCENT_FORMAT = new Intl.NumberFormat("en-US", {
-	maximumFractionDigits: 1,
-});
-
-/** Formats the size of an amount bound in short form, such as `1.5B`. */
-const AMOUNT_FORMAT = new Intl.NumberFormat("en-US", {
-	notation: "compact",
-	maximumFractionDigits: 1,
-});
 
 /**
  * A bound in short form with a true minus: `20%`, `−2%`, `1.5B`, or `−500M`.
