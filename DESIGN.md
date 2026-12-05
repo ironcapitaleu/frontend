@@ -190,9 +190,10 @@ These rules hold for every chart of the product: the company page (§8), the
 screener (§7), and Side by Side (§9). A page section adds rules for its own
 charts and never breaks these. The charts use shadcn Chart on Recharts
 (`src/components/ui/chart`). Every bar chart of one company uses
-`PeriodBarChart`, and every period chart uses `PeriodTooltip`. No page uses
-them yet. The company page draws its charts with `StatementChart` and
-`MiniBarChart`, which do not follow these rules yet. A chart whose form
+`PeriodBarChart`, every line chart of one company uses `PeriodLineChart`, and
+every period chart uses `PeriodTooltip`. No page uses them yet. The company
+page draws its charts with `StatementChart` and `MiniBarChart`, which do not
+follow these rules yet. A chart whose form
 Recharts cannot draw gets a ticket that compares other libraries first.
 
 **Form.**
@@ -231,7 +232,8 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   bar. A mark never takes a stroke around it.
 - **Lines** are 2 px wide with round joins. Markers are 8 px dots with a 2 px
   ring in the page color. A line shows a marker at its latest value, at the
-  period under the pointer, and at each derived value. A derived value always
+  period under the pointer, at each derived value, and at each value with no
+  value next to it, which draws no segment. A derived value always
   takes a hollow marker. A hollow marker is an 8 px ring, 2 px wide, in the
   series color, filled with the page color.
 - **Grid lines** are horizontal `border` hairlines. A chart has no vertical
@@ -252,6 +254,8 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **A missing value draws nothing.** A bar chart keeps the empty slot of the
   period. A line breaks at the period and never joins its neighbors across the
   gap. A missing value never draws as zero.
+- **A chart with no value draws no plot.** It shows one line that says the
+  company file holds no values for it, and draws no axis, line, or zero.
 - **A reported zero draws a 1 px mark** on the zero line, just above its rule,
   so it never reads as a missing value.
 - **A derived value draws hatched.** A derived quarter (see `gold/DESIGN.md` in
@@ -268,8 +272,10 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **One series takes no legend.** The card title names it. The "Derived
   quarter" entry still shows when a derived value shows.
 - **Direct labels are few.** A line can carry its name and latest value at its
-  end, for up to five lines whose ends do not collide. A chart never prints a
-  number on every bar.
+  end, for up to five lines whose ends lie at least 16 px apart. The labels
+  show only when they take at most a quarter of the chart width, so on a
+  phone the legend or the card title names the lines. A chart never prints a number on
+  every bar.
 
 **Tooltip.**
 
@@ -277,9 +283,12 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   bar is the target: the part of the slot nearest the bar, from the top to the
   bottom of the plot. In a stack, the pointer height picks the part. The other
   bars fade to 40%, and nothing else marks the bar. A tap does the same.
-  [ADR 0011](./docs/adr/0011-bar-tooltip-names-one-bar.md) records why. On a
-  line chart, a vertical `border` hairline follows the pointer and snaps to the
-  nearest period.
+  [ADR 0011](./docs/adr/0011-bar-tooltip-names-one-bar.md) records why.
+- **The pointer on a line chart shows the period.** A vertical `border`
+  hairline follows the pointer and snaps to the nearest period. Each line
+  marks the period, and the tooltip lists every line, as the keyboard does.
+  [ADR 0013](./docs/adr/0013-line-tooltip-shows-the-whole-period.md) records
+  why.
 - **A row shows one series.** Each row shows the value in mono `foreground`,
   the series name in `muted-foreground`, and a short line in the series color.
   A missing value reads "no value". A derived value adds "derived". A quiet line
