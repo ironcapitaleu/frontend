@@ -128,6 +128,11 @@ counts the files of `dist/` and fails the build above 20,000 files, the limit of
 Cloudflare Pages. To build with the latest release of development, run
 `CF_PAGES_BRANCH=dev npm run build`.
 
+`fileScreenerSource` in `src/lib/screener/` reads `/data/screener.json` behind
+the `ScreenerSource` port and turns its columns into one `ScreenerRow` per
+company. It reads schema version 1 and rejects any other version. The build
+serves version 2, and no page reads the port yet.
+
 ### Project Structure
 
 ```bash
