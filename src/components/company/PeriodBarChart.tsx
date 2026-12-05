@@ -8,6 +8,8 @@ import {
 	ReferenceLine,
 	Tooltip,
 	type TooltipContentProps,
+	usePlotArea,
+	useXAxisScale,
 	XAxis,
 	YAxis,
 } from "recharts";
@@ -18,6 +20,9 @@ import type { ChartSeriesProps } from "./ChartCard";
 import { PeriodTooltip } from "./PeriodTooltip";
 import {
 	axisLabels,
+	type BarBox,
+	type PickedBar,
+	pickBar,
 	hasDerived,
 	oldestFirst,
 	type StackPart,
@@ -30,8 +35,10 @@ import {
 
 /** The widest bar, in px (DESIGN.md §3 "Marks"). */
 const MAX_BAR_WIDTH = 24;
-/** The gap between bars side by side and between the parts of a stack, in px. */
+/** The gap between bars side by side, in px. */
 const BAR_GAP = 2;
+/** The gap between the parts of a stack, in px. */
+const STACK_GAP = 1;
 /** The radius of the data end of a bar, in px. */
 const BAR_RADIUS = 2;
 /** The height of the mark of a reported zero, in px. */
@@ -40,6 +47,8 @@ const ZERO_MARK = 1;
 const ZERO_LINE = 1;
 /** The room between the bars of a period and the tooltip, in px. */
 const TOOLTIP_CLEARANCE = 12;
+/** The opacity of the other bars while the pointer is on one bar. */
+const FADED = 0.4;
 
 /** Axis text is mono at `text-xs`. ChartContainer sets the `muted-foreground` fill. */
 const AXIS_TEXT = { fontFamily: "var(--font-monospace)", fontSize: 12 };
@@ -75,9 +84,10 @@ export interface PeriodBarChartProps
  * and Recharts. It draws one bar per period and series, side by side or
  * stacked. A missing value draws nothing and keeps its slot. A reported zero
  * draws a 1 px mark just above its base. A derived value draws with a 45° hatch, and
- * a negative value or part draws below the zero line. Hover, focus, or a tap
- * on the slot of a period shows the {@link PeriodTooltip}. The plot is one tab
- * stop: the arrow keys move between periods, and `Escape` hides the tooltip.
+ * a negative value or part draws below the zero line. The pointer or a tap
+ * on the column of a bar shows that bar alone in a {@link PeriodTooltip}, and
+ * the other bars fade. The plot is one tab stop: focus and the arrow keys show
+ * every series of a period, and `Escape` hides the tooltip.
  * `ChartCard` holds it, and its "Data" table lists the same values.
  */
 export function PeriodBarChart({
@@ -127,6 +137,55 @@ export function PeriodBarChart({
 		emphasizeLatest && periodIndex === latest
 			? `${patternId}-hatch-latest`
 			: `${patternId}-hatch-${seriesIndex}`;
+	const plot = React.useRef<HTMLDivElement>(null);
+	const slots = React.useRef<SlotGeometry | null>(null);
+	const [hovered, setHovered] = React.useState<HoveredBar | null>(null);
+	const pick = (event: React.PointerEvent) => {
+		const surface = plot.current?.querySelector(".recharts-surface");
+		if (!surface || !slots.current) return;
+		const origin = surface.getBoundingClientRect();
+		const picked = pickBar({
+			x: event.clientX - origin.left,
+			y: event.clientY - origin.top,
+			...slots.current,
+			periodCount: periods.length,
+			stacked: layout === "stacked",
+			seriesCenters: series.map((_, index) =>
+				seriesCenter(surface, origin, slots.current, index),
+			),
+			boxOf: (period, index) => boxOf(surface, origin, period, index),
+		});
+		setHovered((current) =>
+			sameBar(current, picked)
+				? current
+				: picked && {
+						...picked,
+						box: boxOf(surface, origin, picked.period, picked.series),
+						x: event.clientX - origin.left,
+						y: event.clientY - origin.top,
+					},
+		);
+	};
+	React.useEffect(() => {
+		if (!hovered) return;
+		const clearOnEscape = (event: KeyboardEvent) => {
+			if (event.key === "Escape") setHovered(null);
+		};
+		const clearOnTapOutside = (event: PointerEvent) => {
+			if (!plot.current?.contains(event.target as Node)) setHovered(null);
+		};
+		document.addEventListener("keydown", clearOnEscape);
+		document.addEventListener("pointerdown", clearOnTapOutside);
+		return () => {
+			document.removeEventListener("keydown", clearOnEscape);
+			document.removeEventListener("pointerdown", clearOnTapOutside);
+		};
+	}, [hovered]);
+	const opacityOf = (seriesIndex: number, periodIndex: number) =>
+		hovered &&
+		(hovered.period !== periodIndex || hovered.series !== seriesIndex)
+			? FADED
+			: 1;
 	const barsInSlot = layout === "stacked" ? 1 : series.length;
 	const tooltipOffset =
 		(barsInSlot * MAX_BAR_WIDTH + (barsInSlot - 1) * BAR_GAP) / 2 +
@@ -150,98 +209,248 @@ export function PeriodBarChart({
 					"var(--primary)",
 				]}
 			/>
-			<ChartContainer
-				config={{}}
-				className={cn(
-					"aspect-auto h-64 w-full rounded-sm",
-					"has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring",
-				)}
+			{/* The pointer picks one bar here, and the keyboard moves through the periods in Recharts. */}
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: the plot inside is the focusable element. The keyboard path is the Recharts accessibility layer. */}
+			<div
+				ref={plot}
+				className="relative"
+				onPointerMove={pick}
+				onPointerDown={pick}
+				onPointerLeave={(event) => {
+					if (event.pointerType !== "touch") setHovered(null);
+				}}
+				// A click with the mouse keeps the focus off the plot, so it never opens the keyboard tooltip.
+				onMouseDown={(event) => event.preventDefault()}
 			>
-				<BarChart
-					data={rows}
-					title={label}
-					barGap={BAR_GAP}
-					maxBarSize={MAX_BAR_WIDTH}
-					stackOffset={layout === "stacked" ? "sign" : undefined}
-					margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+				<ChartContainer
+					config={{}}
+					className={cn(
+						"aspect-auto h-64 w-full rounded-sm",
+						"has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring",
+					)}
 				>
-					<CartesianGrid vertical={false} stroke="var(--border)" />
-					<XAxis
-						dataKey="label"
-						ticks={axisLabels(periods)}
-						axisLine={false}
-						tickLine={false}
-						tickMargin={8}
-						tick={AXIS_TEXT}
-					/>
-					<YAxis
-						axisLine={false}
-						tickLine={false}
-						ticks={ticks}
-						domain={[ticks[0], ticks[ticks.length - 1]]}
-						interval={0}
-						tickFormatter={formatTick}
-						tick={AXIS_TEXT}
-						width={48}
-					/>
-					<Tooltip
-						isAnimationActive={false}
-						offset={tooltipOffset}
-						cursor={{ fill: "var(--muted)", stroke: "none" }}
-						content={(content: TooltipContentProps) => (
-							<ActiveTooltip
-								content={content}
-								periods={periods}
-								series={series}
-							/>
-						)}
-					/>
-					{series.map(({ key, name }, seriesIndex) => (
-						<Bar
-							key={key}
-							name={name}
-							dataKey={(row: BarRow) =>
-								layout === "stacked"
-									? (row.values[seriesIndex] ?? 0)
-									: row.values[seriesIndex]
-							}
-							stackId={layout === "stacked" ? "parts" : undefined}
-							isAnimationActive={false}
-							shape={(shape: BarShapeProps) => {
-								const periodIndex = (shape.payload as BarRow).index;
-								const value = rows[periodIndex]?.values[seriesIndex] ?? null;
-								const point = series[seriesIndex].points[periodIndex];
-								return (
-									<BarMark
-										shape={shape}
-										value={value}
-										part={stacks?.[periodIndex][seriesIndex] ?? null}
-										fill={
-											point?.derived
-												? `url(#${hatchOf(seriesIndex, periodIndex)})`
-												: fillOf(seriesIndex, periodIndex)
-										}
-										zeroFill={fillOf(seriesIndex, periodIndex)}
-									/>
-								);
+					<BarChart
+						data={rows}
+						title={label}
+						barGap={BAR_GAP}
+						maxBarSize={MAX_BAR_WIDTH}
+						stackOffset={layout === "stacked" ? "sign" : undefined}
+						margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+					>
+						<CartesianGrid vertical={false} stroke="var(--border)" />
+						<SlotProbe
+							firstLabel={rows[0]?.label}
+							secondLabel={rows[1]?.label}
+							onMeasure={(geometry) => {
+								slots.current = geometry;
 							}}
 						/>
-					))}
-					<ReferenceLine
-						y={0}
-						stroke="var(--foreground)"
-						strokeWidth={ZERO_LINE}
+						<XAxis
+							dataKey="label"
+							ticks={axisLabels(periods)}
+							axisLine={false}
+							tickLine={false}
+							tickMargin={8}
+							tick={AXIS_TEXT}
+						/>
+						<YAxis
+							axisLine={false}
+							tickLine={false}
+							ticks={ticks}
+							domain={[ticks[0], ticks[ticks.length - 1]]}
+							interval={0}
+							tickFormatter={formatTick}
+							tick={AXIS_TEXT}
+							width={48}
+						/>
+						<Tooltip
+							isAnimationActive={false}
+							offset={tooltipOffset}
+							cursor={false}
+							content={(content: TooltipContentProps) => (
+								<KeyboardTooltip
+									pointerOnPlot={hovered !== null}
+									content={content}
+									periods={periods}
+									series={series}
+								/>
+							)}
+						/>
+						{series.map(({ key, name }, seriesIndex) => (
+							<Bar
+								key={key}
+								name={name}
+								dataKey={(row: BarRow) =>
+									layout === "stacked"
+										? (row.values[seriesIndex] ?? 0)
+										: row.values[seriesIndex]
+								}
+								stackId={layout === "stacked" ? "parts" : undefined}
+								isAnimationActive={false}
+								shape={(shape: BarShapeProps) => {
+									const periodIndex = (shape.payload as BarRow).index;
+									const value = rows[periodIndex]?.values[seriesIndex] ?? null;
+									const point = series[seriesIndex].points[periodIndex];
+									return (
+										<BarMark
+											shape={shape}
+											value={value}
+											part={stacks?.[periodIndex][seriesIndex] ?? null}
+											fill={
+												point?.derived
+													? `url(#${hatchOf(seriesIndex, periodIndex)})`
+													: fillOf(seriesIndex, periodIndex)
+											}
+											zeroFill={fillOf(seriesIndex, periodIndex)}
+											opacity={opacityOf(seriesIndex, periodIndex)}
+											periodIndex={periodIndex}
+											seriesIndex={seriesIndex}
+										/>
+									);
+								}}
+							/>
+						))}
+						<ReferenceLine
+							y={0}
+							stroke="var(--foreground)"
+							strokeWidth={ZERO_LINE}
+						/>
+					</BarChart>
+				</ChartContainer>
+				{hovered && (
+					<BarTooltip
+						hovered={hovered}
+						periods={periods}
+						series={series}
+						plotWidth={plot.current?.clientWidth ?? 0}
 					/>
-				</BarChart>
-			</ChartContainer>
+				)}
+			</div>
 		</div>
+	);
+}
+
+/** The bar under the pointer, with where it draws and where the pointer is, in px on the plot. */
+interface HoveredBar extends PickedBar {
+	/** The drawn bar, or `null` for a missing value. */
+	readonly box: BarBox | null;
+	readonly x: number;
+	readonly y: number;
+}
+
+/** The slots of the periods on the plot, in px. */
+interface SlotGeometry {
+	readonly firstSlot: number;
+	readonly slotWidth: number;
+}
+
+function sameBar(a: PickedBar | null, b: PickedBar | null): boolean {
+	return a?.period === b?.period && a?.series === b?.series;
+}
+
+/** Reads the drawn bar of a period and a series from the plot, or `null` when it draws nothing. */
+function boxOf(
+	surface: Element,
+	origin: DOMRect,
+	period: number,
+	series: number,
+): BarBox | null {
+	const mark = surface.querySelector(
+		`[data-period="${period}"][data-series="${series}"]`,
+	);
+	if (!mark) return null;
+	const { left, right, top, bottom } = mark.getBoundingClientRect();
+	return {
+		left: left - origin.left,
+		right: right - origin.left,
+		top: top - origin.top,
+		bottom: bottom - origin.top,
+	};
+}
+
+/**
+ * Reads the center of the bars of a series from the left edge of their slot.
+ * Every period places the bar of a series at the same spot in its slot, so
+ * the first drawn bar tells.
+ */
+function seriesCenter(
+	surface: Element,
+	origin: DOMRect,
+	slots: SlotGeometry | null,
+	series: number,
+): number | null {
+	const mark = surface.querySelector(`[data-series="${series}"]`);
+	if (!mark || !slots) return null;
+	const period = Number(mark.getAttribute("data-period"));
+	const { left, width } = mark.getBoundingClientRect();
+	return (
+		left - origin.left + width / 2 - slots.firstSlot - period * slots.slotWidth
+	);
+}
+
+/**
+ * Measures the slots of the periods from the scale of the period axis. It
+ * renders nothing. Recharts gives its scales only to the children of a chart.
+ */
+function SlotProbe({
+	firstLabel,
+	secondLabel,
+	onMeasure,
+}: {
+	firstLabel: string | undefined;
+	secondLabel: string | undefined;
+	onMeasure: (geometry: SlotGeometry) => void;
+}) {
+	const scale = useXAxisScale();
+	const area = usePlotArea();
+	React.useEffect(() => {
+		if (!scale || !area || firstLabel === undefined) return;
+		const first = Number(scale(firstLabel));
+		const slotWidth =
+			secondLabel === undefined
+				? area.width
+				: Number(scale(secondLabel)) - first;
+		onMeasure({ firstSlot: first, slotWidth });
+	});
+	return null;
+}
+
+/**
+ * The tooltip of the bar under the pointer: one row for its series, beside
+ * the bar. It moves to the left of the bar near the right edge of the plot.
+ */
+function BarTooltip({
+	hovered,
+	periods,
+	series,
+	plotWidth,
+}: {
+	hovered: HoveredBar;
+	periods: ChartSeriesProps["periods"];
+	series: ChartSeriesProps["series"];
+	plotWidth: number;
+}) {
+	const right = hovered.box?.right ?? hovered.x;
+	const left = hovered.box?.left ?? hovered.x;
+	const flips = right > plotWidth * 0.6;
+	return (
+		<PeriodTooltip
+			className="pointer-events-none absolute z-10"
+			style={{
+				left: flips ? left - TOOLTIP_CLEARANCE : right + TOOLTIP_CLEARANCE,
+				top: Math.max(0, (hovered.box?.top ?? hovered.y) - 8),
+				transform: flips ? "translateX(-100%)" : undefined,
+			}}
+			period={periods[hovered.period]}
+			rows={[tooltipRows(series, hovered.period)[hovered.series]]}
+		/>
 	);
 }
 
 /**
  * One bar of a {@link PeriodBarChart}. The data end takes the 2 px radius,
  * and the end on the zero line stays square. A part of a stack that does not
- * sit on the zero line leaves a 2 px gap to the part below it. A missing
+ * sit on the zero line leaves a 1 px gap to the part below it. A missing
  * value draws nothing, and a reported zero draws a 1 px mark that sits on
  * the zero line, above its rule.
  */
@@ -251,13 +460,25 @@ function BarMark({
 	part,
 	fill,
 	zeroFill,
+	opacity,
+	periodIndex,
+	seriesIndex,
 }: {
 	shape: BarShapeProps;
 	value: number | null;
 	part: StackPart | null;
 	fill: string;
 	zeroFill: string;
+	/** `1`, or less while the pointer is on another bar. */
+	opacity: number;
+	periodIndex: number;
+	seriesIndex: number;
 }) {
+	const place = {
+		"data-period": periodIndex,
+		"data-series": seriesIndex,
+		opacity,
+	};
 	const x = Number(shape.x);
 	const width = Number(shape.width);
 	const y = Number(shape.y);
@@ -267,6 +488,7 @@ function BarMark({
 		return (
 			<rect
 				data-mark="zero"
+				{...place}
 				x={x}
 				y={y - ZERO_LINE / 2 - ZERO_MARK}
 				width={width}
@@ -277,12 +499,13 @@ function BarMark({
 	}
 	const top = Math.min(y, y + height);
 	const bottom = Math.max(y, y + height);
-	const gap = part !== null && !part.onZeroLine ? BAR_GAP : 0;
+	const gap = part !== null && !part.onZeroLine ? STACK_GAP : 0;
 	const size = Math.max(bottom - top - gap, ZERO_MARK);
 	const positive = value > 0;
 	return (
 		<Rectangle
 			data-mark={positive ? "positive" : "negative"}
+			{...place}
 			x={x}
 			y={positive ? bottom - gap - size : top + gap}
 			width={width}
@@ -379,18 +602,28 @@ function Legend({
 	);
 }
 
-/** Maps the active period of Recharts onto a {@link PeriodTooltip}. */
-function ActiveTooltip({
+/**
+ * Maps the period that the keyboard reaches onto a {@link PeriodTooltip} with
+ * one row per series. It shows nothing while the pointer picks a bar.
+ */
+function KeyboardTooltip({
+	pointerOnPlot,
 	content,
 	periods,
 	series,
 }: {
+	pointerOnPlot: boolean;
 	content: TooltipContentProps;
 	periods: ChartSeriesProps["periods"];
 	series: ChartSeriesProps["series"];
 }) {
 	const index = Number(content.activeIndex);
-	if (!content.active || !Number.isInteger(index) || !periods[index]) {
+	if (
+		pointerOnPlot ||
+		!content.active ||
+		!Number.isInteger(index) ||
+		!periods[index]
+	) {
 		return null;
 	}
 	return (

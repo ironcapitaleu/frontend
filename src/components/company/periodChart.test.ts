@@ -5,6 +5,9 @@ import {
 	axisLabels,
 	hasDerived,
 	oldestFirst,
+	type PickInput,
+	periodMonths,
+	pickBar,
 	seriesColor,
 	stackParts,
 	tooltipRows,
@@ -254,5 +257,97 @@ describe("valueExtent", () => {
 		const result = valueExtent([[10, -4, null, 2]], false);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+/** Two periods of 100 px from x = 50. The bars of two series center at 40 px and 60 px in each slot. */
+const GROUPED: PickInput = {
+	x: 0,
+	y: 0,
+	firstSlot: 50,
+	slotWidth: 100,
+	periodCount: 2,
+	stacked: false,
+	seriesCenters: [40, 60],
+	boxOf: () => null,
+};
+
+/** One stack of two parts: the first from y = 100 to 150, the second from 160 to 200. */
+const STACKED: PickInput = {
+	...GROUPED,
+	periodCount: 1,
+	stacked: true,
+	seriesCenters: [50, 50],
+	boxOf: (_, series) =>
+		series === 0
+			? { left: 90, right: 110, top: 100, bottom: 150 }
+			: { left: 90, right: 110, top: 160, bottom: 200 },
+};
+
+describe("pickBar", () => {
+	it("should pick the second series when the pointer is right of the middle of the second slot", () => {
+		const expectedResult = { period: 1, series: 1 };
+
+		const result = pickBar({ ...GROUPED, x: 205, y: 10 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should pick the column of a short bar when the pointer is high above it", () => {
+		const expectedResult = { period: 0, series: 0 };
+
+		const result = pickBar({ ...GROUPED, x: 60, y: 0 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should pick nothing when the pointer is left of the first slot", () => {
+		const expectedResult = null;
+
+		const result = pickBar({ ...GROUPED, x: 40 });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should skip a series that draws no bar when the pointer is on its column", () => {
+		const expectedResult = { period: 0, series: 0 };
+
+		const result = pickBar({ ...GROUPED, x: 115, seriesCenters: [40, null] });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should pick the part under the pointer when the chart is stacked", () => {
+		const expectedResult = { period: 0, series: 1 };
+
+		const result = pickBar({ ...STACKED, x: 100, y: 180 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should pick the nearest part when the pointer is above the stack", () => {
+		const expectedResult = { period: 0, series: 0 };
+
+		const result = pickBar({ ...STACKED, x: 100, y: 20 });
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("periodMonths", () => {
+	it("should span three months when the label names a quarter", () => {
+		const expectedResult = "Jan – Mar 2025";
+
+		const result = periodMonths({ label: "Q2 FY2025", end: "2025-03-29" });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should span twelve months when the label names a fiscal year", () => {
+		const expectedResult = "Oct 2024 – Sep 2025";
+
+		const result = periodMonths({ label: "FY2025", end: "2025-09-27" });
+
+		expect(result).toBe(expectedResult);
 	});
 });

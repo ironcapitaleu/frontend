@@ -213,16 +213,21 @@ first.
   value draws below the zero line. A line chart holds zero too, unless zero
   squeezes every value into the top quarter of the plot, such as shares
   outstanding.
-- **Parts of a whole stack.** Segments stack in one bar per period, in the
-  order of their legend. A negative part, such as the operating loss of a
-  segment, draws below the zero line.
+- **Parts of a whole stack only when no part can be negative.** Such parts,
+  such as revenue by segment, stack in one bar per period, in the order of
+  their legend. A measure that can be negative in a part, such as the
+  operating income of a segment, draws the parts side by side, each against
+  zero. A negative part in a stack still draws below the zero line.
+  [ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md)
+  records why.
 
 **Marks.**
 
 - **Bars** are at most 24 px wide and leave the rest of their slot empty. The
   data end takes a 2 px radius. The end on the zero line is square.
-- **A 2 px gap** in the page color separates bars side by side and the parts
-  of a stack. A mark never takes a stroke around it.
+- **A gap in the page color** separates the marks: 2 px between bars side by
+  side, and 1 px between the parts of a stack, so a stack still reads as one
+  bar. A mark never takes a stroke around it.
 - **Lines** are 2 px wide with round joins. Markers are 8 px dots with a 2 px
   ring in the page color. A line shows a marker at its latest value, at the
   period under the pointer, and at each derived value. A derived value always
@@ -267,20 +272,23 @@ first.
 
 **Tooltip.**
 
-- **The tooltip shows one period.** Hover, focus, or a tap shows it. On a bar
-  chart, the full slot of the period is the target, at least 24 px wide. On a
+- **The pointer on a bar shows that bar.** On a bar chart, the column of a
+  bar is the target: the part of the slot nearest the bar, from the top to the
+  bottom of the plot. In a stack, the pointer height picks the part. The other
+  bars fade to 40%, and nothing else marks the bar. A tap does the same.
+  [ADR 0009](./docs/adr/0009-bar-tooltip-names-one-bar.md) records why. On a
   line chart, a vertical `border` hairline follows the pointer and snaps to the
   nearest period.
-- **The tooltip lists every series of the period.** The period comes first,
-  such as `Q3 FY2025, ended 2025-06-28`. Each row then shows the value in mono
-  `foreground`, the series name in `muted-foreground`, and a short line in the
-  series color. A missing value reads "no value". A derived value adds
-  "derived".
+- **A row shows one series.** Each row shows the value in mono `foreground`,
+  the series name in `muted-foreground`, and a short line in the series color.
+  A missing value reads "no value". A derived value adds "derived". A quiet line
+  under the rows, in `muted-foreground` at the size of a row, names the period
+  and its months, such as `Q3 FY2025 · Apr – Jun 2025`.
 - **The tooltip is a floating surface.** It takes the `popover` fill and the
   shadow of §4. It never covers the period under the pointer.
 - **A keyboard reaches every value.** The plot is one tab stop. Focus shows
-  the tooltip of the first period, and the arrow keys move between periods.
-  `Escape` hides it.
+  the tooltip of the first period, with one row per series, and the arrow keys
+  move between periods. `Escape` hides it.
 
 **The "Data" button.**
 
@@ -862,7 +870,7 @@ Segments reads `segments` and is annual only.
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
 | 3.1 Revenue by Segment | Stacked bars, one part per segment | `segments[].revenue` |
-| 3.2 Operating Income by Segment | Stacked bars, losses below the zero line | `segments[].operating_income` |
+| 3.2 Operating Income by Segment | Bars side by side, one per segment, losses below the zero line | `segments[].operating_income` |
 | 3.3 Latest Fiscal Year by Segment | A table: revenue, operating income, operating margin | `segments[].revenue`, `segments[].operating_income` |
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
 

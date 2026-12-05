@@ -2,23 +2,26 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 import type { ChartPeriod } from "./ChartCard";
-import type { TooltipRow } from "./periodChart";
+import { periodMonths, type TooltipRow } from "./periodChart";
 
 /** Props for {@link PeriodTooltip}. */
 export interface PeriodTooltipProps extends React.ComponentProps<"div"> {
 	/** The period that the tooltip shows. */
 	period: ChartPeriod;
-	/** One row per series, in the order of the legend. `tooltipRows` builds them. */
+	/** The rows to show, in the order of the legend. `tooltipRows` builds them. */
 	rows: readonly TooltipRow[];
 }
 
 /**
- * The tooltip of a period chart (DESIGN.md §3 "Tooltip"). It shows one period:
- * the label and the end date first, then one row per series. A row shows a
- * short line in the series color, the name in `muted-foreground`, and the
- * value in mono `foreground`. A missing value reads "no value", and a derived
- * value adds "derived". The bar chart and the line chart both show it, so a
- * reader meets the same tooltip on every chart.
+ * The tooltip of a period chart (DESIGN.md §3 "Tooltip"). It shows rows of
+ * one period: one row for the bar under the pointer, or one row per series
+ * when the keyboard moves through the periods. A row shows a short line in
+ * the series color, the name in `muted-foreground`, and the value in mono
+ * `foreground`. A missing value reads "no value", and a derived value adds
+ * "derived". A quiet line under the rows names the period and its months, such as
+ * `FY2025 · Oct 2024 – Sep 2025`.
+ * The bar chart and the line chart both show it, so a reader meets the same
+ * tooltip on every chart.
  */
 export function PeriodTooltip({
 	period,
@@ -35,9 +38,6 @@ export function PeriodTooltip({
 			)}
 			{...props}
 		>
-			<div className="font-monospace text-foreground">
-				{period.label}, ended {period.end}
-			</div>
 			<dl className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1">
 				{rows.map((row) => (
 					<div key={row.key} className="contents">
@@ -55,6 +55,9 @@ export function PeriodTooltip({
 					</div>
 				))}
 			</dl>
+			<div className="text-muted-foreground">
+				{period.label} · {periodMonths(period)}
+			</div>
 		</div>
 	);
 }

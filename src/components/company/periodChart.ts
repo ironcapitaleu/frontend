@@ -1,3 +1,5 @@
+import { monthSpan } from "@/lib/company/periodLabels";
+import type { IsoDate } from "@/lib/company/types";
 import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
 
 /** The chart colors in the order of DESIGN.md §3 "Chart colors". */
@@ -81,6 +83,15 @@ export function stackParts(
 		below += value;
 		return part;
 	});
+}
+
+/**
+ * Names the months that a period covers, such as `Oct 2024 – Sep 2025` for a
+ * fiscal year or `Oct – Dec 2024` for a quarter. A label such as `Q1 FY2025`
+ * marks a quarter, and any other label a year.
+ */
+export function periodMonths({ label, end }: ChartPeriod): string {
+	return monthSpan(end as IsoDate, QUARTER_LABEL.test(label) ? 3 : 12);
 }
 
 /** One row of the tooltip: a series and its value in the period. */
@@ -170,4 +181,91 @@ export function valueExtent(
 			: period.filter((value) => value !== null),
 	);
 	return { low: Math.min(0, ...ends), high: Math.max(0, ...ends) };
+}
+
+/** Where a drawn bar sits on the plot, in px. */
+export interface BarBox {
+	readonly left: number;
+	readonly right: number;
+	readonly top: number;
+	readonly bottom: number;
+}
+
+/** The bar under the pointer: its period and its series, by place oldest first and in the legend. */
+export interface PickedBar {
+	readonly period: number;
+	readonly series: number;
+}
+
+/** What {@link pickBar} reads to find the bar under the pointer. All lengths are in px. */
+export interface PickInput {
+	readonly x: number;
+	readonly y: number;
+	/** The left edge of the slot of the first period. */
+	readonly firstSlot: number;
+	/** The width of the slot of one period. */
+	readonly slotWidth: number;
+	readonly periodCount: number;
+	readonly stacked: boolean;
+	/** The center of the bar of each series, from the left edge of its slot. `null` when the series draws no bar. */
+	readonly seriesCenters: readonly (number | null)[];
+	/** The drawn bar of a period and a series, or `null` for a missing value. */
+	readonly boxOf: (period: number, series: number) => BarBox | null;
+}
+
+/**
+ * Finds the bar under the pointer, so the tooltip names one series. A bar
+ * owns the column of the plot nearest its center, so a short bar is as easy
+ * to hit as a tall one. The column of a missing value still picks its series,
+ * so the tooltip reads "no value". In a stack every part shares one column,
+ * so the pointer height picks the part, or the nearest part. A pointer
+ * outside every slot picks nothing.
+ */
+export function pickBar(input: PickInput): PickedBar | null {
+	const { x, y, firstSlot, slotWidth, periodCount, stacked } = input;
+	if (slotWidth <= 0) return null;
+	const period = Math.floor((x - firstSlot) / slotWidth);
+	if (period < 0 || period >= periodCount) return null;
+	const inSlot = x - firstSlot - period * slotWidth;
+	const series = stacked
+		? nearestPart(input, period, y)
+		: nearestColumn(input.seriesCenters, inSlot);
+	return series === null ? null : { period, series };
+}
+
+function nearestColumn(
+	centers: readonly (number | null)[],
+	inSlot: number,
+): number | null {
+	let best: number | null = null;
+	let bestDistance = Number.POSITIVE_INFINITY;
+	centers.forEach((center, series) => {
+		if (center === null) return;
+		const distance = Math.abs(inSlot - center);
+		if (distance < bestDistance) {
+			best = series;
+			bestDistance = distance;
+		}
+	});
+	return best;
+}
+
+function nearestPart(
+	{ seriesCenters, boxOf }: PickInput,
+	period: number,
+	y: number,
+): number | null {
+	let best: number | null = null;
+	let bestDistance = Number.POSITIVE_INFINITY;
+	seriesCenters.forEach((_, series) => {
+		const box = boxOf(period, series);
+		if (box === null) return;
+		const distance =
+			y < box.top ? box.top - y : y > box.bottom ? y - box.bottom : 0;
+		if (distance < bestDistance) {
+			best = series;
+			bestDistance = distance;
+		}
+	});
+	return best;
 }

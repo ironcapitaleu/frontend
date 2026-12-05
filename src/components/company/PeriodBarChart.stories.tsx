@@ -108,6 +108,39 @@ const META_OPERATING_INCOME_BY_SEGMENT: ChartSeriesProps = {
 	})),
 };
 
+/** Card 3.1: Apple revenue by segment. Every part is positive, so the parts stack. */
+const APPLE_REVENUE_BY_SEGMENT: ChartSeriesProps = {
+	periods: toChartPeriods(apple.segments.fiscalYears),
+	series: apple.segments.segments.map((segment) => ({
+		key: segment.member,
+		name: segment.name,
+		points: segment.revenue.map((value) => ({ value })),
+		format: usd,
+	})),
+};
+
+/** Made-up parts of a whole: the second part turns to a loss in FY2024 and FY2025. */
+const STACKED_LOSS: ChartSeriesProps = {
+	periods: [2022, 2023, 2024, 2025].map((year) => ({
+		label: `FY${year}`,
+		end: `${year}-12-31`,
+	})),
+	series: [
+		{
+			key: "core",
+			name: "Core",
+			points: [8e9, 9e9, 10e9, 11e9].map((value) => ({ value })),
+			format: usd,
+		},
+		{
+			key: "new",
+			name: "New business",
+			points: [1e9, 0.5e9, -2e9, -3e9].map((value) => ({ value })),
+			format: usd,
+		},
+	],
+};
+
 /** Made-up values: FY2023 of the first series is missing, and FY2024 is a reported zero. */
 const MISSING_AND_ZERO: ChartSeriesProps = {
 	periods: [2021, 2022, 2023, 2024, 2025].map((year) => ({
@@ -160,14 +193,14 @@ export const RevenueAndNetIncomeLight: Story = {
 };
 
 /**
- * Card 3.2: Meta operating income by segment, stacked. The losses of Reality
- * Labs draw below the zero line.
+ * Card 3.2: Meta operating income by segment, side by side. A part can be a
+ * loss, so the segments do not stack. The losses of Reality Labs draw below
+ * the zero line, each against zero.
  */
 export const OperatingIncomeBySegment: Story = {
 	args: {
 		...META_OPERATING_INCOME_BY_SEGMENT,
 		label: "Operating income by segment, FY2019 to FY2025",
-		layout: "stacked",
 	},
 	play: async ({ canvasElement }) => {
 		const expectedResult = 7;
@@ -184,6 +217,43 @@ export const OperatingIncomeBySegment: Story = {
 export const OperatingIncomeBySegmentLight: Story = {
 	...OperatingIncomeBySegment,
 	globals: { theme: "light" },
+};
+
+/** Card 3.1: Apple revenue by segment, five parts stacked in the order of the legend. */
+export const RevenueBySegment: Story = {
+	args: {
+		...APPLE_REVENUE_BY_SEGMENT,
+		label: "Revenue by segment, FY2015 to FY2026",
+		layout: "stacked",
+	},
+};
+
+/** Card 3.1 in the light theme. */
+export const RevenueBySegmentLight: Story = {
+	...RevenueBySegment,
+	globals: { theme: "light" },
+};
+
+/**
+ * Play test: a stacked part that turns to a loss draws below the zero line,
+ * whatever its place in the legend. The made-up second part loses money in
+ * FY2024 and FY2025.
+ */
+export const StackedLoss: Story = {
+	args: {
+		...STACKED_LOSS,
+		label: "Operating income by part, FY2022 to FY2025",
+		layout: "stacked",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = 2;
+
+		const result = canvasElement.querySelectorAll(
+			'[data-mark="negative"]',
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /**
@@ -264,7 +334,7 @@ async function focusFirstPeriod(canvasElement: HTMLElement) {
 
 /**
  * Play test: the plot is one tab stop. The arrow keys move the tooltip
- * between periods, and `Escape` hides it. FY2015 has no capital expenditures,
+ * between periods, and it lists every series of the period. `Escape` hides it. FY2015 has no capital expenditures,
  * so its row reads "no value".
  */
 export const Keyboard: Story = {
@@ -276,7 +346,7 @@ export const Keyboard: Story = {
 		const page = await focusFirstPeriod(canvasElement);
 
 		await step("Tab shows the first period", async () => {
-			const expectedResult = "FY2014, ended 2014-09-27";
+			const expectedResult = "FY2014 · Oct 2013 – Sep 2014";
 
 			const result = await page.findByText(expectedResult);
 
@@ -291,7 +361,7 @@ export const Keyboard: Story = {
 				const tooltip = canvasElement.querySelector(
 					'[data-slot="period-tooltip"]',
 				);
-				if (!tooltip?.textContent?.startsWith("FY2015")) throw new Error();
+				if (!tooltip?.textContent?.includes("FY2015")) throw new Error();
 				return tooltip.querySelector("dl")?.textContent;
 			});
 
@@ -300,7 +370,7 @@ export const Keyboard: Story = {
 
 		await step("the left arrow moves back", async () => {
 			await userEvent.keyboard("{ArrowLeft}");
-			const expectedResult = "FY2014, ended 2014-09-27";
+			const expectedResult = "FY2014 · Oct 2013 – Sep 2014";
 
 			const result = await page.findByText(expectedResult);
 
@@ -342,12 +412,75 @@ export const DerivedTooltip: Story = {
 			const tooltip = canvasElement.querySelector(
 				'[data-slot="period-tooltip"]',
 			);
-			if (!tooltip?.textContent?.startsWith("Q4 FY2022")) throw new Error();
+			if (!tooltip?.textContent?.includes("Q4 FY2022")) throw new Error();
 			return tooltip.querySelector("dl")?.textContent;
 		});
 
 		await expect(result).toBe(expectedResult);
 	},
+};
+
+/** Moves the pointer to the middle of the bar of `period` and `series`. */
+function pointAt(canvasElement: HTMLElement, period: number, series: number) {
+	const bar = canvasElement.querySelector(
+		`[data-period="${period}"][data-series="${series}"]`,
+	);
+	if (!bar) throw new Error(`No bar for period ${period}, series ${series}`);
+	const { left, top, width, height } = bar.getBoundingClientRect();
+	bar.dispatchEvent(
+		new PointerEvent("pointermove", {
+			bubbles: true,
+			clientX: left + width / 2,
+			clientY: top + height / 2,
+			pointerType: "mouse",
+		}),
+	);
+}
+
+/**
+ * Play test: the pointer on one bar shows that bar only. The tooltip names
+ * its series and value, with the period on a quiet line under it, and the
+ * other bars fade.
+ */
+export const HoverOneBar: Story = {
+	play: async ({ canvasElement, step }) => {
+		pointAt(canvasElement, 2, 1);
+
+		await step("the tooltip shows the net income of FY2016", async () => {
+			const expectedResult = "Net income$45.7BFY2016 · Oct 2015 – Sep 2016";
+
+			const result = await waitFor(() => {
+				const tooltip = canvasElement.querySelector(
+					'[data-slot="period-tooltip"]',
+				);
+				if (!tooltip) throw new Error();
+				return tooltip.textContent;
+			});
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the other bars fade", async () => {
+			const expectedResult = { hovered: "1", other: "0.4" };
+
+			const result = {
+				hovered: canvasElement
+					.querySelector('[data-period="2"][data-series="1"]')
+					?.getAttribute("opacity"),
+				other: canvasElement
+					.querySelector('[data-period="2"][data-series="0"]')
+					?.getAttribute("opacity"),
+			};
+
+			await expect(result).toEqual(expectedResult);
+		});
+	},
+};
+
+/** The pointer on one bar, in the light theme. */
+export const HoverOneBarLight: Story = {
+	...HoverOneBar,
+	globals: { theme: "light" },
 };
 
 /** Card 1.1 on a phone, 390 px wide. */
