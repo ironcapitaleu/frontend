@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { ChartCard } from "@/components/company/ChartCard";
 import { formatInUnit } from "@/components/company/format";
@@ -144,7 +144,8 @@ export const LogLeavesOutLoss: Story = {
 		const expectedResult =
 			"The log scale leaves out values of 0 or less: AMAZON COM INC, ended 2022-12-31.";
 
-		const result = canvasElement.querySelector("p")?.textContent;
+		const result =
+			within(canvasElement).getByText(/^The log scale/).textContent;
 
 		await expect(result).toBe(expectedResult);
 	},

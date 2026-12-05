@@ -294,10 +294,11 @@ export function leftOutOnLog(lines: readonly ComparisonLine[]): LeftOutPoint[] {
 /**
  * Builds the "Data" table of the chart for `ChartCard`. It has one column per
  * calendar year in which a fiscal year ends, or per calendar quarter in which
- * a quarter ends, after its end moves back 7 days. So Apple's quarter that
- * ends on 1 July 2023 takes the column of Q2 2023. Each row names the company
- * and the month its fiscal year ends, such as `NVIDIA, ends January`. Two
- * periods of one company in one column keep the later one.
+ * a quarter ends. It moves the end of a quarter back 7 days before it picks
+ * the column, so Apple's quarter that ends on 1 July 2023 takes Q2 2023. Each
+ * row names the company and the month its fiscal year ends, such as
+ * `NVIDIA, ends January`. Two periods of one company in one column keep the
+ * later one.
  */
 export function comparisonTable(
 	lines: readonly ComparisonLine[],

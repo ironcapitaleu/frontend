@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -199,5 +199,44 @@ describe("ComparisonLineChart", () => {
 		const result = tooltipEnds();
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should announce the period ends when the right arrow moves the tooltip", async () => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		await user.tab();
+		await user.keyboard("{ArrowRight}");
+
+		const expectedResult =
+			"NVIDIA, ended 2017-01-29, $7B. Amazon, ended 2016-12-31, $136B";
+
+		const result = document.querySelector("[aria-live]")?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should announce nothing when the pointer moves over the plot", async () => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		await user.tab();
+		fireEvent.pointerMove(screen.getByRole("group", { name: "Revenue" }));
+
+		const expectedResult = "";
+
+		const result = document.querySelector("[aria-live]")?.textContent;
+
+		expect(result).toBe(expectedResult);
 	});
 });

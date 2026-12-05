@@ -110,7 +110,7 @@ export function ComparisonLineChart({
 	const plot = React.useRef<HTMLDivElement>(null);
 	const span = React.useRef<PlotSpan | null>(null);
 	const [at, setAt] = React.useState<number | null>(null);
-	// A screen reader announces the tooltip when the keyboard moves it, and not on every pointer move.
+	// A screen reader hears the tooltip when the keyboard moves it, and not on every pointer move.
 	const [fromKeyboard, setFromKeyboard] = React.useState(false);
 	const xOf = (time: number) =>
 		span.current === null
@@ -128,11 +128,11 @@ export function ComparisonLineChart({
 				}));
 
 	const pointAt = (event: React.PointerEvent) => {
+		setFromKeyboard(false);
 		const surface = plot.current?.querySelector(".recharts-surface");
 		if (!surface || !span.current) return;
 		const x = event.clientX - surface.getBoundingClientRect().left;
 		const share = (x - span.current.left) / span.current.width;
-		setFromKeyboard(false);
 		setAt(
 			domain[0] + Math.min(1, Math.max(0, share)) * (domain[1] - domain[0]),
 		);
@@ -305,7 +305,18 @@ export function ComparisonLineChart({
 						/>
 					</LineChart>
 				</ChartContainer>
-				<div aria-live={fromKeyboard ? "polite" : "off"}>
+				{/* The region stays live, so a screen reader announces the first keyboard stop too. */}
+				<p aria-live="polite" className="sr-only">
+					{fromKeyboard && at !== null
+						? picked
+								.map(
+									({ line, point }) =>
+										`${line.name}, ended ${point.periodEnd}, ${point.value === null ? "no value" : line.format(point.value)}`,
+								)
+								.join(". ")
+						: ""}
+				</p>
+				<div>
 					{at !== null && picked.length > 0 && (
 						<ComparisonTooltip
 							rows={picked.map(({ line, point }) => ({ line, point }))}
