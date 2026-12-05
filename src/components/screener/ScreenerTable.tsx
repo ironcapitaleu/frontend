@@ -47,9 +47,9 @@ interface ScreenerTableProps
  * Each number header sorts its column (ascending, descending, off) and carries
  * `aria-sort`. The sorted column takes a 40% `accent` tint, so it stands apart
  * from both the plain and the striped rows. A row is selected by a click
- * anywhere on it, or with Enter on the company button. The selected row carries a thin accent
- * mark on its left edge. In a frame narrower than
- * its minimum width, the table scrolls sideways inside the frame.
+ * anywhere on it, or with Enter on the company button. The selected row
+ * carries a thin accent mark on its left edge. In a frame narrower than its
+ * minimum width, the table scrolls sideways inside the frame.
  */
 function ScreenerTable({
 	stocks,
