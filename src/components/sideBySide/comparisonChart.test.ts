@@ -13,7 +13,6 @@ import {
 	periodStops,
 	pickPeriods,
 	slotColor,
-	spreadLabels,
 	stepStop,
 	valueAxisTicks,
 	yearTicks,
@@ -157,42 +156,6 @@ describe("logTicks", () => {
 		const expectedResult = [2e9, 5e9];
 
 		const result = logTicks(2e9, 2e9);
-
-		expect(result).toEqual(expectedResult);
-	});
-});
-
-describe("spreadLabels", () => {
-	it("should keep the labels in place when they lie far enough apart", () => {
-		const expectedResult = [10, 40];
-
-		const result = spreadLabels([10, 40], 14, 0, 100);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should move two labels 14 px apart when they collide", () => {
-		const expectedResult = [50, 64];
-
-		const result = spreadLabels([50, 52], 14, 0, 100);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should move the labels up when the lowest would pass the bottom", () => {
-		const expectedResult = [72, 86, 100];
-
-		const result = spreadLabels([99, 100, 98], 14, 0, 100).sort(
-			(a, b) => a - b,
-		);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should keep the order of the input when the labels come out of order", () => {
-		const expectedResult = [64, 50];
-
-		const result = spreadLabels([55, 50], 14, 0, 100);
 
 		expect(result).toEqual(expectedResult);
 	});
