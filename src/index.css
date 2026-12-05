@@ -29,13 +29,14 @@
 	--secondary-foreground: oklch(0.215 0.011 80.6);
 	--muted: oklch(0.947 0.012 84.6);
 	--muted-foreground: oklch(0.463 0.016 78.2);
-	--accent: oklch(0.93 0.016 82.8);
+	--stripe: oklch(0.935 0.014 84.6);
+	--accent: oklch(0.915 0.018 82.8);
 	--accent-foreground: oklch(0.215 0.011 80.6);
 	--destructive: oklch(0.55 0.22 27.325);
 	/* Gain and loss share lightness and chroma, so neither outweighs the other.
-	   At 0.50 and 0.13 both reach 4.5:1 on `muted`. */
-	--positive: oklch(0.5 0.13 150);
-	--negative: oklch(0.5 0.13 27);
+	   At 0.49 and 0.13 both reach 4.5:1 on `accent`, the darkest fill under a row. */
+	--positive: oklch(0.49 0.13 150);
+	--negative: oklch(0.49 0.13 27);
 	--border: oklch(0.875 0.018 81.3);
 	--input: oklch(0.875 0.018 81.3);
 	--ring: oklch(0.347 0.075 257.2);
@@ -52,7 +53,7 @@
 	--sidebar-foreground: oklch(0.215 0.011 80.6);
 	--sidebar-primary: oklch(0.347 0.075 257.2);
 	--sidebar-primary-foreground: oklch(0.968 0.009 84.6);
-	--sidebar-accent: oklch(0.93 0.016 82.8);
+	--sidebar-accent: oklch(0.915 0.018 82.8);
 	--sidebar-accent-foreground: oklch(0.215 0.011 80.6);
 	--sidebar-border: oklch(0.875 0.018 81.3);
 	--sidebar-ring: oklch(0.347 0.075 257.2);
@@ -74,6 +75,7 @@
 		--secondary: oklch(0.218 0 0);
 		--secondary-foreground: oklch(0.967 0 0);
 		--muted: oklch(0.218 0 0);
+		--stripe: oklch(0.218 0 0);
 		--muted-foreground: oklch(0.715 0 0);
 		--accent: oklch(0.252 0 0);
 		--accent-foreground: oklch(0.967 0 0);
@@ -165,6 +167,7 @@
 	--color-accent: var(--accent);
 	--color-muted-foreground: var(--muted-foreground);
 	--color-muted: var(--muted);
+	--color-stripe: var(--stripe);
 	--color-secondary-foreground: var(--secondary-foreground);
 	--color-secondary: var(--secondary);
 	--color-primary-foreground: var(--primary-foreground);

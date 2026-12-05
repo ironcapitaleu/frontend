@@ -23,7 +23,7 @@ type TableStoryArgs = {
 /**
  * A `Table` sets structured data in rows and columns, as in a printed paper.
  * A 2 px ink rule opens the header, a 1 px ink rule closes it, and a 1 px ink
- * rule closes the table. Every second row takes a faint `muted` stripe, so the
+ * rule closes the table. Every second row takes the `stripe` fill, so the
  * eye holds its row across a wide table. A selected row takes the `accent`
  * fill and a 2 px `primary` mark at its start. Numbers are mono and
  * right-aligned.

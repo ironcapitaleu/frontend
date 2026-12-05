@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04) |
+| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#431](https://github.com/ironcapitaleu/frontend/pull/431), accessed 2026-12-05) |
 | Date | 2026-12-04 |
 | Deciders | The project lead |
 | Ticket | [STA-701](https://linear.app/state-machine/issue/STA-701) |
@@ -37,6 +37,51 @@ Terms:
    them in order, and a series keeps its color when others come and go.
 4. **Gains and losses keep their hues.** In the light theme they drop from lightness 0.52 to 0.50
    and chroma 0.14 to 0.13, so they reach 4.5:1 on the `muted` fill.
+
+
+## Amendment 1: A Darker Table Stripe
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-05 |
+| Ticket | None. The project lead raised it in a chat with the agent that wrote [ironcapitaleu/frontend#429](https://github.com/ironcapitaleu/frontend/pull/429) (accessed 2026-12-05) |
+
+**Reason.** The lead found the light table stripe hard to tell from the page. The stripe used
+`muted` (lightness 0.947) on the page (0.968), a contrast of 1.064:1. The dark stripe reaches
+1.131:1. A darker stripe forces a darker hover fill, and a darker hover fill pulls gains and
+losses below 4.5:1.
+
+**Decision.**
+
+1. **Tables take their own `stripe` token.** Light: `oklch(0.935 0.014 84.6)`, 1.103:1 on the
+   page. Dark: the value of `muted`. `muted` keeps its value for the other quiet fills.
+2. **The light `accent` steps darker,** from `oklch(0.93 0.016 82.8)` to
+   `oklch(0.915 0.018 82.8)`, so a hovered or selected striped row shows (1.063:1 on the stripe).
+3. **Gains and losses drop from lightness 0.50 to 0.49 in the light theme.** On the new `accent`,
+   gains reach 4.58:1 and losses 5.20:1. At 0.50, gains reach 4.39:1, below 4.5:1. This replaces
+   the lightness of part 4 of the decision. The hues and the chroma stay.
+
+**Measured** on 2026-12-05 with the WCAG 2 contrast ratio of each pair of `oklch()` values,
+converted to sRGB with the OKLab matrices: the same math as the `contrast` function of
+`src/index.css.test.ts`.
+
+| Candidate | On the page | `muted-foreground` on it | Gains at 0.50 on it | Gains at 0.49 on it |
+| --------- | ----------- | ------------------------ | ------------------- | ------------------- |
+| Stripe 0.947 (old `muted`) | 1.064 | 6.03 | 4.84 | 5.05 |
+| Stripe 0.935 (chosen) | 1.103 | 5.82 | 4.67 | 4.87 |
+| Stripe 0.930 | 1.120 | 5.73 | 4.60 | 4.80 |
+| Accent 0.930 (old) | 1.120 | 5.73 | 4.60 | 4.80 |
+| Accent 0.915 (chosen) | 1.173 | 5.47 | 4.39 | 4.58 |
+
+A stripe of 0.930 needs an `accent` near 0.905 for the same hover step. Gains at 0.49 reach
+only 4.44:1 there, so the stripe stops at 0.935.
+
+**Consequences.** Every table stripe darkens. Every `accent` fill darkens a step: table hovers,
+the selected row, and the highlighted item of menus, selects, and comboboxes. Gains and losses
+darken slightly in every place they show. The dark theme does not change.
+
+**Not covered.** The dimmed `—` of a missing value stays at 60% of `muted-foreground`. It is
+below 4.5:1 on every fill, before and after this amendment.
 
 ## Options Considered
 
