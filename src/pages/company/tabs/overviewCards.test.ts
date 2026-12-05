@@ -213,6 +213,16 @@ describe("amountFormat", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should write the yen sign when the currency is JPY", () => {
+		const amount = 1.5e9;
+
+		const expectedResult = "¥1.5B";
+
+		const result = amountFormat("JPY")(amount);
+
+		expect(result).toBe(expectedResult);
+	});
 });
 
 describe("formatPercentTick", () => {
