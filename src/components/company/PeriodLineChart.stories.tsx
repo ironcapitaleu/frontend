@@ -1,0 +1,565 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import type { FinancialsBlock, FiscalPeriod } from "@/lib/company/companyFile";
+import type { Nullable } from "@/lib/company/types";
+import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
+import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
+import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
+import { formatInUnit } from "./format";
+import { PeriodLineChart } from "./PeriodLineChart";
+
+/** The latest 20 quarters, five fiscal years (DESIGN.md §8 "The period window"). */
+const QUARTER_WINDOW = 20;
+
+const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
+
+const percent = (value: number) => formatInUnit(value, "percent");
+const shares = (value: number) => formatInUnit(value, "shares");
+const percentTick = (value: number) => `${Math.round(value * 100)}%`;
+
+function toChartPeriods(periods: readonly FiscalPeriod[]): ChartPeriod[] {
+	return periods.map(({ label, endsOn }) => ({ label, end: endsOn }));
+}
+
+/** One series of percent values, with the derived flags when the file gives them. */
+function percentSeries(
+	key: string,
+	name: string,
+	values: readonly Nullable<number>[],
+	derived: readonly boolean[] = [],
+): ChartSeries {
+	return {
+		key,
+		name,
+		points: values.map((value, index) => ({
+			value,
+			derived: derived[index] === true,
+		})),
+		format: percent,
+	};
+}
+
+/** Card 1.2 of `block`: the gross, operating, and net margin. */
+function margins(block: FinancialsBlock): ChartSeriesProps {
+	return {
+		periods: toChartPeriods(block.periods),
+		series: [
+			percentSeries("gross", "Gross margin", block.metrics.grossMargin),
+			percentSeries(
+				"operating",
+				"Operating margin",
+				block.metrics.operatingMargin,
+			),
+			percentSeries("net", "Net margin", block.metrics.netMargin),
+		],
+	};
+}
+
+/** Keeps the latest `count` periods of a chart. */
+function latest(
+	{ periods, series }: ChartSeriesProps,
+	count: number,
+): ChartSeriesProps {
+	return {
+		periods: periods.slice(-count),
+		series: series.map((one) => ({
+			...one,
+			points: one.points.slice(-count),
+		})),
+	};
+}
+
+/** Card 1.2: Apple margins by fiscal year. */
+const APPLE_MARGINS = margins(apple.financials.annual);
+
+/** Card 1.6: NVIDIA shares outstanding at every balance sheet date. */
+const NVIDIA_SHARES: ChartSeriesProps = {
+	periods: nvidia.shares.map(({ period }) => ({
+		label: period.label,
+		end: period.endsOn,
+	})),
+	series: [
+		{
+			key: "sharesOutstanding",
+			name: "Shares outstanding",
+			points: nvidia.shares.map(({ sharesOutstanding }) => ({
+				value: sharesOutstanding,
+			})),
+			format: shares,
+		},
+	],
+};
+
+/** Card 1.7: Amazon R&D share by fiscal year. The file holds no value. */
+const AMAZON_RESEARCH_SHARE: ChartSeriesProps = {
+	periods: toChartPeriods(amazon.financials.annual.periods),
+	series: [
+		percentSeries(
+			"researchDevelopmentShare",
+			"R&D share",
+			amazon.financials.annual.metrics.researchDevelopmentShare,
+		),
+	],
+};
+
+/**
+ * Card 1.7 by quarter: Apple R&D share. Each fourth quarter of R&D is derived,
+ * the year minus three quarters, so its share is derived too.
+ */
+const APPLE_QUARTERLY_RESEARCH_SHARE: ChartSeriesProps = latest(
+	{
+		periods: toChartPeriods(apple.financials.quarterly.periods),
+		series: [
+			percentSeries(
+				"researchDevelopmentShare",
+				"R&D share",
+				apple.financials.quarterly.metrics.researchDevelopmentShare,
+				apple.financials.quarterly.derived("ResearchDevelopment"),
+			),
+		],
+	},
+	QUARTER_WINDOW,
+);
+
+/** Apple free cash flow margin. FY2015 has no value, so FY2014 stands alone. */
+const APPLE_FREE_CASH_FLOW_MARGIN: ChartSeriesProps = {
+	periods: toChartPeriods(apple.financials.annual.periods),
+	series: [
+		percentSeries(
+			"freeCashFlowMargin",
+			"Free cash flow margin",
+			apple.financials.annual.metrics.freeCashFlowMargin,
+		),
+	],
+};
+
+/** Card 3.4: Apple operating margin by business segment. The five ends lie close together. */
+const APPLE_SEGMENT_MARGINS: ChartSeriesProps = {
+	periods: toChartPeriods(apple.segments.fiscalYears),
+	series: apple.segments.segments
+		.filter(({ axis }) => axis === "business")
+		.map((segment) =>
+			percentSeries(
+				segment.member,
+				segment.name,
+				segment.revenue.map((revenue, index) => {
+					const income = segment.operatingIncome[index];
+					return revenue === null || income === null || revenue <= 0
+						? null
+						: income / revenue;
+				}),
+			),
+		),
+};
+
+const meta: Meta<typeof PeriodLineChart> = {
+	title: "Company/PeriodLineChart",
+	component: PeriodLineChart,
+	tags: ["autodocs"],
+	args: {
+		...APPLE_MARGINS,
+		label: "Margins, FY2014 to FY2026",
+		formatTick: percentTick,
+	},
+	decorators: [
+		(Story) => (
+			<div className="p-4">
+				<Story />
+			</div>
+		),
+	],
+};
+
+export default meta;
+
+type Story = StoryObj<typeof PeriodLineChart>;
+
+/** Returns the text of each end label, top to bottom of the series order. */
+function endLabels(canvasElement: HTMLElement): string[] {
+	return [
+		...canvasElement.querySelectorAll('[data-slot="end-labels"] text'),
+	].map((label) => label.textContent ?? "");
+}
+
+/**
+ * Waits until the chart has chosen whether to draw the end labels, and
+ * returns the choice: `"true"` or `"false"`.
+ */
+function endLabelChoice(canvasElement: HTMLElement): Promise<string> {
+	return waitFor(() => {
+		const choice = canvasElement
+			.querySelector('[data-slot="end-labels"]')
+			?.getAttribute("data-fits");
+		if (!choice) throw new Error();
+		return choice;
+	});
+}
+
+/** Moves the mouse over the plot, at the x of the period axis label `label`. */
+function pointAtPeriod(canvasElement: HTMLElement, label: string) {
+	const tick = [
+		...canvasElement.querySelectorAll(".recharts-xAxis-tick-labels text"),
+	].find((text) => text.textContent === label);
+	const plot = canvasElement.querySelector(".recharts-wrapper");
+	if (!tick || !plot) throw new Error(`No period axis label ${label}`);
+	const { left, width } = tick.getBoundingClientRect();
+	const { top, height } = plot.getBoundingClientRect();
+	plot.dispatchEvent(
+		new MouseEvent("mousemove", {
+			bubbles: true,
+			clientX: left + width / 2,
+			clientY: top + height / 2,
+		}),
+	);
+}
+
+/** Waits for the tooltip that names `period`, and returns it. */
+function tooltipOf(canvasElement: HTMLElement, period: string) {
+	return waitFor(() => {
+		const tooltip = canvasElement.querySelector('[data-slot="period-tooltip"]');
+		if (!tooltip?.textContent?.includes(period)) throw new Error();
+		return tooltip;
+	});
+}
+
+/**
+ * Card 1.2: Apple margins, three lines. Each line ends in a marker, and the
+ * ends lie far enough apart to carry their name and latest value.
+ */
+export const Margins: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"Gross margin 48.8%",
+			"Operating margin 33.0%",
+			"Net margin 27.6%",
+		];
+
+		await endLabelChoice(canvasElement);
+		const result = endLabels(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Card 1.2 in the light theme. */
+export const MarginsLight: Story = {
+	...Margins,
+	globals: { theme: "light" },
+};
+
+/**
+ * Play test: card 1.2 at the width of a card in one column of a desktop,
+ * 540 px. The labels take at most a third of the chart, so they show.
+ */
+export const MarginsAtCardWidth: Story = {
+	...Margins,
+	decorators: [
+		(Story) => (
+			<div className="w-[540px]">
+				<Story />
+			</div>
+		),
+	],
+};
+
+/**
+ * Card 1.6: NVIDIA shares outstanding. The values lie far from zero, so the
+ * value axis spans the values alone.
+ */
+export const SharesOutstanding: Story = {
+	args: {
+		...NVIDIA_SHARES,
+		label: "Shares outstanding, Q4 FY2014 to Q2 FY2027",
+		holdsZero: false,
+		formatTick: undefined,
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = "21B";
+
+		const result = await waitFor(() => {
+			const tick = canvasElement.querySelector(
+				".recharts-yAxis-tick-labels text",
+			);
+			if (!tick) throw new Error();
+			return tick.textContent;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Card 1.6 in the light theme. */
+export const SharesOutstandingLight: Story = {
+	...SharesOutstanding,
+	globals: { theme: "light" },
+};
+
+/**
+ * Card 1.7: the Amazon file holds no R&D share. The chart draws no plot, no
+ * line, and no zero, and says that the file holds no values.
+ */
+export const NoValues: Story = {
+	args: {
+		...AMAZON_RESEARCH_SHARE,
+		label: "R&D share, FY2014 to FY2025",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			text: "The company file holds no values for this chart.",
+			plots: 0,
+		};
+
+		const result = {
+			text: canvasElement.querySelector('[data-slot="period-line-chart"]')
+				?.textContent,
+			plots: canvasElement.querySelectorAll("svg.recharts-surface").length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Card 1.7 with no values, in the light theme. */
+export const NoValuesLight: Story = {
+	...NoValues,
+	globals: { theme: "light" },
+};
+
+/**
+ * Play test: a missing value breaks the line. Apple has no free cash flow
+ * margin for FY2015, so the line has two parts, and FY2014 stands alone with
+ * a marker.
+ */
+export const GapBreaksLine: Story = {
+	args: {
+		...APPLE_FREE_CASH_FLOW_MARGIN,
+		label: "Free cash flow margin, FY2014 to FY2026",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = { parts: 2, markedPeriods: ["0", "12"] };
+
+		const path = await waitFor(() => {
+			const found = canvasElement.querySelector(".recharts-line-curve");
+			if (!found) throw new Error();
+			return found.getAttribute("d") ?? "";
+		});
+		const result = {
+			parts: path.match(/M/g)?.length,
+			markedPeriods: [...canvasElement.querySelectorAll("[data-marker]")].map(
+				(marker) => marker.getAttribute("data-period"),
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The broken line in the light theme. */
+export const GapBreaksLineLight: Story = {
+	...GapBreaksLine,
+	globals: { theme: "light" },
+};
+
+/**
+ * Card 1.7 by quarter: Apple R&D share for the latest 20 quarters. Each
+ * fourth quarter is derived, so it keeps a hollow marker, and the legend adds
+ * "Derived quarter". The axis prints one label per fiscal year.
+ */
+export const DerivedQuarters: Story = {
+	args: {
+		...APPLE_QUARTERLY_RESEARCH_SHARE,
+		label: "R&D share, Q1 FY2022 to Q4 FY2026",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = { legend: "Derived quarter", hollow: 5 };
+
+		const result = {
+			legend: within(canvasElement).getByRole("listitem").textContent,
+			hollow: canvasElement.querySelectorAll('[data-marker="hollow"]').length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The derived quarters in the light theme. */
+export const DerivedQuartersLight: Story = {
+	...DerivedQuarters,
+	globals: { theme: "light" },
+};
+
+/** Play test: the pointer on a derived quarter marks it with a hollow marker. */
+export const DerivedUnderPointer: Story = {
+	args: DerivedQuarters.args,
+	play: async ({ canvasElement }) => {
+		pointAtPeriod(canvasElement, "Q4 FY2023");
+		const expectedResult = "hollow";
+
+		const result = await waitFor(() => {
+			const marker = canvasElement.querySelector(
+				".recharts-active-dot [data-marker]",
+			);
+			if (!marker) throw new Error();
+			return marker.getAttribute("data-marker");
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Card 3.4: Apple operating margin by segment. The ends of the five lines
+ * collide, so no line carries a label. The legend names the lines.
+ */
+export const EndLabelsCollide: Story = {
+	args: {
+		...APPLE_SEGMENT_MARGINS,
+		label: "Operating margin by segment, FY2015 to FY2026",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = { labelsFit: "false", legendEntries: 5 };
+
+		const result = {
+			labelsFit: await endLabelChoice(canvasElement),
+			legendEntries: within(canvasElement).getAllByRole("listitem").length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Card 3.4 in the light theme. */
+export const EndLabelsCollideLight: Story = {
+	...EndLabelsCollide,
+	globals: { theme: "light" },
+};
+
+/**
+ * Play test: the pointer shows the whole period. A hairline snaps to the
+ * period, and the tooltip lists every line, to the right of the hairline.
+ */
+export const HoverShowsWholePeriod: Story = {
+	play: async ({ canvasElement }) => {
+		pointAtPeriod(canvasElement, "FY2018");
+		const expectedResult = {
+			rows: "Gross margin38.3%Operating margin26.7%Net margin22.4%",
+			clearOfHairline: true,
+		};
+
+		const tooltip = await tooltipOf(canvasElement, "FY2018");
+		const hairline = canvasElement.querySelector(".recharts-tooltip-cursor");
+		const result = {
+			rows: tooltip.querySelector("dl")?.textContent,
+			clearOfHairline:
+				tooltip.getBoundingClientRect().left >
+				(hairline?.getBoundingClientRect().right ?? Number.POSITIVE_INFINITY),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the plot is one tab stop. The arrow keys move the tooltip
+ * between periods, and it lists every line of the period.
+ */
+export const Keyboard: Story = {
+	play: async ({ canvasElement }) => {
+		await userEvent.tab();
+		await tooltipOf(canvasElement, "FY2014");
+		await userEvent.keyboard("{ArrowRight}");
+		const expectedResult =
+			"Gross margin40.1%Operating margin30.5%Net margin22.8%";
+
+		const tooltip = await tooltipOf(canvasElement, "FY2015");
+		const result = tooltip.querySelector("dl")?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Keeps the earliest `count` periods of a chart. */
+function earliest(
+	{ periods, series }: ChartSeriesProps,
+	count: number,
+): ChartSeriesProps {
+	return {
+		periods: periods.slice(0, count),
+		series: series.map((one) => ({
+			...one,
+			points: one.points.slice(0, count),
+		})),
+	};
+}
+
+/** Shows a chart with a button that keeps only its earliest five periods. */
+function ChartThatLosesPeriods() {
+	const [data, setData] = useState(APPLE_MARGINS);
+	return (
+		<div className="grid gap-2">
+			<button type="button" onClick={() => setData(earliest(data, 5))}>
+				Earliest five years
+			</button>
+			<PeriodLineChart {...data} label="Margins" formatTick={percentTick} />
+		</div>
+	);
+}
+
+/**
+ * Play test: the data changes while the pointer rests on FY2026, a period
+ * that the new data lacks. The chart draws the five new periods, and the
+ * tooltip names FY2018, the new period under the pointer.
+ */
+export const DataChangesUnderPointer: Story = {
+	render: () => <ChartThatLosesPeriods />,
+	play: async ({ canvasElement }) => {
+		pointAtPeriod(canvasElement, "FY2026");
+		await tooltipOf(canvasElement, "FY2026");
+		// `click()` sends no mouse move, so the pointer stays where it rests.
+		within(canvasElement)
+			.getByRole("button", { name: "Earliest five years" })
+			.click();
+		const expectedResult = {
+			periods: 5,
+			tooltipPeriod: "FY2018 · Oct 2017 – Sep 2018",
+		};
+
+		const tooltip = await tooltipOf(canvasElement, "FY2018");
+		const result = {
+			periods: canvasElement.querySelectorAll(
+				".recharts-xAxis-tick-labels text",
+			).length,
+			tooltipPeriod: tooltip.lastElementChild?.textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: card 1.2 on a phone. The labels take more than a third of the
+ * chart width, so none shows.
+ */
+export const Phone: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "false";
+
+		const result = await endLabelChoice(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Card 1.6 on a desktop, in the light theme. */
+export const Desktop: Story = {
+	args: SharesOutstanding.args,
+	globals: {
+		theme: "light",
+		viewport: { value: "desktop", isRotated: false },
+	},
+};

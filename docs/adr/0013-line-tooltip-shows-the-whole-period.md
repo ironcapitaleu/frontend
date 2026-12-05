@@ -1,0 +1,79 @@
+# ADR 0013: The Pointer on a Line Chart Shows the Whole Period
+
+| Field | Value |
+| ----- | ----- |
+| Status | Accepted by the project lead on 2026-12-05 ([STA-741 comment `f99fe1bd`](https://linear.app/state-machine/issue/STA-741#comment-f99fe1bd), accessed 2026-12-05) |
+| Date | 2026-12-05 |
+| Deciders | The project lead |
+| Ticket | [STA-741](https://linear.app/state-machine/issue/STA-741) (accessed 2026-12-05) |
+
+## Context
+
+[ADR 0011](./0011-bar-tooltip-names-one-bar.md) gives the pointer on a bar chart one bar. It leaves
+the line chart open: STA-741 decides whether the pointer on a line shows one line or the whole
+period.
+
+`PeriodLineChart` draws every line chart of one company: the margins (card 1.2), the shares
+outstanding (1.6), the R&D share (1.7), and the operating margin by segment (3.4). The build
+tickets of those cards (STA-748, STA-749, STA-751) follow this choice.
+
+The lines of one chart often lie close together. Margins of one company move together, and the
+operating margins of the segments of one company lie in a narrow band.
+
+Terms:
+
+- **Slot**: the stretch of the period axis that belongs to one period.
+- **Gap between two lines**: the vertical distance on the plot between two lines at one period.
+
+## Decision
+
+1. **The pointer on a line chart shows the whole period.** The pointer anywhere in the slot of a
+   period picks that period. A vertical `border` hairline snaps to the period, each line draws its
+   marker there, and the tooltip lists every line of the period in the order of the legend. A
+   missing value reads "no value".
+2. **The pointer and the keyboard show the same tooltip.** The plot stays one tab stop, and the
+   arrow keys move the same tooltip between periods.
+3. **No line fades under the pointer.** The hairline and the markers mark the period.
+
+## Options Considered
+
+Measured on 2026-12-05 in Storybook at 1280 px, with the Apple fixture of
+`src/test/fixtures/company/` at commit `f6ec826`. The plot is 250 px tall.
+
+| Option | Target | Rows in the tooltip | Apple margins (3 lines, 13 years) | Apple segment margins (5 lines, 12 years) |
+| ------ | ------ | ------------------- | --------------------------------- | ----------------------------------------- |
+| **A, whole period (chosen)** | The slot, 86 px to 108 px wide, full plot height | 1 per line | Every period reads at once | Every period reads at once |
+| B, one line, the nearest within 12 px | 24 px around each line | 1 | Two lines lie less than 24 px apart in 9 of 13 years. Their targets overlap | Two lines lie less than 12 px apart in 12 of 12 years. The smallest gap is 0.2 px |
+| C, one line, the line itself as target | The 2 px stroke | 1 | as B, with a smaller target | as B, with a smaller target |
+
+- **A** keeps the target of a period as large as its slot, and lines that cross or touch do not
+  matter. The pointer and the keyboard show the same tooltip.
+- **B** fails where the lines lie close. On the segment margins, two lines draw almost on top of
+  each other in every year, and the pointer cannot tell them apart.
+- **C** has the faults of B, with a target of 2 px.
+
+## Consequences
+
+- The pointer on a bar chart shows one bar, and the pointer on a line chart shows one period. A
+  bar owns its column, but a line owns no column of its own.
+- With five lines, the tooltip has five rows. It sits beside the hairline and covers no part of the
+  period under the pointer, but it can cover the lines of the next periods.
+- A reader who wants one line alone reads its end label or the "Data" table. The focus of the
+  legend (`DESIGN.md` §3 "Focus") is not built yet, and the hover preview there is a separate
+  gesture.
+- Side by Side draws amounts as lines. Its comparison chart (STA-740) can take this decision, or
+  decide on its own.
+
+## Open Questions
+
+- Whether Side by Side follows: STA-740 answers it.
+- If readers ask for one line at a time, the legend focus answers that. It reopens this decision
+  only if the focus does not.
+
+## Sources
+
+- The gaps between lines: the paths `.recharts-line-curve` of the stories `Margins` and
+  `EndLabelsCollide` of `src/components/company/PeriodLineChart.stories.tsx`, read by a play test
+  in Chromium at 1280 px on 2026-12-05. Apple margins: smallest gap per year 13.5 px to 31.8 px,
+  slot 86 px. Apple segment margins: smallest gap per year 0.2 px to 8.4 px, slot 108 px.
+- [ADR 0011](./0011-bar-tooltip-names-one-bar.md), accepted on 2026-12-05.
