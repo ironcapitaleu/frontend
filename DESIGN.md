@@ -619,6 +619,11 @@ The other sliders use a linear scale.
 | Net debt | `net_debt` | Maximum |
 | Shares, 1Y change | `shares_change_1y` | Maximum |
 
+A bound is in the unit of its field: a ratio is a fraction, and an amount is
+in the currency the company reports in. An amount bound compares the amount
+as filed, whatever the currency.
+[ADR 0012](./docs/adr/0012-screener-filter-bounds.md) records why.
+
 The strip of medians shows the median growth, operating margin, FCF margin,
 net debt, and 1-year change in shares of the result set.
 

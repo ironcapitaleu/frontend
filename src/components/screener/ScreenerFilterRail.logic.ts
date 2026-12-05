@@ -12,7 +12,7 @@ import {
 	isActiveNumericFilter,
 	railFilters,
 	type Stock,
-} from "./screener.logic";
+} from "./sample.logic";
 
 /** The `Stock` fields that hold a number the rail can chart. */
 type NumericStockField =

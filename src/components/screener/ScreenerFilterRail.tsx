@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
-import { EMPTY_FILTERS, type FilterState, type Stock } from "./screener.logic";
+import { EMPTY_FILTERS, type FilterState, type Stock } from "./sample.logic";
 
 import {
 	RAIL_GROUPS,

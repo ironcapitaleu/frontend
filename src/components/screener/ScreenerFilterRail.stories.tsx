@@ -7,7 +7,7 @@ import {
 	EMPTY_FILTERS,
 	type FilterState,
 	STRATEGY_PRESETS,
-} from "./screener.logic";
+} from "./sample.logic";
 import { fakeStockScreenerResults } from "@/test/fixtures/stocks/fake-stock-screener-results";
 
 import { ScreenerFilterRail } from "./ScreenerFilterRail";
