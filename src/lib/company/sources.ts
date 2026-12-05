@@ -30,7 +30,7 @@ import type {
 	SourceGroup,
 	SourceSet,
 	StatementTable,
-	TabKey,
+	SampleTabKey,
 } from "./types";
 import { ratioRanges } from "./valuationRatios";
 import { yieldClaimsOf } from "./valuationYields";
@@ -87,7 +87,7 @@ export function claimsOf(
  * a tab, so it gives no group.
  */
 export function figureGroupsOf(
-	tab: TabKey,
+	tab: SampleTabKey,
 	sections: CompletedSections,
 ): FigureGroup[] {
 	return blockKeys
@@ -236,7 +236,7 @@ type Reader = (sections: CompletedSections) => Nullable<readonly Figure[]>;
 
 /** The tab, the label and the readers of one block. */
 interface Block {
-	readonly tab: TabKey;
+	readonly tab: SampleTabKey;
 	readonly label: string;
 	readonly company: Reader;
 	/** Only a block that draws `SectorBenchmark` figures has this reader. */

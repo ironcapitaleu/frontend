@@ -2,23 +2,26 @@ import type * as React from "react";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 
-import { COMPANY_TABS, tabPath } from "@/lib/company/tabs";
+import { COMPANY_TABS, type PeriodView, tabPath } from "@/lib/company/tabs";
 import type { TabKey } from "@/lib/company/types";
 import type { Assert } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** Props for {@link CompanyTabs}. */
 interface CompanyTabsProps extends Omit<React.ComponentProps<"nav">, "ref"> {
-	/** The ticker the tab links point at, such as `MRDN`. */
+	/** The ticker the tab links point at, such as `AAPL`. */
 	symbol: string;
 	/** The tab of the current URL. Its link carries `aria-current="page"`. */
 	activeTab: TabKey;
+	/** The view of the period switch. The links to the tabs with the switch keep it. */
+	period?: PeriodView;
 }
 
 /**
  * The tab strip of the company page, the second region of every tab
- * (DESIGN.md §8 "Shared Layout"). It links to the seven tabs in the order of
- * `COMPANY_TABS`, which copies the URL table, and sits above a hairline.
+ * (DESIGN.md §8 "Shared Layout"). It links to the five tabs in the order of
+ * `COMPANY_TABS`, which copies the URL table, and sits above a hairline. The
+ * links to Overview and Financials carry the quarterly view of `period`.
  *
  * Each tab is its own URL, so the strip is a `nav` of links, not an ARIA
  * `tablist`. The link of the active tab carries `aria-current="page"` and an
@@ -28,6 +31,7 @@ interface CompanyTabsProps extends Omit<React.ComponentProps<"nav">, "ref"> {
 function CompanyTabs({
 	symbol,
 	activeTab,
+	period = "annual",
 	className,
 	...props
 }: CompanyTabsProps) {
@@ -58,7 +62,7 @@ function CompanyTabs({
 					return (
 						<li key={tab.key}>
 							<Link
-								to={tabPath(symbol, tab)}
+								to={tabPath(symbol, tab, period)}
 								aria-current={active ? "page" : undefined}
 								className={cn(
 									"flex h-12 items-center whitespace-nowrap px-3 text-lg outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:px-4",

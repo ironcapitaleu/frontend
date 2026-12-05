@@ -3,30 +3,52 @@ import { useLocation, useNavigationType } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import App from "../../App";
-import { PrintProvider } from "../../contexts/PrintContext";
-import { alwaysFailingCompanyGateway } from "../../test/fixtures/companies/always-failing";
-import { alwaysFoundCompanyGateway } from "../../test/fixtures/companies/always-found";
-import { alwaysMissingCompanyGateway } from "../../test/fixtures/companies/always-missing";
-import { render, screen, waitFor, within } from "../../test/render";
+import { alwaysFailingCompanySource } from "../../test/fixtures/company/always-failing";
+import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
+import { render, screen, within } from "../../test/render";
 
 const MISSING_TITLE = "We found no company at this address.";
 const MISSING_TAB_TITLE = "The company page has no such tab.";
 
-/** Shows how the router reached its current entry, for the redirect tests. */
+/** Shows how the router reached its current entry, for the redirect and switch tests. */
 function LocationProbe() {
-	const { pathname } = useLocation();
+	const { pathname, search } = useLocation();
 	const navigationType = useNavigationType();
 	return (
-		<output aria-label="Location">{`${navigationType} ${pathname}`}</output>
+		<output aria-label="Location">{`${navigationType} ${pathname}${search}`}</output>
 	);
 }
 
+/** Renders the app with the location probe at `path`, on the gold fixtures. */
+function renderAt(path: string) {
+	render(
+		<>
+			<App />
+			<LocationProbe />
+		</>,
+		{ initialEntries: [path] },
+	);
+}
+
+/** The text of the location probe once the page shows its heading. */
+async function locationOnceLoaded(): Promise<string | null> {
+	await screen.findByRole("heading", { level: 1 });
+	return screen.getByRole("status", { name: "Location" }).textContent;
+}
+
+/** The label of the tab that the strip marks as the current page. */
+async function currentTab(): Promise<string | null | undefined> {
+	const tabs = await screen.findByRole("navigation", {
+		name: "Company sections",
+	});
+	return within(tabs)
+		.getAllByRole("link")
+		.find((link) => link.getAttribute("aria-current") === "page")?.textContent;
+}
+
 describe("CompanyPage", () => {
-	it("should show the loading state when the masthead has not loaded yet", async () => {
-		render(<App />, {
-			companyGateway: alwaysFoundCompanyGateway(),
-			initialEntries: ["/companies/MRDN"],
-		});
+	it("should show the loading state when the company file has not loaded yet", async () => {
+		render(<App />, { initialEntries: ["/companies/AAPL"] });
 
 		const expectedResult = "Loading company";
 
@@ -36,13 +58,10 @@ describe("CompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show the company name as the page heading when the masthead loads at the symbol route", async () => {
-		render(<App />, {
-			companyGateway: alwaysFoundCompanyGateway(),
-			initialEntries: ["/companies/MRDN"],
-		});
+	it("should show the company name as the page heading when the company file loads", async () => {
+		render(<App />, { initialEntries: ["/companies/NVDA"] });
 
-		const expectedResult = "Quillvane Instruments, Inc.";
+		const expectedResult = "NVIDIA CORP";
 
 		const result = (await screen.findByRole("heading", { level: 1 }))
 			.textContent;
@@ -50,75 +69,15 @@ describe("CompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should mark the Overview tab as the current page when the masthead loads at the symbol route", async () => {
-		render(<App />, {
-			companyGateway: alwaysFoundCompanyGateway(),
-			initialEntries: ["/companies/MRDN"],
-		});
-
-		const expectedResult = "Overview";
-
-		const tabs = await screen.findByRole("navigation", {
-			name: "Company sections",
-		});
-		const result = within(tabs)
-			.getAllByRole("link")
-			.find(
-				(link) => link.getAttribute("aria-current") === "page",
-			)?.textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should mark the Shareholder returns tab as the current page when the masthead loads at the returns route", async () => {
-		render(<App />, {
-			companyGateway: alwaysFoundCompanyGateway(),
-			initialEntries: ["/companies/MRDN/returns"],
-		});
-
-		const expectedResult = "Shareholder returns";
-
-		const tabs = await screen.findByRole("navigation", {
-			name: "Company sections",
-		});
-		const result = within(tabs)
-			.getAllByRole("link")
-			.find(
-				(link) => link.getAttribute("aria-current") === "page",
-			)?.textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should draw the Filings card in its panel when the masthead loads at the filings route", async () => {
-		render(<App />, {
-			companyGateway: alwaysFoundCompanyGateway(),
-			initialEntries: ["/companies/MRDN/filings"],
-		});
-
-		const expectedResult = "7.1 Filings We Read";
-
-		const panel = await screen.findByRole("region", { name: "Filings" });
-		const result = (await within(panel).findByRole("heading", { level: 2 }))
-			.textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should link each tab to its URL when the masthead loads", async () => {
-		render(<App />, {
-			companyGateway: alwaysFoundCompanyGateway(),
-			initialEntries: ["/companies/MRDN"],
-		});
+	it("should link the five tabs to their URLs when the company file loads", async () => {
+		render(<App />, { initialEntries: ["/companies/AAPL"] });
 
 		const expectedResult = [
-			"/companies/MRDN",
-			"/companies/MRDN/financials",
-			"/companies/MRDN/valuation",
-			"/companies/MRDN/returns",
-			"/companies/MRDN/relationships",
-			"/companies/MRDN/management",
-			"/companies/MRDN/filings",
+			"/companies/AAPL",
+			"/companies/AAPL/financials",
+			"/companies/AAPL/segments",
+			"/companies/AAPL/returns",
+			"/companies/AAPL/filings",
 		];
 
 		const tabs = await screen.findByRole("navigation", {
@@ -131,30 +90,103 @@ describe("CompanyPage", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should open the Valuation tab when the reader follows its link", async () => {
-		render(<App />, {
-			companyGateway: alwaysFoundCompanyGateway(),
-			initialEntries: ["/companies/MRDN"],
-		});
-		const user = userEvent.setup();
+	it("should open the Segments tab when the tab segment is segments", async () => {
+		render(<App />, { initialEntries: ["/companies/AAPL/segments"] });
 
-		const expectedResult =
-			"3.1 Ratios Against Their Own Ten Years and the Sector";
+		const expectedResult = "Segments";
 
-		await user.click(await screen.findByRole("link", { name: "Valuation" }));
-		const result = (
-			await within(
-				await screen.findByRole("region", { name: "Valuation" }),
-			).findByRole("heading", { level: 2, name: /^3\.1/ })
-		).textContent;
+		const result = await currentTab();
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show the missing state when the gateway knows no company", async () => {
+	it.each(["valuation", "relationships", "management"])(
+		"should replace the URL with Overview when the tab segment is %s",
+		async (segment) => {
+			renderAt(`/companies/AAPL/${segment}`);
+
+			const expectedResult = "REPLACE /companies/AAPL";
+
+			const result = await locationOnceLoaded();
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should replace the URL with the lower-case tab route when the tab segment has capitals", async () => {
+		renderAt("/companies/AAPL/Financials?period=quarterly");
+
+		const expectedResult =
+			"REPLACE /companies/AAPL/financials?period=quarterly";
+
+		const result = await locationOnceLoaded();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should add the quarterly view to the URL when the reader presses Quarterly", async () => {
+		renderAt("/companies/AAPL");
+		const user = userEvent.setup();
+
+		const expectedResult = "PUSH /companies/AAPL?period=quarterly";
+
+		await user.click(await screen.findByRole("button", { name: "Quarterly" }));
+		const result = screen.getByRole("status", { name: "Location" }).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should drop the quarterly view from the URL when the reader presses Annual", async () => {
+		renderAt("/companies/AAPL/financials?period=quarterly");
+		const user = userEvent.setup();
+
+		const expectedResult = "PUSH /companies/AAPL/financials";
+
+		await user.click(await screen.findByRole("button", { name: "Annual" }));
+		const result = screen.getByRole("status", { name: "Location" }).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the quarterly view when the reader moves from Overview to Financials", async () => {
+		renderAt("/companies/AAPL?period=quarterly");
+		const user = userEvent.setup();
+
+		const expectedResult = "PUSH /companies/AAPL/financials?period=quarterly";
+
+		await user.click(await screen.findByRole("link", { name: "Financials" }));
+		const result = screen.getByRole("status", { name: "Location" }).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the period switch when the tab is Overview", async () => {
+		render(<App />, { initialEntries: ["/companies/AAPL"] });
+
+		const expectedResult = "Period";
+
+		const result = (
+			await screen.findByRole("group", { name: "Period" })
+		).getAttribute("aria-label");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show no period switch when the tab is Segments", async () => {
+		render(<App />, { initialEntries: ["/companies/AAPL/segments"] });
+
+		const expectedResult = null;
+
+		await screen.findByRole("heading", { level: 1 });
+		const result = screen.queryByRole("group", { name: "Period" });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the missing state when companies.json does not list the ticker", async () => {
 		render(<App />, {
-			companyGateway: alwaysMissingCompanyGateway(),
-			initialEntries: ["/companies/MRDN"],
+			companySource: alwaysMissingCompanySource(),
+			initialEntries: ["/companies/AAPL"],
 		});
 
 		const expectedResult = MISSING_TITLE;
@@ -165,10 +197,7 @@ describe("CompanyPage", () => {
 	});
 
 	it("should show the missing state when the symbol is not a valid ticker", () => {
-		render(<App />, {
-			companyGateway: alwaysFoundCompanyGateway(),
-			initialEntries: ["/companies/MR..DN"],
-		});
+		render(<App />, { initialEntries: ["/companies/AA..PL"] });
 
 		const expectedResult = MISSING_TITLE;
 
@@ -177,11 +206,8 @@ describe("CompanyPage", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should show the no-such-tab state when the tab is not one of the seven tabs", () => {
-		render(<App />, {
-			companyGateway: alwaysFoundCompanyGateway(),
-			initialEntries: ["/companies/MRDN/news"],
-		});
+	it("should show the no-such-tab state when the tab is not one of the five tabs", () => {
+		render(<App />, { initialEntries: ["/companies/AAPL/news"] });
 
 		const expectedResult = MISSING_TAB_TITLE;
 
@@ -190,13 +216,10 @@ describe("CompanyPage", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should link to the company's Overview when the tab is not one of the seven tabs", () => {
-		render(<App />, {
-			companyGateway: alwaysFoundCompanyGateway(),
-			initialEntries: ["/companies/MRDN/news"],
-		});
+	it("should link to the company's Overview when the tab is not one of the five tabs", () => {
+		render(<App />, { initialEntries: ["/companies/AAPL/news"] });
 
-		const expectedResult = "/companies/MRDN";
+		const expectedResult = "/companies/AAPL";
 
 		const result = screen
 			.getByRole("link", { name: "Open the overview" })
@@ -205,83 +228,10 @@ describe("CompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show the missing state when the symbol is invalid and the tab is unknown", () => {
+	it("should show the failed state when the company file does not load", async () => {
 		render(<App />, {
-			companyGateway: alwaysFoundCompanyGateway(),
-			initialEntries: ["/companies/MR..DN/news"],
-		});
-
-		const expectedResult = MISSING_TITLE;
-
-		const result = screen.getByRole("heading", { level: 1 });
-
-		expect(result).toHaveTextContent(expectedResult);
-	});
-
-	it("should replace the URL with the symbol route when the tab segment is overview", async () => {
-		render(
-			<>
-				<App />
-				<LocationProbe />
-			</>,
-			{
-				companyGateway: alwaysFoundCompanyGateway(),
-				initialEntries: ["/companies/MRDN/overview"],
-			},
-		);
-
-		const expectedResult = "REPLACE /companies/MRDN";
-
-		await screen.findByRole("heading", { level: 1 });
-		const result = screen.getByRole("status", { name: "Location" }).textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should replace the URL with the lower-case tab route when the tab segment has capitals", async () => {
-		render(
-			<>
-				<App />
-				<LocationProbe />
-			</>,
-			{
-				companyGateway: alwaysFoundCompanyGateway(),
-				initialEntries: ["/companies/MRDN/Financials"],
-			},
-		);
-
-		const expectedResult = "REPLACE /companies/MRDN/financials";
-
-		await screen.findByRole("heading", { level: 1 });
-		const result = screen.getByRole("status", { name: "Location" }).textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should mark the Financials tab as the current page when the tab segment has capitals", async () => {
-		render(<App />, {
-			companyGateway: alwaysFoundCompanyGateway(),
-			initialEntries: ["/companies/MRDN/Financials"],
-		});
-
-		const expectedResult = "Financials";
-
-		const tabs = await screen.findByRole("navigation", {
-			name: "Company sections",
-		});
-		const result = within(tabs)
-			.getAllByRole("link")
-			.find(
-				(link) => link.getAttribute("aria-current") === "page",
-			)?.textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should show the failed state when the masthead request fails", async () => {
-		render(<App />, {
-			companyGateway: alwaysFailingCompanyGateway(),
-			initialEntries: ["/companies/MRDN"],
+			companySource: alwaysFailingCompanySource(),
+			initialEntries: ["/companies/AAPL"],
 		});
 
 		const expectedResult = "The company data did not load.";
@@ -289,61 +239,5 @@ describe("CompanyPage", () => {
 		const result = await screen.findByRole("heading", { level: 1 });
 
 		expect(result).toHaveTextContent(expectedResult);
-	});
-
-	it("should open the print dialog once when the reader presses Export on the Overview tab", async () => {
-		const prints: string[] = [];
-		render(
-			<PrintProvider print={() => prints.push("print")}>
-				<App />
-			</PrintProvider>,
-			{
-				companyGateway: alwaysFoundCompanyGateway(),
-				initialEntries: ["/companies/MRDN"],
-			},
-		);
-		const user = userEvent.setup();
-
-		const expectedResult = ["print"];
-
-		const button = await screen.findByRole("button", { name: "Export" });
-		await waitFor(() => {
-			if (button.hasAttribute("disabled")) throw new Error("still loading");
-		});
-		await user.click(button);
-		const result = prints;
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should disable the Export button when the printed summary is still loading", async () => {
-		render(<App />, {
-			companyGateway: {
-				...alwaysFoundCompanyGateway(),
-				getShareholderReturns: () => new Promise(() => {}),
-			},
-			initialEntries: ["/companies/MRDN"],
-		});
-
-		const expectedResult = true;
-
-		const button = await screen.findByRole("button", { name: "Export" });
-		const result = button.hasAttribute("disabled");
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should show no Export button when the masthead loads on the Financials tab", async () => {
-		render(<App />, {
-			companyGateway: alwaysFoundCompanyGateway(),
-			initialEntries: ["/companies/MRDN/financials"],
-		});
-
-		const expectedResult = null;
-
-		await screen.findByRole("heading", { level: 1 });
-		const result = screen.queryByRole("button", { name: "Export" });
-
-		expect(result).toBe(expectedResult);
 	});
 });

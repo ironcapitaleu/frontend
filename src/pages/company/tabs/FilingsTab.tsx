@@ -21,7 +21,7 @@ import {
 import { joinSections, loadedSections } from "./OverviewTab.logic";
 
 /**
- * The Filings tab (DESIGN.md §8 "Filings"). Card 7.1 "Filings We Read" lists
+ * The Filings tab (DESIGN.md §8 "Filings"). Card 5.1 "Filings We Read" lists
  * the filings, newest first. A row of chips, one for each filing type with
  * its count, filters the list. Pressing the selected chip again clears the
  * filter. On a phone, the chips scroll sideways in one row. Each row names the figures the filing feeds, from the other sections. Each load adds
