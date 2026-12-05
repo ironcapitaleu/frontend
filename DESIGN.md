@@ -276,7 +276,7 @@ first.
   bar is the target: the part of the slot nearest the bar, from the top to the
   bottom of the plot. In a stack, the pointer height picks the part. The other
   bars fade to 40%, and nothing else marks the bar. A tap does the same.
-  [ADR 0009](./docs/adr/0009-bar-tooltip-names-one-bar.md) records why. On a
+  [ADR 0011](./docs/adr/0011-bar-tooltip-names-one-bar.md) records why. On a
   line chart, a vertical `border` hairline follows the pointer and snaps to the
   nearest period.
 - **A row shows one series.** Each row shows the value in mono `foreground`,

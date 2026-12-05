@@ -1,4 +1,4 @@
-# ADR 0009: The Pointer on a Bar Chart Shows One Bar
+# ADR 0011: The Pointer on a Bar Chart Shows One Bar
 
 | Field | Value |
 | ----- | ----- |

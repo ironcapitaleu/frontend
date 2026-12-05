@@ -52,7 +52,7 @@ Read on 2026-12-05 from `src/test/fixtures/company/0001326801.json` (Meta, fisca
 
 - Card 3.2 takes as many bars per period as the company has segments, up to five. On a phone,
   five segments and seven years give narrow bars. The tooltip picks one bar by its column, as
-  ADR 0009 says.
+  ADR 0011 says.
 - The total of the segments is not on card 3.2. Card 3.3 and the income statement show it.
 - A chart of parts asks of its data whether a part can be negative. The ticket of each card
   answers it from the field: revenue cannot be negative, and income can.
