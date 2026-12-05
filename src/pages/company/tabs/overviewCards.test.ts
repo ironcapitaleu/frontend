@@ -7,7 +7,7 @@ import {
 	minimalMetrics,
 } from "../../../test/fixtures/company/minimal-company-file";
 import {
-	formatAmount,
+	amountFormat,
 	formatPercentTick,
 	overviewCards,
 	periodSpan,
@@ -193,13 +193,23 @@ describe("periodSpan", () => {
 	});
 });
 
-describe("formatAmount", () => {
-	it("should write a loss with a true minus and no currency sign when the amount is negative", () => {
+describe("amountFormat", () => {
+	it("should write a loss with a true minus and the dollar sign when the currency is USD", () => {
 		const amount = -34.8e9;
 
-		const expectedResult = "−34.8B";
+		const expectedResult = "−$34.8B";
 
-		const result = formatAmount(amount);
+		const result = amountFormat("USD")(amount);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write the euro sign when the currency is EUR", () => {
+		const amount = 750e6;
+
+		const expectedResult = "€750.0M";
+
+		const result = amountFormat("EUR")(amount);
 
 		expect(result).toBe(expectedResult);
 	});

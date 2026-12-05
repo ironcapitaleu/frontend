@@ -167,6 +167,7 @@ export function overviewCards(
 			: 0;
 	const periods = block.periods.slice(from).map(toChartPeriod);
 	const span = periodSpan(block.periods.slice(from));
+	const formatAmount = amountFormat(file.company.currency);
 	return CARDS.map(({ unit, series, name, ...card }) => {
 		const format = unit.kind === "amount" ? formatAmount : formatPercent;
 		return {
@@ -212,11 +213,20 @@ export function periodSpan(periods: readonly FiscalPeriod[]): string {
 }
 
 /**
- * Writes an amount in a short form, such as `416.2B` or `−1.2B`. The caption
- * names the currency of the file, so the amount takes no currency sign.
+ * Returns the writer of an amount in `currency`, the ISO code of the filing
+ * currency. It writes the short form with the symbol of the currency, such
+ * as `$416.2B`, `€750.0M`, or `−$34.8B`. The tooltip and the "Data" table
+ * show it. The value axis keeps plain numbers, and the caption names the code.
  */
-export function formatAmount(value: number): string {
-	return formatInUnit(value, "shares");
+export function amountFormat(currency: string): (value: number) => string {
+	const compact = new Intl.NumberFormat("en-US", {
+		style: "currency",
+		currency,
+		notation: "compact",
+		minimumFractionDigits: 1,
+		maximumFractionDigits: 1,
+	});
+	return (value) => compact.format(value).replace("-", "−");
 }
 
 /** Writes a ratio as a percent, such as `27.6%` for `0.276`. */
