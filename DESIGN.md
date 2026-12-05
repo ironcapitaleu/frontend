@@ -319,6 +319,8 @@ records why the legend focuses a series by fading the others.
 `PeriodBarChart` and `PeriodLineChart` draw the shared `SeriesLegend`, and
 `ChartCard` holds the focus for its chart and its table
 ([ADR 0015](./docs/adr/0015-chart-card-holds-the-legend-focus.md)).
+Cards under one `SeriesFocusProvider` share the focus and the preview, so a
+hover on an entry in one card fades the other series in every card.
 
 - **Each legend entry is a toggle button** with `aria-pressed`. A click,
   `Enter`, or `Space` changes the focus.
