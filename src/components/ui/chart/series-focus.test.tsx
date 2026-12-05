@@ -1,8 +1,9 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
 	fadedKeys,
+	type SeriesFocus,
 	SeriesFocusProvider,
 	toggleFocus,
 	useSeriesFocus,
@@ -177,6 +178,22 @@ describe("SeriesFocusProvider", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should share one focus between two cards when one outer provider holds it", () => {
+		const cards: Record<string, SeriesFocus> = {};
+		const expectedResult = ["nvidia"];
+
+		render(
+			<SeriesFocusProvider keys={KEYS}>
+				<Card name="first" cards={cards} />
+				<Card name="second" cards={cards} />
+			</SeriesFocusProvider>,
+		);
+		act(() => cards.first.toggle("nvidia"));
+		const result = cards.second.focus;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should end the preview when the focus clears", () => {
 		const expectedResult = null;
 
@@ -188,3 +205,30 @@ describe("SeriesFocusProvider", () => {
 		expect(result).toBe(expectedResult);
 	});
 });
+
+/** A card: its own provider, as `ChartCard` places one, around a reader of the focus. */
+function Card({
+	name,
+	cards,
+}: {
+	name: string;
+	cards: Record<string, SeriesFocus>;
+}) {
+	return (
+		<SeriesFocusProvider keys={KEYS}>
+			<FocusReader name={name} cards={cards} />
+		</SeriesFocusProvider>
+	);
+}
+
+/** Stores the focus that the card reads under its name. */
+function FocusReader({
+	name,
+	cards,
+}: {
+	name: string;
+	cards: Record<string, SeriesFocus>;
+}) {
+	cards[name] = useSeriesFocus(KEYS);
+	return null;
+}

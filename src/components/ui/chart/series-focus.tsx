@@ -90,8 +90,9 @@ export function previewsOnHover(): boolean {
  * Holds the focus of the series of the charts inside, such as a chart card
  * and its "Data" table (DESIGN.md §3 "Focus"). It keeps the focus
  * itself, or follows `focus` and `onFocusChange` when the page holds it, such
- * as in a URL. Inside another provider and without `focus`, it passes the
- * outer focus through, so one provider can hold the focus of several cards.
+ * as in a URL. Inside another provider and without `focus` and
+ * `onFocusChange`, it passes the outer focus through, so one provider can
+ * hold the focus of several cards.
  */
 export function SeriesFocusProvider({
 	keys,
@@ -101,7 +102,10 @@ export function SeriesFocusProvider({
 }: SeriesFocusProviderProps) {
 	const outer = React.useContext(SeriesFocusContext);
 	const own = useOwnFocus(keys, focus, onFocusChange);
-	const value = outer !== null && focus === undefined ? outer : own;
+	const value =
+		outer !== null && focus === undefined && onFocusChange === undefined
+			? outer
+			: own;
 	return (
 		<SeriesFocusContext.Provider value={value}>
 			{children}

@@ -715,22 +715,22 @@ export const FadedMarker: Story = {
 	},
 };
 
-/** The tooltip keeps every line. The value of a faded line takes `muted-foreground`. */
+/** The tooltip keeps every line. The value of a faded line takes `muted-foreground`, and the focused line keeps `foreground`. */
 export const FadedTooltipRow: Story = {
 	play: async ({ canvasElement }) => {
-		const expectedResult = true;
+		const expectedResult = [true, true, false];
 
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Net margin" }),
 		);
-		// The click leaves the keyboard focus on "Net margin", and "Show all" follows it.
+		// The click leaves the keyboard focus on "Net margin". "Show all" comes next, then the plot, which shows the first period.
 		await userEvent.tab();
 		await userEvent.tab();
 		const tooltip = await tooltipOf(canvasElement, "FY2014");
-		const result = tooltip
-			.querySelector("dd .font-monospace")
-			?.classList.contains("text-muted-foreground");
+		const result = [...tooltip.querySelectorAll("dd .font-monospace")].map(
+			(value) => value.classList.contains("text-muted-foreground"),
+		);
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
