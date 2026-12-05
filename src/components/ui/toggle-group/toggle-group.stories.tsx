@@ -256,6 +256,7 @@ export const Disabled: Story = {
 // INTERACTIVE EXAMPLES
 // ==========================================
 
+/** A filled icon marks the pressed item, so the item takes no ink fill. */
 export const FilledIcons: Story = {
 	render: () => (
 		<ToggleGroup multiple={true} variant="outline" size="sm">

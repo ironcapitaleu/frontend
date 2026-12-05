@@ -155,6 +155,7 @@ export const WithText: Story = {
 	},
 };
 
+/** A filled icon marks the pressed item, so the item takes no ink fill. */
 export const Bookmark: Story = {
 	render: () => (
 		<Toggle

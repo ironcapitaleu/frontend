@@ -92,3 +92,22 @@ export const OverHundred: Story = {
 export const Phone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 };
+
+/**
+ * Play test: the bar rounds its ends at 2 px, apart from the radius base of
+ * the controls.
+ */
+export const BarRadius: Story = {
+	play: async ({ canvasElement }) => {
+		// The track is aria-hidden, so no role query reaches it.
+		const track = canvasElement.querySelector<HTMLElement>(
+			"[data-slot=share-bar] > div",
+		);
+
+		const expectedResult = "2px";
+
+		const result = track ? getComputedStyle(track).borderTopLeftRadius : null;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
