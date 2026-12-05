@@ -124,6 +124,8 @@ Every neighbor pair passes in both themes, and `src/index.css.test.ts` passes. D
   Teal and olive are now `chart-2` and `chart-5` (12.7 / 12.3 light, 12.1 / 11.8 dark). Ochre and
   olive are now `chart-3` and `chart-5` (ΔE 7.9 for color-blind readers in the dark theme). On
   Side by Side (ADR 0007), these pairs meet only while a slot is free, as before.
+- On Side by Side, navy and ochre meet as `chart-1` and `chart-3` when slot 2 is free, as in
+  `?companies=AAPL,,NVDA`. They stay far apart: 24.7 / 23.6 light, 26.3 / 25.2 dark.
 
 **Not covered.** Which charts give their colors a meaning, such as gains, losses, or measures
 that belong together, and whether the five hues stay.

@@ -451,7 +451,6 @@ export const DerivedTooltip: Story = {
 	},
 };
 
-/** Moves the pointer to the middle of the bar of `period` and `series`. */
 /** Taps an element with a touch, as a phone does. */
 function tapAt(element: Element | null) {
 	if (!element) throw new Error("Nothing to tap");
@@ -466,6 +465,7 @@ function tapAt(element: Element | null) {
 	);
 }
 
+/** Moves the pointer to the middle of the bar of `period` and `series`. */
 function pointAt(canvasElement: HTMLElement, period: number, series: number) {
 	const bar = canvasElement.querySelector(
 		`[data-period="${period}"][data-series="${series}"]`,
@@ -521,8 +521,8 @@ export const HoverOneBar: Story = {
 		});
 
 		await step("the tooltip covers no bar of the period", async () => {
-			pointAt(canvasElement, 2, 0);
 			const expectedResult = false;
+			pointAt(canvasElement, 2, 0);
 
 			const tooltip = await waitFor(() => {
 				const found = canvasElement.querySelector(
@@ -544,8 +544,8 @@ export const HoverOneBar: Story = {
 		await step(
 			"the tooltip covers no bar of the latest period, on its left",
 			async () => {
-				pointAt(canvasElement, 12, 1);
 				const expectedResult = false;
+				pointAt(canvasElement, 12, 1);
 
 				const tooltip = await waitFor(() => {
 					const found = canvasElement.querySelector(
@@ -585,11 +585,14 @@ export const TapThenKeyboard: Story = {
 			if (tooltipShows()) throw new Error();
 		});
 		const page = await focusFirstPeriod(canvasElement);
-		const expectedResult = "FY2014 · Oct 2013 – Sep 2014";
+		const expectedResult = "visible";
 
-		const result = await page.findByText(expectedResult);
+		const label = await page.findByText("FY2014 · Oct 2013 – Sep 2014");
+		const result = getComputedStyle(
+			label.closest(".recharts-tooltip-wrapper") ?? label,
+		).visibility;
 
-		await expect(result.textContent).toBe(expectedResult);
+		await expect(result).toBe(expectedResult);
 	},
 };
 
