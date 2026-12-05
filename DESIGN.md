@@ -301,11 +301,15 @@ The page is composed like a printed page: **rules and whitespace separate,
 boxes do not.**
 [ADR 0003](./docs/adr/0003-broadsheet-composition.md) records why.
 
-- **Radius** comes from one `--radius` base of `0.125rem` (2 px), so corners
-  read as square without looking sharp. The scale (`--radius-sm` …
-  `--radius-4xl`) multiplies the base, from half of it to three times it, so
-  every step stays near square. Prefer the `rounded-*` utilities over pixel
-  radii. Pills (`rounded-full`) stay for avatars and status dots only.
+- **Radius** comes from one `--radius` base of `0.625rem` (10 px), so
+  controls read as soft and the open page keeps its print feel. The scale
+  (`--radius-sm` … `--radius-4xl`) multiplies the base, from half of it
+  (5 px) to three times it (30 px). Controls take `rounded-lg`, the base.
+  Prefer the `rounded-*` utilities over pixel radii. Pills (`rounded-full`)
+  stay for avatars and status dots only. A control 20 px tall, such as the
+  switch, reaches a pill shape at the base.
+  [ADR 0003, Amendment 1](./docs/adr/0003-broadsheet-composition.md) records
+  why.
 - **Rules, not boxes.** A section (`Card`) opens with a 2 px rule in
   `foreground` ink, with its serif title under the rule. A section has no fill
   and no side borders. A hairline in `border` divides lighter things, such as
@@ -422,15 +426,15 @@ generates each new piece with its full file set.
   in `destructive`, and hover darkens the outline. `inverted` fills with ink
   for the actions §7 names. Buttons that act on the page carry
   `.btn-tactile`.
-- **Presets and filter chips.** Outlined in `muted-foreground` at the 2 px
-  radius, with no fill. The active preset and a pressed `FilterChipToggle`
+- **Presets and filter chips.** Outlined in `muted-foreground` at the
+  `rounded-lg` radius, with no fill. The active preset and a pressed `FilterChipToggle`
   are inverted (`bg-foreground text-background`), not accented. A removable
   chip carries its swatch when it names a series.
 - **Switches and toggle groups.** The on state is `primary`, the off track
   is `input`. An `outline` toggle group frames each item in the `input`
-  hairline. A switch is square at the 2 px radius, like its thumb, and casts
-  no shadow.
-- **Badges.** Square at the 2 px radius. Only the `default` badge fills with
+  hairline. A switch takes the `rounded-lg` radius, its thumb the half step,
+  and it casts no shadow.
+- **Badges.** At the `rounded-lg` radius. Only the `default` badge fills with
   `primary`. A `destructive` badge is outlined, with no fill.
 - **Text fields.** `Input` and `InputGroup` are a 1 px `border` frame on the
   `card` surface. Focus draws a solid 1 px `ring` around the frame, with no

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04) |
+| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: Accepted by the project lead on 2026-12-05 ([STA-703 comment `ac8bf806`](https://linear.app/state-machine/issue/STA-703#comment-ac8bf806), accessed 2026-12-05) |
 | Date | 2026-12-04 |
 | Deciders | The project lead |
 | Ticket | [STA-701](https://linear.app/state-machine/issue/STA-701) |
@@ -35,6 +35,35 @@ Terms:
 4. **Controls stay quiet.** Tabs are text with a 2 px `primary` underline on the active one.
    Buttons other than the primary action are outlined. The active preset is inverted.
 5. **Only floating surfaces cast a shadow.**
+
+## Amendment 1: Raise the Radius Base to 10 px
+
+| Field | Value |
+| ----- | ----- |
+| Status | Accepted by the project lead on 2026-12-05 ([STA-703 comment `ac8bf806`](https://linear.app/state-machine/issue/STA-703#comment-ac8bf806), accessed 2026-12-05) |
+| Date | 2026-12-05 |
+| Ticket | [STA-703](https://linear.app/state-machine/issue/STA-703) |
+
+**Context.** Decision 2 set the `--radius` base to 2 px. With STA-702 and STA-703 built on it, the
+lead reviewed the controls on 2026-12-05 and said: "Everything looks so square". The lead compared
+captures of the Financials tab and the screener from before the redesign (commit `4bf57e8`, 10 px
+base), at the 2 px base, and with the 10 px base on the Broadsheet composition, in both themes. The
+lead chose "Restore 10 px everywhere" and said: "10px is so much better" (session of 2026-12-05).
+
+**Decision.** Decision 2 changes: the radius base is `0.625rem` (10 px). The scale multiplies it,
+so `rounded-lg` is 10 px and `rounded-sm` is 5 px. Decisions 1, 3, 4, and 5 stay. Sections remain
+open, with rules and no box, so the larger radius reaches the controls and floating surfaces, not
+the frames.
+
+**Options shown on 2026-12-05.** The 2 px base, a 3, 4, or 6 px radius on the controls only, a 3,
+4, or 6 px base for the whole product, and the 10 px base for the whole product.
+
+**Consequences.**
+
+- Buttons, chips, toggles, badges, fields, and popovers take 10 px corners.
+- A control 20 px tall, such as the switch, reaches a pill shape at the base. The rule on pills
+  for avatars and status dots holds for `rounded-full`.
+- Chart bars set no radius of their own, so the change does not reach them.
 
 ## Options Considered
 

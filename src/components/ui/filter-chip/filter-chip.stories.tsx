@@ -6,7 +6,7 @@ import { FilterChip, FilterChipToggle } from ".";
 /**
  * A `FilterChip` names one active filter, with its bound in mono and a button
  * that removes it. The screener shows a row of chips above the results. The
- * chip is outlined in `muted-foreground` at the 2 px radius, with no fill, so
+ * chip is outlined in `muted-foreground` at the `rounded-lg` radius, with no fill, so
  * it reads as a quiet tag next to the result count.
  *
  * The remove button is labelled "Remove {label} filter" for screen readers.

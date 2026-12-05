@@ -3,7 +3,10 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** The chip that `FilterChip` and `FilterChipToggle` share: outlined in `muted-foreground`, square at the 2 px radius, with no fill. */
+/**
+ * The chip that `FilterChip` and `FilterChipToggle` share: outlined in
+ * `muted-foreground` at the `rounded-lg` radius, with no fill.
+ */
 const CHIP =
 	"inline-flex h-7 max-w-full items-center gap-1.5 rounded-lg border border-muted-foreground bg-transparent pl-2.5 text-base text-foreground";
 

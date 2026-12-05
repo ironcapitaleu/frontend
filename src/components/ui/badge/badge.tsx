@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 /**
- * The look of a badge: a small label, square at the 2 px radius. Only the
+ * The look of a badge: a small label at the `rounded-lg` radius. Only the
  * `default` badge fills with `primary`. The others are quiet.
  */
 const badgeVariants = cva(
