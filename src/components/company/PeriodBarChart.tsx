@@ -142,6 +142,15 @@ export function PeriodBarChart({
 	const plot = React.useRef<HTMLDivElement>(null);
 	const slots = React.useRef<SlotGeometry | null>(null);
 	const [hovered, setHovered] = React.useState<HoveredBar | null>(null);
+	const dataKey = `${periods.map(({ label }) => label).join("|")}#${series
+		.map(({ key }) => key)
+		.join("|")}`;
+	const [hoveredDataKey, setHoveredDataKey] = React.useState(dataKey);
+	if (hoveredDataKey !== dataKey) {
+		// New periods or series move every bar, so the picked bar no longer exists.
+		setHoveredDataKey(dataKey);
+		setHovered(null);
+	}
 	const pick = (event: React.PointerEvent) => {
 		const surface = plot.current?.querySelector(".recharts-surface");
 		if (!surface || !slots.current) return;

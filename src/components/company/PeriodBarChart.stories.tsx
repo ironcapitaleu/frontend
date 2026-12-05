@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import type { FinancialsBlock, FiscalPeriod } from "@/lib/company/companyFile";
@@ -593,6 +594,53 @@ export const TapThenKeyboard: Story = {
 		).visibility;
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Shows a chart with a button that keeps only its latest five periods. */
+function ChartThatLosesPeriods() {
+	const [data, setData] = useState(APPLE_REVENUE_AND_NET_INCOME);
+	return (
+		<div className="grid gap-2">
+			<button type="button" onClick={() => setData(latest(data, 5))}>
+				Latest five years
+			</button>
+			<PeriodBarChart {...data} label="Revenue and net income" />
+		</div>
+	);
+}
+
+/**
+ * Play test: the data changes while the pointer rests on a bar of a period
+ * that the new data lacks. The chart draws the new periods and shows no tooltip.
+ */
+export const DataChangesUnderPointer: Story = {
+	render: () => <ChartThatLosesPeriods />,
+	play: async ({ canvasElement }) => {
+		const tooltipShows = () =>
+			canvasElement.querySelector('[data-slot="period-tooltip"]') !== null;
+		pointAt(canvasElement, 12, 1);
+		await waitFor(() => {
+			if (!tooltipShows()) throw new Error();
+		});
+		within(canvasElement)
+			.getByRole("button", { name: "Latest five years" })
+			.click();
+		const expectedResult = { periods: 5, tooltipShows: false };
+
+		await waitFor(() => {
+			if (canvasElement.querySelector('[data-period="5"]')) throw new Error();
+		});
+		const result = {
+			periods: new Set(
+				[...canvasElement.querySelectorAll("[data-period]")].map((bar) =>
+					bar.getAttribute("data-period"),
+				),
+			).size,
+			tooltipShows: tooltipShows(),
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
