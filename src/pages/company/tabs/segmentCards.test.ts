@@ -1,0 +1,371 @@
+import { describe, expect, it } from "vitest";
+
+import type { SegmentsHistory } from "../../../lib/company/companyFile";
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import {
+	foldParts,
+	type SegmentPart,
+	segmentAxes,
+	segmentCards,
+	segmentMargin,
+	segmentParts,
+	segmentWindow,
+} from "./segmentCards";
+
+const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const meta = parseCompanyFile(goldCompanyFiles.META);
+const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+const alphabet = parseCompanyFile(goldCompanyFiles.GOOGL);
+
+/** A part with one value of revenue and of operating income per fiscal year. */
+function part(
+	name: string,
+	revenue: (number | null)[],
+	operatingIncome: (number | null)[],
+): SegmentPart {
+	return { key: name, name, revenue, operatingIncome };
+}
+
+/** The company file of the minimal fixture with no segments. */
+function fileWithoutSegments() {
+	const file = minimalCompanyFile();
+	return parseCompanyFile({
+		...file,
+		segments: { ...file.segments, segments: [] },
+	});
+}
+
+describe("segmentMargin", () => {
+	it("should divide the operating income by the revenue when both are present and the revenue is above zero", () => {
+		const expectedResult = 0.25;
+
+		const result = segmentMargin(200, 50);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the operating income is missing", () => {
+		const expectedResult = null;
+
+		const result = segmentMargin(200, null);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the revenue is missing", () => {
+		const expectedResult = null;
+
+		const result = segmentMargin(null, 50);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the revenue is zero", () => {
+		const expectedResult = null;
+
+		const result = segmentMargin(0, -50);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the revenue is below zero", () => {
+		const expectedResult = null;
+
+		const result = segmentMargin(-5, 0);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("segmentAxes", () => {
+	it("should list business first when the file holds both axes", () => {
+		const expectedResult = ["business", "geographic"];
+
+		const result = segmentAxes(apple.segments);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return no axis when the file holds no segments", () => {
+		const expectedResult: string[] = [];
+
+		const result = segmentAxes(fileWithoutSegments().segments);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentWindow", () => {
+	it("should keep only the fiscal years with a value when the axis reports a few years", () => {
+		const expectedResult = { from: 9, to: 12 };
+
+		const result = segmentWindow(apple.segments, "geographic");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return null when no segment of the axis holds a value", () => {
+		const history: SegmentsHistory = {
+			...apple.segments,
+			segments: apple.segments.segments.filter(
+				({ axis }) => axis === "business",
+			),
+		};
+
+		const expectedResult = null;
+
+		const result = segmentWindow(history, "geographic");
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("segmentParts", () => {
+	it("should put the segments of the latest year first, largest first, when the company renamed its segments", () => {
+		const expectedResult = [
+			"Compute & Networking",
+			"Graphics",
+			"GPU",
+			"Tegra Processor",
+			"All Other",
+		];
+
+		const result = segmentParts(nvidia.segments, "business", {
+			from: 0,
+			to: 12,
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentParts with six segments", () => {
+	/** Apple's five business regions and a sixth that reports $1 a year. */
+	function appleWithSixSegments(): SegmentsHistory {
+		const business = apple.segments.segments.filter(
+			({ axis }) => axis === "business",
+		);
+		const tiny = {
+			...business[0],
+			member: "Tiny",
+			name: "Tiny",
+			revenue: business[0].revenue.map(() => 1),
+			operatingIncome: business[0].operatingIncome.map(() => 1),
+		};
+		return { ...apple.segments, segments: [tiny, ...business] };
+	}
+
+	it("should keep the four largest segments of the latest year and fold the rest when an axis holds six", () => {
+		const expectedResult = [
+			"Americas",
+			"Europe",
+			"Greater China",
+			"Rest of Asia Pacific",
+			"Other",
+		];
+
+		const result = segmentParts(appleWithSixSegments(), "business", {
+			from: 0,
+			to: 12,
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("foldParts", () => {
+	it("should keep every part when there are five", () => {
+		const parts = ["A", "B", "C", "D", "E"].map((name) => part(name, [1], [1]));
+
+		const expectedResult = ["A", "B", "C", "D", "E"];
+
+		const result = foldParts(parts).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep four parts and fold the rest into Other when there are six", () => {
+		const parts = ["A", "B", "C", "D", "E", "F"].map((name) =>
+			part(name, [1], [1]),
+		);
+
+		const expectedResult = ["A", "B", "C", "D", "Other"];
+
+		const result = foldParts(parts).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should sum the folded parts that hold a value in each year when the fold has gaps", () => {
+		const parts = [
+			...["A", "B", "C", "D"].map((name) => part(name, [1, 1], [1, 1])),
+			part("E", [10, null], [2, null]),
+			part("F", [20, 30], [4, 6]),
+		];
+
+		const expectedResult = {
+			revenue: [30, 30],
+			operatingIncome: [6, 6],
+		};
+
+		const other = foldParts(parts)[4];
+		const result = {
+			revenue: other.revenue,
+			operatingIncome: other.operatingIncome,
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave the revenue of Other missing when a folded part with operating income misses it", () => {
+		const parts = [
+			...["A", "B", "C", "D"].map((name) => part(name, [1], [1])),
+			part("E", [null], [3]),
+			part("F", [20], [4]),
+		];
+
+		const expectedResult = [null];
+
+		const result = foldParts(parts)[4].revenue;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave the operating income of Other missing when a folded part with revenue misses it", () => {
+		const parts = [
+			...["A", "B", "C", "D"].map((name) => part(name, [1], [1])),
+			part("E", [10], [null]),
+			part("F", [20], [4]),
+		];
+
+		const expectedResult = [null];
+
+		const result = foldParts(parts)[4].operatingIncome;
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentCards", () => {
+	it("should number and title the four cards as DESIGN.md §8 does when the axis is business", () => {
+		const expectedResult = [
+			"3.1 Revenue by Segment",
+			"3.2 Operating Income by Segment",
+			"3.3 Latest Fiscal Year by Segment",
+			"3.4 Operating Margin by Segment",
+		];
+
+		const cards = segmentCards(apple, "business");
+		const result = [...cards.charts, cards.table, cards.margins].map(
+			({ number, title }) => `${number} ${title}`,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should stack the revenue and set the operating income side by side when the axis is business", () => {
+		const expectedResult = ["stacked", "grouped", "lines"];
+
+		const cards = segmentCards(apple, "business");
+		const result = [...cards.charts, cards.margins].map(({ form }) => form);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should set the revenue side by side when a segment reports a negative revenue", () => {
+		const file = minimalCompanyFile();
+		const negative = parseCompanyFile(file);
+
+		const expectedResult = "grouped";
+
+		const [card] = segmentCards(negative, "business").charts;
+		const result = card.form;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should bound the margin axis at −100% and 100% when the axis is business", () => {
+		const expectedResult = { low: -1, high: 1 };
+
+		const result = segmentCards(meta, "business").margins.bounds;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the fiscal years and the currency in the caption when the axis is business", () => {
+		const expectedResult = {
+			caption: "FY2015 to FY2026 · USD",
+			label: "Revenue by segment, FY2015 to FY2026",
+		};
+
+		const [card] = segmentCards(apple, "business").charts;
+		const result = { caption: card.caption, label: card.label };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep a loss as a negative operating income when a segment loses money", () => {
+		const expectedResult = -19_193_000_000;
+
+		const [, card] = segmentCards(meta, "business").charts;
+		const result = card.data.series[1].points[6].value;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave the margin missing when the segment reports no operating income", () => {
+		const expectedResult = [null, null, null];
+
+		const result = segmentCards(
+			apple,
+			"geographic",
+		).margins.data.series[0].points.map(({ value }) => value);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should write the latest fiscal year of each segment in the table when the axis is business", () => {
+		const expectedResult = {
+			caption: "FY2025 · USD",
+			rows: [
+				{
+					key: "GoogleServices",
+					name: "Google Services",
+					revenue: "$342.7B",
+					operatingIncome: "$139.4B",
+					margin: "40.7%",
+				},
+				{
+					key: "GoogleCloud",
+					name: "Google Cloud",
+					revenue: "$58.7B",
+					operatingIncome: "$13.9B",
+					margin: "23.7%",
+				},
+				{
+					key: "AllOtherSegments",
+					name: "Other Bets",
+					revenue: "$1.5B",
+					operatingIncome: "−$7.5B",
+					margin: "−488.9%",
+				},
+			],
+		};
+
+		const { table } = segmentCards(alphabet, "business");
+		const result = { caption: table.caption, rows: table.rows };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show the operating income and the margin as missing in the table when the axis is geographic", () => {
+		const expectedResult = { operatingIncome: null, margin: null };
+
+		const [row] = segmentCards(apple, "geographic").table.rows;
+		const result = { operatingIncome: row.operatingIncome, margin: row.margin };
+
+		expect(result).toEqual(expectedResult);
+	});
+});

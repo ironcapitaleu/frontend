@@ -230,7 +230,7 @@ export function amountFormat(currency: string): (value: number) => string {
 }
 
 /** Writes a ratio as a percent, such as `27.6%` for `0.276`. */
-function formatPercent(value: number): string {
+export function formatPercent(value: number): string {
 	return formatInUnit(value, "percent");
 }
 
