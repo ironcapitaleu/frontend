@@ -1,0 +1,89 @@
+# ADR 0009: Focus a Series From the Legend by Fading the Others
+
+| Field | Value |
+| ----- | ----- |
+| Status | Proposed. The project lead confirms |
+| Date | 2026-12-05 |
+| Deciders | The project lead |
+| Ticket | None yet. The build tickets follow the acceptance |
+
+## Context
+
+A chart with up to five series gets hard to read when the reader cares about two of them. On Side
+by Side, five revenue lines over eleven years cross each other, and the reader cannot follow
+Apple against Microsoft alone.
+
+The lead asked on 2026-12-05 for a way to focus a subset of the series, after the charts of
+Artificial Analysis. The lead chose three things in a form the same day:
+
+- The focus applies to every chart with a legend, not only to Side by Side.
+- On Side by Side, the focus lives in the URL, as `?focus=AAPL,MSFT`.
+- A click sets the focus. A hover shows no preview.
+
+The charts of Artificial Analysis were checked in a browser on 2026-12-05
+([Artificial Analysis](https://artificialanalysis.ai), accessed 2026-12-05):
+
+- Each legend entry is a button. A click on an entry keeps that series at full color and drops
+  every other series to an opacity of 0.25. Further clicks add entries to the focus.
+- The faded marks keep their place and their labels. The axes do not rescale.
+- A focused entry takes a tint of its series color. Its tooltip reads "Remove highlight".
+- A hover alone also fades the other series. The URL does not change. `Escape` does not clear
+  the focus.
+
+The choice binds the shared legend of `src/components/ui/chart`, every chart card that uses it,
+and the URL contract of Side by Side.
+
+## Decision
+
+1. **A click on a legend entry focuses its series.** With no focus, the click focuses that series
+   alone. With a focus, the click adds the series to the focus or takes it out. A focus that
+   holds no series, or every series, clears itself.
+2. **The other series fade to an opacity of 0.25.** Their marks, direct labels, and swatches fade.
+   They keep their place, and the axes keep their range. A focused series draws above the faded
+   ones.
+3. **Each legend entry is a toggle button** with `aria-pressed`. A "Show all" link follows the
+   legend while a focus holds. `Escape` on a legend entry clears the focus.
+4. **A hover shows no preview.** Only a click, `Enter`, or `Space` changes the focus.
+5. **The tooltip and the "Data" table keep every series.** The rows of a faded series take
+   `muted-foreground`.
+6. **On Side by Side, the focus lives in the URL** as the parameter `focus`, and applies to every
+   chart and the table of the page. On another page, the focus holds for that chart card until
+   the page reloads.
+
+## Options Considered
+
+- **A, fade the other series from a toggle in the legend (chosen).** The reader keeps the context
+  of the whole chart and sees where the focused series sit in it. A focus that adds no data
+  needs no new load and no new axis.
+- **B, hide the other series and rescale the axes.** This is the default legend click of Recharts.
+  A small series fills the plot, but the reader loses the scale against the others, and the axis
+  jumps on each click. On Side by Side, a hidden company also breaks the rule that the chips name
+  every line on the chart.
+- **C, the focus of Artificial Analysis, with a hover preview.** The lead chose click only. On a
+  phone, a hover does not exist, and on a desktop, a pointer that crosses the legend makes the
+  chart flicker.
+- **D, no focus.** The reader removes companies to compare fewer. That loses the slots and the
+  colors of the removed companies.
+
+## Consequences
+
+- The shared chart legend becomes interactive. Each chart that uses it gets the focus without
+  code of its own.
+- A shared link to Side by Side opens with the same focus. The page cleans `focus` as it cleans
+  `companies`.
+- A faded series at 0.25 holds less than 3:1 against the page. It is context, not a reading
+  target, and the tooltip and the table still give its values in full.
+- The legend entry is a button, so the legend joins the tab order.
+
+## Open Questions
+
+- The small charts of Side by Side carry no legend. The chips act as their legend, so a click on
+  a chip sets the focus too. A review of the build can ask for another control.
+- The opacity of 0.25 comes from Artificial Analysis. A check of the faded lines in the dark theme
+  can ask for another value.
+
+## Sources
+
+- [Artificial Analysis](https://artificialanalysis.ai) (accessed 2026-12-05): the legend, the
+  opacity of 0.25, the hover preview, and the URL that stays the same.
+- The form answers of the project lead in the session of 2026-12-05: scope, URL, and click only.
