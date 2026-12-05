@@ -19,12 +19,12 @@ import {
 	dayOf,
 	drawnPoints,
 	leftOutOnLog,
+	lonePoints,
 	periodStops,
 	pickPeriods,
 	slotColor,
 	spreadLabels,
 	stepStop,
-	lonePoints,
 	valueAxisTicks,
 	yearTicks,
 } from "./comparisonChart";
@@ -161,9 +161,9 @@ export function ComparisonLineChart({
 					end ? [{ line: end.line, point: end.last }] : [],
 				),
 				...lines.flatMap((line, index) =>
-					lonePoints(drawn[index]).map((at) => ({
+					lonePoints(drawn[index]).map((position) => ({
 						line,
-						point: drawn[index][at],
+						point: drawn[index][position],
 					})),
 				),
 				...picked.flatMap(({ line, drawn: point }) =>

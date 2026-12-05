@@ -182,6 +182,38 @@ export const LogLoneValues: Story = {
 	},
 };
 
+/** The marked lone values in the light theme. */
+export const LogLoneValuesLight: Story = {
+	...LogLoneValues,
+	globals: { theme: "light" },
+};
+
+/** No company file holds a value. The chart draws no plot and says so. */
+export const NoValues: Story = {
+	args: {
+		lines: [
+			{
+				...FIVE[0],
+				points: FIVE[0].points.map((point) => ({ ...point, value: null })),
+			},
+		],
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			text: "The company files hold no values for this chart.",
+			plots: 0,
+		};
+
+		const result = {
+			text: canvasElement.querySelector('[data-slot="comparison-line-chart"]')
+				?.textContent,
+			plots: canvasElement.querySelectorAll("svg.recharts-surface").length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** The chart in its card. "Data" swaps in one column per calendar year. */
 export const DataTable: Story = {
 	render: (args) => (

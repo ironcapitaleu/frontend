@@ -1162,8 +1162,8 @@ table for `ChartCard`. No page uses it yet.
   name every line of the main chart, and the tooltip names the lines of every
   chart.
 - **Direct labels name the company** at the end of its line, at least 16 px
-  apart. Each line takes a label, because the latest periods of the companies
-  end in different months. On a phone, a label is the ticker.
+  apart. Each line with a drawn value takes a label, because the latest
+  periods of the companies end in different months. On a phone, a label is the ticker.
 - **One focus holds for the whole page.** The chips, the legend of the main
   chart, and `focus` in the URL show the same focus. The main chart, the three
   small charts, and the rows of the table fade the other companies. A preview
