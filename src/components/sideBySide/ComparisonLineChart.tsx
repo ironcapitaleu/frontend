@@ -319,7 +319,7 @@ export function ComparisonLineChart({
 						: ""}
 				</p>
 				<div className="mt-2 grid md:contents">
-					{/* Below 768 px this hidden copy keeps the slot as tall as a tooltip with a row per company, so the page under the chart never moves. A hint fills the slot until the first tap. */}
+					{/* Below 768 px this hidden copy keeps the slot as tall as a tooltip with a row per company, so the page under the chart never moves. A hint fills the slot while no date is picked. */}
 					<ComparisonTooltip
 						aria-hidden="true"
 						data-slot="comparison-tooltip-reserve"
