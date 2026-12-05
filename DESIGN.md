@@ -1141,6 +1141,8 @@ table for `ChartCard`. No page uses it yet.
   near takes no row. The hairline follows the pointer and does not snap,
   because the companies share no period. The keyboard moves through the
   period ends of every company, oldest first.
+  [ADR 0013](./docs/adr/0013-line-tooltip-shows-the-whole-period.md),
+  Amendment 1, records why.
 - **The "Data" table has one column per calendar year** in which a fiscal year
   ends, or per calendar quarter in which a quarter ends. A quarter of a
   52/53-week calendar can end up to 7 days after the month end it stands for,
