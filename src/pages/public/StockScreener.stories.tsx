@@ -2,9 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
 
+import { CompanySourceProvider } from "@/contexts/CompanySourceContext";
+import { alwaysLoadedCompanySource } from "@/test/fixtures/company/always-loaded";
 import { fakeStockScreenerResults } from "@/test/fixtures/stocks/fake-stock-screener-results";
 
 import StockScreener from "./StockScreener";
+
+const companySource = alwaysLoadedCompanySource();
 
 /**
  * The screener page. "The Screener" is the page's one serif title, above the
@@ -13,8 +17,9 @@ import StockScreener from "./StockScreener";
  * button. Below 768 px, the table becomes a list of result cards.
  *
  * The stories use the built-in sample universe unless they state otherwise.
- * The decorator mirrors `Layout` (a full-height flex column), and a router
- * backs the company links.
+ * The decorator mirrors `Layout` (a full-height flex column), a router backs
+ * the company links, and the six gold fixtures decide which preview links to
+ * a company page.
  */
 const meta: Meta<typeof StockScreener> = {
 	title: "Pages/StockScreener",
@@ -25,16 +30,17 @@ const meta: Meta<typeof StockScreener> = {
 	},
 	decorators: [
 		(Story) => (
-			<MemoryRouter>
-				<div className="min-h-screen flex flex-col">
-					<Story />
-				</div>
-			</MemoryRouter>
+			<CompanySourceProvider source={companySource}>
+				<MemoryRouter>
+					<div className="min-h-screen flex flex-col">
+						<Story />
+					</div>
+				</MemoryRouter>
+			</CompanySourceProvider>
 		),
 	],
 	argTypes: {
 		stocks: { control: { disable: true } },
-		hasCompanyPage: { control: { disable: true } },
 	},
 };
 

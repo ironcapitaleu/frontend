@@ -136,7 +136,8 @@ any other version. No page reads the port yet.
 `fileCompanySource` in `src/lib/company/` reads `/data/companies.json` and
 `/data/companies/<cik>.json` behind the `CompanySource` port. It resolves a
 ticker to a CIK through `companies.json` and parses the company file into five
-sections. It reads schema version 2. No page reads the port yet.
+sections. It reads schema version 2. The company page reads the port, and
+the screener preview asks it whether a company has a page.
 
 ### Project Structure
 

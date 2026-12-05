@@ -41,7 +41,7 @@ import {
 	SheetContent,
 	SheetTitle,
 } from "@/components/ui/sheet";
-import { hasCompanyPage as hasSampleCompanyPage } from "@/lib/company/sampleCompanies";
+import { useHasCompanyPage } from "@/hooks/useHasCompanyPage";
 import { cn } from "@/lib/utils";
 
 import { SAMPLE_STOCKS, sampleRow } from "./StockScreener.sample";
@@ -78,12 +78,6 @@ interface StockScreenerProps {
 	 * the screener's behaviour stays independent of the data it happens to show.
 	 */
 	stocks?: readonly Stock[];
-	/**
-	 * Tells whether a symbol has a company page. Defaults to the sample
-	 * adapter's answer, so the preview never links to a missing company. A
-	 * test passes its own answer for its fake dataset.
-	 */
-	hasCompanyPage?: (symbol: string) => boolean;
 }
 
 /**
@@ -102,7 +96,6 @@ interface StockScreenerProps {
  */
 export default function StockScreener({
 	stocks = SAMPLE_STOCKS,
-	hasCompanyPage = hasSampleCompanyPage,
 }: StockScreenerProps) {
 	const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
 	const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
@@ -123,6 +116,7 @@ export default function StockScreener({
 	const activeCount = countActiveFilters(railFilters(filters));
 	const selectedStock =
 		stocks.find((stock) => stock.symbol === selectedSymbol) ?? null;
+	const hasCompanyPage = useHasCompanyPage(selectedStock?.symbol ?? null);
 
 	const selectStock = (symbol: string) => {
 		setSelectedSymbol(symbol);
@@ -299,9 +293,7 @@ export default function StockScreener({
 			<CompanyPreview
 				stock={selectedStock}
 				filters={filters}
-				hasCompanyPage={
-					selectedStock !== null && hasCompanyPage(selectedStock.symbol)
-				}
+				hasCompanyPage={hasCompanyPage}
 				open={previewOpen}
 				onOpenChange={setPreviewOpen}
 			/>

@@ -4,17 +4,22 @@ import { MemoryRouter } from "react-router";
 
 import { AuthProvider } from "../contexts/AuthContext";
 import { CompanyGatewayProvider } from "../contexts/CompanyGatewayContext";
+import { CompanySourceProvider } from "../contexts/CompanySourceContext";
 import { ThemeProvider } from "../contexts/ThemeContext";
 import type { AuthGateway } from "../lib/auth/gateway";
 import type { CompanyGateway } from "../lib/company/gateway";
+import type { CompanySource } from "../lib/company/source";
 import { alwaysUnauthenticatedAuth } from "./fixtures/auth/always-unauthenticated";
 import { alwaysFoundCompanyGateway } from "./fixtures/companies/always-found";
+import { alwaysLoadedCompanySource } from "./fixtures/company/always-loaded";
 
 interface RenderOptions {
 	/** The auth world to arrange; defaults to signed-out. */
 	gateway?: AuthGateway;
 	/** The company data world to arrange; defaults to a gateway that finds every company. */
 	companyGateway?: CompanyGateway;
+	/** The company files to arrange; defaults to a source that serves the six gold fixtures. */
+	companySource?: CompanySource;
 	/** Initial router history entries; defaults to the home route. */
 	initialEntries?: string[];
 }
@@ -22,13 +27,14 @@ interface RenderOptions {
 /**
  * Renders `ui` inside the app's real provider tree — `ThemeProvider`,
  * `AuthProvider` (with an injected {@link AuthGateway}),
- * `CompanyGatewayProvider` (with an injected {@link CompanyGateway}) and a
+ * `CompanyGatewayProvider` (with an injected {@link CompanyGateway}),
+ * `CompanySourceProvider` (with an injected {@link CompanySource}) and a
  * `MemoryRouter` — so unit and integration tests exercise theme, auth, company
  * data and routing exactly as production does.
  *
  * Pass `gateway` to arrange the auth world, `companyGateway` to arrange the
- * company data, and `initialEntries` to place the router on the route under
- * test. Re-exports everything from
+ * sample company data, `companySource` to arrange the company files, and
+ * `initialEntries` to place the router on the route under test. Re-exports everything from
  * `@testing-library/react`, so a test imports `render`, `screen`, etc. from here.
  */
 export function render(
@@ -36,6 +42,7 @@ export function render(
 	{
 		gateway = alwaysUnauthenticatedAuth(),
 		companyGateway = alwaysFoundCompanyGateway(),
+		companySource = alwaysLoadedCompanySource(),
 		initialEntries = ["/"],
 	}: RenderOptions = {},
 ) {
@@ -44,6 +51,7 @@ export function render(
 			<AppProviders
 				gateway={gateway}
 				companyGateway={companyGateway}
+				companySource={companySource}
 				initialEntries={initialEntries}
 			>
 				{children}
@@ -59,6 +67,7 @@ interface AppProvidersProps extends Required<RenderOptions> {
 function AppProviders({
 	gateway,
 	companyGateway,
+	companySource,
 	initialEntries,
 	children,
 }: AppProvidersProps) {
@@ -66,9 +75,11 @@ function AppProviders({
 		<ThemeProvider>
 			<AuthProvider gateway={gateway}>
 				<CompanyGatewayProvider gateway={companyGateway}>
-					<MemoryRouter initialEntries={initialEntries}>
-						{children}
-					</MemoryRouter>
+					<CompanySourceProvider source={companySource}>
+						<MemoryRouter initialEntries={initialEntries}>
+							{children}
+						</MemoryRouter>
+					</CompanySourceProvider>
 				</CompanyGatewayProvider>
 			</AuthProvider>
 		</ThemeProvider>

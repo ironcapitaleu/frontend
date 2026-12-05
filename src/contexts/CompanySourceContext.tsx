@@ -16,7 +16,8 @@ const defaultSource = fileCompanySource();
 
 /**
  * Gives its subtree one {@link CompanySource}. `useCompanyFile` reads the
- * company file through it.
+ * company file through it, and `useHasCompanyPage` asks it whether a company
+ * has a page.
  *
  * A test passes a named fake through the `source` prop, so no test needs
  * `vi.mock`. Without the prop, the provider uses the file adapter. Pass the

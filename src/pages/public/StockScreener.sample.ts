@@ -132,7 +132,7 @@ export function companyStock(
 	};
 }
 
-/** Meridian Semiconductor (MRDN), the one company with a company page. */
+/** Meridian Semiconductor (MRDN), the sample company of `sampleCompanyGateway`. */
 export const MERIDIAN_STOCK: Stock = companyStock(
 	meridianMasthead,
 	MERIDIAN_SECTIONS,
@@ -140,8 +140,7 @@ export const MERIDIAN_STOCK: Stock = companyStock(
 
 /**
  * Thirteen large companies across five countries, with sample figures.
- * {@link MERIDIAN_STOCK} leads the list, because it is the one with a company
- * page.
+ * {@link MERIDIAN_STOCK} leads the list.
  */
 export const SAMPLE_STOCKS: readonly Stock[] = [
 	MERIDIAN_STOCK,

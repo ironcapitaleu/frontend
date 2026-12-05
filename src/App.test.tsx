@@ -1,7 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { sampleCompanyGateway } from "./lib/company/sampleCompanyGateway";
 import { render, screen, within } from "./test/render";
 import App from "./App";
 
@@ -40,18 +39,15 @@ describe("App", () => {
 		expect(result).toHaveAccessibleName(expectedResult);
 	});
 
-	it("should open the MRDN company page when the reader follows the screener preview link", async () => {
+	it("should open the AAPL company page when the reader follows the screener preview link", async () => {
 		const user = userEvent.setup();
-		render(<App />, {
-			companyGateway: sampleCompanyGateway(),
-			initialEntries: ["/screener"],
-		});
+		render(<App />, { initialEntries: ["/screener"] });
 
-		const expectedResult = "Meridian Semiconductor Corp.";
+		const expectedResult = "Apple Inc.";
 
 		await user.click(
 			within(await screen.findByRole("table")).getByRole("button", {
-				name: /^Meridian Semiconductor/,
+				name: /^Apple/,
 			}),
 		);
 		await user.click(

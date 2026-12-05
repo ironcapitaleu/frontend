@@ -17,7 +17,7 @@ export interface FedFigure {
 }
 
 /**
- * Returns the company figure groups of the six other tabs. Like the sources
+ * Returns the company figure groups of the four other tabs. Like the sources
  * index, it keeps only the groups `isOnScreen` keeps, so no row names a peer
  * filing or a card the screen does not draw.
  */
@@ -59,7 +59,7 @@ const FORM_ORDER: Record<FilingForm, number> = {
 	"13F-HR": 5,
 };
 
-/** One chip of card 7.1: a filing type and how many filings have it. */
+/** One chip of card 5.1: a filing type and how many filings have it. */
 export interface FormCount {
 	readonly form: FilingForm;
 	readonly count: number;

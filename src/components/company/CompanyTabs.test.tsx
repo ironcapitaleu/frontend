@@ -2,29 +2,28 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 
+import type { PeriodView } from "@/lib/company/tabs";
 import type { TabKey } from "@/lib/company/types";
 import { CompanyTabs } from "./CompanyTabs";
 
-function renderTabs(activeTab: TabKey) {
+function renderTabs(activeTab: TabKey, period: PeriodView = "annual") {
 	render(
 		<MemoryRouter>
-			<CompanyTabs symbol="MRDN" activeTab={activeTab} />
+			<CompanyTabs symbol="AAPL" activeTab={activeTab} period={period} />
 		</MemoryRouter>,
 	);
 }
 
 describe("CompanyTabs", () => {
-	it("should link the seven tabs to their URLs in the order of the URL table when rendered for a symbol", () => {
+	it("should link the five tabs to their URLs in the order of the URL table when rendered for a symbol", () => {
 		renderTabs("overview");
 
 		const expectedResult = [
-			["Overview", "/companies/MRDN"],
-			["Financials", "/companies/MRDN/financials"],
-			["Valuation", "/companies/MRDN/valuation"],
-			["Shareholder returns", "/companies/MRDN/returns"],
-			["Relationships", "/companies/MRDN/relationships"],
-			["Management", "/companies/MRDN/management"],
-			["Filings", "/companies/MRDN/filings"],
+			["Overview", "/companies/AAPL"],
+			["Financials", "/companies/AAPL/financials"],
+			["Segments", "/companies/AAPL/segments"],
+			["Shareholder returns", "/companies/AAPL/returns"],
+			["Filings", "/companies/AAPL/filings"],
 		];
 
 		const result = screen
@@ -34,10 +33,28 @@ describe("CompanyTabs", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should mark only the active tab as the current page when the active tab is valuation", () => {
-		renderTabs("valuation");
+	it("should keep the quarterly view in the links to Overview and Financials when the period is quarterly", () => {
+		renderTabs("segments", "quarterly");
 
-		const expectedResult = ["Valuation"];
+		const expectedResult = [
+			"/companies/AAPL?period=quarterly",
+			"/companies/AAPL/financials?period=quarterly",
+			"/companies/AAPL/segments",
+			"/companies/AAPL/returns",
+			"/companies/AAPL/filings",
+		];
+
+		const result = screen
+			.getAllByRole("link")
+			.map((link) => link.getAttribute("href"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark only the active tab as the current page when the active tab is segments", () => {
+		renderTabs("segments");
+
+		const expectedResult = ["Segments"];
 
 		const result = screen
 			.getAllByRole("link")

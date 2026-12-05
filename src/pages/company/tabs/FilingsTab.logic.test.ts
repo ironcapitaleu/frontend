@@ -64,8 +64,8 @@ function tenKBlocks(sections: CompanySections): string[] {
 describe("fedFiguresOf", () => {
 	// The worked example also names "Checks by Area", which reads no figure
 	// until the checks land.
-	it("should name the income statement table and the subsidiaries when the FY2026 10-K row is built from every section", () => {
-		const expectedResult = ["incomeTable", "subsidiaries"];
+	it("should name the income statement table when the FY2026 10-K row is built from every section", () => {
+		const expectedResult = ["incomeTable"];
 
 		const result = tenKBlocks(meridian).filter((block) =>
 			expectedResult.includes(block),
