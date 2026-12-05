@@ -13,7 +13,7 @@ import type { CompanySource } from "./source";
 export const GOLD_FILES_URL = "/data";
 
 /** The schema version of `companies.json` that the adapter reads. */
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 /** Where {@link fileCompanySource} reads the files, and how. */
 export interface FileCompanySourceOptions {
@@ -65,14 +65,14 @@ type CompanyList = ReadonlyMap<string, string>;
 
 /**
  * Reads the `cik` and `tickers` columns of a parsed `companies.json`, schema
- * version 1, into a map from each ticker to its CIK.
+ * version 2, into a map from each ticker to its CIK.
  *
  * @throws InvalidCompanyList when the file does not match its schema.
  */
 export function parseCompanyList(json: unknown): CompanyList {
 	const file = readObject(json, "the file");
 	if (file.schema_version !== SCHEMA_VERSION) {
-		throw new InvalidCompanyList("schema_version is not 1");
+		throw new InvalidCompanyList(`schema_version is not ${SCHEMA_VERSION}`);
 	}
 	const columns = readObject(file.columns, "columns");
 	const ciks = readColumn(columns, "cik", isCik, "a CIK of ten digits");

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { goldCompanyFiles } from "../../test/fixtures/company/gold-company-files";
 import { goldCompanyList } from "../../test/fixtures/company/gold-company-list";
+import servedCompanyList from "../../../scripts/gold-files/fixtures/companies.json?raw";
 import { Ticker } from "../domain/ticker";
 import type { FetchFile } from "../screener/fileScreenerSource";
 import {
@@ -250,11 +251,11 @@ describe("fileCompanySource", () => {
 		const serve = servingFixtures();
 		const fetchFile: FetchFile = async (url) =>
 			url.endsWith("/0000320193.json")
-				? { ok: true, status: 200, json: async () => ({ schema_version: 2 }) }
+				? { ok: true, status: 200, json: async () => ({ schema_version: 1 }) }
 				: serve(url);
 		const source = fileCompanySource({ fetchFile });
 
-		const expectedResult = new UnexpectedSchemaVersion("2");
+		const expectedResult = new UnexpectedSchemaVersion("1");
 
 		const result = source.load(Ticker.parse("AAPL"));
 
@@ -263,6 +264,14 @@ describe("fileCompanySource", () => {
 });
 
 describe("parseCompanyList", () => {
+	it("should map the main ticker of each company when given the list that the build serves", () => {
+		const expectedResult = "0001652044";
+
+		const result = parseCompanyList(JSON.parse(servedCompanyList)).get("GOOGL");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should map every ticker of the fixture to its CIK when given the fixture", () => {
 		const expectedResult = [
 			["AAPL", "0000320193"],
@@ -270,8 +279,11 @@ describe("parseCompanyList", () => {
 			["AMZN", "0001018724"],
 			["NVDA", "0001045810"],
 			["META", "0001326801"],
+			["METAM", "0001326801"],
 			["GOOGL", "0001652044"],
 			["GOOG", "0001652044"],
+			["GOOGN", "0001652044"],
+			["GOOGM", "0001652044"],
 		];
 
 		const result = [...parseCompanyList(goldCompanyList)];
@@ -299,12 +311,12 @@ describe("parseCompanyList", () => {
 		expect(result).toThrow(expectedResult);
 	});
 
-	it("should throw InvalidCompanyList when the schema version is not 1", () => {
+	it("should throw InvalidCompanyList when the schema version is 1", () => {
 		const file = listWith((list) => {
-			list.schema_version = 2;
+			list.schema_version = 1;
 		});
 
-		const expectedResult = new InvalidCompanyList("schema_version is not 1");
+		const expectedResult = new InvalidCompanyList("schema_version is not 2");
 
 		const result = () => parseCompanyList(file);
 

@@ -7,6 +7,7 @@ import type {
 	FiscalPeriod,
 	ReportForm,
 	ReportPeriod,
+	SegmentAxis,
 	SegmentsHistory,
 	ShareCount,
 } from "./companyFile";
@@ -16,6 +17,7 @@ import {
 	UnexpectedSchemaVersion,
 } from "./errors";
 import {
+	daysBetween,
 	fiscalQuarterLabel,
 	fiscalYearLabel,
 	labelYearEndMonth,
@@ -23,7 +25,7 @@ import {
 import type { IsoDate, Nullable } from "./types";
 
 /** The schema version of the company file that this parser reads. */
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 /**
  * The year end month of a company with no annual period and no
@@ -44,6 +46,14 @@ const REPORT_FORMS: readonly ReportForm[] = [
 
 const REPORT_PERIODS: readonly ReportPeriod[] = ["FY", "Q1", "Q2", "Q3", "Q4"];
 
+const SEGMENT_AXES: readonly SegmentAxis[] = ["business", "geographic"];
+
+/**
+ * The days by which the period of report of an annual report can differ from
+ * the end of its annual period. `gold/DESIGN.md` in `arkad` sets it.
+ */
+const ANNUAL_REPORT_WINDOW_DAYS = 7;
+
 /** The gold name of each metric, by its key in {@link FinancialMetrics}. */
 const METRIC_FIELDS: Readonly<Record<keyof FinancialMetrics, string>> = {
 	grossMargin: "gross_margin",
@@ -60,10 +70,10 @@ const METRIC_FIELDS: Readonly<Record<keyof FinancialMetrics, string>> = {
 type Labeler = (endsOn: IsoDate) => string;
 
 /**
- * Parses a company file, `companies/{cik}.json` of schema version 1, into its
+ * Parses a company file, `companies/{cik}.json` of schema version 2, into its
  * five sections. It keeps every `null` as `null`.
  *
- * @throws UnexpectedSchemaVersion when `schema_version` is not 1.
+ * @throws UnexpectedSchemaVersion when `schema_version` is not 2.
  * @throws UnequalColumnLengths when two columns of one table differ in length.
  * @throws InvalidCompanyFile when a field is missing or has the wrong type.
  */
@@ -80,13 +90,12 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 		"financials.annual",
 		fiscalYearLabel,
 	);
-	const latestYearEnd = annual.periods.at(-1)?.endsOn;
-	const yearEndMonth =
-		latestYearEnd === undefined
-			? (company.fiscalYearEndMonth ?? CALENDAR_YEAR_END_MONTH)
-			: labelYearEndMonth(latestYearEnd);
-	const quarterLabel: Labeler = (endsOn) =>
-		fiscalQuarterLabel(endsOn, yearEndMonth);
+	const filings = readFilings(file.filings);
+	const quarterLabel = quarterLabeler(
+		annual.periods,
+		latestAnnualReport(filings),
+		company.fiscalYearEndMonth ?? CALENDAR_YEAR_END_MONTH,
+	);
 	return {
 		company,
 		financials: {
@@ -99,8 +108,72 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 		},
 		shares: readShares(file.shares, quarterLabel),
 		segments: readSegments(file.segments),
-		filings: readFilings(file.filings),
+		filings,
 	};
+}
+
+/**
+ * Labels each quarter by the year end month of the first annual period that
+ * ends with the quarter or after it. A quarter after the latest annual period
+ * takes the month of the latest annual report, such as a 10-KT, when that
+ * report ends a later year. Otherwise it takes the month of the latest annual
+ * period. With neither, every quarter takes `fallbackMonth`. DESIGN.md §8
+ * "Period labels" holds the rule.
+ */
+function quarterLabeler(
+	annualPeriods: readonly FiscalPeriod[],
+	latestReport: Nullable<IsoDate>,
+	fallbackMonth: number,
+): Labeler {
+	const trailingYearEnd = laterYearEnd(
+		annualPeriods.at(-1)?.endsOn ?? null,
+		latestReport,
+	);
+	return (endsOn) => {
+		const yearEnd =
+			annualPeriods.find((period) => period.endsOn >= endsOn)?.endsOn ??
+			trailingYearEnd;
+		const yearEndMonth =
+			yearEnd === null ? fallbackMonth : labelYearEndMonth(yearEnd);
+		return fiscalQuarterLabel(endsOn, yearEndMonth);
+	};
+}
+
+/**
+ * Returns the period of report of the latest filing for a fiscal year
+ * (`fiscal_period` `FY`), or `null` if no filing names one.
+ */
+function latestAnnualReport(
+	filings: readonly FiledReport[],
+): Nullable<IsoDate> {
+	return (
+		filings
+			.filter((filing) => filing.fiscalPeriod === "FY")
+			.map((filing) => filing.periodOfReport)
+			.filter((date): date is IsoDate => date !== null)
+			.sort()
+			.at(-1) ?? null
+	);
+}
+
+/**
+ * Returns the end of the latest year: `report` when it ends a year after
+ * `annualEnd`, and `annualEnd` otherwise. A report within
+ * {@link ANNUAL_REPORT_WINDOW_DAYS} of `annualEnd` is the report of that year.
+ */
+function laterYearEnd(
+	annualEnd: Nullable<IsoDate>,
+	report: Nullable<IsoDate>,
+): Nullable<IsoDate> {
+	if (report === null) {
+		return annualEnd;
+	}
+	if (annualEnd === null) {
+		return report;
+	}
+	return daysBetween(annualEnd, report) > ANNUAL_REPORT_WINDOW_DAYS
+		? report
+		: annualEnd;
 }
 
 function readCompany(file: Record<string, unknown>): CompanyProfile {
@@ -207,6 +280,7 @@ function readSegments(value: unknown): SegmentsHistory {
 			(entry, path) => {
 				const segment = readObject(entry, path);
 				return {
+					axis: readOneOf(SEGMENT_AXES)(segment.axis, `${path}.axis`),
 					member: readString(segment.member, `${path}.member`),
 					name: readString(segment.name, `${path}.name`),
 					revenue: readColumn(

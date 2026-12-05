@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+	daysBetween,
 	fiscalQuarterLabel,
 	fiscalYearLabel,
 	labelYearEndMonth,
@@ -100,6 +101,30 @@ describe("labelYearEndMonth", () => {
 		const expectedResult = 12;
 
 		const result = labelYearEndMonth(date("2026-01-03"));
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("daysBetween", () => {
+	it("should count the days when the second date is later", () => {
+		const expectedResult = 7;
+
+		const result = daysBetween(
+			"2026-01-03" as IsoDate,
+			"2026-01-10" as IsoDate,
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return a negative count across a year end when the second date is earlier", () => {
+		const expectedResult = -3;
+
+		const result = daysBetween(
+			"2026-01-03" as IsoDate,
+			"2025-12-31" as IsoDate,
+		);
 
 		expect(result).toBe(expectedResult);
 	});

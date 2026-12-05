@@ -1,9 +1,9 @@
 {
-	"schema_version": 1,
+	"schema_version": 2,
 	"as_of": "2026-12-04",
 	"company": {
 		"cik": "0001018724",
-		"name": "AMAZON.COM, INC.",
+		"name": "AMAZON COM INC",
 		"tickers": ["AMZN"],
 		"currency": "USD",
 		"fiscal_year_end_month": 12,
@@ -167,6 +167,11 @@
 					14754000000, 15017000000, 15371000000, 20288000000, 22789000000,
 					23074000000, 23273000000
 				],
+				"GrossProfit": [
+					26236000000, 35355000000, 47722000000, 65932000000, 93731000000,
+					114986000000, 152757000000, 197478000000, 225152000000, 270046000000,
+					311671000000, 360510000000
+				],
 				"IncomeTaxExpense": [
 					167000000, 950000000, 1425000000, 769000000, 1197000000, 2374000000,
 					2863000000, 4791000000, -3217000000, 7120000000, 9265000000,
@@ -248,6 +253,11 @@
 					6842000000, 12039000000, 17203000000, 18365000000, 30723000000,
 					38514000000, 66064000000, 46327000000, 46752000000, 84946000000,
 					115877000000, 139514000000
+				],
+				"OperatingExpenses": [
+					26058000000, 33122000000, 43536000000, 61826000000, 81310000000,
+					100445000000, 129858000000, 172599000000, 212904000000, 233194000000,
+					243078000000, 280535000000
 				],
 				"OperatingIncome": [
 					178000000, 2233000000, 4186000000, 4106000000, 12421000000,
@@ -336,7 +346,36 @@
 					7837000000, 7837000000
 				]
 			},
-			"derived": {},
+			"derived": {
+				"GrossProfit": [
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true
+				],
+				"OperatingExpenses": [
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true
+				]
+			},
 			"metrics": {
 				"gross_margin": [
 					0.294826, 0.330402, 0.350931, 0.370684, 0.402474, 0.4099, 0.395678,
@@ -1280,6 +1319,19 @@
 					23155000000, 23260000000, 23273000000, 23449000000, 23504000000,
 					23743000000
 				],
+				"GrossProfit": [
+					5686000000, 5941000000, 5952000000, 8656000000, 7322000000,
+					8025000000, 8603000000, 11406000000, 10262000000, 11224000000,
+					11454000000, 14782000000, 13274000000, 14504000000, 16195000000,
+					21958000000, 20307000000, 22254000000, 23573000000, 27597000000,
+					25780000000, 27067000000, 28679000000, 33460000000, 31195000000,
+					36252000000, 39039000000, 46271000000, 46115000000, 48904000000,
+					47882000000, 54577000000, 49945000000, 54810000000, 56833000000,
+					63564000000, 59567000000, 65010000000, 68061000000, 77408000000,
+					70680000000, 74192000000, 77900000000, 88899000000, 78691000000,
+					86893000000, 91499000000, 103427000000, 94056000000, 104828000000,
+					107371000000
+				],
 				"IncomeTaxExpense": [
 					73000000, 94000000, -205000000, 205000000, 71000000, 266000000,
 					161000000, 453000000, 475000000, 307000000, 229000000, 414000000,
@@ -1548,6 +1600,19 @@
 					18989000000, 25281000000, 25971000000, 45636000000, 17015000000,
 					32515000000, 35525000000, 54459000000, 26032000000, 45387000000,
 					42422000000
+				],
+				"OperatingExpenses": [
+					5540000000, 5956000000, 6496000000, 8065000000, 7067000000,
+					7561000000, 8197000000, 10298000000, 9191000000, 9939000000,
+					10879000000, 13527000000, 12269000000, 13876000000, 15848000000,
+					19831000000, 18380000000, 19271000000, 19849000000, 23811000000,
+					21360000000, 23983000000, 25522000000, 29581000000, 27206000000,
+					30409000000, 32845000000, 39398000000, 37250000000, 41202000000,
+					43030000000, 51117000000, 46276000000, 51493000000, 54308000000,
+					60827000000, 54793000000, 57329000000, 56873000000, 64199000000,
+					55373000000, 59520000000, 60489000000, 67696000000, 60286000000,
+					67722000000, 74077000000, 78450000000, 70204000000, 77367000000,
+					79295000000
 				],
 				"OperatingIncome": [
 					146000000, -15000000, -544000000, 591000000, 255000000, 464000000,
@@ -2207,6 +2272,59 @@
 					false,
 					false
 				],
+				"GrossProfit": [
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true
+				],
 				"IncomeTaxExpense": [
 					false,
 					false,
@@ -2577,6 +2695,59 @@
 					false,
 					false,
 					false
+				],
+				"OperatingExpenses": [
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true,
+					true
 				],
 				"OperatingIncome": [
 					false,
@@ -3244,6 +3415,7 @@
 		],
 		"segments": [
 			{
+				"axis": "business",
 				"member": "AmazonWebServicesSegment",
 				"name": "AWS",
 				"revenue": [
@@ -3258,6 +3430,7 @@
 				]
 			},
 			{
+				"axis": "business",
 				"member": "InternationalSegment",
 				"name": "International",
 				"revenue": [
@@ -3272,6 +3445,7 @@
 				]
 			},
 			{
+				"axis": "business",
 				"member": "NorthAmericaSegment",
 				"name": "North America",
 				"revenue": [
@@ -3283,6 +3457,161 @@
 					1425000000, 2361000000, 2837000000, 7267000000, 7033000000,
 					8651000000, 7271000000, -2847000000, 14877000000, 24967000000,
 					29619000000
+				]
+			},
+			{
+				"axis": "geographic",
+				"member": "DE",
+				"name": "Germany",
+				"revenue": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					37588000000,
+					40856000000,
+					45900000000
+				],
+				"operating_income": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
+				]
+			},
+			{
+				"axis": "geographic",
+				"member": "GB",
+				"name": "United Kingdom",
+				"revenue": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					33591000000,
+					37855000000,
+					43212000000
+				],
+				"operating_income": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
+				]
+			},
+			{
+				"axis": "geographic",
+				"member": "JP",
+				"name": "Japan",
+				"revenue": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					26002000000,
+					27401000000,
+					30688000000
+				],
+				"operating_income": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
+				]
+			},
+			{
+				"axis": "geographic",
+				"member": "NonUs",
+				"name": "Rest of World",
+				"revenue": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					81967000000,
+					93832000000,
+					107467000000
+				],
+				"operating_income": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
+				]
+			},
+			{
+				"axis": "geographic",
+				"member": "US",
+				"name": "United States",
+				"revenue": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					395637000000,
+					438015000000,
+					489657000000
+				],
+				"operating_income": [
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
 				]
 			}
 		]
