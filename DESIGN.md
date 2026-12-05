@@ -1156,7 +1156,7 @@ These rules hold for the charts of this page. Where they differ from the
 chart rules of §3, §6, and §8, they win on this page: the log scale leaves
 out values of 0 or less, the slots can skip a color, the small charts carry no
 legend, the tooltip shows one period per company, and the main chart carries
-the readout strip below in place of direct labels.
+a readout strip in place of direct labels (see "A readout strip" below).
 
 `ComparisonLineChart` in `src/components/sideBySide/` draws the main chart by
 these rules, and `comparisonTable` in `comparisonChart.ts` builds its "Data"
@@ -1178,8 +1178,10 @@ table for `ChartCard`. No page uses it yet.
   pointer, such as "Nearest fiscal year ends to July 2024". Its columns are
   the name, the end date in mono, and the value in mono. A dashed hairline in
   `muted-foreground` follows the pointer and does not snap, because the
-  companies share no period. On a phone the tooltip sits under the plot at
-  full width, so it never covers the points it names. The keyboard moves through the
+  companies share no period. Below 768 px the tooltip sits under the plot at
+  full width, so it never covers the points it names. Its slot keeps the
+  height of a tooltip with a row per company, so the page under the chart
+  never moves. The keyboard moves through the
   period ends of every company, oldest first.
   [ADR 0013](./docs/adr/0013-line-tooltip-shows-the-whole-period.md),
   Amendment 1, records why.

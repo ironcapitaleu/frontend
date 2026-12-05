@@ -98,23 +98,40 @@ export const OneCompanyLight: Story = {
 
 /**
  * Play test: the strip and the plot at a phone width. The keyboard opens the
- * tooltip, which sits under the plot, so it covers no point it names.
+ * tooltip, which sits under the plot, so it covers no point it names. Its slot
+ * keeps its height, so the page under the chart stays still.
  */
 export const Phone: Story = {
 	globals: { viewport: { value: "mobile1" } },
-	play: async ({ canvasElement }) => {
+	play: async ({ canvasElement, step }) => {
+		const chart = canvasElement.querySelector<HTMLElement>(
+			'[data-slot="comparison-line-chart"]',
+		);
+		const heightBefore = chart?.offsetHeight;
 		await userEvent.tab();
-		const expectedResult = "static";
-
-		const result = await waitFor(() => {
-			const tooltip = canvasElement.querySelector(
+		const tooltip = await waitFor(() => {
+			const found = canvasElement.querySelector(
 				'[data-slot="comparison-tooltip"]',
 			);
-			if (!tooltip) throw new Error();
-			return getComputedStyle(tooltip).position;
+			if (!found) throw new Error();
+			return found;
 		});
 
-		await expect(result).toBe(expectedResult);
+		await step("the tooltip sits under the plot", async () => {
+			const expectedResult = "static";
+
+			const result = getComputedStyle(tooltip).position;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the chart keeps its height", async () => {
+			const expectedResult = heightBefore;
+
+			const result = chart?.offsetHeight;
+
+			await expect(result).toBe(expectedResult);
+		});
 	},
 };
 
@@ -365,14 +382,15 @@ export const NearestPeriod: Story = {
 	},
 };
 
-/** Waits for the tooltip, and returns the side of the plot it is pinned to. */
-async function tooltipSide(canvasElement: HTMLElement) {
+/** Waits until the tooltip is pinned to the given side of the plot, and returns that side. */
+async function tooltipSide(canvasElement: HTMLElement, side: "left" | "right") {
 	return waitFor(() => {
 		const tooltip = canvasElement.querySelector<HTMLElement>(
 			'[data-slot="comparison-tooltip"]',
 		);
-		if (!tooltip) throw new Error();
-		return tooltip.style.left === "" ? "right" : "left";
+		const found = tooltip?.style.left === "" ? "right" : "left";
+		if (!tooltip || found !== side) throw new Error();
+		return found;
 	});
 }
 
@@ -387,7 +405,7 @@ export const TooltipSide: Story = {
 			pointAtDate(canvasElement, "2025-08-15");
 			const expectedResult = "left";
 
-			const result = await tooltipSide(canvasElement);
+			const result = await tooltipSide(canvasElement, "left");
 
 			await expect(result).toBe(expectedResult);
 		});
@@ -396,11 +414,7 @@ export const TooltipSide: Story = {
 			pointAtDate(canvasElement, "2017-06-30");
 			const expectedResult = "right";
 
-			const result = await waitFor(async () => {
-				const side = await tooltipSide(canvasElement);
-				if (side !== "right") throw new Error();
-				return side;
-			});
+			const result = await tooltipSide(canvasElement, "right");
 
 			await expect(result).toBe(expectedResult);
 		});

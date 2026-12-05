@@ -45,6 +45,13 @@ const MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
 	year: "numeric",
 	timeZone: "UTC",
 });
+/** A date in September, the month with the longest name. */
+const LONGEST_MONTH = Date.UTC(2000, 8, 1);
+
+/** Names the period and the month of the pointer, such as "Nearest quarter ends to July 2024". */
+function tooltipTitle(period: SideBySidePeriod, time: number) {
+	return `Nearest ${period === "annual" ? "fiscal year" : "quarter"} ends to ${MONTH_YEAR.format(time)}`;
+}
 
 /** The plot area inside the chart, in px from the left edge of the chart. */
 interface PlotSpan {
@@ -311,17 +318,30 @@ export function ComparisonLineChart({
 							].join(". ")
 						: ""}
 				</p>
-				{at !== null && picked.length > 0 && (
+				<div className="mt-2 grid md:contents">
+					{/* Below md this hidden copy keeps the slot as tall as a tooltip with a row per company, so the page under the chart never moves. */}
 					<ComparisonTooltip
-						title={`Nearest ${period === "annual" ? "fiscal year" : "quarter"} ends to ${MONTH_YEAR.format(at)}`}
-						rows={picked.map(({ line, point }) => ({ line, point }))}
-						style={
-							tooltipLeft
-								? { left: (span.current?.left ?? 0) + TOOLTIP_INSET }
-								: { right: TOOLTIP_INSET }
-						}
+						aria-hidden="true"
+						data-slot="comparison-tooltip-reserve"
+						className="invisible md:hidden"
+						title={tooltipTitle(period, LONGEST_MONTH)}
+						rows={lines.flatMap((line) => {
+							const point = line.points.at(-1);
+							return point ? [{ line, point }] : [];
+						})}
 					/>
-				)}
+					{at !== null && picked.length > 0 && (
+						<ComparisonTooltip
+							title={tooltipTitle(period, at)}
+							rows={picked.map(({ line, point }) => ({ line, point }))}
+							style={
+								tooltipLeft
+									? { left: (span.current?.left ?? 0) + TOOLTIP_INSET }
+									: { right: TOOLTIP_INSET }
+							}
+						/>
+					)}
+				</div>
 			</div>
 			{leftOut.length > 0 && (
 				<p className="text-xs text-muted-foreground">
@@ -398,7 +418,7 @@ function ReadoutStrip({
 
 /**
  * The tooltip: a grid of rows pinned to the top of the plot, under a title that
- * names the month of the pointer. Below `md` it sits under the plot at full
+ * names the month of the pointer. Below 768 px it sits under the plot at full
  * width, so it never covers the points it names. A row shows a short line in the slot color, the
  * name, the end date of the period, and the value in mono. A missing value
  * reads "no value".
@@ -406,20 +426,23 @@ function ReadoutStrip({
 function ComparisonTooltip({
 	title,
 	rows,
-	style,
-}: {
+	className,
+	...props
+}: React.ComponentProps<"div"> & {
 	title: string;
 	rows: readonly {
 		line: ComparisonLine;
 		point: ComparisonLine["points"][number];
 	}[];
-	style: React.CSSProperties;
 }) {
 	return (
 		<div
 			data-slot="comparison-tooltip"
-			className="pointer-events-none static z-10 mt-2 grid w-full gap-2 rounded-lg bg-popover px-3 py-2.5 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/10 md:absolute md:top-2 md:mt-0 md:w-max md:min-w-64"
-			style={style}
+			className={cn(
+				"pointer-events-none z-10 col-start-1 row-start-1 grid w-full gap-2 rounded-lg bg-popover px-3 py-2.5 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/10 md:absolute md:top-2 md:w-max md:min-w-64",
+				className,
+			)}
+			{...props}
 		>
 			<p className="text-xs font-semibold">{title}</p>
 			<dl className="grid grid-cols-[auto_auto_auto] items-center gap-x-3 gap-y-1.5">
