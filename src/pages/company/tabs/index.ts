@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { CompanyTab, PeriodView } from "../../../lib/company/tabs";
@@ -13,6 +13,11 @@ export interface TabPanelProps {
 	readonly file: CompanyFile;
 	/** The view of the Annual / Quarterly switch. A tab without the switch is annual. */
 	readonly period: PeriodView;
+	/**
+	 * The Annual / Quarterly switch, or `null` for a tab without it. The panel
+	 * places it in the row of its controls, above its cards.
+	 */
+	readonly periodSwitch: ReactNode;
 }
 
 /**
