@@ -107,7 +107,9 @@ export const Phone: Story = {
 		const chart = canvasElement.querySelector<HTMLElement>(
 			'[data-slot="comparison-line-chart"]',
 		);
-		const heightBefore = chart?.offsetHeight;
+		if (!chart)
+			throw new Error("[MissingChart] The comparison chart did not render");
+		const heightBefore = chart.offsetHeight;
 		await userEvent.tab();
 		const tooltip = await waitFor(() => {
 			const found = canvasElement.querySelector(
@@ -128,7 +130,7 @@ export const Phone: Story = {
 		await step("the chart keeps its height", async () => {
 			const expectedResult = heightBefore;
 
-			const result = chart?.offsetHeight;
+			const result = chart.offsetHeight;
 
 			await expect(result).toBe(expectedResult);
 		});
