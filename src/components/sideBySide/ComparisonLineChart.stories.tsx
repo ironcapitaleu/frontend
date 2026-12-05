@@ -99,7 +99,9 @@ export const OneCompanyLight: Story = {
 /**
  * Play test: the strip and the plot at a phone width. The keyboard opens the
  * tooltip, which sits under the plot, so it covers no point it names. Its slot
- * keeps its height, so the page under the chart stays still.
+ * keeps its height, so the page under the chart stays still. The first stop
+ * names two companies, so the tooltip is shorter than its slot and keeps the
+ * height of its own rows.
  */
 export const Phone: Story = {
 	globals: { viewport: { value: "mobile1" } },
@@ -112,7 +114,7 @@ export const Phone: Story = {
 		const heightBefore = chart.offsetHeight;
 		await userEvent.tab();
 		const tooltip = await waitFor(() => {
-			const found = canvasElement.querySelector(
+			const found = canvasElement.querySelector<HTMLElement>(
 				'[data-slot="comparison-tooltip"]',
 			);
 			if (!found) throw new Error();
@@ -131,6 +133,15 @@ export const Phone: Story = {
 			const expectedResult = heightBefore;
 
 			const result = chart.offsetHeight;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the tooltip keeps the height of its rows", async () => {
+			const slot = tooltip.parentElement?.offsetHeight ?? 0;
+			const expectedResult = true;
+
+			const result = tooltip.offsetHeight < slot;
 
 			await expect(result).toBe(expectedResult);
 		});

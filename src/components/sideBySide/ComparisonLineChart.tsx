@@ -439,7 +439,7 @@ function ComparisonTooltip({
 		<div
 			data-slot="comparison-tooltip"
 			className={cn(
-				"pointer-events-none z-10 col-start-1 row-start-1 grid w-full gap-2 rounded-lg bg-popover px-3 py-2.5 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/10 md:absolute md:top-2 md:w-max md:min-w-64",
+				"pointer-events-none z-10 col-start-1 row-start-1 grid w-full self-start gap-2 rounded-lg bg-popover px-3 py-2.5 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/10 md:absolute md:top-2 md:w-max md:min-w-64",
 				className,
 			)}
 			{...props}
@@ -456,7 +456,7 @@ function ComparisonTooltip({
 							/>
 							{line.name}
 						</dt>
-						<dd className="font-monospace text-sm text-muted-foreground">
+						<dd className="font-monospace text-sm whitespace-nowrap text-muted-foreground">
 							{point.periodEnd}
 						</dd>
 						<dd className="text-right">
