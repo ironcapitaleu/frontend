@@ -8,6 +8,7 @@ import { useThemeContext } from "../contexts/ThemeContext";
 const NAV_LINKS = [
 	{ label: "Home", to: "/" },
 	{ label: "Screener", to: "/screener" },
+	{ label: "Side by Side", to: "/side-by-side" },
 	{ label: "About", to: "/about" },
 	{ label: "Contact", to: "/contact" },
 	{ label: "Sign in", to: "/login" },

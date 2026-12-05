@@ -23,3 +23,26 @@ export interface CompanySource {
 	 */
 	load(ticker: Ticker): Promise<CompanyFile>;
 }
+
+/** One company of `companies.json`: its name and its tickers, main ticker first. */
+export interface CompanyListing {
+	/** The name as filed, such as `Apple Inc.`. */
+	readonly name: string;
+	/** Every ticker of the company in upper case. The first is the main ticker. */
+	readonly tickers: readonly string[];
+}
+
+/**
+ * The app's port for the list of every company that has a company file. The
+ * file adapter (`fileCompanySource`) reads `companies.json`. Test fakes
+ * (`always{Behaviour}CompanyListSource`) implement the same interface.
+ */
+export interface CompanyListSource {
+	/**
+	 * Resolves every company, in the order of the list.
+	 *
+	 * @throws FailedCompanyRequest when the file did not load.
+	 * @throws InvalidCompanyList when `companies.json` does not match its schema.
+	 */
+	list(): Promise<readonly CompanyListing[]>;
+}
