@@ -240,8 +240,10 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   grid lines and no axis line, except the zero line, a 1 px rule in
   `foreground`.
 - **Axis text** is `muted-foreground` in mono at `text-xs`. Value ticks are
-  round numbers in a short form, such as `100B` or `25%`. The caption of the
-  chart names the unit and the currency.
+  round numbers in a short form, such as `100B` or `25%`, with no currency
+  symbol. The caption of the chart names the unit and the ISO code of the
+  currency, such as `USD`. The tooltip and the "Data" table write an amount
+  with the symbol of that currency, such as `$416.2B` or `€750.0M`.
 - **Period labels** on a chart of one company name the fiscal year, such as
   `FY2025`. On a quarterly axis, the label names the quarter, such as
   `Q3 FY2025`, and the axis prints one label per fiscal year. Side by Side
