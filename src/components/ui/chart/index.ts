@@ -6,3 +6,8 @@ export {
 	ChartLegendContent,
 	ChartStyle,
 } from "./chart";
+export {
+	SeriesLegend,
+	type SeriesLegendEntry,
+	type SeriesLegendProps,
+} from "./series-legend";
