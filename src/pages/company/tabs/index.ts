@@ -16,7 +16,7 @@ export interface TabPanelProps {
 	readonly period: PeriodView;
 	/**
 	 * The Annual / Quarterly switch, or `null` for a tab without it. The panel
-	 * places it in the row of its controls, above its cards.
+	 * places it above its cards.
 	 */
 	readonly periodSwitch: ReactNode;
 }

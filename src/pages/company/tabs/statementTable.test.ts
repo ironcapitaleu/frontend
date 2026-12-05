@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
-import { cellFormat, statementTable } from "./statementTable";
+import {
+	cellFormat,
+	type StatementCell,
+	statementTable,
+} from "./statementTable";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 
@@ -11,7 +15,7 @@ const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 function newestCell(
 	table: ReturnType<typeof statementTable>,
 	key: string,
-): unknown {
+): StatementCell | undefined {
 	return table.rows.find((row) => row.key === key)?.cells[0];
 }
 
@@ -95,8 +99,7 @@ describe("statementTable", () => {
 
 		const expectedResult = true;
 
-		const result = (newestCell(table, "netMargin") as { derived: boolean })
-			.derived;
+		const result = newestCell(table, "netMargin")?.derived;
 
 		expect(result).toBe(expectedResult);
 	});
