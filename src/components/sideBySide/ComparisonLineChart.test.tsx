@@ -240,7 +240,7 @@ describe("ComparisonLineChart", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should announce a new text when the right arrow moves to a stop with the same periods", async () => {
+	it("should change the announcement when the right arrow moves to a stop with the same periods", async () => {
 		const user = userEvent.setup();
 		render(
 			<ComparisonLineChart
