@@ -1,6 +1,11 @@
 import { monthSpan } from "@/lib/company/periodLabels";
 import type { IsoDate } from "@/lib/company/types";
-import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
+import type {
+	ChartPeriod,
+	ChartPoint,
+	ChartSeries,
+	ChartSeriesProps,
+} from "./ChartCard";
 
 /** The chart colors in the order of DESIGN.md §3 "Chart colors". */
 const CHART_COLORS = [
@@ -147,14 +152,21 @@ export function axisLabels(periods: readonly ChartPeriod[]): string[] {
 const NICE_STEPS = [1, 2, 5, 10] as const;
 
 /**
- * Returns about `count` round value ticks that span `low` and `high` and
- * always hold zero (DESIGN.md §3 "Bars start at zero"). A step is 1, 2, or 5
- * times a power of ten, so the ticks read as round numbers, such as `0`,
- * `100B`, `200B`. With no values the ticks span `0` to `1`.
+ * Returns about `count` round value ticks that span `low` and `high` and hold
+ * zero (DESIGN.md §3 "Bars start at zero"). With `holdsZero` set to `false`,
+ * the ticks span the values alone, unless every value is the same. A step is
+ * 1, 2, or 5 times a power of ten, so the ticks read as round numbers, such
+ * as `0`, `100B`, `200B`. With no values the ticks span `0` to `1`.
  */
-export function valueTicks(low: number, high: number, count = 4): number[] {
-	const from = Math.min(0, low);
-	const to = Math.max(0, high);
+export function valueTicks(
+	low: number,
+	high: number,
+	count = 4,
+	holdsZero = true,
+): number[] {
+	const spansValues = !holdsZero && low < high;
+	const from = spansValues ? low : Math.min(0, low);
+	const to = spansValues ? high : Math.max(0, high);
 	if (from === to) return [0, 1];
 	const rough = (to - from) / count;
 	const power = 10 ** Math.floor(Math.log10(rough));
@@ -325,4 +337,78 @@ export function markSpan({
 				top: Math.min(top + gap, bottom - size),
 				height: size,
 			};
+}
+
+/** A run of periods in a row that all hold a value: the first and the last index. */
+export interface LineRun {
+	readonly first: number;
+	readonly last: number;
+}
+
+/**
+ * Splits the points of a line into runs of values in a row. A missing value
+ * ends a run, so the line breaks there and never joins its neighbors across
+ * the gap (DESIGN.md §3 "Gaps in the data").
+ */
+export function lineRuns(points: readonly ChartPoint[]): LineRun[] {
+	const runs: LineRun[] = [];
+	points.forEach(({ value }, index) => {
+		if (value === null) return;
+		const previous = runs[runs.length - 1];
+		if (previous?.last === index - 1) {
+			runs[runs.length - 1] = { first: previous.first, last: index };
+		} else {
+			runs.push({ first: index, last: index });
+		}
+	});
+	return runs;
+}
+
+/**
+ * Returns the indexes of the points that keep a marker while no pointer is on
+ * the chart, in order: the latest value, each derived value, and each value
+ * with no value next to it. Such a value draws no segment, so the marker alone
+ * shows it.
+ */
+export function restingMarkers(points: readonly ChartPoint[]): number[] {
+	const runs = lineRuns(points);
+	const latest = runs[runs.length - 1]?.last;
+	return points.flatMap(({ value, derived }, index) =>
+		value !== null &&
+		(index === latest ||
+			derived === true ||
+			runs.some(({ first, last }) => first === index && last === index))
+			? [index]
+			: [],
+	);
+}
+
+/** The most lines that carry a label at their end (DESIGN.md §3 "Legend and labels"). */
+const MAX_END_LABELS = 5;
+
+/**
+ * Returns `true` when the lines can carry their name and latest value at
+ * their end: at most five lines, the labels that draw lie at least
+ * `labelHeight` px apart, and the labels take at most a third of the chart
+ * width. `ends` holds the height of the value of each line in the latest
+ * period, in px, or `null` for a line that draws no label.
+ */
+export function endLabelsFit({
+	ends,
+	labelHeight,
+	labelWidth,
+	chartWidth,
+}: {
+	readonly ends: readonly (number | null)[];
+	readonly labelHeight: number;
+	readonly labelWidth: number;
+	readonly chartWidth: number;
+}): boolean {
+	if (ends.length > MAX_END_LABELS || labelWidth * 3 > chartWidth) {
+		return false;
+	}
+	const places = ends.filter((end) => end !== null).sort((a, b) => a - b);
+	return places.every(
+		(place, index) => index === 0 || place - places[index - 1] >= labelHeight,
+	);
 }

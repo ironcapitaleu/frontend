@@ -15,12 +15,12 @@ export interface PeriodTooltipProps extends React.ComponentProps<"div"> {
 /**
  * The tooltip of a period chart (DESIGN.md §3 "Tooltip"). It shows rows of
  * one period: one row for the bar under the pointer, or one row per series
- * when the keyboard moves through the periods. A row shows a short line in
+ * on a line chart and when the keyboard moves through the periods. A row shows a short line in
  * the series color, the name in `muted-foreground`, and the value in mono
  * `foreground`. A missing value reads "no value", and a derived value adds
  * "derived". A quiet line under the rows names the period and its months, such as
  * `FY2025 · Oct 2024 – Sep 2025`.
- * `PeriodBarChart` shows it.
+ * `PeriodBarChart` and `PeriodLineChart` show it.
  */
 export function PeriodTooltip({
 	period,
