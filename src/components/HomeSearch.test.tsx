@@ -2,6 +2,7 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes, useParams } from "react-router";
 import { describe, expect, it } from "vitest";
 
+import { FailedCompanyRequest } from "../lib/company/errors";
 import type { CompanyListing, CompanySource } from "../lib/company/source";
 import { alwaysLoadedCompanySource } from "../test/fixtures/company/always-loaded";
 import { failingOnceCompanySource } from "../test/fixtures/company/failing-once";
@@ -35,18 +36,25 @@ const withTickerlessCompany: CompanySource = {
 	],
 };
 
-/** A source whose list waits until the test calls `answer`. */
-function answeredByTest(): { source: CompanySource; answer: () => void } {
+/** A source whose list waits until the test calls `answer` or `fail`. */
+function answeredByTest(): {
+	source: CompanySource;
+	answer: () => void;
+	fail: () => void;
+} {
 	const loaded = alwaysLoadedCompanySource();
 	let answer = () => {};
-	const listings = new Promise<readonly CompanyListing[]>((resolve) => {
+	let fail = () => {};
+	const listings = new Promise<readonly CompanyListing[]>((resolve, reject) => {
 		answer = () => {
 			loaded.listCompanies().then(resolve);
 		};
+		fail = () => reject(new FailedCompanyRequest());
 	});
 	return {
 		source: { ...loaded, listCompanies: () => listings },
 		answer: () => answer(),
+		fail: () => fail(),
 	};
 }
 
@@ -70,7 +78,7 @@ describe("HomeSearch", () => {
 		await user.type(screen.getByRole("combobox"), "aapl{Enter}{Escape}");
 		answer();
 		await user.keyboard("{ArrowDown}");
-		await screen.findByRole("option", { name: /Apple/ });
+		await screen.findByText(/Opened|Apple Inc\./);
 
 		const expectedResult = null;
 
@@ -87,13 +95,26 @@ describe("HomeSearch", () => {
 		await user.tab();
 		answer();
 		await user.click(field);
-		await screen.findByRole("option", { name: /Apple/ });
+		await screen.findByText(/Opened|Apple Inc\./);
 
 		const expectedResult = null;
 
 		const result = screen.queryByText(/Opened/);
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the error line when Enter waited for a list that failed", async () => {
+		const { source, fail } = answeredByTest();
+		const user = renderSearch(source);
+		await user.type(screen.getByRole("combobox"), "aapl{Enter}");
+		fail();
+
+		const expectedResult = "The company list did not load. Type to try again.";
+
+		const result = await screen.findByRole("status");
+
+		expect(result).toHaveTextContent(expectedResult);
 	});
 
 	it("should show the no-match line when Enter waited for a list without a match", async () => {
