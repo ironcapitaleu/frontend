@@ -5,7 +5,7 @@ import SearchBar from "./SearchBar";
 
 /**
  * The search field with the flowing gradient glow, the modern spark of the
- * design language (DESIGN.md §5). Without props it carries the home page's
+ * design language (DESIGN.md §5). Without props it carries a general
  * placeholder and label. A page controls it with `value` and `onChange`.
  */
 const meta: Meta<typeof SearchBar> = {
@@ -20,7 +20,7 @@ const meta: Meta<typeof SearchBar> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The home page's search, uncontrolled. */
+/** The field without props, uncontrolled. */
 export const Default: Story = {};
 
 /**
