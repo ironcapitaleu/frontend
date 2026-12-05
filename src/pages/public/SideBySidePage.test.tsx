@@ -66,6 +66,17 @@ function failingForMetaSource(): CompanySource {
 	};
 }
 
+/** A source where the file of Meta is missing, and the others load. */
+function noMetaFileSource(): CompanySource {
+	const loaded = alwaysLoadedCompanySource();
+	return {
+		load: (ticker) =>
+			ticker.value === "META"
+				? Promise.reject(new MissingCompany(ticker))
+				: loaded.load(ticker),
+	};
+}
+
 describe("SideBySidePage", () => {
 	it("should write the main tickers and empty a second entry of a company when the URL names them in lower case", async () => {
 		renderPage("?companies=goog,aapl,AAPL,msft");
@@ -141,38 +152,17 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should offer no Retry when a company of the list has no file", async () => {
-		const loaded = alwaysLoadedCompanySource();
-		const noMetaFile: CompanySource = {
-			load: (ticker) =>
-				ticker.value === "META"
-					? Promise.reject(new MissingCompany(ticker))
-					: loaded.load(ticker),
-		};
-		renderPage("?companies=AAPL,META", { companySource: noMetaFile });
+	it("should read Could not load with no Retry when a company of the list has no file", async () => {
+		renderPage("?companies=AAPL,META", { companySource: noMetaFileSource() });
 
-		const expectedResult = null;
+		const expectedResult = true;
 
 		await screen.findByText(/^Source:/);
-		const result = screen.queryByRole("button", { name: "Retry" });
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should not read Unknown ticker when a company of the list has no file", async () => {
-		const loaded = alwaysLoadedCompanySource();
-		const noMetaFile: CompanySource = {
-			load: (ticker) =>
-				ticker.value === "META"
-					? Promise.reject(new MissingCompany(ticker))
-					: loaded.load(ticker),
-		};
-		renderPage("?companies=AAPL,META", { companySource: noMetaFile });
-
-		const expectedResult = null;
-
-		await screen.findByText(/^Source:/);
-		const result = screen.queryByText("Unknown ticker");
+		const metaChip = screen
+			.getAllByText("META")
+			.map((ticker) => ticker.closest('[data-slot="company-chip"]'))
+			.find(Boolean);
+		const result = metaChip?.textContent?.endsWith("Could not load");
 
 		expect(result).toBe(expectedResult);
 	});

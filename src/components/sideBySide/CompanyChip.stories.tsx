@@ -54,6 +54,15 @@ export const NoFile: Story = {
 		slot: 4,
 		status: { kind: "failed" },
 	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = null;
+
+		const result = within(canvasElement).queryByRole("button", {
+			name: "Retry",
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** The failed chip in the dark theme. */
