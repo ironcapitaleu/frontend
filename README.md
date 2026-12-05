@@ -133,6 +133,11 @@ the `ScreenerSource` port and turns its columns into one `ScreenerRow` per
 company. It reads schema version 1 and rejects any other version. The build
 serves version 2, and no page reads the port yet.
 
+`fileCompanySource` in `src/lib/company/` reads `/data/companies.json` and
+`/data/companies/<cik>.json` behind the `CompanySource` port. It resolves a
+ticker to a CIK through `companies.json` and parses the company file into five
+sections. It reads schema version 1. No page reads the port yet.
+
 ### Project Structure
 
 ```bash

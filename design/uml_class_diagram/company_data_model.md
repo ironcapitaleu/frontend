@@ -123,7 +123,7 @@ renders them the same way as `AuthFailure` in `src/lib/auth/errors.ts`: the
 signature matches too. The constructor of `FailedCompanyRequest` takes
 `reason?: string`, like `FailedAuthRequest`, so a caller writes
 `new FailedCompanyRequest()` without a reason. The field `reason` then holds
-`null`. `MissingCompany` has no reason. It names the ticker that the adapter
+`null`. A second, optional argument keeps the thrown error as `cause`. `MissingCompany` has no reason. It names the ticker that the adapter
 did not know in an `Input:` tail, as `InvalidTicker` does.
 
 | Error                  | When                                        | Page state | Message                                                                                  |
@@ -149,6 +149,52 @@ cases have a fixed state:
 
 STA-224 writes the errors in `src/lib/company/errors.ts`, on the model of
 `src/lib/auth/errors.ts`.
+
+### The `CompanySource` port
+
+`CompanySource` is a second port, with one method that returns the five
+sections of `CompanyFile`
+([ADR 0005](../../docs/adr/0005-company-page-on-the-company-file.md)). No page
+reads it yet. The company page reads the sample data through `CompanyGateway`.
+
+```mermaid
+classDiagram
+    class CompanySource {
+        <<interface>>
+        +load(ticker: Ticker) Promise~CompanyFile~
+    }
+    class fileCompanySource {
+        <<adapter>>
+        +baseUrl: string
+        +fetchFile: FetchFile
+    }
+    class InvalidCompanyList {
+        +reason: string
+    }
+    class UnexpectedSchemaVersion {
+        +version: string
+    }
+    class InvalidCompanyFile {
+        +field: string
+    }
+    class UnequalColumnLengths {
+        +column: string
+    }
+    CompanySource <|.. fileCompanySource
+    CompanySource ..> Ticker : takes
+    CompanySource ..> MissingCompany : rejects with
+    CompanySource ..> FailedCompanyRequest : rejects with
+    CompanySource ..> InvalidCompanyList : rejects with
+    CompanySource ..> UnexpectedSchemaVersion : rejects with
+    CompanySource ..> InvalidCompanyFile : rejects with
+    CompanySource ..> UnequalColumnLengths : rejects with
+```
+
+`fileCompanySource` resolves the ticker to a CIK through `companies.json`,
+then parses `companies/{cik}.json` with `parseCompanyFile`. It requests
+`companies.json` once per source. `useCompanyFile` reads through the source of
+`CompanySourceProvider` and maps the rejection to the same page states as
+`useCompany`.
 
 ## 3. Claims, periods and source references
 

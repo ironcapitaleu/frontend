@@ -12,11 +12,13 @@ export abstract class CompanyFailure extends Error {
 		name: string,
 		description: string,
 		tail: string | null,
+		cause?: unknown,
 	) {
 		super(
 			tail === null
 				? `[${name}] ${description}`
 				: `[${name}] ${description}, ${tail}`,
+			cause === undefined ? undefined : { cause },
 		);
 		this.name = name;
 	}
@@ -47,11 +49,16 @@ export class FailedCompanyRequest extends CompanyFailure {
 	/** The detail of the failure, or `null` when the caller gave none. */
 	readonly reason: string | null;
 
-	constructor(reason?: string) {
+	/**
+	 * @param reason The detail of the failure, such as `HTTP status 404`.
+	 * @param cause The error that the request threw, kept as `cause` for its stack.
+	 */
+	constructor(reason?: string, cause?: unknown) {
 		super(
 			"FailedCompanyRequest",
 			"The company request did not complete",
 			reason ? `Reason: '${reason}'` : null,
+			cause,
 		);
 		this.reason = reason ? reason : null;
 	}
@@ -128,6 +135,25 @@ export class InvalidCompanyFile extends CompanyFailure {
 			`Reason: '${field} is not ${expected}'`,
 		);
 		this.field = field;
+	}
+}
+
+/**
+ * Error indicating that `companies.json`, the list of the companies with a
+ * company file, does not match schema version 1. The page shows its failed
+ * state.
+ */
+export class InvalidCompanyList extends CompanyFailure {
+	/** What is wrong, such as `columns.cik[2] is not a CIK of ten digits`. */
+	readonly reason: string;
+
+	constructor(reason: string) {
+		super(
+			"InvalidCompanyList",
+			"The company list does not match schema version 1",
+			`Reason: '${reason}'`,
+		);
+		this.reason = reason;
 	}
 }
 

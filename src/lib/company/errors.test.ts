@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Ticker } from "../domain/ticker";
 import {
 	FailedCompanyRequest,
+	InvalidCompanyList,
 	MissingCompany,
 	MissingGuardInput,
 } from "./errors";
@@ -80,6 +81,32 @@ describe("FailedCompanyRequest", () => {
 		const expectedResult = "FailedCompanyRequest";
 
 		const result = failure.name;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("FailedCompanyRequest cause", () => {
+	it("should keep the thrown error as its cause when constructed with a cause", () => {
+		const thrown = new TypeError("Failed to fetch");
+		const failure = new FailedCompanyRequest("Failed to fetch", thrown);
+
+		const expectedResult = thrown;
+
+		const result = failure.cause;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("InvalidCompanyList", () => {
+	it("should name the reason in a reason tail when constructed with a reason", () => {
+		const failure = new InvalidCompanyList("columns is not an object");
+
+		const expectedResult =
+			"[InvalidCompanyList] The company list does not match schema version 1, Reason: 'columns is not an object'";
+
+		const result = failure.message;
 
 		expect(result).toBe(expectedResult);
 	});

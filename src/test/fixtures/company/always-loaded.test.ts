@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+
+import { MissingCompany } from "../../../lib/company/errors";
+import { Ticker } from "../../../lib/domain/ticker";
+import { alwaysLoadedCompanySource } from "./always-loaded";
+
+describe("alwaysLoadedCompanySource", () => {
+	it("should resolve the company of the main ticker when loaded with a fixture ticker", async () => {
+		const source = alwaysLoadedCompanySource();
+
+		const expectedResult = "0000789019";
+
+		const result = (await source.load(Ticker.parse("MSFT"))).company.cik;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should resolve the company of a second ticker when loaded with GOOG", async () => {
+		const source = alwaysLoadedCompanySource();
+
+		const expectedResult = "0001652044";
+
+		const result = (await source.load(Ticker.parse("GOOG"))).company.cik;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should reject with MissingCompany when loaded with a ticker of no fixture company", async () => {
+		const source = alwaysLoadedCompanySource();
+		const ticker = Ticker.parse("MRDN");
+
+		const expectedResult = new MissingCompany(ticker);
+
+		const result = source.load(ticker);
+
+		await expect(result).rejects.toEqual(expectedResult);
+	});
+});
