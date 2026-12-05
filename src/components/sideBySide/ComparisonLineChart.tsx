@@ -307,28 +307,28 @@ export function ComparisonLineChart({
 				</ChartContainer>
 				{/* The region stays live, so a screen reader announces the first keyboard stop too. */}
 				<p aria-live="polite" className="sr-only">
+					{/* The date of the stop leads, so two stops that name the same periods still read differently. */}
 					{fromKeyboard && at !== null
-						? picked
-								.map(
+						? [
+								new Date(at).toISOString().slice(0, 10),
+								...picked.map(
 									({ line, point }) =>
 										`${line.name}, ended ${point.periodEnd}, ${point.value === null ? "no value" : line.format(point.value)}`,
-								)
-								.join(". ")
+								),
+							].join(". ")
 						: ""}
 				</p>
-				<div>
-					{at !== null && picked.length > 0 && (
-						<ComparisonTooltip
-							rows={picked.map(({ line, point }) => ({ line, point }))}
-							style={{
-								left: flips
-									? Math.min(xOf(at), ...markerXs) - TOOLTIP_CLEARANCE
-									: Math.max(xOf(at), ...markerXs) + TOOLTIP_CLEARANCE,
-								transform: flips ? "translateX(-100%)" : undefined,
-							}}
-						/>
-					)}
-				</div>
+				{at !== null && picked.length > 0 && (
+					<ComparisonTooltip
+						rows={picked.map(({ line, point }) => ({ line, point }))}
+						style={{
+							left: flips
+								? Math.min(xOf(at), ...markerXs) - TOOLTIP_CLEARANCE
+								: Math.max(xOf(at), ...markerXs) + TOOLTIP_CLEARANCE,
+							transform: flips ? "translateX(-100%)" : undefined,
+						}}
+					/>
+				)}
 			</div>
 			{leftOut.length > 0 && (
 				<p className="text-xs text-muted-foreground">

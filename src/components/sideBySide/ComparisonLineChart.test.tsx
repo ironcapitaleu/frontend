@@ -214,14 +214,14 @@ describe("ComparisonLineChart", () => {
 		await user.keyboard("{ArrowRight}");
 
 		const expectedResult =
-			"NVIDIA, ended 2017-01-29, $7B. Amazon, ended 2016-12-31, $136B";
+			"2016-12-31. NVIDIA, ended 2017-01-29, $7B. Amazon, ended 2016-12-31, $136B";
 
 		const result = document.querySelector("[aria-live]")?.textContent;
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should announce nothing when the pointer moves over the plot", async () => {
+	it("should announce nothing when the pointer moves over the plot after a keyboard stop", async () => {
 		const user = userEvent.setup();
 		render(
 			<ComparisonLineChart
@@ -236,6 +236,28 @@ describe("ComparisonLineChart", () => {
 		const expectedResult = "";
 
 		const result = document.querySelector("[aria-live]")?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should announce a new text when the right arrow moves to a stop with the same periods", async () => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		await user.tab();
+		await user.keyboard("{ArrowRight}");
+		const before = document.querySelector("[aria-live]")?.textContent;
+		await user.keyboard("{ArrowRight}");
+
+		const expectedResult = false;
+
+		const result =
+			document.querySelector("[aria-live]")?.textContent === before;
 
 		expect(result).toBe(expectedResult);
 	});
