@@ -7,7 +7,7 @@ import {
 	MissingCompany,
 } from "./errors";
 import { parseCompanyFile } from "./parseCompanyFile";
-import type { CompanySource } from "./source";
+import type { CompanyListing, CompanySource } from "./source";
 
 /** The path under which the site serves the gold files. */
 export const GOLD_FILES_URL = "/data";
@@ -25,11 +25,12 @@ export interface FileCompanySourceOptions {
 
 /**
  * The {@link CompanySource} that reads the gold files. It resolves the ticker
- * to a CIK through `companies.json`, then reads `companies/{cik}.json`.
+ * or the CIK to a CIK through `companies.json`, then reads
+ * `companies/{cik}.json`.
  *
  * One source requests `companies.json` once and keeps the list for every
- * later load. A failed request keeps nothing, so the next load asks again.
- * Create one source per page load, at module scope.
+ * later load and for `listCompanies`. A failed request keeps nothing, so the
+ * next call asks again. Create one source per page load, at module scope.
  */
 export function fileCompanySource({
 	baseUrl = GOLD_FILES_URL,
@@ -39,7 +40,7 @@ export function fileCompanySource({
 	const loadCompanyList = (): Promise<CompanyList> => {
 		if (companyList === null) {
 			companyList = requestJson(`${baseUrl}/companies.json`, fetchFile).then(
-				parseCompanyList,
+				(json) => indexCompanyList(parseCompanyList(json)),
 			);
 			companyList.catch(() => {
 				companyList = null;
@@ -49,7 +50,7 @@ export function fileCompanySource({
 	};
 	return {
 		load: async (ticker: Ticker): Promise<CompanyFile> => {
-			const cik = (await loadCompanyList()).get(ticker.value);
+			const cik = (await loadCompanyList()).ciks.get(ticker.value);
 			if (cik === undefined) {
 				throw new MissingCompany(ticker);
 			}
@@ -57,38 +58,59 @@ export function fileCompanySource({
 				await requestJson(`${baseUrl}/companies/${cik}.json`, fetchFile),
 			);
 		},
+		listCompanies: async (): Promise<readonly CompanyListing[]> =>
+			(await loadCompanyList()).listings,
 	};
 }
 
-/** The CIK of each company, by every ticker of the company in upper case. */
-type CompanyList = ReadonlyMap<string, string>;
+/** The parsed `companies.json`, with an index from each symbol to its CIK. */
+interface CompanyList {
+	readonly listings: readonly CompanyListing[];
+	/** The CIK of each company, by every ticker of the company in upper case and by the CIK itself. */
+	readonly ciks: ReadonlyMap<string, string>;
+}
+
+function indexCompanyList(listings: readonly CompanyListing[]): CompanyList {
+	const ciks = new Map<string, string>();
+	for (const { cik, tickers } of listings) {
+		ciks.set(cik, cik);
+		for (const ticker of tickers) {
+			ciks.set(ticker.toUpperCase(), cik);
+		}
+	}
+	return { listings, ciks };
+}
 
 /**
- * Reads the `cik` and `tickers` columns of a parsed `companies.json`, schema
- * version 2, into a map from each ticker to its CIK.
+ * Reads the `cik`, `name` and `tickers` columns of a parsed `companies.json`,
+ * schema version 2, into one listing per company.
  *
  * @throws InvalidCompanyList when the file does not match its schema.
  */
-export function parseCompanyList(json: unknown): CompanyList {
+export function parseCompanyList(json: unknown): readonly CompanyListing[] {
 	const file = readObject(json, "the file");
 	if (file.schema_version !== SCHEMA_VERSION) {
 		throw new InvalidCompanyList(`schema_version is not ${SCHEMA_VERSION}`);
 	}
 	const columns = readObject(file.columns, "columns");
 	const ciks = readColumn(columns, "cik", isCik, "a CIK of ten digits");
+	const names = readColumn(columns, "name", isText, "a text");
 	const tickers = readColumn(columns, "tickers", isTickers, "a list of texts");
-	if (tickers.length !== ciks.length) {
-		throw new InvalidCompanyList(
-			`columns.tickers has ${tickers.length} of ${ciks.length} entries`,
-		);
-	}
-	const list = new Map<string, string>();
-	ciks.forEach((cik, index) => {
-		for (const ticker of tickers[index]) {
-			list.set(ticker.toUpperCase(), cik);
+	for (const [name, column] of [
+		["name", names],
+		["tickers", tickers],
+	] as const) {
+		if (column.length !== ciks.length) {
+			throw new InvalidCompanyList(
+				`columns.${name} has ${column.length} of ${ciks.length} entries`,
+			);
 		}
-	});
-	return list;
+	}
+	return ciks.map((cik, index) => ({
+		cik,
+		name: names[index],
+		tickers: tickers[index],
+	}));
 }
 
 async function requestJson(
@@ -144,9 +166,10 @@ function isCik(entry: unknown): entry is string {
 	return typeof entry === "string" && /^[0-9]{10}$/.test(entry);
 }
 
+function isText(entry: unknown): entry is string {
+	return typeof entry === "string" && entry.length > 0;
+}
+
 function isTickers(entry: unknown): entry is readonly string[] {
-	return (
-		Array.isArray(entry) &&
-		entry.every((ticker) => typeof ticker === "string" && ticker.length > 0)
-	);
+	return Array.isArray(entry) && entry.every(isText);
 }

@@ -15,4 +15,14 @@ describe("alwaysMissingCompanySource", () => {
 
 		await expect(result).rejects.toEqual(expectedResult);
 	});
+
+	it("should resolve an empty list when asked for the list", async () => {
+		const source = alwaysMissingCompanySource();
+
+		const expectedResult: readonly unknown[] = [];
+
+		const result = await source.listCompanies();
+
+		expect(result).toEqual(expectedResult);
+	});
 });

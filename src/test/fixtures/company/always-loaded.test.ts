@@ -35,4 +35,14 @@ describe("alwaysLoadedCompanySource", () => {
 
 		await expect(result).rejects.toEqual(expectedResult);
 	});
+
+	it("should list the six fixture companies when asked for the list", async () => {
+		const source = alwaysLoadedCompanySource();
+
+		const expectedResult = 6;
+
+		const result = (await source.listCompanies()).length;
+
+		expect(result).toBe(expectedResult);
+	});
 });

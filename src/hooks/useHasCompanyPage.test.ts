@@ -28,6 +28,7 @@ function watched(source: CompanySource): {
 	const loads: Promise<unknown>[] = [];
 	return {
 		source: {
+			listCompanies: async () => [],
 			load: (ticker) => {
 				const load = source.load(ticker);
 				loads.push(load.catch(() => null));
@@ -57,6 +58,7 @@ describe("useHasCompanyPage", () => {
 
 	it("should return null when the symbol changes after the source answered", async () => {
 		const source: CompanySource = {
+			listCompanies: async () => [],
 			load: (ticker) =>
 				ticker.value === "AAPL"
 					? alwaysLoadedCompanySource().load(ticker)
@@ -76,7 +78,10 @@ describe("useHasCompanyPage", () => {
 	});
 
 	it("should return null when the source has not answered yet", () => {
-		const source: CompanySource = { load: () => new Promise<never>(() => {}) };
+		const source: CompanySource = {
+			listCompanies: async () => [],
+			load: () => new Promise<never>(() => {}),
+		};
 		const { result: hook } = renderHasCompanyPage(source, "AAPL");
 
 		const expectedResult = null;
@@ -107,6 +112,7 @@ describe("useHasCompanyPage", () => {
 	])("should start no load when %s", (_, symbol) => {
 		const loads: string[] = [];
 		const source: CompanySource = {
+			listCompanies: async () => [],
 			load: async (ticker) => {
 				loads.push(ticker.value);
 				throw new Error("No load is expected");
@@ -123,6 +129,7 @@ describe("useHasCompanyPage", () => {
 
 	it("should return false when the source throws instead of rejecting", async () => {
 		const source: CompanySource = {
+			listCompanies: async () => [],
 			load: () => {
 				throw new Error("The adapter throws");
 			},
@@ -143,7 +150,10 @@ describe("useHasCompanyPage", () => {
 		["the symbol is null", null],
 		["the symbol is not a valid ticker", "AA..PL"],
 	])("should return false when %s", (_, symbol) => {
-		const source: CompanySource = { load: () => new Promise<never>(() => {}) };
+		const source: CompanySource = {
+			listCompanies: async () => [],
+			load: () => new Promise<never>(() => {}),
+		};
 		const { result: hook } = renderHasCompanyPage(source, symbol);
 
 		const expectedResult = false;

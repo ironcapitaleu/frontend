@@ -14,4 +14,14 @@ describe("alwaysFailingCompanySource", () => {
 
 		await expect(result).rejects.toEqual(expectedResult);
 	});
+
+	it("should reject with FailedCompanyRequest when asked for the list", async () => {
+		const source = alwaysFailingCompanySource();
+
+		const expectedResult = new FailedCompanyRequest();
+
+		const result = source.listCompanies();
+
+		await expect(result).rejects.toEqual(expectedResult);
+	});
 });
