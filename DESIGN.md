@@ -968,8 +968,11 @@ in `ironcapitaleu/arkad`, accessed 2026-12-04, defines their fields):
 - `companies/{cik}.json`, one file per chosen company. A file with a
   `schema_version` that the reader does not know counts as a failed file.
 
-The page reads through a port (AGENTS.md "Dependency Injection & Ports") and
-needs only the `annual` and `quarterly` blocks of `financials`:
+The page reads through the `CompanySource` port (AGENTS.md "Dependency
+Injection & Ports") and needs only the `annual` and `quarterly` blocks of
+`financials`. The hook `useComparisonSeries` loads the company of each slot,
+all in parallel and each once, and `toComparisonCompany` in
+`src/lib/sideBySide/series.ts` maps each file to the series of the metrics:
 
 | Metric | Gold field |
 | ------ | ---------- |

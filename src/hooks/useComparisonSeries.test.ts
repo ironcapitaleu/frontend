@@ -1,0 +1,321 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
+import { describe, expect, it } from "vitest";
+
+import { CompanySourceProvider } from "../contexts/CompanySourceContext";
+import type { CompanyFile } from "../lib/company/companyFile";
+import {
+	FailedCompanyRequest,
+	MissingCompany,
+	UnexpectedSchemaVersion,
+} from "../lib/company/errors";
+import { fileCompanySource } from "../lib/company/fileCompanySource";
+import type { CompanySource } from "../lib/company/source";
+import { Ticker } from "../lib/domain/ticker";
+import type { FetchFile } from "../lib/screener/fileScreenerSource";
+import { alwaysFailingCompanySource } from "../test/fixtures/company/always-failing";
+import { alwaysLoadedCompanySource } from "../test/fixtures/company/always-loaded";
+import { goldCompanyFiles } from "../test/fixtures/company/gold-company-files";
+import { goldCompanyList } from "../test/fixtures/company/gold-company-list";
+import {
+	type ComparisonSeries,
+	useComparisonSeries,
+} from "./useComparisonSeries";
+
+/** Renders `useComparisonSeries` inside a `CompanySourceProvider` that holds `source`. */
+function renderSeries(
+	source: CompanySource,
+	tickers: readonly (string | null)[],
+) {
+	const wrapper = ({ children }: { children: ReactNode }) =>
+		createElement(CompanySourceProvider, { source, children });
+	return renderHook(
+		({ tickers: current }: { tickers: readonly (string | null)[] }) =>
+			useComparisonSeries(current),
+		{ wrapper, initialProps: { tickers } },
+	);
+}
+
+async function settled(hook: { current: ComparisonSeries }) {
+	await waitFor(() => {
+		if (!hook.current.settled) throw new Error("still loading");
+	});
+}
+
+/** A source that counts its loads and serves the six fixtures. */
+function countingSource(): { source: CompanySource; loads: string[] } {
+	const loaded = alwaysLoadedCompanySource();
+	const loads: string[] = [];
+	return {
+		loads,
+		source: {
+			load: (ticker) => {
+				loads.push(ticker.value);
+				return loaded.load(ticker);
+			},
+		},
+	};
+}
+
+/** A source that serves the fixtures with the currency of `symbol` set to `currency`. */
+function reportingIn(symbol: string, currency: string): CompanySource {
+	const loaded = alwaysLoadedCompanySource();
+	return {
+		load: async (ticker) => {
+			const file = await loaded.load(ticker);
+			return ticker.value === symbol
+				? { ...file, company: { ...file.company, currency } }
+				: file;
+		},
+	};
+}
+
+describe("useComparisonSeries", () => {
+	it("should return a loading slot and settled false when the source has not answered yet", () => {
+		const source: CompanySource = { load: () => new Promise<never>(() => {}) };
+		const { result: hook } = renderSeries(source, ["AAPL"]);
+
+		const expectedResult = { slots: [{ status: "loading" }], settled: false };
+
+		const result = hook.current;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should load the main ticker of each of the six fixture companies when every slot holds one", async () => {
+		const tickers = ["AAPL", "MSFT", "AMZN", "NVDA", "META"];
+		const { result: hook } = renderSeries(alwaysLoadedCompanySource(), tickers);
+
+		const expectedResult = tickers;
+
+		await settled(hook);
+		const result = hook.current.slots.map((slot) =>
+			slot?.status === "loaded" ? slot.company.ticker : slot?.status,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep a free slot as null when the ticker of a slot is null", async () => {
+		const { result: hook } = renderSeries(alwaysLoadedCompanySource(), [
+			"AAPL",
+			null,
+			"GOOGL",
+		]);
+
+		const expectedResult = [false, true, false];
+
+		await settled(hook);
+		const result = hook.current.slots.map((slot) => slot === null);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return the missing state when no company has the ticker", async () => {
+		const { result: hook } = renderSeries(alwaysLoadedCompanySource(), [
+			"MRDN",
+		]);
+
+		const expectedResult = {
+			status: "missing",
+			error: new MissingCompany(Ticker.parse("MRDN")),
+		};
+
+		await settled(hook);
+		const result = hook.current.slots[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return the missing state when the ticker is not valid", async () => {
+		const { result: hook } = renderSeries(alwaysLoadedCompanySource(), [
+			"NOT A TICKER",
+		]);
+
+		const expectedResult = "missing";
+
+		await settled(hook);
+		const result = hook.current.slots[0]?.status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return the failed state when the fetch fails", async () => {
+		const { result: hook } = renderSeries(alwaysFailingCompanySource(), [
+			"AAPL",
+		]);
+
+		const expectedResult = {
+			status: "failed",
+			error: new FailedCompanyRequest(),
+		};
+
+		await settled(hook);
+		const result = hook.current.slots[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return the failed state when the company file has an unknown schema version", async () => {
+		const fetchFile: FetchFile = async (url) => ({
+			ok: true,
+			status: 200,
+			json: async () =>
+				url.endsWith("/companies.json")
+					? goldCompanyList
+					: { ...(goldCompanyFiles.AAPL as object), schema_version: 2 },
+		});
+		const { result: hook } = renderSeries(fileCompanySource({ fetchFile }), [
+			"AAPL",
+		]);
+
+		const expectedResult = {
+			status: "failed",
+			error: new UnexpectedSchemaVersion("2"),
+		};
+
+		await settled(hook);
+		const result = hook.current.slots[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark a company of a second currency and keep it when the lowest loaded slot reports in USD", async () => {
+		const { result: hook } = renderSeries(reportingIn("MSFT", "EUR"), [
+			"AAPL",
+			"MSFT",
+			"NVDA",
+		]);
+
+		const expectedResult = [true, false, true];
+
+		await settled(hook);
+		const result = hook.current.slots.map(
+			(slot) => slot?.status === "loaded" && slot.inSlotCurrency,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should take the currency of the lowest loaded slot when the first slot failed", async () => {
+		const loaded = reportingIn("AAPL", "EUR");
+		const source: CompanySource = {
+			load: (ticker) =>
+				ticker.value === "MRDN"
+					? Promise.reject(new FailedCompanyRequest())
+					: loaded.load(ticker),
+		};
+		const { result: hook } = renderSeries(source, ["MRDN", "AAPL", "MSFT"]);
+
+		const expectedResult = [false, true, false];
+
+		await settled(hook);
+		const result = hook.current.slots.map(
+			(slot) => slot?.status === "loaded" && slot.inSlotCurrency,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should load a company once when a slot is added", async () => {
+		const { source, loads } = countingSource();
+		const { result: hook, rerender } = renderSeries(source, ["AAPL"]);
+		await settled(hook);
+		rerender({ tickers: ["AAPL", "MSFT"] });
+		await settled(hook);
+
+		const expectedResult = ["AAPL", "MSFT"];
+
+		const result = loads;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should load a company once when two slots hold its ticker in different cases", async () => {
+		const { source, loads } = countingSource();
+		const { result: hook } = renderSeries(source, ["AAPL", "aapl"]);
+
+		const expectedResult = ["AAPL"];
+
+		await settled(hook);
+		const result = loads;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should load every company again when the source changes", async () => {
+		const first = countingSource();
+		const second = countingSource();
+		let source = first.source;
+		const wrapper = ({ children }: { children: ReactNode }) =>
+			createElement(CompanySourceProvider, { source, children });
+		const { result: hook, rerender } = renderHook(
+			() => useComparisonSeries(["AAPL"]),
+			{ wrapper },
+		);
+		await settled(hook);
+		source = second.source;
+		rerender();
+		await settled(hook);
+
+		const expectedResult = ["AAPL"];
+
+		const result = second.loads;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the result of the new source when the old source answers after it", async () => {
+		let answerOld: (file: CompanyFile) => void = () => {};
+		const oldSource: CompanySource = {
+			load: () =>
+				new Promise((resolve) => {
+					answerOld = resolve;
+				}),
+		};
+		const apple = await alwaysLoadedCompanySource().load(Ticker.parse("AAPL"));
+		let source = oldSource;
+		const wrapper = ({ children }: { children: ReactNode }) =>
+			createElement(CompanySourceProvider, { source, children });
+		const { result: hook, rerender } = renderHook(
+			() => useComparisonSeries(["AAPL"]),
+			{ wrapper },
+		);
+		source = alwaysLoadedCompanySource();
+		rerender();
+		await settled(hook);
+
+		const expectedResult = true;
+
+		await act(async () => answerOld(apple));
+		const result = hook.current.settled;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should settle when every company has loaded or failed", async () => {
+		const { result: hook } = renderSeries(alwaysFailingCompanySource(), [
+			"AAPL",
+			"MSFT",
+		]);
+
+		const expectedResult = true;
+
+		await waitFor(() => {
+			if (hook.current.slots.some((slot) => slot?.status === "loading"))
+				throw new Error("still loading");
+		});
+		const result = hook.current.settled;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should throw when used outside a CompanySourceProvider", () => {
+		const expectedResult =
+			"useCompanySource must be used within a CompanySourceProvider";
+
+		const result = () => renderHook(() => useComparisonSeries(["AAPL"]));
+
+		expect(result).toThrow(expectedResult);
+	});
+});
