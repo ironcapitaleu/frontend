@@ -988,12 +988,13 @@ only.
 | ---- | --------------- | ---------- |
 | 4.1 Repurchases and Dividends | Stacked bars, two parts | `lines.ShareRepurchases`, `lines.DividendsPaid` |
 | 4.2 Shareholder Returns as a Share of Free Cash Flow | Bars, one series | `metrics.shareholder_returns` over `metrics.free_cash_flow` |
-| 4.3 Diluted Earnings per Share | Bars, one series, split-adjusted | `lines.EarningsPerShareDiluted` |
+| 4.3 Diluted Earnings per Share | Bars, one series, split-adjusted, the latest year in `primary` | `lines.EarningsPerShareDiluted` |
 | 4.4 Change in Shares Outstanding | Bars, one series, against the year before | `shares.shares_outstanding` |
 
-Card 4.2 shows a dimmed `—` when free cash flow is missing or not above zero.
-Card 4.4 takes the shares at the balance sheet date within 45 days of each
-fiscal year end.
+Card 4.1 draws only the lines that the company reports, so a company with no
+`DividendsPaid` line shows repurchases alone. Card 4.2 shows a dimmed `—`
+when free cash flow is missing or not above zero. Card 4.4 takes the shares at
+the balance sheet date within 45 days of each fiscal year end.
 
 ### Filings
 
