@@ -571,6 +571,18 @@ describe("parseCompanyFile errors", () => {
 		expect(result).toThrow(expectedResult);
 	});
 
+	it("should reject the file when the currency is not a three-letter code", () => {
+		const file = minimalCompanyFile();
+		file.company.currency = "US Dollar";
+
+		const expectedResult =
+			"[InvalidCompanyFile] The company file does not match its schema, Reason: 'company.currency is not a three-letter currency code'";
+
+		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
 	it("should throw InvalidCompanyFile when a period end is not a real date", () => {
 		const file = minimalCompanyFile();
 		file.financials.annual.period_ends = ["2025-01-26", "2026-02-30"];
