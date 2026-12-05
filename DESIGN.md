@@ -217,7 +217,7 @@ ticket that compares other libraries first.
 **Marks.**
 
 - **Bars** are at most 24 px wide and leave the rest of their slot empty. The
-  data end takes the 2 px radius of §4. The end on the zero line is square.
+  data end takes a 2 px radius. The end on the zero line is square.
 - **A 2 px gap** in the page color separates bars side by side and the parts
   of a stack. A mark never takes a stroke around it.
 - **Lines** are 2 px wide with round joins. Markers are 8 px dots with a 2 px

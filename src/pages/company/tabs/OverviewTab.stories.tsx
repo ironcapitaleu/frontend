@@ -620,6 +620,27 @@ export const FinancialPositionNegative: Story = {
 	},
 };
 
+/**
+ * Play test: a bar in card 1.4 rounds its data end at 2 px, apart from the
+ * radius base of the controls.
+ */
+export const FinancialPositionBarRadius: Story = {
+	play: async ({ canvasElement }) => {
+		const card = await within(canvasElement).findByRole("region", {
+			name: "1.4 Financial Position",
+		});
+		const bar = card.querySelector<HTMLElement>(
+			"[data-slot=position-bar].rounded-t-\\[2px\\]",
+		);
+
+		const expectedResult = "2px";
+
+		const result = bar ? getComputedStyle(bar).borderTopLeftRadius : null;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: a reported zero in card 1.4 draws a 2 px mark that ends on the zero line. */
 export const FinancialPositionZero: Story = {
 	parameters: { companyGateway: zeroLiabilitiesGateway },

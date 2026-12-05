@@ -5,7 +5,7 @@
 | Status | Proposed. The project lead confirms |
 | Date | 2026-12-05 |
 | Deciders | The project lead |
-| Ticket | [STA-703](https://linear.app/state-machine/issue/STA-703) (accessed 2026-12-05) |
+| Ticket | ([STA-703](https://linear.app/state-machine/issue/STA-703), accessed 2026-12-05) |
 
 ## Context
 
@@ -37,7 +37,7 @@ Terms:
 4. **`src/index.css.test.ts` checks each tint.** It lists the surfaces under each source file
    that tints a fill with `destructive`, blends each tint over each surface, and checks 4.5:1. A
    file under `src` with a tint that the list misses fails the test. A listed file with no tint
-   fails too. The outlined button and badge have no tint, so the list holds the two menus.
+   fails too.
 
 ## Options Considered
 

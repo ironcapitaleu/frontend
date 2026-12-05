@@ -183,10 +183,10 @@ export default function StockScreener({
 										}))
 									}
 									className={cn(
-										"btn-tactile h-9 shrink-0 rounded-full border px-4 text-lg font-medium whitespace-nowrap",
+										"btn-tactile h-9 shrink-0 rounded-lg border px-4 text-lg font-medium whitespace-nowrap",
 										isActive
 											? "border-foreground bg-foreground text-background"
-											: "border-border bg-background text-foreground",
+											: "border-muted-foreground bg-transparent text-foreground",
 									)}
 								>
 									{preset.label}

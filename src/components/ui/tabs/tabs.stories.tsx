@@ -205,6 +205,27 @@ export const SwitchesPanelOnClick: Story = {
 // ==========================================
 
 /**
+ * Play test: the tab the reader picks shows its underline.
+ */
+export const UnderlinesPickedTab: Story = {
+	parameters: {
+		controls: { disable: true },
+	},
+	render: (args) => <TabsStory {...args} />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const password = canvas.getByRole("tab", { name: "Password" });
+
+		const expectedResult = "1";
+
+		await userEvent.click(password);
+		const result = getComputedStyle(password, "::after").opacity;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
  * Play test: once the reader picks another tab, the first tab loses its
  * underline.
  */
