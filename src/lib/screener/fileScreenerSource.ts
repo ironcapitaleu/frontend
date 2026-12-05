@@ -1,0 +1,234 @@
+import {
+	FailedScreenerRequest,
+	InvalidScreenerFile,
+	UnequalColumnLengths,
+	UnexpectedSchemaVersion,
+} from "./errors";
+import type { ScreenerRow, ScreenerSnapshot, ScreenerSource } from "./source";
+
+/** The path where the site serves `screener.json` of the gold files. */
+export const SCREENER_FILE_URL = "/data/screener.json";
+
+/** The schema version of `screener.json` that the adapter reads. */
+const SCHEMA_VERSION = 1;
+
+/** The part of an HTTP response that the adapter reads. A `Response` of `fetch` is one. */
+export interface FileResponse {
+	readonly ok: boolean;
+	readonly status: number;
+	json(): Promise<unknown>;
+}
+
+/** Requests the file at `url`. */
+export type FetchFile = (url: string) => Promise<FileResponse>;
+
+/** Where {@link fileScreenerSource} reads the file, and how. */
+export interface FileScreenerSourceOptions {
+	/** The URL of the file. {@link SCREENER_FILE_URL} is the default. */
+	readonly url?: string;
+	/** The function that requests the file. The browser's `fetch` is the default. */
+	readonly fetchFile?: FetchFile;
+}
+
+/**
+ * The {@link ScreenerSource} that reads `screener.json` of the gold files. It
+ * is the only module that knows the layout of the file.
+ */
+export function fileScreenerSource({
+	url = SCREENER_FILE_URL,
+	fetchFile = (input) => fetch(input),
+}: FileScreenerSourceOptions = {}): ScreenerSource {
+	return {
+		load: async () => parseScreenerFile(await requestJson(url, fetchFile)),
+	};
+}
+
+/**
+ * Turns the columns of a parsed `screener.json`, schema version 1, into one
+ * {@link ScreenerRow} per company. A `null` entry stays `null`.
+ *
+ * @throws UnexpectedSchemaVersion when `schema_version` is not 1.
+ * @throws UnequalColumnLengths when a column differs in length from `cik`.
+ * @throws InvalidScreenerFile when the file does not match its schema.
+ */
+export function parseScreenerFile(json: unknown): ScreenerSnapshot {
+	const file = readObject(json, "the file");
+	if (file.schema_version !== SCHEMA_VERSION) {
+		throw new UnexpectedSchemaVersion(file.schema_version);
+	}
+	if (!isDate(file.as_of)) {
+		throw new InvalidScreenerFile("as_of is not a date");
+	}
+	const columns = readColumns(readObject(file.columns, "columns"));
+	return { asOf: file.as_of, rows: toRows(columns) };
+}
+
+async function requestJson(
+	url: string,
+	fetchFile: FetchFile,
+): Promise<unknown> {
+	const response = await asRequestFailure(() => fetchFile(url));
+	if (!response.ok) {
+		throw new FailedScreenerRequest(`HTTP status ${response.status}`);
+	}
+	return asRequestFailure(() => response.json());
+}
+
+/** Runs `step`, and turns an error it throws into a {@link FailedScreenerRequest}. */
+async function asRequestFailure<T>(step: () => Promise<T>): Promise<T> {
+	try {
+		return await step();
+	} catch (error) {
+		throw new FailedScreenerRequest(
+			error instanceof Error ? error.message : null,
+			error,
+		);
+	}
+}
+
+/** A column of the file: its name, and the test that each of its entries passes. */
+interface Column<T> {
+	readonly name: string;
+	readonly accepts: (entry: unknown) => entry is T;
+	/** What an entry must be, for the reason of an {@link InvalidScreenerFile}. */
+	readonly expected: string;
+}
+
+type Columns = { readonly [K in keyof ScreenerRow]: Column<ScreenerRow[K]> };
+
+type ColumnValues = {
+	readonly [K in keyof ScreenerRow]: readonly ScreenerRow[K][];
+};
+
+const AMOUNT = { accepts: isNumberOrNull, expected: "a number or null" };
+
+/** The column of `screener.json` behind each field of {@link ScreenerRow}. `cik` leads. */
+const COLUMNS: Columns = {
+	cik: { name: "cik", accepts: isCik, expected: "a CIK of ten digits" },
+	ticker: { name: "ticker", accepts: isTextOrNull, expected: "a text or null" },
+	name: { name: "name", accepts: isText, expected: "a text" },
+	currency: {
+		name: "currency",
+		accepts: isCurrency,
+		expected: "a currency code",
+	},
+	latestQuarterEnd: {
+		name: "latest_quarter_end",
+		accepts: isDateOrNull,
+		expected: "a date or null",
+	},
+	revenueTtm: { name: "revenue_ttm", ...AMOUNT },
+	revenueGrowthTtm: { name: "revenue_growth_ttm", ...AMOUNT },
+	grossMarginTtm: { name: "gross_margin_ttm", ...AMOUNT },
+	operatingMarginTtm: { name: "operating_margin_ttm", ...AMOUNT },
+	netIncomeTtm: { name: "net_income_ttm", ...AMOUNT },
+	netMarginTtm: { name: "net_margin_ttm", ...AMOUNT },
+	researchDevelopmentShareTtm: {
+		name: "research_development_share_ttm",
+		...AMOUNT,
+	},
+	freeCashFlowTtm: { name: "free_cash_flow_ttm", ...AMOUNT },
+	freeCashFlowMarginTtm: { name: "free_cash_flow_margin_ttm", ...AMOUNT },
+	cashAndInvestments: { name: "cash_and_investments", ...AMOUNT },
+	longTermDebt: { name: "long_term_debt", ...AMOUNT },
+	netDebt: { name: "net_debt", ...AMOUNT },
+	equity: { name: "equity", ...AMOUNT },
+	sharesOutstanding: {
+		name: "shares_outstanding",
+		accepts: isCountOrNull,
+		expected: "a whole number of at least 0, or null",
+	},
+	sharesChange1y: { name: "shares_change_1y", ...AMOUNT },
+};
+
+const FIELDS = Object.keys(COLUMNS) as (keyof ScreenerRow)[];
+
+function readColumns(columns: Record<string, unknown>): ColumnValues {
+	const values: Record<string, readonly unknown[]> = {};
+	for (const field of FIELDS) {
+		values[field] = readArray(columns, COLUMNS[field] as Column<unknown>);
+	}
+	const cikLength = values.cik.length;
+	for (const field of FIELDS) {
+		if (values[field].length !== cikLength) {
+			throw new UnequalColumnLengths(
+				COLUMNS[field].name,
+				values[field].length,
+				cikLength,
+			);
+		}
+	}
+	// Each column passed the test of its field in readArray, so the
+	// values have the types of ColumnValues.
+	return values as unknown as ColumnValues;
+}
+
+function toRows(columns: ColumnValues): ScreenerRow[] {
+	return columns.cik.map(
+		(_, index) =>
+			// Built from every field of FIELDS, so the object is a full ScreenerRow.
+			Object.fromEntries(
+				FIELDS.map((field) => [field, columns[field][index]]),
+			) as unknown as ScreenerRow,
+	);
+}
+
+function readArray<T>(
+	columns: Record<string, unknown>,
+	column: Column<T>,
+): readonly T[] {
+	const entries = columns[column.name];
+	if (!Array.isArray(entries)) {
+		throw new InvalidScreenerFile(`column ${column.name} is not an array`);
+	}
+	const index = entries.findIndex((entry) => !column.accepts(entry));
+	if (index !== -1) {
+		throw new InvalidScreenerFile(
+			`entry ${index} of ${column.name} is not ${column.expected}`,
+		);
+	}
+	return entries as T[];
+}
+
+function readObject(value: unknown, label: string): Record<string, unknown> {
+	if (typeof value !== "object" || value === null || Array.isArray(value)) {
+		throw new InvalidScreenerFile(`${label} is not an object`);
+	}
+	return value as Record<string, unknown>;
+}
+
+function isText(entry: unknown): entry is string {
+	return typeof entry === "string" && entry.length > 0;
+}
+
+function isTextOrNull(entry: unknown): entry is string | null {
+	return entry === null || isText(entry);
+}
+
+function isCik(entry: unknown): entry is string {
+	return typeof entry === "string" && /^[0-9]{10}$/.test(entry);
+}
+
+function isCurrency(entry: unknown): entry is string {
+	return typeof entry === "string" && /^[A-Z]{3}$/.test(entry);
+}
+
+function isDate(entry: unknown): entry is string {
+	return (
+		typeof entry === "string" && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(entry)
+	);
+}
+
+function isDateOrNull(entry: unknown): entry is string | null {
+	return entry === null || isDate(entry);
+}
+
+function isNumberOrNull(entry: unknown): entry is number | null {
+	return (
+		entry === null || (typeof entry === "number" && Number.isFinite(entry))
+	);
+}
+
+function isCountOrNull(entry: unknown): entry is number | null {
+	return entry === null || (Number.isInteger(entry) && (entry as number) >= 0);
+}
