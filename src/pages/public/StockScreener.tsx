@@ -1,9 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { SlidersHorizontal } from "lucide-react";
-
 import { CompanyPreview } from "@/components/screener/CompanyPreview";
-import { ScreenerFilterRail } from "@/components/screener/ScreenerFilterRail";
 import { ScreenerResultCard } from "@/components/screener/ScreenerResultCard";
 import { ScreenerSummary } from "@/components/screener/ScreenerSummary";
 import { NO_MATCHES, ScreenerTable } from "@/components/screener/ScreenerTable";
@@ -11,17 +8,9 @@ import { NUMBER_COLUMNS } from "@/components/screener/ScreenerTable.logic";
 import {
 	EMPTY_FILTERS,
 	type FilterState,
-	STRATEGY_PRESETS,
-	type Stock,
-	applyPreset,
-	countActiveFilters,
-	describeActiveFilters,
-	filterStocks,
-	findActivePreset,
-	railFilters,
-} from "@/components/screener/sample.logic";
-import {
 	type SortConfig,
+	describeActiveFilters,
+	filterRows,
 	nextSortConfig,
 	sortRows,
 } from "@/components/screener/screener.logic";
@@ -35,16 +24,16 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import {
-	Sheet,
-	SheetBody,
-	SheetContent,
-	SheetTitle,
-} from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useHasCompanyPage } from "@/hooks/useHasCompanyPage";
-import { cn } from "@/lib/utils";
+import { useScreenerSnapshot } from "@/hooks/useScreenerSnapshot";
+import type { ScreenerRow } from "@/lib/screener/source";
 
-import { SAMPLE_STOCKS, sampleRow } from "./StockScreener.sample";
+/** The rows while the data loads. One shared array keeps the memo of the results stable. */
+const NO_ROWS: readonly ScreenerRow[] = [];
+
+/** How many results the table and the card list show at first, and add per "Show more". */
+const PAGE_SIZE = 100;
 
 /** The sort choices on a phone, where the table headers are not visible. */
 const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
@@ -71,65 +60,27 @@ const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
 	},
 ];
 
-interface StockScreenerProps {
-	/**
-	 * The universe to screen. Defaults to the built-in {@link SAMPLE_STOCKS}
-	 * placeholder. A real data source, or a test's fake dataset, is passed in so
-	 * the screener's behaviour stays independent of the data it happens to show.
-	 */
-	stocks?: readonly Stock[];
-}
-
 /**
- * The screener page. A serif masthead sits above the working tool: strategy
- * presets, a filter rail, and the results with their medians. Selecting a
- * result opens the company preview.
+ * The screener page. A serif masthead with the date of the data sits above
+ * the search and the results with their medians. Selecting a result opens the
+ * company preview.
  *
- * The filters and the preview read the sample stocks. The table, the medians,
- * and the cards read the rows that `sampleRow` makes of them. Every figure
- * reads as a dash, so a sort keeps the sample order.
+ * The page reads `screener.json` through the source of the nearest
+ * `ScreenerSourceProvider`. While the file loads, the table shows a skeleton
+ * of its rows. If the file fails to load, one line and a "Try again" button
+ * take the place of the results. A file without companies shows one line
+ * that says so.
  *
- * From 1024 px the filter rail sits left of the results. Below it, the rail
- * moves into a sheet behind a "Filters" button. Below 768 px, the table turns
- * into a list of result cards with a sort menu. The layout is recorded in
- * DESIGN.md §7.
+ * The table and the card list show the first 100 results. "Show more" adds
+ * the next 100, so a file of thousands of companies renders in steps. The
+ * count, the medians, and the sort cover every result.
+ *
+ * Below 768 px, the table turns into a list of result cards with a sort menu.
+ * The layout is recorded in DESIGN.md §7.
  */
-export default function StockScreener({
-	stocks = SAMPLE_STOCKS,
-}: StockScreenerProps) {
+export default function StockScreener() {
+	const { state, retry } = useScreenerSnapshot();
 	const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
-	const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
-	const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
-	const [previewOpen, setPreviewOpen] = useState(false);
-	const [filtersOpen, setFiltersOpen] = useState(false);
-
-	const universe = useMemo(() => stocks.map(sampleRow), [stocks]);
-	const results = useMemo(() => {
-		const filtered = filterStocks(stocks, filters).map(sampleRow);
-		return sortConfig
-			? sortRows(filtered, sortConfig.field, sortConfig.direction)
-			: filtered;
-	}, [stocks, filters, sortConfig]);
-
-	const activePreset = findActivePreset(railFilters(filters));
-	const chips = describeActiveFilters(filters);
-	const activeCount = countActiveFilters(railFilters(filters));
-	const selectedStock =
-		stocks.find((stock) => stock.symbol === selectedSymbol) ?? null;
-	const hasCompanyPage = useHasCompanyPage(selectedStock?.symbol ?? null);
-
-	const selectStock = (symbol: string) => {
-		setSelectedSymbol(symbol);
-		setPreviewOpen(true);
-	};
-
-	const rail = (
-		<ScreenerFilterRail
-			stocks={stocks}
-			filters={filters}
-			onFiltersChange={setFilters}
-		/>
-	);
 
 	return (
 		<div className="flex-1 bg-background">
@@ -140,8 +91,14 @@ export default function StockScreener({
 							The Screener
 						</h1>
 						<p className="max-w-[60ch] text-left text-xl text-muted-foreground">
-							Start from the numbers that matter. Every company here is one
-							worth understanding before acting.
+							Fundamentals from SEC filings
+							{state.status === "loaded" ? (
+								<>
+									, as of{" "}
+									<span className="font-monospace">{state.snapshot.asOf}</span>
+								</>
+							) : null}
+							.
 						</p>
 					</div>
 					<SearchBar
@@ -158,146 +115,169 @@ export default function StockScreener({
 					/>
 				</header>
 
-				<fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0 md:flex-row md:items-center md:gap-4">
-					<legend className="float-left text-sm font-medium tracking-wider text-muted-foreground uppercase max-md:sr-only">
-						Strategies
-					</legend>
-					<div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
-						{STRATEGY_PRESETS.map((preset) => {
-							const isActive = activePreset?.id === preset.id;
-							return (
-								<button
-									key={preset.id}
-									type="button"
-									aria-pressed={isActive}
-									onClick={() =>
-										setFilters((previous) => ({
-											...(isActive ? EMPTY_FILTERS : applyPreset(preset)),
-											search: previous.search,
-										}))
-									}
-									className={cn(
-										"btn-tactile h-9 shrink-0 rounded-lg border px-4 text-lg font-medium whitespace-nowrap",
-										isActive
-											? "border-foreground bg-foreground text-background"
-											: "border-muted-foreground bg-transparent text-foreground",
-									)}
-								>
-									{preset.label}
-								</button>
-							);
-						})}
-					</div>
-				</fieldset>
-
-				<div className="grid gap-6 border-t border-border pt-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-					<div className="hidden lg:block">{rail}</div>
-
-					<section aria-label="Results" className="flex min-w-0 flex-col gap-4">
-						<div className="flex flex-wrap items-center gap-3">
-							<p aria-live="polite" className="text-lg">
-								<span className="font-monospace font-medium">
-									{results.length}
-								</span>{" "}
-								<span className="text-muted-foreground">
-									of {stocks.length} companies
-								</span>
+				<section
+					aria-label="Results"
+					className="flex min-w-0 flex-col gap-4 border-t border-border pt-6"
+				>
+					{state.status === "failed" ? (
+						<div className="flex flex-col items-start gap-4 py-12">
+							<p className="text-lg text-muted-foreground">
+								The screener data did not load.
 							</p>
-							{chips.map((chip) => (
-								<FilterChip
-									key={chip.field}
-									label={chip.label}
-									value={chip.value}
-									onRemove={() =>
-										setFilters((previous) => ({
-											...previous,
-											[chip.field]: EMPTY_FILTERS[chip.field],
-										}))
-									}
-								/>
-							))}
-							<div className="ml-auto flex items-center gap-2">
-								<MobileSortSelect
-									sortConfig={sortConfig}
-									onSortChange={setSortConfig}
-								/>
-								<Button
-									variant="outline"
-									aria-haspopup="dialog"
-									aria-expanded={filtersOpen}
-									className="btn-tactile h-11 gap-2 px-3 text-lg lg:hidden"
-									onClick={() => setFiltersOpen(true)}
-								>
-									<SlidersHorizontal aria-hidden="true" />
-									Filters
-									{activeCount > 0 ? (
-										<span className="font-monospace">{activeCount}</span>
-									) : null}
-								</Button>
-							</div>
+							<Button
+								variant="outline"
+								className="btn-tactile h-11 px-4 text-lg"
+								onClick={retry}
+							>
+								Try again
+							</Button>
 						</div>
-
-						<ScreenerSummary matched={results} universe={universe} />
-
-						<ScreenerTable
-							className="hidden md:block"
-							rows={results}
-							sortConfig={sortConfig}
-							onSort={(field) =>
-								setSortConfig((previous) => nextSortConfig(previous, field))
-							}
-							selectedCik={previewOpen ? selectedSymbol : null}
-							onSelect={selectStock}
-						/>
-
-						<div className="md:hidden">
-							{results.length === 0 ? (
-								<p className="py-12 text-center text-lg text-muted-foreground">
-									{NO_MATCHES}
-								</p>
-							) : (
-								<ul aria-label="Companies" className="border-t border-border">
-									{results.map((row) => (
-										<li key={row.cik}>
-											<ScreenerResultCard row={row} onSelect={selectStock} />
-										</li>
-									))}
-								</ul>
-							)}
-						</div>
-
-						<p className="text-base text-muted-foreground">
-							Sample data. Prices in USD.
+					) : state.status === "loaded" && state.snapshot.rows.length === 0 ? (
+						<p className="py-12 text-lg text-muted-foreground">
+							The data holds no companies yet.
 						</p>
-					</section>
+					) : (
+						<ScreenerResults
+							rows={state.status === "loaded" ? state.snapshot.rows : null}
+							filters={filters}
+							onFiltersChange={setFilters}
+						/>
+					)}
+				</section>
+			</div>
+		</div>
+	);
+}
+
+/**
+ * The count, the filter chips, the medians, the table or the cards, and the
+ * company preview. `rows` is `null` while the data loads.
+ */
+function ScreenerResults({
+	rows,
+	filters,
+	onFiltersChange,
+}: {
+	rows: readonly ScreenerRow[] | null;
+	filters: FilterState;
+	onFiltersChange: (update: (previous: FilterState) => FilterState) => void;
+}) {
+	const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
+	const [selectedCik, setSelectedCik] = useState<string | null>(null);
+	const [previewOpen, setPreviewOpen] = useState(false);
+	const [shownCount, setShownCount] = useState(PAGE_SIZE);
+
+	const universe = rows ?? NO_ROWS;
+	const results = useMemo(() => {
+		const filtered = filterRows(universe, filters);
+		return sortConfig
+			? sortRows(filtered, sortConfig.field, sortConfig.direction)
+			: filtered;
+	}, [universe, filters, sortConfig]);
+
+	const shown = results.slice(0, shownCount);
+	const hiddenCount = results.length - shown.length;
+	const chips = describeActiveFilters(filters);
+	const selectedRow = universe.find((row) => row.cik === selectedCik) ?? null;
+	const hasCompanyPage = useHasCompanyPage(selectedRow?.ticker ?? null);
+
+	const selectRow = (cik: string) => {
+		setSelectedCik(cik);
+		setPreviewOpen(true);
+	};
+
+	return (
+		<>
+			<div className="flex flex-wrap items-center gap-3">
+				{rows === null ? null : (
+					<p aria-live="polite" className="text-lg">
+						<span className="font-monospace font-medium">{results.length}</span>{" "}
+						<span className="text-muted-foreground">
+							of {rows.length} companies
+						</span>
+					</p>
+				)}
+				{chips.map((chip) => (
+					<FilterChip
+						key={chip.field}
+						label={chip.label}
+						value={chip.value}
+						onRemove={() =>
+							onFiltersChange((previous) => ({
+								...previous,
+								[chip.field]: EMPTY_FILTERS[chip.field],
+							}))
+						}
+					/>
+				))}
+				<div className="ml-auto flex items-center gap-2">
+					<MobileSortSelect
+						sortConfig={sortConfig}
+						onSortChange={setSortConfig}
+					/>
 				</div>
 			</div>
 
-			<Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-				<SheetContent side="left">
-					<SheetTitle className="sr-only">Filters</SheetTitle>
-					<SheetBody className="pr-16">{rail}</SheetBody>
-					<footer className="border-t border-border p-4">
-						<Button
-							variant="inverted"
-							className="btn-tactile h-11 w-full text-lg"
-							onClick={() => setFiltersOpen(false)}
-						>
-							Show {results.length}{" "}
-							{results.length === 1 ? "company" : "companies"}
-						</Button>
-					</footer>
-				</SheetContent>
-			</Sheet>
+			{rows === null ? null : (
+				<ScreenerSummary matched={results} universe={rows} />
+			)}
+
+			<ScreenerTable
+				className="hidden md:block"
+				rows={shown}
+				loading={rows === null}
+				sortConfig={sortConfig}
+				onSort={(field) =>
+					setSortConfig((previous) => nextSortConfig(previous, field))
+				}
+				selectedCik={previewOpen ? selectedCik : null}
+				onSelect={selectRow}
+			/>
+
+			<div className="md:hidden">
+				{rows === null ? (
+					<div aria-busy="true" className="flex flex-col gap-3">
+						{Array.from({ length: 6 }, (_, index) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: the skeleton cards are positional
+							<Skeleton key={index} className="h-24 w-full" />
+						))}
+					</div>
+				) : results.length === 0 ? (
+					<p className="py-12 text-center text-lg text-muted-foreground">
+						{NO_MATCHES}
+					</p>
+				) : (
+					<ul aria-label="Companies" className="border-t border-border">
+						{shown.map((row) => (
+							<li key={row.cik}>
+								<ScreenerResultCard row={row} onSelect={selectRow} />
+							</li>
+						))}
+					</ul>
+				)}
+			</div>
+
+			{hiddenCount > 0 ? (
+				<Button
+					variant="outline"
+					className="btn-tactile h-11 self-center px-4 text-lg"
+					onClick={() => setShownCount((previous) => previous + PAGE_SIZE)}
+				>
+					Show {Math.min(PAGE_SIZE, hiddenCount)} more
+				</Button>
+			) : null}
+
+			<p className="text-base text-muted-foreground">
+				Amounts are in the currency that each company reports in.
+			</p>
 
 			<CompanyPreview
-				stock={selectedStock}
-				filters={filters}
+				row={selectedRow}
 				hasCompanyPage={hasCompanyPage}
 				open={previewOpen}
 				onOpenChange={setPreviewOpen}
 			/>
-		</div>
+		</>
 	);
 }
 
