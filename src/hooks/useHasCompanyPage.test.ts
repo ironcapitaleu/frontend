@@ -55,6 +55,26 @@ describe("useHasCompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should return null when the symbol changes after the source answered", async () => {
+		const source: CompanySource = {
+			load: (ticker) =>
+				ticker.value === "AAPL"
+					? alwaysLoadedCompanySource().load(ticker)
+					: new Promise<never>(() => {}),
+		};
+		const { result: hook, rerender } = renderHasCompanyPage(source, "AAPL");
+		await waitFor(() => {
+			if (hook.current === null) throw new Error("not answered yet");
+		});
+
+		const expectedResult = null;
+
+		rerender({ symbol: "MSFT" });
+		const result = hook.current;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should return null when the source has not answered yet", () => {
 		const source: CompanySource = { load: () => new Promise<never>(() => {}) };
 		const { result: hook } = renderHasCompanyPage(source, "AAPL");
