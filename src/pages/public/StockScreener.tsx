@@ -164,13 +164,16 @@ function ScreenerResults({
 	const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
 	const [selectedCik, setSelectedCik] = useState<string | null>(null);
 	const [previewOpen, setPreviewOpen] = useState(false);
-	// The step belongs to one search and one sort. A change of either shows
-	// the first `PAGE_SIZE` results again, so a keystroke never redraws more.
+	// The step belongs to one search and one sort. A change of either stores
+	// the first `PAGE_SIZE` results again, so a sort that returns to an earlier
+	// value cannot bring an old step back, and a keystroke never redraws more.
 	const [step, setStep] = useState({ count: PAGE_SIZE, filters, sortConfig });
-	const shownCount =
-		step.filters === filters && step.sortConfig === sortConfig
-			? step.count
-			: PAGE_SIZE;
+	const stepMatches =
+		step.filters === filters && step.sortConfig === sortConfig;
+	if (!stepMatches) {
+		setStep({ count: PAGE_SIZE, filters, sortConfig });
+	}
+	const shownCount = stepMatches ? step.count : PAGE_SIZE;
 	const lists = useRef<HTMLDivElement>(null);
 	// A new object per press, so each press focuses even at the same index.
 	const [focusRequest, setFocusRequest] = useState<{ index: number } | null>(
