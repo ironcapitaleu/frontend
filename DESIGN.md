@@ -167,8 +167,9 @@ The chart tokens name series.
 - **Color follows the entity.** When the reader adds or removes a series,
   such as a company in a comparison, the others keep their colors. A filter
   never repaints the series that stay.
-- **Five colors at most.** A sixth series and later fold into one group drawn
-  in `chart-5`, or the chart splits into small multiples.
+- **Five colors at most.** A chart with more than five series keeps the first
+  four and folds the fifth and later into one group drawn in `chart-5`, or it
+  splits into small multiples.
 - **Emphasis is not a series.** To stress one bar of a single series, such as
   the latest year, draw it in `primary` and the rest in `chart-1`.
 - **Text keeps the text inks.** Labels, values, and legends use `foreground`
@@ -973,9 +974,15 @@ Segments reads `segments` and is annual only.
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
 
 A segment takes its `name`. A segment that a company renamed or stopped
-leaves a gap, as §3 "Charts" says. A sixth segment and later fold into one
-"Other" part, as §3 "Chart colors" says. The operating margin of a segment is
-a dimmed `—` when a value is missing or the revenue is not above zero.
+leaves a gap, as §3 "Charts" says. The charts order the segments by their
+latest revenue: a segment that reports in a later year comes first, and the
+larger revenue of the same year comes first. A company with more than five
+segments keeps four and folds the rest into one "Other" part, as §3 "Chart
+colors" says. Cards 3.1 to 3.4 show the fiscal years from the first to the
+last year with a value, and card 3.3 shows the last of them. The operating
+margin of a segment is a dimmed `—` when a value is missing or the revenue is
+not above zero. The business segments show first. A switch above the cards
+shows the geographic segments when the file holds both.
 [STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
 of the income statement and the segments, and decides where they sit.
 
