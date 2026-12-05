@@ -137,6 +137,13 @@ export const Phone: Story = {
 			await expect(result).toBe(expectedResult);
 		});
 
+		const reserveRows = canvasElement.querySelectorAll(
+			'[data-slot="comparison-tooltip-reserve"] dt',
+		).length;
+		if (tooltip.querySelectorAll("dt").length >= reserveRows)
+			throw new Error(
+				"[UnexpectedFixture] The first stop must name fewer companies than the slot holds",
+			);
 		await step("the tooltip keeps the height of its rows", async () => {
 			const slot = tooltip.parentElement?.offsetHeight ?? 0;
 			const expectedResult = true;
