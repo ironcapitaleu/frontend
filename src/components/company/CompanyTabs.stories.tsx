@@ -53,10 +53,13 @@ export const Phone: Story = {
 
 		const stripBox = strip.getBoundingClientRect();
 		const activeBox = active.getBoundingClientRect();
+		// The strip scrolls by whole pixels, and a tab can end on a fraction of
+		// one, so the check rounds each edge to whole pixels.
 		const result = {
 			scrolls: strip.scrollWidth > strip.clientWidth,
 			activeInView:
-				activeBox.left >= stripBox.left && activeBox.right <= stripBox.right,
+				Math.round(activeBox.left) >= Math.round(stripBox.left) &&
+				Math.round(activeBox.right) <= Math.round(stripBox.right),
 		};
 
 		await expect(result).toEqual(expectedResult);

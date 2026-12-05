@@ -48,18 +48,18 @@ describe("useHasCompanyPage", () => {
 		const expectedResult = true;
 
 		await waitFor(() => {
-			if (!hook.current) throw new Error("not answered yet");
+			if (hook.current === null) throw new Error("not answered yet");
 		});
 		const result = hook.current;
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should return false when the source has not answered yet", () => {
+	it("should return null when the source has not answered yet", () => {
 		const source: CompanySource = { load: () => new Promise<never>(() => {}) };
 		const { result: hook } = renderHasCompanyPage(source, "AAPL");
 
-		const expectedResult = false;
+		const expectedResult = null;
 
 		const result = hook.current;
 
@@ -99,5 +99,37 @@ describe("useHasCompanyPage", () => {
 		const result = loads;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return false when the source throws instead of rejecting", async () => {
+		const source: CompanySource = {
+			load: () => {
+				throw new Error("The adapter throws");
+			},
+		};
+		const { result: hook } = renderHasCompanyPage(source, "AAPL");
+
+		const expectedResult = false;
+
+		await waitFor(() => {
+			if (hook.current === null) throw new Error("not answered yet");
+		});
+		const result = hook.current;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each([
+		["the symbol is null", null],
+		["the symbol is not a valid ticker", "AA..PL"],
+	])("should return false when %s", (_, symbol) => {
+		const source: CompanySource = { load: () => new Promise<never>(() => {}) };
+		const { result: hook } = renderHasCompanyPage(source, symbol);
+
+		const expectedResult = false;
+
+		const result = hook.current;
+
+		expect(result).toBe(expectedResult);
 	});
 });

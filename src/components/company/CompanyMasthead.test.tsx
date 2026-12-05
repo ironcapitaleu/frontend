@@ -35,6 +35,17 @@ describe("identityLine", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should start with the CIK when the company has no ticker", () => {
+		const company = { ...apple, tickers: [] };
+
+		const expectedResult =
+			"CIK 0000320193 · SIC 3571 · USD · Fiscal year ends in September";
+
+		const result = identityLine(company);
+
+		expect(result).toBe(expectedResult);
+	});
 });
 
 describe("phoneIdentityLine", () => {

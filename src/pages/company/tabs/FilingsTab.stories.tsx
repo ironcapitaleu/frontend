@@ -196,7 +196,7 @@ export const Empty: Story = {
 /** Play test: the 8-K that declares the dividend feeds only the printed page, so its row says it feeds no figure on this screen. */
 export const FeedsNoFigure: Story = {
 	play: async ({ canvasElement }) => {
-		await within(canvasElement).findAllByText(/Owns: Subsidiaries/);
+		await within(canvasElement).findAllByText(/^Shareholder returns: /);
 		const row = await rowOf(canvasElement, "0001234567-26-000026");
 
 		const expectedResult = "Feeds no figure on this screen";

@@ -66,7 +66,8 @@ function CompanyMasthead({
  * The first line of the masthead on a desktop, such as
  * `AAPL · CIK 0000320193 · SIC 3571 · USD · Fiscal year ends in September`.
  * A company with more than one ticker lists them all, the main ticker first.
- * A missing SIC code or year end month leaves its part out.
+ * A missing SIC code or year end month, or an empty list of tickers, leaves
+ * its part out.
  */
 function identityLine(company: CompanyProfile): string {
 	const month = company.fiscalYearEndMonth;
@@ -77,7 +78,7 @@ function identityLine(company: CompanyProfile): string {
 		company.currency,
 		month === null ? null : `Fiscal year ends in ${MONTHS[month - 1]}`,
 	]
-		.filter((part) => part !== null)
+		.filter((part) => part !== null && part !== "")
 		.join(" · ");
 }
 

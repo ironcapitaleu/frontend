@@ -61,11 +61,11 @@ interface CompanyPreviewProps {
 	/** The active filters. The "Why it matched" list reads from them. */
 	filters: FilterState;
 	/**
-	 * Whether `/companies/:symbol` shows this company. Without a page, the
-	 * footer shows the link as unavailable instead of leading to the missing
-	 * state.
+	 * Whether `/companies/:symbol` shows this company, or `null` while that is
+	 * not known yet. Without a page, the footer shows the link as unavailable
+	 * instead of leading to the missing state.
 	 */
-	hasCompanyPage: boolean;
+	hasCompanyPage: boolean | null;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }
@@ -78,7 +78,8 @@ interface CompanyPreviewProps {
  * the price and 1M change, a `md` `RangeBar` for the 52-week range, the "Why
  * it matched" list, and a grid of eight key figures. The footer links to the
  * company page, or shows a disabled button and "Company page coming soon"
- * when the company has no page yet.
+ * when the company has no page yet. While `hasCompanyPage` is `null`, the
+ * button is disabled and has no caption.
  */
 function CompanyPreview({
 	stock,
@@ -208,16 +209,20 @@ function CompanyPreview({
 								variant="inverted"
 								className="h-11 w-full text-lg"
 								disabled
-								aria-describedby={unavailableId}
+								aria-describedby={
+									hasCompanyPage === null ? undefined : unavailableId
+								}
 							>
 								Open company page
 							</Button>
-							<p
-								id={unavailableId}
-								className="text-center text-base text-muted-foreground"
-							>
-								Company page coming soon
-							</p>
+							{hasCompanyPage === false && (
+								<p
+									id={unavailableId}
+									className="text-center text-base text-muted-foreground"
+								>
+									Company page coming soon
+								</p>
+							)}
 						</div>
 					)}
 				</footer>

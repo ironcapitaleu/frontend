@@ -4,10 +4,11 @@ import { useCompanySource } from "../contexts/CompanySourceContext";
 import type { CompanySource } from "../lib/company/source";
 import { Ticker } from "../lib/domain/ticker";
 
-/** A symbol whose company file loaded, with the source that loaded it. */
-interface Listed {
+/** The answer for one symbol, with the source that gave it. */
+interface Answer {
 	readonly source: CompanySource;
 	readonly symbol: string;
+	readonly hasPage: boolean;
 }
 
 /**
@@ -17,32 +18,49 @@ interface Listed {
  * lists. The screener preview asks it, so the preview never links to a
  * missing page.
  *
- * It returns `false` for `null`, for a symbol that `Ticker.parse` rejects,
- * while the source has not answered, and when the load fails.
+ * It returns `null` while the source has not answered. It returns `false`
+ * for `null`, for a symbol that `Ticker.parse` rejects, and when the load
+ * fails or the source throws.
+ *
+ * The answer costs a full load: the adapter fetches and parses the whole
+ * company file of the symbol, about 85 KB for a gold fixture, once for each
+ * symbol the preview shows. The company page then loads the same file again.
  *
  * @throws Error when used outside a `CompanySourceProvider`.
  */
-export function useHasCompanyPage(symbol: string | null): boolean {
+export function useHasCompanyPage(symbol: string | null): boolean | null {
 	const source = useCompanySource();
-	const [listed, setListed] = useState<Listed | null>(null);
+	const [answer, setAnswer] = useState<Answer | null>(null);
+	const valid = symbol !== null && Ticker.isValid(symbol);
 
 	useEffect(() => {
-		if (symbol === null || !Ticker.isValid(symbol)) {
+		if (symbol === null || !valid) {
 			return;
 		}
 		let current = true;
+		const finish = (hasPage: boolean) => {
+			if (current) setAnswer({ source, symbol, hasPage });
+		};
 		// Deviation from `async`/`await`: an effect callback cannot be `async`.
-		// A failed load means no page, so the rejection handler does nothing.
-		source.load(Ticker.parse(symbol)).then(
-			() => {
-				if (current) setListed({ source, symbol });
-			},
-			() => {},
-		);
+		try {
+			source.load(Ticker.parse(symbol)).then(
+				() => finish(true),
+				() => finish(false),
+			);
+		} catch {
+			// A source that throws instead of rejecting is an adapter defect. The
+			// hook answers `false` and keeps the error inside the effect.
+			finish(false);
+		}
 		return () => {
 			current = false;
 		};
-	}, [source, symbol]);
+	}, [source, symbol, valid]);
 
-	return listed?.source === source && listed.symbol === symbol;
+	if (!valid) {
+		return false;
+	}
+	return answer?.source === source && answer.symbol === symbol
+		? answer.hasPage
+		: null;
 }

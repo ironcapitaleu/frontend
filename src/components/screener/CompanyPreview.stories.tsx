@@ -96,6 +96,29 @@ export const WithoutCompanyPage: Story = {
 	},
 };
 
+/**
+ * It is not known yet whether the company has a page. The button is disabled
+ * and has no caption, so the preview makes no claim about the page.
+ */
+export const CheckingCompanyPage: Story = {
+	args: { hasCompanyPage: null },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+
+		const expectedResult = { disabled: true, caption: null };
+
+		const button = await page.findByRole("button", {
+			name: "Open company page",
+		});
+		const result = {
+			disabled: button.hasAttribute("disabled"),
+			caption: page.queryByText("Company page coming soon"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** No filter is active, so the list says every company matches. */
 export const WithoutFilters: Story = {
 	args: { filters: EMPTY_FILTERS },

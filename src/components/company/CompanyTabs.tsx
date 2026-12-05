@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 /** Props for {@link CompanyTabs}. */
 interface CompanyTabsProps extends Omit<React.ComponentProps<"nav">, "ref"> {
-	/** The ticker the tab links point at, such as `MRDN`. */
+	/** The ticker the tab links point at, such as `AAPL`. */
 	symbol: string;
 	/** The tab of the current URL. Its link carries `aria-current="page"`. */
 	activeTab: TabKey;

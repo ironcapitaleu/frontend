@@ -152,12 +152,22 @@ describe("CompanyPage", () => {
 		renderAt("/companies/AAPL?period=quarterly");
 		const user = userEvent.setup();
 
-		const expectedResult = "true";
+		const expectedResult = "PUSH /companies/AAPL/financials?period=quarterly";
 
 		await user.click(await screen.findByRole("link", { name: "Financials" }));
+		const result = screen.getByRole("status", { name: "Location" }).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the period switch when the tab is Overview", async () => {
+		render(<App />, { initialEntries: ["/companies/AAPL"] });
+
+		const expectedResult = "Period";
+
 		const result = (
-			await screen.findByRole("button", { name: "Quarterly" })
-		).getAttribute("aria-pressed");
+			await screen.findByRole("group", { name: "Period" })
+		).getAttribute("aria-label");
 
 		expect(result).toBe(expectedResult);
 	});

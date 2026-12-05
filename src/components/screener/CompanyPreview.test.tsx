@@ -207,4 +207,27 @@ describe("CompanyPreview", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should show a disabled button with no caption when it is not known yet whether the stock has a page", () => {
+		render(
+			<CompanyPreview
+				stock={alfa}
+				filters={EMPTY_FILTERS}
+				hasCompanyPage={null}
+				open
+				onOpenChange={() => {}}
+			/>,
+		);
+
+		const expectedResult = { link: null, disabled: true, caption: null };
+
+		const button = screen.getByRole("button", { name: "Open company page" });
+		const result = {
+			link: screen.queryByRole("link", { name: "Open company page" }),
+			disabled: button.hasAttribute("disabled"),
+			caption: screen.queryByText("Company page coming soon"),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
 });
