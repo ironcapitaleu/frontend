@@ -20,7 +20,7 @@ export function fiscalYearLabel(endsOn: IsoDate): string {
 /**
  * Labels the quarter that ends on `endsOn` for a fiscal year that ends in
  * `yearEndMonth`, such as `Q1 FY2027` for Apple's quarter that ends on
- * 2026-12-26. {@link fiscalYearEndMonth} gives the month. DESIGN.md §8
+ * 2026-12-26. {@link labelYearEndMonth} gives the month. DESIGN.md §8
  * "Rules for the Company Page" holds the rule.
  */
 export function fiscalQuarterLabel(
@@ -36,12 +36,12 @@ export function fiscalQuarterLabel(
 }
 
 /**
- * Returns the month in which the fiscal year that ends on `endsOn` ends, after
- * the shift of the labels, such as `12` for a year that ends on 2026-01-03.
+ * Returns the month that the period labels treat as the end of the fiscal
+ * year that ends on `endsOn`, such as `12` for a year that ends on 2026-01-03.
  * The quarter labels use it, so a quarter and a year that end on the same day
  * name the same fiscal year.
  */
-export function fiscalYearEndMonth(endsOn: IsoDate): number {
+export function labelYearEndMonth(endsOn: IsoDate): number {
 	return shiftedDate(endsOn).getUTCMonth() + 1;
 }
 

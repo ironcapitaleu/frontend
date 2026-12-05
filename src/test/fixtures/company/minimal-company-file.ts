@@ -67,23 +67,23 @@ export function minimalCompanyFile() {
 	};
 }
 
-/** Writes the values of one column, so a column can hold `null` and numbers. */
+/** Types the entries of one column as numbers or `null`. */
 function values(...entries: (number | null)[]): (number | null)[] {
 	return entries;
 }
 
 /** The metrics of `count` periods, each `null`. */
 export function minimalMetrics(count: number) {
-	const values: (number | null)[] = Array.from({ length: count }, () => null);
+	const nulls: (number | null)[] = Array.from({ length: count }, () => null);
 	return {
-		gross_margin: values,
-		operating_margin: values,
-		net_margin: values,
-		research_development_share: values,
-		free_cash_flow: values,
-		free_cash_flow_margin: values,
-		shareholder_returns: values,
-		cash_and_investments: values,
-		revenue_growth: values,
+		gross_margin: nulls,
+		operating_margin: nulls,
+		net_margin: nulls,
+		research_development_share: nulls,
+		free_cash_flow: nulls,
+		free_cash_flow_margin: nulls,
+		shareholder_returns: nulls,
+		cash_and_investments: nulls,
+		revenue_growth: nulls,
 	};
 }

@@ -17,8 +17,8 @@ import {
 } from "./errors";
 import {
 	fiscalQuarterLabel,
-	fiscalYearEndMonth,
 	fiscalYearLabel,
+	labelYearEndMonth,
 } from "./periodLabels";
 import type { IsoDate, Nullable } from "./types";
 
@@ -26,7 +26,7 @@ import type { IsoDate, Nullable } from "./types";
 const SCHEMA_VERSION = 1;
 
 /**
- * The year end month of a company with no fiscal year and no
+ * The year end month of a company with no annual period and no
  * `fiscal_year_end_month`. Its quarters follow the calendar year.
  */
 const CALENDAR_YEAR_END_MONTH = 12;
@@ -84,7 +84,7 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 	const yearEndMonth =
 		latestYearEnd === undefined
 			? (company.fiscalYearEndMonth ?? CALENDAR_YEAR_END_MONTH)
-			: fiscalYearEndMonth(latestYearEnd);
+			: labelYearEndMonth(latestYearEnd);
 	const quarterLabel: Labeler = (endsOn) =>
 		fiscalQuarterLabel(endsOn, yearEndMonth);
 	return {
