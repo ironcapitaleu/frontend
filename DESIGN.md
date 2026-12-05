@@ -145,7 +145,7 @@ so that light and dark theming keeps working.
 | `destructive` | red | red | Errors and dangerous actions. |
 | `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
 | `border` / `input` / `ring` | warm hairline | dark hairline | Hairlines, field borders, focus rings. `ring` is the accent. |
-| `chart-1` … `chart-5` | navy, ochre, teal, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
+| `chart-1` … `chart-5` | navy, teal, ochre, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
 | `sidebar-*` | | | Sidebar variants of the tokens above. |
 
 `bg-input-opaque` paints the `input` fill as an opaque layer over the page
@@ -189,8 +189,10 @@ The chart tokens name series.
 These rules hold for every chart of the product: the company page (§8), the
 screener (§7), and Side by Side (§9). A page section adds rules for its own
 charts and never breaks these. The charts use shadcn Chart on Recharts
-(`src/components/ui/chart`). A chart whose form Recharts cannot draw gets a
-ticket that compares other libraries first.
+(`src/components/ui/chart`). `PeriodBarChart` draws every bar chart of one
+company, and `PeriodTooltip` is the tooltip of every period chart. A chart
+whose form Recharts cannot draw gets a ticket that compares other libraries
+first.
 
 **Form.**
 
@@ -211,16 +213,21 @@ ticket that compares other libraries first.
   value draws below the zero line. A line chart holds zero too, unless zero
   squeezes every value into the top quarter of the plot, such as shares
   outstanding.
-- **Parts of a whole stack.** Segments stack in one bar per period, in the
-  order of their legend. A negative part, such as the operating loss of a
-  segment, draws below the zero line.
+- **Parts of a whole stack only when no part can be negative.** Such parts,
+  such as revenue by segment, stack in one bar per period, in the order of
+  their legend. A measure that can be negative in a part, such as the
+  operating income of a segment, draws the parts side by side, each against
+  zero. A negative part in a stack still draws below the zero line.
+  [ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md)
+  records why.
 
 **Marks.**
 
 - **Bars** are at most 24 px wide and leave the rest of their slot empty. The
   data end takes a 2 px radius. The end on the zero line is square.
-- **A 2 px gap** in the page color separates bars side by side and the parts
-  of a stack. A mark never takes a stroke around it.
+- **A gap in the page color** separates the marks: 2 px between bars side by
+  side, and 1 px between the parts of a stack, so a stack still reads as one
+  bar. A mark never takes a stroke around it.
 - **Lines** are 2 px wide with round joins. Markers are 8 px dots with a 2 px
   ring in the page color. A line shows a marker at its latest value, at the
   period under the pointer, and at each derived value. A derived value always
@@ -244,8 +251,8 @@ ticket that compares other libraries first.
 - **A missing value draws nothing.** A bar chart keeps the empty slot of the
   period. A line breaks at the period and never joins its neighbors across the
   gap. A missing value never draws as zero.
-- **A reported zero draws a 1 px mark** on the zero line, so it never reads as
-  a missing value.
+- **A reported zero draws a 1 px mark** on the zero line, just above its rule,
+  so it never reads as a missing value.
 - **A derived value draws hatched.** A derived quarter (see `gold/DESIGN.md` in
   `arkad`) is a bar with a 45° hatch in its series color on the page color, or
   the hollow marker of "Marks" on a line. When the chart shows one, its
@@ -257,26 +264,31 @@ ticket that compares other libraries first.
 - **A legend sits above the plot** when a chart has two or more series. It is
   left-aligned, in `muted-foreground`, in the order of the series. A swatch
   mirrors its mark: a square for a bar, a short line for a line.
-- **One series takes no legend.** The card title names it.
+- **One series takes no legend.** The card title names it. The "Derived
+  quarter" entry still shows when a derived value shows.
 - **Direct labels are few.** A line can carry its name and latest value at its
   end, for up to five lines whose ends do not collide. A chart never prints a
   number on every bar.
 
 **Tooltip.**
 
-- **The tooltip shows one period.** Hover, focus, or a tap shows it. On a bar
-  chart, the full slot of the period is the target, at least 24 px wide. On a
+- **The pointer on a bar shows that bar.** On a bar chart, the column of a
+  bar is the target: the part of the slot nearest the bar, from the top to the
+  bottom of the plot. In a stack, the pointer height picks the part. The other
+  bars fade to 40%, and nothing else marks the bar. A tap does the same.
+  [ADR 0011](./docs/adr/0011-bar-tooltip-names-one-bar.md) records why. On a
   line chart, a vertical `border` hairline follows the pointer and snaps to the
   nearest period.
-- **The tooltip lists every series of the period.** The period comes first,
-  such as `Q3 FY2025, ended 2025-06-28`. Each row then shows the value in mono
-  `foreground`, the series name in `muted-foreground`, and a short line in the
-  series color. A missing value reads "no value". A derived value adds
-  "derived".
+- **A row shows one series.** Each row shows the value in mono `foreground`,
+  the series name in `muted-foreground`, and a short line in the series color.
+  A missing value reads "no value". A derived value adds "derived". A quiet line
+  under the rows, in `muted-foreground` at the size of a row, names the period
+  and its months, such as `Q3 FY2025 · Apr – Jun 2025`.
 - **The tooltip is a floating surface.** It takes the `popover` fill and the
   shadow of §4. It never covers the period under the pointer.
-- **A keyboard reaches every value.** The plot is one tab stop. The arrow keys
-  move between periods and show the tooltip. `Escape` hides it.
+- **A keyboard reaches every value.** The plot is one tab stop. Focus shows
+  the tooltip of the first period, with one row per series, and the arrow keys
+  move between periods. `Escape` hides it.
 
 **The "Data" button.**
 
@@ -902,7 +914,7 @@ Segments reads `segments` and is annual only.
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
 | 3.1 Revenue by Segment | Stacked bars, one part per segment | `segments[].revenue` |
-| 3.2 Operating Income by Segment | Stacked bars, losses below the zero line | `segments[].operating_income` |
+| 3.2 Operating Income by Segment | Bars side by side, one per segment, losses below the zero line | `segments[].operating_income` |
 | 3.3 Latest Fiscal Year by Segment | A table: revenue, operating income, operating margin | `segments[].revenue`, `segments[].operating_income` |
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
 

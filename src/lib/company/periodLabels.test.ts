@@ -5,6 +5,7 @@ import {
 	fiscalQuarterLabel,
 	fiscalYearLabel,
 	labelYearEndMonth,
+	monthSpan,
 } from "./periodLabels";
 import type { IsoDate } from "./types";
 
@@ -101,6 +102,32 @@ describe("labelYearEndMonth", () => {
 		const expectedResult = 12;
 
 		const result = labelYearEndMonth(date("2026-01-03"));
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("monthSpan", () => {
+	it("should name the first and the last month with their years when a fiscal year spans two calendar years", () => {
+		const expectedResult = "Oct 2024 – Sep 2025";
+
+		const result = monthSpan(date("2025-09-27"), 12);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the year once when a quarter falls in one calendar year", () => {
+		const expectedResult = "Oct – Dec 2024";
+
+		const result = monthSpan(date("2024-12-28"), 3);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the month before when a 52/53-week year ends in the first days of a month", () => {
+		const expectedResult = "Jan – Dec 2025";
+
+		const result = monthSpan(date("2026-01-03"), 12);
 
 		expect(result).toBe(expectedResult);
 	});

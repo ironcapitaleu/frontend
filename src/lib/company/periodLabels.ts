@@ -45,6 +45,30 @@ export function labelYearEndMonth(endsOn: IsoDate): number {
 	return shiftedDate(endsOn).getUTCMonth() + 1;
 }
 
+const MONTH = new Intl.DateTimeFormat("en-US", {
+	month: "short",
+	timeZone: "UTC",
+});
+
+/**
+ * Names the months of a period of `months` months that ends on `endsOn`,
+ * such as `Oct 2024 – Sep 2025` for Apple's fiscal year 2025 or
+ * `Oct – Dec 2024` for its first quarter. The last month follows the dating
+ * rule of the labels, so a year that ends on 2025-10-01 ends in September.
+ */
+export function monthSpan(endsOn: IsoDate, months: number): string {
+	const last = shiftedDate(endsOn);
+	const first = new Date(
+		Date.UTC(last.getUTCFullYear(), last.getUTCMonth() - months + 1, 1),
+	);
+	const lastText = `${MONTH.format(last)} ${last.getUTCFullYear()}`;
+	const firstText =
+		first.getUTCFullYear() === last.getUTCFullYear()
+			? MONTH.format(first)
+			: `${MONTH.format(first)} ${first.getUTCFullYear()}`;
+	return `${firstText} – ${lastText}`;
+}
+
 /** Returns the days from `from` to `to`, negative if `to` is earlier. */
 export function daysBetween(from: IsoDate, to: IsoDate): number {
 	return (

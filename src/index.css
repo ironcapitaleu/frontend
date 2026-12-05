@@ -40,12 +40,12 @@
 	--border: oklch(0.875 0.018 81.3);
 	--input: oklch(0.875 0.018 81.3);
 	--ring: oklch(0.347 0.075 257.2);
-	/* Chart colors name series, in a fixed order: navy, ochre, teal, plum,
+	/* Chart colors name series, in a fixed order: navy, teal, ochre, plum,
 	   olive. Each reaches 3:1 on the paper, and each neighbor pair stays apart
 	   for protan and deutan readers. */
 	--chart-1: oklch(0.549 0.13 255.1);
-	--chart-2: oklch(0.469 0.105 64.9);
-	--chart-3: oklch(0.629 0.11 185.3);
+	--chart-2: oklch(0.629 0.11 185.3);
+	--chart-3: oklch(0.469 0.105 64.9);
 	--chart-4: oklch(0.43 0.131 340);
 	--chart-5: oklch(0.57 0.13 130.2);
 	--radius: 0.625rem;
@@ -87,9 +87,9 @@
 		--ring: oklch(0.755 0.126 276);
 		/* The same five hues in the same order, stepped for the dark page. Each
 		   reaches 3:1 on the background and on the popover. */
-		--chart-1: oklch(0.66 0.13 255.1);
-		--chart-2: oklch(0.58 0.13 64.8);
-		--chart-3: oklch(0.681 0.115 185.3);
+		--chart-1: oklch(0.62 0.13 255.1);
+		--chart-2: oklch(0.7 0.115 185.3);
+		--chart-3: oklch(0.58 0.13 64.8);
 		--chart-4: oklch(0.58 0.131 340.3);
 		--chart-5: oklch(0.661 0.131 130.2);
 		--sidebar: oklch(0.2 0 0);
