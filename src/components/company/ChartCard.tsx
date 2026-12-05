@@ -9,6 +9,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
+import { SeriesFocusProvider, useSeriesFocus } from "@/components/ui/chart";
 import {
 	Table,
 	TableBody,
@@ -100,6 +101,10 @@ export interface ChartCardProps
 	showsTable?: boolean;
 	/** Called with the new choice when the reader presses the button. */
 	onShowsTableChange?: (showsTable: boolean) => void;
+	/** The keys of the focused series. Leave it out and the card keeps the focus itself. */
+	focus?: readonly string[];
+	/** Called with the new focus when the reader changes it in the legend. */
+	onFocusChange?: (focus: string[]) => void;
 }
 
 /**
@@ -108,7 +113,9 @@ export interface ChartCardProps
  * button at the right of the title swaps the chart for a table of the same
  * values, and then reads "Chart". The table has one row per series and one
  * column per period, newest first. A missing value is a dimmed `—`, and a
- * derived value takes a dotted underline. The card keeps the choice while it
+ * derived value takes a dotted underline. The card holds the focus of the
+ * legend (DESIGN.md §3 "Focus") for its chart and its table, where the rows of
+ * a faded series take `muted-foreground`. The card keeps the choice while it
  * stays mounted. A page that unmounts its cards, such as on a tab switch, holds
  * the choice in `showsTable` so that it lasts until the page reloads.
  */
@@ -121,6 +128,8 @@ export function ChartCard({
 	actions,
 	showsTable: controlledShowsTable,
 	onShowsTableChange,
+	focus,
+	onFocusChange,
 	className,
 	...props
 }: ChartCardProps) {
@@ -162,11 +171,17 @@ export function ChartCard({
 				</CardAction>
 			</CardHeader>
 			<CardContent id={contentId}>
-				{showsTable ? (
-					<ChartDataTable table={toDataTable(data)} labelledBy={titleId} />
-				) : (
-					chart
-				)}
+				<SeriesFocusProvider
+					keys={data.series.map(({ key }) => key)}
+					focus={focus}
+					onFocusChange={onFocusChange}
+				>
+					{showsTable ? (
+						<ChartDataTable table={toDataTable(data)} labelledBy={titleId} />
+					) : (
+						chart
+					)}
+				</SeriesFocusProvider>
 			</CardContent>
 		</Card>
 	);
@@ -210,6 +225,7 @@ function ChartDataTable({
 	table: DataTable;
 	labelledBy: string;
 }) {
+	const focus = useSeriesFocus(table.rows.map(({ key }) => key));
 	return (
 		<Table aria-labelledby={labelledBy}>
 			<TableHeader>
@@ -230,8 +246,19 @@ function ChartDataTable({
 			</TableHeader>
 			<TableBody>
 				{table.rows.map((row) => (
-					<TableRow key={row.key}>
-						<TableHead scope="row" className={cn(FIRST_COLUMN, "font-normal")}>
+					<TableRow
+						key={row.key}
+						data-faded={focus.isFaded(row.key) || undefined}
+						className={cn(focus.isFaded(row.key) && "text-muted-foreground")}
+					>
+						<TableHead
+							scope="row"
+							className={cn(
+								FIRST_COLUMN,
+								"font-normal",
+								focus.isFaded(row.key) && "text-muted-foreground",
+							)}
+						>
 							{row.name}
 						</TableHead>
 						{row.cells.map((cell, index) => (

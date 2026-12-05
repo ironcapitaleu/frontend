@@ -8,12 +8,20 @@ import {
 	type TooltipContentProps,
 	useChartWidth,
 	usePlotArea,
+	useXAxisScale,
 	useYAxisScale,
 	XAxis,
 	YAxis,
 } from "recharts";
 
-import { ChartContainer } from "@/components/ui/chart";
+import {
+	ChartContainer,
+	FADE_TRANSITION,
+	FADED_OPACITY,
+	previewsOnHover,
+	SeriesLegend,
+	useSeriesFocus,
+} from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
 import type { ChartSeries, ChartSeriesProps } from "./ChartCard";
 import { PeriodTooltip } from "./PeriodTooltip";
@@ -21,9 +29,11 @@ import {
 	axisLabels,
 	endLabelsFit,
 	hasDerived,
+	nearestLine,
 	oldestFirst,
 	restingMarkers,
 	seriesColor,
+	type TooltipRow,
 	tooltipRows,
 	valueTicks,
 } from "./periodChart";
@@ -42,6 +52,9 @@ const LABEL_HEIGHT = 16;
 const LABEL_GAP = 8;
 /** The width of one character of an end label, in px, a little above the average of `text-xs`. */
 const LABEL_CHAR = 7;
+
+/** The farthest a line lies from the pointer for a hover to preview it, in px (DESIGN.md §3 "Focus"). */
+const HOVER_REACH = 12;
 
 /** Axis text is mono at `text-xs`. ChartContainer sets the `muted-foreground` fill. */
 const AXIS_TEXT = { fontFamily: "var(--font-monospace)", fontSize: 12 };
@@ -97,7 +110,11 @@ export interface PeriodLineChartProps
  * that period on every line, and shows every series of the period in a
  * {@link PeriodTooltip}. The plot is one tab stop, and the arrow keys move
  * the same tooltip between periods. A chart with no value draws no plot and
- * says so. `ChartCard` holds it, and its "Data" table lists the same values.
+ * says so. A chart of two or more lines draws a `SeriesLegend` whose entries
+ * focus a line. The other lines, their markers, and their swatches fade, and a
+ * focused line draws above them. The mouse within 12 px of a line previews it
+ * (DESIGN.md §3 "Focus"). `ChartCard` holds it and its focus, and its "Data"
+ * table lists the same values.
  */
 export function PeriodLineChart({
 	periods: givenPeriods,
@@ -140,6 +157,40 @@ export function PeriodLineChart({
 			);
 	// The labels need the plot height, which only the chart knows, so `EndLabels` reports whether they fit.
 	const [labelsShow, setLabelsShow] = React.useState(false);
+	const focus = useSeriesFocus(series.map(({ key }) => key));
+	const places = React.useRef<LinePlaces | null>(null);
+	// A focused series draws above the faded ones, so the faded lines come first.
+	const drawOrder = series
+		.map((_, index) => index)
+		.sort(
+			(a, b) =>
+				Number(focus.isFaded(series[b].key)) -
+				Number(focus.isFaded(series[a].key)),
+		);
+	const rowsOf = (period: number) =>
+		tooltipRows(series, period).map((row) => ({
+			...row,
+			faded: focus.isFaded(row.key),
+		}));
+	const previewNearest = (event: React.PointerEvent<HTMLDivElement>) => {
+		const surface = event.currentTarget.querySelector(".recharts-surface");
+		if (!surface || !places.current || !previewsOnHover()) return;
+		const origin = surface.getBoundingClientRect();
+		const { xs, yOf } = places.current;
+		const nearest = nearestLine({
+			x: event.clientX - origin.left,
+			y: event.clientY - origin.top,
+			xs,
+			ys: series.map((_, index) =>
+				rows.map(({ values }) => {
+					const value = values[index];
+					return value === null ? null : yOf(value);
+				}),
+			),
+			within: HOVER_REACH,
+		});
+		focus.setPreview(nearest === null ? null : series[nearest].key);
+	};
 
 	if (values.length === 0) {
 		return (
@@ -159,11 +210,45 @@ export function PeriodLineChart({
 			className={cn("grid gap-3", className)}
 			{...props}
 		>
-			<Legend series={series} showsDerived={hasDerived(series)} />
+			<SeriesLegend
+				mark="line"
+				focus={series.length > 1 ? focus : undefined}
+				entries={
+					series.length > 1
+						? series.map(({ key, name }, index) => ({
+								key,
+								name,
+								color: seriesColor(index),
+							}))
+						: []
+				}
+			>
+				{hasDerived(series) && (
+					<li className="flex items-center gap-1.5">
+						<svg aria-hidden="true" className="size-2" focusable="false">
+							<circle
+								cx="50%"
+								cy="50%"
+								r={3}
+								fill="var(--background)"
+								stroke={seriesColor(0)}
+								strokeWidth={2}
+							/>
+						</svg>
+						Derived quarter
+					</li>
+				)}
+			</SeriesLegend>
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: the plot inside is the focusable element. The keyboard path is the Recharts accessibility layer. */}
 			<div
 				// A click with the mouse keeps the focus off the plot, so it draws no focus ring.
 				onMouseDown={(event) => event.preventDefault()}
+				onPointerMove={(event) => {
+					if (series.length > 1 && event.pointerType === "mouse") {
+						previewNearest(event);
+					}
+				}}
+				onPointerLeave={() => focus.setPreview(null)}
 			>
 				<ChartContainer
 					config={{}}
@@ -216,11 +301,12 @@ export function PeriodLineChart({
 								<WholePeriodTooltip
 									content={content}
 									periods={periods}
-									series={series}
+									rowsOf={rowsOf}
 								/>
 							)}
 						/>
-						{series.map(({ key, name, points }, seriesIndex) => {
+						{drawOrder.map((seriesIndex) => {
+							const { key, name, points } = series[seriesIndex];
 							const resting = new Set(restingMarkers(points));
 							const color = seriesColor(seriesIndex);
 							const markerWhere =
@@ -233,6 +319,7 @@ export function PeriodLineChart({
 											color={color}
 											hollow={points[index].derived === true}
 											series={seriesIndex}
+											faded={focus.isFaded(key)}
 										/>
 									) : null;
 							return (
@@ -249,10 +336,21 @@ export function PeriodLineChart({
 									isAnimationActive={false}
 									dot={markerWhere((index) => resting.has(index))}
 									activeDot={markerWhere(() => true)}
+									className={cn(
+										FADE_TRANSITION,
+										focus.isFaded(key) && "opacity-25",
+									)}
 								/>
 							);
 						})}
+						<LinePlaceProbe
+							labels={rows.map(({ label }) => label)}
+							onMeasure={(measured) => {
+								places.current = measured;
+							}}
+						/>
 						<EndLabels
+							faded={series.map(({ key }) => focus.isFaded(key))}
 							labels={endLabels}
 							labelWidth={labelWidth}
 							shows={labelsShow}
@@ -286,11 +384,14 @@ function Marker({
 	color,
 	hollow,
 	series,
+	faded,
 }: {
 	place: MarkerPlace;
 	color: string;
 	hollow: boolean;
 	series: number;
+	/** `true` when the legend focus fades the series. */
+	faded: boolean;
 }) {
 	if (!Number.isFinite(cx) || !Number.isFinite(cy)) return null;
 	return (
@@ -304,6 +405,8 @@ function Marker({
 			fill={hollow ? "var(--background)" : color}
 			stroke={hollow ? color : "var(--background)"}
 			strokeWidth={2}
+			opacity={faded ? FADED_OPACITY : 1}
+			className={FADE_TRANSITION}
 		/>
 	);
 }
@@ -317,11 +420,14 @@ function Marker({
  * Once the chart has made its choice, `data-fits` on the group says it.
  */
 function EndLabels({
+	faded,
 	labels,
 	labelWidth,
 	shows,
 	onFit,
 }: {
+	/** For each line, `true` when the legend focus fades it. Its value then takes `muted-foreground`. */
+	faded: readonly boolean[];
 	labels: readonly (EndLabel | null)[];
 	labelWidth: number;
 	shows: boolean;
@@ -353,7 +459,12 @@ function EndLabels({
 						dominantBaseline="middle"
 					>
 						<tspan fill="var(--muted-foreground)">{end.name} </tspan>
-						<tspan fill="var(--foreground)" fontFamily="var(--font-monospace)">
+						<tspan
+							fill={
+								faded[index] ? "var(--muted-foreground)" : "var(--foreground)"
+							}
+							fontFamily="var(--font-monospace)"
+						>
 							{end.text}
 						</tspan>
 					</text>
@@ -363,50 +474,35 @@ function EndLabels({
 	);
 }
 
+/** Where the periods and the values sit on the plot, in px. */
+interface LinePlaces {
+	/** The x of each period, oldest first. */
+	readonly xs: readonly number[];
+	readonly yOf: (value: number) => number;
+}
+
 /**
- * The legend above the plot. It names each series with a short line when the
- * chart has two or more, and adds "Derived quarter" with a hollow marker when
- * a derived value shows. A chart of one series without a derived value has no
- * legend.
+ * Measures where the periods and the values sit, so a hover can find the
+ * nearest line. It renders nothing. Recharts gives its scales only to the
+ * children of a chart.
  */
-function Legend({
-	series,
-	showsDerived,
+function LinePlaceProbe({
+	labels,
+	onMeasure,
 }: {
-	series: ChartSeriesProps["series"];
-	showsDerived: boolean;
+	labels: readonly string[];
+	onMeasure: (places: LinePlaces) => void;
 }) {
-	const named = series.length > 1 ? series : [];
-	if (named.length === 0 && !showsDerived) return null;
-	return (
-		<ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-			{named.map(({ key, name }, index) => (
-				<li key={key} className="flex items-center gap-1.5">
-					<span
-						aria-hidden="true"
-						className="h-0.5 w-3"
-						style={{ backgroundColor: seriesColor(index) }}
-					/>
-					{name}
-				</li>
-			))}
-			{showsDerived && (
-				<li className="flex items-center gap-1.5">
-					<svg aria-hidden="true" className="size-2" focusable="false">
-						<circle
-							cx="50%"
-							cy="50%"
-							r={3}
-							fill="var(--background)"
-							stroke={seriesColor(0)}
-							strokeWidth={2}
-						/>
-					</svg>
-					Derived quarter
-				</li>
-			)}
-		</ul>
-	);
+	const xScale = useXAxisScale();
+	const yScale = useYAxisScale();
+	React.useEffect(() => {
+		if (!xScale || !yScale) return;
+		onMeasure({
+			xs: labels.map((label) => Number(xScale(label))),
+			yOf: (value) => Number(yScale(value)),
+		});
+	});
+	return null;
 }
 
 /**
@@ -418,17 +514,16 @@ function Legend({
 function WholePeriodTooltip({
 	content,
 	periods,
-	series,
+	rowsOf,
 }: {
 	content: TooltipContentProps;
 	periods: ChartSeriesProps["periods"];
-	series: ChartSeriesProps["series"];
+	/** Builds the tooltip rows of a period, one per series. */
+	rowsOf: (period: number) => TooltipRow[];
 }) {
 	const index = Number(content.activeIndex);
 	if (!content.active || !Number.isInteger(index) || !periods[index]) {
 		return null;
 	}
-	return (
-		<PeriodTooltip period={periods[index]} rows={tooltipRows(series, index)} />
-	);
+	return <PeriodTooltip period={periods[index]} rows={rowsOf(index)} />;
 }

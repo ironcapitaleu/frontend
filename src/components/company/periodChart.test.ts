@@ -7,6 +7,7 @@ import {
 	hasDerived,
 	lineRuns,
 	markSpan,
+	nearestLine,
 	oldestFirst,
 	type PickInput,
 	periodMonths,
@@ -593,6 +594,65 @@ describe("endLabelsFit", () => {
 		const expectedResult = true;
 
 		const result = endLabelsFit({ ...LABELS, ends });
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("nearestLine", () => {
+	const PLACES = {
+		xs: [0, 100, 200],
+		ys: [
+			[50, 50, 50],
+			[80, 60, 40],
+		],
+		within: 12,
+	};
+
+	it("should find the line whose segment lies nearest the pointer", () => {
+		const expectedResult = 1;
+
+		const result = nearestLine({ ...PLACES, x: 180, y: 44 });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should find no line when every line lies farther than the reach", () => {
+		const expectedResult = null;
+
+		const result = nearestLine({ ...PLACES, x: 50, y: 100 });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should skip a line with a gap under the pointer", () => {
+		const expectedResult = 1;
+
+		const result = nearestLine({
+			...PLACES,
+			ys: [
+				[50, null, 50],
+				[80, 60, 40],
+			],
+			x: 50,
+			y: 60,
+		});
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should find no line when the pointer lies left of every period", () => {
+		const expectedResult = null;
+
+		const result = nearestLine({ ...PLACES, x: -5, y: 50 });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should read the value of the period when the pointer lies on it", () => {
+		const expectedResult = 1;
+
+		const result = nearestLine({ ...PLACES, x: 0, y: 75 });
 
 		expect(result).toBe(expectedResult);
 	});

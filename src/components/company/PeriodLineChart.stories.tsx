@@ -469,7 +469,8 @@ export const HoverShowsWholePeriod: Story = {
  */
 export const Keyboard: Story = {
 	play: async ({ canvasElement }) => {
-		await userEvent.tab();
+		// The three legend entries come first in the tab order, then the plot.
+		for (let entry = 0; entry < 4; entry += 1) await userEvent.tab();
 		await tooltipOf(canvasElement, "FY2014");
 		await userEvent.keyboard("{ArrowRight}");
 		const expectedResult =
@@ -561,5 +562,126 @@ export const Desktop: Story = {
 	globals: {
 		theme: "light",
 		viewport: { value: "desktop", isRotated: false },
+	},
+};
+
+/** Returns the opacity of each line, in the order of the series. */
+function lineOpacities(canvasElement: HTMLElement): string[] {
+	return [...canvasElement.querySelectorAll(".recharts-line")]
+		.map((line) => ({
+			name: line.querySelector("path")?.getAttribute("name") ?? "",
+			opacity: getComputedStyle(line).opacity,
+		}))
+		.sort(
+			(a, b) =>
+				APPLE_MARGINS.series.findIndex(({ name }) => name === a.name) -
+				APPLE_MARGINS.series.findIndex(({ name }) => name === b.name),
+		)
+		.map(({ opacity }) => opacity);
+}
+
+/** Waits for the fade of 150 ms, then reads the opacity of each line. */
+function settledOpacities(canvasElement: HTMLElement, expected: string[]) {
+	return waitFor(() => {
+		const opacities = lineOpacities(canvasElement);
+		if (opacities.join() !== expected.join()) throw new Error();
+		return opacities;
+	});
+}
+
+/** A click on "Net margin" focuses it. The other lines fade to 0.25. */
+export const OneFocus: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["0.25", "0.25", "1"];
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Net margin" }),
+		);
+		const result = await settledOpacities(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** One focus in the light theme. */
+export const OneFocusLight: Story = {
+	...OneFocus,
+	globals: { theme: "light" },
+};
+
+/** Two clicks focus the gross and the net margin. The operating margin fades. */
+export const TwoFocused: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const expectedResult = ["1", "0.25", "1"];
+
+		await userEvent.click(canvas.getByRole("button", { name: "Gross margin" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Net margin" }));
+		const result = await settledOpacities(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Two focused in the light theme. */
+export const TwoFocusedLight: Story = {
+	...TwoFocused,
+	globals: { theme: "light" },
+};
+
+/** A hover on "Operating margin" previews it alone, and the pointer leaving ends the preview. */
+export const HoverPreview: Story = {
+	play: async ({ canvasElement, step }) => {
+		const entry = within(canvasElement).getByRole("button", {
+			name: "Operating margin",
+		});
+		await step(
+			"The hover keeps the operating margin at full color",
+			async () => {
+				const expectedResult = ["0.25", "1", "0.25"];
+
+				await userEvent.hover(entry);
+				const result = await settledOpacities(canvasElement, expectedResult);
+
+				await expect(result).toEqual(expectedResult);
+			},
+		);
+		await step("The pointer leaving shows every line again", async () => {
+			const expectedResult = ["1", "1", "1"];
+
+			await userEvent.unhover(entry);
+			const result = await settledOpacities(canvasElement, expectedResult);
+
+			await expect(result).toEqual(expectedResult);
+		});
+	},
+};
+
+/** The hover preview in the light theme. */
+export const HoverPreviewLight: Story = {
+	...HoverPreview,
+	globals: { theme: "light" },
+};
+
+/** The mouse within 12 px of the net margin line previews it, as a hover on its legend entry does. */
+export const MarkHoverPreview: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["0.25", "0.25", "1"];
+
+		const marker = await waitFor(() => {
+			const found = canvasElement.querySelector(
+				'[data-series="2"][data-marker]',
+			);
+			if (!found) throw new Error();
+			return found;
+		});
+		const { left, top, width, height } = marker.getBoundingClientRect();
+		await userEvent.pointer({
+			coords: { clientX: left + width / 2 - 20, clientY: top + height / 2 },
+			target: canvasElement.querySelector(".recharts-surface") as Element,
+		});
+		const result = await settledOpacities(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
