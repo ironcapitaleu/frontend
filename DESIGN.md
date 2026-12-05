@@ -656,7 +656,8 @@ segments, and a switch above the cards shows the geographic ones.
 The page reads its data through the `CompanyGateway` port (AGENTS.md
 "Dependency Injection & Ports"). The file adapter resolves the ticker of the
 URL to a CIK through `companies.json`. It fetches the company file once and
-returns five sections in app-owned types:
+returns five sections in app-owned types. `parseCompanyFile` in
+`src/lib/company/` maps the file to these sections:
 
 | Section | Gold field | Read by |
 | ------- | ---------- | ------- |
@@ -718,7 +719,8 @@ list them.
   `FY2026` for Apple's year that ends on 2026-09-26. A quarter takes the
   fiscal year that ends with it or after it, by `fiscal_year_end_month`, and
   its number in that year, such as `Q1 FY2027` for Apple's quarter that ends
-  on 2026-12-26.
+  on 2026-12-26. A company with no `fiscal_year_end_month` counts calendar
+  quarters. The shares outstanding take the label of a quarter.
 - **A missing value and a derived quarter** follow §3 "Charts": a missing
   value draws nothing and reads as a dimmed `—`, and a derived quarter draws
   hatched and takes a dotted underline in a table. A line under the statement

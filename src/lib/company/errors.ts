@@ -77,6 +77,60 @@ export class MissingGuardInput extends CompanyFailure {
 	}
 }
 
+/**
+ * Error indicating that a company file has a `schema_version` other than 1,
+ * the version that `parseCompanyFile` reads. The page shows its failed state.
+ */
+export class UnexpectedSchemaVersion extends CompanyFailure {
+	/** The version as the file holds it, written as text. */
+	readonly version: string;
+
+	constructor(version: string) {
+		super(
+			"UnexpectedSchemaVersion",
+			"The company file has a schema version other than 1",
+			`Input: '${version}'`,
+		);
+		this.version = version;
+	}
+}
+
+/**
+ * Error indicating that two columns of one table of a company file differ in
+ * length, so the entries of a row do not line up.
+ */
+export class UnequalColumnLengths extends CompanyFailure {
+	/** The path of the column that differs, such as `shares.split_factor`. */
+	readonly column: string;
+
+	constructor(column: string, length: number, expectedLength: number) {
+		super(
+			"UnequalColumnLengths",
+			"Two columns of one table differ in length",
+			`Reason: '${column} has ${length} entries, not ${expectedLength}'`,
+		);
+		this.column = column;
+	}
+}
+
+/**
+ * Error indicating that a field of a company file is missing or holds a value
+ * of the wrong type, such as a text where a number belongs.
+ */
+export class InvalidCompanyFile extends CompanyFailure {
+	/** The path of the field, such as `financials.annual.period_ends[3]`. */
+	readonly field: string;
+
+	constructor(field: string, expected: string) {
+		super(
+			"InvalidCompanyFile",
+			"The company file does not match schema version 1",
+			`Reason: '${field} is not ${expected}'`,
+		);
+		this.field = field;
+	}
+}
+
 /** Names `ref` as the tables of the data model write it, such as `line revenue @ fiscalYear(1)`. */
 function refName(ref: FigureRef): string {
 	const figure = `${ref.from} ${ref.key}`;
