@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#431](https://github.com/ironcapitaleu/frontend/pull/431), accessed 2026-12-05) |
+| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#431](https://github.com/ironcapitaleu/frontend/pull/431), accessed 2026-12-05). Amendment 2: proposed, the project lead confirms it |
 | Date | 2026-12-04 |
 | Deciders | The project lead |
 | Ticket | [STA-701](https://linear.app/state-machine/issue/STA-701) |
@@ -82,6 +82,52 @@ darken slightly in every place they show. The dark theme does not change.
 
 **Not covered.** The dimmed `—` of a missing value stays at 60% of `muted-foreground`. It is
 below 4.5:1 on every fill, before and after this amendment.
+
+## Amendment 2: Teal Second in the Chart Order
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-05 |
+| Ticket | [STA-739](https://linear.app/state-machine/issue/STA-739) (accessed 2026-12-05) |
+
+**Reason.** The project lead reviewed the bar charts of STA-739 on 2026-12-05. Revenue in navy
+beside net income in ochre looked random, and the ochre read as brown. Every chart of two series
+draws `chart-1` and `chart-2`, so the pair sets the look of most charts on the company page. Teal
+sits next to blue on the color wheel, so navy and teal read as a pair. The lead picked navy and
+teal from five pairs drawn on the revenue and net income of Apple.
+
+**Decision.**
+
+1. **The chart order is navy, teal, ochre, plum, olive.** Teal and ochre swap places. The hues
+   and the light values stay.
+2. **In the dark theme, navy steps from lightness 0.66 to 0.62, and teal from 0.681 to 0.70.** At
+   the old values navy and teal sit ΔE 14.2 apart for normal vision, below the floor of 15.
+
+**Measured** on 2026-12-05 with the palette validator of the `dataviz` skill, the same Machado
+(2009) simulation and OKLab distance as `src/index.css.test.ts`. ΔE is normal / color-blind.
+
+| Pair | Light | Dark |
+| ---- | ----- | ---- |
+| `chart-1` / `chart-2`, navy and teal | 16.0 / 14.7 | 16.1 / 14.4 |
+| `chart-2` / `chart-3`, teal and ochre | 24.6 / 18.8 | 24.4 / 17.6 |
+| `chart-3` / `chart-4`, ochre and plum | 16.5 / 14.1 | 17.5 / 15.6 |
+| `chart-4` / `chart-5`, plum and olive | 28.9 / 19.2 | 26.5 / 15.4 |
+
+Every neighbor pair passes in both themes, and `src/index.css.test.ts` passes. Dark teal reaches
+7.75:1 on `background` and 7.12:1 on `popover`.
+
+**Consequences.**
+
+- Every chart of two or more series repaints its second and third series. A two-series chart
+  draws navy and teal.
+- The pairs that are not neighbors and miss a threshold are the same pairs of hues as before.
+  Teal and olive are now `chart-2` and `chart-5` (12.7 / 12.3 light, 12.1 / 11.8 dark). Ochre and
+  olive are now `chart-3` and `chart-5` (ΔE 7.9 for color-blind readers in the dark theme). On
+  Side by Side (ADR 0007), these pairs meet only while a slot is free, as before.
+
+**Not covered.** Which charts give their colors a meaning, such as gains, losses, or measures
+that belong together, and whether the five hues stay.
+[STA-782](https://linear.app/state-machine/issue/STA-782) (accessed 2026-12-05) decides both.
 
 ## Options Considered
 

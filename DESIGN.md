@@ -145,7 +145,7 @@ so that light and dark theming keeps working.
 | `destructive` | red | red | Errors and dangerous actions. |
 | `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
 | `border` / `input` / `ring` | warm hairline | dark hairline | Hairlines, field borders, focus rings. `ring` is the accent. |
-| `chart-1` … `chart-5` | navy, ochre, teal, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
+| `chart-1` … `chart-5` | navy, teal, ochre, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
 | `sidebar-*` | | | Sidebar variants of the tokens above. |
 
 `bg-input-opaque` paints the `input` fill as an opaque layer over the page
