@@ -465,7 +465,7 @@ render(
 When behaviour is buried inside a component's render and awkward to reach
 through the DOM, **extract it into a pure function** and test that directly.
 The canonical case is `StockScreener`: its filtering and sorting belong in pure
-helpers (`filterStocks(stocks, criteria)`, `sortRows(rows, field, direction)`)
+helpers (`filterStocks(stocks, filters)`, `sortRows(rows, field, direction)`)
 that test cleanly with a single `toEqual`, leaving the component a thin shell.
 
 ---
