@@ -51,8 +51,8 @@ const FIRST_COLUMN =
 /**
  * The panel of Financials (DESIGN.md §8 "Financials"). The row of controls
  * holds the statement switch and the Annual / Quarterly switch on the left,
- * and the "Download CSV" button on the right. Card 2.1 draws the three main
- * lines of the chosen statement as bars, and card 2.2 shows its table, every
+ * and the "Download CSV" button on the right. Card 2.1 draws three series
+ * of the chosen statement as bars, and card 2.2 shows its table, every
  * period newest first. The button saves the same table as a CSV file.
  */
 export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
@@ -184,8 +184,8 @@ function StatementCard({
 				{table.hasDerived && (
 					<p className="text-sm text-muted-foreground">
 						A dotted underline marks a derived quarter. It is the fiscal year or
-						the year to date minus the quarters before it. Hatched bars mark the
-						same quarters in the chart.
+						the year to date minus the quarters before it. In the chart, a
+						hatched bar marks a derived quarter.
 					</p>
 				)}
 			</CardContent>
