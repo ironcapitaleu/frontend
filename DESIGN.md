@@ -1030,8 +1030,9 @@ These parts stay off the page until their data exists.
 > [ADR 0007](./docs/adr/0007-side-by-side-color-slots.md) records why the
 > page holds its companies in five color slots.
 > [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md) records
-> why a focus fades the other companies. The page is not built yet. The
-> build tickets of the MVP Integration epic build it.
+> why a focus fades the other companies. `SideBySidePage` in
+> `src/pages/public/` draws regions 1 to 5 and the states. The build tickets
+> of the MVP Integration epic build the rest.
 
 Side by Side puts up to five companies on one chart and follows one figure over
 the years. The page is product machinery, so the modern pole leads. The
@@ -1082,7 +1083,8 @@ The page reads two kinds of gold file
 in `ironcapitaleu/arkad`, accessed 2026-12-04, defines their fields):
 
 - `companies.json`, to resolve the tickers of the URL to CIKs and to name the
-  chips before any company file arrives.
+  chips before any company file arrives. The page reads it through the
+  `CompanyListSource` port and the hook `useCompanyList`.
 - `companies/{cik}.json`, one file per chosen company. A file with a
   `schema_version` that the reader does not know counts as a failed file.
 
@@ -1091,7 +1093,7 @@ Injection & Ports") and needs only the `annual` and `quarterly` blocks of
 `financials`. The hook `useComparisonSeries` loads the company of each slot,
 all in parallel and each once until `retry` asks for it again.
 `toComparisonCompany` in `src/lib/sideBySide/series.ts` maps each file to the
-series of the metrics. No page calls the hook yet:
+series of the metrics:
 
 | Metric | Gold field |
 | ------ | ---------- |
@@ -1160,7 +1162,7 @@ legend, the tooltip shows one period per company, and the direct labels follow
 
 `ComparisonLineChart` in `src/components/sideBySide/` draws the main chart by
 these rules, and `comparisonTable` in `comparisonChart.ts` builds its "Data"
-table for `ChartCard`. No page uses it yet.
+table for `ChartCard`.
 
 - **Every metric draws as a line,** amounts too. Five companies over eleven
   years make 55 bars, which no reader can follow as five series.

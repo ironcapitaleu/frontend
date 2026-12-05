@@ -1,0 +1,196 @@
+import userEvent from "@testing-library/user-event";
+import { Route, Routes, useLocation } from "react-router";
+import { describe, expect, it } from "vitest";
+
+import { FailedCompanyRequest } from "../../lib/company/errors";
+import type {
+	CompanyListSource,
+	CompanySource,
+} from "../../lib/company/source";
+import { alwaysFailingCompanyListSource } from "../../test/fixtures/company/always-failing";
+import {
+	alwaysLoadedCompanyListSource,
+	alwaysLoadedCompanySource,
+} from "../../test/fixtures/company/always-loaded";
+import { act, render, screen } from "../../test/render";
+import SideBySidePage from "./SideBySidePage";
+
+/** Prints the query string of the URL, so a test reads what the page wrote. */
+function QueryProbe() {
+	return <output aria-label="Query">{useLocation().search}</output>;
+}
+
+function renderPage(
+	query: string,
+	options: {
+		companySource?: CompanySource;
+		companyListSource?: CompanyListSource;
+	} = {},
+) {
+	return render(
+		<Routes>
+			<Route
+				path="/side-by-side"
+				element={
+					<>
+						<SideBySidePage />
+						<QueryProbe />
+					</>
+				}
+			/>
+		</Routes>,
+		{ initialEntries: [`/side-by-side${query}`], ...options },
+	);
+}
+
+/** Waits until the page shows the chips, and returns the query string of the URL. */
+async function queryAfterLoad(): Promise<string> {
+	await screen.findByRole("list", { name: "Companies" });
+	// The page cleans the URL in an effect after the chips render.
+	await act(async () => {});
+	return screen.getByRole("status", { name: "Query" }).textContent ?? "";
+}
+
+/** A source that fails for Meta and serves the other fixtures. */
+function failingForMetaSource(): CompanySource {
+	const loaded = alwaysLoadedCompanySource();
+	let metaLoads = 0;
+	return {
+		load: (ticker) => {
+			if (ticker.value !== "META") return loaded.load(ticker);
+			metaLoads += 1;
+			return metaLoads === 1
+				? Promise.reject(new FailedCompanyRequest())
+				: loaded.load(ticker);
+		},
+	};
+}
+
+describe("SideBySidePage", () => {
+	it("should write the main tickers and empty a second entry of a company when the URL names them in lower case", async () => {
+		renderPage("?companies=goog,aapl,AAPL,msft");
+
+		const expectedResult = "?companies=GOOGL,AAPL,,MSFT";
+
+		const result = await queryAfterLoad();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the free slot in the URL when a company is removed", async () => {
+		renderPage("?companies=AAPL,MSFT,NVDA");
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Remove MICROSOFT CORP" }),
+		);
+
+		const expectedResult = "?companies=AAPL,,NVDA";
+
+		const result = await queryAfterLoad();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write the metric to the URL when a metric tab is picked", async () => {
+		renderPage("?companies=AAPL");
+		await userEvent.click(
+			await screen.findByRole("tab", { name: "Net income" }),
+		);
+
+		const expectedResult = "?companies=AAPL&metric=net-income";
+
+		const result = await queryAfterLoad();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hide the scale switch when the metric is operating margin", async () => {
+		renderPage("?companies=AAPL&metric=operating-margin");
+		await queryAfterLoad();
+
+		const expectedResult = null;
+
+		const result = screen.queryByRole("group", { name: "Scale" });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the empty state when the URL names no company", async () => {
+		renderPage("");
+
+		const expectedResult = "Choose the companies to compare";
+
+		const result = (await screen.findByRole("heading", { level: 2 }))
+			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show a dashed chip when the URL names an unknown ticker", async () => {
+		renderPage("?companies=ZZZZ");
+
+		const expectedResult = "ZZZZUnknown ticker";
+
+		const result = (
+			await screen.findByRole("list", { name: "Companies" })
+		).querySelector('[data-slot="company-chip"]')?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the companies still loading in the caption when a file has not arrived", async () => {
+		const pending: CompanySource = { load: () => new Promise(() => {}) };
+		renderPage("?companies=AAPL,MSFT", { companySource: pending });
+
+		const expectedResult = "Loading 2 of 2 companies";
+
+		const result = await screen.findByText(expectedResult);
+
+		expect(result.textContent).toBe(expectedResult);
+	});
+
+	it("should draw the company again when Retry is pressed on a failed file", async () => {
+		renderPage("?companies=AAPL,META", {
+			companySource: failingForMetaSource(),
+		});
+		await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+
+		const expectedResult = null;
+
+		await screen.findByText(/Source: the 10-K filings/);
+		const result = screen.queryByText("Could not load");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the 10-Q filings in the source line when the view is quarterly", async () => {
+		renderPage("?companies=AAPL&period=quarterly");
+
+		const expectedResult =
+			"Source: the 10-Q filings of each company, through the gold files of 2026-12-04.";
+
+		const result = (await screen.findByText(/Source: the 10-Q filings/))
+			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should load the list again when Retry is pressed after the list failed", async () => {
+		const failing = alwaysFailingCompanyListSource();
+		const loaded = alwaysLoadedCompanyListSource();
+		let calls = 0;
+		const list: CompanyListSource = {
+			list: () => {
+				calls += 1;
+				return calls === 1 ? failing.list() : loaded.list();
+			},
+		};
+		renderPage("?companies=AAPL", { companyListSource: list });
+		await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+
+		const expectedResult = "?companies=AAPL";
+
+		const result = await queryAfterLoad();
+
+		expect(result).toBe(expectedResult);
+	});
+});

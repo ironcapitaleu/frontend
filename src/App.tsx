@@ -10,6 +10,7 @@ import HomePage from "./pages/public/HomePage";
 import LoginPage from "./pages/internal/LoginPage";
 import NotFoundPage from "./pages/internal/NotFoundPage";
 import PrivacyPage from "./pages/public/PrivacyPage";
+import SideBySidePage from "./pages/public/SideBySidePage";
 import SitemapPage from "./pages/public/SitemapPage";
 import StockScreener from "./pages/public/StockScreener";
 
@@ -36,6 +37,7 @@ function App() {
 				<Route path="/privacy" element={<PrivacyPage />} />
 				<Route path="/sitemap" element={<SitemapPage />} />
 				<Route path="/screener" element={<StockScreener />} />
+				<Route path="/side-by-side" element={<SideBySidePage />} />
 				<Route path="/companies/:symbol" element={<CompanyPage />} />
 				<Route path="/companies/:symbol/:tab" element={<CompanyPage />} />
 				<Route path="*" element={<NotFoundPage />} />

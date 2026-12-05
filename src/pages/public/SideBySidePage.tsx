@@ -1,0 +1,380 @@
+import { useEffect, useMemo } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+
+import { ChartCard } from "@/components/company/ChartCard";
+import { formatInUnit } from "@/components/company/format";
+import { PeriodSwitch } from "@/components/company/PeriodSwitch";
+import {
+	CompanyChip,
+	type CompanyChipStatus,
+} from "@/components/sideBySide/CompanyChip";
+import { ComparisonLineChart } from "@/components/sideBySide/ComparisonLineChart";
+import {
+	type ComparisonLine,
+	comparisonTable,
+} from "@/components/sideBySide/comparisonChart";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useCompanyList } from "@/hooks/useCompanyList";
+import {
+	type ComparisonSeries,
+	useComparisonSeries,
+} from "@/hooks/useComparisonSeries";
+import { usePhone } from "@/hooks/usePhone";
+import type { CompanyListing } from "@/lib/company/source";
+import {
+	mainTickerLookup,
+	parseSideBySideQuery,
+	SIDE_BY_SIDE_METRICS,
+	SIDE_BY_SIDE_SLOT_COUNT,
+	type SideBySideEntry,
+	type SideBySideMetric,
+	type SideBySideScale,
+	type SideBySideView,
+	writeSideBySideQuery,
+} from "@/lib/sideBySide/url";
+
+/** The label of each metric, in the metric strip and as the title of the main chart. */
+const METRIC_LABELS: Readonly<Record<SideBySideMetric, string>> = {
+	revenue: "Revenue",
+	"operating-income": "Operating income",
+	"net-income": "Net income",
+	"capital-expenditures": "Capital expenditures",
+	"free-cash-flow": "Free cash flow",
+	"operating-margin": "Operating margin",
+};
+
+/** The grid lines of the chart while the company files load. */
+const GRID_LINES = ["1", "2", "3", "4", "5", "6", "7"] as const;
+
+/** The link of the empty state. */
+const EXAMPLE_QUERY = "?companies=AAPL,MSFT,GOOGL";
+
+/**
+ * The Side by Side page (DESIGN.md §9). A serif masthead sits above the chips
+ * of the companies, the period and scale switches, the metric strip, and the
+ * main chart with its source line. The URL holds the whole view: the page
+ * cleans it with `replace` and writes each change with `replace`.
+ *
+ * The page reads `companies.json` first, so the chips show the names before
+ * any company file arrives. While it loads, a skeleton takes its place. If it
+ * fails, one line and a "Retry" button do. The chart waits for every company
+ * file, so its axis does not jump.
+ */
+export default function SideBySidePage() {
+	const { state, retry } = useCompanyList();
+
+	return (
+		<div className="flex-1 bg-background">
+			<div className="mx-auto flex w-full max-w-[90rem] flex-col gap-8 px-4 py-8 md:px-10">
+				<header className="flex flex-col gap-1.5">
+					<h1 className="font-classic text-5xl font-medium">Side by Side</h1>
+					<p className="max-w-[65ch] text-left text-sm text-muted-foreground">
+						Up to five companies, one figure, year by year. Each point sits at
+						the day its fiscal year ends.
+					</p>
+				</header>
+				{state.status === "failed" ? (
+					<div className="flex flex-col items-start gap-4 py-12">
+						<p className="text-lg text-muted-foreground">
+							The list of companies did not load.
+						</p>
+						<Button variant="outline" className="btn-tactile" onClick={retry}>
+							Retry
+						</Button>
+					</div>
+				) : state.status === "loading" ? (
+					<Skeleton aria-busy="true" className="h-72 w-full" />
+				) : (
+					<Comparison listings={state.listings} />
+				)}
+			</div>
+		</div>
+	);
+}
+
+/** The regions under the masthead, once `companies.json` has loaded. */
+function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
+	const [view, show] = useSideBySideView(listings);
+	const series = useComparisonSeries(
+		view.companies.map((entry) => (entry?.known ? entry.ticker : null)),
+	);
+	const nameOf = (ticker: string) =>
+		listings.find(({ tickers }) => tickers[0] === ticker)?.name;
+	const held = view.companies.flatMap((entry, index) =>
+		entry === null ? [] : [{ entry, index }],
+	);
+	const remove = (index: number) =>
+		show({
+			...view,
+			companies: view.companies.map((entry, slot) =>
+				slot === index ? null : entry,
+			),
+		});
+
+	const chips = (
+		<ul aria-label="Companies" className="flex flex-wrap items-center gap-2">
+			{held.map(({ entry, index }) => (
+				<li key={entry.ticker}>
+					<CompanyChip
+						ticker={entry.ticker}
+						name={nameOf(entry.ticker)}
+						slot={index + 1}
+						status={chipStatus(series, index, entry)}
+						onRemove={() => remove(index)}
+					/>
+				</li>
+			))}
+			<li>
+				{/* Deviation: the search of "+ Add a company" lands in the next ticket, so the button stays off. */}
+				<Button variant="outline" size="sm" disabled>
+					+ Add a company
+					<span className="font-monospace">
+						{held.length} of {SIDE_BY_SIDE_SLOT_COUNT}
+					</span>
+				</Button>
+			</li>
+		</ul>
+	);
+
+	if (!view.companies.some((entry) => entry?.known)) {
+		return (
+			<div className="flex flex-col gap-5">
+				{held.length > 0 && chips}
+				<section className="flex flex-col gap-3 border-t-2 border-foreground py-7">
+					<h2 className="font-serif text-xl">
+						Choose the companies to compare
+					</h2>
+					<p className="max-w-[52ch] text-left text-sm text-muted-foreground">
+						Add up to five companies by name or ticker. Each one takes the next
+						free chart color.
+					</p>
+					<p className="text-sm">
+						Or start with{" "}
+						<Link
+							to={EXAMPLE_QUERY}
+							replace
+							className="underline underline-offset-4"
+						>
+							Apple, Microsoft, and Alphabet
+						</Link>
+						.
+					</p>
+				</section>
+			</div>
+		);
+	}
+
+	return (
+		<div className="flex flex-col gap-5">
+			<div className="flex flex-wrap items-center justify-between gap-4">
+				{chips}
+				<div className="flex flex-wrap items-center gap-3">
+					<PeriodSwitch
+						value={view.period}
+						onChange={(period) => show({ ...view, period })}
+					/>
+					{view.metric !== "operating-margin" && (
+						<ScaleSwitch
+							value={view.scale}
+							onChange={(scale) => show({ ...view, scale })}
+						/>
+					)}
+				</div>
+			</div>
+			<Tabs
+				value={view.metric}
+				onValueChange={(metric) =>
+					show({ ...view, metric: metric as SideBySideMetric })
+				}
+				className="max-md:overflow-x-auto"
+			>
+				<TabsList aria-label="Metric" variant="line">
+					{SIDE_BY_SIDE_METRICS.map((metric) => (
+						<TabsTrigger key={metric} value={metric}>
+							{METRIC_LABELS[metric]}
+						</TabsTrigger>
+					))}
+				</TabsList>
+			</Tabs>
+			<MainChart view={view} series={series} />
+		</div>
+	);
+}
+
+/**
+ * Reads the view from the URL, and replaces a URL that is not clean with the
+ * clean one. Returns the view and a function that writes a new view with
+ * `replace`.
+ */
+function useSideBySideView(
+	listings: readonly CompanyListing[],
+): [SideBySideView, (view: SideBySideView) => void] {
+	const { search } = useLocation();
+	const navigate = useNavigate();
+	const lookup = useMemo(() => mainTickerLookup(listings), [listings]);
+	const view = useMemo(
+		() => parseSideBySideQuery(search, lookup),
+		[search, lookup],
+	);
+	const clean = writeSideBySideQuery(view);
+
+	useEffect(() => {
+		if (search.replace(/^\?/, "") !== clean) {
+			navigate({ search: clean }, { replace: true });
+		}
+	}, [search, clean, navigate]);
+
+	return [
+		view,
+		(next) =>
+			navigate({ search: writeSideBySideQuery(next) }, { replace: true }),
+	];
+}
+
+/** The status of the chip of the slot at `index`. */
+function chipStatus(
+	series: ComparisonSeries,
+	index: number,
+	entry: SideBySideEntry,
+): CompanyChipStatus {
+	const slot = series.slots[index];
+	if (!entry.known || !slot) return { kind: "unknown" };
+	if (slot.status === "loading") return { kind: "loading" };
+	if (slot.status === "loaded") {
+		return slot.inSlotCurrency
+			? { kind: "drawn" }
+			: { kind: "other-currency", currency: slot.company.currency };
+	}
+	return { kind: "failed", onRetry: () => series.retry(entry.ticker) };
+}
+
+/** The Linear / Log switch. One scale is always pressed. */
+function ScaleSwitch({
+	value,
+	onChange,
+}: {
+	value: SideBySideScale;
+	onChange: (value: SideBySideScale) => void;
+}) {
+	return (
+		<ToggleGroup
+			aria-label="Scale"
+			variant="outline"
+			size="sm"
+			value={[value]}
+			onValueChange={(next) => {
+				if (next[0] === "linear" || next[0] === "log") onChange(next[0]);
+			}}
+		>
+			<ToggleGroupItem value="linear">Linear</ToggleGroupItem>
+			<ToggleGroupItem value="log">Log</ToggleGroupItem>
+		</ToggleGroup>
+	);
+}
+
+/** The main chart: one line per company that draws, with its caption and source line. */
+function MainChart({
+	view,
+	series,
+}: {
+	view: SideBySideView;
+	series: ComparisonSeries;
+}) {
+	const phone = usePhone();
+	const margin = view.metric === "operating-margin";
+	const loaded = series.slots.flatMap((slot, index) =>
+		slot?.status === "loaded" ? [{ slot, index }] : [],
+	);
+	const lines: ComparisonLine[] = loaded
+		.filter(({ slot }) => slot.inSlotCurrency)
+		.map(({ slot: { company }, index }) => ({
+			ticker: company.ticker,
+			name: company.name,
+			slot: index + 1,
+			fiscalYearEndMonth: company.fiscalYearEndMonth,
+			points: company.series[view.period][view.metric],
+			format: (value) =>
+				margin
+					? formatInUnit(value, "percent")
+					: formatAmount(value, company.currency),
+		}));
+	const currency = loaded.find(({ slot }) => slot.inSlotCurrency)?.slot.company
+		.currency;
+	const unit = margin ? "%" : (currency ?? "");
+	const range = rangeOf(
+		lines,
+		view.period === "annual" ? "fiscal years" : "quarters",
+	);
+	const title = METRIC_LABELS[view.metric];
+	const loading = series.slots.filter((slot) => slot?.status === "loading");
+	const fetched = series.slots.filter((slot) => slot !== null).length;
+	const asOf = loaded
+		.map(({ slot }) => slot.company.asOf)
+		.sort()
+		.at(-1);
+
+	return (
+		<div className="flex flex-col gap-3">
+			<ChartCard
+				title={title}
+				caption={
+					series.settled
+						? [unit, range].filter(Boolean).join(" · ")
+						: `Loading ${loading.length} of ${fetched} companies`
+				}
+				data={comparisonTable(lines, view.period)}
+				chart={
+					series.settled ? (
+						<ComparisonLineChart
+							label={[title, range].filter(Boolean).join(", ")}
+							lines={lines}
+							period={view.period}
+							scale={margin ? "linear" : view.scale}
+							shortLabels={phone}
+							formatTick={
+								margin ? (value) => formatInUnit(value, "percent") : undefined
+							}
+						/>
+					) : (
+						<div
+							aria-busy="true"
+							className="flex h-60 flex-col justify-between md:h-72"
+						>
+							{GRID_LINES.map((line) => (
+								<div key={line} className="border-t border-border" />
+							))}
+						</div>
+					)
+				}
+			/>
+			{series.settled && asOf && (
+				<p className="text-xs text-muted-foreground">
+					Source: the {view.period === "annual" ? "10-K" : "10-Q"} filings of
+					each company, through the gold files of{" "}
+					<span className="font-monospace">{asOf}</span>.
+				</p>
+			)}
+		</div>
+	);
+}
+
+/** Writes an amount, such as `$391.0B`, or `391.0B EUR` in another currency. */
+function formatAmount(value: number, currency: string): string {
+	return currency === "USD"
+		? formatInUnit(value, "usd")
+		: `${formatInUnit(value, "shares")} ${currency}`;
+}
+
+/** Names the calendar years in which the periods with a value end, such as `fiscal years that end in 2016 to 2026`. */
+function rangeOf(lines: readonly ComparisonLine[], periods: string): string {
+	const years = lines
+		.flatMap(({ points }) => points)
+		.filter(({ value }) => value !== null)
+		.map(({ periodEnd }) => periodEnd.slice(0, 4))
+		.sort();
+	if (years.length === 0) return "";
+	return `${periods} that end in ${years[0]} to ${years.at(-1)}`;
+}
