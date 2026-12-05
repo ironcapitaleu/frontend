@@ -8,11 +8,13 @@ export abstract class ScreenerFailure extends Error {
 		name: string,
 		description: string,
 		tail: string | null,
+		cause?: unknown,
 	) {
 		super(
 			tail === null
 				? `[${name}] ${description}`
 				: `[${name}] ${description}, ${tail}`,
+			cause === undefined ? undefined : { cause },
 		);
 		this.name = name;
 	}
@@ -26,11 +28,16 @@ export class FailedScreenerRequest extends ScreenerFailure {
 	/** The detail of the failure, or `null` when the caller gave none. */
 	readonly reason: string | null;
 
-	constructor(reason?: string) {
+	/**
+	 * @param reason The detail of the failure, such as `HTTP status 404`.
+	 * @param cause The error that the request threw, kept as `cause` for its stack.
+	 */
+	constructor(reason?: string, cause?: unknown) {
 		super(
 			"FailedScreenerRequest",
 			"The screener file did not load",
 			reason ? `Reason: '${reason}'` : null,
+			cause,
 		);
 		this.reason = reason ? reason : null;
 	}
@@ -38,7 +45,7 @@ export class FailedScreenerRequest extends ScreenerFailure {
 
 /**
  * Error indicating that the screener file has a schema version the app does
- * not read. The screener shows an error and no data.
+ * not read.
  */
 export class UnexpectedSchemaVersion extends ScreenerFailure {
 	/** The `schema_version` of the file, as text. */
@@ -91,12 +98,12 @@ export class InvalidScreenerFile extends ScreenerFailure {
 	}
 }
 
-/** Writes a value of unknown type as short, stable text, such as `2` or `an object`. */
+/** Writes a value of unknown type as short, stable text, such as `2`, `the text "2"`, or `an object`. */
 function describeValue(value: unknown): string {
-	if (
-		value === null ||
-		["string", "number", "boolean"].includes(typeof value)
-	) {
+	if (typeof value === "string") {
+		return `the text "${value}"`;
+	}
+	if (value === null || ["number", "boolean"].includes(typeof value)) {
 		return String(value);
 	}
 	if (Array.isArray(value)) {

@@ -222,10 +222,9 @@ describe("parseScreenerFile", () => {
 
 describe("fileScreenerSource", () => {
 	it("should resolve the rows of the file when the request succeeds", async () => {
-		const source = fileScreenerSource(
-			SCREENER_FILE_URL,
-			answering(200, async () => screenerFile),
-		);
+		const source = fileScreenerSource({
+			fetchFile: answering(200, async () => screenerFile),
+		});
 
 		const expectedResult = parseScreenerFile(screenerFile);
 
@@ -240,9 +239,9 @@ describe("fileScreenerSource", () => {
 			requested.push(url);
 			return { ok: true, status: 200, json: async () => screenerFile };
 		};
-		const source = fileScreenerSource(undefined, fetchFile);
+		const source = fileScreenerSource({ fetchFile });
 
-		const expectedResult = ["/data/screener.json"];
+		const expectedResult = [SCREENER_FILE_URL];
 
 		await source.load();
 		const result = requested;
@@ -251,10 +250,9 @@ describe("fileScreenerSource", () => {
 	});
 
 	it("should reject with a FailedScreenerRequest when the status is 404", async () => {
-		const source = fileScreenerSource(
-			SCREENER_FILE_URL,
-			answering(404, async () => null),
-		);
+		const source = fileScreenerSource({
+			fetchFile: answering(404, async () => null),
+		});
 
 		const expectedResult = new FailedScreenerRequest("HTTP status 404");
 
@@ -263,12 +261,15 @@ describe("fileScreenerSource", () => {
 		await expect(result).rejects.toEqual(expectedResult);
 	});
 
-	it("should reject with a FailedScreenerRequest when the request throws", async () => {
-		const source = fileScreenerSource(SCREENER_FILE_URL, async () => {
-			throw new TypeError("Failed to fetch");
+	it("should reject with a FailedScreenerRequest that keeps the cause when the request throws", async () => {
+		const cause = new TypeError("Failed to fetch");
+		const source = fileScreenerSource({
+			fetchFile: async () => {
+				throw cause;
+			},
 		});
 
-		const expectedResult = new FailedScreenerRequest("Failed to fetch");
+		const expectedResult = new FailedScreenerRequest("Failed to fetch", cause);
 
 		const result = source.load();
 
@@ -276,14 +277,17 @@ describe("fileScreenerSource", () => {
 	});
 
 	it("should reject with a FailedScreenerRequest when the body is not JSON", async () => {
-		const source = fileScreenerSource(
-			SCREENER_FILE_URL,
-			answering(200, async () => {
-				throw new SyntaxError("Unexpected token '<'");
+		const cause = new SyntaxError("Unexpected token '<'");
+		const source = fileScreenerSource({
+			fetchFile: answering(200, async () => {
+				throw cause;
 			}),
-		);
+		});
 
-		const expectedResult = new FailedScreenerRequest("Unexpected token '<'");
+		const expectedResult = new FailedScreenerRequest(
+			"Unexpected token '<'",
+			cause,
+		);
 
 		const result = source.load();
 
@@ -291,10 +295,12 @@ describe("fileScreenerSource", () => {
 	});
 
 	it("should reject with an UnexpectedSchemaVersion when the file has schema version 2", async () => {
-		const source = fileScreenerSource(
-			SCREENER_FILE_URL,
-			answering(200, async () => ({ ...screenerFile, schema_version: 2 })),
-		);
+		const source = fileScreenerSource({
+			fetchFile: answering(200, async () => ({
+				...screenerFile,
+				schema_version: 2,
+			})),
+		});
 
 		const expectedResult = new UnexpectedSchemaVersion(2);
 

@@ -19,20 +19,25 @@ export interface FileResponse {
 	json(): Promise<unknown>;
 }
 
-/** Requests the file at `url`. The browser's `fetch` is the default. */
+/** Requests the file at `url`. */
 export type FetchFile = (url: string) => Promise<FileResponse>;
+
+/** Where {@link fileScreenerSource} reads the file, and how. */
+export interface FileScreenerSourceOptions {
+	/** The URL of the file. {@link SCREENER_FILE_URL} is the default. */
+	readonly url?: string;
+	/** The function that requests the file. The browser's `fetch` is the default. */
+	readonly fetchFile?: FetchFile;
+}
 
 /**
  * The {@link ScreenerSource} that reads `screener.json` of the gold files. It
  * is the only module that knows the layout of the file.
- *
- * @param url The URL of the file.
- * @param fetchFile The function that requests the file.
  */
-export function fileScreenerSource(
-	url: string = SCREENER_FILE_URL,
-	fetchFile: FetchFile = (input) => fetch(input),
-): ScreenerSource {
+export function fileScreenerSource({
+	url = SCREENER_FILE_URL,
+	fetchFile = (input) => fetch(input),
+}: FileScreenerSourceOptions = {}): ScreenerSource {
 	return {
 		load: async () => parseScreenerFile(await requestJson(url, fetchFile)),
 	};
@@ -62,18 +67,21 @@ async function requestJson(
 	url: string,
 	fetchFile: FetchFile,
 ): Promise<unknown> {
+	const response = await asRequestFailure(() => fetchFile(url));
+	if (!response.ok) {
+		throw new FailedScreenerRequest(`HTTP status ${response.status}`);
+	}
+	return asRequestFailure(() => response.json());
+}
+
+/** Runs `step`, and turns an error it throws into a {@link FailedScreenerRequest}. */
+async function asRequestFailure<T>(step: () => Promise<T>): Promise<T> {
 	try {
-		const response = await fetchFile(url);
-		if (!response.ok) {
-			throw new FailedScreenerRequest(`HTTP status ${response.status}`);
-		}
-		return await response.json();
+		return await step();
 	} catch (error) {
-		if (error instanceof FailedScreenerRequest) {
-			throw error;
-		}
 		throw new FailedScreenerRequest(
 			error instanceof Error ? error.message : undefined,
+			error,
 		);
 	}
 }
@@ -136,15 +144,19 @@ const COLUMNS: Columns = {
 const FIELDS = Object.keys(COLUMNS) as (keyof ScreenerRow)[];
 
 function readColumns(columns: Record<string, unknown>): ColumnValues {
-	const cikLength = readArray(columns, COLUMNS.cik).length;
 	const values: Record<string, readonly unknown[]> = {};
 	for (const field of FIELDS) {
-		const column: Column<unknown> = COLUMNS[field];
-		const entries = readArray(columns, column);
-		if (entries.length !== cikLength) {
-			throw new UnequalColumnLengths(column.name, entries.length, cikLength);
+		values[field] = readArray(columns, COLUMNS[field] as Column<unknown>);
+	}
+	const cikLength = values.cik.length;
+	for (const field of FIELDS) {
+		if (values[field].length !== cikLength) {
+			throw new UnequalColumnLengths(
+				COLUMNS[field].name,
+				values[field].length,
+				cikLength,
+			);
 		}
-		values[field] = entries;
 	}
 	// Each column passed the test of its field in readArray, so the
 	// values have the types of ColumnValues.

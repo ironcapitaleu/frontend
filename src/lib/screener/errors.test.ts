@@ -42,6 +42,16 @@ describe("UnexpectedSchemaVersion", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should mark a text apart from a number when constructed with the text 1", () => {
+		const failure = new UnexpectedSchemaVersion("1");
+
+		const expectedResult = 'the text "1"';
+
+		const result = failure.version;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should name the kind of value when constructed with an object", () => {
 		const failure = new UnexpectedSchemaVersion({ major: 1 });
 
