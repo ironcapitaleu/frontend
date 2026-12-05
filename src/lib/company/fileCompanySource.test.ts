@@ -15,6 +15,7 @@ import {
 	fileCompanySource,
 	GOLD_FILES_URL,
 	parseCompanyList,
+	parseCompanyListings,
 } from "./fileCompanySource";
 
 /** The fixture files by the URL under {@link GOLD_FILES_URL} where the site serves each. */
@@ -389,5 +390,44 @@ describe("parseCompanyList", () => {
 		const result = () => parseCompanyList(file);
 
 		expect(result).toThrow(expectedResult);
+	});
+});
+
+describe("parseCompanyListings", () => {
+	it("should list the name and the tickers of Alphabet when given the fixture list", () => {
+		const expectedResult = {
+			name: "Alphabet Inc.",
+			tickers: ["GOOGL", "GOOG", "GOOGN", "GOOGM"],
+		};
+
+		const result = parseCompanyListings(goldCompanyList)[5];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should throw InvalidCompanyList when the name column is shorter than the tickers", () => {
+		const file = listWith((list) => {
+			(list.columns as { name: string[] }).name.pop();
+		});
+
+		const expectedResult = new InvalidCompanyList(
+			"columns.name has 5 of 6 entries",
+		);
+
+		const result = () => parseCompanyListings(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+});
+
+describe("fileCompanySource list", () => {
+	it("should list the six companies of companies.json when it lists the companies", async () => {
+		const source = fileCompanySource({ fetchFile: servingFixtures() });
+
+		const expectedResult = 6;
+
+		const result = (await source.list()).length;
+
+		expect(result).toBe(expectedResult);
 	});
 });

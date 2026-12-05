@@ -1,9 +1,13 @@
 import { createContext, type ReactNode, useContext } from "react";
 
 import { fileCompanySource } from "../lib/company/fileCompanySource";
-import type { CompanySource } from "../lib/company/source";
+import type { CompanyListSource, CompanySource } from "../lib/company/source";
 
 const CompanySourceContext = createContext<CompanySource | undefined>(
+	undefined,
+);
+
+const CompanyListSourceContext = createContext<CompanyListSource | undefined>(
 	undefined,
 );
 
@@ -15,25 +19,30 @@ const CompanySourceContext = createContext<CompanySource | undefined>(
 const defaultSource = fileCompanySource();
 
 /**
- * Gives its subtree one {@link CompanySource}. `useCompanyFile` reads the
- * company file through it, and `useHasCompanyPage` asks it whether a company
- * has a page.
+ * Gives its subtree one {@link CompanySource} and one
+ * {@link CompanyListSource}. `useCompanyFile` reads the company file through
+ * the source, and `useHasCompanyPage` asks it whether a company has a page.
+ * `useCompanyList` reads the list of companies through the list source.
  *
- * A test passes a named fake through the `source` prop, so no test needs
- * `vi.mock`. Without the prop, the provider uses the file adapter. Pass the
- * same source object on every render: `useCompanyFile` ties each load to the
- * source instance, so a new instance starts every load again.
+ * A test passes named fakes through the `source` and `list` props, so no test
+ * needs `vi.mock`. Without a prop, the provider uses the file adapter. Pass
+ * the same objects on every render: the hooks tie each load to the instance,
+ * so a new instance starts every load again.
  */
 export function CompanySourceProvider({
 	children,
 	source = defaultSource,
+	list = defaultSource,
 }: {
 	children: ReactNode;
 	source?: CompanySource;
+	list?: CompanyListSource;
 }) {
 	return (
 		<CompanySourceContext.Provider value={source}>
-			{children}
+			<CompanyListSourceContext.Provider value={list}>
+				{children}
+			</CompanyListSourceContext.Provider>
 		</CompanySourceContext.Provider>
 	);
 }
@@ -51,4 +60,19 @@ export function useCompanySource(): CompanySource {
 		);
 	}
 	return source;
+}
+
+/**
+ * Returns the list source of the nearest {@link CompanySourceProvider}.
+ *
+ * @throws Error when used outside a `CompanySourceProvider`.
+ */
+export function useCompanyListSource(): CompanyListSource {
+	const list = useContext(CompanyListSourceContext);
+	if (list === undefined) {
+		throw new Error(
+			"useCompanyListSource must be used within a CompanySourceProvider",
+		);
+	}
+	return list;
 }

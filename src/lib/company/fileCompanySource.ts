@@ -7,7 +7,11 @@ import {
 	MissingCompany,
 } from "./errors";
 import { parseCompanyFile } from "./parseCompanyFile";
-import type { CompanySource } from "./source";
+import type {
+	CompanyListSource,
+	CompanyListing,
+	CompanySource,
+} from "./source";
 
 /** The path under which the site serves the gold files. */
 export const GOLD_FILES_URL = "/data";
@@ -24,8 +28,9 @@ export interface FileCompanySourceOptions {
 }
 
 /**
- * The {@link CompanySource} that reads the gold files. It resolves the ticker
- * to a CIK through `companies.json`, then reads `companies/{cik}.json`.
+ * The {@link CompanySource} and {@link CompanyListSource} that read the gold
+ * files. It lists the companies of `companies.json`, and loads a company by
+ * resolving its ticker to a CIK there, then reading `companies/{cik}.json`.
  *
  * One source requests `companies.json` once and keeps the list for every
  * later load. A failed request keeps nothing, so the next load asks again.
@@ -34,12 +39,15 @@ export interface FileCompanySourceOptions {
 export function fileCompanySource({
 	baseUrl = GOLD_FILES_URL,
 	fetchFile = (input) => fetch(input),
-}: FileCompanySourceOptions = {}): CompanySource {
-	let companyList: Promise<CompanyList> | null = null;
-	const loadCompanyList = (): Promise<CompanyList> => {
+}: FileCompanySourceOptions = {}): CompanySource & CompanyListSource {
+	let companyList: Promise<ListedFile> | null = null;
+	const loadCompanyList = (): Promise<ListedFile> => {
 		if (companyList === null) {
 			companyList = requestJson(`${baseUrl}/companies.json`, fetchFile).then(
-				parseCompanyList,
+				(json) => ({
+					ciks: parseCompanyList(json),
+					listings: parseCompanyListings(json),
+				}),
 			);
 			companyList.catch(() => {
 				companyList = null;
@@ -48,8 +56,9 @@ export function fileCompanySource({
 		return companyList;
 	};
 	return {
+		list: async () => (await loadCompanyList()).listings,
 		load: async (ticker: Ticker): Promise<CompanyFile> => {
-			const cik = (await loadCompanyList()).get(ticker.value);
+			const cik = (await loadCompanyList()).ciks.get(ticker.value);
 			if (cik === undefined) {
 				throw new MissingCompany(ticker);
 			}
@@ -62,6 +71,12 @@ export function fileCompanySource({
 
 /** The CIK of each company, by every ticker of the company in upper case. */
 type CompanyList = ReadonlyMap<string, string>;
+
+/** `companies.json` as the adapter keeps it: the CIKs by ticker, and the listings. */
+interface ListedFile {
+	readonly ciks: CompanyList;
+	readonly listings: readonly CompanyListing[];
+}
 
 /**
  * Reads the `cik` and `tickers` columns of a parsed `companies.json`, schema
@@ -89,6 +104,28 @@ export function parseCompanyList(json: unknown): CompanyList {
 		}
 	});
 	return list;
+}
+
+/**
+ * Reads the `name` and `tickers` columns of a parsed `companies.json`, schema
+ * version 2, into one listing per company. The tickers turn upper case.
+ *
+ * @throws InvalidCompanyList when the file does not match its schema.
+ */
+export function parseCompanyListings(json: unknown): CompanyListing[] {
+	parseCompanyList(json);
+	const columns = (json as { columns: Record<string, unknown> }).columns;
+	const tickers = columns.tickers as readonly (readonly string[])[];
+	const names = readColumn(columns, "name", isText, "a text");
+	if (names.length !== tickers.length) {
+		throw new InvalidCompanyList(
+			`columns.name has ${names.length} of ${tickers.length} entries`,
+		);
+	}
+	return names.map((name, index) => ({
+		name,
+		tickers: tickers[index].map((ticker) => ticker.toUpperCase()),
+	}));
 }
 
 async function requestJson(
@@ -142,6 +179,10 @@ function readObject(value: unknown, label: string): Record<string, unknown> {
 
 function isCik(entry: unknown): entry is string {
 	return typeof entry === "string" && /^[0-9]{10}$/.test(entry);
+}
+
+function isText(entry: unknown): entry is string {
+	return typeof entry === "string";
 }
 
 function isTickers(entry: unknown): entry is readonly string[] {

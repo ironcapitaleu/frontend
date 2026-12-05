@@ -1,3 +1,5 @@
+import type { CompanyListing } from "../company/source";
+
 /**
  * The metrics of Side by Side, in the order of the metric strip. Each value is
  * the `metric` value of the URL (DESIGN.md §9, "URL").
@@ -35,6 +37,22 @@ export const SIDE_BY_SIDE_SLOT_COUNT = 5;
  * has the ticker.
  */
 export type MainTickerLookup = (ticker: string) => string | null;
+
+/**
+ * Builds the {@link MainTickerLookup} of a list of companies. Each ticker of a
+ * company, in any case, finds the first ticker of that company.
+ */
+export function mainTickerLookup(
+	listings: readonly CompanyListing[],
+): MainTickerLookup {
+	const mainTickers = new Map<string, string>();
+	for (const { tickers } of listings) {
+		for (const ticker of tickers) {
+			mainTickers.set(ticker.toUpperCase(), tickers[0]);
+		}
+	}
+	return (ticker) => mainTickers.get(ticker.toUpperCase()) ?? null;
+}
 
 /**
  * The company in one slot. `known` is `false` when no company has the ticker.
