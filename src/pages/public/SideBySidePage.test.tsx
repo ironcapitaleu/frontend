@@ -155,14 +155,14 @@ describe("SideBySidePage", () => {
 	it("should read Could not load with no Retry when a company of the list has no file", async () => {
 		renderPage("?companies=AAPL,META", { companySource: noMetaFileSource() });
 
-		const expectedResult = true;
+		const expectedResult = "Could not load";
 
 		await screen.findByText(/^Source:/);
 		const metaChip = screen
 			.getAllByText("META")
 			.map((ticker) => ticker.closest('[data-slot="company-chip"]'))
 			.find(Boolean);
-		const result = metaChip?.textContent?.endsWith("Could not load");
+		const result = metaChip?.textContent?.slice(-expectedResult.length);
 
 		expect(result).toBe(expectedResult);
 	});
