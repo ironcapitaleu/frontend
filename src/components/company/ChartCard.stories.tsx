@@ -210,6 +210,37 @@ export const MissingValueDark: Story = {
 };
 
 /**
+ * Play test: a note under the chart names the stock split behind the values,
+ * and it stays under the table when the reader presses "Data".
+ */
+export const WithNote: Story = {
+	args: {
+		number: "1.6",
+		title: "Shares Outstanding",
+		caption: "Every balance sheet date · adjusted for stock splits",
+		note: "Values before the 4-for-1 split of 2020 are restated on the new basis.",
+	},
+	play: async ({ canvasElement }) => {
+		await openTable(canvasElement);
+
+		const expectedResult =
+			"Values before the 4-for-1 split of 2020 are restated on the new basis.";
+
+		const result = canvasElement.querySelector(
+			'[data-slot="chart-note"]',
+		)?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The note in the dark theme. */
+export const WithNoteDark: Story = {
+	...WithNote,
+	globals: { theme: "dark" },
+};
+
+/**
  * Play test: the derived Q4 FY2025 comes first, takes a dotted underline, and
  * reads ", derived" to a screen reader.
  */

@@ -91,6 +91,8 @@ export interface ChartCardProps
 	title: string;
 	/** The muted line under the title. It names the periods and the unit. */
 	caption: React.ReactNode;
+	/** A muted line under the chart and the table, such as the stock splits behind the values. */
+	note?: React.ReactNode;
 	/** The chart that the card shows until the reader presses "Data". */
 	chart: React.ReactNode;
 	/** The periods and the series that the chart draws. The "Data" table lists them. */
@@ -118,8 +120,9 @@ export interface ChartCardProps
  * The card of a chart (DESIGN.md §3 "Charts" and §8 "Shared Layout"). The 2 px
  * rule opens it, and the serif title and the muted caption follow. The "Data"
  * button at the right of the title swaps the chart for a table of the same
- * values, and then reads "Chart". The table has one row per series and one
- * column per period, newest first. A missing value is a dimmed `—`, and a
+ * values, and then reads "Chart". A muted `note` under the chart or the table
+ * names what the values rest on, such as a stock split. The table has one row
+ * per series and one column per period, newest first. A missing value is a dimmed `—`, and a
  * derived value takes a dotted underline. The card holds the focus of the
  * legend (DESIGN.md §3 "Focus") for its chart and its table, where the rows of
  * a faded series take `muted-foreground`. The card keeps the choice while it
@@ -130,6 +133,7 @@ export function ChartCard({
 	number,
 	title,
 	caption,
+	note,
 	chart,
 	data,
 	actions,
@@ -190,6 +194,11 @@ export function ChartCard({
 					)}
 				</SeriesFocusProvider>
 			</CardContent>
+			{note ? (
+				<p data-slot="chart-note" className="text-xs text-muted-foreground">
+					{note}
+				</p>
+			) : null}
 		</Card>
 	);
 }

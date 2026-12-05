@@ -8,6 +8,7 @@ import { OverviewPanel } from "./OverviewPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
+const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
 const VIEWPORTS = {
@@ -27,7 +28,7 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Overview cards 1.1 to 1.4 on the gold company files, in the annual and the
+ * Overview cards 1.1 to 1.7 on the gold company files, in the annual and the
  * quarterly view. Each case shows in both themes at 1280 px and at 390 px.
  */
 const meta: Meta<typeof OverviewPanel> = {
@@ -71,6 +72,9 @@ export const AppleAnnual: Story = {
 			"1.2 Margins",
 			"1.3 Revenue Growth",
 			"1.4 Free Cash Flow Against Shareholder Returns",
+			"1.5 Cash and Investments Against Long-Term Debt",
+			"1.6 Shares Outstanding",
+			"1.7 Research and Development",
 		];
 
 		const result = within(canvasElement)
@@ -117,14 +121,16 @@ export const AppleAnnualOnPhoneDark: Story = {
 };
 
 /**
- * Play test: Apple's latest 20 quarters at 1280 px, in the light theme. Each
- * card draws derived quarters hatched, so each legend names "Derived quarter".
+ * Play test: Apple's latest 20 quarters at 1280 px, in the light theme. Cards
+ * 1.1 to 1.4 and 1.7 draw derived quarters, so each of their legends names
+ * "Derived quarter". The balance sheet of card 1.5 and the shares of card 1.6
+ * hold no derived quarter.
  */
 export const AppleQuarterly: Story = {
 	args: { period: "quarterly" },
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = 4;
+		const expectedResult = 5;
 
 		const result = (
 			await within(canvasElement).findAllByText("Derived quarter")
@@ -149,6 +155,66 @@ export const AppleQuarterlyOnPhone: Story = {
 /** Apple's latest 20 quarters at 390 px, in the dark theme. */
 export const AppleQuarterlyOnPhoneDark: Story = {
 	args: { period: "quarterly" },
+	globals: { ...phone, theme: "dark" },
+};
+
+/**
+ * Play test: NVIDIA by fiscal year at 1280 px, in the light theme. The note
+ * under card 1.6 names both splits.
+ */
+export const Nvidia: Story = {
+	args: { file: nvidia },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.6 Shares Outstanding",
+		});
+
+		const expectedResult =
+			"Values before the 4-for-1 split of 2021 and the 10-for-1 split of 2024 are restated on the new basis.";
+
+		const result = card.querySelector('[data-slot="chart-note"]')?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: NVIDIA by fiscal year at 1280 px, in the dark theme. The file
+ * holds no long-term debt for FY2014 to FY2019, so card 1.5 draws no debt bar
+ * in those years.
+ */
+export const NvidiaDark: Story = {
+	args: { file: nvidia },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.5 Cash and Investments Against Long-Term Debt",
+		});
+
+		const expectedResult = ["6", "7", "8", "9", "10", "11", "12"];
+
+		const result = await waitFor(() => {
+			const periods = [
+				...card.querySelectorAll('[data-mark][data-series="1"]'),
+			].map((mark) => mark.getAttribute("data-period"));
+			if (periods.length === 0) throw new Error("No debt bar has drawn yet");
+			return periods;
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** NVIDIA by fiscal year at 390 px, in the light theme. */
+export const NvidiaOnPhone: Story = {
+	args: { file: nvidia },
+	globals: { ...phone, theme: "light" },
+};
+
+/** NVIDIA by fiscal year at 390 px, in the dark theme. */
+export const NvidiaOnPhoneDark: Story = {
+	args: { file: nvidia },
 	globals: { ...phone, theme: "dark" },
 };
 
@@ -190,10 +256,26 @@ export const Amazon: Story = {
 	},
 };
 
-/** Amazon by fiscal year at 1280 px, in the dark theme. */
+/**
+ * Play test: Amazon by fiscal year at 1280 px, in the dark theme. Amazon
+ * reports no R&D expense, so card 1.7 draws no plot and says so.
+ */
 export const AmazonDark: Story = {
 	args: { file: amazon },
 	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.7 Research and Development",
+		});
+
+		const expectedResult = "The company file holds no values for this chart.";
+
+		const result = card.querySelector(
+			'[data-slot="period-line-chart"]',
+		)?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** Amazon by fiscal year at 390 px, in the light theme. */

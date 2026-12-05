@@ -191,7 +191,7 @@ screener (§7), and Side by Side (§9). A page section adds rules for its own
 charts and never breaks these. The charts use shadcn Chart on Recharts
 (`src/components/ui/chart`). Every bar chart of one company uses
 `PeriodBarChart`, every line chart of one company uses `PeriodLineChart`, and
-every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.4 draw with
+every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.7 draw with
 them. `StatementChart` and `MiniBarChart` do not follow these rules yet. A
 chart whose form
 Recharts cannot draw gets a ticket that compares other libraries first.
@@ -755,7 +755,7 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > [ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md) records why
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the five tabs, and the Annual /
-> Quarterly switch of this section. Overview draws cards 1.1 to 1.4. Each
+> Quarterly switch of this section. Overview draws cards 1.1 to 1.7. Each
 > other tab shows an empty panel until the build ticket of the tab in the
 > "Company page" milestone of the MVP Integration epic draws its cards.
 

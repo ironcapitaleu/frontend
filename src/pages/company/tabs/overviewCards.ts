@@ -1,5 +1,6 @@
 import type {
 	ChartPeriod,
+	ChartSeries,
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
 import { formatInUnit } from "../../../components/company/format";
@@ -7,12 +8,20 @@ import type {
 	CompanyFile,
 	FinancialMetrics,
 	FiscalPeriod,
+	ShareCount,
 } from "../../../lib/company/companyFile";
 import { derivedQuarters } from "../../../lib/company/derivedQuarters";
 import type { PeriodView } from "../../../lib/company/tabs";
 
 /** A quarterly chart shows the latest 20 quarters, five fiscal years (DESIGN.md §8 "The period window"). */
 export const QUARTER_WINDOW = 20;
+
+/** Writes a share count in a short form with two decimals. */
+const SHARE_COUNT = new Intl.NumberFormat("en-US", {
+	notation: "compact",
+	minimumFractionDigits: 2,
+	maximumFractionDigits: 2,
+});
 
 /** One chart card of Overview, ready to draw. */
 export interface OverviewCard {
@@ -21,6 +30,8 @@ export interface OverviewCard {
 	readonly title: string;
 	/** Names the periods and the unit, such as `FY2014 to FY2026 · USD`. */
 	readonly caption: string;
+	/** The muted line under the chart, such as the splits of card 1.6. `null` when the card has none. */
+	readonly note: string | null;
 	/** Names the chart for a screen reader, such as `Margins, FY2014 to FY2026`. */
 	readonly label: string;
 	readonly form: "bars" | "lines";
@@ -30,7 +41,12 @@ export interface OverviewCard {
 	readonly emphasizesLatest: boolean;
 	/** Writes a value tick, such as `25%`. `undefined` leaves the chart its compact number. */
 	readonly formatTick?: (value: number) => string;
+	/** `false` lets the value axis of a line chart span the values alone, without a zero. */
+	readonly holdsZero?: boolean;
+	/** The periods and the series that the chart draws. */
 	readonly data: ChartSeriesProps;
+	/** The rows that the "Data" table adds under the series of the chart, such as the lines of a ratio. */
+	readonly tableSeries: ChartSeriesProps["series"];
 }
 
 /** One series of a card: a line or a metric of the file, and the lines that its value reads. */
@@ -51,14 +67,18 @@ interface CardSource {
 	readonly title: string;
 	/** The chart for a screen reader, before its periods, such as `Margins`. */
 	readonly name: string;
+	/** Says when the values hold, before the periods of the caption, such as `At each period end`. */
+	readonly moment?: string;
 	readonly form: OverviewCard["form"];
 	readonly span: OverviewCard["span"];
 	readonly emphasizesLatest: boolean;
 	readonly unit: CardUnit;
 	readonly series: readonly SeriesSource[];
+	/** The amounts that the "Data" table adds under the series, such as the lines of a ratio. */
+	readonly tableAmounts?: readonly SeriesSource[];
 }
 
-/** Cards 1.1 to 1.4, in the order and with the series of DESIGN.md §8 "Overview". */
+/** Cards 1.1 to 1.5 and 1.7, in the order and with the series of DESIGN.md §8 "Overview". */
 const CARDS: readonly CardSource[] = [
 	{
 		number: "1.1",
@@ -147,61 +167,204 @@ const CARDS: readonly CardSource[] = [
 			},
 		],
 	},
+	{
+		number: "1.5",
+		title: "Cash and Investments Against Long-Term Debt",
+		name: "Cash and investments against long-term debt",
+		moment: "At each period end",
+		form: "bars",
+		span: 1,
+		emphasizesLatest: false,
+		unit: { kind: "amount" },
+		series: [
+			{
+				key: "cashAndInvestments",
+				name: "Cash and investments",
+				metric: "cashAndInvestments",
+				reads: ["CashAndEquivalents", "ShortTermInvestments"],
+			},
+			{
+				key: "longTermDebt",
+				name: "Long-term debt",
+				line: "LongTermDebt",
+				reads: ["LongTermDebt"],
+			},
+		],
+	},
+	{
+		number: "1.7",
+		title: "Research and Development",
+		name: "Research and development as a share of revenue",
+		form: "lines",
+		span: 1,
+		emphasizesLatest: false,
+		unit: { kind: "percent", caption: "share of revenue" },
+		series: [
+			{
+				key: "researchDevelopmentShare",
+				name: "R&D share of revenue",
+				metric: "researchDevelopmentShare",
+				reads: ["ResearchDevelopment", "Revenue"],
+			},
+		],
+		tableAmounts: [
+			{
+				key: "researchDevelopment",
+				name: "Research and development",
+				line: "ResearchDevelopment",
+				reads: ["ResearchDevelopment"],
+			},
+			{ key: "revenue", name: "Revenue", line: "Revenue", reads: ["Revenue"] },
+		],
+	},
 ];
 
 /**
- * Returns cards 1.1 to 1.4 of Overview for the view of the Annual / Quarterly
+ * Returns cards 1.1 to 1.7 of Overview for the view of the Annual / Quarterly
  * switch. The annual view shows every fiscal year of the file, and the
  * quarterly view the latest {@link QUARTER_WINDOW} quarters. A quarterly value
  * is derived when it rests on a derived quarter of a line that it reads. The
  * annual block holds no derived quarters, so an annual value is never derived.
+ * Card 1.6 ignores the switch and shows the shares at every balance sheet date.
  */
 export function overviewCards(
 	file: CompanyFile,
 	view: PeriodView,
 ): OverviewCard[] {
+	return [
+		...CARDS.map((card) => periodCard(file, view, card)),
+		sharesCard(file.shares),
+	].sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true }));
+}
+
+/** Draws one card of {@link CARDS} on the block of `view`. */
+function periodCard(
+	file: CompanyFile,
+	view: PeriodView,
+	{ unit, series, tableAmounts = [], name, moment, ...card }: CardSource,
+): OverviewCard {
 	const block = file.financials[view];
 	const from =
 		view === "quarterly"
 			? Math.max(0, block.periods.length - QUARTER_WINDOW)
 			: 0;
-	const periods = block.periods.slice(from).map(toChartPeriod);
 	const span = periodSpan(block.periods.slice(from));
 	const formatAmount = amountFormat(file.company.currency);
-	return CARDS.map(({ unit, series, name, ...card }) => {
-		const format = unit.kind === "amount" ? formatAmount : formatPercent;
+	const toSeries = (
+		source: SeriesSource,
+		format: (value: number) => string,
+	): ChartSeries => {
+		const values =
+			"line" in source ? block.line(source.line) : block.metrics[source.metric];
+		const derived =
+			view === "quarterly" ? derivedQuarters(block, source.reads) : [];
 		return {
-			...card,
-			caption: [
-				span,
-				unit.kind === "amount" ? file.company.currency : unit.caption,
-			]
-				.filter((part) => part !== "")
-				.join(" · "),
-			label: span === "" ? name : `${name}, ${span}`,
-			formatTick: unit.kind === "percent" ? formatPercentTick : undefined,
-			data: {
-				periods,
-				series: series.map((source) => {
-					const values =
-						"line" in source
-							? block.line(source.line)
-							: block.metrics[source.metric];
-					const derived =
-						view === "quarterly" ? derivedQuarters(block, source.reads) : [];
-					return {
-						key: source.key,
-						name: source.name,
-						points: values.slice(from).map((value, index) => ({
-							value,
-							derived: derived[from + index] === true,
-						})),
-						format,
-					};
-				}),
-			},
+			key: source.key,
+			name: source.name,
+			points: values.slice(from).map((value, index) => ({
+				value,
+				derived: derived[from + index] === true,
+			})),
+			format,
 		};
+	};
+	const format = unit.kind === "amount" ? formatAmount : formatPercent;
+	const when = [moment, span].filter(
+		(part) => part !== undefined && part !== "",
+	);
+	return {
+		...card,
+		caption: [
+			when.join(", "),
+			unit.kind === "amount" ? file.company.currency : unit.caption,
+		]
+			.filter((part) => part !== "")
+			.join(" · "),
+		note: null,
+		label: span === "" ? name : `${name}, ${span}`,
+		formatTick: unit.kind === "percent" ? formatPercentTick : undefined,
+		data: {
+			periods: block.periods.slice(from).map(toChartPeriod),
+			series: series.map((source) => toSeries(source, format)),
+		},
+		tableSeries: tableAmounts.map((source) => toSeries(source, formatAmount)),
+	};
+}
+
+/**
+ * Draws card 1.6, the shares outstanding at every balance sheet date, on the
+ * basis of the latest split. A note under the chart names each split.
+ */
+function sharesCard(shares: readonly ShareCount[]): OverviewCard {
+	const span = periodSpan(shares.map(({ period }) => period));
+	const name = "Shares outstanding";
+	return {
+		number: "1.6",
+		title: "Shares Outstanding",
+		caption: "Every balance sheet date · adjusted for stock splits",
+		note: splitNote(shares),
+		label: span === "" ? name : `${name}, ${span}`,
+		form: "lines",
+		span: 1,
+		emphasizesLatest: false,
+		holdsZero: false,
+		data: {
+			periods: shares.map(({ period }) => toChartPeriod(period)),
+			series: [
+				{
+					key: "sharesOutstanding",
+					name: "Shares",
+					points: shares.map(({ sharesOutstanding }) => ({
+						value: sharesOutstanding,
+					})),
+					format: formatShares,
+				},
+			],
+		},
+		tableSeries: [],
+	};
+}
+
+/**
+ * Names each split that the split factors of `shares` show, such as `Values
+ * before the 4-for-1 split of 2020 are restated on the new basis.`, or
+ * returns `null` when they show none. A split shows where the factor changes
+ * from one balance sheet date to the next. The file holds no date of the
+ * split, so the note names the year of the first balance sheet date on the
+ * new basis.
+ */
+export function splitNote(shares: readonly ShareCount[]): string | null {
+	const splits = shares.flatMap((share, index) => {
+		const before = shares[index - 1];
+		if (before === undefined || before.splitFactor === share.splitFactor)
+			return [];
+		const ratio = splitRatio(before.splitFactor / share.splitFactor);
+		return [`the ${ratio} split of ${share.period.endsOn.slice(0, 4)}`];
 	});
+	if (splits.length === 0) return null;
+	return `Values before ${joinAnd(splits)} are restated on the new basis.`;
+}
+
+/** Writes the ratio of a split, such as `4-for-1`, `3-for-2`, or `1-for-10` for a reverse split. */
+function splitRatio(ratio: number): string {
+	for (let old = 1; old <= 10; old += 1) {
+		const shares = ratio * old;
+		const whole = Math.round(shares);
+		if (whole >= 1 && Math.abs(shares - whole) < 1e-6)
+			return `${whole}-for-${old}`;
+	}
+	return `${Number(ratio.toPrecision(3))}-for-1`;
+}
+
+/** Joins phrases as a list in prose: `a`, `a and b`, or `a, b, and c`. */
+function joinAnd(parts: readonly string[]): string {
+	if (parts.length <= 2) return parts.join(" and ");
+	return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
+}
+
+/** Writes a share count in a short form with two decimals, such as `14.53B`, so a small buyback still shows. */
+export function formatShares(value: number): string {
+	return SHARE_COUNT.format(value);
 }
 
 /** Names the periods of a chart, such as `FY2014 to FY2026`, or `""` when it has none. */
