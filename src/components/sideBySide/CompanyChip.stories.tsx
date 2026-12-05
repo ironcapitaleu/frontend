@@ -1,0 +1,103 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, userEvent, within } from "storybook/test";
+
+import { CompanyChip } from "./CompanyChip";
+
+/** One company of Side by Side, in each state of DESIGN.md §9 "States". */
+const meta: Meta<typeof CompanyChip> = {
+	title: "SideBySide/CompanyChip",
+	component: CompanyChip,
+	tags: ["autodocs"],
+	args: {
+		ticker: "AAPL",
+		name: "Apple Inc.",
+		slot: 1,
+		status: { kind: "drawn" },
+		onRemove: fn(),
+	},
+};
+
+export default meta;
+type Story = StoryObj<typeof CompanyChip>;
+
+/** A company that draws a line, in the color of slot 1. */
+export const Drawn: Story = {};
+
+/** A company that draws a line, in the dark theme. */
+export const DrawnDark: Story = { globals: { theme: "dark" } };
+
+/** A company whose file is still loading. */
+export const Loading: Story = {
+	args: {
+		ticker: "MSFT",
+		name: "MICROSOFT CORP",
+		slot: 2,
+		status: { kind: "loading" },
+	},
+};
+
+/** A company whose file failed: it keeps its swatch and offers "Retry". */
+export const Failed: Story = {
+	args: {
+		ticker: "META",
+		name: "Meta Platforms, Inc.",
+		slot: 4,
+		status: { kind: "failed", onRetry: fn() },
+	},
+};
+
+/** The failed chip in the dark theme. */
+export const FailedDark: Story = { ...Failed, globals: { theme: "dark" } };
+
+/** A company that reports in another currency, and so draws no line. */
+export const OtherCurrency: Story = {
+	args: {
+		ticker: "SAP",
+		name: "SAP SE",
+		slot: 3,
+		status: { kind: "other-currency", currency: "EUR" },
+	},
+};
+
+/** A ticker of no company: a dashed chip with no swatch. */
+export const UnknownTicker: Story = {
+	args: { ticker: "ZZZZ", name: undefined, status: { kind: "unknown" } },
+};
+
+/** The unknown ticker in the dark theme. */
+export const UnknownTickerDark: Story = {
+	...UnknownTicker,
+	globals: { theme: "dark" },
+};
+
+/** Play test: pressing × removes the company. */
+export const Remove: Story = {
+	play: async ({ args, canvasElement }) => {
+		const expectedResult = 1;
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Remove Apple Inc." }),
+		);
+		const result = (args.onRemove as ReturnType<typeof fn>).mock.calls.length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: pressing "Retry" on a failed file loads it again. */
+export const Retry: Story = {
+	...Failed,
+	play: async ({ args, canvasElement }) => {
+		const expectedResult = 1;
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Retry" }),
+		);
+		const result =
+			args.status.kind === "failed"
+				? (args.status.onRetry as ReturnType<typeof fn>).mock.calls.length
+				: 0;
+
+		await expect(result).toBe(expectedResult);
+	},
+};

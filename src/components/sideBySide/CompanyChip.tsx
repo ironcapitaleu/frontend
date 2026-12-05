@@ -1,0 +1,105 @@
+import { X } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+import { slotColor } from "./comparisonChart";
+
+/** What a {@link CompanyChip} shows after the name. */
+export type CompanyChipStatus =
+	| { readonly kind: "drawn" }
+	| { readonly kind: "loading" }
+	| { readonly kind: "failed"; readonly onRetry: () => void }
+	| { readonly kind: "unknown" }
+	| { readonly kind: "other-currency"; readonly currency: string };
+
+/** Props for {@link CompanyChip}. */
+export interface CompanyChipProps {
+	/** The main ticker, or the ticker as typed when no company has it. */
+	ticker: string;
+	/** The name from `companies.json`. Leave it out for an unknown ticker. */
+	name?: string;
+	/** The color slot, `1` to `5`. */
+	slot: number;
+	status: CompanyChipStatus;
+	/** Removes the company and frees its slot. */
+	onRemove: () => void;
+}
+
+/**
+ * One company of Side by Side (DESIGN.md §9 "Regions" and "States"). The chip
+ * carries the swatch of its slot, the ticker in mono, the name, and a ×
+ * that removes the company. A loading file reads "Loading". A failed file
+ * reads "Could not load" and offers "Retry", and keeps its swatch. A company
+ * in another currency reads "Reports in EUR", with its currency. An unknown
+ * ticker shows as a dashed chip with no swatch that reads "Unknown ticker".
+ */
+export function CompanyChip({
+	ticker,
+	name,
+	slot,
+	status,
+	onRemove,
+}: CompanyChipProps) {
+	const unknown = status.kind === "unknown";
+	return (
+		<span
+			data-slot="company-chip"
+			className={cn(
+				"inline-flex items-center gap-2 rounded-sm border py-1 pr-1 pl-2.5 text-xs",
+				unknown
+					? "border-dashed border-muted-foreground text-muted-foreground"
+					: "border-muted-foreground",
+			)}
+		>
+			{!unknown && (
+				<span
+					aria-hidden="true"
+					className="size-2.5 rounded-xs"
+					style={{ backgroundColor: slotColor(slot) }}
+				/>
+			)}
+			<span className="font-monospace text-muted-foreground tabular-nums">
+				{ticker}
+			</span>
+			{name && <span>{name}</span>}
+			<ChipStatus status={status} />
+			<button
+				type="button"
+				aria-label={`Remove ${name ?? ticker}`}
+				className="btn-tactile inline-flex size-6 items-center justify-center rounded-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11"
+				onClick={onRemove}
+			>
+				<X aria-hidden="true" className="size-3.5" />
+			</button>
+		</span>
+	);
+}
+
+function ChipStatus({ status }: { status: CompanyChipStatus }) {
+	switch (status.kind) {
+		case "loading":
+			return <span className="text-muted-foreground">Loading</span>;
+		case "failed":
+			return (
+				<>
+					<span className="text-destructive">Could not load</span>
+					<button
+						type="button"
+						className="btn-tactile rounded-xs underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						onClick={status.onRetry}
+					>
+						Retry
+					</button>
+				</>
+			);
+		case "unknown":
+			return <span>Unknown ticker</span>;
+		case "other-currency":
+			return (
+				<span className="text-muted-foreground">
+					Reports in {status.currency}
+				</span>
+			);
+		default:
+			return null;
+	}
+}
