@@ -1,11 +1,13 @@
 import type {
 	ChartPeriod,
+	ChartSeries,
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
 import { formatInUnit } from "../../../components/company/format";
 import type {
 	CompanyFile,
 	FinancialMetrics,
+	FinancialsBlock,
 	FiscalPeriod,
 } from "../../../lib/company/companyFile";
 import { derivedQuarters } from "../../../lib/company/derivedQuarters";
@@ -33,8 +35,8 @@ export interface OverviewCard {
 	readonly data: ChartSeriesProps;
 }
 
-/** One series of a card: a line or a metric of the file, and the lines that its value reads. */
-type SeriesSource = {
+/** One series of a chart: a line or a metric of the file, and the lines that its value reads. */
+export type SeriesSource = {
 	readonly key: string;
 	readonly name: string;
 	/** The lines whose derived quarters make a value of the series derived. */
@@ -161,10 +163,7 @@ export function overviewCards(
 	view: PeriodView,
 ): OverviewCard[] {
 	const block = file.financials[view];
-	const from =
-		view === "quarterly"
-			? Math.max(0, block.periods.length - QUARTER_WINDOW)
-			: 0;
+	const from = windowStart(block, view);
 	const periods = block.periods.slice(from).map(toChartPeriod);
 	const span = periodSpan(block.periods.slice(from));
 	const formatAmount = amountFormat(file.company.currency);
@@ -182,26 +181,49 @@ export function overviewCards(
 			formatTick: unit.kind === "percent" ? formatPercentTick : undefined,
 			data: {
 				periods,
-				series: series.map((source) => {
-					const values =
-						"line" in source
-							? block.line(source.line)
-							: block.metrics[source.metric];
-					const derived =
-						view === "quarterly" ? derivedQuarters(block, source.reads) : [];
-					return {
-						key: source.key,
-						name: source.name,
-						points: values.slice(from).map((value, index) => ({
-							value,
-							derived: derived[from + index] === true,
-						})),
-						format,
-					};
-				}),
+				series: series.map((source) =>
+					toChartSeries(block, view, source, format),
+				),
 			},
 		};
 	});
+}
+
+/**
+ * Returns the index of the first period that a chart of `view` shows: `0`
+ * for the annual view, and the start of the latest {@link QUARTER_WINDOW}
+ * quarters for the quarterly view.
+ */
+export function windowStart(block: FinancialsBlock, view: PeriodView): number {
+	return view === "quarterly"
+		? Math.max(0, block.periods.length - QUARTER_WINDOW)
+		: 0;
+}
+
+/**
+ * Returns the series of `source` in the window of `view`. A quarterly value
+ * is derived when it rests on a derived quarter of a line that it reads.
+ */
+export function toChartSeries(
+	block: FinancialsBlock,
+	view: PeriodView,
+	source: SeriesSource,
+	format: (value: number) => string,
+): ChartSeries {
+	const from = windowStart(block, view);
+	const values =
+		"line" in source ? block.line(source.line) : block.metrics[source.metric];
+	const derived =
+		view === "quarterly" ? derivedQuarters(block, source.reads) : [];
+	return {
+		key: source.key,
+		name: source.name,
+		points: values.slice(from).map((value, index) => ({
+			value,
+			derived: derived[from + index] === true,
+		})),
+		format,
+	};
 }
 
 /** Names the periods of a chart, such as `FY2014 to FY2026`, or `""` when it has none. */
@@ -240,6 +262,7 @@ export function formatPercentTick(value: number): string {
 	return `${Number((value * 100).toPrecision(12))}%`.replace("-", "−");
 }
 
-function toChartPeriod({ label, endsOn }: FiscalPeriod): ChartPeriod {
+/** Turns a fiscal period into the period of a chart. */
+export function toChartPeriod({ label, endsOn }: FiscalPeriod): ChartPeriod {
 	return { label, end: endsOn };
 }
