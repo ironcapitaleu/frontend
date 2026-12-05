@@ -17,6 +17,7 @@ import {
 import {
 	ChartContainer,
 	FADE_TRANSITION,
+	FADED_CLASS,
 	FADED_OPACITY,
 	previewsOnHover,
 	SeriesLegend,
@@ -338,7 +339,7 @@ export function PeriodLineChart({
 									activeDot={markerWhere(() => true)}
 									className={cn(
 										FADE_TRANSITION,
-										focus.isFaded(key) && "opacity-25",
+										focus.isFaded(key) && FADED_CLASS,
 									)}
 								/>
 							);

@@ -685,3 +685,52 @@ export const MarkHoverPreview: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/** Returns the opacity that an element shows: its own times that of each ancestor. */
+function shownOpacity(element: Element | null): number {
+	let shown = 1;
+	for (let node = element; node; node = node.parentElement) {
+		shown *= Number(getComputedStyle(node).opacity);
+	}
+	return shown;
+}
+
+/** The end marker of a faded line fades once, to 0.25, as its line does. */
+export const FadedMarker: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = 0.25;
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Net margin" }),
+		);
+		const result = await waitFor(() => {
+			const shown = shownOpacity(
+				canvasElement.querySelector('[data-series="0"][data-marker]'),
+			);
+			if (shown !== expectedResult) throw new Error();
+			return shown;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The tooltip keeps every line. The value of a faded line takes `muted-foreground`. */
+export const FadedTooltipRow: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Net margin" }),
+		);
+		// The click leaves the keyboard focus on "Net margin", and "Show all" follows it.
+		await userEvent.tab();
+		await userEvent.tab();
+		const tooltip = await tooltipOf(canvasElement, "FY2014");
+		const result = tooltip
+			.querySelector("dd .font-monospace")
+			?.classList.contains("text-muted-foreground");
+
+		await expect(result).toBe(expectedResult);
+	},
+};

@@ -114,17 +114,31 @@ export const Keyboard: Story = {
 	},
 };
 
-/** "Show all" follows the last entry while a focus holds, and clears it. */
+/**
+ * "Show all" follows the last entry while a focus holds, and clears it. The
+ * keyboard focus then moves to the list, so the next `Tab` stays in the legend.
+ */
 export const ShowAll: Story = {
 	render: () => <FocusLegend />,
-	play: async ({ canvasElement }) => {
+	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
-		const expectedResult = null;
+		await step("Show all clears the focus and hides itself", async () => {
+			const expectedResult = null;
 
-		await userEvent.click(canvas.getByRole("button", { name: "Revenue" }));
-		await userEvent.click(canvas.getByRole("button", { name: "Show all" }));
-		const result = canvas.queryByRole("button", { name: "Show all" });
+			await userEvent.click(canvas.getByRole("button", { name: "Revenue" }));
+			await userEvent.click(canvas.getByRole("button", { name: "Show all" }));
+			const result = canvas.queryByRole("button", { name: "Show all" });
 
-		await expect(result).toBe(expectedResult);
+			await expect(result).toBe(expectedResult);
+		});
+		await step("The keyboard focus moves to the list", async () => {
+			const expectedResult = canvasElement.querySelector(
+				'[data-slot="series-legend"]',
+			);
+
+			const result = document.activeElement;
+
+			await expect(result).toBe(expectedResult);
+		});
 	},
 };

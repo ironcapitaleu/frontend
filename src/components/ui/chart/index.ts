@@ -13,6 +13,7 @@ export {
 } from "./series-legend";
 export {
 	FADE_TRANSITION,
+	FADED_CLASS,
 	FADED_OPACITY,
 	fadedKeys,
 	previewsOnHover,

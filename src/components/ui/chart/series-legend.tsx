@@ -1,4 +1,4 @@
-import type * as React from "react";
+import * as React from "react";
 
 import { cn } from "@/lib/utils";
 import {
@@ -41,7 +41,8 @@ export interface SeriesLegendProps extends React.ComponentProps<"ul"> {
  * the focus or takes it out, and `Escape` clears the focus. A focused entry
  * takes a `muted` fill and `foreground` text. The swatch of a faded series
  * fades. A hover with a fine pointer, or keyboard focus, previews the series.
- * "Show all" follows the last entry while a focus holds.
+ * "Show all" follows the last entry while a focus holds, and a press moves
+ * the keyboard focus to the list.
  */
 export function SeriesLegend({
 	entries,
@@ -51,12 +52,16 @@ export function SeriesLegend({
 	className,
 	...props
 }: SeriesLegendProps) {
+	const list = React.useRef<HTMLUListElement>(null);
 	if (entries.length === 0 && !children) return null;
 	return (
 		<ul
+			ref={list}
+			// "Show all" leaves the legend when pressed, so the list takes the keyboard focus.
+			tabIndex={-1}
 			data-slot="series-legend"
 			className={cn(
-				"flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground",
+				"flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground outline-none",
 				focus && "gap-x-1",
 				className,
 			)}
@@ -98,7 +103,10 @@ export function SeriesLegend({
 					<button
 						type="button"
 						className="btn-tactile rounded-sm px-1.5 py-0.5 text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
-						onClick={focus.clear}
+						onClick={() => {
+							focus.clear();
+							list.current?.focus();
+						}}
 					>
 						Show all
 					</button>

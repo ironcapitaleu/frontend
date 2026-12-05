@@ -160,3 +160,31 @@ describe("useSeriesFocus", () => {
 		expect(result).toEqual(expectedResult);
 	});
 });
+
+describe("SeriesFocusProvider", () => {
+	it("should pass the outer focus through when it gets no focus of its own", () => {
+		const expectedResult = ["apple"];
+
+		const { result: hook } = renderHook(() => useSeriesFocus(KEYS), {
+			wrapper: ({ children }) => (
+				<SeriesFocusProvider keys={KEYS} focus={["apple"]}>
+					<SeriesFocusProvider keys={KEYS}>{children}</SeriesFocusProvider>
+				</SeriesFocusProvider>
+			),
+		});
+		const result = hook.current.focus;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should end the preview when the focus clears", () => {
+		const expectedResult = null;
+
+		const { result: hook } = renderHook(() => useSeriesFocus(KEYS));
+		act(() => hook.current.setPreview("apple"));
+		act(() => hook.current.clear());
+		const result = hook.current.preview;
+
+		expect(result).toBe(expectedResult);
+	});
+});

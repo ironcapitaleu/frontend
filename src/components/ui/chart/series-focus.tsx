@@ -3,6 +3,9 @@ import * as React from "react";
 /** The opacity of a faded series: its marks and its legend swatch (DESIGN.md §3 "Focus"). */
 export const FADED_OPACITY = 0.25;
 
+/** The class that fades a group of marks, such as the layer of a line. It equals {@link FADED_OPACITY}. */
+export const FADED_CLASS = "opacity-25";
+
 /** The classes that fade a mark or a swatch in 150 ms, or at once with reduced motion. */
 export const FADE_TRANSITION =
 	"transition-opacity duration-150 motion-reduce:transition-none";
@@ -15,7 +18,7 @@ export interface SeriesFocus {
 	readonly preview: string | null;
 	/** Adds the series to the focus or takes it out. */
 	readonly toggle: (key: string) => void;
-	/** Clears the focus, so every series shows at full color. */
+	/** Clears the focus and ends the preview, so every series shows at full color. */
 	readonly clear: () => void;
 	/** Starts the preview of a series, or ends it with `null`. A preview never changes the focus. */
 	readonly setPreview: (key: string | null) => void;
@@ -87,7 +90,8 @@ export function previewsOnHover(): boolean {
  * Holds the focus of the series of the charts inside, such as a chart card
  * and its "Data" table (DESIGN.md §3 "Focus"). It keeps the focus
  * itself, or follows `focus` and `onFocusChange` when the page holds it, such
- * as in a URL.
+ * as in a URL. Inside another provider and without `focus`, it passes the
+ * outer focus through, so one provider can hold the focus of several cards.
  */
 export function SeriesFocusProvider({
 	keys,
@@ -95,7 +99,9 @@ export function SeriesFocusProvider({
 	onFocusChange,
 	children,
 }: SeriesFocusProviderProps) {
-	const value = useOwnFocus(keys, focus, onFocusChange);
+	const outer = React.useContext(SeriesFocusContext);
+	const own = useOwnFocus(keys, focus, onFocusChange);
+	const value = outer !== null && focus === undefined ? outer : own;
 	return (
 		<SeriesFocusContext.Provider value={value}>
 			{children}
@@ -131,7 +137,10 @@ function useOwnFocus(
 		focus: known.length === keys.length ? [] : known,
 		preview,
 		toggle: (key) => change(toggleFocus(focus, key, keys)),
-		clear: () => change([]),
+		clear: () => {
+			change([]);
+			setPreview(null);
+		},
 		setPreview,
 		isFaded: (key) => faded.has(key),
 	};

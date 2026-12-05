@@ -705,8 +705,8 @@ export const Desktop: Story = {
 };
 
 /**
- * A click on "Net income" in the legend focuses it. The revenue bars and
- * their swatch fade to 0.25.
+ * A click on "Net income" in the legend focuses it. The revenue bars fade to
+ * 0.25.
  */
 export const LegendFocus: Story = {
 	play: async ({ canvasElement }) => {
