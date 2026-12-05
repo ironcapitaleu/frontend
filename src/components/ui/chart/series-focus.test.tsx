@@ -1,0 +1,162 @@
+import { act, renderHook } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import {
+	fadedKeys,
+	SeriesFocusProvider,
+	toggleFocus,
+	useSeriesFocus,
+} from "./series-focus";
+
+const KEYS = ["apple", "microsoft", "nvidia"];
+
+describe("toggleFocus", () => {
+	it("should focus one series when the first entry is clicked", () => {
+		const expectedResult = ["microsoft"];
+
+		const result = toggleFocus([], "microsoft", KEYS);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add a series in the order of the chart when a second entry is clicked", () => {
+		const expectedResult = ["apple", "microsoft"];
+
+		const result = toggleFocus(["microsoft"], "apple", KEYS);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should take a series out when its focused entry is clicked", () => {
+		const expectedResult = ["apple"];
+
+		const result = toggleFocus(["apple", "microsoft"], "microsoft", KEYS);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should clear the focus when the last focused entry is clicked", () => {
+		const expectedResult: string[] = [];
+
+		const result = toggleFocus(["apple"], "apple", KEYS);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should clear the focus when it would hold every series", () => {
+		const expectedResult: string[] = [];
+
+		const result = toggleFocus(["apple", "microsoft"], "nvidia", KEYS);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("fadedKeys", () => {
+	it("should fade nothing when no focus and no preview hold", () => {
+		const expectedResult: string[] = [];
+
+		const result = [...fadedKeys(KEYS, [], null)];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should fade every series outside the focus when a focus holds", () => {
+		const expectedResult = ["microsoft", "nvidia"];
+
+		const result = [...fadedKeys(KEYS, ["apple"], null)];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the previewed series alone at full color when no focus holds", () => {
+		const expectedResult = ["apple", "microsoft"];
+
+		const result = [...fadedKeys(KEYS, [], "nvidia")];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add the previewed series to the focus when a focus holds", () => {
+		const expectedResult = ["microsoft"];
+
+		const result = [...fadedKeys(KEYS, ["apple"], "nvidia")];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should fade nothing when the focus names no series of the chart", () => {
+		const expectedResult: string[] = [];
+
+		const result = [...fadedKeys(KEYS, ["meta"], null)];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should fade nothing when the focus names every series", () => {
+		const expectedResult: string[] = [];
+
+		const result = [...fadedKeys(KEYS, KEYS, null)];
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("useSeriesFocus", () => {
+	it("should keep its own focus when no provider holds one", () => {
+		const expectedResult = ["nvidia"];
+
+		const { result: hook } = renderHook(() => useSeriesFocus(KEYS));
+		act(() => hook.current.toggle("nvidia"));
+		const result = hook.current.focus;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should call the change callback when a provider follows a focus from outside", () => {
+		const changes: string[][] = [];
+		const expectedResult = [["apple", "nvidia"]];
+
+		const { result: hook } = renderHook(() => useSeriesFocus(KEYS), {
+			wrapper: ({ children }) => (
+				<SeriesFocusProvider
+					keys={KEYS}
+					focus={["apple"]}
+					onFocusChange={(focus) => changes.push(focus)}
+				>
+					{children}
+				</SeriesFocusProvider>
+			),
+		});
+		act(() => hook.current.toggle("nvidia"));
+		const result = changes;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name only the known series in the focus when a focus from outside names others", () => {
+		const expectedResult = ["apple"];
+
+		const { result: hook } = renderHook(() => useSeriesFocus(KEYS), {
+			wrapper: ({ children }) => (
+				<SeriesFocusProvider keys={KEYS} focus={["meta", "apple"]}>
+					{children}
+				</SeriesFocusProvider>
+			),
+		});
+		const result = hook.current.focus;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should clear the focus when clear is called", () => {
+		const expectedResult: string[] = [];
+
+		const { result: hook } = renderHook(() => useSeriesFocus(KEYS));
+		act(() => hook.current.toggle("nvidia"));
+		act(() => hook.current.clear());
+		const result = hook.current.focus;
+
+		expect(result).toEqual(expectedResult);
+	});
+});

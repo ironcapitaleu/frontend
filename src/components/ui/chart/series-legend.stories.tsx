@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, within } from "storybook/test";
 
+import { useSeriesFocus } from "./series-focus";
 import { SeriesLegend } from "./series-legend";
 
 const ENTRIES = [
@@ -36,5 +38,93 @@ export const WithExtraEntry: Story = {
 				Derived quarter
 			</li>
 		),
+	},
+};
+
+/** A legend whose entries focus their series. */
+function FocusLegend() {
+	const focus = useSeriesFocus(ENTRIES.map(({ key }) => key));
+	return (
+		<div className="grid gap-2">
+			<SeriesLegend entries={ENTRIES} mark="line" focus={focus} />
+			<output className="text-xs">{focus.focus.join(",") || "none"}</output>
+		</div>
+	);
+}
+
+/** Reads the focus that the story prints under the legend. */
+function focusOf(canvasElement: HTMLElement): string {
+	return canvasElement.querySelector("output")?.textContent ?? "";
+}
+
+/**
+ * Each entry is a toggle. A click focuses "Revenue", and a second click adds
+ * "Net income". The pressed entries take a `muted` fill.
+ */
+export const ClickToFocus: Story = {
+	render: () => <FocusLegend />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const expectedResult = "revenue,net-income";
+
+		await userEvent.click(canvas.getByRole("button", { name: "Revenue" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Net income" }));
+		const result = focusOf(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Two focused entries in the light theme. */
+export const ClickToFocusLight: Story = {
+	...ClickToFocus,
+	globals: { theme: "light" },
+};
+
+/** `Enter` and `Space` toggle an entry, and `Escape` clears the focus. */
+export const Keyboard: Story = {
+	render: () => <FocusLegend />,
+	play: async ({ canvasElement, step }) => {
+		await step("Enter focuses the first entry", async () => {
+			const expectedResult = "revenue";
+
+			await userEvent.tab();
+			await userEvent.keyboard("{Enter}");
+			const result = focusOf(canvasElement);
+
+			await expect(result).toBe(expectedResult);
+		});
+		await step("Space on the next entry adds it", async () => {
+			const expectedResult = "revenue,net-income";
+
+			await userEvent.tab();
+			await userEvent.keyboard(" ");
+			const result = focusOf(canvasElement);
+
+			await expect(result).toBe(expectedResult);
+		});
+		await step("Escape clears the focus", async () => {
+			const expectedResult = "none";
+
+			await userEvent.keyboard("{Escape}");
+			const result = focusOf(canvasElement);
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/** "Show all" follows the last entry while a focus holds, and clears it. */
+export const ShowAll: Story = {
+	render: () => <FocusLegend />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const expectedResult = null;
+
+		await userEvent.click(canvas.getByRole("button", { name: "Revenue" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Show all" }));
+		const result = canvas.queryByRole("button", { name: "Show all" });
+
+		await expect(result).toBe(expectedResult);
 	},
 };

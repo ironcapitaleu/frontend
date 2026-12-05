@@ -11,3 +11,14 @@ export {
 	type SeriesLegendEntry,
 	type SeriesLegendProps,
 } from "./series-legend";
+export {
+	FADE_TRANSITION,
+	FADED_OPACITY,
+	fadedKeys,
+	previewsOnHover,
+	type SeriesFocus,
+	SeriesFocusProvider,
+	type SeriesFocusProviderProps,
+	toggleFocus,
+	useSeriesFocus,
+} from "./series-focus";
