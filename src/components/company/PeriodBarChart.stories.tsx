@@ -1,0 +1,365 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import type { FinancialsBlock, FiscalPeriod } from "@/lib/company/companyFile";
+import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
+import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
+import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
+import { formatInUnit } from "./format";
+import { PeriodBarChart } from "./PeriodBarChart";
+
+/** The latest 20 quarters, five fiscal years (DESIGN.md §8 "The period window"). */
+const QUARTER_WINDOW = 20;
+
+const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const meta = parseCompanyFile(goldCompanyFiles.META);
+
+const usd = (value: number) => formatInUnit(value, "usd");
+const percent = (value: number) => formatInUnit(value, "percent");
+
+function toChartPeriods(periods: readonly FiscalPeriod[]): ChartPeriod[] {
+	return periods.map(({ label, endsOn }) => ({ label, end: endsOn }));
+}
+
+/** One series of the lines of `block`, with its derived flags. */
+function lineSeries(
+	block: FinancialsBlock,
+	concept: string,
+	name: string,
+): ChartSeries {
+	const derived = block.derived(concept);
+	return {
+		key: concept,
+		name,
+		points: block
+			.line(concept)
+			.map((value, index) => ({ value, derived: derived[index] })),
+		format: usd,
+	};
+}
+
+/** Keeps the latest `count` periods of a chart. */
+function latest(
+	{ periods, series }: ChartSeriesProps,
+	count: number,
+): ChartSeriesProps {
+	return {
+		periods: periods.slice(-count),
+		series: series.map((one) => ({
+			...one,
+			points: one.points.slice(-count),
+		})),
+	};
+}
+
+/** Card 1.1: Apple revenue and net income by fiscal year. */
+const APPLE_REVENUE_AND_NET_INCOME: ChartSeriesProps = {
+	periods: toChartPeriods(apple.financials.annual.periods),
+	series: [
+		lineSeries(apple.financials.annual, "Revenue", "Revenue"),
+		lineSeries(apple.financials.annual, "NetIncome", "Net income"),
+	],
+};
+
+/** Apple revenue by quarter. Each fourth quarter is derived: the year minus three quarters. */
+const APPLE_QUARTERLY_REVENUE: ChartSeriesProps = latest(
+	{
+		periods: toChartPeriods(apple.financials.quarterly.periods),
+		series: [lineSeries(apple.financials.quarterly, "Revenue", "Revenue")],
+	},
+	QUARTER_WINDOW,
+);
+
+/** Card 1.3: Apple revenue growth, one series with the latest year in `primary`. */
+const APPLE_REVENUE_GROWTH: ChartSeriesProps = {
+	periods: toChartPeriods(apple.financials.annual.periods),
+	series: [
+		{
+			key: "revenueGrowth",
+			name: "Revenue growth",
+			points: apple.financials.annual.metrics.revenueGrowth.map((value) => ({
+				value,
+			})),
+			format: percent,
+		},
+	],
+};
+
+/** Apple capital expenditures. FY2015 has no value in the file. */
+const APPLE_CAPITAL_EXPENDITURES: ChartSeriesProps = {
+	periods: APPLE_REVENUE_AND_NET_INCOME.periods,
+	series: [
+		lineSeries(
+			apple.financials.annual,
+			"CapitalExpenditures",
+			"Capital expenditures",
+		),
+	],
+};
+
+/** Card 3.2: Meta operating income by segment. Reality Labs runs at a loss. */
+const META_OPERATING_INCOME_BY_SEGMENT: ChartSeriesProps = {
+	periods: toChartPeriods(meta.segments.fiscalYears),
+	series: meta.segments.segments.map((segment) => ({
+		key: segment.member,
+		name: segment.name,
+		points: segment.operatingIncome.map((value) => ({ value })),
+		format: usd,
+	})),
+};
+
+/** Made-up values: FY2023 of the first series is missing, and FY2024 is a reported zero. */
+const MISSING_AND_ZERO: ChartSeriesProps = {
+	periods: [2021, 2022, 2023, 2024, 2025].map((year) => ({
+		label: `FY${year}`,
+		end: `${year}-12-31`,
+	})),
+	series: [
+		{
+			key: "buybacks",
+			name: "Repurchases",
+			points: [4e9, 5e9, null, 0, 6e9].map((value) => ({ value })),
+			format: usd,
+		},
+		{
+			key: "dividends",
+			name: "Dividends",
+			points: [2e9, 2.2e9, 2.4e9, 2.5e9, 2.7e9].map((value) => ({ value })),
+			format: usd,
+		},
+	],
+};
+
+const meta_: Meta<typeof PeriodBarChart> = {
+	title: "Company/PeriodBarChart",
+	component: PeriodBarChart,
+	tags: ["autodocs"],
+	args: {
+		...APPLE_REVENUE_AND_NET_INCOME,
+		label: "Revenue and net income, FY2014 to FY2026",
+	},
+	decorators: [
+		(Story) => (
+			<div className="p-4">
+				<Story />
+			</div>
+		),
+	],
+};
+
+export default meta_;
+
+type Story = StoryObj<typeof PeriodBarChart>;
+
+/** Card 1.1: Apple revenue and net income, two series side by side. */
+export const RevenueAndNetIncome: Story = {};
+
+/** Card 1.1 in the light theme. */
+export const RevenueAndNetIncomeLight: Story = {
+	globals: { theme: "light" },
+};
+
+/**
+ * Card 3.2: Meta operating income by segment, stacked. The losses of Reality
+ * Labs draw below the zero line.
+ */
+export const OperatingIncomeBySegment: Story = {
+	args: {
+		...META_OPERATING_INCOME_BY_SEGMENT,
+		label: "Operating income by segment, FY2019 to FY2025",
+		layout: "stacked",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = 7;
+
+		const result = canvasElement.querySelectorAll(
+			'[data-mark="negative"]',
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Card 3.2 in the light theme. */
+export const OperatingIncomeBySegmentLight: Story = {
+	...OperatingIncomeBySegment,
+	globals: { theme: "light" },
+};
+
+/**
+ * Apple revenue for the latest 20 quarters. Each fourth quarter is derived,
+ * so it draws hatched, and the legend adds "Derived quarter". The axis prints
+ * one label per fiscal year.
+ */
+export const DerivedQuarters: Story = {
+	args: {
+		...APPLE_QUARTERLY_REVENUE,
+		label: "Revenue, Q1 FY2022 to Q4 FY2026",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Derived quarter";
+
+		const result = within(canvasElement).getByRole("listitem").textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The derived quarters in the light theme. */
+export const DerivedQuartersLight: Story = {
+	...DerivedQuarters,
+	globals: { theme: "light" },
+};
+
+/** Card 1.3: Apple revenue growth, one series with the latest year in `primary`. */
+export const LatestInPrimary: Story = {
+	args: {
+		...APPLE_REVENUE_GROWTH,
+		label: "Revenue growth, FY2014 to FY2026",
+		emphasizeLatest: true,
+		formatTick: (value: number) => `${Math.round(value * 100)}%`,
+	},
+};
+
+/** The latest year in `primary`, in the light theme. */
+export const LatestInPrimaryLight: Story = {
+	...LatestInPrimary,
+	globals: { theme: "light" },
+};
+
+/**
+ * Play test: a missing value draws nothing and keeps its slot, and a reported
+ * zero draws a 1 px mark on the zero line.
+ */
+export const MissingAndZero: Story = {
+	args: {
+		...MISSING_AND_ZERO,
+		label: "Repurchases and dividends, FY2021 to FY2025",
+	},
+	play: async ({ canvasElement, step }) => {
+		await step("four bars and one zero mark draw for repurchases", async () => {
+			const expectedResult = { bars: 8, zeros: 1 };
+
+			const result = {
+				bars: canvasElement.querySelectorAll('[data-mark="positive"]').length,
+				zeros: canvasElement.querySelectorAll('[data-mark="zero"]').length,
+			};
+
+			await expect(result).toEqual(expectedResult);
+		});
+	},
+};
+
+/** A missing value and a reported zero in the light theme. */
+export const MissingAndZeroLight: Story = {
+	...MissingAndZero,
+	globals: { theme: "light" },
+};
+
+/** Tabs to the plot, which shows the tooltip of the first period. */
+async function focusFirstPeriod(canvasElement: HTMLElement) {
+	await userEvent.tab();
+	return within(canvasElement);
+}
+
+/**
+ * Play test: the plot is one tab stop. The arrow keys move the tooltip
+ * between periods, and `Escape` hides it. FY2015 has no capital expenditures,
+ * so its row reads "no value".
+ */
+export const Keyboard: Story = {
+	args: {
+		...APPLE_CAPITAL_EXPENDITURES,
+		label: "Capital expenditures, FY2014 to FY2026",
+	},
+	play: async ({ canvasElement, step }) => {
+		const page = await focusFirstPeriod(canvasElement);
+
+		await step("Tab shows the first period", async () => {
+			const expectedResult = "FY2014, ended 2014-09-27";
+
+			const result = await page.findByText(expectedResult);
+
+			await expect(result.textContent).toBe(expectedResult);
+		});
+
+		await step("the right arrow moves to the next period", async () => {
+			await userEvent.keyboard("{ArrowRight}");
+			const expectedResult = "Capital expendituresno value";
+
+			const result = await waitFor(() => {
+				const tooltip = canvasElement.querySelector(
+					'[data-slot="period-tooltip"]',
+				);
+				if (!tooltip?.textContent?.startsWith("FY2015")) throw new Error();
+				return tooltip.querySelector("dl")?.textContent;
+			});
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the left arrow moves back", async () => {
+			await userEvent.keyboard("{ArrowLeft}");
+			const expectedResult = "FY2014, ended 2014-09-27";
+
+			const result = await page.findByText(expectedResult);
+
+			await expect(result.textContent).toBe(expectedResult);
+		});
+
+		await step("Escape hides the tooltip", async () => {
+			await userEvent.keyboard("{Escape}");
+			const expectedResult = "hidden";
+
+			const result = await waitFor(() => {
+				const wrapper = canvasElement.querySelector(
+					".recharts-tooltip-wrapper",
+				);
+				if (!(wrapper instanceof HTMLElement)) throw new Error();
+				const { visibility } = getComputedStyle(wrapper);
+				if (visibility !== "hidden") throw new Error();
+				return visibility;
+			});
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/**
+ * Play test: a derived quarter adds "derived" to its tooltip row. Tab shows
+ * Q1 FY2022, the first quarter in the chart, so three right arrows reach
+ * Q4 FY2022.
+ */
+export const DerivedTooltip: Story = {
+	args: DerivedQuarters.args,
+	play: async ({ canvasElement }) => {
+		await focusFirstPeriod(canvasElement);
+		await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
+		const expectedResult = "Revenue$90.1B derived";
+
+		const result = await waitFor(() => {
+			const tooltip = canvasElement.querySelector(
+				'[data-slot="period-tooltip"]',
+			);
+			if (!tooltip?.textContent?.startsWith("Q4 FY2022")) throw new Error();
+			return tooltip.querySelector("dl")?.textContent;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Card 1.1 on a phone, 390 px wide. */
+export const Phone: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** Card 3.2 on a desktop, in the light theme. */
+export const Desktop: Story = {
+	args: OperatingIncomeBySegment.args,
+	globals: {
+		theme: "light",
+		viewport: { value: "desktop", isRotated: false },
+	},
+};

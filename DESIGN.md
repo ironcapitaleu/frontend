@@ -189,8 +189,10 @@ The chart tokens name series.
 These rules hold for every chart of the product: the company page (§8), the
 screener (§7), and Side by Side (§9). A page section adds rules for its own
 charts and never breaks these. The charts use shadcn Chart on Recharts
-(`src/components/ui/chart`). A chart whose form Recharts cannot draw gets a
-ticket that compares other libraries first.
+(`src/components/ui/chart`). `PeriodBarChart` draws every bar chart of one
+company, and `PeriodTooltip` is the tooltip of every period chart. A chart
+whose form Recharts cannot draw gets a ticket that compares other libraries
+first.
 
 **Form.**
 
@@ -244,8 +246,8 @@ ticket that compares other libraries first.
 - **A missing value draws nothing.** A bar chart keeps the empty slot of the
   period. A line breaks at the period and never joins its neighbors across the
   gap. A missing value never draws as zero.
-- **A reported zero draws a 1 px mark** on the zero line, so it never reads as
-  a missing value.
+- **A reported zero draws a 1 px mark** on the zero line, just above its rule,
+  so it never reads as a missing value.
 - **A derived value draws hatched.** A derived quarter (see `gold/DESIGN.md` in
   `arkad`) is a bar with a 45° hatch in its series color on the page color, or
   the hollow marker of "Marks" on a line. When the chart shows one, its
@@ -257,7 +259,8 @@ ticket that compares other libraries first.
 - **A legend sits above the plot** when a chart has two or more series. It is
   left-aligned, in `muted-foreground`, in the order of the series. A swatch
   mirrors its mark: a square for a bar, a short line for a line.
-- **One series takes no legend.** The card title names it.
+- **One series takes no legend.** The card title names it. The "Derived
+  quarter" entry still shows when a derived value shows.
 - **Direct labels are few.** A line can carry its name and latest value at its
   end, for up to five lines whose ends do not collide. A chart never prints a
   number on every bar.
@@ -275,8 +278,9 @@ ticket that compares other libraries first.
   "derived".
 - **The tooltip is a floating surface.** It takes the `popover` fill and the
   shadow of §4. It never covers the period under the pointer.
-- **A keyboard reaches every value.** The plot is one tab stop. The arrow keys
-  move between periods and show the tooltip. `Escape` hides it.
+- **A keyboard reaches every value.** The plot is one tab stop. Focus shows
+  the tooltip of the first period, and the arrow keys move between periods.
+  `Escape` hides it.
 
 **The "Data" button.**
 
