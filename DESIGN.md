@@ -169,7 +169,8 @@ The chart tokens name series.
   never repaints the series that stay.
 - **Five colors at most.** A chart with more than five series keeps the first
   four and folds the fifth and later into one group drawn in `chart-5`, or it
-  splits into small multiples.
+  splits into small multiples
+  ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
 - **Emphasis is not a series.** To stress one bar of a single series, such as
   the latest year, draw it in `primary` and the rest in `chart-1`.
 - **Text keeps the text inks.** Labels, values, and legends use `foreground`
@@ -978,7 +979,7 @@ leaves a gap, as §3 "Charts" says. The charts order the segments by their
 latest revenue: a segment that reports in a later year comes first, and the
 larger revenue of the same year comes first. A company with more than five
 segments keeps four and folds the rest into one "Other" part, as §3 "Chart
-colors" says. Cards 3.1 to 3.4 show the fiscal years from the first to the
+colors" says ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)). Cards 3.1 to 3.4 show the fiscal years from the first to the
 last year with a value, and card 3.3 shows the last of them. The operating
 margin of a segment is a dimmed `—` when a value is missing or the revenue is
 not above zero. The business segments show first. A switch above the cards
