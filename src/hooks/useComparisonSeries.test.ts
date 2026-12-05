@@ -77,12 +77,13 @@ describe("useComparisonSeries", () => {
 
 		const expectedResult = { slots: [{ status: "loading" }], settled: false };
 
-		const result = hook.current;
+		const { slots, settled: isSettled } = hook.current;
+		const result = { slots, settled: isSettled };
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should load the main ticker of each of the six fixture companies when every slot holds one", async () => {
+	it("should load the main ticker of each company when five slots hold one", async () => {
 		const tickers = ["AAPL", "MSFT", "AMZN", "NVDA", "META"];
 		const { result: hook } = renderSeries(alwaysLoadedCompanySource(), tickers);
 
@@ -293,19 +294,84 @@ describe("useComparisonSeries", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should settle when every company has loaded or failed", async () => {
+	it("should return the state of each slot when settled", async () => {
 		const { result: hook } = renderSeries(alwaysFailingCompanySource(), [
 			"AAPL",
 			"MSFT",
 		]);
 
-		const expectedResult = true;
+		const expectedResult = ["failed", "failed"];
 
-		await waitFor(() => {
-			if (hook.current.slots.some((slot) => slot?.status === "loading"))
-				throw new Error("still loading");
-		});
-		const result = hook.current.settled;
+		await settled(hook);
+		const result = hook.current.slots.map((slot) => slot?.status);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return the missing state when the ticker is blank", async () => {
+		const { result: hook } = renderSeries(alwaysLoadedCompanySource(), ["  "]);
+
+		const expectedResult = "missing";
+
+		await settled(hook);
+		const result = hook.current.slots[0]?.status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return the missing state when the ticker holds a comma", async () => {
+		const { result: hook } = renderSeries(alwaysLoadedCompanySource(), [
+			"AAPL,MSFT",
+		]);
+
+		const expectedResult = "missing";
+
+		await settled(hook);
+		const result = hook.current.slots[0]?.status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should load the company again when retried after a failed load", async () => {
+		let calls = 0;
+		const loaded = alwaysLoadedCompanySource();
+		const source: CompanySource = {
+			load: (ticker) => {
+				calls += 1;
+				return calls === 1
+					? Promise.reject(new FailedCompanyRequest())
+					: loaded.load(ticker);
+			},
+		};
+		const { result: hook } = renderSeries(source, ["AAPL"]);
+		await settled(hook);
+
+		const expectedResult = "loaded";
+
+		act(() => hook.current.retry("aapl"));
+		await settled(hook);
+		const result = hook.current.slots[0]?.status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should ignore the result of the earlier load when retried while it runs", async () => {
+		const answers: ((file: CompanyFile) => void)[] = [];
+		const source: CompanySource = {
+			load: () => new Promise((resolve) => answers.push(resolve)),
+		};
+		const loaded = alwaysLoadedCompanySource();
+		const apple = await loaded.load(Ticker.parse("AAPL"));
+		const microsoft = await loaded.load(Ticker.parse("MSFT"));
+		const { result: hook } = renderSeries(source, ["AAPL"]);
+		act(() => hook.current.retry("AAPL"));
+
+		const expectedResult = "AAPL";
+
+		await act(async () => answers[1](apple));
+		await act(async () => answers[0](microsoft));
+		const slot = hook.current.slots[0];
+		const result = slot?.status === "loaded" ? slot.company.ticker : null;
 
 		expect(result).toBe(expectedResult);
 	});

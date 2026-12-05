@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useCompanySource } from "../contexts/CompanySourceContext";
 import { MissingCompany } from "../lib/company/errors";
@@ -22,8 +22,8 @@ type Outcome =
  * The state of one slot of Side by Side.
  *
  * `inSlotCurrency` of a loaded company is `false` when its currency differs
- * from the currency of the loaded company in the lowest slot. The page marks
- * such a company and draws no line for it.
+ * from the currency of the loaded company in the lowest slot (DESIGN.md §9,
+ * "Data"). The value is final once `settled` is `true`.
  */
 export type ComparisonSlot =
 	| { readonly status: "loading" }
@@ -40,6 +40,21 @@ export interface ComparisonSeries {
 	readonly slots: readonly (ComparisonSlot | null)[];
 	/** `true` when no slot is loading. */
 	readonly settled: boolean;
+	/**
+	 * Loads the company of `ticker` again, such as after a failed fetch. Its
+	 * slots return to `loading`, and a result of an earlier load of the ticker
+	 * no longer counts.
+	 */
+	readonly retry: (ticker: string) => void;
+}
+
+/**
+ * The loads that a source started, by symbol. Each load has its own token,
+ * so a result counts only while its token is still the one in the map.
+ */
+interface Loads {
+	readonly source: CompanySource;
+	readonly tokens: Map<string, object>;
 }
 
 /** The outcomes of one source, by the symbol that started each load. */
@@ -53,9 +68,9 @@ interface Outcomes {
  * `CompanySourceProvider`, and maps each company file to the series of Side
  * by Side (DESIGN.md §9, "Data").
  *
- * The hook loads all companies in parallel, and each symbol once. A slot that
- * a reader adds starts one new load and leaves the other companies as they
- * are. A ticker that no company has, or that `Ticker.parse` rejects, gives the
+ * The hook loads all companies in parallel, and each symbol once until
+ * `retry` asks for it again. A slot that a reader adds starts one new load and
+ * leaves the other companies as they are. A ticker that no company has, or that `Ticker.parse` rejects, gives the
  * `missing` state. Every other error gives `failed`, such as a failed fetch
  * or a company file with an unknown `schema_version`.
  *
@@ -67,49 +82,66 @@ export function useComparisonSeries(
 ): ComparisonSeries {
 	const source = useCompanySource();
 	const symbols = tickers.map((ticker) =>
-		ticker === null ? null : ticker.trim().toUpperCase(),
+		ticker === null ? null : toSymbol(ticker),
 	);
-	const symbolsKey = symbols.join(",");
+	const symbolsKey = JSON.stringify(symbols);
+	const [attempt, setAttempt] = useState(0);
 	const [outcomes, setOutcomes] = useState<Outcomes>({
 		source,
 		bySymbol: new Map(),
 	});
-	const requested = useRef<{ source: CompanySource; symbols: Set<string> }>({
-		source,
-		symbols: new Set(),
-	});
+	const loads = useRef<Loads>({ source, tokens: new Map() });
 
 	useEffect(() => {
-		if (requested.current.source !== source) {
-			requested.current = { source, symbols: new Set() };
+		if (loads.current.source !== source) {
+			loads.current = { source, tokens: new Map() };
 		}
-		const started = requested.current;
-		const settle = (symbol: string, outcome: Outcome) => {
-			if (requested.current === started) {
-				setOutcomes((previous) => ({
-					source,
-					bySymbol: new Map(
-						previous.source === source ? previous.bySymbol : [],
-					).set(symbol, outcome),
-				}));
-			}
-		};
-		for (const symbol of symbolsKey.split(",")) {
-			if (symbol !== "" && !started.symbols.has(symbol)) {
-				started.symbols.add(symbol);
-				loadCompany(source, symbol).then((outcome) => settle(symbol, outcome));
+		const { tokens } = loads.current;
+		const wanted = JSON.parse(symbolsKey) as (string | null)[];
+		for (const symbol of wanted) {
+			if (symbol !== null && !tokens.has(symbol)) {
+				const token = {};
+				tokens.set(symbol, token);
+				loadCompany(source, symbol).then((outcome) => {
+					if (loads.current.tokens.get(symbol) === token) {
+						setOutcomes((previous) => ({
+							source,
+							bySymbol: new Map(
+								previous.source === source ? previous.bySymbol : [],
+							).set(symbol, outcome),
+						}));
+					}
+				});
 			}
 		}
-	}, [source, symbolsKey]);
+		// `attempt` is a dependency only to run the effect again after `retry`.
+	}, [source, symbolsKey, attempt]);
+
+	const retry = useCallback((ticker: string) => {
+		const symbol = toSymbol(ticker);
+		loads.current.tokens.delete(symbol);
+		setOutcomes((previous) => {
+			const bySymbol = new Map(previous.bySymbol);
+			bySymbol.delete(symbol);
+			return { source: previous.source, bySymbol };
+		});
+		setAttempt((count) => count + 1);
+	}, []);
 
 	const bySymbol =
 		outcomes.source === source ? outcomes.bySymbol : new Map<string, Outcome>();
-	return toSeries(
+	const series = toSeries(
 		symbols.map((symbol) =>
 			symbol === null ? null : (bySymbol.get(symbol) ?? null),
 		),
 		symbols,
 	);
+	return { ...series, retry };
+}
+
+/** Writes a ticker the way the hook keys its loads: trimmed and in upper case. */
+function toSymbol(ticker: string): string {
+	return ticker.trim().toUpperCase();
 }
 
 /** Loads one company and maps every error to an outcome, so the promise never rejects. */
@@ -135,7 +167,7 @@ async function loadCompany(
 function toSeries(
 	outcomes: readonly (Outcome | null)[],
 	symbols: readonly (string | null)[],
-): ComparisonSeries {
+): Omit<ComparisonSeries, "retry"> {
 	const slotCurrency = outcomes.find((outcome) => outcome?.status === "loaded");
 	const currency =
 		slotCurrency?.status === "loaded" ? slotCurrency.company.currency : null;
