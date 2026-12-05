@@ -1,0 +1,326 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, waitFor } from "storybook/test";
+
+import { ChartCard } from "@/components/company/ChartCard";
+import { formatInUnit } from "@/components/company/format";
+import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
+import type { ComparisonMetric } from "@/lib/sideBySide/series";
+import { toComparisonCompany } from "@/lib/sideBySide/series";
+import type { SideBySidePeriod } from "@/lib/sideBySide/url";
+import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
+import { ComparisonLineChart } from "./ComparisonLineChart";
+import { type ComparisonLine, comparisonTable, dayOf } from "./comparisonChart";
+
+const usd = (value: number) => formatInUnit(value, "usd");
+
+/** The lines of `metric` for the companies of `tickers`, in slots 1 and on. An empty ticker is a free slot. */
+function linesOf(
+	tickers: readonly string[],
+	metric: ComparisonMetric,
+	period: SideBySidePeriod = "annual",
+): ComparisonLine[] {
+	return tickers.flatMap((ticker, index) => {
+		if (ticker === "") return [];
+		const company = toComparisonCompany(
+			parseCompanyFile(goldCompanyFiles[ticker]),
+			ticker,
+		);
+		return [
+			{
+				ticker: company.ticker,
+				name: company.name,
+				slot: index + 1,
+				fiscalYearEndMonth: company.fiscalYearEndMonth,
+				points: company.series[period][metric],
+				format: usd,
+			},
+		];
+	});
+}
+
+/** Apple (September), Microsoft (June), Alphabet and Amazon (December), and NVIDIA (January). */
+const FIVE = linesOf(["AAPL", "MSFT", "GOOGL", "AMZN", "NVDA"], "revenue");
+
+const meta: Meta<typeof ComparisonLineChart> = {
+	title: "SideBySide/ComparisonLineChart",
+	component: ComparisonLineChart,
+	tags: ["autodocs"],
+	args: { lines: FIVE, period: "annual", label: "Revenue, 2016 to 2026" },
+	decorators: [
+		(Story) => (
+			<div className="p-4">
+				<Story />
+			</div>
+		),
+	],
+};
+
+export default meta;
+
+type Story = StoryObj<typeof ComparisonLineChart>;
+
+/** Five companies whose fiscal years end in January, June, September, and December. */
+export const FiveCompanies: Story = {};
+
+/** Five companies in the light theme. */
+export const FiveCompaniesLight: Story = { globals: { theme: "light" } };
+
+/** Five companies on the log scale, with ticks at 1, 2, and 5 times a power of ten. */
+export const FiveCompaniesLog: Story = { args: { scale: "log" } };
+
+/** The log scale in the light theme. */
+export const FiveCompaniesLogLight: Story = {
+	args: { scale: "log" },
+	globals: { theme: "light" },
+};
+
+/** Two companies in slots 1 and 3: NVIDIA keeps `chart-3` while slot 2 is free. */
+export const TwoCompanies: Story = {
+	args: { lines: linesOf(["AAPL", "", "NVDA"], "revenue") },
+};
+
+/** Two companies in the light theme. */
+export const TwoCompaniesLight: Story = {
+	...TwoCompanies,
+	globals: { theme: "light" },
+};
+
+/** One company: one line with a direct label and no legend. */
+export const OneCompany: Story = {
+	args: { lines: linesOf(["AAPL"], "revenue") },
+};
+
+/** One company in the light theme. */
+export const OneCompanyLight: Story = {
+	...OneCompany,
+	globals: { theme: "light" },
+};
+
+/** The direct labels are tickers, as on a phone. */
+export const ShortLabels: Story = {
+	args: { shortLabels: true },
+	globals: { viewport: { value: "mobile1" } },
+};
+
+/**
+ * NVIDIA reports no capital expenditures for three quarters of 2022, so its
+ * free cash flow breaks there.
+ */
+export const Gap: Story = {
+	args: {
+		lines: linesOf(["MSFT", "NVDA"], "free-cash-flow", "quarterly"),
+		period: "quarterly",
+		label: "Free cash flow, Q1 2021 to Q3 2026",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = 2;
+
+		const result =
+			canvasElement
+				.querySelectorAll(
+					'[data-slot="comparison-line-chart"] .recharts-line-curve',
+				)[1]
+				?.getAttribute("d")
+				?.split("M").length ?? 0;
+
+		await expect(result - 1).toBe(expectedResult);
+	},
+};
+
+/** The gap in the light theme. */
+export const GapLight: Story = { ...Gap, globals: { theme: "light" } };
+
+/**
+ * Amazon lost money in 2022. The log scale leaves the value out, breaks the
+ * line, and names the point under the plot.
+ */
+export const LogLeavesOutLoss: Story = {
+	args: {
+		lines: linesOf(["AMZN", "META"], "net-income"),
+		scale: "log",
+		label: "Net income, 2016 to 2025",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult =
+			"The log scale leaves out values of 0 or less: AMAZON COM INC, ended 2022-12-31.";
+
+		const result = canvasElement.querySelector("p")?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The left-out loss in the light theme. */
+export const LogLeavesOutLossLight: Story = {
+	...LogLeavesOutLoss,
+	globals: { theme: "light" },
+};
+
+/** The chart in its card. "Data" swaps in one column per calendar year. */
+export const DataTable: Story = {
+	render: (args) => (
+		<ChartCard
+			title="Revenue"
+			caption="USD, 2016 to 2026"
+			chart={<ComparisonLineChart {...args} />}
+			data={comparisonTable(args.lines, args.period)}
+			showsTable
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const expectedResult = "NVIDIA CORP, ends January";
+
+		const result = [...canvasElement.querySelectorAll('th[scope="row"]')].at(
+			-1,
+		)?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The table in the light theme. */
+export const DataTableLight: Story = {
+	...DataTable,
+	globals: { theme: "light" },
+};
+
+/** Returns the screen x of a date, from the x of the ticks of 2020 and 2024. */
+function xOfDate(canvasElement: HTMLElement, isoDate: string): number {
+	const tickX = (year: number) => {
+		const tick = [
+			...canvasElement.querySelectorAll(".recharts-cartesian-axis-tick-value"),
+		].find((text) => text.textContent === String(year));
+		if (!tick) throw new Error(`No tick for ${year}`);
+		const { left, width } = tick.getBoundingClientRect();
+		return left + width / 2;
+	};
+	const from = tickX(2020);
+	const share =
+		(dayOf(isoDate) - Date.UTC(2020, 0, 1)) /
+		(Date.UTC(2024, 0, 1) - Date.UTC(2020, 0, 1));
+	return from + share * (tickX(2024) - from);
+}
+
+/** Moves the pointer onto the plot at `isoDate`. */
+function pointAtDate(canvasElement: HTMLElement, isoDate: string) {
+	const plot = canvasElement.querySelector('[role="group"]');
+	if (!plot) throw new Error("No plot");
+	const { top, height } = plot.getBoundingClientRect();
+	plot.dispatchEvent(
+		new PointerEvent("pointermove", {
+			bubbles: true,
+			clientX: xOfDate(canvasElement, isoDate),
+			clientY: top + height / 2,
+			pointerType: "mouse",
+		}),
+	);
+}
+
+/** Waits for a tooltip whose text includes `marker`, and returns the end dates it names. */
+async function tooltipEnds(canvasElement: HTMLElement, marker: string) {
+	return waitFor(() => {
+		const tooltip = canvasElement.querySelector(
+			'[data-slot="comparison-tooltip"]',
+		);
+		if (!tooltip?.textContent?.includes(marker)) throw new Error();
+		return [...tooltip.querySelectorAll("dt")].map((row) => row.textContent);
+	});
+}
+
+/**
+ * Play test: the pointer in mid-August 2025. Each company shows the period
+ * whose end lies nearest: Microsoft's June year, Apple's September year, the
+ * December 2025 year of Alphabet and Amazon, and NVIDIA's year that ends in
+ * January 2026.
+ */
+export const NearestPeriod: Story = {
+	play: async ({ canvasElement }) => {
+		pointAtDate(canvasElement, "2025-08-15");
+		const expectedResult = [
+			"Apple Inc.ended 2025-09-27",
+			"MICROSOFT CORPended 2025-06-30",
+			"Alphabet Inc.ended 2025-12-31",
+			"AMAZON COM INCended 2025-12-31",
+			"NVIDIA CORPended 2026-01-25",
+		];
+
+		const result = await tooltipEnds(canvasElement, "2026-01-25");
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the pointer in mid-March 2016 lies more than half a year from
+ * every period end of Apple and Amazon, so only NVIDIA and Microsoft show.
+ */
+export const NoPeriodNearby: Story = {
+	play: async ({ canvasElement }) => {
+		pointAtDate(canvasElement, "2016-03-15");
+		const expectedResult = [
+			"MICROSOFT CORPended 2016-06-30",
+			"NVIDIA CORPended 2016-01-31",
+		];
+
+		const result = await tooltipEnds(canvasElement, "2016-01-31");
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the plot is one tab stop. Tab shows the first period end, the
+ * right arrow moves to the next, and `Escape` hides the tooltip.
+ */
+export const Keyboard: Story = {
+	play: async ({ canvasElement, step }) => {
+		await userEvent.tab();
+
+		await step(
+			"Tab shows NVIDIA's year that ended in January 2016",
+			async () => {
+				const expectedResult = [
+					"MICROSOFT CORPended 2016-06-30",
+					"NVIDIA CORPended 2016-01-31",
+				];
+
+				const result = await tooltipEnds(canvasElement, "2016-01-31");
+
+				await expect(result).toEqual(expectedResult);
+			},
+		);
+
+		await step(
+			"the right arrow moves to Microsoft's June year end",
+			async () => {
+				await userEvent.keyboard("{ArrowRight}");
+				const expectedResult = [
+					"Apple Inc.ended 2016-09-24",
+					"MICROSOFT CORPended 2016-06-30",
+					"Alphabet Inc.ended 2016-12-31",
+					"AMAZON COM INCended 2016-12-31",
+					"NVIDIA CORPended 2016-01-31",
+				];
+
+				const result = await tooltipEnds(canvasElement, "2016-09-24");
+
+				await expect(result).toEqual(expectedResult);
+			},
+		);
+
+		await step("Escape hides the tooltip", async () => {
+			await userEvent.keyboard("{Escape}");
+			const expectedResult = null;
+
+			const result = await waitFor(() => {
+				const tooltip = canvasElement.querySelector(
+					'[data-slot="comparison-tooltip"]',
+				);
+				if (tooltip) throw new Error();
+				return tooltip;
+			});
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
