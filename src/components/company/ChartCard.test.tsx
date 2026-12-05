@@ -127,10 +127,10 @@ describe("ChartCard", () => {
 	it("should keep the chart when the page holds the choice and does not change it", async () => {
 		renderCard({ showsTable: false, onShowsTableChange: () => {} });
 
-		const expectedResult = null;
+		const expectedResult = true;
 
 		await userEvent.click(screen.getByRole("button", { name: "Data" }));
-		const result = screen.queryByRole("table");
+		const result = screen.queryByText("Plot") !== null;
 
 		expect(result).toBe(expectedResult);
 	});
