@@ -215,4 +215,14 @@ describe("formatPercentTick", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should write a half percent when the tick falls between whole percents", () => {
+		const tick = 0.005;
+
+		const expectedResult = "0.5%";
+
+		const result = formatPercentTick(tick);
+
+		expect(result).toBe(expectedResult);
+	});
 });

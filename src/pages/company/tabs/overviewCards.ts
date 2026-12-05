@@ -224,9 +224,10 @@ function formatPercent(value: number): string {
 	return formatInUnit(value, "percent");
 }
 
-/** Writes a value tick of a ratio as a whole percent with a true minus, such as `−10%`. */
+/** Writes a value tick of a ratio as a percent with a true minus, such as `−10%` or `0.5%`. */
 export function formatPercentTick(value: number): string {
-	return `${Math.round(value * 100)}%`.replace("-", "−");
+	// Rounds away the float error of `value * 100`, such as 0.5000000000000001.
+	return `${Number((value * 100).toPrecision(12))}%`.replace("-", "−");
 }
 
 function toChartPeriod({ label, endsOn }: FiscalPeriod): ChartPeriod {
