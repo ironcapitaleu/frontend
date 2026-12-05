@@ -105,6 +105,29 @@ This application is configured for Cloudflare Pages deployment:
 - Publish directory: `dist`
 - SPA redirects are handled automatically by Cloudflare Pages for SPAs.
 
+### Gold Files
+
+The site serves the gold files of `arkad` at `/data/companies.json`,
+`/data/screener.json`, and `/data/companies/<cik>.json`. Before `vite build`,
+`npm run build` runs `scripts/gold-files/fetch.mjs`, which writes the files to
+`public/data/`. Git ignores that folder. The step picks the source by
+`CF_PAGES_BRANCH`, the branch that Cloudflare Pages builds:
+
+| Branch | Source | On a failed download or check |
+| ------ | ------ | ----------------------------- |
+| `dev` | The latest release in the bucket of development | The build fails, and Pages keeps the last good deployment |
+| A preview branch | The latest release in the bucket of development | The step copies the fixtures |
+| `main` | The fixtures | Not applicable |
+| None, a local or CI build | The fixtures | Not applicable |
+
+The step reads the pointer `latest.json`, downloads the archive it names, and
+checks the SHA-256 of the archive and the schema version of the pointer and of
+each file. The fixtures in `scripts/gold-files/fixtures/` are a copy of
+`gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/count.mjs`
+counts the files of `dist/` and fails the build above 20,000 files, the limit of
+Cloudflare Pages. To build with the latest release of development, run
+`CF_PAGES_BRANCH=dev npm run build`.
+
 ### Project Structure
 
 ```bash

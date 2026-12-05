@@ -9,6 +9,10 @@ lerna-debug.log*
 
 node_modules
 dist
+
+# Gold files, written by scripts/gold-files/fetch.mjs before each build
+/public/data
+/public/data.partial
 dist-ssr
 *.local
 
