@@ -35,7 +35,7 @@ export interface ChartPeriod {
 export interface ChartPoint {
 	/** The value, or `null` for a missing value. A missing value never reads as 0. */
 	readonly value: number | null;
-	/** `true` when the value is derived, such as a quarter that the full year minus three quarters gives. */
+	/** `true` when the value is derived, such as a fourth quarter computed as the full year minus the first three quarters. */
 	readonly derived?: boolean;
 }
 
@@ -94,6 +94,12 @@ export interface ChartCardProps
 	chart: React.ReactNode;
 	/** The periods and the series that the chart draws. The "Data" table lists them. */
 	data: ChartSeriesProps;
+	/** Controls after the "Data" button, such as the "Sources" chip. */
+	actions?: React.ReactNode;
+	/** `true` when the card shows its table. Leave it out and the card keeps the choice itself. */
+	showsTable?: boolean;
+	/** Called with the new choice when the reader presses the button. */
+	onShowsTableChange?: (showsTable: boolean) => void;
 }
 
 /**
@@ -102,8 +108,9 @@ export interface ChartCardProps
  * button at the right of the title swaps the chart for a table of the same
  * values, and then reads "Chart". The table has one row per series and one
  * column per period, newest first. A missing value is a dimmed `—`, and a
- * derived value takes a dotted underline. The choice holds while the card
- * stays on the page.
+ * derived value takes a dotted underline. The card keeps the choice while it
+ * stays mounted. A page that unmounts its cards, such as on a tab switch, holds
+ * the choice in `showsTable` so that it lasts until the page reloads.
  */
 export function ChartCard({
 	number,
@@ -111,12 +118,20 @@ export function ChartCard({
 	caption,
 	chart,
 	data,
+	actions,
+	showsTable: controlledShowsTable,
+	onShowsTableChange,
 	className,
 	...props
 }: ChartCardProps) {
 	const titleId = React.useId();
 	const contentId = React.useId();
-	const [showsTable, setShowsTable] = React.useState(false);
+	const [ownShowsTable, setOwnShowsTable] = React.useState(false);
+	const showsTable = controlledShowsTable ?? ownShowsTable;
+	const toggle = () => {
+		setOwnShowsTable(!showsTable);
+		onShowsTableChange?.(!showsTable);
+	};
 
 	return (
 		<Card
@@ -132,17 +147,18 @@ export function ChartCard({
 					</h2>
 				</CardTitle>
 				<CardDescription>{caption}</CardDescription>
-				<CardAction>
+				<CardAction className="flex items-center gap-2">
 					<Button
 						variant={showsTable ? "inverted" : "outline"}
 						size="sm"
 						className="btn-tactile print:hidden"
 						aria-pressed={showsTable}
 						aria-controls={contentId}
-						onClick={() => setShowsTable(!showsTable)}
+						onClick={toggle}
 					>
 						{showsTable ? "Chart" : "Data"}
 					</Button>
+					{actions}
 				</CardAction>
 			</CardHeader>
 			<CardContent id={contentId}>

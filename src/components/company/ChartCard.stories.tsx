@@ -78,12 +78,7 @@ const chart = (
 	/>
 );
 
-/**
- * The card of a chart. The "Data" button at the right of the title swaps the
- * chart for a table of the same values, newest period first, and then reads
- * "Chart". A missing value is a dimmed `—`. A derived value takes a dotted
- * underline.
- */
+/** The card of a chart, with the "Data" button that swaps the chart for a table. */
 const meta: Meta<typeof ChartCard> = {
 	title: "Company/ChartCard",
 	component: ChartCard,
@@ -172,25 +167,36 @@ export const TableViewDark: Story = {
 };
 
 /**
- * Play test: FY2023 has no R&D spend, so its cell reads "no value" to a screen
- * reader and shows a dimmed `—`.
+ * Play test: FY2023 has no R&D spend, so its cell shows a dimmed `—` that a
+ * screen reader skips, and reads "no value" in its place.
  */
 export const MissingValue: Story = {
 	args: {
 		caption: "FY2020 to FY2026 · Percent of revenue and USD",
 		data: MISSING_VALUE,
 	},
-	play: async ({ canvasElement }) => {
+	play: async ({ canvasElement, step }) => {
 		const table = await openTable(canvasElement);
 		const row = within(table)
 			.getByRole("rowheader", { name: "R&D" })
 			.closest("tr") as HTMLTableRowElement;
+		const cell = within(row).getAllByRole("cell")[3];
 
-		const expectedResult = "—no value";
+		await step("a screen reader skips the dash", async () => {
+			const expectedResult = "true";
 
-		const result = within(row).getAllByRole("cell")[3].textContent;
+			const result = within(cell).getByText("—").getAttribute("aria-hidden");
 
-		await expect(result).toBe(expectedResult);
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("a screen reader reads no value", async () => {
+			const expectedResult = "no value";
+
+			const result = within(cell).getByText("no value").textContent;
+
+			await expect(result).toBe(expectedResult);
+		});
 	},
 };
 
@@ -200,23 +206,45 @@ export const MissingValueDark: Story = {
 	globals: { theme: "dark" },
 };
 
-/** Play test: the derived Q4 FY2025 comes first and takes a dotted underline. */
+/**
+ * Play test: the derived Q4 FY2025 comes first, takes a dotted underline, and
+ * reads ", derived" to a screen reader.
+ */
 export const DerivedQuarter: Story = {
 	args: {
 		title: "Research and Development Spend",
 		caption: "Q1 FY2025 to Q4 FY2025 · USD",
 		data: DERIVED_QUARTER,
 	},
-	play: async ({ canvasElement }) => {
+	play: async ({ canvasElement, step }) => {
 		const table = await openTable(canvasElement);
+		const cell = within(table).getAllByRole("cell")[0];
 
-		const expectedResult = "dotted";
+		await step("the derived quarter comes first", async () => {
+			const expectedResult = "Q4 FY2025";
 
-		const result = getComputedStyle(
-			within(table).getByText("$8.8B"),
-		).textDecorationStyle;
+			const result = within(table).getAllByRole("columnheader")[1].textContent;
 
-		await expect(result).toBe(expectedResult);
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the derived value takes a dotted underline", async () => {
+			const expectedResult = "dotted";
+
+			const result = getComputedStyle(
+				within(cell).getByText("$8.8B"),
+			).textDecorationStyle;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("a screen reader reads derived", async () => {
+			const expectedResult = "$8.8B, derived";
+
+			const result = cell.textContent;
+
+			await expect(result).toBe(expectedResult);
+		});
 	},
 };
 
@@ -224,4 +252,24 @@ export const DerivedQuarter: Story = {
 export const DerivedQuarterDark: Story = {
 	...DerivedQuarter,
 	globals: { theme: "dark" },
+};
+
+/**
+ * Play test: on a phone, the table scrolls sideways and its first column stays
+ * fixed.
+ */
+export const TableViewPhone: Story = {
+	args: { data: MISSING_VALUE },
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const table = await openTable(canvasElement);
+
+		const expectedResult = "sticky";
+
+		const result = getComputedStyle(
+			within(table).getByRole("rowheader", { name: "R&D" }),
+		).position;
+
+		await expect(result).toBe(expectedResult);
+	},
 };

@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 
-import { type ChartSeriesProps, toDataTable } from "./ChartCard";
+import { ChartCard, type ChartSeriesProps, toDataTable } from "./ChartCard";
 
 const percent = (value: number) => `${value.toFixed(1)}%`;
 
@@ -30,7 +33,7 @@ describe("toDataTable", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should list the periods newest first when the periods come in no order", () => {
+	it("should order the cells with their periods when the periods come in no order", () => {
 		const shuffled = {
 			...DATA,
 			periods: [DATA.periods[1], DATA.periods[2], DATA.periods[0]],
@@ -78,6 +81,70 @@ describe("toDataTable", () => {
 		const expectedResult = { kind: "value", text: "7.8%", derived: false };
 
 		const result = toDataTable(DATA).rows[0].cells[2];
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("ChartCard", () => {
+	function renderCard(props: Partial<ComponentProps<typeof ChartCard>>) {
+		render(
+			<ChartCard
+				number="1.7"
+				title="Research and Development"
+				caption="FY2023 to FY2025 · Percent of revenue"
+				chart={<div>Plot</div>}
+				data={DATA}
+				{...props}
+			/>,
+		);
+	}
+
+	it("should show the table when the page sets showsTable", () => {
+		renderCard({ showsTable: true });
+
+		const expectedResult = "true";
+
+		const result = screen
+			.getByRole("button", { name: "Chart" })
+			.getAttribute("aria-pressed");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should report the new choice when the reader presses the button", async () => {
+		const onShowsTableChange = vi.fn();
+		renderCard({ showsTable: false, onShowsTableChange });
+
+		const expectedResult = [[true]];
+
+		await userEvent.click(screen.getByRole("button", { name: "Data" }));
+		const result = onShowsTableChange.mock.calls;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the chart when the page holds the choice and does not change it", async () => {
+		renderCard({ showsTable: false, onShowsTableChange: () => {} });
+
+		const expectedResult = "Plot";
+
+		await userEvent.click(screen.getByRole("button", { name: "Data" }));
+		const result = screen
+			.getByRole("region")
+			.querySelector('[data-slot="card-content"]')?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should put the actions after the button when actions are given", () => {
+		renderCard({ actions: <button type="button">Sources</button> });
+
+		const expectedResult = ["Data", "Sources"];
+
+		const result = screen
+			.getAllByRole("button")
+			.map((button) => button.textContent);
 
 		expect(result).toEqual(expectedResult);
 	});
