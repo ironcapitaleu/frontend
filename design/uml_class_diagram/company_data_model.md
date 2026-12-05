@@ -199,7 +199,8 @@ classDiagram
 ```
 
 `fileCompanySource` resolves the ticker or the CIK to a CIK through
-`companies.json`, then parses `companies/{cik}.json` with `parseCompanyFile`.
+`companies.json`
+([ADR 0018](../../docs/adr/0018-company-page-by-cik.md)), then parses `companies/{cik}.json` with `parseCompanyFile`.
 Both files are at schema version 2, and the source rejects any other version.
 It requests `companies.json` once per source, for `load` and `listCompanies`
 alike. `useCompanyListings` reads the list for `HomeSearch`, and
