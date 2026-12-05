@@ -31,6 +31,7 @@ import {
 	endLabelsFit,
 	hasDerived,
 	nearestLine,
+	NO_VALUES,
 	oldestFirst,
 	restingMarkers,
 	seriesColor,
@@ -200,7 +201,7 @@ export function PeriodLineChart({
 				className={cn("text-sm text-muted-foreground", className)}
 				{...props}
 			>
-				The company file holds no values for this chart.
+				{NO_VALUES}
 			</p>
 		);
 	}

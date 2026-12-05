@@ -31,6 +31,7 @@ import {
 	markSpan,
 	pickBar,
 	hasDerived,
+	NO_VALUES,
 	oldestFirst,
 	type StackPart,
 	seriesColor,
@@ -97,6 +98,7 @@ export interface PeriodBarChartProps
  * the other bars fade. The plot is one tab stop: focus and the arrow keys show
  * every series of a period, and `Escape` hides the tooltip. A change of
  * periods, series or layout also hides the tooltip that the pointer shows.
+ * A chart with no value draws no plot and says so.
  * A chart of two or more series draws a `SeriesLegend` whose entries focus a
  * series, and the bars of the other series fade (DESIGN.md §3 "Focus").
  * `ChartCard` holds it and its focus, and its "Data" table lists the same
@@ -230,6 +232,18 @@ export function PeriodBarChart({
 	const tooltipOffset =
 		(barsInSlot * MAX_BAR_WIDTH + (barsInSlot - 1) * BAR_GAP) / 2 +
 		TOOLTIP_CLEARANCE;
+
+	if (rows.every(({ values }) => values.every((value) => value === null))) {
+		return (
+			<p
+				data-slot="period-bar-chart"
+				className={cn("text-sm text-muted-foreground", className)}
+				{...props}
+			>
+				{NO_VALUES}
+			</p>
+		);
+	}
 
 	return (
 		<div

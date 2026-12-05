@@ -16,6 +16,9 @@ const CHART_COLORS = [
 	"var(--chart-5)",
 ] as const;
 
+/** The line that a chart with no value shows in place of its plot (DESIGN.md §3 "Gaps in the data"). */
+export const NO_VALUES = "The company file holds no values for this chart.";
+
 /** A quarter label, such as `Q3 FY2025`. The second group is the fiscal year. */
 const QUARTER_LABEL = /^Q[1-4] (FY\d{4})$/;
 

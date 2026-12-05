@@ -4,6 +4,7 @@ import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { CompanyTab, PeriodView } from "../../../lib/company/tabs";
 import type { TabKey } from "../../../lib/company/types";
 import { EmptyPanel } from "./EmptyPanel";
+import { OverviewPanel } from "./OverviewPanel";
 
 /** What `CompanyPage` passes to the panel of the active tab. */
 export interface TabPanelProps {
@@ -20,7 +21,7 @@ export interface TabPanelProps {
  * are not built shows {@link EmptyPanel}.
  */
 export const TAB_PANELS: Record<TabKey, ComponentType<TabPanelProps>> = {
-	overview: EmptyPanel,
+	overview: OverviewPanel,
 	financials: EmptyPanel,
 	segments: EmptyPanel,
 	shareholderReturns: EmptyPanel,

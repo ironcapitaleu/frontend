@@ -1,0 +1,56 @@
+import * as React from "react";
+
+import { ChartCard } from "../../../components/company/ChartCard";
+import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
+import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
+import { cn } from "../../../lib/utils";
+import type { TabPanelProps } from "./index";
+import { type OverviewCard, overviewCards } from "./overviewCards";
+
+/**
+ * The panel of Overview (DESIGN.md §8 "Overview"): cards 1.1 to 1.4 on the
+ * company file, in the view of the Annual / Quarterly switch. On a desktop
+ * the cards fill two columns, and card 1.1 takes both. Below 1024 px they
+ * stack in the order of their numbers.
+ */
+export function OverviewPanel({ file, period }: TabPanelProps) {
+	const cards = React.useMemo(
+		() => overviewCards(file, period),
+		[file, period],
+	);
+	return (
+		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+			{cards.map((card) => (
+				<ChartCard
+					key={card.number}
+					number={card.number}
+					title={card.title}
+					caption={card.caption}
+					data={card.data}
+					chart={<OverviewChart card={card} />}
+					className={cn("min-w-0", card.span === 2 && "lg:col-span-2")}
+				/>
+			))}
+		</div>
+	);
+}
+
+function OverviewChart({ card }: { card: OverviewCard }) {
+	const { periods, series } = card.data;
+	return card.form === "lines" ? (
+		<PeriodLineChart
+			periods={periods}
+			series={series}
+			label={card.label}
+			formatTick={card.formatTick}
+		/>
+	) : (
+		<PeriodBarChart
+			periods={periods}
+			series={series}
+			label={card.label}
+			emphasizeLatest={card.emphasizesLatest}
+			formatTick={card.formatTick}
+		/>
+	);
+}
