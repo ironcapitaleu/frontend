@@ -1127,8 +1127,12 @@ table for `ChartCard`. No page uses it yet.
   near takes no row. The keyboard moves through the period ends of every
   company, oldest first.
 - **The "Data" table has one column per calendar year** in which a fiscal year
-  ends, or per calendar quarter in which a quarter ends. A row header names the
-  company and the month its fiscal year ends, such as "NVIDIA, ends January".
+  ends, or per calendar quarter in which a quarter ends. A quarter of a
+  52/53-week calendar can end up to 7 days after the month end it stands for,
+  so a quarter takes its column after its end moves back 7 days. Apple's
+  quarter that ends on 1 July 2023 sits in Q2 2023. A fiscal year never moves.
+  A row header names the company and the month its fiscal year ends, such as
+  "NVIDIA, ends January".
 - **The log scale shows amounts above 0 only.** Its ticks are 1, 2, and 5
   times a power of ten. When that gives more than seven ticks, the axis keeps
   the powers of ten alone. A value of 0 or less breaks the line as a missing

@@ -110,6 +110,8 @@ export function ComparisonLineChart({
 	const plot = React.useRef<HTMLDivElement>(null);
 	const span = React.useRef<PlotSpan | null>(null);
 	const [at, setAt] = React.useState<number | null>(null);
+	// A screen reader announces the tooltip when the keyboard moves it, and not on every pointer move.
+	const [fromKeyboard, setFromKeyboard] = React.useState(false);
 	const xOf = (time: number) =>
 		span.current === null
 			? 0
@@ -130,6 +132,7 @@ export function ComparisonLineChart({
 		if (!surface || !span.current) return;
 		const x = event.clientX - surface.getBoundingClientRect().left;
 		const share = (x - span.current.left) / span.current.width;
+		setFromKeyboard(false);
 		setAt(
 			domain[0] + Math.min(1, Math.max(0, share)) * (domain[1] - domain[0]),
 		);
@@ -202,8 +205,10 @@ export function ComparisonLineChart({
 				onMouseDown={(event) => event.preventDefault()}
 				onFocus={(event) => {
 					// A tap can focus the plot too. Only a keyboard focus starts at the first period end.
-					if (event.currentTarget.matches(":focus-visible"))
+					if (event.currentTarget.matches(":focus-visible")) {
+						setFromKeyboard(true);
 						setAt(stops[0] ?? null);
+					}
 				}}
 				onBlur={() => setAt(null)}
 				onKeyDown={(event) => {
@@ -211,6 +216,7 @@ export function ComparisonLineChart({
 					else if (event.key === "ArrowLeft") setAt(stepStop(stops, at, -1));
 					else if (event.key === "Escape") setAt(null);
 					else return;
+					setFromKeyboard(true);
 					event.preventDefault();
 				}}
 			>
@@ -299,7 +305,7 @@ export function ComparisonLineChart({
 						/>
 					</LineChart>
 				</ChartContainer>
-				<div aria-live="polite">
+				<div aria-live={fromKeyboard ? "polite" : "off"}>
 					{at !== null && picked.length > 0 && (
 						<ComparisonTooltip
 							rows={picked.map(({ line, point }) => ({ line, point }))}

@@ -82,6 +82,18 @@ describe("nearestPeriod", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should pick a year end when it lies exactly half a 53-week year from the pointer", () => {
+		const expectedResult = 1;
+
+		const result = nearestPeriod(
+			ends,
+			dayOf("2025-09-27") + 185.5 * 86_400_000,
+			"annual",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should pick no period when every year end lies more than half a year away", () => {
 		const expectedResult = null;
 
@@ -254,6 +266,24 @@ describe("comparisonTable", () => {
 			.series[0].name;
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should give each quarter its own column when a 52/53-week calendar ends two quarters in one calendar quarter", () => {
+		const expectedResult = [117, 95, 82, 90];
+
+		const result = comparisonTable(
+			[
+				lineOf("Apple", 9, [
+					["2022-12-31", 117],
+					["2023-04-01", 95],
+					["2023-07-01", 82],
+					["2023-09-30", 90],
+				]),
+			],
+			"quarterly",
+		).series[0].points.map(({ value }) => value);
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should give one column per calendar quarter when the periods are quarters", () => {

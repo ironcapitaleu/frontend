@@ -184,6 +184,39 @@ export const DataTableLight: Story = {
 	globals: { theme: "light" },
 };
 
+/**
+ * Play test: the quarterly table of Apple and Microsoft. Apple's quarter that
+ * ends on 1 July 2023 takes Q2 2023, and its quarter that ends on 30 September
+ * takes Q3 2023, so no reported quarter is lost.
+ */
+export const DataTableQuarterly: Story = {
+	args: {
+		lines: linesOf(["AAPL", "MSFT"], "revenue", "quarterly"),
+		period: "quarterly",
+		label: "Revenue, Q1 2021 to Q3 2026",
+	},
+	render: DataTable.render,
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["$81.8B", "$89.5B"];
+
+		const headers = [...canvasElement.querySelectorAll('th[scope="col"]')].map(
+			(header) => header.textContent,
+		);
+		const apple = canvasElement.querySelector("tbody tr");
+		const cellOf = (label: string) =>
+			apple?.querySelectorAll("td")[headers.indexOf(label) - 1]?.textContent;
+		const result = [cellOf("Q2 2023"), cellOf("Q3 2023")];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The quarterly table in the light theme. */
+export const DataTableQuarterlyLight: Story = {
+	...DataTableQuarterly,
+	globals: { theme: "light" },
+};
+
 /** Returns the screen x of a date, from the x of the ticks of 2020 and 2024. */
 function xOfDate(canvasElement: HTMLElement, isoDate: string): number {
 	const tickX = (year: number) => {

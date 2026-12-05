@@ -11,6 +11,12 @@ import type { SideBySidePeriod, SideBySideScale } from "@/lib/sideBySide/url";
 const DAY = 86_400_000;
 
 /**
+ * How many days a quarter of a 52/53-week calendar can end after the month
+ * end it stands for, such as Apple's quarter that ends on 1 July for June.
+ */
+const WEEK_DRIFT_DAYS = 7;
+
+/**
  * Half the longest period, in days: half of a 53-week fiscal year and half of
  * a 14-week quarter. A calendar of 52 and 53 weeks can make a period that
  * long, and its points still reach the pointer from the middle of the period.
@@ -67,6 +73,7 @@ export function dayOf(isoDate: string): number {
  *
  * @param ends - The ends of the periods as ISO dates, oldest first.
  * @param at - The time under the pointer, in ms since the epoch.
+ * @param period - The length of the periods, which sets half a period.
  */
 export function nearestPeriod(
 	ends: readonly string[],
@@ -93,6 +100,7 @@ export function nearestPeriod(
 export interface DrawnPoint {
 	/** The end of the period, in ms since the epoch. */
 	readonly time: number;
+	/** The value, or `null` for a missing value or a value the log scale leaves out. */
 	readonly value: number | null;
 }
 
@@ -286,9 +294,10 @@ export function leftOutOnLog(lines: readonly ComparisonLine[]): LeftOutPoint[] {
 /**
  * Builds the "Data" table of the chart for `ChartCard`. It has one column per
  * calendar year in which a fiscal year ends, or per calendar quarter in which
- * a quarter ends. Each row names the company and the month its fiscal year
- * ends, such as `NVIDIA, ends January`. Two periods of one company in one
- * column keep the later one.
+ * a quarter ends, after its end moves back 7 days. So Apple's quarter that
+ * ends on 1 July 2023 takes the column of Q2 2023. Each row names the company
+ * and the month its fiscal year ends, such as `NVIDIA, ends January`. Two
+ * periods of one company in one column keep the later one.
  */
 export function comparisonTable(
 	lines: readonly ComparisonLine[],
@@ -297,9 +306,14 @@ export function comparisonTable(
 	const columnOf = (end: string): ChartPeriod => {
 		const year = end.slice(0, 4);
 		if (period === "annual") return { label: year, end: `${year}-12-31` };
-		const quarter = Math.ceil(Number(end.slice(5, 7)) / 3);
+		const standsFor = new Date(dayOf(end) - WEEK_DRIFT_DAYS * DAY);
+		const quarterYear = standsFor.getUTCFullYear();
+		const quarter = Math.floor(standsFor.getUTCMonth() / 3) + 1;
 		const lastMonth = String(quarter * 3).padStart(2, "0");
-		return { label: `Q${quarter} ${year}`, end: `${year}-${lastMonth}-28` };
+		return {
+			label: `Q${quarter} ${quarterYear}`,
+			end: `${quarterYear}-${lastMonth}-28`,
+		};
 	};
 	const columns = new Map<string, ChartPeriod>();
 	for (const { points } of lines) {
