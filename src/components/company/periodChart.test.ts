@@ -3,12 +3,15 @@ import { describe, expect, it } from "vitest";
 import type { ChartSeries } from "./ChartCard";
 import {
 	axisLabels,
+	endLabelsFit,
 	hasDerived,
+	lineRuns,
 	markSpan,
 	oldestFirst,
 	type PickInput,
 	periodMonths,
 	pickBar,
+	restingMarkers,
 	seriesColor,
 	stackParts,
 	tooltipRows,
@@ -234,6 +237,22 @@ describe("valueTicks", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should span the values alone when the ticks need not hold zero", () => {
+		const expectedResult = [21e9, 22e9, 23e9, 24e9, 25e9, 26e9];
+
+		const result = valueTicks(21.56e9, 25.064e9, 4, false);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold zero when the ticks need not hold zero and every value is the same", () => {
+		const expectedResult = [0, 0.1, 0.2, 0.3];
+
+		const result = valueTicks(0.3, 0.3, 4, false);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should span zero to one when the chart has no value", () => {
 		const expectedResult = [0, 1];
 
@@ -422,5 +441,144 @@ describe("markSpan", () => {
 		const result = markSpan({ ...base, y: 100, height: 0, value: 0 });
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("lineRuns", () => {
+	it("should break the line when a value is missing", () => {
+		const points = [{ value: 1 }, { value: 2 }, { value: null }, { value: 4 }];
+
+		const expectedResult = [
+			{ first: 0, last: 1 },
+			{ first: 3, last: 3 },
+		];
+
+		const result = lineRuns(points);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep one run when a reported zero sits between two values", () => {
+		const points = [{ value: 1 }, { value: 0 }, { value: 2 }];
+
+		const expectedResult = [{ first: 0, last: 2 }];
+
+		const result = lineRuns(points);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("restingMarkers", () => {
+	it("should mark only the latest value when every value is reported", () => {
+		const points = [{ value: 1 }, { value: 2 }, { value: 3 }];
+
+		const expectedResult = [2];
+
+		const result = restingMarkers(points);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark the latest value when the latest period is missing", () => {
+		const points = [{ value: 1 }, { value: 2 }, { value: null }];
+
+		const expectedResult = [1];
+
+		const result = restingMarkers(points);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark each value when no value lies next to it", () => {
+		const points = [
+			{ value: 1 },
+			{ value: null },
+			{ value: 3 },
+			{ value: null },
+			{ value: 5 },
+			{ value: 6 },
+		];
+
+		const expectedResult = [0, 2, 5];
+
+		const result = restingMarkers(points);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark a derived value when it lies inside the line", () => {
+		const points = [{ value: 1 }, { value: 2, derived: true }, { value: 3 }];
+
+		const expectedResult = [1, 2];
+
+		const result = restingMarkers(points);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark nothing when the line has no value", () => {
+		const points = [{ value: null }, { value: null }];
+
+		const expectedResult: number[] = [];
+
+		const result = restingMarkers(points);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+/** Labels 16 px tall and 150 px wide, on a chart 800 px wide. */
+const LABELS = { labelHeight: 16, labelWidth: 150, chartWidth: 800 };
+
+describe("endLabelsFit", () => {
+	it("should fit the labels when the ends lie at least one label apart", () => {
+		const ends = [10, 70, 90];
+
+		const expectedResult = true;
+
+		const result = endLabelsFit({ ...LABELS, ends });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should drop the labels when two ends collide", () => {
+		const ends = [10, 80, 90];
+
+		const expectedResult = false;
+
+		const result = endLabelsFit({ ...LABELS, ends });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should drop the labels when the chart has more than five lines", () => {
+		const ends = [0, 20, 40, 60, 80, 100];
+
+		const expectedResult = false;
+
+		const result = endLabelsFit({ ...LABELS, ends });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should drop the labels when they take more than a quarter of the chart width", () => {
+		const ends = [10, 70, 90];
+
+		const expectedResult = false;
+
+		const result = endLabelsFit({ ...LABELS, chartWidth: 320, ends });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fit the labels when the line that collides has no value", () => {
+		const ends = [10, null, 90];
+
+		const expectedResult = true;
+
+		const result = endLabelsFit({ ...LABELS, ends });
+
+		expect(result).toBe(expectedResult);
 	});
 });
