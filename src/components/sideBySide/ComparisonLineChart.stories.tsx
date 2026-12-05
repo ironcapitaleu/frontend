@@ -85,7 +85,7 @@ export const TwoCompaniesLight: Story = {
 	globals: { theme: "light" },
 };
 
-/** One company: one line with a direct label and no legend. */
+/** One company: one line, with the readout strip above it. */
 export const OneCompany: Story = {
 	args: { lines: linesOf(["AAPL"], "revenue") },
 };
@@ -96,9 +96,8 @@ export const OneCompanyLight: Story = {
 	globals: { theme: "light" },
 };
 
-/** The direct labels are tickers, as on a phone. */
-export const ShortLabels: Story = {
-	args: { shortLabels: true },
+/** The strip and the plot at a phone width. */
+export const Phone: Story = {
 	globals: { viewport: { value: "mobile1" } },
 };
 
@@ -320,7 +319,9 @@ async function tooltipEnds(canvasElement: HTMLElement, marker: string) {
 			'[data-slot="comparison-tooltip"]',
 		);
 		if (!tooltip?.textContent?.includes(marker)) throw new Error();
-		return [...tooltip.querySelectorAll("dt")].map((row) => row.textContent);
+		return [...tooltip.querySelectorAll("dt")].map(
+			(name) => `${name.textContent} ${name.nextElementSibling?.textContent}`,
+		);
 	});
 }
 
@@ -334,11 +335,11 @@ export const NearestPeriod: Story = {
 	play: async ({ canvasElement }) => {
 		pointAtDate(canvasElement, "2025-08-15");
 		const expectedResult = [
-			"Apple Inc.ended 2025-09-27",
-			"MICROSOFT CORPended 2025-06-30",
-			"Alphabet Inc.ended 2025-12-31",
-			"AMAZON COM INCended 2025-12-31",
-			"NVIDIA CORPended 2026-01-25",
+			"Apple Inc. 2025-09-27",
+			"MICROSOFT CORP 2025-06-30",
+			"Alphabet Inc. 2025-12-31",
+			"AMAZON COM INC 2025-12-31",
+			"NVIDIA CORP 2026-01-25",
 		];
 
 		const result = await tooltipEnds(canvasElement, "2026-01-25");
@@ -355,8 +356,8 @@ export const NoPeriodNearby: Story = {
 	play: async ({ canvasElement }) => {
 		pointAtDate(canvasElement, "2016-03-15");
 		const expectedResult = [
-			"MICROSOFT CORPended 2016-06-30",
-			"NVIDIA CORPended 2016-01-31",
+			"MICROSOFT CORP 2016-06-30",
+			"NVIDIA CORP 2016-01-31",
 		];
 
 		const result = await tooltipEnds(canvasElement, "2016-01-31");
@@ -377,8 +378,8 @@ export const Keyboard: Story = {
 			"Tab shows NVIDIA's year that ended in January 2016",
 			async () => {
 				const expectedResult = [
-					"MICROSOFT CORPended 2016-06-30",
-					"NVIDIA CORPended 2016-01-31",
+					"MICROSOFT CORP 2016-06-30",
+					"NVIDIA CORP 2016-01-31",
 				];
 
 				const result = await tooltipEnds(canvasElement, "2016-01-31");
@@ -392,11 +393,11 @@ export const Keyboard: Story = {
 			async () => {
 				await userEvent.keyboard("{ArrowRight}");
 				const expectedResult = [
-					"Apple Inc.ended 2016-09-24",
-					"MICROSOFT CORPended 2016-06-30",
-					"Alphabet Inc.ended 2016-12-31",
-					"AMAZON COM INCended 2016-12-31",
-					"NVIDIA CORPended 2016-01-31",
+					"Apple Inc. 2016-09-24",
+					"MICROSOFT CORP 2016-06-30",
+					"Alphabet Inc. 2016-12-31",
+					"AMAZON COM INC 2016-12-31",
+					"NVIDIA CORP 2016-01-31",
 				];
 
 				const result = await tooltipEnds(canvasElement, "2016-09-24");

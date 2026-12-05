@@ -38,11 +38,13 @@ const AMAZON = lineOf("Amazon", 2, [
 function tooltipEnds() {
 	return [
 		...document.querySelectorAll('[data-slot="comparison-tooltip"] dt'),
-	].map((row) => row.textContent);
+	].map(
+		(name) => `${name.textContent} ${name.nextElementSibling?.textContent}`,
+	);
 }
 
 describe("ComparisonLineChart", () => {
-	it("should name each company in the legend when the chart has two lines", () => {
+	it("should show each company with its latest value in the strip when the chart has two lines", () => {
 		render(
 			<ComparisonLineChart
 				label="Revenue"
@@ -51,7 +53,10 @@ describe("ComparisonLineChart", () => {
 			/>,
 		);
 
-		const expectedResult = ["NVIDIA", "Amazon"];
+		const expectedResult = [
+			"NVIDIA$7Bended 2017-01-29",
+			"Amazon$136Bended 2016-12-31",
+		];
 
 		const result = screen
 			.getAllByRole("listitem")
@@ -60,14 +65,18 @@ describe("ComparisonLineChart", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should show no legend when the chart has one line", () => {
+	it("should read no value in the strip when a company has no value", () => {
 		render(
-			<ComparisonLineChart label="Revenue" lines={[NVIDIA]} period="annual" />,
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, lineOf("Amazon", 2, [["2016-12-31", null]])]}
+				period="annual"
+			/>,
 		);
 
-		const expectedResult = null;
+		const expectedResult = "Amazonno value";
 
-		const result = screen.queryByRole("list");
+		const result = screen.getAllByRole("listitem")[1].textContent;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -101,7 +110,7 @@ describe("ComparisonLineChart", () => {
 		);
 		await user.tab();
 
-		const expectedResult = ["NVIDIAended 2016-01-31"];
+		const expectedResult = ["NVIDIA 2016-01-31"];
 
 		const result = tooltipEnds();
 
@@ -120,7 +129,7 @@ describe("ComparisonLineChart", () => {
 		await user.tab();
 		await user.keyboard("{ArrowRight}");
 
-		const expectedResult = ["NVIDIAended 2017-01-29", "Amazonended 2016-12-31"];
+		const expectedResult = ["NVIDIA 2017-01-29", "Amazon 2016-12-31"];
 
 		const result = tooltipEnds();
 
@@ -138,7 +147,7 @@ describe("ComparisonLineChart", () => {
 		const expectedResult = "no value";
 
 		const result = document.querySelector(
-			'[data-slot="comparison-tooltip"] dd',
+			'[data-slot="comparison-tooltip"] dd:last-of-type',
 		)?.textContent;
 
 		expect(result).toBe(expectedResult);
@@ -156,7 +165,7 @@ describe("ComparisonLineChart", () => {
 		await user.tab();
 		await user.keyboard("{ArrowRight}{ArrowLeft}");
 
-		const expectedResult = ["NVIDIAended 2016-01-31"];
+		const expectedResult = ["NVIDIA 2016-01-31"];
 
 		const result = tooltipEnds();
 
@@ -275,6 +284,26 @@ describe("ComparisonLineChart", () => {
 
 		const result = document.querySelector(
 			'[data-slot="comparison-line-chart"]',
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the month of the stop in the tooltip title when the keyboard focuses the plot", async () => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		await user.tab();
+
+		const expectedResult = "Nearest fiscal year ends to January 2016";
+
+		const result = document.querySelector(
+			'[data-slot="comparison-tooltip"] p',
 		)?.textContent;
 
 		expect(result).toBe(expectedResult);
