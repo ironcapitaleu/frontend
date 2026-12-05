@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Proposed. The project lead confirms |
+| Status | Accepted by the project lead on 2026-12-05 ([STA-703 comment `35d75040`](https://linear.app/state-machine/issue/STA-703#comment-35d75040), accessed 2026-12-05) |
 | Date | 2026-12-05 |
 | Deciders | The project lead |
 | Ticket | ([STA-703](https://linear.app/state-machine/issue/STA-703), accessed 2026-12-05) |
