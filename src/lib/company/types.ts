@@ -447,11 +447,19 @@ export type CompletedSections = CompanySections & {
 export type TabKey =
 	| "overview"
 	| "financials"
-	| "valuation"
+	| "segments"
 	| "shareholderReturns"
-	| "relationships"
-	| "management"
 	| "filings";
+
+/**
+ * Names one tab of the sample data: a tab of the page, or a tab that waits for
+ * data (DESIGN.md §8 "Waits for Data"). The blocks of the sample data name it.
+ */
+export type SampleTabKey =
+	| TabKey
+	| "valuation"
+	| "relationships"
+	| "management";
 
 /**
  * Names one chart, table or check card of a tab. It is a code key, so a card
@@ -503,7 +511,7 @@ export type FigureKind = "company" | "sector";
 
 /** Names the figures of one kind that one block draws. */
 export interface FigureGroupRef {
-	readonly tab: TabKey;
+	readonly tab: SampleTabKey;
 	readonly block: BlockKey;
 	/** Display copy only. No function reads it to decide. */
 	readonly label: string;

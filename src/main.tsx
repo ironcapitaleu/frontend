@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router";
 import App from "./App.tsx";
 import { AuthProvider } from "./contexts/AuthContext";
 import { CompanyGatewayProvider } from "./contexts/CompanyGatewayContext";
+import { CompanySourceProvider } from "./contexts/CompanySourceContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import "./index.css";
 
@@ -17,9 +18,11 @@ createRoot(rootElement).render(
 		<ThemeProvider>
 			<AuthProvider>
 				<CompanyGatewayProvider>
-					<BrowserRouter>
-						<App />
-					</BrowserRouter>
+					<CompanySourceProvider>
+						<BrowserRouter>
+							<App />
+						</BrowserRouter>
+					</CompanySourceProvider>
 				</CompanyGatewayProvider>
 			</AuthProvider>
 		</ThemeProvider>

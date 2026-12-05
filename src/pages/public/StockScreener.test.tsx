@@ -2,9 +2,17 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 
+import { parseCompanyFile } from "../../lib/company/parseCompanyFile";
+import type { CompanySource } from "../../lib/company/source";
+import { goldCompanyFiles } from "../../test/fixtures/company/gold-company-files";
 import { fakeStockScreenerResults } from "../../test/fixtures/stocks/fake-stock-screener-results";
 import { render, screen, waitFor, within } from "../../test/render";
 import StockScreener from "./StockScreener";
+
+/** A source that lists every ticker, so each preview links to a company page. */
+const everyCompanyListed: CompanySource = {
+	load: async () => parseCompanyFile(goldCompanyFiles.AAPL),
+};
 
 /** The result count the reader sees, for example "5 of 5 companies". */
 function resultCount(): string {
@@ -175,7 +183,7 @@ describe("StockScreener", () => {
 
 		await user.click(
 			within(screen.getByRole("table")).getByRole("button", {
-				name: /^AAPL/,
+				name: /^JPM/,
 			}),
 		);
 		const button = await screen.findByRole("button", {
@@ -198,18 +206,14 @@ describe("StockScreener", () => {
 			<Routes>
 				<Route
 					path="/"
-					element={
-						<StockScreener
-							stocks={fakeStockScreenerResults}
-							hasCompanyPage={() => true}
-						/>
-					}
+					element={<StockScreener stocks={fakeStockScreenerResults} />}
 				/>
 				<Route
 					path="/companies/:symbol"
 					element={<div>Company detail page</div>}
 				/>
 			</Routes>,
+			{ companySource: everyCompanyListed },
 		);
 
 		const expectedResult = true;

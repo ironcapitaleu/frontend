@@ -1,36 +1,33 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter, Route, Routes } from "react-router";
+import { expect, within } from "storybook/test";
 
-import { CompanyGatewayProvider } from "../../contexts/CompanyGatewayContext";
-import type { CompanyGateway } from "../../lib/company/gateway";
-import { alwaysFailingCompanyGateway } from "../../test/fixtures/companies/always-failing";
-import { alwaysFoundCompanyGateway } from "../../test/fixtures/companies/always-found";
-import { alwaysMissingCompanyGateway } from "../../test/fixtures/companies/always-missing";
+import { CompanySourceProvider } from "../../contexts/CompanySourceContext";
+import type { CompanySource } from "../../lib/company/source";
+import { alwaysFailingCompanySource } from "../../test/fixtures/company/always-failing";
+import { alwaysLoadedCompanySource } from "../../test/fixtures/company/always-loaded";
+import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
 import CompanyPage from "./CompanyPage";
 
-/** A gateway that never answers, so the page stays in its loading state. */
-const pending = (): Promise<never> => new Promise(() => {});
-const neverAnsweringGateway: CompanyGateway = {
-	getMasthead: pending,
-	getOverview: pending,
-	getFinancials: pending,
-	getValuation: pending,
-	getShareholderReturns: pending,
-	getRelationships: pending,
-	getManagement: pending,
-	getFilings: pending,
+/** A source that never answers, so the page stays in its loading state. */
+const neverAnsweringSource: CompanySource = {
+	load: () => new Promise(() => {}),
 };
-const foundGateway = alwaysFoundCompanyGateway();
-const missingGateway = alwaysMissingCompanyGateway();
-const failingGateway = alwaysFailingCompanyGateway();
+const loadedSource = alwaysLoadedCompanySource();
+const missingSource = alwaysMissingCompanySource();
+const failingSource = alwaysFailingCompanySource();
+
+const desktop = { viewport: { value: "desktop", isRotated: false } };
+const phone = { viewport: { value: "mobile1", isRotated: false } };
 
 /**
- * The company page shell: one state of the masthead load per story. Each story
- * sets the gateway and the URL in its `parameters`. The decorator mounts the
+ * The company page shell on the gold fixtures: the masthead, the tab strip,
+ * the Annual / Quarterly switch and the empty panel of each tab. Each story
+ * sets the source and the URL in its `parameters`. The decorator mounts the
  * page on the two company routes, like `App`, and mirrors `Layout` (a
  * full-height flex column) so the centered states sit as in the running app.
- * The loaded state shows the masthead, the tab strip and the panel of the
- * active tab. Only the Relationships panel has cards so far.
+ * Apple shows each tab at 1280 px in the light theme, and NVIDIA shows each
+ * tab at 390 px in the dark theme.
  */
 const meta: Meta<typeof CompanyPage> = {
 	title: "Pages/CompanyPage",
@@ -38,12 +35,12 @@ const meta: Meta<typeof CompanyPage> = {
 	tags: ["autodocs"],
 	parameters: {
 		layout: "fullscreen",
-		companyGateway: foundGateway,
-		path: "/companies/MRDN",
+		companySource: loadedSource,
+		path: "/companies/AAPL",
 	},
 	decorators: [
 		(Story, { parameters }) => (
-			<CompanyGatewayProvider gateway={parameters.companyGateway}>
+			<CompanySourceProvider source={parameters.companySource}>
 				<MemoryRouter initialEntries={[parameters.path]}>
 					<div className="min-h-screen flex flex-col">
 						<Routes>
@@ -52,7 +49,7 @@ const meta: Meta<typeof CompanyPage> = {
 						</Routes>
 					</div>
 				</MemoryRouter>
-			</CompanyGatewayProvider>
+			</CompanySourceProvider>
 		),
 	],
 };
@@ -60,27 +57,112 @@ const meta: Meta<typeof CompanyPage> = {
 export default meta;
 type Story = StoryObj<typeof CompanyPage>;
 
-/** The masthead is still loading. */
+/** Apple's Overview at 1280 px, in the light theme. */
+export const AppleOverview: Story = {
+	globals: { ...desktop, theme: "light" },
+};
+
+/** Apple's Financials in the quarterly view, at 1280 px, in the light theme. */
+export const AppleFinancialsQuarterly: Story = {
+	parameters: { path: "/companies/AAPL/financials?period=quarterly" },
+	globals: { ...desktop, theme: "light" },
+};
+
+/** Apple's Segments at 1280 px, in the light theme. Segments shows no switch. */
+export const AppleSegments: Story = {
+	parameters: { path: "/companies/AAPL/segments" },
+	globals: { ...desktop, theme: "light" },
+};
+
+/** Apple's Shareholder returns at 1280 px, in the light theme. */
+export const AppleShareholderReturns: Story = {
+	parameters: { path: "/companies/AAPL/returns" },
+	globals: { ...desktop, theme: "light" },
+};
+
+/** Apple's Filings at 1280 px, in the light theme. */
+export const AppleFilings: Story = {
+	parameters: { path: "/companies/AAPL/filings" },
+	globals: { ...desktop, theme: "light" },
+};
+
+/** Apple's Overview at 1280 px, in the dark theme. */
+export const AppleOverviewDark: Story = {
+	globals: { ...desktop, theme: "dark" },
+};
+
+/** Apple's Overview at 390 px, in the light theme. */
+export const AppleOverviewOnPhone: Story = {
+	globals: { ...phone, theme: "light" },
+};
+
+/** NVIDIA's Overview at 390 px, in the dark theme. */
+export const NvidiaOverviewOnPhone: Story = {
+	parameters: { path: "/companies/NVDA" },
+	globals: { ...phone, theme: "dark" },
+};
+
+/** NVIDIA's Financials at 390 px, in the dark theme. */
+export const NvidiaFinancialsOnPhone: Story = {
+	parameters: { path: "/companies/NVDA/financials" },
+	globals: { ...phone, theme: "dark" },
+};
+
+/** NVIDIA's Segments at 390 px, in the dark theme. */
+export const NvidiaSegmentsOnPhone: Story = {
+	parameters: { path: "/companies/NVDA/segments" },
+	globals: { ...phone, theme: "dark" },
+};
+
+/** NVIDIA's Shareholder returns at 390 px, in the dark theme. */
+export const NvidiaShareholderReturnsOnPhone: Story = {
+	parameters: { path: "/companies/NVDA/returns" },
+	globals: { ...phone, theme: "dark" },
+};
+
+/**
+ * Play test: NVIDIA's Filings at 390 px, in the dark theme. The page does not
+ * scroll sideways, because the tab strip scrolls inside itself.
+ */
+export const NvidiaFilingsOnPhone: Story = {
+	parameters: { path: "/companies/NVDA/filings" },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		await within(canvasElement).findByRole("heading", { level: 1 });
+
+		const expectedResult = false;
+
+		const result = document.documentElement.scrollWidth > window.innerWidth;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** NVIDIA's Overview at 1280 px, in the light theme. */
+export const NvidiaOverview: Story = {
+	parameters: { path: "/companies/NVDA" },
+	globals: { ...desktop, theme: "light" },
+};
+
+/** The company file is still loading. */
 export const Loading: Story = {
-	parameters: { companyGateway: neverAnsweringGateway },
+	parameters: { companySource: neverAnsweringSource },
 };
 
-/** The masthead loaded on the Overview route. */
-export const Loaded: Story = {};
-
-/** The masthead loaded on a tab route. */
-export const LoadedOnTab: Story = {
-	parameters: { path: "/companies/MRDN/financials" },
-};
-
-/** The gateway knows no company for the ticker. */
+/** `companies.json` does not list the ticker. */
 export const Missing: Story = {
-	parameters: { companyGateway: missingGateway },
+	parameters: { companySource: missingSource },
+};
+
+/** The missing state at 390 px. */
+export const MissingOnPhone: Story = {
+	parameters: { companySource: missingSource },
+	globals: phone,
 };
 
 /** The symbol is not a valid ticker, so the page shows the missing state without a load. */
 export const InvalidSymbol: Story = {
-	parameters: { path: "/companies/MR..DN" },
+	parameters: { path: "/companies/AA..PL" },
 };
 
 /**
@@ -88,22 +170,10 @@ export const InvalidSymbol: Story = {
  * links to the company's Overview and does not blame the ticker.
  */
 export const MissingTab: Story = {
-	parameters: { path: "/companies/MRDN/news" },
+	parameters: { path: "/companies/AAPL/news" },
 };
 
-/** The masthead request did not complete. */
+/** The company file did not load. */
 export const Failed: Story = {
-	parameters: { companyGateway: failingGateway },
-};
-
-/** The missing state at a phone width. */
-export const MissingOnPhone: Story = {
-	parameters: { companyGateway: missingGateway },
-	globals: { viewport: { value: "mobile1", isRotated: false } },
-};
-
-/** The loaded page at a phone width. The tab strip scrolls sideways. */
-export const LoadedOnPhone: Story = {
-	parameters: { path: "/companies/MRDN/returns" },
-	globals: { viewport: { value: "mobile1", isRotated: false } },
+	parameters: { companySource: failingSource },
 };

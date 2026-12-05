@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { COMPANY_TABS, findTab, tabPath } from "./tabs";
+import { COMPANY_TABS, findTab, parsePeriodView, tabPath } from "./tabs";
 
 describe("findTab", () => {
 	it("should return Overview when the URL has no tab segment", () => {
@@ -42,17 +42,27 @@ describe("findTab", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it.each(["valuation", "Relationships", "management"])(
+		"should return Overview when the segment is %s, a tab that waits for data",
+		(segment) => {
+			const expectedResult = { key: "overview", segment: null };
+
+			const tab = findTab(segment);
+			const result = { key: tab?.key, segment: tab?.segment };
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
 });
 
 describe("COMPANY_TABS", () => {
-	it("should list the seven tabs with their segments and keys when compared with the URL table of DESIGN.md section 8", () => {
+	it("should list the five tabs with their segments and keys when compared with the URL table of DESIGN.md section 8", () => {
 		const expectedResult = [
 			{ segment: null, key: "overview" },
 			{ segment: "financials", key: "financials" },
-			{ segment: "valuation", key: "valuation" },
+			{ segment: "segments", key: "segments" },
 			{ segment: "returns", key: "shareholderReturns" },
-			{ segment: "relationships", key: "relationships" },
-			{ segment: "management", key: "management" },
 			{ segment: "filings", key: "filings" },
 		];
 
@@ -76,12 +86,54 @@ describe("tabPath", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should add the quarterly view when the tab is Financials and the period is quarterly", () => {
+		const financials = COMPANY_TABS[1];
+
+		const expectedResult = "/companies/AAPL/financials?period=quarterly";
+
+		const result = tabPath("AAPL", financials, "quarterly");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave out the quarterly view when the tab has no period switch", () => {
+		const segments = COMPANY_TABS[2];
+
+		const expectedResult = "/companies/AAPL/segments";
+
+		const result = tabPath("AAPL", segments, "quarterly");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should end in the returns segment when the tab is Shareholder returns", () => {
 		const returns = COMPANY_TABS[3];
 
 		const expectedResult = "/companies/MRDN/returns";
 
 		const result = tabPath("MRDN", returns);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("parsePeriodView", () => {
+	it("should return quarterly when the query is period=quarterly", () => {
+		const search = new URLSearchParams("period=quarterly");
+
+		const expectedResult = "quarterly";
+
+		const result = parsePeriodView(search);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return annual when the query names another period", () => {
+		const search = new URLSearchParams("period=weekly");
+
+		const expectedResult = "annual";
+
+		const result = parsePeriodView(search);
 
 		expect(result).toBe(expectedResult);
 	});

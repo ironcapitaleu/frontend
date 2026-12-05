@@ -706,9 +706,10 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > accessed 2026-12-04, on the gold fixtures of six companies, in both themes.
 > [ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md) records why
 > the page shows what the company file holds. The page in
-> `src/pages/company/` still follows the earlier seven-tab design on sample
-> data for one made-up company. The build tickets of the "Company page"
-> milestone of the MVP Integration epic make it match this section.
+> `src/pages/company/` has the masthead, the five tabs, and the Annual /
+> Quarterly switch of this section. Each tab shows an empty panel until the
+> build ticket of the tab in the "Company page" milestone of the MVP
+> Integration epic draws its cards.
 
 The company page is part of the product machinery, so the modern pole leads.
 The company name in the masthead is in `font-classic`. The name speaks about
@@ -728,8 +729,7 @@ the company file, Segments shows the business segments, and a switch above the
 cards shows the geographic ones.
 
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
-Injection & Ports"). No page reads it yet. The company page reads the sample
-data through `CompanyGateway`. The file adapter, `fileCompanySource`,
+Injection & Ports"). The company page reads it. The file adapter, `fileCompanySource`,
 resolves the ticker of the URL to a CIK through `companies.json`, which it
 fetches once per page load. It fetches the company file once and returns five
 sections in app-owned types. `CompanySourceProvider` injects the adapter, and

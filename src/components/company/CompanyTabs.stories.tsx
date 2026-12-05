@@ -12,7 +12,7 @@ const meta: Meta<typeof CompanyTabs> = {
 	title: "Company/CompanyTabs",
 	component: CompanyTabs,
 	tags: ["autodocs"],
-	args: { symbol: "MRDN", activeTab: "overview" },
+	args: { symbol: "AAPL", activeTab: "overview" },
 	decorators: [
 		(Story) => (
 			<MemoryRouter>
@@ -27,7 +27,7 @@ const meta: Meta<typeof CompanyTabs> = {
 export default meta;
 type Story = StoryObj<typeof CompanyTabs>;
 
-/** Overview is the active tab at the desktop width. All seven tabs fit in one row. */
+/** Overview is the active tab at the desktop width. All five tabs fit in one row. */
 export const Desktop: Story = {
 	globals: { viewport: { value: "desktop", isRotated: false } },
 };

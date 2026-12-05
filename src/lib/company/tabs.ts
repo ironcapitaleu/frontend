@@ -7,25 +7,41 @@ export interface CompanyTab {
 	/** The last part of the tab's URL, or `null` for Overview at `/companies/:symbol`. */
 	readonly segment: string | null;
 	readonly label: string;
+	/** Whether the tab shows the Annual / Quarterly switch above its cards. */
+	readonly hasPeriodSwitch: boolean;
 }
 
 /**
- * The seven tabs of the company page, in the order of the tab strip. The list
+ * The five tabs of the company page, in the order of the tab strip. The list
  * copies the URL table in DESIGN.md §8. A change to the order is a design
  * change, because it renumbers every card title.
  */
 export const COMPANY_TABS = [
-	{ key: "overview", segment: null, label: "Overview" },
-	{ key: "financials", segment: "financials", label: "Financials" },
-	{ key: "valuation", segment: "valuation", label: "Valuation" },
+	{ key: "overview", segment: null, label: "Overview", hasPeriodSwitch: true },
+	{
+		key: "financials",
+		segment: "financials",
+		label: "Financials",
+		hasPeriodSwitch: true,
+	},
+	{
+		key: "segments",
+		segment: "segments",
+		label: "Segments",
+		hasPeriodSwitch: false,
+	},
 	{
 		key: "shareholderReturns",
 		segment: "returns",
 		label: "Shareholder returns",
+		hasPeriodSwitch: false,
 	},
-	{ key: "relationships", segment: "relationships", label: "Relationships" },
-	{ key: "management", segment: "management", label: "Management" },
-	{ key: "filings", segment: "filings", label: "Filings" },
+	{
+		key: "filings",
+		segment: "filings",
+		label: "Filings",
+		hasPeriodSwitch: false,
+	},
 ] as const satisfies readonly CompanyTab[];
 
 // Fails the type check when `COMPANY_TABS` misses a `TabKey` or names one that does not exist.
@@ -34,25 +50,62 @@ export type TabKeysListed = Assert<
 >;
 
 /**
+ * The segments that name Overview: `overview` itself, and the tabs that wait
+ * for data (DESIGN.md §8 "Waits for Data"). The page redirects each one to
+ * Overview.
+ */
+const SEGMENTS_OF_OVERVIEW: ReadonlySet<string> = new Set([
+	"overview",
+	"valuation",
+	"relationships",
+	"management",
+]);
+
+/** The view of the Annual / Quarterly switch. */
+export type PeriodView = "annual" | "quarterly";
+
+/** The query parameter that holds the {@link PeriodView}, as in `?period=quarterly`. */
+export const PERIOD_PARAM = "period";
+
+/**
  * Finds the tab for the `:tab` part of a company page URL. No segment means
- * Overview. The match ignores case, and the segment `overview` also names
- * Overview. The page redirects such a segment to the tab's own URL, so
- * compare the result's `segment` with the input to tell the two apart.
+ * Overview. The match ignores case. The segments of
+ * {@link SEGMENTS_OF_OVERVIEW} also name Overview. The page redirects such a
+ * segment to the tab's own URL, so compare the result's `segment` with the
+ * input to tell the two apart.
  *
  * @returns the tab, or `null` when no tab has this segment.
  */
 export function findTab(segment: string | undefined): CompanyTab | null {
 	const lowered = segment?.toLowerCase() ?? null;
-	const wanted = lowered === "overview" ? null : lowered;
+	const wanted =
+		lowered !== null && SEGMENTS_OF_OVERVIEW.has(lowered) ? null : lowered;
 	return COMPANY_TABS.find((tab) => tab.segment === wanted) ?? null;
 }
 
 /**
- * Builds the URL of one tab of a company page, such as
- * `/companies/MRDN/returns`. Overview has no segment, so its URL is
- * `/companies/MRDN`. The tab strip links with it, and the page redirects to it.
+ * Reads the view of the period switch from the query of a company page URL.
+ * `?period=quarterly` gives `quarterly`. Any other query gives `annual`.
  */
-export function tabPath(symbol: string, tab: CompanyTab): string {
+export function parsePeriodView(search: URLSearchParams): PeriodView {
+	return search.get(PERIOD_PARAM) === "quarterly" ? "quarterly" : "annual";
+}
+
+/**
+ * Builds the URL of one tab of a company page, such as
+ * `/companies/AAPL/returns`. Overview has no segment, so its URL is
+ * `/companies/AAPL`. A tab with the period switch carries the quarterly view
+ * as `?period=quarterly`, so the view holds between Overview and Financials.
+ * The tab strip links with it, and the page redirects to it.
+ */
+export function tabPath(
+	symbol: string,
+	tab: CompanyTab,
+	period: PeriodView = "annual",
+): string {
 	const base = `/companies/${symbol}`;
-	return tab.segment === null ? base : `${base}/${tab.segment}`;
+	const path = tab.segment === null ? base : `${base}/${tab.segment}`;
+	return tab.hasPeriodSwitch && period === "quarterly"
+		? `${path}?${PERIOD_PARAM}=quarterly`
+		: path;
 }
