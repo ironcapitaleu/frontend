@@ -7,6 +7,7 @@ import { FailedCompanyRequest } from "../lib/company/errors";
 import type { CompanySource } from "../lib/company/source";
 import { alwaysFailingCompanySource } from "../test/fixtures/company/always-failing";
 import { alwaysLoadedCompanySource } from "../test/fixtures/company/always-loaded";
+import { failingOnceCompanySource } from "../test/fixtures/company/failing-once";
 import {
 	type CompanyListingsState,
 	useCompanyListings,
@@ -143,18 +144,7 @@ describe("useCompanyListings", () => {
 	});
 
 	it("should load the list again when retry is called after a failure", async () => {
-		let calls = 0;
-		const loaded = alwaysLoadedCompanySource();
-		const source: CompanySource = {
-			...loaded,
-			listCompanies: () => {
-				calls += 1;
-				return calls === 1
-					? Promise.reject(new FailedCompanyRequest())
-					: loaded.listCompanies();
-			},
-		};
-		const { result: hook } = renderListings(source);
+		const { result: hook } = renderListings(failingOnceCompanySource());
 		await settled(hook);
 		act(() => hook.current.retry());
 		await settled(hook);

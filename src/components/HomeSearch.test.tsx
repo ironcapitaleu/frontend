@@ -2,9 +2,9 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes, useParams } from "react-router";
 import { describe, expect, it } from "vitest";
 
-import { FailedCompanyRequest } from "../lib/company/errors";
 import type { CompanyListing, CompanySource } from "../lib/company/source";
 import { alwaysLoadedCompanySource } from "../test/fixtures/company/always-loaded";
+import { failingOnceCompanySource } from "../test/fixtures/company/failing-once";
 import { render, screen } from "../test/render";
 import HomeSearch from "./HomeSearch";
 
@@ -50,21 +50,6 @@ function answeredByTest(): { source: CompanySource; answer: () => void } {
 	};
 }
 
-/** A source whose first list request fails and whose later ones serve the fixtures. */
-function failingOnce(): CompanySource {
-	const loaded = alwaysLoadedCompanySource();
-	let calls = 0;
-	return {
-		...loaded,
-		listCompanies: () => {
-			calls += 1;
-			return calls === 1
-				? Promise.reject(new FailedCompanyRequest())
-				: loaded.listCompanies();
-		},
-	};
-}
-
 describe("HomeSearch", () => {
 	it("should open the first match once the list arrives when Enter is pressed while it loads", async () => {
 		const { source, answer } = answeredByTest();
@@ -79,8 +64,53 @@ describe("HomeSearch", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
+	it("should not open a company when Escape follows Enter while the list loads", async () => {
+		const { source, answer } = answeredByTest();
+		const user = renderSearch(source);
+		await user.type(screen.getByRole("combobox"), "aapl{Enter}{Escape}");
+		answer();
+		await user.keyboard("{ArrowDown}");
+		await screen.findByRole("option", { name: /Apple/ });
+
+		const expectedResult = null;
+
+		const result = screen.queryByText(/Opened/);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should not open a company when a blur follows Enter while the list loads", async () => {
+		const { source, answer } = answeredByTest();
+		const user = renderSearch(source);
+		const field = screen.getByRole("combobox");
+		await user.type(field, "aapl{Enter}");
+		await user.tab();
+		answer();
+		await user.click(field);
+		await screen.findByRole("option", { name: /Apple/ });
+
+		const expectedResult = null;
+
+		const result = screen.queryByText(/Opened/);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the no-match line when Enter waited for a list without a match", async () => {
+		const { source, answer } = answeredByTest();
+		const user = renderSearch(source);
+		await user.type(screen.getByRole("combobox"), "zzz{Enter}");
+		answer();
+
+		const expectedResult = "No company matches “zzz”.";
+
+		const result = await screen.findByText(/No company matches/);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
 	it("should load the list again when the visitor types after a failed load", async () => {
-		const user = renderSearch(failingOnce());
+		const user = renderSearch(failingOnceCompanySource());
 		const field = screen.getByRole("combobox");
 		await user.type(field, "a");
 		await screen.findByText(/did not load/);

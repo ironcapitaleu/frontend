@@ -1,4 +1,11 @@
-import { type KeyboardEvent, useEffect, useId, useMemo, useState } from "react";
+import {
+	type KeyboardEvent,
+	useCallback,
+	useEffect,
+	useId,
+	useMemo,
+	useState,
+} from "react";
 import { useNavigate } from "react-router";
 
 import SearchBar from "@/components/SearchBar";
@@ -21,7 +28,8 @@ const LABEL = "Search by ticker or company";
  *
  * The arrow keys move through the matches, Enter opens the active match or
  * the first one, and Escape closes the panel. A click opens a match too.
- * Enter while the list loads opens the first match once the list arrives.
+ * Enter while the list loads opens the first match once the list arrives,
+ * unless Escape or a blur closes the panel first.
  * After a failed load, the next input loads the list again.
  */
 function HomeSearch() {
@@ -41,10 +49,19 @@ function HomeSearch() {
 	const panelShown = open && query.trim() !== "";
 	const listShown = panelShown && matches.length > 0;
 
-	const openCompany = (listing: CompanyListing) => {
+	/** Closes the panel and drops an Enter that waits for the list. */
+	const close = () => {
 		setOpen(false);
-		navigate(companyPath(listing));
+		setEnterPending(false);
 	};
+
+	const openCompany = useCallback(
+		(listing: CompanyListing) => {
+			setOpen(false);
+			navigate(companyPath(listing));
+		},
+		[navigate],
+	);
 
 	useEffect(() => {
 		if (!enterPending || state.status === "loading") {
@@ -52,10 +69,9 @@ function HomeSearch() {
 		}
 		setEnterPending(false);
 		if (state.status === "loaded" && matches.length > 0) {
-			setOpen(false);
-			navigate(companyPath(matches[0]));
+			openCompany(matches[0]);
 		}
-	}, [enterPending, state.status, matches, navigate]);
+	}, [enterPending, state.status, matches, openCompany]);
 
 	const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
 		const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -80,7 +96,7 @@ function HomeSearch() {
 		} else if (event.key === "Escape" && panelShown) {
 			// Keeps the browser from clearing the search field on the same key.
 			event.preventDefault();
-			setOpen(false);
+			close();
 		}
 	};
 
@@ -110,7 +126,7 @@ function HomeSearch() {
 				}}
 				onKeyDown={onKeyDown}
 				onFocus={() => setOpen(true)}
-				onBlur={() => setOpen(false)}
+				onBlur={close}
 			/>
 			<div
 				hidden={!panelShown}
