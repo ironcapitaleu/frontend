@@ -410,21 +410,37 @@ generates each new piece with its full file set.
   (`data-state="selected"`). Rows are opaque, so a sticky first column takes
   `bg-inherit` and keeps the row's fill.
 
-> **Target state.** The rules for tabs, buttons, chips, switches, and charts
-> below are the target of STA-703. Audit the controls against them once it
-> lands.
-
-- **Tabs.** Plain text on the page, with a hairline under the strip. The
-  active tab is `foreground` ink in semibold with a 2 px `primary` underline.
-  No pill and no track fill.
-- **Buttons.** The primary action of a view is a solid `primary` fill. Other
-  buttons are outlined in ink or `border`, with no fill. All carry
+- **Tabs.** Plain text on the page, with a `border` hairline under the strip.
+  Tabs sit 28 px apart, in `muted-foreground`. The active tab is
+  `foreground` ink in semibold with a 2 px `primary` underline on the
+  hairline. No pill and no track fill. The `line` strip drops the hairline,
+  for a strip that sits on a rule already.
+- **Buttons.** The primary action of a view is a solid `primary` fill
+  (`default`). Other buttons have no fill: `secondary` is outlined in
+  `foreground` ink, `outline` in the `border` hairline, and `ghost` shows no
+  frame until hover. Hover takes the `accent` fill. `destructive` is outlined
+  in `destructive`, and hover darkens the outline. `inverted` fills with ink
+  for the actions §7 names. Buttons that act on the page carry
   `.btn-tactile`.
 - **Presets and filter chips.** Outlined in `muted-foreground` at the 2 px
-  radius. The active preset is inverted (`bg-foreground text-background`),
-  not accented. A removable chip carries its swatch when it names a series.
+  radius, with no fill. The active preset and a pressed `FilterChipToggle`
+  are inverted (`bg-foreground text-background`), not accented. A removable
+  chip carries its swatch when it names a series.
 - **Switches and toggle groups.** The on state is `primary`, the off track
-  is `input`.
+  is `input`. An `outline` toggle group frames each item in the `input`
+  hairline. A switch is square at the 2 px radius, like its thumb, and casts
+  no shadow.
+- **Badges.** Square at the 2 px radius. Only the `default` badge fills with
+  `primary`. A `destructive` badge is outlined, with no fill.
+- **Text fields.** `Input` and `InputGroup` are a 1 px `border` frame on the
+  `card` surface. Focus draws a solid 1 px `ring` around the frame, with no
+  glow. The `SearchBar` gradient (§5) is the one glow.
+- **Destructive text.** `destructive` text sits on a bare surface or on a
+  tint of at most 5%, such as the focused destructive item of a menu. That
+  keeps it at 4.5:1 in both themes. `src/index.css.test.ts` blends each tint
+  a component lays under it over the surface it sits on, and checks the
+  ratio. [ADR 0008](./docs/adr/0008-destructive-text-on-bare-or-faint-fills.md)
+  records why.
 - **Charts.** Follow §3 "Charts".
 
 ---

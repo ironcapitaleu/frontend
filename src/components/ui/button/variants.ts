@@ -7,20 +7,20 @@ export const buttonVariants = cva(
 	{
 		variants: {
 			variant: {
-				// Background, text color, hover state
-				default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
-				// Border, background, hover, dark mode, aria-expanded state
+				// The primary action of a view: the one solid `primary` fill
+				default: "bg-primary text-primary-foreground hover:bg-primary/90",
+				// Outlined in the `border` hairline, no fill. The quiet default for other actions
 				outline:
-					"border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground",
-				// Background, text color, hover, aria-expanded state
+					"border-border bg-transparent text-foreground hover:bg-accent aria-expanded:bg-accent",
+				// Outlined in `foreground` ink, no fill. A second action that holds its own beside the primary
 				secondary:
-					"bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
-				// Hover, dark mode hover, aria-expanded state
+					"border-foreground bg-transparent text-foreground hover:bg-accent aria-expanded:bg-accent",
+				// No outline and no fill until hover
 				ghost:
-					"hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground",
-				// Destructive background, hover, focus ring, dark mode, text color
+					"hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground",
+				// Outlined in `destructive` with no fill, so the text sits on the bare surface. Hover darkens the outline
 				destructive:
-					"bg-destructive/10 hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/20 text-destructive focus-visible:border-destructive/40 dark:hover:bg-destructive/30",
+					"border-destructive/50 bg-transparent text-destructive hover:border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
 				// Text color, underline on hover
 				link: "text-primary underline-offset-4 hover:underline",
 				// Ink on paper, flipped: the strongest call to action on a quiet page

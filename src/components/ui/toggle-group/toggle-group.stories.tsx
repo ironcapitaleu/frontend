@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 import * as React from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import {
 	BoldIcon,
@@ -262,25 +262,25 @@ export const FilledIcons: Story = {
 			<ToggleGroupItem
 				value="star"
 				aria-label="Toggle star"
-				className="aria-pressed:bg-transparent"
+				className="data-pressed:bg-transparent data-pressed:text-primary"
 			>
-				<StarIcon className="group-aria-pressed/toggle:fill-yellow-500 group-aria-pressed/toggle:stroke-yellow-500 transition-colors" />
+				<StarIcon className="group-data-pressed/toggle:fill-current transition-colors" />
 				Star
 			</ToggleGroupItem>
 			<ToggleGroupItem
 				value="heart"
 				aria-label="Toggle heart"
-				className="aria-pressed:bg-transparent"
+				className="data-pressed:bg-transparent data-pressed:text-primary"
 			>
-				<HeartIcon className="group-aria-pressed/toggle:fill-red-500 group-aria-pressed/toggle:stroke-red-500 transition-colors" />
+				<HeartIcon className="group-data-pressed/toggle:fill-current transition-colors" />
 				Heart
 			</ToggleGroupItem>
 			<ToggleGroupItem
 				value="bookmark"
 				aria-label="Toggle bookmark"
-				className="aria-pressed:bg-transparent"
+				className="data-pressed:bg-transparent data-pressed:text-primary"
 			>
-				<BookmarkIcon className="group-aria-pressed/toggle:fill-blue-500 group-aria-pressed/toggle:stroke-blue-500 transition-colors" />
+				<BookmarkIcon className="group-data-pressed/toggle:fill-current transition-colors" />
 				Bookmark
 			</ToggleGroupItem>
 		</ToggleGroup>
@@ -355,6 +355,40 @@ export const SelectsItemOnClick: Story = {
 		const result = italic.getAttribute("aria-pressed");
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: the pressed item fills with `primary`. The hidden probe carries
+ * `bg-primary`, so the test reads the token's color in the active theme.
+ */
+export const FillsPressedItemWithPrimary: Story = {
+	parameters: {
+		controls: { disable: true },
+	},
+	render: () => (
+		<>
+			<ToggleGroup multiple={false} variant="outline">
+				<ToggleGroupItem value="annual">Annual</ToggleGroupItem>
+				<ToggleGroupItem value="quarterly">Quarterly</ToggleGroupItem>
+			</ToggleGroup>
+			<span data-testid="primary-probe" className="hidden bg-primary" />
+		</>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const quarterly = canvas.getByRole("button", { name: "Quarterly" });
+
+		const expectedResult = getComputedStyle(
+			canvas.getByTestId("primary-probe"),
+		).backgroundColor;
+
+		await userEvent.click(quarterly);
+		await userEvent.unhover(quarterly);
+
+		await waitFor(() =>
+			expect(getComputedStyle(quarterly).backgroundColor).toBe(expectedResult),
+		);
 	},
 };
 

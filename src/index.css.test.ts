@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
@@ -11,7 +11,10 @@ import { describe, expect, it } from "vitest";
  * - each neighbor pair in the chart order stays at least ΔE 8 apart for protan
  *   and deutan readers, and at least ΔE 15 apart for normal vision,
  * - each text ink reaches 4.5:1 on `background` and on `muted`, and each ink
- *   of a table row also on `accent`, the fill of the selected row.
+ *   of a table row also on `accent`, the fill of the selected row,
+ * - `destructive` text reaches 4.5:1 on `popover`, and on each tinted fill a
+ *   component lays under it (`bg-destructive/5`), blended over the surface the
+ *   component sits on, as the browser blends it.
  *
  * ΔE is the distance in OKLab, times 100. Color-blind vision is simulated with
  * the Machado, Oliveira and Fernandes (2009) matrices at severity 1.0.
@@ -39,7 +42,33 @@ const TEXT_PAIRS = [
 		[ink, "muted"],
 	]),
 	...ROW_INKS.map((ink): Pair => [ink, "accent"]),
+	["destructive", "popover"] as Pair,
 ];
+
+/**
+ * The surfaces under each component that can tint a fill with `destructive`.
+ * A component file that tints one and is missing here fails the test, so a
+ * new tint gets its contrast check.
+ */
+const DESTRUCTIVE_FILL_SURFACES: Readonly<Record<string, readonly string[]>> = {
+	"src/components/ui/badge/badge.tsx": ["background", "muted", "popover"],
+	"src/components/ui/button/variants.ts": ["background", "muted", "popover"],
+	"src/components/ui/dropdown-menu/dropdown-menu.tsx": ["popover"],
+	"src/components/ui/menubar/menubar.tsx": ["popover"],
+};
+const COMPONENT_FILES = readdirSync("src/components", { recursive: true })
+	.map((path) => `src/components/${path}`)
+	.filter((path) => /(?<!\.stories|\.test)\.tsx?$/.test(path));
+const TINTING_FILES = COMPONENT_FILES.filter((path) =>
+	readFileSync(path, "utf8").includes("bg-destructive/"),
+);
+/** Each tint as `[file, percent, surface]`, checked in both themes. */
+const DESTRUCTIVE_FILLS = Object.entries(DESTRUCTIVE_FILL_SURFACES).flatMap(
+	([file, surfaces]) =>
+		tintsIn(readFileSync(file, "utf8")).flatMap((percent) =>
+			surfaces.map((surface) => [file, percent, surface] as const),
+		),
+);
 
 const MACHADO: Record<"protan" | "deutan", readonly Linear[]> = {
 	protan: [
@@ -119,8 +148,40 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 				expect(result).toBeGreaterThanOrEqual(expectedResult);
 			},
 		);
+
+		it.each(DESTRUCTIVE_FILLS)(
+			"should reach 4.5:1 when destructive text in %s sits on its %s percent fill over %s",
+			(_file, percent, surface) => {
+				const expectedResult = 4.5;
+
+				const fill = blend(color("destructive"), color(surface), percent / 100);
+				const result = contrast(color("destructive"), fill);
+
+				expect(result).toBeGreaterThanOrEqual(expectedResult);
+			},
+		);
 	},
 );
+
+describe("destructive fills", () => {
+	it("should list the surfaces of every component that tints a fill with destructive", () => {
+		const expectedResult: string[] = [];
+
+		const result = TINTING_FILES.filter(
+			(path) => !(path in DESTRUCTIVE_FILL_SURFACES),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+/** Each distinct percent of a `bg-destructive/<percent>` class in `source`. */
+function tintsIn(source: string): number[] {
+	const percents = [...source.matchAll(/bg-destructive\/(\d+)/g)].map(
+		([, percent]) => Number(percent),
+	);
+	return [...new Set(percents)];
+}
 
 /** The text of the first CSS block that opens with `opening`. */
 function blockAfter(opening: string): string {
@@ -157,6 +218,30 @@ function linearFromOklch(
 		-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
 		-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
 	]);
+}
+
+/**
+ * `fill` at `alpha` over `surface`, mixed in gamma-encoded sRGB as the browser
+ * composites a translucent background.
+ */
+function blend(fill: Linear, surface: Linear, alpha: number): Linear {
+	const mix = (index: 0 | 1 | 2) =>
+		decode(alpha * encode(fill[index]) + (1 - alpha) * encode(surface[index]));
+	return [mix(0), mix(1), mix(2)];
+}
+
+/** Gamma-encodes one linear sRGB channel. */
+function encode(channel: number): number {
+	return channel <= 0.0031308
+		? 12.92 * channel
+		: 1.055 * channel ** (1 / 2.4) - 0.055;
+}
+
+/** Decodes one gamma-encoded sRGB channel to linear. */
+function decode(channel: number): number {
+	return channel <= 0.04045
+		? channel / 12.92
+		: ((channel + 0.055) / 1.055) ** 2.4;
 }
 
 /** The WCAG 2 contrast ratio of two colors. */
