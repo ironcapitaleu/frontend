@@ -22,7 +22,6 @@ import {
 	type ComparisonSeries,
 	useComparisonSeries,
 } from "@/hooks/useComparisonSeries";
-import { usePhone } from "@/hooks/usePhone";
 import type { CompanyListing } from "@/lib/company/source";
 import {
 	mainTickerLookup,
@@ -285,7 +284,6 @@ function MainChart({
 	view: SideBySideView;
 	series: ComparisonSeries;
 }) {
-	const phone = usePhone();
 	const margin = view.metric === "operating-margin";
 	const loaded = series.slots.flatMap((slot, index) =>
 		slot?.status === "loaded" ? [{ slot, index }] : [],
@@ -335,7 +333,6 @@ function MainChart({
 							lines={lines}
 							period={view.period}
 							scale={margin ? "linear" : view.scale}
-							shortLabels={phone}
 							formatTick={
 								margin ? (value) => formatInUnit(value, "percent") : undefined
 							}

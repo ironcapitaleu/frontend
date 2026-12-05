@@ -102,7 +102,7 @@ export const Loading: Story = {
 	},
 };
 
-/** One company: one line with a direct label and no legend. */
+/** One company: one line, with the readout strip above it. */
 export const OneCompany: Story = {
 	parameters: {
 		path: "/side-by-side?companies=NVDA&metric=operating-margin",
