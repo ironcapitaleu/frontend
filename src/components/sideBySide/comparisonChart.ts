@@ -120,6 +120,20 @@ export function drawnPoints(
 	);
 }
 
+/**
+ * Returns the index of each drawn value with no drawn value next to it. Such a
+ * value draws no segment, so the chart marks it.
+ */
+export function lonePoints(points: readonly DrawnPoint[]): number[] {
+	return points.flatMap(({ value }, index) =>
+		value !== null &&
+		(points[index - 1]?.value ?? null) === null &&
+		(points[index + 1]?.value ?? null) === null
+			? [index]
+			: [],
+	);
+}
+
 /** Returns the period end of every line once, oldest first, in ms. The keyboard steps through them. */
 export function periodStops(
 	drawn: readonly (readonly DrawnPoint[])[],

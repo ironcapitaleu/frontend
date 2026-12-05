@@ -157,6 +157,31 @@ export const LogLeavesOutLossLight: Story = {
 	globals: { theme: "light" },
 };
 
+/**
+ * Play test: Amazon's quarterly free cash flow on the log scale. The quarters
+ * that end in December 2021 and December 2022 lie between two losses, so they
+ * draw no segment. A marker shows each one, and a third marks the latest value.
+ */
+export const LogLoneValues: Story = {
+	args: {
+		lines: linesOf(["AMZN"], "free-cash-flow", "quarterly"),
+		period: "quarterly",
+		scale: "log",
+		label: "Free cash flow, Q1 2021 to Q3 2026",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = 3;
+
+		const result = await waitFor(() => {
+			const dots = canvasElement.querySelectorAll(".recharts-reference-dot");
+			if (dots.length === 0) throw new Error();
+			return dots.length;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** The chart in its card. "Data" swaps in one column per calendar year. */
 export const DataTable: Story = {
 	render: (args) => (

@@ -24,6 +24,7 @@ import {
 	slotColor,
 	spreadLabels,
 	stepStop,
+	lonePoints,
 	valueAxisTicks,
 	yearTicks,
 } from "./comparisonChart";
@@ -31,7 +32,7 @@ import {
 /** The width of a line, in px (DESIGN.md §3 "Marks"). */
 const LINE_WIDTH = 2;
 /** The least distance between the centers of two direct labels, in px (DESIGN.md §9). */
-const LABEL_GAP = 14;
+const LABEL_GAP = 16;
 /** The room between the plot and the direct labels, in px. */
 const LABEL_INSET = 8;
 /** About the width of one character of a direct label at `text-xs`, in px. */
@@ -79,8 +80,9 @@ export interface ComparisonLineChartProps
  * for two or more companies, and a direct label names each line at its end.
  * The tooltip shows, per company, the period whose end lies nearest the
  * pointer, within half a period. The plot is one tab stop: the arrow keys move
- * through the period ends, and `Escape` hides the tooltip. `ChartCard` holds
- * the chart, with the table of `comparisonTable`.
+ * through the period ends, and `Escape` hides the tooltip. When the files
+ * hold no value, it shows one line instead of a plot. `ChartCard` holds the chart, with
+ * the table of `comparisonTable`.
  */
 export function ComparisonLineChart({
 	label,
@@ -150,12 +152,19 @@ export function ComparisonLineChart({
 		const last = drawn[index].filter(({ value }) => value !== null).at(-1);
 		return last ? { line, last } : null;
 	});
-	// A marker sits at the latest value of each line and at each period the tooltip names.
+	// A marker sits at the latest value of each line, at each value with no
+	// value next to it, and at each period the tooltip names.
 	const markers = [
 		...new Map(
 			[
 				...ends.flatMap((end) =>
 					end ? [{ line: end.line, point: end.last }] : [],
+				),
+				...lines.flatMap((line, index) =>
+					lonePoints(drawn[index]).map((at) => ({
+						line,
+						point: drawn[index][at],
+					})),
 				),
 				...picked.flatMap(({ line, drawn: point }) =>
 					point.value === null ? [] : [{ line, point }],
@@ -166,6 +175,20 @@ export function ComparisonLineChart({
 	const markerXs = picked.map(({ point }) => xOf(dayOf(point.periodEnd)));
 	const plotWidth = plot.current?.clientWidth ?? 0;
 	const flips = at !== null && xOf(at) > plotWidth * 0.6;
+
+	if (
+		lines.every(({ points }) => points.every(({ value }) => value === null))
+	) {
+		return (
+			<p
+				data-slot="comparison-line-chart"
+				className={cn("text-sm text-muted-foreground", className)}
+				{...props}
+			>
+				The company files hold no values for this chart.
+			</p>
+		);
+	}
 
 	return (
 		<div
@@ -357,7 +380,7 @@ function PlotProbe({ onMeasure }: { onMeasure: (span: PlotSpan) => void }) {
 
 /**
  * The direct labels: the name of each line beside the plot, at the height of
- * its latest drawn value, at least 14 px apart. They render inside the chart,
+ * its latest drawn value, at least 16 px apart. They render inside the chart,
  * which gives them the scales.
  */
 function EndLabels({

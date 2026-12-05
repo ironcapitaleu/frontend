@@ -8,6 +8,7 @@ import {
 	drawnPoints,
 	leftOutOnLog,
 	logTicks,
+	lonePoints,
 	nearestPeriod,
 	periodStops,
 	pickPeriods,
@@ -443,6 +444,28 @@ describe("valueAxisTicks", () => {
 		const expectedResult = [1, 10];
 
 		const result = valueAxisTicks([[{ time: 0, value: null }]], "log");
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("lonePoints", () => {
+	it("should give each value with no value next to it when gaps split the line", () => {
+		const expectedResult = [0, 2, 4];
+
+		const result = lonePoints(
+			[100, null, 50, null, 70].map((value, time) => ({ time, value })),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give the first value when the line starts with one value before a gap", () => {
+		const expectedResult = [0];
+
+		const result = lonePoints(
+			[5, null, 6, 7].map((value, time) => ({ time, value })),
+		);
 
 		expect(result).toEqual(expectedResult);
 	});

@@ -261,4 +261,22 @@ describe("ComparisonLineChart", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should say the files hold no values when no line has a value", () => {
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[lineOf("Apple", 1, [["2024-12-31", null]])]}
+				period="annual"
+			/>,
+		);
+
+		const expectedResult = "The company files hold no values for this chart.";
+
+		const result = document.querySelector(
+			'[data-slot="comparison-line-chart"]',
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
 });
