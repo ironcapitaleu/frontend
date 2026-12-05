@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#441](https://github.com/ironcapitaleu/frontend/pull/441), accessed 2026-12-05). Amendment 1 accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#441](https://github.com/ironcapitaleu/frontend/pull/441), accessed 2026-12-05) |
+| Status | Accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#441](https://github.com/ironcapitaleu/frontend/pull/441), accessed 2026-12-05). Amendment 1 accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#441](https://github.com/ironcapitaleu/frontend/pull/441), accessed 2026-12-05). Amendment 2 accepted by the project lead on 2026-12-05 ([STA-780 comment `c7343147`](https://linear.app/state-machine/issue/STA-780#comment-c7343147), accessed 2026-12-05) |
 | Date | 2026-12-05 |
 | Deciders | The project lead |
 | Ticket | None yet. The build tickets follow the acceptance |
@@ -76,6 +76,26 @@ ADR 0008 holds for text.
 
 **Consequences.** A faded label stays readable. The faded lines carry less weight than their
 labels.
+
+## Amendment 2: A Bar Previews No Focus
+
+Date: 2026-12-05.
+
+**Reason.** The build of STA-780 found that decision 4 and
+[ADR 0011](./0011-bar-tooltip-names-one-bar.md) disagree on a bar chart. The pointer on a bar
+fades the other bars to 0.4 by ADR 0011. A preview from that bar would fade the bars of the other
+series to 0.25 at the same time, so the two fades stack, and the story `HoverOneBar` of
+`PeriodBarChart` fails.
+
+**Decision.**
+
+1. On a bar chart, the pointer on a bar fades the other bars as ADR 0011 says, and previews no
+   focus. A hover on a legend entry still previews.
+2. On a line chart, decision 4 holds: the nearest line within 12 px of the pointer previews its
+   series.
+
+**Consequences.** A bar chart has one hover fade, not two. A reader previews a bar series from the
+legend only.
 
 ## Options Considered
 
