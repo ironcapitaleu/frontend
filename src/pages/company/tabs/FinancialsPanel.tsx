@@ -83,7 +83,7 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 				<Button
 					variant="outline"
 					size="sm"
-					className="btn-tactile print:hidden"
+					className="btn-tactile print:hidden max-md:h-11 max-md:w-full"
 					disabled={table.rows.length === 0}
 					onClick={download}
 				>

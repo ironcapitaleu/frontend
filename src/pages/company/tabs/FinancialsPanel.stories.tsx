@@ -59,9 +59,17 @@ const meta: Meta<typeof FinancialsPanel> = {
 export default meta;
 type Story = StoryObj<typeof FinancialsPanel>;
 
+/** The caption of card 2.2 for Apple in each view. */
+const TABLE_CAPTIONS: Record<PeriodView, string> = {
+	annual: "FY2014 to FY2026 · newest first",
+	quarterly: "Q2 FY2014 to Q4 FY2026 · newest first",
+};
+
 /**
  * A story of `statement` in `view`, in `theme` at `width`. Its play test
- * presses the statement and checks the titles of cards 2.1 and 2.2.
+ * first presses another statement, then this one. It checks that this
+ * statement is pressed, the titles of cards 2.1 and 2.2, and the caption of
+ * card 2.2, which names the periods of the view.
  */
 function statementStory(
 	statement: StatementKey,
@@ -71,23 +79,57 @@ function statementStory(
 ): Story {
 	const { label, title } =
 		STATEMENTS.find(({ key }) => key === statement) ?? STATEMENTS[0];
+	const other =
+		STATEMENTS.find(({ key }) => key !== statement) ?? STATEMENTS[0];
 	return {
 		args: { period: view },
 		globals: { ...WIDTHS[width], theme },
 		play: async ({ canvasElement }) => {
 			const canvas = within(canvasElement);
+			await userEvent.click(canvas.getByRole("button", { name: other.label }));
 			await userEvent.click(canvas.getByRole("button", { name: label }));
+			const card = canvas.getByRole("region", { name: `2.2 ${title} Table` });
 
-			const expectedResult = [`2.1 ${title}`, `2.2 ${title} Table`];
+			const expectedResult = {
+				pressed: "true",
+				titles: [`2.1 ${title}`, `2.2 ${title} Table`],
+				caption: TABLE_CAPTIONS[view],
+			};
 
-			const result = canvas
-				.getAllByRole("heading", { level: 2 })
-				.map((heading) => heading.textContent);
+			const result = {
+				pressed: canvas
+					.getByRole("button", { name: label })
+					.getAttribute("aria-pressed"),
+				titles: canvas
+					.getAllByRole("heading", { level: 2 })
+					.map((heading) => heading.textContent),
+				caption: card.querySelector('[data-slot="card-description"]')
+					?.textContent,
+			};
 
 			await expect(result).toEqual(expectedResult);
 		},
 	};
 }
+
+/**
+ * Play test: pressing the statement that is already pressed keeps it
+ * pressed, so one statement is always pressed.
+ */
+export const PressedStatementStays: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const income = canvas.getByRole("button", { name: "Income statement" });
+		await userEvent.click(income);
+
+		const expectedResult = "true";
+
+		const result = income.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
 
 /** Play test: Apple's income statement by fiscal year at 1280 px, in the light theme. */
 export const IncomeAnnual = statementStory(
@@ -262,8 +304,8 @@ export const CashFlowQuarterlyOnPhoneDark = statementStory(
 
 /**
  * Play test: Apple's quarterly income statement at 1280 px. Q4 FY2026 is a
- * derived quarter, so its revenue takes a dotted underline, and its diluted
- * EPS is a dimmed `—`.
+ * derived quarter, so its revenue takes a dotted underline and reads as
+ * derived, and its diluted EPS is a dimmed `—`.
  */
 export const DerivedQuarter: Story = {
 	args: { period: "quarterly" },
@@ -275,14 +317,20 @@ export const DerivedQuarter: Story = {
 				canvas.getByRole("rowheader", { name }).closest("tr") as HTMLElement,
 			).getAllByRole("cell")[0].textContent;
 
+		const underline = getComputedStyle(
+			canvas.getByText("$114.5B", { selector: "span" }),
+		).textDecorationStyle;
+
 		const expectedResult = {
 			revenue: "$114.5B, derived",
+			underline: "dotted",
 			eps: "—no value",
 			note: true,
 		};
 
 		const result = {
 			revenue: cellsOf("Revenue"),
+			underline,
 			eps: cellsOf("Diluted EPS, split-adjusted"),
 			note:
 				canvas.queryByText(/A dotted underline marks a derived quarter/) !==
