@@ -11,6 +11,7 @@ import {
 	cellText,
 	columnGroups,
 	companyDetail,
+	headerName,
 } from "./ScreenerTable.logic";
 
 const numberColumn = (group?: string): NumberColumn => ({
@@ -98,6 +99,28 @@ describe("companyDetail", () => {
 		const expectedResult = "—";
 
 		const result = companyDetail(row);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("headerName", () => {
+	it("should put the visible header first when the label does not contain it", () => {
+		const column = COLUMNS.freeCashFlowTtm;
+
+		const expectedResult = "FCF, Free cash flow";
+
+		const result = headerName(column);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the label when it contains the visible header", () => {
+		const column = COLUMNS.revenueGrowthTtm;
+
+		const expectedResult = "Revenue growth";
+
+		const result = headerName(column);
 
 		expect(result).toBe(expectedResult);
 	});

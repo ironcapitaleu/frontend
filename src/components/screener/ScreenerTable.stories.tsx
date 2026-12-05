@@ -79,6 +79,31 @@ type Story = StoryObj<typeof meta>;
  */
 export const Default: Story = {};
 
+/**
+ * The name of each sort button holds its visible header, so a reader who
+ * speaks the header text finds the button (WCAG 2.5.3, Label in Name).
+ */
+export const HeadersNameTheirText: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const header = canvas.getAllByRole("rowgroup")[0];
+
+		const expectedResult: string[] = [];
+
+		const result = within(header)
+			.getAllByRole("button")
+			.filter(
+				(button) =>
+					!(button.getAttribute("aria-label") ?? "")
+						.toLowerCase()
+						.includes((button.textContent ?? "").toLowerCase()),
+			)
+			.map((button) => button.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Sorted by revenue, highest first. The column takes a light tint. */
 export const Sorted: Story = {
 	args: { sortConfig: { field: "revenueTtm", direction: "desc" } },
