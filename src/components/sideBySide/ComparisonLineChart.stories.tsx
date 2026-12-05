@@ -214,6 +214,12 @@ export const NoValues: Story = {
 	},
 };
 
+/** The chart with no values in the light theme. */
+export const NoValuesLight: Story = {
+	...NoValues,
+	globals: { theme: "light" },
+};
+
 /** The chart in its card. "Data" swaps in one column per calendar year. */
 export const DataTable: Story = {
 	render: (args) => (
