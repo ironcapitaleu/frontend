@@ -1,0 +1,69 @@
+# ADR 0014: The Screener Shows Its Results in Steps of 100
+
+| Field | Value |
+| ----- | ----- |
+| Status | Proposed. The project lead confirms |
+| Date | 2026-12-05 |
+| Deciders | The project lead |
+| Ticket | [STA-746](https://linear.app/state-machine/issue/STA-746/frontend-load-the-screener-from-screenerjson-with-loading-and-error) (accessed 2026-12-05) |
+
+## Context
+
+STA-746 makes the screener page read `screener.json` of the gold files. The gold file with
+`as_of` 2026-12-05 lists 15,299 companies. The page draws one table row and one phone card for each
+result, so a page that draws every result renders all 15,299 rows on load and again on each
+keystroke in the search.
+
+The choice binds the screener table, the phone cards, and each later ticket that adds rows or
+columns to them, such as the column picker (STA-734) and the filter rail (STA-730).
+
+## Decision
+
+1. **The table and the phone cards show the first 100 results.** A "Show N more" button below
+   them adds the next 100, and N is the number it adds.
+2. **The count, the medians, the sort, and the filters cover every result.** Only the drawing
+   stops at the shown rows.
+
+## Options Considered
+
+Measured on 2026-12-05 in headless Chromium through `vitest --project storybook`, on commit
+`381c6c6`, with 15,299 made-up rows. "Keystroke" is the time from one
+character in the search to the next paint.
+
+| Option | First render | Keystroke | New dependency |
+| ------ | ------------ | --------- | -------------- |
+| **A (chosen): steps of 100, "Show more"** | 191 ms | 269 ms | None |
+| B: draw every result | 6,225 ms | 7,119 ms | None |
+| C: a virtual list | Not measured | Not measured | A virtual list library, or code of our own for the table and the cards |
+| D: numbered pages | Same as A | Same as A | None |
+
+- A draws at most 100 rows at first, so the page renders in about the time of the six fixture
+  companies.
+- B freezes the page for seconds on each keystroke.
+- C keeps one long list, but it must measure rows of two layouts, the table and the cards, and the
+  sticky header and the sideways scroll of the table. No library is in the project for it.
+- D adds a control that splits the result set into pages. The reader loses the rows of the earlier
+  page when they move on, and a sort sends them back to page 1. A keeps the rows that the reader
+  already read.
+
+## Consequences
+
+- The page renders fast with a file of thousands of companies.
+- The reader presses "Show more" to read past row 100. Browser search, Ctrl+F, finds only the
+  shown rows. The search box of the page finds every company.
+- The step stays the same when the search or the sort changes. A reader who showed 300 rows keeps
+  300.
+
+## Open Questions
+
+- The size of the step, 100, is a guess at a screen of rows. The lead confirms it.
+- If a later ticket needs every row on screen at once, such as a print view, a virtual list (C)
+  reopens the decision.
+
+## Sources
+
+- The count of 15,299 companies: `screener.json` of the gold files of development, `as_of`
+  2026-12-05, read on 2026-12-05.
+- The times: a temporary story that rendered `StockScreener` with 15,299 rows from
+  `makeScreenerRow`, run with `npx vitest --run --project storybook` on 2026-12-05. Option B set
+  the step to 100,000.
