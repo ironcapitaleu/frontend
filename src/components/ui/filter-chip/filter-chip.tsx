@@ -3,9 +3,12 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** The chip surface that `FilterChip` and `FilterChipToggle` share. */
+/**
+ * The chip that `FilterChip` and `FilterChipToggle` share: outlined in
+ * `muted-foreground` at the `rounded-lg` radius, with no fill.
+ */
 const CHIP =
-	"inline-flex h-7 max-w-full items-center gap-1.5 rounded-md border border-border bg-muted pl-2.5 text-base text-foreground";
+	"inline-flex h-7 max-w-full items-center gap-1.5 rounded-lg border border-muted-foreground bg-transparent pl-2.5 text-base text-foreground";
 
 interface FilterChipProps
 	extends Omit<React.ComponentProps<"span">, "children"> {
@@ -85,8 +88,9 @@ interface FilterChipToggleProps
  * A chip that the reader presses to turn one filter on or off, for a row of
  * choices such as the filing types of the Filings tab. It is a button with
  * `aria-pressed`, so screen readers announce it as a toggle. A pressed chip
- * fills with `primary`. Use `FilterChip` for a filter that is already on and
- * that the reader only removes.
+ * is inverted, ink on paper flipped (`bg-foreground text-background`), like
+ * the active preset. Use `FilterChip` for a filter that is already on and that
+ * the reader only removes.
  */
 function FilterChipToggle({
 	label,
@@ -104,7 +108,7 @@ function FilterChipToggle({
 			onClick={() => onPressedChange(!pressed)}
 			className={cn(
 				CHIP,
-				"shrink-0 cursor-pointer pr-2.5 transition-colors outline-none hover:bg-foreground/10 focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground",
+				"shrink-0 cursor-pointer pr-2.5 transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90",
 				className,
 			)}
 			{...props}

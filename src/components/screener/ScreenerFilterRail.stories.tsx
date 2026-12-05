@@ -146,3 +146,25 @@ export const WideBound: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/**
+ * A pressed choice is ink, at rest and under the pointer, as every selection
+ * control of DESIGN.md §6. No `primary` class reaches it.
+ */
+export const KeepsInkOnPressedChoice: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const pressed = canvas.getAllByRole("button", {
+			name: "All",
+			pressed: true,
+		})[0];
+
+		const expectedResult: string[] = [];
+
+		const result = [...pressed.classList].filter((name) =>
+			name.includes("primary"),
+		);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

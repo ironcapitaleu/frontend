@@ -79,6 +79,7 @@ export const AllVariants: Story = {
 	),
 };
 
+/** The primary action of a view, in a solid `primary` fill. Give a view one at most. */
 export const Default: Story = {
 	args: {
 		variant: "default",
@@ -89,6 +90,7 @@ export const Default: Story = {
 	},
 };
 
+/** A dangerous action, outlined in `destructive` with no fill. */
 export const Destructive: Story = {
 	args: {
 		variant: "destructive",
@@ -99,6 +101,7 @@ export const Destructive: Story = {
 	},
 };
 
+/** Outlined in the `border` hairline, with no fill. The quiet choice for other actions. */
 export const Outline: Story = {
 	args: {
 		variant: "outline",
@@ -109,6 +112,7 @@ export const Outline: Story = {
 	},
 };
 
+/** Outlined in `foreground` ink, with no fill. A second action beside the primary one. */
 export const Secondary: Story = {
 	args: {
 		variant: "secondary",
@@ -119,6 +123,7 @@ export const Secondary: Story = {
 	},
 };
 
+/** No outline and no fill until the pointer rests on it. For actions inside a toolbar or a field. */
 export const Ghost: Story = {
 	args: {
 		variant: "ghost",

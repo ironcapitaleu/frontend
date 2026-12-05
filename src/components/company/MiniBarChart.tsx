@@ -188,7 +188,7 @@ function MiniBarChart({
 									data-slot="mini-bar-chart-bar"
 									className={cn(
 										"absolute inset-x-0 mx-auto block max-w-6",
-										bar.value > 0 ? "rounded-t-sm" : "rounded-b-sm",
+										bar.value > 0 ? "rounded-t-[2px]" : "rounded-b-[2px]",
 										index === bars.length - 1 ? "bg-primary" : "bg-chart-1",
 									)}
 									style={barStyle(bar)}

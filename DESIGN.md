@@ -218,7 +218,7 @@ ticket that compares other libraries first.
 **Marks.**
 
 - **Bars** are at most 24 px wide and leave the rest of their slot empty. The
-  data end takes the 2 px radius of §4. The end on the zero line is square.
+  data end takes a 2 px radius. The end on the zero line is square.
 - **A 2 px gap** in the page color separates bars side by side and the parts
   of a stack. A mark never takes a stroke around it.
 - **Lines** are 2 px wide with round joins. Markers are 8 px dots with a 2 px
@@ -306,11 +306,15 @@ The page is composed like a printed page: **rules and whitespace separate,
 boxes do not.**
 [ADR 0003](./docs/adr/0003-broadsheet-composition.md) records why.
 
-- **Radius** comes from one `--radius` base of `0.125rem` (2 px), so corners
-  read as square without looking sharp. The scale (`--radius-sm` …
-  `--radius-4xl`) multiplies the base, from half of it to three times it, so
-  every step stays near square. Prefer the `rounded-*` utilities over pixel
-  radii. Pills (`rounded-full`) stay for avatars and status dots only.
+- **Radius** comes from one `--radius` base of `0.625rem` (10 px), so
+  controls read as soft and the open page keeps its print feel. The scale
+  (`--radius-sm` … `--radius-4xl`) multiplies the base, from half of it
+  (5 px) to three times it (30 px). Controls take `rounded-lg`, the base.
+  Prefer the `rounded-*` utilities over pixel radii. Pills (`rounded-full`)
+  stay for avatars and status dots only. A control 20 px tall, such as the
+  switch, reaches a pill shape at the base.
+  [ADR 0003, Amendment 1](./docs/adr/0003-broadsheet-composition.md) records
+  why.
 - **Rules, not boxes.** A section (`Card`) opens with a 2 px rule in
   `foreground` ink, with its serif title under the rule. A section has no fill
   and no side borders. A hairline in `border` divides lighter things, such as
@@ -415,21 +419,44 @@ generates each new piece with its full file set.
   (`data-state="selected"`). Rows are opaque, so a sticky first column takes
   `bg-inherit` and keeps the row's fill.
 
-> **Target state.** The rules for tabs, buttons, chips, switches, and charts
-> below are the target of STA-703. Audit the controls against them once it
-> lands.
-
-- **Tabs.** Plain text on the page, with a hairline under the strip. The
-  active tab is `foreground` ink in semibold with a 2 px `primary` underline.
-  No pill and no track fill.
-- **Buttons.** The primary action of a view is a solid `primary` fill. Other
-  buttons are outlined in ink or `border`, with no fill. All carry
+- **Tabs.** Plain text on the page, with a `border` hairline under the strip.
+  Tabs sit 28 px apart, in `muted-foreground`. The active tab is
+  `foreground` ink in semibold with a 2 px `primary` underline on the
+  hairline. No pill and no track fill. The `line` strip drops the hairline,
+  for a strip that sits on a rule already.
+- **Buttons.** The primary action of a view is a solid `primary` fill
+  (`default`). Other buttons have no fill: `secondary` is outlined in
+  `foreground` ink, `outline` in the `border` hairline, and `ghost` shows no
+  frame until hover. Hover takes the `accent` fill. `destructive` is outlined
+  in `destructive`, and hover darkens the outline. `inverted` fills with ink
+  for the actions §7 names. Buttons that act on the page carry
   `.btn-tactile`.
-- **Presets and filter chips.** Outlined in `muted-foreground` at the 2 px
-  radius. The active preset is inverted (`bg-foreground text-background`),
-  not accented. A removable chip carries its swatch when it names a series.
-- **Switches and toggle groups.** The on state is `primary`, the off track
-  is `input`.
+- **Presets and filter chips.** Outlined in `muted-foreground` at the
+  `rounded-lg` radius, with no fill. The active preset and a pressed `FilterChipToggle`
+  are inverted (`bg-foreground text-background`), not accented. A removable
+  chip carries its swatch when it names a series.
+- **Selection is ink, the action is `primary`.** A control that picks one
+  of a set shows the picked item inverted (`bg-foreground text-background`):
+  presets, a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
+  group frames each item in the `input` hairline, and in ink when on.
+  `primary` marks only the primary action, the active tab, focus, the
+  selected row mark, and an on switch.
+  [ADR 0003, Amendment 2](./docs/adr/0003-broadsheet-composition.md)
+  records why.
+- **Switches.** On is `primary`, the off track is `input`. A switch takes
+  the `rounded-lg` radius, its thumb the half step, and it casts no shadow.
+- **Badges.** At the `rounded-lg` radius. Only the `default` badge fills with
+  `primary`. A `destructive` badge is outlined, with no fill.
+- **Text fields.** `Input`, `InputGroup`, `Textarea`, the `Select` trigger,
+  and the `Combobox` chips field are a 1 px `border` frame on the
+  `card` surface. Focus draws a solid 1 px `ring` around the frame, with no
+  glow. The `SearchBar` gradient (§5) is the one glow.
+- **Destructive text.** `destructive` text sits on a bare surface or on a
+  tint of at most 5%, such as the focused destructive item of a menu.
+  `src/index.css.test.ts` blends each tint
+  a component lays under it over the surface it sits on, and checks the
+  ratio. [ADR 0008](./docs/adr/0008-destructive-text-on-bare-or-faint-fills.md)
+  records why.
 - **Charts.** Follow §3 "Charts".
 
 ---

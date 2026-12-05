@@ -114,7 +114,7 @@ function ShareBar({ parts, className, ...props }: ShareBarProps) {
 			{...props}
 		>
 			<div
-				className="flex h-3 w-full gap-0.5 overflow-hidden rounded-sm bg-muted"
+				className="flex h-3 w-full gap-0.5 overflow-hidden rounded-[2px] bg-muted"
 				aria-hidden="true"
 			>
 				{segments.map((segment) =>

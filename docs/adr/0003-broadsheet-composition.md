@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04) |
+| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: Accepted by the project lead on 2026-12-05 ([STA-703 comment `ac8bf806`](https://linear.app/state-machine/issue/STA-703#comment-ac8bf806), accessed 2026-12-05). Amendment 2: Accepted by the project lead on 2026-12-05 ([STA-703 comment `69ecb76c`](https://linear.app/state-machine/issue/STA-703#comment-69ecb76c), accessed 2026-12-05) |
 | Date | 2026-12-04 |
 | Deciders | The project lead |
 | Ticket | [STA-701](https://linear.app/state-machine/issue/STA-701) |
@@ -35,6 +35,81 @@ Terms:
 4. **Controls stay quiet.** Tabs are text with a 2 px `primary` underline on the active one.
    Buttons other than the primary action are outlined. The active preset is inverted.
 5. **Only floating surfaces cast a shadow.**
+
+## Amendment 1: Raise the Radius Base to 10 px
+
+| Field | Value |
+| ----- | ----- |
+| Status | Accepted by the project lead on 2026-12-05 ([STA-703 comment `ac8bf806`](https://linear.app/state-machine/issue/STA-703#comment-ac8bf806), accessed 2026-12-05) |
+| Date | 2026-12-05 |
+| Ticket | [STA-703](https://linear.app/state-machine/issue/STA-703) |
+
+**Context.** Decision 2 set the `--radius` base to 2 px. With STA-702 and STA-703 built on it, the
+lead reviewed the controls on 2026-12-05 and said: "Everything looks so square". The lead compared
+captures of the Financials tab and the screener from before the redesign (commit `4bf57e8`, 10 px
+base), at the 2 px base, and with the 10 px base on the Broadsheet composition, in both themes. The
+lead chose "Restore 10 px everywhere" and said: "10px is so much better" (session of 2026-12-05).
+
+**Decision.** Decision 2 changes: the radius base is `0.625rem` (10 px). The scale multiplies it,
+so `rounded-lg` is 10 px and `rounded-sm` is 5 px. Decisions 1, 3, 4, and 5 stay. Sections remain
+open, with rules and no box, so the larger radius reaches the controls and floating surfaces, not
+the frames.
+
+**Options shown on 2026-12-05.** The 2 px base, a 3, 4, or 6 px radius on the controls only, a 3,
+4, or 6 px base for the whole product, and the 10 px base for the whole product.
+
+**Consequences.**
+
+- Buttons, chips, toggles, badges, fields, and popovers take 10 px corners.
+- A control 20 px tall, such as the switch, reaches a pill shape at the base. The rule on pills
+  for avatars and status dots holds for `rounded-full`.
+- Chart bars set no radius of their own, so the change does not reach them.
+
+## Amendment 2: Selection Is Ink, the Action Is `primary`
+
+| Field | Value |
+| ----- | ----- |
+| Status | Accepted by the project lead on 2026-12-05 ([STA-703 comment `69ecb76c`](https://linear.app/state-machine/issue/STA-703#comment-69ecb76c), accessed 2026-12-05) |
+| Date | 2026-12-05 |
+| Ticket | ([STA-703](https://linear.app/state-machine/issue/STA-703), accessed 2026-12-05) |
+
+**Context.** Decision 4 inverts the active preset. It does not say how a toggle or a toggle group
+shows its picked item. `DESIGN.md` §6 first gave them `primary`, the accent of the theme before
+ADR 0002. Two callers, the screener filter rail and the Annual / Quarterly group of the Financials
+tab, already overrode it with ink. The lead asked on 2026-12-05 which to keep and chose ink for
+every control that picks one of a set (session of 2026-12-05).
+
+**Decision.**
+
+1. **A control that picks one of a set shows the picked item inverted in ink**
+   (`bg-foreground text-background`): presets, a pressed `FilterChipToggle`, toggles, and toggle
+   groups.
+2. **`primary` marks only** the primary action, the active tab, focus, the selected row mark, and
+   an on switch.
+
+**Options shown on 2026-12-05.**
+
+| Option | Picked item | Accent marks the toggles add to a page |
+| ------ | ----------- | ------------------------------------- |
+| **A: ink (chosen)** | inverted ink, like the active preset | none |
+| B: `primary` | navy fill in light, periwinkle in dark | one per toggle group |
+| C: ink, switch too | inverted ink, the switch in ink when on | none, and none from switches |
+
+- A keeps one look for "picked" across presets, chips, and toggles.
+- B repeats the accent once per toggle group, so the primary action and the active tab stand out
+  less. In the light theme, navy (OKLCH L 0.347) beside ink (L 0.215) reads as two near-blacks.
+- C drops the convention of an accent for an on switch. The switch is one small mark, so it does
+  not repeat across a page.
+
+**Consequences.**
+
+- `toggleVariants` inverts a pressed item by default. The two callers drop their overrides.
+- A new selection control follows Decision 1 of this amendment, not the accent.
+
+**Note on Amendment 1.** Its last consequence reads "Chart bars set no radius of their own, so the
+change does not reach them." The conclusion holds, for the opposite reason: since 2026-12-05 every
+bar sets its own 2 px radius (`rounded-t-[2px]` / `rounded-b-[2px]`), so the base does not reach
+it.
 
 ## Options Considered
 

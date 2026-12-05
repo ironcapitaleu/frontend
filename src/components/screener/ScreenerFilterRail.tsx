@@ -224,10 +224,7 @@ function UniverseChips({
 					<ToggleGroupItem
 						key={option}
 						value={option}
-						className={cn(
-							"data-pressed:border-foreground data-pressed:bg-foreground data-pressed:text-background",
-							mono && option !== ALL && "font-monospace",
-						)}
+						className={cn(mono && option !== ALL && "font-monospace")}
 					>
 						{option === ALL ? "All" : option}
 					</ToggleGroupItem>
