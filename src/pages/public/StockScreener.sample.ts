@@ -3,7 +3,7 @@
 // their own fixture and this list can change freely. Only the page and its
 // own tests import it.
 
-import type { Stock } from "@/components/screener/screener.logic";
+import type { Stock } from "@/components/screener/sample.logic";
 import {
 	completeSections,
 	evaluateMetric,

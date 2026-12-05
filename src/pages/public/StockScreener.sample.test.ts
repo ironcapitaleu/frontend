@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
 	EMPTY_FILTERS,
 	filterStocks,
-} from "@/components/screener/screener.logic";
+} from "@/components/screener/sample.logic";
 import { distinctValues } from "@/components/screener/ScreenerFilterRail.logic";
 import {
 	completeSections,

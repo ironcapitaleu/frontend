@@ -1,4 +1,4 @@
-import type { Stock } from "../../../components/screener/screener.logic";
+import type { Stock } from "../../../components/screener/sample.logic";
 
 /**
  * A fixed, deliberately-shaped universe of securities for screener tests. Its

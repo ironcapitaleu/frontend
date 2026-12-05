@@ -22,7 +22,7 @@ import {
 	nextSortConfig,
 	railFilters,
 	sortStocks,
-} from "@/components/screener/screener.logic";
+} from "@/components/screener/sample.logic";
 import SearchBar from "@/components/SearchBar";
 import { Button } from "@/components/ui/button";
 import { FilterChip } from "@/components/ui/filter-chip";

@@ -1,6 +1,6 @@
-// Pure filtering and sorting logic for the stock screener, extracted from the
-// component so it tests cleanly with a single `toEqual`. The component stays a
-// thin shell that wires state to these functions.
+// Pure filter, sort, and preset logic over the sample type `Stock`, with its
+// price fields. The screener components render the sample data through it.
+// `screener.logic.ts` holds the filters and the sort over `ScreenerRow`.
 
 /** A single screened security, in the shape the screener table renders. */
 export interface Stock {

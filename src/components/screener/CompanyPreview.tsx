@@ -17,7 +17,7 @@ import {
 	type FilterState,
 	type Stock,
 	describeActiveFilters,
-} from "./screener.logic";
+} from "./sample.logic";
 
 import {
 	CHANGE_TONE_CLASS,

@@ -17,7 +17,7 @@ import {
 	nextSortConfig,
 	railFilters,
 	sortStocks,
-} from "./screener.logic";
+} from "./sample.logic";
 
 function makeStock(symbol: string, overrides: Partial<Stock> = {}): Stock {
 	return {
