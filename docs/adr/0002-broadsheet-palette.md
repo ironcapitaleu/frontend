@@ -44,7 +44,7 @@ Terms:
 | Field | Value |
 | ----- | ----- |
 | Date | 2026-12-05 |
-| Ticket | None. The project lead raised it in the session of STA-736 |
+| Ticket | None. The project lead raised it in a chat with the agent that wrote [ironcapitaleu/frontend#429](https://github.com/ironcapitaleu/frontend/pull/429) (accessed 2026-12-05) |
 
 **Reason.** The lead found the light table stripe hard to tell from the page. The stripe used
 `muted` (lightness 0.947) on the page (0.968), a contrast of 1.064:1. The dark stripe reaches
@@ -61,15 +61,16 @@ losses below 4.5:1.
    gains reach 4.58:1 and losses 5.20:1. At 0.50, gains reach 4.39:1, below 4.5:1. This replaces
    the lightness of part 4 of the decision. The hues and the chroma stay.
 
-**Measured** on 2026-12-05 with the WCAG 2 relative luminance of each `oklch()` value, converted
-to sRGB with the OKLab matrices.
+**Measured** on 2026-12-05 with the WCAG 2 contrast ratio of each pair of `oklch()` values,
+converted to sRGB with the OKLab matrices: the same math as the `contrast` function of
+`src/index.css.test.ts`.
 
 | Candidate | On the page | `muted-foreground` on it | Gains at 0.50 on it | Gains at 0.49 on it |
 | --------- | ----------- | ------------------------ | ------------------- | ------------------- |
-| Stripe 0.947 (old `muted`) | 1.064 | 6.03 | 4.84 | |
-| Stripe 0.935 (chosen) | 1.103 | 5.82 | 4.67 | |
-| Stripe 0.930 | 1.120 | 5.73 | 4.60 | |
-| Accent 0.930 (old) | | | 4.60 | |
+| Stripe 0.947 (old `muted`) | 1.064 | 6.03 | 4.84 | 5.05 |
+| Stripe 0.935 (chosen) | 1.103 | 5.82 | 4.67 | 4.87 |
+| Stripe 0.930 | 1.120 | 5.73 | 4.60 | 4.80 |
+| Accent 0.930 (old) | 1.120 | 5.73 | 4.60 | 4.80 |
 | Accent 0.915 (chosen) | 1.173 | 5.47 | 4.39 | 4.58 |
 
 A stripe of 0.930 needs an `accent` near 0.905 for the same hover step. Gains at 0.49 reach

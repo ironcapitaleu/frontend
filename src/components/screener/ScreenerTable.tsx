@@ -45,9 +45,10 @@ interface ScreenerTableProps
  * dimmed `—`. The last column is a `RangeBar` for the 52-week range.
  *
  * Each number header sorts its column (ascending, descending, off) and carries
- * `aria-sort`. The sorted column takes a light `muted` tint. A row is selected
- * by a click anywhere on it, or with Enter on the company button. The selected
- * row carries a thin accent mark on its left edge. In a frame narrower than
+ * `aria-sort`. The sorted column takes a light `accent` tint, darker than the
+ * plain and the striped rows. A row is selected by a click anywhere on it, or
+ * with Enter on the company button. The selected row carries a thin accent
+ * mark on its left edge. In a frame narrower than
  * its minimum width, the table scrolls sideways inside the frame.
  */
 function ScreenerTable({
@@ -162,7 +163,7 @@ function ScreenerTable({
 													column.group && "border-l border-border",
 													isSorted(column.field) &&
 														!isSelected &&
-														"bg-muted/60",
+														"bg-accent/40",
 													text === MISSING
 														? MISSING_INK
 														: column.toneOf?.(stock),
@@ -217,7 +218,7 @@ function SortableHead({
 			className={cn(
 				"px-1.5 text-right",
 				column.group && "border-l border-border",
-				direction && "bg-muted/60",
+				direction && "bg-accent/40",
 			)}
 		>
 			<button

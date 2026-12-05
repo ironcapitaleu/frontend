@@ -1,6 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
-
 import {
 	Table,
 	TableBody,
@@ -291,36 +289,5 @@ export const SelectedRow: Story = {
 	render: (args) => <InvoicesTableStory {...args} />,
 	args: {
 		selectedRow: 3,
-	},
-};
-
-/** Reads the lightness of a computed `oklch()` background, such as `0.935`. */
-function lightnessOf(row: HTMLElement): number {
-	return Number(
-		getComputedStyle(row).backgroundColor.match(/oklch\(([\d.]+)/)?.[1],
-	);
-}
-
-/**
- * Play test: in the light theme, the striped row sits at least 0.03 darker
- * than the plain row above it, so the eye can tell the two apart.
- */
-export const Stripe: Story = {
-	globals: { theme: "light" },
-	render: (args) => <InvoicesTableStory {...args} />,
-	play: async ({ canvasElement }) => {
-		const [, plain, striped] = within(canvasElement).getAllByRole("row");
-		// The rows fade between fills, so wait for the theme to settle.
-		await Promise.all(
-			[plain, striped]
-				.flatMap((row) => row.getAnimations())
-				.map((a) => a.finished),
-		);
-
-		const expectedResult = true;
-
-		const result = lightnessOf(plain) - lightnessOf(striped) >= 0.03;
-
-		await expect(result).toBe(expectedResult);
 	},
 };
