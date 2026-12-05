@@ -32,7 +32,7 @@ export class FailedScreenerRequest extends ScreenerFailure {
 	 * @param reason The detail of the failure, such as `HTTP status 404`.
 	 * @param cause The error that the request threw, kept as `cause` for its stack.
 	 */
-	constructor(reason?: string, cause?: unknown) {
+	constructor(reason: string | null = null, cause?: unknown) {
 		super(
 			"FailedScreenerRequest",
 			"The screener file did not load",
@@ -101,7 +101,7 @@ export class InvalidScreenerFile extends ScreenerFailure {
 /** Writes a value of unknown type as short, stable text, such as `2`, `the text "2"`, or `an object`. */
 function describeValue(value: unknown): string {
 	if (typeof value === "string") {
-		return `the text "${value}"`;
+		return `the text ${JSON.stringify(value)}`;
 	}
 	if (value === null || ["number", "boolean"].includes(typeof value)) {
 		return String(value);

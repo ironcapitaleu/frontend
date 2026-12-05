@@ -80,7 +80,7 @@ async function asRequestFailure<T>(step: () => Promise<T>): Promise<T> {
 		return await step();
 	} catch (error) {
 		throw new FailedScreenerRequest(
-			error instanceof Error ? error.message : undefined,
+			error instanceof Error ? error.message : null,
 			error,
 		);
 	}

@@ -276,6 +276,20 @@ describe("fileScreenerSource", () => {
 		await expect(result).rejects.toEqual(expectedResult);
 	});
 
+	it("should reject with a FailedScreenerRequest without a reason when the request throws a non-error", async () => {
+		const source = fileScreenerSource({
+			fetchFile: async () => {
+				throw "offline";
+			},
+		});
+
+		const expectedResult = new FailedScreenerRequest(null, "offline");
+
+		const result = source.load();
+
+		await expect(result).rejects.toEqual(expectedResult);
+	});
+
 	it("should reject with a FailedScreenerRequest when the body is not JSON", async () => {
 		const cause = new SyntaxError("Unexpected token '<'");
 		const source = fileScreenerSource({

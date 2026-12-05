@@ -52,6 +52,16 @@ describe("UnexpectedSchemaVersion", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should escape a quote in the text when constructed with a text that holds one", () => {
+		const failure = new UnexpectedSchemaVersion('1"x');
+
+		const expectedResult = 'the text "1\\"x"';
+
+		const result = failure.version;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should name the kind of value when constructed with an object", () => {
 		const failure = new UnexpectedSchemaVersion({ major: 1 });
 
