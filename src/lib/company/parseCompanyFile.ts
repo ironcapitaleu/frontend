@@ -17,6 +17,7 @@ import {
 	UnexpectedSchemaVersion,
 } from "./errors";
 import {
+	daysBetween,
 	fiscalQuarterLabel,
 	fiscalYearLabel,
 	labelYearEndMonth,
@@ -52,8 +53,6 @@ const SEGMENT_AXES: readonly SegmentAxis[] = ["business", "geographic"];
  * the end of its annual period. `gold/DESIGN.md` in `arkad` sets it.
  */
 const ANNUAL_REPORT_WINDOW_DAYS = 7;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The gold name of each metric, by its key in {@link FinancialMetrics}. */
 const METRIC_FIELDS: Readonly<Record<keyof FinancialMetrics, string>> = {
@@ -172,8 +171,9 @@ function laterYearEnd(
 	if (annualEnd === null) {
 		return report;
 	}
-	const daysAfter = (Date.parse(report) - Date.parse(annualEnd)) / DAY_MS;
-	return daysAfter > ANNUAL_REPORT_WINDOW_DAYS ? report : annualEnd;
+	return daysBetween(annualEnd, report) > ANNUAL_REPORT_WINDOW_DAYS
+		? report
+		: annualEnd;
 }
 
 function readCompany(file: Record<string, unknown>): CompanyProfile {

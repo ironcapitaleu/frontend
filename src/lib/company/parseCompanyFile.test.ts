@@ -291,10 +291,10 @@ describe("parseCompanyFile on a made-up file", () => {
 			accession_number: [
 				"0000000001-23-000001",
 				"0000000001-26-000001",
-				"0000000001-25-000001",
+				"0000000001-26-000002",
 			],
-			form: ["10-K", "10-K", "10-K"],
-			filed: ["2023-08-20", "2026-03-01", "2025-02-20"],
+			form: ["10-K", "10-K", "10-K/A"],
+			filed: ["2023-08-20", "2026-03-01", "2026-04-01"],
 			period_of_report: ["2023-06-30", "2026-01-31", "2024-12-31"],
 			fiscal_year: [2023, 2026, 2024],
 			fiscal_period: ["FY", "FY", "FY"],
@@ -379,6 +379,21 @@ describe("parseCompanyFile on a made-up file", () => {
 		file.financials.annual.period_ends = ["2025-01-04", "2026-01-03"];
 		file.financials.quarterly.period_ends = ["2026-04-04", "2026-07-04"];
 		file.filings.period_of_report = ["2026-01-08"];
+
+		const expectedResult = ["Q1 FY2026", "Q2 FY2026"];
+
+		const result = parseCompanyFile(file).financials.quarterly.periods.map(
+			(period) => period.label,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should label a quarter after the latest year by that year end when the latest annual report ends exactly a week after it", () => {
+		const file = minimalCompanyFile();
+		file.financials.annual.period_ends = ["2025-01-04", "2026-01-03"];
+		file.financials.quarterly.period_ends = ["2026-04-04", "2026-07-04"];
+		file.filings.period_of_report = ["2026-01-10"];
 
 		const expectedResult = ["Q1 FY2026", "Q2 FY2026"];
 
