@@ -359,10 +359,10 @@ export const SelectsItemOnClick: Story = {
 };
 
 /**
- * Play test: the pressed item fills with `primary`. The hidden probe carries
- * `bg-primary`, so the test reads the token's color in the active theme.
+ * Play test: the pressed item is inverted in ink. The hidden probe carries
+ * `bg-foreground`, so the test reads the token's color in the active theme.
  */
-export const FillsPressedItemWithPrimary: Story = {
+export const FillsPressedItemWithInk: Story = {
 	parameters: {
 		controls: { disable: true },
 	},
@@ -372,7 +372,7 @@ export const FillsPressedItemWithPrimary: Story = {
 				<ToggleGroupItem value="annual">Annual</ToggleGroupItem>
 				<ToggleGroupItem value="quarterly">Quarterly</ToggleGroupItem>
 			</ToggleGroup>
-			<span data-testid="primary-probe" className="hidden bg-primary" />
+			<span data-testid="ink-probe" className="hidden bg-foreground" />
 		</>
 	),
 	play: async ({ canvasElement }) => {
@@ -380,7 +380,7 @@ export const FillsPressedItemWithPrimary: Story = {
 		const quarterly = canvas.getByRole("button", { name: "Quarterly" });
 
 		const expectedResult = getComputedStyle(
-			canvas.getByTestId("primary-probe"),
+			canvas.getByTestId("ink-probe"),
 		).backgroundColor;
 
 		await userEvent.click(quarterly);

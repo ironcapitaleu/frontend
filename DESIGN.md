@@ -433,13 +433,18 @@ generates each new piece with its full file set.
   `rounded-lg` radius, with no fill. The active preset and a pressed `FilterChipToggle`
   are inverted (`bg-foreground text-background`), not accented. A removable
   chip carries its swatch when it names a series.
-- **Switches and toggle groups.** The on state is `primary`, the off track
-  is `input`. An `outline` toggle group frames each item in the `input`
-  hairline. A switch takes the `rounded-lg` radius, its thumb the half step,
-  and it casts no shadow.
+- **Selection is ink, the action is `primary`.** A control that picks one
+  of a set shows the picked item inverted (`bg-foreground text-background`):
+  presets, filter chips, toggles, and toggle groups. An `outline` toggle
+  group frames each item in the `input` hairline, and in ink when on.
+  `primary` marks only the primary action, the active tab, focus, the
+  selected row mark, and an on switch.
+- **Switches.** On is `primary`, the off track is `input`. A switch takes
+  the `rounded-lg` radius, its thumb the half step, and it casts no shadow.
 - **Badges.** At the `rounded-lg` radius. Only the `default` badge fills with
   `primary`. A `destructive` badge is outlined, with no fill.
-- **Text fields.** `Input` and `InputGroup` are a 1 px `border` frame on the
+- **Text fields.** `Input`, `InputGroup`, `Textarea`, the `Select` trigger,
+  and the `Combobox` chips field are a 1 px `border` frame on the
   `card` surface. Focus draws a solid 1 px `ring` around the frame, with no
   glow. The `SearchBar` gradient (§5) is the one glow.
 - **Destructive text.** `destructive` text sits on a bare surface or on a

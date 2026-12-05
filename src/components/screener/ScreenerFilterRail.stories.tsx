@@ -148,9 +148,8 @@ export const WideBound: Story = {
 };
 
 /**
- * A pressed choice stays ink, at rest and under the pointer. The rail sets
- * the ink classes over the `primary` pressed state of `ToggleGroupItem`, so
- * no `primary` class may survive the merge.
+ * A pressed choice is ink, at rest and under the pointer, as every selection
+ * control of DESIGN.md §6. No `primary` class may reach it.
  */
 export const KeepsInkOnPressedChoice: Story = {
 	play: async ({ canvasElement }) => {

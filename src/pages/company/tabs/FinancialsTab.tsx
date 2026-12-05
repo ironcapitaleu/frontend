@@ -271,11 +271,7 @@ function ControlSwitch<K extends string>({
 			}}
 		>
 			{options.map((option) => (
-				<ToggleGroupItem
-					key={option.key}
-					value={option.key}
-					className="data-pressed:border-foreground data-pressed:bg-foreground data-pressed:text-background data-pressed:hover:bg-foreground/90"
-				>
+				<ToggleGroupItem key={option.key} value={option.key}>
 					{option.label}
 				</ToggleGroupItem>
 			))}
