@@ -190,7 +190,7 @@ These rules hold for every chart of the product: the company page (§8), the
 screener (§7), and Side by Side (§9). A page section adds rules for its own
 charts and never breaks these. The charts use shadcn Chart on Recharts
 (`src/components/ui/chart`). Every bar chart of one company uses
-`PeriodBarChart`, and every period chart uses `PeriodTooltip`. No page draws
+`PeriodBarChart`, and every period chart uses `PeriodTooltip`. No page uses
 them yet. The company page draws its charts with `StatementChart` and
 `MiniBarChart`, which do not follow these rules yet. A chart whose form
 Recharts cannot draw gets a ticket that compares other libraries first.
