@@ -101,9 +101,16 @@ export interface ChartCardProps
 	showsTable?: boolean;
 	/** Called with the new choice when the reader presses the button. */
 	onShowsTableChange?: (showsTable: boolean) => void;
-	/** The keys of the focused series. Leave it out and the card keeps the focus itself. */
+	/**
+	 * The keys of the focused series. Leave it and `onFocusChange` out, and the
+	 * card follows the focus of an outer `SeriesFocusProvider`, or keeps the
+	 * focus itself when no provider holds one.
+	 */
 	focus?: readonly string[];
-	/** Called with the new focus when the reader changes it in the legend. */
+	/**
+	 * Called with the new focus when the reader changes it in the legend. With
+	 * it, the card keeps its own focus and leaves an outer `SeriesFocusProvider`.
+	 */
 	onFocusChange?: (focus: string[]) => void;
 }
 

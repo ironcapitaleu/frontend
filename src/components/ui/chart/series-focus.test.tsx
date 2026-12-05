@@ -178,6 +178,23 @@ describe("SeriesFocusProvider", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should keep its own focus when it gets a change callback inside another provider", () => {
+		const expectedResult: string[] = [];
+
+		const { result: hook } = renderHook(() => useSeriesFocus(KEYS), {
+			wrapper: ({ children }) => (
+				<SeriesFocusProvider keys={KEYS} focus={["apple"]}>
+					<SeriesFocusProvider keys={KEYS} onFocusChange={() => {}}>
+						{children}
+					</SeriesFocusProvider>
+				</SeriesFocusProvider>
+			),
+		});
+		const result = hook.current.focus;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should share one focus between two cards when one outer provider holds it", () => {
 		const cards: Record<string, SeriesFocus> = {};
 		const expectedResult = ["nvidia"];
