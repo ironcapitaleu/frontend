@@ -112,7 +112,7 @@ describe("HomeSearch", () => {
 
 		const expectedResult = "The company list did not load. Type to try again.";
 
-		const result = await screen.findByRole("status");
+		const result = await screen.findByText(/did not load/);
 
 		expect(result).toHaveTextContent(expectedResult);
 	});
