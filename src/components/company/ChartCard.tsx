@@ -283,7 +283,12 @@ function ChartDataTable({
 	);
 }
 
-function DataCellText({ cell }: { cell: DataCell }) {
+/**
+ * Writes one cell of a table of figures. A missing value is a dimmed `—`,
+ * and a derived value takes a dotted underline. A screen reader hears "no
+ * value" or ", derived".
+ */
+export function DataCellText({ cell }: { cell: DataCell }) {
 	if (cell.kind === "missing") {
 		return (
 			<>

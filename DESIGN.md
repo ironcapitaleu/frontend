@@ -755,9 +755,10 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > [ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md) records why
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the five tabs, and the Annual /
-> Quarterly switch of this section. Overview draws cards 1.1 to 1.4. Each
-> other tab shows an empty panel until the build ticket of the tab in the
-> "Company page" milestone of the MVP Integration epic draws its cards.
+> Quarterly switch of this section. Overview draws cards 1.1 to 1.4.
+> Financials draws cards 2.1 and 2.2. Each other tab shows an empty
+> panel until the build ticket of the tab in the "Company page" milestone
+> of the MVP Integration epic draws its cards.
 
 The company page is part of the product machinery, so the modern pole leads.
 The company name in the masthead is in `font-classic`. The name speaks about
@@ -958,8 +959,11 @@ the metrics of the same name. A margin sits as a muted, indented row under the
 line it divides and reads as a percent. The table shows one column per
 period, newest first, and scrolls to the oldest period. The per-share rows
 name their split adjustment in the row label. A quarter has no per-share value
-where the file derives the quarter, so its cell is a dimmed `—`. "Download
-CSV" saves the table of the chosen statement and period, every period.
+where the file derives the quarter, so its cell is a dimmed `—`. A row with
+no value in any period stays off the table. "Download CSV" saves the table of
+the chosen statement and period, every period, newest first. A `Unit` column
+names the currency, the currency per share, or `percent`. Each amount is the
+full value of the file, and a missing value is an empty cell.
 
 ### Segments
 
