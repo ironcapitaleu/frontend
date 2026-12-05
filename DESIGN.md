@@ -315,8 +315,13 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   that card until the page reloads.
 
 **Focus.** [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md)
-records why the legend focuses a series by fading the others. No chart has the
-focus yet.
+records why the legend focuses a series by fading the others.
+`PeriodBarChart` and `PeriodLineChart` draw the shared `SeriesLegend`, and
+`ChartCard` holds the focus for its chart and its table
+([ADR 0015](./docs/adr/0015-chart-card-holds-the-legend-focus.md)).
+Cards under one `SeriesFocusProvider` share its focus and its preview, unless
+a card gets its own `focus` or `onFocusChange`. A hover on an entry in one such
+card then fades the other series in every card.
 
 - **Each legend entry is a toggle button** with `aria-pressed`. A click,
   `Enter`, or `Space` changes the focus.
@@ -333,9 +338,10 @@ focus yet.
 - **A hover previews the focus.** On a device with a fine pointer, a hover on
   a legend entry or on a mark adds its series to the focus until the pointer
   leaves. With no focus, the hovered series alone keeps full color. On a line
-  chart, the mark is the nearest line within 12 px of the pointer. Keyboard
-  focus on a legend entry previews it too. A preview never changes the lasting
-  focus, and a touch shows none.
+  chart, the mark is the nearest line within 12 px of the pointer. On a bar
+  chart, the pointer on a bar fades the other bars as "Tooltip" says, and
+  previews no focus. Keyboard focus on a legend entry previews it too. A
+  preview never changes the lasting focus, and a touch shows none.
 - **"Show all" clears the focus.** The button follows the last legend entry
   while a focus holds. `Escape` on a legend entry clears the focus too, so a
   keyboard user leaves a focus without a pointer.

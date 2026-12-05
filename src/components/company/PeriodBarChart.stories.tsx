@@ -703,3 +703,28 @@ export const Desktop: Story = {
 		viewport: { value: "desktop", isRotated: false },
 	},
 };
+
+/**
+ * A click on "Net income" in the legend focuses it. The revenue bars fade to
+ * 0.25.
+ */
+export const LegendFocus: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "0.25";
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Net income" }),
+		);
+		const result = canvasElement
+			.querySelector('[data-series="0"]')
+			?.getAttribute("opacity");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The legend focus in the light theme. */
+export const LegendFocusLight: Story = {
+	...LegendFocus,
+	globals: { theme: "light" },
+};
