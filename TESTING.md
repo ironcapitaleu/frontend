@@ -108,7 +108,8 @@ it should read as a sentence a non-author can verify against the assertion.
 
 - Place each test file **next to the code it tests**: `useAuth.ts` →
   `useAuth.test.ts`; `Header.tsx` → `Header.test.tsx`. The `unit` Vitest project
-  globs `src/**/*.test.{ts,tsx}` (see [`vite.config.ts`](./vite.config.ts)).
+  globs `src/**/*.test.{ts,tsx}` and the tests of the build scripts,
+  `scripts/**/*.test.mjs` (see [`vite.config.ts`](./vite.config.ts)).
 - Use **jest-dom matchers** (`toBeInTheDocument`, `toBeDisabled`,
   `toHaveTextContent`, …) as our "pretty assertions" — they are the readable-diff
   equivalent of `arkad`'s `pretty_assertions::assert_eq`. They are registered
