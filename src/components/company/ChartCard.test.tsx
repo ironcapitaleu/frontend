@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import type { ComponentProps } from "react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ChartCard, type ChartSeriesProps, toDataTable } from "./ChartCard";
@@ -103,11 +103,11 @@ describe("ChartCard", () => {
 	it("should show the table when the page sets showsTable", () => {
 		renderCard({ showsTable: true });
 
-		const expectedResult = "true";
+		const expectedResult = "R&D share of revenue";
 
-		const result = screen
-			.getByRole("button", { name: "Chart" })
-			.getAttribute("aria-pressed");
+		const result = within(screen.getByRole("table")).getByRole(
+			"rowheader",
+		).textContent;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -127,12 +127,10 @@ describe("ChartCard", () => {
 	it("should keep the chart when the page holds the choice and does not change it", async () => {
 		renderCard({ showsTable: false, onShowsTableChange: () => {} });
 
-		const expectedResult = "Plot";
+		const expectedResult = null;
 
 		await userEvent.click(screen.getByRole("button", { name: "Data" }));
-		const result = screen
-			.getByRole("region")
-			.querySelector('[data-slot="card-content"]')?.textContent;
+		const result = screen.queryByRole("table");
 
 		expect(result).toBe(expectedResult);
 	});

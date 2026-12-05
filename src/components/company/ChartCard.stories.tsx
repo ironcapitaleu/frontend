@@ -190,10 +190,12 @@ export const MissingValue: Story = {
 			await expect(result).toBe(expectedResult);
 		});
 
-		await step("a screen reader reads no value", async () => {
-			const expectedResult = "no value";
+		await step("only a screen reader reads no value", async () => {
+			const expectedResult = true;
 
-			const result = within(cell).getByText("no value").textContent;
+			const result = within(cell)
+				.getByText("no value")
+				.classList.contains("sr-only");
 
 			await expect(result).toBe(expectedResult);
 		});
@@ -254,10 +256,7 @@ export const DerivedQuarterDark: Story = {
 	globals: { theme: "dark" },
 };
 
-/**
- * Play test: on a phone, the table scrolls sideways and its first column stays
- * fixed.
- */
+/** Play test: on a phone, the first column of the table stays fixed. */
 export const TableViewPhone: Story = {
 	args: { data: MISSING_VALUE },
 	globals: { viewport: { value: "mobile1", isRotated: false } },
@@ -265,6 +264,23 @@ export const TableViewPhone: Story = {
 		const table = await openTable(canvasElement);
 
 		const expectedResult = "sticky";
+
+		const result = getComputedStyle(
+			within(table).getByRole("rowheader", { name: "R&D" }),
+		).position;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: on a desktop, the first column of the table does not stay fixed. */
+export const TableViewDesktop: Story = {
+	args: { data: MISSING_VALUE },
+	globals: { viewport: { value: "desktop", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const table = await openTable(canvasElement);
+
+		const expectedResult = "static";
 
 		const result = getComputedStyle(
 			within(table).getByRole("rowheader", { name: "R&D" }),
