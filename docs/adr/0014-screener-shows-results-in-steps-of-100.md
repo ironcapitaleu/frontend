@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Proposed. The project lead confirms |
+| Status | Accepted by the project lead on 2026-12-05 ([STA-746 comment `3bd81df4`](https://linear.app/state-machine/issue/STA-746#comment-3bd81df4), accessed 2026-12-05). The reset of the step in Decision 3: [STA-746 comment `2eca2abe`](https://linear.app/state-machine/issue/STA-746#comment-2eca2abe), accessed 2026-12-05 |
 | Date | 2026-12-05 |
 | Deciders | The project lead |
 | Ticket | [STA-746](https://linear.app/state-machine/issue/STA-746/frontend-load-the-screener-from-screenerjson-with-loading-and-error) (accessed 2026-12-05) |
@@ -23,6 +23,8 @@ columns to them, such as the column picker (STA-734) and the filter rail (STA-73
    them adds the next 100, and N is the number it adds.
 2. **The count, the medians, the sort, and the filters cover every result.** Only the drawing
    stops at the shown rows.
+3. **A change of the search or the sort shows the first 100 results again.** The step belongs to
+   one search and one sort, so a keystroke never draws more than 100 rows.
 
 ## Options Considered
 
@@ -43,25 +45,27 @@ character in the search to the next paint.
 - C keeps one long list, but it must measure rows of two layouts, the table and the cards, and the
   sticky header and the sideways scroll of the table. No library is in the project for it.
 - D adds a control that splits the result set into pages. The reader loses the rows of the earlier
-  page when they move on, and a sort sends them back to page 1. A keeps the rows that the reader
-  already read.
+  page when they move on. A keeps the rows that the reader already read.
 
 ## Consequences
 
 - The page renders fast with a file of thousands of companies.
 - The reader presses "Show more" to read past row 100. Browser search, Ctrl+F, finds only the
   shown rows. The search box of the page finds every company.
-- The step stays the same when the search or the sort changes. A reader who showed 300 rows keeps
-  300.
+- A new search or a new sort shows 100 rows again, so the reader presses "Show more" again to read
+  past row 100. Without the reset, a reader who showed 2,100 rows waits about 1 s per keystroke,
+  by the times above.
 
 ## Open Questions
 
-- The size of the step, 100, is a guess at a screen of rows. The lead confirms it.
 - If a later ticket needs every row on screen at once, such as a print view, a virtual list (C)
   reopens the decision.
 
 ## Sources
 
+- The decisions of the project lead: [STA-746 comment `3bd81df4`](https://linear.app/state-machine/issue/STA-746#comment-3bd81df4)
+  and its reply [`2eca2abe`](https://linear.app/state-machine/issue/STA-746#comment-2eca2abe),
+  accessed 2026-12-05.
 - The count of 15,299 companies: `screener.json` of the gold files of development, `as_of`
   2026-12-05, read on 2026-12-05.
 - The times: a temporary story that rendered `StockScreener` with 15,299 rows from

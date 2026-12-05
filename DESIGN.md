@@ -583,6 +583,8 @@ The page has these regions, from top to bottom:
    the table becomes a list of cards with four figures each. The table and
    the cards show 100 results, and a "Show more" button adds the next 100
    ([ADR 0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md)).
+   A new search or a new sort shows the first 100 again. After a press, focus
+   moves to the first new row.
 5. **Company preview.** A side sheet that opens on a selected row.
 
 ### Columns

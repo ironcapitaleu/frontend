@@ -23,7 +23,7 @@ interface RenderOptions {
 	companyGateway?: CompanyGateway;
 	/** The company files to arrange; defaults to a source that serves the six gold fixtures. */
 	companySource?: CompanySource;
-	/** The screener data to arrange; defaults to a source that serves the six gold fixtures. */
+	/** The screener data to arrange. Defaults to a source that serves the six gold fixtures. */
 	screenerSource?: ScreenerSource;
 	/** Initial router history entries; defaults to the home route. */
 	initialEntries?: string[];
