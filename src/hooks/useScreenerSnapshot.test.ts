@@ -22,20 +22,32 @@ async function settled(hook: { current: { state: { status: string } } }) {
 	});
 }
 
-/** A source whose loads wait until the test answers them, in order. */
+/** A source whose loads wait until the test answers them, by the order of the calls. */
 function answeredByTest(): {
 	source: ScreenerSource;
-	answer: (index: number) => void;
+	answer: (index: number, outcome: "loaded" | "failed") => void;
 } {
-	const answers: (() => void)[] = [];
+	const answers: ((outcome: "loaded" | "failed") => void)[] = [];
 	const loaded = alwaysLoadedScreenerSource();
+	const failing = alwaysFailingScreenerSource();
 	return {
 		source: {
 			load: () =>
-				new Promise((resolve) => answers.push(() => resolve(loaded.load()))),
+				new Promise((resolve) =>
+					answers.push((outcome) =>
+						resolve(outcome === "loaded" ? loaded.load() : failing.load()),
+					),
+				),
 		},
-		answer: (index) => answers[index]?.(),
+		answer: (index, outcome) => answers[index]?.(outcome),
 	};
+}
+
+/** Lets every pending promise settle, inside `act`. */
+async function flushPromises() {
+	await act(async () => {
+		await new Promise((resolve) => setTimeout(resolve, 0));
+	});
 }
 
 describe("useScreenerSnapshot", () => {
@@ -109,17 +121,20 @@ describe("useScreenerSnapshot", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should keep the loading state when the answer of an earlier attempt arrives after a retry", async () => {
+	it("should keep the answer of the latest attempt when an earlier attempt fails after it", async () => {
 		const { source, answer } = answeredByTest();
 		const { result: hook } = renderSnapshot(source);
 
-		const expectedResult = { status: "loading" };
+		const expectedResult = "loaded";
 
 		act(() => hook.current.retry());
-		await act(async () => answer(0));
-		const result = hook.current.state;
+		answer(1, "loaded");
+		await settled(hook);
+		answer(0, "failed");
+		await flushPromises();
+		const result = hook.current.state.status;
 
-		expect(result).toEqual(expectedResult);
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should throw when used outside a ScreenerSourceProvider", () => {
