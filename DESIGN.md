@@ -138,9 +138,10 @@ so that light and dark theming keeps working.
 | `card` | same as `background` | same as `background` | Sections sit on the page, so a card has no fill of its own. |
 | `popover` | a step toward white | a step toward grey | Floating surfaces: popovers, sheets, dialogs. |
 | `primary` | ink navy (hue ≈ 257) | periwinkle (hue ≈ 276) | The accent. Primary actions, the active tab, focus rings, the selected row mark. |
-| `secondary` / `muted` | warm grey-ivory | dark grey | Quiet fills: table stripes, inactive tracks. |
-| `muted-foreground` | warm grey | mid grey | Secondary text. Reaches 4.5:1 on `background` and `muted`. |
-| `accent` | a step darker than `muted` | a step lighter than `muted` | Hover fills and the selected table row. |
+| `secondary` / `muted` | warm grey-ivory | dark grey | Quiet fills: inactive tracks, skeletons. |
+| `stripe` | a step darker than `muted` | same as `muted` | Every second body row of a table. |
+| `muted-foreground` | warm grey | mid grey | Secondary text. Reaches 4.5:1 on `background`, `muted`, `stripe`, and `accent`. |
+| `accent` | a step darker than `stripe` | a step lighter than `muted` | Hover fills and the selected table row. |
 | `destructive` | red | red | Errors and dangerous actions. |
 | `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
 | `border` / `input` / `ring` | warm hairline | dark hairline | Hairlines, field borders, focus rings. `ring` is the accent. |
@@ -402,7 +403,7 @@ generates each new piece with its full file set.
   40 px apart.
 - **Tables.** A 2 px ink rule above the header, a 1 px ink rule under it, and
   a 1 px ink rule closes the table. Rows alternate: every second body row
-  takes the `muted` stripe, so the eye holds its row across a wide table.
+  takes the `stripe` fill, so the eye holds its row across a wide table.
   Rows have no hairlines between them. The header has no fill, and its labels
   are `muted-foreground` in semibold. Numbers are mono and right-aligned. A
   row under the pointer and a selected row take the `accent` fill, and a
