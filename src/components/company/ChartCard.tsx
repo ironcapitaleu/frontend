@@ -1,0 +1,256 @@
+import * as React from "react";
+
+import { Button } from "@/components/ui/button";
+import {
+	Card,
+	CardAction,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@/components/ui/card";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import { MISSING, MISSING_INK } from "../screener/format";
+
+/** The first column stays fixed below 1024 px and keeps the fill of its row. */
+const FIRST_COLUMN = "max-lg:sticky max-lg:left-0 max-lg:z-10 bg-inherit";
+
+/** One period of a chart, such as a fiscal year or a quarter. */
+export interface ChartPeriod {
+	/** The label on the axis and in the table, such as `FY2025` or `Q3 FY2025`. */
+	readonly label: string;
+	/** The last day of the period as an ISO date, such as `2025-09-27`. It sets the order. */
+	readonly end: string;
+}
+
+/** The value of one series in one period. */
+export interface ChartPoint {
+	/** The value, or `null` for a missing value. A missing value never reads as 0. */
+	readonly value: number | null;
+	/** `true` when the value is derived, such as a quarter that the full year minus three quarters gives. */
+	readonly derived?: boolean;
+}
+
+/** One series of a chart, such as revenue. */
+export interface ChartSeries {
+	/** A key that is unique in the chart. */
+	readonly key: string;
+	/** The name in the legend and in the first column of the table. */
+	readonly name: string;
+	/** One point per period. `points[i]` is the value for `periods[i]`. */
+	readonly points: readonly ChartPoint[];
+	/** Writes a value in the unit of the series, such as `$212.0B` or `8.3%`. */
+	readonly format: (value: number) => string;
+}
+
+/** The periods and the series of a chart. The chart draws them, and the "Data" table lists them. */
+export interface ChartSeriesProps {
+	/** The periods in any order. The chart draws them oldest first. */
+	readonly periods: readonly ChartPeriod[];
+	/** The series in the order of the legend. */
+	readonly series: readonly ChartSeries[];
+}
+
+/** One cell of the "Data" table: a missing value or a written value. */
+export type DataCell =
+	| { readonly kind: "missing" }
+	| {
+			readonly kind: "value";
+			readonly text: string;
+			readonly derived: boolean;
+	  };
+
+/** One row of the "Data" table: a series with one cell per period. */
+export interface DataRow {
+	readonly key: string;
+	readonly name: string;
+	readonly cells: readonly DataCell[];
+}
+
+/** The "Data" table of a chart: the periods newest first and one row per series. */
+export interface DataTable {
+	readonly periods: readonly ChartPeriod[];
+	readonly rows: readonly DataRow[];
+}
+
+/** Props for {@link ChartCard}. */
+export interface ChartCardProps
+	extends Omit<React.ComponentProps<"div">, "title"> {
+	/** The number of the card, such as `1.7`. A card off the company page leaves it out. */
+	number?: string;
+	/** The title without its number, such as `Research and Development`. */
+	title: string;
+	/** The muted line under the title. It names the periods and the unit. */
+	caption: React.ReactNode;
+	/** The chart that the card shows until the reader presses "Data". */
+	chart: React.ReactNode;
+	/** The periods and the series that the chart draws. The "Data" table lists them. */
+	data: ChartSeriesProps;
+}
+
+/**
+ * The card of a chart (DESIGN.md §3 "Charts" and §8 "Shared Layout"). The 2 px
+ * rule opens it, and the serif title and the muted caption follow. The "Data"
+ * button at the right of the title swaps the chart for a table of the same
+ * values, and then reads "Chart". The table has one row per series and one
+ * column per period, newest first. A missing value is a dimmed `—`, and a
+ * derived value takes a dotted underline. The choice holds while the card
+ * stays on the page.
+ */
+export function ChartCard({
+	number,
+	title,
+	caption,
+	chart,
+	data,
+	className,
+	...props
+}: ChartCardProps) {
+	const titleId = React.useId();
+	const contentId = React.useId();
+	const [showsTable, setShowsTable] = React.useState(false);
+
+	return (
+		<Card
+			role="region"
+			aria-labelledby={titleId}
+			className={className}
+			{...props}
+		>
+			<CardHeader>
+				<CardTitle>
+					<h2 id={titleId} className="font-serif text-xl font-normal">
+						{number ? `${number} ${title}` : title}
+					</h2>
+				</CardTitle>
+				<CardDescription>{caption}</CardDescription>
+				<CardAction>
+					<Button
+						variant={showsTable ? "inverted" : "outline"}
+						size="sm"
+						className="btn-tactile print:hidden"
+						aria-pressed={showsTable}
+						aria-controls={contentId}
+						onClick={() => setShowsTable(!showsTable)}
+					>
+						{showsTable ? "Chart" : "Data"}
+					</Button>
+				</CardAction>
+			</CardHeader>
+			<CardContent id={contentId}>
+				{showsTable ? (
+					<ChartDataTable table={toDataTable(data)} labelledBy={titleId} />
+				) : (
+					chart
+				)}
+			</CardContent>
+		</Card>
+	);
+}
+
+/**
+ * Builds the "Data" table of a chart. The periods run newest first, by their
+ * end date. Each series gives one row, in the order of the legend. A point
+ * that is `null` or absent gives a missing cell.
+ */
+export function toDataTable({ periods, series }: ChartSeriesProps): DataTable {
+	const order = periods
+		.map((period, index) => ({ period, index }))
+		.sort((a, b) => b.period.end.localeCompare(a.period.end));
+	return {
+		periods: order.map(({ period }) => period),
+		rows: series.map(({ key, name, points, format }) => ({
+			key,
+			name,
+			cells: order.map(({ index }) => toDataCell(points[index], format)),
+		})),
+	};
+}
+
+function toDataCell(
+	point: ChartPoint | undefined,
+	format: (value: number) => string,
+): DataCell {
+	if (point === undefined || point.value === null) return { kind: "missing" };
+	return {
+		kind: "value",
+		text: format(point.value),
+		derived: point.derived === true,
+	};
+}
+
+function ChartDataTable({
+	table,
+	labelledBy,
+}: {
+	table: DataTable;
+	labelledBy: string;
+}) {
+	return (
+		<Table aria-labelledby={labelledBy}>
+			<TableHeader>
+				<TableRow>
+					<TableHead scope="col" className={FIRST_COLUMN}>
+						<span className="sr-only">Series</span>
+					</TableHead>
+					{table.periods.map((period) => (
+						<TableHead
+							key={period.end}
+							scope="col"
+							className="text-right font-monospace"
+						>
+							{period.label}
+						</TableHead>
+					))}
+				</TableRow>
+			</TableHeader>
+			<TableBody>
+				{table.rows.map((row) => (
+					<TableRow key={row.key}>
+						<TableHead scope="row" className={cn(FIRST_COLUMN, "font-normal")}>
+							{row.name}
+						</TableHead>
+						{row.cells.map((cell, index) => (
+							<TableCell
+								key={table.periods[index].end}
+								className="text-right font-monospace"
+							>
+								<DataCellText cell={cell} />
+							</TableCell>
+						))}
+					</TableRow>
+				))}
+			</TableBody>
+		</Table>
+	);
+}
+
+function DataCellText({ cell }: { cell: DataCell }) {
+	if (cell.kind === "missing") {
+		return (
+			<>
+				<span aria-hidden="true" className={MISSING_INK}>
+					{MISSING}
+				</span>
+				<span className="sr-only">no value</span>
+			</>
+		);
+	}
+	if (!cell.derived) return cell.text;
+	return (
+		<>
+			<span className="underline decoration-dotted underline-offset-4">
+				{cell.text}
+			</span>
+			<span className="sr-only">, derived</span>
+		</>
+	);
+}
