@@ -152,11 +152,10 @@ STA-224 writes the errors in `src/lib/company/errors.ts`, on the model of
 
 ### The `CompanySource` port
 
-The company file feeds the page through a second port, `CompanySource`, with
-one method that returns the five sections of `CompanyFile`
-([ADR 0005](../../docs/adr/0005-company-page-on-the-company-file.md)). The
-page still reads the sample data through `CompanyGateway` until it moves to
-`CompanySource`.
+`CompanySource` is a second port, with one method that returns the five
+sections of `CompanyFile`
+([ADR 0005](../../docs/adr/0005-company-page-on-the-company-file.md)). No page
+reads it yet. The company page reads the sample data through `CompanyGateway`.
 
 ```mermaid
 classDiagram
@@ -178,6 +177,9 @@ classDiagram
     class InvalidCompanyFile {
         +field: string
     }
+    class UnequalColumnLengths {
+        +column: string
+    }
     CompanySource <|.. fileCompanySource
     CompanySource ..> Ticker : takes
     CompanySource ..> MissingCompany : rejects with
@@ -185,6 +187,7 @@ classDiagram
     CompanySource ..> InvalidCompanyList : rejects with
     CompanySource ..> UnexpectedSchemaVersion : rejects with
     CompanySource ..> InvalidCompanyFile : rejects with
+    CompanySource ..> UnequalColumnLengths : rejects with
 ```
 
 `fileCompanySource` resolves the ticker to a CIK through `companies.json`,
