@@ -972,7 +972,8 @@ The page reads through the `CompanySource` port (AGENTS.md "Dependency
 Injection & Ports") and needs only the `annual` and `quarterly` blocks of
 `financials`. The hook `useComparisonSeries` loads the company of each slot,
 all in parallel and each once, and `toComparisonCompany` in
-`src/lib/sideBySide/series.ts` maps each file to the series of the metrics:
+`src/lib/sideBySide/series.ts` maps each file to the series of the metrics.
+No page calls the hook yet:
 
 | Metric | Gold field |
 | ------ | ---------- |
