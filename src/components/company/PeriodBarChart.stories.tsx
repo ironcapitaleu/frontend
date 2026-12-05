@@ -647,13 +647,14 @@ export const DataChangesUnderPointer: Story = {
 
 /** Shows a chart whose parent builds new arrays of the same data on each render. */
 function ChartThatRerenders() {
-	const [, setRenders] = useState(0);
+	const [renders, setRenders] = useState(0);
 	const data = latest(APPLE_REVENUE_AND_NET_INCOME, 5);
 	return (
 		<div className="grid gap-2">
 			<button type="button" onClick={() => setRenders((count) => count + 1)}>
 				Render again
 			</button>
+			<output>Renders: {renders}</output>
 			<PeriodBarChart {...data} label="Revenue and net income" />
 		</div>
 	);
@@ -674,7 +675,7 @@ export const SameDataUnderPointer: Story = {
 		});
 		// `click()` sends no pointerdown, so the tap-outside handler stays out of this test.
 		within(canvasElement).getByRole("button", { name: "Render again" }).click();
-		await new Promise((resolve) => setTimeout(resolve, 100));
+		await within(canvasElement).findByText("Renders: 1");
 		const expectedResult = true;
 
 		const result = tooltip() !== null;
