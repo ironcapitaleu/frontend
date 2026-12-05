@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	type Dispatch,
+	type MutableRefObject,
+	type SetStateAction,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { useCompanySource } from "../contexts/CompanySourceContext";
 import { MissingCompany } from "../lib/company/errors";
@@ -70,9 +78,10 @@ interface Outcomes {
  *
  * The hook loads all companies in parallel, and each symbol once until
  * `retry` asks for it again. A slot that a reader adds starts one new load and
- * leaves the other companies as they are. A ticker that no company has, or that `Ticker.parse` rejects, gives the
- * `missing` state. Every other error gives `failed`, such as a failed fetch
- * or a company file with an unknown `schema_version`.
+ * leaves the other companies as they are. A ticker that no company has, or
+ * that `Ticker.parse` rejects, gives the `missing` state. Every other error
+ * gives `failed`, such as a failed fetch or a company file with an unknown
+ * `schema_version`.
  *
  * @param tickers - The ticker of each slot, in slot order. `null` is a free slot.
  * @throws Error when used outside a `CompanySourceProvider`.
@@ -85,7 +94,6 @@ export function useComparisonSeries(
 		ticker === null ? null : toSymbol(ticker),
 	);
 	const symbolsKey = JSON.stringify(symbols);
-	const [attempt, setAttempt] = useState(0);
 	const [outcomes, setOutcomes] = useState<Outcomes>({
 		source,
 		bySymbol: new Map(),
@@ -96,36 +104,22 @@ export function useComparisonSeries(
 		if (loads.current.source !== source) {
 			loads.current = { source, tokens: new Map() };
 		}
-		const { tokens } = loads.current;
 		const wanted = JSON.parse(symbolsKey) as (string | null)[];
 		for (const symbol of wanted) {
-			if (symbol !== null && !tokens.has(symbol)) {
-				const token = {};
-				tokens.set(symbol, token);
-				loadCompany(source, symbol).then((outcome) => {
-					if (loads.current.tokens.get(symbol) === token) {
-						setOutcomes((previous) => ({
-							source,
-							bySymbol: new Map(
-								previous.source === source ? previous.bySymbol : [],
-							).set(symbol, outcome),
-						}));
-					}
-				});
+			if (symbol !== null && !loads.current.tokens.has(symbol)) {
+				startLoad(loads, symbol, setOutcomes);
 			}
 		}
-		// `attempt` is a dependency only to run the effect again after `retry`.
-	}, [source, symbolsKey, attempt]);
+	}, [source, symbolsKey]);
 
 	const retry = useCallback((ticker: string) => {
 		const symbol = toSymbol(ticker);
-		loads.current.tokens.delete(symbol);
 		setOutcomes((previous) => {
 			const bySymbol = new Map(previous.bySymbol);
 			bySymbol.delete(symbol);
 			return { source: previous.source, bySymbol };
 		});
-		setAttempt((count) => count + 1);
+		startLoad(loads, symbol, setOutcomes);
 	}, []);
 
 	const bySymbol =
@@ -137,6 +131,30 @@ export function useComparisonSeries(
 		symbols,
 	);
 	return { ...series, retry };
+}
+
+/**
+ * Starts a load of `symbol` through the source of `loads`, under a new token.
+ * The outcome counts only while that token is still the one of the symbol.
+ */
+function startLoad(
+	loads: MutableRefObject<Loads>,
+	symbol: string,
+	setOutcomes: Dispatch<SetStateAction<Outcomes>>,
+): void {
+	const { source, tokens } = loads.current;
+	const token = {};
+	tokens.set(symbol, token);
+	loadCompany(source, symbol).then((outcome) => {
+		if (loads.current.tokens.get(symbol) === token) {
+			setOutcomes((previous) => ({
+				source,
+				bySymbol: new Map(
+					previous.source === source ? previous.bySymbol : [],
+				).set(symbol, outcome),
+			}));
+		}
+	});
 }
 
 /** Writes a ticker the way the hook keys its loads: trimmed and in upper case. */
