@@ -135,15 +135,22 @@ export function cellText(column: NumberColumn, row: ScreenerRow): string {
 /**
  * The ink class of the cell of `column` in `row`. A missing value is dimmed.
  * A column with a tone takes `positive` or `negative` by sign. Any other cell
- * returns `undefined` and keeps the `foreground` ink of the row.
+ * returns `null` and keeps the `foreground` ink of the row.
  */
-export function cellInk(
-	column: NumberColumn,
-	row: ScreenerRow,
-): string | undefined {
+export function cellInk(column: NumberColumn, row: ScreenerRow): string | null {
 	const value = row[column.field];
 	if (value === null) return MISSING_INK;
-	return column.toneOf ? CHANGE_TONE_CLASS[column.toneOf(value)] : undefined;
+	return column.toneOf ? CHANGE_TONE_CLASS[column.toneOf(value)] : null;
+}
+
+/**
+ * The accessible name of the sort button of `column`. It holds the visible
+ * header, so a reader who speaks the header text finds the button.
+ */
+export function headerName(column: NumberColumn): string {
+	return column.label.toLowerCase().includes(column.short.toLowerCase())
+		? column.label
+		: `${column.short}, ${column.label}`;
 }
 
 /** The columns before the number columns: the company. */

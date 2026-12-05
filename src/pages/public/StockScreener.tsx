@@ -92,8 +92,8 @@ interface StockScreenerProps {
  * result opens the company preview.
  *
  * The filters and the preview read the sample stocks. The table, the medians,
- * and the cards read the rows that `sampleRow` makes of them, so every figure
- * reads as a dash, and the sort orders rows of equal figures.
+ * and the cards read the rows that `sampleRow` makes of them. Every figure
+ * reads as a dash, so a sort keeps the sample order.
  *
  * From 1024 px the filter rail sits left of the results. Below it, the rail
  * moves into a sheet behind a "Filters" button. Below 768 px, the table turns

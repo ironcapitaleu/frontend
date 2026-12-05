@@ -89,14 +89,21 @@ export const Empty: Story = {
 export const Mobile: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	play: async ({ canvasElement }) => {
-		const expectedResult = 2;
+		// The fifth cell fills the width of the grid, so no hole in the border
+		// color shows beside it.
+		const expectedResult = { columns: 2, fifthCellFillsTheRow: true };
 
 		// Deviation from TESTING.md §2.2: a `dl` has no role to query by, so
 		// the grid is found by its tag.
 		const grid = canvasElement.querySelector("dl") as HTMLElement;
-		const result = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+		const fifth = grid.lastElementChild as HTMLElement;
+		const result = {
+			columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+			fifthCellFillsTheRow:
+				Math.abs(fifth.getBoundingClientRect().width - grid.clientWidth) < 1,
+		};
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

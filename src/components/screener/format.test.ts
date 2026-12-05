@@ -203,6 +203,26 @@ describe("formatAmount", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should write the amount with one decimal when it is under one thousand", () => {
+		const amount = 500;
+
+		const expectedResult = "500.0";
+
+		const result = formatAmount(amount);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write trillions with one decimal when the amount is very large", () => {
+		const amount = 2_340_000_000_000;
+
+		const expectedResult = "2.3T";
+
+		const result = formatAmount(amount);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should write a true minus when the amount is negative", () => {
 		const freeCashFlow = -46_892_000_000;
 

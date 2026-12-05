@@ -82,6 +82,16 @@ describe("companyDetail", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should print the ticker alone when the row has no quarter end", () => {
+		const row = makeScreenerRow({ latestQuarterEnd: null });
+
+		const expectedResult = "ACME";
+
+		const result = companyDetail(row);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should print a dash when the row has neither a ticker nor a quarter end", () => {
 		const row = makeScreenerRow({ ticker: null, latestQuarterEnd: null });
 
@@ -189,7 +199,7 @@ describe("cellInk", () => {
 	it("should keep the foreground ink when the shares grow over one year", () => {
 		const row = makeScreenerRow({ sharesChange1y: 0.013883 });
 
-		const expectedResult = undefined;
+		const expectedResult = null;
 
 		const result = cellInk(COLUMNS.sharesChange1y, row);
 
@@ -199,7 +209,7 @@ describe("cellInk", () => {
 	it("should keep the foreground ink when the shares shrink over one year", () => {
 		const row = makeScreenerRow({ sharesChange1y: -0.016313 });
 
-		const expectedResult = undefined;
+		const expectedResult = null;
 
 		const result = cellInk(COLUMNS.sharesChange1y, row);
 
@@ -209,7 +219,7 @@ describe("cellInk", () => {
 	it("should keep the foreground ink when net debt is below zero", () => {
 		const row = makeScreenerRow({ netDebt: -33_419_000_000 });
 
-		const expectedResult = undefined;
+		const expectedResult = null;
 
 		const result = cellInk(COLUMNS.netDebt, row);
 
@@ -219,7 +229,7 @@ describe("cellInk", () => {
 	it("should keep the foreground ink when net debt is above zero", () => {
 		const row = makeScreenerRow({ netDebt: 117_342_000_000 });
 
-		const expectedResult = undefined;
+		const expectedResult = null;
 
 		const result = cellInk(COLUMNS.netDebt, row);
 

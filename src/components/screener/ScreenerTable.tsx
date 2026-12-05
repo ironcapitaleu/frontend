@@ -20,6 +20,7 @@ import {
 	cellInk,
 	cellText,
 	companyDetail,
+	headerName,
 } from "./ScreenerTable.logic";
 import { MISSING, MISSING_INK } from "./format";
 import type { NumericRowField, SortConfig } from "./screener.logic";
@@ -211,7 +212,7 @@ function SortableHead({
 		>
 			<button
 				type="button"
-				aria-label={column.label}
+				aria-label={headerName(column)}
 				onClick={() => onSort(column.field)}
 				className={cn(
 					"inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
