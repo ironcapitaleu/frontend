@@ -38,7 +38,7 @@ export type MainTickerLookup = (ticker: string) => string | null;
 
 /**
  * The company in one slot. `known` is `false` when no company has the ticker.
- * Such an entry keeps its slot until the reader removes it (ADR 0007).
+ * Such an entry keeps its slot until the reader removes it.
  */
 export interface SideBySideEntry {
 	/** The main ticker of a known company, or the entry in upper case. */
@@ -132,16 +132,21 @@ function parseCompanies(
 	lookup: MainTickerLookup,
 ): (SideBySideEntry | null)[] {
 	const seen = new Set<string>();
-	const slots = raw.split(",").map((text): SideBySideEntry | null => {
-		const entry = resolveEntry(text, lookup);
-		if (entry === null || seen.has(entry.ticker)) {
-			return null;
-		}
-		seen.add(entry.ticker);
-		return entry;
-	});
+	// Emptying a second entry never moves a later entry, so the slice can come
+	// first. The lookup then runs on five entries at most.
+	const slots = raw
+		.split(",")
+		.slice(0, SIDE_BY_SIDE_SLOT_COUNT)
+		.map((text): SideBySideEntry | null => {
+			const entry = resolveEntry(text, lookup);
+			if (entry === null || seen.has(entry.ticker)) {
+				return null;
+			}
+			seen.add(entry.ticker);
+			return entry;
+		});
 
-	return dropTrailingFreeSlots(slots.slice(0, SIDE_BY_SIDE_SLOT_COUNT));
+	return dropTrailingFreeSlots(slots);
 }
 
 function resolveEntry(

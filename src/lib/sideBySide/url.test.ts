@@ -165,10 +165,38 @@ describe("cleaning rules of DESIGN.md §9", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should empty a second entry before it drops the entries after the fifth", () => {
+	it("should keep the entries after the fifth out when an earlier entry is emptied", () => {
 		const expectedResult = "companies=AAPL,,MSFT,NVDA,AMZN";
 
 		const result = clean("companies=AAPL,AAPL,MSFT,NVDA,AMZN,META");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should empty a second unknown entry when the URL names the same unknown ticker twice", () => {
+		const expectedResult = "companies=ZZZZ,,AAPL";
+
+		const result = clean("companies=zzzz,ZZZZ,AAPL");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should resolve a ticker when the entry has spaces around it", () => {
+		const expectedResult = "companies=AAPL,MSFT";
+
+		const result = clean("companies=%20aapl%20,+msft");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write the main ticker in upper case when the lookup returns lower case", () => {
+		const lowerCaseLookup: MainTickerLookup = (ticker) =>
+			lookup(ticker)?.toLowerCase() ?? null;
+		const expectedResult = "companies=GOOGL";
+
+		const result = writeSideBySideQuery(
+			parseSideBySideQuery("companies=GOOG", lowerCaseLookup),
+		);
 
 		expect(result).toBe(expectedResult);
 	});
