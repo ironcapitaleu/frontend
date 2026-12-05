@@ -52,8 +52,9 @@ To write an ADR:
    one. Add 1, and use four digits. If `docs/adr/` does not exist yet, create it and start at `0001`. Name
    the file `NNNN-<short-description>.md`, with a few kebab-case words that name the subject.
    The unit test `scripts/adr-numbers.test.mjs` fails when two ADRs share a number, or when the
-   `# ADR NNNN:` title differs from the file name prefix. If it fails after you merge `dev`,
-   give your ADR the next free number.
+   `# ADR NNNN:` title differs from the file name prefix. `docs/adr/` holds ADR files only. If
+   the test fails after you merge `dev`, give your ADR the next free number in its file name, its
+   title, and each link to it.
 5. **Write the ADR** from the template. Follow the `plain-english` skill.
 6. **Link it.** Each design doc that describes the affected code links to the ADR. No source file,
    such as a `.ts`, `.tsx`, or `.css` file, links or names it. If the code looks wrong without the

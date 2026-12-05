@@ -33,12 +33,15 @@ function titleNumber(fileName) {
 // The ADR file names whose number prefix another ADR file also carries.
 function filesWithSharedNumber() {
 	const fileNames = adrFileNames();
-	return fileNames.filter((fileName) =>
-		fileNames.some(
-			(other) =>
-				other !== fileName && fileNumber(other) === fileNumber(fileName),
-		),
-	);
+	return fileNames.filter((fileName) => {
+		const number = fileNumber(fileName);
+		return (
+			number !== null &&
+			fileNames.some(
+				(other) => other !== fileName && fileNumber(other) === number,
+			)
+		);
+	});
 }
 
 // The ADR file names whose title number differs from the file name prefix.
