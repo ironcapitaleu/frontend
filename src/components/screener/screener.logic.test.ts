@@ -117,7 +117,6 @@ describe("filterRows", () => {
 			label: "the name, with spaces around",
 			expected: ["1"],
 		},
-		{ search: "  ", label: "anything, as only spaces", expected: ["1", "2"] },
 	])(
 		"should keep the rows that match $label when the search is set",
 		({ search, expected }) => {
@@ -131,6 +130,17 @@ describe("filterRows", () => {
 			expect(result).toEqual(expectedResult);
 		},
 	);
+
+	it("should keep every row when the search holds only spaces", () => {
+		const rows = [makeRow("1"), makeRow("2")];
+		const filters = withFilters({ search: "  " });
+
+		const expectedResult = ["1", "2"];
+
+		const result = ciks(filterRows(rows, filters));
+
+		expect(result).toEqual(expectedResult);
+	});
 
 	it.each(BOUNDS)(
 		"should keep the row at the bound and drop the row beyond it when $field is set",

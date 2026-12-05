@@ -58,7 +58,7 @@ Counted on 2026-12-05 in `screener.json` of the gold release `2026-12-05-1fd6d41
 
 ## Consequences
 
-- Revenue ≥ 1B keeps a company that reports ¥1.2B of revenue, about $8M. A sort by an amount mixes
+- Revenue ≥ 1B keeps a company that reports ₩1.2B of revenue, about $0.9M. A sort by an amount mixes
   currencies in the same way. This holds for 29 rows until STA-787 lands.
 - A ratio filter compares like with like in every currency.
 - A component that formats a bound reads the unit from the filter, not from the value.
@@ -74,5 +74,6 @@ Counted on 2026-12-05 in `screener.json` of the gold release `2026-12-05-1fd6d41
   counted on 2026-12-05.
 - The reviews of [ironcapitaleu/frontend#444](https://github.com/ironcapitaleu/frontend/pull/444)
   (accessed 2026-12-05).
-- The answer of the project lead in the session of STA-726 on 2026-12-05: the currency rule moves
-  to a later ticket, and the bound shape gets this ADR.
+- The answers of the project lead on the currency rule and on this ADR, quoted word for word
+  ([STA-726 comment `dca45939`](https://linear.app/state-machine/issue/STA-726#comment-dca45939),
+  accessed 2026-12-05).
