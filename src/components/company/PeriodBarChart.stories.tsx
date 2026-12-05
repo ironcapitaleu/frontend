@@ -14,6 +14,7 @@ const QUARTER_WINDOW = 20;
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const meta = parseCompanyFile(goldCompanyFiles.META);
+const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
 
 const usd = (value: number) => formatInUnit(value, "usd");
 const percent = (value: number) => formatInUnit(value, "percent");
@@ -161,6 +162,18 @@ const MISSING_AND_ZERO: ChartSeriesProps = {
 			points: [2e9, 2.2e9, 2.4e9, 2.5e9, 2.7e9].map((value) => ({ value })),
 			format: usd,
 		},
+	],
+};
+
+/** Amazon research and development: the file holds no value for it. */
+const AMAZON_RESEARCH_DEVELOPMENT: ChartSeriesProps = {
+	periods: toChartPeriods(amazon.financials.annual.periods),
+	series: [
+		lineSeries(
+			amazon.financials.annual,
+			"ResearchDevelopment",
+			"Research and development",
+		),
 	],
 };
 
@@ -355,6 +368,37 @@ export const MissingAndZero: Story = {
 /** A missing value and a reported zero in the light theme. */
 export const MissingAndZeroLight: Story = {
 	...MissingAndZero,
+	globals: { theme: "light" },
+};
+
+/**
+ * Play test: the Amazon file holds no research and development. The chart
+ * draws no plot, no bar, and no zero, and says that the file holds no values.
+ */
+export const NoValues: Story = {
+	args: {
+		...AMAZON_RESEARCH_DEVELOPMENT,
+		label: "Research and development, FY2014 to FY2025",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			text: "The company file holds no values for this chart.",
+			plots: 0,
+		};
+
+		const result = {
+			text: canvasElement.querySelector('[data-slot="period-bar-chart"]')
+				?.textContent,
+			plots: canvasElement.querySelectorAll("svg.recharts-surface").length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** No values, in the light theme. */
+export const NoValuesLight: Story = {
+	...NoValues,
 	globals: { theme: "light" },
 };
 
