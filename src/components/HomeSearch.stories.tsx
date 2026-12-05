@@ -113,7 +113,7 @@ export const Failed: Story = {
 		const canvas = within(canvasElement);
 		await userEvent.type(canvas.getByRole("combobox"), "a");
 		await expect(await canvas.findByRole("status")).toHaveTextContent(
-			"The company list did not load. Try again later.",
+			"The company list did not load. Type to try again.",
 		);
 	},
 };

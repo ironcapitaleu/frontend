@@ -2,7 +2,8 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes, useParams } from "react-router";
 import { describe, expect, it } from "vitest";
 
-import type { CompanySource } from "../lib/company/source";
+import { FailedCompanyRequest } from "../lib/company/errors";
+import type { CompanyListing, CompanySource } from "../lib/company/source";
 import { alwaysLoadedCompanySource } from "../test/fixtures/company/always-loaded";
 import { render, screen } from "../test/render";
 import HomeSearch from "./HomeSearch";
@@ -34,7 +35,79 @@ const withTickerlessCompany: CompanySource = {
 	],
 };
 
+/** A source whose list waits until the test calls `answer`. */
+function answeredByTest(): { source: CompanySource; answer: () => void } {
+	const loaded = alwaysLoadedCompanySource();
+	let answer = () => {};
+	const listings = new Promise<readonly CompanyListing[]>((resolve) => {
+		answer = () => {
+			loaded.listCompanies().then(resolve);
+		};
+	});
+	return {
+		source: { ...loaded, listCompanies: () => listings },
+		answer: () => answer(),
+	};
+}
+
+/** A source whose first list request fails and whose later ones serve the fixtures. */
+function failingOnce(): CompanySource {
+	const loaded = alwaysLoadedCompanySource();
+	let calls = 0;
+	return {
+		...loaded,
+		listCompanies: () => {
+			calls += 1;
+			return calls === 1
+				? Promise.reject(new FailedCompanyRequest())
+				: loaded.listCompanies();
+		},
+	};
+}
+
 describe("HomeSearch", () => {
+	it("should open the first match once the list arrives when Enter is pressed while it loads", async () => {
+		const { source, answer } = answeredByTest();
+		const user = renderSearch(source);
+		await user.type(screen.getByRole("combobox"), "aapl{Enter}");
+		answer();
+
+		const expectedResult = "Opened AAPL";
+
+		const result = await screen.findByText(/Opened/);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should load the list again when the visitor types after a failed load", async () => {
+		const user = renderSearch(failingOnce());
+		const field = screen.getByRole("combobox");
+		await user.type(field, "a");
+		await screen.findByText(/did not load/);
+		await user.type(field, "apl");
+
+		const expectedResult = "Apple Inc.";
+
+		const result = await screen.findByRole("option", { name: /Apple/ });
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should show the matches again when the field gets focus after a blur", async () => {
+		const user = renderSearch();
+		const field = screen.getByRole("combobox");
+		await user.type(field, "aapl");
+		await screen.findByRole("option", { name: /Apple/ });
+		await user.tab();
+		await user.click(field);
+
+		const expectedResult = "true";
+
+		const result = field.getAttribute("aria-expanded");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should open the first match when Enter is pressed without an active match", async () => {
 		const user = renderSearch();
 		await user.type(screen.getByRole("combobox"), "goog");

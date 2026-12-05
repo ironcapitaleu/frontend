@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
@@ -23,9 +23,9 @@ function renderListings(source: CompanySource, requested = true) {
 	);
 }
 
-async function settled(hook: { current: CompanyListingsState }) {
+async function settled(hook: { current: { state: CompanyListingsState } }) {
 	await waitFor(() => {
-		if (hook.current.status === "loading") throw new Error("loading");
+		if (hook.current.state.status === "loading") throw new Error("loading");
 	});
 }
 
@@ -51,7 +51,7 @@ describe("useCompanyListings", () => {
 
 		const expectedResult = { status: "idle" };
 
-		const result = hook.current;
+		const result = hook.current.state;
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -76,7 +76,7 @@ describe("useCompanyListings", () => {
 
 		const expectedResult = { status: "loading" };
 
-		const result = hook.current;
+		const result = hook.current.state;
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -88,7 +88,9 @@ describe("useCompanyListings", () => {
 		const expectedResult = 6;
 
 		const result =
-			hook.current.status === "loaded" ? hook.current.listings.length : null;
+			hook.current.state.status === "loaded"
+				? hook.current.state.listings.length
+				: null;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -103,7 +105,7 @@ describe("useCompanyListings", () => {
 
 		const expectedResult = "loaded";
 
-		const result = hook.current.status;
+		const result = hook.current.state.status;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -117,7 +119,7 @@ describe("useCompanyListings", () => {
 			error: new FailedCompanyRequest(),
 		};
 
-		const result = hook.current;
+		const result = hook.current.state;
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -135,8 +137,32 @@ describe("useCompanyListings", () => {
 
 		const expectedResult = { status: "failed", error };
 
-		const result = hook.current;
+		const result = hook.current.state;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should load the list again when retry is called after a failure", async () => {
+		let calls = 0;
+		const loaded = alwaysLoadedCompanySource();
+		const source: CompanySource = {
+			...loaded,
+			listCompanies: () => {
+				calls += 1;
+				return calls === 1
+					? Promise.reject(new FailedCompanyRequest())
+					: loaded.listCompanies();
+			},
+		};
+		const { result: hook } = renderListings(source);
+		await settled(hook);
+		act(() => hook.current.retry());
+		await settled(hook);
+
+		const expectedResult = "loaded";
+
+		const result = hook.current.state.status;
+
+		expect(result).toBe(expectedResult);
 	});
 });

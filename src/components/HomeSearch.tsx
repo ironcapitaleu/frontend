@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useId, useMemo, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 import SearchBar from "@/components/SearchBar";
@@ -21,6 +21,8 @@ const LABEL = "Search by ticker or company";
  *
  * The arrow keys move through the matches, Enter opens the active match or
  * the first one, and Escape closes the panel. A click opens a match too.
+ * Enter while the list loads opens the first match once the list arrives.
+ * After a failed load, the next input loads the list again.
  */
 function HomeSearch() {
 	const navigate = useNavigate();
@@ -29,7 +31,8 @@ function HomeSearch() {
 	const [open, setOpen] = useState(false);
 	const [activeIndex, setActiveIndex] = useState(-1);
 	const [requested, setRequested] = useState(false);
-	const state = useCompanyListings(requested);
+	const [enterPending, setEnterPending] = useState(false);
+	const { state, retry } = useCompanyListings(requested);
 	const matches = useMemo(
 		() =>
 			state.status === "loaded" ? matchCompanies(state.listings, query) : [],
@@ -42,6 +45,17 @@ function HomeSearch() {
 		setOpen(false);
 		navigate(companyPath(listing));
 	};
+
+	useEffect(() => {
+		if (!enterPending || state.status === "loading") {
+			return;
+		}
+		setEnterPending(false);
+		if (state.status === "loaded" && matches.length > 0) {
+			setOpen(false);
+			navigate(companyPath(matches[0]));
+		}
+	}, [enterPending, state.status, matches, navigate]);
 
 	const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
 		const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -56,6 +70,13 @@ function HomeSearch() {
 		} else if (event.key === "Enter" && listShown) {
 			event.preventDefault();
 			openCompany(matches[Math.max(activeIndex, 0)]);
+		} else if (
+			event.key === "Enter" &&
+			panelShown &&
+			state.status === "loading"
+		) {
+			event.preventDefault();
+			setEnterPending(true);
 		} else if (event.key === "Escape" && panelShown) {
 			// Keeps the browser from clearing the search field on the same key.
 			event.preventDefault();
@@ -83,9 +104,12 @@ function HomeSearch() {
 					setQuery(event.target.value);
 					setOpen(true);
 					setActiveIndex(-1);
+					setEnterPending(false);
 					setRequested(true);
+					if (state.status === "failed") retry();
 				}}
 				onKeyDown={onKeyDown}
+				onFocus={() => setOpen(true)}
 				onBlur={() => setOpen(false)}
 			/>
 			<div
@@ -169,7 +193,7 @@ function MatchOption({
 
 function statusLine(status: string, query: string): string {
 	if (status === "failed") {
-		return "The company list did not load. Try again later.";
+		return "The company list did not load. Type to try again.";
 	}
 	if (status === "loaded") {
 		return `No company matches “${query.trim()}”.`;

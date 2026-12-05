@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useCompanySource } from "../contexts/CompanySourceContext";
 import type { CompanyListing, CompanySource } from "../lib/company/source";
@@ -10,9 +10,17 @@ export type CompanyListingsState =
 	| { readonly status: "loaded"; readonly listings: readonly CompanyListing[] }
 	| { readonly status: "failed"; readonly error: unknown };
 
-/** A finished load, with the source that gave it. */
+/** What `useCompanyListings` returns: the state, and a way to load again. */
+export interface CompanyListingsLoad {
+	readonly state: CompanyListingsState;
+	/** Starts a new load. The state returns to `loading` until it settles. */
+	readonly retry: () => void;
+}
+
+/** A finished load, with the source and the attempt that started it. */
 interface Settled {
 	readonly source: CompanySource;
+	readonly attempt: number;
 	readonly state: CompanyListingsState;
 }
 
@@ -26,14 +34,16 @@ interface Settled {
  * the error of the source. A source that throws instead of rejecting gives
  * `failed` too.
  *
- * The hook ties each load to the source instance. A new source starts a new
- * load. The hook ignores a result that arrives after the source changed or
- * after the component unmounted.
+ * The hook ties each load to the source instance and to the attempt. A new
+ * source or a call of `retry` starts a new load. The file adapter forgets a
+ * failed request, so a retry asks for the file again. The hook ignores a
+ * result that arrives after either changed or after the component unmounted.
  *
  * @throws Error when used outside a `CompanySourceProvider`.
  */
-export function useCompanyListings(requested: boolean): CompanyListingsState {
+export function useCompanyListings(requested: boolean): CompanyListingsLoad {
 	const source = useCompanySource();
+	const [attempt, setAttempt] = useState(0);
 	const [settled, setSettled] = useState<Settled | null>(null);
 
 	useEffect(() => {
@@ -42,7 +52,7 @@ export function useCompanyListings(requested: boolean): CompanyListingsState {
 		}
 		let current = true;
 		const finish = (state: CompanyListingsState) => {
-			if (current) setSettled({ source, state });
+			if (current) setSettled({ source, attempt, state });
 		};
 		// Deviation from `async`/`await`: an effect callback cannot be `async`,
 		// and `.then` with two handlers leaves no rejection unhandled.
@@ -59,10 +69,15 @@ export function useCompanyListings(requested: boolean): CompanyListingsState {
 		return () => {
 			current = false;
 		};
-	}, [source, requested]);
+	}, [source, requested, attempt]);
 
+	const retry = useCallback(() => setAttempt((previous) => previous + 1), []);
 	if (!requested) {
-		return { status: "idle" };
+		return { state: { status: "idle" }, retry };
 	}
-	return settled?.source === source ? settled.state : { status: "loading" };
+	const isCurrent =
+		settled !== null &&
+		settled.source === source &&
+		settled.attempt === attempt;
+	return { state: isCurrent ? settled.state : { status: "loading" }, retry };
 }
