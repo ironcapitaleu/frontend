@@ -685,10 +685,12 @@ accessed 2026-12-04) adds the field `axis` to each segment: `business` or
 `geographic`. When the page moves to version 2, Segments shows the business
 segments, and a switch above the cards shows the geographic ones.
 
-The page reads its data through the `CompanyGateway` port (AGENTS.md
-"Dependency Injection & Ports"). The file adapter resolves the ticker of the
-URL to a CIK through `companies.json`. It fetches the company file once and
-returns five sections in app-owned types. `parseCompanyFile` in
+The page reads its data through the `CompanySource` port (AGENTS.md
+"Dependency Injection & Ports"). The file adapter, `fileCompanySource`,
+resolves the ticker of the URL to a CIK through `companies.json`, which it
+fetches once per page load. It fetches the company file once and returns five
+sections in app-owned types. `CompanySourceProvider` injects the adapter, and
+the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 `src/lib/company/` maps the file to these sections:
 
 | Section | Gold field | Read by |
@@ -702,8 +704,9 @@ returns five sections in app-owned types. `parseCompanyFile` in
 A ticker that `Ticker.parse` rejects, or that `companies.json` does not list,
 renders the missing state. A company has a page when `companies.json`
 lists its ticker. The screener preview asks the same list, so the preview
-never links to a missing page. The fake gateways of the tests serve the six
-fixtures of `arkad/gold/fixtures/`.
+never links to a missing page. The fake sources of the tests serve the six
+fixtures in `src/test/fixtures/company/`, copies of `gold/fixtures/` of
+`arkad`.
 
 ### Tabs
 
