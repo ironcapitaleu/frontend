@@ -47,7 +47,7 @@ describe("App", () => {
 
 		await user.click(
 			within(await screen.findByRole("table")).getByRole("button", {
-				name: /^AAPL/,
+				name: /^Apple/,
 			}),
 		);
 		await user.click(

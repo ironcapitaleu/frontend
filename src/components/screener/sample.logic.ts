@@ -1,11 +1,11 @@
-// Pure filter, sort, and preset logic over the sample type `Stock`, with its
-// price fields. The screener components render the sample data through it.
+// Pure filter and preset logic over the sample type `Stock`, with its price
+// fields. The screener page filters the sample data through it.
 // `screener.logic.ts` holds the filters and the sort over `ScreenerRow`. Both
-// modules export `FilterState`, `EMPTY_FILTERS`, `FilterDescription`,
-// `SortDirection`, and `describeActiveFilters`, with other shapes. Code over
-// `ScreenerRow` imports them from `screener.logic.ts`.
+// modules export `FilterState`, `EMPTY_FILTERS`, `FilterDescription`, and
+// `describeActiveFilters`, with other shapes. Code over `ScreenerRow` imports
+// them from `screener.logic.ts`.
 
-/** A single screened security, in the shape the screener table renders. */
+/** A single screened security of the sample data, with its price fields. */
 export interface Stock {
 	readonly symbol: string;
 	readonly name: string;
@@ -44,15 +44,6 @@ export interface FilterState {
 	dividendYieldMin: string;
 	nearFiftyTwoWeekLow: boolean;
 	downLastMonth: string;
-}
-
-/** The direction a sortable column is ordered in. */
-export type SortDirection = "asc" | "desc";
-
-/** Which column the table is sorted by, and in which direction. */
-export interface SortConfig {
-	field: keyof Stock;
-	direction: SortDirection;
 }
 
 /** A named, ready-made screen the reader applies in one click. */
@@ -212,36 +203,6 @@ export function filterStocks(
 }
 
 /**
- * Returns the stocks ordered by `field` in `direction`. Strings compare with
- * locale ordering, numbers numerically. Rows whose value is `null` always sort
- * last, regardless of direction. Stable with respect to the input, which is not
- * mutated.
- *
- * @param stocks the rows to order — not mutated
- * @param field the column to sort by
- * @param direction ascending or descending
- */
-export function sortStocks(
-	stocks: readonly Stock[],
-	field: keyof Stock,
-	direction: SortDirection,
-): Stock[] {
-	return [...stocks].sort((a, b) => {
-		const av = a[field];
-		const bv = b[field];
-		if (av === null && bv === null) return 0;
-		if (av === null) return 1;
-		if (bv === null) return -1;
-		if (typeof av === "string" && typeof bv === "string") {
-			return direction === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
-		}
-		return direction === "asc"
-			? (av as number) - (bv as number)
-			: (bv as number) - (av as number);
-	});
-}
-
-/**
  * The strategies offered above the results. Each one is a plain
  * {@link FilterState}, so applying a preset is the same as setting its filters
  * by hand, and the reader can refine it afterwards. The list is fixed in code
@@ -306,24 +267,6 @@ export function findActivePreset(filters: FilterState): StrategyPreset | null {
 }
 
 /**
- * The median of the finite numbers in `values`, ignoring `null` and `NaN`
- * entries. Returns `null` when no number is left, so a caller renders a dash
- * instead of a misleading zero.
- */
-export function median(values: readonly (number | null)[]): number | null {
-	const sorted = values
-		.filter(
-			(value): value is number => value !== null && Number.isFinite(value),
-		)
-		.sort((a, b) => a - b);
-	if (sorted.length === 0) return null;
-	const middle = Math.floor(sorted.length / 2);
-	return sorted.length % 2 === 1
-		? sorted[middle]
-		: (sorted[middle - 1] + sorted[middle]) / 2;
-}
-
-/**
  * Describes each active criterion in `filters`, in the order of the filter
  * rail (`ScreenerFilterRail`): the universe, valuation, balance sheet,
  * shareholder yield, momentum, then the signals. The filter chips and the
@@ -381,20 +324,6 @@ export function describeActiveFilters(
 	}
 
 	return descriptions;
-}
-
-/**
- * The sort after the reader activates the header of `field`. A new column
- * sorts ascending, a second activation sorts descending, and a third removes
- * the sort.
- */
-export function nextSortConfig(
-	previous: SortConfig | null,
-	field: keyof Stock,
-): SortConfig | null {
-	if (!previous || previous.field !== field) return { field, direction: "asc" };
-	if (previous.direction === "asc") return { field, direction: "desc" };
-	return null;
 }
 
 /** A number with an explicit sign and a true minus: `+3`, `−3`, or `0`. */

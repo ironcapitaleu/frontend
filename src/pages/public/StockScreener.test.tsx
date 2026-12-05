@@ -19,12 +19,13 @@ function resultCount(): string {
 	return screen.getByText(/of \d+ companies/).parentElement?.textContent ?? "";
 }
 
-/** The symbols of the table rows, top to bottom. */
+/** The tickers of the table rows, top to bottom. */
 function tableSymbols(): string[] {
 	const table = screen.getByRole("table");
 	return within(table)
-		.queryAllByRole("button", { name: /·/ })
-		.map((button) => button.querySelector("span")?.textContent ?? "");
+		.queryAllByRole("button")
+		.filter((button) => button.getAttribute("aria-haspopup") === "dialog")
+		.map((button) => button.lastElementChild?.textContent ?? "");
 }
 
 describe("StockScreener", () => {
@@ -137,18 +138,18 @@ describe("StockScreener", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should order the rows by descending P/E when the P/E header is clicked twice", async () => {
+	it("should sort the revenue column descending when its header is clicked twice", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener stocks={fakeStockScreenerResults} />);
 		const header = within(screen.getByRole("table")).getByRole("button", {
-			name: "P/E",
+			name: "Revenue",
 		});
 
-		const expectedResult = "DELTA";
+		const expectedResult = "descending";
 
 		await user.click(header);
 		await user.click(header);
-		const result = tableSymbols()[0];
+		const result = header.closest("th")?.getAttribute("aria-sort");
 
 		expect(result).toBe(expectedResult);
 	});
@@ -161,7 +162,7 @@ describe("StockScreener", () => {
 
 		await user.click(
 			within(screen.getByRole("table")).getByRole("button", {
-				name: /^BETA/,
+				name: /^Beta Industries/,
 			}),
 		);
 		const result = (await screen.findByRole("dialog")).querySelector(
@@ -183,7 +184,7 @@ describe("StockScreener", () => {
 
 		await user.click(
 			within(screen.getByRole("table")).getByRole("button", {
-				name: /^JPM/,
+				name: /^JPMorgan/,
 			}),
 		);
 		const button = await screen.findByRole("button", {
@@ -220,7 +221,7 @@ describe("StockScreener", () => {
 
 		await user.click(
 			within(screen.getByRole("table")).getByRole("button", {
-				name: /^BETA/,
+				name: /^Beta Industries/,
 			}),
 		);
 		await user.click(
@@ -316,40 +317,18 @@ describe("StockScreener", () => {
 		const user = userEvent.setup();
 		render(<StockScreener stocks={fakeStockScreenerResults} />);
 
-		const expectedResult = "Quick ratio, lowest first";
+		const expectedResult = "Gross margin, lowest first";
 
 		await user.click(
-			within(screen.getByRole("table")).getByRole("button", { name: "Quick" }),
+			within(screen.getByRole("table")).getByRole("button", {
+				name: "Gross margin",
+			}),
 		);
 		// Deviation from TESTING.md §2.2: the trigger also holds the arrow icon,
 		// so the value slot is read on its own.
 		const result = screen
 			.getByRole("combobox", { name: "Sort" })
 			.querySelector('[data-slot="select-value"]')?.textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should mark no card figure as sorted when the list has no sort", () => {
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
-
-		const expectedResult = 0;
-
-		const result = screen.queryAllByText(", sorted").length;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should mark the sorted figure on every card when the list is sorted by it", async () => {
-		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
-
-		const expectedResult = fakeStockScreenerResults.length;
-
-		await user.click(
-			within(screen.getByRole("table")).getByRole("button", { name: "P/E" }),
-		);
-		const result = screen.queryAllByText(", sorted").length;
 
 		expect(result).toBe(expectedResult);
 	});

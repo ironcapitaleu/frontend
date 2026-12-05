@@ -22,6 +22,7 @@ import {
 	UnmappedSampleCategory,
 	companyStock,
 	requiredFigure,
+	sampleRow,
 } from "./StockScreener.sample";
 
 // The Meridian sections, built here as the company page builds them, so the
@@ -174,5 +175,38 @@ describe("requiredFigure", () => {
 		const result = requiredFigure("price", meridianMasthead.price);
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("sampleRow", () => {
+	it("should key the row by the symbol and leave every figure missing when a sample stock is bridged", () => {
+		const stock = MERIDIAN_STOCK;
+
+		const expectedResult = {
+			cik: "MRDN",
+			ticker: "MRDN",
+			name: "Meridian Semiconductor Corp.",
+			currency: "USD",
+			latestQuarterEnd: null,
+			revenueTtm: null,
+			revenueGrowthTtm: null,
+			grossMarginTtm: null,
+			operatingMarginTtm: null,
+			netIncomeTtm: null,
+			netMarginTtm: null,
+			researchDevelopmentShareTtm: null,
+			freeCashFlowTtm: null,
+			freeCashFlowMarginTtm: null,
+			cashAndInvestments: null,
+			longTermDebt: null,
+			netDebt: null,
+			equity: null,
+			sharesOutstanding: null,
+			sharesChange1y: null,
+		};
+
+		const result = sampleRow(stock);
+
+		expect(result).toEqual(expectedResult);
 	});
 });

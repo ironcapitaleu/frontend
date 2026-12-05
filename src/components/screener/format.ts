@@ -49,6 +49,33 @@ export function formatSignedPercent(value: number | null): string {
 	return `${sign}${toFixedWithMinus(value, 1)}%`;
 }
 
+/** A fraction as a percentage with one decimal: `0.488` reads `48.8%`. */
+export function formatRatio(value: number): string {
+	return formatPercent(value * 100);
+}
+
+/** A fraction as a change with an explicit sign: `0.151` reads `+15.1%`. */
+export function formatSignedRatio(value: number): string {
+	return formatSignedPercent(value * 100);
+}
+
+/** Formats the size of an amount for {@link formatAmount}. */
+const AMOUNT_FORMAT = new Intl.NumberFormat("en-US", {
+	notation: "compact",
+	minimumFractionDigits: 1,
+	maximumFractionDigits: 1,
+});
+
+/**
+ * An amount in short form with one decimal and a true minus, such as `478.8B`
+ * or `−46.9B`. It carries no currency sign, because a row reports in its own
+ * currency. An amount that rounds to zero has no sign.
+ */
+export function formatAmount(value: number): string {
+	const digits = AMOUNT_FORMAT.format(Math.abs(value));
+	return value < 0 && digits !== "0.0" ? `−${digits}` : digits;
+}
+
 /** A price in dollars with two decimals, such as `$172.50`. */
 export function formatPrice(value: number): string {
 	return `$${value.toFixed(2)}`;
