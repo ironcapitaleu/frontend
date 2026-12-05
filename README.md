@@ -7,7 +7,7 @@ A modern React + Vite application for Arkadic's investment partnership website (
 - **Timeless-meets-modern Design Language** - A classical foundation (serif
   display type, black-on-white, restrained palette) reinterpreted with modern
   app craft (elegant motion, an accent spark); see [DESIGN.md](./DESIGN.md)
-- **Stock Screener** - Advanced filtering and sorting for investment research
+- **Stock Screener** - Search and sort companies by the fundamentals of their filings
 - **Company Search** - Comprehensive company information and analysis
 - **Responsive Design** - Optimized for all device sizes
 - **TypeScript** - Full type safety and better developer experience
@@ -161,9 +161,10 @@ src/
 
 ### Stock Screener
 
-- Filter by symbol, company name, sector, price range
-- Sort by any column (price, change, volume, market cap, P/E ratio)
-- Real-time mock data with responsive table
+- Reads the latest fundamentals of each company from `screener.json` of the
+  gold files
+- Search by ticker or company name, and sort by any number column
+- A table on wider screens, and result cards on a phone
 
 ### Company Search
 

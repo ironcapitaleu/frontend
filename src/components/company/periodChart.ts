@@ -111,6 +111,8 @@ export interface TooltipRow {
 	/** The written value, or `null` for a missing value. */
 	readonly text: string | null;
 	readonly derived: boolean;
+	/** `true` when the legend focus fades the series. Its value then takes `muted-foreground`. */
+	readonly faded?: boolean;
 }
 
 /**
@@ -414,4 +416,49 @@ export function endLabelsFit({
 	return places.every(
 		(place, index) => index === 0 || place - places[index - 1] >= labelHeight,
 	);
+}
+
+/** What {@link nearestLine} reads. All lengths are in px on the plot. */
+export interface NearestLineInput {
+	readonly x: number;
+	readonly y: number;
+	/** The x of each period, oldest first. */
+	readonly xs: readonly number[];
+	/** For each series, the y of its value in each period, or `null` for a missing value. */
+	readonly ys: readonly (readonly (number | null)[])[];
+	/** The farthest a line can lie from the pointer and still count. */
+	readonly within: number;
+}
+
+/**
+ * Finds the line nearest the pointer, so a hover on a mark previews its
+ * series (DESIGN.md §3 "Focus"). Each line counts at the height of its
+ * segment under the pointer, and the nearest one within `within` px wins. A
+ * line with a gap under the pointer draws no segment there and does not
+ * count. A pointer left or right of every period finds no line.
+ */
+export function nearestLine({
+	x,
+	y,
+	xs,
+	ys,
+	within,
+}: NearestLineInput): number | null {
+	const right = xs.findIndex((one) => one >= x);
+	if (right === -1 || (right === 0 && xs[0] !== x)) return null;
+	const left = xs[right] === x ? right : right - 1;
+	const share = left === right ? 0 : (x - xs[left]) / (xs[right] - xs[left]);
+	let best: number | null = null;
+	let bestDistance = within;
+	ys.forEach((line, series) => {
+		const from = line[left];
+		const to = line[right];
+		if (from === null || to === null) return;
+		const distance = Math.abs(from + share * (to - from) - y);
+		if (distance <= bestDistance) {
+			best = series;
+			bestDistance = distance;
+		}
+	});
+	return best;
 }

@@ -317,8 +317,13 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   that card until the page reloads.
 
 **Focus.** [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md)
-records why the legend focuses a series by fading the others. No chart has the
-focus yet.
+records why the legend focuses a series by fading the others.
+`PeriodBarChart` and `PeriodLineChart` draw the shared `SeriesLegend`, and
+`ChartCard` holds the focus for its chart and its table
+([ADR 0015](./docs/adr/0015-chart-card-holds-the-legend-focus.md)).
+Cards under one `SeriesFocusProvider` share its focus and its preview, unless
+a card gets its own `focus` or `onFocusChange`. A hover on an entry in one such
+card then fades the other series in every card.
 
 - **Each legend entry is a toggle button** with `aria-pressed`. A click,
   `Enter`, or `Space` changes the focus.
@@ -335,9 +340,10 @@ focus yet.
 - **A hover previews the focus.** On a device with a fine pointer, a hover on
   a legend entry or on a mark adds its series to the focus until the pointer
   leaves. With no focus, the hovered series alone keeps full color. On a line
-  chart, the mark is the nearest line within 12 px of the pointer. Keyboard
-  focus on a legend entry previews it too. A preview never changes the lasting
-  focus, and a touch shows none.
+  chart, the mark is the nearest line within 12 px of the pointer. On a bar
+  chart, the pointer on a bar fades the other bars as "Tooltip" says, and
+  previews no focus. Keyboard focus on a legend entry previews it too. A
+  preview never changes the lasting focus, and a touch shows none.
 - **"Show all" clears the focus.** The button follows the last legend entry
   while a focus holds. `Escape` on a legend entry clears the focus too, so a
   keyboard user leaves a focus without a pointer.
@@ -523,9 +529,12 @@ generates each new piece with its full file set.
 ## 7. The Screener
 
 > **Target state.** This section records the approved design of the screener
-> on the gold files (Linear STA-699). The shipped page runs on sample data.
-> The build tickets of the Screener milestone of the epic MVP Integration
-> reach this design. Audit the live page against this section once they land.
+> on the gold files (Linear STA-699). The shipped page reads `screener.json`
+> and has the masthead, the search, the results, and the title and footer of
+> the company preview. The filter rail, the presets, the column picker, and
+> the other parts of the preview wait for the build tickets of the Screener
+> milestone of the epic MVP Integration. Audit the live page against this
+> section once they land.
 
 The screener is the product's main working surface, so the modern pole leads.
 The masthead title is the one classical moment on the page. The company
@@ -552,6 +561,20 @@ when the preview opens.
   and `screener.json` holds the latest values only. The charts live in the
   company preview.
 
+The `ScreenerSource` port serves the file (AGENTS.md "Dependency Injection &
+Ports"). `ScreenerSourceProvider` injects the file adapter,
+`fileScreenerSource`, and the hook `useScreenerSnapshot` reads through it. The
+page has four states:
+
+- **Loading.** The table keeps its headers over a skeleton of its rows. On a
+  phone, skeleton cards stand in for the result cards.
+- **Failed.** The file did not load, or it holds a `schema_version` other than
+  2. One line of `muted-foreground` text and a "Try again" button replace the
+  results. The page shows no table.
+- **Empty.** The file lists no company. One line of `muted-foreground` text
+  says so, and the page shows no table.
+- **Loaded.** The results show the rows of the file.
+
 ### Layout
 
 The page has these regions, from top to bottom:
@@ -565,7 +588,11 @@ The page has these regions, from top to bottom:
    sheet behind a "Filters" button.
 4. **Results.** A count, removable filter chips, and the "Columns" button. A
    strip of medians for the result set follows, then the table. Below 768 px,
-   the table becomes a list of cards with four figures each.
+   the table becomes a list of cards with four figures each. The table and
+   the cards show 100 results, and a "Show more" button adds the next 100
+   ([ADR 0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md)).
+   A new search or a new sort shows the first 100 again. After a press, focus
+   moves to the first new row.
 5. **Company preview.** A side sheet that opens on a selected row.
 
 ### Columns
@@ -1127,7 +1154,13 @@ The page has these regions, from top to bottom:
 
 These rules hold for the charts of this page. Where they differ from the
 chart rules of §3, §6, and §8, they win on this page: the log scale leaves
-out values of 0 or less, the slots can skip a color, and the small charts carry no legend.
+out values of 0 or less, the slots can skip a color, the small charts carry no
+legend, the tooltip shows one period per company, and the direct labels follow
+"Direct labels" below.
+
+`ComparisonLineChart` in `src/components/sideBySide/` draws the main chart by
+these rules, and `comparisonTable` in `comparisonChart.ts` builds its "Data"
+table for `ChartCard`. No page uses it yet.
 
 - **Every metric draws as a line,** amounts too. Five companies over eleven
   years make 55 bars, which no reader can follow as five series.
@@ -1137,12 +1170,24 @@ out values of 0 or less, the slots can skip a color, and the small charts carry 
   that ends in December. The page never moves a period to another year.
 - **The tooltip shows one period per company:** the period whose end lies
   nearest the pointer, within half a period. A tie takes the earlier period.
-  Each row names the end date of its period, such as "ended 2025-09-27".
+  Each row names the end date of its period, such as "ended 2025-09-27". Half
+  a period is 185.5 days for a year and 49 days for a quarter: half of a
+  53-week year and of a 14-week quarter. A company with no period end that
+  near takes no row. The hairline follows the pointer and does not snap,
+  because the companies share no period. The keyboard moves through the
+  period ends of every company, oldest first.
+  [ADR 0013](./docs/adr/0013-line-tooltip-shows-the-whole-period.md),
+  Amendment 1, records why.
 - **The "Data" table has one column per calendar year** in which a fiscal year
-  ends, or per calendar quarter in which a quarter ends. A row header names the
-  company and the month its fiscal year ends, such as "NVIDIA, ends January".
+  ends, or per calendar quarter in which a quarter ends. A quarter of a
+  52/53-week calendar can end up to 7 days after the month end it stands for,
+  so the table moves the end of a quarter back 7 days before it picks the
+  column. Apple's quarter that ends on 1 July 2023 sits in Q2 2023. A fiscal
+  year never moves. A row header names the company and the month its fiscal
+  year ends, such as "NVIDIA, ends January".
 - **The log scale shows amounts above 0 only.** Its ticks are 1, 2, and 5
-  times a power of ten. A value of 0 or less breaks the line as a missing
+  times a power of ten. When that gives more than seven ticks, the axis keeps
+  the powers of ten alone. A value of 0 or less breaks the line as a missing
   value does. One muted line under the plot names each company and period that
   the scale leaves out.
 - **Colors follow the slot.** Slot 1 draws in `chart-1`, slot 5 in `chart-5`.
@@ -1153,8 +1198,9 @@ out values of 0 or less, the slots can skip a color, and the small charts carry 
 - **Color never names a company alone.** The legend and the direct labels
   name every line of the main chart, and the tooltip names the lines of every
   chart.
-- **Direct labels name the company** at the end of its line, at least 14 px
-  apart. On a phone, a label is the ticker.
+- **Direct labels name the company** at the end of its line, at least 16 px
+  apart. Each line with a drawn value takes a label, because the latest
+  periods of the companies end in different months. On a phone, a label is the ticker.
 - **One focus holds for the whole page.** The chips, the legend of the main
   chart, and `focus` in the URL show the same focus. The main chart, the three
   small charts, and the rows of the table fade the other companies. A preview

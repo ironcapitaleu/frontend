@@ -126,6 +126,23 @@ export const Empty: Story = {
 	args: { rows: [] },
 };
 
+/** The rows are still loading. The table keeps its headers over a skeleton of eight rows. */
+export const Loading: Story = {
+	args: { rows: [], loading: true },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = { busy: "true", noMatches: null };
+
+		const result = {
+			busy: canvas.getByRole("table").getAttribute("aria-busy"),
+			noMatches: canvas.queryByText("No companies match these filters."),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /**
  * A tablet width, where the page shows the table and not the cards. The frame
  * is narrower than the table's minimum width, so the table scrolls sideways
