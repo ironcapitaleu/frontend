@@ -189,10 +189,11 @@ The chart tokens name series.
 These rules hold for every chart of the product: the company page (§8), the
 screener (§7), and Side by Side (§9). A page section adds rules for its own
 charts and never breaks these. The charts use shadcn Chart on Recharts
-(`src/components/ui/chart`). `PeriodBarChart` draws every bar chart of one
-company, and `PeriodTooltip` is the tooltip of every period chart. A chart
-whose form Recharts cannot draw gets a ticket that compares other libraries
-first.
+(`src/components/ui/chart`). Every bar chart of one company uses
+`PeriodBarChart`, and every period chart uses `PeriodTooltip`. No page uses
+them yet. The company page draws its charts with `StatementChart` and
+`MiniBarChart`, which do not follow these rules yet. A chart whose form
+Recharts cannot draw gets a ticket that compares other libraries first.
 
 **Form.**
 
@@ -302,7 +303,8 @@ first.
   that card until the page reloads.
 
 **Focus.** [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md)
-records why the legend focuses a series by fading the others.
+records why the legend focuses a series by fading the others. No chart has the
+focus yet.
 
 - **Each legend entry is a toggle button** with `aria-pressed`. A click,
   `Enter`, or `Space` changes the focus.
