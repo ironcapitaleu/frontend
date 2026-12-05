@@ -108,12 +108,12 @@ describe("parseSideBySideQuery", () => {
 			looked.push(ticker);
 			return lookup(ticker);
 		};
+		const expectedResult = 5;
+
 		parseSideBySideQuery(
 			"companies=AAPL,MSFT,NVDA,AMZN,META,TSLA",
 			countingLookup,
 		);
-		const expectedResult = 5;
-
 		const result = looked.length;
 
 		expect(result).toBe(expectedResult);
