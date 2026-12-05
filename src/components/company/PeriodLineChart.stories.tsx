@@ -185,6 +185,20 @@ function endLabels(canvasElement: HTMLElement): string[] {
 	].map((label) => label.textContent ?? "");
 }
 
+/**
+ * Waits until the chart has chosen whether to draw the end labels, and
+ * returns the choice: `"true"` or `"false"`.
+ */
+function endLabelChoice(canvasElement: HTMLElement): Promise<string> {
+	return waitFor(() => {
+		const choice = canvasElement
+			.querySelector('[data-slot="end-labels"]')
+			?.getAttribute("data-fits");
+		if (!choice) throw new Error();
+		return choice;
+	});
+}
+
 /** Moves the mouse over the plot, at the x of the period axis label `label`. */
 function pointAtPeriod(canvasElement: HTMLElement, label: string) {
 	const tick = [
@@ -224,11 +238,8 @@ export const Margins: Story = {
 			"Net margin 27.6%",
 		];
 
-		const result = await waitFor(() => {
-			const labels = endLabels(canvasElement);
-			if (labels.length === 0) throw new Error();
-			return labels;
-		});
+		await endLabelChoice(canvasElement);
+		const result = endLabels(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -242,7 +253,7 @@ export const MarginsLight: Story = {
 
 /**
  * Play test: card 1.2 at the width of a card in one column of a desktop,
- * 540 px. The plot keeps two thirds of the chart, so the end labels show.
+ * 540 px. The labels take at most a third of the chart, so they show.
  */
 export const MarginsAtCardWidth: Story = {
 	...Margins,
@@ -410,10 +421,10 @@ export const EndLabelsCollide: Story = {
 		label: "Operating margin by segment, FY2015 to FY2026",
 	},
 	play: async ({ canvasElement }) => {
-		const expectedResult = { endLabels: 0, legendEntries: 5 };
+		const expectedResult = { labelsFit: "false", legendEntries: 5 };
 
 		const result = {
-			endLabels: endLabels(canvasElement).length,
+			labelsFit: await endLabelChoice(canvasElement),
 			legendEntries: within(canvasElement).getAllByRole("listitem").length,
 		};
 
@@ -529,18 +540,16 @@ export const DataChangesUnderPointer: Story = {
 	},
 };
 
-/** Play test: card 1.2 on a phone. The labels would take the plot, so none shows. */
+/**
+ * Play test: card 1.2 on a phone. The labels would take more than a third of
+ * the chart width, so none shows.
+ */
 export const Phone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	play: async ({ canvasElement }) => {
-		const expectedResult = 0;
+		const expectedResult = "false";
 
-		await waitFor(() => {
-			if (!canvasElement.querySelector(".recharts-line-curve")) {
-				throw new Error();
-			}
-		});
-		const result = endLabels(canvasElement).length;
+		const result = await endLabelChoice(canvasElement);
 
 		await expect(result).toBe(expectedResult);
 	},

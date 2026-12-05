@@ -389,7 +389,7 @@ const MAX_END_LABELS = 5;
 /**
  * Returns `true` when the lines can carry their name and latest value at
  * their end: at most five lines, the labels that draw lie at least
- * `labelHeight` px apart, and the plot keeps at least two thirds of the chart
+ * `labelHeight` px apart, and the labels take at most a third of the chart
  * width. `ends` holds the height of the value of each line in the latest
  * period, in px, or `null` for a line that draws no label.
  */

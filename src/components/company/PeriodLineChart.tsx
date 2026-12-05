@@ -91,8 +91,8 @@ export interface PeriodLineChartProps
  * next to it keeps a marker, so it still shows. The latest value of a line
  * takes a solid marker, and each derived value a hollow one. Up to five lines
  * that hold a value in the latest period carry their name and that value at
- * their end, when the labels do not collide and leave the plot two thirds of
- * the chart width. The legend names every line of a chart of two or more. The
+ * their end, when the labels do not collide and take at most a third of the
+ * chart width. The legend names every line of a chart of two or more. The
  * pointer snaps a `border` hairline to the nearest period, marks
  * that period on every line, and shows every series of the period in a
  * {@link PeriodTooltip}. The plot is one tab stop, and the arrow keys move
@@ -314,6 +314,7 @@ function Marker({
  * `foreground`. It renders inside the chart, which gives it the scales, and
  * reports through `onFit` whether the labels fit (see {@link endLabelsFit}).
  * It draws them once the chart has made room for them, when `shows` is `true`.
+ * Once the chart has made its choice, `data-fits` on the group says it.
  */
 function EndLabels({
 	labels,
@@ -337,11 +338,13 @@ function EndLabels({
 		chartWidth !== undefined &&
 		endLabelsFit({ ends, labelHeight: LABEL_HEIGHT, labelWidth, chartWidth });
 	React.useEffect(() => onFit(fits), [fits, onFit]);
-	if (!fits || !shows || !area) return null;
+	if (scale === undefined || chartWidth === undefined || !area) return null;
+	// Until the chart renders again with the room that `fits` asks for, the choice is not made.
+	if (fits !== shows) return <g data-slot="end-labels" />;
 	return (
-		<g data-slot="end-labels" fontSize={12}>
+		<g data-slot="end-labels" data-fits={String(fits)} fontSize={12}>
 			{labels.map((end, index) =>
-				end === null ? null : (
+				!fits || end === null ? null : (
 					<text
 						// biome-ignore lint/suspicious/noArrayIndexKey: the labels follow the order of the series, and two series can share a name.
 						key={index}

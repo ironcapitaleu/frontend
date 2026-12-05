@@ -154,17 +154,17 @@ describe("PeriodLineChart", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should draw no end label when the labels leave the plot less than two thirds of the chart width", async () => {
+	it("should decide against end labels when the labels take more than a third of the chart width", async () => {
 		chartWidth = 320;
 		const series = [GROSS, NET];
 
-		const expectedResult = 0;
+		const expectedResult = "false";
 
 		const container = renderChart(series);
 		await act(async () => {});
-		const result = container.querySelectorAll(
-			'[data-slot="end-labels"]',
-		).length;
+		const result = container
+			.querySelector('[data-slot="end-labels"]')
+			?.getAttribute("data-fits");
 
 		expect(result).toBe(expectedResult);
 	});
