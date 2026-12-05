@@ -435,10 +435,12 @@ generates each new piece with its full file set.
   chip carries its swatch when it names a series.
 - **Selection is ink, the action is `primary`.** A control that picks one
   of a set shows the picked item inverted (`bg-foreground text-background`):
-  presets, filter chips, toggles, and toggle groups. An `outline` toggle
+  presets, a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
   group frames each item in the `input` hairline, and in ink when on.
   `primary` marks only the primary action, the active tab, focus, the
   selected row mark, and an on switch.
+  [ADR 0003, Amendment 2](./docs/adr/0003-broadsheet-composition.md)
+  records why.
 - **Switches.** On is `primary`, the off track is `input`. A switch takes
   the `rounded-lg` radius, its thumb the half step, and it casts no shadow.
 - **Badges.** At the `rounded-lg` radius. Only the `default` badge fills with

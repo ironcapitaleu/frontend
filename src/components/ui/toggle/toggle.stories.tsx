@@ -161,7 +161,7 @@ export const Bookmark: Story = {
 			aria-label="Toggle bookmark"
 			size="sm"
 			variant="outline"
-			className="data-pressed:bg-transparent data-pressed:text-primary"
+			className="data-pressed:bg-transparent data-pressed:text-foreground data-pressed:hover:bg-accent"
 		>
 			<BookmarkIcon className="group-data-pressed/toggle:fill-current transition-colors" />
 			Bookmark

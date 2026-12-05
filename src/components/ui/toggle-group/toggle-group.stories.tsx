@@ -262,7 +262,7 @@ export const FilledIcons: Story = {
 			<ToggleGroupItem
 				value="star"
 				aria-label="Toggle star"
-				className="data-pressed:bg-transparent data-pressed:text-primary"
+				className="data-pressed:bg-transparent data-pressed:text-foreground data-pressed:hover:bg-accent"
 			>
 				<StarIcon className="group-data-pressed/toggle:fill-current transition-colors" />
 				Star
@@ -270,7 +270,7 @@ export const FilledIcons: Story = {
 			<ToggleGroupItem
 				value="heart"
 				aria-label="Toggle heart"
-				className="data-pressed:bg-transparent data-pressed:text-primary"
+				className="data-pressed:bg-transparent data-pressed:text-foreground data-pressed:hover:bg-accent"
 			>
 				<HeartIcon className="group-data-pressed/toggle:fill-current transition-colors" />
 				Heart
@@ -278,7 +278,7 @@ export const FilledIcons: Story = {
 			<ToggleGroupItem
 				value="bookmark"
 				aria-label="Toggle bookmark"
-				className="data-pressed:bg-transparent data-pressed:text-primary"
+				className="data-pressed:bg-transparent data-pressed:text-foreground data-pressed:hover:bg-accent"
 			>
 				<BookmarkIcon className="group-data-pressed/toggle:fill-current transition-colors" />
 				Bookmark

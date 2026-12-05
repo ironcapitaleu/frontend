@@ -149,7 +149,7 @@ export const WideBound: Story = {
 
 /**
  * A pressed choice is ink, at rest and under the pointer, as every selection
- * control of DESIGN.md §6. No `primary` class may reach it.
+ * control of DESIGN.md §6. No `primary` class reaches it.
  */
 export const KeepsInkOnPressedChoice: Story = {
 	play: async ({ canvasElement }) => {
