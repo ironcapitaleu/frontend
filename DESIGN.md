@@ -217,6 +217,13 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   value draws below the zero line. A line chart holds zero too, unless zero
   squeezes every value into the top quarter of the plot, such as shares
   outstanding.
+- **A line chart can bound its axis.** A margin far below the others, such as
+  a segment whose losses exceed its revenue, flattens every other line. Such a
+  chart draws to scale only between two bounds, such as −100% and 100%. A
+  value past a bound draws on the bound with a triangle in the series color
+  that points past it, and the legend names the bound, such as "Below −100%".
+  The tooltip, the end label, and the "Data" table keep the value
+  ([ADR 0017](./docs/adr/0017-bound-the-axis-of-segment-margins.md)).
 - **Parts of a whole stack only when no part can be negative.** Such parts,
   such as revenue by segment, stack in one bar per period, in the order of
   their legend. A measure that can be negative in a part, such as the
@@ -979,11 +986,14 @@ leaves a gap, as §3 "Charts" says. The charts order the segments by their
 latest revenue: a segment that reports in a later year comes first, and the
 larger revenue of the same year comes first. A company with more than five
 segments keeps four and folds the rest into one "Other" part, as §3 "Chart
-colors" says ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)). Cards 3.1 to 3.4 show the fiscal years from the first to the
-last year with a value, and card 3.3 shows the last of them. The operating
-margin of a segment is a dimmed `—` when a value is missing or the revenue is
-not above zero. The business segments show first. A switch above the cards
-shows the geographic segments when the file holds both.
+colors" says ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
+Cards 3.1 to 3.4 show the fiscal years from the first to the last year with a
+value on the chosen axis, and card 3.3 shows the last of them. Card 3.1 sets
+its parts side by side when a revenue is negative. The operating margin of a
+segment is a dimmed `—` when a value is missing or the revenue is not above
+zero. Card 3.4 draws margins to scale between −100% and 100%, as §3 "Form"
+says. The Business axis is the default. A switch above the cards shows the
+geographic segments when the file holds both.
 [STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
 of the income statement and the segments, and decides where they sit.
 

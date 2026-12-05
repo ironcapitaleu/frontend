@@ -141,6 +141,40 @@ describe("segmentParts", () => {
 	});
 });
 
+describe("segmentParts with six segments", () => {
+	/** Apple's five business regions and a sixth that reports $1 a year. */
+	function appleWithSixSegments(): SegmentsHistory {
+		const business = apple.segments.segments.filter(
+			({ axis }) => axis === "business",
+		);
+		const tiny = {
+			...business[0],
+			member: "Tiny",
+			name: "Tiny",
+			revenue: business[0].revenue.map(() => 1),
+			operatingIncome: business[0].operatingIncome.map(() => 1),
+		};
+		return { ...apple.segments, segments: [tiny, ...business] };
+	}
+
+	it("should keep the four largest segments of the latest year and fold the rest when an axis holds six", () => {
+		const expectedResult = [
+			"Americas",
+			"Europe",
+			"Greater China",
+			"Rest of Asia Pacific",
+			"Other",
+		];
+
+		const result = segmentParts(appleWithSixSegments(), "business", {
+			from: 0,
+			to: 12,
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
 describe("foldParts", () => {
 	it("should keep every part when there are five", () => {
 		const parts = ["A", "B", "C", "D", "E"].map((name) => part(name, [1], [1]));
@@ -185,6 +219,20 @@ describe("foldParts", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should leave the revenue of Other missing when a folded part with operating income misses it", () => {
+		const parts = [
+			...["A", "B", "C", "D"].map((name) => part(name, [1], [1])),
+			part("E", [null], [3]),
+			part("F", [20], [4]),
+		];
+
+		const expectedResult = [null];
+
+		const result = foldParts(parts)[4].revenue;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should leave the operating income of Other missing when a folded part with revenue misses it", () => {
 		const parts = [
 			...["A", "B", "C", "D"].map((name) => part(name, [1], [1])),
@@ -222,6 +270,26 @@ describe("segmentCards", () => {
 
 		const cards = segmentCards(apple, "business");
 		const result = [...cards.charts, cards.margins].map(({ form }) => form);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should set the revenue side by side when a segment reports a negative revenue", () => {
+		const file = minimalCompanyFile();
+		const negative = parseCompanyFile(file);
+
+		const expectedResult = "grouped";
+
+		const [card] = segmentCards(negative, "business").charts;
+		const result = card.form;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should bound the margin axis at −100% and 100% when the axis is business", () => {
+		const expectedResult = { low: -1, high: 1 };
+
+		const result = segmentCards(meta, "business").margins.bounds;
 
 		expect(result).toEqual(expectedResult);
 	});

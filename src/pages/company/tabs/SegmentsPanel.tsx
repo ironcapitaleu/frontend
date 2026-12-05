@@ -5,7 +5,6 @@ import {
 	CardContent,
 	CardDescription,
 	CardHeader,
-	CardTitle,
 } from "@/components/ui/card";
 import {
 	Table,
@@ -17,7 +16,7 @@ import {
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/text";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { ChartCard } from "../../../components/company/ChartCard";
+import { CardHeading, ChartCard } from "../../../components/company/ChartCard";
 import { FIXED_COLUMN } from "../../../components/company/format";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
@@ -126,6 +125,7 @@ function SegmentChart({ card }: { card: SegmentChartCard }) {
 						series={series}
 						label={card.label}
 						formatTick={card.formatTick}
+						bounds={card.bounds}
 					/>
 				) : (
 					<PeriodBarChart
@@ -150,11 +150,7 @@ function SegmentTable({ card }: { card: SegmentTableCard }) {
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
 			<CardHeader>
-				<CardTitle>
-					<h2 id={titleId} className="font-serif text-xl font-normal">
-						{`${card.number} ${card.title}`}
-					</h2>
-				</CardTitle>
+				<CardHeading id={titleId} number={card.number} title={card.title} />
 				<CardDescription>{card.caption}</CardDescription>
 			</CardHeader>
 			<CardContent>

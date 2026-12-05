@@ -184,6 +184,35 @@ export function valueTicks(
 	);
 }
 
+/** The lowest and the highest value that a chart draws to scale. */
+export interface ValueBounds {
+	readonly low: number;
+	readonly high: number;
+}
+
+/**
+ * Returns the side of `bounds` that a value passes, or `null` for a value
+ * within them, a missing value, or a chart without bounds.
+ */
+export function offScale(
+	value: number | null,
+	bounds: ValueBounds | null,
+): "below" | "above" | null {
+	if (value === null || bounds === null) return null;
+	if (value < bounds.low) return "below";
+	if (value > bounds.high) return "above";
+	return null;
+}
+
+/** Returns where a value draws: the value, or the bound that it passes. */
+export function withinBounds(
+	value: number,
+	bounds: ValueBounds | null,
+): number {
+	if (bounds === null) return value;
+	return Math.min(Math.max(value, bounds.low), bounds.high);
+}
+
 /**
  * Returns the lowest and the highest end of the bars, so the value axis
  * spans every bar. A stacked chart reads the ends of its stacks.

@@ -1,4 +1,5 @@
 import type { ChartSeriesProps } from "../../../components/company/ChartCard";
+import type { ValueBounds } from "../../../components/company/periodChart";
 import type {
 	CompanyFile,
 	FiscalPeriod,
@@ -23,6 +24,15 @@ export const MAX_PARTS = 5;
 /** The name of the part that holds the folded segments. */
 export const OTHER_NAME = "Other";
 
+/**
+ * The margins that card 3.4 draws to scale, −100% to 100%. A margin below
+ * −100% means the losses exceed the revenue, and it draws on the bound.
+ */
+export const MARGIN_BOUNDS: ValueBounds = { low: -1, high: 1 };
+
+/** The key of the {@link OTHER_NAME} part. XBRL member names never start with an underscore. */
+const OTHER_KEY = "__other";
+
 /** The axes in the order of the switch: business first, the default. */
 const AXES: readonly SegmentAxis[] = ["business", "geographic"];
 
@@ -44,10 +54,11 @@ export interface SegmentChartCard {
 	readonly caption: string;
 	/** Names the chart for a screen reader, such as `Revenue by segment, FY2015 to FY2026`. */
 	readonly label: string;
-	/** `stacked` and `grouped` are bar charts, and `lines` a line chart. */
 	readonly form: "stacked" | "grouped" | "lines";
 	/** Writes a value tick, such as `25%`. `undefined` leaves the chart its compact number. */
 	readonly formatTick?: (value: number) => string;
+	/** The values that a line chart draws to scale. `undefined` draws every value to scale. */
+	readonly bounds?: ValueBounds;
 	readonly data: ChartSeriesProps;
 }
 
@@ -168,7 +179,7 @@ export function foldParts(parts: readonly SegmentPart[]): SegmentPart[] {
 	return [
 		...kept,
 		{
-			key: "other",
+			key: OTHER_KEY,
 			name: OTHER_NAME,
 			revenue: yearsOf("revenue"),
 			operatingIncome: yearsOf("operatingIncome"),
@@ -179,7 +190,9 @@ export function foldParts(parts: readonly SegmentPart[]): SegmentPart[] {
 /**
  * Returns cards 3.1 to 3.4 of Segments for the segments of `axis`
  * (DESIGN.md §8 "Segments"). The charts show the fiscal years of
- * {@link segmentWindow}. Card 3.3 shows the latest of those years.
+ * {@link segmentWindow}. Card 3.3 shows the latest of those years. Card 3.1
+ * stacks the revenue, and sets it side by side when a revenue is negative,
+ * since only parts that cannot be negative stack.
  */
 export function segmentCards(
 	file: CompanyFile,
@@ -216,7 +229,15 @@ export function segmentCards(
 	return {
 		charts: [
 			card(
-				{ number: "3.1", title: "Revenue by Segment", form: "stacked" },
+				{
+					number: "3.1",
+					title: "Revenue by Segment",
+					form: parts.some(({ revenue }) =>
+						revenue.some((value) => value !== null && value < 0),
+					)
+						? "grouped"
+						: "stacked",
+				},
 				currency,
 				"Revenue by segment",
 				(part) => part.revenue,
@@ -241,6 +262,7 @@ export function segmentCards(
 				title: "Operating Margin by Segment",
 				form: "lines",
 				formatTick: formatPercentTick,
+				bounds: MARGIN_BOUNDS,
 			},
 			"share of revenue",
 			"Operating margin by segment",
