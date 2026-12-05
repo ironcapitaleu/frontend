@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type * as React from "react";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import {
 	Table,
 	TableBody,
@@ -28,6 +29,9 @@ import type { NumericRowField, SortConfig } from "./screener.logic";
 /** The empty-state line, shared with the page's card list. */
 const NO_MATCHES = "No companies match these filters.";
 
+/** The number of rows in the skeleton of a loading table. */
+const SKELETON_ROWS = 8;
+
 interface ScreenerTableProps
 	extends Omit<React.ComponentProps<"div">, "onSelect" | "children"> {
 	/** The rows, already filtered and sorted. */
@@ -40,6 +44,8 @@ interface ScreenerTableProps
 	selectedCik?: string | null;
 	/** Called with a row's CIK when the reader selects the row. */
 	onSelect: (cik: string) => void;
+	/** Whether the rows are still loading. The body then shows a skeleton of its rows. */
+	loading?: boolean;
 }
 
 /**
@@ -55,7 +61,8 @@ interface ScreenerTableProps
  * from both the plain and the striped rows. A row is selected by a click
  * anywhere on it, or with Enter on the company button. The selected row
  * carries a thin accent mark on its left edge. In a frame narrower than its
- * minimum width, the table scrolls sideways inside the frame.
+ * minimum width, the table scrolls sideways inside the frame. While `loading`
+ * is set, the table is busy and its body shows a skeleton of eight rows.
  */
 function ScreenerTable({
 	rows,
@@ -63,6 +70,7 @@ function ScreenerTable({
 	onSort,
 	selectedCik = null,
 	onSelect,
+	loading = false,
 	className,
 	...props
 }: ScreenerTableProps) {
@@ -70,7 +78,10 @@ function ScreenerTable({
 
 	return (
 		<div data-slot="screener-table" className={className} {...props}>
-			<Table className="min-w-[960px] table-fixed text-base">
+			<Table
+				aria-busy={loading || undefined}
+				className="min-w-[960px] table-fixed text-base"
+			>
 				<colgroup>
 					<col style={{ width: 200 }} />
 					{NUMBER_COLUMNS.map((column) => (
@@ -109,7 +120,9 @@ function ScreenerTable({
 					</TableRow>
 				</TableHeader>
 				<TableBody>
-					{rows.length === 0 ? (
+					{loading ? (
+						<SkeletonRows />
+					) : rows.length === 0 ? (
 						<TableRow className="hover:bg-transparent">
 							<TableCell
 								colSpan={COLUMN_COUNT}
@@ -179,6 +192,33 @@ function ScreenerTable({
 			</Table>
 		</div>
 	);
+}
+
+/** Placeholder rows in the shape of the company cell and the number cells. */
+function SkeletonRows() {
+	return Array.from({ length: SKELETON_ROWS }, (_, index) => (
+		<TableRow
+			// biome-ignore lint/suspicious/noArrayIndexKey: the skeleton rows are positional
+			key={index}
+			data-slot="screener-skeleton-row"
+			className="hover:bg-transparent"
+		>
+			<TableCell className="px-4 py-2.5">
+				<div className="flex flex-col gap-1.5">
+					<Skeleton className="h-5 w-36" />
+					<Skeleton className="h-4 w-24" />
+				</div>
+			</TableCell>
+			{NUMBER_COLUMNS.map((column) => (
+				<TableCell
+					key={column.field}
+					className={cn("px-1.5", column.group && "border-l border-border")}
+				>
+					<Skeleton className="ml-auto h-4 w-12" />
+				</TableCell>
+			))}
+		</TableRow>
+	));
 }
 
 /** A number column header that sorts on activation and reports `aria-sort`. */

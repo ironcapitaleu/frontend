@@ -6,6 +6,7 @@ import App from "./App.tsx";
 import { AuthProvider } from "./contexts/AuthContext";
 import { CompanyGatewayProvider } from "./contexts/CompanyGatewayContext";
 import { CompanySourceProvider } from "./contexts/CompanySourceContext";
+import { ScreenerSourceProvider } from "./contexts/ScreenerSourceContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import "./index.css";
 
@@ -19,9 +20,11 @@ createRoot(rootElement).render(
 			<AuthProvider>
 				<CompanyGatewayProvider>
 					<CompanySourceProvider>
-						<BrowserRouter>
-							<App />
-						</BrowserRouter>
+						<ScreenerSourceProvider>
+							<BrowserRouter>
+								<App />
+							</BrowserRouter>
+						</ScreenerSourceProvider>
 					</CompanySourceProvider>
 				</CompanyGatewayProvider>
 			</AuthProvider>

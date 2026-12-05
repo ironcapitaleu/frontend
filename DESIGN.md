@@ -527,9 +527,12 @@ generates each new piece with its full file set.
 ## 7. The Screener
 
 > **Target state.** This section records the approved design of the screener
-> on the gold files (Linear STA-699). The shipped page runs on sample data.
-> The build tickets of the Screener milestone of the epic MVP Integration
-> reach this design. Audit the live page against this section once they land.
+> on the gold files (Linear STA-699). The shipped page reads `screener.json`
+> and has the masthead, the search, the results, and the title and footer of
+> the company preview. The filter rail, the presets, the column picker, and
+> the other parts of the preview wait for the build tickets of the Screener
+> milestone of the epic MVP Integration. Audit the live page against this
+> section once they land.
 
 The screener is the product's main working surface, so the modern pole leads.
 The masthead title is the one classical moment on the page. The company
@@ -556,6 +559,20 @@ when the preview opens.
   and `screener.json` holds the latest values only. The charts live in the
   company preview.
 
+The `ScreenerSource` port serves the file (AGENTS.md "Dependency Injection &
+Ports"). `ScreenerSourceProvider` injects the file adapter,
+`fileScreenerSource`, and the hook `useScreenerSnapshot` reads through it. The
+page has four states:
+
+- **Loading.** The table keeps its headers over a skeleton of its rows. On a
+  phone, skeleton cards stand in for the result cards.
+- **Failed.** The file did not load, or it holds a `schema_version` other than
+  2. One line of `muted-foreground` text and a "Try again" button replace the
+  results. The page shows no table.
+- **Empty.** The file lists no company. One line of `muted-foreground` text
+  says so, and the page shows no table.
+- **Loaded.** The results show the rows of the file.
+
 ### Layout
 
 The page has these regions, from top to bottom:
@@ -569,7 +586,11 @@ The page has these regions, from top to bottom:
    sheet behind a "Filters" button.
 4. **Results.** A count, removable filter chips, and the "Columns" button. A
    strip of medians for the result set follows, then the table. Below 768 px,
-   the table becomes a list of cards with four figures each.
+   the table becomes a list of cards with four figures each. The table and
+   the cards show 100 results, and a "Show more" button adds the next 100
+   ([ADR 0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md)).
+   A new search or a new sort shows the first 100 again. After a press, focus
+   moves to the first new row.
 5. **Company preview.** A side sheet that opens on a selected row.
 
 ### Columns
