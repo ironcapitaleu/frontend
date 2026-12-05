@@ -1,0 +1,139 @@
+import type { IsoDate, Nullable } from "./types";
+
+/**
+ * The five sections of a company file, `companies/{cik}.json` of schema
+ * version 1, in the app's own types. `parseCompanyFile` builds it. DESIGN.md
+ * §8 "Data" names the tabs that read each section.
+ */
+export interface CompanyFile {
+	readonly company: CompanyProfile;
+	readonly financials: FinancialsHistory;
+	readonly shares: readonly ShareCount[];
+	readonly segments: SegmentsHistory;
+	readonly filings: readonly FiledReport[];
+}
+
+/** Who the company is, and the date of the data. The masthead reads it. */
+export interface CompanyProfile {
+	/** The CIK with ten digits, such as `0000320193`. */
+	readonly cik: string;
+	/** The name as filed, such as `MICROSOFT CORP`. */
+	readonly name: string;
+	/** The tickers of the company, the main ticker first. */
+	readonly tickers: readonly string[];
+	/** The currency of every amount, such as `USD`. */
+	readonly currency: string;
+	/** The month in which the fiscal year ends, `1` to `12`. */
+	readonly fiscalYearEndMonth: Nullable<number>;
+	/** The SIC code with four digits. */
+	readonly sic: Nullable<string>;
+	/** The date of the data that the file comes from. */
+	readonly asOf: IsoDate;
+}
+
+/** A fiscal year or a fiscal quarter, with the label that the page prints. */
+export interface FiscalPeriod {
+	readonly endsOn: IsoDate;
+	/** Such as `FY2026` or `Q3 FY2026`. `periodLabels.ts` holds the rule. */
+	readonly label: string;
+}
+
+/** The statements and the metrics of a company, by fiscal year and by quarter. */
+export interface FinancialsHistory {
+	readonly annual: FinancialsBlock;
+	readonly quarterly: FinancialsBlock;
+}
+
+/**
+ * The lines and the metrics of one block of periods, oldest period first.
+ * Every array has one entry per period, in the order of `periods`.
+ */
+export interface FinancialsBlock {
+	readonly periods: readonly FiscalPeriod[];
+	/**
+	 * The standard concepts that the company reports, such as `Revenue`, by the
+	 * keys of `lines`. A derived flag of a concept without a line is left out.
+	 */
+	readonly concepts: readonly string[];
+	/**
+	 * Returns the values of the line of `concept`. A missing value is `null`.
+	 * A line that the company does not report is all `null`.
+	 */
+	line(concept: string): readonly Nullable<number>[];
+	/**
+	 * Returns `true` for each period whose value of `concept` is a derived
+	 * quarter. A line without derived quarters is all `false`.
+	 */
+	derived(concept: string): readonly boolean[];
+	readonly metrics: FinancialMetrics;
+}
+
+/**
+ * The values that gold computes from the lines of each period. A ratio is a
+ * fraction, so `0.25` is 25%. `gold/DESIGN.md` in `arkad` defines each one.
+ */
+export interface FinancialMetrics {
+	readonly grossMargin: readonly Nullable<number>[];
+	readonly operatingMargin: readonly Nullable<number>[];
+	readonly netMargin: readonly Nullable<number>[];
+	readonly researchDevelopmentShare: readonly Nullable<number>[];
+	readonly freeCashFlow: readonly Nullable<number>[];
+	readonly freeCashFlowMargin: readonly Nullable<number>[];
+	readonly shareholderReturns: readonly Nullable<number>[];
+	readonly cashAndInvestments: readonly Nullable<number>[];
+	readonly revenueGrowth: readonly Nullable<number>[];
+}
+
+/** The common shares outstanding at one balance sheet date, adjusted for splits. */
+export interface ShareCount {
+	/** The balance sheet date, labeled as a quarter. */
+	readonly period: FiscalPeriod;
+	readonly sharesOutstanding: number;
+	/** The product of the splits after the first filing for the date. `1` if none. */
+	readonly splitFactor: number;
+}
+
+/** The revenue and the operating income of each business segment, by fiscal year. */
+export interface SegmentsHistory {
+	readonly fiscalYears: readonly FiscalPeriod[];
+	readonly segments: readonly Segment[];
+}
+
+/** One business segment. Each array has one entry per fiscal year. */
+export interface Segment {
+	/** The member as filed, such as `aapl:AmericasSegmentMember`. */
+	readonly member: string;
+	/** The name that the page prints, such as `Americas`. */
+	readonly name: string;
+	readonly revenue: readonly Nullable<number>[];
+	readonly operatingIncome: readonly Nullable<number>[];
+}
+
+/** The form of a periodic report: a 10-K, a 10-Q, a transition report, or an amendment. */
+export type ReportForm =
+	| "10-K"
+	| "10-Q"
+	| "10-KT"
+	| "10-QT"
+	| "10-K/A"
+	| "10-Q/A"
+	| "10-KT/A"
+	| "10-QT/A";
+
+/** The fiscal period that a report names: the year, or a quarter. */
+export type ReportPeriod = "FY" | "Q1" | "Q2" | "Q3" | "Q4";
+
+/** One 10-K or 10-Q filing of the company, or an amendment of one. */
+export interface FiledReport {
+	/** Such as `0000320193-26-000026`. */
+	readonly accessionNumber: string;
+	readonly form: ReportForm;
+	readonly filedOn: IsoDate;
+	/**
+	 * The end of the period that the report covers, as filed. It can differ
+	 * from the period end by a few days.
+	 */
+	readonly periodOfReport: Nullable<IsoDate>;
+	readonly fiscalYear: Nullable<number>;
+	readonly fiscalPeriod: Nullable<ReportPeriod>;
+}
