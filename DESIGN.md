@@ -184,8 +184,8 @@ The chart tokens name series.
 ### Charts
 
 These rules hold for every chart of the product: the company page (§8), the
-screener (§7), and Side by Side. A page section adds rules for its own charts
-and never breaks these. The charts use shadcn Chart on Recharts
+screener (§7), and Side by Side (§9). A page section adds rules for its own
+charts and never breaks these. The charts use shadcn Chart on Recharts
 (`src/components/ui/chart`). A chart whose form Recharts cannot draw gets a
 ticket that compares other libraries first.
 
@@ -194,7 +194,7 @@ ticket that compares other libraries first.
 - **An amount per period is a bar** on a chart of one company. Revenue, free
   cash flow, and other flows draw one bar per period. A balance, such as cash
   or debt, also draws one bar per period end. Side by Side (§9) draws amounts
-  as lines.
+  as lines, even with one company held.
 - **A change against an earlier period is a bar,** such as revenue growth or
   the change in shares outstanding.
 - **A payout is a bar.** A share that can pass 100%, such as returns over
@@ -232,7 +232,7 @@ ticket that compares other libraries first.
 - **Period labels** on a chart of one company name the fiscal year, such as
   `FY2025`. On a quarterly axis, the label names the quarter, such as
   `Q3 FY2025`, and the axis prints one label per fiscal year. Side by Side
-  (§9) names calendar years on a date axis.
+  (§9) names calendar years on a date axis, even with one company held.
 - **No draw-in motion.** A chart does not animate on load. A change of period
   or company redraws at once.
 
@@ -982,8 +982,8 @@ The page has these regions, from top to bottom:
 ### Rules for Side by Side
 
 These rules hold for the charts of this page. Where they differ from the
-chart rules of §3, §6, and §8, they win on this page: the slots can skip a
-color, and the small charts carry no legend.
+chart rules of §3, §6, and §8, they win on this page: the log scale leaves
+out zero, the slots can skip a color, and the small charts carry no legend.
 
 - **Every metric draws as a line,** amounts too. Five companies over eleven
   years make 55 bars, which no reader can follow as five series.
