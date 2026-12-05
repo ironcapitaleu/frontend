@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
-import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import type { ChartPoint } from "../../../components/company/ChartCard";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { statementChart } from "./statementChart";
 import { STATEMENTS } from "./statementTable";
 
