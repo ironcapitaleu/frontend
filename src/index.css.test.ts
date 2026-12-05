@@ -11,8 +11,8 @@ import { describe, expect, it } from "vitest";
  * - each neighbor pair in the chart order stays at least ΔE 8 apart for protan
  *   and deutan readers, and at least ΔE 15 apart for normal vision,
  * - each text ink reaches 4.5:1 on `background` and on `muted`, and each ink
- *   of a table row also on `stripe` and on `accent`, the fill of the selected
- *   row,
+ *   of a table row also on `stripe`, the fill of a striped row, and on
+ *   `accent`, the fill of the selected row,
  * - the table `stripe` reaches 1.1:1 on `background`, so a striped row reads
  *   apart from a plain one.
  *

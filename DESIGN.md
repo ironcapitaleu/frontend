@@ -178,8 +178,9 @@ The chart tokens name series.
   every CI run. Neighbors stay ΔE 8 apart for protan and deutan readers and
   ΔE 15 apart for normal vision. Each chart color reaches 3:1 on `background`
   and `popover`. Each text ink reaches 4.5:1 on `background` and `muted`, and
-  the inks of a table row also on `stripe` and `accent`, the fill of the
-  selected row. The `stripe` reaches 1.1:1 on `background`. To
+  the inks of a table row also on `stripe`, the fill of a striped row, and on
+  `accent`, the fill of the selected row. The `stripe` reaches 1.1:1 on
+  `background`. To
   try a color before you edit the tokens, run the `dataviz` skill's palette
   validator.
 
