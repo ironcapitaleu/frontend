@@ -136,7 +136,7 @@ describe("parseCompanyFile on the files that the build serves", () => {
 	it.each(Object.entries(servedCompanyFiles))(
 		"should parse %s when the build serves it",
 		(path, text) => {
-			const expectedResult = path.slice(-15, -5);
+			const expectedResult = path.match(/(\d{10})\.json$/)?.[1];
 
 			const result = parseCompanyFile(JSON.parse(text)).company.cik;
 
@@ -286,14 +286,18 @@ describe("parseCompanyFile on a made-up file", () => {
 
 	it("should date the quarters by the latest annual report when an older one names another month", () => {
 		const file = withoutAnnualPeriods(minimalCompanyFile());
-		file.company.fiscal_year_end_month = 6;
+		file.company.fiscal_year_end_month = 9;
 		file.filings = {
-			accession_number: ["0000000001-25-000001", "0000000001-26-000001"],
-			form: ["10-K", "10-K"],
-			filed: ["2026-03-01", "2025-03-01"],
-			period_of_report: ["2026-01-31", "2024-12-31"],
-			fiscal_year: [2026, 2024],
-			fiscal_period: ["FY", "FY"],
+			accession_number: [
+				"0000000001-23-000001",
+				"0000000001-26-000001",
+				"0000000001-25-000001",
+			],
+			form: ["10-K", "10-K", "10-K"],
+			filed: ["2023-08-20", "2026-03-01", "2025-02-20"],
+			period_of_report: ["2023-06-30", "2026-01-31", "2024-12-31"],
+			fiscal_year: [2023, 2026, 2024],
+			fiscal_period: ["FY", "FY", "FY"],
 		};
 
 		const expectedResult = ["Q3 FY2026", "Q4 FY2026"];
@@ -340,6 +344,43 @@ describe("parseCompanyFile on a made-up file", () => {
 		file.financials.quarterly.period_ends = ["2025-03-31", "2025-06-30"];
 
 		const expectedResult = ["Q3 FY2025", "Q4 FY2025"];
+
+		const result = parseCompanyFile(file).financials.quarterly.periods.map(
+			(period) => period.label,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should label a quarter after the latest year by the new year end when a 10-KT ends a later period", () => {
+		const file = minimalCompanyFile();
+		file.financials.annual.period_ends = ["2023-12-31", "2024-12-31"];
+		file.financials.quarterly.period_ends = ["2025-06-30", "2025-09-30"];
+		file.filings = {
+			accession_number: ["0000000001-25-000001", "0000000001-25-000002"],
+			form: ["10-K", "10-KT"],
+			filed: ["2025-02-20", "2025-08-20"],
+			period_of_report: ["2024-12-31", "2025-06-30"],
+			fiscal_year: [2024, 2025],
+			fiscal_period: ["FY", "FY"],
+		};
+
+		const expectedResult = ["Q4 FY2025", "Q1 FY2026"];
+
+		const result = parseCompanyFile(file).financials.quarterly.periods.map(
+			(period) => period.label,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should label a quarter after the latest year by that year end when the latest annual report ends within a week of it", () => {
+		const file = minimalCompanyFile();
+		file.financials.annual.period_ends = ["2025-01-04", "2026-01-03"];
+		file.financials.quarterly.period_ends = ["2026-04-04", "2026-07-04"];
+		file.filings.period_of_report = ["2026-01-08"];
+
+		const expectedResult = ["Q1 FY2026", "Q2 FY2026"];
 
 		const result = parseCompanyFile(file).financials.quarterly.periods.map(
 			(period) => period.label,
@@ -508,7 +549,7 @@ describe("parseCompanyFile errors", () => {
 		file.financials.quarterly.lines.Revenue = [20, "30" as unknown as number];
 
 		const expectedResult =
-			"[InvalidCompanyFile] The company file does not match schema version 2, Reason: 'financials.quarterly.lines.Revenue[1] is not a number'";
+			"[InvalidCompanyFile] The company file does not match its schema, Reason: 'financials.quarterly.lines.Revenue[1] is not a number'";
 
 		const result = () => parseCompanyFile(file);
 

@@ -192,7 +192,7 @@ classDiagram
 
 `fileCompanySource` resolves the ticker to a CIK through `companies.json`,
 then parses `companies/{cik}.json` with `parseCompanyFile`. Both files are at
-schema version 2, and any other version rejects. It requests
+schema version 2, and the source rejects any other version. It requests
 `companies.json` once per source. `useCompanyFile` reads through the source of
 `CompanySourceProvider` and maps the rejection to the same page states as
 `useCompany`.

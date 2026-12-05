@@ -680,8 +680,9 @@ The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
 in `ironcapitaleu/arkad` (accessed 2026-12-05) defines every field. The page reads schema version 2.
 A file with another `schema_version` renders the failed state with no data.
-Each segment carries an `axis`: `business` or `geographic`. Segments shows
-the business segments, and a switch above the cards shows the geographic ones.
+Each segment carries an `axis`: `business` or `geographic`. When the page reads
+the company file, Segments shows the business segments, and a switch above the
+cards shows the geographic ones.
 
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). No page reads it yet. The company page reads the sample
@@ -756,13 +757,16 @@ list them.
   quarter takes the year end month of the first annual period that ends with
   it or after it, dated the same way, so a quarter and a year that end on the
   same day name the same fiscal year. A quarter after the latest annual
-  period takes the month of that period.
+  period takes the month of the latest filing for a fiscal year
+  (`fiscal_period` `FY`), such as a `10-KT`, when that filing ends more than
+  7 days after the period. Otherwise it takes the month of the period.
   - **A company that moves its year end** labels the quarters of each old
     year by the old month. A transition period, the short period of a
     `10-KT`, has no annual period, so its quarters take the new month. For a
     move from a December to a June year end, the quarter that ends on
     2024-09-30 reads `Q3 FY2024`, and the quarter that ends on 2025-03-31
-    reads `Q3 FY2025`.
+    reads `Q3 FY2025`. Before the first annual period of the new year exists,
+    the `10-KT` gives the new month.
   - **A company with no annual period** takes the month of the period of
     report of its latest filing for a fiscal year (`fiscal_period` `FY`),
     dated the same way. Without such a filing it takes

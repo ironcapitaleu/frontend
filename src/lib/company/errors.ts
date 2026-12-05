@@ -131,7 +131,7 @@ export class InvalidCompanyFile extends CompanyFailure {
 	constructor(field: string, expected: string) {
 		super(
 			"InvalidCompanyFile",
-			"The company file does not match schema version 2",
+			"The company file does not match its schema",
 			`Reason: '${field} is not ${expected}'`,
 		);
 		this.field = field;
@@ -140,7 +140,7 @@ export class InvalidCompanyFile extends CompanyFailure {
 
 /**
  * Error indicating that `companies.json`, the list of the companies with a
- * company file, does not match schema version 2. The page shows its failed
+ * company file, does not match its schema. The page shows its failed
  * state.
  */
 export class InvalidCompanyList extends CompanyFailure {
@@ -150,7 +150,7 @@ export class InvalidCompanyList extends CompanyFailure {
 	constructor(reason: string) {
 		super(
 			"InvalidCompanyList",
-			"The company list does not match schema version 2",
+			"The company list does not match its schema",
 			`Reason: '${reason}'`,
 		);
 		this.reason = reason;
