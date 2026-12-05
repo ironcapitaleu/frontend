@@ -5,7 +5,7 @@
 | Status | Proposed. The project lead confirms |
 | Date | 2026-12-05 |
 | Deciders | The project lead |
-| Ticket | [STA-784](https://linear.app/state-machine/issue/STA-784) (accessed 2026-12-05) |
+| Ticket | ([STA-784](https://linear.app/state-machine/issue/STA-784), accessed 2026-12-05) |
 
 ## Context
 
@@ -59,8 +59,8 @@ Read on 2026-12-05 on commit `fcbceac` of `feat/home-search`.
 
 - A company without a ticker has a page, and the home search opens it.
 - A CIK URL works as long as `Ticker` accepts ten digits. The test of decision 3 guards it.
-- A ticker of ten digits would collide with a CIK in the index of the adapter, and the entry later
-  in `companies.json` wins. No such ticker is known, but no check rejects one.
+- A ticker of ten digits collides with a CIK in the index of the adapter, and the entry later in
+  `companies.json` wins. No such ticker is known, but no check rejects one.
 - The type does not tell a CIK from a ticker. A reader of the port learns the rule from its JSDoc.
 
 ## Open Questions
