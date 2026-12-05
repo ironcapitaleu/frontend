@@ -1,0 +1,246 @@
+import * as React from "react";
+
+import {
+	type DataCell,
+	DataCellText,
+} from "../../../components/company/ChartCard";
+import { Button } from "../../../components/ui/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "../../../components/ui/card";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "../../../components/ui/table";
+import {
+	ToggleGroup,
+	ToggleGroupItem,
+} from "../../../components/ui/toggle-group";
+import { saveCsvFile } from "../../../lib/saveCsvFile";
+import { cn } from "../../../lib/utils";
+import type { TabPanelProps } from "./index";
+import { statementCsv, statementCsvName } from "./statementCsv";
+import {
+	cellFormat,
+	type RowUnit,
+	STATEMENTS,
+	type StatementCell,
+	type StatementKey,
+	type StatementTable,
+	statementTable,
+} from "./statementTable";
+
+/**
+ * The first column stays fixed while the periods scroll sideways. On a phone,
+ * a long line name wraps, so the column leaves room for the periods.
+ */
+const FIRST_COLUMN =
+	"sticky left-0 z-10 bg-inherit max-md:min-w-32 max-md:max-w-40 max-md:whitespace-normal";
+
+/**
+ * The panel of Financials (DESIGN.md §8 "Financials"). The row of controls
+ * holds the statement switch and the Annual / Quarterly switch on the left,
+ * and the "Download CSV" button on the right. Card 2.2 shows the table of the
+ * chosen statement and view, every period newest first. The button saves the
+ * same table as a CSV file.
+ */
+export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
+	const [statement, setStatement] = React.useState<StatementKey>("income");
+	const table = React.useMemo(
+		() => statementTable(file, statement, period),
+		[file, statement, period],
+	);
+	const { currency, tickers, cik } = file.company;
+	const title = STATEMENTS.find(({ key }) => key === statement)?.title ?? "";
+	const download = () =>
+		saveCsvFile(
+			statementCsvName(tickers[0] ?? cik, statement, period),
+			statementCsv(table, currency),
+		);
+	return (
+		<div className="flex flex-col gap-6">
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<div className="flex flex-wrap items-center gap-3">
+					<StatementSwitch value={statement} onChange={setStatement} />
+					{periodSwitch}
+				</div>
+				<Button
+					variant="outline"
+					size="sm"
+					className="btn-tactile print:hidden max-md:h-11 max-md:w-full"
+					disabled={table.rows.length === 0}
+					onClick={download}
+				>
+					Download CSV
+				</Button>
+			</div>
+			<StatementCard
+				number="2.2"
+				title={`${title} Table`}
+				table={table}
+				currency={currency}
+			/>
+		</div>
+	);
+}
+
+/** The statement switch. One statement is always pressed. */
+function StatementSwitch({
+	value,
+	onChange,
+}: {
+	value: StatementKey;
+	onChange: (value: StatementKey) => void;
+}) {
+	return (
+		<ToggleGroup
+			aria-label="Statement"
+			variant="outline"
+			size="sm"
+			value={[value]}
+			onValueChange={(next) => {
+				const picked = STATEMENTS.find(({ key }) => key === next[0]);
+				if (picked) onChange(picked.key);
+			}}
+		>
+			{STATEMENTS.map(({ key, label }) => (
+				<ToggleGroupItem key={key} value={key}>
+					{label}
+				</ToggleGroupItem>
+			))}
+		</ToggleGroup>
+	);
+}
+
+/**
+ * The card of the statement table. A line under the table explains the
+ * dotted underline when a cell rests on a derived quarter. A view with no
+ * figures shows one line that says so.
+ */
+function StatementCard({
+	number,
+	title,
+	table,
+	currency,
+}: {
+	number: string;
+	title: string;
+	table: StatementTable;
+	currency: string;
+}) {
+	const titleId = React.useId();
+	return (
+		<Card role="region" aria-labelledby={titleId}>
+			<CardHeader>
+				<CardTitle>
+					<h2 id={titleId} className="font-serif text-xl font-normal">
+						{`${number} ${title}`}
+					</h2>
+				</CardTitle>
+				<CardDescription>{table.caption}</CardDescription>
+			</CardHeader>
+			<CardContent className="flex flex-col gap-3">
+				{table.rows.length === 0 ? (
+					<p className="text-muted-foreground">
+						The company file holds no figures for this statement.
+					</p>
+				) : (
+					<StatementGrid
+						table={table}
+						currency={currency}
+						labelledBy={titleId}
+					/>
+				)}
+				{table.hasDerived && (
+					<p className="text-sm text-muted-foreground">
+						A dotted underline marks a derived quarter. It is the fiscal year or
+						the year to date minus the quarters before it.
+					</p>
+				)}
+			</CardContent>
+		</Card>
+	);
+}
+
+/**
+ * The statement table: one row per line and one column per period, newest
+ * first. A margin row is muted and indented under the line it divides.
+ */
+function StatementGrid({
+	table,
+	currency,
+	labelledBy,
+}: {
+	table: StatementTable;
+	currency: string;
+	labelledBy: string;
+}) {
+	const format = React.useMemo(() => cellFormat(currency), [currency]);
+	return (
+		<Table aria-labelledby={labelledBy}>
+			<TableHeader>
+				<TableRow>
+					<TableHead scope="col" className={FIRST_COLUMN}>
+						{currency}
+					</TableHead>
+					{table.periods.map((period) => (
+						<TableHead
+							key={period.endsOn}
+							scope="col"
+							className="text-right font-monospace"
+						>
+							{period.label}
+						</TableHead>
+					))}
+				</TableRow>
+			</TableHeader>
+			<TableBody>
+				{table.rows.map((row) => (
+					<TableRow
+						key={row.key}
+						className={cn(row.margin && "text-muted-foreground")}
+					>
+						<TableHead
+							scope="row"
+							className={cn(
+								FIRST_COLUMN,
+								row.margin && "pl-6 font-normal text-muted-foreground",
+							)}
+						>
+							{row.label}
+						</TableHead>
+						{row.cells.map((cell, index) => (
+							<TableCell
+								key={table.periods[index]?.endsOn ?? index}
+								className="text-right font-monospace"
+							>
+								<DataCellText cell={toDataCell(cell, row.unit, format)} />
+							</TableCell>
+						))}
+					</TableRow>
+				))}
+			</TableBody>
+		</Table>
+	);
+}
+
+function toDataCell(
+	cell: StatementCell,
+	unit: RowUnit,
+	format: (unit: RowUnit, value: number) => string,
+): DataCell {
+	if (cell.value === null) return { kind: "missing" };
+	return {
+		kind: "value",
+		text: format(unit, cell.value),
+		derived: cell.derived,
+	};
+}
