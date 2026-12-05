@@ -541,8 +541,8 @@ export const DataChangesUnderPointer: Story = {
 };
 
 /**
- * Play test: card 1.2 on a phone. The labels would take more than a third of
- * the chart width, so none shows.
+ * Play test: card 1.2 on a phone. The labels take more than a third of the
+ * chart width, so none shows.
  */
 export const Phone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
