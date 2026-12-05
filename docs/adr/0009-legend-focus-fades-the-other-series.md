@@ -2,10 +2,10 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#441](https://github.com/ironcapitaleu/frontend/pull/441), accessed 2026-12-05) |
+| Status | Accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#441](https://github.com/ironcapitaleu/frontend/pull/441), accessed 2026-12-05). Amendment 1 accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#441](https://github.com/ironcapitaleu/frontend/pull/441), accessed 2026-12-05) |
 | Date | 2026-12-05 |
 | Deciders | The project lead |
-| Ticket | None yet. The build tickets follow the acceptance |
+| Ticket | None. Build tickets: ([STA-780](https://linear.app/state-machine/issue/STA-780), accessed 2026-12-05), ([STA-781](https://linear.app/state-machine/issue/STA-781), accessed 2026-12-05) |
 
 ## Context
 
@@ -56,6 +56,26 @@ and the URL contract of Side by Side.
 6. **On Side by Side, the focus lives in the URL** as the parameter `focus`, and applies to every
    chart and the table of the page. On another page, the focus holds for that chart card until
    the page reloads.
+
+## Amendment 1: Show All Is a Button, and Faded Labels Keep Their Contrast
+
+Date: 2026-12-05.
+
+**Reason.** The review of ironcapitaleu/frontend#441 found two gaps. A chart card holds its focus
+in state, not in a URL, so "Show all" has no target for a link, and a link with no target leaves
+the tab order. A direct label is text, and at an opacity of 0.25 it falls far below the 4.5:1 that
+ADR 0008 holds for text.
+
+**Decision.**
+
+1. "Show all" is a button.
+2. The direct labels of a faded series take `muted-foreground` at full opacity. Their marks and
+   swatches still fade to 0.25.
+3. `Escape` clears the focus, so a keyboard user leaves a focus without a pointer. Artificial
+   Analysis has no such key.
+
+**Consequences.** A faded label stays readable. The faded lines carry less weight than their
+labels.
 
 ## Options Considered
 

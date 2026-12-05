@@ -297,9 +297,11 @@ records why the legend focuses a series by fading the others.
 - **The first click focuses one series.** Each later click adds a series to the
   focus or takes it out. A focus that holds no series, or every series, clears
   itself.
-- **The other series fade to an opacity of 0.25:** their marks, direct labels,
-  and legend swatches. They keep their place, and the axes keep their range. A
-  focused series draws above the faded ones.
+- **The other series fade to an opacity of 0.25:** their marks and legend
+  swatches. They keep their place, and the axes keep their range. A focused
+  series draws above the faded ones.
+- **The direct labels of a faded series turn `muted-foreground`** and keep full
+  opacity, so they keep 4.5:1.
 - **A focused entry takes a `muted` fill** and keeps its text in `foreground`.
   The entries of the faded series keep their text in `muted-foreground`.
 - **A hover previews the focus.** On a device with a fine pointer, a hover on
@@ -308,8 +310,9 @@ records why the legend focuses a series by fading the others.
   chart, the mark is the nearest line within 12 px of the pointer. Keyboard
   focus on a legend entry previews it too. A preview never changes the lasting
   focus, and a touch shows none.
-- **"Show all" clears the focus.** The link follows the last legend entry while
-  a focus holds. `Escape` on a legend entry clears the focus too.
+- **"Show all" clears the focus.** The button follows the last legend entry
+  while a focus holds. `Escape` on a legend entry clears the focus too, so a
+  keyboard user leaves a focus without a pointer.
 - **The fade takes 150 ms** on `opacity` alone. With `prefers-reduced-motion`,
   it takes none.
 - **The tooltip and the "Data" table keep every series.** The rows of a faded
@@ -995,7 +998,8 @@ shows Apple in `chart-1` and NVIDIA in `chart-3`, with slot 2 free.
   default. An unknown value of `metric`, `period`, or `scale` falls back to
   the default. In `focus`, it writes the main tickers in slot order and drops
   a ticker of no held company and a second entry of the same company. It
-  leaves out `focus` when it names no company or every held company.
+  leaves out `focus` when it names no company or every company that draws a
+  line.
 - **A change of the view also uses `replace`.** Adding or removing a company,
   picking a metric, period, or scale, or changing the focus leaves no history
   entry. Removing a focused company takes it out of `focus`. Back leaves
@@ -1052,9 +1056,12 @@ The page has these regions, from top to bottom:
    company" shows the count of held slots, such as "3 of 5", and opens a search over the
    names and tickers of `companies.json`. The search leaves out the companies
    already chosen. When no slot is free, the button turns off. A chip is the
-   legend of every chart of the page: a hover on its body previews the focus,
-   and a click sets it, as on a legend entry (§3 "Focus"). Its × removes the
-   company.
+   legend of every chart of the page. A chip is two buttons side by side: its
+   body, a toggle with `aria-pressed`, and its ×. A hover on the body previews
+   the focus, and a click sets it, as on a legend entry (§3 "Focus"). The ×
+   removes the company. A chip with no line (an unknown ticker, a failed file,
+   or another currency) takes no focus. Its body is no toggle, and `focus`
+   drops its ticker.
 3. **Switches.** Two toggle groups (§6): Annual and Quarterly, then Linear and
    Log. The scale group hides for operating margin.
 4. **Metric strip.** Six tabs (§6) in the order of the table under "Data".
@@ -1106,7 +1113,9 @@ out values of 0 or less, the slots can skip a color, and the small charts carry 
   apart. On a phone, a label is the ticker.
 - **One focus holds for the whole page.** The chips, the legend of the main
   chart, and `focus` in the URL show the same focus. The main chart, the three
-  small charts, and the rows of the table fade the other companies.
+  small charts, and the rows of the table fade the other companies. A preview
+  from a chip, a legend entry, or a mark of any chart reaches every chart and
+  the table. A company added while a focus holds joins the faded companies.
 
 ### Phone Layout
 
