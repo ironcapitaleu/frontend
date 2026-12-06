@@ -1113,10 +1113,11 @@ equity are the paid-in capital and other, the retained earnings, and the
 other comprehensive income. A part named "other" is the rest of its whole
 after the parts that the file holds. The debt due within a year is the
 long-term debt with its current maturities less the long-term debt. The
-liabilities stack, since no part of them can be negative. The total and the
-equity draw side by side, since equity and its parts can be negative. Card
-5.4 shows the latest fiscal year first, and a stepper moves one fiscal year
-back or ahead.
+liabilities stack, since no tagged part of them can be negative. A rest
+below zero, from a tagging mismatch, draws below the zero line. The total
+and the equity draw side by side, since equity and its parts can be
+negative. Card 5.4 shows the latest fiscal year first, and a stepper moves
+one fiscal year back or ahead.
 Card 5.6 shows a dimmed `—` when the free cash flow or the interest expense
 is missing, or when the interest expense is not above zero. Its "Data" table
 adds both amounts under the multiple.

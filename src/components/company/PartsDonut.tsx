@@ -170,13 +170,14 @@ function LegendEntry({
 	const row = cn(
 		"flex min-h-8 w-full items-center gap-2 rounded-sm px-2 pointer-coarse:min-h-11",
 		FADE_TRANSITION,
-		faded && "opacity-40",
 	);
+	const fade = { opacity: faded ? FADED : 1 };
 	if (!onClick) {
 		return (
 			// biome-ignore lint/a11y/noStaticElementInteractions: the hover only fades the other slices. It adds nothing that the row does not show.
 			<div
 				className={row}
+				style={fade}
 				onMouseEnter={() => onHover(true)}
 				onMouseLeave={() => onHover(false)}
 			>
@@ -188,6 +189,7 @@ function LegendEntry({
 		<button
 			type="button"
 			className={cn(row, "btn-tactile hover:bg-muted")}
+			style={fade}
 			onClick={onClick}
 			onMouseEnter={() => onHover(true)}
 			onMouseLeave={() => onHover(false)}

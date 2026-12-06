@@ -147,8 +147,14 @@ export const AppleLiabilityParts: Story = {
 			name: "5.3 Liabilities and Equity",
 		});
 		const bar = await waitFor(() => {
-			const mark = card.querySelector('[data-period="5"][data-series="0"]');
-			if (!mark) throw new Error("The bar of FY2026 has not drawn");
+			const mark = card.querySelector(
+				`[data-period="${apple.financials.annual.periods.length - 1}"][data-series="0"]`,
+			);
+			if (!mark) {
+				throw new Error(
+					"The liabilities bar of the latest fiscal year has not drawn",
+				);
+			}
 			return mark;
 		});
 
@@ -176,6 +182,48 @@ export const AppleLiabilityParts: Story = {
 		});
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px. A bar of a part of the liabilities opens nothing, so it shows no hand cursor. */
+export const AppleLiabilityBarsOpenNothing: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.3 Liabilities and Equity",
+		});
+		const level = [
+			...card.querySelectorAll<HTMLElement>("[data-slot=toggle-group-item]"),
+		].find((item) => item.textContent === "Liabilities");
+		if (!level) throw new Error("Card 5.3 has no Liabilities switch");
+		await userEvent.click(level);
+		const bar = await waitFor(() => {
+			const mark = card.querySelector('[data-series="4"]');
+			if (!mark) throw new Error("The parts of the liabilities have not drawn");
+			return mark;
+		});
+		const { left, top, width, height } = bar.getBoundingClientRect();
+
+		const expectedResult = false;
+
+		bar.dispatchEvent(
+			new PointerEvent("pointermove", {
+				bubbles: true,
+				clientX: left + width / 2,
+				clientY: top + height / 2,
+				pointerType: "mouse",
+			}),
+		);
+		const result = await waitFor(() => {
+			// The tooltip shows that the chart picked the bar before the cursor is read.
+			const plot = card.querySelector(
+				"[data-slot=period-tooltip]",
+			)?.parentElement;
+			if (!plot) throw new Error("The chart has not picked the bar");
+			return plot.classList.contains("cursor-pointer");
+		});
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

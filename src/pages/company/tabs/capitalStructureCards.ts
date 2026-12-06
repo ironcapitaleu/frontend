@@ -206,7 +206,7 @@ export function interestCoverageCard(file: CompanyFile): CapitalCard {
 			" · ",
 		),
 		label: span === "" ? name : `${name}, ${span}`,
-		formatTick: (value) => `${value}×`,
+		formatTick: (value) => `${value}×`.replace("-", "−"),
 		data: {
 			periods: annual.periods.map(toChartPeriod),
 			series: [

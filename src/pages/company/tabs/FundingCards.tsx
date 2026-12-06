@@ -38,10 +38,14 @@ export function FundingBarsCard({ file }: { file: CompanyFile }) {
 						series={view.series}
 						layout={view.stacks ? "stacked" : "grouped"}
 						label={levelName(level)}
-						onBarClick={({ series }) => {
-							const opens = view.series[series]?.opens;
-							if (opens) setLevel(opens);
-						}}
+						onBarClick={
+							view.series.some(({ opens }) => opens !== null)
+								? ({ series }) => {
+										const opens = view.series[series]?.opens;
+										if (opens) setLevel(opens);
+									}
+								: undefined
+						}
 					/>
 				</div>
 			}
@@ -142,7 +146,7 @@ function YearStepper({
 				size="icon"
 				className="btn-tactile"
 				aria-label="Previous fiscal year"
-				disabled={value === 0}
+				disabled={value <= 0}
 				onClick={() => onChange(value - 1)}
 			>
 				<ChevronLeft aria-hidden="true" />

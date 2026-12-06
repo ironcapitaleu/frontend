@@ -228,6 +228,18 @@ describe("interestCoverageCard", () => {
 	});
 });
 
+describe("interestCoverageCard formatTick", () => {
+	it("should write a true minus when the tick is negative", () => {
+		const card = interestCoverageCard(fileWithLines({}));
+
+		const expectedResult = "−5×";
+
+		const result = card.formatTick?.(-5);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
 describe("formatMultiple", () => {
 	it("should write one decimal and a true minus when the multiple is negative", () => {
 		const expectedResult = "−0.4×";

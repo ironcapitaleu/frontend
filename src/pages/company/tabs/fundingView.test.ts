@@ -75,7 +75,7 @@ describe("fundingView", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should take the long-term debt from its total with current maturities when the level is the liabilities", () => {
+	it("should give the debt due within a year as the long-term debt with current maturities less the long-term debt when the level is the liabilities", () => {
 		const expectedResult = [5, 8];
 
 		const result = partValues(SHEET, "liabilities", "debtDueWithinAYear");

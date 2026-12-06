@@ -28,9 +28,11 @@ export interface FundingPart extends ChartSeries {
 export interface FundingView extends ChartSeriesProps {
 	readonly series: readonly FundingPart[];
 	/**
-	 * `true` when no part of the level can be negative, so its parts stack
-	 * (DESIGN.md §3 "Form"). Equity, retained earnings and other comprehensive
-	 * income can be negative, so the total and the equity draw side by side.
+	 * `true` when no tagged part of the level can be negative, so its parts
+	 * stack (DESIGN.md §3 "Form"). Equity, retained earnings and other
+	 * comprehensive income can be negative, so the total and the equity draw
+	 * side by side. A rest of the liabilities below zero, from a tagging
+	 * mismatch, still draws below the zero line.
 	 */
 	readonly stacks: boolean;
 	/** The whole of the level at each fiscal year end, or `null` where the file lacks it. */
