@@ -2,11 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ShareCount } from "../../../lib/company/companyFile";
 import type { IsoDate } from "../../../lib/company/types";
-import {
-	MATCH_WINDOW_DAYS,
-	shareChanges,
-	sharesAtYearEnds,
-} from "./yearEndShares";
+import { shareChanges, sharesAtYearEnds } from "./yearEndShares";
 
 /** Returns the shares outstanding at the balance sheet date `endsOn`. */
 function sharesOn(endsOn: string, sharesOutstanding: number): ShareCount {
@@ -72,12 +68,14 @@ describe("sharesAtYearEnds", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should match the window of DESIGN.md §8 when the module is read", () => {
-		const expectedResult = 45;
+	it("should take the date first in the list when two dates lie equally far from the year end", () => {
+		const shares = [sharesOn("2025-09-17", 910), sharesOn("2025-10-07", 905)];
 
-		const result = MATCH_WINDOW_DAYS;
+		const expectedResult = [910];
 
-		expect(result).toBe(expectedResult);
+		const result = sharesAtYearEnds(dates("2025-09-27"), shares);
+
+		expect(result).toEqual(expectedResult);
 	});
 });
 

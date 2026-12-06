@@ -77,19 +77,24 @@ describe("shareholderReturnsCards", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should draw the latest year of card 4.3 in primary and name the split adjustment when the file is Apple's", () => {
-		const expectedResult = {
-			emphasizesLatest: true,
-			caption: "FY2014 to FY2026 · USD per share · adjusted for splits",
-		};
+	it("should draw the latest year of card 4.3 in primary when the file is Apple's", () => {
+		const expectedResult = true;
 
-		const card = cardOf(shareholderReturnsCards(apple), "4.3");
-		const result = {
-			emphasizesLatest: card.emphasizesLatest,
-			caption: card.caption,
-		};
+		const result = cardOf(
+			shareholderReturnsCards(apple),
+			"4.3",
+		).emphasizesLatest;
 
-		expect(result).toEqual(expectedResult);
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the unit and the split adjustment in the caption of card 4.3 when the file is Apple's", () => {
+		const expectedResult =
+			"FY2014 to FY2026 · USD per share · adjusted for splits";
+
+		const result = cardOf(shareholderReturnsCards(apple), "4.3").caption;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should emphasize no latest year on cards 4.1, 4.2, and 4.4 when the file is Apple's", () => {

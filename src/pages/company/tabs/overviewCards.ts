@@ -172,13 +172,11 @@ export function overviewCards(
 		const format = unit.kind === "amount" ? formatAmount : formatPercent;
 		return {
 			...card,
-			caption: [
+			...cardText(
 				span,
+				name,
 				unit.kind === "amount" ? file.company.currency : unit.caption,
-			]
-				.filter((part) => part !== "")
-				.join(" · "),
-			label: span === "" ? name : `${name}, ${span}`,
+			),
 			formatTick: unit.kind === "percent" ? formatPercentTick : undefined,
 			data: {
 				periods,
@@ -213,6 +211,23 @@ export function periodSpan(periods: readonly FiscalPeriod[]): string {
 }
 
 /**
+ * Returns the caption and the screen reader label of a card over the periods
+ * `span`. The caption joins the span and `unit`, such as
+ * `FY2014 to FY2026 · USD`. The label joins `name` and the span, such as
+ * `Margins, FY2014 to FY2026`. An empty span leaves the unit and the name alone.
+ */
+export function cardText(
+	span: string,
+	name: string,
+	unit: string,
+): { readonly caption: string; readonly label: string } {
+	return {
+		caption: [span, unit].filter((part) => part !== "").join(" · "),
+		label: span === "" ? name : `${name}, ${span}`,
+	};
+}
+
+/**
  * Returns the writer of an amount in `currency`, the ISO code of the filing
  * currency. It writes the short form with the symbol of the currency, such
  * as `$416.2B`, `€750.0M`, or `−$34.8B`. The tooltip and the "Data" table
@@ -240,6 +255,7 @@ export function formatPercentTick(value: number): string {
 	return `${Number((value * 100).toPrecision(12))}%`.replace("-", "−");
 }
 
-function toChartPeriod({ label, endsOn }: FiscalPeriod): ChartPeriod {
+/** Returns the period of a chart for a fiscal period of the file. */
+export function toChartPeriod({ label, endsOn }: FiscalPeriod): ChartPeriod {
 	return { label, end: endsOn };
 }

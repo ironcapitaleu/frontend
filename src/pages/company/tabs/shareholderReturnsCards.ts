@@ -1,5 +1,4 @@
 import type {
-	ChartPeriod,
 	ChartSeries,
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
@@ -10,7 +9,13 @@ import type {
 	FinancialsBlock,
 } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
-import { amountFormat, formatPercentTick, periodSpan } from "./overviewCards";
+import {
+	amountFormat,
+	cardText,
+	formatPercentTick,
+	periodSpan,
+	toChartPeriod,
+} from "./overviewCards";
 import { shareChanges } from "./yearEndShares";
 
 /** One chart card of Shareholder returns, ready to draw. Every card is a bar chart that takes one column of a desktop. */
@@ -42,9 +47,7 @@ export function shareholderReturnsCards(
 ): ShareholderReturnsCard[] {
 	const block = file.financials.annual;
 	const { currency } = file.company;
-	const periods = block.periods.map(
-		({ label, endsOn }): ChartPeriod => ({ label, end: endsOn }),
-	);
+	const periods = block.periods.map(toChartPeriod);
 	const span = periodSpan(block.periods);
 	const card = (
 		source: Omit<ShareholderReturnsCard, "caption" | "label" | "data"> & {
@@ -56,8 +59,7 @@ export function shareholderReturnsCards(
 		const { name, unit, series, ...rest } = source;
 		return {
 			...rest,
-			caption: [span, unit].filter((part) => part !== "").join(" · "),
-			label: span === "" ? name : `${name}, ${span}`,
+			...cardText(span, name, unit),
 			data: { periods, series },
 		};
 	};

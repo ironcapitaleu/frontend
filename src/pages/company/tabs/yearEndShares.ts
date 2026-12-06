@@ -9,8 +9,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * Returns the shares outstanding at each of `yearEnds`, in the same order. A
  * year end takes the shares of the balance sheet date nearest to it, if that
- * date lies within {@link MATCH_WINDOW_DAYS} days before or after. A year end
- * with no such date gets `null`.
+ * date lies within {@link MATCH_WINDOW_DAYS} days before or after. Of two
+ * dates equally far from it, the one first in `shares` wins. A year end with
+ * no such date gets `null`.
  */
 export function sharesAtYearEnds(
 	yearEnds: readonly IsoDate[],
@@ -35,8 +36,8 @@ export function sharesAtYearEnds(
 /**
  * Returns the change in shares outstanding at each of `yearEnds` against the
  * year end before it, as a fraction, so `-0.03` is a fall of 3%. The first
- * year end, a year end without matched shares, and one whose year before has
- * no matched shares or none at all get `null`.
+ * year end gets `null`. So does a year end whose shares, or whose year
+ * before's shares, have no match or a count of zero.
  */
 export function shareChanges(
 	yearEnds: readonly IsoDate[],
