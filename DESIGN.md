@@ -1052,7 +1052,7 @@ value of the file, and a missing value is an empty cell.
   or quarters of the table, without TTM, and its title names them. A ticked
   row keeps its slot, `chart-1`, `chart-2`, or `chart-3`, while it stays
   ticked, and its box fills with that color
-  ([ADR 0022](./docs/adr/0022-keep-the-color-of-a-ticked-row.md)). Each statement keeps its ticks.
+  ([ADR 0023](./docs/adr/0023-keep-the-color-of-a-ticked-row.md)). Each statement keeps its ticks.
 - **Pins.** A period header of the table is a button with `aria-pressed`. A
   click on it or on a bar of card 2.2 pins its period alone, and a second
   click drops it. ⌘ or Ctrl adds a period to the pin, and so does a tap. On a
