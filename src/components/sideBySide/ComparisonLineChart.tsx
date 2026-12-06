@@ -155,7 +155,7 @@ export function ComparisonLineChart({
 	const markers = [
 		...new Map(
 			[
-				...(at === null ? ends : []).flatMap((end) =>
+				...(picked.length === 0 ? ends : []).flatMap((end) =>
 					end ? [{ line: end.line, point: end.last }] : [],
 				),
 				...lines.flatMap((line, index) =>

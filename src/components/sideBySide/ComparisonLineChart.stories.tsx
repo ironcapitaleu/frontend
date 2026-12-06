@@ -567,6 +567,48 @@ export const Keyboard: Story = {
  */
 export const MarkersFollowTooltip: Story = {
 	play: async ({ canvasElement }) => {
+		await userEvent.tab();
+		const tooltip = await waitFor(() => {
+			const found = canvasElement.querySelector(
+				'[data-slot="comparison-tooltip"]',
+			);
+			if (!found) throw new Error();
+			return found;
+		});
+		const expectedResult = tooltip.querySelectorAll("dt").length;
+
+		const result = canvasElement.querySelectorAll(
+			".recharts-reference-dot",
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a pointer in a gap opens no tooltip, so the latest value keeps its marker. */
+export const GapKeepsLatestMarker: Story = {
+	args: NoPeriodInGap.args,
+	play: async ({ canvasElement }) => {
+		pointAtDate(canvasElement, "2020-09-01");
+		const expectedResult = 1;
+
+		const result = await waitFor(() => {
+			if (canvasElement.querySelector('[data-slot="comparison-tooltip-hint"]'))
+				throw new Error();
+			return canvasElement.querySelectorAll(".recharts-reference-dot").length;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: while the tooltip shows the first stop, the two lone quarters of
+ * Amazon keep their markers, and the latest value takes none.
+ */
+export const LoneMarkersStayWithTooltip: Story = {
+	...LogLoneValues,
+	play: async ({ canvasElement }) => {
 		const expectedResult = 2;
 
 		await userEvent.tab();
