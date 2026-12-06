@@ -80,6 +80,9 @@ export interface DataTable {
 	readonly rows: readonly DataRow[];
 }
 
+/** The order of the periods in the "Data" table, by their end date. */
+export type TableOrder = "newestFirst" | "oldestFirst";
+
 /** Props for {@link ChartCard}. */
 export interface ChartCardProps
 	extends Omit<React.ComponentProps<"div">, "title"> {
@@ -89,10 +92,18 @@ export interface ChartCardProps
 	title: string;
 	/** The muted line under the title. It names the periods and the unit. */
 	caption: React.ReactNode;
+	/** A muted line under the chart and the table, such as the stock splits behind the values. */
+	note?: React.ReactNode;
 	/** The chart that the card shows until the reader presses "Data". */
 	chart: React.ReactNode;
 	/** The periods and the series that the chart draws. The "Data" table lists them. */
 	data: ChartSeriesProps;
+	/**
+	 * The order of the periods in the "Data" table. `newestFirst` is the
+	 * default. `oldestFirst` lists them in the order of the chart, such as the
+	 * buckets of a debt maturity ladder, nearest first.
+	 */
+	tableOrder?: TableOrder;
 	/** Controls after the "Data" button, such as the "Sources" chip. */
 	actions?: React.ReactNode;
 	/** `true` when the card shows its table. Leave it out and the card keeps the choice itself. */
@@ -116,8 +127,10 @@ export interface ChartCardProps
  * The card of a chart (DESIGN.md §3 "Charts" and §8 "Shared Layout"). The 2 px
  * rule opens it, and the serif title and the muted caption follow. The "Data"
  * button at the right of the title swaps the chart for a table of the same
- * values, and then reads "Chart". The table has one row per series and one
- * column per period, newest first. A missing value is a dimmed `—`, and a
+ * values, and then reads "Chart". A muted `note` under the chart or the table
+ * names what the values rest on, such as a stock split. The table has one row
+ * per series and one column per period, newest first unless `tableOrder`
+ * says otherwise. A missing value is a dimmed `—`, and a
  * derived value takes a dotted underline. The card holds the focus of the
  * legend (DESIGN.md §3 "Focus") for its chart and its table, where the rows of
  * a faded series take `muted-foreground`. The card keeps the choice while it
@@ -128,8 +141,10 @@ export function ChartCard({
 	number,
 	title,
 	caption,
+	note,
 	chart,
 	data,
+	tableOrder = "newestFirst",
 	actions,
 	showsTable: controlledShowsTable,
 	onShowsTableChange,
@@ -178,20 +193,28 @@ export function ChartCard({
 					onFocusChange={onFocusChange}
 				>
 					{showsTable ? (
-						<ChartDataTable table={toDataTable(data)} labelledBy={titleId} />
+						<ChartDataTable
+							table={toDataTable(data, tableOrder)}
+							labelledBy={titleId}
+						/>
 					) : (
 						chart
 					)}
 				</SeriesFocusProvider>
 			</CardContent>
+			{note ? (
+				<p data-slot="chart-note" className="text-xs text-muted-foreground">
+					{note}
+				</p>
+			) : null}
 		</Card>
 	);
 }
 
 /**
  * The numbered serif title of a company card, such as `3.3 Latest Fiscal Year
- * by Segment` (DESIGN.md §8 "Shared Layout"). A card that is a table uses it
- * with no `ChartCard`.
+ * by Segment` (DESIGN.md §8 "Shared Layout"). `ChartCard`, `CompanyCard` and
+ * a card that is a table use it.
  */
 export function CardHeading({
 	id,
@@ -200,7 +223,9 @@ export function CardHeading({
 }: {
 	/** The id that the region of the card names itself by. */
 	id: string;
+	/** The card number, such as `4.3`. With no number, the title stands alone. */
 	number?: string;
+	/** The title without its number. */
 	title: string;
 }) {
 	return (
@@ -213,14 +238,19 @@ export function CardHeading({
 }
 
 /**
- * Builds the "Data" table of a chart. The periods run newest first, by their
- * end date. Each series gives one row, in the order of the legend. A point
- * that is `null` or absent gives a missing cell.
+ * Builds the "Data" table of a chart. The periods run in the order of
+ * `tableOrder`, newest first unless given, by their end date. Each series
+ * gives one row, in the order of the legend. A point that is `null` or absent
+ * gives a missing cell.
  */
-export function toDataTable({ periods, series }: ChartSeriesProps): DataTable {
+export function toDataTable(
+	{ periods, series }: ChartSeriesProps,
+	tableOrder: TableOrder = "newestFirst",
+): DataTable {
+	const sign = tableOrder === "newestFirst" ? -1 : 1;
 	const order = periods
 		.map((period, index) => ({ period, index }))
-		.sort((a, b) => b.period.end.localeCompare(a.period.end));
+		.sort((a, b) => sign * a.period.end.localeCompare(b.period.end));
 	return {
 		periods: order.map(({ period }) => period),
 		rows: series.map(({ key, name, points, format }) => ({

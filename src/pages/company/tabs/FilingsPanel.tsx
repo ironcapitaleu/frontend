@@ -31,7 +31,7 @@ import type { TabPanelProps } from "./index";
 const TAP_TARGET = "min-h-11 md:min-h-0";
 
 /**
- * The panel of Filings (DESIGN.md §8 "Filings"): card 5.1 lists the 10-K and
+ * The panel of Filings (DESIGN.md §8 "Filings"): card 6.1 lists the 10-K and
  * 10-Q filings of the company file, newest first, filtered by a row of form
  * chips.
  */
@@ -92,7 +92,7 @@ export function FilingsPanel({ file }: TabPanelProps) {
 	);
 }
 
-/** The table of card 5.1: one row per filing, in the order of `rows`. */
+/** The table of card 6.1: one row per filing, in the order of `rows`. */
 function FilingsTable({ rows }: { rows: readonly FilingRow[] }) {
 	return (
 		<Table aria-label="Filings, newest first">

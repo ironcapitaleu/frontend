@@ -193,7 +193,7 @@ screener (§7), and Side by Side (§9). A page section adds rules for its own
 charts and never breaks these. The charts use shadcn Chart on Recharts
 (`src/components/ui/chart`). Every bar chart of one company uses
 `PeriodBarChart`, every line chart of one company uses `PeriodLineChart`, and
-every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.4 draw with
+every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.7 draw with
 them. `StatementChart` and `MiniBarChart` do not follow these rules yet. A
 chart whose form
 Recharts cannot draw gets a ticket that compares other libraries first.
@@ -235,6 +235,11 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   zero. A negative part in a stack still draws below the zero line.
   [ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md)
   records why.
+- **The parts of one whole at one date can also be a ring,** beside the bars
+  of the same parts over time, such as Capital structure card 5.4. The whole
+  stands in the hole, and a legend lists each part and its value. A part at or
+  below zero draws no slice, and its swatch in the legend is hollow.
+  [ADR 0022](./docs/adr/0022-parts-of-one-date-as-a-ring.md) records why.
 
 **Marks.**
 
@@ -726,8 +731,8 @@ The preview is a side sheet with these parts, from top to bottom:
      `metrics.free_cash_flow` and `metrics.shareholder_returns`, side by side.
    - **Shares outstanding**: a line of `shares.shares_outstanding` at the
      balance sheet date within 45 days of each fiscal year end, as card 4.4
-     of §8 takes it. A caption names each split that `shares.split_factor`
-     shows, as card 1.6 of §8 does.
+     of §8 takes it. A muted note under the chart names each split that
+     `shares.split_factor` shows, as card 1.6 of §8 does.
 5. **Footer.** "Open company page" as the inverted primary action, and
    "Close".
 
@@ -771,12 +776,13 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > accessed 2026-12-04, on the gold fixtures of six companies, in both themes.
 > [ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md) records why
 > the page shows what the company file holds. The page in
-> `src/pages/company/` has the masthead, the five tabs, and the Annual /
-> Quarterly switch of this section. Overview draws cards 1.1 to 1.4.
+> `src/pages/company/` has the masthead, the six tabs, and the Annual /
+> Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
 > Financials draws cards 2.1 to 2.4 for the cash flow, and 2.1 and 2.2 for
-> the other statements. Segments draws cards 3.1 to 3.4. Filings draws card
-> 5.1. Each other tab shows an empty panel until the build ticket of the tab
-> in the "Company page" milestone of the MVP Integration epic draws its cards.
+> the other statements. Segments draws cards 3.1 to 3.4. Capital structure
+> draws cards 5.1 to 5.6. Filings draws card 6.1. Each other tab shows an
+> empty panel until the build ticket of the tab in the "Company page"
+> milestone of the MVP Integration epic draws its cards.
 
 The company page is part of the product machinery, so the modern pole leads.
 The company name in the masthead is in `font-classic`. The name speaks about
@@ -806,7 +812,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Section | Gold field | Read by |
 | ------- | ---------- | ------- |
 | Company | `company`, `as_of` | The masthead |
-| Financials | `financials.annual`, `financials.quarterly` | Overview, Financials, Shareholder returns |
+| Financials | `financials.annual`, `financials.quarterly` | Overview, Financials, Shareholder returns, Capital structure |
 | Shares | `shares` | Overview, Shareholder returns |
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
@@ -833,6 +839,7 @@ because it renumbers every card title.
 | Financials | `/companies/:symbol/financials` |
 | Segments | `/companies/:symbol/segments` |
 | Shareholder returns | `/companies/:symbol/returns` |
+| Capital structure | `/companies/:symbol/capital` |
 | Filings | `/companies/:symbol/filings` |
 
 The `:tab` segment matches without regard to case. A segment in another
@@ -854,9 +861,9 @@ list them.
 - **The Annual / Quarterly switch** sits above the cards of Overview and
   Financials and sets every chart and table of the tab. Annual is the default.
   Quarterly adds `?period=quarterly` to the URL, so a link keeps the choice,
-  and the choice holds when the reader moves between the two tabs. Segments
-  and Shareholder returns show no switch and are annual only. The file holds
-  segments by fiscal year only. Most quarterly repurchases and dividends are
+  and the choice holds when the reader moves between the two tabs. Segments,
+  Shareholder returns, and Capital structure show no switch and are annual
+  only. The file holds segments by fiscal year only. Most quarterly repurchases and dividends are
   derived quarters, such as 38 of Apple's 51.
 - **The period window.** An annual chart shows every fiscal year of the file,
   from 2014. A quarterly chart shows the latest 20 quarters, five fiscal
@@ -922,21 +929,26 @@ Every tab shares these regions, from top to bottom:
    currency, and the month in which the fiscal year ends. Under it, the
    company name in `font-classic`. At the right, a mono line names the date
    of the data, `as_of`, and says that it comes from SEC filings.
-2. **Tab strip.** The five tabs in one row below the masthead, above a
+2. **Tab strip.** The six tabs in one row below the masthead, above a
    hairline.
 3. **Controls.** The switches of the tab, such as the Annual / Quarterly
-   switch. Controls are not a card and carry no number.
+   switch. Controls are not a card and carry no number. On Financials, the
+   Annual / Quarterly switch sits in the toolbar of card 2.1 and sets the
+   periods of every card of the tab.
 4. **Cards.** Each card opens with the 2 px rule of §4, its numbered serif
    title, and a muted caption that names the periods and the unit. The
-   "Data" button sits at the right of the title. On a desktop, the cards fill
-   a grid of two equal columns, 40 px apart. A card takes one column or both.
+   "Data" button sits at the right of the title. A card can close with a
+   muted note under the chart or the table, such as the splits behind the
+   values. On a desktop, the cards fill a grid of two equal columns, 40 px
+   apart. A card takes one column or both.
 
 On a phone:
 
 - The site navigation folds into a menu button, and a "← Screener" link
   replaces the breadcrumb.
 - The masthead shows the first ticker and the currency only.
-- The tab strip scrolls sideways. The switches stay above the cards.
+- The tab strip scrolls sideways. The switches stay above the cards, except
+  the Annual / Quarterly switch of Financials, which stays in card 2.1.
 - The cards stack in one column, in the order of their numbers. A chart keeps
   every period and fits the width of the card.
 
@@ -954,45 +966,81 @@ On a phone:
 
 The `metrics.*` and `lines.*` fields come from `financials.annual` or
 `financials.quarterly`, as the switch says. Card 1.6 ignores the switch,
-because the file holds the shares at every balance sheet date. A caption
-under it names each split that `split_factor` shows, such as "Values before
-the 4-for-1 split of 2020 are restated on the new basis." The "Data" table of
-card 1.7 adds `lines.ResearchDevelopment` and `lines.Revenue`.
+because the file holds the shares at every balance sheet date. A muted note
+under the chart names each split that `split_factor` shows, such as
+"Values before the 4-for-1 split of 2020 are restated on the new basis." The
+"Data" table of card 1.7 adds `lines.ResearchDevelopment` and
+`lines.Revenue`.
 
 ### Financials
 
-The controls hold the statement switch (Income statement, Balance sheet, Cash
-flow) and the Annual / Quarterly switch on the left, and the "Download CSV"
-button on the right.
-
-The income statement and the balance sheet show two cards. The cash flow
-shows four.
+The statement switch (Income statement, Balance sheet, Cash flow) sits above
+the cards. The income statement and the balance sheet show two cards. The
+cash flow shows four.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
-| 2.1 The statement chart | Bars, three series, both columns | See the next table |
-| 2.2 Cash Bridge (cash flow) | One bar per row, one column | See "The cash bridge" |
-| 2.3 Free Cash Flow vs … (cash flow) | Lines, one column | See "Free cash flow against another measure" |
-| 2.2 or 2.4 The statement table | A table, both columns | See the next table |
+| 2.1 The statement table | A roll-up table, one column | See "The statement table" |
+| 2.2 The statement chart | Bars, three series, both columns | See the next table |
+| 2.3 Cash Bridge (cash flow) | One bar per row, one column | See "The cash bridge" |
+| 2.4 Free Cash Flow vs … (cash flow) | Lines, one column | See "Free cash flow against another measure" |
 
-| Statement | Chart series | Table rows, top to bottom |
-| --------- | ------------ | ------------------------- |
-| Income statement | `Revenue`, `OperatingIncome`, `NetIncome` | `Revenue`, `CostOfRevenue`, `GrossProfit`, gross margin, `ResearchDevelopment`, `SellingGeneralAdmin`, `OperatingIncome`, operating margin, `PretaxIncome`, `IncomeTaxExpense`, `NetIncome`, net margin, `EarningsPerShareBasic`, `EarningsPerShareDiluted` |
-| Balance sheet | `Assets`, `Liabilities`, `Equity` | `CashAndEquivalents`, `ShortTermInvestments`, `AccountsReceivable`, `Inventory`, `CurrentAssets`, `PropertyPlantEquipment`, `Goodwill`, `IntangibleAssets`, `NonCurrentAssets`, `Assets`, `AccountsPayable`, `CurrentLiabilities`, `LongTermDebt`, `NonCurrentLiabilities`, `Liabilities`, `RetainedEarnings`, `Equity`, `LiabilitiesAndEquity` |
-| Cash flow | `OperatingCashFlow`, `InvestingCashFlow`, `FinancingCashFlow` | `NetIncome`, `DepreciationAmortization`, `ShareBasedCompensation`, `OperatingCashFlow`, `CapitalExpenditures`, free cash flow, `InvestingCashFlow`, `ShareRepurchases`, `DividendsPaid`, `FinancingCashFlow`, `ExchangeRateEffect`, `NetChangeInCash` |
+| Statement | Chart series |
+| --------- | ------------ |
+| Income statement | `Revenue`, `OperatingIncome`, `NetIncome` |
+| Balance sheet | `Assets`, `Liabilities`, `Equity` |
+| Cash flow | `OperatingCashFlow`, `InvestingCashFlow`, `FinancingCashFlow` |
 
-Each name is a line of `financials.*.lines`. The margins and free cash flow are
-the metrics of the same name. A margin sits as a muted, indented row under the
-line it divides and reads as a percent. The table shows one column per
-period, newest first, and scrolls to the oldest period. The per-share rows
-name their split adjustment in the row label. A quarter has no per-share value
-where the file derives the quarter, so its cell is a dimmed `—`. A row with
-no value in any period stays off the table. "Download CSV" saves the table of
-the chosen statement and period, every period, newest first. A `Unit` column
-names the currency, the currency per share, or `percent`. Each amount is the
-full value of the file, and a missing value is an empty cell.
+**The statement table.** Card 2.1 shows the statement as rows that roll up
+into their totals, in the order of the table below. A total with rows under it
+carries a chevron with `aria-expanded`. "Expand all" opens every total, and
+then reads "Collapse all". The balance sheet opens with total assets and
+total liabilities open. A row indents one step per level. A key total draws a
+rule above itself in the ink of the text, a subtotal reads in medium weight,
+and free cash flow reads in `primary`. A margin is a muted row under the line
+it divides.
 
-**The cash bridge.** Card 2.2 runs from net income to the net change in cash
+| Statement | Rows, top to bottom, children indented |
+| --------- | -------------------------------------- |
+| Income statement | `Revenue`; `CostOfRevenue`; `GrossProfit` (gross margin); `OperatingExpenses` (`ResearchDevelopment`, `SellingGeneralAdmin`, other operating expenses); `OperatingIncome` (operating margin); other income, the rest of `PretaxIncome`; `IncomeTaxExpense`; `NetIncome` (net margin); `EarningsPerShareDiluted` |
+| Balance sheet | `Assets` (`CurrentAssets` (`CashAndEquivalents`, `ShortTermInvestments`, `AccountsReceivable`, `Inventory`, other), `NonCurrentAssets` (`PropertyPlantEquipment`, `Goodwill` plus `IntangibleAssets`, other)); `Liabilities` (`CurrentLiabilities` (`AccountsPayable`, other), `NonCurrentLiabilities` (`LongTermDebt`, other)); `Equity` (`RetainedEarnings`, `AccumulatedOtherComprehensiveIncome`, common stock and other) |
+| Cash flow | `OperatingCashFlow` (`NetIncome`, `DepreciationAmortization`, `ShareBasedCompensation`, working capital and other); `InvestingCashFlow` (`CapitalExpenditures`, other investing); `FinancingCashFlow` (`ShareRepurchases`, `DividendsPaid`, other financing); `NetChangeInCash`; free cash flow, `OperatingCashFlow` minus `CapitalExpenditures` |
+
+Each name is a line of `financials.*.lines`. An "other" row holds the rest of
+its total, with a missing part counted as zero. It stays off the table when
+the parts add up in every column. A row with no value in any column stays off
+the table too, unless a row under it has a value. A cost, a capital expenditure, a share repurchase, and a
+dividend read below zero.
+
+The toolbar of the card holds the Annual / Quarterly switch, the span chips
+after the word "Show" (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters
+in the quarterly view), and "Expand all". Each chip reads its label and
+its full name to a screen reader, such as "3Y, 12 quarters". A desktop opens with 5Y or 2Y, and
+a phone with the shortest span. The columns run newest first. In the
+annual view, a TTM column comes first when the latest quarter ends after the
+latest fiscal year ([ADR 0021](./docs/adr/0021-open-the-annual-table-with-ttm.md)).
+It sums the latest four quarters. On the balance sheet it reads "Latest" and
+holds the latest quarter. A rule divides it from the fiscal years. Each
+column header names its period and the month it ends.
+
+A cell shows the amount in the unit of the caption, such as `346.4` under
+"USD billions". The unit is billions when the largest amount of the columns
+reaches a billion, then millions, then thousands. A margin reads as a percent,
+and diluted EPS takes two decimals. A negative value takes a true minus, and a value that rounds to zero reads
+without a sign. Rows
+are zebra-striped in `stripe`. Each row ends in a trend: one `chart-1` bar per
+period of the latest 13 fiscal years or 12 quarters, oldest first. A screen reader skips the trend, since the cells hold the figures. A
+cell that rests on a derived quarter takes a dotted underline, and a line
+under the table says why. The first column stays in place while the periods
+scroll sideways.
+
+"Download all periods (CSV)" in the header of the card saves the statement in the chosen
+period view, every period, newest first, one row per line in the order of
+`ROWS` in `src/pages/company/tabs/statementTable.ts`. A `Unit` column names
+the currency, the currency per share, or `percent`. Each amount is the full
+value of the file, and a missing value is an empty cell.
+
+**The cash bridge.** Card 2.3 runs from net income to the net change in cash
 for one period, which a select in its header picks. It starts at the latest
 period of the chart. Three sections name their roll-up and its total:
 
@@ -1016,7 +1064,15 @@ income or a roll-up, the card says that the file lacks a line of the bridge.
 The bridge is derived when a line that it reads is a derived quarter. It then
 draws hatched bars, and a line under the bridge says why.
 
-**Free cash flow against another measure.** Card 2.3 sets free cash flow
+The zero line sits where zero falls on the axis. When the running total falls
+below zero, a faint `stripe` tint covers the part of each row below zero. Each
+step draws a dashed `muted-foreground` mark where it starts, so a step that
+crosses zero never reads as a bar from zero. The axis reaches at most twice the
+largest bar from zero on each side of zero. A step past that bound draws to the
+bound and ends in a break mark in the page color, and its amount keeps the full
+value ([ADR 0020](./docs/adr/0020-bound-the-axis-of-the-cash-bridge.md)).
+
+**Free cash flow against another measure.** Card 2.4 sets free cash flow
 against one measure, which a switch picks: net income, capital expenditures,
 long-term debt, the margin, or free cash flow minus share-based compensation.
 It states the ratio of the period of the bridge in large mono figures, such
@@ -1026,7 +1082,7 @@ free cash flow of the latest four quarters. A ratio whose divisor is not above
 zero is a `—`. The caption names the currency, or `percent` for the margin. A
 measure with no value in the window stays off the switch.
 Free cash flow against payouts is card 1.4 on Overview and card 4.2 on
-Shareholder returns, so card 2.3 does not repeat it.
+Shareholder returns, so card 2.4 does not repeat it.
 
 ### Segments
 
@@ -1071,11 +1127,53 @@ Card 4.2 shows a dimmed `—` when free cash flow is missing or not above zero.
 Card 4.4 takes the shares at the balance sheet date within 45 days of each
 fiscal year end.
 
+### Capital Structure
+
+Capital structure reads `financials.annual` and is annual only.
+[ADR 0021](./docs/adr/0021-capital-structure-tab.md) records why the tab
+holds the ladder and why it sits before Filings.
+
+| Card | Form and series | Gold field |
+| ---- | --------------- | ---------- |
+| 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the latest fiscal year end | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive` |
+| 5.2 Long-Term Debt | Bars, one series, one bar per fiscal year end | `lines.LongTermDebtIncludingCurrentMaturities` |
+| 5.3 Liabilities and Equity | Bars per fiscal year end. The total and the equity side by side, the liabilities stacked | `lines.Liabilities`, `lines.Equity` and their parts |
+| 5.4 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.3 |
+| 5.5 Interest Expense | Bars, one series, one bar per fiscal year | `lines.InterestExpense` |
+| 5.6 Free Cash Flow Over Interest Expense | Bars, one series, a multiple per fiscal year | `metrics.free_cash_flow` over `lines.InterestExpense` |
+
+Card 5.1 shows the debt due in each of the five years after the latest fiscal
+year end, and the debt due later. Its values are instants at that fiscal year
+end, so the caption names the fiscal year and its end date. The buckets run
+nearest first in the chart and in the "Data" table, labeled `Y1` to `Y5` and
+`Later`, so all six labels fit on a phone. A bucket that the company
+did not tag draws no bar and reads as a dimmed `—`. When the latest fiscal
+year has no bucket, card 5.1 shows one line that names that fiscal year and
+draws no chart.
+Cards 5.3 and 5.4 open on the total: the liabilities and the equity. A
+switch above the chart, or a click on a bar, a slice or a legend entry of a
+side, shows the parts of that side. The parts of the liabilities are the
+accounts payable, the debt due within a year, the other current liabilities,
+the long-term debt, and the other non-current liabilities. The parts of the
+equity are the paid-in capital and other, the retained earnings, and the
+other comprehensive income. A part named "other" is the rest of its whole
+after the parts that the file holds. The debt due within a year is the
+long-term debt with its current maturities less the long-term debt. The
+liabilities stack, since no tagged part of them can be negative. A rest
+below zero, from a tagging mismatch, draws below the zero line. The total
+and the equity draw side by side, since equity and its parts can be
+negative. Card 5.4 shows the latest fiscal year first, and a stepper moves
+one fiscal year back or ahead.
+Card 5.6 shows a dimmed `—` when the free cash flow or the interest expense
+is missing, or when the interest expense is not above zero. Its "Data" table
+adds both amounts under the multiple.
+The tab shows no share classes until the company file holds them.
+
 ### Filings
 
 | Card | Form | Gold field |
 | ---- | ---- | ---------- |
-| 5.1 Filings We Read | Filter chips by form, each with its count, above a table, newest first | `filings` |
+| 6.1 Filings We Read | Filter chips by form, each with its count, above a table, newest first | `filings` |
 
 An "All" chip comes first and shows every filing. Pressing the selected form
 chip again also shows every filing. Each row shows the form, the fiscal period
@@ -1231,7 +1329,10 @@ The page has these regions, from top to bottom:
    company in slot order. The columns are the end of the fiscal year, revenue,
    revenue growth, operating income, operating margin, net income, free cash
    flow, and capital expenditures. Each row shows the latest annual period of
-   its own company. The company name links to its company page (§8).
+   its own company. The company name links to its company page (§8). A
+   company in another currency takes no row, as it draws no line. Below 768 px
+   the table scrolls sideways and the company column stays in place. A row
+   fades with the focus, as a line does.
 
 ### Rules for Side by Side
 

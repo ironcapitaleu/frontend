@@ -186,7 +186,6 @@ export type MetricKey =
 	| "priceToEarningsAtYearEnd"
 	| "priceToEarningsMedian10y"
 	| "freeCashFlow"
-	| "dividendsToFreeCashFlow"
 	| "freeCashFlowYield"
 	| "priceToFreeCashFlow"
 	| "priceToBook"
@@ -202,9 +201,7 @@ export type MetricKey =
 	| "enterpriseValueToEbitMedian10y"
 	| "earningsYield"
 	| "earningsYieldAtYearEnd"
-	| "freeCashFlowYieldAtYearEnd"
-	| "dividendYieldAtYearEnd"
-	| "buybackYieldAtYearEnd";
+	| "freeCashFlowYieldAtYearEnd";
 
 /** The quartiles of one metric over the company's peer group. */
 export interface SectorBenchmark {
@@ -449,6 +446,7 @@ export type TabKey =
 	| "financials"
 	| "segments"
 	| "shareholderReturns"
+	| "capitalStructure"
 	| "filings";
 
 /**
@@ -465,9 +463,8 @@ export type SampleTabKey =
  * Names one chart, table or check card of a tab. It is a code key, so a card
  * title can change. This list holds the blocks of the Overview and Financials
  * tabs, the Shareholder returns block that only the printed Overview shows,
- * the Valuation blocks built so far, the Shareholder returns blocks built so
- * far, the Relationships blocks and the Management blocks built so far. Each
- * later tab adds its own keys.
+ * the Valuation blocks built so far, the Relationships blocks and the
+ * Management blocks built so far. Each later tab adds its own keys.
  */
 export type BlockKey =
 	| "business"
@@ -487,11 +484,6 @@ export type BlockKey =
 	| "valuationRatios"
 	| "yieldsAgainstTreasury"
 	| "ratioFormulas"
-	| "dividendPerShare"
-	| "dividendsAgainstFreeCashFlow"
-	| "buybacksNetOfStaffShares"
-	| "shareCount"
-	| "totalShareholderYield"
 	| "largestFunds"
 	| "insiders"
 	| "ownershipSplit"

@@ -7,6 +7,11 @@ import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { FilingsPanel } from "./FilingsPanel";
 
+/** The Filings tab, found by its key so a new tab does not shift it. */
+const filingsTab = COMPANY_TABS.find(
+	({ key }) => key === "filings",
+) as (typeof COMPANY_TABS)[number];
+
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const alphabet = parseCompanyFile(goldCompanyFiles.GOOGL);
 
@@ -58,7 +63,7 @@ async function pressChip(
 }
 
 /**
- * Card 5.1 on the gold company files: the 10-K and 10-Q filings, newest
+ * Card 6.1 on the gold company files: the 10-K and 10-Q filings, newest
  * first, with a chip for each form and a link to SEC EDGAR on each accession
  * number. Each company shows in both themes at 1280 px and at 390 px.
  */
@@ -67,7 +72,7 @@ const meta: Meta<typeof FilingsPanel> = {
 	component: FilingsPanel,
 	tags: ["autodocs"],
 	args: {
-		tab: COMPANY_TABS[4],
+		tab: filingsTab,
 		file: apple,
 		period: "annual",
 		periodSwitch: null,
@@ -89,7 +94,7 @@ type Story = StoryObj<typeof FilingsPanel>;
 export const Apple: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "5.1 Filings We Read";
+		const expectedResult = "6.1 Filings We Read";
 
 		const result = within(canvasElement).getByRole("heading", { level: 2 });
 

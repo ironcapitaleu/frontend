@@ -17,7 +17,6 @@ import type {
 	Period,
 	RelationshipsSection,
 	Series,
-	ShareholderReturnsSection,
 	Statement,
 	StatementLine,
 	StatementTable,
@@ -590,15 +589,7 @@ export const metrics: Record<MetricKey, Metric> = {
 			line("capitalExpenditure", samePeriod),
 		],
 	),
-	dividendsToFreeCashFlow: ratio(
-		"perPeriod",
-		"dividendsToFreeCashFlow",
-		"Dividends paid against free cash flow",
-		"Dividends paid ÷ free cash flow",
-		"percent",
-		line("dividendsPaid", samePeriod),
-		{ from: "metric", key: "freeCashFlow", at: samePeriod },
-	),
+
 	freeCashFlowYield: ratio(
 		"point",
 		"freeCashFlowYield",
@@ -770,31 +761,6 @@ export const metrics: Record<MetricKey, Metric> = {
 		{ from: "metric", key: "freeCashFlow", at: samePeriod },
 		marketCapAtYearEndRef,
 	),
-	// The yields of Shareholder returns card 4.5 divide a fiscal year's cash
-	// by the market cap at the end of that year, as the Valuation yields do,
-	// so no yield mixes one year's cash with today's price.
-	dividendYieldAtYearEnd: ratio(
-		"perPeriod",
-		"dividendYieldAtYearEnd",
-		"Dividend yield",
-		"Dividends paid ÷ market cap at fiscal year end",
-		"percent",
-		line("dividendsPaid", samePeriod),
-		marketCapAtYearEndRef,
-	),
-	buybackYieldAtYearEnd: metric(
-		"perPeriod",
-		"buybackYieldAtYearEnd",
-		"Net buyback yield",
-		"(Share repurchases − proceeds from stock plans) ÷ market cap at fiscal year end",
-		"percent",
-		[
-			line("shareRepurchases", samePeriod),
-			line("shareIssuanceProceeds", samePeriod),
-			marketCapAtYearEndRef,
-		],
-		marketCapAtYearEndRef,
-	),
 };
 
 /** Returns the value of a single-period input. */
@@ -835,7 +801,6 @@ export const formulas: Record<MetricKey, Formula> = {
 	priceToEarningsAtYearEnd: divide,
 	priceToEarningsMedian10y: ([window]) => median(window),
 	freeCashFlow: ([operating, capital]) => amount(operating) - amount(capital),
-	dividendsToFreeCashFlow: divide,
 	freeCashFlowYield: divide,
 	priceToFreeCashFlow: divide,
 	priceToBook: divide,
@@ -854,9 +819,6 @@ export const formulas: Record<MetricKey, Formula> = {
 	earningsYield: divide,
 	earningsYieldAtYearEnd: divide,
 	freeCashFlowYieldAtYearEnd: divide,
-	dividendYieldAtYearEnd: divide,
-	buybackYieldAtYearEnd: ([bought, issued, cap]) =>
-		(amount(bought) - amount(issued)) / amount(cap),
 };
 
 /**
@@ -1752,23 +1714,6 @@ export function netInsiderShares(management: ManagementSection): Series {
 }
 
 /**
- * Returns the shares bought back minus the shares issued to staff, from the
- * statement of shareholders' equity, in each whole fiscal year of either
- * series, once each, oldest first. A year is `null` when a side is missing or
- * not a finite number, so a missing year never reads as zero. Below zero means
- * the company issued more shares than it bought back.
- */
-export function netBuyback(returns: ShareholderReturnsSection): Series {
-	return netByYear(
-		"netBuyback",
-		"Net buyback",
-		"Shares bought back − Shares issued to staff",
-		returns.sharesRepurchased,
-		returns.sharesIssuedToStaff,
-	);
-}
-
-/**
  * Returns the point of `series` in fiscal year `year`, or `null`. A point
  * whose own period is another year is `null` too, so a series out of step
  * with its periods never pairs one year with another.
@@ -1921,34 +1866,6 @@ export function marginOf(line: Series, revenue: Series, name: string): Series {
 		unit: "percent",
 		periods: line.periods,
 		points,
-	};
-}
-
-/**
- * Returns the dividends paid as a share of free cash flow, for each fiscal
- * year of the annual cash flow table in `sections`. Each point is the
- * `dividendsToFreeCashFlow` metric of that year, so free cash flow has the one
- * definition the rest of the page uses. A point is `null` when the metric
- * gives no finite value: an input is missing, belongs to another year, or free
- * cash flow is not above 0.
- */
-export function dividendsToFreeCashFlow(sections: CompletedSections): Series {
-	const periods = sections.financials?.cashFlow.annual.periods ?? [];
-	return {
-		key: "dividendsToFreeCashFlow",
-		label: "Share of free cash flow",
-		unit: "percent",
-		periods,
-		points: periods.map((period) => {
-			const result = evaluateMetric(
-				"dividendsToFreeCashFlow",
-				sections,
-				period,
-			);
-			return result.kind === "value" && isNumberClaim(result.claim)
-				? result.claim
-				: null;
-		}),
 	};
 }
 

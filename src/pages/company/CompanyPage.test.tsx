@@ -69,7 +69,7 @@ describe("CompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should link the five tabs to their URLs when the company file loads", async () => {
+	it("should link the six tabs to their URLs when the company file loads", async () => {
 		render(<App />, { initialEntries: ["/companies/AAPL"] });
 
 		const expectedResult = [
@@ -77,6 +77,7 @@ describe("CompanyPage", () => {
 			"/companies/AAPL/financials",
 			"/companies/AAPL/segments",
 			"/companies/AAPL/returns",
+			"/companies/AAPL/capital",
 			"/companies/AAPL/filings",
 		];
 
@@ -172,14 +173,17 @@ describe("CompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show the statement switch and the period switch in one row when the tab is Financials", async () => {
+	it("should show the period switch in the statement table when the tab is Financials", async () => {
 		render(<App />, { initialEntries: ["/companies/AAPL/financials"] });
 
 		const expectedResult = true;
 
-		const statement = await screen.findByRole("group", { name: "Statement" });
-		const period = screen.getByRole("group", { name: "Period" });
-		const result = statement.parentElement === period.parentElement;
+		const table = await screen.findByRole("region", {
+			name: "2.1 Income Statement Table",
+		});
+		const result = table.contains(
+			screen.getByRole("group", { name: "Period" }),
+		);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -189,10 +193,10 @@ describe("CompanyPage", () => {
 			initialEntries: ["/companies/AAPL/financials?period=quarterly"],
 		});
 
-		const expectedResult = "Q2 FY2014 to Q4 FY2026 · newest first";
+		const expectedResult = "Q1 FY2025 to Q4 FY2026 · USD billions";
 
 		const result = (
-			await screen.findByRole("region", { name: "2.2 Income Statement Table" })
+			await screen.findByRole("region", { name: "2.1 Income Statement Table" })
 		).querySelector('[data-slot="card-description"]')?.textContent;
 
 		expect(result).toBe(expectedResult);
@@ -232,7 +236,7 @@ describe("CompanyPage", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should show the no-such-tab state when the tab is not one of the five tabs", () => {
+	it("should show the no-such-tab state when the tab is not one of the six tabs", () => {
 		render(<App />, { initialEntries: ["/companies/AAPL/news"] });
 
 		const expectedResult = MISSING_TAB_TITLE;
@@ -242,7 +246,7 @@ describe("CompanyPage", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should link to the company's Overview when the tab is not one of the five tabs", () => {
+	it("should link to the company's Overview when the tab is not one of the six tabs", () => {
 		render(<App />, { initialEntries: ["/companies/AAPL/news"] });
 
 		const expectedResult = "/companies/AAPL";

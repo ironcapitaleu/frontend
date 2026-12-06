@@ -10,7 +10,7 @@ const ACCESSION_NUMBER = /^\d{10}-\d{2}-\d{6}$/;
 /** A CIK of one to ten digits, such as `0000320193`. */
 const CIK = /^\d{1,10}$/;
 
-/** One row of card 5.1: a filing as the table prints it. */
+/** One row of card 6.1: a filing as the table prints it. */
 export interface FilingRow {
 	readonly accessionNumber: string;
 	readonly form: ReportForm;
@@ -22,14 +22,14 @@ export interface FilingRow {
 	readonly edgarUrl: Nullable<string>;
 }
 
-/** One chip of card 5.1: a form and the number of filings of that form. */
+/** One chip of card 6.1: a form and the number of filings of that form. */
 export interface FormCount {
 	readonly form: ReportForm;
 	readonly count: number;
 }
 
 /**
- * Builds the rows of card 5.1 from the filings of the company file with the
+ * Builds the rows of card 6.1 from the filings of the company file with the
  * CIK `cik`. The rows run newest first by filing date, then by accession
  * number. A filing that the file lists twice gives one row.
  */

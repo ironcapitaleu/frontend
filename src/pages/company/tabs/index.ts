@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from "react";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { CompanyTab, PeriodView } from "../../../lib/company/tabs";
 import type { TabKey } from "../../../lib/company/types";
+import { CapitalStructurePanel } from "./CapitalStructurePanel";
 import { EmptyPanel } from "./EmptyPanel";
 import { FilingsPanel } from "./FilingsPanel";
 import { FinancialsPanel } from "./FinancialsPanel";
@@ -33,5 +34,6 @@ export const TAB_PANELS: Record<TabKey, ComponentType<TabPanelProps>> = {
 	financials: FinancialsPanel,
 	segments: SegmentsPanel,
 	shareholderReturns: EmptyPanel,
+	capitalStructure: CapitalStructurePanel,
 	filings: FilingsPanel,
 };

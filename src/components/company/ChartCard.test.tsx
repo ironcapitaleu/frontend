@@ -33,6 +33,21 @@ describe("toDataTable", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should list the periods oldest first when the table order is oldest first", () => {
+		const shuffled = {
+			...DATA,
+			periods: [DATA.periods[2], DATA.periods[0], DATA.periods[1]],
+		};
+
+		const expectedResult = ["FY2023", "FY2024", "FY2025"];
+
+		const result = toDataTable(shuffled, "oldestFirst").periods.map(
+			({ label }) => label,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should order the cells with their periods when the periods come in no order", () => {
 		const shuffled = {
 			...DATA,

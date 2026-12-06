@@ -20,12 +20,10 @@ import type {
 	Filing,
 	FinancialsSection,
 	LineKey,
-	MastheadSection,
 	MetricKey,
 	Nullable,
 	OwnershipSummary,
 	ReportedSource,
-	ShareholderReturnsSection,
 	SourceDocument,
 	SourceGroup,
 	SourceSet,
@@ -48,12 +46,6 @@ export const chartLines: Record<keyof FinancialsSection, readonly BarKey[]> = {
 	balance: ["totalAssets", "totalLiabilities", "shareholdersEquity"],
 	cashFlow: ["operatingCashFlow", "capitalExpenditure", "shareRepurchases"],
 };
-
-/** The yields of Shareholder returns card 4.5 "Total Shareholder Yield", stacked in this order. */
-export const shareholderYields = [
-	"dividendYieldAtYearEnd",
-	"buybackYieldAtYearEnd",
-] as const satisfies readonly BarKey[];
 
 /** The series of Overview card 1.2 "Ten Years at a Glance", in its order. */
 export const tenYearsBars: readonly BarKey[] = [
@@ -266,11 +258,6 @@ const blockKeys = [
 	"valuationRatios",
 	"yieldsAgainstTreasury",
 	"ratioFormulas",
-	"dividendPerShare",
-	"dividendsAgainstFreeCashFlow",
-	"buybacksNetOfStaffShares",
-	"shareCount",
-	"totalShareholderYield",
 	"largestFunds",
 	"insiders",
 	"ownershipSplit",
@@ -491,70 +478,9 @@ const blocks: Readonly<Record<BlockKey, Block>> = {
 					])
 				: null,
 	},
-	dividendPerShare: {
-		tab: "shareholderReturns",
-		label: "Dividend per Share",
-		drawn: true,
-		company: (sections) =>
-			returnsLoaded(sections)
-				? sections.shareholderReturns.dividendPerShare.points
-				: null,
-	},
-	// Card 4.2 draws a share derived from these inputs. The block reads the
-	// inputs, so their filings stay in the index when a share is `null`.
-	dividendsAgainstFreeCashFlow: {
-		tab: "shareholderReturns",
-		label: "Dividends Paid Against Free Cash Flow",
-		drawn: true,
-		company: (sections) =>
-			returnsLoaded(sections)
-				? pointsOf(
-						sections.financials.cashFlow.annual,
-						lineKeysOf("dividendsToFreeCashFlow"),
-					)
-				: null,
-	},
-	// Card 4.3 reads both sides of every year, not `netBuyback`, so each 10-K
-	// stays in the index when one side is missing and no net exists.
-	buybacksNetOfStaffShares: {
-		tab: "shareholderReturns",
-		label: "Buybacks Net of Shares Issued to Staff",
-		drawn: true,
-		company: (sections) =>
-			returnsLoaded(sections)
-				? [
-						...sections.shareholderReturns.sharesRepurchased.points,
-						...sections.shareholderReturns.sharesIssuedToStaff.points,
-					]
-				: null,
-	},
-	shareCount: {
-		tab: "shareholderReturns",
-		label: "Share Count Over Ten Years",
-		drawn: true,
-		company: (sections) =>
-			returnsLoaded(sections)
-				? annualPointsOf(sections.financials, ["dilutedShares"])
-				: null,
-	},
-	// Card 4.5 draws yields derived from these inputs: the cash of each year
-	// and the year-end price and diluted shares of its market cap. The block
-	// reads the inputs, so their filings stay in the index when a yield is
-	// `null`.
-	totalShareholderYield: {
-		tab: "shareholderReturns",
-		label: "Total Shareholder Yield",
-		drawn: true,
-		company: (sections) =>
-			yieldLoaded(sections)
-				? [
-						...annualPointsOf(sections.financials, shareholderYields),
-						...sections.masthead.priceAtFiscalYearEnds.points,
-					]
-				: null,
-	},
 	// The block reads the reported inputs of `fundShare` and `fundChange` for
-	// the rows that card 5.1 lists, so the index names no other fund's 13F.
+	// the rows that the "Owned By: Largest Funds" card lists, so the index
+	// names no other fund's 13F.
 	largestFunds: {
 		tab: "relationships",
 		label: "Owned By: Largest Funds",
@@ -575,8 +501,9 @@ const blocks: Readonly<Record<BlockKey, Block>> = {
 		company: ({ relationships }) =>
 			relationships ? relationships.insiders.map((row) => row.shares) : null,
 	},
-	// The three shares that card 5.3 draws. The institutions share reaches the
-	// 13F-HR of every fund, because its share count sums all funds.
+	// The three shares that the "Ownership Split" card draws. The institutions
+	// share reaches the 13F-HR of every fund, because its share count sums all
+	// funds.
 	// Reads the counts, as the Who Owns It block does, for the same reason.
 	ownershipSplit: {
 		tab: "relationships",
@@ -594,11 +521,12 @@ const blocks: Readonly<Record<BlockKey, Block>> = {
 				? relationships.subsidiaries.map((row) => row.jurisdiction)
 				: null,
 	},
-	// The reported inputs of the rows that card 5.5 draws: the shares held from
-	// the company's own 13F-HR, and the shares outstanding from the 10-Q or
-	// 10-K of the target company. Like the largest funds, the block reads the
-	// inputs and not `stakePercent`, so the target's filing stays in the index
-	// when the stake cannot be computed.
+	// The reported inputs of the rows that the "Owns: Stakes in Listed
+	// Companies" card draws: the shares held from the company's own 13F-HR,
+	// and the shares outstanding from the 10-Q or 10-K of the target company.
+	// Like the largest funds, the block reads the inputs and not
+	// `stakePercent`, so the target's filing stays in the index when the stake
+	// cannot be computed.
 	stakes: {
 		tab: "relationships",
 		label: "Owns: Stakes in Listed Companies",
@@ -689,34 +617,6 @@ function valuationLoaded({
 	valuation,
 }: CompletedSections): boolean {
 	return masthead !== null && financials !== null && valuation !== null;
-}
-
-/**
- * Tells whether both sections of the Shareholder returns tab have loaded. The
- * tab draws no card otherwise, so its blocks name no filing until then.
- */
-function returnsLoaded(
-	sections: CompletedSections,
-): sections is CompletedSections & {
-	financials: FinancialsSection;
-	shareholderReturns: ShareholderReturnsSection;
-} {
-	return sections.financials !== null && sections.shareholderReturns !== null;
-}
-
-/**
- * Tells whether card 4.5 can draw: both sections of the tab and the masthead,
- * for its year-end prices, have loaded. The other cards of the tab draw
- * without the masthead.
- */
-function yieldLoaded(
-	sections: CompletedSections,
-): sections is CompletedSections & {
-	masthead: MastheadSection;
-	financials: FinancialsSection;
-	shareholderReturns: ShareholderReturnsSection;
-} {
-	return returnsLoaded(sections) && sections.masthead !== null;
 }
 
 /**
