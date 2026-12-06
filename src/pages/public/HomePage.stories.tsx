@@ -1,12 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
+import { expect, userEvent, within } from "storybook/test";
 
 import { CompanySourceProvider } from "@/contexts/CompanySourceContext";
-import { alwaysLoadedCompanySource } from "@/test/fixtures/company/always-loaded";
+import {
+	alwaysLoadedCompanyListSource,
+	alwaysLoadedCompanySource,
+} from "@/test/fixtures/company/always-loaded";
 
 import HomePage from "./HomePage";
 
 const companySource = alwaysLoadedCompanySource();
+const companyListSource = alwaysLoadedCompanyListSource();
 
 /**
  * The landing page: a centered hero with the brand title, the product tagline,
@@ -27,7 +32,7 @@ const meta: Meta<typeof HomePage> = {
 	decorators: [
 		(Story) => (
 			<MemoryRouter>
-				<CompanySourceProvider source={companySource}>
+				<CompanySourceProvider source={companySource} list={companyListSource}>
 					<div className="min-h-screen flex flex-col">
 						<Story />
 					</div>
@@ -40,5 +45,16 @@ const meta: Meta<typeof HomePage> = {
 export default meta;
 type Story = StoryObj<typeof HomePage>;
 
-/** The landing hero with the brand title, tagline, and search field. */
-export const Default: Story = {};
+/**
+ * The landing hero with the brand title, tagline, and search field. Typing
+ * `aapl` lists Apple from the fixture companies.
+ */
+export const Default: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "aapl");
+		await expect(
+			await canvas.findByRole("option", { name: /Apple/ }),
+		).toBeInTheDocument();
+	},
+};

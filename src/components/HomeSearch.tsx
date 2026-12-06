@@ -9,7 +9,7 @@ import {
 import { useNavigate } from "react-router";
 
 import SearchBar from "@/components/SearchBar";
-import { useCompanyList } from "@/hooks/useCompanyList";
+import { type CompanyListState, useCompanyList } from "@/hooks/useCompanyList";
 import { companyPath, matchCompanies, pageTicker } from "@/lib/company/search";
 import type { CompanyListing } from "@/lib/company/source";
 import { cn } from "@/lib/utils";
@@ -24,8 +24,7 @@ const LABEL = "Search by ticker or company";
  * The field is a combobox over the `SearchBar`. It reads the company list
  * through the list source of the nearest `CompanySourceProvider`, which
  * requests `companies.json` once per page load. Below the field, one panel
- * shows a
- * loading line, an error line, a no-match line, or up to eight matches.
+ * shows a loading line, an error line, a no-match line, or up to eight matches.
  *
  * The arrow keys move through the matches, Enter opens the active match or
  * the first one, and Escape closes the panel. A click opens a match too.
@@ -206,7 +205,7 @@ function MatchOption({
 	);
 }
 
-function statusLine(status: string, query: string): string {
+function statusLine(status: CompanyListState["status"], query: string): string {
 	if (status === "failed") {
 		return "The company list did not load. Type to try again.";
 	}

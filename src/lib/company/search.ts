@@ -64,7 +64,7 @@ function shortestTickerStartingWith(
 	needle: string,
 ): number | null {
 	const lengths = listing.tickers
-		.filter((ticker) => ticker.toUpperCase().startsWith(needle))
+		.filter((ticker) => ticker.startsWith(needle))
 		.map((ticker) => ticker.length);
 	return lengths.length === 0 ? null : Math.min(...lengths);
 }
