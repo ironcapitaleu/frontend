@@ -167,8 +167,10 @@ The chart tokens name series.
 - **Color follows the entity.** When the reader adds or removes a series,
   such as a company in a comparison, the others keep their colors. A filter
   never repaints the series that stay.
-- **Five colors at most.** A sixth series and later fold into one group drawn
-  in `chart-5`, or the chart splits into small multiples.
+- **Five colors at most.** A chart with more than five series keeps the first
+  four and folds the fifth and later into one group drawn in `chart-5`, or it
+  splits into small multiples
+  ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
 - **Emphasis is not a series.** To stress one bar of a single series, such as
   the latest year, draw it in `primary` and the rest in `chart-1`.
 - **Text keeps the text inks.** Labels, values, and legends use `foreground`
@@ -215,6 +217,13 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   value draws below the zero line. A line chart holds zero too, unless zero
   squeezes every value into the top quarter of the plot, such as shares
   outstanding.
+- **A line chart can bound its axis.** A margin far below the others, such as
+  a segment whose losses exceed its revenue, flattens every other line. Such a
+  chart draws to scale only between two bounds, such as −100% and 100%. A
+  value past a bound draws on the bound with a triangle in the series color
+  that points past it, and the legend names the bound, such as "Below −100%".
+  The tooltip, the end label, and the "Data" table keep the value
+  ([ADR 0017](./docs/adr/0017-bound-the-axis-of-segment-margins.md)).
 - **Parts of a whole stack only when no part can be negative.** Such parts,
   such as revenue by segment, stack in one bar per period, in the order of
   their legend. A measure that can be negative in a part, such as the
@@ -246,7 +255,10 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   with the symbol of that currency, such as `$416.2B` or `€750.0M`.
 - **Period labels** on a chart of one company name the fiscal year, such as
   `FY2025`. On a quarterly axis, the label names the quarter, such as
-  `Q3 FY2025`, and the axis prints one label per fiscal year. Side by Side
+  `Q3 FY2025`, and the axis prints one label per fiscal year. When the
+  labels do not fit, the axis prints every nth label, so the gaps stay even.
+  It keeps at least 16 px between two labels and always prints the latest
+  period. Side by Side
   (§9) names calendar years on a date axis, even with one company held.
 - **No draw-in motion.** A chart does not animate on load. A change of period
   or company redraws at once.
@@ -976,9 +988,18 @@ Segments reads `segments` and is annual only.
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
 
 A segment takes its `name`. A segment that a company renamed or stopped
-leaves a gap, as §3 "Charts" says. A sixth segment and later fold into one
-"Other" part, as §3 "Chart colors" says. The operating margin of a segment is
-a dimmed `—` when a value is missing or the revenue is not above zero.
+leaves a gap, as §3 "Charts" says. The charts order the segments by their
+latest revenue: a segment that reports in a later year comes first, and the
+larger revenue of the same year comes first. A company with more than five
+segments keeps four and folds the rest into one "Other" part, as §3 "Chart
+colors" says ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
+Cards 3.1 to 3.4 show the fiscal years from the first to the last year with a
+value on the chosen axis, and card 3.3 shows the last of them. Card 3.1 sets
+its parts side by side when a revenue is negative. The operating margin of a
+segment is a dimmed `—` when a value is missing or the revenue is not above
+zero. Card 3.4 draws margins to scale between −100% and 100%, as §3 "Form"
+says. The Business axis is the default. A switch above the cards shows the
+geographic segments when the file holds both.
 [STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
 of the income statement and the segments, and decides where they sit.
 
