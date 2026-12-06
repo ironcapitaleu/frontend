@@ -17,8 +17,8 @@ export const FIXED_COLUMN =
 	"max-lg:sticky max-lg:left-0 max-lg:z-10 max-lg:bg-card";
 
 /**
- * The fixed first column of a striped company table below 1024 px. It takes
- * the fill of its row, so a striped row stays striped under the column.
+ * The fixed first column of a company table below 1024 px. At every width it
+ * takes the fill of its row, so the stripe, hover, and selected fills reach it.
  */
 export const FIXED_STRIPED_COLUMN =
 	"max-lg:sticky max-lg:left-0 max-lg:z-10 bg-inherit";

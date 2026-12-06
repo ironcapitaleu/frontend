@@ -27,7 +27,7 @@ function filingOf(overrides: Partial<FiledReport>): FiledReport {
 }
 
 describe("edgarFilingIndexUrl", () => {
-	it("should link to the filing index on SEC EDGAR when the filing is Apple's 10-K for FY2026", () => {
+	it("should link to the filing index on SEC EDGAR when given Apple's CIK and an accession number", () => {
 		const expectedResult =
 			"https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm";
 
