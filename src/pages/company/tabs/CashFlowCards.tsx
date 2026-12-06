@@ -24,11 +24,14 @@ import type { FiscalPeriod } from "../../../lib/company/companyFile";
 import { cn } from "../../../lib/utils";
 import {
 	type BridgeRow,
+	type BarSpan,
+	barSpan,
 	bridgeAxis,
 	bridgeColor,
 	type CashBridge,
 	type CutEnds,
 	cutEnds,
+	placeOnAxis,
 } from "./cashBridge";
 import type { ComparisonKey, FcfComparison } from "./fcfComparison";
 
@@ -130,15 +133,14 @@ function BridgeTable({
 	labelledBy: string;
 }) {
 	const axis = bridgeAxis(bridge);
-	const span = axis.high - axis.low || 1;
-	const place = (value: number) =>
-		((Math.min(Math.max(value, axis.low), axis.high) - axis.low) / span) * 100;
+	const place = (value: number) => placeOnAxis(value, axis);
 	const row = (one: BridgeRow) => (
 		<BridgeBar
 			key={one.key}
 			row={one}
 			derived={bridge.derived}
 			cut={cutEnds(one, axis)}
+			span={barSpan(one, axis)}
 			format={format}
 			place={place}
 		/>
@@ -180,18 +182,19 @@ function BridgeBar({
 	row,
 	derived,
 	cut,
+	span,
 	format,
 	place,
 }: {
 	row: BridgeRow;
 	derived: boolean;
 	cut: CutEnds;
+	span: BarSpan;
 	format: (value: number) => string;
 	place: (value: number) => number;
 }) {
 	const fill = bridgeColor(row);
-	const width = Math.max(0.5, Math.abs(place(row.to) - place(row.from)));
-	const left = Math.min(place(Math.min(row.from, row.to)), 100 - width);
+	const { left, width } = span;
 	const zero = place(0);
 	return (
 		<tr>

@@ -311,6 +311,35 @@ export function bridgeAxis(bridge: CashBridge): BridgeAxis {
 }
 
 /**
+ * Returns where `value` sits on `axis`, in percent from its low end. A value
+ * past the axis sits on the bound.
+ */
+export function placeOnAxis(value: number, axis: BridgeAxis): number {
+	const span = axis.high - axis.low || 1;
+	const bounded = Math.min(Math.max(value, axis.low), axis.high);
+	return ((bounded - axis.low) / span) * 100;
+}
+
+/** The left edge and the width of a bar in its cell, in percent. */
+export interface BarSpan {
+	readonly left: number;
+	readonly width: number;
+}
+
+/**
+ * Returns where the bar of `row` sits on `axis`. A bar is at least 0.5% wide,
+ * and a bar that lies fully past a bound stays inside its cell.
+ */
+export function barSpan(row: BridgeRow, axis: BridgeAxis): BarSpan {
+	const width = Math.max(
+		0.5,
+		Math.abs(placeOnAxis(row.to, axis) - placeOnAxis(row.from, axis)),
+	);
+	const left = placeOnAxis(Math.min(row.from, row.to), axis);
+	return { left: Math.min(left, 100 - width), width };
+}
+
+/**
  * The ends of a bar that the axis cuts. A cut bar draws to the bound and
  * ends in a break mark, and its amount stays in full beside it.
  */

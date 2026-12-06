@@ -7,6 +7,7 @@ import {
 	BRIDGE_BOUND,
 	BRIDGE_COLOR,
 	type BridgeRow,
+	barSpan,
 	bridgeAxis,
 	bridgeColor,
 	bridgeRows,
@@ -340,7 +341,7 @@ describe("bridgeAxis", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should reach to the lowest running total of $-17.8B when Meta's FY2025 bridge falls below zero", () => {
+	it("should reach to the lowest running total of −$17.8B when Meta's FY2025 bridge falls below zero", () => {
 		const bridge = present(yearEnding(meta, "2025-12-31"));
 		const expectedResult = -17_775_000_000;
 
@@ -434,6 +435,26 @@ describe("bridgeAxis", () => {
 		const result = bridgeAxis(bridge);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("barSpan", () => {
+	it("should keep the bar inside its cell when both ends lie past the high bound", () => {
+		const row = rowOf(latestYear(apple), "Depreciation and amortization");
+		const expectedResult = { left: 99.5, width: 0.5 };
+
+		const result = barSpan(row, { low: 0, high: row.from - 1 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should start the bar at its lower end when the bar lies inside the axis", () => {
+		const row = rowOf(latestYear(apple), "Net income");
+		const expectedResult = 0;
+
+		const result = barSpan(row, { low: 0, high: row.to * 2 }).left;
+
+		expect(result).toBe(expectedResult);
 	});
 });
 
