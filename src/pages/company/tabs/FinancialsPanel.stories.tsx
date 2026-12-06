@@ -70,7 +70,7 @@ type Story = StoryObj<typeof FinancialsPanel>;
 
 /**
  * The caption of card 2.1 for Apple in each view and width. A desktop opens
- * with 5 years or 2 years, and a phone with 3 years or 1 year.
+ * with 5Y or 2Y, and a phone with 3Y or 1Y.
  */
 const TABLE_CAPTIONS: Record<
 	PeriodView,
@@ -382,7 +382,7 @@ export const ScrollsWithFixedLines: Story = {
 	globals: { ...WIDTHS.phone, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await userEvent.click(canvas.getByRole("button", { name: "3 years" }));
+		await userEvent.click(canvas.getByRole("button", { name: "3Y" }));
 		const container = canvasElement.querySelector(
 			'[data-slot="table-container"]',
 		) as HTMLElement;
@@ -686,14 +686,14 @@ export const ExpandAll: Story = {
 };
 
 /**
- * Play test: Apple's income statement at 1280 px. The "10 years" chip shows ten
+ * Play test: Apple's income statement at 1280 px. The 10Y chip shows ten
  * fiscal years, and the caption names them.
  */
 export const SpanChips: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await userEvent.click(canvas.getByRole("button", { name: "10 years" }));
+		await userEvent.click(canvas.getByRole("button", { name: "10Y" }));
 		const table = statementTableOf(canvasElement);
 
 		const expectedResult = {

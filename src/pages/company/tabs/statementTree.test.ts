@@ -315,7 +315,7 @@ describe("statementColumns", () => {
 });
 
 describe("spanColumns", () => {
-	it("should keep TTM and the newest five years when the span is 5 years", () => {
+	it("should keep TTM and the newest five years when the span is 5Y", () => {
 		const columns = statementColumns(microsoft, "income", "annual");
 		const expectedResult = [
 			"TTM",
@@ -345,7 +345,7 @@ describe("spanColumns", () => {
 
 describe("defaultSpan", () => {
 	it("should open with four quarters when the view is quarterly on a phone", () => {
-		const expectedResult = "1 year";
+		const expectedResult = "1Y";
 
 		const result = defaultSpan("quarterly", true);
 
@@ -353,7 +353,7 @@ describe("defaultSpan", () => {
 	});
 
 	it("should open with five years when the view is annual on a desktop", () => {
-		const expectedResult = "5 years";
+		const expectedResult = "5Y";
 
 		const result = defaultSpan("annual", false);
 
