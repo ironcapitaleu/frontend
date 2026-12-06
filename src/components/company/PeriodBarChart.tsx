@@ -102,6 +102,12 @@ export interface PeriodBarChartProps
 	onLight?: (end: string | null) => void;
 	/** Gets the end date of a period that a click, a tap, Space, or Enter pins. `additive` is `true` with ⌘ or Ctrl, or by touch. */
 	onPin?: (end: string, additive: boolean) => void;
+	/**
+	 * Called with the bar that the reader clicks or taps, such as a part that
+	 * opens its own parts. Indexes count the periods oldest first and the
+	 * series in the order of the legend. A bar that draws nothing calls nothing.
+	 */
+	onBarClick?: (bar: PickedBar) => void;
 }
 
 /**
@@ -134,6 +140,7 @@ export function PeriodBarChart({
 	lit = null,
 	onLight,
 	onPin,
+	onBarClick,
 	className,
 	...props
 }: PeriodBarChartProps) {
@@ -196,9 +203,9 @@ export function PeriodBarChart({
 		setHoveredDataKey(dataKey);
 		setHovered(null);
 	}
-	const pick = (event: React.PointerEvent) => {
+	const locate = (event: React.MouseEvent): HoveredBar | null => {
 		const surface = plot.current?.querySelector(".recharts-surface");
-		if (!surface || !slots.current) return;
+		if (!surface || !slots.current) return null;
 		const origin = surface.getBoundingClientRect();
 		const picked = pickBar({
 			x: event.clientX - origin.left,
@@ -211,25 +218,26 @@ export function PeriodBarChart({
 			),
 			boxOf: (period, index) => boxOf(surface, origin, period, index),
 		});
-		lastPicked.current = picked?.period ?? null;
-		onLight?.(picked ? (periods[picked.period]?.end ?? null) : null);
-		setHovered((current) => {
-			if (!picked) return null;
-			if (sameBar(current, picked)) return current;
-			const x = event.clientX - origin.left;
-			const bars = series
-				.map((_, index) => boxOf(surface, origin, picked.period, index))
-				.filter((box) => box !== null);
-			return {
-				...picked,
-				box: boxOf(surface, origin, picked.period, picked.series),
-				periodLeft: Math.min(x, ...bars.map(({ left }) => left)),
-				periodRight: Math.max(x, ...bars.map(({ right }) => right)),
-				plotWidth: plot.current?.clientWidth ?? 0,
-				x,
-				y: event.clientY - origin.top,
-			};
-		});
+		if (!picked) return null;
+		const x = event.clientX - origin.left;
+		const bars = series
+			.map((_, index) => boxOf(surface, origin, picked.period, index))
+			.filter((box) => box !== null);
+		return {
+			...picked,
+			box: boxOf(surface, origin, picked.period, picked.series),
+			periodLeft: Math.min(x, ...bars.map(({ left }) => left)),
+			periodRight: Math.max(x, ...bars.map(({ right }) => right)),
+			plotWidth: plot.current?.clientWidth ?? 0,
+			x,
+			y: event.clientY - origin.top,
+		};
+	};
+	const pick = (event: React.PointerEvent) => {
+		const next = locate(event);
+		lastPicked.current = next?.period ?? null;
+		onLight?.(next ? (periods[next.period]?.end ?? null) : null);
+		setHovered((current) => (sameBar(current, next) ? current : next));
 	};
 	React.useEffect(() => {
 		if (!hovered) return;
@@ -317,7 +325,10 @@ export function PeriodBarChart({
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: the plot inside is the focusable element. The keyboard path is the Recharts accessibility layer. */}
 			<div
 				ref={plot}
-				className="relative"
+				className={cn(
+					"relative",
+					onBarClick && hovered?.box && "cursor-pointer",
+				)}
 				onPointerMove={pick}
 				onPointerDown={(event) => {
 					lastPointer.current = event.pointerType;
@@ -330,6 +341,9 @@ export function PeriodBarChart({
 					}
 				}}
 				onClick={(event) => {
+					const clicked = onBarClick ? locate(event) : null;
+					if (clicked?.box)
+						onBarClick?.({ period: clicked.period, series: clicked.series });
 					const end = periods[lastPicked.current ?? -1]?.end;
 					if (!onPin || end === undefined) return;
 					onPin(

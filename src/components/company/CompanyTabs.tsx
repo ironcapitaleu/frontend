@@ -19,7 +19,7 @@ interface CompanyTabsProps extends Omit<React.ComponentProps<"nav">, "ref"> {
 
 /**
  * The tab strip of the company page, the second region of every tab
- * (DESIGN.md §8 "Shared Layout"). It links to the five tabs in the order of
+ * (DESIGN.md §8 "Shared Layout"). It links to the six tabs in the order of
  * `COMPANY_TABS`, which copies the URL table, and sits above a hairline. The
  * links to Overview and Financials carry the quarterly view of `period`.
  *

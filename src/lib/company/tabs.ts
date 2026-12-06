@@ -12,7 +12,7 @@ export interface CompanyTab {
 }
 
 /**
- * The five tabs of the company page, in the order of the tab strip. The list
+ * The six tabs of the company page, in the order of the tab strip. The list
  * copies the URL table in DESIGN.md §8. A change to the order is a design
  * change, because it renumbers every card title.
  */
@@ -34,6 +34,12 @@ export const COMPANY_TABS = [
 		key: "shareholderReturns",
 		segment: "returns",
 		label: "Shareholder returns",
+		hasPeriodSwitch: false,
+	},
+	{
+		key: "capitalStructure",
+		segment: "capital",
+		label: "Capital structure",
 		hasPeriodSwitch: false,
 	},
 	{
