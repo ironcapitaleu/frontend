@@ -62,8 +62,9 @@ const FIRST_COLUMN =
  * box that charts it in card 2.2, in the color of its slot. A period header
  * pins its period for the cards below, and a pinned column carries a
  * `primary` rule. The period that another card lights fills its column, and
- * the row that the cash bridge lights fills its row. When the file holds none of the
- * lines, the card shows one line that says so, and no caption.
+ * the row that the cash bridge lights fills its row. When the file holds none
+ * of the lines, the card shows one line that says so, with no caption and no
+ * span chips.
  */
 export function StatementTreeCard({
 	number,
@@ -138,10 +139,12 @@ export function StatementTreeCard({
 			<CardContent className="flex flex-col gap-4">
 				<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
 					{periodSwitch}
-					<div className="flex items-center gap-2">
-						<span className="text-sm text-muted-foreground">Show</span>
-						<SpanChips view={view} value={option.label} onChange={onSpan} />
-					</div>
+					{nodes.length > 0 && (
+						<div className="flex items-center gap-2">
+							<span className="text-sm text-muted-foreground">Show</span>
+							<SpanChips view={view} value={option.label} onChange={onSpan} />
+						</div>
+					)}
 					{parents.length > 0 && (
 						<Button
 							variant="outline"

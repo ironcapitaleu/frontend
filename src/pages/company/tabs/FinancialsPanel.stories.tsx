@@ -377,6 +377,26 @@ export const DerivedQuarter: Story = {
 };
 
 /**
+ * Play test: Apple's quarterly income statement at 1280 px. The trend of total
+ * revenue draws the latest 12 quarters, not every quarter of the file.
+ */
+export const TrendOfLatestQuarters: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const row = within(canvasElement)
+			.getByRole("rowheader", { name: "Total revenue" })
+			.closest("tr") as HTMLElement;
+
+		const expectedResult = 12;
+
+		const result = row.querySelectorAll('[data-part="trend"] rect').length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's quarterly income statement at 390 px. The table scrolls
  * to its oldest quarter, and the column of the line names stays in place.
  */
@@ -775,7 +795,8 @@ const appleWithoutBalance: CompanyFile = {
 
 /**
  * Play test: a file without the balance sheet lines of card 2.1 at 1280 px.
- * Card 2.1 says that the file holds none of its lines, and draws no table.
+ * Card 2.1 says that the file holds none of its lines, and draws no table
+ * and no span chips.
  */
 export const EmptyStatement: Story = {
 	args: { file: appleWithoutBalance },
@@ -789,7 +810,7 @@ export const EmptyStatement: Story = {
 			canvas.getByRole("region", { name: "2.1 Balance Sheet" }),
 		);
 
-		const expectedResult = { message: true, table: false };
+		const expectedResult = { message: true, table: false, chips: false };
 
 		const result = {
 			message:
@@ -797,6 +818,7 @@ export const EmptyStatement: Story = {
 					"The company file holds none of the lines of this table.",
 				) !== null,
 			table: card.queryByRole("table") !== null,
+			chips: card.queryByRole("group", { name: "Periods shown" }) !== null,
 		};
 
 		await expect(result).toEqual(expectedResult);
