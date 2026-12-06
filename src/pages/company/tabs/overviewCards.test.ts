@@ -241,6 +241,22 @@ describe("overviewCards", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should name only the dates and the unit of card 1.6 when the file holds no share counts", () => {
+		const json = minimalCompanyFile();
+		json.shares = { period_ends: [], shares_outstanding: [], split_factor: [] };
+		const file = parseCompanyFile(json);
+
+		const expectedResult = {
+			caption: "Every balance sheet date · shares, adjusted for stock splits",
+			label: "Shares outstanding",
+		};
+
+		const card = cardOf(file, "annual", "1.6");
+		const result = { caption: card.caption, label: card.label };
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should let the axis of the shares leave out zero when the card is 1.6", () => {
 		const expectedResult = false;
 
