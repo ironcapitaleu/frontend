@@ -16,11 +16,10 @@ const LABEL = "Add a company by name or ticker";
  *
  * The field is a combobox. Below it, a panel lists up to eight matches, or a
  * no-match line. The matches leave out the companies of `chosen` and the
- * companies without a ticker. The arrow keys move through the matches, Enter
+ * companies whose first ticker is missing or not valid, so the row shows the
+ * ticker that the URL takes. The arrow keys move through the matches, Enter
  * picks the active match or the first one, and a click picks a match too.
- * Escape empties the field and calls `onEscape`. A blur calls `onBlur`. The
- * matches offer only companies whose first ticker is valid, so the row shows
- * the ticker that the URL takes.
+ * Escape empties the field and calls `onEscape`. A blur calls `onBlur`.
  *
  * @param chosen - The main tickers of the held companies, in upper case.
  */

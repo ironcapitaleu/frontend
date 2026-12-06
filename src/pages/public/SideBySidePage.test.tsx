@@ -390,6 +390,16 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should ask for a removal when five unknown tickers hold every slot", async () => {
+		renderPage("?companies=ZZZ1,ZZZ2,ZZZ3,ZZZ4,ZZZ5");
+
+		const expectedResult = "Remove a company to add another.";
+
+		const result = (await screen.findByText(/^Remove a company/)).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should offer no search when five unknown tickers hold every slot", async () => {
 		renderPage("?companies=ZZZ1,ZZZ2,ZZZ3,ZZZ4,ZZZ5");
 		await screen.findByRole("list", { name: "Companies" });
@@ -397,6 +407,36 @@ describe("SideBySidePage", () => {
 		const expectedResult = 0;
 
 		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave the focus off the add button when the field loses the focus", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		const button = await screen.findByRole("button", { name: /Add a company/ });
+		await user.click(button);
+		act(() => screen.getByRole("combobox").blur());
+
+		const expectedResult = false;
+
+		const result = document.activeElement === button;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should add a company when its match is clicked", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		await user.type(screen.getByRole("combobox"), "meta");
+		await user.click(screen.getByRole("option"));
+
+		const expectedResult = "?companies=AAPL,META";
+
+		const result = await queryAfterLoad();
 
 		expect(result).toBe(expectedResult);
 	});

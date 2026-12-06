@@ -282,7 +282,9 @@ function ComparisonRegions({
 						Add up to five companies by name or ticker. Each one takes the next
 						free chart color.
 					</p>
-					{freeSlot !== -1 && (
+					{freeSlot === -1 ? (
+						<p className="text-sm">Remove a company to add another.</p>
+					) : (
 						<CompanySearch
 							listings={listings}
 							chosen={chosen}
