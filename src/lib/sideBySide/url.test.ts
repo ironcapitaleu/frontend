@@ -148,9 +148,10 @@ describe("writeSideBySideQuery", () => {
 			metric: "net-income",
 			period: "quarterly",
 			scale: "log",
+			focus: ["MSFT"],
 		};
 		const expectedResult =
-			"companies=MSFT&metric=net-income&period=quarterly&scale=log";
+			"companies=MSFT&metric=net-income&period=quarterly&scale=log&focus=MSFT";
 
 		const result = writeSideBySideQuery(view);
 
@@ -265,6 +266,38 @@ describe("cleaning rules of DESIGN.md §9", () => {
 		const expectedResult = "linear";
 
 		const result = parseSideBySideQuery("scale=sqrt", lookup).scale;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write the focus as main tickers in slot order when the URL names them in another order and case", () => {
+		const expectedResult = "companies=AAPL,MSFT,GOOGL&focus=MSFT,GOOGL";
+
+		const result = clean("companies=AAPL,MSFT,GOOGL&focus=goog,msft");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should drop an unknown ticker, a company not held, and a second entry from the focus when the URL names them", () => {
+		const expectedResult = "companies=AAPL,MSFT,NVDA&focus=MSFT";
+
+		const result = clean("companies=AAPL,MSFT,NVDA&focus=ZZZZ,TSLA,MSFT,msft");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave out the focus when it names every held company with a known ticker", () => {
+		const expectedResult = "companies=AAPL,ZZZZ,MSFT";
+
+		const result = clean("companies=AAPL,ZZZZ,MSFT&focus=MSFT,AAPL");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave out the focus when it names only unknown tickers", () => {
+		const expectedResult = "companies=AAPL,ZZZZ,MSFT";
+
+		const result = clean("companies=AAPL,ZZZZ,MSFT&focus=ZZZZ");
 
 		expect(result).toBe(expectedResult);
 	});
