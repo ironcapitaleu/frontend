@@ -190,8 +190,8 @@ function BridgeBar({
 	place: (value: number) => number;
 }) {
 	const fill = bridgeColor(row);
-	const left = place(Math.min(row.from, row.to));
 	const width = Math.max(0.5, Math.abs(place(row.to) - place(row.from)));
+	const left = Math.min(place(Math.min(row.from, row.to)), 100 - width);
 	const zero = place(0);
 	return (
 		<tr>
@@ -217,7 +217,7 @@ function BridgeBar({
 					className="absolute inset-y-0 w-px bg-foreground"
 					style={{ left: `${zero}%` }}
 				/>
-				{!row.total && row.from !== 0 && (
+				{!row.fromZero && (
 					<span
 						data-part="step-start"
 						className="absolute inset-y-0 border-l border-dashed border-muted-foreground"

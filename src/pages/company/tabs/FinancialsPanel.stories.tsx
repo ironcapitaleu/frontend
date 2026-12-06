@@ -503,7 +503,7 @@ export const DerivedBridgeOnPhone: Story = {
 function bridgeStory(
 	file: CompanyFile,
 	year: string,
-	part: "below-zero" | "break",
+	parts: readonly ("below-zero" | "step-start" | "break")[],
 	theme: "light" | "dark",
 	width: keyof typeof WIDTHS,
 ): Story {
@@ -523,9 +523,11 @@ function bridgeStory(
 
 			const result = await waitFor(() => {
 				const bridge = canvas.getByRole("table", { name: "2.2 Cash Bridge" });
-				const found = bridge.querySelector(`[data-part="${part}"]`) !== null;
-				if (!found) throw new Error(`The bridge draws no ${part}`);
-				return found;
+				const missing = parts.find(
+					(part) => bridge.querySelector(`[data-part="${part}"]`) === null,
+				);
+				if (missing) throw new Error(`The bridge draws no ${missing}`);
+				return true;
 			});
 
 			await expect(result).toBe(expectedResult);
@@ -541,7 +543,7 @@ function bridgeStory(
 export const BridgeBelowZero = bridgeStory(
 	metaPlatforms,
 	"FY2025",
-	"below-zero",
+	["below-zero", "step-start"],
 	"light",
 	"desktop",
 );
@@ -550,7 +552,7 @@ export const BridgeBelowZero = bridgeStory(
 export const BridgeBelowZeroDark = bridgeStory(
 	metaPlatforms,
 	"FY2025",
-	"below-zero",
+	["below-zero", "step-start"],
 	"dark",
 	"desktop",
 );
@@ -559,7 +561,7 @@ export const BridgeBelowZeroDark = bridgeStory(
 export const BridgeBelowZeroOnPhone = bridgeStory(
 	metaPlatforms,
 	"FY2025",
-	"below-zero",
+	["below-zero", "step-start"],
 	"light",
 	"phone",
 );
@@ -568,7 +570,7 @@ export const BridgeBelowZeroOnPhone = bridgeStory(
 export const BridgeBelowZeroOnPhoneDark = bridgeStory(
 	metaPlatforms,
 	"FY2025",
-	"below-zero",
+	["below-zero", "step-start"],
 	"dark",
 	"phone",
 );
@@ -581,7 +583,7 @@ export const BridgeBelowZeroOnPhoneDark = bridgeStory(
 export const BridgePastBound = bridgeStory(
 	nvidia,
 	"FY2023",
-	"break",
+	["break"],
 	"light",
 	"desktop",
 );
@@ -590,7 +592,7 @@ export const BridgePastBound = bridgeStory(
 export const BridgePastBoundDark = bridgeStory(
 	nvidia,
 	"FY2023",
-	"break",
+	["break"],
 	"dark",
 	"desktop",
 );
@@ -599,7 +601,7 @@ export const BridgePastBoundDark = bridgeStory(
 export const BridgePastBoundOnPhone = bridgeStory(
 	nvidia,
 	"FY2023",
-	"break",
+	["break"],
 	"light",
 	"phone",
 );
@@ -608,7 +610,7 @@ export const BridgePastBoundOnPhone = bridgeStory(
 export const BridgePastBoundOnPhoneDark = bridgeStory(
 	nvidia,
 	"FY2023",
-	"break",
+	["break"],
 	"dark",
 	"phone",
 );

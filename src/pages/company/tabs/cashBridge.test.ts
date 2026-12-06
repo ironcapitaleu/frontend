@@ -19,12 +19,22 @@ const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const microsoft = parseCompanyFile(goldCompanyFiles.MSFT);
 const meta = parseCompanyFile(goldCompanyFiles.META);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
 
 /** The bridge of the fiscal year of `file` that ends on `endsOn`. */
 function yearEnding(file: CompanyFile, endsOn: string): CashBridge | null {
 	const { annual } = file.financials;
 	const index = annual.periods.findIndex((period) => period.endsOn === endsOn);
 	return cashBridge(annual, "annual", index);
+}
+
+/** The bridge of the fiscal quarter of `file` that ends on `endsOn`. */
+function quarterEnding(file: CompanyFile, endsOn: string): CashBridge | null {
+	const { quarterly } = file.financials;
+	const index = quarterly.periods.findIndex(
+		(period) => period.endsOn === endsOn,
+	);
+	return cashBridge(quarterly, "quarterly", index);
 }
 
 /** The row of `bridge` named `label`. Throws when the bridge lacks it. */
@@ -273,6 +283,7 @@ describe("bridgeColor", () => {
 		label: "Dividends paid",
 		tone: "financing",
 		total: false,
+		fromZero: false,
 		value: -0,
 		from: 10,
 		to: 10,
@@ -309,6 +320,7 @@ describe("bridgeColor", () => {
 			...step,
 			tone: "freeCashFlow",
 			total: true,
+			fromZero: true,
 			value: 5,
 			from: 0,
 			to: 5,
@@ -328,23 +340,62 @@ describe("bridgeAxis", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should reach below zero when the running total falls below zero", () => {
+	it("should reach to the lowest running total of $-17.8B when Meta's FY2025 bridge falls below zero", () => {
 		const bridge = present(yearEnding(meta, "2025-12-31"));
-		const expectedResult = bridge.low;
+		const expectedResult = -17_775_000_000;
 
 		const result = bridgeAxis(bridge).low;
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should end at twice the largest bar from zero when a step passes that bound", () => {
+	it("should end at twice the operating cash flow when a step passes the high bound", () => {
 		const bridge = present(yearEnding(nvidia, "2023-01-29"));
-		const largest = Math.max(
-			...bridgeRows(bridge)
-				.filter(({ from }) => from === 0)
-				.map(({ to }) => Math.abs(to)),
-		);
-		const expectedResult = largest * BRIDGE_BOUND;
+		const expectedResult = 2 * 5_641_000_000;
+
+		const result = bridgeAxis(bridge).high;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should end at minus twice the operating cash flow when a step passes the low bound", () => {
+		const bridge = present(quarterEnding(amazon, "2017-09-30"));
+		const expectedResult = -2 * 3_777_000_000;
+
+		const result = bridgeAxis(bridge).low;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should not count a step as a bar from zero when the step starts at zero", () => {
+		const start: BridgeRow = {
+			key: "netIncome",
+			label: "Net income",
+			tone: "operating",
+			total: false,
+			fromZero: true,
+			value: 5,
+			from: 0,
+			to: 5,
+		};
+		const step: BridgeRow = {
+			...start,
+			key: "workingCapital",
+			label: "Working capital",
+			fromZero: false,
+			value: 40,
+			from: 0,
+			to: 40,
+		};
+		const bridge: CashBridge = {
+			period: apple.financials.annual.periods[0],
+			derived: false,
+			sections: [],
+			closing: [start, step],
+			low: 0,
+			high: 40,
+		};
+		const expectedResult = 5 * BRIDGE_BOUND;
 
 		const result = bridgeAxis(bridge).high;
 
@@ -357,6 +408,7 @@ describe("bridgeAxis", () => {
 			label: "Net change in cash",
 			tone: "netChange",
 			total: true,
+			fromZero: true,
 			value: 0,
 			from: 0,
 			to: 0,
@@ -365,6 +417,7 @@ describe("bridgeAxis", () => {
 			...zero,
 			key: "step",
 			total: false,
+			fromZero: false,
 			from: 0,
 			to: 0,
 		};
@@ -402,6 +455,15 @@ describe("cutEnds", () => {
 		const expectedResult = { low: true, high: false };
 
 		const result = cutEnds(row, { low: row.to + 1, high: row.from });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should cut only the high end when both ends of a step lie past the high bound", () => {
+		const row = rowOf(latestYear(apple), "Depreciation and amortization");
+		const expectedResult = { low: false, high: true };
+
+		const result = cutEnds(row, { low: 0, high: row.from - 1 });
 
 		expect(result).toEqual(expectedResult);
 	});

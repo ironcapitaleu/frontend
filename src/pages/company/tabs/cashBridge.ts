@@ -21,6 +21,8 @@ export interface BridgeRow {
 	readonly tone: BridgeTone;
 	/** `true` for a total, which runs from zero, such as operating cash flow. */
 	readonly total: boolean;
+	/** `true` for a bar that runs from zero: net income or a total. */
+	readonly fromZero: boolean;
 	readonly value: number;
 	readonly from: number;
 	readonly to: number;
@@ -208,12 +210,20 @@ class Running {
 		tone: BridgeTone,
 		value: number,
 	): BridgeRow {
-		return this.row(key, label, tone, false, 0, value);
+		return this.row(key, label, tone, false, true, 0, value);
 	}
 
 	/** A bar from the running total that moves it by `value`. */
 	step(key: string, label: string, tone: BridgeTone, value: number): BridgeRow {
-		return this.row(key, label, tone, false, this.level, this.level + value);
+		return this.row(
+			key,
+			label,
+			tone,
+			false,
+			false,
+			this.level,
+			this.level + value,
+		);
 	}
 
 	/** A total from zero that resets the running total, such as operating cash flow. */
@@ -223,12 +233,12 @@ class Running {
 		tone: BridgeTone,
 		value: number,
 	): BridgeRow {
-		return this.row(key, label, tone, true, 0, value);
+		return this.row(key, label, tone, true, true, 0, value);
 	}
 
 	/** A total from zero at the running total, which leaves it as it is. */
 	mark(key: string, label: string, tone: BridgeTone): BridgeRow {
-		return this.row(key, label, tone, true, 0, this.level);
+		return this.row(key, label, tone, true, true, 0, this.level);
 	}
 
 	/**
@@ -258,20 +268,21 @@ class Running {
 		label: string,
 		tone: BridgeTone,
 		total: boolean,
+		fromZero: boolean,
 		from: number,
 		to: number,
 	): BridgeRow {
 		this.level = to;
 		this.low = Math.min(this.low, from, to);
 		this.high = Math.max(this.high, from, to);
-		return { key, label, tone, total, value: to - from, from, to };
+		return { key, label, tone, total, fromZero, value: to - from, from, to };
 	}
 }
 
 /**
  * How far the axis of a bridge reaches on each side of zero, as a multiple of
- * the largest bar that runs from zero. One huge step, such as an acquisition,
- * would otherwise squeeze every other bar of the bridge.
+ * the largest bar that runs from zero. Without the bound, one huge step, such
+ * as an acquisition, squeezes every other bar of the bridge.
  */
 export const BRIDGE_BOUND = 2;
 
@@ -289,7 +300,7 @@ export interface BridgeAxis {
  */
 export function bridgeAxis(bridge: CashBridge): BridgeAxis {
 	const fromZero = bridgeRows(bridge)
-		.filter(({ from }) => from === 0)
+		.filter(({ fromZero }) => fromZero)
 		.map(({ to }) => Math.abs(to));
 	const limit = Math.max(0, ...fromZero) * BRIDGE_BOUND;
 	if (limit === 0) return { low: bridge.low, high: bridge.high };
