@@ -3,6 +3,7 @@ import type {
 	ChartSeries,
 	ChartSeriesProps,
 } from "@/components/company/ChartCard";
+import { formatInUnit } from "@/components/company/format";
 import { valueTicks } from "@/components/company/periodChart";
 import type { SeriesPoint } from "@/lib/sideBySide/series";
 import type { SideBySidePeriod, SideBySideScale } from "@/lib/sideBySide/url";
@@ -55,6 +56,13 @@ export interface ComparisonLine {
 	readonly points: readonly SeriesPoint[];
 	/** Writes a value, such as `$391.0B`. */
 	readonly format: (value: number) => string;
+}
+
+/** Writes an amount, such as `$391.0B`, or `391.0B EUR` in another currency. */
+export function formatAmount(value: number, currency: string): string {
+	return currency === "USD"
+		? formatInUnit(value, "usd")
+		: `${formatInUnit(value, "shares")} ${currency}`;
 }
 
 /** Returns the color of a slot: slot n takes `chart-n`. */

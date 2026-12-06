@@ -13,9 +13,12 @@ import { ComparisonLineChart } from "@/components/sideBySide/ComparisonLineChart
 import {
 	type ComparisonLine,
 	comparisonTable,
+	formatAmount,
 } from "@/components/sideBySide/comparisonChart";
+import { LatestYearTable } from "@/components/sideBySide/LatestYearTable";
 import { Button } from "@/components/ui/button";
 import { SeriesFocusProvider, useSeriesFocus } from "@/components/ui/chart";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -344,6 +347,7 @@ function ComparisonRegions({
 			</Tabs>
 			<MainChart view={view} series={series} />
 			<SmallCharts view={view} series={series} />
+			<LatestYear series={series} />
 		</div>
 	);
 }
@@ -545,6 +549,36 @@ function SmallCharts({
 	);
 }
 
+/**
+ * The "Latest Fiscal Year" region (DESIGN.md §9, region 7): a double rule,
+ * then the table of every loaded company, each at its own latest fiscal year.
+ */
+function LatestYear({ series }: { series: ComparisonSeries }) {
+	const loaded = loadedSlots(series);
+	if (!series.settled || loaded.length === 0) return null;
+	return (
+		<>
+			<Separator variant="double" />
+			<section aria-labelledby="latest-year" className="grid gap-3">
+				<div className="flex flex-wrap items-baseline justify-between gap-3">
+					<h2 id="latest-year" className="font-serif text-xl font-normal">
+						Latest Fiscal Year
+					</h2>
+					<p className="text-xs text-muted-foreground">
+						Each company at its own latest fiscal year end
+					</p>
+				</div>
+				<LatestYearTable
+					companies={loaded.map(({ slot, index }) => ({
+						company: slot.company,
+						slot: index + 1,
+					}))}
+				/>
+			</section>
+		</>
+	);
+}
+
 /** The slots whose company file loaded, with their index. */
 function loadedSlots(series: ComparisonSeries) {
 	return series.slots.flatMap((slot, index) =>
@@ -585,13 +619,6 @@ function unitOf(series: ComparisonSeries, metric: SideBySideMetric): string {
 /** Writes a value tick of operating margin, such as `40%`. */
 function formatPercentTick(value: number): string {
 	return formatInUnit(value, "percent");
-}
-
-/** Writes an amount, such as `$391.0B`, or `391.0B EUR` in another currency. */
-function formatAmount(value: number, currency: string): string {
-	return currency === "USD"
-		? formatInUnit(value, "usd")
-		: `${formatInUnit(value, "shares")} ${currency}`;
 }
 
 /** Names the calendar years in which the periods with a value end, such as `fiscal years that end in 2016 to 2026`. */

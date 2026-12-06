@@ -552,6 +552,7 @@ describe("SideBySidePage", () => {
 			"Operating margin",
 			"Free cash flow",
 			"Revenue",
+			"Latest Fiscal Year",
 		];
 
 		const result = screen
