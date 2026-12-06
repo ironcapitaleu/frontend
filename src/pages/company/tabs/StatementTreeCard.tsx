@@ -362,7 +362,11 @@ function TickBox({
 			aria-disabled={blocked}
 			title={blocked ? "Untick a row to chart this one" : undefined}
 			onClick={onTick}
-			className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50 btn-tactile -my-2 flex size-6 shrink-0 items-center justify-center max-md:size-11"
+			className={cn(
+				"-my-2 flex size-6 shrink-0 items-center justify-center max-md:size-11",
+				// .btn-tactile sits outside the Tailwind layers, so a blocked box leaves it off.
+				blocked ? "cursor-not-allowed opacity-50" : "btn-tactile",
+			)}
 		>
 			<span
 				aria-hidden="true"

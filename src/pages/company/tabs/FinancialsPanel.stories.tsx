@@ -992,3 +992,31 @@ export const LinkedHover: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/**
+ * Play test: Apple's quarterly cash flow at 390 px with 3Y. A tap on the
+ * oldest quarter of the table pins a quarter that the select of the bridge
+ * does not list, and the select keeps a quarter label, not a raw date.
+ */
+export const PinOutsideTheWindowOnPhone: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		await userEvent.click(canvas.getByRole("button", { name: "12 quarters" }));
+		const headers = within(
+			canvas.getByRole("region", { name: "2.1 Cash Flow" }),
+		).getAllByRole("button", { pressed: false, name: /^Q\d FY/ });
+		await userEvent.click(headers[headers.length - 1] as HTMLElement);
+		const trigger = canvas.getByRole("combobox", {
+			name: "Period of the bridge",
+		});
+
+		const expectedResult = false;
+
+		const result = /\d{4}-\d{2}-\d{2}/.test(trigger.textContent ?? "");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
