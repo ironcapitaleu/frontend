@@ -861,7 +861,9 @@ list them.
 - **The period window.** An annual chart shows every fiscal year of the file,
   from 2014. A quarterly chart shows the latest 20 quarters, five fiscal
   years. On a phone, the charts of Financials show the latest 5 fiscal years
-  or 8 quarters. The "Data" table and the statement table hold every period.
+  or 8 quarters. Card 2.2 of Financials shows the periods of the statement
+  table instead, so its span chips set it too. The "Data" table and the
+  statement table hold every period.
 - **Period labels.** The page dates each period by its period end minus
   7 days, so a 52/53-week year that ends a few days into the next month
   keeps its month. A fiscal year takes the year of that date, such as
@@ -974,12 +976,12 @@ cash flow shows four.
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
 | 2.1 The statement table | A roll-up table, one column | See "The statement table" |
-| 2.2 The statement chart | Bars, three series, both columns | See the next table |
+| 2.2 The ticked rows | Bars, up to three series, both columns | See "The link of the cards" |
 | 2.3 Cash Bridge (cash flow) | One bar per row, one column | See "The cash bridge" |
 | 2.4 Free Cash Flow vs … (cash flow) | Lines, one column | See "Free cash flow against another measure" |
 
-| Statement | Chart series |
-| --------- | ------------ |
+| Statement | Rows ticked at the start |
+| --------- | ------------------------ |
 | Income statement | `Revenue`, `OperatingIncome`, `NetIncome` |
 | Balance sheet | `Assets`, `Liabilities`, `Equity` |
 | Cash flow | `OperatingCashFlow`, `InvestingCashFlow`, `FinancingCashFlow` |
@@ -1032,9 +1034,33 @@ period view, every period, newest first, one row per line in the order of
 the currency, the currency per share, or `percent`. Each amount is the full
 value of the file, and a missing value is an empty cell.
 
+**The link of the cards.** The table and the charts read as one view.
+
+- **Ticks.** A row of amounts carries a tick box with `aria-pressed`. A margin
+  and diluted EPS take none. Up to three rows tick at once, and a fourth tick
+  does nothing. Card 2.2 charts the ticked rows as bars over the fiscal years
+  or quarters of the table, without TTM, and its title names them. A ticked
+  row keeps its slot, `chart-1`, `chart-2`, or `chart-3`, while it stays
+  ticked, and its box fills with that color
+  ([ADR 0022](./docs/adr/0022-keep-the-color-of-a-ticked-row.md)). Each statement keeps its ticks.
+- **Pins.** A period header of the table is a button with `aria-pressed`. A
+  click on it or on a bar of card 2.2 pins its period alone, and a second
+  click drops it. ⌘ or Ctrl adds a period to the pin, and so does a tap. On a
+  bar, Space or Enter pins the period that the arrow keys reach. Escape clears
+  the pin. A pinned header reads in `primary` over a `primary` rule, its cells
+  carry a `primary` rule at the left, and card 2.2 draws a `stripe` band
+  behind its bars. With two or more pinned, a table under the chart states
+  the change of each ticked row from the oldest pinned period to the newest,
+  and their sum. A balance sheet states a moment, so it shows no sum. Each
+  period view keeps its pin.
+- **Light.** The pointer on a header, a cell, or a bar lights its period: its
+  column fills with `accent`, and the bars of the other periods fade. The
+  pointer on a row of the cash bridge fills its row in the table.
+- A line under the table says how to tick and pin.
+
 **The cash bridge.** Card 2.3 runs from net income to the net change in cash
-for one period, which a select in its header picks. It starts at the latest
-period of the chart. Three sections name their roll-up and its total:
+for one period: the latest pinned period, or the latest period of the view.
+The select in its header pins its period alone. Three sections name their roll-up and its total:
 
 - **Operating**: `NetIncome`, plus `DepreciationAmortization` and
   `ShareBasedCompensation`, plus "Working capital and other", the rest of

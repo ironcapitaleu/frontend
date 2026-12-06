@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import { PeriodSwitch } from "../../../components/company/PeriodSwitch";
 import type {
@@ -86,16 +86,19 @@ const TABLE_CAPTIONS: Record<
 	},
 };
 
+/** The title of card 2.2 at the start: the rows that each statement ticks first. */
+const CHART_TITLES: Record<StatementKey, string> = {
+	income: "2.2 Total revenue, Operating income, Net income",
+	balance: "2.2 Total assets, Total liabilities, Shareholders’ equity",
+	cashFlow: "2.2 Operating cash flow, Investing cash flow, Financing cash flow",
+};
+
 /** The card titles of each statement, top to bottom. The first card is the table. */
 function cardTitles(statement: StatementKey, title: string): string[] {
+	const top = [`2.1 ${title}`, CHART_TITLES[statement]];
 	return statement === "cashFlow"
-		? [
-				"2.1 Cash Flow Table",
-				"2.2 Cash Flow",
-				"2.3 Cash Bridge",
-				"2.4 Free Cash Flow vs Net Income",
-			]
-		: [`2.1 ${title} Table`, `2.2 ${title}`];
+		? [...top, "2.3 Cash Bridge", "2.4 Free Cash Flow vs Net Income"]
+		: top;
 }
 
 /**
@@ -406,7 +409,7 @@ export const ScrollsWithFixedLines: Story = {
 
 /**
  * Play test: Apple's quarterly income statement at 1280 px. Card 2.2 draws
- * the latest 20 quarters, and its legend names "Derived quarter".
+ * the eight quarters of the table, and its legend names "Derived quarter".
  */
 export const ChartOfLatestQuarters: Story = {
 	args: { period: "quarterly" },
@@ -414,12 +417,12 @@ export const ChartOfLatestQuarters: Story = {
 	play: async ({ canvasElement }) => {
 		const card = within(
 			within(canvasElement).getByRole("region", {
-				name: "2.2 Income Statement",
+				name: CHART_TITLES.income,
 			}),
 		);
 
 		const expectedResult = {
-			caption: "Q1 FY2022 to Q4 FY2026 · USD",
+			caption: "Q1 FY2025 to Q4 FY2026 · USD",
 			legend: true,
 		};
 
@@ -634,7 +637,7 @@ export const BridgePastBoundOnPhoneDark = bridgeStory(
 /** The table of card 2.1 in `canvasElement`. */
 function statementTableOf(canvasElement: HTMLElement): HTMLElement {
 	return within(canvasElement).getByRole("table", {
-		name: "2.1 Income Statement Table",
+		name: "2.1 Income Statement",
 	});
 }
 
@@ -704,7 +707,7 @@ export const SpanChips: Story = {
 		const result = {
 			periods: within(table).getAllByRole("columnheader").length - 2,
 			caption: canvas
-				.getByRole("region", { name: "2.1 Income Statement Table" })
+				.getByRole("region", { name: "2.1 Income Statement" })
 				.querySelector('[data-slot="card-description"]')?.textContent,
 		};
 
@@ -783,7 +786,7 @@ export const EmptyStatement: Story = {
 			canvas.getByRole("button", { name: "Balance sheet" }),
 		);
 		const card = within(
-			canvas.getByRole("region", { name: "2.1 Balance Sheet Table" }),
+			canvas.getByRole("region", { name: "2.1 Balance Sheet" }),
 		);
 
 		const expectedResult = { message: true, table: false };
@@ -795,6 +798,163 @@ export const EmptyStatement: Story = {
 				) !== null,
 			table: card.queryByRole("table") !== null,
 		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px. Unticking operating income
+ * and ticking gross profit renames card 2.2. With three rows ticked, a
+ * fourth tick stays off.
+ */
+export const TickRows: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Chart Operating income" }),
+		);
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Chart Gross profit" }),
+		);
+		const fourth = canvas.getByRole("button", {
+			name: "Chart Cost of revenue",
+		});
+		await userEvent.click(fourth);
+
+		const expectedResult = {
+			title: true,
+			fourth: "false",
+		};
+
+		const result = {
+			title:
+				canvas.queryByRole("heading", {
+					name: "2.2 Total revenue, Gross profit, Net income",
+				}) !== null,
+			fourth: fourth.getAttribute("aria-pressed"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The pressed period headers of card 2.1. */
+function pinnedHeaders(root: HTMLElement): string[] {
+	return Array.from(
+		root.querySelectorAll('thead th button[aria-pressed="true"]'),
+		(button) => button.textContent ?? "",
+	);
+}
+
+/**
+ * Play test: Apple's cash flow at 1280 px. A click on the FY2025 header pins
+ * it, and card 2.3 draws its bridge. ⌘ or Ctrl adds FY2024, and card 2.2
+ * states the change and the sum. Escape clears the pick.
+ */
+export const PinPeriodsByHeader: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		await userEvent.click(canvas.getByRole("button", { name: /^FY2025/ }));
+		const bridge = within(
+			canvas.getByRole("table", { name: "2.3 Cash Bridge" }),
+		);
+		const netIncome = within(
+			bridge
+				.getByRole("rowheader", { name: "Net income" })
+				.closest("tr") as HTMLElement,
+		).getByRole("cell", { name: /\$/ }).textContent;
+		fireEvent.click(canvas.getByRole("button", { name: /^FY2024/ }), {
+			ctrlKey: true,
+		});
+		const both = pinnedHeaders(canvasElement);
+		const totals = canvas.queryByText("Pinned: FY2024, FY2025") !== null;
+		await userEvent.keyboard("{Escape}");
+
+		const expectedResult = {
+			netIncome: "$112.0B",
+			both: ["FY2025Sep 2025", "FY2024Sep 2024"],
+			totals: true,
+			cleared: [],
+		};
+
+		const result = {
+			netIncome,
+			both,
+			totals,
+			cleared: pinnedHeaders(canvasElement),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's cash flow at 1280 px. A click on a bar of card 2.2 pins
+ * its period, a Ctrl click on a bar of another period adds it, and Escape
+ * clears the pick.
+ */
+export const PinPeriodsByBar: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		const chart = canvas.getByRole("region", { name: CHART_TITLES.cashFlow });
+		const clickBar = async (period: number, ctrlKey: boolean) => {
+			const bar = await waitFor(() => {
+				const found = chart.querySelector(
+					`[data-period="${period}"][data-series="0"]`,
+				);
+				if (!found) throw new Error("No bar yet");
+				return found;
+			});
+			const box = bar.getBoundingClientRect();
+			const point = {
+				clientX: box.left + box.width / 2,
+				clientY: box.top + box.height / 2,
+				pointerType: "mouse",
+			};
+			bar.dispatchEvent(
+				new PointerEvent("pointerdown", { bubbles: true, ...point }),
+			);
+			fireEvent.click(bar, { ...point, ctrlKey });
+		};
+		await clickBar(4, false);
+		const one = pinnedHeaders(canvasElement).length;
+		await clickBar(3, true);
+		const two = pinnedHeaders(canvasElement).length;
+		fireEvent.keyDown(chart, { key: "Escape" });
+
+		const expectedResult = { one: 1, two: 2, cleared: 0 };
+
+		const result = { one, two, cleared: pinnedHeaders(canvasElement).length };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px. The pointer on the FY2025
+ * header lights its column and fades the bars of the other periods in
+ * card 2.2.
+ */
+export const LinkedHover: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const header = canvas.getByRole("button", { name: /^FY2025/ });
+		await userEvent.hover(header);
+		const chart = canvas.getByRole("region", { name: CHART_TITLES.income });
+
+		const expectedResult = { lit: true, faded: true };
+
+		const result = await waitFor(() => ({
+			lit: header.closest("th")?.classList.contains("bg-accent") ?? false,
+			faded: chart.querySelector('[data-period][opacity="0.4"]') !== null,
+		}));
 
 		await expect(result).toEqual(expectedResult);
 	},

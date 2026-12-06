@@ -1,7 +1,11 @@
 import * as React from "react";
 
-import { ChartCard } from "../../../components/company/ChartCard";
+import {
+	ChartCard,
+	type ChartSeriesProps,
+} from "../../../components/company/ChartCard";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
+import { seriesColor } from "../../../components/company/periodChart";
 import { Button } from "../../../components/ui/button";
 import {
 	ToggleGroup,
@@ -16,24 +20,41 @@ import { cashBridge } from "./cashBridge";
 import { amountFormat, windowStart } from "./chartSeries";
 import { type ComparisonKey, fcfComparisons } from "./fcfComparison";
 import type { TabPanelProps } from "./index";
-import { statementChart } from "./statementChart";
 import { statementCsv, statementCsvName } from "./statementCsv";
+import {
+	BRIDGE_ROWS,
+	DEFAULT_TICKS,
+	pinnedTotals,
+	type Ticks,
+	tickedChart,
+	tickedRows,
+	togglePin,
+	toggleTick,
+} from "./statementLink";
 import {
 	STATEMENTS,
 	type StatementKey,
 	statementTable,
 } from "./statementTable";
 import { StatementTreeCard } from "./StatementTreeCard";
-import { defaultSpan, statementColumns } from "./statementTree";
+import {
+	defaultSpan,
+	presentNodes,
+	SPAN_OPTIONS,
+	STATEMENT_TREES,
+	spanColumns,
+	statementColumns,
+} from "./statementTree";
 
 /**
  * The panel of Financials (DESIGN.md §8 "Financials"). The statement switch
  * sits above the cards. Card 2.1 shows the statement as a table whose totals
  * roll up their lines, with the Annual / Quarterly switch, the span chips,
- * and the "Download CSV" button. Card 2.2 draws three series of the
- * statement as bars. The cash flow adds the cash bridge and free cash flow
- * against another measure. On a phone, the charts and the table show fewer
- * periods.
+ * and the "Download CSV" button. Card 2.2 charts the rows ticked in the
+ * table, over the periods the table shows. The cash flow adds the cash bridge
+ * and free cash flow against another measure. The cards share one pick of
+ * periods and one lit period: a period header or a bar pins its period, the
+ * pointer lights a period in every card, and Escape clears the pick.
  */
 export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 	const phone = usePhone();
@@ -41,6 +62,18 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 	const [spans, setSpans] = React.useState<Partial<Record<PeriodView, string>>>(
 		{},
 	);
+	const [ticks, setTicks] =
+		React.useState<Readonly<Record<StatementKey, Ticks>>>(DEFAULT_TICKS);
+	const [pinsByView, setPinsByView] = React.useState<
+		Readonly<Record<PeriodView, readonly string[]>>
+	>({ annual: [], quarterly: [] });
+	const [lit, setLit] = React.useState<string | null>(null);
+	const [litRow, setLitRow] = React.useState<string | null>(null);
+	const pins = pinsByView[period];
+	const setPins = (next: readonly string[]) =>
+		setPinsByView({ ...pinsByView, [period]: next });
+	const pin = (end: string, additive: boolean) =>
+		setPins(togglePin(pins, end, additive));
 	const table = React.useMemo(
 		() => statementTable(file, statement, period),
 		[file, statement, period],
@@ -49,12 +82,30 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 		() => statementColumns(file, statement, period),
 		[file, statement, period],
 	);
+	const span = spans[period] ?? defaultSpan(period, phone);
+	const shown = React.useMemo(
+		() =>
+			spanColumns(
+				columns,
+				SPAN_OPTIONS[period].find(({ label }) => label === span) ??
+					SPAN_OPTIONS[period][0],
+			),
+		[columns, period, span],
+	);
+	const nodes = React.useMemo(
+		() => presentNodes(STATEMENT_TREES[statement], columns),
+		[statement, columns],
+	);
 	const { currency, tickers, cik } = file.company;
-	const { label, title } =
+	const { title } =
 		STATEMENTS.find(({ key }) => key === statement) ?? STATEMENTS[0];
+	const ticked = React.useMemo(
+		() => tickedRows(nodes, ticks[statement]),
+		[nodes, ticks, statement],
+	);
 	const chart = React.useMemo(
-		() => statementChart(file, statement, period, label, phone),
-		[file, statement, period, label, phone],
+		() => tickedChart(ticked, shown, amountFormat(currency)),
+		[ticked, shown, currency],
 	);
 	const download = () =>
 		saveCsvFile(
@@ -62,17 +113,25 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 			statementCsv(table, currency),
 		);
 	return (
-		<div className="flex flex-col gap-6">
+		// Escape bubbles here from any control of the tab. Each control keeps its own keyboard path.
+		// biome-ignore lint/a11y/noStaticElementInteractions: the panel only listens for Escape, which clears the pick.
+		<div
+			className="flex flex-col gap-6"
+			onKeyDown={(event) => {
+				if (event.key === "Escape" && pins.length > 0) setPins([]);
+			}}
+		>
 			<StatementSwitch value={statement} onChange={setStatement} />
 			<StatementTreeCard
 				key={statement}
 				number="2.1"
-				title={`${title} Table`}
+				title={title}
 				statement={statement}
 				view={period}
 				columns={columns}
-				span={spans[period] ?? defaultSpan(period, phone)}
-				onSpan={(span) => setSpans({ ...spans, [period]: span })}
+				shown={shown}
+				span={span}
+				onSpan={(next) => setSpans({ ...spans, [period]: next })}
 				periodSwitch={periodSwitch}
 				currency={currency}
 				download={
@@ -86,57 +145,176 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 						Download CSV
 					</Button>
 				}
+				link={{
+					ticks: ticks[statement],
+					onTick: (key) =>
+						setTicks({
+							...ticks,
+							[statement]: toggleTick(ticks[statement], key),
+						}),
+					pins,
+					onPin: pin,
+					lit,
+					onLight: setLit,
+					litRow,
+				}}
 			/>
 			<ChartCard
 				number="2.2"
-				title={title}
-				caption={chart.caption}
-				data={chart.data}
+				title={
+					ticked.length === 0
+						? "Tick Rows in the Table"
+						: ticked.map(({ node }) => node.label).join(", ")
+				}
+				caption={chartCaption(chart, currency)}
+				data={chart}
 				chart={
-					<PeriodBarChart
-						periods={chart.data.periods}
-						series={chart.data.series}
-						label={chart.label}
-					/>
+					<div className="flex flex-col gap-4">
+						<PeriodBarChart
+							periods={chart.periods}
+							series={chart.series}
+							label={`${title}, ticked rows`}
+							colors={ticked.map(({ slot }) => seriesColor(slot))}
+							pinned={pins}
+							lit={lit}
+							onLight={setLit}
+							onPin={pin}
+						/>
+						<PinnedTotals
+							data={chart}
+							pins={pins}
+							statement={statement}
+							format={amountFormat(currency)}
+						/>
+					</div>
 				}
 				className="min-w-0"
 			/>
 			{statement === "cashFlow" && (
-				<CashFlowPair file={file} view={period} phone={phone} />
+				<CashFlowPair
+					file={file}
+					view={period}
+					phone={phone}
+					pins={pins}
+					onChoose={(end) => setPins([end])}
+					onLightRow={(key) =>
+						setLitRow(key === null ? null : (BRIDGE_ROWS[key] ?? null))
+					}
+				/>
 			)}
 		</div>
 	);
 }
 
+/** Names the periods of card 2.2 and the currency, such as `FY2022 to FY2026 · USD`. */
+function chartCaption(chart: ChartSeriesProps, currency: string): string {
+	const newest = chart.periods[0]?.label;
+	const oldest = chart.periods.at(-1)?.label;
+	if (newest === undefined) return currency;
+	return `${newest === oldest ? newest : `${oldest} to ${newest}`} · ${currency}`;
+}
+
+/**
+ * The change and the sum of each ticked row over the pinned periods, under
+ * card 2.2. It shows when two or more periods are pinned. A balance sheet
+ * states a moment, so it shows the change alone.
+ */
+function PinnedTotals({
+	data,
+	pins,
+	statement,
+	format,
+}: {
+	data: ChartSeriesProps;
+	pins: readonly string[];
+	statement: StatementKey;
+	format: (value: number) => string;
+}) {
+	const totals = pinnedTotals(data, pins, statement);
+	if (totals.length === 0) return null;
+	const labels = data.periods
+		.filter(({ end }) => pins.includes(end))
+		.map(({ label }) => label)
+		.reverse();
+	const signed = (value: number | null) =>
+		value === null ? "—" : `${value > 0 ? "+" : ""}${format(value)}`;
+	return (
+		<section aria-label="Pinned periods" className="flex flex-col gap-2">
+			<p className="text-sm text-muted-foreground">
+				Pinned: {labels.join(", ")}
+			</p>
+			<table className="w-full text-sm">
+				<thead>
+					<tr className="text-xs text-muted-foreground">
+						<th scope="col" className="text-left font-normal">
+							Row
+						</th>
+						<th scope="col" className="text-right font-normal">
+							Change, {labels[0]} to {labels.at(-1)}
+						</th>
+						{statement !== "balance" && (
+							<th scope="col" className="text-right font-normal">
+								Sum
+							</th>
+						)}
+					</tr>
+				</thead>
+				<tbody>
+					{totals.map(({ key, name, change, sum }) => (
+						<tr key={key}>
+							<th scope="row" className="text-left font-normal">
+								{name}
+							</th>
+							<td className="text-right font-monospace">{signed(change)}</td>
+							{statement !== "balance" && (
+								<td className="text-right font-monospace">
+									{sum === null ? "—" : format(sum)}
+								</td>
+							)}
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</section>
+	);
+}
+
 /**
  * Cards 2.3 and 2.4 of the cash flow, side by side on a desktop. Both state
- * the same period, which the select of the bridge picks. It starts at the
- * latest period of the view.
+ * the same period: the latest pinned period of the view, or the latest
+ * period when no period of the view is pinned. The select of the bridge pins
+ * its period alone.
  */
 function CashFlowPair({
 	file,
 	view,
 	phone,
+	pins,
+	onChoose,
+	onLightRow,
 }: {
 	file: CompanyFile;
 	view: PeriodView;
 	phone: boolean;
+	pins: readonly string[];
+	onChoose: (end: string) => void;
+	onLightRow: (key: string | null) => void;
 }) {
 	const block = file.financials[view];
 	const periods = React.useMemo(
 		() => block.periods.slice(windowStart(block, view, phone)).reverse(),
 		[block, view, phone],
 	);
-	const [picked, setPicked] = React.useState<string | null>(null);
 	const [comparison, setComparison] =
 		React.useState<ComparisonKey>("netIncome");
 	const comparisons = React.useMemo(
 		() => fcfComparisons(file, view, phone),
 		[file, view, phone],
 	);
-	const chosen =
-		periods.find(({ endsOn }) => endsOn === picked)?.endsOn ??
-		periods[0]?.endsOn;
+	const picked = [...pins]
+		.reverse()
+		.find((end) => block.periods.some(({ endsOn }) => endsOn === end));
+	const chosen = picked ?? periods[0]?.endsOn;
 	if (chosen === undefined) return null;
 	const { currency } = file.company;
 	const index = block.periods.findIndex(({ endsOn }) => endsOn === chosen);
@@ -147,7 +325,8 @@ function CashFlowPair({
 				bridge={cashBridge(block, view, index)}
 				periods={periods}
 				chosen={chosen}
-				onChoose={setPicked}
+				onChoose={onChoose}
+				onLightRow={onLightRow}
 				format={amountFormat(currency)}
 				currency={currency}
 			/>

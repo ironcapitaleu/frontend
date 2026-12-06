@@ -45,6 +45,9 @@ import {
 	valueTicks,
 } from "./periodChart";
 
+/** No period is pinned. One array, so a chart without pins keeps a stable prop. */
+const NO_PINS: readonly string[] = [];
+
 /** The widest bar, in px (DESIGN.md §3 "Marks"). */
 const MAX_BAR_WIDTH = 24;
 /** The gap between bars side by side, in px. */
@@ -89,6 +92,16 @@ export interface PeriodBarChartProps
 	emphasizeLatest?: boolean;
 	/** Writes a value tick in a short form, such as `100B` or `25%`. Leave it out for the compact number, such as `−50B`. */
 	formatTick?: (value: number) => string;
+	/** The color of each series. Leave it out for `chart-1`, `chart-2`, and so on, in order. */
+	colors?: readonly string[];
+	/** The end dates of the pinned periods. A pinned period draws a band behind its bars. */
+	pinned?: readonly string[];
+	/** The end date of a period that another card lights, or `null`. The bars of the other periods fade. */
+	lit?: string | null;
+	/** Gets the end date of the period under the pointer, or `null` when the pointer leaves. */
+	onLight?: (end: string | null) => void;
+	/** Gets the end date of a period that a click, a tap, Space, or Enter pins. `additive` is `true` with ⌘ or Ctrl, or by touch. */
+	onPin?: (end: string, additive: boolean) => void;
 }
 
 /**
@@ -105,7 +118,9 @@ export interface PeriodBarChartProps
  * A chart of two or more series draws a `SeriesLegend` whose entries focus a
  * series, and the bars of the other series fade (DESIGN.md §3 "Focus").
  * `ChartCard` holds it and its focus, and its "Data" table lists the same
- * values.
+ * values. With `onPin`, a click, a tap, Space, or Enter pins the period of
+ * a bar, and `pinned` draws a band behind each pinned period. With `lit`,
+ * the bars of the other periods fade.
  */
 export function PeriodBarChart({
 	periods: givenPeriods,
@@ -114,6 +129,11 @@ export function PeriodBarChart({
 	layout = "grouped",
 	emphasizeLatest = false,
 	formatTick = (value) => COMPACT.format(value).replace("-", "−"),
+	colors,
+	pinned = NO_PINS,
+	lit = null,
+	onLight,
+	onPin,
 	className,
 	...props
 }: PeriodBarChartProps) {
@@ -147,10 +167,12 @@ export function PeriodBarChart({
 		return valueTicks(low, high);
 	}, [rows, layout]);
 	const latest = periods.length - 1;
+	const colorOf = (seriesIndex: number) =>
+		colors?.[seriesIndex] ?? seriesColor(seriesIndex);
 	const fillOf = (seriesIndex: number, periodIndex: number) =>
 		emphasizeLatest && periodIndex === latest
 			? "var(--primary)"
-			: seriesColor(seriesIndex);
+			: colorOf(seriesIndex);
 	const hatchOf = (seriesIndex: number, periodIndex: number) =>
 		emphasizeLatest && periodIndex === latest
 			? `${patternId}-hatch-latest`
@@ -158,6 +180,10 @@ export function PeriodBarChart({
 	const focus = useSeriesFocus(series.map(({ key }) => key));
 	const plot = React.useRef<HTMLDivElement>(null);
 	const slots = React.useRef<SlotGeometry | null>(null);
+	const [bands, setBands] = React.useState<SlotGeometry | null>(null);
+	const lastPointer = React.useRef("mouse");
+	const lastPicked = React.useRef<number | null>(null);
+	const keyboardPeriod = React.useRef<number | null>(null);
 	const [hovered, setHovered] = React.useState<HoveredBar | null>(null);
 	const dataKey = JSON.stringify([
 		periods.map(({ label }) => label),
@@ -185,6 +211,8 @@ export function PeriodBarChart({
 			),
 			boxOf: (period, index) => boxOf(surface, origin, period, index),
 		});
+		lastPicked.current = picked?.period ?? null;
+		onLight?.(picked ? (periods[picked.period]?.end ?? null) : null);
 		setHovered((current) => {
 			if (!picked) return null;
 			if (sameBar(current, picked)) return current;
@@ -220,6 +248,7 @@ export function PeriodBarChart({
 	}, [hovered]);
 	const opacityOf = (seriesIndex: number, periodIndex: number) =>
 		Math.min(
+			lit !== null && periods[periodIndex]?.end !== lit ? FADED : 1,
 			hovered &&
 				(hovered.period !== periodIndex || hovered.series !== seriesIndex)
 				? FADED
@@ -262,7 +291,7 @@ export function PeriodBarChart({
 						? series.map(({ key, name }, index) => ({
 								key,
 								name,
-								color: seriesColor(index),
+								color: colorOf(index),
 							}))
 						: []
 				}
@@ -282,10 +311,7 @@ export function PeriodBarChart({
 			</SeriesLegend>
 			<HatchPatterns
 				id={patternId}
-				colors={[
-					...series.map((_, index) => seriesColor(index)),
-					"var(--primary)",
-				]}
+				colors={[...series.map((_, index) => colorOf(index)), "var(--primary)"]}
 			/>
 			{/* The pointer picks one bar here, and the keyboard moves through the periods in Recharts. */}
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: the plot inside is the focusable element. The keyboard path is the Recharts accessibility layer. */}
@@ -293,17 +319,53 @@ export function PeriodBarChart({
 				ref={plot}
 				className="relative"
 				onPointerMove={pick}
-				onPointerDown={pick}
+				onPointerDown={(event) => {
+					lastPointer.current = event.pointerType;
+					pick(event);
+				}}
 				onPointerLeave={(event) => {
-					if (event.pointerType !== "touch") setHovered(null);
+					if (event.pointerType !== "touch") {
+						setHovered(null);
+						onLight?.(null);
+					}
+				}}
+				onClick={(event) => {
+					const end = periods[lastPicked.current ?? -1]?.end;
+					if (!onPin || end === undefined) return;
+					onPin(
+						end,
+						event.metaKey || event.ctrlKey || lastPointer.current === "touch",
+					);
+				}}
+				onKeyDown={(event) => {
+					const end = periods[keyboardPeriod.current ?? -1]?.end;
+					if (!onPin || end === undefined) return;
+					if (event.key !== "Enter" && event.key !== " ") return;
+					event.preventDefault();
+					onPin(end, event.metaKey || event.ctrlKey);
 				}}
 				// A click with the mouse keeps the focus off the plot, so it never opens the keyboard tooltip.
 				onMouseDown={(event) => event.preventDefault()}
 			>
+				{bands &&
+					periods.map(({ end }, index) =>
+						pinned.includes(end) ? (
+							<span
+								key={end}
+								aria-hidden="true"
+								data-part="pinned"
+								className="pointer-events-none absolute top-2 bottom-6 rounded-sm bg-stripe"
+								style={{
+									left: bands.firstSlot + index * bands.slotWidth,
+									width: bands.slotWidth,
+								}}
+							/>
+						) : null,
+					)}
 				<ChartContainer
 					config={{}}
 					className={cn(
-						"aspect-auto h-64 w-full rounded-sm",
+						"relative aspect-auto h-64 w-full rounded-sm",
 						"has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring",
 					)}
 				>
@@ -321,6 +383,12 @@ export function PeriodBarChart({
 							secondLabel={rows[1]?.label}
 							onMeasure={(geometry) => {
 								slots.current = geometry;
+								setBands((current) =>
+									current?.firstSlot === geometry.firstSlot &&
+									current.slotWidth === geometry.slotWidth
+										? current
+										: geometry,
+								);
 							}}
 						/>
 						<XAxis
@@ -350,6 +418,9 @@ export function PeriodBarChart({
 							cursor={false}
 							content={(content: TooltipContentProps) => (
 								<KeyboardTooltip
+									onActive={(index) => {
+										keyboardPeriod.current = index;
+									}}
 									barPicked={hovered !== null}
 									content={content}
 									periods={periods}
@@ -649,11 +720,14 @@ function HatchPatterns({
  * one row per series. It shows nothing while the pointer or a tap picks a bar.
  */
 function KeyboardTooltip({
+	onActive,
 	barPicked,
 	content,
 	periods,
 	rowsOf,
 }: {
+	/** Gets the period that the keyboard reaches, or `null`, so Space or Enter can pin it. */
+	onActive: (index: number | null) => void;
 	barPicked: boolean;
 	content: TooltipContentProps;
 	periods: ChartSeriesProps["periods"];
@@ -661,6 +735,7 @@ function KeyboardTooltip({
 	rowsOf: (period: number) => TooltipRow[];
 }) {
 	const index = Number(content.activeIndex);
+	onActive(content.active && Number.isInteger(index) ? index : null);
 	if (
 		barPicked ||
 		!content.active ||
