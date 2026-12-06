@@ -1,0 +1,221 @@
+import { describe, expect, it } from "vitest";
+
+import type { FinancialsBlock } from "../../../lib/company/companyFile";
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { changeInAYear, ownsAndOwes, yearBefore } from "./balanceCards";
+
+const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const annual = apple.financials.annual;
+const latest = annual.periods.length - 1;
+const readLatest = (line: string) => annual.line(line)[latest] ?? null;
+
+/** Reads `lines`, and `null` for any other line. */
+function readerOf(lines: Record<string, number>) {
+	return (line: string) => lines[line] ?? null;
+}
+
+/** Apple's annual block with only `lines`, each a value per period. */
+function blockOf(
+	lines: Record<string, readonly (number | null)[]>,
+): FinancialsBlock {
+	return { ...annual, line: (line: string) => lines[line] ?? [] };
+}
+
+describe("ownsAndOwes", () => {
+	it("should split total assets into parts that add up to it when no part is negative", () => {
+		const { owns } = ownsAndOwes(readLatest);
+		const expectedResult = owns.kind === "parts" ? owns.total : Number.NaN;
+
+		const result =
+			owns.kind === "parts"
+				? owns.parts.reduce((sum, { value }) => sum + value, 0)
+				: 0;
+
+		expect(result).toBeCloseTo(expectedResult);
+	});
+
+	it("should hold the other assets as the rest of total assets when the named parts fall short", () => {
+		const expectedResult = 40;
+
+		const { owns } = ownsAndOwes(
+			readerOf({ Assets: 100, CashAndEquivalents: 60 }),
+		);
+		const result =
+			owns.kind === "parts"
+				? owns.parts.find(({ key }) => key === "otherAssets")?.value
+				: null;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should put the parts side by side and name equity when equity is below zero", () => {
+		const expectedResult = {
+			kind: "sideBySide",
+			reason:
+				"Shareholders’ equity is below zero, so the parts draw side by side.",
+		};
+
+		const owes = ownsAndOwes(
+			readerOf({
+				Assets: 100,
+				Liabilities: 120,
+				Equity: -20,
+				LiabilitiesAndEquity: 100,
+				CurrentLiabilities: 50,
+				LongTermDebt: 40,
+			}),
+		).owes;
+		const result = {
+			kind: owes.kind,
+			reason: owes.kind === "parts" ? null : owes.reason,
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold the rest of the total in other liabilities and equity when the four parts fall short", () => {
+		const expectedResult = 20;
+
+		const { owes } = ownsAndOwes(
+			readerOf({
+				LiabilitiesAndEquity: 100,
+				CurrentLiabilities: 30,
+				LongTermDebt: 20,
+				Equity: 30,
+			}),
+		);
+		const result =
+			owes.kind === "parts"
+				? owes.parts.find(({ key }) => key === "otherClaims")?.value
+				: null;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should put the parts side by side when the named parts add up to more than the total", () => {
+		const expectedResult =
+			"The parts add up to more than the total liabilities and equity, so they draw side by side.";
+
+		const { owes } = ownsAndOwes(
+			readerOf({
+				LiabilitiesAndEquity: 100,
+				Liabilities: 80,
+				Equity: 30,
+				CurrentLiabilities: 50,
+			}),
+		);
+		const result = owes.kind === "sideBySide" ? owes.reason : null;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say the total is not above zero when total assets are zero", () => {
+		const expectedResult =
+			"The total assets are not above zero, so the card draws no bar.";
+
+		const { owns } = ownsAndOwes(readerOf({ Assets: 0 }));
+		const result = owns.kind === "none" ? owns.reason : null;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should add liabilities and equity when the file lacks their total", () => {
+		const expectedResult = 100;
+
+		const { owes } = ownsAndOwes(
+			readerOf({ Assets: 100, Liabilities: 70, Equity: 30 }),
+		);
+		const result = owes.kind === "parts" ? owes.total : null;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave out a part of zero when the file lacks its line", () => {
+		const expectedResult = ["cash", "otherAssets"];
+
+		const { owns } = ownsAndOwes(
+			readerOf({ Assets: 100, CashAndEquivalents: 60 }),
+		);
+		const result =
+			owns.kind === "parts" ? owns.parts.map(({ key }) => key) : [];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw no stack when the file lacks total assets", () => {
+		const expectedResult = "none";
+
+		const result = ownsAndOwes(readerOf({})).owns.kind;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("yearBefore", () => {
+	it("should step back four quarters when the view is quarterly", () => {
+		const expectedResult = 4;
+
+		const result = yearBefore("quarterly", 8);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no period when the file starts within the year", () => {
+		const expectedResult = null;
+
+		const result = yearBefore("quarterly", 3);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("changeInAYear", () => {
+	it("should subtract the equity of the year before when both years hold it", () => {
+		const equity = annual.line("Equity");
+		const expectedResult =
+			(equity[latest] ?? Number.NaN) - (equity[latest - 1] ?? Number.NaN);
+
+		const result = changeInAYear(annual, "annual", latest).find(
+			({ key }) => key === "equity",
+		)?.change;
+
+		expect(result).toBeCloseTo(expectedResult);
+	});
+
+	it("should count a missing half as zero when the other half of a summed line is present", () => {
+		const block = blockOf({
+			CashAndEquivalents: [10, 15],
+			ShortTermInvestments: [5, null],
+		});
+		const expectedResult = 0;
+
+		const result = changeInAYear(block, "annual", 1).find(
+			({ key }) => key === "cash",
+		)?.change;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no change when both halves of a summed line are missing in a year", () => {
+		const block = blockOf({
+			CashAndEquivalents: [10, null],
+			ShortTermInvestments: [5, null],
+		});
+		const expectedResult = null;
+
+		const result = changeInAYear(block, "annual", 1).find(
+			({ key }) => key === "cash",
+		)?.change;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no rows when the period is the first of the file", () => {
+		const expectedResult: unknown[] = [];
+
+		const result = changeInAYear(annual, "annual", 0);
+
+		expect(result).toEqual(expectedResult);
+	});
+});

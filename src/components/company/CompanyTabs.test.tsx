@@ -15,7 +15,7 @@ function renderTabs(activeTab: TabKey, period: PeriodView = "annual") {
 }
 
 describe("CompanyTabs", () => {
-	it("should link the five tabs to their URLs in the order of the URL table when rendered for a symbol", () => {
+	it("should link the six tabs to their URLs in the order of the URL table when rendered for a symbol", () => {
 		renderTabs("overview");
 
 		const expectedResult = [
@@ -23,6 +23,7 @@ describe("CompanyTabs", () => {
 			["Financials", "/companies/AAPL/financials"],
 			["Segments", "/companies/AAPL/segments"],
 			["Shareholder returns", "/companies/AAPL/returns"],
+			["Capital structure", "/companies/AAPL/capital"],
 			["Filings", "/companies/AAPL/filings"],
 		];
 
@@ -41,6 +42,7 @@ describe("CompanyTabs", () => {
 			"/companies/AAPL/financials?period=quarterly",
 			"/companies/AAPL/segments",
 			"/companies/AAPL/returns",
+			"/companies/AAPL/capital",
 			"/companies/AAPL/filings",
 		];
 

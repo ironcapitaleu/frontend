@@ -27,8 +27,9 @@ const LARGEST_FUNDS: [string, number, number][] = [
 ];
 const INSTITUTION_SHARES = 16.1;
 
-// Made-up names for funds 7 to 10, so the ten rows of card 5.1 all read as
-// funds. The smaller funds past them keep numbered names.
+// Made-up names for funds 7 to 10, so the ten rows of the "Owned By: Largest
+// Funds" card all read as funds. The smaller funds past them keep numbered
+// names.
 const NEXT_FUNDS = [
 	"Willowmere Partners",
 	"Copper Ridge Capital",

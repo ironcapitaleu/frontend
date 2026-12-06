@@ -22,7 +22,17 @@ import {
 } from "../../../components/ui/toggle-group";
 import type { FiscalPeriod } from "../../../lib/company/companyFile";
 import { cn } from "../../../lib/utils";
-import { type BridgeRow, bridgeColor, type CashBridge } from "./cashBridge";
+import {
+	type BridgeRow,
+	type BarSpan,
+	barSpan,
+	bridgeAxis,
+	bridgeColor,
+	type CashBridge,
+	type CutEnds,
+	cutEnds,
+	placeOnAxis,
+} from "./cashBridge";
 import type { ComparisonKey, FcfComparison } from "./fcfComparison";
 
 /** Props for {@link CashBridgeCard}. */
@@ -38,16 +48,19 @@ export interface CashBridgeCardProps {
 	/** Writes an amount with the symbol of the currency, such as `$145.1B`. */
 	readonly format: (value: number) => string;
 	readonly currency: string;
+	/** Gets the key of the row under the pointer, or `null` when the pointer leaves the bridge. */
+	readonly onLightRow?: (key: string | null) => void;
 }
 
 /**
- * Card 2.2 of the cash flow (DESIGN.md §8 "Financials"): the bridge of one
+ * Card 2.3 of the cash flow (DESIGN.md §8 "Financials"): the bridge of one
  * period, from net income to the net change in cash. Each section names its
  * roll-up and its total. A step runs from the running total: `chart-1` when
  * it adds cash, `chart-3` when it takes cash away. A total is a
- * `muted-foreground` bar from zero, and free cash flow a `primary` one. A derived quarter draws hatched
- * bars and a line under the bridge says why. The select in the header picks
- * the period.
+ * `muted-foreground` bar from zero, and free cash flow a `primary` one. A
+ * derived quarter draws hatched bars and a line under the bridge says why.
+ * The select in the header picks the period. The row under the pointer
+ * goes to `onLightRow`, so the table can light it.
  */
 export function CashBridgeCard({
 	number,
@@ -57,6 +70,7 @@ export function CashBridgeCard({
 	onChoose,
 	format,
 	currency,
+	onLightRow,
 }: CashBridgeCardProps) {
 	const titleId = React.useId();
 	const label =
@@ -95,7 +109,12 @@ export function CashBridgeCard({
 						The company file lacks a line of the bridge in {label}.
 					</p>
 				) : (
-					<BridgeTable bridge={bridge} format={format} labelledBy={titleId} />
+					<BridgeTable
+						bridge={bridge}
+						format={format}
+						labelledBy={titleId}
+						onLightRow={onLightRow}
+					/>
 				)}
 				{bridge?.derived === true && (
 					<p className="text-sm text-muted-foreground">
@@ -108,29 +127,42 @@ export function CashBridgeCard({
 	);
 }
 
-/** The rows of the bridge as a table: the line, its bar, and its amount. */
+/**
+ * The rows of the bridge as a table: the line, its bar, and its amount. The
+ * bars share one axis, bounded by {@link bridgeAxis}. When the axis reaches
+ * below zero, a faint tint covers that part of every row.
+ */
 function BridgeTable({
 	bridge,
 	format,
 	labelledBy,
+	onLightRow,
 }: {
 	bridge: CashBridge;
 	format: (value: number) => string;
 	labelledBy: string;
+	onLightRow?: (key: string | null) => void;
 }) {
-	const span = bridge.high - bridge.low || 1;
-	const place = (value: number) => ((value - bridge.low) / span) * 100;
+	const axis = bridgeAxis(bridge);
+	const place = (value: number) => placeOnAxis(value, axis);
 	const row = (one: BridgeRow) => (
 		<BridgeBar
 			key={one.key}
 			row={one}
 			derived={bridge.derived}
+			cut={cutEnds(one, axis)}
+			span={barSpan(one, axis)}
 			format={format}
 			place={place}
+			onLight={() => onLightRow?.(one.key)}
 		/>
 	);
 	return (
-		<table aria-labelledby={labelledBy} className="w-full border-collapse">
+		<table
+			aria-labelledby={labelledBy}
+			className="w-full border-collapse"
+			onMouseLeave={() => onLightRow?.(null)}
+		>
 			{bridge.sections.map((section) => (
 				<tbody key={section.key}>
 					<tr className="border-b">
@@ -153,23 +185,37 @@ function BridgeTable({
 	);
 }
 
-/** One row of the bridge. The bar is hidden from a screen reader, which reads the amount. */
+/** A break across the end of a bar that the axis cuts, in the page color. */
+const BREAK =
+	"repeating-linear-gradient(120deg, var(--background) 0 2px, transparent 2px 4px)";
+
+/**
+ * One row of the bridge. The bar is hidden from a screen reader, which reads
+ * the amount. A step draws a dashed mark where it starts, so a step that
+ * crosses zero never reads as a bar from zero.
+ */
 function BridgeBar({
 	row,
 	derived,
+	cut,
+	span,
 	format,
 	place,
+	onLight,
 }: {
 	row: BridgeRow;
 	derived: boolean;
+	cut: CutEnds;
+	span: BarSpan;
 	format: (value: number) => string;
 	place: (value: number) => number;
+	onLight: () => void;
 }) {
 	const fill = bridgeColor(row);
-	const left = place(Math.min(row.from, row.to));
-	const width = Math.max(0.5, Math.abs(place(row.to) - place(row.from)));
+	const { left, width } = span;
+	const zero = place(0);
 	return (
-		<tr>
+		<tr onMouseEnter={onLight}>
 			<th
 				scope="row"
 				className={cn(
@@ -181,10 +227,24 @@ function BridgeBar({
 				{row.label}
 			</th>
 			<td aria-hidden="true" className="relative py-1.5">
+				{zero > 0 && (
+					<span
+						data-part="below-zero"
+						className="absolute inset-y-0 left-0 bg-stripe"
+						style={{ width: `${zero}%` }}
+					/>
+				)}
 				<span
 					className="absolute inset-y-0 w-px bg-foreground"
-					style={{ left: `${place(0)}%` }}
+					style={{ left: `${zero}%` }}
 				/>
+				{!row.fromZero && (
+					<span
+						data-part="step-start"
+						className="absolute inset-y-0 border-l border-dashed border-muted-foreground"
+						style={{ left: `${place(row.from)}%` }}
+					/>
+				)}
 				<span
 					className="relative block h-4 rounded-[2px]"
 					style={{
@@ -194,7 +254,10 @@ function BridgeBar({
 							? `repeating-linear-gradient(45deg, ${fill} 0 3px, var(--background) 3px 5px)`
 							: fill,
 					}}
-				/>
+				>
+					{cut.low && <BarBreak side="left" />}
+					{cut.high && <BarBreak side="right" />}
+				</span>
 			</td>
 			<td
 				className={cn(
@@ -205,6 +268,20 @@ function BridgeBar({
 				{format(row.value)}
 			</td>
 		</tr>
+	);
+}
+
+/** The break mark at the end of a bar past the bound of the axis. */
+function BarBreak({ side }: { side: "left" | "right" }) {
+	return (
+		<span
+			data-part="break"
+			className={cn(
+				"absolute -inset-y-1 w-1.5",
+				side === "left" ? "-left-0.5" : "-right-0.5",
+			)}
+			style={{ background: BREAK }}
+		/>
 	);
 }
 
@@ -221,7 +298,7 @@ export interface FcfComparisonCardProps {
 }
 
 /**
- * Card 2.3 of the cash flow (DESIGN.md §8 "Financials"): free cash flow set
+ * Card 2.4 of the cash flow (DESIGN.md §8 "Financials"): free cash flow set
  * against one other measure, picked in a switch. The card states the ratio of
  * the chosen period in large mono figures, then draws both measures as lines
  * on one axis.

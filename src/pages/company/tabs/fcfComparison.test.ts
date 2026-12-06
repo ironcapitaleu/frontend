@@ -61,7 +61,7 @@ function withoutDerived(file: CompanyFile, concept: string): CompanyFile {
 	};
 }
 
-/** The free cash flow of the newest quarter, as card 2.3 draws it against net income. */
+/** The free cash flow of the newest quarter, as card 2.4 draws it against net income. */
 function newestFreeCashFlow(file: CompanyFile): ChartPoint | undefined {
 	return comparison(file, "quarterly", "netIncome")?.data.series[0].points.at(
 		-1,
