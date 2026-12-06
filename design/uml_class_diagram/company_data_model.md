@@ -152,16 +152,27 @@ STA-224 writes the errors in `src/lib/company/errors.ts`, on the model of
 
 ### The `CompanySource` port
 
-`CompanySource` is a second port, with one method that returns the five
-sections of `CompanyFile`
-([ADR 0005](../../docs/adr/0005-company-page-on-the-company-file.md)). No page
-reads it yet. The company page reads the sample data through `CompanyGateway`.
+`CompanySource` is a second port. `load` returns the five sections of
+`CompanyFile`
+([ADR 0005](../../docs/adr/0005-company-page-on-the-company-file.md)).
+The `CompanyListSource` port has `list`, which returns one `CompanyListing`
+per company of `companies.json`, for the home search and the Side by Side
+page.
 
 ```mermaid
 classDiagram
     class CompanySource {
         <<interface>>
         +load(ticker: Ticker) Promise~CompanyFile~
+    }
+    class CompanyListSource {
+        <<interface>>
+        +list() Promise~CompanyListing[]~
+    }
+    class CompanyListing {
+        +cik: string
+        +name: string
+        +tickers: string[]
     }
     class fileCompanySource {
         <<adapter>>
@@ -181,7 +192,9 @@ classDiagram
         +column: string
     }
     CompanySource <|.. fileCompanySource
+    CompanyListSource <|.. fileCompanySource
     CompanySource ..> Ticker : takes
+    CompanyListSource ..> CompanyListing : lists
     CompanySource ..> MissingCompany : rejects with
     CompanySource ..> FailedCompanyRequest : rejects with
     CompanySource ..> InvalidCompanyList : rejects with
@@ -190,12 +203,15 @@ classDiagram
     CompanySource ..> UnequalColumnLengths : rejects with
 ```
 
-`fileCompanySource` resolves the ticker to a CIK through `companies.json`,
-then parses `companies/{cik}.json` with `parseCompanyFile`. Both files are at
-schema version 2, and the source rejects any other version. It requests
-`companies.json` once per source. `useCompanyFile` reads through the source of
-`CompanySourceProvider` and maps the rejection to the same page states as
-`useCompany`.
+`fileCompanySource` resolves the ticker or the CIK to a CIK through
+`companies.json`
+([ADR 0018](../../docs/adr/0018-company-page-by-cik.md)), then parses `companies/{cik}.json` with `parseCompanyFile`.
+Both files are at schema version 2, and the source rejects any other version.
+It requests `companies.json` once per source, for `load` and `list` alike.
+`useCompanyList` reads the list for `HomeSearch`, and
+`matchCompanies` in `src/lib/company/search.ts` picks the matches.
+`useCompanyFile` reads through the source of `CompanySourceProvider` and maps
+the rejection to the same page states as `useCompany`.
 
 ## 3. Claims, periods and source references
 

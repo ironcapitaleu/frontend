@@ -16,6 +16,7 @@ const QUARTER_WINDOW = 20;
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
+const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 
 const percent = (value: number) => formatInUnit(value, "percent");
 const shares = (value: number) => formatInUnit(value, "shares");
@@ -156,6 +157,28 @@ const APPLE_SEGMENT_MARGINS: ChartSeriesProps = {
 		),
 };
 
+/**
+ * Card 3.4: Meta operating margin by business segment. Reality Labs loses
+ * more than its revenue every year, so each of its margins passes −100%.
+ */
+const META_SEGMENT_MARGINS: ChartSeriesProps = {
+	periods: toChartPeriods(metaPlatforms.segments.fiscalYears),
+	series: metaPlatforms.segments.segments
+		.filter(({ axis }) => axis === "business")
+		.map((segment) =>
+			percentSeries(
+				segment.member,
+				segment.name,
+				segment.revenue.map((revenue, index) => {
+					const income = segment.operatingIncome[index];
+					return revenue === null || income === null || revenue <= 0
+						? null
+						: income / revenue;
+				}),
+			),
+		),
+};
+
 const meta: Meta<typeof PeriodLineChart> = {
 	title: "Company/PeriodLineChart",
 	component: PeriodLineChart,
@@ -264,6 +287,43 @@ export const MarginsAtCardWidth: Story = {
 			</div>
 		),
 	],
+};
+
+/**
+ * Play test: Apple's twelve margins at 640 px. The axis prints every second
+ * fiscal year, with even gaps, and always the latest.
+ */
+export const EvenPeriodLabels: Story = {
+	args: { ...APPLE_SEGMENT_MARGINS, label: "Operating margin by segment" },
+	decorators: [
+		(Story) => (
+			<div className="w-[640px]">
+				<Story />
+			</div>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"FY2016",
+			"FY2018",
+			"FY2020",
+			"FY2022",
+			"FY2024",
+			"FY2026",
+		];
+
+		const result = await waitFor(() => {
+			const labels = [
+				...canvasElement.querySelectorAll(".recharts-xAxis-tick-labels text"),
+			].map((label) => label.textContent ?? "");
+			if (labels.at(-1) !== "FY2026") {
+				throw new Error("The period axis does not end on FY2026");
+			}
+			return labels;
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /**
@@ -435,6 +495,41 @@ export const EndLabelsCollide: Story = {
 /** Card 3.4 in the light theme. */
 export const EndLabelsCollideLight: Story = {
 	...EndLabelsCollide,
+	globals: { theme: "light" },
+};
+
+/**
+ * Play test: card 3.4 of Meta with the axis bounded at −100% and 100%. Each
+ * of the seven margins of Reality Labs draws on the lower bound as a
+ * triangle, and the legend names the bound.
+ */
+export const BoundedAxis: Story = {
+	args: {
+		...META_SEGMENT_MARGINS,
+		label: "Operating margin by segment, FY2019 to FY2025",
+		bounds: { low: -1, high: 1 },
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = { triangles: 7, legend: true };
+
+		const result = await waitFor(() => {
+			const triangles = canvasElement.querySelectorAll(
+				'[data-marker="below"]',
+			).length;
+			if (triangles === 0) throw new Error("No marker has drawn yet");
+			return {
+				triangles,
+				legend: within(canvasElement).queryByText(/^Below -100%$/) !== null,
+			};
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Card 3.4 of Meta with a bounded axis, in the light theme. */
+export const BoundedAxisLight: Story = {
+	...BoundedAxis,
 	globals: { theme: "light" },
 };
 

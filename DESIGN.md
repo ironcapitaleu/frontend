@@ -167,8 +167,10 @@ The chart tokens name series.
 - **Color follows the entity.** When the reader adds or removes a series,
   such as a company in a comparison, the others keep their colors. A filter
   never repaints the series that stay.
-- **Five colors at most.** A sixth series and later fold into one group drawn
-  in `chart-5`, or the chart splits into small multiples.
+- **Five colors at most.** A chart with more than five series keeps the first
+  four and folds the fifth and later into one group drawn in `chart-5`, or it
+  splits into small multiples
+  ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
 - **Emphasis is not a series.** To stress one bar of a single series, such as
   the latest year, draw it in `primary` and the rest in `chart-1`.
 - **Text keeps the text inks.** Labels, values, and legends use `foreground`
@@ -215,6 +217,13 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   value draws below the zero line. A line chart holds zero too, unless zero
   squeezes every value into the top quarter of the plot, such as shares
   outstanding.
+- **A line chart can bound its axis.** A margin far below the others, such as
+  a segment whose losses exceed its revenue, flattens every other line. Such a
+  chart draws to scale only between two bounds, such as −100% and 100%. A
+  value past a bound draws on the bound with a triangle in the series color
+  that points past it, and the legend names the bound, such as "Below −100%".
+  The tooltip, the end label, and the "Data" table keep the value
+  ([ADR 0017](./docs/adr/0017-bound-the-axis-of-segment-margins.md)).
 - **Parts of a whole stack only when no part can be negative.** Such parts,
   such as revenue by segment, stack in one bar per period, in the order of
   their legend. A measure that can be negative in a part, such as the
@@ -246,7 +255,10 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   with the symbol of that currency, such as `$416.2B` or `€750.0M`.
 - **Period labels** on a chart of one company name the fiscal year, such as
   `FY2025`. On a quarterly axis, the label names the quarter, such as
-  `Q3 FY2025`, and the axis prints one label per fiscal year. Side by Side
+  `Q3 FY2025`, and the axis prints one label per fiscal year. When the
+  labels do not fit, the axis prints every nth label, so the gaps stay even.
+  It keeps at least 16 px between two labels and always prints the latest
+  period. Side by Side
   (§9) names calendar years on a date axis, even with one company held.
 - **No draw-in motion.** A chart does not animate on load. A change of period
   or company redraws at once.
@@ -795,7 +807,10 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 
 A ticker that `Ticker.parse` rejects, or that `companies.json` does not list,
 renders the missing state. A company has a page when `companies.json`
-lists its ticker. The screener preview asks the same list, so the preview
+lists it. The URL names the company by its first ticker, or by its CIK of ten
+digits when it has no ticker
+([ADR 0018](./docs/adr/0018-company-page-by-cik.md)). The home search opens
+the page by the same rule. The screener preview asks the same list, so the preview
 never links to a missing page. The fake sources of the tests serve the six
 fixtures in `src/test/fixtures/company/`, copies of `gold/fixtures/` of
 `arkad`.
@@ -977,9 +992,18 @@ Segments reads `segments` and is annual only.
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
 
 A segment takes its `name`. A segment that a company renamed or stopped
-leaves a gap, as §3 "Charts" says. A sixth segment and later fold into one
-"Other" part, as §3 "Chart colors" says. The operating margin of a segment is
-a dimmed `—` when a value is missing or the revenue is not above zero.
+leaves a gap, as §3 "Charts" says. The charts order the segments by their
+latest revenue: a segment that reports in a later year comes first, and the
+larger revenue of the same year comes first. A company with more than five
+segments keeps four and folds the rest into one "Other" part, as §3 "Chart
+colors" says ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
+Cards 3.1 to 3.4 show the fiscal years from the first to the last year with a
+value on the chosen axis, and card 3.3 shows the last of them. Card 3.1 sets
+its parts side by side when a revenue is negative. The operating margin of a
+segment is a dimmed `—` when a value is missing or the revenue is not above
+zero. Card 3.4 draws margins to scale between −100% and 100%, as §3 "Form"
+says. The Business axis is the default. A switch above the cards shows the
+geographic segments when the file holds both.
 [STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
 of the income statement and the segments, and decides where they sit.
 
@@ -1034,8 +1058,9 @@ These parts stay off the page until their data exists.
 > [ADR 0007](./docs/adr/0007-side-by-side-color-slots.md) records why the
 > page holds its companies in five color slots.
 > [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md) records
-> why a focus fades the other companies. The page is not built yet. The
-> build tickets of the MVP Integration epic build it.
+> why a focus fades the other companies. `SideBySidePage` in
+> `src/pages/public/` draws regions 1 to 5, the states, and the focus. The build tickets
+> of the MVP Integration epic build the rest.
 
 Side by Side puts up to five companies on one chart and follows one figure over
 the years. The page is product machinery, so the modern pole leads. The
@@ -1086,7 +1111,8 @@ The page reads two kinds of gold file
 in `ironcapitaleu/arkad`, accessed 2026-12-04, defines their fields):
 
 - `companies.json`, to resolve the tickers of the URL to CIKs and to name the
-  chips before any company file arrives.
+  chips before any company file arrives. The page reads it through the
+  `CompanyListSource` port and the hook `useCompanyList`.
 - `companies/{cik}.json`, one file per chosen company. A file with a
   `schema_version` that the reader does not know counts as a failed file.
 
@@ -1095,7 +1121,7 @@ Injection & Ports") and needs only the `annual` and `quarterly` blocks of
 `financials`. The hook `useComparisonSeries` loads the company of each slot,
 all in parallel and each once until `retry` asks for it again.
 `toComparisonCompany` in `src/lib/sideBySide/series.ts` maps each file to the
-series of the metrics. No page calls the hook yet:
+series of the metrics:
 
 | Metric | Gold field |
 | ------ | ---------- |
@@ -1159,12 +1185,13 @@ The page has these regions, from top to bottom:
 These rules hold for the charts of this page. Where they differ from the
 chart rules of §3, §6, and §8, they win on this page: the log scale leaves
 out values of 0 or less, the slots can skip a color, the small charts carry no
-legend, the tooltip shows one period per company, and the direct labels follow
-"Direct labels" below.
+legend, the tooltip shows one period per company, the latest-value markers hide
+while the tooltip shows, and the main chart carries a readout strip in place
+of direct labels (see "A readout strip" below).
 
 `ComparisonLineChart` in `src/components/sideBySide/` draws the main chart by
 these rules, and `comparisonTable` in `comparisonChart.ts` builds its "Data"
-table for `ChartCard`. No page uses it yet.
+table for `ChartCard`.
 
 - **Every metric draws as a line,** amounts too. Five companies over eleven
   years make 55 bars, which no reader can follow as five series.
@@ -1174,11 +1201,19 @@ table for `ChartCard`. No page uses it yet.
   that ends in December. The page never moves a period to another year.
 - **The tooltip shows one period per company:** the period whose end lies
   nearest the pointer, within half a period. A tie takes the earlier period.
-  Each row names the end date of its period, such as "ended 2025-09-27". Half
+  Each row names the end date of its period, such as "2025-09-27". Half
   a period is 185.5 days for a year and 49 days for a quarter: half of a
   53-week year and of a 14-week quarter. A company with no period end that
-  near takes no row. The hairline follows the pointer and does not snap,
-  because the companies share no period. The keyboard moves through the
+  near takes no row. The tooltip is a grid of rows pinned to the top of the
+  plot, on the half away from the pointer, under a title that names the month of the
+  pointer, such as "Nearest fiscal year ends to July 2024". Its columns are
+  the name, the end date in mono, and the value in mono. A dashed hairline in
+  `muted-foreground` follows the pointer and does not snap, because the
+  companies share no period. Below 768 px the tooltip sits under the plot at
+  full width, so it never covers the points it names. Its slot keeps the
+  height of a tooltip with a row per company, so the page under the chart
+  never moves. While no date is picked, a muted hint in the slot reads
+  "Tap the chart to read a year", or "a quarter". The keyboard moves through the
   period ends of every company, oldest first.
   [ADR 0013](./docs/adr/0013-line-tooltip-shows-the-whole-period.md),
   Amendment 1, records why.
@@ -1199,12 +1234,18 @@ table for `ChartCard`. No page uses it yet.
   A new company takes the lowest free slot.
 - **Five slots, five colors.** The page never shows a sixth company, so no
   series folds into a group.
-- **Color never names a company alone.** The legend and the direct labels
-  name every line of the main chart, and the tooltip names the lines of every
-  chart.
-- **Direct labels name the company** at the end of its line, at least 16 px
-  apart. Each line with a drawn value takes a label, because the latest
-  periods of the companies end in different months. On a phone, a label is the ticker.
+- **The latest-value markers hide while the tooltip shows.** The companies
+  end their periods in different months, so a marker at the right end of a
+  line reads as a second pointer. The markers of the periods that the tooltip
+  names take their place.
+- **Color never names a company alone.** The readout strip names every line
+  of the main chart, and the tooltip names the lines of every chart.
+- **A readout strip is the legend of the main chart.** It sits above the plot,
+  for one company too, under the muted line "Latest fiscal year" or "Latest
+  quarter". Each company shows its swatch and name, its latest value in mono,
+  and the end date of that period. A company with no value reads "no value".
+  The strip does not change under the pointer, so it never repeats the
+  tooltip. The main chart carries no direct labels.
 - **One focus holds for the whole page.** The chips, the legend of the main
   chart, and `focus` in the URL show the same focus. The main chart, the three
   small charts, and the rows of the table fade the other companies. A preview
@@ -1237,9 +1278,12 @@ desktop and fewer on a narrow window.
   and the caption "Loading 2 of 3 companies", with `aria-busy`. The table rows
   show as `muted` bars. The chart draws once every file has loaded or failed,
   so the axis does not jump.
-- **One company.** One line, with a direct label and no legend.
+- **One company.** One line, with the readout strip above it.
 - **A failed file.** The chip keeps its slot and its color, reads "Could not
   load" in `destructive`, and offers "Retry". The other companies draw.
+- **A company with no file.** `companies.json` lists the company, but its
+  file is missing. The chip reads "Could not load" as a failed file does, and
+  offers no "Retry".
 - **An unknown ticker.** A dashed chip reads "Unknown ticker" with the ticker
   in mono. The entry holds its slot and draws no line. A new company skips
   that slot. Removing the chip frees the slot and cleans the URL.

@@ -126,7 +126,7 @@ function FocusToggle({
 	seriesKey: string;
 	children: React.ReactNode;
 }) {
-	const pressed = focus.focus.includes(seriesKey);
+	const pressed = focus.named.includes(seriesKey);
 	return (
 		<button
 			type="button"

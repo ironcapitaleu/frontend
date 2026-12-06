@@ -32,12 +32,17 @@ import {
 	hasDerived,
 	nearestLine,
 	NO_VALUES,
+	offScale,
 	oldestFirst,
 	restingMarkers,
+	PERIOD_GAP,
+	PERIOD_INTERVAL,
 	seriesColor,
 	type TooltipRow,
 	tooltipRows,
+	type ValueBounds,
 	valueTicks,
+	withinBounds,
 } from "./periodChart";
 
 /** The width of a line, in px (DESIGN.md §3 "Marks"). */
@@ -97,6 +102,12 @@ export interface PeriodLineChartProps
 	holdsZero?: boolean;
 	/** Writes a value tick in a short form, such as `25%` or `24B`. Leave it out for the compact number. */
 	formatTick?: (value: number) => string;
+	/**
+	 * The values that the axis draws to scale, such as `−1` to `1` for a
+	 * margin. A value past a bound draws on the bound with an off-scale
+	 * marker. Leave it out to draw every value to scale.
+	 */
+	bounds?: ValueBounds;
 }
 
 /**
@@ -115,8 +126,11 @@ export interface PeriodLineChartProps
  * says so. A chart of two or more lines draws a `SeriesLegend` whose entries
  * focus a line. The other lines, their markers, and their swatches fade, and a
  * focused line draws above them. The mouse within 12 px of a line previews it
- * (DESIGN.md §3 "Focus"). `ChartCard` holds it and its focus, and its "Data"
- * table lists the same values.
+ * (DESIGN.md §3 "Focus"). With `bounds`, the axis spans the values within
+ * them. A value past a bound draws on the bound with a triangle that points
+ * past it, and the legend names the bound. The tooltip, the end label, and
+ * the "Data" table keep the value. `ChartCard` holds it and its focus, and
+ * its "Data" table lists the same values.
  */
 export function PeriodLineChart({
 	periods: givenPeriods,
@@ -124,9 +138,11 @@ export function PeriodLineChart({
 	label,
 	holdsZero = true,
 	formatTick = (value) => COMPACT.format(value).replace("-", "−"),
+	bounds,
 	className,
 	...props
 }: PeriodLineChartProps) {
+	const limits = bounds ?? null;
 	const { periods, series } = React.useMemo(
 		() => oldestFirst({ periods: givenPeriods, series: givenSeries }),
 		[givenPeriods, givenSeries],
@@ -135,10 +151,17 @@ export function PeriodLineChart({
 		(): LineRow[] =>
 			periods.map((period, index) => ({
 				label: period.label,
-				values: series.map(({ points }) => points[index].value),
+				values: series.map(({ points }) => {
+					const value = points[index].value;
+					return value === null ? null : withinBounds(value, limits);
+				}),
 			})),
-		[periods, series],
+		[periods, series, limits],
 	);
+	const passes = (side: "below" | "above") =>
+		series.some(({ points }) =>
+			points.some(({ value }) => offScale(value, limits) === side),
+		);
 	const values = rows.flatMap((row) => row.values.filter((v) => v !== null));
 	const ticks = valueTicks(
 		Math.min(...values),
@@ -225,6 +248,18 @@ export function PeriodLineChart({
 						: []
 				}
 			>
+				{bounds && passes("below") && (
+					<OffScaleEntry
+						side="below"
+						text={`Below ${formatTick(bounds.low)}`}
+					/>
+				)}
+				{bounds && passes("above") && (
+					<OffScaleEntry
+						side="above"
+						text={`Above ${formatTick(bounds.high)}`}
+					/>
+				)}
 				{hasDerived(series) && (
 					<li className="flex items-center gap-1.5">
 						<svg aria-hidden="true" className="size-2" focusable="false">
@@ -273,6 +308,8 @@ export function PeriodLineChart({
 						<XAxis
 							dataKey="label"
 							ticks={axisLabels(periods)}
+							interval={PERIOD_INTERVAL}
+							minTickGap={PERIOD_GAP}
 							axisLine={false}
 							tickLine={false}
 							tickMargin={8}
@@ -311,15 +348,19 @@ export function PeriodLineChart({
 							const { key, name, points } = series[seriesIndex];
 							const resting = new Set(restingMarkers(points));
 							const color = seriesColor(seriesIndex);
+							const sideOf = (index: number) =>
+								offScale(points[index]?.value ?? null, limits);
 							const markerWhere =
 								(shows: (index: number) => boolean) =>
 								({ cx, cy, index }: MarkerPlace) =>
-									shows(index) && (points[index]?.value ?? null) !== null ? (
+									(shows(index) || sideOf(index) !== null) &&
+									(points[index]?.value ?? null) !== null ? (
 										<Marker
 											key={index}
 											place={{ cx, cy, index }}
 											color={color}
 											hollow={points[index].derived === true}
+											offScale={sideOf(index)}
 											series={seriesIndex}
 											faded={focus.isFaded(key)}
 										/>
@@ -352,6 +393,7 @@ export function PeriodLineChart({
 							}}
 						/>
 						<EndLabels
+							bounds={limits}
 							faded={series.map(({ key }) => focus.isFaded(key))}
 							labels={endLabels}
 							labelWidth={labelWidth}
@@ -385,17 +427,35 @@ function Marker({
 	place: { cx, cy, index },
 	color,
 	hollow,
+	offScale: side,
 	series,
 	faded,
 }: {
 	place: MarkerPlace;
 	color: string;
 	hollow: boolean;
+	/** The bound that the value passes, or `null` for a value drawn to scale. */
+	offScale: "below" | "above" | null;
 	series: number;
 	/** `true` when the legend focus fades the series. */
 	faded: boolean;
 }) {
 	if (!Number.isFinite(cx) || !Number.isFinite(cy)) return null;
+	if (side !== null) {
+		return (
+			<path
+				data-marker={side}
+				data-period={index}
+				data-series={series}
+				d={trianglePath(Number(cx), Number(cy), side)}
+				fill={color}
+				stroke="var(--background)"
+				strokeWidth={1}
+				opacity={faded ? FADED_OPACITY : 1}
+				className={FADE_TRANSITION}
+			/>
+		);
+	}
 	return (
 		<circle
 			data-marker={hollow ? "hollow" : "solid"}
@@ -413,6 +473,40 @@ function Marker({
 	);
 }
 
+/** The half width and the height of an off-scale marker, in px. */
+const TRIANGLE = 5;
+
+/**
+ * Returns the path of a triangle whose base sits on the bound at `x`, `y`
+ * and whose tip points past it: down below the lower bound, up above the
+ * upper one.
+ */
+function trianglePath(x: number, y: number, side: "below" | "above"): string {
+	const tip = side === "below" ? y + TRIANGLE : y - TRIANGLE;
+	return `M${x - TRIANGLE},${y}L${x + TRIANGLE},${y}L${x},${tip}Z`;
+}
+
+/** The legend entry that names a bound and its off-scale marker, such as `Below −100%`. */
+function OffScaleEntry({
+	side,
+	text,
+}: {
+	side: "below" | "above";
+	text: string;
+}) {
+	return (
+		<li className="flex items-center gap-1.5">
+			<svg aria-hidden="true" className="size-2.5" focusable="false">
+				<path
+					d={trianglePath(5, side === "below" ? 2 : 8, side)}
+					fill="var(--muted-foreground)"
+				/>
+			</svg>
+			{text}
+		</li>
+	);
+}
+
 /**
  * The name and the latest value of each line, beside the plot at the height
  * of that value. The name is `muted-foreground` and the value is mono
@@ -422,12 +516,15 @@ function Marker({
  * Once the chart has made its choice, `data-fits` on the group says it.
  */
 function EndLabels({
+	bounds,
 	faded,
 	labels,
 	labelWidth,
 	shows,
 	onFit,
 }: {
+	/** A label of a value past a bound sits at the bound. */
+	bounds: ValueBounds | null;
 	/** For each line, `true` when the legend focus fades it. Its value then takes `muted-foreground`. */
 	faded: readonly boolean[];
 	labels: readonly (EndLabel | null)[];
@@ -439,7 +536,9 @@ function EndLabels({
 	const area = usePlotArea();
 	const chartWidth = useChartWidth();
 	const ends = labels.map((end) =>
-		end === null || !scale ? null : Number(scale(end.value)),
+		end === null || !scale
+			? null
+			: Number(scale(withinBounds(end.value, bounds))),
 	);
 	const fits =
 		scale !== undefined &&
