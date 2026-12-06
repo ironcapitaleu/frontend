@@ -224,6 +224,15 @@ describe("pinnedTotals", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should give no change when the newest pinned value is missing", () => {
+		const expectedResult = null;
+
+		const result = pinnedTotals(DATA, ["2024-06-30", "2025-06-30"], "income")[1]
+			.change;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should give no change when the oldest pinned value is missing", () => {
 		const expectedResult = null;
 

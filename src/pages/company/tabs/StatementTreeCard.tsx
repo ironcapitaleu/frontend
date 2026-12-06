@@ -240,8 +240,13 @@ function SpanChips({
 				if (next[0] !== undefined) onChange(next[0]);
 			}}
 		>
-			{SPAN_OPTIONS[view].map(({ label }) => (
-				<ToggleGroupItem key={label} value={label} className="max-md:h-11">
+			{SPAN_OPTIONS[view].map(({ label, name }) => (
+				<ToggleGroupItem
+					key={label}
+					value={label}
+					aria-label={name}
+					className="max-md:h-11"
+				>
 					{label}
 				</ToggleGroupItem>
 			))}
@@ -357,7 +362,11 @@ function TickBox({
 			aria-disabled={blocked}
 			title={blocked ? "Untick a row to chart this one" : undefined}
 			onClick={onTick}
-			className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50 btn-tactile -my-2 flex size-6 shrink-0 items-center justify-center max-md:size-11"
+			className={cn(
+				"-my-2 flex size-6 shrink-0 items-center justify-center max-md:size-11",
+				// .btn-tactile sits outside the Tailwind layers, so a blocked box leaves it off.
+				blocked ? "cursor-not-allowed opacity-50" : "btn-tactile",
+			)}
 		>
 			<span
 				aria-hidden="true"
@@ -499,8 +508,9 @@ const TREND_WIDTH = 120;
 const TREND_HEIGHT = 24;
 
 /**
- * The trend of a row: one `chart-1` bar per period, oldest first, on a zero
- * line. A screen reader skips it, since the cells hold the figures.
+ * The trend of a row: one `chart-1` bar per period, oldest first. A bar of a
+ * negative value hangs below the middle. A screen reader skips it, since the
+ * cells hold the figures.
  */
 function Trend({ values }: { values: readonly (number | null)[] }) {
 	const largest = Math.max(...values.map((value) => Math.abs(value ?? 0)), 0);

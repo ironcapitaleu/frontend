@@ -50,6 +50,8 @@ export interface StatementColumn {
 /** A choice of the span chips: a label and a count of periods, or `null` for all. */
 export interface SpanOption {
 	readonly label: string;
+	/** The name that a screen reader reads, such as `12 quarters` for `3Y`. */
+	readonly name: string;
 	readonly count: Nullable<number>;
 }
 
@@ -57,15 +59,15 @@ export interface SpanOption {
 export const SPAN_OPTIONS: Readonly<Record<PeriodView, readonly SpanOption[]>> =
 	{
 		annual: [
-			{ label: "3Y", count: 3 },
-			{ label: "5Y", count: 5 },
-			{ label: "10Y", count: 10 },
-			{ label: "All", count: null },
+			{ label: "3Y", name: "3 years", count: 3 },
+			{ label: "5Y", name: "5 years", count: 5 },
+			{ label: "10Y", name: "10 years", count: 10 },
+			{ label: "All", name: "All periods", count: null },
 		],
 		quarterly: [
-			{ label: "1Y", count: 4 },
-			{ label: "2Y", count: 8 },
-			{ label: "3Y", count: 12 },
+			{ label: "1Y", name: "4 quarters", count: 4 },
+			{ label: "2Y", name: "8 quarters", count: 8 },
+			{ label: "3Y", name: "12 quarters", count: 12 },
 		],
 	};
 

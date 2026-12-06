@@ -54,9 +54,10 @@ import {
  * roll up their lines, with the Annual / Quarterly switch, the span chips,
  * and the "Download all periods (CSV)" button. Card 2.2 charts the rows
  * ticked in the table, over the periods the table shows. The cash flow adds
- * the cash bridge and free cash flow against another measure. The cards share one pin of
- * periods and one lit period: a period header or a bar pins its period, the
- * pointer lights a period in every card, and Escape clears the pin.
+ * the cash bridge and free cash flow against another measure. The cards share
+ * the pinned periods and one lit period: a period header or a bar pins its
+ * period, the pointer lights a period in every card, and Escape clears the
+ * pin.
  */
 export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 	const phone = usePhone();
