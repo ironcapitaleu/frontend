@@ -20,7 +20,7 @@ export const FIXED_COLUMN =
  * The fixed first column of a company table below 1024 px. At every width it
  * takes the fill of its row, so the stripe, hover, and selected fills reach it.
  */
-export const FIXED_STRIPED_COLUMN =
+export const FIXED_ROW_FILL_COLUMN =
 	"max-lg:sticky max-lg:left-0 max-lg:z-10 bg-inherit";
 
 /**

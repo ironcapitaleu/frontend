@@ -4,7 +4,7 @@ import {
 	CompanyCard,
 	CompanyCardGrid,
 } from "../../../components/company/CompanyCard";
-import { FIXED_STRIPED_COLUMN } from "../../../components/company/format";
+import { FIXED_ROW_FILL_COLUMN } from "../../../components/company/format";
 import { MISSING, MISSING_INK } from "../../../components/screener/format";
 import { FilterChipToggle } from "../../../components/ui/filter-chip";
 import {
@@ -98,7 +98,7 @@ function FilingsTable({ rows }: { rows: readonly FilingRow[] }) {
 		<Table aria-label="Filings, newest first">
 			<TableHeader>
 				<TableRow>
-					<TableHead scope="col" className={FIXED_STRIPED_COLUMN}>
+					<TableHead scope="col" className={FIXED_ROW_FILL_COLUMN}>
 						Form
 					</TableHead>
 					<TableHead scope="col" className="text-right">
@@ -120,7 +120,7 @@ function FilingsTable({ rows }: { rows: readonly FilingRow[] }) {
 					<TableRow key={row.accessionNumber} data-form={row.form}>
 						<TableHead
 							scope="row"
-							className={cn(FIXED_STRIPED_COLUMN, "font-normal")}
+							className={cn(FIXED_ROW_FILL_COLUMN, "font-normal")}
 						>
 							{row.form}
 						</TableHead>

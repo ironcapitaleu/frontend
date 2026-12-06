@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { MISSING, MISSING_INK } from "../screener/format";
-import { FIXED_STRIPED_COLUMN } from "./format";
+import { FIXED_ROW_FILL_COLUMN } from "./format";
 
 /** One period of a chart, such as a fiscal year or a quarter. */
 export interface ChartPeriod {
@@ -255,7 +255,7 @@ function ChartDataTable({
 		<Table aria-labelledby={labelledBy}>
 			<TableHeader>
 				<TableRow>
-					<TableHead scope="col" className={FIXED_STRIPED_COLUMN}>
+					<TableHead scope="col" className={FIXED_ROW_FILL_COLUMN}>
 						<span className="sr-only">Series</span>
 					</TableHead>
 					{table.periods.map((period) => (
@@ -279,7 +279,7 @@ function ChartDataTable({
 						<TableHead
 							scope="row"
 							className={cn(
-								FIXED_STRIPED_COLUMN,
+								FIXED_ROW_FILL_COLUMN,
 								"font-normal",
 								focus.isFaded(row.key) && "text-muted-foreground",
 							)}
