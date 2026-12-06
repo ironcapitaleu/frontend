@@ -103,6 +103,16 @@ describe("shareChanges", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should give null when the year end holds zero shares", () => {
+		const shares = [sharesOn("2024-09-28", 1000), sharesOn("2025-09-27", 0)];
+
+		const expectedResult = [null, null];
+
+		const result = shareChanges(dates("2024-09-28", "2025-09-27"), shares);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should give null when the year before holds zero shares", () => {
 		const shares = [sharesOn("2024-09-28", 0), sharesOn("2025-09-27", 800)];
 

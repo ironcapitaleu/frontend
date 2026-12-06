@@ -96,17 +96,19 @@ export function periodSpan(periods: readonly FiscalPeriod[]): string {
 	return first === last ? first.label : `${first.label} to ${last.label}`;
 }
 
+/** The caption of a card and the label that names its chart for a screen reader. */
+export interface CardText {
+	readonly caption: string;
+	readonly label: string;
+}
+
 /**
  * Returns the caption and the screen reader label of a card over the periods
  * `span`. The caption joins the span and `unit`, such as
  * `FY2014 to FY2026 · USD`. The label joins `name` and the span, such as
  * `Margins, FY2014 to FY2026`. An empty span leaves the unit and the name alone.
  */
-export function cardText(
-	span: string,
-	name: string,
-	unit: string,
-): { readonly caption: string; readonly label: string } {
+export function cardText(span: string, name: string, unit: string): CardText {
 	return {
 		caption: [span, unit].filter((part) => part !== "").join(" · "),
 		label: span === "" ? name : `${name}, ${span}`,

@@ -36,8 +36,8 @@ export function sharesAtYearEnds(
 /**
  * Returns the change in shares outstanding at each of `yearEnds` against the
  * year end before it, as a fraction, so `-0.03` is a fall of 3%. The first
- * year end gets `null`. So does a year end whose shares, or whose year
- * before's shares, have no match or a count of zero.
+ * year end gets `null`. So does a year end when it or the year end before it
+ * has no matched shares or a count of zero.
  */
 export function shareChanges(
 	yearEnds: readonly IsoDate[],
@@ -46,7 +46,7 @@ export function shareChanges(
 	const atYearEnds = sharesAtYearEnds(yearEnds, shares);
 	return atYearEnds.map((current, index) => {
 		const before = index > 0 ? atYearEnds[index - 1] : null;
-		return current === null || before === null || before <= 0
+		return current === null || current <= 0 || before === null || before <= 0
 			? null
 			: current / before - 1;
 	});
