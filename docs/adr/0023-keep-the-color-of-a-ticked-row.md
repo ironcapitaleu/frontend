@@ -1,4 +1,4 @@
-# ADR 0022: Keep the Color of a Ticked Row in Card 2.2 of Financials
+# ADR 0023: Keep the Color of a Ticked Row in Card 2.2 of Financials
 
 | Field | Value |
 | ----- | ----- |
