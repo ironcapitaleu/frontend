@@ -3,6 +3,7 @@ import { type KeyboardEvent, useId, useMemo, useState } from "react";
 import { CompanyOption, optionId } from "@/components/CompanyOption";
 import { Input } from "@/components/ui/input";
 import { matchCompanies } from "@/lib/company/search";
+import { Ticker } from "@/lib/domain/ticker";
 import type { CompanyListing } from "@/lib/company/source";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +18,9 @@ const LABEL = "Add a company by name or ticker";
  * no-match line. The matches leave out the companies of `chosen` and the
  * companies without a ticker. The arrow keys move through the matches, Enter
  * picks the active match or the first one, and a click picks a match too.
- * Escape and a blur call `onClose`. Without `onClose`, Escape empties the field.
+ * Escape empties the field and calls `onEscape`. A blur calls `onBlur`. The
+ * matches offer only companies whose first ticker is valid, so the row shows
+ * the ticker that the URL takes.
  *
  * @param chosen - The main tickers of the held companies, in upper case.
  */
@@ -25,14 +28,16 @@ export function CompanySearch({
 	listings,
 	chosen,
 	onPick,
-	onClose,
+	onEscape,
+	onBlur,
 	autoFocus = false,
 	className,
 }: {
 	readonly listings: readonly CompanyListing[];
 	readonly chosen: readonly string[];
 	readonly onPick: (ticker: string) => void;
-	readonly onClose?: () => void;
+	readonly onEscape?: () => void;
+	readonly onBlur?: () => void;
 	readonly autoFocus?: boolean;
 	readonly className?: string;
 }) {
@@ -43,7 +48,9 @@ export function CompanySearch({
 		() =>
 			listings.filter(
 				({ tickers }) =>
-					tickers.length > 0 && !chosen.includes(mainTicker(tickers)),
+					tickers.length > 0 &&
+					Ticker.isValid(tickers[0]) &&
+					!chosen.includes(mainTicker(tickers)),
 			),
 		[listings, chosen],
 	);
@@ -73,7 +80,7 @@ export function CompanySearch({
 			// Keeps the browser from clearing the field on the same key.
 			event.preventDefault();
 			setQuery("");
-			onClose?.();
+			onEscape?.();
 		}
 	};
 
@@ -100,7 +107,7 @@ export function CompanySearch({
 					setActiveIndex(-1);
 				}}
 				onKeyDown={onKeyDown}
-				onBlur={onClose}
+				onBlur={onBlur}
 			/>
 			<div
 				hidden={!panelShown}

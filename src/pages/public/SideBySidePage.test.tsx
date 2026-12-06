@@ -327,6 +327,80 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should give the focus back to the add button when Escape closes the search", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		const button = await screen.findByRole("button", { name: /Add a company/ });
+		await user.click(button);
+		await user.keyboard("{Escape}");
+
+		const expectedResult = button;
+
+		const result = document.activeElement;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should close the search when the field loses the focus", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		await user.tab();
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should focus the remove button of the new chip when the pick holds the last free slot", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL,MSFT,NVDA,AMZN");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		await user.keyboard("meta{Enter}");
+
+		const expectedResult = "Remove Meta Platforms, Inc.";
+
+		const result = document.activeElement?.getAttribute("aria-label");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should focus the add button when the empty state search adds the first company", async () => {
+		const user = userEvent.setup();
+		renderPage("");
+		await user.type(
+			await screen.findByRole("combobox", {
+				name: "Add a company by name or ticker",
+			}),
+			"nvda{Enter}",
+		);
+
+		const expectedResult = screen.getByRole("button", {
+			name: /Add a company/,
+		});
+
+		const result = document.activeElement;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should offer no search when five unknown tickers hold every slot", async () => {
+		renderPage("?companies=ZZZ1,ZZZ2,ZZZ3,ZZZ4,ZZZ5");
+		await screen.findByRole("list", { name: "Companies" });
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep the focus in the URL when the company files have not arrived", async () => {
 		const pending: CompanySource = { load: () => new Promise(() => {}) };
 		renderPage("?companies=AAPL,MSFT&focus=msft", { companySource: pending });

@@ -14,6 +14,7 @@ const LISTINGS: readonly CompanyListing[] = [
 		tickers: ["META", "METAM"],
 	},
 	{ cik: "0000000001", name: "Acme Without Ticker", tickers: [] },
+	{ cik: "0000000002", name: "Acme Bad Ticker", tickers: ["$$$", "ACME"] },
 ];
 
 /** Renders the search and types `text` into its field. */
@@ -78,23 +79,79 @@ describe("CompanySearch", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should call onClose when Escape is pressed", async () => {
-		const onClose = vi.fn();
-		await typeInto("a{Escape}", { onClose });
+	it("should call onEscape when Escape is pressed", async () => {
+		const onEscape = vi.fn();
+		await typeInto("a{Escape}", { onEscape });
 
 		const expectedResult = 1;
 
-		const result = onClose.mock.calls.length;
+		const result = onEscape.mock.calls.length;
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should empty the field when Escape is pressed and no onClose is given", async () => {
+	it("should empty the field when Escape is pressed", async () => {
 		await typeInto("a{Escape}");
 
 		const expectedResult = "";
 
 		const result = (screen.getByRole("combobox") as HTMLInputElement).value;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave out a company whose first ticker is not valid when its name matches", async () => {
+		await typeInto("acme bad");
+
+		const expectedResult = "No company to add matches “acme bad”.";
+
+		const result = screen.getByRole("status").textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should pick the last match when the up arrow is pressed first", async () => {
+		const onPick = vi.fn();
+		await typeInto("a{ArrowUp}{Enter}", { onPick });
+
+		const expectedResult = [["META"]];
+
+		const result = onPick.mock.calls;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should pick a match when it is clicked", async () => {
+		const onPick = vi.fn();
+		const user = userEvent.setup();
+		render(<CompanySearch listings={LISTINGS} chosen={[]} onPick={onPick} />);
+		await user.type(screen.getByRole("combobox"), "amaz");
+		await user.click(screen.getByRole("option"));
+
+		const expectedResult = [["AMZN"]];
+
+		const result = onPick.mock.calls;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should call onBlur when the field loses the focus", async () => {
+		const onBlur = vi.fn();
+		const user = userEvent.setup();
+		render(
+			<CompanySearch
+				listings={LISTINGS}
+				chosen={[]}
+				onPick={() => {}}
+				onBlur={onBlur}
+				autoFocus
+			/>,
+		);
+		await user.tab();
+
+		const expectedResult = 1;
+
+		const result = onBlur.mock.calls.length;
 
 		expect(result).toBe(expectedResult);
 	});
