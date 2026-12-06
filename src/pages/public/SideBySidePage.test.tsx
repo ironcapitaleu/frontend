@@ -208,6 +208,30 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should keep a company in another currency in the focus when another chip is clicked", async () => {
+		const loaded = alwaysLoadedCompanySource();
+		const microsoftInEuro: CompanySource = {
+			load: async (ticker) => {
+				const file = await loaded.load(ticker);
+				return ticker.value === "MSFT"
+					? { ...file, company: { ...file.company, currency: "EUR" } }
+					: file;
+			},
+		};
+		renderPage("?companies=AAPL,MSFT,NVDA&focus=MSFT", {
+			companySource: microsoftInEuro,
+		});
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Apple Inc." }),
+		);
+
+		const expectedResult = "?companies=AAPL,MSFT,NVDA&focus=AAPL,MSFT";
+
+		const result = await queryAfterLoad();
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep the focus in the URL when the company files have not arrived", async () => {
 		const pending: CompanySource = { load: () => new Promise(() => {}) };
 		renderPage("?companies=AAPL,MSFT&focus=msft", { companySource: pending });
