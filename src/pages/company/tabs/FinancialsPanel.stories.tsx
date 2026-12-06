@@ -409,7 +409,9 @@ export const ScrollsWithFixedLines: Story = {
 	globals: { ...WIDTHS.phone, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await userEvent.click(canvas.getByRole("button", { name: "12 quarters" }));
+		await userEvent.click(
+			canvas.getByRole("button", { name: "3Y, 12 quarters" }),
+		);
 		const container = canvasElement.querySelector(
 			'[data-slot="table-container"]',
 		) as HTMLElement;
@@ -720,7 +722,9 @@ export const SpanChips: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await userEvent.click(canvas.getByRole("button", { name: "10 years" }));
+		await userEvent.click(
+			canvas.getByRole("button", { name: "10Y, 10 years" }),
+		);
 		const table = statementTableOf(canvasElement);
 
 		const expectedResult = {
@@ -1090,7 +1094,9 @@ export const PinOutsideTheWindowOnPhone: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
-		await userEvent.click(canvas.getByRole("button", { name: "12 quarters" }));
+		await userEvent.click(
+			canvas.getByRole("button", { name: "3Y, 12 quarters" }),
+		);
 		const headers = within(
 			canvas.getByRole("region", { name: "2.1 Cash Flow" }),
 		).getAllByRole("button", { pressed: false, name: /^Q\d FY/ });
@@ -1099,9 +1105,9 @@ export const PinOutsideTheWindowOnPhone: Story = {
 			name: "Period of the bridge",
 		});
 
-		const expectedResult = false;
+		const expectedResult = true;
 
-		const result = /\d{4}-\d{2}-\d{2}/.test(trigger.textContent ?? "");
+		const result = /^Q\d FY\d{4}/.test(trigger.textContent ?? "");
 
 		await expect(result).toBe(expectedResult);
 	},
