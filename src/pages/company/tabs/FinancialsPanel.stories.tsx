@@ -1001,6 +1001,31 @@ export const LinkedHover: Story = {
 	},
 };
 
+/**
+ * Play test: Apple's income statement at 1280 px. Cost of revenue reads above
+ * zero, as in the annual report, and other income below zero in FY2025 stands
+ * in parentheses.
+ */
+export const ReportStyleAmounts: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const firstCellOf = (name: string) =>
+			within(
+				canvas.getByRole("rowheader", { name }).closest("tr") as HTMLElement,
+			).getAllByRole("cell")[1]?.textContent;
+
+		const expectedResult = { cost: "221.0", otherIncome: "(0.3)" };
+
+		const result = {
+			cost: firstCellOf("Cost of revenue"),
+			otherIncome: firstCellOf("Other income"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Apple's file with equity below zero in every period. */
 const appleWithNegativeEquity: CompanyFile = {
 	...apple,

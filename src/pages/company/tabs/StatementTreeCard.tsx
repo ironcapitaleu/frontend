@@ -256,6 +256,12 @@ function SpanChips({
 
 const STRONG_KINDS = new Set(["subtotal", "key", "freeCashFlow"]);
 
+/**
+ * The room of a closing parenthesis after a figure that is not below zero, so
+ * that the digits of a column line up with the figures in parentheses.
+ */
+const CLOSING_ROOM = "after:inline-block after:w-[1ch] after:content-['']";
+
 /** The rule at the left of a pinned column. */
 const PINNED_RULE = "shadow-[inset_2px_0_0_var(--primary)]";
 
@@ -466,12 +472,14 @@ function StatementTreeRow({
 			</TableHead>
 			{columns.map((column) => {
 				const value = node.value(column.read);
+				const text = value === null ? null : cellText(node.kind, value, unit);
 				return (
 					<TableCell
 						key={column.key}
 						onMouseEnter={() => link.onLight(column.ttm ? null : column.key)}
 						className={cn(
 							"text-right font-monospace",
+							!text?.endsWith(")") && CLOSING_ROOM,
 							column.ttm && "border-r",
 							link.lit === column.key && "bg-accent",
 							link.pins.includes(column.key) && PINNED_RULE,
@@ -479,11 +487,11 @@ function StatementTreeRow({
 					>
 						<DataCellText
 							cell={
-								value === null
+								text === null
 									? { kind: "missing" }
 									: {
 											kind: "value",
-											text: cellText(node.kind, value, unit),
+											text,
 											derived: isDerived(node, column),
 										}
 							}
