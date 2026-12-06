@@ -276,7 +276,13 @@ describe("segmentCards", () => {
 
 	it("should set the revenue side by side when a segment reports a negative revenue", () => {
 		const file = minimalCompanyFile();
-		const negative = parseCompanyFile(file);
+		const negative = parseCompanyFile({
+			...file,
+			segments: {
+				...file.segments,
+				segments: [{ ...file.segments.segments[0], revenue: [60, -5] }],
+			},
+		});
 
 		const expectedResult = "grouped";
 

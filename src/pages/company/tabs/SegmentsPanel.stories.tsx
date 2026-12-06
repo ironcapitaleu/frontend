@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
@@ -131,6 +131,31 @@ export const MetaPlatforms: Story = {
 		const row = within(card).getByRole("rowheader", { name: "Reality Labs" })
 			.parentElement as HTMLElement;
 		const result = within(row).getAllByRole("cell")[2].textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Meta at 1280 px, in the light theme. Card 3.4 draws Reality
+ * Labs on the lower bound of its axis, and the legend names the bound.
+ */
+export const MetaPlatformsBoundedMargins: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "3.4 Operating Margin by Segment",
+		});
+
+		const expectedResult = true;
+
+		const result = await waitFor(() => {
+			if (card.querySelector('[data-marker="below"]') === null) {
+				throw new Error("No off-scale marker has drawn yet");
+			}
+			return within(card).queryByText(/^Below −100%$/) !== null;
+		});
 
 		await expect(result).toBe(expectedResult);
 	},

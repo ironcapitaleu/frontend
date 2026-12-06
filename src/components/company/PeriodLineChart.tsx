@@ -142,6 +142,7 @@ export function PeriodLineChart({
 	className,
 	...props
 }: PeriodLineChartProps) {
+	const limits = bounds ?? null;
 	const { periods, series } = React.useMemo(
 		() => oldestFirst({ periods: givenPeriods, series: givenSeries }),
 		[givenPeriods, givenSeries],
@@ -152,14 +153,14 @@ export function PeriodLineChart({
 				label: period.label,
 				values: series.map(({ points }) => {
 					const value = points[index].value;
-					return value === null ? null : withinBounds(value, bounds ?? null);
+					return value === null ? null : withinBounds(value, limits);
 				}),
 			})),
-		[periods, series, bounds],
+		[periods, series, limits],
 	);
 	const passes = (side: "below" | "above") =>
 		series.some(({ points }) =>
-			points.some(({ value }) => offScale(value, bounds ?? null) === side),
+			points.some(({ value }) => offScale(value, limits) === side),
 		);
 	const values = rows.flatMap((row) => row.values.filter((v) => v !== null));
 	const ticks = valueTicks(
@@ -348,7 +349,7 @@ export function PeriodLineChart({
 							const resting = new Set(restingMarkers(points));
 							const color = seriesColor(seriesIndex);
 							const sideOf = (index: number) =>
-								offScale(points[index]?.value ?? null, bounds ?? null);
+								offScale(points[index]?.value ?? null, limits);
 							const markerWhere =
 								(shows: (index: number) => boolean) =>
 								({ cx, cy, index }: MarkerPlace) =>
@@ -392,7 +393,7 @@ export function PeriodLineChart({
 							}}
 						/>
 						<EndLabels
-							bounds={bounds ?? null}
+							bounds={limits}
 							faded={series.map(({ key }) => focus.isFaded(key))}
 							labels={endLabels}
 							labelWidth={labelWidth}
