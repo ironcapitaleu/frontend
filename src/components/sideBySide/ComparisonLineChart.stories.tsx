@@ -569,6 +569,70 @@ export const Keyboard: Story = {
 	},
 };
 
+/**
+ * Play test: while the tooltip shows, the markers sit on the periods it
+ * names, and the latest-value markers hide.
+ */
+export const MarkersFollowTooltip: Story = {
+	play: async ({ canvasElement }) => {
+		await tabToPlot();
+		const tooltip = await waitFor(() => {
+			const found = canvasElement.querySelector(
+				'[data-slot="comparison-tooltip"]',
+			);
+			if (!found) throw new Error();
+			return found;
+		});
+		const expectedResult = tooltip.querySelectorAll("dt").length;
+
+		const result = canvasElement.querySelectorAll(
+			".recharts-reference-dot",
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a pointer in a gap opens no tooltip, so the latest value keeps its marker. */
+export const GapKeepsLatestMarker: Story = {
+	args: NoPeriodInGap.args,
+	play: async ({ canvasElement }) => {
+		pointAtDate(canvasElement, "2020-09-01");
+		const expectedResult = 1;
+
+		const result = await waitFor(() => {
+			if (canvasElement.querySelector('[data-slot="comparison-tooltip-hint"]'))
+				throw new Error();
+			return canvasElement.querySelectorAll(".recharts-reference-dot").length;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: while the tooltip shows the first stop, the two lone quarters of
+ * Amazon keep their markers. The latest value takes none, and the first
+ * quarter is a loss that the log scale leaves out, so it takes none either.
+ */
+export const LoneMarkersStayWithTooltip: Story = {
+	...LogLoneValues,
+	play: async ({ canvasElement }) => {
+		const expectedResult = 2;
+
+		await tabToPlot();
+		await waitFor(() => {
+			if (!canvasElement.querySelector('[data-slot="comparison-tooltip"]'))
+				throw new Error();
+		});
+		const result = canvasElement.querySelectorAll(
+			".recharts-reference-dot",
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: a hover on the line of Apple previews it, so the strip entry of NVIDIA fades. */
 export const HoverPreview: Story = {
 	...TwoCompanies,
