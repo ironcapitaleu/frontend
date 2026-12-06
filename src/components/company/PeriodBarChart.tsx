@@ -127,6 +127,8 @@ export interface PeriodBarChartProps
 	 * `onPin` and `onBarClick` with it, since a click picks a range.
 	 */
 	onRange?: (range: PeriodRange | null) => void;
+	/** Elements outside the chart where a click keeps the range, such as a card that shows it. */
+	keepRangeOn?: readonly React.RefObject<HTMLElement | null>[];
 }
 
 /** The colors of a bar by the sign of its value, CSS colors such as `var(--positive)`. */
@@ -156,7 +158,8 @@ export interface SignColors {
  * the bars of the other periods fade. With `signColors`, a bar takes the
  * color of the sign of its value. With `onRange`, a drag picks a run of
  * periods: a tinted band and two dashed lines mark it, and the bars outside
- * it fade. A click, `Escape`, or a click outside the plot clears it.
+ * it fade. A click, `Escape`, or a click outside the plot and outside
+ * `keepRangeOn` clears it.
  */
 export function PeriodBarChart({
 	periods: givenPeriods,
@@ -176,6 +179,7 @@ export function PeriodBarChart({
 	range = null,
 	rangeColor = "var(--primary)",
 	onRange,
+	keepRangeOn,
 	className,
 	...props
 }: PeriodBarChartProps) {
@@ -293,7 +297,13 @@ export function PeriodBarChart({
 			document.removeEventListener("pointerdown", clearOnTapOutside);
 		};
 	}, [hovered]);
-	const picking = usePeriodRange({ plot, periods, range, onRange });
+	const picking = usePeriodRange({
+		plot,
+		periods,
+		range,
+		onRange,
+		keepOn: keepRangeOn,
+	});
 	const ranged = rangeSlots(periods, range);
 	const opacityOf = (seriesIndex: number, periodIndex: number) =>
 		Math.min(
@@ -418,6 +428,7 @@ export function PeriodBarChart({
 				onKeyUp={(event) => {
 					if (event.key === "Shift") picking.releaseKeys();
 				}}
+				onBlur={picking.releaseKeys}
 			>
 				{bands && (
 					<RangeMarks

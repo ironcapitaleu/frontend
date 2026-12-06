@@ -15,16 +15,10 @@ import {
 	CardDescription,
 	CardHeader,
 } from "../../../components/ui/card";
-import { BRIDGE_COLOR, type BridgeRow } from "./cashBridge";
 import { BridgeTable } from "./CashFlowCards";
 import { formatPercentTick } from "./chartSeries";
 import type { TabPanelProps } from "./index";
-import {
-	LATEST_QUARTERS,
-	shareBridge,
-	shareBridgeAxis,
-	stepRatio,
-} from "./shareBridge";
+import { LATEST_QUARTERS, shareBridge, shareBridgeAxis } from "./shareBridge";
 import {
 	type CashReturnedCard,
 	type ShareBridgeCard,
@@ -32,9 +26,19 @@ import {
 	shareholderReturnsCards,
 	signed,
 } from "./shareholderReturnsCards";
+import {
+	bridgeRowColor,
+	CHANGE_COLORS,
+	describeChange,
+	describeRow,
+	type RangeChange,
+	rangeChange,
+	signColor,
+} from "./shareRange";
 
-/** A fall in shares draws in `positive`, a rise in `negative`. */
-const CHANGE_COLORS = { below: "var(--positive)", above: "var(--negative)" };
+/** How long the range rests before a screen reader hears its change, in ms. */
+const SETTLE_MS = 600;
+
 /** Repurchases draw in `positive`, stock-based compensation in `negative`. */
 const RETURN_COLORS = ["var(--positive)", "var(--negative)"];
 
@@ -48,11 +52,18 @@ const RETURN_COLORS = ["var(--positive)", "var(--negative)"];
 export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 	const cards = React.useMemo(() => shareholderReturnsCards(file), [file]);
 	const [range, setRange] = React.useState<PeriodRange | null>(null);
+	const bridge = React.useRef<HTMLDivElement>(null);
+	const keepers = React.useMemo(() => [bridge], []);
 	const { repurchasesVsCompensation: returns } = cards;
 	return (
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-			<ShareCount card={cards.shareCount} range={range} onRange={setRange} />
-			<ShareBridge card={cards.shareBridge} range={range} />
+			<ShareCount
+				card={cards.shareCount}
+				range={range}
+				onRange={setRange}
+				keepRangeOn={keepers}
+			/>
+			<ShareBridge ref={bridge} card={cards.shareBridge} range={range} />
 			<ChartCard
 				number={returns.number}
 				title={returns.title}
@@ -86,10 +97,13 @@ function ShareCount({
 	card,
 	range,
 	onRange,
+	keepRangeOn,
 }: {
 	card: ShareCountCard;
 	range: PeriodRange | null;
 	onRange: (range: PeriodRange | null) => void;
+	/** Card 4.2, where a click keeps the range. */
+	keepRangeOn: readonly React.RefObject<HTMLElement | null>[];
 }) {
 	const [lit, setLit] = React.useState<readonly string[] | null>(null);
 	const ends = card.changes.periods.map(({ end }) => end);
@@ -118,6 +132,7 @@ function ShareCount({
 						range={range}
 						rangeColor={change ? signColor(change.shares) : undefined}
 						onRange={onRange}
+						keepRangeOn={keepRangeOn}
 					/>
 					<p className="text-xs text-muted-foreground">
 						Change against the quarter before
@@ -138,42 +153,11 @@ function ShareCount({
 	);
 }
 
-/** The change in shares over a picked range. */
-interface RangeChange {
-	readonly shares: number;
-	/** The change as a fraction of the first count, or `null` when that count is not above zero. */
-	readonly ratio: number | null;
-	readonly from: string;
-	readonly to: string;
-}
-
-function rangeChange(
-	card: ShareCountCard,
-	first: number,
-	last: number,
-): RangeChange | null {
-	const [series] = card.levels.series;
-	const start = series?.points[first]?.value ?? null;
-	const end = series?.points[last]?.value ?? null;
-	if (start === null || end === null) return null;
-	return {
-		shares: end - start,
-		ratio: start > 0 ? (end - start) / start : null,
-		from: card.levels.periods[first].label,
-		to: card.levels.periods[last].label,
-	};
-}
-
-/** A fall in shares takes `positive`, a rise `negative`, and no change `muted-foreground`. */
-function signColor(shares: number): string {
-	if (shares === 0) return BRIDGE_COLOR.total;
-	return shares < 0 ? CHANGE_COLORS.below : CHANGE_COLORS.above;
-}
-
 /**
  * The line above the shares of card 4.1. With a picked range it states the
  * change in percent and in shares, in the color of its sign, and the range.
- * Without one it states the latest count.
+ * Without one it states the latest count. A screen reader hears the change
+ * once the range rests, not at each step of a drag.
  */
 function RangeReadout({
 	card,
@@ -185,11 +169,12 @@ function RangeReadout({
 	const [series] = card.levels.series;
 	const latest = card.levels.periods.length - 1;
 	const count = series?.points[latest]?.value ?? null;
+	const heard = useSettled(change === null ? "" : describeChange(change));
 	return (
-		<p
-			aria-live="polite"
-			className="flex max-w-none flex-wrap items-baseline gap-x-3 border-y py-2 text-left"
-		>
+		<p className="flex max-w-none flex-wrap items-baseline gap-x-3 border-y py-2 text-left">
+			<span aria-live="polite" className="sr-only">
+				{heard}
+			</span>
 			{change === null ? (
 				<>
 					<span className="font-monospace text-3xl">
@@ -228,10 +213,23 @@ function RangeReadout({
  * change, and ends at the last count. A count takes `chart-1`. A fall takes
  * `positive` and a rise `negative`, as in the changes of card 4.1.
  */
+/** Returns `text` once it has stayed the same for {@link SETTLE_MS}. */
+function useSettled(text: string): string {
+	const [settled, setSettled] = React.useState(text);
+	React.useEffect(() => {
+		const timer = setTimeout(() => setSettled(text), SETTLE_MS);
+		return () => clearTimeout(timer);
+	}, [text]);
+	return settled;
+}
+
 function ShareBridge({
+	ref,
 	card,
 	range,
 }: {
+	/** The card, where a click keeps the range of card 4.1. */
+	ref: React.Ref<HTMLDivElement>;
 	card: ShareBridgeCard;
 	range: PeriodRange | null;
 }) {
@@ -250,6 +248,7 @@ function ShareBridge({
 	if (bridge === null) return null;
 	return (
 		<Card
+			ref={ref}
 			role="region"
 			aria-labelledby={titleId}
 			className="min-w-0 lg:col-span-2"
@@ -272,19 +271,6 @@ function ShareBridge({
 			</CardContent>
 		</Card>
 	);
-}
-
-/** A count takes `chart-1`, as the shares of card 4.1 do, and a step the color of its sign. */
-function bridgeRowColor(row: BridgeRow): string {
-	return row.total ? "var(--chart-1)" : signColor(row.value);
-}
-
-/** Writes a count in full figures, and a step with its change in percent, such as `−120M · −0.79%`. */
-function describeRow(row: BridgeRow): string {
-	if (row.total) return formatInUnit(row.value, "shares");
-	const ratio = stepRatio(row);
-	const shares = signed(formatInUnit(row.value, "shares"));
-	return ratio === null ? shares : `${shares} · ${formatSignedRatio(ratio)}`;
 }
 
 /**

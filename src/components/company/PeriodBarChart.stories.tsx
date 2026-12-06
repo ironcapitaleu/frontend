@@ -819,14 +819,32 @@ export const SignColors: Story = {
 	},
 };
 
-/** Shows Apple revenue growth with a range that the reader picks. */
+/** Card 4.1: Apple shares outstanding at the latest 20 quarter ends, a chart of levels. */
+const APPLE_SHARES: ChartSeriesProps = latest(
+	{
+		periods: toChartPeriods(apple.shares.map(({ period }) => period)),
+		series: [
+			{
+				key: "sharesOutstanding",
+				name: "Shares outstanding",
+				points: apple.shares.map(({ sharesOutstanding }) => ({
+					value: sharesOutstanding,
+				})),
+				format: (value) => formatInUnit(value, "shares"),
+			},
+		],
+	},
+	QUARTER_WINDOW,
+);
+
+/** Shows Apple shares outstanding with a range that the reader picks. Only a chart of levels takes a range. */
 function ChartWithRange() {
 	const [range, setRange] = useState<PeriodRange | null>(null);
 	return (
 		<PeriodBarChart
-			{...APPLE_REVENUE_GROWTH}
-			label="Revenue growth, FY2014 to FY2026"
-			formatTick={(value: number) => `${Math.round(value * 100)}%`}
+			{...APPLE_SHARES}
+			label="Shares outstanding, the latest 20 quarters"
+			emphasizeLatest
 			range={range}
 			rangeColor="var(--positive)"
 			onRange={setRange}
@@ -867,7 +885,7 @@ async function fullBars(canvasElement: HTMLElement, count: number) {
 }
 
 /**
- * Play test: a drag from the third year to the sixth picks a range. A band
+ * Play test: a drag from the third quarter to the sixth picks a range. A band
  * marks it, and the bars outside it fade.
  */
 export const RangeByDrag: Story = {
@@ -929,10 +947,9 @@ export const RangeByKeyboard: Story = {
 			"Shift and the right arrow pick the first three periods",
 			async () => {
 				await userEvent.keyboard("{Shift>}{ArrowRight}{ArrowRight}{/Shift}");
-				// FY2014 has no growth, so the first period draws no bar.
-				const expectedResult = ["1", "2"];
+				const expectedResult = ["0", "1", "2"];
 
-				const result = await fullBars(canvasElement, 2);
+				const result = await fullBars(canvasElement, 3);
 
 				await expect(result).toEqual(expectedResult);
 			},

@@ -1,6 +1,6 @@
 import type * as React from "react";
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PeriodRange } from "./periodRange";
 import { usePeriodRange } from "./usePeriodRange";
@@ -42,14 +42,31 @@ function key(name: string, shiftKey = true) {
 	return { key: name, shiftKey } as React.KeyboardEvent;
 }
 
-/** Renders the hook with `range` and returns it with the spy that gets each picked range. */
+/** Renders the hook with `range` and returns it with its plot, a card that keeps the range, and the spy that gets each picked range. */
 function picking(range: PeriodRange | null = null) {
 	const onRange = vi.fn<(range: PeriodRange | null) => void>();
+	const plot = plotRef();
+	const keeper = plotRef();
 	const { result } = renderHook(() =>
-		usePeriodRange({ plot: plotRef(), periods: PERIODS, range, onRange }),
+		usePeriodRange({
+			plot,
+			periods: PERIODS,
+			range,
+			onRange,
+			keepOn: [keeper],
+		}),
 	);
-	return { result, onRange };
+	return { result, onRange, plot, keeper };
 }
+
+/** Sends a click from inside `element`. */
+function clickIn(element: HTMLElement | null) {
+	element?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+}
+
+afterEach(() => {
+	document.body.replaceChildren();
+});
 
 describe("usePeriodRange", () => {
 	it("should pick the periods from the press to the release when the mouse drags", () => {
@@ -189,6 +206,42 @@ describe("usePeriodRange", () => {
 		});
 
 		expect(onRange).toHaveBeenLastCalledWith(null);
+	});
+
+	it("should keep the range when a click lands inside the plot", () => {
+		const { onRange, plot } = picking({ from: "2025-03-31", to: "2025-06-30" });
+
+		act(() => clickIn(plot.current));
+
+		expect(onRange).not.toHaveBeenCalled();
+	});
+
+	it("should keep the range when a click lands inside an element that keeps it", () => {
+		const { onRange, keeper } = picking({
+			from: "2025-03-31",
+			to: "2025-06-30",
+		});
+
+		act(() => clickIn(keeper.current));
+
+		expect(onRange).not.toHaveBeenCalled();
+	});
+
+	it("should start the keyboard from the period it reaches when Escape cleared the range", () => {
+		const { result, onRange } = picking({
+			from: "2025-03-31",
+			to: "2025-06-30",
+		});
+
+		const expectedResult = { from: "2025-09-30", to: "2025-12-31" };
+
+		act(() => {
+			result.current.key(key("ArrowRight"), 0);
+			document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+			result.current.key(key("ArrowRight"), 2);
+		});
+
+		expect(onRange).toHaveBeenLastCalledWith(expectedResult);
 	});
 
 	it("should clear the range when a click lands outside the plot", () => {

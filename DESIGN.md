@@ -1232,8 +1232,8 @@ outside it. A line above the bars states the change in large mono figures, in
 the color of its sign: the percent, the shares, and the range, such as
 `−11.5%  −1.9B shares  Q4 FY2021 → Q4 FY2026`. Without a range it states the
 latest count. A click on the plot, a click outside it, or `Escape` clears the
-range. Only a chart of levels takes a range: the change from one bar to
-another means nothing on a chart of changes or ratios.
+range. Only a chart of levels takes a range, and a chart that pins periods
+takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
 
 **Card 4.2.** The bridge covers the range of card 4.1, or the latest four
 quarters without one. It starts at the first count, steps by each change, and

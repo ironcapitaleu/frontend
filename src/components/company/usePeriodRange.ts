@@ -3,6 +3,9 @@ import * as React from "react";
 import type { ChartPeriod } from "./ChartCard";
 import { type PeriodRange, rangeBetween, slotAt } from "./periodRange";
 
+/** No element outside the plot keeps the range. One array, so the effect stays put. */
+const NO_KEEPERS: readonly React.RefObject<HTMLElement | null>[] = [];
+
 /** Where the slots of the periods sit on the plot, in px. */
 interface Slots {
 	readonly firstSlot: number;
@@ -18,6 +21,8 @@ interface PeriodRangeOptions {
 	readonly range: PeriodRange | null;
 	/** Gets the picked range, or `null` when the reader clears it. Leave it out for a chart without a range. */
 	readonly onRange: ((range: PeriodRange | null) => void) | undefined;
+	/** Elements outside the plot where a click keeps the range, such as a card that shows it. */
+	readonly keepOn?: readonly React.RefObject<HTMLElement | null>[];
 }
 
 /** The handlers and the state of a range that the reader picks. */
@@ -36,7 +41,7 @@ export interface PeriodRangePicking {
 	readonly cancel: () => void;
 	/** Takes Shift and an arrow key from the period that the keyboard reaches. */
 	readonly key: (event: React.KeyboardEvent, period: number | null) => void;
-	/** Ends a pick by keyboard, when the reader lets go of Shift. */
+	/** Ends a pick by keyboard, when the reader lets go of Shift or the plot loses the focus. */
 	readonly releaseKeys: () => void;
 }
 
@@ -46,13 +51,15 @@ export interface PeriodRangePicking {
  * the pointer. A press and a release on one period clears the range. A touch
  * picks by two taps: the first period, then the last. Shift and an arrow key
  * reach one period further from the period that the keyboard reaches.
- * `Escape`, or a click outside the plot, clears the range.
+ * `Escape`, or a click outside the plot and outside `keepOn`, clears the
+ * range.
  */
 export function usePeriodRange({
 	plot,
 	periods,
 	range,
 	onRange,
+	keepOn = NO_KEEPERS,
 }: PeriodRangeOptions): PeriodRangePicking {
 	const dragAnchor = React.useRef<number | null>(null);
 	const dragReach = React.useRef<number | null>(null);
@@ -77,6 +84,8 @@ export function usePeriodRange({
 		if (!onRange || (range === null && tapAnchor === null)) return;
 		const clear = () => {
 			firstTap.current = null;
+			keyAnchor.current = null;
+			keyReach.current = null;
 			setTapAnchor(null);
 			onRange(null);
 		};
@@ -85,7 +94,10 @@ export function usePeriodRange({
 		};
 		const clearOnClickOutside = (event: MouseEvent) => {
 			if (justPicked.current) return;
-			if (!plot.current?.contains(event.target as Node)) clear();
+			const inside = [plot, ...keepOn].some((ref) =>
+				ref.current?.contains(event.target as Node),
+			);
+			if (!inside) clear();
 		};
 		document.addEventListener("keydown", clearOnEscape);
 		document.addEventListener("click", clearOnClickOutside);
@@ -93,7 +105,7 @@ export function usePeriodRange({
 			document.removeEventListener("keydown", clearOnEscape);
 			document.removeEventListener("click", clearOnClickOutside);
 		};
-	}, [onRange, range, tapAnchor, plot]);
+	}, [onRange, range, tapAnchor, plot, keepOn]);
 
 	return {
 		dragging,

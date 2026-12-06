@@ -37,6 +37,7 @@ export function quarterChanges(
 	});
 }
 
-function daysBetween(first: string, second: string): number {
+/** Returns the whole days between two ISO dates, in either order. */
+export function daysBetween(first: string, second: string): number {
 	return Math.round(Math.abs(Date.parse(second) - Date.parse(first)) / DAY_MS);
 }

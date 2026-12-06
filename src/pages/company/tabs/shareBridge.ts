@@ -6,12 +6,16 @@ import {
 	bridgeRows,
 	Running,
 } from "./cashBridge";
+import { daysBetween, QUARTER_GAP_DAYS } from "./shareCounts";
 
 /** The longest range, in quarters, whose bridge takes one row per quarter. A longer range takes one row per fiscal year. */
 export const QUARTER_ROWS = 8;
 
 /** The quarters of the share count bridge when the reader picks no range: the latest year. */
 export const LATEST_QUARTERS = 4;
+
+/** The mean length of a quarter in days, to count the quarters of a step across a gap. */
+const QUARTER_DAYS = 365.25 / 4;
 
 /** The room below the lowest count on the axis of the bridge, as a multiple of the spread of the counts. */
 const LOW_ROOM = 0.9;
@@ -25,7 +29,9 @@ const HIGH_ROOM = 0.08;
  * change, and ends at the last count. A range of up to {@link QUARTER_ROWS}
  * quarters takes one step per quarter. A longer range takes one step per
  * fiscal year, and a year that the range holds in part names its quarters,
- * such as `FY2021 (2 q)`.
+ * such as `FY2021 (2 q)`. Two counts more than `QUARTER_GAP_DAYS` apart are
+ * no quarter: their step names both ends, such as `Q1 FY2021 → Q3 FY2021`,
+ * and keeps its own row in a bridge of years.
  */
 export function shareBridge(
 	counts: readonly ShareCount[],
@@ -66,6 +72,8 @@ interface ShareStep {
 	readonly label: string;
 	readonly value: number;
 	readonly quarters: number;
+	/** `true` for the step of a fiscal year in a bridge of years. */
+	readonly year?: boolean;
 }
 
 function shareSteps(
@@ -73,29 +81,42 @@ function shareSteps(
 	first: number,
 	last: number,
 ): ShareStep[] {
-	const quarters = counts.slice(first + 1, last + 1).map((count, index) => ({
-		key: count.period.endsOn,
-		label: count.period.label,
-		value: count.sharesOutstanding - counts[first + index].sharesOutstanding,
-		quarters: 1,
-	}));
-	if (quarters.length <= QUARTER_ROWS) return quarters;
+	const quarters = counts.slice(first + 1, last + 1).map((count, index) => {
+		const before = counts[first + index];
+		const days = daysBetween(before.period.endsOn, count.period.endsOn);
+		const gap = days > QUARTER_GAP_DAYS;
+		return {
+			key: count.period.endsOn,
+			label: gap
+				? `${before.period.label} → ${count.period.label}`
+				: count.period.label,
+			value: count.sharesOutstanding - before.sharesOutstanding,
+			quarters: gap ? Math.round(days / QUARTER_DAYS) : 1,
+		};
+	});
+	const span = quarters.reduce((sum, step) => sum + step.quarters, 0);
+	if (span <= QUARTER_ROWS) return quarters;
 	const years: ShareStep[] = [];
 	for (const quarter of quarters) {
-		const year = fiscalYear(quarter.label);
+		// A step across a gap in the file keeps its own row, since its quarters fall in more than one year.
+		const year = quarter.quarters === 1 ? fiscalYear(quarter.label) : null;
 		const open = years[years.length - 1];
-		if (open?.key === year) {
+		if (year !== null && open?.key === year) {
 			years[years.length - 1] = {
 				...open,
 				value: open.value + quarter.value,
 				quarters: open.quarters + 1,
 			};
 		} else {
-			years.push({ ...quarter, key: year, label: year });
+			years.push(
+				year === null
+					? quarter
+					: { ...quarter, key: year, label: year, year: true },
+			);
 		}
 	}
 	return years.map((step) =>
-		step.quarters < 4
+		step.year && step.quarters < 4
 			? { ...step, label: `${step.label} (${step.quarters} q)` }
 			: step,
 	);

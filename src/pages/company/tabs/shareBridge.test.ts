@@ -26,7 +26,7 @@ const QUARTERS = [
 ];
 
 describe("shareBridge", () => {
-	it("should give a count, one step per quarter, and a count when the range holds three quarters", () => {
+	it("should give a count, one step per quarter, and a count when the range holds three steps", () => {
 		const shares = counts(["Q1", "Q2", "Q3", "Q4"], [100, 98, 99, 95]);
 
 		const expectedResult = [
@@ -80,6 +80,58 @@ describe("shareBridge", () => {
 		)?.value;
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should name both ends of a step when the counts lie more than one quarter apart", () => {
+		const shares: ShareCount[] = [
+			["Q1 FY2021", "2020-12-26", 100],
+			["Q3 FY2021", "2021-06-26", 96],
+		].map(([label, endsOn, value]) => ({
+			period: { label: String(label), endsOn: endsOn as IsoDate },
+			sharesOutstanding: Number(value),
+			splitFactor: 1,
+		}));
+
+		const expectedResult = "Q1 FY2021 → Q3 FY2021";
+
+		const bridge = shareBridge(shares, 0, 1);
+		const result = bridgeRows(bridge ?? never())[1].label;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a step across a gap in its own row when the bridge steps per year", () => {
+		const gapAt = 6;
+		const shares = counts(
+			QUARTERS,
+			QUARTERS.map((_, index) => 1000 - index),
+		).map((count, index) =>
+			index < gapAt
+				? count
+				: {
+						...count,
+						period: {
+							...count.period,
+							// A year after the count before, so one step spans the gap.
+							endsOn: `2021-01-${String(index).padStart(2, "0")}` as IsoDate,
+						},
+					},
+		);
+
+		const expectedResult = [
+			"Q4 FY2020",
+			"FY2021",
+			"FY2022 (1 q)",
+			"Q1 FY2022 → Q2 FY2022",
+			"FY2022 (2 q)",
+			"FY2023",
+			"Q4 FY2023",
+		];
+
+		const bridge = shareBridge(shares, 0, shares.length - 1);
+		const result = bridgeRows(bridge ?? never()).map(({ label }) => label);
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should give null when the range starts where it ends", () => {
