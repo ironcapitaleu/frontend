@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Proposed. The lead confirms it. |
+| Status | Accepted by the lead on 2026-12-06 ([STA-803 comment `80db9c1f`](https://linear.app/state-machine/issue/STA-803#comment-80db9c1f), accessed 2026-12-06) |
 | Date | 2026-12-06 |
 | Deciders | The lead |
 | Ticket | [STA-803](https://linear.app/state-machine/issue/STA-803) (accessed 2026-12-06) |
