@@ -778,11 +778,11 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
-> Financials draws cards 2.1 to 2.4 for the cash flow, and 2.1 and 2.2 for
-> the other statements. Segments draws cards 3.1 to 3.4. Capital structure
-> draws cards 5.1 to 5.6. Filings draws card 6.1. Each other tab shows an
-> empty panel until the build ticket of the tab in the "Company page"
-> milestone of the MVP Integration epic draws its cards.
+> Financials draws cards 2.1 to 2.4 for the cash flow and the balance sheet,
+> and 2.1 and 2.2 for the income statement. Segments draws cards 3.1 to 3.4.
+> Capital structure draws cards 5.1 to 5.6. Filings draws card 6.1. Each other
+> tab shows an empty panel until the build ticket of the tab in the "Company
+> page" milestone of the MVP Integration epic draws its cards.
 
 The company page is part of the product machinery, so the modern pole leads.
 The company name in the masthead is in `font-classic`. The name speaks about
@@ -977,8 +977,8 @@ under the chart names each split that `split_factor` shows, such as
 ### Financials
 
 The statement switch (Income statement, Balance sheet, Cash flow) sits above
-the cards. The income statement and the balance sheet show two cards. The
-cash flow shows four.
+the cards. The income statement shows two cards. The balance sheet and the
+cash flow show four.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
@@ -986,6 +986,8 @@ cash flow shows four.
 | 2.2 The ticked rows | Bars, up to three series, both columns | See "The link of the cards" |
 | 2.3 Cash Bridge (cash flow) | One bar per row, one column | See "The cash bridge" |
 | 2.4 Free Cash Flow vs … (cash flow) | Lines, one column | See "Free cash flow against another measure" |
+| 2.3 What It Owns and Owes (balance sheet) | Two stacked bars, one column | See "The balance sheet cards" |
+| 2.4 Change in a Year (balance sheet) | One bar per line from a center line, one column | See "The balance sheet cards" |
 
 | Statement | Rows ticked at the start |
 | --------- | ------------------------ |
@@ -1111,6 +1113,35 @@ zero is a `—`. The caption names the currency, or `percent` for the margin. A
 measure with no value in the window stays off the switch.
 Free cash flow against payouts is card 1.4 on Overview and card 4.2 on
 Shareholder returns, so card 2.4 does not repeat it.
+
+**The balance sheet cards.** Cards 2.3 and 2.4 of the balance sheet state the
+newest pinned period of the view, or the latest period, and name it in their
+header.
+
+- **What It Owns and Owes.** Card 2.3 draws total assets as one bar of five
+  parts: cash and short-term investments (`CashAndEquivalents` plus
+  `ShortTermInvestments`), `AccountsReceivable`, `PropertyPlantEquipment`,
+  goodwill and intangibles, and the other assets, the rest of `Assets`. A
+  second bar draws `LiabilitiesAndEquity`, or liabilities plus equity, in four
+  parts: `CurrentLiabilities`, `LongTermDebt`, the other non-current
+  liabilities, `Equity`, and the other liabilities and equity, the rest of the
+  total, such as noncontrolling interest. The parts take `chart-1` to
+  `chart-5` in order, and a part of zero takes no slot. A table under each
+  bar states the amount and the share of each part. Parts stack only when none
+  is negative
+  ([ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md),
+  Amendment 1). A whole with a negative part, such as negative equity, or
+  with named parts that add up to more than its total, draws a bar per part in
+  the table instead, from one zero line, and a sentence names the cause. A
+  whole without a total above zero draws no bar.
+- **Change in a Year.** Card 2.4 states the change of cash and investments,
+  receivables, property, plant and equipment, goodwill and intangibles,
+  accounts payable, long-term debt, and equity against the fiscal year before,
+  or the quarter four quarters before. Each change is a bar from a center line
+  in the ink of the text, `chart-1` when the line grew and `chart-3` when it
+  shrank, on one scale for the card. A missing change reads `—`. Without a
+  period a year before, the card says so.
+- The pointer on a row of either card fills the row of its line in card 2.1.
 
 ### Segments
 
