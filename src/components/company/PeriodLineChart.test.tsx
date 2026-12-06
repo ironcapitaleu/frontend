@@ -1,6 +1,8 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FADED_OPACITY } from "@/components/ui/chart";
+
 import type { ChartPeriod, ChartSeries } from "./ChartCard";
 import { type GapPiece, gapPieces, PeriodLineChart } from "./PeriodLineChart";
 
@@ -241,6 +243,22 @@ describe("PeriodLineChart with a tinted gap and a readout", () => {
 		const result = renderTinted([crossing, NET]).querySelectorAll(
 			'[data-slot="gap-tint"] path',
 		).length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fade the tint under a line when the legend focus fades that line", async () => {
+		const container = renderTinted([GROSS, NET]);
+		const net = [...container.querySelectorAll("button")].find((button) =>
+			button.textContent?.startsWith("Net margin"),
+		);
+		await act(async () => net?.click());
+
+		const expectedResult = String(0.1 * FADED_OPACITY);
+
+		const result = container
+			.querySelector('[data-slot="gap-tint"] path')
+			?.getAttribute("fill-opacity");
 
 		expect(result).toBe(expectedResult);
 	});

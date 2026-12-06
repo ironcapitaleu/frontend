@@ -1191,7 +1191,7 @@ quarter before it in the shares above, and fades the rest. The pointer on a
 share bar lights nothing below.
 
 **Card 4.2.** A faint tint fills the room between the lines, in the color of
-the line on top. The legend states the latest value of each line in large mono
+the line on top. A piece of the tint fades with its line under the legend focus. The legend states the latest value of each line in large mono
 figures, and a year with no value reads `—`.
 
 **Card 4.3.** The card states the share of free cash flow returned in the

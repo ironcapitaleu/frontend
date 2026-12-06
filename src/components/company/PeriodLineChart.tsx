@@ -369,6 +369,10 @@ export function PeriodLineChart({
 									rows.map(({ values }) => values[1] ?? null),
 								)}
 								colors={[colorOf(0), colorOf(1)]}
+								faded={[
+									focus.isFaded(series[0].key),
+									focus.isFaded(series[1].key),
+								]}
 							/>
 						)}
 						{drawOrder.map((seriesIndex) => {
@@ -494,15 +498,21 @@ export function gapPieces(
 	return pieces;
 }
 
-/** Draws the pieces of the tint through the scales of the chart, under the lines. */
+/**
+ * Draws the pieces of the tint through the scales of the chart, under the
+ * lines. A piece fades with the line on top of it.
+ */
 function GapTint({
 	labels,
 	pieces,
 	colors,
+	faded,
 }: {
 	labels: readonly string[];
 	pieces: readonly GapPiece[];
 	colors: readonly [string, string];
+	/** For each of the two lines, `true` when the legend focus fades it. */
+	faded: readonly [boolean, boolean];
 }) {
 	const xScale = useXAxisScale();
 	const yScale = useYAxisScale();
@@ -523,7 +533,8 @@ function GapTint({
 						.map(([index, value]) => `${xOf(index)},${Number(yScale(value))}`)
 						.join("L")}Z`}
 					fill={colors[top]}
-					fillOpacity={GAP_TINT}
+					fillOpacity={faded[top] ? GAP_TINT * FADED_OPACITY : GAP_TINT}
+					className={FADE_TRANSITION}
 				/>
 			))}
 		</g>
