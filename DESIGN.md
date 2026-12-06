@@ -235,6 +235,11 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   zero. A negative part in a stack still draws below the zero line.
   [ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md)
   records why.
+- **The parts of one whole at one date can also be a ring,** beside the bars
+  of the same parts over time, such as Capital structure card 5.4. The whole
+  stands in the hole, and a legend lists each part and its value. A part at or
+  below zero draws no slice, and its swatch in the legend is hollow.
+  [ADR 0022](./docs/adr/0022-parts-of-one-date-as-a-ring.md) records why.
 
 **Marks.**
 
@@ -771,10 +776,11 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > accessed 2026-12-04, on the gold fixtures of six companies, in both themes.
 > [ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md) records why
 > the page shows what the company file holds. The page in
-> `src/pages/company/` has the masthead, the five tabs, and the Annual /
+> `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
 > Financials draws cards 2.1 to 2.4 for the cash flow, and 2.1 and 2.2 for
-> the other statements. Segments draws cards 3.1 to 3.4. Each other tab
+> the other statements. Segments draws cards 3.1 to 3.4. Capital structure
+> draws cards 5.1 to 5.6. Each other tab
 > shows an empty panel until the build ticket of the tab in the "Company
 > page" milestone of the MVP Integration epic draws its cards.
 
@@ -806,7 +812,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Section | Gold field | Read by |
 | ------- | ---------- | ------- |
 | Company | `company`, `as_of` | The masthead |
-| Financials | `financials.annual`, `financials.quarterly` | Overview, Financials, Shareholder returns |
+| Financials | `financials.annual`, `financials.quarterly` | Overview, Financials, Shareholder returns, Capital structure |
 | Shares | `shares` | Overview, Shareholder returns |
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
@@ -833,6 +839,7 @@ because it renumbers every card title.
 | Financials | `/companies/:symbol/financials` |
 | Segments | `/companies/:symbol/segments` |
 | Shareholder returns | `/companies/:symbol/returns` |
+| Capital structure | `/companies/:symbol/capital` |
 | Filings | `/companies/:symbol/filings` |
 
 The `:tab` segment matches without regard to case. A segment in another
@@ -854,9 +861,9 @@ list them.
 - **The Annual / Quarterly switch** sits above the cards of Overview and
   Financials and sets every chart and table of the tab. Annual is the default.
   Quarterly adds `?period=quarterly` to the URL, so a link keeps the choice,
-  and the choice holds when the reader moves between the two tabs. Segments
-  and Shareholder returns show no switch and are annual only. The file holds
-  segments by fiscal year only. Most quarterly repurchases and dividends are
+  and the choice holds when the reader moves between the two tabs. Segments,
+  Shareholder returns, and Capital structure show no switch and are annual
+  only. The file holds segments by fiscal year only. Most quarterly repurchases and dividends are
   derived quarters, such as 38 of Apple's 51.
 - **The period window.** An annual chart shows every fiscal year of the file,
   from 2014. A quarterly chart shows the latest 20 quarters, five fiscal
@@ -922,7 +929,7 @@ Every tab shares these regions, from top to bottom:
    currency, and the month in which the fiscal year ends. Under it, the
    company name in `font-classic`. At the right, a mono line names the date
    of the data, `as_of`, and says that it comes from SEC filings.
-2. **Tab strip.** The five tabs in one row below the masthead, above a
+2. **Tab strip.** The six tabs in one row below the masthead, above a
    hairline.
 3. **Controls.** The switches of the tab, such as the Annual / Quarterly
    switch. Controls are not a card and carry no number. On Financials, the
@@ -1120,11 +1127,53 @@ Card 4.2 shows a dimmed `—` when free cash flow is missing or not above zero.
 Card 4.4 takes the shares at the balance sheet date within 45 days of each
 fiscal year end.
 
+### Capital Structure
+
+Capital structure reads `financials.annual` and is annual only.
+[ADR 0021](./docs/adr/0021-capital-structure-tab.md) records why the tab
+holds the ladder and why it sits before Filings.
+
+| Card | Form and series | Gold field |
+| ---- | --------------- | ---------- |
+| 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the latest fiscal year end | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive` |
+| 5.2 Long-Term Debt | Bars, one series, one bar per fiscal year end | `lines.LongTermDebtIncludingCurrentMaturities` |
+| 5.3 Liabilities and Equity | Bars per fiscal year end. The total and the equity side by side, the liabilities stacked | `lines.Liabilities`, `lines.Equity` and their parts |
+| 5.4 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.3 |
+| 5.5 Interest Expense | Bars, one series, one bar per fiscal year | `lines.InterestExpense` |
+| 5.6 Free Cash Flow Over Interest Expense | Bars, one series, a multiple per fiscal year | `metrics.free_cash_flow` over `lines.InterestExpense` |
+
+Card 5.1 shows the debt due in each of the five years after the latest fiscal
+year end, and the debt due later. Its values are instants at that fiscal year
+end, so the caption names the fiscal year and its end date. The buckets run
+nearest first in the chart and in the "Data" table, labeled `Y1` to `Y5` and
+`Later`, so all six labels fit on a phone. A bucket that the company
+did not tag draws no bar and reads as a dimmed `—`. When the latest fiscal
+year has no bucket, card 5.1 shows one line that names that fiscal year and
+draws no chart.
+Cards 5.3 and 5.4 open on the total: the liabilities and the equity. A
+switch above the chart, or a click on a bar, a slice or a legend entry of a
+side, shows the parts of that side. The parts of the liabilities are the
+accounts payable, the debt due within a year, the other current liabilities,
+the long-term debt, and the other non-current liabilities. The parts of the
+equity are the paid-in capital and other, the retained earnings, and the
+other comprehensive income. A part named "other" is the rest of its whole
+after the parts that the file holds. The debt due within a year is the
+long-term debt with its current maturities less the long-term debt. The
+liabilities stack, since no tagged part of them can be negative. A rest
+below zero, from a tagging mismatch, draws below the zero line. The total
+and the equity draw side by side, since equity and its parts can be
+negative. Card 5.4 shows the latest fiscal year first, and a stepper moves
+one fiscal year back or ahead.
+Card 5.6 shows a dimmed `—` when the free cash flow or the interest expense
+is missing, or when the interest expense is not above zero. Its "Data" table
+adds both amounts under the multiple.
+The tab shows no share classes until the company file holds them.
+
 ### Filings
 
 | Card | Form | Gold field |
 | ---- | ---- | ---------- |
-| 5.1 Filings We Read | Filter chips by form, each with its count, above a table, newest first | `filings` |
+| 6.1 Filings We Read | Filter chips by form, each with its count, above a table, newest first | `filings` |
 
 Each row shows the form, the fiscal period and year, the period of report, the
 filing date, and the accession number. The accession number links to the

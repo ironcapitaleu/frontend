@@ -59,7 +59,7 @@ const FORM_ORDER: Record<FilingForm, number> = {
 	"13F-HR": 5,
 };
 
-/** One chip of card 5.1: a filing type and how many filings have it. */
+/** One chip of card 6.1: a filing type and how many filings have it. */
 export interface FormCount {
 	readonly form: FilingForm;
 	readonly count: number;

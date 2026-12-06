@@ -1152,7 +1152,7 @@ describe("the MRDN relationships sample data", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should give every listed fund a name when card 5.1 lists the largest funds", () => {
+	it("should give every listed fund a name when the largest funds card lists them", () => {
 		const expectedResult: string[] = [];
 
 		const result = listedFundPositions(funds)
