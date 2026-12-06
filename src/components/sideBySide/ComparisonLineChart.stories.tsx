@@ -568,3 +568,21 @@ export const Keyboard: Story = {
 		});
 	},
 };
+
+/** Play test: a hover on the line of Apple previews it, so the strip entry of NVIDIA fades. */
+export const HoverPreview: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const hitLines = canvasElement.querySelectorAll<SVGPathElement>(
+			'path[stroke="transparent"]',
+		);
+		await userEvent.hover(hitLines[0]);
+		const result = within(canvasElement)
+			.getByRole("button", { name: /^NVIDIA CORP/ })
+			.classList.contains("opacity-25");
+
+		await expect(result).toBe(expectedResult);
+	},
+};

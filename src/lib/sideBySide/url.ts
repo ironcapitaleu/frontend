@@ -163,7 +163,7 @@ export function writeSideBySideQuery(view: SideBySideView): string {
  * is empty when no such ticker remains, or when it names every held company
  * with a known ticker.
  *
- * @param focus - Main tickers, or the entries of an unknown ticker.
+ * @param focus - Main tickers, or entries of known and unknown tickers.
  * @param companies - The slots of the view.
  */
 export function cleanFocus(
