@@ -1014,7 +1014,8 @@ Each name is a line of `financials.*.lines`. An "other" row holds the rest of
 its total, with a missing part counted as zero. It stays off the table when
 the parts add up in every column. A row with no value in any column stays off
 the table too, unless a row under it has a value. A cost of the income statement reads above zero, as in an annual report. A
-capital expenditure, a share repurchase, and a dividend read below zero
+capital expenditure, a share repurchase, and a dividend are outflows and
+stand in parentheses
 ([ADR 0024](./docs/adr/0024-statement-tables-in-report-style.md)).
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
@@ -1031,9 +1032,10 @@ column header names its period and the month it ends.
 A cell shows the amount in the unit of the caption, such as `346.4` under
 "USD billions". The unit is billions when the largest amount of the columns
 reaches a billion, then millions, then thousands. A margin reads as a percent,
-and diluted EPS takes two decimals. A negative value stands in parentheses, such as `(32.9)`, and a value that
-rounds to zero reads `0.0`. A cell not in parentheses keeps the room of a
-closing parenthesis, so the digits of a column line up. Rows
+and diluted EPS takes two decimals. A negative value stands in parentheses, such as `(32.9)`, and a screen reader
+hears "minus" instead. A value that rounds to zero reads without
+parentheses, such as `0.0`. A cell not in parentheses, and a period header,
+keep the room of a closing parenthesis, so the digits of a column line up. Rows
 are zebra-striped in `stripe`. Each row ends in a trend: one `chart-1` bar per
 period of the latest 13 fiscal years or 12 quarters, oldest first. A screen reader skips the trend, since the cells hold the figures. A
 cell that rests on a derived quarter takes a dotted underline, and a line

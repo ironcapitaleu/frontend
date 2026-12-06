@@ -1001,26 +1001,60 @@ export const LinkedHover: Story = {
 	},
 };
 
+/** The cell of the row `name` in the column of `period`, in card 2.1, the first table. */
+function statementCell(
+	root: HTMLElement,
+	name: string,
+	period: RegExp,
+): HTMLElement {
+	const canvas = within(root);
+	const header = canvas
+		.getByRole("button", { name: period })
+		.closest("th") as HTMLTableCellElement;
+	const row = canvas.getAllByRole("rowheader", { name })[0]?.closest("tr");
+	return row?.children[header.cellIndex] as HTMLElement;
+}
+
 /**
- * Play test: Apple's income statement at 1280 px. Cost of revenue reads above
- * zero, as in the annual report, and other income below zero in FY2025 stands
- * in parentheses.
+ * Play test: Apple's income statement and cash flow at 1280 px. Cost of
+ * revenue in FY2025 reads above zero, as in the annual report. Other income
+ * below zero stands in parentheses, a screen reader hears "minus", and the
+ * cell leaves no room for a closing parenthesis, which the cost cell keeps.
+ * Capital expenditures, an outflow, stand in parentheses.
  */
 export const ReportStyleAmounts: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const firstCellOf = (name: string) =>
-			within(
-				canvas.getByRole("rowheader", { name }).closest("tr") as HTMLElement,
-			).getAllByRole("cell")[1]?.textContent;
-
-		const expectedResult = { cost: "221.0", otherIncome: "(0.3)" };
-
-		const result = {
-			cost: firstCellOf("Cost of revenue"),
-			otherIncome: firstCellOf("Other income"),
+		const cost = statementCell(canvasElement, "Cost of revenue", /^FY2025/);
+		const other = statementCell(canvasElement, "Other income", /^FY2025/);
+		const income = {
+			cost: cost.textContent,
+			otherSeen: other.querySelector('[aria-hidden="true"]')?.textContent,
+			otherHeard: other.querySelector(".sr-only")?.textContent,
+			costRoom: cost.className.includes("after:w-[1ch]"),
+			otherRoom: other.className.includes("after:w-[1ch]"),
 		};
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Expand Investing cash flow" }),
+		);
+		const capex = statementCell(
+			canvasElement,
+			"Capital expenditures",
+			/^FY2025/,
+		).querySelector('[aria-hidden="true"]')?.textContent;
+
+		const expectedResult = {
+			cost: "221.0",
+			otherSeen: "(0.3)",
+			otherHeard: "minus 0.3",
+			costRoom: true,
+			otherRoom: false,
+			capex: true,
+		};
+
+		const result = { ...income, capex: /^\(\d+\.\d\)$/.test(capex ?? "") };
 
 		await expect(result).toEqual(expectedResult);
 	},

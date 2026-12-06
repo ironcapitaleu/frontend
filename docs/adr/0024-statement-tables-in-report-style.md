@@ -55,7 +55,8 @@ Asked on 2026-12-06 in the chat, with these three options.
 ## Consequences
 
 - A cost charted in card 2.2 rises when the cost rises.
-- A cell no longer says "minus" to a screen reader. The parentheses carry the sign.
+- A screen reader does not speak the parentheses at its default level, so a cell in parentheses
+  holds a hidden "minus" for it.
 - The rule binds card 2.1 only. Segments, Shareholder returns, and the bridge cards keep a true
   minus until a ticket moves them.
 

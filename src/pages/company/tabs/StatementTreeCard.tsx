@@ -327,7 +327,7 @@ function PeriodHead({
 						)
 					}
 					className={cn(
-						"btn-tactile ml-auto block border-b-2 py-1 text-right font-medium max-md:min-h-11",
+						"btn-tactile mr-[1ch] ml-auto block border-b-2 py-1 text-right font-medium max-md:min-h-11",
 						pinned
 							? "border-primary text-primary"
 							: "border-transparent hover:border-border",
@@ -485,17 +485,7 @@ function StatementTreeRow({
 							link.pins.includes(column.key) && PINNED_RULE,
 						)}
 					>
-						<DataCellText
-							cell={
-								text === null
-									? { kind: "missing" }
-									: {
-											kind: "value",
-											text,
-											derived: isDerived(node, column),
-										}
-							}
-						/>
+						<StatementCellText text={text} derived={isDerived(node, column)} />
 					</TableCell>
 				);
 			})}
@@ -503,6 +493,32 @@ function StatementTreeRow({
 				<Trend values={trend.map(({ read }) => node.value(read))} />
 			</TableCell>
 		</TableRow>
+	);
+}
+
+/**
+ * The text of a cell. A figure in parentheses stays visible, and a screen
+ * reader hears "minus" instead, since it does not speak the parentheses.
+ */
+function StatementCellText({
+	text,
+	derived,
+}: {
+	text: string | null;
+	derived: boolean;
+}) {
+	if (text === null) return <DataCellText cell={{ kind: "missing" }} />;
+	const cell = { kind: "value", text, derived } as const;
+	if (!text.endsWith(")")) return <DataCellText cell={cell} />;
+	return (
+		<>
+			<span aria-hidden="true">
+				<DataCellText cell={cell} />
+			</span>
+			<span className="sr-only">
+				{`minus ${text.slice(1, -1)}${derived ? ", derived" : ""}`}
+			</span>
+		</>
 	);
 }
 
