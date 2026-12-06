@@ -560,3 +560,24 @@ export const Keyboard: Story = {
 		});
 	},
 };
+
+/**
+ * Play test: while the tooltip shows, the markers sit on the periods it
+ * names, and the latest-value markers hide.
+ */
+export const MarkersFollowTooltip: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = 2;
+
+		await userEvent.tab();
+		await waitFor(() => {
+			if (!canvasElement.querySelector('[data-slot="comparison-tooltip"]'))
+				throw new Error();
+		});
+		const result = canvasElement.querySelectorAll(
+			".recharts-reference-dot",
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};

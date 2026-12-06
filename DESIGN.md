@@ -1157,8 +1157,9 @@ The page has these regions, from top to bottom:
 These rules hold for the charts of this page. Where they differ from the
 chart rules of §3, §6, and §8, they win on this page: the log scale leaves
 out values of 0 or less, the slots can skip a color, the small charts carry no
-legend, the tooltip shows one period per company, and the main chart carries
-a readout strip in place of direct labels (see "A readout strip" below).
+legend, the tooltip shows one period per company, the latest-value markers hide
+while the tooltip shows, and the main chart carries a readout strip in place
+of direct labels (see "A readout strip" below).
 
 `ComparisonLineChart` in `src/components/sideBySide/` draws the main chart by
 these rules, and `comparisonTable` in `comparisonChart.ts` builds its "Data"
@@ -1205,6 +1206,10 @@ table for `ChartCard`.
   A new company takes the lowest free slot.
 - **Five slots, five colors.** The page never shows a sixth company, so no
   series folds into a group.
+- **The latest-value markers hide while the tooltip shows.** The companies
+  end their periods in different months, so a marker at the right end of a
+  line reads as a second pointer. The markers of the periods that the tooltip
+  names take their place.
 - **Color never names a company alone.** The readout strip names every line
   of the main chart, and the tooltip names the lines of every chart.
 - **A readout strip is the legend of the main chart.** It sits above the plot,

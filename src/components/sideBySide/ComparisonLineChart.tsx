@@ -149,12 +149,13 @@ export function ComparisonLineChart({
 		const last = drawn[index].filter(({ value }) => value !== null).at(-1);
 		return last ? { line, last } : null;
 	});
-	// A marker sits at the latest value of each line, at each value with no
-	// value next to it, and at each period the tooltip names.
+	// A marker sits at each value with no value next to it, and at each period
+	// the tooltip names. While no tooltip shows, it also sits at the latest value
+	// of each line.
 	const markers = [
 		...new Map(
 			[
-				...ends.flatMap((end) =>
+				...(at === null ? ends : []).flatMap((end) =>
 					end ? [{ line: end.line, point: end.last }] : [],
 				),
 				...lines.flatMap((line, index) =>
