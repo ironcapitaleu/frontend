@@ -242,6 +242,40 @@ export const Alphabet: Story = {
 	},
 };
 
+/**
+ * Play test: Alphabet at 1280 px, in the light theme. Eleven fiscal years do
+ * not fit under card 3.2, so its axis prints every second year, evenly, and
+ * ends on the latest year.
+ */
+export const AlphabetPeriodLabels: Story = {
+	args: { file: alphabet },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "3.2 Operating Income by Segment",
+		});
+
+		const expectedResult = [
+			"FY2015",
+			"FY2017",
+			"FY2019",
+			"FY2021",
+			"FY2023",
+			"FY2025",
+		];
+
+		const result = await waitFor(() => {
+			const labels = [
+				...card.querySelectorAll(".recharts-xAxis-tick-labels text"),
+			].map((label) => label.textContent ?? "");
+			if (labels.length === 0) throw new Error("No axis label has drawn yet");
+			return labels;
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Alphabet at 1280 px, in the dark theme. */
 export const AlphabetDark: Story = {
 	args: { file: alphabet },

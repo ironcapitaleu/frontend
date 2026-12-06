@@ -137,7 +137,6 @@ export function tooltipRows(
 }
 
 /**
-/**
  * How the period axis thins its labels when they do not all fit: every nth
  * label, with the latest period always printed, so the gaps stay even.
  */
