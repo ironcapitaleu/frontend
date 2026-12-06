@@ -104,6 +104,15 @@ export const OneCompanyLight: Story = {
 	globals: { theme: "light" },
 };
 
+/** A small chart: a lower plot with no readout strip, as under the main chart. */
+export const Small: Story = { args: { size: "small" } };
+
+/** A small chart in the light theme. */
+export const SmallLight: Story = {
+	args: { size: "small" },
+	globals: { theme: "light" },
+};
+
 /**
  * Play test: the strip and the plot at a phone width. The keyboard opens the
  * tooltip, which sits under the plot, so it covers no point it names. Its slot

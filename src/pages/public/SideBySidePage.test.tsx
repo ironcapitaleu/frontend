@@ -543,6 +543,24 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should title the small charts with the three metrics that are not the main one when the metric is net income", async () => {
+		renderPage("?companies=AAPL&metric=net-income");
+		await screen.findByText(/^Source:/);
+
+		const expectedResult = [
+			"Net income",
+			"Operating margin",
+			"Free cash flow",
+			"Revenue",
+		];
+
+		const result = screen
+			.getAllByRole("heading", { level: 2 })
+			.map((heading) => heading.textContent);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should load the list again when Retry is pressed after the list failed", async () => {
 		const failing = alwaysFailingCompanyListSource();
 		const loaded = alwaysLoadedCompanyListSource();
