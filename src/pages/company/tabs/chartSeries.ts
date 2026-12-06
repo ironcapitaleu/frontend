@@ -96,22 +96,8 @@ export function periodSpan(periods: readonly FiscalPeriod[]): string {
 	return first === last ? first.label : `${first.label} to ${last.label}`;
 }
 
-/**
- * Returns the writer of an amount in `currency`, the ISO code of the filing
- * currency. It writes the short form with the symbol of the currency, such
- * as `$416.2B`, `€750.0M`, or `−$34.8B`. The tooltip and the "Data" table
- * show it. The value axis keeps plain numbers, and the caption names the code.
- */
-export function amountFormat(currency: string): (value: number) => string {
-	const compact = new Intl.NumberFormat("en-US", {
-		style: "currency",
-		currency,
-		notation: "compact",
-		minimumFractionDigits: 1,
-		maximumFractionDigits: 1,
-	});
-	return (value) => compact.format(value).replace("-", "−");
-}
+/** The writer of an amount in a currency. It lives with the other shared number formats. */
+export { amountFormat } from "../../../components/screener/format";
 
 /** Writes a ratio as a percent, such as `27.6%` for `0.276`. */
 export function formatPercent(value: number): string {

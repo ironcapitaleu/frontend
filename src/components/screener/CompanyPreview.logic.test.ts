@@ -4,16 +4,29 @@ import {
 	GOLD_SCREENER_ROWS,
 	makeScreenerRow,
 } from "@/test/fixtures/screener/screener-rows";
+import type { ScreenerRow } from "@/lib/screener/source";
 
 import {
+	type KeyFigure,
 	keyFigures,
 	type MatchReason,
 	whyItMatched,
 } from "./CompanyPreview.logic";
 import { MISSING, MISSING_INK } from "./format";
-import { EMPTY_FILTERS, type FilterState } from "./screener.logic";
+import {
+	EMPTY_FILTERS,
+	type FilterState,
+	type NumericRowField,
+} from "./screener.logic";
 
 const apple = GOLD_SCREENER_ROWS[0];
+
+/** The key figure of `field` in `row`. */
+function figureOf(row: ScreenerRow, field: NumericRowField): KeyFigure {
+	const figure = keyFigures(row).find((candidate) => candidate.field === field);
+	if (figure === undefined) throw new Error(`No key figure for ${field}`);
+	return figure;
+}
 
 /** {@link EMPTY_FILTERS} with `overrides` on top. */
 function withFilters(overrides: Partial<FilterState>): FilterState {
@@ -78,7 +91,7 @@ describe("keyFigures", () => {
 
 		const expectedResult = "€750.0M";
 
-		const result = keyFigures(row)[0].text;
+		const result = figureOf(row, "revenueTtm").text;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -88,7 +101,7 @@ describe("keyFigures", () => {
 
 		const expectedResult = "−$46.9B";
 
-		const result = keyFigures(row)[6].text;
+		const result = figureOf(row, "freeCashFlowTtm").text;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -106,7 +119,7 @@ describe("keyFigures", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should color only revenue growth and free cash flow when every value is a gain", () => {
+	it("should color only revenue growth and free cash flow when the row is a gold company", () => {
 		const row = apple;
 
 		const expectedResult = ["revenueGrowthTtm", "freeCashFlowTtm"];
@@ -123,17 +136,17 @@ describe("keyFigures", () => {
 
 		const expectedResult = "text-negative";
 
-		const result = keyFigures(row)[6].ink;
+		const result = figureOf(row, "freeCashFlowTtm").ink;
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep the foreground ink for revenue growth when it is flat", () => {
+	it("should mute revenue growth as the table does when it is flat", () => {
 		const row = makeScreenerRow({ revenueGrowthTtm: 0.0004 });
 
-		const expectedResult = null;
+		const expectedResult = "text-muted-foreground";
 
-		const result = keyFigures(row)[1].ink;
+		const result = figureOf(row, "revenueGrowthTtm").ink;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -143,7 +156,10 @@ describe("keyFigures", () => {
 
 		const expectedResult = [null, null];
 
-		const result = [keyFigures(row)[11].ink, keyFigures(row)[14].ink];
+		const result = [
+			figureOf(row, "netDebt").ink,
+			figureOf(row, "sharesChange1y").ink,
+		];
 
 		expect(result).toEqual(expectedResult);
 	});

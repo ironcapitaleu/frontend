@@ -2,13 +2,13 @@
 // the key figures. DESIGN.md §7, "Company preview", parts 2 and 3.
 
 import type { ScreenerRow } from "@/lib/screener/source";
-import { amountFormat } from "@/pages/company/tabs/chartSeries";
 
+import { COLUMNS, type NumberColumn } from "./ScreenerTable.logic";
 import {
-	changeTone,
+	amountFormat,
 	CHANGE_TONE_CLASS,
+	type ChangeTone,
 	formatRatio,
-	formatSignedRatio,
 	MISSING,
 	MISSING_INK,
 } from "./format";
@@ -43,50 +43,21 @@ export interface MatchReason {
 	readonly bound: string;
 }
 
+/** Writes the value of a figure for a row that reports in `currency`. */
+type FigureFormat = (value: number, currency: string) => string;
+
 /** How one key figure reads. */
 interface FigureSpec {
 	readonly field: NumericRowField;
 	readonly label: string;
-	readonly unit: "amount" | "ratio" | "change" | "count";
-	/** Whether the color follows the sign. DESIGN.md §7 allows it for two figures only. */
-	readonly toned?: true;
+	readonly format: FigureFormat;
+	/** The tone of a value. DESIGN.md §7 gives one to two figures only. */
+	readonly toneOf?: (value: number) => ChangeTone;
 }
 
-/**
- * The gold columns of DESIGN.md §7, "Columns", in the order of the table. A
- * row of three in the grid holds one or two groups.
- */
-const FIGURES: readonly FigureSpec[] = [
-	{ field: "revenueTtm", label: "Revenue", unit: "amount" },
-	{
-		field: "revenueGrowthTtm",
-		label: "Revenue growth",
-		unit: "change",
-		toned: true,
-	},
-	{ field: "netIncomeTtm", label: "Net income", unit: "amount" },
-	{ field: "grossMarginTtm", label: "Gross margin", unit: "ratio" },
-	{ field: "operatingMarginTtm", label: "Operating margin", unit: "ratio" },
-	{ field: "netMarginTtm", label: "Net margin", unit: "ratio" },
-	{
-		field: "freeCashFlowTtm",
-		label: "Free cash flow",
-		unit: "amount",
-		toned: true,
-	},
-	{ field: "freeCashFlowMarginTtm", label: "FCF margin", unit: "ratio" },
-	{ field: "researchDevelopmentShareTtm", label: "R&D share", unit: "ratio" },
-	{
-		field: "cashAndInvestments",
-		label: "Cash and investments",
-		unit: "amount",
-	},
-	{ field: "longTermDebt", label: "Long-term debt", unit: "amount" },
-	{ field: "netDebt", label: "Net debt", unit: "amount" },
-	{ field: "equity", label: "Equity", unit: "amount" },
-	{ field: "sharesOutstanding", label: "Shares outstanding", unit: "count" },
-	{ field: "sharesChange1y", label: "Shares, 1Y change", unit: "change" },
-];
+/** Writes an amount with the symbol of its currency, such as `$478.8B`. */
+const inCurrency: FigureFormat = (value, currency) =>
+	amountFormat(currency)(value);
 
 /** Writes a share count in short form with two decimals, such as `14.53B`. */
 const COUNT_FORMAT = new Intl.NumberFormat("en-US", {
@@ -96,19 +67,66 @@ const COUNT_FORMAT = new Intl.NumberFormat("en-US", {
 });
 
 /**
+ * The figure of a table column, with its label and tone. An amount column
+ * passes `inCurrency`, because the table writes amounts without a symbol.
+ */
+function fromColumn(
+	column: NumberColumn,
+	format: FigureFormat = (value) => column.format(value),
+): FigureSpec {
+	return {
+		field: column.field,
+		label: column.label,
+		format,
+		toneOf: column.toneOf,
+	};
+}
+
+/** The gold columns of DESIGN.md §7, "Columns", in the order of the table. */
+const FIGURES: readonly FigureSpec[] = [
+	fromColumn(COLUMNS.revenueTtm, inCurrency),
+	fromColumn(COLUMNS.revenueGrowthTtm),
+	{ field: "netIncomeTtm", label: "Net income", format: inCurrency },
+	fromColumn(COLUMNS.grossMarginTtm),
+	fromColumn(COLUMNS.operatingMarginTtm),
+	fromColumn(COLUMNS.netMarginTtm),
+	fromColumn(COLUMNS.freeCashFlowTtm, inCurrency),
+	fromColumn(COLUMNS.freeCashFlowMarginTtm),
+	{
+		field: "researchDevelopmentShareTtm",
+		label: "R&D share",
+		format: formatRatio,
+	},
+	{
+		field: "cashAndInvestments",
+		label: "Cash and investments",
+		format: inCurrency,
+	},
+	{ field: "longTermDebt", label: "Long-term debt", format: inCurrency },
+	fromColumn(COLUMNS.netDebt, inCurrency),
+	{ field: "equity", label: "Equity", format: inCurrency },
+	{
+		field: "sharesOutstanding",
+		label: "Shares outstanding",
+		format: (value) => COUNT_FORMAT.format(value),
+	},
+	fromColumn(COLUMNS.sharesChange1y),
+];
+
+/**
  * The 15 key figures of `row`, in the order of the table. An amount carries
- * the symbol of the row's currency, such as `$478.8B`. Revenue growth and
- * free cash flow take `positive` or `negative` by sign. A flat value and
- * every other figure keep the `foreground` ink.
+ * the symbol of the row's currency, such as `$478.8B`. Each figure reads and
+ * colors its value as its table column does: revenue growth and free cash
+ * flow take `positive` or `negative` by sign, and a flat value is muted.
+ * Every other figure keeps the `foreground` ink.
  */
 export function keyFigures(row: ScreenerRow): KeyFigure[] {
-	const formatAmount = amountFormat(row.currency);
 	return FIGURES.map((spec) => {
 		const value = row[spec.field];
 		return {
 			field: spec.field,
 			label: spec.label,
-			text: value === null ? MISSING : formatFigure(spec, value, formatAmount),
+			text: value === null ? MISSING : spec.format(value, row.currency),
 			ink: figureInk(spec, value),
 		};
 	});
@@ -125,7 +143,6 @@ export function whyItMatched(
 	row: ScreenerRow,
 	filters: FilterState,
 ): MatchReason[] {
-	const formatAmount = amountFormat(row.currency);
 	return describeActiveFilters(filters).map(({ field, label, value }) => {
 		if (field === "search") return searchReason(row, value);
 		const rowField = boundRowField(field);
@@ -136,7 +153,7 @@ export function whyItMatched(
 			value:
 				spec === undefined || rowValue === null
 					? MISSING
-					: formatFigure(spec, rowValue, formatAmount),
+					: spec.format(rowValue, row.currency),
 			bound: value,
 		};
 	});
@@ -153,28 +170,8 @@ function searchReason(row: ScreenerRow, query: string): MatchReason {
 	};
 }
 
-/** Writes `value` in the unit of `spec`. */
-function formatFigure(
-	spec: FigureSpec,
-	value: number,
-	formatAmount: (value: number) => string,
-): string {
-	switch (spec.unit) {
-		case "amount":
-			return formatAmount(value);
-		case "ratio":
-			return formatRatio(value);
-		case "change":
-			return formatSignedRatio(value);
-		case "count":
-			return COUNT_FORMAT.format(value);
-	}
-}
-
 /** The ink class of a figure, or `null` for the `foreground` ink. */
 function figureInk(spec: FigureSpec, value: number | null): string | null {
 	if (value === null) return MISSING_INK;
-	if (spec.toned === undefined) return null;
-	const tone = changeTone(spec.unit === "change" ? value * 100 : value);
-	return tone === "neutral" ? null : CHANGE_TONE_CLASS[tone];
+	return spec.toneOf ? CHANGE_TONE_CLASS[spec.toneOf(value)] : null;
 }
