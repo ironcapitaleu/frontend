@@ -78,7 +78,7 @@ export function StatementTreeCard({
 	view: PeriodView;
 	/** Every column of the view, newest first. */
 	columns: readonly StatementColumn[];
-	/** The label of the chosen span chip, such as `5Y`. */
+	/** The label of the chosen span chip, such as `5 years`. */
 	span: string;
 	onSpan: (span: string) => void;
 	periodSwitch: React.ReactNode;

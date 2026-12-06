@@ -57,19 +57,22 @@ export interface SpanOption {
 export const SPAN_OPTIONS: Readonly<Record<PeriodView, readonly SpanOption[]>> =
 	{
 		annual: [
-			{ label: "3Y", count: 3 },
-			{ label: "5Y", count: 5 },
-			{ label: "10Y", count: 10 },
+			{ label: "3 years", count: 3 },
+			{ label: "5 years", count: 5 },
+			{ label: "10 years", count: 10 },
 			{ label: "All", count: null },
 		],
 		quarterly: [
-			{ label: "4Q", count: 4 },
-			{ label: "8Q", count: 8 },
-			{ label: "12Q", count: 12 },
+			{ label: "1 year", count: 4 },
+			{ label: "2 years", count: 8 },
+			{ label: "3 years", count: 12 },
 		],
 	};
 
-/** The span that a view opens with: 3Y or 4Q on a phone, 5Y or 8Q on a desktop. */
+/**
+ * The span that a view opens with: the shortest on a phone, and the second
+ * (5 years or 2 years) on a desktop.
+ */
 export function defaultSpan(view: PeriodView, phone: boolean): string {
 	return SPAN_OPTIONS[view][phone ? 0 : 1].label;
 }

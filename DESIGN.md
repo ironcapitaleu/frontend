@@ -1006,8 +1006,9 @@ the table too. A cost, a capital expenditure, a share repurchase, and a
 dividend read below zero.
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
-(3Y, 5Y, 10Y, All, or 4Q, 8Q, 12Q), and "Expand all". A desktop opens with
-5Y or 8Q, and a phone with 3Y or 4Q. The columns run newest first. In the
+after the word "Show" (3 years, 5 years, 10 years, or All, and 1 year, 2
+years, or 3 years in the quarterly view), and "Expand all". A desktop opens
+with 5 years or 2 years, and a phone with the shortest span. The columns run newest first. In the
 annual view, a TTM column comes first when the latest quarter ends after the
 latest fiscal year ([ADR 0021](./docs/adr/0021-open-the-annual-table-with-ttm.md)).
 It sums the latest four quarters. On the balance sheet it reads "Latest" and
