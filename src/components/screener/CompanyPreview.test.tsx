@@ -8,6 +8,7 @@ import {
 import { render, screen } from "@/test/render";
 
 import { CompanyPreview, identityLine } from "./CompanyPreview";
+import { EMPTY_FILTERS } from "./screener.logic";
 
 const apple = GOLD_SCREENER_ROWS[0];
 
@@ -44,6 +45,7 @@ describe("CompanyPreview", () => {
 		render(
 			<CompanyPreview
 				row={apple}
+				filters={EMPTY_FILTERS}
 				hasCompanyPage
 				open
 				onOpenChange={onOpenChange}
@@ -62,6 +64,7 @@ describe("CompanyPreview", () => {
 		render(
 			<CompanyPreview
 				row={null}
+				filters={EMPTY_FILTERS}
 				hasCompanyPage={false}
 				open
 				onOpenChange={() => {}}
@@ -80,6 +83,7 @@ describe("CompanyPreview", () => {
 		render(
 			<CompanyPreview
 				row={apple}
+				filters={EMPTY_FILTERS}
 				hasCompanyPage
 				open
 				onOpenChange={() => {}}
@@ -99,6 +103,7 @@ describe("CompanyPreview", () => {
 		render(
 			<CompanyPreview
 				row={apple}
+				filters={EMPTY_FILTERS}
 				hasCompanyPage={false}
 				open
 				onOpenChange={() => {}}
@@ -127,6 +132,7 @@ describe("CompanyPreview", () => {
 		render(
 			<CompanyPreview
 				row={apple}
+				filters={EMPTY_FILTERS}
 				hasCompanyPage={null}
 				open
 				onOpenChange={() => {}}

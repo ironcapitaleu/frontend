@@ -717,7 +717,9 @@ The preview is a side sheet with these parts, from top to bottom:
 1. **Title.** The company name in `font-classic`, then the ticker, the CIK,
    and the end of the TTM period in mono.
 2. **Why it matched.** One line per active filter, with the value of the
-   company and the bound.
+   company and the bound, such as "Operating margin 33.0%, filter ≥ 30%". A
+   search names the ticker or the name that holds the text. With no active
+   filter, the part does not show.
 3. **Key figures.** Every gold column of the table, in a three-column grid.
    A flow reads over the TTM period, and a balance at the latest quarter end.
    The 1-year change in shares is `shares_change_1y` as `gold/DESIGN.md`

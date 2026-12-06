@@ -116,22 +116,12 @@ export function cardText(span: string, name: string, unit: string): CardText {
 	};
 }
 
-/**
- * Returns the writer of an amount in `currency`, the ISO code of the filing
- * currency. It writes the short form with the symbol of the currency, such
- * as `$416.2B`, `€750.0M`, or `−$34.8B`. The tooltip and the "Data" table
- * show it. The value axis keeps plain numbers, and the caption names the code.
- */
-export function amountFormat(currency: string): (value: number) => string {
-	const compact = new Intl.NumberFormat("en-US", {
-		style: "currency",
-		currency,
-		notation: "compact",
-		minimumFractionDigits: 1,
-		maximumFractionDigits: 1,
-	});
-	return (value) => compact.format(value).replace("-", "−");
-}
+// Deviation from AGENTS.md, "Codebase-Wide Propagation": the company tabs
+// still import `amountFormat` from here, because open PRs change
+// statementTable.ts and segmentCards.ts. Once they merge, move every import
+// of `amountFormat` from "./chartSeries" to "@/components/screener/format",
+// then delete this line.
+export { amountFormat } from "@/components/screener/format";
 
 /** Writes a ratio as a percent, such as `27.6%` for `0.276`. */
 export function formatPercent(value: number): string {
