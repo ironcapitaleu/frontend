@@ -58,7 +58,8 @@ const FIRST_COLUMN =
  * table whose totals roll up their lines. The toolbar holds the Annual /
  * Quarterly switch, the span chips, and "Expand all". The columns run
  * newest first, after a TTM column when there is one. Each row ends in a
- * trend of the latest periods of the view. A row of amounts carries a tick
+ * trend of the latest periods of the view, whose bars light and pin their
+ * periods like the headers. A row of amounts carries a tick
  * box that charts it in card 2.2, in the color of its slot. A period header
  * pins its period for the cards below, and a pinned column carries a
  * `primary` rule. The period that another card lights fills its column, and
@@ -492,7 +493,13 @@ function StatementTreeRow({
 				);
 			})}
 			<TableCell className="pl-6">
-				<Trend values={trend.map(({ read }) => node.value(read))} />
+				<Trend
+					periods={trend.map((column) => ({
+						key: column.key,
+						value: node.value(column.read),
+					}))}
+					link={link}
+				/>
 			</TableCell>
 		</TableRow>
 	);
@@ -507,18 +514,36 @@ const TREND_PERIODS: Readonly<Record<PeriodView, number>> = {
 const TREND_WIDTH = 120;
 const TREND_HEIGHT = 24;
 
+/** The opacity of the other bars of a trend while the pointer is on one period. */
+const TREND_FADED = 0.4;
+
 /**
  * The trend of a row: one `chart-1` bar per period, oldest first. A bar of a
- * negative value hangs below the middle. A screen reader skips it, since the
- * cells hold the figures.
+ * negative value hangs below the middle, and a pinned period draws its bar in
+ * `primary`. The pointer on a period lights it, like a period header: its bar
+ * stays and the other bars fade, and its column of the table fills. A click
+ * pins the period, and ⌘ or Ctrl adds it. A screen reader skips the trend,
+ * and the keyboard skips it too, since the period headers pin the same
+ * periods.
  */
-function Trend({ values }: { values: readonly (number | null)[] }) {
-	const largest = Math.max(...values.map((value) => Math.abs(value ?? 0)), 0);
+function Trend({
+	periods,
+	link,
+}: {
+	periods: readonly { key: string; value: number | null }[];
+	link: TableLink;
+}) {
+	const pointer = React.useRef("mouse");
+	const largest = Math.max(
+		...periods.map(({ value }) => Math.abs(value ?? 0)),
+		0,
+	);
 	if (largest === 0) return null;
-	const negative = values.some((value) => value !== null && value < 0);
+	const negative = periods.some(({ value }) => value !== null && value < 0);
 	const zero = negative ? TREND_HEIGHT / 2 : TREND_HEIGHT;
 	const scale = zero / largest;
-	const step = TREND_WIDTH / values.length;
+	const step = TREND_WIDTH / periods.length;
+	const lit = periods.some(({ key }) => key === link.lit) ? link.lit : null;
 	return (
 		<svg
 			aria-hidden="true"
@@ -526,22 +551,46 @@ function Trend({ values }: { values: readonly (number | null)[] }) {
 			width={TREND_WIDTH}
 			height={TREND_HEIGHT}
 			viewBox={`0 0 ${TREND_WIDTH} ${TREND_HEIGHT}`}
-			className="ml-auto block"
+			className="ml-auto block cursor-pointer"
+			onPointerDown={(event) => {
+				pointer.current = event.pointerType;
+			}}
 		>
-			{values.map((value, index) => {
+			{periods.map(({ key, value }, index) => {
 				const height =
 					value === null ? 0 : Math.max(Math.abs(value) * scale, 1);
 				return (
-					<rect
-						// biome-ignore lint/suspicious/noArrayIndexKey: one bar per period, in a fixed order.
-						key={index}
-						x={index * step + step * 0.1}
-						width={Math.max(step * 0.8, 1)}
-						y={(value ?? 0) >= 0 ? zero - height : zero}
-						height={height}
-						rx={1}
-						className="fill-chart-1"
-					/>
+					// biome-ignore lint/a11y/noStaticElementInteractions: the period headers are the keyboard path to the same pins.
+					<g
+						key={key}
+						data-period={key}
+						opacity={lit !== null && key !== lit ? TREND_FADED : 1}
+						onMouseEnter={() => link.onLight(key)}
+						onClick={(event) =>
+							link.onPin(
+								key,
+								event.metaKey || event.ctrlKey || pointer.current === "touch",
+							)
+						}
+					>
+						<rect
+							x={index * step}
+							width={step}
+							height={TREND_HEIGHT}
+							className="fill-transparent"
+						/>
+						<rect
+							data-part="trend-bar"
+							x={index * step + step * 0.1}
+							width={Math.max(step * 0.8, 1)}
+							y={(value ?? 0) >= 0 ? zero - height : zero}
+							height={height}
+							rx={1}
+							className={
+								link.pins.includes(key) ? "fill-primary" : "fill-chart-1"
+							}
+						/>
+					</g>
 				);
 			})}
 		</svg>

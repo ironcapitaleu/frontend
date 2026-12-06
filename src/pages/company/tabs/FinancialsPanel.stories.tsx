@@ -394,7 +394,7 @@ export const TrendOfLatestQuarters: Story = {
 
 		const expectedResult = 12;
 
-		const result = row.querySelectorAll('[data-part="trend"] rect').length;
+		const result = row.querySelectorAll('[data-part="trend-bar"]').length;
 
 		await expect(result).toBe(expectedResult);
 	},
@@ -996,6 +996,56 @@ export const LinkedHover: Story = {
 			lit: header.closest("th")?.classList.contains("bg-accent") ?? false,
 			faded: chart.querySelector('[data-period][opacity="0.4"]') !== null,
 		}));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px. The pointer on the newest
+ * bar of the trend of total revenue lights the FY2026 column and fades the
+ * other bars of the trend. A click on the bar pins FY2026 and draws the bar
+ * in `primary`, and a Ctrl click on the bar before it adds FY2025.
+ */
+export const PinPeriodsByTrend: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const trend = canvas
+			.getByRole("rowheader", { name: "Total revenue" })
+			.closest("tr")
+			?.querySelector('[data-part="trend"]') as SVGElement;
+		const bars = trend.querySelectorAll("g[data-period]");
+		const newest = bars[bars.length - 1] as SVGGElement;
+		await userEvent.hover(newest);
+		const header = canvas.getByRole("button", { name: /^FY2026/ });
+		const { lit, faded } = await waitFor(() => {
+			const found = {
+				lit: header.closest("th")?.classList.contains("bg-accent") ?? false,
+				faded: trend.querySelectorAll('g[opacity="0.4"]').length,
+			};
+			if (!found.lit) throw new Error("Not lit yet");
+			return found;
+		});
+		fireEvent.click(newest);
+		const pinnedBar = newest
+			.querySelector('[data-part="trend-bar"]')
+			?.classList.contains("fill-primary");
+		fireEvent.click(bars[bars.length - 2] as SVGGElement, { ctrlKey: true });
+
+		const expectedResult = {
+			lit: true,
+			faded: bars.length - 1,
+			pinnedBar: true,
+			pinned: ["FY2026Sep 2026", "FY2025Sep 2025"],
+		};
+
+		const result = {
+			lit,
+			faded,
+			pinnedBar,
+			pinned: pinnedHeaders(canvasElement),
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},
