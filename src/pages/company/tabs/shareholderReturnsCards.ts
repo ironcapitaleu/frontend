@@ -7,6 +7,7 @@ import { formatSignedRatio } from "../../../components/screener/format";
 import type {
 	CompanyFile,
 	FinancialsBlock,
+	ShareCount,
 } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
 import {
@@ -39,12 +40,20 @@ export interface ShareCountCard extends CardHead {
 	readonly data: ChartSeriesProps;
 }
 
-/** Card 4.2 or 4.3: two lines on one currency axis. */
+/** Card 4.2: the change in shares over a range of quarters that the reader picks on card 4.1. */
+export interface ShareBridgeCard {
+	readonly number: string;
+	readonly title: string;
+	/** The share counts of the file, oldest first. */
+	readonly counts: readonly ShareCount[];
+}
+
+/** Card 4.3 or 4.4: two lines on one currency axis. */
 export interface LinesCard extends CardHead {
 	readonly data: ChartSeriesProps;
 }
 
-/** Card 4.3 adds the share of free cash flow returned in its latest year. */
+/** Card 4.4 adds the share of free cash flow returned in its latest year. */
 export interface CashReturnedCard extends LinesCard {
 	/** The share of free cash flow returned, or `null` when no year has one. */
 	readonly ratio: number | null;
@@ -55,14 +64,15 @@ export interface CashReturnedCard extends LinesCard {
 /** The cards of Shareholder returns, ready to draw. */
 export interface ShareholderReturnsCards {
 	readonly shareCount: ShareCountCard;
+	readonly shareBridge: ShareBridgeCard;
 	readonly repurchasesVsCompensation: LinesCard;
 	readonly cashReturned: CashReturnedCard;
 }
 
 /**
- * Returns cards 4.1 to 4.3 of Shareholder returns (DESIGN.md §8 "Shareholder
- * Returns"). Card 4.1 reads the quarterly shares of the file. Cards 4.2 and
- * 4.3 read every fiscal year of the annual block.
+ * Returns cards 4.1 to 4.4 of Shareholder returns (DESIGN.md §8 "Shareholder
+ * Returns"). Cards 4.1 and 4.2 read the quarterly shares of the file. Cards
+ * 4.3 and 4.4 read every fiscal year of the annual block.
  */
 export function shareholderReturnsCards(
 	file: CompanyFile,
@@ -71,8 +81,13 @@ export function shareholderReturnsCards(
 	const amount = amountFormat(file.company.currency);
 	return {
 		shareCount: shareCountCard(file),
-		repurchasesVsCompensation: {
+		shareBridge: {
 			number: "4.2",
+			title: "Share Count Bridge",
+			counts: file.shares,
+		},
+		repurchasesVsCompensation: {
+			number: "4.3",
 			title: "Repurchases vs Stock-Based Compensation",
 			...annualText(block, "Repurchases and stock-based compensation", file),
 			data: annualData(block, [
@@ -143,7 +158,7 @@ function cashReturnedCard(
 		-1,
 	);
 	return {
-		number: "4.3",
+		number: "4.4",
 		title: "Free Cash Flow vs Cash Returned",
 		...annualText(block, "Free cash flow and cash returned", file),
 		data: annualData(block, [
@@ -197,7 +212,7 @@ export function returnsToFreeCashFlow(
 const FULL_COUNT = new Intl.NumberFormat("en-US");
 
 /** Adds a `+` before a figure that has no minus, such as `+120M`. */
-function signed(text: string): string {
+export function signed(text: string): string {
 	return text.startsWith("−") ? text : `+${text}`;
 }
 

@@ -25,16 +25,18 @@ function cardsWithShares(counts: number[]) {
 }
 
 describe("shareholderReturnsCards", () => {
-	it("should number and title the three cards as DESIGN.md §8 does when the file is Apple's", () => {
+	it("should number and title the four cards as DESIGN.md §8 does when the file is Apple's", () => {
 		const expectedResult = [
 			"4.1 Shares Outstanding",
-			"4.2 Repurchases vs Stock-Based Compensation",
-			"4.3 Free Cash Flow vs Cash Returned",
+			"4.2 Share Count Bridge",
+			"4.3 Repurchases vs Stock-Based Compensation",
+			"4.4 Free Cash Flow vs Cash Returned",
 		];
 
 		const cards = shareholderReturnsCards(apple);
 		const result = [
 			cards.shareCount,
+			cards.shareBridge,
 			cards.repurchasesVsCompensation,
 			cards.cashReturned,
 		].map(({ number, title }) => `${number} ${title}`);
@@ -80,7 +82,7 @@ describe("shareholderReturnsCards", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should draw repurchases first and stock-based compensation second on card 4.2 when the file is Apple's", () => {
+	it("should draw repurchases first and stock-based compensation second on card 4.3 when the file is Apple's", () => {
 		const expectedResult = ["Repurchases", "Stock-based compensation"];
 
 		const result = shareholderReturnsCards(

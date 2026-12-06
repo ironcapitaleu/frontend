@@ -23,6 +23,7 @@ import {
 import type { FiscalPeriod } from "../../../lib/company/companyFile";
 import { cn } from "../../../lib/utils";
 import {
+	type BridgeAxis,
 	type BridgeRow,
 	type BarSpan,
 	barSpan,
@@ -134,23 +135,39 @@ export function BridgeCard({
 	);
 }
 
+/** Props for {@link BridgeTable}. */
+export interface BridgeTableProps {
+	readonly bridge: Bridge;
+	/** Writes the amount of a row, such as `$145.1B`. */
+	readonly format: (value: number) => string;
+	/** The id of the element that names the table. */
+	readonly labelledBy: string;
+	/** Gets the key of the row under the pointer, or `null` when the pointer leaves the table. */
+	readonly onLightRow?: (key: string | null) => void;
+	/** The span of the bars. Leave it out for {@link bridgeAxis}. */
+	readonly axis?: BridgeAxis;
+	/** The color of the bar of a row. Leave it out for {@link bridgeColor}. */
+	readonly colorOf?: (row: BridgeRow) => string;
+	/** Writes the text beside the bar of a row. Leave it out to write the amount with `format`. */
+	readonly describe?: (row: BridgeRow) => string;
+}
+
 /**
- * The rows of the bridge as a table: the line, its bar, and its amount. The
- * bars share one axis, bounded by {@link bridgeAxis}. When the axis reaches
- * below zero, a faint tint covers that part of every row.
+ * The rows of a bridge as a table: the line, its bar, and its amount. The
+ * bars share one axis, bounded by {@link bridgeAxis} unless `axis` sets it.
+ * When the axis reaches below zero, a faint tint covers that part of every
+ * row. When it starts above zero, no zero line draws, and each bar from zero
+ * ends in a break mark at the low end.
  */
-function BridgeTable({
+export function BridgeTable({
 	bridge,
 	format,
 	labelledBy,
 	onLightRow,
-}: {
-	bridge: Bridge;
-	format: (value: number) => string;
-	labelledBy: string;
-	onLightRow?: (key: string | null) => void;
-}) {
-	const axis = bridgeAxis(bridge);
+	axis = bridgeAxis(bridge),
+	colorOf = bridgeColor,
+	describe = (row) => format(row.value),
+}: BridgeTableProps) {
 	const place = (value: number) => placeOnAxis(value, axis);
 	const row = (one: BridgeRow) => (
 		<BridgeBar
@@ -159,7 +176,9 @@ function BridgeTable({
 			derived={bridge.derived}
 			cut={cutEnds(one, axis)}
 			span={barSpan(one, axis)}
-			format={format}
+			fill={colorOf(one)}
+			text={describe(one)}
+			zeroOnAxis={axis.low <= 0 && axis.high >= 0}
 			place={place}
 			onLight={() => onLightRow?.(one.key)}
 		/>
@@ -208,7 +227,9 @@ function BridgeBar({
 	derived,
 	cut,
 	span,
-	format,
+	fill,
+	text,
+	zeroOnAxis,
 	place,
 	onLight,
 }: {
@@ -216,11 +237,13 @@ function BridgeBar({
 	derived: boolean;
 	cut: CutEnds;
 	span: BarSpan;
-	format: (value: number) => string;
+	fill: string;
+	text: string;
+	/** `false` when the axis starts above zero, so no zero line draws. */
+	zeroOnAxis: boolean;
 	place: (value: number) => number;
 	onLight: () => void;
 }) {
-	const fill = bridgeColor(row);
 	const { left, width } = span;
 	const zero = place(0);
 	return (
@@ -243,10 +266,12 @@ function BridgeBar({
 						style={{ width: `${zero}%` }}
 					/>
 				)}
-				<span
-					className="absolute inset-y-0 w-px bg-foreground"
-					style={{ left: `${zero}%` }}
-				/>
+				{zeroOnAxis && (
+					<span
+						className="absolute inset-y-0 w-px bg-foreground"
+						style={{ left: `${zero}%` }}
+					/>
+				)}
 				{!row.fromZero && (
 					<span
 						data-part="step-start"
@@ -274,7 +299,7 @@ function BridgeBar({
 					row.total && "font-semibold",
 				)}
 			>
-				{format(row.value)}
+				{text}
 			</td>
 		</tr>
 	);

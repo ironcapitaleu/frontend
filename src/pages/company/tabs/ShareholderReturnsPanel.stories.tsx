@@ -28,7 +28,7 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Shareholder returns cards 4.1 to 4.3 on the gold company files of Apple,
+ * Shareholder returns cards 4.1 to 4.4 on the gold company files of Apple,
  * Meta, and Amazon. Each company shows in both themes at 1280 px and at
  * 390 px.
  */
@@ -91,8 +91,9 @@ export const Apple: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = [
 			SHARE_COUNT,
-			"4.2 Repurchases vs Stock-Based Compensation",
-			"4.3 Free Cash Flow vs Cash Returned",
+			"4.2 Share Count Bridge",
+			"4.3 Repurchases vs Stock-Based Compensation",
+			"4.4 Free Cash Flow vs Cash Returned",
 		];
 
 		const result = within(canvasElement)
@@ -125,6 +126,51 @@ export const AppleDark: Story = {
 		});
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Sends a mouse event of `type` to the middle of the bar of `period` in `chart`. */
+function mouseOn(chart: Element, type: string, period: number) {
+	const bar = chart.querySelector(`[data-period="${period}"]`);
+	if (!bar) throw new Error(`No bar for period ${period}`);
+	const { left, top, width, height } = bar.getBoundingClientRect();
+	bar.dispatchEvent(
+		new PointerEvent(type, {
+			bubbles: true,
+			button: 0,
+			clientX: left + width / 2,
+			clientY: top + height / 2,
+			pointerType: "mouse",
+		}),
+	);
+}
+
+/**
+ * Play test: Apple at 1280 px, in the light theme. A drag across the latest
+ * three quarters of the shares sets card 4.2 to those quarters: a count, two
+ * steps, and a count.
+ */
+export const AppleRange: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const [levels] = await shareCharts(canvasElement);
+		const latest = levels.querySelectorAll("[data-period]").length - 1;
+		mouseOn(levels, "pointerdown", latest - 2);
+		mouseOn(levels, "pointermove", latest);
+		mouseOn(levels, "pointerup", latest);
+		const bridge = within(canvasElement).getByRole("region", {
+			name: "4.2 Share Count Bridge",
+		});
+
+		const expectedResult = 4;
+
+		const result = await waitFor(() => {
+			const rows = within(bridge).getAllByRole("row").length;
+			if (rows !== 4) throw new Error(`${rows} rows`);
+			return rows;
+		});
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
@@ -176,7 +222,7 @@ export const MetaPlatformsOnPhoneDark: Story = {
 
 /**
  * Play test: Amazon at 1280 px, in the light theme. Amazon reports no
- * repurchases in its latest fiscal year, so the legend of card 4.2 shows a
+ * repurchases in its latest fiscal year, so the legend of card 4.3 shows a
  * dash for them.
  */
 export const Amazon: Story = {
@@ -184,7 +230,7 @@ export const Amazon: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
-			name: "4.2 Repurchases vs Stock-Based Compensation",
+			name: "4.3 Repurchases vs Stock-Based Compensation",
 		});
 
 		const expectedResult = "Repurchases, —";

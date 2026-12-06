@@ -10,13 +10,15 @@ export type BridgeSectionKey = "operating" | "investing" | "financing";
 
 /**
  * What a bridge row draws: a step of a section of the cash bridge, the free
- * cash flow, the net change in cash, or a row of the income bridge.
+ * cash flow, the net change in cash, a row of the income bridge, or a row of
+ * the share count bridge.
  */
 export type BridgeTone =
 	| BridgeSectionKey
 	| "freeCashFlow"
 	| "netChange"
-	| "income";
+	| "income"
+	| "shares";
 
 /** One row of the bridge, a bar that runs from `from` to `to`. */
 export interface BridgeRow {
