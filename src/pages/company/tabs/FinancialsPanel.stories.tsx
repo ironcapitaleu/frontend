@@ -31,9 +31,10 @@ const WIDTHS = {
 
 /**
  * The Financials panel on the gold company file of Apple: the statement
- * switch, the Annual / Quarterly switch, the "Download CSV" button, and card
- * 2.2. Each statement shows annual and quarterly, in both themes, at 1280 px
- * and at 390 px.
+ * switch, the Annual / Quarterly switch, the "Download CSV" button, and the
+ * cards of each statement. The cash flow adds the cash bridge and free cash
+ * flow against another measure. Each statement shows annual and quarterly, in
+ * both themes, at 1280 px and at 390 px.
  */
 const meta: Meta<typeof FinancialsPanel> = {
 	title: "Pages/CompanyPage/FinancialsPanel",
@@ -65,11 +66,23 @@ const TABLE_CAPTIONS: Record<PeriodView, string> = {
 	quarterly: "Q2 FY2014 to Q4 FY2026 · newest first",
 };
 
+/** The card titles of each statement, top to bottom. The last card is the table. */
+function cardTitles(statement: StatementKey, title: string): string[] {
+	return statement === "cashFlow"
+		? [
+				"2.1 Cash Flow",
+				"2.2 Cash Bridge",
+				"2.3 Free Cash Flow vs Net Income",
+				"2.4 Cash Flow Table",
+			]
+		: [`2.1 ${title}`, `2.2 ${title} Table`];
+}
+
 /**
  * A story of `statement` in `view`, in `theme` at `width`. Its play test
  * first presses another statement, then this one. It checks that this
- * statement is pressed, and the title and the caption of card 2.2, which
- * names the periods of the view.
+ * statement is pressed, the titles of its cards, and the caption of the
+ * table, which names the periods of the view.
  */
 function statementStory(
 	statement: StatementKey,
@@ -88,14 +101,22 @@ function statementStory(
 			const canvas = within(canvasElement);
 			await userEvent.click(canvas.getByRole("button", { name: other.label }));
 			await userEvent.click(canvas.getByRole("button", { name: label }));
-			const card = canvas.getByRole("region", { name: `2.2 ${title} Table` });
+			const titles = cardTitles(statement, title);
+			const card = canvas.getByRole("region", { name: titles.at(-1) });
 
-			const expectedResult = { pressed: "true", caption: TABLE_CAPTIONS[view] };
+			const expectedResult = {
+				pressed: "true",
+				titles,
+				caption: TABLE_CAPTIONS[view],
+			};
 
 			const result = {
 				pressed: canvas
 					.getByRole("button", { name: label })
 					.getAttribute("aria-pressed"),
+				titles: canvas
+					.getAllByRole("heading", { level: 2 })
+					.map((heading) => heading.textContent),
 				caption: card.querySelector('[data-slot="card-description"]')
 					?.textContent,
 			};
@@ -361,5 +382,111 @@ export const ScrollsWithFixedLines: Story = {
 		});
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's quarterly income statement at 1280 px. Card 2.1 draws
+ * the latest 20 quarters, and its legend names "Derived quarter".
+ */
+export const ChartOfLatestQuarters: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(
+			within(canvasElement).getByRole("region", {
+				name: "2.1 Income Statement",
+			}),
+		);
+
+		const expectedResult = {
+			caption: "Q1 FY2022 to Q4 FY2026 · USD",
+			legend: true,
+		};
+
+		const result = {
+			caption: card.getByText(/· USD$/).textContent,
+			legend: (await card.findAllByText("Derived quarter")).length > 0,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's cash flow at 1280 px. Choosing FY2025 in the select of
+ * card 2.2 draws the bridge of that year, and card 2.3 states its ratio.
+ */
+export const BridgeOfChosenPeriod: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		await userEvent.click(
+			canvas.getByRole("combobox", { name: "Period of the bridge" }),
+		);
+		await userEvent.click(await page.findByRole("option", { name: "FY2025" }));
+		const bridge = within(
+			canvas.getByRole("table", { name: "2.2 Cash Bridge" }),
+		);
+
+		const expectedResult = { netIncome: "$112.0B", ratio: true };
+
+		const result = await waitFor(() => ({
+			netIncome: within(
+				bridge
+					.getByRole("rowheader", { name: "Net income" })
+					.closest("tr") as HTMLElement,
+			).getByRole("cell", { name: /\$/ }).textContent,
+			ratio: canvas.queryByText(/· FY2025$/) !== null,
+		}));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's cash flow at 1280 px. Pressing "Debt" in card 2.3 sets
+ * free cash flow against the long-term debt and states the years that repay it.
+ */
+export const FreeCashFlowAgainstDebt: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Debt" }));
+
+		const expectedResult = { title: true, years: true };
+
+		const result = {
+			title:
+				canvas.queryByRole("heading", {
+					name: "2.3 Free Cash Flow vs Debt",
+				}) !== null,
+			years: canvas.queryByText("0.5 years") !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's quarterly cash flow at 390 px. Q4 FY2026 is a derived
+ * quarter, so the bridge says why its bars are hatched.
+ */
+export const DerivedBridgeOnPhone: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+
+		const expectedResult = true;
+
+		const result =
+			canvas.queryByText(/Q4 FY2026 is a derived quarter/) !== null;
+
+		await expect(result).toBe(expectedResult);
 	},
 };

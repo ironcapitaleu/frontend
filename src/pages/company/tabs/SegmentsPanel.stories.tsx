@@ -264,28 +264,21 @@ export const Alphabet: Story = {
 };
 
 /**
- * Play test: Alphabet at 1280 px, in the light theme. Eleven fiscal years do
- * not fit under card 3.2, so its axis prints every second year, evenly, and
- * ends on the latest year.
+ * Play test: Alphabet at 390 px, in the light theme. Eleven fiscal years do
+ * not fit under card 3.2 on a phone, so its axis prints every second year,
+ * evenly, and ends on the latest year.
  */
 export const AlphabetPeriodLabels: Story = {
 	args: { file: alphabet },
-	globals: { ...desktop, theme: "light" },
+	globals: { ...phone, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
 			name: "3.2 Operating Income by Segment",
 		});
 
-		const expectedResult = [
-			"FY2015",
-			"FY2017",
-			"FY2019",
-			"FY2021",
-			"FY2023",
-			"FY2025",
-		];
+		const expectedResult = ["FY15", "FY17", "FY19", "FY21", "FY23", "FY25"];
 
-		const result = await periodLabels(card, "FY2025");
+		const result = await periodLabels(card, "FY25");
 
 		await expect(result).toEqual(expectedResult);
 	},

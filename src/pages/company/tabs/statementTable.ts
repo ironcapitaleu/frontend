@@ -8,7 +8,7 @@ import type {
 import { derivedQuarters } from "../../../lib/company/derivedQuarters";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
-import { amountFormat, periodSpan } from "./overviewCards";
+import { amountFormat, periodSpan } from "./chartSeries";
 
 /** A statement of the Financials tab. */
 export type StatementKey = "income" | "balance" | "cashFlow";

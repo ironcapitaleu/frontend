@@ -211,6 +211,10 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **A level over time is a line.** Margins, the R&D share, other shares that
   never pass 100%, and shares outstanding draw straight segments between the
   periods. A line is never smoothed, and a single line has no area fill.
+- **Free cash flow against another amount is two lines** on Financials card
+  2.3, such as free cash flow and net income on one dollar axis.
+  [ADR 0019](./docs/adr/0019-free-cash-flow-against-an-amount-as-lines.md)
+  records why.
 - **One value axis.** A chart never has two value scales. Two measures of a
   different unit go in two charts.
 - **Bars start at zero.** The value axis of a bar chart holds zero. A negative
@@ -253,13 +257,14 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   symbol. The caption of the chart names the unit and the ISO code of the
   currency, such as `USD`. The tooltip and the "Data" table write an amount
   with the symbol of that currency, such as `$416.2B` or `€750.0M`.
-- **Period labels** on a chart of one company name the fiscal year, such as
-  `FY2025`. On a quarterly axis, the label names the quarter, such as
-  `Q3 FY2025`, and the axis prints one label per fiscal year. When the
+- **Period labels** on the axis of a chart of one company name the fiscal
+  year with two digits, such as `FY25`. A quarterly axis prints one label per
+  fiscal year, at the latest quarter of that year in the chart. When the
   labels do not fit, the axis prints every nth label, so the gaps stay even.
   It keeps at least 16 px between two labels and always prints the latest
-  period. Side by Side
-  (§9) names calendar years on a date axis, even with one company held.
+  period. The tooltip and the "Data" table keep the full label, such as
+  `FY2025` or `Q3 FY2025`. Side by Side (§9) names calendar years on a date
+  axis, even with one company held.
 - **No draw-in motion.** A chart does not animate on load. A change of period
   or company redraws at once.
 
@@ -768,10 +773,10 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the five tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.4.
-> Financials has its controls and card 2.2. Segments draws cards 3.1 to
-> 3.4. Each other tab shows an empty panel until the build ticket of the
-> tab in the "Company page" milestone of the MVP Integration epic draws
-> its cards.
+> Financials draws cards 2.1 to 2.4 for the cash flow, and 2.1 and 2.2 for
+> the other statements. Segments draws cards 3.1 to 3.4. Each other tab
+> shows an empty panel until the build ticket of the tab in the "Company
+> page" milestone of the MVP Integration epic draws its cards.
 
 The company page is part of the product machinery, so the modern pole leads.
 The company name in the masthead is in `font-classic`. The name speaks about
@@ -855,7 +860,8 @@ list them.
   derived quarters, such as 38 of Apple's 51.
 - **The period window.** An annual chart shows every fiscal year of the file,
   from 2014. A quarterly chart shows the latest 20 quarters, five fiscal
-  years. The "Data" table and the statement table hold every period.
+  years. On a phone, the charts of Financials show the latest 5 fiscal years
+  or 8 quarters. The "Data" table and the statement table hold every period.
 - **Period labels.** The page dates each period by its period end minus
   7 days, so a 52/53-week year that ends a few days into the next month
   keeps its month. A fiscal year takes the year of that date, such as
@@ -959,16 +965,21 @@ The controls hold the statement switch (Income statement, Balance sheet, Cash
 flow) and the Annual / Quarterly switch on the left, and the "Download CSV"
 button on the right.
 
+The income statement and the balance sheet show two cards. The cash flow
+shows four.
+
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
 | 2.1 The statement chart | Bars, three series, both columns | See the next table |
-| 2.2 The statement table | A table, both columns | See the next table |
+| 2.2 Cash Bridge (cash flow) | One bar per row, one column | See "The cash bridge" |
+| 2.3 Free Cash Flow vs … (cash flow) | Lines, one column | See "Free cash flow against another measure" |
+| 2.2 or 2.4 The statement table | A table, both columns | See the next table |
 
 | Statement | Chart series | Table rows, top to bottom |
 | --------- | ------------ | ------------------------- |
 | Income statement | `Revenue`, `OperatingIncome`, `NetIncome` | `Revenue`, `CostOfRevenue`, `GrossProfit`, gross margin, `ResearchDevelopment`, `SellingGeneralAdmin`, `OperatingIncome`, operating margin, `PretaxIncome`, `IncomeTaxExpense`, `NetIncome`, net margin, `EarningsPerShareBasic`, `EarningsPerShareDiluted` |
 | Balance sheet | `Assets`, `Liabilities`, `Equity` | `CashAndEquivalents`, `ShortTermInvestments`, `AccountsReceivable`, `Inventory`, `CurrentAssets`, `PropertyPlantEquipment`, `Goodwill`, `IntangibleAssets`, `NonCurrentAssets`, `Assets`, `AccountsPayable`, `CurrentLiabilities`, `LongTermDebt`, `NonCurrentLiabilities`, `Liabilities`, `RetainedEarnings`, `Equity`, `LiabilitiesAndEquity` |
-| Cash flow | `OperatingCashFlow`, `CapitalExpenditures`, free cash flow | `NetIncome`, `DepreciationAmortization`, `ShareBasedCompensation`, `OperatingCashFlow`, `CapitalExpenditures`, free cash flow, `InvestingCashFlow`, `ShareRepurchases`, `DividendsPaid`, `FinancingCashFlow`, `ExchangeRateEffect`, `NetChangeInCash` |
+| Cash flow | `OperatingCashFlow`, `InvestingCashFlow`, `FinancingCashFlow` | `NetIncome`, `DepreciationAmortization`, `ShareBasedCompensation`, `OperatingCashFlow`, `CapitalExpenditures`, free cash flow, `InvestingCashFlow`, `ShareRepurchases`, `DividendsPaid`, `FinancingCashFlow`, `ExchangeRateEffect`, `NetChangeInCash` |
 
 Each name is a line of `financials.*.lines`. The margins and free cash flow are
 the metrics of the same name. A margin sits as a muted, indented row under the
@@ -980,6 +991,42 @@ no value in any period stays off the table. "Download CSV" saves the table of
 the chosen statement and period, every period, newest first. A `Unit` column
 names the currency, the currency per share, or `percent`. Each amount is the
 full value of the file, and a missing value is an empty cell.
+
+**The cash bridge.** Card 2.2 runs from net income to the net change in cash
+for one period, which a select in its header picks. It starts at the latest
+period of the chart. Three sections name their roll-up and its total:
+
+- **Operating**: `NetIncome`, plus `DepreciationAmortization` and
+  `ShareBasedCompensation`, plus "Working capital and other", the rest of
+  `OperatingCashFlow`. Then the total.
+- **Investing**: minus `CapitalExpenditures`, then free cash flow, then the
+  rest of `InvestingCashFlow` as "Other investing".
+- **Financing**: minus `ShareRepurchases` and `DividendsPaid`, then the rest
+  of `FinancingCashFlow` as "Other financing".
+
+Then `ExchangeRateEffect` when it is not zero, and the net change in cash, the
+sum of the roll-ups and the exchange rate effect. The color of a bar says what
+it does to the cash. A step runs from the running total, in `chart-1` when it
+adds cash and in `chart-3` when it takes cash away, whatever its section. A
+total is a `muted-foreground` bar from zero, and free cash flow a `primary`
+one. A step of zero moves no cash and takes the color of a total. The bridge
+has no legend: each row names its line and its signed amount. A missing line
+takes no row, and the "other" row of its section holds its amount. Without net
+income or a roll-up, the card says that the file lacks a line of the bridge.
+The bridge is derived when a line that it reads is a derived quarter. It then
+draws hatched bars, and a line under the bridge says why.
+
+**Free cash flow against another measure.** Card 2.3 sets free cash flow
+against one measure, which a switch picks: net income, capital expenditures,
+long-term debt, the margin, or free cash flow minus share-based compensation.
+It states the ratio of the period of the bridge in large mono figures, such
+as `102.9%` of net income or `0.5 years` of free cash flow to repay the
+long-term debt, then draws the lines. Against debt, the quarterly view sums the
+free cash flow of the latest four quarters. A ratio whose divisor is not above
+zero is a `—`. The caption names the currency, or `percent` for the margin. A
+measure with no value in the window stays off the switch.
+Free cash flow against payouts is card 1.4 on Overview and card 4.2 on
+Shareholder returns, so card 2.3 does not repeat it.
 
 ### Segments
 

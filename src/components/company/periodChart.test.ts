@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ChartSeries } from "./ChartCard";
 import {
 	axisLabels,
+	axisLabelText,
 	endLabelsFit,
 	hasDerived,
 	lineRuns,
@@ -182,6 +183,32 @@ describe("tooltipRows", () => {
 		const result = tooltipRows([REVENUE, netIncome], 1).map(({ key }) => key);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("axisLabelText", () => {
+	it("should write the fiscal year with two digits when the label is a fiscal year", () => {
+		const expectedResult = "FY25";
+
+		const result = axisLabelText("FY2025");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write the fiscal year alone when the label is a quarter", () => {
+		const expectedResult = "FY22";
+
+		const result = axisLabelText("Q4 FY2022");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the label when it names no fiscal year", () => {
+		const expectedResult = "2025";
+
+		const result = axisLabelText("2025");
+
+		expect(result).toBe(expectedResult);
 	});
 });
 

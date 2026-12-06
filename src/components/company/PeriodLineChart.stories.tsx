@@ -9,6 +9,7 @@ import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
 import { formatInUnit } from "./format";
 import { PeriodLineChart } from "./PeriodLineChart";
+import { axisLabelText } from "./periodChart";
 
 /** The latest 20 quarters, five fiscal years (DESIGN.md §8 "The period window"). */
 const QUARTER_WINDOW = 20;
@@ -222,11 +223,14 @@ function endLabelChoice(canvasElement: HTMLElement): Promise<string> {
 	});
 }
 
-/** Moves the mouse over the plot, at the x of the period axis label `label`. */
+/**
+ * Moves the mouse over the plot, at the x of the period axis label of
+ * `label`, which the axis writes in short, such as `FY23` for `Q4 FY2023`.
+ */
 function pointAtPeriod(canvasElement: HTMLElement, label: string) {
 	const tick = [
 		...canvasElement.querySelectorAll(".recharts-xAxis-tick-labels text"),
-	].find((text) => text.textContent === label);
+	].find((text) => text.textContent === axisLabelText(label));
 	const plot = canvasElement.querySelector(".recharts-wrapper");
 	if (!tick || !plot) throw new Error(`No period axis label ${label}`);
 	const { left, width } = tick.getBoundingClientRect();
@@ -290,34 +294,27 @@ export const MarginsAtCardWidth: Story = {
 };
 
 /**
- * Play test: Apple's twelve margins at 640 px. The axis prints every second
+ * Play test: Apple's twelve margins at 320 px. The axis prints every third
  * fiscal year, with even gaps, and always the latest.
  */
 export const EvenPeriodLabels: Story = {
 	args: { ...APPLE_SEGMENT_MARGINS, label: "Operating margin by segment" },
 	decorators: [
 		(Story) => (
-			<div className="w-[640px]">
+			<div className="w-[320px]">
 				<Story />
 			</div>
 		),
 	],
 	play: async ({ canvasElement }) => {
-		const expectedResult = [
-			"FY2016",
-			"FY2018",
-			"FY2020",
-			"FY2022",
-			"FY2024",
-			"FY2026",
-		];
+		const expectedResult = ["FY17", "FY20", "FY23", "FY26"];
 
 		const result = await waitFor(() => {
 			const labels = [
 				...canvasElement.querySelectorAll(".recharts-xAxis-tick-labels text"),
 			].map((label) => label.textContent ?? "");
-			if (labels.at(-1) !== "FY2026") {
-				throw new Error("The period axis does not end on FY2026");
+			if (labels.at(-1) !== "FY26") {
+				throw new Error("The period axis does not end on FY26");
 			}
 			return labels;
 		});

@@ -26,6 +26,7 @@ import type { ChartSeriesProps } from "./ChartCard";
 import { PeriodTooltip } from "./PeriodTooltip";
 import {
 	axisLabels,
+	axisLabelText,
 	type BarBox,
 	type PickedBar,
 	markSpan,
@@ -331,6 +332,7 @@ export function PeriodBarChart({
 							tickLine={false}
 							tickMargin={8}
 							tick={AXIS_TEXT}
+							tickFormatter={axisLabelText}
 						/>
 						<YAxis
 							axisLine={false}
