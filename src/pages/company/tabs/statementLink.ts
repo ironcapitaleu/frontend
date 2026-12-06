@@ -46,7 +46,7 @@ export function toggleTick(
 	slots: ReadonlyMap<string, number>,
 ): Ticks {
 	if (slots.has(key)) return ticks.filter((one) => one !== key);
-	if (slots.size >= TICK_SLOTS || ticks.includes(key)) return ticks;
+	if (slots.size >= TICK_SLOTS) return ticks;
 	return [...ticks, key];
 }
 
