@@ -51,7 +51,7 @@ interface FigureSpec {
 	readonly field: NumericRowField;
 	readonly label: string;
 	readonly format: FigureFormat;
-	/** The tone of a value. DESIGN.md §7 gives one to two figures only. */
+	/** The tone of a value. Only revenue growth and free cash flow have one, as DESIGN.md §7 says. */
 	readonly toneOf?: (value: number) => ChangeTone;
 }
 
@@ -115,9 +115,9 @@ const FIGURES: readonly FigureSpec[] = [
 
 /**
  * The 15 key figures of `row`, in the order of the table. An amount carries
- * the symbol of the row's currency, such as `$478.8B`. Each figure reads and
- * colors its value as its table column does: revenue growth and free cash
- * flow take `positive` or `negative` by sign, and a flat value is muted.
+ * the symbol of the row's currency, such as `$478.8B`. Each figure takes the
+ * ink of its table column: revenue growth and free cash flow take `positive`
+ * or `negative` by sign, and a flat value is muted.
  * Every other figure keeps the `foreground` ink.
  */
 export function keyFigures(row: ScreenerRow): KeyFigure[] {

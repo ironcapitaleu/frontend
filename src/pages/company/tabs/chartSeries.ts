@@ -96,8 +96,11 @@ export function periodSpan(periods: readonly FiscalPeriod[]): string {
 	return first === last ? first.label : `${first.label} to ${last.label}`;
 }
 
-/** The writer of an amount in a currency. It lives with the other shared number formats. */
-export { amountFormat } from "../../../components/screener/format";
+// Deviation from AGENTS.md, "Codebase-Wide Propagation": the company tabs
+// still import `amountFormat` from here, because open PRs change
+// statementTable.ts and segmentCards.ts. Move those imports to
+// "@/components/screener/format" once they merge, then delete this line.
+export { amountFormat } from "@/components/screener/format";
 
 /** Writes a ratio as a percent, such as `27.6%` for `0.276`. */
 export function formatPercent(value: number): string {

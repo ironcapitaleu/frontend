@@ -211,6 +211,37 @@ export const Mobile: Story = {
 };
 
 /**
+ * A phone, and a made-up company that reports in Canadian dollars with large
+ * losses. The longest amounts, such as `−CA$999.9B`, still fit in their
+ * column of the grid.
+ */
+export const MobileInOtherCurrency: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	args: {
+		row: {
+			...microsoft,
+			currency: "CAD",
+			netIncomeTtm: -999.9e9,
+			freeCashFlowTtm: -999.9e9,
+			netDebt: -999.9e9,
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const region = await page.findByRole("region", { name: "Key figures" });
+
+		const expectedResult: string[] = [];
+
+		const result = within(region)
+			.getAllByRole("definition")
+			.filter((value) => value.scrollWidth > value.clientWidth)
+			.map((value) => value.textContent ?? "");
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
  * Focus moves into the open sheet, and Escape asks the page to close it by
  * calling `onOpenChange(false)`.
  */

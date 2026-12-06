@@ -79,10 +79,7 @@ export function formatAmount(value: number): string {
 /**
  * Returns the writer of an amount in `currency`, the ISO code of the filing
  * currency. It writes the short form with the symbol of the currency, such
- * as `$416.2B`, `€750.0M`, or `−$34.8B`. The company charts write their
- * tooltips and "Data" tables with it, and the screener preview its key
- * figures. A value axis keeps plain numbers, and the chart caption names the
- * code.
+ * as `$416.2B`, `€750.0M`, or `−$34.8B`.
  */
 export function amountFormat(currency: string): (value: number) => string {
 	const compact = new Intl.NumberFormat("en-US", {

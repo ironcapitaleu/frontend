@@ -105,7 +105,7 @@ function CompanyPreview({
 							<p className="text-sm text-muted-foreground">
 								Flows over the TTM period, balances at the latest quarter end.
 							</p>
-							<dl className="grid grid-cols-3 gap-x-4 gap-y-3">
+							<dl className="grid grid-cols-3 gap-x-3 gap-y-3 sm:gap-x-4">
 								{keyFigures(row).map((figure) => (
 									<div key={figure.field} className="flex flex-col">
 										<dt className="text-sm text-muted-foreground">
@@ -113,7 +113,7 @@ function CompanyPreview({
 										</dt>
 										<dd
 											className={cn(
-												"font-monospace text-base font-medium",
+												"font-monospace text-sm font-medium sm:text-base",
 												figure.ink,
 											)}
 										>
