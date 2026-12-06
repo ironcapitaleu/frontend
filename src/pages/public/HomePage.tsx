@@ -1,4 +1,4 @@
-import SearchBar from "@/components/SearchBar";
+import HomeSearch from "@/components/HomeSearch";
 import { Heading } from "@/components/ui/heading";
 import { Text } from "@/components/ui/text";
 
@@ -13,7 +13,7 @@ function HeroSection() {
 					Research businesses.
 				</Text>
 			</div>
-			<SearchBar />
+			<HomeSearch />
 		</section>
 	);
 }

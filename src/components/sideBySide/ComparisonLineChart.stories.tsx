@@ -55,6 +55,14 @@ const meta: Meta<typeof ComparisonLineChart> = {
 	],
 };
 
+/** Presses Tab until the plot holds the keyboard focus. The entries of the readout strip come first. */
+async function tabToPlot() {
+	for (let presses = 0; presses < 10; presses += 1) {
+		if (document.activeElement?.getAttribute("role") === "group") return;
+		await userEvent.tab();
+	}
+}
+
 export default meta;
 
 type Story = StoryObj<typeof ComparisonLineChart>;
@@ -96,6 +104,26 @@ export const OneCompanyLight: Story = {
 	globals: { theme: "light" },
 };
 
+/** Play test: a small chart draws no readout strip, as under the main chart. */
+export const Small: Story = {
+	args: { size: "small" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = null;
+
+		const result = within(canvasElement).queryByRole("region", {
+			name: "Legend",
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A small chart in the light theme. */
+export const SmallLight: Story = {
+	args: { size: "small" },
+	globals: { theme: "light" },
+};
+
 /**
  * Play test: the strip and the plot at a phone width. The keyboard opens the
  * tooltip, which sits under the plot, so it covers no point it names. Its slot
@@ -116,7 +144,7 @@ export const Phone: Story = {
 		const hintBefore = canvasElement.querySelector(
 			'[data-slot="comparison-tooltip-hint"]',
 		)?.textContent;
-		await userEvent.tab();
+		await tabToPlot();
 		const tooltip = await waitFor(() => {
 			const found = canvasElement.querySelector<HTMLElement>(
 				'[data-slot="comparison-tooltip"]',
@@ -510,7 +538,7 @@ export const NoPeriodInGap: Story = {
  */
 export const Keyboard: Story = {
 	play: async ({ canvasElement, step }) => {
-		await userEvent.tab();
+		await tabToPlot();
 
 		await step(
 			"Tab shows NVIDIA's year that ended in January 2016",
@@ -558,5 +586,88 @@ export const Keyboard: Story = {
 
 			await expect(result).toBe(expectedResult);
 		});
+	},
+};
+
+/**
+ * Play test: while the tooltip shows, the markers sit on the periods it
+ * names, and the latest-value markers hide.
+ */
+export const MarkersFollowTooltip: Story = {
+	play: async ({ canvasElement }) => {
+		await tabToPlot();
+		const tooltip = await waitFor(() => {
+			const found = canvasElement.querySelector(
+				'[data-slot="comparison-tooltip"]',
+			);
+			if (!found) throw new Error();
+			return found;
+		});
+		const expectedResult = tooltip.querySelectorAll("dt").length;
+
+		const result = canvasElement.querySelectorAll(
+			".recharts-reference-dot",
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a pointer in a gap opens no tooltip, so the latest value keeps its marker. */
+export const GapKeepsLatestMarker: Story = {
+	args: NoPeriodInGap.args,
+	play: async ({ canvasElement }) => {
+		pointAtDate(canvasElement, "2020-09-01");
+		const expectedResult = 1;
+
+		const result = await waitFor(() => {
+			if (canvasElement.querySelector('[data-slot="comparison-tooltip-hint"]'))
+				throw new Error();
+			return canvasElement.querySelectorAll(".recharts-reference-dot").length;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: while the tooltip shows the first stop, the two lone quarters of
+ * Amazon keep their markers. The latest value takes none, and the first
+ * quarter is a loss that the log scale leaves out, so it takes none either.
+ */
+export const LoneMarkersStayWithTooltip: Story = {
+	...LogLoneValues,
+	play: async ({ canvasElement }) => {
+		const expectedResult = 2;
+
+		await tabToPlot();
+		await waitFor(() => {
+			if (!canvasElement.querySelector('[data-slot="comparison-tooltip"]'))
+				throw new Error();
+		});
+		const result = canvasElement.querySelectorAll(
+			".recharts-reference-dot",
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a hover on the line of Apple previews it, so the strip entry of NVIDIA fades. */
+export const HoverPreview: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const hitLines = canvasElement.querySelectorAll<SVGPathElement>(
+			'path[stroke="transparent"]',
+		);
+		// The slots render in order, so the first hit line is Apple, slot 1.
+		await userEvent.hover(hitLines[0]);
+		const result = within(canvasElement)
+			.getByRole("button", { name: /^NVIDIA CORP/ })
+			.classList.contains("opacity-25");
+
+		await expect(result).toBe(expectedResult);
 	},
 };

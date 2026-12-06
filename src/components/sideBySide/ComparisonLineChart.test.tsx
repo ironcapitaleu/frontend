@@ -43,6 +43,13 @@ function tooltipEnds() {
 	);
 }
 
+/** Presses Tab until the plot holds the keyboard focus. The entries of the strip come first. */
+async function tabToPlot(user: ReturnType<typeof userEvent.setup>) {
+	while (document.activeElement?.getAttribute("role") !== "group") {
+		await user.tab();
+	}
+}
+
 describe("ComparisonLineChart", () => {
 	it("should show each company with its latest value in the strip when the chart has two lines", () => {
 		render(
@@ -108,7 +115,7 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 
 		const expectedResult = ["NVIDIA 2016-01-31"];
 
@@ -126,7 +133,7 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		await user.keyboard("{ArrowRight}");
 
 		const expectedResult = ["NVIDIA 2017-01-29", "Amazon 2016-12-31"];
@@ -141,7 +148,7 @@ describe("ComparisonLineChart", () => {
 		render(
 			<ComparisonLineChart label="Revenue" lines={[AMAZON]} period="annual" />,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		await user.keyboard("{ArrowRight}");
 
 		const expectedResult = "no value";
@@ -162,7 +169,7 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		await user.keyboard("{ArrowRight}{ArrowLeft}");
 
 		const expectedResult = ["NVIDIA 2016-01-31"];
@@ -181,7 +188,7 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		await user.keyboard("{Escape}");
 
 		const expectedResult: string[] = [];
@@ -200,7 +207,7 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		await user.tab();
 
 		const expectedResult: string[] = [];
@@ -219,7 +226,7 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		await user.keyboard("{ArrowRight}");
 
 		const expectedResult =
@@ -239,7 +246,7 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		fireEvent.pointerMove(screen.getByRole("group", { name: "Revenue" }));
 
 		const expectedResult = "";
@@ -258,7 +265,7 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		await user.keyboard("{ArrowRight}");
 		const before = document.querySelector("[aria-live]")?.textContent;
 		await user.keyboard("{ArrowRight}");
@@ -298,7 +305,7 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 
 		const expectedResult = "Nearest fiscal year ends to January 2016";
 
@@ -366,13 +373,71 @@ describe("ComparisonLineChart", () => {
 				period="quarterly"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 
 		const expectedResult = "Nearest quarter ends to January 2016";
 
 		const result = document.querySelector(
 			'[data-slot="comparison-tooltip"] p',
 		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+	it("should press the strip entry of a company when it is clicked", async () => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		await user.click(screen.getByRole("button", { name: /^Amazon/ }));
+
+		const expectedResult = "true";
+
+		const result = screen
+			.getByRole("button", { name: /^Amazon/ })
+			.getAttribute("aria-pressed");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fade the other strip entries when a company is focused", async () => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		await user.click(screen.getByRole("button", { name: /^Amazon/ }));
+
+		const expectedResult = true;
+
+		const result = screen
+			.getByRole("button", { name: /^NVIDIA/ })
+			.classList.contains("opacity-25");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should clear the focus when Show all is pressed", async () => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		await user.click(screen.getByRole("button", { name: /^Amazon/ }));
+		await user.click(screen.getByRole("button", { name: "Show all" }));
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("button", { pressed: true }).length;
 
 		expect(result).toBe(expectedResult);
 	});

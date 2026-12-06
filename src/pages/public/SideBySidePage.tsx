@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { ChartCard } from "@/components/company/ChartCard";
@@ -8,12 +8,14 @@ import {
 	CompanyChip,
 	type CompanyChipStatus,
 } from "@/components/sideBySide/CompanyChip";
+import { CompanySearch } from "@/components/sideBySide/CompanySearch";
 import { ComparisonLineChart } from "@/components/sideBySide/ComparisonLineChart";
 import {
 	type ComparisonLine,
 	comparisonTable,
 } from "@/components/sideBySide/comparisonChart";
 import { Button } from "@/components/ui/button";
+import { SeriesFocusProvider, useSeriesFocus } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -23,17 +25,21 @@ import {
 	useComparisonSeries,
 } from "@/hooks/useComparisonSeries";
 import type { CompanyListing } from "@/lib/company/source";
+import { smallChartMetrics } from "@/lib/sideBySide/smallCharts";
 import {
+	cleanFocus,
 	mainTickerLookup,
 	parseSideBySideQuery,
 	SIDE_BY_SIDE_METRICS,
 	SIDE_BY_SIDE_SLOT_COUNT,
 	type SideBySideEntry,
 	type SideBySideMetric,
+	type SideBySidePeriod,
 	type SideBySideScale,
 	type SideBySideView,
 	writeSideBySideQuery,
 } from "@/lib/sideBySide/url";
+import { cn } from "@/lib/utils";
 
 /** The label of each metric, in the metric strip and as the title of the main chart. */
 const METRIC_LABELS: Readonly<Record<SideBySideMetric, string>> = {
@@ -54,8 +60,12 @@ const EXAMPLE_QUERY = "?companies=AAPL,MSFT,GOOGL";
 /**
  * The Side by Side page (DESIGN.md §9). A serif masthead sits above the chips
  * of the companies, the period and scale switches, the metric strip, and the
- * main chart with its source line. The URL holds the whole view: the page
- * cleans it with `replace` and writes each change with `replace`.
+ * main chart with its source line. "+ Add a company" opens a search, and a
+ * pick takes the lowest free slot. The URL holds the whole view: the page
+ * cleans it with `replace` and writes each change with `replace`. One focus
+ * holds for the page and lives in `focus`: the chips and the readout strip of
+ * the main chart set it, and the chart and its "Data" table fade the other
+ * companies.
  *
  * The page reads `companies.json` first, so the chips show the names before
  * any company file arrives. While it loads, a skeleton takes its place. If it
@@ -100,11 +110,99 @@ function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
 	const series = useComparisonSeries(
 		view.companies.map((entry) => (entry?.known ? entry.ticker : null)),
 	);
+	const held = view.companies.flatMap((entry, index) =>
+		entry === null ? [] : [{ entry, index }],
+	);
+	// The companies that draw a line take the focus. While a company that draws
+	// stays in the focus, a toggle keeps the ticker of a failed file or another
+	// currency, so the focus returns when it draws. A toggle that leaves no
+	// company that draws in the focus, or names every one, clears it, as
+	// "Show all" and `Escape` do.
+	const drawing = held.flatMap(({ entry, index }) =>
+		chipStatus(series, index, entry).kind === "drawn" ? [entry.ticker] : [],
+	);
+	const changeFocus = (next: string[]) =>
+		show({
+			...view,
+			focus:
+				next.length === 0
+					? []
+					: [
+							...next,
+							...view.focus.filter((ticker) => !drawing.includes(ticker)),
+						],
+		});
+
+	return (
+		<SeriesFocusProvider
+			keys={drawing}
+			focus={view.focus}
+			onFocusChange={changeFocus}
+		>
+			<ComparisonRegions
+				listings={listings}
+				view={view}
+				show={show}
+				series={series}
+				drawing={drawing}
+			/>
+		</SeriesFocusProvider>
+	);
+}
+
+/** The chips, the switches, the metric strip, and the main chart, inside the focus of the page. */
+function ComparisonRegions({
+	listings,
+	view,
+	show,
+	series,
+	drawing,
+}: {
+	listings: readonly CompanyListing[];
+	view: SideBySideView;
+	show: (view: SideBySideView) => void;
+	series: ComparisonSeries;
+	drawing: readonly string[];
+}) {
+	const focus = useSeriesFocus(drawing);
+	const [adding, setAdding] = useState(false);
+	const [added, setAdded] = useState<string | null>(null);
+	const addButton = useRef<HTMLButtonElement>(null);
+	const chipList = useRef<HTMLUListElement>(null);
 	const nameOf = (ticker: string) =>
 		listings.find(({ tickers }) => tickers[0] === ticker)?.name;
 	const held = view.companies.flatMap((entry, index) =>
 		entry === null ? [] : [{ entry, index }],
 	);
+	const chosen = held.map(({ entry }) => entry.ticker);
+	const freeSlot = lowestFreeSlot(view.companies);
+	const add = (ticker: string) => {
+		const companies = [...view.companies];
+		companies[freeSlot] = { ticker, known: true };
+		show({ ...view, companies });
+		setAdding(false);
+		setAdded(ticker);
+	};
+	const closeSearch = () => {
+		setAdding(false);
+		addButton.current?.focus();
+	};
+	// A pick unmounts the field that holds the focus, so the focus moves to
+	// "+ Add a company", or to the × of the new chip once no slot is free. The
+	// move waits until the URL holds the new company and its chip renders.
+	const addedHeld = added !== null && chosen.includes(added);
+	useEffect(() => {
+		if (!addedHeld) return;
+		setAdded(null);
+		const button = addButton.current;
+		const target =
+			button && !button.disabled
+				? button
+				: chipList.current?.querySelector<HTMLElement>(
+						`li[data-ticker="${added}"] button[aria-label^="Remove"]`,
+					);
+		target?.focus();
+	}, [added, addedHeld]);
 	const remove = (index: number) =>
 		show({
 			...view,
@@ -113,35 +211,72 @@ function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
 			),
 		});
 
-	const chips = (
-		<ul aria-label="Companies" className="flex flex-wrap items-center gap-2">
+	const chips = (withAdd: boolean) => (
+		<ul
+			ref={chipList}
+			aria-label="Companies"
+			className="flex flex-wrap items-center gap-2"
+		>
 			{held.map(({ entry, index }) => (
-				<li key={entry.ticker}>
+				<li key={entry.ticker} data-ticker={entry.ticker}>
 					<CompanyChip
 						ticker={entry.ticker}
 						name={nameOf(entry.ticker)}
 						slot={index + 1}
 						status={chipStatus(series, index, entry)}
 						onRemove={() => remove(index)}
+						focus={
+							drawing.includes(entry.ticker)
+								? {
+										pressed: focus.named.includes(entry.ticker),
+										faded: focus.isFaded(entry.ticker),
+										onToggle: () => focus.toggle(entry.ticker),
+										onClear: focus.clear,
+										onPreview: (previews) =>
+											focus.setPreview(previews ? entry.ticker : null),
+									}
+								: undefined
+						}
 					/>
 				</li>
 			))}
-			<li>
-				{/* Deviation: the search of "+ Add a company" lands in the next ticket, so the button stays off. */}
-				<Button variant="outline" size="sm" disabled>
-					+ Add a company
-					<span className="font-monospace">
-						{held.length} of {SIDE_BY_SIDE_SLOT_COUNT}
-					</span>
-				</Button>
-			</li>
+			{withAdd && (
+				<li className="relative">
+					<Button
+						ref={addButton}
+						variant="outline"
+						size="sm"
+						disabled={freeSlot === -1}
+						aria-expanded={adding}
+						// Keeps the field from losing focus first, so a click while the search is open closes it.
+						onMouseDown={(event) => adding && event.preventDefault()}
+						onClick={() => (adding ? closeSearch() : setAdding(true))}
+					>
+						+ Add a company
+						<span className="font-monospace">
+							{held.length} of {SIDE_BY_SIDE_SLOT_COUNT}
+						</span>
+					</Button>
+					{adding && freeSlot !== -1 && (
+						<CompanySearch
+							listings={listings}
+							chosen={chosen}
+							onPick={add}
+							onEscape={closeSearch}
+							onBlur={() => setAdding(false)}
+							autoFocus
+							className="absolute top-full left-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-md bg-background"
+						/>
+					)}
+				</li>
+			)}
 		</ul>
 	);
 
 	if (!view.companies.some((entry) => entry?.known)) {
 		return (
 			<div className="flex flex-col gap-5">
-				{held.length > 0 && chips}
+				{held.length > 0 && chips(false)}
 				<section className="flex flex-col gap-3 border-t-2 border-foreground py-7">
 					<h2 className="font-serif text-xl">
 						Choose the companies to compare
@@ -150,6 +285,16 @@ function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
 						Add up to five companies by name or ticker. Each one takes the next
 						free chart color.
 					</p>
+					{freeSlot === -1 ? (
+						<p className="text-sm">Remove a company to add another.</p>
+					) : (
+						<CompanySearch
+							listings={listings}
+							chosen={chosen}
+							onPick={add}
+							className="max-w-md"
+						/>
+					)}
 					<p className="text-sm">
 						Or start with{" "}
 						<Link
@@ -169,7 +314,7 @@ function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
 	return (
 		<div className="flex flex-col gap-5">
 			<div className="flex flex-wrap items-center justify-between gap-4">
-				{chips}
+				{chips(true)}
 				<div className="flex flex-wrap items-center gap-3">
 					<PeriodSwitch
 						value={view.period}
@@ -199,14 +344,26 @@ function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
 				</TabsList>
 			</Tabs>
 			<MainChart view={view} series={series} />
+			<SmallCharts view={view} series={series} />
 		</div>
 	);
 }
 
 /**
+ * The index of the lowest free slot of `companies` (ADR 0007), or `-1` when
+ * every slot is held.
+ */
+function lowestFreeSlot(companies: SideBySideView["companies"]): number {
+	const free = companies.indexOf(null);
+	if (free !== -1) return free;
+	return companies.length < SIDE_BY_SIDE_SLOT_COUNT ? companies.length : -1;
+}
+
+/**
  * Reads the view from the URL, and replaces a URL that is not clean with the
  * clean one. Returns the view and a function that writes a new view with
- * `replace`.
+ * `replace`. The function cleans the focus of the new view, so removing a
+ * focused company takes it out of the focus.
  */
 function useSideBySideView(
 	listings: readonly CompanyListing[],
@@ -229,7 +386,15 @@ function useSideBySideView(
 	return [
 		view,
 		(next) =>
-			navigate({ search: writeSideBySideQuery(next) }, { replace: true }),
+			navigate(
+				{
+					search: writeSideBySideQuery({
+						...next,
+						focus: cleanFocus(next.focus, next.companies),
+					}),
+				},
+				{ replace: true },
+			),
 	];
 }
 
@@ -285,25 +450,8 @@ function MainChart({
 	series: ComparisonSeries;
 }) {
 	const margin = view.metric === "operating-margin";
-	const loaded = series.slots.flatMap((slot, index) =>
-		slot?.status === "loaded" ? [{ slot, index }] : [],
-	);
-	const lines: ComparisonLine[] = loaded
-		.filter(({ slot }) => slot.inSlotCurrency)
-		.map(({ slot: { company }, index }) => ({
-			ticker: company.ticker,
-			name: company.name,
-			slot: index + 1,
-			fiscalYearEndMonth: company.fiscalYearEndMonth,
-			points: company.series[view.period][view.metric],
-			format: (value) =>
-				margin
-					? formatInUnit(value, "percent")
-					: formatAmount(value, company.currency),
-		}));
-	const currency = loaded.find(({ slot }) => slot.inSlotCurrency)?.slot.company
-		.currency;
-	const unit = margin ? "%" : (currency ?? "");
+	const loaded = loadedSlots(series);
+	const lines = comparisonLines(series, view.period, view.metric);
 	const range = rangeOf(
 		lines,
 		view.period === "annual" ? "fiscal years" : "quarters",
@@ -322,7 +470,7 @@ function MainChart({
 				title={title}
 				caption={
 					series.settled
-						? [unit, range].filter(Boolean).join(" · ")
+						? [unitOf(series, view.metric), range].filter(Boolean).join(" · ")
 						: `Loading ${loading.length} of ${fetched} companies`
 				}
 				data={comparisonTable(lines, view.period)}
@@ -333,19 +481,10 @@ function MainChart({
 							lines={lines}
 							period={view.period}
 							scale={margin ? "linear" : view.scale}
-							formatTick={
-								margin ? (value) => formatInUnit(value, "percent") : undefined
-							}
+							formatTick={margin ? formatPercentTick : undefined}
 						/>
 					) : (
-						<div
-							aria-busy="true"
-							className="flex h-60 flex-col justify-between md:h-72"
-						>
-							{GRID_LINES.map((line) => (
-								<div key={line} className="border-t border-border" />
-							))}
-						</div>
+						<GridLines className="h-60 md:h-72" />
 					)
 				}
 			/>
@@ -357,6 +496,115 @@ function MainChart({
 			)}
 		</div>
 	);
+}
+
+/**
+ * The three small charts under the main chart (DESIGN.md §9, region 6), on a
+ * linear axis with no readout strip. They wait for every company file, as the
+ * main chart does, and hold their grid lines while the files load.
+ */
+function SmallCharts({
+	view,
+	series,
+}: {
+	view: SideBySideView;
+	series: ComparisonSeries;
+}) {
+	if (series.settled && loadedSlots(series).length === 0) return null;
+	return (
+		<div className="grid gap-10 md:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
+			{smallChartMetrics(view.metric).map((metric) => {
+				const lines = comparisonLines(series, view.period, metric);
+				const range = rangeOf(
+					lines,
+					view.period === "annual" ? "fiscal years" : "quarters",
+				);
+				return (
+					<ChartCard
+						key={metric}
+						title={METRIC_LABELS[metric]}
+						caption={series.settled ? unitOf(series, metric) : "Loading"}
+						data={comparisonTable(lines, view.period)}
+						chart={
+							series.settled ? (
+								<ComparisonLineChart
+									label={[METRIC_LABELS[metric], range]
+										.filter(Boolean)
+										.join(", ")}
+									lines={lines}
+									period={view.period}
+									size="small"
+									formatTick={
+										metric === "operating-margin"
+											? formatPercentTick
+											: undefined
+									}
+								/>
+							) : (
+								<GridLines className="h-44" />
+							)
+						}
+					/>
+				);
+			})}
+		</div>
+	);
+}
+
+/** The grid lines of a chart while the company files load. */
+function GridLines({ className }: { className: string }) {
+	return (
+		<div
+			aria-busy="true"
+			className={cn("flex flex-col justify-between", className)}
+		>
+			{GRID_LINES.map((line) => (
+				<div key={line} className="border-t border-border" />
+			))}
+		</div>
+	);
+}
+
+/** The slots whose company file loaded, with their index. */
+function loadedSlots(series: ComparisonSeries) {
+	return series.slots.flatMap((slot, index) =>
+		slot?.status === "loaded" ? [{ slot, index }] : [],
+	);
+}
+
+/** One line per loaded company in the currency of the lowest slot, for `metric`. */
+function comparisonLines(
+	series: ComparisonSeries,
+	period: SideBySidePeriod,
+	metric: SideBySideMetric,
+): ComparisonLine[] {
+	return loadedSlots(series)
+		.filter(({ slot }) => slot.inSlotCurrency)
+		.map(({ slot: { company }, index }) => ({
+			ticker: company.ticker,
+			name: company.name,
+			slot: index + 1,
+			fiscalYearEndMonth: company.fiscalYearEndMonth,
+			points: company.series[period][metric],
+			format: (value) =>
+				metric === "operating-margin"
+					? formatInUnit(value, "percent")
+					: formatAmount(value, company.currency),
+		}));
+}
+
+/** The unit of a chart of `metric`: `%`, or the currency of the lowest loaded slot. */
+function unitOf(series: ComparisonSeries, metric: SideBySideMetric): string {
+	if (metric === "operating-margin") return "%";
+	return (
+		loadedSlots(series).find(({ slot }) => slot.inSlotCurrency)?.slot.company
+			.currency ?? ""
+	);
+}
+
+/** Writes a value tick of operating margin, such as `40%`. */
+function formatPercentTick(value: number): string {
+	return formatInUnit(value, "percent");
 }
 
 /** Writes an amount, such as `$391.0B`, or `391.0B EUR` in another currency. */

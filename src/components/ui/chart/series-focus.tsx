@@ -14,6 +14,11 @@ export const FADE_TRANSITION =
 export interface SeriesFocus {
 	/** The keys of the focused series, in the order of the chart. Empty when no focus holds. */
 	readonly focus: readonly string[];
+	/**
+	 * The keys that the focus names, in the order of the chart. Their toggles
+	 * show as pressed. Unlike `focus`, it keeps them when they name every series.
+	 */
+	readonly named: readonly string[];
 	/** The key of the series that a hover or keyboard focus previews, or `null`. */
 	readonly preview: string | null;
 	/** Adds the series to the focus or takes it out. */
@@ -139,6 +144,7 @@ function useOwnFocus(
 	const known = keys.filter((key) => focus.includes(key));
 	return {
 		focus: known.length === keys.length ? [] : known,
+		named: known,
 		preview,
 		toggle: (key) => change(toggleFocus(focus, key, keys)),
 		clear: () => {

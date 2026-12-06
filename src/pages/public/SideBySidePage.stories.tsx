@@ -83,6 +83,16 @@ export const FiveCompaniesDark: Story = {
 	globals: { ...desktop, theme: "dark" },
 };
 
+/** Five companies on a phone: the metric strip scrolls, and the small charts stack. */
+export const FiveCompaniesPhone: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** Five companies on a phone, in the dark theme. */
+export const FiveCompaniesPhoneDark: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "dark" },
+};
+
 /** No company in the URL: the empty state with the example link. */
 export const Empty: Story = {
 	parameters: { path: "/side-by-side" },
@@ -159,6 +169,167 @@ export const RemoveCompany: Story = {
 				.closest('[data-slot="company-chip"]');
 			const result = chip?.querySelector<HTMLElement>('[aria-hidden="true"]')
 				?.style.backgroundColor;
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/** A shared link with `focus=NVDA`: NVIDIA's chip is pressed, and the other companies fade. */
+export const SharedFocus: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT,NVDA&focus=NVDA" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "true";
+
+		const chip = await within(canvasElement).findByRole("button", {
+			name: "NVIDIA CORP",
+		});
+		const result = chip.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a click on the chip of Microsoft focuses it, and the URL holds the focus. */
+export const ChipClick: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT,NVDA" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const expectedResult = "?companies=AAPL,MSFT,NVDA&focus=MSFT";
+
+		await userEvent.click(
+			await canvas.findByRole("button", { name: "MICROSOFT CORP" }),
+		);
+		const probe = canvas.getByRole("status", { name: "Query" });
+		await waitFor(() => {
+			if (probe.textContent !== expectedResult) throw new Error("waiting");
+		});
+		const result = probe.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a click on NVIDIA in the readout strip presses its chip too. */
+export const LegendClick: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT,NVDA" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const expectedResult = "true";
+
+		await userEvent.click(
+			await canvas.findByRole("button", { name: /^NVIDIA CORP .*ended/ }),
+		);
+		const result = canvas
+			.getByRole("button", { name: "NVIDIA CORP" })
+			.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Opens the search of "+ Add a company" and types `text` into it. */
+async function openSearch(canvasElement: HTMLElement, text: string) {
+	const canvas = within(canvasElement);
+	await userEvent.click(
+		await canvas.findByRole("button", { name: /Add a company/ }),
+	);
+	await userEvent.type(
+		canvas.getByRole("combobox", { name: "Add a company by name or ticker" }),
+		text,
+	);
+}
+
+/** The open search of "+ Add a company" with three companies, at 1280 px, in the light theme. */
+export const SearchOpen: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT,NVDA" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = 2;
+
+		await openSearch(canvasElement, "m");
+		const result = within(canvasElement).getAllByRole("option").length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The open search in the dark theme. */
+export const SearchOpenDark: Story = {
+	...SearchOpen,
+	globals: { ...desktop, theme: "dark" },
+};
+
+/** The open search on a phone. */
+export const SearchOpenPhone: Story = {
+	...SearchOpen,
+	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "light" },
+};
+
+/**
+ * Play test: removing Microsoft frees slot 2. Meta then takes slot 2, draws in
+ * `chart-2`, and the URL lists it second.
+ */
+export const AddToFreeSlot: Story = {
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			await canvas.findByRole("button", { name: "Remove MICROSOFT CORP" }),
+		);
+		await openSearch(canvasElement, "meta{Enter}");
+
+		await step("the URL lists Meta in slot 2", async () => {
+			const expectedResult = "?companies=AAPL,META,NVDA,AMZN,GOOGL";
+
+			const probe = canvas.getByRole("status", { name: "Query" });
+			await waitFor(() => {
+				if (probe.textContent !== expectedResult) throw new Error("waiting");
+			});
+			const result = probe.textContent;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("Meta takes the color of slot 2", async () => {
+			const expectedResult = "var(--chart-2)";
+
+			const chip = canvas
+				.getByRole("button", { name: "Remove Meta Platforms, Inc." })
+				.closest('[data-slot="company-chip"]');
+			const result = chip?.querySelector<HTMLElement>('[aria-hidden="true"]')
+				?.style.backgroundColor;
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/**
+ * Play test: at five companies "+ Add a company" reads "5 of 5" and is off.
+ * With four, a chosen company is not offered again.
+ */
+export const AddLimits: Story = {
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step("the button is off at five companies", async () => {
+			const expectedResult = true;
+
+			const button = await canvas.findByRole("button", {
+				name: /Add a company 5 of 5/,
+			});
+			const result = button.hasAttribute("disabled");
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("a chosen company is not offered again", async () => {
+			const expectedResult = "No company to add matches “AAPL”.";
+
+			await userEvent.click(
+				canvas.getByRole("button", { name: "Remove MICROSOFT CORP" }),
+			);
+			await openSearch(canvasElement, "AAPL");
+			const result = canvas.getByText(/^No company to add/).textContent;
 
 			await expect(result).toBe(expectedResult);
 		});

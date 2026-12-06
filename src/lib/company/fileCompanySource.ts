@@ -30,7 +30,8 @@ export interface FileCompanySourceOptions {
 /**
  * The {@link CompanySource} and {@link CompanyListSource} that read the gold
  * files. It lists the companies of `companies.json`, and loads a company by
- * resolving its ticker to a CIK there, then reading `companies/{cik}.json`.
+ * resolving its ticker or its CIK to a CIK there, then reading
+ * `companies/{cik}.json`.
  *
  * One source requests `companies.json` once and keeps the list for every
  * later load. A failed request keeps nothing, so the next load asks again.
@@ -66,7 +67,7 @@ export function fileCompanySource({
 	};
 }
 
-/** The CIK of each company, by every ticker of the company in upper case. */
+/** The CIK of each company, by every ticker of the company in upper case and by the CIK itself. */
 type CompanyList = ReadonlyMap<string, string>;
 
 /** `companies.json` as the adapter keeps it: the CIKs by ticker, and the listings. */
@@ -77,8 +78,8 @@ interface ListedFile {
 
 /**
  * Reads the `cik` and `tickers` columns of a parsed `companies.json`, schema
- * version 2, into a map from each ticker to its CIK. It checks the whole
- * file, `name` included.
+ * version 2, into a map from each ticker, and from each CIK, to the CIK. It
+ * checks the whole file, `name` included.
  *
  * @throws InvalidCompanyList when the file does not match its schema.
  */
@@ -87,7 +88,7 @@ export function parseCompanyList(json: unknown): CompanyList {
 }
 
 /**
- * Reads the `name` and `tickers` columns of a parsed `companies.json`, schema
+ * Reads the `cik`, `name` and `tickers` columns of a parsed `companies.json`, schema
  * version 2, into one listing per company. The tickers turn upper case.
  *
  * @throws InvalidCompanyList when the file does not match its schema.
@@ -119,10 +120,11 @@ function readListedFile(json: unknown): ListedFile {
 	const list = new Map<string, string>();
 	const listings = ciks.map((cik, index) => {
 		const upper = tickers[index].map((ticker) => ticker.toUpperCase());
+		list.set(cik, cik);
 		for (const ticker of upper) {
 			list.set(ticker, cik);
 		}
-		return { name: names[index], tickers: upper };
+		return { cik, name: names[index], tickers: upper };
 	});
 	return { ciks: list, listings };
 }

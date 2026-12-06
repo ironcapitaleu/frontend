@@ -1,0 +1,321 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import { NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
+
+const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
+const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+const alphabet = parseCompanyFile(goldCompanyFiles.GOOGL);
+const withoutSegments = parseCompanyFile({
+	...minimalCompanyFile(),
+	segments: { fiscal_year_ends: [], segments: [] },
+});
+
+/** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
+const VIEWPORTS = {
+	phone: {
+		name: "Phone",
+		styles: { width: "390px", height: "844px" },
+		type: "mobile",
+	},
+	desktop: {
+		name: "Desktop",
+		styles: { width: "1280px", height: "1024px" },
+		type: "desktop",
+	},
+} as const;
+
+const desktop = { viewport: { value: "desktop", isRotated: false } };
+const phone = { viewport: { value: "phone", isRotated: false } };
+
+/**
+ * Segments cards 3.1 to 3.4 on the gold company files. Apple reports five
+ * regions, Meta and Alphabet report segments that lose money, and NVIDIA and
+ * Alphabet renamed their segments. Each company shows in both themes at
+ * 1280 px and at 390 px.
+ */
+const meta: Meta<typeof SegmentsPanel> = {
+	title: "Pages/CompanyPage/SegmentsPanel",
+	component: SegmentsPanel,
+	tags: ["autodocs"],
+	args: {
+		tab: COMPANY_TABS[2],
+		file: apple,
+		period: "annual",
+		periodSwitch: null,
+	},
+	parameters: { viewport: { options: VIEWPORTS } },
+	decorators: [
+		(Story) => (
+			<div className="p-4">
+				<Story />
+			</div>
+		),
+	],
+};
+
+export default meta;
+type Story = StoryObj<typeof SegmentsPanel>;
+
+/**
+ * Waits until the period axis of `card` prints `latest`, the latest period,
+ * and returns its labels. The wait skips a render at an interim width.
+ */
+function periodLabels(card: HTMLElement, latest: string): Promise<string[]> {
+	return waitFor(() => {
+		const labels = [
+			...card.querySelectorAll(".recharts-xAxis-tick-labels text"),
+		].map((label) => label.textContent ?? "");
+		if (labels.at(-1) !== latest) {
+			throw new Error(`The period axis does not end on ${latest}`);
+		}
+		return labels;
+	});
+}
+
+/** Returns the names of the rows of card 3.3. */
+function tableRows(canvasElement: HTMLElement): string[] {
+	const card = within(canvasElement).getByRole("region", {
+		name: "3.3 Latest Fiscal Year by Segment",
+	});
+	return within(card)
+		.getAllByRole("rowheader")
+		.map((cell) => cell.textContent ?? "");
+}
+
+/** Play test: Apple at 1280 px, in the light theme. The card titles are those of DESIGN.md §8. */
+export const Apple: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"3.1 Revenue by Segment",
+			"3.2 Operating Income by Segment",
+			"3.3 Latest Fiscal Year by Segment",
+			"3.4 Operating Margin by Segment",
+		];
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple at 1280 px, in the dark theme. "Geographic" swaps the five
+ * business regions for the three countries of the file.
+ */
+export const AppleDark: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = ["Other Countries", "United States", "China"];
+
+		await userEvent.click(canvas.getByRole("button", { name: "Geographic" }));
+		const result = tableRows(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Apple at 390 px, in the light theme. */
+export const AppleOnPhone: Story = {
+	globals: { ...phone, theme: "light" },
+};
+
+/** Apple at 390 px, in the dark theme. */
+export const AppleOnPhoneDark: Story = {
+	globals: { ...phone, theme: "dark" },
+};
+
+/**
+ * Play test: Meta at 1280 px, in the light theme. Reality Labs loses money,
+ * so its margin in card 3.3 is negative.
+ */
+export const MetaPlatforms: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "3.3 Latest Fiscal Year by Segment",
+		});
+
+		const expectedResult = "−869.6%";
+
+		const row = within(card).getByRole("rowheader", { name: "Reality Labs" })
+			.parentElement as HTMLElement;
+		const result = within(row).getAllByRole("cell")[2].textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Meta at 1280 px, in the light theme. Card 3.4 draws Reality
+ * Labs on the lower bound of its axis, and the legend names the bound.
+ */
+export const MetaPlatformsBoundedMargins: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "3.4 Operating Margin by Segment",
+		});
+
+		const expectedResult = true;
+
+		const result = await waitFor(() => {
+			if (card.querySelector('[data-marker="below"]') === null) {
+				throw new Error("No off-scale marker has drawn yet");
+			}
+			return within(card).queryByText(/^Below −100%$/) !== null;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Meta at 1280 px, in the dark theme. */
+export const MetaPlatformsDark: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...desktop, theme: "dark" },
+};
+
+/** Meta at 390 px, in the light theme. */
+export const MetaPlatformsOnPhone: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...phone, theme: "light" },
+};
+
+/** Meta at 390 px, in the dark theme. */
+export const MetaPlatformsOnPhoneDark: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...phone, theme: "dark" },
+};
+
+/**
+ * Play test: NVIDIA at 1280 px, in the light theme. The segments of FY2019
+ * and later come first, and card 3.3 lists only the two that report in
+ * FY2026.
+ */
+export const Nvidia: Story = {
+	args: { file: nvidia },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["Compute & Networking", "Graphics"];
+
+		const result = tableRows(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** NVIDIA at 1280 px, in the dark theme. */
+export const NvidiaDark: Story = {
+	args: { file: nvidia },
+	globals: { ...desktop, theme: "dark" },
+};
+
+/** NVIDIA at 390 px, in the light theme. */
+export const NvidiaOnPhone: Story = {
+	args: { file: nvidia },
+	globals: { ...phone, theme: "light" },
+};
+
+/** NVIDIA at 390 px, in the dark theme. */
+export const NvidiaOnPhoneDark: Story = {
+	args: { file: nvidia },
+	globals: { ...phone, theme: "dark" },
+};
+
+/**
+ * Play test: Alphabet at 1280 px, in the light theme. Other Bets loses money
+ * every year, and Google split into Google Services and Google Cloud in
+ * FY2018, so the legend of card 3.1 names four segments.
+ */
+export const Alphabet: Story = {
+	args: { file: alphabet },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "3.1 Revenue by Segment",
+		});
+
+		const expectedResult = [
+			"Google Services",
+			"Google Cloud",
+			"Other Bets",
+			"Google",
+		];
+
+		const result = [
+			...(card.querySelector('[data-slot="series-legend"]')?.children ?? []),
+		].map((entry) => entry.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Alphabet at 390 px, in the light theme. Eleven fiscal years do
+ * not fit under card 3.2 on a phone, so its axis prints every second year,
+ * evenly, and ends on the latest year.
+ */
+export const AlphabetPeriodLabels: Story = {
+	args: { file: alphabet },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "3.2 Operating Income by Segment",
+		});
+
+		const expectedResult = ["FY15", "FY17", "FY19", "FY21", "FY23", "FY25"];
+
+		const result = await periodLabels(card, "FY25");
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Alphabet at 1280 px, in the dark theme. */
+export const AlphabetDark: Story = {
+	args: { file: alphabet },
+	globals: { ...desktop, theme: "dark" },
+};
+
+/** Alphabet at 390 px, in the light theme. */
+export const AlphabetOnPhone: Story = {
+	args: { file: alphabet },
+	globals: { ...phone, theme: "light" },
+};
+
+/** Alphabet at 390 px, in the dark theme. */
+export const AlphabetOnPhoneDark: Story = {
+	args: { file: alphabet },
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: a company that reports no segments shows one line that says so, and no card. */
+export const NoSegments: Story = {
+	args: { file: withoutSegments },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = { line: true, cards: 0 };
+
+		const result = {
+			line: canvas.queryByText(NO_SEGMENTS) !== null,
+			cards: canvas.queryAllByRole("region").length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

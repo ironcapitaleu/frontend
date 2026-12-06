@@ -8,6 +8,10 @@
  * Follows the "parse, don't validate" rule of AGENTS.md "Value Objects
  * (Newtypes)", like `Email` in `email.ts`.
  *
+ * The company page also takes the CIK of ten digits of a company without a
+ * ticker in the same URL part, so a `Ticker` holds a CIK too. The cap of 10
+ * characters and the digits in the character set keep that working.
+ *
  * The inner value is private and normalised (trimmed and upper-cased). A
  * `Ticker` is only obtainable through {@link Ticker.parse}, which throws
  * {@link InvalidTicker} on malformed input.
