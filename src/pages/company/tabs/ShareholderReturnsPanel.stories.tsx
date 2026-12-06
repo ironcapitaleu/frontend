@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
@@ -28,7 +28,7 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Shareholder returns cards 4.1 to 4.4 on the gold company files of Apple,
+ * Shareholder returns cards 4.1 to 4.3 on the gold company files of Apple,
  * Meta, and Amazon. Each company shows in both themes at 1280 px and at
  * 390 px.
  */
@@ -55,16 +55,34 @@ const meta: Meta<typeof ShareholderReturnsPanel> = {
 export default meta;
 type Story = StoryObj<typeof ShareholderReturnsPanel>;
 
-/** Waits until the chart of the card `name` draws its bars, and returns the period of each bar. */
-function barPeriods(canvasElement: HTMLElement, name: string) {
-	const card = within(canvasElement).getByRole("region", { name });
+/** The title of card 4.1. */
+const SHARE_COUNT = "4.1 Shares Outstanding";
+
+/** Returns the two bar charts of card 4.1: the shares, then their change. */
+async function shareCharts(canvasElement: HTMLElement) {
+	const card = within(canvasElement).getByRole("region", { name: SHARE_COUNT });
 	return waitFor(() => {
-		const periods = [...card.querySelectorAll("[data-mark]")].map((mark) =>
-			mark.getAttribute("data-period"),
-		);
-		if (periods.length === 0) throw new Error("No bar has drawn yet");
-		return periods;
+		const charts = [...card.querySelectorAll('[data-slot="period-bar-chart"]')];
+		if (charts.some((chart) => !chart.querySelector("[data-mark]"))) {
+			throw new Error("A chart of card 4.1 has drawn no bar yet");
+		}
+		return charts;
 	});
+}
+
+/** Moves the pointer onto the bar of `period` in `chart`. */
+function pointAt(chart: Element, period: number) {
+	const bar = chart.querySelector(`[data-period="${period}"]`);
+	if (!bar) throw new Error(`No bar for period ${period}`);
+	const { left, top, width, height } = bar.getBoundingClientRect();
+	bar.dispatchEvent(
+		new PointerEvent("pointermove", {
+			bubbles: true,
+			clientX: left + width / 2,
+			clientY: top + height / 2,
+			pointerType: "mouse",
+		}),
+	);
 }
 
 /** Play test: Apple at 1280 px, in the light theme. The card titles are those of DESIGN.md §8. */
@@ -72,10 +90,9 @@ export const Apple: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const expectedResult = [
-			"4.1 Repurchases and Dividends",
-			"4.2 Shareholder Returns as a Share of Free Cash Flow",
-			"4.3 Diluted Earnings per Share",
-			"4.4 Change in Shares Outstanding",
+			SHARE_COUNT,
+			"4.2 Repurchases vs Stock-Based Compensation",
+			"4.3 Free Cash Flow vs Cash Returned",
 		];
 
 		const result = within(canvasElement)
@@ -87,31 +104,25 @@ export const Apple: Story = {
 };
 
 /**
- * Play test: Apple at 1280 px, in the dark theme. Free cash flow of FY2015 is
- * missing, so card 4.2 draws no bar for it, and the other twelve years draw.
+ * Play test: Apple at 1280 px, in the dark theme. The pointer on the change of
+ * the tenth quarter lights that quarter and the quarter before it in the
+ * shares above, and the other bars fade.
  */
 export const AppleDark: Story = {
 	globals: { ...desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = [
-			"0",
-			"2",
-			"3",
-			"4",
-			"5",
-			"6",
-			"7",
-			"8",
-			"9",
-			"10",
-			"11",
-			"12",
-		];
+		const [levels, changes] = await shareCharts(canvasElement);
+		pointAt(changes, 10);
 
-		const result = await barPeriods(
-			canvasElement,
-			"4.2 Shareholder Returns as a Share of Free Cash Flow",
-		);
+		const expectedResult = ["9", "10"];
+
+		const result = await waitFor(() => {
+			const lit = [...levels.querySelectorAll("[data-period]")]
+				.filter((bar) => bar.getAttribute("opacity") === "1")
+				.map((bar) => bar.getAttribute("data-period"));
+			if (lit.length > 2) throw new Error("The bars have not faded yet");
+			return lit;
+		});
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -128,33 +139,20 @@ export const AppleOnPhoneDark: Story = {
 };
 
 /**
- * Play test: Meta at 1280 px, in the light theme. Card 4.4 needs the shares
- * of the year before, so FY2014, the first year, draws no bar.
+ * Play test: Meta at 1280 px, in the light theme. A change needs the quarter
+ * before it, so the first quarter draws no change bar.
  */
 export const MetaPlatforms: Story = {
 	args: { file: metaPlatforms },
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = [
-			"1",
-			"2",
-			"3",
-			"4",
-			"5",
-			"6",
-			"7",
-			"8",
-			"9",
-			"10",
-			"11",
-		];
+		const [, changes] = await shareCharts(canvasElement);
 
-		const result = await barPeriods(
-			canvasElement,
-			"4.4 Change in Shares Outstanding",
-		);
+		const expectedResult = false;
 
-		await expect(result).toEqual(expectedResult);
+		const result = changes.querySelector('[data-period="0"]') !== null;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
@@ -178,25 +176,24 @@ export const MetaPlatformsOnPhoneDark: Story = {
 
 /**
  * Play test: Amazon at 1280 px, in the light theme. Amazon reports no
- * dividends paid line, so the "Data" table of card 4.1 lists share
- * repurchases alone.
+ * repurchases in its latest fiscal year, so the legend of card 4.2 shows a
+ * dash for them.
  */
 export const Amazon: Story = {
 	args: { file: amazon },
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
-			name: "4.1 Repurchases and Dividends",
+			name: "4.2 Repurchases vs Stock-Based Compensation",
 		});
-		await userEvent.click(within(card).getByRole("button", { name: "Data" }));
 
-		const expectedResult = ["Share repurchases"];
+		const expectedResult = "Repurchases—";
 
-		const result = within(card)
-			.getAllByRole("rowheader")
-			.map((header) => header.textContent);
+		const result = within(card).getByRole("button", {
+			name: /^Repurchases/,
+		}).textContent;
 
-		await expect(result).toEqual(expectedResult);
+		await expect(result).toBe(expectedResult);
 	},
 };
 

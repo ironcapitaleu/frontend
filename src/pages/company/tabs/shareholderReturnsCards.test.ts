@@ -4,152 +4,101 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import {
-	perShareFormat,
 	returnsToFreeCashFlow,
 	shareholderReturnsCards,
 } from "./shareholderReturnsCards";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
-const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
 
-/** Returns the card numbered `number` of `cards`. */
-function cardOf(
-	cards: ReturnType<typeof shareholderReturnsCards>,
-	number: string,
-) {
-	const card = cards.find((each) => each.number === number);
-	if (card === undefined) throw new Error(`No card ${number}`);
-	return card;
-}
-
-/** Returns the values of the first series of `card`. */
-function valuesOf(card: ReturnType<typeof cardOf>) {
-	return card.data.series[0].points.map(({ value }) => value);
+/** Returns the cards of a minimal file whose shares are `counts`, one quarter apart. */
+function cardsWithShares(counts: number[]) {
+	const json = minimalCompanyFile();
+	json.shares = {
+		period_ends: ["2025-06-28", "2025-09-27", "2025-12-27"].slice(
+			0,
+			counts.length,
+		),
+		shares_outstanding: counts,
+		split_factor: counts.map(() => 1),
+	};
+	return shareholderReturnsCards(parseCompanyFile(json));
 }
 
 describe("shareholderReturnsCards", () => {
-	it("should number and title the four cards as DESIGN.md §8 does when the file is Apple's", () => {
+	it("should number and title the three cards as DESIGN.md §8 does when the file is Apple's", () => {
 		const expectedResult = [
-			"4.1 Repurchases and Dividends",
-			"4.2 Shareholder Returns as a Share of Free Cash Flow",
-			"4.3 Diluted Earnings per Share",
-			"4.4 Change in Shares Outstanding",
+			"4.1 Shares Outstanding",
+			"4.2 Repurchases vs Stock-Based Compensation",
+			"4.3 Free Cash Flow vs Cash Returned",
 		];
 
-		const result = shareholderReturnsCards(apple).map(
-			({ number, title }) => `${number} ${title}`,
-		);
+		const cards = shareholderReturnsCards(apple);
+		const result = [
+			cards.shareCount,
+			cards.repurchasesVsCompensation,
+			cards.cashReturned,
+		].map(({ number, title }) => `${number} ${title}`);
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should stack repurchases and dividends when the company reports both lines", () => {
-		const expectedResult = {
-			layout: "stacked",
-			series: ["Share repurchases", "Dividends paid"],
-		};
-
-		const card = cardOf(shareholderReturnsCards(apple), "4.1");
-		const result = {
-			layout: card.layout,
-			series: card.data.series.map(({ name }) => name),
-		};
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should draw repurchases alone when the company reports no dividends paid line", () => {
-		const expectedResult = ["Share repurchases"];
-
-		const result = cardOf(
-			shareholderReturnsCards(amazon),
-			"4.1",
-		).data.series.map(({ name }) => name);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should name the fiscal years and the currency in the caption of card 4.1 when the file is Apple's", () => {
-		const expectedResult = "FY2014 to FY2026 · USD";
-
-		const result = cardOf(shareholderReturnsCards(apple), "4.1").caption;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should draw the latest year of card 4.3 in primary when the file is Apple's", () => {
-		const expectedResult = true;
-
-		const result = cardOf(
-			shareholderReturnsCards(apple),
-			"4.3",
-		).emphasizesLatest;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should name the unit and the split adjustment in the caption of card 4.3 when the file is Apple's", () => {
-		const expectedResult =
-			"FY2014 to FY2026 · USD per share · adjusted for splits";
-
-		const result = cardOf(shareholderReturnsCards(apple), "4.3").caption;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should emphasize no latest year on cards 4.1, 4.2, and 4.4 when the file is Apple's", () => {
-		const expectedResult = [false, false, false];
-
-		const result = shareholderReturnsCards(apple)
-			.filter(({ number }) => number !== "4.3")
-			.map(({ emphasizesLatest }) => emphasizesLatest);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should write the diluted earnings per share with the symbol when the tooltip shows Apple's latest year", () => {
-		const expectedResult = "$8.98";
-
-		const card = cardOf(shareholderReturnsCards(apple), "4.3");
-		const [series] = card.data.series;
-		const latest = series.points[series.points.length - 1].value ?? Number.NaN;
-		const result = series.format(latest);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should give the change in shares against the year before when the file holds both year-end dates", () => {
-		const json = minimalCompanyFile();
-		json.shares = {
-			period_ends: ["2025-01-26", "2026-01-25"],
-			shares_outstanding: [1000, 1250],
-			split_factor: [1, 1],
-		};
-
+	it("should give the change against the quarter before when the file holds two quarter ends", () => {
 		const expectedResult = [null, 0.25];
 
-		const result = valuesOf(
-			cardOf(shareholderReturnsCards(parseCompanyFile(json)), "4.4"),
-		);
+		const result = cardsWithShares([
+			1000, 1250,
+		]).shareCount.changes.series[0].points.map(({ value }) => value);
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should leave the first fiscal year of card 4.4 empty when the file is Apple's", () => {
-		const expectedResult = null;
+	it("should name the change in shares in the detail of a change when the count falls", () => {
+		const expectedResult = "−553.0M shares";
 
-		const [result] = valuesOf(cardOf(shareholderReturnsCards(apple), "4.4"));
+		const result = cardsWithShares([15_000_000_000, 14_447_000_000]).shareCount
+			.changes.series[0].points[1].detail;
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should write a fall in shares with a true minus and a sign when the tooltip shows card 4.4", () => {
-		const expectedResult = "−3.2%";
+	it("should write the shares outstanding in full when the tooltip shows a quarter", () => {
+		const expectedResult = "14,532,259,000";
 
-		const [series] = cardOf(shareholderReturnsCards(apple), "4.4").data.series;
-		const result = series.format(-0.032);
+		const result = cardsWithShares([1]).shareCount.levels.series[0].format(
+			14_532_259_000,
+		);
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the quarters and the split adjustment in the caption of card 4.1 when the file is Apple's", () => {
+		const expectedResult =
+			"Q3 FY2014 to Q4 FY2026 · quarter ends · adjusted for splits";
+
+		const result = shareholderReturnsCards(apple).shareCount.caption;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should draw repurchases first and stock-based compensation second on card 4.2", () => {
+		const expectedResult = ["Repurchases", "Stock-based compensation"];
+
+		const result = shareholderReturnsCards(
+			apple,
+		).repurchasesVsCompensation.data.series.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should state the share of free cash flow returned in the latest year that has one", () => {
+		const expectedResult = { ratio: 8 / 6, ratioPeriod: "FY2026" };
+
+		const { ratio, ratioPeriod } = shareholderReturnsCards(
+			parseCompanyFile(minimalCompanyFile()),
+		).cashReturned;
+		const result = { ratio, ratioPeriod };
+
+		expect(result).toEqual(expectedResult);
 	});
 });
 
@@ -201,15 +150,5 @@ describe("returnsToFreeCashFlow", () => {
 		);
 
 		expect(result).toEqual(expectedResult);
-	});
-});
-
-describe("perShareFormat", () => {
-	it("should write a loss per share with a true minus and two decimals when the currency is USD", () => {
-		const expectedResult = "−$0.27";
-
-		const result = perShareFormat("USD")(-0.27);
-
-		expect(result).toBe(expectedResult);
 	});
 });

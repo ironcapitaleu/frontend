@@ -19,7 +19,8 @@ export interface PeriodTooltipProps extends React.ComponentProps<"div"> {
  * the series color, the name in `muted-foreground`, and the value in mono
  * `foreground`, or `muted-foreground` for a series that the legend focus
  * fades. A missing value reads "no value", and a derived value adds
- * "derived". A quiet line under the rows names the period and its months, such as
+ * "derived". A row with a detail adds it after the value in
+ * `muted-foreground`. A quiet line under the rows names the period and its months, such as
  * `FY2025 · Oct 2024 – Sep 2025`.
  * `PeriodBarChart` and `PeriodLineChart` show it.
  */
@@ -77,6 +78,12 @@ function RowValue({ row }: { row: TooltipRow }) {
 				{row.text}
 			</span>
 			{row.derived && <span className="text-muted-foreground"> derived</span>}
+			{row.detail && (
+				<span className="font-monospace text-muted-foreground">
+					{" "}
+					· {row.detail}
+				</span>
+			)}
 		</>
 	);
 }

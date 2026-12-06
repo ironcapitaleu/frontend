@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+
+import type { ShareCount } from "../../../lib/company/companyFile";
+import type { IsoDate } from "../../../lib/company/types";
+import { quarterChanges } from "./shareCounts";
+
+/** Returns the shares outstanding at the balance sheet date `endsOn`. */
+function sharesOn(endsOn: string, sharesOutstanding: number): ShareCount {
+	return {
+		period: { endsOn: endsOn as IsoDate, label: endsOn },
+		sharesOutstanding,
+		splitFactor: 1,
+	};
+}
+
+describe("quarterChanges", () => {
+	it("should give the change against the quarter before when two dates lie one quarter apart", () => {
+		const counts = [sharesOn("2025-06-28", 1000), sharesOn("2025-09-27", 970)];
+
+		const expectedResult = [null, { ratio: -0.03, shares: -30 }];
+
+		const result = quarterChanges(counts);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give null when the date before lies more than 120 days back", () => {
+		const counts = [sharesOn("2025-03-29", 1000), sharesOn("2025-09-27", 970)];
+
+		const expectedResult = [null, null];
+
+		const result = quarterChanges(counts);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give null when the count before is zero", () => {
+		const counts = [sharesOn("2025-06-28", 0), sharesOn("2025-09-27", 970)];
+
+		const expectedResult = [null, null];
+
+		const result = quarterChanges(counts);
+
+		expect(result).toEqual(expectedResult);
+	});
+});

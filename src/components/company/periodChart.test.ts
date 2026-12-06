@@ -184,6 +184,18 @@ describe("tooltipRows", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should carry the detail of the point when the point has one", () => {
+		const changes = {
+			...REVENUE,
+			points: [{ value: -0.024, detail: "−553M shares" }],
+		};
+		const expectedResult = "−553M shares";
+
+		const [result] = tooltipRows([changes], 0);
+
+		expect(result?.detail).toBe(expectedResult);
+	});
 });
 
 describe("axisLabelText", () => {

@@ -772,3 +772,39 @@ export const LegendFocusLight: Story = {
 	...LegendFocus,
 	globals: { theme: "light" },
 };
+
+/**
+ * Play test: a short chart of changes colored by sign, with `positive` below
+ * zero and `negative` above it, as card 4.1 draws the change in shares.
+ */
+export const SignColors: Story = {
+	args: {
+		label: "Change in shares outstanding",
+		periods: toChartPeriods(meta.shares.map(({ period }) => period)).slice(-8),
+		series: [
+			{
+				key: "change",
+				name: "Change",
+				points: [0.004, -0.002, 0.003, -0.011, 0.001, -0.006, 0.002, 0.003].map(
+					(value) => ({ value }),
+				),
+				format: percent,
+			},
+		],
+		signColors: { below: "var(--positive)", above: "var(--negative)" },
+		short: true,
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = "var(--positive)";
+
+		const result = await waitFor(() => {
+			const fill = canvasElement
+				.querySelector('[data-period="1"][data-mark]')
+				?.getAttribute("fill");
+			if (!fill) throw new Error("No bar has drawn yet");
+			return fill;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};

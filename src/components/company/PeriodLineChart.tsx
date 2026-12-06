@@ -1,8 +1,9 @@
 import * as React from "react";
 import {
+	Area,
 	CartesianGrid,
+	ComposedChart,
 	Line,
-	LineChart,
 	ReferenceLine,
 	Tooltip,
 	type TooltipContentProps,
@@ -109,6 +110,12 @@ export interface PeriodLineChartProps
 	 * marker. Leave it out to draw every value to scale.
 	 */
 	bounds?: ValueBounds;
+	/** The color of each line. Leave it out for `chart-1`, `chart-2`, and so on, in order. */
+	colors?: readonly string[];
+	/** `true` tints the room between the first two lines in the color of the line on top. */
+	tintsGap?: boolean;
+	/** `true` puts the latest value of each line in the legend in large mono, in place of the end labels. */
+	readout?: boolean;
 }
 
 /**
@@ -131,7 +138,10 @@ export interface PeriodLineChartProps
  * them. A value past a bound draws on the bound with a triangle that points
  * past it, and the legend names the bound. The tooltip, the end label, and
  * the "Data" table keep the value. `ChartCard` holds it and its focus, and
- * its "Data" table lists the same values.
+ * its "Data" table lists the same values. With `colors`, each line takes its
+ * own color. With `tintsGap`, a faint tint fills the room between the first
+ * two lines, in the color of the line on top. With `readout`, the legend
+ * shows the latest value of each line, and the lines carry no end label.
  */
 export function PeriodLineChart({
 	periods: givenPeriods,
@@ -140,9 +150,13 @@ export function PeriodLineChart({
 	holdsZero = true,
 	formatTick = (value) => COMPACT.format(value).replace("-", "−"),
 	bounds,
+	colors,
+	tintsGap = false,
+	readout = false,
 	className,
 	...props
 }: PeriodLineChartProps) {
+	const colorOf = (index: number) => colors?.[index] ?? seriesColor(index);
 	const limits = bounds ?? null;
 	const { periods, series } = React.useMemo(
 		() => oldestFirst({ periods: givenPeriods, series: givenSeries }),
@@ -172,7 +186,7 @@ export function PeriodLineChart({
 	);
 	const low = ticks[0];
 	const high = ticks[ticks.length - 1];
-	const endLabels = series.map(endLabelOf);
+	const endLabels = series.map((one) => (readout ? null : endLabelOf(one)));
 	const labelWidth =
 		LABEL_GAP +
 		LABEL_CHAR *
@@ -194,8 +208,9 @@ export function PeriodLineChart({
 				Number(focus.isFaded(series[a].key)),
 		);
 	const rowsOf = (period: number) =>
-		tooltipRows(series, period).map((row) => ({
+		tooltipRows(series, period).map((row, index) => ({
 			...row,
+			color: colorOf(index),
 			faded: focus.isFaded(row.key),
 		}));
 	const previewNearest = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -244,7 +259,8 @@ export function PeriodLineChart({
 						? series.map(({ key, name }, index) => ({
 								key,
 								name,
-								color: seriesColor(index),
+								color: colorOf(index),
+								...(readout && { figure: latestText(series[index]) }),
 							}))
 						: []
 				}
@@ -269,7 +285,7 @@ export function PeriodLineChart({
 								cy="50%"
 								r={3}
 								fill="var(--background)"
-								stroke={seriesColor(0)}
+								stroke={colorOf(0)}
 								strokeWidth={2}
 							/>
 						</svg>
@@ -295,7 +311,7 @@ export function PeriodLineChart({
 						"has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring",
 					)}
 				>
-					<LineChart
+					<ComposedChart
 						data={rows}
 						title={label}
 						margin={{
@@ -346,10 +362,27 @@ export function PeriodLineChart({
 								/>
 							)}
 						/>
+						{tintsGap &&
+							series.length > 1 &&
+							([0, 1] as const).map((top) => (
+								<Area
+									key={`gap-${top}`}
+									type="linear"
+									dataKey={(row: LineRow) => gapBand(row.values, top)}
+									stroke="none"
+									fill={colorOf(top)}
+									fillOpacity={GAP_TINT}
+									connectNulls={false}
+									isAnimationActive={false}
+									activeDot={false}
+									legendType="none"
+									tooltipType="none"
+								/>
+							))}
 						{drawOrder.map((seriesIndex) => {
 							const { key, name, points } = series[seriesIndex];
 							const resting = new Set(restingMarkers(points));
-							const color = seriesColor(seriesIndex);
+							const color = colorOf(seriesIndex);
 							const sideOf = (index: number) =>
 								offScale(points[index]?.value ?? null, limits);
 							const markerWhere =
@@ -402,11 +435,36 @@ export function PeriodLineChart({
 							shows={labelsShow}
 							onFit={setLabelsShow}
 						/>
-					</LineChart>
+					</ComposedChart>
 				</ChartContainer>
 			</div>
 		</div>
 	);
+}
+
+/** The opacity of the tint between two lines. */
+const GAP_TINT = 0.1;
+
+/**
+ * Returns the band where line `top` of the first two lines lies above the
+ * other: from the other line up to the higher of the two. Where the other
+ * line is higher, the band has no height. A missing value gives `null`.
+ */
+export function gapBand(
+	values: readonly (number | null)[],
+	top: 0 | 1,
+): [number, number] | null {
+	const upper = values[top] ?? null;
+	const lower = values[1 - top] ?? null;
+	return upper === null || lower === null
+		? null
+		: [lower, Math.max(upper, lower)];
+}
+
+/** Writes the latest value of a line, or `—` when the latest period has none. */
+function latestText({ points, format }: ChartSeries): string {
+	const value = points.at(-1)?.value ?? null;
+	return value === null ? "—" : format(value);
 }
 
 /**

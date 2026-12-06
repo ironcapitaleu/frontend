@@ -28,6 +28,17 @@ export const Lines: Story = { args: { mark: "line" } };
 /** The legend of a bar chart in the light theme. */
 export const BarsLight: Story = { ...Bars, globals: { theme: "light" } };
 
+/** Entries with a figure: the latest value of each line in large mono, as the headline of a card. */
+export const WithFigures: Story = {
+	args: {
+		mark: "line",
+		entries: [
+			{ ...ENTRIES[0], figure: "$94.9B" },
+			{ ...ENTRIES[1], figure: "$12.9B" },
+		],
+	},
+};
+
 /** An entry after the series that names no series, such as "Derived quarter". */
 export const WithExtraEntry: Story = {
 	args: {

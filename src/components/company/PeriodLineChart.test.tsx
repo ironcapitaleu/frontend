@@ -2,7 +2,7 @@ import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ChartPeriod, ChartSeries } from "./ChartCard";
-import { PeriodLineChart } from "./PeriodLineChart";
+import { gapBand, PeriodLineChart } from "./PeriodLineChart";
 
 /** The size that every element reports, so Recharts draws in jsdom. jsdom lays out nothing. */
 let chartWidth = 800;
@@ -200,6 +200,32 @@ describe("PeriodLineChart", () => {
 		const result = renderChart(series, false).querySelector(
 			".recharts-yAxis-tick-labels text",
 		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("gapBand", () => {
+	it("should span from the other line to the top line when the top line lies above", () => {
+		const expectedResult = [3, 8];
+
+		const result = gapBand([8, 3], 0);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should have no height when the other line lies above", () => {
+		const expectedResult = [8, 8];
+
+		const result = gapBand([3, 8], 0);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give null when a line has no value", () => {
+		const expectedResult = null;
+
+		const result = gapBand([null, 8], 1);
 
 		expect(result).toBe(expectedResult);
 	});
