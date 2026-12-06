@@ -13,7 +13,7 @@ import {
 	formatPercent,
 	formatPercentTick,
 	periodSpan,
-} from "./overviewCards";
+} from "./chartSeries";
 
 /**
  * A chart shows five parts at most. With more segments, the fifth and later

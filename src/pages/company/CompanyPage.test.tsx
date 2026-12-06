@@ -172,6 +172,32 @@ describe("CompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should show the statement switch and the period switch in one row when the tab is Financials", async () => {
+		render(<App />, { initialEntries: ["/companies/AAPL/financials"] });
+
+		const expectedResult = true;
+
+		const statement = await screen.findByRole("group", { name: "Statement" });
+		const period = screen.getByRole("group", { name: "Period" });
+		const result = statement.parentElement === period.parentElement;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the quarterly statement table when the tab is Financials with the quarterly view", async () => {
+		render(<App />, {
+			initialEntries: ["/companies/AAPL/financials?period=quarterly"],
+		});
+
+		const expectedResult = "Q2 FY2014 to Q4 FY2026 · newest first";
+
+		const result = (
+			await screen.findByRole("region", { name: "2.2 Income Statement Table" })
+		).querySelector('[data-slot="card-description"]')?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should show no period switch when the tab is Segments", async () => {
 		render(<App />, { initialEntries: ["/companies/AAPL/segments"] });
 

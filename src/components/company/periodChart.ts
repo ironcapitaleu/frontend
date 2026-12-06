@@ -136,6 +136,20 @@ export function tooltipRows(
 	});
 }
 
+/** The fiscal year at the end of a period label, such as `2025` in `Q3 FY2025`. */
+const FISCAL_YEAR = /FY\d{2}(\d{2})$/;
+
+/**
+ * Returns the text that the axis prints for a period label: the fiscal year
+ * with two digits, such as `FY25` for `FY2025` and for `Q4 FY2025`. A
+ * quarterly axis prints one label per fiscal year, so the text names the
+ * year alone. The tooltip and the "Data" table keep the full label.
+ */
+export function axisLabelText(label: string): string {
+	const year = FISCAL_YEAR.exec(label);
+	return year === null ? label : `FY${year[1]}`;
+}
+
 /**
  * How the period axis thins its labels when they do not all fit: every nth
  * label, with the latest period always printed, so the gaps stay even.
