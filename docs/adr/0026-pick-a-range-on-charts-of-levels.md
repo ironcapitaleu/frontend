@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Proposed. The project lead confirms |
+| Status | Accepted by the project lead on 2026-12-06 ([ironcapitaleu/frontend#482](https://github.com/ironcapitaleu/frontend/pull/482), accessed 2026-12-06) |
 | Date | 2026-12-06 |
 | Deciders | The project lead |
 | Ticket | None |
