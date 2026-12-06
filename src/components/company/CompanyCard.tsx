@@ -6,11 +6,11 @@ import {
 	CardContent,
 	CardDescription,
 	CardHeader,
-	CardTitle,
 } from "@/components/ui/card";
 import { COMPANY_TABS } from "@/lib/company/tabs";
 import type { TabKey } from "@/lib/company/types";
 import { cn } from "@/lib/utils";
+import { CardHeading } from "./ChartCard";
 
 /** Props for {@link CompanyCard}. */
 interface CompanyCardProps extends Omit<React.ComponentProps<"div">, "title"> {
@@ -56,11 +56,7 @@ function CompanyCard({
 			{...props}
 		>
 			<CardHeader>
-				<CardTitle>
-					<h2 id={titleId} className="font-serif text-xl font-normal">
-						{row}.{position} {title}
-					</h2>
-				</CardTitle>
+				<CardHeading id={titleId} number={`${row}.${position}`} title={title} />
 				<CardDescription>{caption}</CardDescription>
 				{actions && (
 					<CardAction className="flex flex-col items-end gap-2 md:flex-row md:items-center">

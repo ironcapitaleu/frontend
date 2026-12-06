@@ -9,33 +9,36 @@ import { type OverviewCard, overviewCards } from "./overviewCards";
 
 /**
  * The panel of Overview (DESIGN.md §8 "Overview"): cards 1.1 to 1.7 on the
- * company file, in the view of the Annual / Quarterly switch. Card 1.6 shows
- * every balance sheet date in either view. On a desktop
- * the cards fill two columns, and card 1.1 takes both. Below 1024 px they
- * stack in the order of their numbers.
+ * company file, in the view of the Annual / Quarterly switch above them. Card
+ * 1.6 shows every balance sheet date in either view. On
+ * a desktop the cards fill two columns, and card 1.1 takes both. Below
+ * 1024 px they stack in the order of their numbers.
  */
-export function OverviewPanel({ file, period }: TabPanelProps) {
+export function OverviewPanel({ file, period, periodSwitch }: TabPanelProps) {
 	const cards = React.useMemo(
 		() => overviewCards(file, period),
 		[file, period],
 	);
 	return (
-		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-			{cards.map((card) => (
-				<ChartCard
-					key={card.number}
-					number={card.number}
-					title={card.title}
-					caption={card.caption}
-					note={card.note}
-					data={{
-						periods: card.data.periods,
-						series: [...card.data.series, ...card.tableSeries],
-					}}
-					chart={<OverviewChart card={card} />}
-					className={cn("min-w-0", card.span === 2 && "lg:col-span-2")}
-				/>
-			))}
+		<div className="flex flex-col gap-6">
+			{periodSwitch}
+			<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+				{cards.map((card) => (
+					<ChartCard
+						key={card.number}
+						number={card.number}
+						title={card.title}
+						caption={card.caption}
+						note={card.note}
+						data={{
+							periods: card.data.periods,
+							series: [...card.data.series, ...card.tableSeries],
+						}}
+						chart={<OverviewChart card={card} />}
+						className={cn("min-w-0", card.span === 2 && "lg:col-span-2")}
+					/>
+				))}
+			</div>
 		</div>
 	);
 }

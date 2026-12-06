@@ -93,8 +93,9 @@ function CompanyContent({
 
 /**
  * The regions of a loaded company, top to bottom: the masthead, the tab
- * strip, the switches of the tab, and the panel of the tab. A tab without
- * the period switch passes the annual view to its panel.
+ * strip, and the panel of the tab. The panel places the switches of the tab
+ * above its cards. A tab without the period switch passes the annual view
+ * and no switch to its panel.
  */
 function LoadedCompany({
 	ticker,
@@ -118,11 +119,17 @@ function LoadedCompany({
 				<CompanyMasthead company={file.company} />
 				<CompanyTabs symbol={ticker.value} activeTab={tab.key} period={view} />
 			</div>
-			{tab.hasPeriodSwitch && (
-				<PeriodSwitch value={period} onChange={changePeriod} />
-			)}
 			<section aria-label={tab.label}>
-				<Panel tab={tab} file={file} period={view} />
+				<Panel
+					tab={tab}
+					file={file}
+					period={view}
+					periodSwitch={
+						tab.hasPeriodSwitch ? (
+							<PeriodSwitch value={period} onChange={changePeriod} />
+						) : null
+					}
+				/>
 			</section>
 		</div>
 	);

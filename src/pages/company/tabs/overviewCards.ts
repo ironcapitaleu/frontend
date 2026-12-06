@@ -1,20 +1,21 @@
 import type {
-	ChartPeriod,
 	ChartSeries,
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
-import { formatInUnit } from "../../../components/company/format";
-import type {
-	CompanyFile,
-	FinancialMetrics,
-	FiscalPeriod,
-	ShareCount,
-} from "../../../lib/company/companyFile";
-import { derivedQuarters } from "../../../lib/company/derivedQuarters";
+import type { CompanyFile, ShareCount } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
-
-/** A quarterly chart shows the latest 20 quarters, five fiscal years (DESIGN.md §8 "The period window"). */
-export const QUARTER_WINDOW = 20;
+import {
+	amountFormat,
+	formatPercent,
+	formatPercentTick,
+	lineSeries,
+	periodSpan,
+	QUARTER_WINDOW,
+	type SeriesSource,
+	toChartPeriod,
+	toChartSeries,
+	windowStart,
+} from "./chartSeries";
 
 /** Writes a share count in a short form with two decimals. */
 const SHARE_COUNT = new Intl.NumberFormat("en-US", {
@@ -49,14 +50,6 @@ export interface OverviewCard {
 	readonly tableSeries: ChartSeriesProps["series"];
 }
 
-/** One series of a card: a line or a metric of the file, and the lines that its value reads. */
-type SeriesSource = {
-	readonly key: string;
-	readonly name: string;
-	/** The lines whose derived quarters make a value of the series derived. */
-	readonly reads: readonly string[];
-} & ({ readonly line: string } | { readonly metric: keyof FinancialMetrics });
-
 /** What a card shows: an amount in the currency of the file, or a ratio as a percent. */
 type CardUnit =
 	| { readonly kind: "amount" }
@@ -89,13 +82,8 @@ const CARDS: readonly CardSource[] = [
 		emphasizesLatest: false,
 		unit: { kind: "amount" },
 		series: [
-			{ key: "revenue", name: "Revenue", line: "Revenue", reads: ["Revenue"] },
-			{
-				key: "netIncome",
-				name: "Net income",
-				line: "NetIncome",
-				reads: ["NetIncome"],
-			},
+			lineSeries("revenue", "Revenue", "Revenue"),
+			lineSeries("netIncome", "Net income", "NetIncome"),
 		],
 	},
 	{
@@ -183,12 +171,7 @@ const CARDS: readonly CardSource[] = [
 				metric: "cashAndInvestments",
 				reads: ["CashAndEquivalents", "ShortTermInvestments"],
 			},
-			{
-				key: "longTermDebt",
-				name: "Long-term debt",
-				line: "LongTermDebt",
-				reads: ["LongTermDebt"],
-			},
+			lineSeries("longTermDebt", "Long-term debt", "LongTermDebt"),
 		],
 	},
 	{
@@ -208,13 +191,12 @@ const CARDS: readonly CardSource[] = [
 			},
 		],
 		tableAmounts: [
-			{
-				key: "researchDevelopment",
-				name: "Research and development",
-				line: "ResearchDevelopment",
-				reads: ["ResearchDevelopment"],
-			},
-			{ key: "revenue", name: "Revenue", line: "Revenue", reads: ["Revenue"] },
+			lineSeries(
+				"researchDevelopment",
+				"Research and development",
+				"ResearchDevelopment",
+			),
+			lineSeries("revenue", "Revenue", "Revenue"),
 		],
 	},
 ];
@@ -244,30 +226,13 @@ function periodCard(
 	{ unit, series, tableAmounts = [], name, moment, ...card }: CardSource,
 ): OverviewCard {
 	const block = file.financials[view];
-	const from =
-		view === "quarterly"
-			? Math.max(0, block.periods.length - QUARTER_WINDOW)
-			: 0;
+	const from = windowStart(block, view);
 	const span = periodSpan(block.periods.slice(from));
 	const formatAmount = amountFormat(file.company.currency);
 	const toSeries = (
 		source: SeriesSource,
 		format: (value: number) => string,
-	): ChartSeries => {
-		const values =
-			"line" in source ? block.line(source.line) : block.metrics[source.metric];
-		const derived =
-			view === "quarterly" ? derivedQuarters(block, source.reads) : [];
-		return {
-			key: source.key,
-			name: source.name,
-			points: values.slice(from).map((value, index) => ({
-				value,
-				derived: derived[from + index] === true,
-			})),
-			format,
-		};
-	};
+	): ChartSeries => toChartSeries(block, view, source, format, from);
 	const format = unit.kind === "amount" ? formatAmount : formatPercent;
 	const when = [moment, span].filter(
 		(part) => part !== undefined && part !== "",
@@ -365,44 +330,4 @@ function joinAnd(parts: readonly string[]): string {
 /** Writes a share count in a short form with two decimals, such as `14.53B`, so a small buyback still shows. */
 export function formatShares(value: number): string {
 	return SHARE_COUNT.format(value);
-}
-
-/** Names the periods of a chart, such as `FY2014 to FY2026`, or `""` when it has none. */
-export function periodSpan(periods: readonly FiscalPeriod[]): string {
-	const first = periods[0];
-	const last = periods[periods.length - 1];
-	if (first === undefined || last === undefined) return "";
-	return first === last ? first.label : `${first.label} to ${last.label}`;
-}
-
-/**
- * Returns the writer of an amount in `currency`, the ISO code of the filing
- * currency. It writes the short form with the symbol of the currency, such
- * as `$416.2B`, `€750.0M`, or `−$34.8B`. The tooltip and the "Data" table
- * show it. The value axis keeps plain numbers, and the caption names the code.
- */
-export function amountFormat(currency: string): (value: number) => string {
-	const compact = new Intl.NumberFormat("en-US", {
-		style: "currency",
-		currency,
-		notation: "compact",
-		minimumFractionDigits: 1,
-		maximumFractionDigits: 1,
-	});
-	return (value) => compact.format(value).replace("-", "−");
-}
-
-/** Writes a ratio as a percent, such as `27.6%` for `0.276`. */
-function formatPercent(value: number): string {
-	return formatInUnit(value, "percent");
-}
-
-/** Writes a value tick of a ratio as a percent with a true minus, such as `−10%` or `0.5%`. */
-export function formatPercentTick(value: number): string {
-	// Rounds away the float error of `value * 100`, such as 0.5000000000000001.
-	return `${Number((value * 100).toPrecision(12))}%`.replace("-", "−");
-}
-
-function toChartPeriod({ label, endsOn }: FiscalPeriod): ChartPeriod {
-	return { label, end: endsOn };
 }

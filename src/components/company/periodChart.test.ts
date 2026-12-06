@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import type { ChartSeries } from "./ChartCard";
 import {
 	axisLabels,
+	axisLabelText,
 	endLabelsFit,
 	hasDerived,
 	lineRuns,
 	markSpan,
 	nearestLine,
+	offScale,
 	oldestFirst,
 	type PickInput,
 	periodMonths,
@@ -18,6 +20,7 @@ import {
 	tooltipRows,
 	valueExtent,
 	valueTicks,
+	withinBounds,
 } from "./periodChart";
 
 const billions = (value: number) => `$${(value / 1e9).toFixed(1)}B`;
@@ -180,6 +183,32 @@ describe("tooltipRows", () => {
 		const result = tooltipRows([REVENUE, netIncome], 1).map(({ key }) => key);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("axisLabelText", () => {
+	it("should write the fiscal year with two digits when the label is a fiscal year", () => {
+		const expectedResult = "FY25";
+
+		const result = axisLabelText("FY2025");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write the fiscal year alone when the label is a quarter", () => {
+		const expectedResult = "FY22";
+
+		const result = axisLabelText("Q4 FY2022");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the label when it names no fiscal year", () => {
+		const expectedResult = "2025";
+
+		const result = axisLabelText("2025");
+
+		expect(result).toBe(expectedResult);
 	});
 });
 
@@ -653,6 +682,76 @@ describe("nearestLine", () => {
 		const expectedResult = 1;
 
 		const result = nearestLine({ ...PLACES, x: 0, y: 75 });
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("offScale", () => {
+	const bounds = { low: -1, high: 1 };
+
+	it("should return below when the value passes the lower bound", () => {
+		const expectedResult = "below";
+
+		const result = offScale(-8.7, bounds);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return above when the value passes the upper bound", () => {
+		const expectedResult = "above";
+
+		const result = offScale(1.2, bounds);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the value sits on a bound", () => {
+		const expectedResult = null;
+
+		const result = offScale(-1, bounds);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the chart has no bounds", () => {
+		const expectedResult = null;
+
+		const result = offScale(-8.7, null);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the value is missing", () => {
+		const expectedResult = null;
+
+		const result = offScale(null, bounds);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("withinBounds", () => {
+	it("should draw a value past the lower bound on the bound when the chart has bounds", () => {
+		const expectedResult = -1;
+
+		const result = withinBounds(-8.7, { low: -1, high: 1 });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a value within the bounds when the chart has bounds", () => {
+		const expectedResult = 0.4;
+
+		const result = withinBounds(0.4, { low: -1, high: 1 });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep every value when the chart has no bounds", () => {
+		const expectedResult = -8.7;
+
+		const result = withinBounds(-8.7, null);
 
 		expect(result).toBe(expectedResult);
 	});

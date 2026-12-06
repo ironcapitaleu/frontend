@@ -35,7 +35,12 @@ const meta: Meta<typeof OverviewPanel> = {
 	title: "Pages/CompanyPage/OverviewPanel",
 	component: OverviewPanel,
 	tags: ["autodocs"],
-	args: { tab: COMPANY_TABS[0], file: apple, period: "annual" },
+	args: {
+		tab: COMPANY_TABS[0],
+		file: apple,
+		period: "annual",
+		periodSwitch: null,
+	},
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
