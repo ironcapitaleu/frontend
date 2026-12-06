@@ -167,6 +167,114 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should write the focus to the URL when a chip is clicked", async () => {
+		renderPage("?companies=AAPL,MSFT,NVDA");
+		await userEvent.click(
+			await screen.findByRole("button", { name: "MICROSOFT CORP" }),
+		);
+
+		const expectedResult = "?companies=AAPL,MSFT,NVDA&focus=MSFT";
+
+		const result = await queryAfterLoad();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take a removed company out of the focus when a focused company is removed", async () => {
+		renderPage("?companies=AAPL,MSFT,NVDA&focus=MSFT,NVDA");
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Remove MICROSOFT CORP" }),
+		);
+
+		const expectedResult = "?companies=AAPL,,NVDA&focus=NVDA";
+
+		const result = await queryAfterLoad();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a failed company in the focus when another chip is clicked", async () => {
+		renderPage("?companies=AAPL,META,NVDA&focus=META", {
+			companySource: failingForMetaSource(),
+		});
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Apple Inc." }),
+		);
+
+		const expectedResult = "?companies=AAPL,META,NVDA&focus=AAPL,META";
+
+		const result = await queryAfterLoad();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a company in another currency in the focus when another chip is clicked", async () => {
+		const loaded = alwaysLoadedCompanySource();
+		const microsoftInEuro: CompanySource = {
+			load: async (ticker) => {
+				const file = await loaded.load(ticker);
+				return ticker.value === "MSFT"
+					? { ...file, company: { ...file.company, currency: "EUR" } }
+					: file;
+			},
+		};
+		renderPage("?companies=AAPL,MSFT,NVDA&focus=MSFT", {
+			companySource: microsoftInEuro,
+		});
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Apple Inc." }),
+		);
+
+		const expectedResult = "?companies=AAPL,MSFT,NVDA&focus=AAPL,MSFT";
+
+		const result = await queryAfterLoad();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the focus in the URL when the company files have not arrived", async () => {
+		const pending: CompanySource = { load: () => new Promise(() => {}) };
+		renderPage("?companies=AAPL,MSFT&focus=msft", { companySource: pending });
+
+		const expectedResult = "?companies=AAPL,MSFT&focus=MSFT";
+
+		const result = await queryAfterLoad();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give a failed chip no focus toggle when its file fails", async () => {
+		renderPage("?companies=AAPL,META", {
+			companySource: failingForMetaSource(),
+		});
+		await screen.findByRole("button", { name: "Retry" });
+
+		const expectedResult = ["Apple Inc."];
+
+		const result = screen
+			.getAllByRole("button", { pressed: false })
+			.filter((button) => button.closest('[data-slot="company-chip"]'))
+			.map((button) => button.getAttribute("aria-label"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should press the chips of the focus when the focus names every company that draws", async () => {
+		renderPage("?companies=AAPL,META,NVDA&focus=AAPL,NVDA", {
+			companySource: failingForMetaSource(),
+		});
+		await screen.findByRole("button", { name: "Retry" });
+
+		const expectedResult = ["Apple Inc.", "NVIDIA CORP"];
+
+		const result = screen
+			.getAllByRole("button", { pressed: true })
+			.filter((button) => button.closest('[data-slot="company-chip"]'))
+			.map((button) => button.getAttribute("aria-label"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should show the empty state when the URL names no company", async () => {
 		renderPage("");
 
