@@ -1053,10 +1053,10 @@ export const PinPeriodsByTrend: Story = {
 
 /**
  * Play test: Apple's income statement at 1280 px, with the default span of
- * five years. A tap on the empty top of the hit area of FY2026 pins it, and a
- * tap on the top of FY2025 adds it, as touch does. A mouse click on the bar
- * of FY2014, outside the span, would pin FY2014 alone, but it pins nothing,
- * and its slot has no hit area.
+ * five years. A touch tap on the top of the FY2026 bar pins FY2026. A touch
+ * tap on the empty top of the FY2025 slot adds FY2025, so the hit area
+ * covers the full height. A mouse click on the FY2014 bar, outside the span,
+ * keeps both pins, and the FY2014 slot has no hit area.
  */
 export const PinPeriodsByTrendTouch: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },

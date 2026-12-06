@@ -521,15 +521,14 @@ const TREND_FADED = 0.4;
 
 /**
  * The trend of a row: one `chart-1` bar per period, oldest first. A bar of a
- * negative value hangs below the middle, and a pinned period draws its bar in
- * `primary`. While a period is lit, by a bar, a header, a cell, or card 2.2,
- * the other bars fade. The bar of a period that the table shows lights and
- * pins it like its header: the pointer lights it, a click pins it, and ⌘,
- * Ctrl, or touch adds it. The bar of a period off the table, outside the
- * span, takes no click and no pin color, since no column or chart point
- * would answer it, and the pointer on it lights no period. A
- * screen reader skips the trend, and the keyboard skips it too, since the
- * period headers pin the same periods.
+ * negative value hangs below the middle. While a period is lit, by a bar, a
+ * header, a cell, or card 2.2, the other bars fade. The bar of a period that
+ * the table shows acts like its header: the pointer lights the period, a
+ * click pins it, and ⌘, Ctrl, or touch adds it. A pinned bar of the table
+ * turns `primary`. A period outside the span has no column or chart point,
+ * so its bar takes no click and stays `chart-1`, and the pointer on it lights
+ * no period. A screen reader skips the trend, and the keyboard skips it too,
+ * since the period headers pin the same periods.
  */
 function Trend({
 	periods,
