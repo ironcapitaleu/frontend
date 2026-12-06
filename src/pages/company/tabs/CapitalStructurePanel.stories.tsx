@@ -185,43 +185,70 @@ export const AppleLiabilityParts: Story = {
 	},
 };
 
+/**
+ * Moves the pointer to the middle of the bar of `series` in the latest fiscal
+ * year of card 5.3 at `level`, and returns whether the plot shows the hand
+ * cursor once the chart picks the bar.
+ */
+async function handCursorOnBar(
+	canvasElement: HTMLElement,
+	level: string,
+	series: number,
+): Promise<boolean> {
+	const card = within(canvasElement).getByRole("region", {
+		name: "5.3 Liabilities and Equity",
+	});
+	const button = [
+		...card.querySelectorAll<HTMLElement>("[data-slot=toggle-group-item]"),
+	].find((item) => item.textContent === level);
+	if (!button) throw new Error(`Card 5.3 has no ${level} switch`);
+	await userEvent.click(button);
+	const latest = apple.financials.annual.periods.length - 1;
+	const bar = await waitFor(() => {
+		const mark = card.querySelector(
+			`[data-period="${latest}"][data-series="${series}"][data-mark="positive"]`,
+		);
+		if (!mark) throw new Error("The bar has not drawn");
+		return mark;
+	});
+	const { left, top, width, height } = bar.getBoundingClientRect();
+	bar.dispatchEvent(
+		new PointerEvent("pointermove", {
+			bubbles: true,
+			clientX: left + width / 2,
+			clientY: top + height / 2,
+			pointerType: "mouse",
+		}),
+	);
+	return waitFor(() => {
+		// The tooltip shows that the chart picked the bar before the cursor is read.
+		const plot = card.querySelector(
+			"[data-slot=period-tooltip]",
+		)?.parentElement;
+		if (!plot) throw new Error("The chart has not picked the bar");
+		return plot.classList.contains("cursor-pointer");
+	});
+}
+
+/** Play test: Apple at 1280 px. A bar of the liabilities at the total opens their parts, so it shows the hand cursor. */
+export const AppleTotalBarsOpen: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const result = await handCursorOnBar(canvasElement, "Total", 0);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: Apple at 1280 px. A bar of a part of the liabilities opens nothing, so it shows no hand cursor. */
 export const AppleLiabilityBarsOpenNothing: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const card = within(canvasElement).getByRole("region", {
-			name: "5.3 Liabilities and Equity",
-		});
-		const level = [
-			...card.querySelectorAll<HTMLElement>("[data-slot=toggle-group-item]"),
-		].find((item) => item.textContent === "Liabilities");
-		if (!level) throw new Error("Card 5.3 has no Liabilities switch");
-		await userEvent.click(level);
-		const bar = await waitFor(() => {
-			const mark = card.querySelector('[data-series="4"]');
-			if (!mark) throw new Error("The parts of the liabilities have not drawn");
-			return mark;
-		});
-		const { left, top, width, height } = bar.getBoundingClientRect();
-
 		const expectedResult = false;
 
-		bar.dispatchEvent(
-			new PointerEvent("pointermove", {
-				bubbles: true,
-				clientX: left + width / 2,
-				clientY: top + height / 2,
-				pointerType: "mouse",
-			}),
-		);
-		const result = await waitFor(() => {
-			// The tooltip shows that the chart picked the bar before the cursor is read.
-			const plot = card.querySelector(
-				"[data-slot=period-tooltip]",
-			)?.parentElement;
-			if (!plot) throw new Error("The chart has not picked the bar");
-			return plot.classList.contains("cursor-pointer");
-		});
+		const result = await handCursorOnBar(canvasElement, "Liabilities", 4);
 
 		await expect(result).toBe(expectedResult);
 	},
