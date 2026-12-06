@@ -23,27 +23,8 @@ import {
 } from "../../../components/ui/toggle-group";
 import type { FiscalPeriod } from "../../../lib/company/companyFile";
 import { cn } from "../../../lib/utils";
-import type { BridgeRow, CashBridge } from "./cashBridge";
+import { type BridgeRow, bridgeColor, type CashBridge } from "./cashBridge";
 import type { ComparisonKey, FcfComparison } from "./fcfComparison";
-
-/**
- * The colors of the bridge. A color says what a bar does to the cash: a step
- * that adds cash, a step that takes cash away, a total, or free cash flow. A
- * step of zero moves no cash and takes the color of a total.
- */
-const BRIDGE_COLOR = {
-	inflow: "var(--chart-1)",
-	outflow: "var(--chart-3)",
-	total: "var(--muted-foreground)",
-	freeCashFlow: "var(--primary)",
-} as const;
-
-/** Returns the color of a bridge row from its sign and kind. */
-function bridgeColor({ tone, total, value }: BridgeRow): string {
-	if (tone === "freeCashFlow") return BRIDGE_COLOR.freeCashFlow;
-	if (total || value === 0) return BRIDGE_COLOR.total;
-	return value < 0 ? BRIDGE_COLOR.outflow : BRIDGE_COLOR.inflow;
-}
 
 /** Props for {@link CashBridgeCard}. */
 export interface CashBridgeCardProps {

@@ -126,7 +126,7 @@ describe("fcfComparisons", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should mark a four-quarter sum as derived when one of its quarters is derived", () => {
+	it("should mark a four-quarter sum as derived when its own quarter is reported but an earlier one is derived", () => {
 		const expectedResult = true;
 
 		const result = comparison(
@@ -144,6 +144,14 @@ describe("fcfComparisons", () => {
 		const expectedResult = debt / 136056000000;
 
 		const result = comparison(apple, "quarterly", "debt")?.ratios.at(-1);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name percent as the unit when the comparison is the margin", () => {
+		const expectedResult = "percent";
+
+		const result = comparison(apple, "annual", "margin")?.unit;
 
 		expect(result).toBe(expectedResult);
 	});

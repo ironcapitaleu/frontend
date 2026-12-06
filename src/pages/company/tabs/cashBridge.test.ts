@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
-import { type CashBridge, cashBridge } from "./cashBridge";
+import {
+	BRIDGE_COLOR,
+	type BridgeRow,
+	bridgeColor,
+	type CashBridge,
+	cashBridge,
+} from "./cashBridge";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const microsoft = parseCompanyFile(goldCompanyFiles.MSFT);
@@ -230,6 +236,57 @@ describe("cashBridge", () => {
 		const expectedResult = false;
 
 		const result = latestYear(apple)?.derived;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("bridgeColor", () => {
+	const step: BridgeRow = {
+		key: "dividendsPaid",
+		label: "Dividends paid",
+		tone: "financing",
+		total: false,
+		value: -0,
+		from: 10,
+		to: 10,
+	};
+
+	it("should draw a step in the color of a total when it moves no cash", () => {
+		const expectedResult = BRIDGE_COLOR.total;
+
+		const result = bridgeColor(step);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should draw a step in the outflow color when it takes cash away", () => {
+		const expectedResult = BRIDGE_COLOR.outflow;
+
+		const result = bridgeColor({ ...step, value: -5, to: 5 });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should draw a step in the inflow color when it adds cash", () => {
+		const expectedResult = BRIDGE_COLOR.inflow;
+
+		const result = bridgeColor({ ...step, value: 5, to: 15 });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should draw free cash flow in the primary color when the row is free cash flow", () => {
+		const expectedResult = BRIDGE_COLOR.freeCashFlow;
+
+		const result = bridgeColor({
+			...step,
+			tone: "freeCashFlow",
+			total: true,
+			value: 5,
+			from: 0,
+			to: 5,
+		});
 
 		expect(result).toBe(expectedResult);
 	});

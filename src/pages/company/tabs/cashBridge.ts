@@ -54,18 +54,6 @@ const ROLL_UPS = [
 	"FinancingCashFlow",
 ] as const;
 
-/** Every line that a bridge reads (ADR 0015). */
-const BRIDGE_READS = [
-	...ROLL_UPS,
-	"NetIncome",
-	"DepreciationAmortization",
-	"ShareBasedCompensation",
-	"CapitalExpenditures",
-	"ShareRepurchases",
-	"DividendsPaid",
-	"ExchangeRateEffect",
-];
-
 /**
  * Returns the cash bridge of the period at `index`, or `null` when the file
  * lacks net income or a roll-up in that period. Operating cash flow starts
@@ -83,7 +71,12 @@ export function cashBridge(
 	view: PeriodView,
 	index: number,
 ): CashBridge | null {
-	const at = (line: string) => block.line(line)[index] ?? null;
+	// Records each line that the bridge reads, for its derived flag (ADR 0015).
+	const reads: string[] = [];
+	const at = (line: string) => {
+		reads.push(line);
+		return block.line(line)[index] ?? null;
+	};
 	const netIncome = at("NetIncome");
 	const [operating, investing, financing] = ROLL_UPS.map(at);
 	const period = block.periods[index];
@@ -193,9 +186,27 @@ export function cashBridge(
 		),
 	];
 	const derived =
-		view === "quarterly" &&
-		derivedQuarters(block, BRIDGE_READS)[index] === true;
+		view === "quarterly" && derivedQuarters(block, reads)[index] === true;
 	return { period, derived, sections, closing, ...steps.extent() };
+}
+
+/**
+ * The colors of the bridge. A color says what a bar does to the cash: a step
+ * that adds cash, a step that takes cash away, a total, or free cash flow. A
+ * step of zero moves no cash and takes the color of a total.
+ */
+export const BRIDGE_COLOR = {
+	inflow: "var(--chart-1)",
+	outflow: "var(--chart-3)",
+	total: "var(--muted-foreground)",
+	freeCashFlow: "var(--primary)",
+} as const;
+
+/** Returns the color of a bridge row from its sign and kind. */
+export function bridgeColor({ tone, total, value }: BridgeRow): string {
+	if (tone === "freeCashFlow") return BRIDGE_COLOR.freeCashFlow;
+	if (total || value === 0) return BRIDGE_COLOR.total;
+	return value < 0 ? BRIDGE_COLOR.outflow : BRIDGE_COLOR.inflow;
 }
 
 function negate(value: number | null): number | null {
