@@ -1086,6 +1086,8 @@ holds the ladder and why it sits before Filings.
 | ---- | --------------- | ---------- |
 | 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the latest fiscal year end | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive` |
 | 5.2 Long-Term Debt | Bars, one series, one bar per fiscal year end | `lines.LongTermDebtIncludingCurrentMaturities` |
+| 5.4 Interest Expense | Bars, one series, one bar per fiscal year | `lines.InterestExpense` |
+| 5.5 Free Cash Flow Over Interest Expense | Bars, one series, a multiple per fiscal year | `metrics.free_cash_flow` over `lines.InterestExpense` |
 
 Card 5.1 shows the debt due in each of the five years after the latest fiscal
 year end, and the debt due later. Its values are instants at that fiscal year
@@ -1095,6 +1097,9 @@ nearest first in the chart and in the "Data" table, labeled `Y1` to `Y5` and
 did not tag draws no bar and reads as a dimmed `—`. When the latest fiscal
 year has no bucket, card 5.1 shows one line that names that fiscal year and
 draws no chart.
+Card 5.5 shows a dimmed `—` when the free cash flow or the interest expense
+is missing, or when the interest expense is not above zero. Its "Data" table
+adds both amounts under the multiple.
 The tab shows no share classes until the company file holds them.
 
 ### Filings
