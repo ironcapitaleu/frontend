@@ -67,7 +67,7 @@ function periodLabels(card: HTMLElement, latest: string): Promise<string[]> {
 			...card.querySelectorAll(".recharts-xAxis-tick-labels text"),
 		].map((label) => label.textContent ?? "");
 		if (labels.at(-1) !== latest) {
-			throw new Error("The period axis has not settled yet");
+			throw new Error(`The period axis does not end on ${latest}`);
 		}
 		return labels;
 	});
