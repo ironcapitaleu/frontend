@@ -69,7 +69,7 @@ describe("CompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should link the five tabs to their URLs when the company file loads", async () => {
+	it("should link the six tabs to their URLs when the company file loads", async () => {
 		render(<App />, { initialEntries: ["/companies/AAPL"] });
 
 		const expectedResult = [
@@ -77,6 +77,7 @@ describe("CompanyPage", () => {
 			"/companies/AAPL/financials",
 			"/companies/AAPL/segments",
 			"/companies/AAPL/returns",
+			"/companies/AAPL/capital",
 			"/companies/AAPL/filings",
 		];
 
@@ -232,7 +233,7 @@ describe("CompanyPage", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should show the no-such-tab state when the tab is not one of the five tabs", () => {
+	it("should show the no-such-tab state when the tab is not one of the six tabs", () => {
 		render(<App />, { initialEntries: ["/companies/AAPL/news"] });
 
 		const expectedResult = MISSING_TAB_TITLE;
@@ -242,7 +243,7 @@ describe("CompanyPage", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should link to the company's Overview when the tab is not one of the five tabs", () => {
+	it("should link to the company's Overview when the tab is not one of the six tabs", () => {
 		render(<App />, { initialEntries: ["/companies/AAPL/news"] });
 
 		const expectedResult = "/companies/AAPL";

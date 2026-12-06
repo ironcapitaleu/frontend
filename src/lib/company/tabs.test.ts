@@ -57,12 +57,13 @@ describe("findTab", () => {
 });
 
 describe("COMPANY_TABS", () => {
-	it("should list the five tabs with their segments and keys when compared with the URL table of DESIGN.md section 8", () => {
+	it("should list the six tabs with their segments and keys when compared with the URL table of DESIGN.md section 8", () => {
 		const expectedResult = [
 			{ segment: null, key: "overview" },
 			{ segment: "financials", key: "financials" },
 			{ segment: "segments", key: "segments" },
 			{ segment: "returns", key: "shareholderReturns" },
+			{ segment: "capital", key: "capitalStructure" },
 			{ segment: "filings", key: "filings" },
 		];
 

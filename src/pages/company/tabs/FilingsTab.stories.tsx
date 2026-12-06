@@ -61,7 +61,7 @@ function rowAccessions(canvasElement: HTMLElement) {
 const phone = { viewport: { value: "mobile1", isRotated: false } };
 
 /**
- * The Filings tab for MRDN, from the sample gateway. Card 5.1 lists every
+ * The Filings tab for MRDN, from the sample gateway. Card 6.1 lists every
  * filing behind the page, newest first. Each row names the figures the filing feeds and links to SEC EDGAR.
  */
 const meta: Meta<typeof FilingsTab> = {
@@ -85,7 +85,7 @@ type Story = StoryObj<typeof FilingsTab>;
 /** Play test: the numbered card title follows DESIGN.md §8 "Filings". */
 export const Loaded: Story = {
 	play: async ({ canvasElement }) => {
-		const expectedResult = ["5.1 Filings We Read"];
+		const expectedResult = ["6.1 Filings We Read"];
 
 		const headings = await within(canvasElement).findAllByRole("heading", {
 			level: 2,

@@ -449,6 +449,7 @@ export type TabKey =
 	| "financials"
 	| "segments"
 	| "shareholderReturns"
+	| "capitalStructure"
 	| "filings";
 
 /**
