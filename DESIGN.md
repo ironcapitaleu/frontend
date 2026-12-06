@@ -726,8 +726,8 @@ The preview is a side sheet with these parts, from top to bottom:
      `metrics.free_cash_flow` and `metrics.shareholder_returns`, side by side.
    - **Shares outstanding**: a line of `shares.shares_outstanding` at the
      balance sheet date within 45 days of each fiscal year end, as card 4.4
-     of §8 takes it. A caption names each split that `shares.split_factor`
-     shows, as card 1.6 of §8 does.
+     of §8 takes it. A muted note under the chart names each split that
+     `shares.split_factor` shows, as card 1.6 of §8 does.
 5. **Footer.** "Open company page" as the inverted primary action, and
    "Close".
 
@@ -928,8 +928,10 @@ Every tab shares these regions, from top to bottom:
    switch. Controls are not a card and carry no number.
 4. **Cards.** Each card opens with the 2 px rule of §4, its numbered serif
    title, and a muted caption that names the periods and the unit. The
-   "Data" button sits at the right of the title. On a desktop, the cards fill
-   a grid of two equal columns, 40 px apart. A card takes one column or both.
+   "Data" button sits at the right of the title. A card can close with a
+   muted note under the chart or the table, such as the splits behind the
+   values. On a desktop, the cards fill a grid of two equal columns, 40 px
+   apart. A card takes one column or both.
 
 On a phone:
 
@@ -954,10 +956,11 @@ On a phone:
 
 The `metrics.*` and `lines.*` fields come from `financials.annual` or
 `financials.quarterly`, as the switch says. Card 1.6 ignores the switch,
-because the file holds the shares at every balance sheet date. A caption
-under it names each split that `split_factor` shows, such as "Values before
-the 4-for-1 split of 2020 are restated on the new basis." The "Data" table of
-card 1.7 adds `lines.ResearchDevelopment` and `lines.Revenue`.
+because the file holds the shares at every balance sheet date. A muted note
+under the chart names each split that `split_factor` shows, such as
+"Values before the 4-for-1 split of 2020 are restated on the new basis." The
+"Data" table of card 1.7 adds `lines.ResearchDevelopment` and
+`lines.Revenue`.
 
 ### Financials
 

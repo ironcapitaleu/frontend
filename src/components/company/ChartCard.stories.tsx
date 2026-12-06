@@ -217,18 +217,20 @@ export const WithNote: Story = {
 	args: {
 		number: "1.6",
 		title: "Shares Outstanding",
-		caption: "Every balance sheet date · adjusted for stock splits",
+		caption:
+			"Every balance sheet date, Q3 FY2014 to Q4 FY2026 · shares, adjusted for stock splits",
 		note: "Values before the 4-for-1 split of 2020 are restated on the new basis.",
 	},
 	play: async ({ canvasElement }) => {
-		await openTable(canvasElement);
+		const table = await openTable(canvasElement);
+		const note = within(canvasElement).getByText(
+			"Values before the 4-for-1 split of 2020 are restated on the new basis.",
+		);
 
-		const expectedResult =
-			"Values before the 4-for-1 split of 2020 are restated on the new basis.";
+		const expectedResult = Node.DOCUMENT_POSITION_FOLLOWING;
 
-		const result = canvasElement.querySelector(
-			'[data-slot="chart-note"]',
-		)?.textContent;
+		const result =
+			table.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING;
 
 		await expect(result).toBe(expectedResult);
 	},

@@ -232,6 +232,15 @@ describe("overviewCards", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should name the balance sheet dates and the unit in the caption when the card is 1.6", () => {
+		const expectedResult =
+			"Every balance sheet date, Q3 FY2014 to Q4 FY2026 · shares, adjusted for stock splits";
+
+		const result = cardOf(apple, "annual", "1.6").caption;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should let the axis of the shares leave out zero when the card is 1.6", () => {
 		const expectedResult = false;
 
@@ -287,7 +296,7 @@ describe("overviewCards", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should mark the R&D share derived when the R&D line of the quarter is derived", () => {
+	it("should mark the R&D share and its Data rows derived when the R&D line of the quarter is derived", () => {
 		const expectedResult = [
 			[3, 7, 11, 15, 19],
 			[3, 7, 11, 15, 19],

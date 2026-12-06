@@ -266,7 +266,12 @@ function sharesCard(shares: readonly ShareCount[]): OverviewCard {
 	return {
 		number: "1.6",
 		title: "Shares Outstanding",
-		caption: "Every balance sheet date · adjusted for stock splits",
+		caption: [
+			span === ""
+				? "Every balance sheet date"
+				: `Every balance sheet date, ${span}`,
+			"shares, adjusted for stock splits",
+		].join(" · "),
 		note: splitNote(shares),
 		label: span === "" ? name : `${name}, ${span}`,
 		form: "lines",
