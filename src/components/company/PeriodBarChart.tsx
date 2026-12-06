@@ -106,8 +106,8 @@ export interface PeriodBarChartProps
 	 * Called with the bar that the reader clicks or taps, such as a part that
 	 * opens its own parts. Indexes count the periods oldest first and the
 	 * series in the order of the legend. A bar that draws nothing calls nothing.
-	 * The keyboard does not call it, so the card holds a control that does the
-	 * same.
+	 * The keyboard does not call it. A card that passes it also holds a
+	 * control that does the same by keyboard.
 	 */
 	onBarClick?: (bar: PickedBar) => void;
 }
