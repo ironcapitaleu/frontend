@@ -2,12 +2,12 @@ import type {
 	ChartPeriod,
 	ChartSeries,
 } from "../../../components/company/ChartCard";
+import { formatInUnit } from "../../../components/company/format";
 import type {
 	FinancialMetrics,
 	FinancialsBlock,
 	FiscalPeriod,
 } from "../../../lib/company/companyFile";
-import { formatInUnit } from "../../../components/company/format";
 import { derivedQuarters } from "../../../lib/company/derivedQuarters";
 import type { PeriodView } from "../../../lib/company/tabs";
 
