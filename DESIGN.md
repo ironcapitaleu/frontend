@@ -1237,9 +1237,9 @@ legend, the tooltip shows one period per company, the latest-value markers hide
 while the tooltip shows, and the main chart carries a readout strip in place
 of direct labels (see "A readout strip" below).
 
-`ComparisonLineChart` in `src/components/sideBySide/` draws the main chart by
-these rules, and `comparisonTable` in `comparisonChart.ts` builds its "Data"
-table for `ChartCard`.
+`ComparisonLineChart` in `src/components/sideBySide/` draws the main chart and
+the three small charts by these rules, and `comparisonTable` in
+`comparisonChart.ts` builds the "Data" table of each for `ChartCard`.
 
 - **Every metric draws as a line,** amounts too. Five companies over eleven
   years make 55 bars, which no reader can follow as five series.
@@ -1322,10 +1322,11 @@ desktop and fewer on a narrow window.
   `?companies=AAPL,MSFT,GOOGL`. When every entry is an unknown ticker, the
   page shows the dashed chips above the same empty state.
 - **Loading.** The chips show at once from `companies.json`, and each chip
-  whose file is still loading reads "Loading". The chart shows its grid lines
-  and the caption "Loading 2 of 3 companies", with `aria-busy`. The table rows
-  show as `muted` bars. The chart draws once every file has loaded or failed,
-  so the axis does not jump.
+  whose file is still loading reads "Loading". The main chart shows its grid
+  lines and the caption "Loading 2 of 3 companies", and each small chart shows
+  its grid lines and the caption "Loading", all with `aria-busy`. The table
+  rows show as `muted` bars. The charts draw once every file has loaded or
+  failed, so the axis does not jump.
 - **One company.** One line, with the readout strip above it.
 - **A failed file.** The chip keeps its slot and its color, reads "Could not
   load" in `destructive`, and offers "Retry". The other companies draw.

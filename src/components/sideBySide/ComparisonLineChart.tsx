@@ -82,6 +82,8 @@ export interface ComparisonLineChartProps
 	scale?: SideBySideScale;
 	/** Writes a value tick, such as `100B`. Leave it out for the compact number, such as `−50B`. */
 	formatTick?: (value: number) => string;
+	/** `small` draws a shorter plot with no readout strip, for the small charts under the main chart. */
+	size?: "main" | "small";
 }
 
 /**
@@ -91,6 +93,7 @@ export interface ComparisonLineChartProps
  * the line. On the log scale a value of 0 or less breaks it too, and a muted
  * line under the plot names each point left out. A readout strip above the
  * plot names each company with its latest value, and serves as the legend.
+ * A small chart has no strip, and its tooltip names each company.
  * Each entry of the strip toggles the focus of its company, as a legend entry
  * does (DESIGN.md §3 "Focus"), and a hover on a line previews its company. The
  * chart follows the focus of an outer `SeriesFocusProvider`.
@@ -107,6 +110,7 @@ export function ComparisonLineChart({
 	period,
 	scale = "linear",
 	formatTick = (value) => COMPACT.format(value).replace("-", "−"),
+	size = "main",
 	className,
 	...props
 }: ComparisonLineChartProps) {
@@ -217,7 +221,9 @@ export function ComparisonLineChart({
 			className={cn("grid gap-3", className)}
 			{...props}
 		>
-			<ReadoutStrip lines={lines} period={period} focus={focus} />
+			{size === "main" && (
+				<ReadoutStrip lines={lines} period={period} focus={focus} />
+			)}
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset holds form controls, and the plot holds none. */}
 			<div
 				ref={plot}
@@ -251,7 +257,13 @@ export function ComparisonLineChart({
 					event.preventDefault();
 				}}
 			>
-				<ChartContainer config={{}} className="aspect-auto h-60 w-full md:h-72">
+				<ChartContainer
+					config={{}}
+					className={cn(
+						"aspect-auto w-full",
+						size === "main" ? "h-60 md:h-72" : "h-44",
+					)}
+				>
 					<LineChart
 						accessibilityLayer={false}
 						margin={{ top: 8, right: 8, bottom: 0, left: 0 }}

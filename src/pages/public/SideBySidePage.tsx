@@ -25,6 +25,7 @@ import {
 	useComparisonSeries,
 } from "@/hooks/useComparisonSeries";
 import type { CompanyListing } from "@/lib/company/source";
+import { smallChartMetrics } from "@/lib/sideBySide/smallCharts";
 import {
 	cleanFocus,
 	mainTickerLookup,
@@ -33,10 +34,12 @@ import {
 	SIDE_BY_SIDE_SLOT_COUNT,
 	type SideBySideEntry,
 	type SideBySideMetric,
+	type SideBySidePeriod,
 	type SideBySideScale,
 	type SideBySideView,
 	writeSideBySideQuery,
 } from "@/lib/sideBySide/url";
+import { cn } from "@/lib/utils";
 
 /** The label of each metric, in the metric strip and as the title of the main chart. */
 const METRIC_LABELS: Readonly<Record<SideBySideMetric, string>> = {
@@ -341,6 +344,7 @@ function ComparisonRegions({
 				</TabsList>
 			</Tabs>
 			<MainChart view={view} series={series} />
+			<SmallCharts view={view} series={series} />
 		</div>
 	);
 }
@@ -446,25 +450,8 @@ function MainChart({
 	series: ComparisonSeries;
 }) {
 	const margin = view.metric === "operating-margin";
-	const loaded = series.slots.flatMap((slot, index) =>
-		slot?.status === "loaded" ? [{ slot, index }] : [],
-	);
-	const lines: ComparisonLine[] = loaded
-		.filter(({ slot }) => slot.inSlotCurrency)
-		.map(({ slot: { company }, index }) => ({
-			ticker: company.ticker,
-			name: company.name,
-			slot: index + 1,
-			fiscalYearEndMonth: company.fiscalYearEndMonth,
-			points: company.series[view.period][view.metric],
-			format: (value) =>
-				margin
-					? formatInUnit(value, "percent")
-					: formatAmount(value, company.currency),
-		}));
-	const currency = loaded.find(({ slot }) => slot.inSlotCurrency)?.slot.company
-		.currency;
-	const unit = margin ? "%" : (currency ?? "");
+	const loaded = loadedSlots(series);
+	const lines = comparisonLines(series, view.period, view.metric);
 	const range = rangeOf(
 		lines,
 		view.period === "annual" ? "fiscal years" : "quarters",
@@ -483,7 +470,7 @@ function MainChart({
 				title={title}
 				caption={
 					series.settled
-						? [unit, range].filter(Boolean).join(" · ")
+						? [unitOf(series, view.metric), range].filter(Boolean).join(" · ")
 						: `Loading ${loading.length} of ${fetched} companies`
 				}
 				data={comparisonTable(lines, view.period)}
@@ -494,19 +481,10 @@ function MainChart({
 							lines={lines}
 							period={view.period}
 							scale={margin ? "linear" : view.scale}
-							formatTick={
-								margin ? (value) => formatInUnit(value, "percent") : undefined
-							}
+							formatTick={margin ? formatPercentTick : undefined}
 						/>
 					) : (
-						<div
-							aria-busy="true"
-							className="flex h-60 flex-col justify-between md:h-72"
-						>
-							{GRID_LINES.map((line) => (
-								<div key={line} className="border-t border-border" />
-							))}
-						</div>
+						<GridLines className="h-60 md:h-72" />
 					)
 				}
 			/>
@@ -518,6 +496,115 @@ function MainChart({
 			)}
 		</div>
 	);
+}
+
+/**
+ * The three small charts under the main chart (DESIGN.md §9, region 6), on a
+ * linear axis with no readout strip. They wait for every company file, as the
+ * main chart does, and hold their grid lines while the files load.
+ */
+function SmallCharts({
+	view,
+	series,
+}: {
+	view: SideBySideView;
+	series: ComparisonSeries;
+}) {
+	if (series.settled && loadedSlots(series).length === 0) return null;
+	return (
+		<div className="grid gap-10 md:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
+			{smallChartMetrics(view.metric).map((metric) => {
+				const lines = comparisonLines(series, view.period, metric);
+				const range = rangeOf(
+					lines,
+					view.period === "annual" ? "fiscal years" : "quarters",
+				);
+				return (
+					<ChartCard
+						key={metric}
+						title={METRIC_LABELS[metric]}
+						caption={series.settled ? unitOf(series, metric) : "Loading"}
+						data={comparisonTable(lines, view.period)}
+						chart={
+							series.settled ? (
+								<ComparisonLineChart
+									label={[METRIC_LABELS[metric], range]
+										.filter(Boolean)
+										.join(", ")}
+									lines={lines}
+									period={view.period}
+									size="small"
+									formatTick={
+										metric === "operating-margin"
+											? formatPercentTick
+											: undefined
+									}
+								/>
+							) : (
+								<GridLines className="h-44" />
+							)
+						}
+					/>
+				);
+			})}
+		</div>
+	);
+}
+
+/** The grid lines of a chart while the company files load. */
+function GridLines({ className }: { className: string }) {
+	return (
+		<div
+			aria-busy="true"
+			className={cn("flex flex-col justify-between", className)}
+		>
+			{GRID_LINES.map((line) => (
+				<div key={line} className="border-t border-border" />
+			))}
+		</div>
+	);
+}
+
+/** The slots whose company file loaded, with their index. */
+function loadedSlots(series: ComparisonSeries) {
+	return series.slots.flatMap((slot, index) =>
+		slot?.status === "loaded" ? [{ slot, index }] : [],
+	);
+}
+
+/** One line per loaded company in the currency of the lowest slot, for `metric`. */
+function comparisonLines(
+	series: ComparisonSeries,
+	period: SideBySidePeriod,
+	metric: SideBySideMetric,
+): ComparisonLine[] {
+	return loadedSlots(series)
+		.filter(({ slot }) => slot.inSlotCurrency)
+		.map(({ slot: { company }, index }) => ({
+			ticker: company.ticker,
+			name: company.name,
+			slot: index + 1,
+			fiscalYearEndMonth: company.fiscalYearEndMonth,
+			points: company.series[period][metric],
+			format: (value) =>
+				metric === "operating-margin"
+					? formatInUnit(value, "percent")
+					: formatAmount(value, company.currency),
+		}));
+}
+
+/** The unit of a chart of `metric`: `%`, or the currency of the lowest loaded slot. */
+function unitOf(series: ComparisonSeries, metric: SideBySideMetric): string {
+	if (metric === "operating-margin") return "%";
+	return (
+		loadedSlots(series).find(({ slot }) => slot.inSlotCurrency)?.slot.company
+			.currency ?? ""
+	);
+}
+
+/** Writes a value tick of operating margin, such as `40%`. */
+function formatPercentTick(value: number): string {
+	return formatInUnit(value, "percent");
 }
 
 /** Writes an amount, such as `$391.0B`, or `391.0B EUR` in another currency. */

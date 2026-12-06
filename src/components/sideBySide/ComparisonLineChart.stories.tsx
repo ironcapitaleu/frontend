@@ -104,6 +104,26 @@ export const OneCompanyLight: Story = {
 	globals: { theme: "light" },
 };
 
+/** Play test: a small chart draws no readout strip, as under the main chart. */
+export const Small: Story = {
+	args: { size: "small" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = null;
+
+		const result = within(canvasElement).queryByRole("region", {
+			name: "Legend",
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A small chart in the light theme. */
+export const SmallLight: Story = {
+	args: { size: "small" },
+	globals: { theme: "light" },
+};
+
 /**
  * Play test: the strip and the plot at a phone width. The keyboard opens the
  * tooltip, which sits under the plot, so it covers no point it names. Its slot

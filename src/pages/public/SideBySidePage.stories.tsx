@@ -83,6 +83,16 @@ export const FiveCompaniesDark: Story = {
 	globals: { ...desktop, theme: "dark" },
 };
 
+/** Five companies on a phone: the metric strip scrolls, and the small charts stack. */
+export const FiveCompaniesPhone: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** Five companies on a phone, in the dark theme. */
+export const FiveCompaniesPhoneDark: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "dark" },
+};
+
 /** No company in the URL: the empty state with the example link. */
 export const Empty: Story = {
 	parameters: { path: "/side-by-side" },
