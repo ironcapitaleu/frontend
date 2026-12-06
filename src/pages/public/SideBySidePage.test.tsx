@@ -262,6 +262,71 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should add a picked company to the lowest free slot when a slot in the middle is free", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL,,NVDA");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		await user.type(
+			screen.getByRole("combobox", { name: "Add a company by name or ticker" }),
+			"meta{Enter}",
+		);
+
+		const expectedResult = "?companies=AAPL,META,NVDA";
+
+		const result = await queryAfterLoad();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should add a picked company after the last one when no slot in the middle is free", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		await user.type(
+			screen.getByRole("combobox", { name: "Add a company by name or ticker" }),
+			"msft{Enter}",
+		);
+
+		const expectedResult = "?companies=AAPL,MSFT";
+
+		const result = await queryAfterLoad();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should add a company from the search of the empty state when the URL holds no company", async () => {
+		const user = userEvent.setup();
+		renderPage("");
+		await user.type(
+			await screen.findByRole("combobox", {
+				name: "Add a company by name or ticker",
+			}),
+			"nvda{Enter}",
+		);
+
+		const expectedResult = "?companies=NVDA";
+
+		const result = await queryAfterLoad();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should turn the add button off when every slot is held", async () => {
+		renderPage("?companies=AAPL,MSFT,NVDA,AMZN,GOOGL");
+
+		const expectedResult = true;
+
+		const result = (
+			await screen.findByRole("button", { name: /Add a company/ })
+		).hasAttribute("disabled");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep the focus in the URL when the company files have not arrived", async () => {
 		const pending: CompanySource = { load: () => new Promise(() => {}) };
 		renderPage("?companies=AAPL,MSFT&focus=msft", { companySource: pending });
