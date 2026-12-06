@@ -1054,7 +1054,7 @@ value of the file, and a missing value is an empty cell.
   table, and the title, the legend, and the bars follow that order. So the
   same ticked rows always look the same. Each box fills with the color of its
   row
-  ([ADR 0023](./docs/adr/0023-keep-the-color-of-a-ticked-row.md), Amendment 1). The table sets the colors each time it draws, from
+  ([ADR 0025](./docs/adr/0025-color-ticked-rows-in-table-order.md)). The table sets the colors each time it draws, from
   the rows it shows. A ticked row that the table does not show, such as a row
   with no value in the quarters, takes no color and does not count toward the
   three. Each statement keeps its ticks.

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-06 ([STA-807 comment `7985a716`](https://linear.app/state-machine/issue/STA-807#comment-7985a716), accessed 2026-12-06). Amendment 1 accepted by the project lead on 2026-12-06 ([STA-812 comment `7e4e8f2a`](https://linear.app/state-machine/issue/STA-812#comment-7e4e8f2a), accessed 2026-12-06) |
+| Status | Superseded by ADR 0025 |
 | Date | 2026-12-06 |
 | Deciders | The project lead |
 | Ticket | [STA-807](https://linear.app/state-machine/issue/STA-807) (accessed 2026-12-06) |
@@ -30,36 +30,6 @@ Terms:
 2. **A fourth tick does nothing** while no slot is free.
 3. **Color never names a row alone.** The legend and the title of the card name every ticked row,
    and the tick box in the table shows the color next to the name of the row.
-
-## Amendment 1: Color the Ticked Rows in the Order of the Table
-
-Date: 2026-12-06. Ticket: [STA-812](https://linear.app/state-machine/issue/STA-812) (accessed
-2026-12-06).
-
-**Reason.** Under Decision 1, a row takes the lowest free slot when it is ticked. The owner unticked
-the three cash flows and ticked them again in another order. The colors and the order of the chart
-changed, though the same rows were ticked. The owner chose on 2026-12-06 in the chat that the colors
-and the order follow the rows of the table (STA-812).
-
-**Decision.** This amendment replaces Decision 1. Decisions 2 and 3 stay.
-
-1. **The ticked rows fill the slots in the order of the table.** The first ticked row of the table
-   takes slot 1, the next slot 2, and the next slot 3. The free slots follow. The title, the legend,
-   and the bars of card 2.2 take the same order.
-2. **The same ticked rows always look the same**, whatever the order of the ticks.
-
-| Option | Same rows, another tick order | A new tick or an untick repaints |
-| ------ | ----------------------------- | -------------------------------- |
-| **A: Table order (chosen)** | Same colors and order | The ticked rows below it |
-| B: Keep the slot, sort the chart | Other colors, same order | No row |
-| C: Decision 1 as it stands | Other colors and order | No row |
-
-**Consequences.**
-
-- A tick or an untick above a ticked row moves that row to another slot and color. The tick boxes
-  show the new color at once.
-- No slot is free between two taken slots, so `chart-1` never meets `chart-3` without `chart-2`.
-  The measured pair of Decision 1 no longer meets in card 2.2.
 
 ## Options Considered
 
