@@ -30,28 +30,43 @@ export function lineSeries(
 	return { key, name, line, reads: [line] };
 }
 
+/** On a phone, a chart of Financials shows the latest 5 fiscal years or 8 quarters (DESIGN.md §8 "The period window"). */
+export const PHONE_WINDOW: Readonly<Record<PeriodView, number>> = {
+	annual: 5,
+	quarterly: 8,
+};
+
 /**
  * Returns the index of the first period that a chart of `view` shows: `0`
  * for the annual view, and the start of the latest {@link QUARTER_WINDOW}
- * quarters for the quarterly view.
+ * quarters for the quarterly view. With `phone` set, the chart shows the
+ * latest periods of {@link PHONE_WINDOW}.
  */
-export function windowStart(block: FinancialsBlock, view: PeriodView): number {
-	return view === "quarterly"
-		? Math.max(0, block.periods.length - QUARTER_WINDOW)
-		: 0;
+export function windowStart(
+	block: FinancialsBlock,
+	view: PeriodView,
+	phone = false,
+): number {
+	const size = phone
+		? PHONE_WINDOW[view]
+		: view === "quarterly"
+			? QUARTER_WINDOW
+			: block.periods.length;
+	return Math.max(0, block.periods.length - size);
 }
 
 /**
- * Returns the series of `source` in the window of `view`. A quarterly value
- * is derived when it rests on a derived quarter of a line that it reads.
+ * Returns the series of `source` from the period at `from`, the window of
+ * `view` unless given. A quarterly value is derived when it rests on a
+ * derived quarter of a line that it reads.
  */
 export function toChartSeries(
 	block: FinancialsBlock,
 	view: PeriodView,
 	source: SeriesSource,
 	format: (value: number) => string,
+	from = windowStart(block, view),
 ): ChartSeries {
-	const from = windowStart(block, view);
 	const values =
 		"line" in source ? block.line(source.line) : block.metrics[source.metric];
 	const derived =

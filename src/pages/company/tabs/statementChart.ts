@@ -26,17 +26,8 @@ const SERIES: Readonly<Record<StatementKey, readonly SeriesSource[]>> = {
 	],
 	cashFlow: [
 		lineSeries("operatingCashFlow", "Operating cash flow", "OperatingCashFlow"),
-		lineSeries(
-			"capitalExpenditures",
-			"Capital expenditures",
-			"CapitalExpenditures",
-		),
-		{
-			key: "freeCashFlow",
-			name: "Free cash flow",
-			metric: "freeCashFlow",
-			reads: ["OperatingCashFlow", "CapitalExpenditures"],
-		},
+		lineSeries("investingCashFlow", "Investing cash flow", "InvestingCashFlow"),
+		lineSeries("financingCashFlow", "Financing cash flow", "FinancingCashFlow"),
 	],
 };
 
@@ -52,7 +43,8 @@ export interface StatementChart {
 /**
  * Returns card 2.1 for `statement` in `view`: three series as bars. The
  * annual view shows every fiscal year of the file, and the quarterly view the
- * latest 20 quarters. A quarterly value is derived where a line that it reads
+ * latest 20 quarters. With `phone` set, the chart shows the latest 5 fiscal
+ * years or 8 quarters. A quarterly value is derived where a line that it reads
  * is a derived quarter. The tooltip and the "Data" table write each amount
  * with the symbol of the currency.
  */
@@ -61,9 +53,10 @@ export function statementChart(
 	statement: StatementKey,
 	view: PeriodView,
 	name: string,
+	phone = false,
 ): StatementChart {
 	const block = file.financials[view];
-	const from = windowStart(block, view);
+	const from = windowStart(block, view, phone);
 	const span = periodSpan(block.periods.slice(from));
 	const format = amountFormat(file.company.currency);
 	return {
@@ -74,7 +67,7 @@ export function statementChart(
 		data: {
 			periods: block.periods.slice(from).map(toChartPeriod),
 			series: SERIES[statement].map((source) =>
-				toChartSeries(block, view, source, format),
+				toChartSeries(block, view, source, format, from),
 			),
 		},
 	};

@@ -1,38 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import type { ChartPoint } from "../../../components/company/ChartCard";
-import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { statementChart } from "./statementChart";
 import { STATEMENTS } from "./statementTable";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
-
-/** `file` with no derived quarter in the quarterly line of `concept`. */
-function withoutDerived(file: CompanyFile, concept: string): CompanyFile {
-	const quarterly = file.financials.quarterly;
-	return {
-		...file,
-		financials: {
-			...file.financials,
-			quarterly: {
-				...quarterly,
-				derived: (other) =>
-					other === concept
-						? quarterly.periods.map(() => false)
-						: quarterly.derived(other),
-			},
-		},
-	};
-}
-
-/** The free cash flow of the newest quarter of card 2.1. */
-function newestFreeCashFlow(file: CompanyFile): ChartPoint {
-	const { points } = statementChart(file, "cashFlow", "quarterly", "Cash flow")
-		.data.series[2];
-	return points[points.length - 1];
-}
 
 describe("statementChart", () => {
 	it("should draw revenue, operating income, and net income when the statement is the income statement", () => {
@@ -63,8 +36,8 @@ describe("statementChart", () => {
 	it("should draw the three series of DESIGN.md §8 when the statement is the cash flow", () => {
 		const expectedResult = [
 			"Operating cash flow",
-			"Capital expenditures",
-			"Free cash flow",
+			"Investing cash flow",
+			"Financing cash flow",
 		];
 
 		const result = statementChart(
@@ -127,35 +100,30 @@ describe("statementChart", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should mark free cash flow as derived when only its operating cash flow is a derived quarter", () => {
-		const file = withoutDerived(apple, "CapitalExpenditures");
+	it("should show the latest 5 fiscal years when the screen is a phone", () => {
+		const expectedResult = "FY2022 to FY2026 · USD";
 
-		const expectedResult = true;
-
-		const result = newestFreeCashFlow(file).derived;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should mark free cash flow as derived when only its capital expenditures are a derived quarter", () => {
-		const file = withoutDerived(apple, "OperatingCashFlow");
-
-		const expectedResult = true;
-
-		const result = newestFreeCashFlow(file).derived;
+		const result = statementChart(
+			apple,
+			"income",
+			"annual",
+			"Income statement",
+			true,
+		).caption;
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should mark free cash flow as not derived when neither of its lines is a derived quarter", () => {
-		const file = withoutDerived(
-			withoutDerived(apple, "OperatingCashFlow"),
-			"CapitalExpenditures",
-		);
+	it("should show the latest 8 quarters when the screen is a phone", () => {
+		const expectedResult = "Q1 FY2025 to Q4 FY2026 · USD";
 
-		const expectedResult = false;
-
-		const result = newestFreeCashFlow(file).derived;
+		const result = statementChart(
+			apple,
+			"income",
+			"quarterly",
+			"Income statement",
+			true,
+		).caption;
 
 		expect(result).toBe(expectedResult);
 	});

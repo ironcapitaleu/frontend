@@ -26,8 +26,15 @@ import {
 	ToggleGroup,
 	ToggleGroupItem,
 } from "../../../components/ui/toggle-group";
+import { usePhone } from "../../../hooks/usePhone";
+import type { CompanyFile } from "../../../lib/company/companyFile";
+import type { PeriodView } from "../../../lib/company/tabs";
 import { saveCsvFile } from "../../../lib/saveCsvFile";
 import { cn } from "../../../lib/utils";
+import { CashBridgeCard, FcfComparisonCard } from "./CashFlowCards";
+import { cashBridge } from "./cashBridge";
+import { amountFormat, windowStart } from "./chartSeries";
+import { type ComparisonKey, fcfComparisons } from "./fcfComparison";
 import type { TabPanelProps } from "./index";
 import { statementChart } from "./statementChart";
 import { statementCsv, statementCsvName } from "./statementCsv";
@@ -52,10 +59,13 @@ const FIRST_COLUMN =
  * The panel of Financials (DESIGN.md §8 "Financials"). The row of controls
  * holds the statement switch and the Annual / Quarterly switch on the left,
  * and the "Download CSV" button on the right. Card 2.1 draws three series
- * of the chosen statement as bars, and card 2.2 shows its table, every
- * period newest first. The button saves the same table as a CSV file.
+ * of the chosen statement as bars, and the last card shows its table, every
+ * period newest first. The cash flow adds the cash bridge and free cash flow
+ * against another measure between them. The button saves the table as a CSV
+ * file. On a phone, the charts show fewer periods.
  */
 export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
+	const phone = usePhone();
 	const [statement, setStatement] = React.useState<StatementKey>("income");
 	const table = React.useMemo(
 		() => statementTable(file, statement, period),
@@ -65,8 +75,8 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 	const { label, title } =
 		STATEMENTS.find(({ key }) => key === statement) ?? STATEMENTS[0];
 	const chart = React.useMemo(
-		() => statementChart(file, statement, period, label),
-		[file, statement, period, label],
+		() => statementChart(file, statement, period, label, phone),
+		[file, statement, period, label, phone],
 	);
 	const download = () =>
 		saveCsvFile(
@@ -104,11 +114,69 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 				}
 				className="min-w-0"
 			/>
+			{statement === "cashFlow" && (
+				<CashFlowCards file={file} view={period} phone={phone} />
+			)}
 			<StatementCard
-				number="2.2"
+				number={statement === "cashFlow" ? "2.4" : "2.2"}
 				title={`${title} Table`}
 				table={table}
 				currency={currency}
+			/>
+		</div>
+	);
+}
+
+/**
+ * Cards 2.2 and 2.3 of the cash flow, side by side on a desktop. Both state
+ * the same period, which the select of the bridge picks. It starts at the
+ * latest period of the view.
+ */
+function CashFlowCards({
+	file,
+	view,
+	phone,
+}: {
+	file: CompanyFile;
+	view: PeriodView;
+	phone: boolean;
+}) {
+	const block = file.financials[view];
+	const periods = React.useMemo(
+		() => block.periods.slice(windowStart(block, view, phone)).reverse(),
+		[block, view, phone],
+	);
+	const [picked, setPicked] = React.useState<string | null>(null);
+	const [comparison, setComparison] =
+		React.useState<ComparisonKey>("netIncome");
+	const comparisons = React.useMemo(
+		() => fcfComparisons(file, view, phone),
+		[file, view, phone],
+	);
+	const chosen =
+		periods.find(({ endsOn }) => endsOn === picked)?.endsOn ??
+		periods[0]?.endsOn;
+	if (chosen === undefined) return null;
+	const { currency } = file.company;
+	const index = block.periods.findIndex(({ endsOn }) => endsOn === chosen);
+	return (
+		<div className="grid gap-6 md:grid-cols-2 md:items-start">
+			<CashBridgeCard
+				number="2.2"
+				bridge={cashBridge(block, view, index)}
+				periods={periods}
+				chosen={chosen}
+				onChoose={setPicked}
+				format={amountFormat(currency)}
+				currency={currency}
+			/>
+			<FcfComparisonCard
+				number="2.3"
+				comparisons={comparisons}
+				chosen={comparison}
+				onChoose={setComparison}
+				period={chosen}
+				caption={currency}
 			/>
 		</div>
 	);
