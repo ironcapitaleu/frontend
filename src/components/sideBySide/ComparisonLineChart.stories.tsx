@@ -104,7 +104,7 @@ export const OneCompanyLight: Story = {
 	globals: { theme: "light" },
 };
 
-/** Play test: a small chart draws a shorter plot with no readout strip, as under the main chart. */
+/** Play test: a small chart draws no readout strip, as under the main chart. */
 export const Small: Story = {
 	args: { size: "small" },
 	play: async ({ canvasElement }) => {

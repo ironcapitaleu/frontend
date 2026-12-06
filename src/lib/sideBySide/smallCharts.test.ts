@@ -15,7 +15,7 @@ describe("smallChartMetrics", () => {
 		["free-cash-flow", ["operating-margin", "net-income", "revenue"]],
 		["operating-margin", ["net-income", "free-cash-flow", "revenue"]],
 	])(
-		"should pick the first three metrics of the small-chart order that are not %s when the main chart shows it",
+		"should pick the first three metrics of the small-chart order when the main chart shows %s",
 		(mainMetric, expectedResult) => {
 			const result = smallChartMetrics(mainMetric);
 
