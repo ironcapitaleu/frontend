@@ -28,6 +28,7 @@ import type { ChartSeries, ChartSeriesProps } from "./ChartCard";
 import { PeriodTooltip } from "./PeriodTooltip";
 import {
 	axisLabels,
+	axisLabelText,
 	endLabelsFit,
 	hasDerived,
 	nearestLine,
@@ -277,6 +278,7 @@ export function PeriodLineChart({
 							tickLine={false}
 							tickMargin={8}
 							tick={AXIS_TEXT}
+							tickFormatter={axisLabelText}
 						/>
 						<YAxis
 							axisLine={false}
