@@ -22,7 +22,17 @@ import {
 } from "../../../components/ui/toggle-group";
 import type { FiscalPeriod } from "../../../lib/company/companyFile";
 import { cn } from "../../../lib/utils";
-import { type BridgeRow, bridgeColor, type CashBridge } from "./cashBridge";
+import {
+	type BridgeRow,
+	type BarSpan,
+	barSpan,
+	bridgeAxis,
+	bridgeColor,
+	type CashBridge,
+	type CutEnds,
+	cutEnds,
+	placeOnAxis,
+} from "./cashBridge";
 import type { ComparisonKey, FcfComparison } from "./fcfComparison";
 
 /** Props for {@link CashBridgeCard}. */
@@ -45,9 +55,9 @@ export interface CashBridgeCardProps {
  * period, from net income to the net change in cash. Each section names its
  * roll-up and its total. A step runs from the running total: `chart-1` when
  * it adds cash, `chart-3` when it takes cash away. A total is a
- * `muted-foreground` bar from zero, and free cash flow a `primary` one. A derived quarter draws hatched
- * bars and a line under the bridge says why. The select in the header picks
- * the period.
+ * `muted-foreground` bar from zero, and free cash flow a `primary` one. A
+ * derived quarter draws hatched bars and a line under the bridge says why.
+ * The select in the header picks the period.
  */
 export function CashBridgeCard({
 	number,
@@ -108,7 +118,11 @@ export function CashBridgeCard({
 	);
 }
 
-/** The rows of the bridge as a table: the line, its bar, and its amount. */
+/**
+ * The rows of the bridge as a table: the line, its bar, and its amount. The
+ * bars share one axis, bounded by {@link bridgeAxis}. When the axis reaches
+ * below zero, a faint tint covers that part of every row.
+ */
 function BridgeTable({
 	bridge,
 	format,
@@ -118,13 +132,15 @@ function BridgeTable({
 	format: (value: number) => string;
 	labelledBy: string;
 }) {
-	const span = bridge.high - bridge.low || 1;
-	const place = (value: number) => ((value - bridge.low) / span) * 100;
+	const axis = bridgeAxis(bridge);
+	const place = (value: number) => placeOnAxis(value, axis);
 	const row = (one: BridgeRow) => (
 		<BridgeBar
 			key={one.key}
 			row={one}
 			derived={bridge.derived}
+			cut={cutEnds(one, axis)}
+			span={barSpan(one, axis)}
 			format={format}
 			place={place}
 		/>
@@ -153,21 +169,33 @@ function BridgeTable({
 	);
 }
 
-/** One row of the bridge. The bar is hidden from a screen reader, which reads the amount. */
+/** A break across the end of a bar that the axis cuts, in the page color. */
+const BREAK =
+	"repeating-linear-gradient(120deg, var(--background) 0 2px, transparent 2px 4px)";
+
+/**
+ * One row of the bridge. The bar is hidden from a screen reader, which reads
+ * the amount. A step draws a dashed mark where it starts, so a step that
+ * crosses zero never reads as a bar from zero.
+ */
 function BridgeBar({
 	row,
 	derived,
+	cut,
+	span,
 	format,
 	place,
 }: {
 	row: BridgeRow;
 	derived: boolean;
+	cut: CutEnds;
+	span: BarSpan;
 	format: (value: number) => string;
 	place: (value: number) => number;
 }) {
 	const fill = bridgeColor(row);
-	const left = place(Math.min(row.from, row.to));
-	const width = Math.max(0.5, Math.abs(place(row.to) - place(row.from)));
+	const { left, width } = span;
+	const zero = place(0);
 	return (
 		<tr>
 			<th
@@ -181,10 +209,24 @@ function BridgeBar({
 				{row.label}
 			</th>
 			<td aria-hidden="true" className="relative py-1.5">
+				{zero > 0 && (
+					<span
+						data-part="below-zero"
+						className="absolute inset-y-0 left-0 bg-stripe"
+						style={{ width: `${zero}%` }}
+					/>
+				)}
 				<span
 					className="absolute inset-y-0 w-px bg-foreground"
-					style={{ left: `${place(0)}%` }}
+					style={{ left: `${zero}%` }}
 				/>
+				{!row.fromZero && (
+					<span
+						data-part="step-start"
+						className="absolute inset-y-0 border-l border-dashed border-muted-foreground"
+						style={{ left: `${place(row.from)}%` }}
+					/>
+				)}
 				<span
 					className="relative block h-4 rounded-[2px]"
 					style={{
@@ -194,7 +236,10 @@ function BridgeBar({
 							? `repeating-linear-gradient(45deg, ${fill} 0 3px, var(--background) 3px 5px)`
 							: fill,
 					}}
-				/>
+				>
+					{cut.low && <BarBreak side="left" />}
+					{cut.high && <BarBreak side="right" />}
+				</span>
 			</td>
 			<td
 				className={cn(
@@ -205,6 +250,20 @@ function BridgeBar({
 				{format(row.value)}
 			</td>
 		</tr>
+	);
+}
+
+/** The break mark at the end of a bar past the bound of the axis. */
+function BarBreak({ side }: { side: "left" | "right" }) {
+	return (
+		<span
+			data-part="break"
+			className={cn(
+				"absolute -inset-y-1 w-1.5",
+				side === "left" ? "-left-0.5" : "-right-0.5",
+			)}
+			style={{ background: BREAK }}
+		/>
 	);
 }
 
