@@ -780,8 +780,8 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
 > Financials draws cards 2.1 to 2.4 for the cash flow and the balance sheet,
 > and 2.1 and 2.2 for the income statement. Segments draws cards 3.1 to 3.4.
-> Capital structure draws cards 5.1 to 5.6. Each other tab
-> shows an empty panel until the build ticket of the tab in the "Company
+> Capital structure draws cards 5.1 to 5.6. Filings draws card 6.1. Each other
+> tab shows an empty panel until the build ticket of the tab in the "Company
 > page" milestone of the MVP Integration epic draws its cards.
 
 The company page is part of the product machinery, so the modern pole leads.
@@ -1234,9 +1234,14 @@ The tab shows no share classes until the company file holds them.
 | ---- | ---- | ---------- |
 | 6.1 Filings We Read | Filter chips by form, each with its count, above a table, newest first | `filings` |
 
-Each row shows the form, the fiscal period and year, the period of report, the
-filing date, and the accession number. The accession number links to the
-filing index on SEC EDGAR. On a phone, the chips scroll sideways in one row.
+An "All" chip comes first and shows every filing. Pressing the selected form
+chip again also shows every filing. Each row shows the form, the fiscal period
+and year, such as `Q3 FY2026`, the period of report, the filing date, and the
+accession number. A missing fiscal period or period of report is a dimmed `—`.
+The accession number links to the filing index on SEC EDGAR, built from the
+CIK and the accession number alone. A filing that the file lists twice shows
+once. On a phone, the chips scroll sideways in one row, and the table scrolls
+inside the card with the form column fixed.
 
 ### Waits for Data
 

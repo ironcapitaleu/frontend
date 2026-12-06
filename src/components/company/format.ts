@@ -17,6 +17,13 @@ export const FIXED_COLUMN =
 	"max-lg:sticky max-lg:left-0 max-lg:z-10 max-lg:bg-card";
 
 /**
+ * The fixed first column of a company table below 1024 px. At every width it
+ * takes the fill of its row, so the stripe, hover, and selected fills reach it.
+ */
+export const FIXED_ROW_FILL_COLUMN =
+	"max-lg:sticky max-lg:left-0 max-lg:z-10 bg-inherit";
+
+/**
  * Writes a figure in its unit: `$212.0B` for dollars, `24.5B` for a share
  * count, `18.4` for a ratio, `31.2%` for a percent, which the figure holds
  * as a fraction, and `1993` for a year. A loss takes a true minus, such as
