@@ -8,14 +8,17 @@ import {
 } from "@/test/fixtures/screener/screener-rows";
 
 import { CompanyPreview } from "./CompanyPreview";
+import { EMPTY_FILTERS } from "./screener.logic";
 
 const microsoft = GOLD_SCREENER_ROWS[1];
 
 /**
  * The company preview opens as a right `Sheet` when the reader selects a
  * result. The company name is the sheet's serif title, above a mono line
- * with the ticker, the CIK, and the end of the TTM period. The footer links to
- * the company page. A company without a page shows the button disabled, with
+ * with the ticker, the CIK, and the end of the TTM period. "Why it matched"
+ * lists each active filter with the value of the company and the bound. The
+ * key figures show the 15 gold columns in a three-column grid. The footer
+ * links to the company page. A company without a page shows the button disabled, with
  * "Company page coming soon" below it.
  *
  * Each story renders the sheet open. A router backs the footer link.
@@ -42,11 +45,13 @@ const meta: Meta<typeof CompanyPreview> = {
 	args: {
 		row: microsoft,
 		hasCompanyPage: true,
+		filters: EMPTY_FILTERS,
 		open: true,
 		onOpenChange: fn(),
 	},
 	argTypes: {
 		row: { control: { disable: true } },
+		filters: { control: { disable: true } },
 		onOpenChange: { control: { disable: true } },
 	},
 };
@@ -54,8 +59,70 @@ const meta: Meta<typeof CompanyPreview> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Microsoft, a gold fixture company. */
-export const Open: Story = {};
+/**
+ * Microsoft, a gold fixture company, with no active filter. "Why it matched"
+ * does not show, and the key figures follow the title.
+ */
+export const Open: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await page.findByRole("dialog", { name: microsoft.name });
+
+		const expectedResult = { whyItMatched: null, figures: 15 };
+
+		const result = {
+			whyItMatched: page.queryByRole("region", { name: "Why it matched" }),
+			figures: within(
+				page.getByRole("region", { name: "Key figures" }),
+			).getAllByRole("definition").length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Two active filters. "Why it matched" names the value of the company and the
+ * bound of each, in the order of the filter chips.
+ */
+export const WithActiveFilters: Story = {
+	args: {
+		filters: { ...EMPTY_FILTERS, search: "msft", operatingMarginMin: 0.3 },
+	},
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const region = await page.findByRole("region", { name: "Why it matched" });
+
+		const expectedResult = [
+			"Ticker MSFT, filter contains “msft”",
+			"Operating margin 47.1%, filter ≥ 30%",
+		];
+
+		const result = within(region)
+			.getAllByRole("listitem")
+			.map((item) => item.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * A made-up company whose filings give the revenue and the gross margin only.
+ * Every other key figure reads a dimmed dash.
+ */
+export const WithMissingValues: Story = {
+	args: { row: SPARSE_SCREENER_ROW, hasCompanyPage: false },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const region = await page.findByRole("region", { name: "Key figures" });
+
+		const expectedResult = 13;
+
+		const result = within(region).getAllByText("—").length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
 
 /** A company with a page. The footer link opens `/companies/MSFT`. */
 export const WithCompanyPage: Story = {
