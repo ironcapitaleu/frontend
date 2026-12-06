@@ -825,7 +825,8 @@ export const SpanChips: Story = {
 /**
  * Play test: Microsoft's income statement by fiscal year at 1280 px. Its
  * latest quarter ends after FY2026, so the table opens with TTM, the sum of
- * the latest four quarters.
+ * the latest four quarters. The TTM header keeps the room of a closing
+ * parenthesis, so it lines up with the digits below it.
  */
 export const TrailingTwelveMonths: Story = {
 	args: { file: microsoft },
@@ -841,11 +842,14 @@ export const TrailingTwelveMonths: Story = {
 		const expectedResult = {
 			first: "TTMto Sep 2026",
 			revenue: "346.4, derived",
+			room: true,
 		};
 
+		const ttm = table.getAllByRole("columnheader")[1];
 		const result = {
-			first: table.getAllByRole("columnheader")[1].textContent,
+			first: ttm.textContent,
 			revenue,
+			room: ttm.firstElementChild?.classList.contains("mr-[1ch]") ?? false,
 		};
 
 		await expect(result).toEqual(expectedResult);
@@ -1080,6 +1084,68 @@ export const LinkedHover: Story = {
 	},
 };
 
+/** The cell of the row `name` in the column of `period`, in the card `region`. */
+function statementCell(
+	region: HTMLElement,
+	name: string,
+	period: RegExp,
+): HTMLElement {
+	const card = within(region);
+	const header = card
+		.getByRole("button", { name: period })
+		.closest("th") as HTMLTableCellElement;
+	const row = card.getByRole("rowheader", { name }).closest("tr");
+	return row?.children[header.cellIndex] as HTMLElement;
+}
+
+/**
+ * Play test: Apple's income statement and cash flow at 1280 px. Cost of
+ * revenue in FY2025 reads above zero, as in the annual report. Other income
+ * below zero stands in parentheses, a screen reader hears "minus", and the
+ * cell leaves no room for a closing parenthesis, which the cost cell keeps.
+ * Capital expenditures, an outflow, stand in parentheses.
+ */
+export const ReportStyleAmounts: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const incomeCard = canvas.getByRole("region", {
+			name: "2.1 Income Statement",
+		});
+		const cost = statementCell(incomeCard, "Cost of revenue", /^FY2025/);
+		const other = statementCell(incomeCard, "Other income", /^FY2025/);
+		const income = {
+			cost: cost.textContent,
+			otherSeen: other.querySelector('[aria-hidden="true"]')?.textContent,
+			otherHeard: other.querySelector(":scope > .sr-only")?.textContent,
+			costRoom: cost.className.includes("after:w-[1ch]"),
+			otherRoom: other.className.includes("after:w-[1ch]"),
+		};
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Expand Investing cash flow" }),
+		);
+		const capex = statementCell(
+			canvas.getByRole("region", { name: "2.1 Cash Flow" }),
+			"Capital expenditures",
+			/^FY2025/,
+		).querySelector('[aria-hidden="true"]')?.textContent;
+
+		const expectedResult = {
+			cost: "221.0",
+			otherSeen: "(0.3)",
+			otherHeard: "minus 0.3",
+			costRoom: true,
+			otherRoom: false,
+			capex: true,
+		};
+
+		const result = { ...income, capex: /^\(\d+\.\d\)$/.test(capex ?? "") };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /**
  * Play test: Apple's income statement at 1280 px. The pointer on the newest
  * bar of the trend of total revenue lights the FY2026 column and fades the
@@ -1090,7 +1156,7 @@ export const PinPeriodsByTrend: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const trend = canvas
+		const trend = incomeTable(canvasElement)
 			.getByRole("rowheader", { name: "Total revenue" })
 			.closest("tr")
 			?.querySelector('[data-part="trend"]') as SVGElement;
@@ -1140,7 +1206,7 @@ export const PinPeriodsByTrend: Story = {
 export const PinPeriodsByTrendTouch: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const trend = within(canvasElement)
+		const trend = incomeTable(canvasElement)
 			.getByRole("rowheader", { name: "Total revenue" })
 			.closest("tr")
 			?.querySelector('[data-part="trend"]') as SVGElement;

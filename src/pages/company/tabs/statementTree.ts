@@ -178,24 +178,18 @@ export const STATEMENT_TREES: Readonly<
 > = {
 	income: [
 		line("Revenue", "Total revenue", "subtotal"),
-		line("CostOfRevenue", "Cost of revenue", "line", -1),
+		line("CostOfRevenue", "Cost of revenue"),
 		line("GrossProfit", "Gross profit", "subtotal", 1, [
 			margin("grossMargin", "Gross margin", "GrossProfit", "Revenue"),
 		]),
-		line("OperatingExpenses", "Operating expenses", "line", -1, [
-			line("ResearchDevelopment", "Research and development", "line", -1),
-			line(
-				"SellingGeneralAdmin",
-				"Selling, general and administrative",
-				"line",
-				-1,
-			),
+		line("OperatingExpenses", "Operating expenses", "line", 1, [
+			line("ResearchDevelopment", "Research and development"),
+			line("SellingGeneralAdmin", "Selling, general and administrative"),
 			other(
 				"otherOperating",
 				"Other operating expenses",
 				"OperatingExpenses",
 				OPERATING_PARTS,
-				-1,
 			),
 		]),
 		line("OperatingIncome", "Operating income", "subtotal", 1, [
@@ -207,7 +201,7 @@ export const STATEMENT_TREES: Readonly<
 			),
 		]),
 		other("otherIncome", "Other income", "PretaxIncome", ["OperatingIncome"]),
-		line("IncomeTaxExpense", "Income tax", "line", -1),
+		line("IncomeTaxExpense", "Income tax"),
 		line("NetIncome", "Net income", "key", 1, [
 			margin("netMargin", "Net margin", "NetIncome", "Revenue"),
 		]),
@@ -540,8 +534,8 @@ const TWO_DECIMALS = new Intl.NumberFormat("en-US", {
 /**
  * Returns the text of `value` in a row of `kind`: an amount in `unit`, such
  * as `346.4`, an amount per share with two decimals, or a margin as a
- * percent, such as `46.2%`. A negative value takes a true minus, unless it
- * rounds to zero.
+ * percent, such as `46.2%`. A negative value stands in parentheses, as in
+ * an annual report, such as `(32.9)`, unless it rounds to zero.
  */
 export function cellText(
 	kind: TreeRowKind,
@@ -554,7 +548,8 @@ export function cellText(
 			: kind === "perShare"
 				? TWO_DECIMALS.format(value)
 				: ONE_DECIMAL.format(value / unit.divisor);
-	return /^-0\.0+%?$/.test(text) ? text.slice(1) : text.replace("-", "−");
+	if (/^-0\.0+%?$/.test(text)) return text.slice(1);
+	return text.startsWith("-") ? `(${text.slice(1)})` : text;
 }
 
 /**

@@ -199,9 +199,9 @@ describe("tree values", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show an outflow below zero when the line is a cost", () => {
+	it("should show a cost above zero when the line is a cost of the income statement", () => {
 		const column = columnOf({ CostOfRevenue: 40 });
-		const expectedResult = -40;
+		const expectedResult = 40;
 
 		const result = nodeOf(STATEMENT_TREES.income, "CostOfRevenue").value(
 			column.read,
@@ -401,7 +401,7 @@ describe("tableUnit", () => {
 });
 
 describe("cellText", () => {
-	it("should write zero without a minus when a small outflow rounds to zero", () => {
+	it("should write zero without parentheses when a small outflow rounds to zero", () => {
 		const expectedResult = "0.0";
 
 		const result = cellText("line", -40_000_000, BILLIONS);
@@ -409,8 +409,8 @@ describe("cellText", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should write an amount in the unit with a true minus when the amount is an outflow", () => {
-		const expectedResult = "−245.2";
+	it("should write an amount in the unit in parentheses when the amount is below zero", () => {
+		const expectedResult = "(245.2)";
 
 		const result = cellText("line", -245_232_000_000, BILLIONS);
 
@@ -421,6 +421,14 @@ describe("cellText", () => {
 		const expectedResult = "48.8%";
 
 		const result = cellText("margin", 0.487_855_9, BILLIONS);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write a percent in parentheses when a margin is below zero", () => {
+		const expectedResult = "(3.5%)";
+
+		const result = cellText("margin", -0.035, BILLIONS);
 
 		expect(result).toBe(expectedResult);
 	});

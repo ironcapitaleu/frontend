@@ -257,6 +257,15 @@ function SpanChips({
 
 const STRONG_KINDS = new Set(["subtotal", "key", "freeCashFlow"]);
 
+/**
+ * The room of a closing parenthesis after a figure that is not below zero, so
+ * that the digits of a column line up with the figures in parentheses.
+ */
+const CLOSING_ROOM = "after:inline-block after:w-[1ch] after:content-['']";
+
+/** The same room after a period header, so the header lines up with its digits. */
+const HEADER_ROOM = "mr-[1ch]";
+
 /** The rule at the left of a pinned column. */
 const PINNED_RULE = "shadow-[inset_2px_0_0_var(--primary)]";
 
@@ -307,7 +316,7 @@ function PeriodHead({
 			)}
 		>
 			{column.ttm ? (
-				text
+				<span className={cn(HEADER_ROOM, "block")}>{text}</span>
 			) : (
 				<button
 					type="button"
@@ -322,6 +331,7 @@ function PeriodHead({
 						)
 					}
 					className={cn(
+						HEADER_ROOM,
 						"btn-tactile ml-auto block border-b-2 py-1 text-right font-medium max-md:min-h-11",
 						pinned
 							? "border-primary text-primary"
@@ -468,28 +478,20 @@ function StatementTreeRow({
 			</TableHead>
 			{columns.map((column) => {
 				const value = node.value(column.read);
+				const text = value === null ? null : cellText(node.kind, value, unit);
 				return (
 					<TableCell
 						key={column.key}
 						onMouseEnter={() => link.onLight(column.ttm ? null : column.key)}
 						className={cn(
 							"text-right font-monospace",
+							!text?.endsWith(")") && CLOSING_ROOM,
 							column.ttm && "border-r",
 							link.lit === column.key && "bg-accent",
 							link.pins.includes(column.key) && PINNED_RULE,
 						)}
 					>
-						<DataCellText
-							cell={
-								value === null
-									? { kind: "missing" }
-									: {
-											kind: "value",
-											text: cellText(node.kind, value, unit),
-											derived: isDerived(node, column),
-										}
-							}
-						/>
+						<StatementCellText text={text} derived={isDerived(node, column)} />
 					</TableCell>
 				);
 			})}
@@ -504,6 +506,32 @@ function StatementTreeRow({
 				/>
 			</TableCell>
 		</TableRow>
+	);
+}
+
+/**
+ * The text of a cell. A figure in parentheses stays visible, and a screen
+ * reader hears "minus" instead, since it does not speak the parentheses.
+ */
+function StatementCellText({
+	text,
+	derived,
+}: {
+	text: string | null;
+	derived: boolean;
+}) {
+	if (text === null) return <DataCellText cell={{ kind: "missing" }} />;
+	const cell = { kind: "value", text, derived } as const;
+	if (!text.endsWith(")")) return <DataCellText cell={cell} />;
+	return (
+		<>
+			<span aria-hidden="true">
+				<DataCellText cell={cell} />
+			</span>
+			<span className="sr-only">
+				{`minus ${text.slice(1, -1)}${derived ? ", derived" : ""}`}
+			</span>
+		</>
 	);
 }
 
