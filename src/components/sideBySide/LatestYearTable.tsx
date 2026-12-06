@@ -89,7 +89,7 @@ export function LatestYearTable({
 							key={company.ticker}
 							className={cn(
 								FADE_TRANSITION,
-								// The row keeps the fill transition of its hover next to the fade.
+								// This class replaces the `transition-opacity` of `FADE_TRANSITION`, so the hover fill still eases next to the fade.
 								"transition-[opacity,background-color]",
 								focus.isFaded(company.ticker) && FADED_CLASS,
 							)}
