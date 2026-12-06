@@ -343,6 +343,19 @@ describe("spanColumns", () => {
 	});
 });
 
+describe("SPAN_OPTIONS", () => {
+	it("should start the name of each span chip with its label when a view lists the chip", () => {
+		const options = [...SPAN_OPTIONS.annual, ...SPAN_OPTIONS.quarterly];
+		const expectedResult: string[] = [];
+
+		const result = options
+			.filter(({ label, name }) => !name.startsWith(label))
+			.map(({ label }) => label);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
 describe("defaultSpan", () => {
 	it("should open with four quarters when the view is quarterly on a phone", () => {
 		const expectedResult = "1Y";
