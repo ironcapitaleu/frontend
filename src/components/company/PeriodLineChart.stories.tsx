@@ -290,6 +290,43 @@ export const MarginsAtCardWidth: Story = {
 };
 
 /**
+ * Play test: Apple's twelve margins at 640 px. The axis prints every second
+ * fiscal year, with even gaps, and always the latest.
+ */
+export const EvenPeriodLabels: Story = {
+	args: { ...APPLE_SEGMENT_MARGINS, label: "Operating margin by segment" },
+	decorators: [
+		(Story) => (
+			<div className="w-[640px]">
+				<Story />
+			</div>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"FY2016",
+			"FY2018",
+			"FY2020",
+			"FY2022",
+			"FY2024",
+			"FY2026",
+		];
+
+		const result = await waitFor(() => {
+			const labels = [
+				...canvasElement.querySelectorAll(".recharts-xAxis-tick-labels text"),
+			].map((label) => label.textContent ?? "");
+			if (labels.at(-1) !== "FY2026") {
+				throw new Error("The period axis has not settled yet");
+			}
+			return labels;
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
  * Card 1.6: NVIDIA shares outstanding. The values lie far from zero, so the
  * value axis spans the values alone.
  */

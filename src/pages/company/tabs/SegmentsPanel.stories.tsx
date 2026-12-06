@@ -57,6 +57,22 @@ const meta: Meta<typeof SegmentsPanel> = {
 export default meta;
 type Story = StoryObj<typeof SegmentsPanel>;
 
+/**
+ * Waits until the period axis of `card` prints `latest`, the latest period,
+ * and returns its labels. The wait skips a render at an interim width.
+ */
+function periodLabels(card: HTMLElement, latest: string): Promise<string[]> {
+	return waitFor(() => {
+		const labels = [
+			...card.querySelectorAll(".recharts-xAxis-tick-labels text"),
+		].map((label) => label.textContent ?? "");
+		if (labels.at(-1) !== latest) {
+			throw new Error("The period axis has not settled yet");
+		}
+		return labels;
+	});
+}
+
 /** Returns the names of the rows of card 3.3. */
 function tableRows(canvasElement: HTMLElement): string[] {
 	const card = within(canvasElement).getByRole("region", {
@@ -264,13 +280,7 @@ export const AlphabetPeriodLabels: Story = {
 			"FY2025",
 		];
 
-		const result = await waitFor(() => {
-			const labels = [
-				...card.querySelectorAll(".recharts-xAxis-tick-labels text"),
-			].map((label) => label.textContent ?? "");
-			if (labels.length === 0) throw new Error("No axis label has drawn yet");
-			return labels;
-		});
+		const result = await periodLabels(card, "FY2025");
 
 		await expect(result).toEqual(expectedResult);
 	},
