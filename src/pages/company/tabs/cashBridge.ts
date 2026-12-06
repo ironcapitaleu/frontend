@@ -9,10 +9,14 @@ import type { PeriodView } from "../../../lib/company/tabs";
 export type BridgeSectionKey = "operating" | "investing" | "financing";
 
 /**
- * What a bridge row draws: a step of a section, the free cash flow, the
- * exchange rate effect, or the net change in cash.
+ * What a bridge row draws: a step of a section of the cash bridge, the free
+ * cash flow, the net change in cash, or a row of the income bridge.
  */
-export type BridgeTone = BridgeSectionKey | "freeCashFlow" | "netChange";
+export type BridgeTone =
+	| BridgeSectionKey
+	| "freeCashFlow"
+	| "netChange"
+	| "income";
 
 /** One row of the bridge, a bar that runs from `from` to `to`. */
 export interface BridgeRow {
@@ -30,19 +34,23 @@ export interface BridgeRow {
 
 /** One roll-up of the statement, its total, and its rows. */
 export interface BridgeSection {
-	readonly key: BridgeSectionKey;
-	readonly label: string;
+	readonly key: string;
+	/** The name of the roll-up, or `null` for a bridge of one section with no heading. */
+	readonly label: string | null;
 	readonly total: number;
 	readonly rows: readonly BridgeRow[];
 }
 
-/** The cash bridge of one period, from net income to the net change in cash. */
-export interface CashBridge {
+/**
+ * A bridge of one period: the cash bridge, from net income to the net change
+ * in cash, or the income bridge, from revenue to net income.
+ */
+export interface Bridge {
 	readonly period: FiscalPeriod;
 	/** `true` when a line that the bridge reads is a derived quarter in the period. */
 	readonly derived: boolean;
 	readonly sections: readonly BridgeSection[];
-	/** The exchange rate effect and the net change in cash, after the sections. */
+	/** The rows after the sections, such as the net change in cash. */
 	readonly closing: readonly BridgeRow[];
 	/** The lowest and the highest end of any bar, zero included. */
 	readonly low: number;
@@ -72,7 +80,7 @@ export function cashBridge(
 	block: FinancialsBlock,
 	view: PeriodView,
 	index: number,
-): CashBridge | null {
+): Bridge | null {
 	// Records each line that the bridge reads. A quarter is derived when one of them is.
 	const reads: string[] = [];
 	const at = (line: string) => {
@@ -196,8 +204,8 @@ function negate(value: number | null): number | null {
 	return value === null ? null : -value;
 }
 
-/** Keeps the running total of the bridge while it adds its rows. */
-class Running {
+/** Keeps the running total of a bridge while it adds its rows. */
+export class Running {
 	/** The running total after the last row. */
 	private level = 0;
 	private low = 0;
@@ -298,7 +306,7 @@ export interface BridgeAxis {
  * income or a total. A bridge whose bars from zero are all zero keeps its
  * span.
  */
-export function bridgeAxis(bridge: CashBridge): BridgeAxis {
+export function bridgeAxis(bridge: Bridge): BridgeAxis {
 	const fromZero = bridgeRows(bridge)
 		.filter(({ fromZero }) => fromZero)
 		.map(({ to }) => Math.abs(to));
@@ -357,7 +365,7 @@ export function cutEnds(row: BridgeRow, axis: BridgeAxis): CutEnds {
 }
 
 /** Every row of `bridge`, top to bottom. */
-export function bridgeRows(bridge: CashBridge): readonly BridgeRow[] {
+export function bridgeRows(bridge: Bridge): readonly BridgeRow[] {
 	return [...bridge.sections.flatMap(({ rows }) => rows), ...bridge.closing];
 }
 

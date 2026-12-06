@@ -777,11 +777,10 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
-> Financials draws cards 2.1 to 2.4 for the cash flow and the balance sheet,
-> and 2.1 and 2.2 for the income statement. Segments draws cards 3.1 to 3.4.
-> Capital structure draws cards 5.1 to 5.6. Filings draws card 6.1. Each other
-> tab shows an empty panel until the build ticket of the tab in the "Company
-> page" milestone of the MVP Integration epic draws its cards.
+> Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
+> 3.1 to 3.4. Capital structure draws cards 5.1 to 5.6. Filings draws card
+> 6.1. Each other tab shows an empty panel until the build ticket of the tab
+> in the "Company page" milestone of the MVP Integration epic draws its cards.
 
 The company page is part of the product machinery, so the modern pole leads.
 The company name in the masthead is in `font-classic`. The name speaks about
@@ -976,13 +975,14 @@ under the chart names each split that `split_factor` shows, such as
 ### Financials
 
 The statement switch (Income statement, Balance sheet, Cash flow) sits above
-the cards. The income statement shows two cards. The balance sheet and the
-cash flow show four.
+the cards. Each statement shows four cards.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
 | 2.1 The statement table | A roll-up table, one column | See "The statement table" |
 | 2.2 The ticked rows | Bars, up to three series, both columns | See "The link of the cards" |
+| 2.3 Revenue to Net Income (income statement) | One bar per row, one column | See "The income cards" |
+| 2.4 Cost Structure (income statement) | Lines, one column | See "The income cards" |
 | 2.3 Cash Bridge (cash flow) | One bar per row, one column | See "The cash bridge" |
 | 2.4 Free Cash Flow vs … (cash flow) | Lines, one column | See "Free cash flow against another measure" |
 | 2.3 What It Owns and Owes (balance sheet) | Two stacked bars, one column | See "The balance sheet cards" |
@@ -1064,8 +1064,29 @@ value of the file, and a missing value is an empty cell.
   period view keeps its pin.
 - **Light.** The pointer on a header, a cell, or a bar lights its period: its
   column fills with `accent`, and the bars of the other periods fade. The
-  pointer on a row of the cash bridge fills its row in the table.
+  pointer on a row of a bridge fills its row in the table.
 - A line under the table says how to tick and pin.
+
+**The income cards.** Card 2.3 of the income statement, "Revenue to Net
+Income", is a bridge in the form of the cash bridge below, with its colors,
+its axis, and its select. It runs from `Revenue`, minus `CostOfRevenue`, to
+`GrossProfit`, minus `ResearchDevelopment` and "SG&A and other", to
+`OperatingIncome`, plus "Other income", minus `IncomeTaxExpense`, to
+`NetIncome`. The rows sit in one section with no heading. "SG&A and other" is
+the rest of gross profit after R&D and operating income, so it holds every
+other operating expense, and it lights the SG&A row of card 2.1. "Other
+income" is `PretaxIncome` minus operating income, as in card 2.1, and pretax
+income is net income plus tax when the file lacks it. "Other items" holds the
+rest of net income, such as discontinued operations, the operating expenses
+when the file lacks operating income, or other income and the tax when the
+file lacks both tax and pretax income. It takes a row only when the
+rest is not zero. Gross profit and cost of revenue each fill in from the
+other. A line that the file lacks takes no row.
+Without revenue or net income, the card says that the file lacks a line of the
+bridge. Card 2.4, "Cost Structure", draws cost of revenue, R&D, and SG&A and
+other as a share of revenue, as lines over the periods of the window. A share
+is missing where revenue is not above zero. A cost with no share in the window
+takes no line.
 
 **The cash bridge.** Card 2.3 runs from net income to the net change in cash
 for one period: the newest pinned period that its select lists, or else the

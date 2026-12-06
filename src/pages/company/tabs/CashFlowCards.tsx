@@ -28,18 +28,22 @@ import {
 	barSpan,
 	bridgeAxis,
 	bridgeColor,
-	type CashBridge,
+	type Bridge,
 	type CutEnds,
 	cutEnds,
 	placeOnAxis,
 } from "./cashBridge";
 import type { ComparisonKey, FcfComparison } from "./fcfComparison";
 
-/** Props for {@link CashBridgeCard}. */
-export interface CashBridgeCardProps {
+/** Props for {@link BridgeCard}. */
+export interface BridgeCardProps {
 	readonly number: string;
+	/** The title of the card, such as `Cash Bridge`. */
+	readonly title: string;
+	/** Where the bridge starts and ends, such as `From net income to the net change in cash`. */
+	readonly description: string;
 	/** The bridge of the chosen period, or `null` when the file lacks a line it needs. */
-	readonly bridge: CashBridge | null;
+	readonly bridge: Bridge | null;
 	/** The periods that the reader can choose, newest first. */
 	readonly periods: readonly FiscalPeriod[];
 	/** The end date of the chosen period. */
@@ -53,17 +57,20 @@ export interface CashBridgeCardProps {
 }
 
 /**
- * Card 2.3 of the cash flow (DESIGN.md §8 "Financials"): the bridge of one
- * period, from net income to the net change in cash. Each section names its
- * roll-up and its total. A step runs from the running total: `chart-1` when
- * it adds cash, `chart-3` when it takes cash away. A total is a
+ * Card 2.3 of the cash flow and of the income statement (DESIGN.md §8
+ * "Financials"): the bridge of one period, such as from net income to the net
+ * change in cash. A section with a label names its roll-up and its total. A
+ * step runs from the running total: `chart-1` when it adds to the total,
+ * `chart-3` when it takes from it. A total is a
  * `muted-foreground` bar from zero, and free cash flow a `primary` one. A
  * derived quarter draws hatched bars and a line under the bridge says why.
  * The select in the header picks the period. The row under the pointer
  * goes to `onLightRow`, so the table can light it.
  */
-export function CashBridgeCard({
+export function BridgeCard({
 	number,
+	title,
+	description,
 	bridge,
 	periods,
 	chosen,
@@ -71,16 +78,16 @@ export function CashBridgeCard({
 	format,
 	currency,
 	onLightRow,
-}: CashBridgeCardProps) {
+}: BridgeCardProps) {
 	const titleId = React.useId();
 	const label =
 		periods.find(({ endsOn }) => endsOn === chosen)?.label ?? chosen;
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
 			<CardHeader>
-				<CardHeading id={titleId} number={number} title="Cash Bridge" />
+				<CardHeading id={titleId} number={number} title={title} />
 				<CardDescription>
-					From net income to the net change in cash · {currency}
+					{description} · {currency}
 				</CardDescription>
 				<CardAction>
 					<Select
@@ -138,7 +145,7 @@ function BridgeTable({
 	labelledBy,
 	onLightRow,
 }: {
-	bridge: CashBridge;
+	bridge: Bridge;
 	format: (value: number) => string;
 	labelledBy: string;
 	onLightRow?: (key: string | null) => void;
@@ -165,18 +172,20 @@ function BridgeTable({
 		>
 			{bridge.sections.map((section) => (
 				<tbody key={section.key}>
-					<tr className="border-b">
-						<th
-							scope="rowgroup"
-							className="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-						>
-							{section.label}
-						</th>
-						<td aria-hidden="true" />
-						<td className="pt-3 pb-1 text-right font-monospace text-xs text-muted-foreground">
-							{format(section.total)}
-						</td>
-					</tr>
+					{section.label !== null && (
+						<tr className="border-b">
+							<th
+								scope="rowgroup"
+								className="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+							>
+								{section.label}
+							</th>
+							<td aria-hidden="true" />
+							<td className="pt-3 pb-1 text-right font-monospace text-xs text-muted-foreground">
+								{format(section.total)}
+							</td>
+						</tr>
+					)}
 					{section.rows.map(row)}
 				</tbody>
 			))}
@@ -261,7 +270,7 @@ function BridgeBar({
 			</td>
 			<td
 				className={cn(
-					"w-16 py-1.5 pl-3 text-right font-monospace text-sm md:w-20",
+					"w-16 py-1.5 pl-3 text-right font-monospace text-sm whitespace-nowrap md:w-20",
 					row.total && "font-semibold",
 				)}
 			>
