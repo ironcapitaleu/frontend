@@ -167,8 +167,10 @@ The chart tokens name series.
 - **Color follows the entity.** When the reader adds or removes a series,
   such as a company in a comparison, the others keep their colors. A filter
   never repaints the series that stay.
-- **Five colors at most.** A sixth series and later fold into one group drawn
-  in `chart-5`, or the chart splits into small multiples.
+- **Five colors at most.** A chart with more than five series keeps the first
+  four and folds the fifth and later into one group drawn in `chart-5`, or it
+  splits into small multiples
+  ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
 - **Emphasis is not a series.** To stress one bar of a single series, such as
   the latest year, draw it in `primary` and the rest in `chart-1`.
 - **Text keeps the text inks.** Labels, values, and legends use `foreground`
@@ -209,12 +211,23 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **A level over time is a line.** Margins, the R&D share, other shares that
   never pass 100%, and shares outstanding draw straight segments between the
   periods. A line is never smoothed, and a single line has no area fill.
+- **Free cash flow against another amount is two lines** on Financials card
+  2.3, such as free cash flow and net income on one dollar axis.
+  [ADR 0019](./docs/adr/0019-free-cash-flow-against-an-amount-as-lines.md)
+  records why.
 - **One value axis.** A chart never has two value scales. Two measures of a
   different unit go in two charts.
 - **Bars start at zero.** The value axis of a bar chart holds zero. A negative
   value draws below the zero line. A line chart holds zero too, unless zero
   squeezes every value into the top quarter of the plot, such as shares
   outstanding.
+- **A line chart can bound its axis.** A margin far below the others, such as
+  a segment whose losses exceed its revenue, flattens every other line. Such a
+  chart draws to scale only between two bounds, such as −100% and 100%. A
+  value past a bound draws on the bound with a triangle in the series color
+  that points past it, and the legend names the bound, such as "Below −100%".
+  The tooltip, the end label, and the "Data" table keep the value
+  ([ADR 0017](./docs/adr/0017-bound-the-axis-of-segment-margins.md)).
 - **Parts of a whole stack only when no part can be negative.** Such parts,
   such as revenue by segment, stack in one bar per period, in the order of
   their legend. A measure that can be negative in a part, such as the
@@ -244,10 +257,14 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   symbol. The caption of the chart names the unit and the ISO code of the
   currency, such as `USD`. The tooltip and the "Data" table write an amount
   with the symbol of that currency, such as `$416.2B` or `€750.0M`.
-- **Period labels** on a chart of one company name the fiscal year, such as
-  `FY2025`. On a quarterly axis, the label names the quarter, such as
-  `Q3 FY2025`, and the axis prints one label per fiscal year. Side by Side
-  (§9) names calendar years on a date axis, even with one company held.
+- **Period labels** on the axis of a chart of one company name the fiscal
+  year with two digits, such as `FY25`. A quarterly axis prints one label per
+  fiscal year, at the latest quarter of that year in the chart. When the
+  labels do not fit, the axis prints every nth label, so the gaps stay even.
+  It keeps at least 16 px between two labels and always prints the latest
+  period. The tooltip and the "Data" table keep the full label, such as
+  `FY2025` or `Q3 FY2025`. Side by Side (§9) names calendar years on a date
+  axis, even with one company held.
 - **No draw-in motion.** A chart does not animate on load. A change of period
   or company redraws at once.
 
@@ -755,9 +772,11 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > [ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md) records why
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the five tabs, and the Annual /
-> Quarterly switch of this section. Overview draws cards 1.1 to 1.4, and
-> Filings draws card 5.1. Each other tab shows an empty panel until the build ticket of the tab in the
-> "Company page" milestone of the MVP Integration epic draws its cards.
+> Quarterly switch of this section. Overview draws cards 1.1 to 1.4.
+> Financials draws cards 2.1 to 2.4 for the cash flow, and 2.1 and 2.2 for
+> the other statements. Segments draws cards 3.1 to 3.4. Filings draws card
+> 5.1. Each other tab shows an empty panel until the build ticket of the tab
+> in the "Company page" milestone of the MVP Integration epic draws its cards.
 
 The company page is part of the product machinery, so the modern pole leads.
 The company name in the masthead is in `font-classic`. The name speaks about
@@ -794,7 +813,10 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 
 A ticker that `Ticker.parse` rejects, or that `companies.json` does not list,
 renders the missing state. A company has a page when `companies.json`
-lists its ticker. The screener preview asks the same list, so the preview
+lists it. The URL names the company by its first ticker, or by its CIK of ten
+digits when it has no ticker
+([ADR 0018](./docs/adr/0018-company-page-by-cik.md)). The home search opens
+the page by the same rule. The screener preview asks the same list, so the preview
 never links to a missing page. The fake sources of the tests serve the six
 fixtures in `src/test/fixtures/company/`, copies of `gold/fixtures/` of
 `arkad`.
@@ -838,7 +860,8 @@ list them.
   derived quarters, such as 38 of Apple's 51.
 - **The period window.** An annual chart shows every fiscal year of the file,
   from 2014. A quarterly chart shows the latest 20 quarters, five fiscal
-  years. The "Data" table and the statement table hold every period.
+  years. On a phone, the charts of Financials show the latest 5 fiscal years
+  or 8 quarters. The "Data" table and the statement table hold every period.
 - **Period labels.** The page dates each period by its period end minus
   7 days, so a 52/53-week year that ends a few days into the next month
   keeps its month. A fiscal year takes the year of that date, such as
@@ -942,24 +965,68 @@ The controls hold the statement switch (Income statement, Balance sheet, Cash
 flow) and the Annual / Quarterly switch on the left, and the "Download CSV"
 button on the right.
 
+The income statement and the balance sheet show two cards. The cash flow
+shows four.
+
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
 | 2.1 The statement chart | Bars, three series, both columns | See the next table |
-| 2.2 The statement table | A table, both columns | See the next table |
+| 2.2 Cash Bridge (cash flow) | One bar per row, one column | See "The cash bridge" |
+| 2.3 Free Cash Flow vs … (cash flow) | Lines, one column | See "Free cash flow against another measure" |
+| 2.2 or 2.4 The statement table | A table, both columns | See the next table |
 
 | Statement | Chart series | Table rows, top to bottom |
 | --------- | ------------ | ------------------------- |
 | Income statement | `Revenue`, `OperatingIncome`, `NetIncome` | `Revenue`, `CostOfRevenue`, `GrossProfit`, gross margin, `ResearchDevelopment`, `SellingGeneralAdmin`, `OperatingIncome`, operating margin, `PretaxIncome`, `IncomeTaxExpense`, `NetIncome`, net margin, `EarningsPerShareBasic`, `EarningsPerShareDiluted` |
 | Balance sheet | `Assets`, `Liabilities`, `Equity` | `CashAndEquivalents`, `ShortTermInvestments`, `AccountsReceivable`, `Inventory`, `CurrentAssets`, `PropertyPlantEquipment`, `Goodwill`, `IntangibleAssets`, `NonCurrentAssets`, `Assets`, `AccountsPayable`, `CurrentLiabilities`, `LongTermDebt`, `NonCurrentLiabilities`, `Liabilities`, `RetainedEarnings`, `Equity`, `LiabilitiesAndEquity` |
-| Cash flow | `OperatingCashFlow`, `CapitalExpenditures`, free cash flow | `NetIncome`, `DepreciationAmortization`, `ShareBasedCompensation`, `OperatingCashFlow`, `CapitalExpenditures`, free cash flow, `InvestingCashFlow`, `ShareRepurchases`, `DividendsPaid`, `FinancingCashFlow`, `ExchangeRateEffect`, `NetChangeInCash` |
+| Cash flow | `OperatingCashFlow`, `InvestingCashFlow`, `FinancingCashFlow` | `NetIncome`, `DepreciationAmortization`, `ShareBasedCompensation`, `OperatingCashFlow`, `CapitalExpenditures`, free cash flow, `InvestingCashFlow`, `ShareRepurchases`, `DividendsPaid`, `FinancingCashFlow`, `ExchangeRateEffect`, `NetChangeInCash` |
 
 Each name is a line of `financials.*.lines`. The margins and free cash flow are
 the metrics of the same name. A margin sits as a muted, indented row under the
 line it divides and reads as a percent. The table shows one column per
 period, newest first, and scrolls to the oldest period. The per-share rows
 name their split adjustment in the row label. A quarter has no per-share value
-where the file derives the quarter, so its cell is a dimmed `—`. "Download
-CSV" saves the table of the chosen statement and period, every period.
+where the file derives the quarter, so its cell is a dimmed `—`. A row with
+no value in any period stays off the table. "Download CSV" saves the table of
+the chosen statement and period, every period, newest first. A `Unit` column
+names the currency, the currency per share, or `percent`. Each amount is the
+full value of the file, and a missing value is an empty cell.
+
+**The cash bridge.** Card 2.2 runs from net income to the net change in cash
+for one period, which a select in its header picks. It starts at the latest
+period of the chart. Three sections name their roll-up and its total:
+
+- **Operating**: `NetIncome`, plus `DepreciationAmortization` and
+  `ShareBasedCompensation`, plus "Working capital and other", the rest of
+  `OperatingCashFlow`. Then the total.
+- **Investing**: minus `CapitalExpenditures`, then free cash flow, then the
+  rest of `InvestingCashFlow` as "Other investing".
+- **Financing**: minus `ShareRepurchases` and `DividendsPaid`, then the rest
+  of `FinancingCashFlow` as "Other financing".
+
+Then `ExchangeRateEffect` when it is not zero, and the net change in cash, the
+sum of the roll-ups and the exchange rate effect. The color of a bar says what
+it does to the cash. A step runs from the running total, in `chart-1` when it
+adds cash and in `chart-3` when it takes cash away, whatever its section. A
+total is a `muted-foreground` bar from zero, and free cash flow a `primary`
+one. A step of zero moves no cash and takes the color of a total. The bridge
+has no legend: each row names its line and its signed amount. A missing line
+takes no row, and the "other" row of its section holds its amount. Without net
+income or a roll-up, the card says that the file lacks a line of the bridge.
+The bridge is derived when a line that it reads is a derived quarter. It then
+draws hatched bars, and a line under the bridge says why.
+
+**Free cash flow against another measure.** Card 2.3 sets free cash flow
+against one measure, which a switch picks: net income, capital expenditures,
+long-term debt, the margin, or free cash flow minus share-based compensation.
+It states the ratio of the period of the bridge in large mono figures, such
+as `102.9%` of net income or `0.5 years` of free cash flow to repay the
+long-term debt, then draws the lines. Against debt, the quarterly view sums the
+free cash flow of the latest four quarters. A ratio whose divisor is not above
+zero is a `—`. The caption names the currency, or `percent` for the margin. A
+measure with no value in the window stays off the switch.
+Free cash flow against payouts is card 1.4 on Overview and card 4.2 on
+Shareholder returns, so card 2.3 does not repeat it.
 
 ### Segments
 
@@ -973,9 +1040,18 @@ Segments reads `segments` and is annual only.
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
 
 A segment takes its `name`. A segment that a company renamed or stopped
-leaves a gap, as §3 "Charts" says. A sixth segment and later fold into one
-"Other" part, as §3 "Chart colors" says. The operating margin of a segment is
-a dimmed `—` when a value is missing or the revenue is not above zero.
+leaves a gap, as §3 "Charts" says. The charts order the segments by their
+latest revenue: a segment that reports in a later year comes first, and the
+larger revenue of the same year comes first. A company with more than five
+segments keeps four and folds the rest into one "Other" part, as §3 "Chart
+colors" says ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
+Cards 3.1 to 3.4 show the fiscal years from the first to the last year with a
+value on the chosen axis, and card 3.3 shows the last of them. Card 3.1 sets
+its parts side by side when a revenue is negative. The operating margin of a
+segment is a dimmed `—` when a value is missing or the revenue is not above
+zero. Card 3.4 draws margins to scale between −100% and 100%, as §3 "Form"
+says. The Business axis is the default. A switch above the cards shows the
+geographic segments when the file holds both.
 [STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
 of the income statement and the segments, and decides where they sit.
 
@@ -1035,8 +1111,9 @@ These parts stay off the page until their data exists.
 > [ADR 0007](./docs/adr/0007-side-by-side-color-slots.md) records why the
 > page holds its companies in five color slots.
 > [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md) records
-> why a focus fades the other companies. The page is not built yet. The
-> build tickets of the MVP Integration epic build it.
+> why a focus fades the other companies. `SideBySidePage` in
+> `src/pages/public/` draws regions 1 to 5, the states, and the focus. The build tickets
+> of the MVP Integration epic build the rest.
 
 Side by Side puts up to five companies on one chart and follows one figure over
 the years. The page is product machinery, so the modern pole leads. The
@@ -1087,7 +1164,8 @@ The page reads two kinds of gold file
 in `ironcapitaleu/arkad`, accessed 2026-12-04, defines their fields):
 
 - `companies.json`, to resolve the tickers of the URL to CIKs and to name the
-  chips before any company file arrives.
+  chips before any company file arrives. The page reads it through the
+  `CompanyListSource` port and the hook `useCompanyList`.
 - `companies/{cik}.json`, one file per chosen company. A file with a
   `schema_version` that the reader does not know counts as a failed file.
 
@@ -1096,7 +1174,7 @@ Injection & Ports") and needs only the `annual` and `quarterly` blocks of
 `financials`. The hook `useComparisonSeries` loads the company of each slot,
 all in parallel and each once until `retry` asks for it again.
 `toComparisonCompany` in `src/lib/sideBySide/series.ts` maps each file to the
-series of the metrics. No page calls the hook yet:
+series of the metrics:
 
 | Metric | Gold field |
 | ------ | ---------- |
@@ -1160,12 +1238,13 @@ The page has these regions, from top to bottom:
 These rules hold for the charts of this page. Where they differ from the
 chart rules of §3, §6, and §8, they win on this page: the log scale leaves
 out values of 0 or less, the slots can skip a color, the small charts carry no
-legend, the tooltip shows one period per company, and the direct labels follow
-"Direct labels" below.
+legend, the tooltip shows one period per company, the latest-value markers hide
+while the tooltip shows, and the main chart carries a readout strip in place
+of direct labels (see "A readout strip" below).
 
-`ComparisonLineChart` in `src/components/sideBySide/` draws the main chart by
-these rules, and `comparisonTable` in `comparisonChart.ts` builds its "Data"
-table for `ChartCard`. No page uses it yet.
+`ComparisonLineChart` in `src/components/sideBySide/` draws the main chart and
+the three small charts by these rules, and `comparisonTable` in
+`comparisonChart.ts` builds the "Data" table of each for `ChartCard`.
 
 - **Every metric draws as a line,** amounts too. Five companies over eleven
   years make 55 bars, which no reader can follow as five series.
@@ -1175,11 +1254,19 @@ table for `ChartCard`. No page uses it yet.
   that ends in December. The page never moves a period to another year.
 - **The tooltip shows one period per company:** the period whose end lies
   nearest the pointer, within half a period. A tie takes the earlier period.
-  Each row names the end date of its period, such as "ended 2025-09-27". Half
+  Each row names the end date of its period, such as "2025-09-27". Half
   a period is 185.5 days for a year and 49 days for a quarter: half of a
   53-week year and of a 14-week quarter. A company with no period end that
-  near takes no row. The hairline follows the pointer and does not snap,
-  because the companies share no period. The keyboard moves through the
+  near takes no row. The tooltip is a grid of rows pinned to the top of the
+  plot, on the half away from the pointer, under a title that names the month of the
+  pointer, such as "Nearest fiscal year ends to July 2024". Its columns are
+  the name, the end date in mono, and the value in mono. A dashed hairline in
+  `muted-foreground` follows the pointer and does not snap, because the
+  companies share no period. Below 768 px the tooltip sits under the plot at
+  full width, so it never covers the points it names. Its slot keeps the
+  height of a tooltip with a row per company, so the page under the chart
+  never moves. While no date is picked, a muted hint in the slot reads
+  "Tap the chart to read a year", or "a quarter". The keyboard moves through the
   period ends of every company, oldest first.
   [ADR 0013](./docs/adr/0013-line-tooltip-shows-the-whole-period.md),
   Amendment 1, records why.
@@ -1200,12 +1287,18 @@ table for `ChartCard`. No page uses it yet.
   A new company takes the lowest free slot.
 - **Five slots, five colors.** The page never shows a sixth company, so no
   series folds into a group.
-- **Color never names a company alone.** The legend and the direct labels
-  name every line of the main chart, and the tooltip names the lines of every
-  chart.
-- **Direct labels name the company** at the end of its line, at least 16 px
-  apart. Each line with a drawn value takes a label, because the latest
-  periods of the companies end in different months. On a phone, a label is the ticker.
+- **The latest-value markers hide while the tooltip shows.** The companies
+  end their periods in different months, so a marker at the right end of a
+  line reads as a second pointer. The markers of the periods that the tooltip
+  names take their place.
+- **Color never names a company alone.** The readout strip names every line
+  of the main chart, and the tooltip names the lines of every chart.
+- **A readout strip is the legend of the main chart.** It sits above the plot,
+  for one company too, under the muted line "Latest fiscal year" or "Latest
+  quarter". Each company shows its swatch and name, its latest value in mono,
+  and the end date of that period. A company with no value reads "no value".
+  The strip does not change under the pointer, so it never repeats the
+  tooltip. The main chart carries no direct labels.
 - **One focus holds for the whole page.** The chips, the legend of the main
   chart, and `focus` in the URL show the same focus. The main chart, the three
   small charts, and the rows of the table fade the other companies. A preview
@@ -1234,13 +1327,17 @@ desktop and fewer on a narrow window.
   `?companies=AAPL,MSFT,GOOGL`. When every entry is an unknown ticker, the
   page shows the dashed chips above the same empty state.
 - **Loading.** The chips show at once from `companies.json`, and each chip
-  whose file is still loading reads "Loading". The chart shows its grid lines
-  and the caption "Loading 2 of 3 companies", with `aria-busy`. The table rows
-  show as `muted` bars. The chart draws once every file has loaded or failed,
-  so the axis does not jump.
-- **One company.** One line, with a direct label and no legend.
+  whose file is still loading reads "Loading". The main chart shows its grid
+  lines and the caption "Loading 2 of 3 companies", and each small chart shows
+  its grid lines and the caption "Loading", all with `aria-busy`. The table
+  rows show as `muted` bars. The charts draw once every file has loaded or
+  failed, so the axis does not jump.
+- **One company.** One line, with the readout strip above it.
 - **A failed file.** The chip keeps its slot and its color, reads "Could not
   load" in `destructive`, and offers "Retry". The other companies draw.
+- **A company with no file.** `companies.json` lists the company, but its
+  file is missing. The chip reads "Could not load" as a failed file does, and
+  offers no "Retry".
 - **An unknown ticker.** A dashed chip reads "Unknown ticker" with the ticker
   in mono. The entry holds its slot and draws no line. A new company skips
   that slot. Removing the chip frees the slot and cleans the URL.

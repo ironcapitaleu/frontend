@@ -37,9 +37,9 @@ describe("HomePage", () => {
 	it("should render the search field", () => {
 		render(<HomePage />);
 
-		const expectedResult = "Search";
+		const expectedResult = "Search by ticker or company";
 
-		const result = screen.getByRole("searchbox");
+		const result = screen.getByRole("combobox");
 
 		expect(result).toHaveAccessibleName(expectedResult);
 	});

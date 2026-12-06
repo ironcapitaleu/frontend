@@ -1,0 +1,288 @@
+import type {
+	FinancialsBlock,
+	FiscalPeriod,
+} from "../../../lib/company/companyFile";
+import { derivedQuarters } from "../../../lib/company/derivedQuarters";
+import type { PeriodView } from "../../../lib/company/tabs";
+
+/** A section of the cash bridge, one per cash flow statement roll-up. */
+export type BridgeSectionKey = "operating" | "investing" | "financing";
+
+/**
+ * What a bridge row draws: a step of a section, the free cash flow, the
+ * exchange rate effect, or the net change in cash.
+ */
+export type BridgeTone = BridgeSectionKey | "freeCashFlow" | "netChange";
+
+/** One row of the bridge, a bar that runs from `from` to `to`. */
+export interface BridgeRow {
+	readonly key: string;
+	readonly label: string;
+	readonly tone: BridgeTone;
+	/** `true` for a total, which runs from zero, such as operating cash flow. */
+	readonly total: boolean;
+	readonly value: number;
+	readonly from: number;
+	readonly to: number;
+}
+
+/** One roll-up of the statement, its total, and its rows. */
+export interface BridgeSection {
+	readonly key: BridgeSectionKey;
+	readonly label: string;
+	readonly total: number;
+	readonly rows: readonly BridgeRow[];
+}
+
+/** The cash bridge of one period, from net income to the net change in cash. */
+export interface CashBridge {
+	readonly period: FiscalPeriod;
+	/** `true` when a line that the bridge reads is a derived quarter in the period. */
+	readonly derived: boolean;
+	readonly sections: readonly BridgeSection[];
+	/** The exchange rate effect and the net change in cash, after the sections. */
+	readonly closing: readonly BridgeRow[];
+	/** The lowest and the highest end of any bar, zero included. */
+	readonly low: number;
+	readonly high: number;
+}
+
+/** The lines that a bridge needs. Without one of them, a period has no bridge. */
+const ROLL_UPS = [
+	"OperatingCashFlow",
+	"InvestingCashFlow",
+	"FinancingCashFlow",
+] as const;
+
+/**
+ * Returns the cash bridge of the period at `index`, or `null` when the file
+ * lacks net income or a roll-up in that period. Operating cash flow starts
+ * from net income and adds depreciation, share-based compensation, and the
+ * rest as "Working capital and other". Investing subtracts capital
+ * expenditures, which gives free cash flow, then the other investing. Financing
+ * subtracts repurchases and dividends, then the other financing. The bridge
+ * ends at the net change in cash, the sum of the roll-ups and the exchange
+ * rate effect. A missing line takes no row, and the "other" row of its
+ * section holds its amount. The file writes an outflow, such as capital
+ * expenditures, as a positive number, so the bridge subtracts it.
+ */
+export function cashBridge(
+	block: FinancialsBlock,
+	view: PeriodView,
+	index: number,
+): CashBridge | null {
+	// Records each line that the bridge reads. A quarter is derived when one of them is.
+	const reads: string[] = [];
+	const at = (line: string) => {
+		reads.push(line);
+		return block.line(line)[index] ?? null;
+	};
+	const netIncome = at("NetIncome");
+	const [operating, investing, financing] = ROLL_UPS.map(at);
+	const period = block.periods[index];
+	if (
+		period === undefined ||
+		netIncome === null ||
+		operating === null ||
+		investing === null ||
+		financing === null
+	) {
+		return null;
+	}
+	const steps = new Running();
+	const capex = at("CapitalExpenditures");
+	const sections: BridgeSection[] = [
+		{
+			key: "operating",
+			label: "Operating",
+			total: operating,
+			rows: [
+				steps.start("netIncome", "Net income", "operating", netIncome),
+				...steps.parts(
+					"operating",
+					operating,
+					[
+						[
+							"depreciation",
+							"Depreciation and amortization",
+							at("DepreciationAmortization"),
+						],
+						[
+							"shareBasedCompensation",
+							"Share-based compensation",
+							at("ShareBasedCompensation"),
+						],
+					],
+					["workingCapital", "Working capital and other"],
+				),
+				steps.total(
+					"operatingCashFlow",
+					"Operating cash flow",
+					"operating",
+					operating,
+				),
+			],
+		},
+		{
+			key: "investing",
+			label: "Investing",
+			total: investing,
+			rows: [
+				...(capex === null
+					? []
+					: [
+							steps.step(
+								"capitalExpenditures",
+								"Capital expenditures",
+								"investing",
+								-capex,
+							),
+							steps.mark("freeCashFlow", "Free cash flow", "freeCashFlow"),
+						]),
+				steps.step(
+					"otherInvesting",
+					"Other investing",
+					"investing",
+					investing + (capex ?? 0),
+				),
+			],
+		},
+		{
+			key: "financing",
+			label: "Financing",
+			total: financing,
+			rows: steps.parts(
+				"financing",
+				operating + investing + financing,
+				[
+					[
+						"shareRepurchases",
+						"Share repurchases",
+						negate(at("ShareRepurchases")),
+					],
+					["dividendsPaid", "Dividends paid", negate(at("DividendsPaid"))],
+				],
+				["otherFinancing", "Other financing"],
+			),
+		},
+	];
+	const exchange = at("ExchangeRateEffect");
+	const closing = [
+		...(exchange === null || exchange === 0
+			? []
+			: [
+					steps.step(
+						"exchangeRate",
+						"Exchange rate effect",
+						"netChange",
+						exchange,
+					),
+				]),
+		steps.total(
+			"netChange",
+			"Net change in cash",
+			"netChange",
+			operating + investing + financing + (exchange ?? 0),
+		),
+	];
+	const derived =
+		view === "quarterly" && derivedQuarters(block, reads)[index] === true;
+	return { period, derived, sections, closing, ...steps.extent() };
+}
+
+function negate(value: number | null): number | null {
+	return value === null ? null : -value;
+}
+
+/** Keeps the running total of the bridge while it adds its rows. */
+class Running {
+	/** The running total after the last row. */
+	private level = 0;
+	private low = 0;
+	private high = 0;
+
+	/** A bar from zero that sets the running total, such as net income. */
+	start(
+		key: string,
+		label: string,
+		tone: BridgeTone,
+		value: number,
+	): BridgeRow {
+		return this.row(key, label, tone, false, 0, value);
+	}
+
+	/** A bar from the running total that moves it by `value`. */
+	step(key: string, label: string, tone: BridgeTone, value: number): BridgeRow {
+		return this.row(key, label, tone, false, this.level, this.level + value);
+	}
+
+	/** A total from zero that resets the running total, such as operating cash flow. */
+	total(
+		key: string,
+		label: string,
+		tone: BridgeTone,
+		value: number,
+	): BridgeRow {
+		return this.row(key, label, tone, true, 0, value);
+	}
+
+	/** A total from zero at the running total, which leaves it as it is. */
+	mark(key: string, label: string, tone: BridgeTone): BridgeRow {
+		return this.row(key, label, tone, true, 0, this.level);
+	}
+
+	/**
+	 * Steps for each part that has a value, then one "other" step that brings
+	 * the running total to `target`.
+	 */
+	parts(
+		tone: BridgeSectionKey,
+		target: number,
+		parts: readonly (readonly [string, string, number | null])[],
+		other: readonly [string, string],
+	): BridgeRow[] {
+		const rows = parts
+			.filter(
+				(part): part is readonly [string, string, number] => part[2] !== null,
+			)
+			.map(([key, label, value]) => this.step(key, label, tone, value));
+		return [...rows, this.step(other[0], other[1], tone, target - this.level)];
+	}
+
+	extent(): { low: number; high: number } {
+		return { low: this.low, high: this.high };
+	}
+
+	private row(
+		key: string,
+		label: string,
+		tone: BridgeTone,
+		total: boolean,
+		from: number,
+		to: number,
+	): BridgeRow {
+		this.level = to;
+		this.low = Math.min(this.low, from, to);
+		this.high = Math.max(this.high, from, to);
+		return { key, label, tone, total, value: to - from, from, to };
+	}
+}
+
+/**
+ * The colors of the bridge. A color says what a bar does to the cash: a step
+ * that adds cash, a step that takes cash away, a total, or free cash flow. A
+ * step of zero moves no cash and takes the color of a total.
+ */
+export const BRIDGE_COLOR = {
+	inflow: "var(--chart-1)",
+	outflow: "var(--chart-3)",
+	total: "var(--muted-foreground)",
+	freeCashFlow: "var(--primary)",
+} as const;
+
+/** Returns the color of a bridge row from its sign and kind. */
+export function bridgeColor({ tone, total, value }: BridgeRow): string {
+	if (tone === "freeCashFlow") return BRIDGE_COLOR.freeCashFlow;
+	if (total || value === 0) return BRIDGE_COLOR.total;
+	return value < 0 ? BRIDGE_COLOR.outflow : BRIDGE_COLOR.inflow;
+}

@@ -66,7 +66,12 @@ const meta: Meta<typeof FilingsPanel> = {
 	title: "Pages/CompanyPage/FilingsPanel",
 	component: FilingsPanel,
 	tags: ["autodocs"],
-	args: { tab: COMPANY_TABS[4], file: apple, period: "annual" },
+	args: {
+		tab: COMPANY_TABS[4],
+		file: apple,
+		period: "annual",
+		periodSwitch: null,
+	},
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (

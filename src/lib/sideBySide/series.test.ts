@@ -89,12 +89,13 @@ describe("toComparisonCompany", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should copy the name, main ticker, currency, and fiscal year end month when given Apple", () => {
+	it("should copy the name, main ticker, currency, fiscal year end month, and as of day when given Apple", () => {
 		const expectedResult = {
 			ticker: "AAPL",
 			name: "Apple Inc.",
 			currency: "USD",
 			fiscalYearEndMonth: 9,
+			asOf: apple.company.asOf,
 		};
 
 		const { series: _series, ...result } = toComparisonCompany(apple, "AAPL");

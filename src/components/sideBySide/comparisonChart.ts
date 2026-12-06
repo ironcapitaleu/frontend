@@ -43,9 +43,9 @@ const MONTHS = [
 
 /** One company of the comparison chart: its slot, its names, and the points of one metric. */
 export interface ComparisonLine {
-	/** The main ticker. It is unique in the chart and is the short label on a phone. */
+	/** The main ticker. It is unique in the chart, and keys each line. */
 	readonly ticker: string;
-	/** The name in the legend, the direct label, the tooltip, and the table, such as `Apple`. */
+	/** The name in the readout strip, the tooltip, and the table, such as `Apple`. */
 	readonly name: string;
 	/** The color slot, `1` to `5`. Slot n draws in `chart-n` (ADR 0007). */
 	readonly slot: number;
@@ -253,41 +253,6 @@ function ticksAt(
 		ticks.findIndex((tick) => tick >= high),
 	);
 	return ticks.slice(first, last + 1);
-}
-
-/**
- * Moves the direct labels apart, so their centers lie at least `gap` px
- * apart, and keeps them between `top` and `bottom` while there is room. The
- * labels keep their order from top to bottom. Returns the new center of each
- * label, in the order of `centers`.
- */
-export function spreadLabels(
-	centers: readonly number[],
-	gap: number,
-	top: number,
-	bottom: number,
-): number[] {
-	const order = centers
-		.map((center, index) => ({ center, index }))
-		.sort((a, b) => a.center - b.center);
-	const placed = order.map(({ center }) => center);
-	for (let i = 0; i < placed.length; i += 1) {
-		placed[i] = Math.max(placed[i], i === 0 ? top : placed[i - 1] + gap);
-	}
-	for (let i = placed.length - 1; i >= 0; i -= 1) {
-		placed[i] = Math.min(
-			placed[i],
-			i === placed.length - 1 ? bottom : placed[i + 1] - gap,
-		);
-	}
-	for (let i = 1; i < placed.length; i += 1) {
-		placed[i] = Math.max(placed[i], placed[i - 1] + gap);
-	}
-	const result = [...centers];
-	order.forEach(({ index }, rank) => {
-		result[index] = placed[rank];
-	});
-	return result;
 }
 
 /** A point that the log scale leaves out: a value of 0 or less. */

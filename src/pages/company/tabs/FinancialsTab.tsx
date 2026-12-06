@@ -32,6 +32,7 @@ import { growthPerYear } from "@/lib/company/metrics";
 import { chartLines, figureGroupsOf, isDrawn } from "@/lib/company/sources";
 import type { Figure } from "@/lib/company/types";
 import type { Ticker } from "@/lib/domain/ticker";
+import { saveCsvFile } from "@/lib/saveCsvFile";
 import { cn } from "@/lib/utils";
 import { csvFileName, statementCsv } from "./financialsCsv";
 import {
@@ -126,7 +127,7 @@ export function FinancialsTab({ ticker }: { ticker: Ticker }) {
 			size={phone ? "lg" : "sm"}
 			className={cn("btn-tactile", phone && "h-11 w-full")}
 			onClick={() =>
-				saveFile(
+				saveCsvFile(
 					csvFileName(ticker.value, statement, view),
 					statementCsv(shown, scale, view === "annual"),
 				)
@@ -367,21 +368,4 @@ function UnitNote({ note }: { note: string | null }) {
 	return (
 		<span className="ml-1 font-normal text-muted-foreground">({note})</span>
 	);
-}
-
-/**
- * Saves `text` as the CSV file `name` through the browser's download. The
- * file starts with a UTF-8 byte order mark, so Excel reads it as UTF-8.
- */
-function saveFile(name: string, text: string) {
-	const url = URL.createObjectURL(
-		new Blob(["\uFEFF", text], { type: "text/csv;charset=utf-8" }),
-	);
-	const link = document.createElement("a");
-	link.href = url;
-	link.download = name;
-	document.body.append(link);
-	link.click();
-	link.remove();
-	setTimeout(() => URL.revokeObjectURL(url), 0);
 }
