@@ -15,6 +15,8 @@ export interface SeriesLegendEntry {
 	readonly name: string;
 	/** The color of the swatch, a CSS color such as `var(--chart-1)`. */
 	readonly color: string;
+	/** A figure under the name in large mono, such as the latest value `$94.9B`. */
+	readonly figure?: string;
 }
 
 /** Props for {@link SeriesLegend}. */
@@ -32,7 +34,8 @@ export interface SeriesLegendProps extends React.ComponentProps<"ul"> {
 /**
  * The legend above the plot of a chart (DESIGN.md §3 "Legend and labels").
  * It is left-aligned, in `muted-foreground`, in the order of the series. A
- * swatch in the series color mirrors the mark of the chart. The chart passes
+ * swatch in the series color mirrors the mark of the chart. An entry with a
+ * figure shows it under the name in large mono `foreground`. The chart passes
  * no entry for a single series, and the legend then shows its other entries
  * alone, or nothing.
  *
@@ -67,7 +70,7 @@ export function SeriesLegend({
 			)}
 			{...props}
 		>
-			{entries.map(({ key, name, color }) => {
+			{entries.map(({ key, name, color, figure }) => {
 				const swatch = (
 					<span
 						aria-hidden="true"
@@ -81,18 +84,38 @@ export function SeriesLegend({
 						}}
 					/>
 				);
+				const label =
+					figure === undefined ? (
+						<>
+							{swatch}
+							{name}
+						</>
+					) : (
+						<span className="flex flex-col items-start">
+							<span className="flex items-center gap-1.5">
+								{swatch}
+								{name}
+								<span className="sr-only">, </span>
+							</span>
+							<span
+								className={cn(
+									"font-monospace text-3xl text-foreground",
+									FADE_TRANSITION,
+								)}
+								style={{ opacity: focus?.isFaded(key) ? FADED_OPACITY : 1 }}
+							>
+								{figure}
+							</span>
+						</span>
+					);
 				return (
 					<li key={key} className="flex items-center gap-1.5">
 						{focus ? (
 							<FocusToggle focus={focus} seriesKey={key}>
-								{swatch}
-								{name}
+								{label}
 							</FocusToggle>
 						) : (
-							<>
-								{swatch}
-								{name}
-							</>
+							label
 						)}
 					</li>
 				);

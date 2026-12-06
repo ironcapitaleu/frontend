@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
-import { amountFormat, formatPercentTick, periodSpan } from "./chartSeries";
+import {
+	amountFormat,
+	cardText,
+	formatPercentTick,
+	periodSpan,
+} from "./chartSeries";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 
@@ -69,5 +74,33 @@ describe("formatPercentTick", () => {
 		const result = formatPercentTick(tick);
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("cardText", () => {
+	it("should join the span and the unit in the caption, and the name and the span in the label, when the span is not empty", () => {
+		const expectedResult = {
+			caption: "FY2014 to FY2026 · USD",
+			label: "Diluted earnings per share, FY2014 to FY2026",
+		};
+
+		const result = cardText(
+			"FY2014 to FY2026",
+			"Diluted earnings per share",
+			"USD",
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the unit alone in the caption and the name alone in the label when the span is empty", () => {
+		const expectedResult = {
+			caption: "USD",
+			label: "Diluted earnings per share",
+		};
+
+		const result = cardText("", "Diluted earnings per share", "USD");
+
+		expect(result).toEqual(expectedResult);
 	});
 });

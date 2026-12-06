@@ -94,10 +94,14 @@ export interface PeriodBarChartProps
 	formatTick?: (value: number) => string;
 	/** The color of each series. Leave it out for `chart-1`, `chart-2`, and so on, in order. */
 	colors?: readonly string[];
+	/** Colors each bar by the sign of its value, in place of the series color. Use it for a chart of one series of changes. */
+	signColors?: SignColors;
+	/** `true` draws a plot half as tall, for a chart under another chart. */
+	short?: boolean;
 	/** The end dates of the pinned periods. A pinned period draws a band behind its bars. */
 	pinned?: readonly string[];
-	/** The end date of a period that another card lights, or `null`. The bars of the other periods fade. */
-	lit?: string | null;
+	/** The end dates of the periods that another card lights, or `null`. The bars of the other periods fade. */
+	lit?: string | readonly string[] | null;
 	/** Gets the end date of the period under the pointer, or `null` when the pointer leaves. */
 	onLight?: (end: string | null) => void;
 	/** Gets the end date of a period that a click, a tap, Space, or Enter pins. `additive` is `true` with ⌘ or Ctrl, or by touch. */
@@ -110,6 +114,14 @@ export interface PeriodBarChartProps
 	 * control that does the same by keyboard.
 	 */
 	onBarClick?: (bar: PickedBar) => void;
+}
+
+/** The colors of a bar by the sign of its value, CSS colors such as `var(--positive)`. */
+export interface SignColors {
+	/** The color of a bar below zero. */
+	readonly below: string;
+	/** The color of a bar at or above zero. */
+	readonly above: string;
 }
 
 /**
@@ -128,7 +140,8 @@ export interface PeriodBarChartProps
  * `ChartCard` holds it and its focus, and its "Data" table lists the same
  * values. With `onPin`, a click, a tap, Space, or Enter pins the period of
  * a bar, and `pinned` draws a band behind each pinned period. With `lit`,
- * the bars of the other periods fade.
+ * the bars of the other periods fade. With `signColors`, a bar takes the
+ * color of the sign of its value.
  */
 export function PeriodBarChart({
 	periods: givenPeriods,
@@ -138,6 +151,8 @@ export function PeriodBarChart({
 	emphasizeLatest = false,
 	formatTick = (value) => COMPACT.format(value).replace("-", "−"),
 	colors,
+	signColors,
+	short = false,
 	pinned = NO_PINS,
 	lit = null,
 	onLight,
@@ -178,10 +193,13 @@ export function PeriodBarChart({
 	const latest = periods.length - 1;
 	const colorOf = (seriesIndex: number) =>
 		colors?.[seriesIndex] ?? seriesColor(seriesIndex);
-	const fillOf = (seriesIndex: number, periodIndex: number) =>
-		emphasizeLatest && periodIndex === latest
-			? "var(--primary)"
-			: colorOf(seriesIndex);
+	const fillOf = (seriesIndex: number, periodIndex: number) => {
+		if (emphasizeLatest && periodIndex === latest) return "var(--primary)";
+		if (signColors === undefined) return colorOf(seriesIndex);
+		const value = rows[periodIndex]?.values[seriesIndex] ?? 0;
+		return value < 0 ? signColors.below : signColors.above;
+	};
+	const litEnds = lit === null ? null : typeof lit === "string" ? [lit] : lit;
 	const hatchOf = (seriesIndex: number, periodIndex: number) =>
 		emphasizeLatest && periodIndex === latest
 			? `${patternId}-hatch-latest`
@@ -258,7 +276,9 @@ export function PeriodBarChart({
 	}, [hovered]);
 	const opacityOf = (seriesIndex: number, periodIndex: number) =>
 		Math.min(
-			lit !== null && periods[periodIndex]?.end !== lit ? FADED : 1,
+			litEnds !== null && !litEnds.includes(periods[periodIndex]?.end ?? "")
+				? FADED
+				: 1,
 			hovered &&
 				(hovered.period !== periodIndex || hovered.series !== seriesIndex)
 				? FADED
@@ -266,8 +286,9 @@ export function PeriodBarChart({
 			focus.isFaded(series[seriesIndex].key) ? FADED_OPACITY : 1,
 		);
 	const rowsOf = (periodIndex: number) =>
-		tooltipRows(series, periodIndex).map((row) => ({
+		tooltipRows(series, periodIndex).map((row, seriesIndex) => ({
 			...row,
+			color: fillOf(seriesIndex, periodIndex),
 			faded: focus.isFaded(row.key),
 		}));
 	const barsInSlot = layout === "stacked" ? 1 : series.length;
@@ -383,7 +404,8 @@ export function PeriodBarChart({
 				<ChartContainer
 					config={{}}
 					className={cn(
-						"relative aspect-auto h-64 w-full rounded-sm",
+						"relative aspect-auto w-full rounded-sm",
+						short ? "h-32" : "h-64",
 						"has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring",
 					)}
 				>
