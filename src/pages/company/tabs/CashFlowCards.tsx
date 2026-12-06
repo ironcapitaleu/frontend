@@ -64,8 +64,7 @@ export interface CashBridgeCardProps {
  * period, from net income to the net change in cash. Each section names its
  * roll-up and its total. A step runs from the running total: `chart-1` when
  * it adds cash, `chart-3` when it takes cash away. A total is a
- * `muted-foreground` bar from zero, and free cash flow a `primary` one. A
- * legend under the bridge names the colors. A derived quarter draws hatched
+ * `muted-foreground` bar from zero, and free cash flow a `primary` one. A derived quarter draws hatched
  * bars and a line under the bridge says why. The select in the header picks
  * the period.
  */
@@ -119,10 +118,7 @@ export function CashBridgeCard({
 						The company file lacks a line of the bridge in {label}.
 					</p>
 				) : (
-					<>
-						<BridgeTable bridge={bridge} format={format} labelledBy={titleId} />
-						<BridgeLegend />
-					</>
+					<BridgeTable bridge={bridge} format={format} labelledBy={titleId} />
 				)}
 				{bridge?.derived === true && (
 					<p className="text-sm text-muted-foreground">
@@ -177,30 +173,6 @@ function BridgeTable({
 			))}
 			<tbody className="border-t">{bridge.closing.map(row)}</tbody>
 		</table>
-	);
-}
-
-/** Names the colors of the bridge. */
-function BridgeLegend() {
-	const entries = [
-		["Adds cash", BRIDGE_COLOR.inflow],
-		["Takes cash away", BRIDGE_COLOR.outflow],
-		["Total", BRIDGE_COLOR.total],
-		["Free cash flow", BRIDGE_COLOR.freeCashFlow],
-	] as const;
-	return (
-		<ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-			{entries.map(([name, color]) => (
-				<li key={name} className="flex items-center gap-1.5">
-					<span
-						aria-hidden="true"
-						className="size-2.5 rounded-[2px]"
-						style={{ background: color }}
-					/>
-					{name}
-				</li>
-			))}
-		</ul>
 	);
 }
 

@@ -994,7 +994,7 @@ sum of the roll-ups and the exchange rate effect. The color of a bar says what
 it does to the cash. A step runs from the running total, in `chart-1` when it
 adds cash and in `chart-3` when it takes cash away, whatever its section. A
 total is a `muted-foreground` bar from zero, and free cash flow a `primary`
-one. A legend under the bridge names the four colors. A missing line takes no row, and the "other" row of its section
+one. The bridge has no legend: each row names its line and its signed amount. A missing line takes no row, and the "other" row of its section
 holds its amount. Without net income or a roll-up, the card says that the file
 lacks a line of the bridge. A derived quarter draws hatched bars, and a line
 under the bridge says why.
