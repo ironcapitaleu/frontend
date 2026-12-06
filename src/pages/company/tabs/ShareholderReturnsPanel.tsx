@@ -26,7 +26,6 @@ import {
 	shareholderReturnsCards,
 	signed,
 } from "./shareholderReturnsCards";
-import { useSettled } from "./useSettled";
 import {
 	bridgeRowColor,
 	CHANGE_COLORS,
@@ -36,6 +35,7 @@ import {
 	rangeChange,
 	signColor,
 } from "./shareRange";
+import { useSettled } from "./useSettled";
 
 /** Repurchases draw in `positive`, stock-based compensation in `negative`. */
 const RETURN_COLORS = ["var(--positive)", "var(--negative)"];

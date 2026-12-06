@@ -25,6 +25,28 @@ const QUARTERS = [
 	),
 ];
 
+/** The place of the first count after the gap of {@link sharesWithGap}. */
+const GAP_AT = 6;
+
+/** The counts of {@link QUARTERS}, one day apart, with a gap of a year before Q2 FY2022. */
+function sharesWithGap(): ShareCount[] {
+	return counts(
+		QUARTERS,
+		QUARTERS.map((_, index) => 1000 - index),
+	).map((count, index) =>
+		index < GAP_AT
+			? count
+			: {
+					...count,
+					period: {
+						...count.period,
+						// A year after the count before, so one step spans the gap.
+						endsOn: `2021-01-${String(index).padStart(2, "0")}` as IsoDate,
+					},
+				},
+	);
+}
+
 describe("shareBridge", () => {
 	it("should give a count, one step per quarter, and a count when the range holds three steps", () => {
 		const shares = counts(["Q1", "Q2", "Q3", "Q4"], [100, 98, 99, 95]);
@@ -101,22 +123,7 @@ describe("shareBridge", () => {
 	});
 
 	it("should keep a step across a gap in its own row when the bridge steps per year", () => {
-		const gapAt = 6;
-		const shares = counts(
-			QUARTERS,
-			QUARTERS.map((_, index) => 1000 - index),
-		).map((count, index) =>
-			index < gapAt
-				? count
-				: {
-						...count,
-						period: {
-							...count.period,
-							// A year after the count before, so one step spans the gap.
-							endsOn: `2021-01-${String(index).padStart(2, "0")}` as IsoDate,
-						},
-					},
-		);
+		const shares = sharesWithGap();
 
 		const expectedResult = [
 			"Q4 FY2020",
@@ -135,26 +142,15 @@ describe("shareBridge", () => {
 	});
 
 	it("should give each row its own key when a gap splits a fiscal year", () => {
-		const shares = counts(
-			QUARTERS,
-			QUARTERS.map((_, index) => 1000 - index),
-		).map((count, index) =>
-			index < 6
-				? count
-				: {
-						...count,
-						period: {
-							...count.period,
-							endsOn: `2021-01-${String(index).padStart(2, "0")}` as IsoDate,
-						},
-					},
-		);
+		const shares = sharesWithGap();
 
 		const bridge = shareBridge(shares, 0, shares.length - 1);
 		const keys = bridgeRows(bridge ?? never()).map(({ key }) => key);
-		const result = new Set(keys).size === keys.length;
+		const expectedResult = [...new Set(keys)];
 
-		expect(result).toBe(true);
+		const result = keys;
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should give null when the range starts where it ends", () => {
