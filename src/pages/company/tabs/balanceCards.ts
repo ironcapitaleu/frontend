@@ -17,8 +17,8 @@ export interface StackPart {
 }
 
 /**
- * One stack of card 2.3: the whole and its parts, or the reason that it
- * draws no stack.
+ * One whole of card 2.3: its parts as one stacked bar, its parts side by side
+ * with the reason, or the reason that it draws no bar.
  */
 export type Stack =
 	| {
@@ -26,6 +26,14 @@ export type Stack =
 			readonly label: string;
 			readonly total: number;
 			readonly parts: readonly StackPart[];
+	  }
+	| {
+			readonly kind: "sideBySide";
+			readonly label: string;
+			readonly total: number;
+			/** The parts, one of them below zero. */
+			readonly parts: readonly StackPart[];
+			readonly reason: string;
 	  }
 	| {
 			readonly kind: "none";
@@ -46,9 +54,9 @@ export interface OwnsAndOwes {
  * equity split into current liabilities, long-term debt, the other
  * non-current liabilities, the equity, and the other liabilities and equity,
  * such as noncontrolling interest. A missing line counts as zero, and each
- * "other" part holds the rest of its whole. A stack draws only when no part is
- * negative (DESIGN.md §3). With a negative part, such as negative equity, it
- * names the part instead.
+ * "other" part holds the rest of its whole. A whole stacks only when no part
+ * is negative (DESIGN.md §3). With a negative part, such as negative equity,
+ * its parts draw side by side, and the reason names the part.
  */
 export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 	const zero = (line: string) => read(line) ?? 0;
@@ -113,9 +121,9 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 type PartSource = readonly [string, string, number, Nullable<string>];
 
 /**
- * Builds one stack of card 2.3. `whole` names the total in a reason, such as
+ * Builds one whole of card 2.3. `whole` names the total in a reason, such as
  * `total assets`. The `rest` part holds the total minus the named parts. A
- * stack whose named parts add up to more than the total draws no bar.
+ * part below zero, the rest included, puts the parts side by side.
  */
 function stack(
 	label: string,
@@ -131,42 +139,33 @@ function stack(
 		return {
 			kind: "none",
 			label,
-			reason: `The ${whole} are not above zero, so the parts do not stack.`,
+			reason: `The ${whole} are not above zero, so the card draws no bar.`,
 		};
 	}
 	const named = sources.reduce((sum, [, , value]) => sum + value, 0);
-	const negative = sources.find(([, , value]) => value < 0);
-	if (negative !== undefined) {
-		return {
-			kind: "none",
-			label,
-			reason: `${negative[1]} is below zero, so the parts do not stack.`,
-		};
-	}
-	if (total - named < 0) {
-		return {
-			kind: "none",
-			label,
-			reason: `The parts add up to more than the ${whole}, so they do not stack.`,
-		};
-	}
-	const all: PartSource[] = [
+	const parts = [
 		...sources,
-		[rest[0], rest[1], total - named, rest[2]],
-	];
+		[rest[0], rest[1], total - named, rest[2]] as const,
+	]
+		.filter(([, , value]) => value !== 0)
+		.map(([key, partLabel, value, row]) => ({
+			key,
+			label: partLabel,
+			value,
+			share: value / total,
+			row,
+		}));
+	const negative = parts.find(({ value }) => value < 0);
+	if (negative === undefined) return { kind: "parts", label, total, parts };
 	return {
-		kind: "parts",
+		kind: "sideBySide",
 		label,
 		total,
-		parts: all
-			.filter(([, , value]) => value > 0)
-			.map(([key, partLabel, value, row]) => ({
-				key,
-				label: partLabel,
-				value,
-				share: value / total,
-				row,
-			})),
+		parts,
+		reason:
+			negative.key === rest[0]
+				? `The parts add up to more than the ${whole}, so they draw side by side.`
+				: `${negative.label} is below zero, so the parts draw side by side.`,
 	};
 }
 

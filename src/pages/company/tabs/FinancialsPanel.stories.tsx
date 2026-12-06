@@ -1017,8 +1017,8 @@ const appleWithNegativeEquity: CompanyFile = {
 };
 
 /**
- * Play test: a file with equity below zero at 1280 px. Card 2.3 draws no bar
- * of what the company owes with its equity, and says why.
+ * Play test: a file with equity below zero at 1280 px. Card 2.3 draws what
+ * the company owes with its equity as bars side by side, and says why.
  */
 export const NegativeEquity: Story = {
 	args: { file: appleWithNegativeEquity },
@@ -1031,15 +1031,21 @@ export const NegativeEquity: Story = {
 		const card = canvas.getByRole("region", {
 			name: "2.3 What It Owns and Owes",
 		});
+		const owes = within(card).getByRole("table", {
+			name: "What it owes, and the equity",
+		});
 
-		const expectedResult = { reason: true, stacks: 1 };
+		const expectedResult = { reason: true, stacks: 1, sideBySide: true };
 
 		const result = {
 			reason:
 				within(card).queryByText(
-					"Shareholders’ equity is below zero, so the parts do not stack.",
+					"Shareholders’ equity is below zero, so the parts draw side by side.",
 				) !== null,
 			stacks: card.querySelectorAll('[data-part="stack"]').length,
+			sideBySide:
+				owes.querySelectorAll('[data-part="side-by-side"]').length ===
+				within(owes).getAllByRole("row").length,
 		};
 
 		await expect(result).toEqual(expectedResult);

@@ -49,14 +49,14 @@ describe("ownsAndOwes", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should draw no stack and name equity when equity is below zero", () => {
+	it("should put the parts side by side and name equity when equity is below zero", () => {
 		const expectedResult = {
-			kind: "none",
-			label: "What it owes, and the equity",
-			reason: "Shareholders’ equity is below zero, so the parts do not stack.",
+			kind: "sideBySide",
+			reason:
+				"Shareholders’ equity is below zero, so the parts draw side by side.",
 		};
 
-		const result = ownsAndOwes(
+		const owes = ownsAndOwes(
 			readerOf({
 				Assets: 100,
 				Liabilities: 120,
@@ -66,6 +66,10 @@ describe("ownsAndOwes", () => {
 				LongTermDebt: 40,
 			}),
 		).owes;
+		const result = {
+			kind: owes.kind,
+			reason: owes.kind === "parts" ? null : owes.reason,
+		};
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -89,9 +93,9 @@ describe("ownsAndOwes", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should draw no stack when the named parts add up to more than the total", () => {
+	it("should put the parts side by side when the named parts add up to more than the total", () => {
 		const expectedResult =
-			"The parts add up to more than the total liabilities and equity, so they do not stack.";
+			"The parts add up to more than the total liabilities and equity, so they draw side by side.";
 
 		const { owes } = ownsAndOwes(
 			readerOf({
@@ -101,14 +105,14 @@ describe("ownsAndOwes", () => {
 				CurrentLiabilities: 50,
 			}),
 		);
-		const result = owes.kind === "none" ? owes.reason : null;
+		const result = owes.kind === "sideBySide" ? owes.reason : null;
 
 		expect(result).toBe(expectedResult);
 	});
 
 	it("should say the total is not above zero when total assets are zero", () => {
 		const expectedResult =
-			"The total assets are not above zero, so the parts do not stack.";
+			"The total assets are not above zero, so the card draws no bar.";
 
 		const { owns } = ownsAndOwes(readerOf({ Assets: 0 }));
 		const result = owns.kind === "none" ? owns.reason : null;

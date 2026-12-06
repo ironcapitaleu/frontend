@@ -1123,10 +1123,10 @@ header.
   bar states the amount and the share of each part. Parts stack only when none
   is negative
   ([ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md),
-  Amendment 1),
-  so a whole with a negative part, such as negative equity, draws no bar and
-  names the part. A whole whose named parts add up to more than its total
-  draws no bar either, and says so.
+  Amendment 1). A whole with a negative part, such as negative equity, or
+  with named parts that add up to more than its total, draws a bar per part in
+  the table instead, from one zero line, and a sentence names the cause. A
+  whole without a total above zero draws no bar.
 - **Change in a Year.** Card 2.4 states the change of cash and investments,
   receivables, property, plant and equipment, goodwill and intangibles,
   accounts payable, long-term debt, and equity against the fiscal year before,

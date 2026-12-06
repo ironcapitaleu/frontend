@@ -10,7 +10,7 @@ import {
 	CardHeader,
 } from "../../../components/ui/card";
 import { cn } from "../../../lib/utils";
-import type { OwnsAndOwes, Stack, YearChange } from "./balanceCards";
+import type { OwnsAndOwes, Stack, StackPart, YearChange } from "./balanceCards";
 
 /** Writes a share of a whole as a whole percent, such as `42%`. */
 const PERCENT = new Intl.NumberFormat("en-US", {
@@ -35,8 +35,8 @@ interface BalanceCardProps {
  * company owns, and what it owes with its equity, for one period. Each whole
  * is one bar of at most five parts in `chart-1` to `chart-5`, and a table
  * under it states the amount and the share of each part. A whole with a
- * negative part draws no bar and says why. The row of a part under the
- * pointer lights its row in the table of card 2.1.
+ * negative part draws its parts side by side against zero and says why. The
+ * row of a part under the pointer lights its row in the table of card 2.1.
  */
 export function OwnsAndOwesCard({
 	number,
@@ -72,7 +72,11 @@ export function OwnsAndOwesCard({
 	);
 }
 
-/** One whole of card 2.3: its name and total, its bar, and the table of its parts. */
+/**
+ * One whole of card 2.3: its name and total, its bar, and the table of its
+ * parts. A whole with a part below zero draws a bar per part instead, against
+ * one zero line.
+ */
 function StackBlock({
 	stack,
 	format,
@@ -90,24 +94,30 @@ function StackBlock({
 			</div>
 		);
 	}
+	const sideBySide = stack.kind === "sideBySide";
+	const axis = partAxis(stack.parts);
 	return (
 		<div className="flex flex-col gap-2">
 			<div className="flex items-baseline justify-between text-sm">
 				<span className="font-medium">{stack.label}</span>
 				<span className="font-monospace">{format(stack.total)}</span>
 			</div>
-			<div aria-hidden="true" data-part="stack" className="flex h-9 gap-0.5">
-				{stack.parts.map((part, index) => (
-					<span
-						key={part.key}
-						className="rounded-[2px]"
-						style={{
-							flex: `${part.value} 1 0`,
-							background: seriesColor(index),
-						}}
-					/>
-				))}
-			</div>
+			{sideBySide ? (
+				<p className="text-sm text-muted-foreground">{stack.reason}</p>
+			) : (
+				<div aria-hidden="true" data-part="stack" className="flex h-9 gap-0.5">
+					{stack.parts.map((part, index) => (
+						<span
+							key={part.key}
+							className="rounded-[2px]"
+							style={{
+								flex: `${part.value} 1 0`,
+								background: seriesColor(index),
+							}}
+						/>
+					))}
+				</div>
+			)}
 			<table
 				aria-label={stack.label}
 				className="w-full text-sm"
@@ -130,6 +140,13 @@ function StackBlock({
 									{part.label}
 								</span>
 							</th>
+							{sideBySide && (
+								<PartBar
+									value={part.value}
+									axis={axis}
+									color={seriesColor(index)}
+								/>
+							)}
 							<td className="py-1 text-right font-monospace">
 								{format(part.value)}
 							</td>
@@ -141,6 +158,49 @@ function StackBlock({
 				</tbody>
 			</table>
 		</div>
+	);
+}
+
+/** The lowest and the highest value of the parts, zero included. */
+interface PartAxis {
+	readonly low: number;
+	readonly high: number;
+}
+
+function partAxis(parts: readonly StackPart[]): PartAxis {
+	const values = parts.map(({ value }) => value);
+	return { low: Math.min(0, ...values), high: Math.max(0, ...values) };
+}
+
+/** The bar of one part against the zero line of its whole. A screen reader skips it. */
+function PartBar({
+	value,
+	axis,
+	color,
+}: {
+	value: number;
+	axis: PartAxis;
+	color: string;
+}) {
+	const span = axis.high - axis.low || 1;
+	const zero = (-axis.low / span) * 100;
+	const left = ((Math.min(0, value) - axis.low) / span) * 100;
+	return (
+		<td aria-hidden="true" className="relative w-2/5 py-1">
+			<span
+				className="absolute inset-y-0 w-px bg-foreground"
+				style={{ left: `${zero}%` }}
+			/>
+			<span
+				data-part="side-by-side"
+				className="relative block h-4 rounded-[2px]"
+				style={{
+					marginLeft: `${left}%`,
+					width: `${Math.max((Math.abs(value) / span) * 100, 0.5)}%`,
+					background: color,
+				}}
+			/>
+		</td>
 	);
 }
 
