@@ -179,7 +179,7 @@ describe("CompanyPage", () => {
 		const expectedResult = true;
 
 		const table = await screen.findByRole("region", {
-			name: "2.1 Income Statement Table",
+			name: "2.1 Income Statement",
 		});
 		const result = table.contains(
 			screen.getByRole("group", { name: "Period" }),
@@ -196,7 +196,7 @@ describe("CompanyPage", () => {
 		const expectedResult = "Q1 FY2025 to Q4 FY2026 · USD billions";
 
 		const result = (
-			await screen.findByRole("region", { name: "2.1 Income Statement Table" })
+			await screen.findByRole("region", { name: "2.1 Income Statement" })
 		).querySelector('[data-slot="card-description"]')?.textContent;
 
 		expect(result).toBe(expectedResult);

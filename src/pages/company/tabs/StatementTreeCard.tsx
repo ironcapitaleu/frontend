@@ -5,6 +5,7 @@ import {
 	CardHeading,
 	DataCellText,
 } from "../../../components/company/ChartCard";
+import { seriesColor } from "../../../components/company/periodChart";
 import { Button } from "../../../components/ui/button";
 import {
 	Card,
@@ -27,6 +28,7 @@ import {
 } from "../../../components/ui/toggle-group";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { cn } from "../../../lib/utils";
+import { isChartable, type Ticks } from "./statementLink";
 import type { StatementKey } from "./statementTable";
 import {
 	cellText,
@@ -37,7 +39,6 @@ import {
 	SPAN_OPTIONS,
 	STATEMENT_TREES,
 	type StatementColumn,
-	spanColumns,
 	type TableUnit,
 	type TreeNode,
 	tableCaption,
@@ -50,16 +51,20 @@ import {
  * a long line name wraps, so the column leaves room for the periods.
  */
 const FIRST_COLUMN =
-	"sticky left-0 z-10 bg-inherit max-md:min-w-48 max-md:max-w-56 max-md:whitespace-normal";
+	"sticky left-0 z-10 bg-inherit max-md:min-w-60 max-md:max-w-64 max-md:whitespace-normal";
 
 /**
  * Card 2.1 of Financials (DESIGN.md §8 "Financials"): the statement as a
  * table whose totals roll up their lines. The toolbar holds the Annual /
  * Quarterly switch, the span chips, and "Expand all". The columns run
  * newest first, after a TTM column when there is one. Each row ends in a
- * trend of the latest periods of the view. When the file holds none of the
- * lines, the card shows one line that says so, with no caption and no span
- * chips.
+ * trend of the latest periods of the view. A row of amounts carries a tick
+ * box that charts it in card 2.2, in the color of its slot. A period header
+ * pins its period for the cards below, and a pinned column carries a
+ * `primary` rule. The period that another card lights fills its column, and
+ * the row that the cash bridge lights fills its row. When the file holds none
+ * of the lines, the card shows one line that says so, with no caption and no
+ * span chips.
  */
 export function StatementTreeCard({
 	number,
@@ -67,11 +72,13 @@ export function StatementTreeCard({
 	statement,
 	view,
 	columns,
+	shown,
 	span,
 	onSpan,
 	periodSwitch,
 	currency,
 	download,
+	link,
 }: {
 	number: string;
 	title: string;
@@ -79,18 +86,20 @@ export function StatementTreeCard({
 	view: PeriodView;
 	/** Every column of the view, newest first. */
 	columns: readonly StatementColumn[];
+	/** The columns that the span shows, newest first. */
+	shown: readonly StatementColumn[];
 	/** The label of the chosen span chip, such as `5Y`. */
 	span: string;
 	onSpan: (span: string) => void;
 	periodSwitch: React.ReactNode;
 	currency: string;
 	download: React.ReactNode;
+	link: TableLink;
 }) {
 	const titleId = React.useId();
 	const option =
 		SPAN_OPTIONS[view].find(({ label }) => label === span) ??
 		SPAN_OPTIONS[view][0];
-	const shown = spanColumns(columns, option);
 	const nodes = React.useMemo(
 		() => presentNodes(STATEMENT_TREES[statement], columns),
 		[statement, columns],
@@ -154,31 +163,22 @@ export function StatementTreeCard({
 				) : (
 					<Table aria-labelledby={titleId}>
 						<TableHeader>
-							<TableRow className="hover:bg-background">
+							<TableRow
+								className="hover:bg-background"
+								onMouseLeave={() => link.onLight(null)}
+							>
 								<TableHead scope="col" className={cn(FIRST_COLUMN, "text-xs")}>
 									{unit.label}
 								</TableHead>
 								{shown.map((column) => (
-									<TableHead
-										key={column.key}
-										scope="col"
-										className={cn(
-											"text-right font-monospace",
-											column.ttm && "border-r",
-										)}
-									>
-										{column.label}
-										<span className="block text-xs font-normal text-muted-foreground">
-											{column.note}
-										</span>
-									</TableHead>
+									<PeriodHead key={column.key} column={column} link={link} />
 								))}
 								<TableHead scope="col" className="text-right text-xs">
 									Trend
 								</TableHead>
 							</TableRow>
 						</TableHeader>
-						<TableBody>
+						<TableBody onMouseLeave={() => link.onLight(null)}>
 							{rows.map(({ node, depth }) => (
 								<StatementTreeRow
 									key={node.key}
@@ -189,10 +189,24 @@ export function StatementTreeCard({
 									columns={shown}
 									trend={trend}
 									unit={unit}
+									link={link}
 								/>
 							))}
 						</TableBody>
 					</Table>
+				)}
+				{nodes.length > 0 && (
+					<p className="text-sm text-muted-foreground">
+						<span className="max-md:hidden">
+							Tick up to three rows to chart them in 2.2. Pin a period by its
+							header or by its bars. ⌘ or Ctrl adds a period, and Escape clears
+							the pin.
+						</span>
+						<span className="md:hidden">
+							Tick a row to chart it. Tap a period to pin it for the cards
+							below, and tap it again to drop it.
+						</span>
+					</p>
 				)}
 				{hasDerived && (
 					<p className="text-sm text-muted-foreground">
@@ -242,6 +256,131 @@ function SpanChips({
 
 const STRONG_KINDS = new Set(["subtotal", "key", "freeCashFlow"]);
 
+/** The rule at the left of a pinned column. */
+const PINNED_RULE = "shadow-[inset_2px_0_0_var(--primary)]";
+
+/** How the table links to the other cards of the tab. */
+export interface TableLink {
+	readonly ticks: Ticks;
+	readonly onTick: (key: string) => void;
+	/** The end dates of the pinned periods. */
+	readonly pins: readonly string[];
+	readonly onPin: (end: string, additive: boolean) => void;
+	/** The end date of the lit period, or `null`. */
+	readonly lit: string | null;
+	readonly onLight: (end: string | null) => void;
+	/** The key of the row that the cash bridge lights, or `null`. */
+	readonly litRow: string | null;
+}
+
+/**
+ * The header of a period. A fiscal year or a quarter is a button that pins
+ * its period: alone on a click, or added with ⌘ or Ctrl, or by touch. TTM
+ * takes no pin, since its months overlap the fiscal years.
+ */
+function PeriodHead({
+	column,
+	link,
+}: {
+	column: StatementColumn;
+	link: TableLink;
+}) {
+	const pointer = React.useRef("mouse");
+	const pinned = link.pins.includes(column.key);
+	const text = (
+		<>
+			{column.label}
+			<span className="block text-xs font-normal text-muted-foreground">
+				{column.note}
+			</span>
+		</>
+	);
+	return (
+		<TableHead
+			scope="col"
+			onMouseEnter={() => link.onLight(column.ttm ? null : column.key)}
+			className={cn(
+				"text-right font-monospace",
+				column.ttm && "border-r",
+				link.lit === column.key && "bg-accent",
+			)}
+		>
+			{column.ttm ? (
+				text
+			) : (
+				<button
+					type="button"
+					aria-pressed={pinned}
+					onPointerDown={(event) => {
+						pointer.current = event.pointerType;
+					}}
+					onClick={(event) =>
+						link.onPin(
+							column.key,
+							event.metaKey || event.ctrlKey || pointer.current === "touch",
+						)
+					}
+					className={cn(
+						"btn-tactile ml-auto block border-b-2 py-1 text-right font-medium max-md:min-h-11",
+						pinned
+							? "border-primary text-primary"
+							: "border-transparent hover:border-border",
+					)}
+				>
+					{text}
+				</button>
+			)}
+		</TableHead>
+	);
+}
+
+/**
+ * The tick box of a row. A ticked row fills the box with the color of its
+ * slot in card 2.2. While every slot is taken, an unticked box is
+ * `aria-disabled` and fades.
+ */
+function TickBox({
+	label,
+	slot,
+	full,
+	onTick,
+}: {
+	label: string;
+	/** The slot of the row in card 2.2, or `-1` when it is not ticked. */
+	slot: number;
+	/** `true` when three rows are ticked. */
+	full: boolean;
+	onTick: () => void;
+}) {
+	const color = slot >= 0 ? seriesColor(slot) : undefined;
+	const blocked = full && slot < 0;
+	return (
+		<button
+			type="button"
+			aria-pressed={slot >= 0}
+			aria-label={`Chart ${label}`}
+			aria-disabled={blocked}
+			title={blocked ? "Untick a row to chart this one" : undefined}
+			onClick={onTick}
+			className={cn(
+				"-my-2 flex size-6 shrink-0 items-center justify-center max-md:size-11",
+				// .btn-tactile sits outside the Tailwind layers, so a blocked box leaves it off.
+				blocked ? "cursor-not-allowed opacity-50" : "btn-tactile",
+			)}
+		>
+			<span
+				aria-hidden="true"
+				className="size-3.5 rounded-[3px] border border-muted-foreground"
+				style={
+					color === undefined
+						? undefined
+						: { background: color, borderColor: color }
+				}
+			/>
+		</button>
+	);
+}
+
 /**
  * One row of the table. A total with lines under it carries a chevron that
  * opens or closes them. A row is zebra-striped, and a key total draws a rule
@@ -255,6 +394,7 @@ function StatementTreeRow({
 	columns,
 	trend,
 	unit,
+	link,
 }: {
 	node: TreeNode;
 	depth: number;
@@ -263,13 +403,16 @@ function StatementTreeRow({
 	columns: readonly StatementColumn[];
 	trend: readonly StatementColumn[];
 	unit: TableUnit;
+	link: TableLink;
 }) {
 	const strong = STRONG_KINDS.has(node.kind);
 	const muted = node.kind === "margin";
+	const slot = link.ticks.indexOf(node.key);
 	return (
 		<TableRow
 			className={cn(
 				"even:bg-stripe",
+				link.litRow === node.key && "bg-accent even:bg-accent",
 				node.kind === "key" && "border-t border-t-foreground",
 				muted && "text-muted-foreground",
 				strong && "font-medium",
@@ -289,6 +432,16 @@ function StatementTreeRow({
 					className="flex items-center gap-1"
 					style={{ paddingLeft: `${depth}rem` }}
 				>
+					{isChartable(node.kind) ? (
+						<TickBox
+							label={node.label}
+							slot={slot}
+							full={!link.ticks.includes(null)}
+							onTick={() => link.onTick(node.key)}
+						/>
+					) : (
+						<span aria-hidden="true" className="w-6 shrink-0 max-md:w-11" />
+					)}
 					{node.children.length > 0 ? (
 						<button
 							type="button"
@@ -316,9 +469,12 @@ function StatementTreeRow({
 				return (
 					<TableCell
 						key={column.key}
+						onMouseEnter={() => link.onLight(column.ttm ? null : column.key)}
 						className={cn(
 							"text-right font-monospace",
 							column.ttm && "border-r",
+							link.lit === column.key && "bg-accent",
+							link.pins.includes(column.key) && PINNED_RULE,
 						)}
 					>
 						<DataCellText
