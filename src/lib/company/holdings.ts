@@ -24,8 +24,9 @@ export function largestFundPositions(
 }
 
 /**
- * Returns the positions in `funds` that the "Owned By: Largest Funds" card lists: the largest
- * {@link LISTED_FUNDS} funds, or none when no fund reports a share count.
+ * Returns the positions in `funds` that the "Owned By: Largest Funds" card
+ * lists: the largest {@link LISTED_FUNDS} funds, or none when no fund reports
+ * a share count.
  * The card and the sources block of the card both read these rows only.
  */
 export function listedFundPositions(funds: readonly FundHolding[]): number[] {

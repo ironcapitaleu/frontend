@@ -554,7 +554,8 @@ const blocks: Readonly<Record<BlockKey, Block>> = {
 				: null,
 	},
 	// The block reads the reported inputs of `fundShare` and `fundChange` for
-	// the rows that the "Owned By: Largest Funds" card lists, so the index names no other fund's 13F.
+	// the rows that the "Owned By: Largest Funds" card lists, so the index
+	// names no other fund's 13F.
 	largestFunds: {
 		tab: "relationships",
 		label: "Owned By: Largest Funds",
@@ -575,8 +576,9 @@ const blocks: Readonly<Record<BlockKey, Block>> = {
 		company: ({ relationships }) =>
 			relationships ? relationships.insiders.map((row) => row.shares) : null,
 	},
-	// The three shares that the "Ownership Split" card draws. The institutions share reaches the
-	// 13F-HR of every fund, because its share count sums all funds.
+	// The three shares that the "Ownership Split" card draws. The institutions
+	// share reaches the 13F-HR of every fund, because its share count sums all
+	// funds.
 	// Reads the counts, as the Who Owns It block does, for the same reason.
 	ownershipSplit: {
 		tab: "relationships",
@@ -594,11 +596,12 @@ const blocks: Readonly<Record<BlockKey, Block>> = {
 				? relationships.subsidiaries.map((row) => row.jurisdiction)
 				: null,
 	},
-	// The reported inputs of the rows that the "Owns: Stakes in Listed Companies" card draws: the shares held from
-	// the company's own 13F-HR, and the shares outstanding from the 10-Q or
-	// 10-K of the target company. Like the largest funds, the block reads the
-	// inputs and not `stakePercent`, so the target's filing stays in the index
-	// when the stake cannot be computed.
+	// The reported inputs of the rows that the "Owns: Stakes in Listed
+	// Companies" card draws: the shares held from the company's own 13F-HR,
+	// and the shares outstanding from the 10-Q or 10-K of the target company.
+	// Like the largest funds, the block reads the inputs and not
+	// `stakePercent`, so the target's filing stays in the index when the stake
+	// cannot be computed.
 	stakes: {
 		tab: "relationships",
 		label: "Owns: Stakes in Listed Companies",
