@@ -23,7 +23,7 @@ export const NO_VALUES = "The company file holds no values for this chart.";
 const QUARTER_LABEL = /^Q[1-4] (FY\d{4})$/;
 
 /**
- * Returns the color of the series at `index` in the legend. The sixth series
+ * Returns the color of the series at `index` in the legend. The fifth series
  * and later take `chart-5`, the color of the "Other" group of DESIGN.md §3.
  */
 export function seriesColor(index: number): string {
@@ -151,9 +151,19 @@ export function axisLabelText(label: string): string {
 }
 
 /**
+ * How the period axis thins its labels when they do not all fit: every nth
+ * label, with the latest period always printed, so the gaps stay even.
+ */
+export const PERIOD_INTERVAL = "equidistantPreserveEnd";
+
+/** The least room between two period labels, in px. */
+export const PERIOD_GAP = 16;
+
+/**
  * Returns the period labels that the axis prints. A quarterly axis prints one
  * label per fiscal year, at the latest quarter of that year in the chart. An
- * axis of fiscal years prints every label and lets Recharts thin them.
+ * axis of fiscal years offers every label, and the axis thins them by
+ * {@link PERIOD_INTERVAL}.
  */
 export function axisLabels(periods: readonly ChartPeriod[]): string[] {
 	const quarters = periods.map(({ label }) => QUARTER_LABEL.exec(label));
@@ -196,6 +206,35 @@ export function valueTicks(
 		// Rounds away the float error of `step * n`, such as 0.30000000000000004.
 		Number(((first + index) * step).toPrecision(12)),
 	);
+}
+
+/** The lowest and the highest value that a chart draws to scale. */
+export interface ValueBounds {
+	readonly low: number;
+	readonly high: number;
+}
+
+/**
+ * Returns the side of `bounds` that a value passes, or `null` for a value
+ * within them, a missing value, or a chart without bounds.
+ */
+export function offScale(
+	value: number | null,
+	bounds: ValueBounds | null,
+): "below" | "above" | null {
+	if (value === null || bounds === null) return null;
+	if (value < bounds.low) return "below";
+	if (value > bounds.high) return "above";
+	return null;
+}
+
+/** Returns where a value draws: the value, or the bound that it passes. */
+export function withinBounds(
+	value: number,
+	bounds: ValueBounds | null,
+): number {
+	if (bounds === null) return value;
+	return Math.min(Math.max(value, bounds.low), bounds.high);
 }
 
 /**

@@ -175,6 +175,6 @@ export function overviewCards(
 }
 
 /** Writes a ratio as a percent, such as `27.6%` for `0.276`. */
-function formatPercent(value: number): string {
+export function formatPercent(value: number): string {
 	return formatInUnit(value, "percent");
 }

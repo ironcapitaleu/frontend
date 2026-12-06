@@ -1,8 +1,13 @@
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { MissingCompany } from "../../../lib/company/errors";
+import { parseCompanyListings } from "../../../lib/company/fileCompanySource";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
-import type { CompanySource } from "../../../lib/company/source";
+import type {
+	CompanyListSource,
+	CompanySource,
+} from "../../../lib/company/source";
 import { goldCompanyFiles } from "./gold-company-files";
+import { goldCompanyList } from "./gold-company-list";
 
 /**
  * A {@link CompanySource} fake that serves the six company files of
@@ -26,4 +31,14 @@ export function alwaysLoadedCompanySource(): CompanySource {
 			return file;
 		},
 	};
+}
+
+/**
+ * A {@link CompanyListSource} fake that lists the six companies of
+ * `gold-company-list.ts`. Use it to arrange the loaded state of a page that
+ * lists the companies.
+ */
+export function alwaysLoadedCompanyListSource(): CompanyListSource {
+	const listings = parseCompanyListings(goldCompanyList);
+	return { list: async () => listings };
 }

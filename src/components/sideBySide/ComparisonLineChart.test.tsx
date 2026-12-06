@@ -38,11 +38,20 @@ const AMAZON = lineOf("Amazon", 2, [
 function tooltipEnds() {
 	return [
 		...document.querySelectorAll('[data-slot="comparison-tooltip"] dt'),
-	].map((row) => row.textContent);
+	].map(
+		(name) => `${name.textContent} ${name.nextElementSibling?.textContent}`,
+	);
+}
+
+/** Presses Tab until the plot holds the keyboard focus. The entries of the strip come first. */
+async function tabToPlot(user: ReturnType<typeof userEvent.setup>) {
+	while (document.activeElement?.getAttribute("role") !== "group") {
+		await user.tab();
+	}
 }
 
 describe("ComparisonLineChart", () => {
-	it("should name each company in the legend when the chart has two lines", () => {
+	it("should show each company with its latest value in the strip when the chart has two lines", () => {
 		render(
 			<ComparisonLineChart
 				label="Revenue"
@@ -51,7 +60,10 @@ describe("ComparisonLineChart", () => {
 			/>,
 		);
 
-		const expectedResult = ["NVIDIA", "Amazon"];
+		const expectedResult = [
+			"NVIDIA$7Bended 2017-01-29",
+			"Amazon$136Bended 2016-12-31",
+		];
 
 		const result = screen
 			.getAllByRole("listitem")
@@ -60,14 +72,18 @@ describe("ComparisonLineChart", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should show no legend when the chart has one line", () => {
+	it("should read no value in the strip when a company has no value", () => {
 		render(
-			<ComparisonLineChart label="Revenue" lines={[NVIDIA]} period="annual" />,
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, lineOf("Amazon", 2, [["2016-12-31", null]])]}
+				period="annual"
+			/>,
 		);
 
-		const expectedResult = null;
+		const expectedResult = "Amazonno value";
 
-		const result = screen.queryByRole("list");
+		const result = screen.getAllByRole("listitem")[1].textContent;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -99,9 +115,9 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 
-		const expectedResult = ["NVIDIAended 2016-01-31"];
+		const expectedResult = ["NVIDIA 2016-01-31"];
 
 		const result = tooltipEnds();
 
@@ -117,10 +133,10 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		await user.keyboard("{ArrowRight}");
 
-		const expectedResult = ["NVIDIAended 2017-01-29", "Amazonended 2016-12-31"];
+		const expectedResult = ["NVIDIA 2017-01-29", "Amazon 2016-12-31"];
 
 		const result = tooltipEnds();
 
@@ -132,13 +148,13 @@ describe("ComparisonLineChart", () => {
 		render(
 			<ComparisonLineChart label="Revenue" lines={[AMAZON]} period="annual" />,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		await user.keyboard("{ArrowRight}");
 
 		const expectedResult = "no value";
 
 		const result = document.querySelector(
-			'[data-slot="comparison-tooltip"] dd',
+			'[data-slot="comparison-tooltip"] dd:last-of-type',
 		)?.textContent;
 
 		expect(result).toBe(expectedResult);
@@ -153,10 +169,10 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		await user.keyboard("{ArrowRight}{ArrowLeft}");
 
-		const expectedResult = ["NVIDIAended 2016-01-31"];
+		const expectedResult = ["NVIDIA 2016-01-31"];
 
 		const result = tooltipEnds();
 
@@ -172,7 +188,7 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		await user.keyboard("{Escape}");
 
 		const expectedResult: string[] = [];
@@ -191,7 +207,7 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		await user.tab();
 
 		const expectedResult: string[] = [];
@@ -210,7 +226,7 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		await user.keyboard("{ArrowRight}");
 
 		const expectedResult =
@@ -230,7 +246,7 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		fireEvent.pointerMove(screen.getByRole("group", { name: "Revenue" }));
 
 		const expectedResult = "";
@@ -249,7 +265,7 @@ describe("ComparisonLineChart", () => {
 				period="annual"
 			/>,
 		);
-		await user.tab();
+		await tabToPlot(user);
 		await user.keyboard("{ArrowRight}");
 		const before = document.querySelector("[aria-live]")?.textContent;
 		await user.keyboard("{ArrowRight}");
@@ -276,6 +292,152 @@ describe("ComparisonLineChart", () => {
 		const result = document.querySelector(
 			'[data-slot="comparison-line-chart"]',
 		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the month of the stop in the tooltip title when the keyboard focuses the plot", async () => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		await tabToPlot(user);
+
+		const expectedResult = "Nearest fiscal year ends to January 2016";
+
+		const result = document.querySelector(
+			'[data-slot="comparison-tooltip"] p',
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the strip when the chart has one line", () => {
+		render(
+			<ComparisonLineChart label="Revenue" lines={[NVIDIA]} period="annual" />,
+		);
+
+		const expectedResult = 1;
+
+		const result = screen.getAllByRole("listitem").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should invite a tap on a quarter when the periods are quarters", () => {
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA]}
+				period="quarterly"
+			/>,
+		);
+
+		const expectedResult = "Tap the chart to read a quarter";
+
+		const result = document.querySelector(
+			'[data-slot="comparison-tooltip-hint"]',
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should head the strip with the latest quarter when the periods are quarters", () => {
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA]}
+				period="quarterly"
+			/>,
+		);
+
+		const expectedResult = "Latest quarter";
+
+		const result = screen
+			.getByRole("region", { name: "Legend" })
+			.querySelector("p")?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the quarter ends in the tooltip title when the periods are quarters", async () => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA]}
+				period="quarterly"
+			/>,
+		);
+		await tabToPlot(user);
+
+		const expectedResult = "Nearest quarter ends to January 2016";
+
+		const result = document.querySelector(
+			'[data-slot="comparison-tooltip"] p',
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+	it("should press the strip entry of a company when it is clicked", async () => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		await user.click(screen.getByRole("button", { name: /^Amazon/ }));
+
+		const expectedResult = "true";
+
+		const result = screen
+			.getByRole("button", { name: /^Amazon/ })
+			.getAttribute("aria-pressed");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fade the other strip entries when a company is focused", async () => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		await user.click(screen.getByRole("button", { name: /^Amazon/ }));
+
+		const expectedResult = true;
+
+		const result = screen
+			.getByRole("button", { name: /^NVIDIA/ })
+			.classList.contains("opacity-25");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should clear the focus when Show all is pressed", async () => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		await user.click(screen.getByRole("button", { name: /^Amazon/ }));
+		await user.click(screen.getByRole("button", { name: "Show all" }));
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("button", { pressed: true }).length;
 
 		expect(result).toBe(expectedResult);
 	});
