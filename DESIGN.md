@@ -1075,9 +1075,13 @@ its axis, and its select. It runs from `Revenue`, minus `CostOfRevenue`, to
 `OperatingIncome`, plus "Other income", minus `IncomeTaxExpense`, to
 `NetIncome`. The rows sit in one section with no heading. "SG&A and other" is
 the rest of gross profit after R&D and operating income, so it holds every
-other operating expense. "Other income" is the rest of net income after the
-operating income and the tax, such as interest. Gross profit and cost of
-revenue each fill in from the other. A line that the file lacks takes no row.
+other operating expense, and it lights the SG&A row of card 2.1. "Other
+income" is `PretaxIncome` minus operating income, as in card 2.1, and pretax
+income is net income plus tax when the file lacks it. "Other items" holds the
+rest of net income, such as discontinued operations, or the operating
+expenses when the file lacks operating income. It takes a row only when the
+rest is not zero. Gross profit and cost of revenue each fill in from the
+other. A line that the file lacks takes no row.
 Without revenue or net income, the card says that the file lacks a line of the
 bridge. Card 2.4, "Cost Structure", draws cost of revenue, R&D, and SG&A and
 other as a share of revenue, as lines over the periods of the window. A share

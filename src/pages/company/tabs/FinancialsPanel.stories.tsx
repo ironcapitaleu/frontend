@@ -547,7 +547,7 @@ export const IncomeBridgeOfChosenPeriod: Story = {
 
 /**
  * Play test: Apple's income statement at 390 px in the dark theme. Each
- * amount of the bridge, such as `-$245.2B`, stays on one line.
+ * amount of the bridge, such as `−$245.2B`, stays on one line.
  */
 export const IncomeBridgeOnPhone: Story = {
 	globals: { ...WIDTHS.phone, theme: "dark" },

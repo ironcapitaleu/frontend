@@ -25,9 +25,15 @@ export interface IncomeParts {
 	/** Gross profit minus R&D and operating income: SG&A and the other operating expenses. */
 	readonly sgaAndOther: Nullable<number>;
 	readonly operatingIncome: Nullable<number>;
-	/** The rest of net income before tax, such as interest. */
-	readonly otherIncome: number;
+	/** Pretax income minus operating income, such as interest, as row `otherIncome` of card 2.1 states it. */
+	readonly otherIncome: Nullable<number>;
 	readonly incomeTax: Nullable<number>;
+	/**
+	 * The rest of net income after the parts above, such as discontinued
+	 * operations, or the operating expenses when the file lacks operating
+	 * income. Zero when the parts add up to net income.
+	 */
+	readonly otherItems: number;
 	readonly netIncome: number;
 }
 
@@ -38,6 +44,7 @@ const INCOME_READS = [
 	"GrossProfit",
 	"ResearchDevelopment",
 	"OperatingIncome",
+	"PretaxIncome",
 	"IncomeTaxExpense",
 	"NetIncome",
 ] as const;
@@ -46,8 +53,9 @@ const INCOME_READS = [
  * Returns the parts of one period, or `null` when the file lacks revenue or
  * net income. Gross profit and cost of revenue each fill in from the other.
  * SG&A and other is the rest of gross profit after R&D and operating income,
- * so it holds every other operating expense. Other income is the rest of net
- * income after the operating income and the tax.
+ * so it holds every other operating expense. Other income is pretax income
+ * minus operating income. Pretax income is net income plus tax when the file
+ * lacks it. Other items hold the rest of net income after those parts.
  */
 export function incomeParts(read: LineReader): IncomeParts | null {
 	const revenue = read("Revenue");
@@ -62,6 +70,13 @@ export function incomeParts(read: LineReader): IncomeParts | null {
 	const operatingIncome = read("OperatingIncome");
 	const beforeOperating = (grossProfit ?? revenue) - (researchDevelopment ?? 0);
 	const incomeTax = read("IncomeTaxExpense");
+	const pretax =
+		read("PretaxIncome") ?? (incomeTax === null ? null : netIncome + incomeTax);
+	const otherIncome =
+		operatingIncome === null || pretax === null
+			? null
+			: pretax - operatingIncome;
+	const beforeTax = (operatingIncome ?? beforeOperating) + (otherIncome ?? 0);
 	return {
 		revenue,
 		costOfRevenue,
@@ -70,9 +85,9 @@ export function incomeParts(read: LineReader): IncomeParts | null {
 		sgaAndOther:
 			operatingIncome === null ? null : beforeOperating - operatingIncome,
 		operatingIncome,
-		otherIncome:
-			netIncome + (incomeTax ?? 0) - (operatingIncome ?? beforeOperating),
+		otherIncome,
 		incomeTax,
+		otherItems: netIncome - (beforeTax - (incomeTax ?? 0)),
 		netIncome,
 	};
 }
@@ -81,9 +96,11 @@ export function incomeParts(read: LineReader): IncomeParts | null {
  * Returns the income bridge of the period at `index`, or `null` when the file
  * lacks revenue or net income there. It runs from total revenue, minus cost
  * of revenue, to gross profit, minus R&D and SG&A and other, to operating
- * income, plus other income, minus income tax, to net income. A part that the
- * file lacks takes no row, and so does a total that it lacks. The key of each
- * row is the key of its row in card 2.1.
+ * income, plus other income, minus income tax, to net income. "Other items"
+ * holds the rest, and takes a row only when the rest is not zero. A part that
+ * the file lacks takes no row, and so does a total that it lacks. The key of
+ * each row is the key of its row in card 2.1, and "SG&A and other" lights
+ * the row of SG&A.
  */
 export function incomeBridge(
 	block: FinancialsBlock,
@@ -108,6 +125,11 @@ export function incomeBridge(
 		...total("OperatingIncome", "Operating income", parts.operatingIncome),
 		...step("otherIncome", "Other income", parts.otherIncome),
 		...step("IncomeTaxExpense", "Income tax", minus(parts.incomeTax)),
+		...step(
+			"otherItems",
+			"Other items",
+			roundsToZero(parts.otherItems, parts.revenue) ? null : parts.otherItems,
+		),
 		...total("NetIncome", "Net income", parts.netIncome),
 	];
 	const derived =
@@ -137,7 +159,13 @@ const COSTS = [
 	{
 		key: "sgaAndOther",
 		name: "SG&A and other",
-		reads: ["Revenue", "GrossProfit", "ResearchDevelopment", "OperatingIncome"],
+		reads: [
+			"Revenue",
+			"CostOfRevenue",
+			"GrossProfit",
+			"ResearchDevelopment",
+			"OperatingIncome",
+		],
 	},
 ] as const;
 
@@ -184,4 +212,12 @@ function share(
 	const cost = parts?.[key] ?? null;
 	if (parts === null || cost === null || parts.revenue <= 0) return null;
 	return cost / parts.revenue;
+}
+
+/**
+ * Whether `value` is zero but for the error of float sums, relative to
+ * `scale`, so that a rest of zero takes no row.
+ */
+function roundsToZero(value: number, scale: number): boolean {
+	return Math.abs(value) <= Math.abs(scale) * 1e-9;
 }
