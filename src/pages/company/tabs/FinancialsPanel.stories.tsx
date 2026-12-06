@@ -1054,8 +1054,9 @@ export const PinPeriodsByTrend: Story = {
 /**
  * Play test: Apple's income statement at 1280 px, with the default span of
  * five years. A tap on the empty top of the hit area of FY2026 pins it, and a
- * tap on FY2025 adds it, as touch does. The bar of FY2014, outside the span,
- * takes no hit area and pins nothing.
+ * tap on the top of FY2025 adds it, as touch does. A mouse click on the bar
+ * of FY2014, outside the span, would pin FY2014 alone, but it pins nothing,
+ * and its slot has no hit area.
  */
 export const PinPeriodsByTrendTouch: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
@@ -1065,15 +1066,23 @@ export const PinPeriodsByTrendTouch: Story = {
 			.closest("tr")
 			?.querySelector('[data-part="trend"]') as SVGElement;
 		const bars = trend.querySelectorAll("g[data-period]");
-		const tap = (bar: Element) => {
-			const hit = bar.querySelector('[data-part="trend-hit"]');
-			if (hit === null) return;
-			fireEvent.pointerDown(hit, { pointerType: "touch" });
-			fireEvent.click(hit);
+		const tap = (target: Element | null) => {
+			if (target === null) return;
+			fireEvent.pointerDown(target, { pointerType: "touch" });
+			fireEvent.click(target);
 		};
-		tap(bars[bars.length - 1] as Element);
-		tap(bars[bars.length - 2] as Element);
-		tap(bars[0] as Element);
+		const topOf = (bar: Element | undefined) => {
+			const box = bar
+				?.querySelector('[data-part="trend-hit"]')
+				?.getBoundingClientRect();
+			return box === undefined
+				? null
+				: document.elementFromPoint(box.left + box.width / 2, box.top + 1);
+		};
+		tap(topOf(bars[bars.length - 1]));
+		tap(topOf(bars[bars.length - 2]));
+		const oldest = bars[0]?.querySelector('[data-part="trend-bar"]');
+		if (oldest) await userEvent.click(oldest);
 
 		const expectedResult = {
 			pinned: ["FY2026Sep 2026", "FY2025Sep 2025"],

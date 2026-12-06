@@ -409,6 +409,7 @@ function StatementTreeRow({
 	const strong = STRONG_KINDS.has(node.kind);
 	const muted = node.kind === "margin";
 	const slot = link.ticks.indexOf(node.key);
+	const onTable = new Set(columns.map(({ key }) => key));
 	return (
 		<TableRow
 			className={cn(
@@ -497,7 +498,7 @@ function StatementTreeRow({
 					periods={trend.map((column) => ({
 						key: column.key,
 						value: node.value(column.read),
-						shown: columns.some(({ key }) => key === column.key),
+						shown: onTable.has(column.key),
 					}))}
 					link={link}
 				/>
@@ -525,7 +526,8 @@ const TREND_FADED = 0.4;
  * the other bars fade. The bar of a period that the table shows lights and
  * pins it like its header: the pointer lights it, a click pins it, and ⌘,
  * Ctrl, or touch adds it. The bar of a period off the table, outside the
- * span, takes no pointer, since no column or chart point would answer it. A
+ * span, takes no click and no pin color, since no column or chart point
+ * would answer it, and the pointer on it lights no period. A
  * screen reader skips the trend, and the keyboard skips it too, since the
  * period headers pin the same periods.
  */
@@ -582,15 +584,13 @@ function Trend({
 								: undefined
 						}
 					>
-						{shown && (
-							<rect
-								data-part="trend-hit"
-								x={index * step}
-								width={step}
-								height={TREND_HEIGHT}
-								className="fill-transparent"
-							/>
-						)}
+						<rect
+							data-part={shown ? "trend-hit" : "trend-gap"}
+							x={index * step}
+							width={step}
+							height={TREND_HEIGHT}
+							className="fill-transparent"
+						/>
 						<rect
 							data-part="trend-bar"
 							x={index * step + step * 0.1}
@@ -599,7 +599,9 @@ function Trend({
 							height={height}
 							rx={1}
 							className={
-								link.pins.includes(key) ? "fill-primary" : "fill-chart-1"
+								shown && link.pins.includes(key)
+									? "fill-primary"
+									: "fill-chart-1"
 							}
 						/>
 					</g>
