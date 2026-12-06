@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { ChartCard } from "@/components/company/ChartCard";
@@ -8,6 +8,7 @@ import {
 	CompanyChip,
 	type CompanyChipStatus,
 } from "@/components/sideBySide/CompanyChip";
+import { CompanySearch } from "@/components/sideBySide/CompanySearch";
 import { ComparisonLineChart } from "@/components/sideBySide/ComparisonLineChart";
 import {
 	type ComparisonLine,
@@ -56,7 +57,8 @@ const EXAMPLE_QUERY = "?companies=AAPL,MSFT,GOOGL";
 /**
  * The Side by Side page (DESIGN.md §9). A serif masthead sits above the chips
  * of the companies, the period and scale switches, the metric strip, and the
- * main chart with its source line. The URL holds the whole view: the page
+ * main chart with its source line. "+ Add a company" opens a search, and a
+ * pick takes the lowest free slot. The URL holds the whole view: the page
  * cleans it with `replace` and writes each change with `replace`. One focus
  * holds for the page and lives in `focus`: the chips and the readout strip of
  * the main chart set it, and the chart and its "Data" table fade the other
@@ -160,11 +162,44 @@ function ComparisonRegions({
 	drawing: readonly string[];
 }) {
 	const focus = useSeriesFocus(drawing);
+	const [adding, setAdding] = useState(false);
+	const [added, setAdded] = useState<string | null>(null);
+	const addButton = useRef<HTMLButtonElement>(null);
+	const chipList = useRef<HTMLUListElement>(null);
 	const nameOf = (ticker: string) =>
 		listings.find(({ tickers }) => tickers[0] === ticker)?.name;
 	const held = view.companies.flatMap((entry, index) =>
 		entry === null ? [] : [{ entry, index }],
 	);
+	const chosen = held.map(({ entry }) => entry.ticker);
+	const freeSlot = lowestFreeSlot(view.companies);
+	const add = (ticker: string) => {
+		const companies = [...view.companies];
+		companies[freeSlot] = { ticker, known: true };
+		show({ ...view, companies });
+		setAdding(false);
+		setAdded(ticker);
+	};
+	const closeSearch = () => {
+		setAdding(false);
+		addButton.current?.focus();
+	};
+	// A pick unmounts the field that holds the focus, so the focus moves to
+	// "+ Add a company", or to the × of the new chip once no slot is free. The
+	// move waits until the URL holds the new company and its chip renders.
+	const addedHeld = added !== null && chosen.includes(added);
+	useEffect(() => {
+		if (!addedHeld) return;
+		setAdded(null);
+		const button = addButton.current;
+		const target =
+			button && !button.disabled
+				? button
+				: chipList.current?.querySelector<HTMLElement>(
+						`li[data-ticker="${added}"] button[aria-label^="Remove"]`,
+					);
+		target?.focus();
+	}, [added, addedHeld]);
 	const remove = (index: number) =>
 		show({
 			...view,
@@ -173,10 +208,14 @@ function ComparisonRegions({
 			),
 		});
 
-	const chips = (
-		<ul aria-label="Companies" className="flex flex-wrap items-center gap-2">
+	const chips = (withAdd: boolean) => (
+		<ul
+			ref={chipList}
+			aria-label="Companies"
+			className="flex flex-wrap items-center gap-2"
+		>
 			{held.map(({ entry, index }) => (
-				<li key={entry.ticker}>
+				<li key={entry.ticker} data-ticker={entry.ticker}>
 					<CompanyChip
 						ticker={entry.ticker}
 						name={nameOf(entry.ticker)}
@@ -198,22 +237,43 @@ function ComparisonRegions({
 					/>
 				</li>
 			))}
-			<li>
-				{/* Deviation: the search of "+ Add a company" lands in the next ticket, so the button stays off. */}
-				<Button variant="outline" size="sm" disabled>
-					+ Add a company
-					<span className="font-monospace">
-						{held.length} of {SIDE_BY_SIDE_SLOT_COUNT}
-					</span>
-				</Button>
-			</li>
+			{withAdd && (
+				<li className="relative">
+					<Button
+						ref={addButton}
+						variant="outline"
+						size="sm"
+						disabled={freeSlot === -1}
+						aria-expanded={adding}
+						// Keeps the field from losing focus first, so a click while the search is open closes it.
+						onMouseDown={(event) => adding && event.preventDefault()}
+						onClick={() => (adding ? closeSearch() : setAdding(true))}
+					>
+						+ Add a company
+						<span className="font-monospace">
+							{held.length} of {SIDE_BY_SIDE_SLOT_COUNT}
+						</span>
+					</Button>
+					{adding && freeSlot !== -1 && (
+						<CompanySearch
+							listings={listings}
+							chosen={chosen}
+							onPick={add}
+							onEscape={closeSearch}
+							onBlur={() => setAdding(false)}
+							autoFocus
+							className="absolute top-full left-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-md bg-background"
+						/>
+					)}
+				</li>
+			)}
 		</ul>
 	);
 
 	if (!view.companies.some((entry) => entry?.known)) {
 		return (
 			<div className="flex flex-col gap-5">
-				{held.length > 0 && chips}
+				{held.length > 0 && chips(false)}
 				<section className="flex flex-col gap-3 border-t-2 border-foreground py-7">
 					<h2 className="font-serif text-xl">
 						Choose the companies to compare
@@ -222,6 +282,16 @@ function ComparisonRegions({
 						Add up to five companies by name or ticker. Each one takes the next
 						free chart color.
 					</p>
+					{freeSlot === -1 ? (
+						<p className="text-sm">Remove a company to add another.</p>
+					) : (
+						<CompanySearch
+							listings={listings}
+							chosen={chosen}
+							onPick={add}
+							className="max-w-md"
+						/>
+					)}
 					<p className="text-sm">
 						Or start with{" "}
 						<Link
@@ -241,7 +311,7 @@ function ComparisonRegions({
 	return (
 		<div className="flex flex-col gap-5">
 			<div className="flex flex-wrap items-center justify-between gap-4">
-				{chips}
+				{chips(true)}
 				<div className="flex flex-wrap items-center gap-3">
 					<PeriodSwitch
 						value={view.period}
@@ -273,6 +343,16 @@ function ComparisonRegions({
 			<MainChart view={view} series={series} />
 		</div>
 	);
+}
+
+/**
+ * The index of the lowest free slot of `companies` (ADR 0007), or `-1` when
+ * every slot is held.
+ */
+function lowestFreeSlot(companies: SideBySideView["companies"]): number {
+	const free = companies.indexOf(null);
+	if (free !== -1) return free;
+	return companies.length < SIDE_BY_SIDE_SLOT_COUNT ? companies.length : -1;
 }
 
 /**
