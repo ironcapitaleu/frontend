@@ -1,9 +1,9 @@
 import type { ChartSeriesProps } from "../../../components/company/ChartCard";
-import { formatInUnit } from "../../../components/company/format";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import {
 	amountFormat,
+	formatPercent,
 	formatPercentTick,
 	lineSeries,
 	periodSpan,
@@ -172,9 +172,4 @@ export function overviewCards(
 			},
 		};
 	});
-}
-
-/** Writes a ratio as a percent, such as `27.6%` for `0.276`. */
-export function formatPercent(value: number): string {
-	return formatInUnit(value, "percent");
 }

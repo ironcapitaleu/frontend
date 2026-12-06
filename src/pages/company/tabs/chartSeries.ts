@@ -7,6 +7,7 @@ import type {
 	FinancialsBlock,
 	FiscalPeriod,
 } from "../../../lib/company/companyFile";
+import { formatInUnit } from "../../../components/company/format";
 import { derivedQuarters } from "../../../lib/company/derivedQuarters";
 import type { PeriodView } from "../../../lib/company/tabs";
 
@@ -110,6 +111,11 @@ export function amountFormat(currency: string): (value: number) => string {
 		maximumFractionDigits: 1,
 	});
 	return (value) => compact.format(value).replace("-", "−");
+}
+
+/** Writes a ratio as a percent, such as `27.6%` for `0.276`. */
+export function formatPercent(value: number): string {
+	return formatInUnit(value, "percent");
 }
 
 /** Writes a value tick of a ratio as a percent with a true minus, such as `−10%` or `0.5%`. */

@@ -43,7 +43,12 @@ const meta: Meta<typeof SegmentsPanel> = {
 	title: "Pages/CompanyPage/SegmentsPanel",
 	component: SegmentsPanel,
 	tags: ["autodocs"],
-	args: { tab: COMPANY_TABS[2], file: apple, period: "annual" },
+	args: {
+		tab: COMPANY_TABS[2],
+		file: apple,
+		period: "annual",
+		periodSwitch: null,
+	},
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (

@@ -8,8 +8,12 @@ import type {
 	SegmentsHistory,
 } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
-import { amountFormat, formatPercentTick, periodSpan } from "./chartSeries";
-import { formatPercent } from "./overviewCards";
+import {
+	amountFormat,
+	formatPercent,
+	formatPercentTick,
+	periodSpan,
+} from "./chartSeries";
 
 /**
  * A chart shows five parts at most. With more segments, the fifth and later
