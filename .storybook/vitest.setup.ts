@@ -1,6 +1,6 @@
 import * as a11yAddonAnnotations from "@storybook/addon-a11y/preview";
 import { setProjectAnnotations } from "@storybook/react-vite";
-import { vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 import * as projectAnnotations from "./preview";
 
 // Supabase reads these at module load and throws when they are absent, so any
@@ -9,6 +9,56 @@ import * as projectAnnotations from "./preview";
 // inject fake gateways, so no story ever reaches Supabase.
 vi.stubEnv("VITE_SUPABASE_URL", "https://stub.supabase.co");
 vi.stubEnv("VITE_SUPABASE_ANON_KEY", "stub-anon-key");
+
+/** The path under which the site serves the gold files. */
+const GOLD_FILES_PATH = "/data/";
+
+/** A story requested a gold file, so it reached a real file adapter. */
+class UnexpectedGoldFileRequest extends Error {
+	readonly url: string;
+
+	constructor(url: string) {
+		super(
+			`[UnexpectedGoldFileRequest] A story requested a gold file instead of a fake source, Reason: '${url}'`,
+		);
+		this.name = "UnexpectedGoldFileRequest";
+		this.url = url;
+	}
+}
+
+/** The gold-file requests of the running story. */
+const goldFileRequests: string[] = [];
+
+/** Returns the path of a fetch input, resolved against the page URL. */
+function requestPath(input: RequestInfo | URL): string {
+	const url = input instanceof Request ? input.url : input.toString();
+	return new URL(url, window.location.href).pathname;
+}
+
+// A story injects fake sources. A source prop it leaves out falls back to a
+// real file adapter, which reads the gold files under `/data/`. Such a request
+// rejects, and the story fails after its render, so the gap shows even when the
+// component catches the rejection and renders an error state.
+const realFetch = globalThis.fetch.bind(globalThis);
+globalThis.fetch = (input, init) => {
+	const path = requestPath(input);
+	if (!path.startsWith(GOLD_FILES_PATH)) {
+		return realFetch(input, init);
+	}
+	goldFileRequests.push(path);
+	return Promise.reject(new UnexpectedGoldFileRequest(path));
+};
+
+beforeEach(() => {
+	goldFileRequests.length = 0;
+});
+
+afterEach(() => {
+	const [firstRequest] = goldFileRequests;
+	if (firstRequest !== undefined) {
+		throw new UnexpectedGoldFileRequest(firstRequest);
+	}
+});
 
 // This is an important step to apply the right configuration when testing your stories.
 // More info at: https://storybook.js.org/docs/api/portable-stories/portable-stories-vitest#setprojectannotations
