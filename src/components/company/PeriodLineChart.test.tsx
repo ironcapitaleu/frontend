@@ -247,20 +247,24 @@ describe("PeriodLineChart with a tinted gap and a readout", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should fade the tint under a line when the legend focus fades that line", async () => {
-		const container = renderTinted([GROSS, NET]);
+	it("should fade only the tint pieces under the faded line when the lines cross", async () => {
+		const crossing = seriesOf(
+			"Crossing",
+			[0.1, 0.5, 0.5, 0.5, 0.5].map((value) => ({ value })),
+		);
+		const container = renderTinted([crossing, NET]);
 		const net = [...container.querySelectorAll("button")].find((button) =>
 			button.textContent?.startsWith("Net margin"),
 		);
 		await act(async () => net?.click());
 
-		const expectedResult = String(0.1 * FADED_OPACITY);
+		const expectedResult = ["1", ...Array(4).fill(String(FADED_OPACITY))];
 
-		const result = container
-			.querySelector('[data-slot="gap-tint"] path')
-			?.getAttribute("fill-opacity");
+		const result = [
+			...container.querySelectorAll('[data-slot="gap-tint"] path'),
+		].map((path) => path.getAttribute("opacity"));
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should state the latest value of each line in the legend when the chart has a readout", () => {

@@ -533,7 +533,8 @@ function GapTint({
 						.map(([index, value]) => `${xOf(index)},${Number(yScale(value))}`)
 						.join("L")}Z`}
 					fill={colors[top]}
-					fillOpacity={faded[top] ? GAP_TINT * FADED_OPACITY : GAP_TINT}
+					fillOpacity={GAP_TINT}
+					opacity={faded[top] ? FADED_OPACITY : 1}
 					className={FADE_TRANSITION}
 				/>
 			))}
