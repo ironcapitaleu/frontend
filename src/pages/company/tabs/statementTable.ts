@@ -157,7 +157,7 @@ export interface StatementTable {
 
 /**
  * Returns the table of `statement` in `view`: every period of the file,
- * newest first, and the rows of `ROWS`. "Download CSV" saves it. A row with no
+ * newest first, and the rows of `ROWS`. "Download all periods (CSV)" saves it. A row with no
  * value in any period is left out, so the table shows only what the file
  * holds. A quarterly value is derived where a line that it reads is a
  * derived quarter. An annual value is never derived.

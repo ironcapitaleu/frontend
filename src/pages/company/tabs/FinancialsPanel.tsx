@@ -30,7 +30,7 @@ import { defaultSpan, statementColumns } from "./statementTree";
  * The panel of Financials (DESIGN.md §8 "Financials"). The statement switch
  * sits above the cards. Card 2.1 shows the statement as a table whose totals
  * roll up their lines, with the Annual / Quarterly switch, the span chips,
- * and the "Download CSV" button. Card 2.2 draws three series of the
+ * and the "Download all periods (CSV)" button. Card 2.2 draws three series of the
  * statement as bars. The cash flow adds the cash bridge and free cash flow
  * against another measure. On a phone, the charts and the table show fewer
  * periods.
@@ -83,7 +83,7 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 						disabled={table.rows.length === 0}
 						onClick={download}
 					>
-						Download CSV
+						Download all periods (CSV)
 					</Button>
 				}
 			/>

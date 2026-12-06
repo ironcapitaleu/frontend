@@ -1026,7 +1026,7 @@ cell that rests on a derived quarter takes a dotted underline, and a line
 under the table says why. The first column stays in place while the periods
 scroll sideways.
 
-"Download CSV" in the header of the card saves the statement in the chosen
+"Download all periods (CSV)" in the header of the card saves the statement in the chosen
 period view, every period, newest first, one row per line in the order of
 `ROWS` in `src/pages/company/tabs/statementTable.ts`. A `Unit` column names
 the currency, the currency per share, or `percent`. Each amount is the full
