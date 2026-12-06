@@ -44,6 +44,8 @@ import {
 	valueExtent,
 	valueTicks,
 } from "./periodChart";
+import { type PeriodRange, type RangeSlots, rangeSlots } from "./periodRange";
+import { usePeriodRange } from "./usePeriodRange";
 
 /** No period is pinned. One array, so a chart without pins keeps a stable prop. */
 const NO_PINS: readonly string[] = [];
@@ -114,6 +116,19 @@ export interface PeriodBarChartProps
 	 * control that does the same by keyboard.
 	 */
 	onBarClick?: (bar: PickedBar) => void;
+	/** The periods that the reader picked with `onRange`, or `null`. The bars outside it fade. */
+	range?: PeriodRange | null;
+	/** The tint of the band behind `range`, a CSS color such as `var(--positive)`. */
+	rangeColor?: string;
+	/**
+	 * Gets the range that the reader picks: a drag across the bars with the
+	 * mouse, a tap on the first bar and then on the last, or Shift and an
+	 * arrow key. It gets `null` when the reader clears the range. Leave out
+	 * `onPin` and `onBarClick` with it, since a click picks a range.
+	 */
+	onRange?: (range: PeriodRange | null) => void;
+	/** Elements outside the chart where a click keeps the range, such as a card that shows it. */
+	keepRangeOn?: readonly React.RefObject<HTMLElement | null>[];
 }
 
 /** The colors of a bar by the sign of its value, CSS colors such as `var(--positive)`. */
@@ -141,7 +156,10 @@ export interface SignColors {
  * values. With `onPin`, a click, a tap, Space, or Enter pins the period of
  * a bar, and `pinned` draws a band behind each pinned period. With `lit`,
  * the bars of the other periods fade. With `signColors`, a bar takes the
- * color of the sign of its value.
+ * color of the sign of its value. With `onRange`, a drag picks a run of
+ * periods: a tinted band and two dashed lines mark it, and the bars outside
+ * it fade. A click, `Escape`, or a click outside the plot and outside
+ * `keepRangeOn` clears it.
  */
 export function PeriodBarChart({
 	periods: givenPeriods,
@@ -158,6 +176,10 @@ export function PeriodBarChart({
 	onLight,
 	onPin,
 	onBarClick,
+	range = null,
+	rangeColor = "var(--primary)",
+	onRange,
+	keepRangeOn,
 	className,
 	...props
 }: PeriodBarChartProps) {
@@ -254,6 +276,7 @@ export function PeriodBarChart({
 		};
 	};
 	const pick = (event: React.PointerEvent) => {
+		if (picking.isDragging()) return;
 		const next = locate(event);
 		lastPicked.current = next?.period ?? null;
 		onLight?.(next ? (periods[next.period]?.end ?? null) : null);
@@ -274,8 +297,19 @@ export function PeriodBarChart({
 			document.removeEventListener("pointerdown", clearOnTapOutside);
 		};
 	}, [hovered]);
+	const picking = usePeriodRange({
+		plot,
+		periods,
+		range,
+		onRange,
+		keepOn: keepRangeOn,
+	});
+	const ranged = rangeSlots(periods, range);
 	const opacityOf = (seriesIndex: number, periodIndex: number) =>
 		Math.min(
+			ranged && (periodIndex < ranged.first || periodIndex > ranged.last)
+				? FADED
+				: 1,
 			litEnds !== null && !litEnds.includes(periods[periodIndex]?.end ?? "")
 				? FADED
 				: 1,
@@ -351,12 +385,19 @@ export function PeriodBarChart({
 				className={cn(
 					"relative",
 					onBarClick && hovered?.box && "cursor-pointer",
+					onRange && "cursor-col-resize",
 				)}
-				onPointerMove={pick}
-				onPointerDown={(event) => {
-					lastPointer.current = event.pointerType;
+				onPointerMove={(event) => {
+					picking.move(event, slots.current);
 					pick(event);
 				}}
+				onPointerDown={(event) => {
+					lastPointer.current = event.pointerType;
+					if (picking.start(event, slots.current)) setHovered(null);
+					else pick(event);
+				}}
+				onPointerUp={(event) => picking.end(event, slots.current)}
+				onPointerCancel={picking.cancel}
 				onPointerLeave={(event) => {
 					if (event.pointerType !== "touch") {
 						setHovered(null);
@@ -375,6 +416,7 @@ export function PeriodBarChart({
 					);
 				}}
 				onKeyDown={(event) => {
+					picking.key(event, keyboardPeriod.current);
 					const end = periods[keyboardPeriod.current ?? -1]?.end;
 					if (!onPin || end === undefined) return;
 					if (event.key !== "Enter" && event.key !== " ") return;
@@ -383,7 +425,19 @@ export function PeriodBarChart({
 				}}
 				// A click with the mouse keeps the focus off the plot, so it never opens the keyboard tooltip.
 				onMouseDown={(event) => event.preventDefault()}
+				onKeyUp={(event) => {
+					if (event.key === "Shift") picking.releaseKeys();
+				}}
+				onBlur={picking.releaseKeys}
 			>
+				{bands && (
+					<RangeMarks
+						bands={bands}
+						slots={ranged}
+						anchor={picking.tapAnchor}
+						color={rangeColor}
+					/>
+				)}
 				{bands &&
 					periods.map(({ end }, index) =>
 						pinned.includes(end) ? (
@@ -463,7 +517,7 @@ export function PeriodBarChart({
 									onActive={(index) => {
 										keyboardPeriod.current = index;
 									}}
-									barPicked={hovered !== null}
+									barPicked={hovered !== null || picking.dragging}
 									content={content}
 									periods={periods}
 									rowsOf={rowsOf}
@@ -516,6 +570,63 @@ export function PeriodBarChart({
 				)}
 			</div>
 		</div>
+	);
+}
+
+/** The share of the range color in the band behind a range. */
+const RANGE_TINT = "10%";
+
+/**
+ * The marks of a picked range: a band in its color behind its periods, and a
+ * dashed line through the middle of its first and its last period. The first
+ * tap of a touch draws its dashed line alone.
+ */
+function RangeMarks({
+	bands,
+	slots,
+	anchor,
+	color,
+}: {
+	bands: SlotGeometry;
+	slots: RangeSlots | null;
+	anchor: number | null;
+	color: string;
+}) {
+	const lines =
+		slots === null
+			? anchor === null
+				? []
+				: [anchor]
+			: [slots.first, slots.last];
+	const box = { top: bands.plotTop, height: bands.plotHeight };
+	return (
+		<>
+			{slots && (
+				<span
+					aria-hidden="true"
+					data-part="range"
+					className="pointer-events-none absolute"
+					style={{
+						...box,
+						left: bands.firstSlot + slots.first * bands.slotWidth,
+						width: (slots.last - slots.first + 1) * bands.slotWidth,
+						background: `color-mix(in oklab, ${color} ${RANGE_TINT}, transparent)`,
+					}}
+				/>
+			)}
+			{lines.map((slot) => (
+				<span
+					key={slot}
+					aria-hidden="true"
+					data-part="range-end"
+					className="pointer-events-none absolute border-l border-dashed border-muted-foreground"
+					style={{
+						...box,
+						left: bands.firstSlot + (slot + 0.5) * bands.slotWidth,
+					}}
+				/>
+			))}
+		</>
 	);
 }
 

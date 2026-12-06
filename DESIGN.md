@@ -1142,7 +1142,7 @@ long-term debt, then draws the lines. Against debt, the quarterly view sums the
 free cash flow of the latest four quarters. A ratio whose divisor is not above
 zero is a `—`. The caption names the currency, or `percent` for the margin. A
 measure with no value in the window stays off the switch.
-Free cash flow against payouts is card 1.4 on Overview and card 4.3 on
+Free cash flow against payouts is card 1.4 on Overview and card 4.4 on
 Shareholder returns, so card 2.4 does not repeat it.
 
 **The balance sheet cards.** Cards 2.3 and 2.4 of the balance sheet state the
@@ -1204,14 +1204,15 @@ of the income statement and the segments, and decides where they sit.
 ### Shareholder Returns
 
 Shareholder returns reads `financials.annual` and `shares`. It has no period
-switch. Card 4.1 spans the full width, and cards 4.2 and 4.3 share a row on a
-desktop.
+switch. Cards 4.1 and 4.2 span the full width, and cards 4.3 and 4.4 share a
+row on a desktop.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
 | 4.1 Shares Outstanding | Bars per quarter end from zero, the latest in `primary`. Under them, a short bar chart of the change against the quarter before | `shares.shares_outstanding` |
-| 4.2 Repurchases vs Stock-Based Compensation | Two lines, repurchases in `positive` and stock-based compensation in `negative` | `lines.ShareRepurchases`, `lines.ShareBasedCompensation` |
-| 4.3 Free Cash Flow vs Cash Returned | Two lines | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
+| 4.2 Share Count Bridge | A bridge from the first count of a range to the last, one step per quarter or per fiscal year | `shares.shares_outstanding` |
+| 4.3 Repurchases vs Stock-Based Compensation | Two lines, repurchases in `positive` and stock-based compensation in `negative` | `lines.ShareRepurchases`, `lines.ShareBasedCompensation` |
+| 4.4 Free Cash Flow vs Cash Returned | Two lines | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
 
 **Card 4.1.** A change bar is `positive` when the count falls and `negative`
 when it rises, so a buyback reads as a gain to the holder and dilution as a
@@ -1222,12 +1223,34 @@ draw no change bar. The pointer on a change bar lights its quarter and the
 quarter before it in the shares above, and fades the rest. The pointer on a
 share bar lights nothing below.
 
-**Card 4.2.** A faint tint fills the room between the lines, in the color of
+A drag across the share bars picks a range of quarters, as a stock chart does.
+A phone picks it by two taps, on the first quarter and then on the last, and
+the keyboard by Shift and an arrow key. A band in the color of the change
+covers the range, `positive` for a fall and `negative` for a rise, and a dashed
+line marks each end. The bars outside the range fade, and so do the changes
+outside it. A line above the bars states the change in large mono figures, in
+the color of its sign: the percent, the shares, and the range, such as
+`−11.5%  −1.9B shares  Q4 FY2021 → Q4 FY2026`. Without a range it states the
+latest count. A click on the plot, a click outside it, or `Escape` clears the
+range. Only a chart of levels takes a range, and a chart that pins periods
+takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
+
+**Card 4.2.** The bridge covers the range of card 4.1, or the latest four
+quarters without one. It starts at the first count, steps by each change, and
+ends at the last count. A range of up to eight quarters takes a step per
+quarter, and a longer range a step per fiscal year. A year that the range holds
+in part names its quarters, such as `FY2021 (2 q)`. A count is a `chart-1` bar,
+as in card 4.1, and a step is `positive` for a fall and `negative` for a rise.
+Each step states its change in shares and in percent of the count before it.
+The axis starts below the lowest count, so a step of 0.5% still shows, and
+each count ends in a break mark.
+
+**Card 4.3.** A faint tint fills the room between the lines, in the color of
 the line on top. Under the legend focus, a piece of the tint fades with the
 line on top of it. The legend states the latest value of each line in large
 mono figures, and a year with no value reads `—`.
 
-**Card 4.3.** The card states the share of free cash flow returned in the
+**Card 4.4.** The card states the share of free cash flow returned in the
 latest year that has one, in large mono figures, such as `75.1%` of free cash
 flow returned. A year whose free cash flow is missing or not above zero has no
 share. The tooltip of cash returned adds the share of that year.
