@@ -604,7 +604,8 @@ export const GapKeepsLatestMarker: Story = {
 
 /**
  * Play test: while the tooltip shows the first stop, the two lone quarters of
- * Amazon keep their markers, and the latest value takes none.
+ * Amazon keep their markers. The latest value takes none, and the first
+ * quarter is a loss that the log scale leaves out, so it takes none either.
  */
 export const LoneMarkersStayWithTooltip: Story = {
 	...LogLoneValues,
