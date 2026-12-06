@@ -876,8 +876,8 @@ export const TickRows: Story = {
 /**
  * Play test: Apple's cash flow at 1280 px. Unticking the three cash flows and
  * ticking them again in reverse order gives the same title of card 2.2 and the
- * same color in each tick box, since the colors follow the order of the
- * table.
+ * same color in each tick box. The colors follow the order of the table, so
+ * operating cash flow takes `chart-1`.
  */
 export const TickOrderKeepsColors: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
@@ -898,7 +898,7 @@ export const TickOrderKeepsColors: Story = {
 					?.getAttribute("style"),
 			),
 		});
-		const expectedResult = look();
+		const expectedResult = { ...look(), firstIsChart1: true };
 		for (const name of names) {
 			await userEvent.click(
 				canvas.getByRole("button", { name: `Chart ${name}` }),
@@ -910,7 +910,11 @@ export const TickOrderKeepsColors: Story = {
 			);
 		}
 
-		const result = look();
+		const after = look();
+		const result = {
+			...after,
+			firstIsChart1: after.colors[0]?.includes("--chart-1") ?? false,
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},

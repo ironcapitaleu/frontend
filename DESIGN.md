@@ -1054,7 +1054,10 @@ value of the file, and a missing value is an empty cell.
   table, and the title, the legend, and the bars follow that order. So the
   same ticked rows always look the same. Each box fills with the color of its
   row
-  ([ADR 0023](./docs/adr/0023-keep-the-color-of-a-ticked-row.md), Amendment 1). Each statement keeps its ticks.
+  ([ADR 0023](./docs/adr/0023-keep-the-color-of-a-ticked-row.md), Amendment 1). The table sets the colors each time it draws, from
+  the rows it shows. A ticked row that the table does not show, such as a row
+  with no value in the quarters, takes no color and does not count toward the
+  three. Each statement keeps its ticks.
 - **Pins.** A period header of the table is a button with `aria-pressed`. A
   click on it or on a bar of card 2.2 pins its period alone, and a second
   click drops it. ⌘ or Ctrl adds a period to the pin, and so does a tap. On a

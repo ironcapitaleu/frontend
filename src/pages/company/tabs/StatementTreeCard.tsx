@@ -28,7 +28,7 @@ import {
 } from "../../../components/ui/toggle-group";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { cn } from "../../../lib/utils";
-import { isChartable, type Ticks } from "./statementLink";
+import { isChartable, TICK_SLOTS } from "./statementLink";
 import type { StatementKey } from "./statementTable";
 import {
 	cellText,
@@ -261,7 +261,8 @@ const PINNED_RULE = "shadow-[inset_2px_0_0_var(--primary)]";
 
 /** How the table links to the other cards of the tab. */
 export interface TableLink {
-	readonly ticks: Ticks;
+	/** The slot in card 2.2 of each ticked row that the table shows, by key. */
+	readonly slots: ReadonlyMap<string, number>;
 	readonly onTick: (key: string) => void;
 	/** The end dates of the pinned periods. */
 	readonly pins: readonly string[];
@@ -407,7 +408,7 @@ function StatementTreeRow({
 }) {
 	const strong = STRONG_KINDS.has(node.kind);
 	const muted = node.kind === "margin";
-	const slot = link.ticks.indexOf(node.key);
+	const slot = link.slots.get(node.key) ?? -1;
 	return (
 		<TableRow
 			className={cn(
@@ -436,7 +437,7 @@ function StatementTreeRow({
 						<TickBox
 							label={node.label}
 							slot={slot}
-							full={!link.ticks.includes(null)}
+							full={link.slots.size >= TICK_SLOTS}
 							onTick={() => link.onTick(node.key)}
 						/>
 					) : (

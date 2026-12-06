@@ -29,6 +29,7 @@ import {
 	pinnedTotals,
 	type Ticks,
 	tickedChart,
+	TICK_SLOTS,
 	tickedRows,
 	togglePin,
 	toggleTick,
@@ -106,6 +107,10 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 		() => tickedRows(nodes, ticks[statement]),
 		[nodes, ticks, statement],
 	);
+	const slots = React.useMemo(
+		() => new Map(ticked.map(({ node, slot }) => [node.key, slot])),
+		[ticked],
+	);
 	const chart = React.useMemo(
 		() => tickedChart(ticked, shown, amountFormat(currency)),
 		[ticked, shown, currency],
@@ -149,11 +154,15 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 					</Button>
 				}
 				link={{
-					ticks: ticks[statement],
+					slots,
 					onTick: (key) =>
 						setTicks({
 							...ticks,
-							[statement]: toggleTick(ticks[statement], key, nodes),
+							[statement]: toggleTick(
+								ticks[statement],
+								key,
+								slots.size >= TICK_SLOTS,
+							),
 						}),
 					pins,
 					onPin: pin,

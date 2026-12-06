@@ -12,11 +12,13 @@ import {
 } from "./statementTree";
 
 /**
- * The ticked rows of a statement: one slot per color of card 2.2. The ticked
- * rows fill the first slots in the order of the table, and the free slots,
- * `null`, follow. So the same ticked rows always take the same colors.
+ * The keys of the ticked rows of a statement. The keys hold no order: the
+ * table sets the slot, and so the color, of each row (see {@link tickedRows}).
  */
-export type Ticks = readonly Nullable<string>[];
+export type Ticks = readonly string[];
+
+/** The number of rows that card 2.2 charts at most, one per chart color. */
+export const TICK_SLOTS = 3;
 
 /** The rows that card 2.2 charts at the start: the three totals of the statement. */
 export const DEFAULT_TICKS: Readonly<Record<StatementKey, Ticks>> = {
@@ -34,27 +36,12 @@ export function isChartable(kind: TreeRowKind): boolean {
 }
 
 /**
- * Returns `ticks` with `key` toggled. A ticked row leaves, and an unticked
- * row joins while a slot is free. The ticked rows then fill the slots in the
- * order of `nodes`, the rows of the table, and with no free slot the ticks
- * stay as they are. A key that `nodes` lacks keeps its place after the rows
- * of the table.
+ * Returns `ticks` with `key` toggled. A ticked row leaves. An unticked row
+ * joins unless `full`, when the ticks stay as they are.
  */
-export function toggleTick(
-	ticks: Ticks,
-	key: string,
-	nodes: readonly TreeNode[],
-): Ticks {
-	const ticked = ticks.filter((one): one is string => one !== null);
-	if (!ticked.includes(key) && ticked.length === ticks.length) return ticks;
-	const next = ticked.includes(key)
-		? ticked.filter((one) => one !== key)
-		: [...ticked, key];
-	const order = allNodes(nodes).map((one) => one.key);
-	const rank = (one: string) =>
-		order.includes(one) ? order.indexOf(one) : order.length;
-	const sorted = [...next].sort((a, b) => rank(a) - rank(b));
-	return ticks.map((_, slot) => sorted[slot] ?? null);
+export function toggleTick(ticks: Ticks, key: string, full: boolean): Ticks {
+	if (ticks.includes(key)) return ticks.filter((one) => one !== key);
+	return full ? ticks : [...ticks, key];
 }
 
 /**
@@ -81,16 +68,20 @@ export interface TickedRow {
 	readonly slot: number;
 }
 
-/** Returns the ticked rows that `nodes` holds, in slot order. */
+/**
+ * Returns the ticked rows that `nodes` holds, in the order of the table, at
+ * most {@link TICK_SLOTS}. The nth row takes slot n. So the same ticked rows
+ * always take the same colors, and a ticked key that the table lacks takes
+ * no slot.
+ */
 export function tickedRows(
 	nodes: readonly TreeNode[],
 	ticks: Ticks,
 ): TickedRow[] {
-	const byKey = new Map(allNodes(nodes).map((one) => [one.key, one]));
-	return ticks.flatMap((key, slot) => {
-		const node = key === null ? undefined : byKey.get(key);
-		return node === undefined ? [] : [{ node, slot }];
-	});
+	return allNodes(nodes)
+		.filter((node) => ticks.includes(node.key))
+		.slice(0, TICK_SLOTS)
+		.map((node, slot) => ({ node, slot }));
 }
 
 /**
