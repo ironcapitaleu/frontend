@@ -307,8 +307,8 @@ describe("round trip of the examples of DESIGN.md §9", () => {
 
 describe("mainTickerLookup", () => {
 	const listings = [
-		{ name: "Apple Inc.", tickers: ["AAPL"] },
-		{ name: "Alphabet Inc.", tickers: ["GOOGL", "GOOG"] },
+		{ cik: "0000320193", name: "Apple Inc.", tickers: ["AAPL"] },
+		{ cik: "0001652044", name: "Alphabet Inc.", tickers: ["GOOGL", "GOOG"] },
 	];
 
 	it("should find the main ticker when given a second ticker in lower case", () => {

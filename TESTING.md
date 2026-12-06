@@ -431,6 +431,8 @@ render(
 - **Naming:** `always{Behavior}{Port}` — `alwaysAuthenticatedAuth`,
   `alwaysUnauthenticatedAuth`, `alwaysFailingAuth`. Fakes live in
   `src/test/fixtures/{port}/`, one file per behaviour.
+  A fake whose behaviour changes between calls names the sequence instead:
+  `failingOnceCompanyListSource` fails the first call and serves the later ones.
 - **When to create one:** the app talks to an external system (auth, network,
   storage) a test must not hit, or you need an error-path behaviour.
 - **When NOT to:** pure functions and presentational components (test them
