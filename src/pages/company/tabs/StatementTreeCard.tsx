@@ -58,7 +58,8 @@ const FIRST_COLUMN =
  * Quarterly switch, the span chips, and "Expand all". The columns run
  * newest first, after a TTM column when there is one. Each row ends in a
  * trend of the latest periods of the view. When the file holds none of the
- * lines, the card shows one line that says so, and no caption.
+ * lines, the card shows one line that says so, with no caption and no span
+ * chips.
  */
 export function StatementTreeCard({
 	number,
@@ -129,10 +130,12 @@ export function StatementTreeCard({
 			<CardContent className="flex flex-col gap-4">
 				<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
 					{periodSwitch}
-					<div className="flex items-center gap-2">
-						<span className="text-sm text-muted-foreground">Show</span>
-						<SpanChips view={view} value={option.label} onChange={onSpan} />
-					</div>
+					{nodes.length > 0 && (
+						<div className="flex items-center gap-2">
+							<span className="text-sm text-muted-foreground">Show</span>
+							<SpanChips view={view} value={option.label} onChange={onSpan} />
+						</div>
+					)}
 					{parents.length > 0 && (
 						<Button
 							variant="outline"
