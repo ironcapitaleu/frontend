@@ -1043,14 +1043,20 @@ export const NegativeEquity: Story = {
 					"Shareholders’ equity is below zero, so the parts draw side by side.",
 				) !== null,
 			stacks: card.querySelectorAll('[data-part="stack"]').length,
-			sideBySide:
-				owes.querySelectorAll('[data-part="side-by-side"]').length ===
-				within(owes).getAllByRole("row").length,
+			sideBySide: eachRowDrawsItsBar(owes),
 		};
 
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/** Whether each row of a table draws its bar side by side. */
+function eachRowDrawsItsBar(table: HTMLElement): boolean {
+	return (
+		table.querySelectorAll('[data-part="side-by-side"]').length ===
+		within(table).getAllByRole("row").length
+	);
+}
 
 /**
  * Reads the table of what the company owes: whether each row draws its bar
@@ -1073,9 +1079,7 @@ async function owesLayout(
 		return Math.round(text / Number.parseFloat(style.lineHeight));
 	};
 	return {
-		bars:
-			owes.querySelectorAll('[data-part="side-by-side"]').length ===
-			within(owes).getAllByRole("row").length,
+		bars: eachRowDrawsItsBar(owes),
 		pastTwoLines: within(owes)
 			.getAllByRole("rowheader")
 			.filter((header) => lines(header) > 2)
@@ -1084,8 +1088,8 @@ async function owesLayout(
 }
 
 /**
- * Play test: the file of `NegativeEquity` at 390 px in the dark theme. No
- * Each part draws its bar side by side, and no label wraps past two lines.
+ * Play test: the file of `NegativeEquity` at 390 px in the dark theme. Each
+ * part draws its bar side by side, and no label wraps past two lines.
  */
 export const NegativeEquityOnPhone: Story = {
 	args: { file: appleWithNegativeEquity },
