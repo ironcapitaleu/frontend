@@ -1116,7 +1116,7 @@ export const PinOutsideTheWindowOnPhone: Story = {
 		const headers = within(
 			canvas.getByRole("region", { name: "2.1 Cash Flow" }),
 		).getAllByRole("button", { pressed: false, name: /^Q\d FY/ });
-		const latest = /^Q\d FY\d{4}/.exec(headers[0]?.textContent ?? "")?.[0];
+		const latest = headers[0]?.firstChild?.textContent;
 		const oldest = headers[headers.length - 1] as HTMLElement;
 		await userEvent.click(oldest);
 		const trigger = canvas.getByRole("combobox", {
