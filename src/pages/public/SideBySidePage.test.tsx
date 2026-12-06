@@ -247,6 +247,21 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should clear a failed company from the focus when the last focused chip is toggled off", async () => {
+		renderPage("?companies=AAPL,META,NVDA&focus=AAPL,META", {
+			companySource: failingForMetaSource(),
+		});
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Apple Inc." }),
+		);
+
+		const expectedResult = "?companies=AAPL,META,NVDA";
+
+		const result = await queryAfterLoad();
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep the focus in the URL when the company files have not arrived", async () => {
 		const pending: CompanySource = { load: () => new Promise(() => {}) };
 		renderPage("?companies=AAPL,MSFT&focus=msft", { companySource: pending });

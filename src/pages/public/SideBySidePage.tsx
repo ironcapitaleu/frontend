@@ -108,9 +108,10 @@ function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
 	const held = view.companies.flatMap((entry, index) =>
 		entry === null ? [] : [{ entry, index }],
 	);
-	// The companies that draw a line take the focus. A toggle keeps the ticker
-	// of a failed file or another currency in the focus, so the focus returns
-	// when it draws. "Show all" and `Escape` clear the whole focus.
+	// The companies that draw a line take the focus. While a company that draws
+	// stays in the focus, a toggle keeps the ticker of a failed file or another
+	// currency, so the focus returns when it draws. A focus that names no company
+	// that draws clears itself, as "Show all" and `Escape` do.
 	const drawing = held.flatMap(({ entry, index }) =>
 		chipStatus(series, index, entry).kind === "drawn" ? [entry.ticker] : [],
 	);

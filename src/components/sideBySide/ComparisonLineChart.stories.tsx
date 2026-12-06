@@ -578,6 +578,7 @@ export const HoverPreview: Story = {
 		const hitLines = canvasElement.querySelectorAll<SVGPathElement>(
 			'path[stroke="transparent"]',
 		);
+		// The slots render in order, so the first hit line is Apple, slot 1.
 		await userEvent.hover(hitLines[0]);
 		const result = within(canvasElement)
 			.getByRole("button", { name: /^NVIDIA CORP/ })
