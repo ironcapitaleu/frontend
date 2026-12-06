@@ -18,16 +18,17 @@ import {
 	maturityLadderCard,
 	noLadderLine,
 } from "./capitalStructureCards";
+import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
 
 /**
  * The panel of Capital structure (DESIGN.md §8 "Capital Structure"): card
  * 5.1, the debt maturity ladder at the latest fiscal year end, card 5.2, the
- * long-term debt at each fiscal year end, card 5.4, the interest expense, and
- * card 5.5, the free cash flow over the interest expense. The tab is annual
- * only. On a
- * desktop the cards fill two columns, and below 1024 px they stack in the
- * order of their numbers. A company with no ladder shows one line in card
- * 5.1 that says so.
+ * long-term debt at each fiscal year end, cards 5.3 and 5.4, the liabilities
+ * and the equity over the years and in one year, card 5.5, the interest
+ * expense, and card 5.6, the free cash flow over the interest expense. The
+ * tab is annual only. On a desktop the cards fill two columns, and below
+ * 1024 px they stack in the order of their numbers. A company with no ladder
+ * shows one line in card 5.1 that says so.
  */
 export function CapitalStructurePanel({ file }: TabPanelProps) {
 	const ladder = React.useMemo(() => maturityLadderCard(file), [file]);
@@ -42,6 +43,8 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 				<CapitalChart card={ladder} tableOrder="oldestFirst" />
 			)}
 			<CapitalChart card={debt} />
+			<FundingBarsCard file={file} />
+			<FundingDonutCard file={file} />
 			<CapitalChart card={interest} />
 			<CapitalChart card={coverage} />
 		</div>

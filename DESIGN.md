@@ -235,6 +235,11 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   zero. A negative part in a stack still draws below the zero line.
   [ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md)
   records why.
+- **The parts of one whole at one date can also be a ring,** beside the bars
+  of the same parts over time, such as Capital structure card 5.4. The whole
+  stands in the hole, and a legend lists each part and its value. A part at or
+  below zero draws no slice, and its swatch in the legend is hollow.
+  [ADR 0022](./docs/adr/0022-parts-of-one-date-as-a-ring.md) records why.
 
 **Marks.**
 
@@ -775,7 +780,7 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
 > Financials draws cards 2.1 to 2.4 for the cash flow, and 2.1 and 2.2 for
 > the other statements. Segments draws cards 3.1 to 3.4. Capital structure
-> draws cards 5.1 and 5.2. Each other tab
+> draws cards 5.1 to 5.6. Each other tab
 > shows an empty panel until the build ticket of the tab in the "Company
 > page" milestone of the MVP Integration epic draws its cards.
 
@@ -1086,8 +1091,10 @@ holds the ladder and why it sits before Filings.
 | ---- | --------------- | ---------- |
 | 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the latest fiscal year end | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive` |
 | 5.2 Long-Term Debt | Bars, one series, one bar per fiscal year end | `lines.LongTermDebtIncludingCurrentMaturities` |
-| 5.4 Interest Expense | Bars, one series, one bar per fiscal year | `lines.InterestExpense` |
-| 5.5 Free Cash Flow Over Interest Expense | Bars, one series, a multiple per fiscal year | `metrics.free_cash_flow` over `lines.InterestExpense` |
+| 5.3 Liabilities and Equity | Bars per fiscal year end. The total and the equity side by side, the liabilities stacked | `lines.Liabilities`, `lines.Equity` and their parts |
+| 5.4 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.3 |
+| 5.5 Interest Expense | Bars, one series, one bar per fiscal year | `lines.InterestExpense` |
+| 5.6 Free Cash Flow Over Interest Expense | Bars, one series, a multiple per fiscal year | `metrics.free_cash_flow` over `lines.InterestExpense` |
 
 Card 5.1 shows the debt due in each of the five years after the latest fiscal
 year end, and the debt due later. Its values are instants at that fiscal year
@@ -1097,7 +1104,20 @@ nearest first in the chart and in the "Data" table, labeled `Y1` to `Y5` and
 did not tag draws no bar and reads as a dimmed `—`. When the latest fiscal
 year has no bucket, card 5.1 shows one line that names that fiscal year and
 draws no chart.
-Card 5.5 shows a dimmed `—` when the free cash flow or the interest expense
+Cards 5.3 and 5.4 open on the total: the liabilities and the equity. A
+switch above the chart, or a click on a bar, a slice or a legend entry of a
+side, shows the parts of that side. The parts of the liabilities are the
+accounts payable, the debt due within a year, the other current liabilities,
+the long-term debt, and the other non-current liabilities. The parts of the
+equity are the paid-in capital and other, the retained earnings, and the
+other comprehensive income. A part named "other" is the rest of its whole
+after the parts that the file holds. The debt due within a year is the
+long-term debt with its current maturities less the long-term debt. The
+liabilities stack, since no part of them can be negative. The total and the
+equity draw side by side, since equity and its parts can be negative. Card
+5.4 shows the latest fiscal year first, and a stepper moves one fiscal year
+back or ahead.
+Card 5.6 shows a dimmed `—` when the free cash flow or the interest expense
 is missing, or when the interest expense is not above zero. Its "Data" table
 adds both amounts under the multiple.
 The tab shows no share classes until the company file holds them.

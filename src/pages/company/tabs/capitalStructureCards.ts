@@ -151,7 +151,7 @@ export function longTermDebtCard(file: CompanyFile): CapitalCard {
 }
 
 /**
- * Returns card 5.4, the interest expense of each fiscal year of the file. A
+ * Returns card 5.5, the interest expense of each fiscal year of the file. A
  * year in which the company did not tag the line draws no bar.
  */
 export function interestExpenseCard(file: CompanyFile): CapitalCard {
@@ -159,7 +159,7 @@ export function interestExpenseCard(file: CompanyFile): CapitalCard {
 	const span = periodSpan(annual.periods);
 	const name = "Interest expense";
 	return {
-		number: "5.4",
+		number: "5.5",
 		title: "Interest Expense",
 		caption: [
 			span === "" ? "Each fiscal year" : `Each fiscal year, ${span}`,
@@ -181,7 +181,7 @@ export function interestExpenseCard(file: CompanyFile): CapitalCard {
 }
 
 /**
- * Returns card 5.5, the free cash flow of each fiscal year as a multiple of
+ * Returns card 5.6, the free cash flow of each fiscal year as a multiple of
  * its interest expense. The multiple is `null` when either value is missing,
  * or when the interest expense is not above zero. The "Data" table adds both
  * amounts under the multiple.
@@ -203,7 +203,7 @@ export function interestCoverageCard(file: CompanyFile): CapitalCard {
 		format: amount,
 	});
 	return {
-		number: "5.5",
+		number: "5.6",
 		title: "Free Cash Flow Over Interest Expense",
 		caption: [
 			span === "" ? "Each fiscal year" : `Each fiscal year, ${span}`,

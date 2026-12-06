@@ -31,9 +31,10 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Capital structure cards 5.1 and 5.2 on the gold company files. Apple tags
- * every bucket of the ladder. NVIDIA tags none, so card 5.1 shows one line.
- * Each company shows in both themes at 1280 px and at 390 px.
+ * Capital structure on the gold company files. Apple tags every bucket of the
+ * ladder. NVIDIA tags none, so card 5.1 shows one line. Each company shows in
+ * both themes at 1280 px and at 390 px. Cards 5.3 and 5.4 open the parts of a
+ * side on a click.
  */
 const meta: Meta<typeof CapitalStructurePanel> = {
 	title: "Pages/CompanyPage/CapitalStructurePanel",
@@ -65,8 +66,10 @@ export const Apple: Story = {
 		const expectedResult = [
 			"5.1 Debt Maturity Ladder",
 			"5.2 Long-Term Debt",
-			"5.4 Interest Expense",
-			"5.5 Free Cash Flow Over Interest Expense",
+			"5.3 Liabilities and Equity",
+			"5.4 Liabilities and Equity in One Year",
+			"5.5 Interest Expense",
+			"5.6 Free Cash Flow Over Interest Expense",
 		];
 
 		const result = within(canvasElement)
@@ -127,6 +130,102 @@ export const AppleOnPhone: Story = {
 /** Apple at 390 px, in the dark theme. */
 export const AppleOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
+};
+
+/** The names in the legend of a card. */
+function legendNames(card: HTMLElement): string[] {
+	return [...card.querySelectorAll("[data-slot=series-legend] li")].map(
+		(entry) => entry.textContent ?? "",
+	);
+}
+
+/** Play test: Apple at 1280 px. A click on a bar of liabilities in card 5.3 opens their parts. */
+export const AppleLiabilityParts: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.3 Liabilities and Equity",
+		});
+		const bar = await waitFor(() => {
+			const mark = card.querySelector('[data-period="5"][data-series="0"]');
+			if (!mark) throw new Error("The bar of FY2026 has not drawn");
+			return mark;
+		});
+
+		const expectedResult = [
+			"Accounts payable",
+			"Debt due within a year",
+			"Other current liabilities",
+			"Long-term debt",
+			"Other non-current liabilities",
+		];
+
+		const { left, top, width, height } = bar.getBoundingClientRect();
+		// A click from `userEvent` carries no coordinates, and the chart picks a bar by them.
+		bar.dispatchEvent(
+			new MouseEvent("click", {
+				bubbles: true,
+				clientX: left + width / 2,
+				clientY: top + height / 2,
+			}),
+		);
+		const result = await waitFor(() => {
+			const names = legendNames(card);
+			if (names.length !== 5) throw new Error("The parts have not drawn");
+			return names;
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px, in the dark theme. Two steps back on card 5.4 show FY2024. */
+export const AppleRingYear: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.4 Liabilities and Equity in One Year",
+		});
+
+		const expectedResult = "$365.0B";
+
+		const previous = within(card).getByRole("button", {
+			name: "Previous fiscal year",
+		});
+		await userEvent.click(previous);
+		await userEvent.click(previous);
+		const result = card.querySelector("[data-slot=parts-donut] p")?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: Apple at 390 px. The "Equity" entry of the legend of card 5.4 opens the parts of equity. */
+export const AppleRingEquityOnPhone: Story = {
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.4 Liabilities and Equity in One Year",
+		});
+
+		const expectedResult = [
+			"Paid-in capital and other",
+			"Retained earnings",
+			"Other comprehensive income",
+		];
+
+		const ring = card.querySelector<HTMLElement>("[data-slot=parts-donut]");
+		if (!ring) throw new Error("Card 5.4 draws no ring");
+
+		await userEvent.click(
+			within(ring).getByRole("button", { name: /^Equity/ }),
+		);
+		const result = [...ring.querySelectorAll("li span.flex-1")].map(
+			(name) => name.textContent,
+		);
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /** Play test: NVIDIA at 1280 px, in the light theme. Card 5.1 says that the file holds no ladder. */
