@@ -78,7 +78,7 @@ describe("formatPercentTick", () => {
 });
 
 describe("cardText", () => {
-	it("should join the span and the unit in the caption, and the name and the span in the label, when the span holds periods", () => {
+	it("should join the span and the unit in the caption, and the name and the span in the label, when the span is not empty", () => {
 		const expectedResult = {
 			caption: "FY2014 to FY2026 · USD",
 			label: "Margins, FY2014 to FY2026",
