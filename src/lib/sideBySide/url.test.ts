@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
 	DEFAULT_SIDE_BY_SIDE_VIEW,
 	type MainTickerLookup,
+	mainTickerLookup,
 	parseSideBySideQuery,
 	type SideBySideView,
 	writeSideBySideQuery,
@@ -301,5 +302,28 @@ describe("round trip of the examples of DESIGN.md §9", () => {
 		const result = parseSideBySideQuery(writeSideBySideQuery(view), lookup);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("mainTickerLookup", () => {
+	const listings = [
+		{ cik: "0000320193", name: "Apple Inc.", tickers: ["AAPL"] },
+		{ cik: "0001652044", name: "Alphabet Inc.", tickers: ["GOOGL", "GOOG"] },
+	];
+
+	it("should find the main ticker when given a second ticker in lower case", () => {
+		const expectedResult = "GOOGL";
+
+		const result = mainTickerLookup(listings)("goog");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when no company has the ticker", () => {
+		const expectedResult = null;
+
+		const result = mainTickerLookup(listings)("ZZZZ");
+
+		expect(result).toBe(expectedResult);
 	});
 });

@@ -9,7 +9,7 @@ import {
 import { useNavigate } from "react-router";
 
 import SearchBar from "@/components/SearchBar";
-import { useCompanyListings } from "@/hooks/useCompanyListings";
+import { useCompanyList } from "@/hooks/useCompanyList";
 import { companyPath, matchCompanies, pageTicker } from "@/lib/company/search";
 import type { CompanyListing } from "@/lib/company/source";
 import { cn } from "@/lib/utils";
@@ -21,9 +21,10 @@ const LABEL = "Search by ticker or company";
  * The search of the home page. It finds a company in `companies.json` by
  * ticker or by name and opens its company page.
  *
- * The field is a combobox over the `SearchBar`. The first input loads the
- * company list through the nearest `CompanySourceProvider`, so the page asks
- * for no file before the visitor types. Below the field, one panel shows a
+ * The field is a combobox over the `SearchBar`. It reads the company list
+ * through the list source of the nearest `CompanySourceProvider`, which
+ * requests `companies.json` once per page load. Below the field, one panel
+ * shows a
  * loading line, an error line, a no-match line, or up to eight matches.
  *
  * The arrow keys move through the matches, Enter opens the active match or
@@ -38,9 +39,8 @@ function HomeSearch() {
 	const [query, setQuery] = useState("");
 	const [open, setOpen] = useState(false);
 	const [activeIndex, setActiveIndex] = useState(-1);
-	const [requested, setRequested] = useState(false);
 	const [enterPending, setEnterPending] = useState(false);
-	const { state, retry } = useCompanyListings(requested);
+	const { state, retry } = useCompanyList();
 	const matches = useMemo(
 		() =>
 			state.status === "loaded" ? matchCompanies(state.listings, query) : [],
@@ -121,7 +121,6 @@ function HomeSearch() {
 					setOpen(true);
 					setActiveIndex(-1);
 					setEnterPending(false);
-					setRequested(true);
 					if (state.status === "failed") retry();
 				}}
 				onKeyDown={onKeyDown}

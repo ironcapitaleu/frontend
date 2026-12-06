@@ -7,7 +7,11 @@ import {
 	MissingCompany,
 } from "./errors";
 import { parseCompanyFile } from "./parseCompanyFile";
-import type { CompanyListing, CompanySource } from "./source";
+import type {
+	CompanyListSource,
+	CompanyListing,
+	CompanySource,
+} from "./source";
 
 /** The path under which the site serves the gold files. */
 export const GOLD_FILES_URL = "/data";
@@ -24,23 +28,24 @@ export interface FileCompanySourceOptions {
 }
 
 /**
- * The {@link CompanySource} that reads the gold files. It resolves the ticker
- * or the CIK to a CIK through `companies.json`, then reads
+ * The {@link CompanySource} and {@link CompanyListSource} that read the gold
+ * files. It lists the companies of `companies.json`, and loads a company by
+ * resolving its ticker or its CIK to a CIK there, then reading
  * `companies/{cik}.json`.
  *
  * One source requests `companies.json` once and keeps the list for every
- * later load and for `listCompanies`. A failed request keeps nothing, so the
- * next call asks again. Create one source per page load, at module scope.
+ * later load. A failed request keeps nothing, so the next load asks again.
+ * Create one source per page load, at module scope.
  */
 export function fileCompanySource({
 	baseUrl = GOLD_FILES_URL,
 	fetchFile = (input) => fetch(input),
-}: FileCompanySourceOptions = {}): CompanySource {
-	let companyList: Promise<CompanyList> | null = null;
-	const loadCompanyList = (): Promise<CompanyList> => {
+}: FileCompanySourceOptions = {}): CompanySource & CompanyListSource {
+	let companyList: Promise<ListedFile> | null = null;
+	const loadCompanyList = (): Promise<ListedFile> => {
 		if (companyList === null) {
 			companyList = requestJson(`${baseUrl}/companies.json`, fetchFile).then(
-				(json) => indexCompanyList(parseCompanyList(json)),
+				readListedFile,
 			);
 			companyList.catch(() => {
 				companyList = null;
@@ -49,6 +54,7 @@ export function fileCompanySource({
 		return companyList;
 	};
 	return {
+		list: async () => (await loadCompanyList()).listings,
 		load: async (ticker: Ticker): Promise<CompanyFile> => {
 			const cik = (await loadCompanyList()).ciks.get(ticker.value);
 			if (cik === undefined) {
@@ -58,59 +64,69 @@ export function fileCompanySource({
 				await requestJson(`${baseUrl}/companies/${cik}.json`, fetchFile),
 			);
 		},
-		listCompanies: async (): Promise<readonly CompanyListing[]> =>
-			(await loadCompanyList()).listings,
 	};
 }
 
-/** The parsed `companies.json`, with an index from each symbol to its CIK. */
-interface CompanyList {
-	readonly listings: readonly CompanyListing[];
-	/** The CIK of each company, by every ticker of the company in upper case and by the CIK itself. */
-	readonly ciks: ReadonlyMap<string, string>;
-}
+/** The CIK of each company, by every ticker of the company in upper case and by the CIK itself. */
+type CompanyList = ReadonlyMap<string, string>;
 
-function indexCompanyList(listings: readonly CompanyListing[]): CompanyList {
-	const ciks = new Map<string, string>();
-	for (const { cik, tickers } of listings) {
-		ciks.set(cik, cik);
-		for (const ticker of tickers) {
-			ciks.set(ticker.toUpperCase(), cik);
-		}
-	}
-	return { listings, ciks };
+/** `companies.json` as the adapter keeps it: the CIKs by ticker, and the listings. */
+interface ListedFile {
+	readonly ciks: CompanyList;
+	readonly listings: readonly CompanyListing[];
 }
 
 /**
- * Reads the `cik`, `name` and `tickers` columns of a parsed `companies.json`,
- * schema version 2, into one listing per company.
+ * Reads the `cik` and `tickers` columns of a parsed `companies.json`, schema
+ * version 2, into a map from each ticker, and from each CIK, to the CIK. It
+ * checks the whole file, `name` included.
  *
  * @throws InvalidCompanyList when the file does not match its schema.
  */
-export function parseCompanyList(json: unknown): readonly CompanyListing[] {
+export function parseCompanyList(json: unknown): CompanyList {
+	return readListedFile(json).ciks;
+}
+
+/**
+ * Reads the `cik`, `name` and `tickers` columns of a parsed `companies.json`, schema
+ * version 2, into one listing per company. The tickers turn upper case.
+ *
+ * @throws InvalidCompanyList when the file does not match its schema.
+ */
+export function parseCompanyListings(json: unknown): CompanyListing[] {
+	return [...readListedFile(json).listings];
+}
+
+/** Checks a parsed `companies.json` once, and reads its CIKs by ticker and its listings. */
+function readListedFile(json: unknown): ListedFile {
 	const file = readObject(json, "the file");
 	if (file.schema_version !== SCHEMA_VERSION) {
 		throw new InvalidCompanyList(`schema_version is not ${SCHEMA_VERSION}`);
 	}
 	const columns = readObject(file.columns, "columns");
 	const ciks = readColumn(columns, "cik", isCik, "a CIK of ten digits");
-	const names = readColumn(columns, "name", isText, "a text");
 	const tickers = readColumn(columns, "tickers", isTickers, "a list of texts");
-	for (const [name, column] of [
-		["name", names],
+	const names = readColumn(columns, "name", isText, "a text");
+	for (const [label, column] of [
 		["tickers", tickers],
+		["name", names],
 	] as const) {
 		if (column.length !== ciks.length) {
 			throw new InvalidCompanyList(
-				`columns.${name} has ${column.length} of ${ciks.length} entries`,
+				`columns.${label} has ${column.length} of ${ciks.length} entries`,
 			);
 		}
 	}
-	return ciks.map((cik, index) => ({
-		cik,
-		name: names[index],
-		tickers: tickers[index],
-	}));
+	const list = new Map<string, string>();
+	const listings = ciks.map((cik, index) => {
+		const upper = tickers[index].map((ticker) => ticker.toUpperCase());
+		list.set(cik, cik);
+		for (const ticker of upper) {
+			list.set(ticker, cik);
+		}
+		return { cik, name: names[index], tickers: upper };
+	});
+	return { ciks: list, listings };
 }
 
 async function requestJson(
@@ -167,9 +183,12 @@ function isCik(entry: unknown): entry is string {
 }
 
 function isText(entry: unknown): entry is string {
-	return typeof entry === "string" && entry.length > 0;
+	return typeof entry === "string";
 }
 
 function isTickers(entry: unknown): entry is readonly string[] {
-	return Array.isArray(entry) && entry.every(isText);
+	return (
+		Array.isArray(entry) &&
+		entry.every((ticker) => typeof ticker === "string" && ticker.length > 0)
+	);
 }

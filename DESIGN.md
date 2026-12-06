@@ -1033,8 +1033,9 @@ These parts stay off the page until their data exists.
 > [ADR 0007](./docs/adr/0007-side-by-side-color-slots.md) records why the
 > page holds its companies in five color slots.
 > [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md) records
-> why a focus fades the other companies. The page is not built yet. The
-> build tickets of the MVP Integration epic build it.
+> why a focus fades the other companies. `SideBySidePage` in
+> `src/pages/public/` draws regions 1 to 5 and the states. The build tickets
+> of the MVP Integration epic build the rest.
 
 Side by Side puts up to five companies on one chart and follows one figure over
 the years. The page is product machinery, so the modern pole leads. The
@@ -1085,7 +1086,8 @@ The page reads two kinds of gold file
 in `ironcapitaleu/arkad`, accessed 2026-12-04, defines their fields):
 
 - `companies.json`, to resolve the tickers of the URL to CIKs and to name the
-  chips before any company file arrives.
+  chips before any company file arrives. The page reads it through the
+  `CompanyListSource` port and the hook `useCompanyList`.
 - `companies/{cik}.json`, one file per chosen company. A file with a
   `schema_version` that the reader does not know counts as a failed file.
 
@@ -1094,7 +1096,7 @@ Injection & Ports") and needs only the `annual` and `quarterly` blocks of
 `financials`. The hook `useComparisonSeries` loads the company of each slot,
 all in parallel and each once until `retry` asks for it again.
 `toComparisonCompany` in `src/lib/sideBySide/series.ts` maps each file to the
-series of the metrics. No page calls the hook yet:
+series of the metrics:
 
 | Metric | Gold field |
 | ------ | ---------- |
@@ -1158,12 +1160,12 @@ The page has these regions, from top to bottom:
 These rules hold for the charts of this page. Where they differ from the
 chart rules of §3, §6, and §8, they win on this page: the log scale leaves
 out values of 0 or less, the slots can skip a color, the small charts carry no
-legend, the tooltip shows one period per company, and the direct labels follow
-"Direct labels" below.
+legend, the tooltip shows one period per company, and the main chart carries
+a readout strip in place of direct labels (see "A readout strip" below).
 
 `ComparisonLineChart` in `src/components/sideBySide/` draws the main chart by
 these rules, and `comparisonTable` in `comparisonChart.ts` builds its "Data"
-table for `ChartCard`. No page uses it yet.
+table for `ChartCard`.
 
 - **Every metric draws as a line,** amounts too. Five companies over eleven
   years make 55 bars, which no reader can follow as five series.
@@ -1173,11 +1175,19 @@ table for `ChartCard`. No page uses it yet.
   that ends in December. The page never moves a period to another year.
 - **The tooltip shows one period per company:** the period whose end lies
   nearest the pointer, within half a period. A tie takes the earlier period.
-  Each row names the end date of its period, such as "ended 2025-09-27". Half
+  Each row names the end date of its period, such as "2025-09-27". Half
   a period is 185.5 days for a year and 49 days for a quarter: half of a
   53-week year and of a 14-week quarter. A company with no period end that
-  near takes no row. The hairline follows the pointer and does not snap,
-  because the companies share no period. The keyboard moves through the
+  near takes no row. The tooltip is a grid of rows pinned to the top of the
+  plot, on the half away from the pointer, under a title that names the month of the
+  pointer, such as "Nearest fiscal year ends to July 2024". Its columns are
+  the name, the end date in mono, and the value in mono. A dashed hairline in
+  `muted-foreground` follows the pointer and does not snap, because the
+  companies share no period. Below 768 px the tooltip sits under the plot at
+  full width, so it never covers the points it names. Its slot keeps the
+  height of a tooltip with a row per company, so the page under the chart
+  never moves. While no date is picked, a muted hint in the slot reads
+  "Tap the chart to read a year", or "a quarter". The keyboard moves through the
   period ends of every company, oldest first.
   [ADR 0013](./docs/adr/0013-line-tooltip-shows-the-whole-period.md),
   Amendment 1, records why.
@@ -1198,12 +1208,14 @@ table for `ChartCard`. No page uses it yet.
   A new company takes the lowest free slot.
 - **Five slots, five colors.** The page never shows a sixth company, so no
   series folds into a group.
-- **Color never names a company alone.** The legend and the direct labels
-  name every line of the main chart, and the tooltip names the lines of every
-  chart.
-- **Direct labels name the company** at the end of its line, at least 16 px
-  apart. Each line with a drawn value takes a label, because the latest
-  periods of the companies end in different months. On a phone, a label is the ticker.
+- **Color never names a company alone.** The readout strip names every line
+  of the main chart, and the tooltip names the lines of every chart.
+- **A readout strip is the legend of the main chart.** It sits above the plot,
+  for one company too, under the muted line "Latest fiscal year" or "Latest
+  quarter". Each company shows its swatch and name, its latest value in mono,
+  and the end date of that period. A company with no value reads "no value".
+  The strip does not change under the pointer, so it never repeats the
+  tooltip. The main chart carries no direct labels.
 - **One focus holds for the whole page.** The chips, the legend of the main
   chart, and `focus` in the URL show the same focus. The main chart, the three
   small charts, and the rows of the table fade the other companies. A preview
@@ -1236,9 +1248,12 @@ desktop and fewer on a narrow window.
   and the caption "Loading 2 of 3 companies", with `aria-busy`. The table rows
   show as `muted` bars. The chart draws once every file has loaded or failed,
   so the axis does not jump.
-- **One company.** One line, with a direct label and no legend.
+- **One company.** One line, with the readout strip above it.
 - **A failed file.** The chip keeps its slot and its color, reads "Could not
   load" in `destructive`, and offers "Retry". The other companies draw.
+- **A company with no file.** `companies.json` lists the company, but its
+  file is missing. The chip reads "Could not load" as a failed file does, and
+  offers no "Retry".
 - **An unknown ticker.** A dashed chip reads "Unknown ticker" with the ticker
   in mono. The entry holds its slot and draws no line. A new company skips
   that slot. Removing the chip frees the slot and cleans the URL.

@@ -85,7 +85,7 @@ export const TwoCompaniesLight: Story = {
 	globals: { theme: "light" },
 };
 
-/** One company: one line with a direct label and no legend. */
+/** One company: one line, with the readout strip above it. */
 export const OneCompany: Story = {
 	args: { lines: linesOf(["AAPL"], "revenue") },
 };
@@ -96,10 +96,75 @@ export const OneCompanyLight: Story = {
 	globals: { theme: "light" },
 };
 
-/** The direct labels are tickers, as on a phone. */
-export const ShortLabels: Story = {
-	args: { shortLabels: true },
+/**
+ * Play test: the strip and the plot at a phone width. The keyboard opens the
+ * tooltip, which sits under the plot, so it covers no point it names. Its slot
+ * keeps its height, so the page under the chart stays still. A hint fills the
+ * slot until the tooltip opens. The first stop
+ * names two companies, so the tooltip is shorter than its slot and keeps the
+ * height of its own rows.
+ */
+export const Phone: Story = {
 	globals: { viewport: { value: "mobile1" } },
+	play: async ({ canvasElement, step }) => {
+		const chart = canvasElement.querySelector<HTMLElement>(
+			'[data-slot="comparison-line-chart"]',
+		);
+		if (!chart)
+			throw new Error("[MissingChart] The comparison chart did not render");
+		const heightBefore = chart.offsetHeight;
+		const hintBefore = canvasElement.querySelector(
+			'[data-slot="comparison-tooltip-hint"]',
+		)?.textContent;
+		await userEvent.tab();
+		const tooltip = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'[data-slot="comparison-tooltip"]',
+			);
+			if (!found) throw new Error();
+			return found;
+		});
+
+		await step("the tooltip sits under the plot", async () => {
+			const expectedResult = "static";
+
+			const result = getComputedStyle(tooltip).position;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the hint fills the slot before the tooltip opens", async () => {
+			const expectedResult = "Tap the chart to read a year";
+
+			const result = hintBefore;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the chart keeps its height", async () => {
+			const expectedResult = heightBefore;
+
+			const result = chart.offsetHeight;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		const reserveRows = canvasElement.querySelectorAll(
+			'[data-slot="comparison-tooltip-reserve"] dt',
+		).length;
+		if (tooltip.querySelectorAll("dt").length >= reserveRows)
+			throw new Error(
+				"[UnexpectedFixture] The first stop must name fewer companies than the slot holds",
+			);
+		await step("the tooltip keeps the height of its rows", async () => {
+			const slot = tooltip.parentElement?.offsetHeight ?? 0;
+			const expectedResult = true;
+
+			const result = tooltip.offsetHeight < slot;
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
 };
 
 /**
@@ -320,7 +385,9 @@ async function tooltipEnds(canvasElement: HTMLElement, marker: string) {
 			'[data-slot="comparison-tooltip"]',
 		);
 		if (!tooltip?.textContent?.includes(marker)) throw new Error();
-		return [...tooltip.querySelectorAll("dt")].map((row) => row.textContent);
+		return [...tooltip.querySelectorAll("dt")].map(
+			(name) => `${name.textContent} ${name.nextElementSibling?.textContent}`,
+		);
 	});
 }
 
@@ -334,16 +401,55 @@ export const NearestPeriod: Story = {
 	play: async ({ canvasElement }) => {
 		pointAtDate(canvasElement, "2025-08-15");
 		const expectedResult = [
-			"Apple Inc.ended 2025-09-27",
-			"MICROSOFT CORPended 2025-06-30",
-			"Alphabet Inc.ended 2025-12-31",
-			"AMAZON COM INCended 2025-12-31",
-			"NVIDIA CORPended 2026-01-25",
+			"Apple Inc. 2025-09-27",
+			"MICROSOFT CORP 2025-06-30",
+			"Alphabet Inc. 2025-12-31",
+			"AMAZON COM INC 2025-12-31",
+			"NVIDIA CORP 2026-01-25",
 		];
 
 		const result = await tooltipEnds(canvasElement, "2026-01-25");
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Waits until the tooltip is pinned to the given side of the plot, and returns that side. */
+async function tooltipSide(canvasElement: HTMLElement, side: "left" | "right") {
+	return waitFor(() => {
+		const tooltip = canvasElement.querySelector<HTMLElement>(
+			'[data-slot="comparison-tooltip"]',
+		);
+		const found = tooltip?.style.left === "" ? "right" : "left";
+		if (!tooltip || found !== side) throw new Error();
+		return found;
+	});
+}
+
+/**
+ * Play test: the tooltip sits on the half of the plot away from the pointer.
+ * The pointer in 2025 puts it on the left, and the pointer in 2017 on the
+ * right.
+ */
+export const TooltipSide: Story = {
+	play: async ({ canvasElement, step }) => {
+		await step("the pointer on the right half", async () => {
+			pointAtDate(canvasElement, "2025-08-15");
+			const expectedResult = "left";
+
+			const result = await tooltipSide(canvasElement, "left");
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the pointer on the left half", async () => {
+			pointAtDate(canvasElement, "2017-06-30");
+			const expectedResult = "right";
+
+			const result = await tooltipSide(canvasElement, "right");
+
+			await expect(result).toBe(expectedResult);
+		});
 	},
 };
 
@@ -355,13 +461,46 @@ export const NoPeriodNearby: Story = {
 	play: async ({ canvasElement }) => {
 		pointAtDate(canvasElement, "2016-03-15");
 		const expectedResult = [
-			"MICROSOFT CORPended 2016-06-30",
-			"NVIDIA CORPended 2016-01-31",
+			"MICROSOFT CORP 2016-06-30",
+			"NVIDIA CORP 2016-01-31",
 		];
 
 		const result = await tooltipEnds(canvasElement, "2016-01-31");
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Apple's revenue without its fiscal years 2019 to 2021, so no period ends near 2020. */
+const APPLE_WITH_GAP = linesOf(["AAPL"], "revenue").map((line) => ({
+	...line,
+	points: line.points.filter(
+		({ periodEnd }) => periodEnd < "2019-01-01" || periodEnd > "2022-01-01",
+	),
+}));
+
+/**
+ * Play test: a pointer in a gap where no period ends nearby opens no tooltip,
+ * and the hint does not come back to ask for a tap again.
+ */
+export const NoPeriodInGap: Story = {
+	args: {
+		lines: APPLE_WITH_GAP,
+		label: "Revenue, with fiscal years 2019 to 2021 left out",
+	},
+	play: async ({ canvasElement }) => {
+		pointAtDate(canvasElement, "2020-09-01");
+		const expectedResult = null;
+
+		const result = await waitFor(() => {
+			const hint = canvasElement.querySelector(
+				'[data-slot="comparison-tooltip-hint"]',
+			);
+			if (hint) throw new Error();
+			return canvasElement.querySelector('[data-slot="comparison-tooltip"]');
+		});
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
@@ -377,8 +516,8 @@ export const Keyboard: Story = {
 			"Tab shows NVIDIA's year that ended in January 2016",
 			async () => {
 				const expectedResult = [
-					"MICROSOFT CORPended 2016-06-30",
-					"NVIDIA CORPended 2016-01-31",
+					"MICROSOFT CORP 2016-06-30",
+					"NVIDIA CORP 2016-01-31",
 				];
 
 				const result = await tooltipEnds(canvasElement, "2016-01-31");
@@ -392,11 +531,11 @@ export const Keyboard: Story = {
 			async () => {
 				await userEvent.keyboard("{ArrowRight}");
 				const expectedResult = [
-					"Apple Inc.ended 2016-09-24",
-					"MICROSOFT CORPended 2016-06-30",
-					"Alphabet Inc.ended 2016-12-31",
-					"AMAZON COM INCended 2016-12-31",
-					"NVIDIA CORPended 2016-01-31",
+					"Apple Inc. 2016-09-24",
+					"MICROSOFT CORP 2016-06-30",
+					"Alphabet Inc. 2016-12-31",
+					"AMAZON COM INC 2016-12-31",
+					"NVIDIA CORP 2016-01-31",
 				];
 
 				const result = await tooltipEnds(canvasElement, "2016-09-24");

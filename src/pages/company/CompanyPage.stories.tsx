@@ -11,7 +11,6 @@ import CompanyPage from "./CompanyPage";
 
 /** A source that never answers, so the page stays in its loading state. */
 const neverAnsweringSource: CompanySource = {
-	listCompanies: async () => [],
 	load: () => new Promise(() => {}),
 };
 const loadedSource = alwaysLoadedCompanySource();

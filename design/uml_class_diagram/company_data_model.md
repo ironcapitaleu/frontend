@@ -155,15 +155,19 @@ STA-224 writes the errors in `src/lib/company/errors.ts`, on the model of
 `CompanySource` is a second port. `load` returns the five sections of
 `CompanyFile`
 ([ADR 0005](../../docs/adr/0005-company-page-on-the-company-file.md)).
-`listCompanies` returns one `CompanyListing` per company of `companies.json`,
-for the home search.
+The `CompanyListSource` port has `list`, which returns one `CompanyListing`
+per company of `companies.json`, for the home search and the Side by Side
+page.
 
 ```mermaid
 classDiagram
     class CompanySource {
         <<interface>>
         +load(ticker: Ticker) Promise~CompanyFile~
-        +listCompanies() Promise~CompanyListing[]~
+    }
+    class CompanyListSource {
+        <<interface>>
+        +list() Promise~CompanyListing[]~
     }
     class CompanyListing {
         +cik: string
@@ -188,8 +192,9 @@ classDiagram
         +column: string
     }
     CompanySource <|.. fileCompanySource
+    CompanyListSource <|.. fileCompanySource
     CompanySource ..> Ticker : takes
-    CompanySource ..> CompanyListing : lists
+    CompanyListSource ..> CompanyListing : lists
     CompanySource ..> MissingCompany : rejects with
     CompanySource ..> FailedCompanyRequest : rejects with
     CompanySource ..> InvalidCompanyList : rejects with
@@ -202,8 +207,8 @@ classDiagram
 `companies.json`
 ([ADR 0018](../../docs/adr/0018-company-page-by-cik.md)), then parses `companies/{cik}.json` with `parseCompanyFile`.
 Both files are at schema version 2, and the source rejects any other version.
-It requests `companies.json` once per source, for `load` and `listCompanies`
-alike. `useCompanyListings` reads the list for `HomeSearch`, and
+It requests `companies.json` once per source, for `load` and `list` alike.
+`useCompanyList` reads the list for `HomeSearch`, and
 `matchCompanies` in `src/lib/company/search.ts` picks the matches.
 `useCompanyFile` reads through the source of `CompanySourceProvider` and maps
 the rejection to the same page states as `useCompany`.

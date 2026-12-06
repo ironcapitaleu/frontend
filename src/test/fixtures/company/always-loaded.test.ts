@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { MissingCompany } from "../../../lib/company/errors";
 import { Ticker } from "../../../lib/domain/ticker";
-import { alwaysLoadedCompanySource } from "./always-loaded";
+import {
+	alwaysLoadedCompanyListSource,
+	alwaysLoadedCompanySource,
+} from "./always-loaded";
 
 describe("alwaysLoadedCompanySource", () => {
 	it("should resolve the company of the main ticker when loaded with a fixture ticker", async () => {
@@ -35,14 +38,16 @@ describe("alwaysLoadedCompanySource", () => {
 
 		await expect(result).rejects.toEqual(expectedResult);
 	});
+});
 
-	it("should list the six fixture companies when asked for the list", async () => {
-		const source = alwaysLoadedCompanySource();
+describe("alwaysLoadedCompanyListSource", () => {
+	it("should list the main tickers of the six fixture companies when it lists the companies", async () => {
+		const source = alwaysLoadedCompanyListSource();
 
-		const expectedResult = 6;
+		const expectedResult = ["AAPL", "MSFT", "AMZN", "NVDA", "META", "GOOGL"];
 
-		const result = (await source.listCompanies()).length;
+		const result = (await source.list()).map(({ tickers }) => tickers[0]);
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 });

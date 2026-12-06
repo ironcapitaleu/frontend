@@ -268,7 +268,6 @@ describe("StockScreener", () => {
 		const asked: string[] = [];
 		const files = alwaysLoadedCompanySource();
 		const companySource: CompanySource = {
-			listCompanies: async () => [],
 			load: (ticker) => {
 				asked.push(ticker.value);
 				return files.load(ticker);

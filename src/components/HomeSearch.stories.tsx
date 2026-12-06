@@ -3,27 +3,33 @@ import { MemoryRouter } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
 
 import { CompanySourceProvider } from "@/contexts/CompanySourceContext";
-import type { CompanySource } from "@/lib/company/source";
-import { alwaysFailingCompanySource } from "@/test/fixtures/company/always-failing";
-import { alwaysLoadedCompanySource } from "@/test/fixtures/company/always-loaded";
+import type { CompanyListSource } from "@/lib/company/source";
+import { alwaysFailingCompanyListSource } from "@/test/fixtures/company/always-failing";
+import {
+	alwaysLoadedCompanyListSource,
+	alwaysLoadedCompanySource,
+} from "@/test/fixtures/company/always-loaded";
 
 import HomeSearch from "./HomeSearch";
 
-/** A source whose list never answers, so the search stays in its loading state. */
-const neverAnsweringSource: CompanySource = {
-	load: () => new Promise(() => {}),
-	listCompanies: () => new Promise(() => {}),
+/** A list source that never answers, so the search stays in its loading state. */
+const neverAnsweringListSource: CompanyListSource = {
+	list: () => new Promise(() => {}),
 };
 
 const loadedSource = alwaysLoadedCompanySource();
+const loadedListSource = alwaysLoadedCompanyListSource();
 
 /**
- * Wraps the story in a router and a `CompanySourceProvider` that holds the
- * `companySource` parameter, or the six gold fixture companies.
+ * Wraps the story in a router and a `CompanySourceProvider` whose list source
+ * is the `companyListSource` parameter, or the six gold fixture companies.
  */
 const withSource: Decorator = (Story, { parameters }) => (
 	<MemoryRouter>
-		<CompanySourceProvider source={parameters.companySource ?? loadedSource}>
+		<CompanySourceProvider
+			source={loadedSource}
+			list={parameters.companyListSource ?? loadedListSource}
+		>
 			<div className="flex min-h-96 justify-center pt-8">
 				<Story />
 			</div>
@@ -49,7 +55,7 @@ const meta: Meta<typeof HomeSearch> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Before the first input: the field alone, and no file requested. */
+/** Before the first input: the field alone. */
 export const Empty: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
@@ -62,7 +68,7 @@ export const Empty: Story = {
 
 /** The list has not loaded yet: one loading line. */
 export const Loading: Story = {
-	parameters: { companySource: neverAnsweringSource },
+	parameters: { companyListSource: neverAnsweringListSource },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.type(canvas.getByRole("combobox"), "a");
@@ -108,7 +114,7 @@ export const NoMatch: Story = {
 
 /** `companies.json` did not load: one error line. */
 export const Failed: Story = {
-	parameters: { companySource: alwaysFailingCompanySource() },
+	parameters: { companyListSource: alwaysFailingCompanyListSource() },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.type(canvas.getByRole("combobox"), "a");

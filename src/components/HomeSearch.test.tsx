@@ -3,9 +3,9 @@ import { Route, Routes, useParams } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import { FailedCompanyRequest } from "../lib/company/errors";
-import type { CompanyListing, CompanySource } from "../lib/company/source";
-import { alwaysLoadedCompanySource } from "../test/fixtures/company/always-loaded";
-import { failingOnceCompanySource } from "../test/fixtures/company/failing-once";
+import type { CompanyListing, CompanyListSource } from "../lib/company/source";
+import { alwaysLoadedCompanyListSource } from "../test/fixtures/company/always-loaded";
+import { failingOnceCompanyListSource } from "../test/fixtures/company/failing-once";
 import { render, screen } from "../test/render";
 import HomeSearch from "./HomeSearch";
 
@@ -16,43 +16,42 @@ function OpenedCompany() {
 }
 
 /** Renders the search on `/`, with a company route that names the opened symbol. */
-function renderSearch(companySource?: CompanySource) {
+function renderSearch(companyListSource?: CompanyListSource) {
 	render(
 		<Routes>
 			<Route path="/" element={<HomeSearch />} />
 			<Route path="/companies/:symbol" element={<OpenedCompany />} />
 		</Routes>,
-		{ companySource },
+		{ companyListSource },
 	);
 	return userEvent.setup();
 }
 
-/** A source whose list holds Apple and one company without a ticker. */
-const withTickerlessCompany: CompanySource = {
-	...alwaysLoadedCompanySource(),
-	listCompanies: async () => [
+/** A list source that holds Apple and one company without a ticker. */
+const withTickerlessCompany: CompanyListSource = {
+	list: async () => [
 		{ cik: "0000320193", name: "Apple Inc.", tickers: ["AAPL"] },
 		{ cik: "0000000002", name: "Apple Hospitality Trust", tickers: [] },
 	],
 };
 
-/** A source whose list waits until the test calls `answer` or `fail`. */
+/** A list source whose list waits until the test calls `answer` or `fail`. */
 function answeredByTest(): {
-	source: CompanySource;
+	source: CompanyListSource;
 	answer: () => void;
 	fail: () => void;
 } {
-	const loaded = alwaysLoadedCompanySource();
+	const loaded = alwaysLoadedCompanyListSource();
 	let answer = () => {};
 	let fail = () => {};
 	const listings = new Promise<readonly CompanyListing[]>((resolve, reject) => {
 		answer = () => {
-			loaded.listCompanies().then(resolve);
+			loaded.list().then(resolve);
 		};
 		fail = () => reject(new FailedCompanyRequest());
 	});
 	return {
-		source: { ...loaded, listCompanies: () => listings },
+		source: { list: () => listings },
 		answer: () => answer(),
 		fail: () => fail(),
 	};
@@ -131,11 +130,8 @@ describe("HomeSearch", () => {
 	});
 
 	it("should load the list again when the visitor types after a failed load", async () => {
-		const user = renderSearch(failingOnceCompanySource());
-		const field = screen.getByRole("combobox");
-		await user.type(field, "a");
-		await screen.findByText(/did not load/);
-		await user.type(field, "apl");
+		const user = renderSearch(failingOnceCompanyListSource());
+		await user.type(screen.getByRole("combobox"), "aapl");
 
 		const expectedResult = "Apple Inc.";
 

@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { FailedCompanyRequest } from "../../../lib/company/errors";
 import { Ticker } from "../../../lib/domain/ticker";
-import { alwaysFailingCompanySource } from "./always-failing";
+import {
+	alwaysFailingCompanyListSource,
+	alwaysFailingCompanySource,
+} from "./always-failing";
 
 describe("alwaysFailingCompanySource", () => {
 	it("should reject with FailedCompanyRequest when loaded with a fixture ticker", async () => {
@@ -14,13 +17,15 @@ describe("alwaysFailingCompanySource", () => {
 
 		await expect(result).rejects.toEqual(expectedResult);
 	});
+});
 
-	it("should reject with FailedCompanyRequest when asked for the list", async () => {
-		const source = alwaysFailingCompanySource();
+describe("alwaysFailingCompanyListSource", () => {
+	it("should reject with FailedCompanyRequest when it lists the companies", async () => {
+		const source = alwaysFailingCompanyListSource();
 
 		const expectedResult = new FailedCompanyRequest();
 
-		const result = source.listCompanies();
+		const result = source.list();
 
 		await expect(result).rejects.toEqual(expectedResult);
 	});
