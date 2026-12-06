@@ -98,8 +98,9 @@ export function periodSpan(periods: readonly FiscalPeriod[]): string {
 
 // Deviation from AGENTS.md, "Codebase-Wide Propagation": the company tabs
 // still import `amountFormat` from here, because open PRs change
-// statementTable.ts and segmentCards.ts. Move those imports to
-// "@/components/screener/format" once they merge, then delete this line.
+// statementTable.ts and segmentCards.ts. Once they merge, move every import
+// of `amountFormat` from "./chartSeries" to "@/components/screener/format",
+// then delete this line.
 export { amountFormat } from "@/components/screener/format";
 
 /** Writes a ratio as a percent, such as `27.6%` for `0.276`. */
