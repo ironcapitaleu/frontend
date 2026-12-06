@@ -112,6 +112,14 @@ describe("Ticker accepted inputs", () => {
 			expect(result).toBe(expectedResult);
 		},
 	);
+
+	it("should accept a CIK of ten digits when the URL names a company without a ticker", () => {
+		const expectedResult = "0000320193";
+
+		const result = Ticker.parse("0000320193").value;
+
+		expect(result).toBe(expectedResult);
+	});
 });
 
 // Table-driven pass/fail cases. Add a row here to check a new ticker. Each row

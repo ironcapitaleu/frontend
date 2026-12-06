@@ -26,6 +26,7 @@ import type { ChartSeriesProps } from "./ChartCard";
 import { PeriodTooltip } from "./PeriodTooltip";
 import {
 	axisLabels,
+	axisLabelText,
 	type BarBox,
 	type PickedBar,
 	markSpan,
@@ -34,6 +35,8 @@ import {
 	NO_VALUES,
 	oldestFirst,
 	type StackPart,
+	PERIOD_GAP,
+	PERIOD_INTERVAL,
 	seriesColor,
 	stackParts,
 	type TooltipRow,
@@ -323,10 +326,13 @@ export function PeriodBarChart({
 						<XAxis
 							dataKey="label"
 							ticks={axisLabels(periods)}
+							interval={PERIOD_INTERVAL}
+							minTickGap={PERIOD_GAP}
 							axisLine={false}
 							tickLine={false}
 							tickMargin={8}
 							tick={AXIS_TEXT}
+							tickFormatter={axisLabelText}
 						/>
 						<YAxis
 							axisLine={false}

@@ -15,7 +15,7 @@ import {
 	formatPercentTick,
 	periodSpan,
 	toChartPeriod,
-} from "./overviewCards";
+} from "./chartSeries";
 import { shareChanges } from "./yearEndShares";
 
 /** One chart card of Shareholder returns, ready to draw. Every card is a bar chart that takes one column of a desktop. */

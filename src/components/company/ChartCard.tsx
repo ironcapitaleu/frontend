@@ -157,11 +157,7 @@ export function ChartCard({
 			{...props}
 		>
 			<CardHeader>
-				<CardTitle>
-					<h2 id={titleId} className="font-serif text-xl font-normal">
-						{number ? `${number} ${title}` : title}
-					</h2>
-				</CardTitle>
+				<CardHeading id={titleId} number={number} title={title} />
 				<CardDescription>{caption}</CardDescription>
 				<CardAction className="flex items-center gap-2">
 					<Button
@@ -191,6 +187,32 @@ export function ChartCard({
 				</SeriesFocusProvider>
 			</CardContent>
 		</Card>
+	);
+}
+
+/**
+ * The numbered serif title of a company card, such as `3.3 Latest Fiscal Year
+ * by Segment` (DESIGN.md §8 "Shared Layout"). `ChartCard`, `CompanyCard` and
+ * a card that is a table use it.
+ */
+export function CardHeading({
+	id,
+	number,
+	title,
+}: {
+	/** The id that the region of the card names itself by. */
+	id: string;
+	/** The card number, such as `4.3`. With no number, the title stands alone. */
+	number?: string;
+	/** The title without its number. */
+	title: string;
+}) {
+	return (
+		<CardTitle>
+			<h2 id={id} className="font-serif text-xl font-normal">
+				{number ? `${number} ${title}` : title}
+			</h2>
+		</CardTitle>
 	);
 }
 
@@ -283,7 +305,12 @@ function ChartDataTable({
 	);
 }
 
-function DataCellText({ cell }: { cell: DataCell }) {
+/**
+ * Writes one cell of a table of figures. A missing value is a dimmed `—`,
+ * and a derived value takes a dotted underline. A screen reader hears "no
+ * value" or ", derived".
+ */
+export function DataCellText({ cell }: { cell: DataCell }) {
 	if (cell.kind === "missing") {
 		return (
 			<>

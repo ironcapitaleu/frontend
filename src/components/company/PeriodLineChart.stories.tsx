@@ -9,6 +9,7 @@ import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
 import { formatInUnit } from "./format";
 import { PeriodLineChart } from "./PeriodLineChart";
+import { axisLabelText } from "./periodChart";
 
 /** The latest 20 quarters, five fiscal years (DESIGN.md §8 "The period window"). */
 const QUARTER_WINDOW = 20;
@@ -16,6 +17,7 @@ const QUARTER_WINDOW = 20;
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
+const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 
 const percent = (value: number) => formatInUnit(value, "percent");
 const shares = (value: number) => formatInUnit(value, "shares");
@@ -156,6 +158,28 @@ const APPLE_SEGMENT_MARGINS: ChartSeriesProps = {
 		),
 };
 
+/**
+ * Card 3.4: Meta operating margin by business segment. Reality Labs loses
+ * more than its revenue every year, so each of its margins passes −100%.
+ */
+const META_SEGMENT_MARGINS: ChartSeriesProps = {
+	periods: toChartPeriods(metaPlatforms.segments.fiscalYears),
+	series: metaPlatforms.segments.segments
+		.filter(({ axis }) => axis === "business")
+		.map((segment) =>
+			percentSeries(
+				segment.member,
+				segment.name,
+				segment.revenue.map((revenue, index) => {
+					const income = segment.operatingIncome[index];
+					return revenue === null || income === null || revenue <= 0
+						? null
+						: income / revenue;
+				}),
+			),
+		),
+};
+
 const meta: Meta<typeof PeriodLineChart> = {
 	title: "Company/PeriodLineChart",
 	component: PeriodLineChart,
@@ -199,11 +223,14 @@ function endLabelChoice(canvasElement: HTMLElement): Promise<string> {
 	});
 }
 
-/** Moves the mouse over the plot, at the x of the period axis label `label`. */
+/**
+ * Moves the mouse over the plot, at the x of the period axis label of
+ * `label`, which the axis writes in short, such as `FY23` for `Q4 FY2023`.
+ */
 function pointAtPeriod(canvasElement: HTMLElement, label: string) {
 	const tick = [
 		...canvasElement.querySelectorAll(".recharts-xAxis-tick-labels text"),
-	].find((text) => text.textContent === label);
+	].find((text) => text.textContent === axisLabelText(label));
 	const plot = canvasElement.querySelector(".recharts-wrapper");
 	if (!tick || !plot) throw new Error(`No period axis label ${label}`);
 	const { left, width } = tick.getBoundingClientRect();
@@ -264,6 +291,36 @@ export const MarginsAtCardWidth: Story = {
 			</div>
 		),
 	],
+};
+
+/**
+ * Play test: Apple's twelve margins at 320 px. The axis prints every third
+ * fiscal year, with even gaps, and always the latest.
+ */
+export const EvenPeriodLabels: Story = {
+	args: { ...APPLE_SEGMENT_MARGINS, label: "Operating margin by segment" },
+	decorators: [
+		(Story) => (
+			<div className="w-[320px]">
+				<Story />
+			</div>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["FY17", "FY20", "FY23", "FY26"];
+
+		const result = await waitFor(() => {
+			const labels = [
+				...canvasElement.querySelectorAll(".recharts-xAxis-tick-labels text"),
+			].map((label) => label.textContent ?? "");
+			if (labels.at(-1) !== "FY26") {
+				throw new Error("The period axis does not end on FY26");
+			}
+			return labels;
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /**
@@ -435,6 +492,41 @@ export const EndLabelsCollide: Story = {
 /** Card 3.4 in the light theme. */
 export const EndLabelsCollideLight: Story = {
 	...EndLabelsCollide,
+	globals: { theme: "light" },
+};
+
+/**
+ * Play test: card 3.4 of Meta with the axis bounded at −100% and 100%. Each
+ * of the seven margins of Reality Labs draws on the lower bound as a
+ * triangle, and the legend names the bound.
+ */
+export const BoundedAxis: Story = {
+	args: {
+		...META_SEGMENT_MARGINS,
+		label: "Operating margin by segment, FY2019 to FY2025",
+		bounds: { low: -1, high: 1 },
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = { triangles: 7, legend: true };
+
+		const result = await waitFor(() => {
+			const triangles = canvasElement.querySelectorAll(
+				'[data-marker="below"]',
+			).length;
+			if (triangles === 0) throw new Error("No marker has drawn yet");
+			return {
+				triangles,
+				legend: within(canvasElement).queryByText(/^Below -100%$/) !== null,
+			};
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Card 3.4 of Meta with a bounded axis, in the light theme. */
+export const BoundedAxisLight: Story = {
+	...BoundedAxis,
 	globals: { theme: "light" },
 };
 

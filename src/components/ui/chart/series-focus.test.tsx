@@ -150,6 +150,24 @@ describe("useSeriesFocus", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should name every series as pressed when a focus from outside names every series", () => {
+		const expectedResult = KEYS;
+
+		const { result: hook } = renderHook(() => useSeriesFocus(KEYS), {
+			wrapper: ({ children }) => (
+				<SeriesFocusProvider
+					keys={KEYS}
+					focus={["nvidia", "apple", "microsoft"]}
+				>
+					{children}
+				</SeriesFocusProvider>
+			),
+		});
+		const result = hook.current.named;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should clear the focus when clear is called", () => {
 		const expectedResult: string[] = [];
 

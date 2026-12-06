@@ -36,7 +36,12 @@ const meta: Meta<typeof ShareholderReturnsPanel> = {
 	title: "Pages/CompanyPage/ShareholderReturnsPanel",
 	component: ShareholderReturnsPanel,
 	tags: ["autodocs"],
-	args: { tab: COMPANY_TABS[3], file: apple, period: "annual" },
+	args: {
+		tab: COMPANY_TABS[3],
+		file: apple,
+		period: "annual",
+		periodSwitch: null,
+	},
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
