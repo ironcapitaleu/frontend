@@ -1,6 +1,7 @@
 import * as a11yAddonAnnotations from "@storybook/addon-a11y/preview";
 import { setProjectAnnotations } from "@storybook/react-vite";
 import { afterEach, beforeEach, vi } from "vitest";
+import { GOLD_FILES_URL } from "../src/lib/company/fileCompanySource";
 import * as projectAnnotations from "./preview";
 
 // Supabase reads these at module load and throws when they are absent, so any
@@ -10,19 +11,19 @@ import * as projectAnnotations from "./preview";
 vi.stubEnv("VITE_SUPABASE_URL", "https://stub.supabase.co");
 vi.stubEnv("VITE_SUPABASE_ANON_KEY", "stub-anon-key");
 
-/** The path under which the site serves the gold files. */
-const GOLD_FILES_PATH = "/data/";
+/** The path prefix of every gold-file request. */
+const GOLD_FILES_PATH = `${GOLD_FILES_URL}/`;
 
 /** A story requested a gold file, so it reached a real file adapter. */
 class UnexpectedGoldFileRequest extends Error {
-	readonly url: string;
+	readonly path: string;
 
-	constructor(url: string) {
+	constructor(path: string) {
 		super(
-			`[UnexpectedGoldFileRequest] A story requested a gold file instead of a fake source, Reason: '${url}'`,
+			`[UnexpectedGoldFileRequest] A story requested a gold file instead of a fake source, Reason: '${path}'`,
 		);
 		this.name = "UnexpectedGoldFileRequest";
-		this.url = url;
+		this.path = path;
 	}
 }
 
