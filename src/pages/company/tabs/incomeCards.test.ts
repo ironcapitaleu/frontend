@@ -53,7 +53,7 @@ describe("incomeParts", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should hold the rest of net income before tax in other income when the file states the operating income", () => {
+	it("should take other income as net income plus tax minus operating income when the file lacks pretax income", () => {
 		const expectedResult = 2;
 
 		const result = incomeParts(readerOf(SMALL))?.otherIncome;
@@ -308,12 +308,25 @@ describe("costShares", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should mark the share of SG&A and other derived when the quarter is derived", () => {
+	it("should mark the share of SG&A and other derived when only cost of revenue is derived and the file lacks gross profit", () => {
+		const lines: Record<string, readonly number[]> = {
+			Revenue: [100],
+			CostOfRevenue: [40],
+			ResearchDevelopment: [10],
+			OperatingIncome: [30],
+			NetIncome: [20],
+		};
+		const block: FinancialsBlock = {
+			...quarterly,
+			periods: quarterly.periods.slice(0, 1),
+			line: (line) => lines[line] ?? [],
+			derived: (line) => [line === "CostOfRevenue"],
+		};
 		const expectedResult = true;
 
-		const result = costShares(quarterly, "quarterly")
-			.series.find(({ key }) => key === "sgaAndOther")
-			?.points.at(-1)?.derived;
+		const result = costShares(block, "quarterly").series.find(
+			({ key }) => key === "sgaAndOther",
+		)?.points[0]?.derived;
 
 		expect(result).toBe(expectedResult);
 	});

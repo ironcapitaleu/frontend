@@ -1078,8 +1078,9 @@ the rest of gross profit after R&D and operating income, so it holds every
 other operating expense, and it lights the SG&A row of card 2.1. "Other
 income" is `PretaxIncome` minus operating income, as in card 2.1, and pretax
 income is net income plus tax when the file lacks it. "Other items" holds the
-rest of net income, such as discontinued operations, or the operating
-expenses when the file lacks operating income. It takes a row only when the
+rest of net income, such as discontinued operations, the operating expenses
+when the file lacks operating income, or other income and the tax when the
+file lacks both tax and pretax income. It takes a row only when the
 rest is not zero. Gross profit and cost of revenue each fill in from the
 other. A line that the file lacks takes no row.
 Without revenue or net income, the card says that the file lacks a line of the

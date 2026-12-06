@@ -31,7 +31,8 @@ export interface IncomeParts {
 	/**
 	 * The rest of net income after the parts above, such as discontinued
 	 * operations, or the operating expenses when the file lacks operating
-	 * income. Zero when the parts add up to net income.
+	 * income, or other income and the tax when the file lacks both tax and
+	 * pretax income. Zero when the parts add up to net income.
 	 */
 	readonly otherItems: number;
 	readonly netIncome: number;
