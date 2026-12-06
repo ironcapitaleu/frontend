@@ -50,12 +50,12 @@ export function revenueParts(
 
 /**
  * Returns the three parts of an ownership bar, from `ownershipShares`:
- * institutions, insiders and the public. Overview card 1.6 and Relationships
- * card 5.3 both draw these parts, so the two bars cannot differ. The public
- * share is `null` when institutions and insiders hold more than the shares
- * outstanding, so it prints the dimmed dash and draws no segment. A share
- * above 100% keeps its true value, and `ShareBar` shrinks the segments in
- * step so the bar never overflows.
+ * institutions, insiders and the public. Overview card 1.6 and the
+ * Relationships "Ownership Split" card both draw these parts, so the two bars
+ * cannot differ. The public share is `null` when institutions and insiders
+ * hold more than the shares outstanding, so it prints the dimmed dash and
+ * draws no segment. A share above 100% keeps its true value, and `ShareBar`
+ * shrinks the segments in step so the bar never overflows.
  */
 export function ownershipParts(
 	section: { readonly ownership: OwnershipSummary },
