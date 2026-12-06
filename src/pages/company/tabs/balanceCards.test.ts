@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { FinancialsBlock } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { changeInAYear, ownsAndOwes, yearBefore } from "./balanceCards";
@@ -12,6 +13,13 @@ const readLatest = (line: string) => annual.line(line)[latest] ?? null;
 /** Reads `lines`, and `null` for any other line. */
 function readerOf(lines: Record<string, number>) {
 	return (line: string) => lines[line] ?? null;
+}
+
+/** Apple's annual block with only `lines`, each a value per period. */
+function blockOf(
+	lines: Record<string, readonly (number | null)[]>,
+): FinancialsBlock {
+	return { ...annual, line: (line: string) => lines[line] ?? [] };
 }
 
 describe("ownsAndOwes", () => {
@@ -60,6 +68,52 @@ describe("ownsAndOwes", () => {
 		).owes;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold the rest of the total in other liabilities and equity when the four parts fall short", () => {
+		const expectedResult = 20;
+
+		const { owes } = ownsAndOwes(
+			readerOf({
+				LiabilitiesAndEquity: 100,
+				CurrentLiabilities: 30,
+				LongTermDebt: 20,
+				Equity: 30,
+			}),
+		);
+		const result =
+			owes.kind === "parts"
+				? owes.parts.find(({ key }) => key === "otherClaims")?.value
+				: null;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should draw no stack when the named parts add up to more than the total", () => {
+		const expectedResult =
+			"The parts add up to more than the total liabilities and equity, so they do not stack.";
+
+		const { owes } = ownsAndOwes(
+			readerOf({
+				LiabilitiesAndEquity: 100,
+				Liabilities: 80,
+				Equity: 30,
+				CurrentLiabilities: 50,
+			}),
+		);
+		const result = owes.kind === "none" ? owes.reason : null;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say the total is not above zero when total assets are zero", () => {
+		const expectedResult =
+			"The total assets are not above zero, so the parts do not stack.";
+
+		const { owns } = ownsAndOwes(readerOf({ Assets: 0 }));
+		const result = owns.kind === "none" ? owns.reason : null;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should add liabilities and equity when the file lacks their total", () => {
@@ -123,6 +177,34 @@ describe("changeInAYear", () => {
 		)?.change;
 
 		expect(result).toBeCloseTo(expectedResult);
+	});
+
+	it("should count a missing half as zero when the other half of a summed line is present", () => {
+		const block = blockOf({
+			CashAndEquivalents: [10, 15],
+			ShortTermInvestments: [5, null],
+		});
+		const expectedResult = 0;
+
+		const result = changeInAYear(block, "annual", 1).find(
+			({ key }) => key === "cash",
+		)?.change;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no change when both halves of a summed line are missing in a year", () => {
+		const block = blockOf({
+			CashAndEquivalents: [10, null],
+			ShortTermInvestments: [5, null],
+		});
+		const expectedResult = null;
+
+		const result = changeInAYear(block, "annual", 1).find(
+			({ key }) => key === "cash",
+		)?.change;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should give no rows when the period is the first of the file", () => {

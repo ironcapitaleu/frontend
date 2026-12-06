@@ -44,8 +44,9 @@ export interface OwnsAndOwes {
  * into cash and short-term investments, receivables, property, plant and
  * equipment, goodwill and intangibles, and the other assets. Liabilities and
  * equity split into current liabilities, long-term debt, the other
- * non-current liabilities, and the equity. A missing line counts as zero, and
- * the "other" part holds the rest. A stack draws only when no part is
+ * non-current liabilities, the equity, and the other liabilities and equity,
+ * such as noncontrolling interest. A missing line counts as zero, and each
+ * "other" part holds the rest of its whole. A stack draws only when no part is
  * negative (DESIGN.md §3). With a negative part, such as negative equity, it
  * names the part instead.
  */
@@ -56,6 +57,7 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 	const intangible = zero("Goodwill") + zero("IntangibleAssets");
 	const owns = stack(
 		"What it owns",
+		"total assets",
 		assets,
 		[
 			["cash", "Cash and short-term investments", cash, "CashAndEquivalents"],
@@ -89,6 +91,7 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 	const debt = zero("LongTermDebt");
 	const owes = stack(
 		"What it owes, and the equity",
+		"total liabilities and equity",
 		whole,
 		[
 			["current", "Current liabilities", current, "CurrentLiabilities"],
@@ -101,7 +104,7 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 			],
 			["equity", "Shareholders’ equity", equity ?? 0, "Equity"],
 		],
-		null,
+		["otherClaims", "Other liabilities and equity", null],
 	);
 	return { owns, owes };
 }
@@ -109,25 +112,30 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 /** A part before its share: key, label, amount, and the row it lights. */
 type PartSource = readonly [string, string, number, Nullable<string>];
 
+/**
+ * Builds one stack of card 2.3. `whole` names the total in a reason, such as
+ * `total assets`. The `rest` part holds the total minus the named parts. A
+ * stack whose named parts add up to more than the total draws no bar.
+ */
 function stack(
 	label: string,
+	whole: string,
 	total: Nullable<number>,
 	sources: readonly PartSource[],
-	rest: Nullable<readonly [string, string, Nullable<string>]>,
+	rest: readonly [string, string, Nullable<string>],
 ): Stack {
-	if (total === null || total <= 0) {
+	if (total === null) {
+		return { kind: "none", label, reason: `The file holds no ${whole}.` };
+	}
+	if (total <= 0) {
 		return {
 			kind: "none",
 			label,
-			reason: `The file holds no total for ${label.toLowerCase()}.`,
+			reason: `The ${whole} are not above zero, so the parts do not stack.`,
 		};
 	}
 	const named = sources.reduce((sum, [, , value]) => sum + value, 0);
-	const all: PartSource[] =
-		rest === null
-			? [...sources]
-			: [...sources, [rest[0], rest[1], total - named, rest[2]]];
-	const negative = all.find(([, , value]) => value < 0);
+	const negative = sources.find(([, , value]) => value < 0);
 	if (negative !== undefined) {
 		return {
 			kind: "none",
@@ -135,6 +143,17 @@ function stack(
 			reason: `${negative[1]} is below zero, so the parts do not stack.`,
 		};
 	}
+	if (total - named < 0) {
+		return {
+			kind: "none",
+			label,
+			reason: `The parts add up to more than the ${whole}, so they do not stack.`,
+		};
+	}
+	const all: PartSource[] = [
+		...sources,
+		[rest[0], rest[1], total - named, rest[2]],
+	];
 	return {
 		kind: "parts",
 		label,

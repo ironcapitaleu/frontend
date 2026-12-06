@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-05 ([STA-739 comment `f79bfd57`](https://linear.app/state-machine/issue/STA-739#comment-f79bfd57), accessed 2026-12-05) |
+| Status | Accepted by the project lead on 2026-12-05 ([STA-739 comment `f79bfd57`](https://linear.app/state-machine/issue/STA-739#comment-f79bfd57), accessed 2026-12-05). Amendment 1 proposed on 2026-12-06, the project lead confirms it |
 | Date | 2026-12-05 |
 | Deciders | The project lead |
 | Ticket | [STA-739](https://linear.app/state-machine/issue/STA-739) (accessed 2026-12-05) |
@@ -31,6 +31,33 @@ later chart of parts.
    Card 3.2 draws its segments side by side.
 3. **`PeriodBarChart` keeps a negative part in a stack below the zero line,** so a stack whose
    part turns negative against the rule above still draws every value at its true sign.
+
+## Amendment 1: Shares of One Whole in One Period
+
+Date: 2026-12-06.
+
+Card 2.3 of the balance sheet (STA-809) splits two wholes of one period into parts: total assets,
+and total liabilities and equity. Shareholders' equity is a part of the second whole, and it can be
+negative. Rule 1 then asks for parts side by side. The review of
+[ironcapitaleu/frontend#475](https://github.com/ironcapitaleu/frontend/pull/475) (accessed
+2026-12-06) found that the card stacks them.
+
+The question of the Context does not arise in card 2.3. It draws one period, and a table under the
+bar states the amount and the share of each part. Side by side bars of one period show the amounts
+but not the share of the whole, which is what the card is for.
+
+Counted on 2026-12-06 over the six fixtures of `goldCompanyFiles`, every annual and quarterly
+period, with `ownsAndOwes` of that PR: no period holds a negative part of either whole. Four quarters of
+Microsoft, from 2016-06-30 to 2017-03-31, hold liabilities plus equity above their total.
+
+1. **A bar of the shares of one whole in one period stacks when no part is negative in that
+   period.** Card 2.3 is such a bar.
+2. **When a part is negative, the bar draws nothing, and the card names the part.** The same holds
+   when the parts add up to more than the whole. The table states the amounts.
+3. **Rules 1 and 2 of the Decision stay for every chart of parts over periods.**
+
+Consequences: a company with negative equity shows no bar of liabilities and equity on card 2.3,
+only a sentence. Card 2.1 still shows each line.
 
 ## Options Considered
 

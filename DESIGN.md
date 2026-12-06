@@ -1117,12 +1117,16 @@ header.
   goodwill and intangibles, and the other assets, the rest of `Assets`. A
   second bar draws `LiabilitiesAndEquity`, or liabilities plus equity, in four
   parts: `CurrentLiabilities`, `LongTermDebt`, the other non-current
-  liabilities, and `Equity`. The parts take `chart-1` to `chart-5` in order,
-  and a part of zero takes no slot. A table under each bar states the amount
-  and the share of each part. Parts stack only when none is negative
-  ([ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md)),
+  liabilities, `Equity`, and the other liabilities and equity, the rest of the
+  total, such as noncontrolling interest. The parts take `chart-1` to
+  `chart-5` in order, and a part of zero takes no slot. A table under each
+  bar states the amount and the share of each part. Parts stack only when none
+  is negative
+  ([ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md),
+  Amendment 1),
   so a whole with a negative part, such as negative equity, draws no bar and
-  names the part.
+  names the part. A whole whose named parts add up to more than its total
+  draws no bar either, and says so.
 - **Change in a Year.** Card 2.4 states the change of cash and investments,
   receivables, property, plant and equipment, goodwill and intangibles,
   accounts payable, long-term debt, and equity against the fiscal year before,

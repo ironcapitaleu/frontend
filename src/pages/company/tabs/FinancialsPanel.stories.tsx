@@ -1071,9 +1071,10 @@ export const BalanceOfPinnedPeriod: Story = {
 			.getByRole("rowheader", { name: "Shareholders’ equity" })
 			.closest("tr");
 
-		const expectedResult = { caption: true, lit: true };
+		const expectedResult = { header: true, caption: true, lit: true };
 
 		const result = {
+			header: owns.queryByText("FY2024") !== null,
 			caption:
 				canvas.queryByText("FY2024 against a year before · USD") !== null,
 			lit: tableRow?.classList.contains("bg-accent") ?? false,
