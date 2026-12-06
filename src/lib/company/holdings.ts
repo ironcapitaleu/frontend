@@ -1,7 +1,7 @@
 import type { FundHolding } from "./types";
 
 /**
- * How many funds card 5.1 "Owned By: Largest Funds" lists. DESIGN.md §8 names
+ * How many funds the "Owned By: Largest Funds" card lists. DESIGN.md §8 names
  * no count. Ten keeps the table short enough to read on a phone and still
  * shows most of the shares that institutions hold.
  */
@@ -24,7 +24,7 @@ export function largestFundPositions(
 }
 
 /**
- * Returns the positions in `funds` that card 5.1 lists: the largest
+ * Returns the positions in `funds` that the "Owned By: Largest Funds" card lists: the largest
  * {@link LISTED_FUNDS} funds, or none when no fund reports a share count.
  * The card and the sources block of the card both read these rows only.
  */
