@@ -43,7 +43,7 @@ export interface FcfComparison {
 	readonly ratioMeaning: string;
 }
 
-/** The lines that a value of free cash flow reads (ADR 0015). */
+/** The lines that a value of free cash flow reads. */
 const FREE_CASH_FLOW_READS = ["OperatingCashFlow", "CapitalExpenditures"];
 
 /**

@@ -71,7 +71,7 @@ export function cashBridge(
 	view: PeriodView,
 	index: number,
 ): CashBridge | null {
-	// Records each line that the bridge reads, for its derived flag (ADR 0015).
+	// Records each line that the bridge reads. A quarter is derived when one of them is.
 	const reads: string[] = [];
 	const at = (line: string) => {
 		reads.push(line);
@@ -190,25 +190,6 @@ export function cashBridge(
 	return { period, derived, sections, closing, ...steps.extent() };
 }
 
-/**
- * The colors of the bridge. A color says what a bar does to the cash: a step
- * that adds cash, a step that takes cash away, a total, or free cash flow. A
- * step of zero moves no cash and takes the color of a total.
- */
-export const BRIDGE_COLOR = {
-	inflow: "var(--chart-1)",
-	outflow: "var(--chart-3)",
-	total: "var(--muted-foreground)",
-	freeCashFlow: "var(--primary)",
-} as const;
-
-/** Returns the color of a bridge row from its sign and kind. */
-export function bridgeColor({ tone, total, value }: BridgeRow): string {
-	if (tone === "freeCashFlow") return BRIDGE_COLOR.freeCashFlow;
-	if (total || value === 0) return BRIDGE_COLOR.total;
-	return value < 0 ? BRIDGE_COLOR.outflow : BRIDGE_COLOR.inflow;
-}
-
 function negate(value: number | null): number | null {
 	return value === null ? null : -value;
 }
@@ -285,4 +266,23 @@ class Running {
 		this.high = Math.max(this.high, from, to);
 		return { key, label, tone, total, value: to - from, from, to };
 	}
+}
+
+/**
+ * The colors of the bridge. A color says what a bar does to the cash: a step
+ * that adds cash, a step that takes cash away, a total, or free cash flow. A
+ * step of zero moves no cash and takes the color of a total.
+ */
+export const BRIDGE_COLOR = {
+	inflow: "var(--chart-1)",
+	outflow: "var(--chart-3)",
+	total: "var(--muted-foreground)",
+	freeCashFlow: "var(--primary)",
+} as const;
+
+/** Returns the color of a bridge row from its sign and kind. */
+export function bridgeColor({ tone, total, value }: BridgeRow): string {
+	if (tone === "freeCashFlow") return BRIDGE_COLOR.freeCashFlow;
+	if (total || value === 0) return BRIDGE_COLOR.total;
+	return value < 0 ? BRIDGE_COLOR.outflow : BRIDGE_COLOR.inflow;
 }
