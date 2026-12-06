@@ -8,7 +8,7 @@ function renderCard() {
 		<CompanyCard
 			tab="shareholderReturns"
 			position={3}
-			title="Buybacks Net of Shares Issued to Staff"
+			title="Diluted Earnings per Share"
 			caption="FY2016–FY2025 · USD · 10-K"
 			actions={<button type="button">Data</button>}
 		>
@@ -21,7 +21,7 @@ describe("CompanyCard", () => {
 	it("should number the title with the tab's row and the card's position when it renders", () => {
 		renderCard();
 
-		const expectedResult = "4.3 Buybacks Net of Shares Issued to Staff";
+		const expectedResult = "4.3 Diluted Earnings per Share";
 
 		const result = screen.getByRole("heading", { level: 2 });
 
@@ -31,7 +31,7 @@ describe("CompanyCard", () => {
 	it("should name the card region by its numbered title when it renders", () => {
 		renderCard();
 
-		const expectedResult = "4.3 Buybacks Net of Shares Issued to Staff";
+		const expectedResult = "4.3 Diluted Earnings per Share";
 
 		const result = screen.getByRole("region");
 
