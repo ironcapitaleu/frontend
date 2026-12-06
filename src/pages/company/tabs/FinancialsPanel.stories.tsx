@@ -2,12 +2,16 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { PeriodSwitch } from "../../../components/company/PeriodSwitch";
-import type { CompanyFile } from "../../../lib/company/companyFile";
+import type {
+	CompanyFile,
+	FinancialsBlock,
+} from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS, type PeriodView } from "../../../lib/company/tabs";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { FinancialsPanel } from "./FinancialsPanel";
 import { STATEMENTS, type StatementKey } from "./statementTable";
+import { STATEMENT_TREES } from "./statementTree";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const microsoft = parseCompanyFile(goldCompanyFiles.MSFT);
@@ -361,7 +365,7 @@ export const DerivedQuarter: Story = {
 		const result = {
 			revenue: cellsOf("Total revenue"),
 			underline,
-			eps: cellsOf("Diluted EPS"),
+			eps: cellsOf("Diluted EPS, split-adjusted"),
 			note: canvas.queryByText(/A dotted underline marks a figure/) !== null,
 		};
 
@@ -732,6 +736,64 @@ export const TrailingTwelveMonths: Story = {
 		const result = {
 			first: table.getAllByRole("columnheader")[1].textContent,
 			revenue,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** `block` with every line of `lines` missing in every period. */
+function withoutLines(
+	block: FinancialsBlock,
+	lines: ReadonlySet<string>,
+): FinancialsBlock {
+	return {
+		...block,
+		line: (concept) =>
+			lines.has(concept) ? block.periods.map(() => null) : block.line(concept),
+	};
+}
+
+/** The lines that the balance sheet of card 2.1 reads. */
+const BALANCE_LINES = new Set(
+	STATEMENT_TREES.balance.flatMap(function reads(one): string[] {
+		return [...one.reads, ...one.children.flatMap(reads)];
+	}),
+);
+
+/** Apple's file without a line of the balance sheet. */
+const appleWithoutBalance: CompanyFile = {
+	...apple,
+	financials: {
+		annual: withoutLines(apple.financials.annual, BALANCE_LINES),
+		quarterly: withoutLines(apple.financials.quarterly, BALANCE_LINES),
+	},
+};
+
+/**
+ * Play test: a file without the balance sheet lines of card 2.1 at 1280 px.
+ * Card 2.1 says that the file holds no figures, and draws no table.
+ */
+export const EmptyStatement: Story = {
+	args: { file: appleWithoutBalance },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Balance sheet" }),
+		);
+		const card = within(
+			canvas.getByRole("region", { name: "2.1 Balance Sheet Table" }),
+		);
+
+		const expectedResult = { message: true, table: false };
+
+		const result = {
+			message:
+				card.queryByText(
+					"The company file holds no figures for this statement.",
+				) !== null,
+			table: card.queryByRole("table") !== null,
 		};
 
 		await expect(result).toEqual(expectedResult);

@@ -203,7 +203,7 @@ export const STATEMENT_TREES: Readonly<
 		line("NetIncome", "Net income", "key", 1, [
 			margin("netMargin", "Net margin", "NetIncome", "Revenue"),
 		]),
-		line("EarningsPerShareDiluted", "Diluted EPS", "perShare"),
+		line("EarningsPerShareDiluted", "Diluted EPS, split-adjusted", "perShare"),
 	],
 	balance: [
 		line("Assets", "Total assets", "key", 1, [
@@ -385,13 +385,15 @@ function trailingColumn(
 ): Nullable<StatementColumn> {
 	const latest = quarters.periods.at(-1);
 	const latestYear = years.periods.at(-1);
-	if (latest === undefined || quarters.periods.length < 4) return null;
+	const balance = statement === "balance";
+	if (latest === undefined || (!balance && quarters.periods.length < 4)) {
+		return null;
+	}
 	if (latestYear !== undefined && latest.endsOn <= latestYear.endsOn) {
 		return null;
 	}
 	const last = quarters.periods.length - 1;
 	const window = [last - 3, last - 2, last - 1, last];
-	const balance = statement === "balance";
 	return {
 		key: "ttm",
 		label: balance ? "Latest" : "TTM",
@@ -432,20 +434,21 @@ export function spanColumns(
 
 /**
  * Returns `nodes` without the rows that have no value in any of `columns`,
- * and without the "Other …" rows whose parts add up in every column.
+ * and without the "Other …" rows whose parts add up in every column. A total
+ * without a value stays when a row under it has one.
  */
 export function presentNodes(
 	nodes: readonly TreeNode[],
 	columns: readonly StatementColumn[],
 ): TreeNode[] {
-	return nodes
-		.filter((one) => {
-			const values = columns.map(({ read }) => one.value(read));
-			return one.other
-				? values.some((value) => value !== null && value !== 0)
-				: values.some((value) => value !== null);
-		})
-		.map((one) => ({ ...one, children: presentNodes(one.children, columns) }));
+	return nodes.flatMap((one) => {
+		const children = presentNodes(one.children, columns);
+		const values = columns.map(({ read }) => one.value(read));
+		const present = one.other
+			? values.some((value) => value !== null && value !== 0)
+			: values.some((value) => value !== null) || children.length > 0;
+		return present ? [{ ...one, children }] : [];
+	});
 }
 
 /** A row that the table shows, with its depth in the tree. */
@@ -529,7 +532,8 @@ const TWO_DECIMALS = new Intl.NumberFormat("en-US", {
 /**
  * Returns the text of `value` in a row of `kind`: an amount in `unit`, such
  * as `346.4`, an amount per share with two decimals, or a margin as a
- * percent, such as `46.2%`. A negative value takes a true minus.
+ * percent, such as `46.2%`. A negative value takes a true minus, unless it
+ * rounds to zero.
  */
 export function cellText(
 	kind: TreeRowKind,
@@ -542,7 +546,7 @@ export function cellText(
 			: kind === "perShare"
 				? TWO_DECIMALS.format(value)
 				: ONE_DECIMAL.format(value / unit.divisor);
-	return text.replace("-", "−");
+	return /^-0\.0+%?$/.test(text) ? text.slice(1) : text.replace("-", "−");
 }
 
 /**
@@ -565,8 +569,9 @@ export function tableCaption(
 				: `${oldest} to ${newest}`;
 	const lead = columns.some(({ ttm }) => ttm)
 		? statement === "balance"
-			? "Latest quarter, then "
-			: "Trailing twelve months, then "
+			? "Latest quarter"
+			: "Trailing twelve months"
 		: "";
-	return `${lead}${span} · ${unit.label}`;
+	const parts = [lead, span].filter((part) => part !== "").join(", then ");
+	return parts === "" ? unit.label : `${parts} · ${unit.label}`;
 }

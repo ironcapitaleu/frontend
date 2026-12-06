@@ -57,7 +57,8 @@ const FIRST_COLUMN =
  * table whose totals roll up their lines. The toolbar holds the Annual /
  * Quarterly switch, the span chips, and "Expand all". The columns run
  * newest first, after a TTM column when there is one. Each row ends in a
- * trend of every period of the view.
+ * trend of every period of the view. A statement with no figures shows one
+ * line that says so.
  */
 export function StatementTreeCard({
 	number,
@@ -135,47 +136,53 @@ export function StatementTreeCard({
 						</Button>
 					)}
 				</div>
-				<Table aria-labelledby={titleId}>
-					<TableHeader>
-						<TableRow className="hover:bg-background">
-							<TableHead scope="col" className={cn(FIRST_COLUMN, "text-xs")}>
-								{unit.label}
-							</TableHead>
-							{shown.map((column) => (
-								<TableHead
-									key={column.key}
-									scope="col"
-									className={cn(
-										"text-right font-monospace",
-										column.ttm && "border-r",
-									)}
-								>
-									{column.label}
-									<span className="block text-xs font-normal text-muted-foreground">
-										{column.note}
-									</span>
+				{nodes.length === 0 ? (
+					<p className="text-muted-foreground">
+						The company file holds no figures for this statement.
+					</p>
+				) : (
+					<Table aria-labelledby={titleId}>
+						<TableHeader>
+							<TableRow className="hover:bg-background">
+								<TableHead scope="col" className={cn(FIRST_COLUMN, "text-xs")}>
+									{unit.label}
 								</TableHead>
+								{shown.map((column) => (
+									<TableHead
+										key={column.key}
+										scope="col"
+										className={cn(
+											"text-right font-monospace",
+											column.ttm && "border-r",
+										)}
+									>
+										{column.label}
+										<span className="block text-xs font-normal text-muted-foreground">
+											{column.note}
+										</span>
+									</TableHead>
+								))}
+								<TableHead scope="col" className="text-right text-xs">
+									Trend
+								</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{rows.map(({ node, depth }) => (
+								<StatementTreeRow
+									key={node.key}
+									node={node}
+									depth={depth}
+									open={open.has(node.key)}
+									onToggle={() => toggle(node.key)}
+									columns={shown}
+									trend={trend}
+									unit={unit}
+								/>
 							))}
-							<TableHead scope="col" className="text-right text-xs">
-								Trend
-							</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{rows.map(({ node, depth }) => (
-							<StatementTreeRow
-								key={node.key}
-								node={node}
-								depth={depth}
-								open={open.has(node.key)}
-								onToggle={() => toggle(node.key)}
-								columns={shown}
-								trend={trend}
-								unit={unit}
-							/>
-						))}
-					</TableBody>
-				</Table>
+						</TableBody>
+					</Table>
+				)}
 				{hasDerived && (
 					<p className="text-sm text-muted-foreground">
 						A dotted underline marks a figure that rests on a derived quarter.

@@ -925,7 +925,9 @@ Every tab shares these regions, from top to bottom:
 2. **Tab strip.** The five tabs in one row below the masthead, above a
    hairline.
 3. **Controls.** The switches of the tab, such as the Annual / Quarterly
-   switch. Controls are not a card and carry no number.
+   switch. Controls are not a card and carry no number. On Financials, the
+   Annual / Quarterly switch sits in the toolbar of card 2.1 and sets the
+   periods of every card of the tab.
 4. **Cards.** Each card opens with the 2 px rule of §4, its numbered serif
    title, and a muted caption that names the periods and the unit. The
    "Data" button sits at the right of the title. A card can close with a
@@ -938,7 +940,8 @@ On a phone:
 - The site navigation folds into a menu button, and a "← Screener" link
   replaces the breadcrumb.
 - The masthead shows the first ticker and the currency only.
-- The tab strip scrolls sideways. The switches stay above the cards.
+- The tab strip scrolls sideways. The switches stay above the cards, except
+  the Annual / Quarterly switch of Financials, which stays in card 2.1.
 - The cards stack in one column, in the order of their numbers. A chart keeps
   every period and fits the width of the card.
 

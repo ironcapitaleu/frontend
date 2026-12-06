@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import type {
+	CompanyFile,
+	FinancialsBlock,
+} from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import type { StatementKey } from "./statementTable";
@@ -51,6 +55,26 @@ function columnOf(lines: Record<string, number | null>): StatementColumn {
 		ttm: false,
 		read: (line) => lines[line] ?? null,
 		derived: () => false,
+	};
+}
+
+/**
+ * Microsoft's file with its quarters replaced by `revenue`, one value per
+ * quarter, on Microsoft's latest quarters. Every other line holds 100.
+ */
+function withQuarters(revenue: readonly (number | null)[]): CompanyFile {
+	const periods = microsoft.financials.quarterly.periods.slice(-revenue.length);
+	const quarterly: FinancialsBlock = {
+		periods,
+		concepts: ["Revenue", "Assets"],
+		line: (concept) =>
+			concept === "Revenue" ? revenue : revenue.map(() => 100),
+		derived: () => revenue.map(() => false),
+		metrics: microsoft.financials.quarterly.metrics,
+	};
+	return {
+		...microsoft,
+		financials: { annual: microsoft.financials.annual, quarterly },
 	};
 }
 
@@ -137,7 +161,20 @@ describe("presentNodes", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should keep the other row when the parts leave a rest", () => {
+	it("should keep a total and its lines when the total has no value but a line has one", () => {
+		const expectedResult = ["OperatingExpenses", "ResearchDevelopment"];
+
+		const result = visibleRows(
+			presentNodes(STATEMENT_TREES.income, [
+				columnOf({ ResearchDevelopment: 10 }),
+			]),
+			new Set(["OperatingExpenses"]),
+		).map(({ node }) => node.key);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold the rest of current assets in the other row when the parts leave a rest", () => {
 		const column = statementColumns(apple, "balance", "annual")[0];
 		const expectedResult = 58_777_000_000;
 
@@ -241,6 +278,40 @@ describe("statementColumns", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should hold no TTM value when one of the four quarters is missing", () => {
+		const column = statementColumns(
+			withQuarters([10, null, 30, 40]),
+			"income",
+			"annual",
+		)[0];
+		const expectedResult = null;
+
+		const result = column.read("Revenue");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold no TTM column when the file has fewer than four quarters", () => {
+		const expectedResult = "FY2026";
+
+		const result = statementColumns(
+			withQuarters([30, 40]),
+			"income",
+			"annual",
+		)[0].label;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should open the balance sheet with the latest quarter when the file has one quarter", () => {
+		const expectedResult = "Latest";
+
+		const result = statementColumns(withQuarters([40]), "balance", "annual")[0]
+			.label;
+
+		expect(result).toBe(expectedResult);
+	});
 });
 
 describe("spanColumns", () => {
@@ -317,6 +388,14 @@ describe("tableUnit", () => {
 });
 
 describe("cellText", () => {
+	it("should write zero without a minus when a small outflow rounds to zero", () => {
+		const expectedResult = "0.0";
+
+		const result = cellText("line", -40_000_000, BILLIONS);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should write an amount in the unit with a true minus when the amount is an outflow", () => {
 		const expectedResult = "−245.2";
 
@@ -343,6 +422,15 @@ describe("cellText", () => {
 });
 
 describe("tableCaption", () => {
+	it("should name only the trailing twelve months when no fiscal year is shown", () => {
+		const columns = statementColumns(microsoft, "income", "annual").slice(0, 1);
+		const expectedResult = "Trailing twelve months · USD billions";
+
+		const result = tableCaption(columns, "income", BILLIONS);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should name the trailing twelve months first when the columns open with TTM", () => {
 		const columns = spanColumns(
 			statementColumns(microsoft, "income", "annual"),
