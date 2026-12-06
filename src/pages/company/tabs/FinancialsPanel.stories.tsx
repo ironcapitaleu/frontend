@@ -1053,6 +1053,15 @@ export const NegativeEquity: Story = {
 };
 
 /**
+ * Play test: the file of `NegativeEquity` at 390 px in the dark theme. The
+ * bars side by side fit the card on a phone.
+ */
+export const NegativeEquityOnPhone: Story = {
+	...NegativeEquity,
+	globals: { ...WIDTHS.phone, theme: "dark" },
+};
+
+/**
  * Play test: Apple's balance sheet at 1280 px. A click on the FY2024 header
  * moves cards 2.3 and 2.4 to FY2024, and the pointer on the equity of card
  * 2.3 lights its row in the table.

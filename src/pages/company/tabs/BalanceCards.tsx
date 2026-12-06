@@ -172,21 +172,20 @@ function partAxis(parts: readonly StackPart[]): PartAxis {
 	return { low: Math.min(0, ...values), high: Math.max(0, ...values) };
 }
 
+/** What the bar of one part takes: its value, the axis of its whole, and its color. */
+interface PartBarProps {
+	readonly value: number;
+	readonly axis: PartAxis;
+	readonly color: string;
+}
+
 /** The bar of one part against the zero line of its whole. A screen reader skips it. */
-function PartBar({
-	value,
-	axis,
-	color,
-}: {
-	value: number;
-	axis: PartAxis;
-	color: string;
-}) {
+function PartBar({ value, axis, color }: PartBarProps) {
 	const span = axis.high - axis.low || 1;
 	const zero = (-axis.low / span) * 100;
 	const left = ((Math.min(0, value) - axis.low) / span) * 100;
 	return (
-		<td aria-hidden="true" className="relative w-2/5 py-1">
+		<td aria-hidden="true" className="relative w-1/4 py-1 pr-2 md:w-2/5">
 			<span
 				className="absolute inset-y-0 w-px bg-foreground"
 				style={{ left: `${zero}%` }}
