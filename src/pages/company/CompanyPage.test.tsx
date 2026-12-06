@@ -172,14 +172,17 @@ describe("CompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show the statement switch and the period switch in one row when the tab is Financials", async () => {
+	it("should show the period switch in the statement table when the tab is Financials", async () => {
 		render(<App />, { initialEntries: ["/companies/AAPL/financials"] });
 
 		const expectedResult = true;
 
-		const statement = await screen.findByRole("group", { name: "Statement" });
-		const period = screen.getByRole("group", { name: "Period" });
-		const result = statement.parentElement === period.parentElement;
+		const table = await screen.findByRole("region", {
+			name: "2.1 Income Statement Table",
+		});
+		const result = table.contains(
+			screen.getByRole("group", { name: "Period" }),
+		);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -189,10 +192,10 @@ describe("CompanyPage", () => {
 			initialEntries: ["/companies/AAPL/financials?period=quarterly"],
 		});
 
-		const expectedResult = "Q2 FY2014 to Q4 FY2026 · newest first";
+		const expectedResult = "Q1 FY2025 to Q4 FY2026 · USD billions";
 
 		const result = (
-			await screen.findByRole("region", { name: "2.2 Income Statement Table" })
+			await screen.findByRole("region", { name: "2.1 Income Statement Table" })
 		).querySelector('[data-slot="card-description"]')?.textContent;
 
 		expect(result).toBe(expectedResult);

@@ -964,38 +964,71 @@ under the chart names each split that `split_factor` shows, such as
 
 ### Financials
 
-The controls hold the statement switch (Income statement, Balance sheet, Cash
-flow) and the Annual / Quarterly switch on the left, and the "Download CSV"
-button on the right.
-
-The income statement and the balance sheet show two cards. The cash flow
-shows four.
+The statement switch (Income statement, Balance sheet, Cash flow) sits above
+the cards. The income statement and the balance sheet show two cards. The
+cash flow shows four.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
-| 2.1 The statement chart | Bars, three series, both columns | See the next table |
-| 2.2 Cash Bridge (cash flow) | One bar per row, one column | See "The cash bridge" |
-| 2.3 Free Cash Flow vs … (cash flow) | Lines, one column | See "Free cash flow against another measure" |
-| 2.2 or 2.4 The statement table | A table, both columns | See the next table |
+| 2.1 The statement table | A roll-up table, one column | See "The statement table" |
+| 2.2 The statement chart | Bars, three series, both columns | See the next table |
+| 2.3 Cash Bridge (cash flow) | One bar per row, one column | See "The cash bridge" |
+| 2.4 Free Cash Flow vs … (cash flow) | Lines, one column | See "Free cash flow against another measure" |
 
-| Statement | Chart series | Table rows, top to bottom |
-| --------- | ------------ | ------------------------- |
-| Income statement | `Revenue`, `OperatingIncome`, `NetIncome` | `Revenue`, `CostOfRevenue`, `GrossProfit`, gross margin, `ResearchDevelopment`, `SellingGeneralAdmin`, `OperatingIncome`, operating margin, `PretaxIncome`, `IncomeTaxExpense`, `NetIncome`, net margin, `EarningsPerShareBasic`, `EarningsPerShareDiluted` |
-| Balance sheet | `Assets`, `Liabilities`, `Equity` | `CashAndEquivalents`, `ShortTermInvestments`, `AccountsReceivable`, `Inventory`, `CurrentAssets`, `PropertyPlantEquipment`, `Goodwill`, `IntangibleAssets`, `NonCurrentAssets`, `Assets`, `AccountsPayable`, `CurrentLiabilities`, `LongTermDebt`, `NonCurrentLiabilities`, `Liabilities`, `RetainedEarnings`, `Equity`, `LiabilitiesAndEquity` |
-| Cash flow | `OperatingCashFlow`, `InvestingCashFlow`, `FinancingCashFlow` | `NetIncome`, `DepreciationAmortization`, `ShareBasedCompensation`, `OperatingCashFlow`, `CapitalExpenditures`, free cash flow, `InvestingCashFlow`, `ShareRepurchases`, `DividendsPaid`, `FinancingCashFlow`, `ExchangeRateEffect`, `NetChangeInCash` |
+| Statement | Chart series |
+| --------- | ------------ |
+| Income statement | `Revenue`, `OperatingIncome`, `NetIncome` |
+| Balance sheet | `Assets`, `Liabilities`, `Equity` |
+| Cash flow | `OperatingCashFlow`, `InvestingCashFlow`, `FinancingCashFlow` |
 
-Each name is a line of `financials.*.lines`. The margins and free cash flow are
-the metrics of the same name. A margin sits as a muted, indented row under the
-line it divides and reads as a percent. The table shows one column per
-period, newest first, and scrolls to the oldest period. The per-share rows
-name their split adjustment in the row label. A quarter has no per-share value
-where the file derives the quarter, so its cell is a dimmed `—`. A row with
-no value in any period stays off the table. "Download CSV" saves the table of
-the chosen statement and period, every period, newest first. A `Unit` column
-names the currency, the currency per share, or `percent`. Each amount is the
-full value of the file, and a missing value is an empty cell.
+**The statement table.** Card 2.1 shows the statement as rows that roll up
+into their totals, in the order of the table below. A total with rows under it
+carries a chevron with `aria-expanded`. "Expand all" opens every total, and
+then reads "Collapse all". The balance sheet opens with total assets and
+total liabilities open. A row indents one step per level. A key total draws a
+rule above itself in the ink of the text, a subtotal reads in medium weight,
+and free cash flow reads in `primary`. A margin is a muted row under the line
+it divides.
 
-**The cash bridge.** Card 2.2 runs from net income to the net change in cash
+| Statement | Rows, top to bottom, children indented |
+| --------- | -------------------------------------- |
+| Income statement | `Revenue`; `CostOfRevenue`; `GrossProfit` (gross margin); `OperatingExpenses` (`ResearchDevelopment`, `SellingGeneralAdmin`, other operating expenses); `OperatingIncome` (operating margin); other income, the rest of `PretaxIncome`; `IncomeTaxExpense`; `NetIncome` (net margin); `EarningsPerShareDiluted` |
+| Balance sheet | `Assets` (`CurrentAssets` (`CashAndEquivalents`, `ShortTermInvestments`, `AccountsReceivable`, `Inventory`, other), `NonCurrentAssets` (`PropertyPlantEquipment`, `Goodwill` plus `IntangibleAssets`, other)); `Liabilities` (`CurrentLiabilities` (`AccountsPayable`, other), `NonCurrentLiabilities` (`LongTermDebt`, other)); `Equity` (`RetainedEarnings`, `AccumulatedOtherComprehensiveIncome`, common stock and other) |
+| Cash flow | `OperatingCashFlow` (`NetIncome`, `DepreciationAmortization`, `ShareBasedCompensation`, working capital and other); `InvestingCashFlow` (`CapitalExpenditures`, other investing); `FinancingCashFlow` (`ShareRepurchases`, `DividendsPaid`, other financing); `NetChangeInCash`; free cash flow, `OperatingCashFlow` minus `CapitalExpenditures` |
+
+Each name is a line of `financials.*.lines`. An "other" row holds the rest of
+its total, with a missing part counted as zero. It stays off the table when
+the parts add up in every column. A row with no value in any column stays off
+the table too. A cost, a capital expenditure, a share repurchase, and a
+dividend read below zero.
+
+The toolbar of the card holds the Annual / Quarterly switch, the span chips
+(3Y, 5Y, 10Y, All, or 4Q, 8Q, 12Q), and "Expand all". A desktop opens with
+5Y or 8Q, and a phone with 3Y or 4Q. The columns run newest first. In the
+annual view, a TTM column comes first when the latest quarter ends after the
+latest fiscal year ([ADR 0021](./docs/adr/0021-open-the-annual-table-with-ttm.md)).
+It sums the latest four quarters. On the balance sheet it reads "Latest" and
+holds the latest quarter. A rule divides it from the fiscal years. Each
+column header names its period and the month it ends.
+
+A cell shows the amount in the unit of the caption, such as `346.4` under
+"USD billions". The unit is billions when the largest amount of the columns
+reaches a billion, then millions, then thousands. A margin reads as a percent,
+and diluted EPS takes two decimals. A negative value takes a true minus. Rows
+are zebra-striped in `stripe`. Each row ends in a trend: one bar per period of
+the view, oldest first, in `chart-1`, with the newest bar in the ink of the
+text. A screen reader skips the trend, since the cells hold the figures. A
+cell that rests on a derived quarter takes a dotted underline, and a line
+under the table says why. The first column stays in place while the periods
+scroll sideways.
+
+"Download CSV" in the header of the card saves the statement in the chosen
+period view, every period, newest first, one row per line in the order of
+`ROWS` in `src/pages/company/tabs/statementTable.ts`. A `Unit` column names
+the currency, the currency per share, or `percent`. Each amount is the full
+value of the file, and a missing value is an empty cell.
+
+**The cash bridge.** Card 2.3 runs from net income to the net change in cash
 for one period, which a select in its header picks. It starts at the latest
 period of the chart. Three sections name their roll-up and its total:
 
@@ -1027,7 +1060,7 @@ largest bar from zero on each side of zero. A step past that bound draws to the
 bound and ends in a break mark in the page color, and its amount keeps the full
 value ([ADR 0020](./docs/adr/0020-bound-the-axis-of-the-cash-bridge.md)).
 
-**Free cash flow against another measure.** Card 2.3 sets free cash flow
+**Free cash flow against another measure.** Card 2.4 sets free cash flow
 against one measure, which a switch picks: net income, capital expenditures,
 long-term debt, the margin, or free cash flow minus share-based compensation.
 It states the ratio of the period of the bridge in large mono figures, such
@@ -1037,7 +1070,7 @@ free cash flow of the latest four quarters. A ratio whose divisor is not above
 zero is a `—`. The caption names the currency, or `percent` for the margin. A
 measure with no value in the window stays off the switch.
 Free cash flow against payouts is card 1.4 on Overview and card 4.2 on
-Shareholder returns, so card 2.3 does not repeat it.
+Shareholder returns, so card 2.4 does not repeat it.
 
 ### Segments
 

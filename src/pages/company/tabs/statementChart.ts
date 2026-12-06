@@ -31,7 +31,7 @@ const SERIES: Readonly<Record<StatementKey, readonly SeriesSource[]>> = {
 	],
 };
 
-/** Card 2.1, ready to draw. */
+/** Card 2.2, ready to draw. */
 export interface StatementChart {
 	/** Names the periods and the currency, such as `FY2014 to FY2026 · USD`. */
 	readonly caption: string;
@@ -41,7 +41,7 @@ export interface StatementChart {
 }
 
 /**
- * Returns card 2.1 for `statement` in `view`: three series as bars. The
+ * Returns card 2.2 for `statement` in `view`: three series as bars. The
  * annual view shows every fiscal year of the file, and the quarterly view the
  * latest 20 quarters. With `phone` set, the chart shows the latest 5 fiscal
  * years or 8 quarters. A quarterly value is derived where a line that it reads
