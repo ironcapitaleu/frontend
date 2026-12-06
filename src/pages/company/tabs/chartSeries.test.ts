@@ -81,18 +81,25 @@ describe("cardText", () => {
 	it("should join the span and the unit in the caption, and the name and the span in the label, when the span is not empty", () => {
 		const expectedResult = {
 			caption: "FY2014 to FY2026 · USD",
-			label: "Margins, FY2014 to FY2026",
+			label: "Diluted earnings per share, FY2014 to FY2026",
 		};
 
-		const result = cardText("FY2014 to FY2026", "Margins", "USD");
+		const result = cardText(
+			"FY2014 to FY2026",
+			"Diluted earnings per share",
+			"USD",
+		);
 
 		expect(result).toEqual(expectedResult);
 	});
 
 	it("should keep the unit alone in the caption and the name alone in the label when the span is empty", () => {
-		const expectedResult = { caption: "USD", label: "Margins" };
+		const expectedResult = {
+			caption: "USD",
+			label: "Diluted earnings per share",
+		};
 
-		const result = cardText("", "Margins", "USD");
+		const result = cardText("", "Diluted earnings per share", "USD");
 
 		expect(result).toEqual(expectedResult);
 	});

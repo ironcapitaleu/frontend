@@ -106,7 +106,8 @@ export interface CardText {
  * Returns the caption and the screen reader label of a card over the periods
  * `span`. The caption joins the span and `unit`, such as
  * `FY2014 to FY2026 · USD`. The label joins `name` and the span, such as
- * `Margins, FY2014 to FY2026`. An empty span leaves the unit and the name alone.
+ * `Diluted earnings per share, FY2014 to FY2026`. An empty span leaves the
+ * unit and the name alone.
  */
 export function cardText(span: string, name: string, unit: string): CardText {
 	return {
