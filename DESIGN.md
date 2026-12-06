@@ -717,7 +717,9 @@ The preview is a side sheet with these parts, from top to bottom:
 1. **Title.** The company name in `font-classic`, then the ticker, the CIK,
    and the end of the TTM period in mono.
 2. **Why it matched.** One line per active filter, with the value of the
-   company and the bound.
+   company and the bound, such as "Operating margin 33.0%, filter ≥ 30%". A
+   search names the ticker or the name that holds the text. With no active
+   filter, the part does not show.
 3. **Key figures.** Every gold column of the table, in a three-column grid.
    A flow reads over the TTM period, and a balance at the latest quarter end.
    The 1-year change in shares is `shares_change_1y` as `gold/DESIGN.md`
@@ -730,8 +732,7 @@ The preview is a side sheet with these parts, from top to bottom:
    - **Free cash flow and shareholder returns**: bars of
      `metrics.free_cash_flow` and `metrics.shareholder_returns`, side by side.
    - **Shares outstanding**: a line of `shares.shares_outstanding` at the
-     balance sheet date within 45 days of each fiscal year end, as card 4.4
-     of §8 takes it. A muted note under the chart names each split that
+     balance sheet date within 45 days of each fiscal year end. A muted note under the chart names each split that
      `shares.split_factor` shows, as card 1.6 of §8 does.
 5. **Footer.** "Open company page" as the inverted primary action, and
    "Close".
@@ -778,11 +779,10 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
-> Financials draws cards 2.1 to 2.4 for the cash flow and the balance sheet,
-> and 2.1 and 2.2 for the income statement. Segments draws cards 3.1 to 3.4.
-> Capital structure draws cards 5.1 to 5.6. Filings draws card 6.1. Each other
-> tab shows an empty panel until the build ticket of the tab in the "Company
-> page" milestone of the MVP Integration epic draws its cards.
+> Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
+> 3.1 to 3.4. Capital structure draws cards 5.1 to 5.6. Filings draws card
+> 6.1. Each other tab shows an empty panel until the build ticket of the tab
+> in the "Company page" milestone of the MVP Integration epic draws its cards.
 
 The company page is part of the product machinery, so the modern pole leads.
 The company name in the masthead is in `font-classic`. The name speaks about
@@ -977,13 +977,14 @@ under the chart names each split that `split_factor` shows, such as
 ### Financials
 
 The statement switch (Income statement, Balance sheet, Cash flow) sits above
-the cards. The income statement shows two cards. The balance sheet and the
-cash flow show four.
+the cards. Each statement shows four cards.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
 | 2.1 The statement table | A roll-up table, one column | See "The statement table" |
 | 2.2 The ticked rows | Bars, up to three series, both columns | See "The link of the cards" |
+| 2.3 Revenue to Net Income (income statement) | One bar per row, one column | See "The income cards" |
+| 2.4 Cost Structure (income statement) | Lines, one column | See "The income cards" |
 | 2.3 Cash Bridge (cash flow) | One bar per row, one column | See "The cash bridge" |
 | 2.4 Free Cash Flow vs … (cash flow) | Lines, one column | See "Free cash flow against another measure" |
 | 2.3 What It Owns and Owes (balance sheet) | Two stacked bars, one column | See "The balance sheet cards" |
@@ -1037,7 +1038,7 @@ hears "minus" instead. A value that rounds to zero reads without
 parentheses, such as `0.0`. A cell not in parentheses, and a period header,
 keep the room of a closing parenthesis, so the digits of a column line up. Rows
 are zebra-striped in `stripe`. Each row ends in a trend: one `chart-1` bar per
-period of the latest 13 fiscal years or 12 quarters, oldest first. A screen reader skips the trend, since the cells hold the figures. A
+period of the latest 13 fiscal years or 12 quarters, oldest first. While a period is lit, by a bar, a header, a cell, or card 2.2, the other bars of every trend fade, and the column of the period fills. The bar of a period that the table shows acts like its header: the pointer lights the period, a click pins it, and ⌘, Ctrl, or touch adds it. A bar outside the span takes no click, and the pointer on it lights no period, since the period has no column there. A pinned bar of the span turns `primary`. A screen reader and the keyboard skip the trend, since the cells hold the figures and the headers pin the same periods. A
 cell that rests on a derived quarter takes a dotted underline, and a line
 under the table says why. The first column stays in place while the periods
 scroll sideways.
@@ -1069,8 +1070,29 @@ value of the file, and a missing value is an empty cell.
   period view keeps its pin.
 - **Light.** The pointer on a header, a cell, or a bar lights its period: its
   column fills with `accent`, and the bars of the other periods fade. The
-  pointer on a row of the cash bridge fills its row in the table.
+  pointer on a row of a bridge fills its row in the table.
 - A line under the table says how to tick and pin.
+
+**The income cards.** Card 2.3 of the income statement, "Revenue to Net
+Income", is a bridge in the form of the cash bridge below, with its colors,
+its axis, and its select. It runs from `Revenue`, minus `CostOfRevenue`, to
+`GrossProfit`, minus `ResearchDevelopment` and "SG&A and other", to
+`OperatingIncome`, plus "Other income", minus `IncomeTaxExpense`, to
+`NetIncome`. The rows sit in one section with no heading. "SG&A and other" is
+the rest of gross profit after R&D and operating income, so it holds every
+other operating expense, and it lights the SG&A row of card 2.1. "Other
+income" is `PretaxIncome` minus operating income, as in card 2.1, and pretax
+income is net income plus tax when the file lacks it. "Other items" holds the
+rest of net income, such as discontinued operations, the operating expenses
+when the file lacks operating income, or other income and the tax when the
+file lacks both tax and pretax income. It takes a row only when the
+rest is not zero. Gross profit and cost of revenue each fill in from the
+other. A line that the file lacks takes no row.
+Without revenue or net income, the card says that the file lacks a line of the
+bridge. Card 2.4, "Cost Structure", draws cost of revenue, R&D, and SG&A and
+other as a share of revenue, as lines over the periods of the window. A share
+is missing where revenue is not above zero. A cost with no share in the window
+takes no line.
 
 **The cash bridge.** Card 2.3 runs from net income to the net change in cash
 for one period: the newest pinned period that its select lists, or else the
@@ -1115,7 +1137,7 @@ long-term debt, then draws the lines. Against debt, the quarterly view sums the
 free cash flow of the latest four quarters. A ratio whose divisor is not above
 zero is a `—`. The caption names the currency, or `percent` for the margin. A
 measure with no value in the window stays off the switch.
-Free cash flow against payouts is card 1.4 on Overview and card 4.2 on
+Free cash flow against payouts is card 1.4 on Overview and card 4.3 on
 Shareholder returns, so card 2.4 does not repeat it.
 
 **The balance sheet cards.** Cards 2.3 and 2.4 of the balance sheet state the
@@ -1176,19 +1198,34 @@ of the income statement and the segments, and decides where they sit.
 
 ### Shareholder Returns
 
-Shareholder returns reads `financials.annual` and `shares`, and is annual
-only.
+Shareholder returns reads `financials.annual` and `shares`. It has no period
+switch. Card 4.1 spans the full width, and cards 4.2 and 4.3 share a row on a
+desktop.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
-| 4.1 Repurchases and Dividends | Stacked bars, two parts | `lines.ShareRepurchases`, `lines.DividendsPaid` |
-| 4.2 Shareholder Returns as a Share of Free Cash Flow | Bars, one series | `metrics.shareholder_returns` over `metrics.free_cash_flow` |
-| 4.3 Diluted Earnings per Share | Bars, one series, split-adjusted | `lines.EarningsPerShareDiluted` |
-| 4.4 Change in Shares Outstanding | Bars, one series, against the year before | `shares.shares_outstanding` |
+| 4.1 Shares Outstanding | Bars per quarter end from zero, the latest in `primary`. Under them, a short bar chart of the change against the quarter before | `shares.shares_outstanding` |
+| 4.2 Repurchases vs Stock-Based Compensation | Two lines, repurchases in `positive` and stock-based compensation in `negative` | `lines.ShareRepurchases`, `lines.ShareBasedCompensation` |
+| 4.3 Free Cash Flow vs Cash Returned | Two lines | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
 
-Card 4.2 shows a dimmed `—` when free cash flow is missing or not above zero.
-Card 4.4 takes the shares at the balance sheet date within 45 days of each
-fiscal year end.
+**Card 4.1.** A change bar is `positive` when the count falls and `negative`
+when it rises, so a buyback reads as a gain to the holder and dilution as a
+loss. Its tooltip adds the change in shares, such as `−351.7M shares`, and the
+tooltip of a share bar gives the full count. A change needs a balance sheet
+date at most 120 days before it, so the first quarter and a gap in the file
+draw no change bar. The pointer on a change bar lights its quarter and the
+quarter before it in the shares above, and fades the rest. The pointer on a
+share bar lights nothing below.
+
+**Card 4.2.** A faint tint fills the room between the lines, in the color of
+the line on top. Under the legend focus, a piece of the tint fades with the
+line on top of it. The legend states the latest value of each line in large
+mono figures, and a year with no value reads `—`.
+
+**Card 4.3.** The card states the share of free cash flow returned in the
+latest year that has one, in large mono figures, such as `75.1%` of free cash
+flow returned. A year whose free cash flow is missing or not above zero has no
+share. The tooltip of cash returned adds the share of that year.
 
 ### Capital Structure
 

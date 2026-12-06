@@ -102,7 +102,7 @@ function cardTitles(statement: StatementKey, title: string): string[] {
 	if (statement === "balance") {
 		return [...top, "2.3 What It Owns and Owes", "2.4 Change in a Year"];
 	}
-	return top;
+	return [...top, "2.3 Revenue to Net Income", "2.4 Cost Structure"];
 }
 
 /**
@@ -343,6 +343,15 @@ export const CashFlowQuarterlyOnPhoneDark = statementStory(
 	"phone",
 );
 
+/** Card 2.1 of the income statement, apart from the rows of the bridge in card 2.3. */
+function incomeTable(canvasElement: HTMLElement) {
+	return within(
+		within(canvasElement).getByRole("region", {
+			name: "2.1 Income Statement",
+		}),
+	);
+}
+
 /**
  * Play test: Apple's quarterly income statement at 1280 px. Q4 FY2026 is a
  * derived quarter, so its revenue takes a dotted underline and reads as
@@ -353,9 +362,10 @@ export const DerivedQuarter: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+		const table = incomeTable(canvasElement);
 		const cellsOf = (name: string) =>
 			within(
-				canvas.getByRole("rowheader", { name }).closest("tr") as HTMLElement,
+				table.getByRole("rowheader", { name }).closest("tr") as HTMLElement,
 			).getAllByRole("cell")[0].textContent;
 
 		const underline = getComputedStyle(
@@ -388,13 +398,13 @@ export const TrendOfLatestQuarters: Story = {
 	args: { period: "quarterly" },
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const row = within(canvasElement)
+		const row = incomeTable(canvasElement)
 			.getByRole("rowheader", { name: "Total revenue" })
 			.closest("tr") as HTMLElement;
 
 		const expectedResult = 12;
 
-		const result = row.querySelectorAll('[data-part="trend"] rect').length;
+		const result = row.querySelectorAll('[data-part="trend-bar"]').length;
 
 		await expect(result).toBe(expectedResult);
 	},
@@ -415,7 +425,9 @@ export const ScrollsWithFixedLines: Story = {
 		const container = canvasElement.querySelector(
 			'[data-slot="table-container"]',
 		) as HTMLElement;
-		const name = canvas.getByRole("rowheader", { name: "Total revenue" });
+		const name = incomeTable(canvasElement).getByRole("rowheader", {
+			name: "Total revenue",
+		});
 		const before = name.getBoundingClientRect().left;
 		container.scrollLeft = container.scrollWidth;
 
@@ -489,6 +501,73 @@ export const BridgeOfChosenPeriod: Story = {
 			).getByRole("cell", { name: /\$/ }).textContent,
 			ratio: canvas.queryByText(/· FY2025$/) !== null,
 		}));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px. Choosing FY2025 in the
+ * select of card 2.3 draws the bridge of that year, which ends on its net
+ * income, and card 2.4 draws one line per cost.
+ */
+export const IncomeBridgeOfChosenPeriod: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(
+			canvas.getByRole("combobox", { name: "Period of the bridge" }),
+		);
+		await userEvent.click(await page.findByRole("option", { name: "FY2025" }));
+		const bridge = within(
+			canvas.getByRole("table", { name: "2.3 Revenue to Net Income" }),
+		);
+		const costs = canvas.getByRole("region", { name: "2.4 Cost Structure" });
+
+		const expectedResult = {
+			netIncome: "$112.0B",
+			lines: ["Cost of revenue", "R&D", "SG&A and other"],
+		};
+
+		const result = await waitFor(() => ({
+			netIncome: within(
+				bridge
+					.getByRole("rowheader", { name: "Net income" })
+					.closest("tr") as HTMLElement,
+			).getByRole("cell", { name: /\$/ }).textContent,
+			lines: within(costs)
+				.getAllByRole("listitem")
+				.map((item) => item.textContent),
+		}));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 390 px in the dark theme. Each
+ * amount of the bridge, such as `−$245.2B`, stays on one line.
+ */
+export const IncomeBridgeOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const bridge = within(canvasElement).getByRole("table", {
+			name: "2.3 Revenue to Net Income",
+		});
+		const expectedResult: string[] = [];
+
+		const result = within(bridge)
+			.getAllByRole("cell")
+			.filter((cell) => {
+				const style = getComputedStyle(cell);
+				const text =
+					cell.getBoundingClientRect().height -
+					Number.parseFloat(style.paddingTop) -
+					Number.parseFloat(style.paddingBottom);
+				return text / Number.parseFloat(style.lineHeight) > 1.5;
+			})
+			.map((cell) => cell.textContent ?? "");
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -1059,6 +1138,103 @@ export const ReportStyleAmounts: Story = {
 		};
 
 		const result = { ...income, capex: /^\(\d+\.\d\)$/.test(capex ?? "") };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px. The pointer on the newest
+ * bar of the trend of total revenue lights the FY2026 column and fades the
+ * other bars of the trend. A click on the bar pins FY2026 and draws the bar
+ * in `primary`, and a Ctrl click on the bar before it adds FY2025.
+ */
+export const PinPeriodsByTrend: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const trend = incomeTable(canvasElement)
+			.getByRole("rowheader", { name: "Total revenue" })
+			.closest("tr")
+			?.querySelector('[data-part="trend"]') as SVGElement;
+		const bars = trend.querySelectorAll("g[data-period]");
+		const newest = bars[bars.length - 1] as SVGGElement;
+		await userEvent.hover(newest);
+		const header = canvas.getByRole("button", { name: /^FY2026/ });
+		const { lit, faded } = await waitFor(() => {
+			const found = {
+				lit: header.closest("th")?.classList.contains("bg-accent") ?? false,
+				faded: trend.querySelectorAll('g[opacity="0.4"]').length,
+			};
+			if (!found.lit) throw new Error("Not lit yet");
+			return found;
+		});
+		await userEvent.click(newest);
+		const pinnedBar = newest
+			.querySelector('[data-part="trend-bar"]')
+			?.classList.contains("fill-primary");
+		fireEvent.click(bars[bars.length - 2] as SVGGElement, { ctrlKey: true });
+
+		const expectedResult = {
+			lit: true,
+			faded: bars.length - 1,
+			pinnedBar: true,
+			pinned: ["FY2026Sep 2026", "FY2025Sep 2025"],
+		};
+
+		const result = {
+			lit,
+			faded,
+			pinnedBar,
+			pinned: pinnedHeaders(canvasElement),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px, with the default span of
+ * five years. A touch tap on the top of the FY2026 bar pins FY2026. A touch
+ * tap on the empty top of the FY2025 slot adds FY2025, so the hit area
+ * covers the full height. A mouse click on the FY2014 bar, outside the span,
+ * keeps both pins, and the FY2014 slot has no hit area.
+ */
+export const PinPeriodsByTrendTouch: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const trend = incomeTable(canvasElement)
+			.getByRole("rowheader", { name: "Total revenue" })
+			.closest("tr")
+			?.querySelector('[data-part="trend"]') as SVGElement;
+		const bars = trend.querySelectorAll("g[data-period]");
+		const tap = (target: Element | null) => {
+			if (target === null) return;
+			fireEvent.pointerDown(target, { pointerType: "touch" });
+			fireEvent.click(target);
+		};
+		const topOf = (bar: Element | undefined) => {
+			const box = bar
+				?.querySelector('[data-part="trend-hit"]')
+				?.getBoundingClientRect();
+			return box === undefined
+				? null
+				: document.elementFromPoint(box.left + box.width / 2, box.top + 1);
+		};
+		tap(topOf(bars[bars.length - 1]));
+		tap(topOf(bars[bars.length - 2]));
+		const oldest = bars[0]?.querySelector('[data-part="trend-bar"]');
+		if (oldest) await userEvent.click(oldest);
+
+		const expectedResult = {
+			pinned: ["FY2026Sep 2026", "FY2025Sep 2025"],
+			oldestHit: false,
+		};
+
+		const result = {
+			pinned: pinnedHeaders(canvasElement),
+			oldestHit: bars[0]?.querySelector('[data-part="trend-hit"]') !== null,
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},

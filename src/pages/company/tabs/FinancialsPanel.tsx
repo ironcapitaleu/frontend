@@ -5,6 +5,7 @@ import {
 	type ChartSeriesProps,
 } from "../../../components/company/ChartCard";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
+import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { seriesColor } from "../../../components/company/periodChart";
 import { Button } from "../../../components/ui/button";
 import {
@@ -12,15 +13,19 @@ import {
 	ToggleGroupItem,
 } from "../../../components/ui/toggle-group";
 import { usePhone } from "../../../hooks/usePhone";
-import type { CompanyFile } from "../../../lib/company/companyFile";
+import type {
+	CompanyFile,
+	FinancialsBlock,
+} from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { saveCsvFile } from "../../../lib/saveCsvFile";
 import { ChangeInAYearCard, OwnsAndOwesCard } from "./BalanceCards";
 import { changeInAYear, ownsAndOwes } from "./balanceCards";
-import { CashBridgeCard, FcfComparisonCard } from "./CashFlowCards";
+import { BridgeCard, FcfComparisonCard } from "./CashFlowCards";
 import { cashBridge } from "./cashBridge";
-import { amountFormat, windowStart } from "./chartSeries";
+import { amountFormat, formatPercentTick, windowStart } from "./chartSeries";
 import { type ComparisonKey, fcfComparisons } from "./fcfComparison";
+import { costShares, incomeBridge } from "./incomeCards";
 import type { TabPanelProps } from "./index";
 import { statementCsv, statementCsvName } from "./statementCsv";
 import {
@@ -53,8 +58,10 @@ import {
  * sits above the cards. Card 2.1 shows the statement as a table whose totals
  * roll up their lines, with the Annual / Quarterly switch, the span chips,
  * and the "Download all periods (CSV)" button. Card 2.2 charts the rows
- * ticked in the table, over the periods the table shows. The cash flow adds
- * the cash bridge and free cash flow against another measure. The cards share
+ * ticked in the table, over the periods the table shows. The income
+ * statement adds the bridge from revenue to net income and the cost
+ * structure. The cash flow adds the cash bridge and free cash flow against
+ * another measure. The cards share
  * the pinned periods and one lit period: a period header or a bar pins its
  * period, the pointer lights a period in every card, and Escape clears the
  * pin.
@@ -193,6 +200,16 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 				}
 				className="min-w-0"
 			/>
+			{statement === "income" && (
+				<IncomePair
+					file={file}
+					view={period}
+					phone={phone}
+					pins={pins}
+					onChoose={(end) => setPins([end])}
+					onLightRow={setLitRow}
+				/>
+			)}
 			{statement === "balance" && (
 				<BalancePair
 					file={file}
@@ -354,26 +371,21 @@ function CashFlowPair({
 	onLightRow: (key: string | null) => void;
 }) {
 	const block = file.financials[view];
-	const periods = React.useMemo(
-		() => block.periods.slice(windowStart(block, view, phone)).reverse(),
-		[block, view, phone],
-	);
+	const { periods, chosen, index } = useBridgePeriod(block, view, phone, pins);
 	const [comparison, setComparison] =
 		React.useState<ComparisonKey>("netIncome");
 	const comparisons = React.useMemo(
 		() => fcfComparisons(file, view, phone),
 		[file, view, phone],
 	);
-	const chosen = (
-		periods.find(({ endsOn }) => pins.includes(endsOn)) ?? periods[0]
-	)?.endsOn;
 	if (chosen === undefined) return null;
 	const { currency } = file.company;
-	const index = block.periods.findIndex(({ endsOn }) => endsOn === chosen);
 	return (
 		<div className="grid gap-6 md:grid-cols-2 md:items-start">
-			<CashBridgeCard
+			<BridgeCard
 				number="2.3"
+				title="Cash Bridge"
+				description="From net income to the net change in cash"
 				bridge={cashBridge(block, view, index)}
 				periods={periods}
 				chosen={chosen}
@@ -392,6 +404,91 @@ function CashFlowPair({
 			/>
 		</div>
 	);
+}
+
+/**
+ * Cards 2.3 and 2.4 of the income statement, side by side on a desktop. The
+ * bridge states the newest pinned period that its select lists, or the
+ * latest period. Its select pins its period alone. The cost structure draws
+ * every period of the window.
+ */
+function IncomePair({
+	file,
+	view,
+	phone,
+	pins,
+	onChoose,
+	onLightRow,
+}: {
+	file: CompanyFile;
+	view: PeriodView;
+	phone: boolean;
+	pins: readonly string[];
+	onChoose: (end: string) => void;
+	onLightRow: (key: string | null) => void;
+}) {
+	const block = file.financials[view];
+	const { periods, chosen, index } = useBridgePeriod(block, view, phone, pins);
+	const shares = React.useMemo(
+		() => costShares(block, view, phone),
+		[block, view, phone],
+	);
+	if (chosen === undefined) return null;
+	const { currency } = file.company;
+	return (
+		<div className="grid gap-6 md:grid-cols-2 md:items-start">
+			<BridgeCard
+				number="2.3"
+				title="Revenue to Net Income"
+				description="Where the revenue of the period goes"
+				bridge={incomeBridge(block, view, index)}
+				periods={periods}
+				chosen={chosen}
+				onChoose={onChoose}
+				onLightRow={onLightRow}
+				format={amountFormat(currency)}
+				currency={currency}
+			/>
+			<ChartCard
+				number="2.4"
+				title="Cost Structure"
+				caption="Each cost as a share of revenue · percent"
+				data={shares}
+				className="min-w-0"
+				chart={
+					<PeriodLineChart
+						periods={shares.periods}
+						series={shares.series}
+						label="Costs as a share of revenue"
+						formatTick={formatPercentTick}
+					/>
+				}
+			/>
+		</div>
+	);
+}
+
+/**
+ * The periods that the select of a bridge lists, newest first, and the
+ * period that the bridge states: the newest pinned period of the list, or
+ * else the latest. `index` is its place in the block, or `-1` when the block
+ * has no period.
+ */
+function useBridgePeriod(
+	block: FinancialsBlock,
+	view: PeriodView,
+	phone: boolean,
+	pins: readonly string[],
+) {
+	const periods = React.useMemo(
+		() => block.periods.slice(windowStart(block, view, phone)).reverse(),
+		[block, view, phone],
+	);
+	const chosen = (
+		periods.find(({ endsOn }) => pins.includes(endsOn)) ?? periods[0]
+	)?.endsOn;
+	const index = block.periods.findIndex(({ endsOn }) => endsOn === chosen);
+	return { periods, chosen, index };
 }
 
 /** The statement switch. One statement is always pressed. */

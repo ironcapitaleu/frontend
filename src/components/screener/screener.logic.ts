@@ -246,6 +246,13 @@ export function describeActiveFilters(
 	return [...search, ...bounds];
 }
 
+/** The field of {@link ScreenerRow} that the filter of `field` bounds. */
+export function boundRowField(field: BoundField): NumericRowField {
+	const filter = BOUND_FILTERS.find((candidate) => candidate.field === field);
+	if (filter === undefined) throw new RangeError(`No filter bounds ${field}`);
+	return filter.rowField;
+}
+
 /** Whether the name or the ticker of `row` contains the lower-case `query`. */
 function matchesSearch(row: ScreenerRow, query: string): boolean {
 	return (

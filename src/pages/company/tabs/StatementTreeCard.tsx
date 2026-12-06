@@ -58,7 +58,8 @@ const FIRST_COLUMN =
  * table whose totals roll up their lines. The toolbar holds the Annual /
  * Quarterly switch, the span chips, and "Expand all". The columns run
  * newest first, after a TTM column when there is one. Each row ends in a
- * trend of the latest periods of the view. A row of amounts carries a tick
+ * trend of the latest periods of the view, whose bars light and pin their
+ * periods like the headers. A row of amounts carries a tick
  * box that charts it in card 2.2, in the color of its slot. A period header
  * pins its period for the cards below, and a pinned column carries a
  * `primary` rule. The period that another card lights fills its column, and
@@ -262,6 +263,9 @@ const STRONG_KINDS = new Set(["subtotal", "key", "freeCashFlow"]);
  */
 const CLOSING_ROOM = "after:inline-block after:w-[1ch] after:content-['']";
 
+/** The same room after a period header, so the header lines up with its digits. */
+const HEADER_ROOM = "mr-[1ch]";
+
 /** The rule at the left of a pinned column. */
 const PINNED_RULE = "shadow-[inset_2px_0_0_var(--primary)]";
 
@@ -312,7 +316,7 @@ function PeriodHead({
 			)}
 		>
 			{column.ttm ? (
-				<span className="mr-[1ch] block">{text}</span>
+				<span className={cn(HEADER_ROOM, "block")}>{text}</span>
 			) : (
 				<button
 					type="button"
@@ -327,7 +331,8 @@ function PeriodHead({
 						)
 					}
 					className={cn(
-						"btn-tactile mr-[1ch] ml-auto block border-b-2 py-1 text-right font-medium max-md:min-h-11",
+						HEADER_ROOM,
+						"btn-tactile ml-auto block border-b-2 py-1 text-right font-medium max-md:min-h-11",
 						pinned
 							? "border-primary text-primary"
 							: "border-transparent hover:border-border",
@@ -414,6 +419,7 @@ function StatementTreeRow({
 	const strong = STRONG_KINDS.has(node.kind);
 	const muted = node.kind === "margin";
 	const slot = link.ticks.indexOf(node.key);
+	const onTable = new Set(columns.map(({ key }) => key));
 	return (
 		<TableRow
 			className={cn(
@@ -490,7 +496,14 @@ function StatementTreeRow({
 				);
 			})}
 			<TableCell className="pl-6">
-				<Trend values={trend.map(({ read }) => node.value(read))} />
+				<Trend
+					periods={trend.map((column) => ({
+						key: column.key,
+						value: node.value(column.read),
+						shown: onTable.has(column.key),
+					}))}
+					link={link}
+				/>
 			</TableCell>
 		</TableRow>
 	);
@@ -531,18 +544,38 @@ const TREND_PERIODS: Readonly<Record<PeriodView, number>> = {
 const TREND_WIDTH = 120;
 const TREND_HEIGHT = 24;
 
+/** The opacity of the other bars of a trend while a period is lit. */
+const TREND_FADED = 0.4;
+
 /**
  * The trend of a row: one `chart-1` bar per period, oldest first. A bar of a
- * negative value hangs below the middle. A screen reader skips it, since the
- * cells hold the figures.
+ * negative value hangs below the middle. While a period is lit, by a bar, a
+ * header, a cell, or card 2.2, the other bars fade. The bar of a period that
+ * the table shows acts like its header: the pointer lights the period, a
+ * click pins it, and ⌘, Ctrl, or touch adds it. A pinned bar of the table
+ * turns `primary`. A period outside the span has no column or chart point,
+ * so its bar takes no click and stays `chart-1`, and the pointer on it lights
+ * no period. A screen reader skips the trend, and the keyboard skips it too,
+ * since the period headers pin the same periods.
  */
-function Trend({ values }: { values: readonly (number | null)[] }) {
-	const largest = Math.max(...values.map((value) => Math.abs(value ?? 0)), 0);
+function Trend({
+	periods,
+	link,
+}: {
+	periods: readonly { key: string; value: number | null; shown: boolean }[];
+	link: TableLink;
+}) {
+	const pointer = React.useRef("mouse");
+	const largest = Math.max(
+		...periods.map(({ value }) => Math.abs(value ?? 0)),
+		0,
+	);
 	if (largest === 0) return null;
-	const negative = values.some((value) => value !== null && value < 0);
+	const negative = periods.some(({ value }) => value !== null && value < 0);
 	const zero = negative ? TREND_HEIGHT / 2 : TREND_HEIGHT;
 	const scale = zero / largest;
-	const step = TREND_WIDTH / values.length;
+	const step = TREND_WIDTH / periods.length;
+	const lit = periods.some(({ key }) => key === link.lit) ? link.lit : null;
 	return (
 		<svg
 			aria-hidden="true"
@@ -551,21 +584,54 @@ function Trend({ values }: { values: readonly (number | null)[] }) {
 			height={TREND_HEIGHT}
 			viewBox={`0 0 ${TREND_WIDTH} ${TREND_HEIGHT}`}
 			className="ml-auto block"
+			onPointerDown={(event) => {
+				pointer.current = event.pointerType;
+			}}
 		>
-			{values.map((value, index) => {
+			{periods.map(({ key, value, shown }, index) => {
 				const height =
 					value === null ? 0 : Math.max(Math.abs(value) * scale, 1);
 				return (
-					<rect
-						// biome-ignore lint/suspicious/noArrayIndexKey: one bar per period, in a fixed order.
-						key={index}
-						x={index * step + step * 0.1}
-						width={Math.max(step * 0.8, 1)}
-						y={(value ?? 0) >= 0 ? zero - height : zero}
-						height={height}
-						rx={1}
-						className="fill-chart-1"
-					/>
+					// biome-ignore lint/a11y/noStaticElementInteractions: the period headers are the keyboard path to the same pins.
+					<g
+						key={key}
+						data-period={key}
+						opacity={lit !== null && key !== lit ? TREND_FADED : 1}
+						className={shown ? "cursor-pointer" : undefined}
+						onMouseEnter={() => link.onLight(shown ? key : null)}
+						onClick={
+							shown
+								? (event) =>
+										link.onPin(
+											key,
+											event.metaKey ||
+												event.ctrlKey ||
+												pointer.current === "touch",
+										)
+								: undefined
+						}
+					>
+						<rect
+							data-part={shown ? "trend-hit" : "trend-gap"}
+							x={index * step}
+							width={step}
+							height={TREND_HEIGHT}
+							className="fill-transparent"
+						/>
+						<rect
+							data-part="trend-bar"
+							x={index * step + step * 0.1}
+							width={Math.max(step * 0.8, 1)}
+							y={(value ?? 0) >= 0 ? zero - height : zero}
+							height={height}
+							rx={1}
+							className={
+								shown && link.pins.includes(key)
+									? "fill-primary"
+									: "fill-chart-1"
+							}
+						/>
+					</g>
 				);
 			})}
 		</svg>
