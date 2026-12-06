@@ -164,3 +164,56 @@ export const RemoveCompany: Story = {
 		});
 	},
 };
+
+/** A shared link with `focus=NVDA`: NVIDIA's chip is pressed, and the other companies fade. */
+export const SharedFocus: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT,NVDA&focus=NVDA" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "true";
+
+		const chip = await within(canvasElement).findByRole("button", {
+			name: "NVIDIA CORP",
+		});
+		const result = chip.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a click on the chip of Microsoft focuses it, and the URL holds the focus. */
+export const ChipClick: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT,NVDA" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const expectedResult = "?companies=AAPL,MSFT,NVDA&focus=MSFT";
+
+		await userEvent.click(
+			await canvas.findByRole("button", { name: "MICROSOFT CORP" }),
+		);
+		const probe = canvas.getByRole("status", { name: "Query" });
+		await waitFor(() => {
+			if (probe.textContent !== expectedResult) throw new Error("waiting");
+		});
+		const result = probe.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a click on NVIDIA in the readout strip presses its chip too. */
+export const LegendClick: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT,NVDA" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const expectedResult = "true";
+
+		await userEvent.click(
+			await canvas.findByRole("button", { name: /^NVIDIA CORP .*ended/ }),
+		);
+		const result = canvas
+			.getByRole("button", { name: "NVIDIA CORP" })
+			.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};

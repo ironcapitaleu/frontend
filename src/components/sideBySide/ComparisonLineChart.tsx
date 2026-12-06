@@ -10,7 +10,15 @@ import {
 	YAxis,
 } from "recharts";
 
-import { ChartContainer } from "@/components/ui/chart";
+import {
+	ChartContainer,
+	FADE_TRANSITION,
+	FADED_CLASS,
+	FADED_OPACITY,
+	previewsOnHover,
+	type SeriesFocus,
+	useSeriesFocus,
+} from "@/components/ui/chart";
 import type { SideBySidePeriod, SideBySideScale } from "@/lib/sideBySide/url";
 import { cn } from "@/lib/utils";
 import {
@@ -28,6 +36,8 @@ import {
 
 /** The width of a line, in px (DESIGN.md §3 "Marks"). */
 const LINE_WIDTH = 2;
+/** The width of the hit area around a line, in px. A hover on it previews the company. */
+const HOVER_WIDTH = 16;
 /** The room between the tooltip and the edge of the plot, in px. */
 const TOOLTIP_INSET = 8;
 
@@ -81,6 +91,9 @@ export interface ComparisonLineChartProps
  * the line. On the log scale a value of 0 or less breaks it too, and a muted
  * line under the plot names each point left out. A readout strip above the
  * plot names each company with its latest value, and serves as the legend.
+ * Each entry of the strip toggles the focus of its company, as a legend entry
+ * does (DESIGN.md §3 "Focus"), and a hover on a line previews its company. The
+ * chart follows the focus of an outer `SeriesFocusProvider`.
  * The tooltip is a grid of rows pinned to the top of the plot: per company, the
  * period whose end lies nearest the pointer, within half a period. A dashed
  * hairline follows the pointer. The plot is one tab stop: the arrow keys move
@@ -98,6 +111,15 @@ export function ComparisonLineChart({
 	...props
 }: ComparisonLineChartProps) {
 	const drawn = React.useMemo(() => drawnPoints(lines, scale), [lines, scale]);
+	const focus = useSeriesFocus(lines.map(({ ticker }) => ticker));
+	// A focused line draws above the faded ones, so the faded lines come first.
+	const drawOrder = lines
+		.map((_, index) => index)
+		.sort(
+			(a, b) =>
+				Number(focus.isFaded(lines[b].ticker)) -
+				Number(focus.isFaded(lines[a].ticker)),
+		);
 	const stops = React.useMemo(() => periodStops(drawn), [drawn]);
 	const domain: [number, number] = [stops[0] ?? 0, stops.at(-1) ?? 1];
 	const valueAxis = React.useMemo(
@@ -195,7 +217,7 @@ export function ComparisonLineChart({
 			className={cn("grid gap-3", className)}
 			{...props}
 		>
-			<ReadoutStrip lines={lines} period={period} />
+			<ReadoutStrip lines={lines} period={period} focus={focus} />
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset holds form controls, and the plot holds none. */}
 			<div
 				ref={plot}
@@ -276,21 +298,47 @@ export function ComparisonLineChart({
 								strokeDasharray="3 3"
 							/>
 						)}
+						{drawOrder.map((index) => {
+							const line = lines[index];
+							return (
+								<Line
+									key={line.ticker}
+									data={drawn[index]}
+									dataKey="value"
+									name={line.name}
+									type="linear"
+									stroke={slotColor(line.slot)}
+									strokeWidth={LINE_WIDTH}
+									strokeLinejoin="round"
+									strokeLinecap="round"
+									connectNulls={false}
+									dot={false}
+									activeDot={false}
+									isAnimationActive={false}
+									className={cn(
+										FADE_TRANSITION,
+										focus.isFaded(line.ticker) && FADED_CLASS,
+									)}
+								/>
+							);
+						})}
 						{lines.map((line, index) => (
 							<Line
-								key={line.ticker}
+								key={`${line.ticker}-hover`}
 								data={drawn[index]}
 								dataKey="value"
-								name={line.name}
 								type="linear"
-								stroke={slotColor(line.slot)}
-								strokeWidth={LINE_WIDTH}
-								strokeLinejoin="round"
-								strokeLinecap="round"
+								stroke="transparent"
+								strokeWidth={HOVER_WIDTH}
 								connectNulls={false}
 								dot={false}
 								activeDot={false}
+								legendType="none"
 								isAnimationActive={false}
+								onMouseEnter={() => {
+									if (previewsOnHover()) focus.setPreview(line.ticker);
+								}}
+								onMouseLeave={() => focus.setPreview(null)}
 							/>
 						))}
 						{markers.map(({ line, point }) => (
@@ -300,6 +348,8 @@ export function ComparisonLineChart({
 								y={point.value as number}
 								r={5}
 								fill={slotColor(line.slot)}
+								opacity={focus.isFaded(line.ticker) ? FADED_OPACITY : 1}
+								className={FADE_TRANSITION}
 								stroke="var(--background)"
 								strokeWidth={2}
 							/>
@@ -382,46 +432,87 @@ function PlotProbe({ onMeasure }: { onMeasure: (span: PlotSpan) => void }) {
 /**
  * The readout strip: the legend of the chart. Each company shows its color,
  * its name, its latest value in mono, and the end date of that period. A
- * company with no value reads "no value".
+ * company with no value reads "no value". Each entry is a toggle button with
+ * `aria-pressed` that focuses its company. A hover with a fine pointer, or
+ * keyboard focus, previews it, and `Escape` clears the focus. "Show all"
+ * follows the last entry while a focus holds.
  */
 function ReadoutStrip({
 	lines,
 	period,
+	focus,
 }: {
 	lines: readonly ComparisonLine[];
 	period: SideBySidePeriod;
+	focus: SeriesFocus;
 }) {
 	return (
 		<section aria-label="Legend" className="grid gap-1.5">
 			<p className="text-xs font-medium text-muted-foreground">
 				{period === "annual" ? "Latest fiscal year" : "Latest quarter"}
 			</p>
-			<ul className="flex flex-wrap gap-x-7 gap-y-2">
+			<ul className="flex flex-wrap items-start gap-x-4 gap-y-2">
 				{lines.map((line) => {
 					const latest = line.points
 						.filter(({ value }) => value !== null)
 						.at(-1);
 					return (
-						<li key={line.ticker} className="grid min-w-28 gap-0.5">
-							<span className="flex items-center gap-1.5 text-xs">
-								<span
-									aria-hidden="true"
-									className="h-0.5 w-3"
-									style={{ backgroundColor: slotColor(line.slot) }}
-								/>
-								{line.name}
-							</span>
-							<span className="font-monospace text-xl font-medium">
-								{latest === undefined || latest.value === null
-									? "no value"
-									: line.format(latest.value)}
-							</span>
-							<span className="font-monospace text-sm text-muted-foreground">
-								{latest ? `ended ${latest.periodEnd}` : ""}
-							</span>
+						<li key={line.ticker}>
+							<button
+								type="button"
+								aria-pressed={focus.named.includes(line.ticker)}
+								className={cn(
+									"btn-tactile grid min-w-28 gap-0.5 rounded-sm px-1.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+									FADE_TRANSITION,
+									focus.named.includes(line.ticker) && "bg-muted",
+									focus.isFaded(line.ticker) && FADED_CLASS,
+								)}
+								onClick={() => focus.toggle(line.ticker)}
+								onKeyDown={(event) => {
+									if (event.key === "Escape") focus.clear();
+								}}
+								onPointerEnter={() => {
+									if (previewsOnHover()) focus.setPreview(line.ticker);
+								}}
+								onPointerLeave={() => focus.setPreview(null)}
+								onFocus={(event) => {
+									if (event.currentTarget.matches(":focus-visible")) {
+										focus.setPreview(line.ticker);
+									}
+								}}
+								onBlur={() => focus.setPreview(null)}
+							>
+								<span className="flex items-center gap-1.5 text-xs">
+									<span
+										aria-hidden="true"
+										className="h-0.5 w-3"
+										style={{ backgroundColor: slotColor(line.slot) }}
+									/>
+									{line.name}
+								</span>
+								<span className="font-monospace text-xl font-medium">
+									{latest === undefined || latest.value === null
+										? "no value"
+										: line.format(latest.value)}
+								</span>
+								<span className="font-monospace text-sm text-muted-foreground">
+									{latest ? `ended ${latest.periodEnd}` : ""}
+								</span>
+							</button>
 						</li>
 					);
 				})}
+				{focus.focus.length > 0 && (
+					<li className="self-center">
+						<button
+							type="button"
+							className="btn-tactile rounded-sm px-1.5 py-0.5 text-xs underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+							onClick={focus.clear}
+						>
+							Show all
+						</button>
+					</li>
+				)}
 			</ul>
 		</section>
 	);

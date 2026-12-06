@@ -55,6 +55,14 @@ const meta: Meta<typeof ComparisonLineChart> = {
 	],
 };
 
+/** Presses Tab until the plot holds the keyboard focus. The entries of the readout strip come first. */
+async function tabToPlot() {
+	for (let presses = 0; presses < 10; presses += 1) {
+		if (document.activeElement?.getAttribute("role") === "group") return;
+		await userEvent.tab();
+	}
+}
+
 export default meta;
 
 type Story = StoryObj<typeof ComparisonLineChart>;
@@ -116,7 +124,7 @@ export const Phone: Story = {
 		const hintBefore = canvasElement.querySelector(
 			'[data-slot="comparison-tooltip-hint"]',
 		)?.textContent;
-		await userEvent.tab();
+		await tabToPlot();
 		const tooltip = await waitFor(() => {
 			const found = canvasElement.querySelector<HTMLElement>(
 				'[data-slot="comparison-tooltip"]',
@@ -510,7 +518,7 @@ export const NoPeriodInGap: Story = {
  */
 export const Keyboard: Story = {
 	play: async ({ canvasElement, step }) => {
-		await userEvent.tab();
+		await tabToPlot();
 
 		await step(
 			"Tab shows NVIDIA's year that ended in January 2016",
@@ -567,7 +575,7 @@ export const Keyboard: Story = {
  */
 export const MarkersFollowTooltip: Story = {
 	play: async ({ canvasElement }) => {
-		await userEvent.tab();
+		await tabToPlot();
 		const tooltip = await waitFor(() => {
 			const found = canvasElement.querySelector(
 				'[data-slot="comparison-tooltip"]',
@@ -612,7 +620,7 @@ export const LoneMarkersStayWithTooltip: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = 2;
 
-		await userEvent.tab();
+		await tabToPlot();
 		await waitFor(() => {
 			if (!canvasElement.querySelector('[data-slot="comparison-tooltip"]'))
 				throw new Error();
@@ -620,6 +628,25 @@ export const LoneMarkersStayWithTooltip: Story = {
 		const result = canvasElement.querySelectorAll(
 			".recharts-reference-dot",
 		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a hover on the line of Apple previews it, so the strip entry of NVIDIA fades. */
+export const HoverPreview: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const hitLines = canvasElement.querySelectorAll<SVGPathElement>(
+			'path[stroke="transparent"]',
+		);
+		// The slots render in order, so the first hit line is Apple, slot 1.
+		await userEvent.hover(hitLines[0]);
+		const result = within(canvasElement)
+			.getByRole("button", { name: /^NVIDIA CORP/ })
+			.classList.contains("opacity-25");
 
 		await expect(result).toBe(expectedResult);
 	},

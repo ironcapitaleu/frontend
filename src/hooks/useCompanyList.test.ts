@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import { CompanySourceProvider } from "../contexts/CompanySourceContext";
 import type { CompanyListSource } from "../lib/company/source";
-import { alwaysFailingCompanyListSource } from "../test/fixtures/company/always-failing";
 import { alwaysLoadedCompanyListSource } from "../test/fixtures/company/always-loaded";
+import { failingOnceCompanyListSource } from "../test/fixtures/company/failing-once";
 import { useCompanyList } from "./useCompanyList";
 
 function renderCompanyList(list: CompanyListSource) {
@@ -20,19 +20,6 @@ async function settled(hook: { current: { state: { status: string } } }) {
 	await waitFor(() => {
 		if (hook.current.state.status === "loading") throw new Error("loading");
 	});
-}
-
-/** A list source that fails on its first call and lists the fixtures after it. */
-function failingOnceListSource(): CompanyListSource {
-	const failing = alwaysFailingCompanyListSource();
-	const loaded = alwaysLoadedCompanyListSource();
-	let calls = 0;
-	return {
-		list: () => {
-			calls += 1;
-			return calls === 1 ? failing.list() : loaded.list();
-		},
-	};
 }
 
 describe("useCompanyList", () => {
@@ -59,7 +46,7 @@ describe("useCompanyList", () => {
 	});
 
 	it("should load again when retry is called after a failure", async () => {
-		const { result: hook } = renderCompanyList(failingOnceListSource());
+		const { result: hook } = renderCompanyList(failingOnceCompanyListSource());
 		await settled(hook);
 
 		const expectedResult = "loaded";

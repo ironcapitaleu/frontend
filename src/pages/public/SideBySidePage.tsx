@@ -14,6 +14,7 @@ import {
 	comparisonTable,
 } from "@/components/sideBySide/comparisonChart";
 import { Button } from "@/components/ui/button";
+import { SeriesFocusProvider, useSeriesFocus } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -24,6 +25,7 @@ import {
 } from "@/hooks/useComparisonSeries";
 import type { CompanyListing } from "@/lib/company/source";
 import {
+	cleanFocus,
 	mainTickerLookup,
 	parseSideBySideQuery,
 	SIDE_BY_SIDE_METRICS,
@@ -55,7 +57,10 @@ const EXAMPLE_QUERY = "?companies=AAPL,MSFT,GOOGL";
  * The Side by Side page (DESIGN.md §9). A serif masthead sits above the chips
  * of the companies, the period and scale switches, the metric strip, and the
  * main chart with its source line. The URL holds the whole view: the page
- * cleans it with `replace` and writes each change with `replace`.
+ * cleans it with `replace` and writes each change with `replace`. One focus
+ * holds for the page and lives in `focus`: the chips and the readout strip of
+ * the main chart set it, and the chart and its "Data" table fade the other
+ * companies.
  *
  * The page reads `companies.json` first, so the chips show the names before
  * any company file arrives. While it loads, a skeleton takes its place. If it
@@ -100,6 +105,61 @@ function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
 	const series = useComparisonSeries(
 		view.companies.map((entry) => (entry?.known ? entry.ticker : null)),
 	);
+	const held = view.companies.flatMap((entry, index) =>
+		entry === null ? [] : [{ entry, index }],
+	);
+	// The companies that draw a line take the focus. While a company that draws
+	// stays in the focus, a toggle keeps the ticker of a failed file or another
+	// currency, so the focus returns when it draws. A toggle that leaves no
+	// company that draws in the focus, or names every one, clears it, as
+	// "Show all" and `Escape` do.
+	const drawing = held.flatMap(({ entry, index }) =>
+		chipStatus(series, index, entry).kind === "drawn" ? [entry.ticker] : [],
+	);
+	const changeFocus = (next: string[]) =>
+		show({
+			...view,
+			focus:
+				next.length === 0
+					? []
+					: [
+							...next,
+							...view.focus.filter((ticker) => !drawing.includes(ticker)),
+						],
+		});
+
+	return (
+		<SeriesFocusProvider
+			keys={drawing}
+			focus={view.focus}
+			onFocusChange={changeFocus}
+		>
+			<ComparisonRegions
+				listings={listings}
+				view={view}
+				show={show}
+				series={series}
+				drawing={drawing}
+			/>
+		</SeriesFocusProvider>
+	);
+}
+
+/** The chips, the switches, the metric strip, and the main chart, inside the focus of the page. */
+function ComparisonRegions({
+	listings,
+	view,
+	show,
+	series,
+	drawing,
+}: {
+	listings: readonly CompanyListing[];
+	view: SideBySideView;
+	show: (view: SideBySideView) => void;
+	series: ComparisonSeries;
+	drawing: readonly string[];
+}) {
+	const focus = useSeriesFocus(drawing);
 	const nameOf = (ticker: string) =>
 		listings.find(({ tickers }) => tickers[0] === ticker)?.name;
 	const held = view.companies.flatMap((entry, index) =>
@@ -123,6 +183,18 @@ function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
 						slot={index + 1}
 						status={chipStatus(series, index, entry)}
 						onRemove={() => remove(index)}
+						focus={
+							drawing.includes(entry.ticker)
+								? {
+										pressed: focus.named.includes(entry.ticker),
+										faded: focus.isFaded(entry.ticker),
+										onToggle: () => focus.toggle(entry.ticker),
+										onClear: focus.clear,
+										onPreview: (previews) =>
+											focus.setPreview(previews ? entry.ticker : null),
+									}
+								: undefined
+						}
 					/>
 				</li>
 			))}
@@ -206,7 +278,8 @@ function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
 /**
  * Reads the view from the URL, and replaces a URL that is not clean with the
  * clean one. Returns the view and a function that writes a new view with
- * `replace`.
+ * `replace`. The function cleans the focus of the new view, so removing a
+ * focused company takes it out of the focus.
  */
 function useSideBySideView(
 	listings: readonly CompanyListing[],
@@ -229,7 +302,15 @@ function useSideBySideView(
 	return [
 		view,
 		(next) =>
-			navigate({ search: writeSideBySideQuery(next) }, { replace: true }),
+			navigate(
+				{
+					search: writeSideBySideQuery({
+						...next,
+						focus: cleanFocus(next.focus, next.companies),
+					}),
+				},
+				{ replace: true },
+			),
 	];
 }
 

@@ -12,7 +12,8 @@ import type { CompanyFile } from "./companyFile";
 export interface CompanySource {
 	/**
 	 * Resolves the five sections of the company that `ticker` names. Any
-	 * ticker of the company works, not only its main ticker.
+	 * ticker of the company works, not only its main ticker. The CIK of ten
+	 * digits works too, so a company without a ticker has a page.
 	 *
 	 * @throws MissingCompany when no company has the ticker.
 	 * @throws FailedCompanyRequest when a file did not load.
@@ -24,11 +25,13 @@ export interface CompanySource {
 	load(ticker: Ticker): Promise<CompanyFile>;
 }
 
-/** One company of `companies.json`: its name and its tickers, main ticker first. */
+/** One company of `companies.json`: its CIK, its name, and its tickers, main ticker first. */
 export interface CompanyListing {
+	/** The CIK of ten digits, such as `0000320193`. */
+	readonly cik: string;
 	/** The name as filed, such as `Apple Inc.`. */
 	readonly name: string;
-	/** Every ticker of the company in upper case. The first is the main ticker. */
+	/** Every ticker of the company in upper case. The first is the main ticker. The list is empty for a company without a ticker. */
 	readonly tickers: readonly string[];
 }
 

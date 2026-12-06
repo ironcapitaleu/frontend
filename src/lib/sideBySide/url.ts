@@ -73,6 +73,8 @@ export interface SideBySideView {
 	readonly metric: SideBySideMetric;
 	readonly period: SideBySidePeriod;
 	readonly scale: SideBySideScale;
+	/** The main tickers of the focused companies, in slot order. Empty when no focus holds. */
+	readonly focus: readonly string[];
 }
 
 /**
@@ -84,6 +86,7 @@ export const DEFAULT_SIDE_BY_SIDE_VIEW: SideBySideView = {
 	metric: "revenue",
 	period: "annual",
 	scale: "linear",
+	focus: [],
 };
 
 /**
@@ -91,7 +94,8 @@ export const DEFAULT_SIDE_BY_SIDE_VIEW: SideBySideView = {
  * DESIGN.md §9, "URL". The function writes each known ticker as the main
  * ticker, empties a second entry of the same company, drops entries after the
  * fifth and free slots at the end, and sets an unknown `metric`, `period`, or
- * `scale` to its default. Write the result back with
+ * `scale` to its default. In `focus`, it keeps the main tickers of held
+ * companies in slot order, as {@link cleanFocus} does. Write the result back with
  * {@link writeSideBySideQuery}. If the written string differs from the URL,
  * the page replaces the URL with it.
  *
@@ -103,9 +107,14 @@ export function parseSideBySideQuery(
 	lookup: MainTickerLookup,
 ): SideBySideView {
 	const params = new URLSearchParams(query);
+	const companies = parseCompanies(params.get("companies") ?? "", lookup);
+	const focus = (params.get("focus") ?? "")
+		.split(",")
+		.flatMap((text) => resolveEntry(text, lookup) ?? []);
 
 	return {
-		companies: parseCompanies(params.get("companies") ?? "", lookup),
+		companies,
+		focus: cleanFocus(focus, companies),
 		metric: pickValue(
 			params.get("metric"),
 			SIDE_BY_SIDE_METRICS,
@@ -140,9 +149,37 @@ export function writeSideBySideQuery(view: SideBySideView): string {
 		writeUnlessDefault("metric", view.metric),
 		writeUnlessDefault("period", view.period),
 		writeUnlessDefault("scale", view.scale),
+		view.focus.length === 0
+			? null
+			: `focus=${view.focus.map(encodeURIComponent).join(",")}`,
 	];
 
 	return parts.filter((part) => part !== null).join("&");
+}
+
+/**
+ * Cleans a focus against the held companies (DESIGN.md §9, "URL"). The result
+ * keeps the main tickers of known held companies once each, in slot order. It
+ * is empty when no such ticker remains, or when it names every held company
+ * with a known ticker.
+ *
+ * @param focus - Main tickers, or entries of known and unknown tickers.
+ * @param companies - The slots of the view.
+ */
+export function cleanFocus(
+	focus: readonly (SideBySideEntry | string)[],
+	companies: readonly (SideBySideEntry | null)[],
+): string[] {
+	const named = new Set(
+		focus.flatMap((one) =>
+			typeof one === "string" ? [one] : one.known ? [one.ticker] : [],
+		),
+	);
+	const known = companies.flatMap((entry) =>
+		entry?.known ? [entry.ticker] : [],
+	);
+	const kept = known.filter((ticker) => named.has(ticker));
+	return kept.length === known.length ? [] : kept;
 }
 
 function parseCompanies(

@@ -75,6 +75,16 @@ describe("fileCompanySource", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should resolve the company file of the CIK when loaded with the CIK", async () => {
+		const source = fileCompanySource({ fetchFile: servingFixtures() });
+
+		const expectedResult = "Apple Inc.";
+
+		const result = (await source.load(Ticker.parse("0000320193"))).company.name;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should read both files from the base URL when given a base URL", async () => {
 		const requested: string[] = [];
 		const serve = servingFixtures();
@@ -273,14 +283,20 @@ describe("parseCompanyList", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should map every ticker of the fixture to its CIK when given the fixture", () => {
+	it("should map every ticker and every CIK of the fixture to its CIK when given the fixture", () => {
 		const expectedResult = [
+			["0000320193", "0000320193"],
 			["AAPL", "0000320193"],
+			["0000789019", "0000789019"],
 			["MSFT", "0000789019"],
+			["0001018724", "0001018724"],
 			["AMZN", "0001018724"],
+			["0001045810", "0001045810"],
 			["NVDA", "0001045810"],
+			["0001326801", "0001326801"],
 			["META", "0001326801"],
 			["METAM", "0001326801"],
+			["0001652044", "0001652044"],
 			["GOOGL", "0001652044"],
 			["GOOG", "0001652044"],
 			["GOOGN", "0001652044"],
@@ -394,13 +410,26 @@ describe("parseCompanyList", () => {
 });
 
 describe("parseCompanyListings", () => {
-	it("should list the name and the tickers of Alphabet when given the fixture list", () => {
+	it("should list the CIK, the name and the tickers of Alphabet when given the fixture list", () => {
 		const expectedResult = {
+			cik: "0001652044",
 			name: "Alphabet Inc.",
 			tickers: ["GOOGL", "GOOG", "GOOGN", "GOOGM"],
 		};
 
 		const result = parseCompanyListings(goldCompanyList)[5];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list no ticker when a company has none", () => {
+		const file = listWith((list) => {
+			(list.columns as { tickers: string[][] }).tickers[0] = [];
+		});
+
+		const expectedResult: readonly string[] = [];
+
+		const result = parseCompanyListings(file)[0].tickers;
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -427,6 +456,21 @@ describe("fileCompanySource list", () => {
 		const expectedResult = 6;
 
 		const result = (await source.list()).length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should request companies.json once when it lists the companies and then loads one", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFixtures(requested) });
+
+		const expectedResult = 1;
+
+		await source.list();
+		await source.load(Ticker.parse("AAPL"));
+		const result = requested.filter((url) =>
+			url.endsWith("/companies.json"),
+		).length;
 
 		expect(result).toBe(expectedResult);
 	});

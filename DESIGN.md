@@ -794,7 +794,10 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 
 A ticker that `Ticker.parse` rejects, or that `companies.json` does not list,
 renders the missing state. A company has a page when `companies.json`
-lists its ticker. The screener preview asks the same list, so the preview
+lists it. The URL names the company by its first ticker, or by its CIK of ten
+digits when it has no ticker
+([ADR 0018](./docs/adr/0018-company-page-by-cik.md)). The home search opens
+the page by the same rule. The screener preview asks the same list, so the preview
 never links to a missing page. The fake sources of the tests serve the six
 fixtures in `src/test/fixtures/company/`, copies of `gold/fixtures/` of
 `arkad`.
@@ -1031,7 +1034,7 @@ These parts stay off the page until their data exists.
 > page holds its companies in five color slots.
 > [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md) records
 > why a focus fades the other companies. `SideBySidePage` in
-> `src/pages/public/` draws regions 1 to 5 and the states. The build tickets
+> `src/pages/public/` draws regions 1 to 5, the states, and the focus. The build tickets
 > of the MVP Integration epic build the rest.
 
 Side by Side puts up to five companies on one chart and follows one figure over
