@@ -1052,10 +1052,13 @@ export const NegativeEquity: Story = {
 	},
 };
 
-/** Lists the parts of the table of what the company owes whose label wraps past two lines. */
-async function partsPastTwoLines(
+/**
+ * Reads the table of what the company owes: whether each row draws its bar
+ * side by side, and the labels that wrap past two lines.
+ */
+async function owesLayout(
 	canvasElement: HTMLElement,
-): Promise<string[]> {
+): Promise<{ bars: boolean; pastTwoLines: string[] }> {
 	const canvas = within(canvasElement);
 	await userEvent.click(canvas.getByRole("button", { name: "Balance sheet" }));
 	const owes = canvas.getByRole("table", {
@@ -1069,23 +1072,28 @@ async function partsPastTwoLines(
 			Number.parseFloat(style.paddingBottom);
 		return Math.round(text / Number.parseFloat(style.lineHeight));
 	};
-	return within(owes)
-		.getAllByRole("rowheader")
-		.filter((header) => lines(header) > 2)
-		.map((header) => header.textContent ?? "");
+	return {
+		bars:
+			owes.querySelectorAll('[data-part="side-by-side"]').length ===
+			within(owes).getAllByRole("row").length,
+		pastTwoLines: within(owes)
+			.getAllByRole("rowheader")
+			.filter((header) => lines(header) > 2)
+			.map((header) => header.textContent ?? ""),
+	};
 }
 
 /**
  * Play test: the file of `NegativeEquity` at 390 px in the dark theme. No
- * label of the bars side by side wraps past two lines.
+ * Each part draws its bar side by side, and no label wraps past two lines.
  */
 export const NegativeEquityOnPhone: Story = {
 	args: { file: appleWithNegativeEquity },
 	globals: { ...WIDTHS.phone, theme: "dark" },
 	play: async ({ canvasElement }) => {
-		const expectedResult: string[] = [];
+		const expectedResult = { bars: true, pastTwoLines: [] };
 
-		const result = await partsPastTwoLines(canvasElement);
+		const result = await owesLayout(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -1093,15 +1101,16 @@ export const NegativeEquityOnPhone: Story = {
 
 /**
  * Play test: the file of `NegativeEquity` at a tablet width, where cards 2.3
- * and 2.4 share a row. No label of the bars side by side wraps past two lines.
+ * and 2.4 share a row. Each part draws its bar side by side, and no label
+ * wraps past two lines.
  */
 export const NegativeEquityOnTablet: Story = {
 	args: { file: appleWithNegativeEquity },
 	globals: { viewport: { value: "tablet", isRotated: false }, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult: string[] = [];
+		const expectedResult = { bars: true, pastTwoLines: [] };
 
-		const result = await partsPastTwoLines(canvasElement);
+		const result = await owesLayout(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
 	},
