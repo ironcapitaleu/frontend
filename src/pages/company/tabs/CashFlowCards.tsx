@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { ChartCard } from "../../../components/company/ChartCard";
+import { CardHeading, ChartCard } from "../../../components/company/ChartCard";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import {
 	Card,
@@ -8,7 +8,6 @@ import {
 	CardContent,
 	CardDescription,
 	CardHeader,
-	CardTitle,
 } from "../../../components/ui/card";
 import {
 	Select,
@@ -65,11 +64,7 @@ export function CashBridgeCard({
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
 			<CardHeader>
-				<CardTitle>
-					<h2 id={titleId} className="font-serif text-xl font-normal">
-						{`${number} Cash Bridge`}
-					</h2>
-				</CardTitle>
+				<CardHeading id={titleId} number={number} title="Cash Bridge" />
 				<CardDescription>
 					From net income to the net change in cash · {currency}
 				</CardDescription>
