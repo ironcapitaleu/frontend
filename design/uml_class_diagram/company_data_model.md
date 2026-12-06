@@ -736,7 +736,6 @@ tab ticket adds its own keys, such as `peRange` and `ceoPay`.
 | Overview   | `business`, `tenYears`, `keyFigures`, `financialPosition`, `checksByArea`, `ownership`, `profile`, and the print-only `printedShareholderReturns` |
 | Financials | `incomeChart`, `incomeTable`, `balanceChart`, `balanceTable`, `cashFlowChart`, `cashFlowTable` |
 | Valuation  | `valuationRatios`, `yieldsAgainstTreasury` (each yield, or the inputs of a missing one), `ratioFormulas` |
-| Shareholder returns | `dividendPerShare`, `dividendsAgainstFreeCashFlow` (the inputs of each share), `buybacksNetOfStaffShares` (both sides of each year, so a 10-K stays in the index when no net exists), `shareCount`, `totalShareholderYield` (the reported inputs of each yield: dividends paid, share repurchases, proceeds from stock plans, diluted shares and the year-end price). Each block names no filing until the financials and the Shareholder returns section load, since the tab draws no card before then. `totalShareholderYield` also waits for the masthead, since card 4.5 draws only with its year-end prices |
 | Relationships | `largestFunds`, `insiders`, `ownershipSplit`, `subsidiaries`, `stakes` |
 | Management | `executivesAndBoard`, `ceoPay`, `payMix`, `insiderHoldings`, `insiderBuyingAndSelling` (both sides of each year, so a Form 4 stays in the index when no net exists) |
 
@@ -761,21 +760,8 @@ the name. Both blocks need the Overview section only.
 **Share counts for buybacks.** `ShareholderReturnsSection.sharesRepurchased`
 and `sharesIssuedToStaff` hold the shares bought back and the shares issued
 under staff plans in each fiscal year. Each point is a reported claim from the
-statement of shareholders' equity in the 10-K of that year. They feed
-Shareholder returns card 4.3, "Buybacks Net of Shares Issued to Staff", and
-`netBuyback` in `metrics.ts` derives the net of each year from them. They
-are series and not statement lines, because the three statements of §4 do not
-hold them.
-
-**The yields of card 4.5.** `dividendYieldAtYearEnd` is `dividendsPaid @
-samePeriod` ÷ `marketCapAtYearEnd @ samePeriod`. `buybackYieldAtYearEnd` is
-(`shareRepurchases @ samePeriod` − `shareIssuanceProceeds @ samePeriod`) ÷
-`marketCapAtYearEnd @ samePeriod`, the per-year form of `buybackYield`. Both
-guard the market cap above 0. They divide a fiscal year's cash by the market
-cap at the end of that year, as the Valuation yields do, so no year mixes its
-cash with today's price. A net buyback yield below 0 means the company took
-in more from stock plans than it spent on buybacks, and card 4.5 draws it
-below the zero line.
+statement of shareholders' equity in the 10-K of that year. They are series
+and not statement lines, because the three statements of §4 do not hold them.
 
 **The share count of a stake.** `Stake.sharesHeld` comes from the company's
 own 13F information table. The 13F does not report the shares outstanding of
@@ -1088,7 +1074,6 @@ ownership shares, returns one `Figure` for each part. §3 gives the ids.
 | Growth per year over ten years (CAGR) | `growthPerYear`           | the earliest and the latest annual point of a `StatementLine`            |
 | Pay mix                               | `payMix`                  | `salary`, `bonus`, `stockAwards` and `other` of the latest `PayYear`     |
 | Tenure in years                       | `tenure`                  | `Person.since` or `Profile.chiefExecutiveSince`                          |
-| Net shares bought back, per year      | `netSharesBoughtBack`     | `sharesRepurchased` and `sharesIssuedToStaff` at the same fiscal year    |
 | Net insider shares, per year          | `netInsiderShares`        | `insiderSharesBought` and `insiderSharesSold` at the same fiscal year    |
 | Subsidiary count                      | `subsidiaryCount`         | none, the Exhibit 21 list itself (§8)                                    |
 
@@ -1476,10 +1461,9 @@ table. S2 uses dividends paid over the last four quarters instead of the
 dividend per share, so the check needs no Shareholder returns section. It
 still reads the price from the masthead through `marketCap`.
 
-S3 compares dividends paid with free cash flow directly, not through the
-ratio `dividendsToFreeCashFlow`. The direct comparison is sound for every
-sign. A company that pays $1.0B in dividends with free cash flow of −$2.0B
-gets "not met", because $1.0B is not at most −$2.0B.
+S3 compares dividends paid with free cash flow directly. The comparison is
+sound for every sign. A company that pays $1.0B in dividends with free cash
+flow of −$2.0B gets "not met", because $1.0B is not at most −$2.0B.
 
 **Checks that read a later section.** STA-224 writes the masthead, the
 Overview and the Financials sections. V2 reads `treasuryYield10y` from the

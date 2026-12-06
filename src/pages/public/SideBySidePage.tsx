@@ -13,9 +13,12 @@ import { ComparisonLineChart } from "@/components/sideBySide/ComparisonLineChart
 import {
 	type ComparisonLine,
 	comparisonTable,
+	formatAmount,
 } from "@/components/sideBySide/comparisonChart";
+import { LatestYearTable } from "@/components/sideBySide/LatestYearTable";
 import { Button } from "@/components/ui/button";
 import { SeriesFocusProvider, useSeriesFocus } from "@/components/ui/chart";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -110,17 +113,15 @@ function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
 	const series = useComparisonSeries(
 		view.companies.map((entry) => (entry?.known ? entry.ticker : null)),
 	);
-	const held = view.companies.flatMap((entry, index) =>
-		entry === null ? [] : [{ entry, index }],
-	);
 	// The companies that draw a line take the focus. While a company that draws
 	// stays in the focus, a toggle keeps the ticker of a failed file or another
 	// currency, so the focus returns when it draws. A toggle that leaves no
 	// company that draws in the focus, or names every one, clears it, as
 	// "Show all" and `Escape` do.
-	const drawing = held.flatMap(({ entry, index }) =>
-		chipStatus(series, index, entry).kind === "drawn" ? [entry.ticker] : [],
-	);
+	const drawing = drawnSlots(series).flatMap(({ index }) => {
+		const entry = view.companies[index];
+		return entry ? [entry.ticker] : [];
+	});
 	const changeFocus = (next: string[]) =>
 		show({
 			...view,
@@ -345,6 +346,7 @@ function ComparisonRegions({
 			</Tabs>
 			<MainChart view={view} series={series} />
 			<SmallCharts view={view} series={series} />
+			<LatestYear series={series} />
 		</div>
 	);
 }
@@ -551,6 +553,37 @@ function SmallCharts({
 	);
 }
 
+/**
+ * The "Latest Fiscal Year" region (DESIGN.md §9, region 7): a double rule,
+ * then the table of each loaded company in the currency of the lowest slot,
+ * in slot order.
+ */
+function LatestYear({ series }: { series: ComparisonSeries }) {
+	const loaded = loadedSlots(series);
+	if (!series.settled || loaded.length === 0) return null;
+	return (
+		<>
+			<Separator variant="double" />
+			<section aria-labelledby="latest-year" className="grid gap-3">
+				<div className="flex flex-wrap items-baseline justify-between gap-3">
+					<h2 id="latest-year" className="font-serif text-xl font-normal">
+						Latest Fiscal Year
+					</h2>
+					<p className="text-xs text-muted-foreground">
+						Each company at its own latest fiscal year end
+					</p>
+				</div>
+				<LatestYearTable
+					companies={drawnSlots(series).map(({ slot, index }) => ({
+						company: slot.company,
+						slot: index + 1,
+					}))}
+				/>
+			</section>
+		</>
+	);
+}
+
 /** The grid lines of a chart while the company files load. */
 function GridLines({ className }: { className: string }) {
 	return (
@@ -572,46 +605,39 @@ function loadedSlots(series: ComparisonSeries) {
 	);
 }
 
+/** The loaded slots in the currency of the lowest slot: the companies that draw. */
+function drawnSlots(series: ComparisonSeries) {
+	return loadedSlots(series).filter(({ slot }) => slot.inSlotCurrency);
+}
+
 /** One line per loaded company in the currency of the lowest slot, for `metric`. */
 function comparisonLines(
 	series: ComparisonSeries,
 	period: SideBySidePeriod,
 	metric: SideBySideMetric,
 ): ComparisonLine[] {
-	return loadedSlots(series)
-		.filter(({ slot }) => slot.inSlotCurrency)
-		.map(({ slot: { company }, index }) => ({
-			ticker: company.ticker,
-			name: company.name,
-			slot: index + 1,
-			fiscalYearEndMonth: company.fiscalYearEndMonth,
-			points: company.series[period][metric],
-			format: (value) =>
-				metric === "operating-margin"
-					? formatInUnit(value, "percent")
-					: formatAmount(value, company.currency),
-		}));
+	return drawnSlots(series).map(({ slot: { company }, index }) => ({
+		ticker: company.ticker,
+		name: company.name,
+		slot: index + 1,
+		fiscalYearEndMonth: company.fiscalYearEndMonth,
+		points: company.series[period][metric],
+		format: (value) =>
+			metric === "operating-margin"
+				? formatInUnit(value, "percent")
+				: formatAmount(value, company.currency),
+	}));
 }
 
 /** The unit of a chart of `metric`: `%`, or the currency of the lowest loaded slot. */
 function unitOf(series: ComparisonSeries, metric: SideBySideMetric): string {
 	if (metric === "operating-margin") return "%";
-	return (
-		loadedSlots(series).find(({ slot }) => slot.inSlotCurrency)?.slot.company
-			.currency ?? ""
-	);
+	return drawnSlots(series)[0]?.slot.company.currency ?? "";
 }
 
 /** Writes a value tick of operating margin, such as `40%`. */
 function formatPercentTick(value: number): string {
 	return formatInUnit(value, "percent");
-}
-
-/** Writes an amount, such as `$391.0B`, or `391.0B EUR` in another currency. */
-function formatAmount(value: number, currency: string): string {
-	return currency === "USD"
-		? formatInUnit(value, "usd")
-		: `${formatInUnit(value, "shares")} ${currency}`;
 }
 
 /** Names the calendar years in which the periods with a value end, such as `fiscal years that end in 2016 to 2026`. */
