@@ -2,7 +2,11 @@ import { Link } from "react-router";
 
 import { formatInUnit } from "@/components/company/format";
 import { MISSING, MISSING_INK } from "@/components/screener/format";
-import { FADED_CLASS, useSeriesFocus } from "@/components/ui/chart";
+import {
+	FADE_TRANSITION,
+	FADED_CLASS,
+	useSeriesFocus,
+} from "@/components/ui/chart";
 import {
 	Table,
 	TableBody,
@@ -84,8 +88,9 @@ export function LatestYearTable({
 						<TableRow
 							key={company.ticker}
 							className={cn(
-								// The row keeps the fill transition of its hover and adds the fade.
-								"transition-[opacity,background-color] duration-150 motion-reduce:transition-none",
+								FADE_TRANSITION,
+								// The row keeps the fill transition of its hover next to the fade.
+								"transition-[opacity,background-color]",
 								focus.isFaded(company.ticker) && FADED_CLASS,
 							)}
 						>

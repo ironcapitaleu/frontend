@@ -576,12 +576,10 @@ function LatestYear({ series }: { series: ComparisonSeries }) {
 					</p>
 				</div>
 				<LatestYearTable
-					companies={loaded
-						.filter(({ slot }) => slot.inSlotCurrency)
-						.map(({ slot, index }) => ({
-							company: slot.company,
-							slot: index + 1,
-						}))}
+					companies={drawnSlots(series).map(({ slot, index }) => ({
+						company: slot.company,
+						slot: index + 1,
+					}))}
 				/>
 			</section>
 		</>
@@ -609,34 +607,34 @@ function loadedSlots(series: ComparisonSeries) {
 	);
 }
 
+/** The loaded slots in the currency of the lowest slot: the companies that draw. */
+function drawnSlots(series: ComparisonSeries) {
+	return loadedSlots(series).filter(({ slot }) => slot.inSlotCurrency);
+}
+
 /** One line per loaded company in the currency of the lowest slot, for `metric`. */
 function comparisonLines(
 	series: ComparisonSeries,
 	period: SideBySidePeriod,
 	metric: SideBySideMetric,
 ): ComparisonLine[] {
-	return loadedSlots(series)
-		.filter(({ slot }) => slot.inSlotCurrency)
-		.map(({ slot: { company }, index }) => ({
-			ticker: company.ticker,
-			name: company.name,
-			slot: index + 1,
-			fiscalYearEndMonth: company.fiscalYearEndMonth,
-			points: company.series[period][metric],
-			format: (value) =>
-				metric === "operating-margin"
-					? formatInUnit(value, "percent")
-					: formatAmount(value, company.currency),
-		}));
+	return drawnSlots(series).map(({ slot: { company }, index }) => ({
+		ticker: company.ticker,
+		name: company.name,
+		slot: index + 1,
+		fiscalYearEndMonth: company.fiscalYearEndMonth,
+		points: company.series[period][metric],
+		format: (value) =>
+			metric === "operating-margin"
+				? formatInUnit(value, "percent")
+				: formatAmount(value, company.currency),
+	}));
 }
 
 /** The unit of a chart of `metric`: `%`, or the currency of the lowest loaded slot. */
 function unitOf(series: ComparisonSeries, metric: SideBySideMetric): string {
 	if (metric === "operating-margin") return "%";
-	return (
-		loadedSlots(series).find(({ slot }) => slot.inSlotCurrency)?.slot.company
-			.currency ?? ""
-	);
+	return drawnSlots(series)[0]?.slot.company.currency ?? "";
 }
 
 /** Writes a value tick of operating margin, such as `40%`. */

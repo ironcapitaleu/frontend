@@ -2,6 +2,7 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes, useLocation } from "react-router";
 import { describe, expect, it } from "vitest";
 
+import { FADED_CLASS } from "../../components/ui/chart";
 import { FailedCompanyRequest, MissingCompany } from "../../lib/company/errors";
 import type {
 	CompanyListSource,
@@ -609,7 +610,7 @@ describe("SideBySidePage", () => {
 		)
 			.getByRole("link", { name: "Apple Inc." })
 			.closest("tr")
-			?.classList.contains("opacity-25");
+			?.classList.contains(FADED_CLASS);
 
 		expect(result).toBe(expectedResult);
 	});
