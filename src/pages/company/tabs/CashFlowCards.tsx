@@ -48,6 +48,8 @@ export interface CashBridgeCardProps {
 	/** Writes an amount with the symbol of the currency, such as `$145.1B`. */
 	readonly format: (value: number) => string;
 	readonly currency: string;
+	/** Gets the key of the row under the pointer, or `null` when the pointer leaves the bridge. */
+	readonly onLightRow?: (key: string | null) => void;
 }
 
 /**
@@ -57,7 +59,8 @@ export interface CashBridgeCardProps {
  * it adds cash, `chart-3` when it takes cash away. A total is a
  * `muted-foreground` bar from zero, and free cash flow a `primary` one. A
  * derived quarter draws hatched bars and a line under the bridge says why.
- * The select in the header picks the period.
+ * The select in the header picks the period. The row under the pointer
+ * goes to `onLightRow`, so the table can light it.
  */
 export function CashBridgeCard({
 	number,
@@ -67,6 +70,7 @@ export function CashBridgeCard({
 	onChoose,
 	format,
 	currency,
+	onLightRow,
 }: CashBridgeCardProps) {
 	const titleId = React.useId();
 	const label =
@@ -105,7 +109,12 @@ export function CashBridgeCard({
 						The company file lacks a line of the bridge in {label}.
 					</p>
 				) : (
-					<BridgeTable bridge={bridge} format={format} labelledBy={titleId} />
+					<BridgeTable
+						bridge={bridge}
+						format={format}
+						labelledBy={titleId}
+						onLightRow={onLightRow}
+					/>
 				)}
 				{bridge?.derived === true && (
 					<p className="text-sm text-muted-foreground">
@@ -127,10 +136,12 @@ function BridgeTable({
 	bridge,
 	format,
 	labelledBy,
+	onLightRow,
 }: {
 	bridge: CashBridge;
 	format: (value: number) => string;
 	labelledBy: string;
+	onLightRow?: (key: string | null) => void;
 }) {
 	const axis = bridgeAxis(bridge);
 	const place = (value: number) => placeOnAxis(value, axis);
@@ -143,10 +154,15 @@ function BridgeTable({
 			span={barSpan(one, axis)}
 			format={format}
 			place={place}
+			onLight={() => onLightRow?.(one.key)}
 		/>
 	);
 	return (
-		<table aria-labelledby={labelledBy} className="w-full border-collapse">
+		<table
+			aria-labelledby={labelledBy}
+			className="w-full border-collapse"
+			onMouseLeave={() => onLightRow?.(null)}
+		>
 			{bridge.sections.map((section) => (
 				<tbody key={section.key}>
 					<tr className="border-b">
@@ -185,6 +201,7 @@ function BridgeBar({
 	span,
 	format,
 	place,
+	onLight,
 }: {
 	row: BridgeRow;
 	derived: boolean;
@@ -192,12 +209,13 @@ function BridgeBar({
 	span: BarSpan;
 	format: (value: number) => string;
 	place: (value: number) => number;
+	onLight: () => void;
 }) {
 	const fill = bridgeColor(row);
 	const { left, width } = span;
 	const zero = place(0);
 	return (
-		<tr>
+		<tr onMouseEnter={onLight}>
 			<th
 				scope="row"
 				className={cn(
