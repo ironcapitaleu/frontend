@@ -202,7 +202,9 @@ export function CardHeading({
 }: {
 	/** The id that the region of the card names itself by. */
 	id: string;
+	/** The card number, such as `4.3`. With no number, the title stands alone. */
 	number?: string;
+	/** The title without its number. */
 	title: string;
 }) {
 	return (
