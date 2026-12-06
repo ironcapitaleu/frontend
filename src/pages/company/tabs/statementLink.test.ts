@@ -50,18 +50,25 @@ const DATA: ChartSeriesProps = {
 };
 
 describe("toggleTick", () => {
-	it("should free the slot of a row when the row is ticked", () => {
-		const expectedResult = ["Revenue", null, "NetIncome"];
+	const slotsOf = (keys: readonly string[]) =>
+		new Map(keys.map((key, slot) => [key, slot]));
 
-		const result = toggleTick(DEFAULT_TICKS.income, "OperatingIncome");
+	it("should remove the row when the row has a slot", () => {
+		const expectedResult = ["Revenue", "NetIncome"];
+
+		const result = toggleTick(
+			DEFAULT_TICKS.income,
+			"OperatingIncome",
+			slotsOf(DEFAULT_TICKS.income),
+		);
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should fill the first free slot when the row is not ticked", () => {
-		const expectedResult = ["Revenue", "GrossProfit", "NetIncome"];
+	it("should add the row when a slot is free", () => {
+		const expectedResult = ["Revenue", "GrossProfit"];
 
-		const result = toggleTick(["Revenue", null, "NetIncome"], "GrossProfit");
+		const result = toggleTick(["Revenue"], "GrossProfit", slotsOf(["Revenue"]));
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -69,7 +76,24 @@ describe("toggleTick", () => {
 	it("should keep the ticks when every slot is taken", () => {
 		const expectedResult = DEFAULT_TICKS.income;
 
-		const result = toggleTick(DEFAULT_TICKS.income, "GrossProfit");
+		const result = toggleTick(
+			DEFAULT_TICKS.income,
+			"GrossProfit",
+			slotsOf(DEFAULT_TICKS.income),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the ticks when the reader clicks a ticked row that has no slot", () => {
+		const ticks = ["Revenue", "GrossProfit", "OperatingIncome", "NetIncome"];
+		const expectedResult = ticks;
+
+		const result = toggleTick(
+			ticks,
+			"NetIncome",
+			slotsOf(["Revenue", "GrossProfit", "OperatingIncome"]),
+		);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -128,15 +152,44 @@ describe("isChartable", () => {
 });
 
 describe("tickedRows", () => {
-	it("should keep the slot of each row when a slot before it is free", () => {
+	it("should give the slots in the order of the table when the rows were ticked in another order", () => {
 		const expectedResult = [
 			{ key: "Revenue", slot: 0 },
+			{ key: "GrossProfit", slot: 1 },
 			{ key: "NetIncome", slot: 2 },
 		];
 
-		const result = tickedRows(nodes, ["Revenue", null, "NetIncome"]).map(
+		const result = tickedRows(nodes, [
+			"NetIncome",
+			"GrossProfit",
+			"Revenue",
+		]).map(({ node, slot }) => ({ key: node.key, slot }));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no slot to a ticked key when the table lacks its row", () => {
+		const expectedResult = [
+			{ key: "Revenue", slot: 0 },
+			{ key: "NetIncome", slot: 1 },
+		];
+
+		const result = tickedRows(nodes, ["Revenue", "Gone", "NetIncome"]).map(
 			({ node, slot }) => ({ key: node.key, slot }),
 		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should chart the first three rows of the table when more rows are ticked", () => {
+		const expectedResult = ["Revenue", "GrossProfit", "OperatingIncome"];
+
+		const result = tickedRows(nodes, [
+			"NetIncome",
+			"OperatingIncome",
+			"GrossProfit",
+			"Revenue",
+		]).map(({ node }) => node.key);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -144,7 +197,7 @@ describe("tickedRows", () => {
 	it("should find a row under a total when the total is closed", () => {
 		const expectedResult = ["ResearchDevelopment"];
 
-		const result = tickedRows(nodes, [null, "ResearchDevelopment", null]).map(
+		const result = tickedRows(nodes, ["ResearchDevelopment"]).map(
 			({ node }) => node.key,
 		);
 

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-06 ([STA-807 comment `7985a716`](https://linear.app/state-machine/issue/STA-807#comment-7985a716), accessed 2026-12-06) |
+| Status | Superseded by ADR 0025 |
 | Date | 2026-12-06 |
 | Deciders | The project lead |
 | Ticket | [STA-807](https://linear.app/state-machine/issue/STA-807) (accessed 2026-12-06) |

@@ -12,11 +12,13 @@ import {
 } from "./statementTree";
 
 /**
- * The ticked rows of a statement: one slot per color of card 2.2. A slot
- * holds the key of a row, or `null` when it is free. A row keeps its slot,
- * and so its color, while it stays ticked.
+ * The keys of the ticked rows of a statement. The keys hold no order: the
+ * table sets the slot, and so the color, of each row (see {@link tickedRows}).
  */
-export type Ticks = readonly Nullable<string>[];
+export type Ticks = readonly string[];
+
+/** The number of rows that card 2.2 charts at most, one per chart color. */
+export const TICK_SLOTS = 3;
 
 /** The rows that card 2.2 charts at the start: the three totals of the statement. */
 export const DEFAULT_TICKS: Readonly<Record<StatementKey, Ticks>> = {
@@ -34,17 +36,18 @@ export function isChartable(kind: TreeRowKind): boolean {
 }
 
 /**
- * Returns `ticks` with `key` toggled. A ticked row frees its slot. An unticked
- * row takes the first free slot, and with no free slot the ticks stay as they
- * are.
+ * Returns `ticks` with `key` toggled, as the reader sees it in `slots`. A row
+ * with a slot leaves. Any other row joins while a slot is free, and the ticks
+ * stay as they are when every slot is taken.
  */
-export function toggleTick(ticks: Ticks, key: string): Ticks {
-	const slot = ticks.indexOf(key);
-	const target = slot >= 0 ? slot : ticks.indexOf(null);
-	if (target < 0) return ticks;
-	return ticks.map((one, index) =>
-		index !== target ? one : slot >= 0 ? null : key,
-	);
+export function toggleTick(
+	ticks: Ticks,
+	key: string,
+	slots: ReadonlyMap<string, number>,
+): Ticks {
+	if (slots.has(key)) return ticks.filter((one) => one !== key);
+	if (slots.size >= TICK_SLOTS) return ticks;
+	return [...ticks, key];
 }
 
 /**
@@ -71,16 +74,20 @@ export interface TickedRow {
 	readonly slot: number;
 }
 
-/** Returns the ticked rows that `nodes` holds, in slot order. */
+/**
+ * Returns the ticked rows that `nodes` holds, in the order of the table, at
+ * most {@link TICK_SLOTS}. The nth row takes slot n. So the same ticked rows
+ * always take the same colors, and a ticked key that the table lacks takes
+ * no slot.
+ */
 export function tickedRows(
 	nodes: readonly TreeNode[],
 	ticks: Ticks,
 ): TickedRow[] {
-	const byKey = new Map(allNodes(nodes).map((one) => [one.key, one]));
-	return ticks.flatMap((key, slot) => {
-		const node = key === null ? undefined : byKey.get(key);
-		return node === undefined ? [] : [{ node, slot }];
-	});
+	return allNodes(nodes)
+		.filter((node) => ticks.includes(node.key))
+		.slice(0, TICK_SLOTS)
+		.map((node, slot) => ({ node, slot }));
 }
 
 /**

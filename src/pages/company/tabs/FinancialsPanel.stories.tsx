@@ -956,6 +956,53 @@ export const TickRows: Story = {
 	},
 };
 
+/**
+ * Play test: Apple's cash flow at 1280 px. Unticking the three cash flows and
+ * ticking them again in reverse order gives the same title of card 2.2 and the
+ * same color in each tick box. The colors follow the order of the table, so
+ * operating cash flow takes `chart-1`.
+ */
+export const TickOrderKeepsColors: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		const names = [
+			"Operating cash flow",
+			"Investing cash flow",
+			"Financing cash flow",
+		];
+		const look = () => ({
+			title: canvas.getByRole("heading", { name: /^2\.2 / }).textContent,
+			colors: names.map((name) =>
+				canvas
+					.getByRole("button", { name: `Chart ${name}` })
+					.querySelector("[style]")
+					?.getAttribute("style"),
+			),
+		});
+		const expectedResult = { ...look(), firstIsChart1: true };
+		for (const name of names) {
+			await userEvent.click(
+				canvas.getByRole("button", { name: `Chart ${name}` }),
+			);
+		}
+		for (const name of [...names].reverse()) {
+			await userEvent.click(
+				canvas.getByRole("button", { name: `Chart ${name}` }),
+			);
+		}
+
+		const after = look();
+		const result = {
+			...after,
+			firstIsChart1: after.colors[0]?.includes("--chart-1") ?? false,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** The pressed period headers of card 2.1. */
 function pinnedHeaders(root: HTMLElement): string[] {
 	return Array.from(
