@@ -36,6 +36,8 @@ export interface ChartPoint {
 	readonly value: number | null;
 	/** `true` when the value is derived, such as a fourth quarter computed as the full year minus the first three quarters. */
 	readonly derived?: boolean;
+	/** A second figure that the tooltip shows after the value, such as `−553M shares`. */
+	readonly detail?: string;
 }
 
 /** One series of a chart, such as revenue. */

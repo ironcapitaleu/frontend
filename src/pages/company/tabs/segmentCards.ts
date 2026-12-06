@@ -10,9 +10,11 @@ import type {
 import type { Nullable } from "../../../lib/company/types";
 import {
 	amountFormat,
+	cardText,
 	formatPercent,
 	formatPercentTick,
 	periodSpan,
+	toChartPeriod,
 } from "./chartSeries";
 
 /**
@@ -205,7 +207,7 @@ export function segmentCards(
 	const span = periodSpan(years);
 	const currency = file.company.currency;
 	const formatAmount = amountFormat(currency);
-	const periods = years.map(({ label, endsOn }) => ({ label, end: endsOn }));
+	const periods = years.map(toChartPeriod);
 	const card = (
 		source: Omit<SegmentChartCard, "caption" | "label" | "data">,
 		unit: string,
@@ -214,8 +216,7 @@ export function segmentCards(
 		format: (value: number) => string,
 	): SegmentChartCard => ({
 		...source,
-		caption: [span, unit].filter((part) => part !== "").join(" · "),
-		label: span === "" ? name : `${name}, ${span}`,
+		...cardText(span, name, unit),
 		data: {
 			periods,
 			series: parts.map((part) => ({

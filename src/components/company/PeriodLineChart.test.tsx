@@ -1,8 +1,10 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FADED_OPACITY } from "@/components/ui/chart";
+
 import type { ChartPeriod, ChartSeries } from "./ChartCard";
-import { PeriodLineChart } from "./PeriodLineChart";
+import { type GapPiece, gapPieces, PeriodLineChart } from "./PeriodLineChart";
 
 /** The size that every element reports, so Recharts draws in jsdom. jsdom lays out nothing. */
 let chartWidth = 800;
@@ -202,5 +204,144 @@ describe("PeriodLineChart", () => {
 		)?.textContent;
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("PeriodLineChart with a tinted gap and a readout", () => {
+	/** Renders the two margins with the tint, the readout, and their own colors. */
+	function renderTinted(series: ChartSeries[]) {
+		return render(
+			<PeriodLineChart
+				label="Margins"
+				periods={FIVE_YEARS}
+				series={series}
+				colors={["var(--positive)", "var(--negative)"]}
+				tintsGap
+				readout
+			/>,
+		).container;
+	}
+
+	it("should draw one tint piece per segment when the lines do not cross", () => {
+		const expectedResult = 4;
+
+		const result = renderTinted([GROSS, NET]).querySelectorAll(
+			'[data-slot="gap-tint"] path',
+		).length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should draw two tint pieces for a segment when the lines cross in it", () => {
+		const crossing = seriesOf(
+			"Crossing",
+			[0.1, 0.5, 0.5, 0.5, 0.5].map((value) => ({ value })),
+		);
+
+		const expectedResult = 5;
+
+		const result = renderTinted([crossing, NET]).querySelectorAll(
+			'[data-slot="gap-tint"] path',
+		).length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fade only the tint pieces under the faded line when the lines cross", async () => {
+		const crossing = seriesOf(
+			"Crossing",
+			[0.1, 0.5, 0.5, 0.5, 0.5].map((value) => ({ value })),
+		);
+		const container = renderTinted([crossing, NET]);
+		const net = [...container.querySelectorAll("button")].find((button) =>
+			button.textContent?.startsWith("Net margin"),
+		);
+		await act(async () => net?.click());
+
+		const expectedResult = ["1", ...Array(4).fill(String(FADED_OPACITY))];
+
+		const result = [
+			...container.querySelectorAll('[data-slot="gap-tint"] path'),
+		].map((path) => path.getAttribute("opacity"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should state the latest value of each line in the legend when the chart has a readout", () => {
+		const expectedResult = "Gross margin, 48.0%Net margin, 24.0%";
+
+		const result = renderTinted([GROSS, NET]).querySelector(
+			'[data-slot="series-legend"]',
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should state a dash in the legend when the latest period has no value", () => {
+		const open = seriesOf(
+			"Open",
+			[0.1, 0.2, 0.3, 0.4, null].map((value) => ({ value })),
+		);
+
+		const expectedResult = "Gross margin, 48.0%Open, —";
+
+		const result = renderTinted([GROSS, open]).querySelector(
+			'[data-slot="series-legend"]',
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("gapPieces", () => {
+	it("should give one piece under the top line when the lines do not cross", () => {
+		const expectedResult = [
+			{
+				top: 0,
+				points: [
+					[0, 8],
+					[1, 9],
+					[1, 4],
+					[0, 3],
+				],
+			},
+		];
+
+		const result = gapPieces([8, 9], [3, 4]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should split the segment into two triangles at the crossing when the lines cross", () => {
+		const expectedResult = [
+			{
+				top: 0,
+				points: [
+					[0, 8],
+					[0.5, 5.5],
+					[0, 3],
+				],
+			},
+			{
+				top: 1,
+				points: [
+					[0.5, 5.5],
+					[1, 3],
+					[1, 8],
+				],
+			},
+		];
+
+		const result = gapPieces([8, 3], [3, 8]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no piece when a line has no value at one end of the segment", () => {
+		const expectedResult: GapPiece[] = [];
+
+		const result = gapPieces([null, 8], [3, 4]);
+
+		expect(result).toEqual(expectedResult);
 	});
 });
