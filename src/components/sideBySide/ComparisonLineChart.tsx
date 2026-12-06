@@ -82,7 +82,7 @@ export interface ComparisonLineChartProps
 	scale?: SideBySideScale;
 	/** Writes a value tick, such as `100B`. Leave it out for the compact number, such as `−50B`. */
 	formatTick?: (value: number) => string;
-	/** `small` draws a lower plot with no readout strip, for the small charts under the main chart. */
+	/** `small` draws a shorter plot with no readout strip, for the small charts under the main chart. */
 	size?: "main" | "small";
 }
 

@@ -518,6 +518,18 @@ describe("SideBySidePage", () => {
 		expect(result.textContent).toBe(expectedResult);
 	});
 
+	it("should hold the grid lines of the main and the small charts when a file has not arrived", async () => {
+		const pending: CompanySource = { load: () => new Promise(() => {}) };
+		renderPage("?companies=AAPL", { companySource: pending });
+		await screen.findByText("Loading 1 of 1 companies");
+
+		const expectedResult = 4;
+
+		const result = document.querySelectorAll('[aria-busy="true"]').length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should draw the company again when Retry is pressed on a failed file", async () => {
 		renderPage("?companies=AAPL,META", {
 			companySource: failingForMetaSource(),

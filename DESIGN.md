@@ -1185,9 +1185,9 @@ legend, the tooltip shows one period per company, the latest-value markers hide
 while the tooltip shows, and the main chart carries a readout strip in place
 of direct labels (see "A readout strip" below).
 
-`ComparisonLineChart` in `src/components/sideBySide/` draws the main chart by
-these rules, and `comparisonTable` in `comparisonChart.ts` builds its "Data"
-table for `ChartCard`.
+`ComparisonLineChart` in `src/components/sideBySide/` draws the main chart and
+the three small charts by these rules, and `comparisonTable` in
+`comparisonChart.ts` builds the "Data" table of each for `ChartCard`.
 
 - **Every metric draws as a line,** amounts too. Five companies over eleven
   years make 55 bars, which no reader can follow as five series.
