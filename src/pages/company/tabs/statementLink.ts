@@ -36,12 +36,18 @@ export function isChartable(kind: TreeRowKind): boolean {
 }
 
 /**
- * Returns `ticks` with `key` toggled. A ticked row leaves. An unticked row
- * joins unless `full`, when the ticks stay as they are.
+ * Returns `ticks` with `key` toggled, as the reader sees it in `slots`. A row
+ * with a slot leaves. Any other row joins while a slot is free, and the ticks
+ * stay as they are when every slot is taken.
  */
-export function toggleTick(ticks: Ticks, key: string, full: boolean): Ticks {
-	if (ticks.includes(key)) return ticks.filter((one) => one !== key);
-	return full ? ticks : [...ticks, key];
+export function toggleTick(
+	ticks: Ticks,
+	key: string,
+	slots: ReadonlyMap<string, number>,
+): Ticks {
+	if (slots.has(key)) return ticks.filter((one) => one !== key);
+	if (slots.size >= TICK_SLOTS || ticks.includes(key)) return ticks;
+	return [...ticks, key];
 }
 
 /**

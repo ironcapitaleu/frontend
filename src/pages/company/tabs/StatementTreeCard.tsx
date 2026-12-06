@@ -349,7 +349,7 @@ function TickBox({
 	label: string;
 	/** The slot of the row in card 2.2, or `-1` when it is not ticked. */
 	slot: number;
-	/** `true` when three rows are ticked. */
+	/** `true` when three rows of the table take a slot. */
 	full: boolean;
 	onTick: () => void;
 }) {

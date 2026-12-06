@@ -29,7 +29,6 @@ import {
 	pinnedTotals,
 	type Ticks,
 	tickedChart,
-	TICK_SLOTS,
 	tickedRows,
 	togglePin,
 	toggleTick,
@@ -158,11 +157,7 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 					onTick: (key) =>
 						setTicks({
 							...ticks,
-							[statement]: toggleTick(
-								ticks[statement],
-								key,
-								slots.size >= TICK_SLOTS,
-							),
+							[statement]: toggleTick(ticks[statement], key, slots),
 						}),
 					pins,
 					onPin: pin,
