@@ -1027,7 +1027,7 @@ export const PinPeriodsByTrend: Story = {
 			if (!found.lit) throw new Error("Not lit yet");
 			return found;
 		});
-		fireEvent.click(newest);
+		await userEvent.click(newest);
 		const pinnedBar = newest
 			.querySelector('[data-part="trend-bar"]')
 			?.classList.contains("fill-primary");
@@ -1045,6 +1045,44 @@ export const PinPeriodsByTrend: Story = {
 			faded,
 			pinnedBar,
 			pinned: pinnedHeaders(canvasElement),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px, with the default span of
+ * five years. A tap on the empty top of the hit area of FY2026 pins it, and a
+ * tap on FY2025 adds it, as touch does. The bar of FY2014, outside the span,
+ * takes no hit area and pins nothing.
+ */
+export const PinPeriodsByTrendTouch: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const trend = within(canvasElement)
+			.getByRole("rowheader", { name: "Total revenue" })
+			.closest("tr")
+			?.querySelector('[data-part="trend"]') as SVGElement;
+		const bars = trend.querySelectorAll("g[data-period]");
+		const tap = (bar: Element) => {
+			const hit = bar.querySelector('[data-part="trend-hit"]');
+			if (hit === null) return;
+			fireEvent.pointerDown(hit, { pointerType: "touch" });
+			fireEvent.click(hit);
+		};
+		tap(bars[bars.length - 1] as Element);
+		tap(bars[bars.length - 2] as Element);
+		tap(bars[0] as Element);
+
+		const expectedResult = {
+			pinned: ["FY2026Sep 2026", "FY2025Sep 2025"],
+			oldestHit: false,
+		};
+
+		const result = {
+			pinned: pinnedHeaders(canvasElement),
+			oldestHit: bars[0]?.querySelector('[data-part="trend-hit"]') !== null,
 		};
 
 		await expect(result).toEqual(expectedResult);

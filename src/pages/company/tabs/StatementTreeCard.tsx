@@ -497,6 +497,7 @@ function StatementTreeRow({
 					periods={trend.map((column) => ({
 						key: column.key,
 						value: node.value(column.read),
+						shown: columns.some(({ key }) => key === column.key),
 					}))}
 					link={link}
 				/>
@@ -514,23 +515,25 @@ const TREND_PERIODS: Readonly<Record<PeriodView, number>> = {
 const TREND_WIDTH = 120;
 const TREND_HEIGHT = 24;
 
-/** The opacity of the other bars of a trend while the pointer is on one period. */
+/** The opacity of the other bars of a trend while a period is lit. */
 const TREND_FADED = 0.4;
 
 /**
  * The trend of a row: one `chart-1` bar per period, oldest first. A bar of a
  * negative value hangs below the middle, and a pinned period draws its bar in
- * `primary`. The pointer on a period lights it, like a period header: its bar
- * stays and the other bars fade, and its column of the table fills. A click
- * pins the period, and ⌘ or Ctrl adds it. A screen reader skips the trend,
- * and the keyboard skips it too, since the period headers pin the same
- * periods.
+ * `primary`. While a period is lit, by a bar, a header, a cell, or card 2.2,
+ * the other bars fade. The bar of a period that the table shows lights and
+ * pins it like its header: the pointer lights it, a click pins it, and ⌘,
+ * Ctrl, or touch adds it. The bar of a period off the table, outside the
+ * span, takes no pointer, since no column or chart point would answer it. A
+ * screen reader skips the trend, and the keyboard skips it too, since the
+ * period headers pin the same periods.
  */
 function Trend({
 	periods,
 	link,
 }: {
-	periods: readonly { key: string; value: number | null }[];
+	periods: readonly { key: string; value: number | null; shown: boolean }[];
 	link: TableLink;
 }) {
 	const pointer = React.useRef("mouse");
@@ -551,12 +554,12 @@ function Trend({
 			width={TREND_WIDTH}
 			height={TREND_HEIGHT}
 			viewBox={`0 0 ${TREND_WIDTH} ${TREND_HEIGHT}`}
-			className="ml-auto block cursor-pointer"
+			className="ml-auto block"
 			onPointerDown={(event) => {
 				pointer.current = event.pointerType;
 			}}
 		>
-			{periods.map(({ key, value }, index) => {
+			{periods.map(({ key, value, shown }, index) => {
 				const height =
 					value === null ? 0 : Math.max(Math.abs(value) * scale, 1);
 				return (
@@ -565,20 +568,29 @@ function Trend({
 						key={key}
 						data-period={key}
 						opacity={lit !== null && key !== lit ? TREND_FADED : 1}
-						onMouseEnter={() => link.onLight(key)}
-						onClick={(event) =>
-							link.onPin(
-								key,
-								event.metaKey || event.ctrlKey || pointer.current === "touch",
-							)
+						className={shown ? "cursor-pointer" : undefined}
+						onMouseEnter={() => link.onLight(shown ? key : null)}
+						onClick={
+							shown
+								? (event) =>
+										link.onPin(
+											key,
+											event.metaKey ||
+												event.ctrlKey ||
+												pointer.current === "touch",
+										)
+								: undefined
 						}
 					>
-						<rect
-							x={index * step}
-							width={step}
-							height={TREND_HEIGHT}
-							className="fill-transparent"
-						/>
+						{shown && (
+							<rect
+								data-part="trend-hit"
+								x={index * step}
+								width={step}
+								height={TREND_HEIGHT}
+								className="fill-transparent"
+							/>
+						)}
 						<rect
 							data-part="trend-bar"
 							x={index * step + step * 0.1}
