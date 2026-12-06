@@ -4,6 +4,7 @@ import {
 	CompanyCard,
 	CompanyCardGrid,
 } from "../../../components/company/CompanyCard";
+import { FIXED_STRIPED_COLUMN } from "../../../components/company/format";
 import { MISSING, MISSING_INK } from "../../../components/screener/format";
 import { FilterChipToggle } from "../../../components/ui/filter-chip";
 import {
@@ -26,19 +27,13 @@ import {
 } from "./filingsTable";
 import type { TabPanelProps } from "./index";
 
-/** The first column stays fixed below 1024 px and keeps the fill of its row. */
-const FIRST_COLUMN = "max-lg:sticky max-lg:left-0 max-lg:z-10 bg-inherit";
-
 /** A 44 px tap target on a phone, the size of the text from 768 px. */
 const TAP_TARGET = "min-h-11 md:min-h-0";
 
 /**
  * The panel of Filings (DESIGN.md §8 "Filings"): card 5.1 lists the 10-K and
- * 10-Q filings of the company file, newest first. A row of chips filters the
- * table by form. "All" shows every filing, and pressing the selected chip
- * again shows every filing too. Each accession number links to the filing
- * index on SEC EDGAR. On a phone, the chips scroll sideways in one row and the
- * table scrolls inside the card with the form column fixed.
+ * 10-Q filings of the company file, newest first, filtered by a row of form
+ * chips.
  */
 export function FilingsPanel({ file }: TabPanelProps) {
 	const rows = React.useMemo(
@@ -103,7 +98,7 @@ function FilingsTable({ rows }: { rows: readonly FilingRow[] }) {
 		<Table aria-label="Filings, newest first">
 			<TableHeader>
 				<TableRow>
-					<TableHead scope="col" className={FIRST_COLUMN}>
+					<TableHead scope="col" className={FIXED_STRIPED_COLUMN}>
 						Form
 					</TableHead>
 					<TableHead scope="col" className="text-right">
@@ -123,7 +118,10 @@ function FilingsTable({ rows }: { rows: readonly FilingRow[] }) {
 			<TableBody>
 				{rows.map((row) => (
 					<TableRow key={row.accessionNumber} data-form={row.form}>
-						<TableHead scope="row" className={cn(FIRST_COLUMN, "font-normal")}>
+						<TableHead
+							scope="row"
+							className={cn(FIXED_STRIPED_COLUMN, "font-normal")}
+						>
 							{row.form}
 						</TableHead>
 						<TableCell className="text-right font-monospace">

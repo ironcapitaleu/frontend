@@ -20,9 +20,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { MISSING, MISSING_INK } from "../screener/format";
-
-/** The first column stays fixed below 1024 px and keeps the fill of its row. */
-const FIRST_COLUMN = "max-lg:sticky max-lg:left-0 max-lg:z-10 bg-inherit";
+import { FIXED_STRIPED_COLUMN } from "./format";
 
 /** One period of a chart, such as a fiscal year or a quarter. */
 export interface ChartPeriod {
@@ -257,7 +255,7 @@ function ChartDataTable({
 		<Table aria-labelledby={labelledBy}>
 			<TableHeader>
 				<TableRow>
-					<TableHead scope="col" className={FIRST_COLUMN}>
+					<TableHead scope="col" className={FIXED_STRIPED_COLUMN}>
 						<span className="sr-only">Series</span>
 					</TableHead>
 					{table.periods.map((period) => (
@@ -281,7 +279,7 @@ function ChartDataTable({
 						<TableHead
 							scope="row"
 							className={cn(
-								FIRST_COLUMN,
+								FIXED_STRIPED_COLUMN,
 								"font-normal",
 								focus.isFaded(row.key) && "text-muted-foreground",
 							)}

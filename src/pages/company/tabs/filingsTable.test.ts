@@ -12,7 +12,6 @@ import {
 } from "./filingsTable";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
-const alphabet = parseCompanyFile(goldCompanyFiles.GOOGL);
 
 /** A 10-Q for Q1 FY2026 of a company with the CIK `0000000001`, the rest as given. */
 function filingOf(overrides: Partial<FiledReport>): FiledReport {
@@ -32,9 +31,10 @@ describe("edgarFilingIndexUrl", () => {
 		const expectedResult =
 			"https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm";
 
-		const result = filingRows(apple.company.cik, apple.filings).find(
-			({ accessionNumber }) => accessionNumber === "0000320193-26-000026",
-		)?.edgarUrl;
+		const result = edgarFilingIndexUrl(
+			apple.company.cik,
+			"0000320193-26-000026",
+		);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -74,9 +74,12 @@ describe("filingRows", () => {
 	});
 
 	it("should give one row to a filing when the file lists it twice", () => {
-		const expectedResult = 45;
+		const expectedResult = 1;
 
-		const result = filingRows(alphabet.company.cik, alphabet.filings).length;
+		const result = filingRows("0000000001", [
+			filingOf({}),
+			filingOf({}),
+		]).length;
 
 		expect(result).toBe(expectedResult);
 	});
