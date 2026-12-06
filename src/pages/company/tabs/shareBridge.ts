@@ -72,8 +72,8 @@ interface ShareStep {
 	readonly label: string;
 	readonly value: number;
 	readonly quarters: number;
-	/** `true` for the step of a fiscal year in a bridge of years. */
-	readonly year?: boolean;
+	/** The fiscal year of the step in a bridge of years, such as `FY2026`. */
+	readonly year?: string;
 }
 
 function shareSteps(
@@ -101,22 +101,18 @@ function shareSteps(
 		// A step across a gap in the file keeps its own row, since its quarters fall in more than one year.
 		const year = quarter.quarters === 1 ? fiscalYear(quarter.label) : null;
 		const open = years[years.length - 1];
-		if (year !== null && open?.key === year) {
+		if (year !== null && open?.year === year) {
 			years[years.length - 1] = {
 				...open,
 				value: open.value + quarter.value,
 				quarters: open.quarters + 1,
 			};
 		} else {
-			years.push(
-				year === null
-					? quarter
-					: { ...quarter, key: year, label: year, year: true },
-			);
+			years.push(year === null ? quarter : { ...quarter, label: year, year });
 		}
 	}
 	return years.map((step) =>
-		step.year && step.quarters < 4
+		step.year !== undefined && step.quarters < 4
 			? { ...step, label: `${step.label} (${step.quarters} q)` }
 			: step,
 	);

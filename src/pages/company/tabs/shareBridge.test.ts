@@ -134,6 +134,29 @@ describe("shareBridge", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should give each row its own key when a gap splits a fiscal year", () => {
+		const shares = counts(
+			QUARTERS,
+			QUARTERS.map((_, index) => 1000 - index),
+		).map((count, index) =>
+			index < 6
+				? count
+				: {
+						...count,
+						period: {
+							...count.period,
+							endsOn: `2021-01-${String(index).padStart(2, "0")}` as IsoDate,
+						},
+					},
+		);
+
+		const bridge = shareBridge(shares, 0, shares.length - 1);
+		const keys = bridgeRows(bridge ?? never()).map(({ key }) => key);
+		const result = new Set(keys).size === keys.length;
+
+		expect(result).toBe(true);
+	});
+
 	it("should give null when the range starts where it ends", () => {
 		const shares = counts(["Q1", "Q2"], [100, 98]);
 

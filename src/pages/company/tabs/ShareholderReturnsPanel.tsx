@@ -26,6 +26,7 @@ import {
 	shareholderReturnsCards,
 	signed,
 } from "./shareholderReturnsCards";
+import { useSettled } from "./useSettled";
 import {
 	bridgeRowColor,
 	CHANGE_COLORS,
@@ -35,9 +36,6 @@ import {
 	rangeChange,
 	signColor,
 } from "./shareRange";
-
-/** How long the range rests before a screen reader hears its change, in ms. */
-const SETTLE_MS = 600;
 
 /** Repurchases draw in `positive`, stock-based compensation in `negative`. */
 const RETURN_COLORS = ["var(--positive)", "var(--negative)"];
@@ -213,16 +211,6 @@ function RangeReadout({
  * change, and ends at the last count. A count takes `chart-1`. A fall takes
  * `positive` and a rise `negative`, as in the changes of card 4.1.
  */
-/** Returns `text` once it has stayed the same for {@link SETTLE_MS}. */
-function useSettled(text: string): string {
-	const [settled, setSettled] = React.useState(text);
-	React.useEffect(() => {
-		const timer = setTimeout(() => setSettled(text), SETTLE_MS);
-		return () => clearTimeout(timer);
-	}, [text]);
-	return settled;
-}
-
 function ShareBridge({
 	ref,
 	card,
