@@ -15,8 +15,7 @@ interface ChartActionsProps {
 /**
  * The "Data" button and the "Sources" chip of a chart card (DESIGN.md §8).
  * The button swaps the chart for a table and back, and its pressed state
- * tells which one shows. The cards of `FinancialsTab`, `OverviewTab` and
- * `ShareholderReturnsTab` use it.
+ * tells which one shows.
  */
 function ChartActions({ data, onData, claims }: ChartActionsProps) {
 	return (

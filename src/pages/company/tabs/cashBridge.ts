@@ -21,6 +21,8 @@ export interface BridgeRow {
 	readonly tone: BridgeTone;
 	/** `true` for a total, which runs from zero, such as operating cash flow. */
 	readonly total: boolean;
+	/** `true` for a bar that runs from zero: net income or a total. */
+	readonly fromZero: boolean;
 	readonly value: number;
 	readonly from: number;
 	readonly to: number;
@@ -208,12 +210,20 @@ class Running {
 		tone: BridgeTone,
 		value: number,
 	): BridgeRow {
-		return this.row(key, label, tone, false, 0, value);
+		return this.row(key, label, tone, false, true, 0, value);
 	}
 
 	/** A bar from the running total that moves it by `value`. */
 	step(key: string, label: string, tone: BridgeTone, value: number): BridgeRow {
-		return this.row(key, label, tone, false, this.level, this.level + value);
+		return this.row(
+			key,
+			label,
+			tone,
+			false,
+			false,
+			this.level,
+			this.level + value,
+		);
 	}
 
 	/** A total from zero that resets the running total, such as operating cash flow. */
@@ -223,12 +233,12 @@ class Running {
 		tone: BridgeTone,
 		value: number,
 	): BridgeRow {
-		return this.row(key, label, tone, true, 0, value);
+		return this.row(key, label, tone, true, true, 0, value);
 	}
 
 	/** A total from zero at the running total, which leaves it as it is. */
 	mark(key: string, label: string, tone: BridgeTone): BridgeRow {
-		return this.row(key, label, tone, true, 0, this.level);
+		return this.row(key, label, tone, true, true, 0, this.level);
 	}
 
 	/**
@@ -258,14 +268,97 @@ class Running {
 		label: string,
 		tone: BridgeTone,
 		total: boolean,
+		fromZero: boolean,
 		from: number,
 		to: number,
 	): BridgeRow {
 		this.level = to;
 		this.low = Math.min(this.low, from, to);
 		this.high = Math.max(this.high, from, to);
-		return { key, label, tone, total, value: to - from, from, to };
+		return { key, label, tone, total, fromZero, value: to - from, from, to };
 	}
+}
+
+/**
+ * How far the axis of a bridge reaches on each side of zero, as a multiple of
+ * the largest bar that runs from zero. Without the bound, one huge step, such
+ * as an acquisition, squeezes every other bar of the bridge.
+ */
+export const BRIDGE_BOUND = 2;
+
+/** The span of the bridge axis, from `low` to `high`, zero included. */
+export interface BridgeAxis {
+	readonly low: number;
+	readonly high: number;
+}
+
+/**
+ * Returns the axis of `bridge`: the span of its bars, bounded at
+ * {@link BRIDGE_BOUND} times the largest bar that runs from zero, such as net
+ * income or a total. A bridge whose bars from zero are all zero keeps its
+ * span.
+ */
+export function bridgeAxis(bridge: CashBridge): BridgeAxis {
+	const fromZero = bridgeRows(bridge)
+		.filter(({ fromZero }) => fromZero)
+		.map(({ to }) => Math.abs(to));
+	const limit = Math.max(0, ...fromZero) * BRIDGE_BOUND;
+	if (limit === 0) return { low: bridge.low, high: bridge.high };
+	return {
+		low: Math.max(bridge.low, -limit),
+		high: Math.min(bridge.high, limit),
+	};
+}
+
+/**
+ * Returns where `value` sits on `axis`, in percent from its low end. A value
+ * past the axis sits on the bound.
+ */
+export function placeOnAxis(value: number, axis: BridgeAxis): number {
+	const span = axis.high - axis.low || 1;
+	const bounded = Math.min(Math.max(value, axis.low), axis.high);
+	return ((bounded - axis.low) / span) * 100;
+}
+
+/** The left edge and the width of a bar in its cell, in percent. */
+export interface BarSpan {
+	readonly left: number;
+	readonly width: number;
+}
+
+/**
+ * Returns where the bar of `row` sits on `axis`. A bar is at least 0.5% wide,
+ * and a bar that lies fully past a bound stays inside its cell.
+ */
+export function barSpan(row: BridgeRow, axis: BridgeAxis): BarSpan {
+	const width = Math.max(
+		0.5,
+		Math.abs(placeOnAxis(row.to, axis) - placeOnAxis(row.from, axis)),
+	);
+	const left = placeOnAxis(Math.min(row.from, row.to), axis);
+	return { left: Math.min(left, 100 - width), width };
+}
+
+/**
+ * The ends of a bar that the axis cuts. A cut bar draws to the bound and
+ * ends in a break mark, and its amount stays in full beside it.
+ */
+export interface CutEnds {
+	readonly low: boolean;
+	readonly high: boolean;
+}
+
+/** Returns which ends of `row` lie past `axis`. */
+export function cutEnds(row: BridgeRow, axis: BridgeAxis): CutEnds {
+	return {
+		low: Math.min(row.from, row.to) < axis.low,
+		high: Math.max(row.from, row.to) > axis.high,
+	};
+}
+
+/** Every row of `bridge`, top to bottom. */
+export function bridgeRows(bridge: CashBridge): readonly BridgeRow[] {
+	return [...bridge.sections.flatMap(({ rows }) => rows), ...bridge.closing];
 }
 
 /**

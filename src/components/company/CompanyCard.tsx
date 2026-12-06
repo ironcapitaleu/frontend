@@ -18,7 +18,7 @@ interface CompanyCardProps extends Omit<React.ComponentProps<"div">, "title"> {
 	tab: TabKey;
 	/** The card's place in the tab, from 1, read top to bottom and then left to right. */
 	position: number;
-	/** The title without its number, such as `Buybacks Net of Shares Issued to Staff`. */
+	/** The title without its number, such as `Diluted Earnings per Share`. */
 	title: string;
 	/** The muted line under the title. It names the period, the unit and the filing. */
 	caption: React.ReactNode;
@@ -31,7 +31,7 @@ interface CompanyCardProps extends Omit<React.ComponentProps<"div">, "title"> {
 /**
  * One card of a company page tab (DESIGN.md §8 "Shared Layout", region 3).
  * The serif title carries the number `row.position`, such as
- * "4.3 Buybacks Net of Shares Issued to Staff". `actions` sit at the right of
+ * "4.3 Diluted Earnings per Share". `actions` sit at the right of
  * the title. On a phone they stack, so the "Data" button sits above the
  * "Sources" chip.
  */
