@@ -192,8 +192,8 @@ export function ChartCard({
 
 /**
  * The numbered serif title of a company card, such as `3.3 Latest Fiscal Year
- * by Segment` (DESIGN.md §8 "Shared Layout"). A card that is a table uses it
- * with no `ChartCard`.
+ * by Segment` (DESIGN.md §8 "Shared Layout"). `ChartCard`, `CompanyCard` and
+ * a card that is a table use it.
  */
 export function CardHeading({
 	id,
@@ -202,7 +202,9 @@ export function CardHeading({
 }: {
 	/** The id that the region of the card names itself by. */
 	id: string;
+	/** The card number, such as `4.3`. With no number, the title stands alone. */
 	number?: string;
+	/** The title without its number. */
 	title: string;
 }) {
 	return (
