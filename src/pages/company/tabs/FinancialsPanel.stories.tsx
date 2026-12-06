@@ -96,9 +96,13 @@ const CHART_TITLES: Record<StatementKey, string> = {
 /** The card titles of each statement, top to bottom. The first card is the table. */
 function cardTitles(statement: StatementKey, title: string): string[] {
 	const top = [`2.1 ${title}`, CHART_TITLES[statement]];
-	return statement === "cashFlow"
-		? [...top, "2.3 Cash Bridge", "2.4 Free Cash Flow vs Net Income"]
-		: top;
+	if (statement === "cashFlow") {
+		return [...top, "2.3 Cash Bridge", "2.4 Free Cash Flow vs Net Income"];
+	}
+	if (statement === "balance") {
+		return [...top, "2.3 What It Owns and Owes", "2.4 Change in a Year"];
+	}
+	return top;
 }
 
 /**
@@ -988,6 +992,88 @@ export const LinkedHover: Story = {
 			lit: header.closest("th")?.classList.contains("bg-accent") ?? false,
 			faded: chart.querySelector('[data-period][opacity="0.4"]') !== null,
 		}));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Apple's file with equity below zero in every period. */
+const appleWithNegativeEquity: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) =>
+				concept === "Equity"
+					? apple.financials.annual.periods.map(() => -5_000_000_000)
+					: apple.financials.annual.line(concept),
+		},
+	},
+};
+
+/**
+ * Play test: a file with equity below zero at 1280 px. Card 2.3 draws no bar
+ * of what the company owes with its equity, and says why.
+ */
+export const NegativeEquity: Story = {
+	args: { file: appleWithNegativeEquity },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Balance sheet" }),
+		);
+		const card = canvas.getByRole("region", {
+			name: "2.3 What It Owns and Owes",
+		});
+
+		const expectedResult = { reason: true, stacks: 1 };
+
+		const result = {
+			reason:
+				within(card).queryByText(
+					"Shareholders’ equity is below zero, so the parts do not stack.",
+				) !== null,
+			stacks: card.querySelectorAll('[data-part="stack"]').length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. A click on the FY2024 header
+ * moves cards 2.3 and 2.4 to FY2024, and the pointer on the equity of card
+ * 2.3 lights its row in the table.
+ */
+export const BalanceOfPinnedPeriod: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Balance sheet" }),
+		);
+		await userEvent.click(canvas.getByRole("button", { name: /^FY2024/ }));
+		const owns = within(
+			canvas.getByRole("region", { name: "2.3 What It Owns and Owes" }),
+		);
+		await userEvent.hover(
+			owns.getByRole("rowheader", { name: "Shareholders’ equity" }),
+		);
+		const tableRow = within(
+			canvas.getByRole("region", { name: "2.1 Balance Sheet" }),
+		)
+			.getByRole("rowheader", { name: "Shareholders’ equity" })
+			.closest("tr");
+
+		const expectedResult = { caption: true, lit: true };
+
+		const result = {
+			caption:
+				canvas.queryByText("FY2024 against a year before · USD") !== null,
+			lit: tableRow?.classList.contains("bg-accent") ?? false,
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},
