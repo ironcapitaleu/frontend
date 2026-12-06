@@ -1007,7 +1007,8 @@ dividend read below zero.
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
 after the word "Show" (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters
-in the quarterly view), and "Expand all". A desktop opens with 5Y or 2Y, and
+in the quarterly view), and "Expand all". Each chip reads its label and
+its full name to a screen reader, such as "3Y, 12 quarters". A desktop opens with 5Y or 2Y, and
 a phone with the shortest span. The columns run newest first. In the
 annual view, a TTM column comes first when the latest quarter ends after the
 latest fiscal year ([ADR 0021](./docs/adr/0021-open-the-annual-table-with-ttm.md)).
