@@ -39,7 +39,7 @@ const WIDTHS = {
 
 /**
  * The Financials panel on the gold company file of Apple: the statement
- * switch, the Annual / Quarterly switch, the "Download CSV" button, and the
+ * switch, the Annual / Quarterly switch, the "Download all periods (CSV)" button, and the
  * cards of each statement. The cash flow adds the cash bridge and free cash
  * flow against another measure. Each statement shows annual and quarterly, in
  * both themes, at 1280 px and at 390 px.
