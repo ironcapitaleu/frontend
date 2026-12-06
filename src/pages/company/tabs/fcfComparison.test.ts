@@ -126,6 +126,28 @@ describe("fcfComparisons", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should mark a four-quarter sum as derived when one of its quarters is derived", () => {
+		const expectedResult = true;
+
+		const result = comparison(
+			apple,
+			"quarterly",
+			"debt",
+		)?.data.series[0].points.at(-4)?.derived;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should divide the debt by the four-quarter sum when the comparison is debt in the quarterly view", () => {
+		const debt = apple.financials.quarterly.line("LongTermDebt").at(-1) ?? 0;
+
+		const expectedResult = debt / 136056000000;
+
+		const result = comparison(apple, "quarterly", "debt")?.ratios.at(-1);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should write the years of free cash flow that repay the debt when the comparison is debt", () => {
 		const debt = comparison(apple, "annual", "debt");
 		const ratio = debt?.ratios.at(-1) ?? null;

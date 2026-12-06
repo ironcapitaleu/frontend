@@ -4,6 +4,7 @@ import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import {
 	amountFormat,
+	formatPercentTick,
 	lineSeries,
 	periodSpan,
 	QUARTER_WINDOW,
@@ -176,10 +177,4 @@ export function overviewCards(
 /** Writes a ratio as a percent, such as `27.6%` for `0.276`. */
 function formatPercent(value: number): string {
 	return formatInUnit(value, "percent");
-}
-
-/** Writes a value tick of a ratio as a percent with a true minus, such as `−10%` or `0.5%`. */
-export function formatPercentTick(value: number): string {
-	// Rounds away the float error of `value * 100`, such as 0.5000000000000001.
-	return `${Number((value * 100).toPrecision(12))}%`.replace("-", "−");
 }

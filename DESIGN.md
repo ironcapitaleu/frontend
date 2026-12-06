@@ -994,10 +994,12 @@ sum of the roll-ups and the exchange rate effect. The color of a bar says what
 it does to the cash. A step runs from the running total, in `chart-1` when it
 adds cash and in `chart-3` when it takes cash away, whatever its section. A
 total is a `muted-foreground` bar from zero, and free cash flow a `primary`
-one. The bridge has no legend: each row names its line and its signed amount. A missing line takes no row, and the "other" row of its section
-holds its amount. Without net income or a roll-up, the card says that the file
-lacks a line of the bridge. A derived quarter draws hatched bars, and a line
-under the bridge says why.
+one. A step of zero moves no cash and takes the color of a total. The bridge
+has no legend: each row names its line and its signed amount. A missing line
+takes no row, and the "other" row of its section holds its amount. Without net
+income or a roll-up, the card says that the file lacks a line of the bridge.
+The bridge is derived when a line that it reads is a derived quarter. It then
+draws hatched bars, and a line under the bridge says why.
 
 **Free cash flow against another measure.** Card 2.3 sets free cash flow
 against one measure, which a switch picks: net income, capital expenditures,
@@ -1006,7 +1008,8 @@ It states the ratio of the period of the bridge in large mono figures, such
 as `102.9%` of net income or `0.5 years` of free cash flow to repay the
 long-term debt, then draws the lines. Against debt, the quarterly view sums the
 free cash flow of the latest four quarters. A ratio whose divisor is not above
-zero is a `—`. A measure with no value in the window stays off the switch.
+zero is a `—`. The caption names the currency, or `percent` for the margin. A
+measure with no value in the window stays off the switch.
 Free cash flow against payouts is card 1.4 on Overview and card 4.2 on
 Shareholder returns, so card 2.3 does not repeat it.
 

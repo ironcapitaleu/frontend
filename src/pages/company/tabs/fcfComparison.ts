@@ -10,8 +10,12 @@ import type {
 import { derivedQuarters } from "../../../lib/company/derivedQuarters";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
-import { amountFormat, toChartPeriod, windowStart } from "./chartSeries";
-import { formatPercentTick } from "./overviewCards";
+import {
+	amountFormat,
+	formatPercentTick,
+	toChartPeriod,
+	windowStart,
+} from "./chartSeries";
 
 /** A comparison of card 2.3. */
 export type ComparisonKey = "netIncome" | "capex" | "debt" | "margin" | "sbc";
@@ -25,6 +29,8 @@ export interface FcfComparison {
 	readonly title: string;
 	/** The question that the comparison answers. */
 	readonly question: string;
+	/** The unit of the lines for the caption, such as `percent`, or `null` for the currency. */
+	readonly unit: string | null;
 	/** The free cash flow and what it is set against, as lines. */
 	readonly data: ChartSeriesProps;
 	/** Writes a value tick, or `undefined` for the compact amount. */
@@ -72,6 +78,7 @@ export function fcfComparisons(
 			label: "Net income",
 			title: "Net Income",
 			question: "Are the earnings backed by cash?",
+			unit: null,
 			data: series.data([
 				freeCashFlow,
 				series.of(
@@ -94,6 +101,7 @@ export function fcfComparisons(
 			label: "Capex",
 			title: "Capex",
 			question: "How much of the operating cash goes back into the business?",
+			unit: null,
 			data: series.data([
 				freeCashFlow,
 				series.of(
@@ -116,6 +124,7 @@ export function fcfComparisons(
 			label: "Debt",
 			title: "Debt",
 			question: "How many years of free cash flow repay the long-term debt?",
+			unit: null,
 			data: series.data([
 				fourQuarters === null
 					? freeCashFlow
@@ -150,6 +159,7 @@ export function fcfComparisons(
 			label: "Margin",
 			title: "Revenue",
 			question: "How much of each dollar of revenue becomes free cash?",
+			unit: "percent",
 			data: series.data([
 				series.of(
 					"freeCashFlowMargin",
@@ -169,6 +179,7 @@ export function fcfComparisons(
 			label: "Net of SBC",
 			title: "SBC",
 			question: "How much of the free cash flow is staff paid in stock?",
+			unit: null,
 			data: series.data([
 				freeCashFlow,
 				series.of(

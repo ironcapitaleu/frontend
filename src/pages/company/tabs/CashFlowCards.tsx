@@ -28,7 +28,8 @@ import type { ComparisonKey, FcfComparison } from "./fcfComparison";
 
 /**
  * The colors of the bridge. A color says what a bar does to the cash: a step
- * that adds cash, a step that takes cash away, a total, or free cash flow.
+ * that adds cash, a step that takes cash away, a total, or free cash flow. A
+ * step of zero moves no cash and takes the color of a total.
  */
 const BRIDGE_COLOR = {
 	inflow: "var(--chart-1)",
@@ -40,7 +41,7 @@ const BRIDGE_COLOR = {
 /** Returns the color of a bridge row from its sign and kind. */
 function bridgeColor({ tone, total, value }: BridgeRow): string {
 	if (tone === "freeCashFlow") return BRIDGE_COLOR.freeCashFlow;
-	if (total) return BRIDGE_COLOR.total;
+	if (total || value === 0) return BRIDGE_COLOR.total;
 	return value < 0 ? BRIDGE_COLOR.outflow : BRIDGE_COLOR.inflow;
 }
 
@@ -267,7 +268,7 @@ export function FcfComparisonCard({
 		<ChartCard
 			number={number}
 			title={`Free Cash Flow vs ${comparison.title}`}
-			caption={`${comparison.question} · ${caption}`}
+			caption={`${comparison.question} · ${comparison.unit ?? caption}`}
 			data={comparison.data}
 			className="min-w-0"
 			chart={

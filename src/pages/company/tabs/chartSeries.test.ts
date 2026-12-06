@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
-import { amountFormat, periodSpan } from "./chartSeries";
+import { amountFormat, formatPercentTick, periodSpan } from "./chartSeries";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 
@@ -45,6 +45,28 @@ describe("amountFormat", () => {
 		const expectedResult = "¥1.5B";
 
 		const result = amountFormat("JPY")(amount);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("formatPercentTick", () => {
+	it("should write a whole percent with a true minus when the tick is negative", () => {
+		const tick = -0.1;
+
+		const expectedResult = "−10%";
+
+		const result = formatPercentTick(tick);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write a half percent when the tick falls between whole percents", () => {
+		const tick = 0.005;
+
+		const expectedResult = "0.5%";
+
+		const result = formatPercentTick(tick);
 
 		expect(result).toBe(expectedResult);
 	});

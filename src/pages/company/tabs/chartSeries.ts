@@ -111,3 +111,9 @@ export function amountFormat(currency: string): (value: number) => string {
 	});
 	return (value) => compact.format(value).replace("-", "−");
 }
+
+/** Writes a value tick of a ratio as a percent with a true minus, such as `−10%` or `0.5%`. */
+export function formatPercentTick(value: number): string {
+	// Rounds away the float error of `value * 100`, such as 0.5000000000000001.
+	return `${Number((value * 100).toPrecision(12))}%`.replace("-", "−");
+}

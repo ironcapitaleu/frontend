@@ -6,7 +6,7 @@ import {
 	minimalCompanyFile,
 	minimalMetrics,
 } from "../../../test/fixtures/company/minimal-company-file";
-import { formatPercentTick, overviewCards } from "./overviewCards";
+import { overviewCards } from "./overviewCards";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
@@ -173,27 +173,5 @@ describe("overviewCards", () => {
 		const result = { caption: card.caption, label: card.label };
 
 		expect(result).toEqual(expectedResult);
-	});
-});
-
-describe("formatPercentTick", () => {
-	it("should write a whole percent with a true minus when the tick is negative", () => {
-		const tick = -0.1;
-
-		const expectedResult = "−10%";
-
-		const result = formatPercentTick(tick);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should write a half percent when the tick falls between whole percents", () => {
-		const tick = 0.005;
-
-		const expectedResult = "0.5%";
-
-		const result = formatPercentTick(tick);
-
-		expect(result).toBe(expectedResult);
 	});
 });

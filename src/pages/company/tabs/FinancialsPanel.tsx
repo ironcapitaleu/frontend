@@ -115,7 +115,7 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 				className="min-w-0"
 			/>
 			{statement === "cashFlow" && (
-				<CashFlowCards file={file} view={period} phone={phone} />
+				<CashFlowPair file={file} view={period} phone={phone} />
 			)}
 			<StatementCard
 				number={statement === "cashFlow" ? "2.4" : "2.2"}
@@ -132,7 +132,7 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
  * the same period, which the select of the bridge picks. It starts at the
  * latest period of the view.
  */
-function CashFlowCards({
+function CashFlowPair({
 	file,
 	view,
 	phone,

@@ -205,6 +205,27 @@ describe("cashBridge", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should mark the bridge as derived when only its capital expenditures are a derived quarter", () => {
+		const { quarterly } = apple.financials;
+		const block = {
+			...quarterly,
+			derived: (concept: string) =>
+				concept === "CapitalExpenditures"
+					? quarterly.derived(concept)
+					: quarterly.periods.map(() => false),
+		};
+
+		const expectedResult = true;
+
+		const result = cashBridge(
+			block,
+			"quarterly",
+			quarterly.periods.length - 1,
+		)?.derived;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should never mark the bridge as derived when the view is annual", () => {
 		const expectedResult = false;
 

@@ -37,7 +37,7 @@ export interface BridgeSection {
 /** The cash bridge of one period, from net income to the net change in cash. */
 export interface CashBridge {
 	readonly period: FiscalPeriod;
-	/** `true` when a roll-up of the period is a derived quarter. */
+	/** `true` when a line that the bridge reads is a derived quarter in the period. */
 	readonly derived: boolean;
 	readonly sections: readonly BridgeSection[];
 	/** The exchange rate effect and the net change in cash, after the sections. */
@@ -53,6 +53,18 @@ const ROLL_UPS = [
 	"InvestingCashFlow",
 	"FinancingCashFlow",
 ] as const;
+
+/** Every line that a bridge reads (ADR 0015). */
+const BRIDGE_READS = [
+	...ROLL_UPS,
+	"NetIncome",
+	"DepreciationAmortization",
+	"ShareBasedCompensation",
+	"CapitalExpenditures",
+	"ShareRepurchases",
+	"DividendsPaid",
+	"ExchangeRateEffect",
+];
 
 /**
  * Returns the cash bridge of the period at `index`, or `null` when the file
@@ -148,7 +160,7 @@ export function cashBridge(
 			total: financing,
 			rows: steps.parts(
 				"financing",
-				steps.level + financing,
+				operating + investing + financing,
 				[
 					[
 						"shareRepurchases",
@@ -181,7 +193,8 @@ export function cashBridge(
 		),
 	];
 	const derived =
-		view === "quarterly" && derivedQuarters(block, ROLL_UPS)[index] === true;
+		view === "quarterly" &&
+		derivedQuarters(block, BRIDGE_READS)[index] === true;
 	return { period, derived, sections, closing, ...steps.extent() };
 }
 
@@ -192,7 +205,7 @@ function negate(value: number | null): number | null {
 /** Keeps the running total of the bridge while it adds its rows. */
 class Running {
 	/** The running total after the last row. */
-	level = 0;
+	private level = 0;
 	private low = 0;
 	private high = 0;
 
