@@ -15,6 +15,8 @@ import { usePhone } from "../../../hooks/usePhone";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { saveCsvFile } from "../../../lib/saveCsvFile";
+import { ChangeInAYearCard, OwnsAndOwesCard } from "./BalanceCards";
+import { changeInAYear, ownsAndOwes } from "./balanceCards";
 import { CashBridgeCard, FcfComparisonCard } from "./CashFlowCards";
 import { cashBridge } from "./cashBridge";
 import { amountFormat, windowStart } from "./chartSeries";
@@ -191,6 +193,14 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 				}
 				className="min-w-0"
 			/>
+			{statement === "balance" && (
+				<BalancePair
+					file={file}
+					view={period}
+					pins={pins}
+					onLightRow={setLitRow}
+				/>
+			)}
 			{statement === "cashFlow" && (
 				<CashFlowPair
 					file={file}
@@ -277,6 +287,48 @@ function PinnedTotals({
 				</tbody>
 			</table>
 		</section>
+	);
+}
+
+/**
+ * Cards 2.3 and 2.4 of the balance sheet, side by side on a desktop. Both
+ * state the newest pinned period of the view, or the latest period when no
+ * period of the view is pinned.
+ */
+function BalancePair({
+	file,
+	view,
+	pins,
+	onLightRow,
+}: {
+	file: CompanyFile;
+	view: PeriodView;
+	pins: readonly string[];
+	onLightRow: (row: string | null) => void;
+}) {
+	const block = file.financials[view];
+	const pinned = block.periods
+		.map(({ endsOn }, at) => (pins.includes(endsOn) ? at : -1))
+		.reduce((newest, at) => Math.max(newest, at), -1);
+	const index = pinned >= 0 ? pinned : block.periods.length - 1;
+	const period = block.periods[index];
+	if (period === undefined) return null;
+	const read = (line: string) => block.line(line)[index] ?? null;
+	const shared = {
+		period: period.label,
+		format: amountFormat(file.company.currency),
+		currency: file.company.currency,
+		onLightRow,
+	};
+	return (
+		<div className="grid gap-6 md:grid-cols-2 md:items-start">
+			<OwnsAndOwesCard number="2.3" stacks={ownsAndOwes(read)} {...shared} />
+			<ChangeInAYearCard
+				number="2.4"
+				changes={changeInAYear(block, view, index)}
+				{...shared}
+			/>
+		</div>
 	);
 }
 
