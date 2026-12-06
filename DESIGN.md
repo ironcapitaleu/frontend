@@ -755,8 +755,8 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > [ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md) records why
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the five tabs, and the Annual /
-> Quarterly switch of this section. Overview draws cards 1.1 to 1.4. Each
-> other tab shows an empty panel until the build ticket of the tab in the
+> Quarterly switch of this section. Overview draws cards 1.1 to 1.4, and
+> Filings draws card 5.1. Each other tab shows an empty panel until the build ticket of the tab in the
 > "Company page" milestone of the MVP Integration epic draws its cards.
 
 The company page is part of the product machinery, so the modern pole leads.
@@ -1001,9 +1001,14 @@ fiscal year end.
 | ---- | ---- | ---------- |
 | 5.1 Filings We Read | Filter chips by form, each with its count, above a table, newest first | `filings` |
 
-Each row shows the form, the fiscal period and year, the period of report, the
-filing date, and the accession number. The accession number links to the
-filing index on SEC EDGAR. On a phone, the chips scroll sideways in one row.
+An "All" chip comes first and shows every filing. Pressing the selected form
+chip again also shows every filing. Each row shows the form, the fiscal period
+and year, such as `Q3 FY2026`, the period of report, the filing date, and the
+accession number. A missing fiscal period or period of report is a dimmed `—`.
+The accession number links to the filing index on SEC EDGAR, built from the
+CIK and the accession number alone. A filing that the file lists twice shows
+once. On a phone, the chips scroll sideways in one row, and the table scrolls
+inside the card with the form column fixed.
 
 ### Waits for Data
 
