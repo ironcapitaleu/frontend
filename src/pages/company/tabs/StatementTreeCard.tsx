@@ -1,0 +1,393 @@
+import { ChevronRightIcon } from "lucide-react";
+import * as React from "react";
+
+import {
+	CardHeading,
+	DataCellText,
+} from "../../../components/company/ChartCard";
+import { Button } from "../../../components/ui/button";
+import {
+	Card,
+	CardAction,
+	CardContent,
+	CardDescription,
+	CardHeader,
+} from "../../../components/ui/card";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "../../../components/ui/table";
+import {
+	ToggleGroup,
+	ToggleGroupItem,
+} from "../../../components/ui/toggle-group";
+import type { PeriodView } from "../../../lib/company/tabs";
+import { cn } from "../../../lib/utils";
+import type { StatementKey } from "./statementTable";
+import {
+	cellText,
+	isDerived,
+	OPEN_AT_START,
+	parentKeys,
+	presentNodes,
+	SPAN_OPTIONS,
+	STATEMENT_TREES,
+	type StatementColumn,
+	spanColumns,
+	type TableUnit,
+	type TreeNode,
+	tableCaption,
+	tableUnit,
+	visibleRows,
+} from "./statementTree";
+
+/**
+ * The first column stays fixed while the periods scroll sideways. On a phone,
+ * a long line name wraps, so the column leaves room for the periods.
+ */
+const FIRST_COLUMN =
+	"sticky left-0 z-10 bg-inherit max-md:min-w-48 max-md:max-w-56 max-md:whitespace-normal";
+
+/**
+ * Card 2.1 of Financials (DESIGN.md §8 "Financials"): the statement as a
+ * table whose totals roll up their lines. The toolbar holds the Annual /
+ * Quarterly switch, the span chips, and "Expand all". The columns run
+ * newest first, after a TTM column when there is one. Each row ends in a
+ * trend of the latest periods of the view. When the file holds none of the
+ * lines, the card shows one line that says so, with no caption and no span
+ * chips.
+ */
+export function StatementTreeCard({
+	number,
+	title,
+	statement,
+	view,
+	columns,
+	span,
+	onSpan,
+	periodSwitch,
+	currency,
+	download,
+}: {
+	number: string;
+	title: string;
+	statement: StatementKey;
+	view: PeriodView;
+	/** Every column of the view, newest first. */
+	columns: readonly StatementColumn[];
+	/** The label of the chosen span chip, such as `5Y`. */
+	span: string;
+	onSpan: (span: string) => void;
+	periodSwitch: React.ReactNode;
+	currency: string;
+	download: React.ReactNode;
+}) {
+	const titleId = React.useId();
+	const option =
+		SPAN_OPTIONS[view].find(({ label }) => label === span) ??
+		SPAN_OPTIONS[view][0];
+	const shown = spanColumns(columns, option);
+	const nodes = React.useMemo(
+		() => presentNodes(STATEMENT_TREES[statement], columns),
+		[statement, columns],
+	);
+	const parents = parentKeys(nodes);
+	const [open, setOpen] = React.useState<ReadonlySet<string>>(
+		() => new Set(OPEN_AT_START[statement]),
+	);
+	const allOpen = parents.length > 0 && parents.every((key) => open.has(key));
+	const toggle = (key: string) => {
+		const next = new Set(open);
+		if (!next.delete(key)) next.add(key);
+		setOpen(next);
+	};
+	const unit = tableUnit(nodes, shown, currency);
+	const rows = visibleRows(nodes, open);
+	const trend = columns
+		.filter(({ ttm }) => !ttm)
+		.slice(0, TREND_PERIODS[view])
+		.reverse();
+	const hasDerived = rows.some(({ node }) =>
+		shown.some((column) => isDerived(node, column)),
+	);
+	return (
+		<Card role="region" aria-labelledby={titleId}>
+			<CardHeader>
+				<CardHeading id={titleId} number={number} title={title} />
+				{nodes.length > 0 && (
+					<CardDescription className="col-start-1">
+						{tableCaption(shown, statement, unit)}
+					</CardDescription>
+				)}
+				<CardAction className="max-md:col-span-2 max-md:row-start-3 max-md:justify-self-stretch">
+					{download}
+				</CardAction>
+			</CardHeader>
+			<CardContent className="flex flex-col gap-4">
+				<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+					{periodSwitch}
+					{nodes.length > 0 && (
+						<div className="flex items-center gap-2">
+							<span className="text-sm text-muted-foreground">Show</span>
+							<SpanChips view={view} value={option.label} onChange={onSpan} />
+						</div>
+					)}
+					{parents.length > 0 && (
+						<Button
+							variant="outline"
+							size="sm"
+							className="btn-tactile max-md:h-11"
+							onClick={() => setOpen(new Set(allOpen ? [] : parents))}
+						>
+							{allOpen ? "Collapse all" : "Expand all"}
+						</Button>
+					)}
+				</div>
+				{nodes.length === 0 ? (
+					<p className="text-muted-foreground">
+						The company file holds none of the lines of this table.
+					</p>
+				) : (
+					<Table aria-labelledby={titleId}>
+						<TableHeader>
+							<TableRow className="hover:bg-background">
+								<TableHead scope="col" className={cn(FIRST_COLUMN, "text-xs")}>
+									{unit.label}
+								</TableHead>
+								{shown.map((column) => (
+									<TableHead
+										key={column.key}
+										scope="col"
+										className={cn(
+											"text-right font-monospace",
+											column.ttm && "border-r",
+										)}
+									>
+										{column.label}
+										<span className="block text-xs font-normal text-muted-foreground">
+											{column.note}
+										</span>
+									</TableHead>
+								))}
+								<TableHead scope="col" className="text-right text-xs">
+									Trend
+								</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{rows.map(({ node, depth }) => (
+								<StatementTreeRow
+									key={node.key}
+									node={node}
+									depth={depth}
+									open={open.has(node.key)}
+									onToggle={() => toggle(node.key)}
+									columns={shown}
+									trend={trend}
+									unit={unit}
+								/>
+							))}
+						</TableBody>
+					</Table>
+				)}
+				{hasDerived && (
+					<p className="text-sm text-muted-foreground">
+						A dotted underline marks a figure that rests on a derived quarter.
+						That quarter is the fiscal year or the year to date minus the
+						quarters before it.
+					</p>
+				)}
+			</CardContent>
+		</Card>
+	);
+}
+
+/** The span chips of `view`. One chip is always pressed. */
+function SpanChips({
+	view,
+	value,
+	onChange,
+}: {
+	view: PeriodView;
+	value: string;
+	onChange: (span: string) => void;
+}) {
+	return (
+		<ToggleGroup
+			aria-label="Periods shown"
+			variant="outline"
+			size="sm"
+			value={[value]}
+			onValueChange={(next) => {
+				if (next[0] !== undefined) onChange(next[0]);
+			}}
+		>
+			{SPAN_OPTIONS[view].map(({ label, name }) => (
+				<ToggleGroupItem
+					key={label}
+					value={label}
+					aria-label={name}
+					className="max-md:h-11"
+				>
+					{label}
+				</ToggleGroupItem>
+			))}
+		</ToggleGroup>
+	);
+}
+
+const STRONG_KINDS = new Set(["subtotal", "key", "freeCashFlow"]);
+
+/**
+ * One row of the table. A total with lines under it carries a chevron that
+ * opens or closes them. A row is zebra-striped, and a key total draws a rule
+ * above itself.
+ */
+function StatementTreeRow({
+	node,
+	depth,
+	open,
+	onToggle,
+	columns,
+	trend,
+	unit,
+}: {
+	node: TreeNode;
+	depth: number;
+	open: boolean;
+	onToggle: () => void;
+	columns: readonly StatementColumn[];
+	trend: readonly StatementColumn[];
+	unit: TableUnit;
+}) {
+	const strong = STRONG_KINDS.has(node.kind);
+	const muted = node.kind === "margin";
+	return (
+		<TableRow
+			className={cn(
+				"even:bg-stripe",
+				node.kind === "key" && "border-t border-t-foreground",
+				muted && "text-muted-foreground",
+				strong && "font-medium",
+			)}
+		>
+			<TableHead
+				scope="row"
+				aria-label={node.label}
+				className={cn(
+					FIRST_COLUMN,
+					"font-normal",
+					strong && "font-medium",
+					node.kind === "freeCashFlow" && "text-primary",
+				)}
+			>
+				<span
+					className="flex items-center gap-1"
+					style={{ paddingLeft: `${depth}rem` }}
+				>
+					{node.children.length > 0 ? (
+						<button
+							type="button"
+							aria-expanded={open}
+							aria-label={`${open ? "Collapse" : "Expand"} ${node.label}`}
+							onClick={onToggle}
+							className="btn-tactile -my-2 flex size-8 shrink-0 items-center justify-center rounded-sm hover:bg-accent max-md:size-11"
+						>
+							<ChevronRightIcon
+								aria-hidden="true"
+								className={cn(
+									"size-4 transition-transform",
+									open && "rotate-90",
+								)}
+							/>
+						</button>
+					) : (
+						<span aria-hidden="true" className="w-8 shrink-0 max-md:w-11" />
+					)}
+					{node.label}
+				</span>
+			</TableHead>
+			{columns.map((column) => {
+				const value = node.value(column.read);
+				return (
+					<TableCell
+						key={column.key}
+						className={cn(
+							"text-right font-monospace",
+							column.ttm && "border-r",
+						)}
+					>
+						<DataCellText
+							cell={
+								value === null
+									? { kind: "missing" }
+									: {
+											kind: "value",
+											text: cellText(node.kind, value, unit),
+											derived: isDerived(node, column),
+										}
+							}
+						/>
+					</TableCell>
+				);
+			})}
+			<TableCell className="pl-6">
+				<Trend values={trend.map(({ read }) => node.value(read))} />
+			</TableCell>
+		</TableRow>
+	);
+}
+
+/** The trend shows the latest 13 fiscal years or the latest 12 quarters. */
+const TREND_PERIODS: Readonly<Record<PeriodView, number>> = {
+	annual: 13,
+	quarterly: 12,
+};
+
+const TREND_WIDTH = 120;
+const TREND_HEIGHT = 24;
+
+/**
+ * The trend of a row: one `chart-1` bar per period, oldest first. A bar of a
+ * negative value hangs below the middle. A screen reader skips it, since the
+ * cells hold the figures.
+ */
+function Trend({ values }: { values: readonly (number | null)[] }) {
+	const largest = Math.max(...values.map((value) => Math.abs(value ?? 0)), 0);
+	if (largest === 0) return null;
+	const negative = values.some((value) => value !== null && value < 0);
+	const zero = negative ? TREND_HEIGHT / 2 : TREND_HEIGHT;
+	const scale = zero / largest;
+	const step = TREND_WIDTH / values.length;
+	return (
+		<svg
+			aria-hidden="true"
+			data-part="trend"
+			width={TREND_WIDTH}
+			height={TREND_HEIGHT}
+			viewBox={`0 0 ${TREND_WIDTH} ${TREND_HEIGHT}`}
+			className="ml-auto block"
+		>
+			{values.map((value, index) => {
+				const height =
+					value === null ? 0 : Math.max(Math.abs(value) * scale, 1);
+				return (
+					<rect
+						// biome-ignore lint/suspicious/noArrayIndexKey: one bar per period, in a fixed order.
+						key={index}
+						x={index * step + step * 0.1}
+						width={Math.max(step * 0.8, 1)}
+						y={(value ?? 0) >= 0 ? zero - height : zero}
+						height={height}
+						rx={1}
+						className="fill-chart-1"
+					/>
+				);
+			})}
+		</svg>
+	);
+}

@@ -17,10 +17,10 @@ import {
 	windowStart,
 } from "./chartSeries";
 
-/** A comparison of card 2.3. */
+/** A comparison of card 2.4. */
 export type ComparisonKey = "netIncome" | "capex" | "debt" | "margin" | "sbc";
 
-/** Card 2.3 for one comparison, ready to draw. */
+/** Card 2.4 for one comparison, ready to draw. */
 export interface FcfComparison {
 	readonly key: ComparisonKey;
 	/** The text of its button, such as `Net income`. */
@@ -47,7 +47,7 @@ export interface FcfComparison {
 const FREE_CASH_FLOW_READS = ["OperatingCashFlow", "CapitalExpenditures"];
 
 /**
- * Returns the comparisons of card 2.3 in the order of its switch, each with
+ * Returns the comparisons of card 2.4 in the order of its switch, each with
  * the periods of the window of `view`. A comparison whose lines hold no value
  * in the window is left out. Every comparison but the margin sets free cash
  * flow against an amount, so both lines share one dollar axis. Against debt,

@@ -2,14 +2,19 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { PeriodSwitch } from "../../../components/company/PeriodSwitch";
-import type { CompanyFile } from "../../../lib/company/companyFile";
+import type {
+	CompanyFile,
+	FinancialsBlock,
+} from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS, type PeriodView } from "../../../lib/company/tabs";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { FinancialsPanel } from "./FinancialsPanel";
 import { STATEMENTS, type StatementKey } from "./statementTable";
+import { STATEMENT_TREES } from "./statementTree";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const microsoft = parseCompanyFile(goldCompanyFiles.MSFT);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 
@@ -34,7 +39,7 @@ const WIDTHS = {
 
 /**
  * The Financials panel on the gold company file of Apple: the statement
- * switch, the Annual / Quarterly switch, the "Download CSV" button, and the
+ * switch, the Annual / Quarterly switch, the "Download all periods (CSV)" button, and the
  * cards of each statement. The cash flow adds the cash bridge and free cash
  * flow against another measure. Each statement shows annual and quarterly, in
  * both themes, at 1280 px and at 390 px.
@@ -63,22 +68,34 @@ const meta: Meta<typeof FinancialsPanel> = {
 export default meta;
 type Story = StoryObj<typeof FinancialsPanel>;
 
-/** The caption of card 2.2 for Apple in each view. */
-const TABLE_CAPTIONS: Record<PeriodView, string> = {
-	annual: "FY2014 to FY2026 · newest first",
-	quarterly: "Q2 FY2014 to Q4 FY2026 · newest first",
+/**
+ * The caption of card 2.1 for Apple in each view and width. A desktop opens
+ * with 5Y or 2Y, and a phone with 3Y or 1Y.
+ */
+const TABLE_CAPTIONS: Record<
+	PeriodView,
+	Record<keyof typeof WIDTHS, string>
+> = {
+	annual: {
+		desktop: "FY2022 to FY2026 · USD billions",
+		phone: "FY2024 to FY2026 · USD billions",
+	},
+	quarterly: {
+		desktop: "Q1 FY2025 to Q4 FY2026 · USD billions",
+		phone: "Q1 FY2026 to Q4 FY2026 · USD billions",
+	},
 };
 
-/** The card titles of each statement, top to bottom. The last card is the table. */
+/** The card titles of each statement, top to bottom. The first card is the table. */
 function cardTitles(statement: StatementKey, title: string): string[] {
 	return statement === "cashFlow"
 		? [
-				"2.1 Cash Flow",
-				"2.2 Cash Bridge",
-				"2.3 Free Cash Flow vs Net Income",
-				"2.4 Cash Flow Table",
+				"2.1 Cash Flow Table",
+				"2.2 Cash Flow",
+				"2.3 Cash Bridge",
+				"2.4 Free Cash Flow vs Net Income",
 			]
-		: [`2.1 ${title}`, `2.2 ${title} Table`];
+		: [`2.1 ${title} Table`, `2.2 ${title}`];
 }
 
 /**
@@ -105,12 +122,12 @@ function statementStory(
 			await userEvent.click(canvas.getByRole("button", { name: other.label }));
 			await userEvent.click(canvas.getByRole("button", { name: label }));
 			const titles = cardTitles(statement, title);
-			const card = canvas.getByRole("region", { name: titles.at(-1) });
+			const card = canvas.getByRole("region", { name: titles[0] });
 
 			const expectedResult = {
 				pressed: "true",
 				titles,
-				caption: TABLE_CAPTIONS[view],
+				caption: TABLE_CAPTIONS[view][width],
 			};
 
 			const result = {
@@ -335,26 +352,44 @@ export const DerivedQuarter: Story = {
 			).getAllByRole("cell")[0].textContent;
 
 		const underline = getComputedStyle(
-			canvas.getByText("$114.5B", { selector: "span" }),
+			canvas.getByText("114.5", { selector: "span" }),
 		).textDecorationStyle;
 
 		const expectedResult = {
-			revenue: "$114.5B, derived",
+			revenue: "114.5, derived",
 			underline: "dotted",
 			eps: "—no value",
 			note: true,
 		};
 
 		const result = {
-			revenue: cellsOf("Revenue"),
+			revenue: cellsOf("Total revenue"),
 			underline,
 			eps: cellsOf("Diluted EPS, split-adjusted"),
-			note:
-				canvas.queryByText(/A dotted underline marks a derived quarter/) !==
-				null,
+			note: canvas.queryByText(/A dotted underline marks a figure/) !== null,
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's quarterly income statement at 1280 px. The trend of total
+ * revenue draws the latest 12 quarters, not every quarter of the file.
+ */
+export const TrendOfLatestQuarters: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const row = within(canvasElement)
+			.getByRole("rowheader", { name: "Total revenue" })
+			.closest("tr") as HTMLElement;
+
+		const expectedResult = 12;
+
+		const result = row.querySelectorAll('[data-part="trend"] rect').length;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
@@ -367,10 +402,13 @@ export const ScrollsWithFixedLines: Story = {
 	globals: { ...WIDTHS.phone, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvas.getByRole("button", { name: "3Y, 12 quarters" }),
+		);
 		const container = canvasElement.querySelector(
 			'[data-slot="table-container"]',
 		) as HTMLElement;
-		const name = canvas.getByRole("rowheader", { name: "Revenue" });
+		const name = canvas.getByRole("rowheader", { name: "Total revenue" });
 		const before = name.getBoundingClientRect().left;
 		container.scrollLeft = container.scrollWidth;
 
@@ -389,7 +427,7 @@ export const ScrollsWithFixedLines: Story = {
 };
 
 /**
- * Play test: Apple's quarterly income statement at 1280 px. Card 2.1 draws
+ * Play test: Apple's quarterly income statement at 1280 px. Card 2.2 draws
  * the latest 20 quarters, and its legend names "Derived quarter".
  */
 export const ChartOfLatestQuarters: Story = {
@@ -398,7 +436,7 @@ export const ChartOfLatestQuarters: Story = {
 	play: async ({ canvasElement }) => {
 		const card = within(
 			within(canvasElement).getByRole("region", {
-				name: "2.1 Income Statement",
+				name: "2.2 Income Statement",
 			}),
 		);
 
@@ -418,7 +456,7 @@ export const ChartOfLatestQuarters: Story = {
 
 /**
  * Play test: Apple's cash flow at 1280 px. Choosing FY2025 in the select of
- * card 2.2 draws the bridge of that year, and card 2.3 states its ratio.
+ * card 2.3 draws the bridge of that year, and card 2.4 states its ratio.
  */
 export const BridgeOfChosenPeriod: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
@@ -431,7 +469,7 @@ export const BridgeOfChosenPeriod: Story = {
 		);
 		await userEvent.click(await page.findByRole("option", { name: "FY2025" }));
 		const bridge = within(
-			canvas.getByRole("table", { name: "2.2 Cash Bridge" }),
+			canvas.getByRole("table", { name: "2.3 Cash Bridge" }),
 		);
 
 		const expectedResult = { netIncome: "$112.0B", ratio: true };
@@ -450,7 +488,7 @@ export const BridgeOfChosenPeriod: Story = {
 };
 
 /**
- * Play test: Apple's cash flow at 1280 px. Pressing "Debt" in card 2.3 sets
+ * Play test: Apple's cash flow at 1280 px. Pressing "Debt" in card 2.4 sets
  * free cash flow against the long-term debt and states the years that repay it.
  */
 export const FreeCashFlowAgainstDebt: Story = {
@@ -465,7 +503,7 @@ export const FreeCashFlowAgainstDebt: Story = {
 		const result = {
 			title:
 				canvas.queryByRole("heading", {
-					name: "2.3 Free Cash Flow vs Debt",
+					name: "2.4 Free Cash Flow vs Debt",
 				}) !== null,
 			years: canvas.queryByText("0.5 years") !== null,
 		};
@@ -496,7 +534,7 @@ export const DerivedBridgeOnPhone: Story = {
 
 /**
  * A story of the cash bridge of `file` in the fiscal year `year`, in `theme`
- * at `width`. Its play test opens the cash flow, picks the year in card 2.2,
+ * at `width`. Its play test opens the cash flow, picks the year in card 2.3,
  * and checks that the bridge draws the part `part`: the tint below zero, or
  * the break of a bar past the bound of the axis.
  */
@@ -522,7 +560,7 @@ function bridgeStory(
 			const expectedResult = true;
 
 			const result = await waitFor(() => {
-				const bridge = canvas.getByRole("table", { name: "2.2 Cash Bridge" });
+				const bridge = canvas.getByRole("table", { name: "2.3 Cash Bridge" });
 				const missing = parts.find(
 					(part) => bridge.querySelector(`[data-part="${part}"]`) === null,
 				);
@@ -614,3 +652,176 @@ export const BridgePastBoundOnPhoneDark = bridgeStory(
 	"dark",
 	"phone",
 );
+
+/** The table of card 2.1 in `canvasElement`. */
+function statementTableOf(canvasElement: HTMLElement): HTMLElement {
+	return within(canvasElement).getByRole("table", {
+		name: "2.1 Income Statement Table",
+	});
+}
+
+/**
+ * Play test: Apple's income statement at 1280 px. Pressing the chevron of
+ * gross profit opens the row, so the gross margin shows under it.
+ */
+export const RollUpTotal: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const table = within(statementTableOf(canvasElement));
+		const chevron = table.getByRole("button", { name: "Expand Gross profit" });
+		await userEvent.click(chevron);
+
+		const expectedResult = { expanded: "true", margin: true };
+
+		const result = {
+			expanded: chevron.getAttribute("aria-expanded"),
+			margin: table.queryByRole("rowheader", { name: "Gross margin" }) !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 390 px, in the dark theme.
+ * "Expand all" opens every total, and the button then reads "Collapse all".
+ */
+export const ExpandAll: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Expand all" }));
+		const chevrons = within(statementTableOf(canvasElement)).getAllByRole(
+			"button",
+			{ expanded: true },
+		);
+
+		const expectedResult = { open: 4, label: true };
+
+		const result = {
+			open: chevrons.length,
+			label: canvas.queryByRole("button", { name: "Collapse all" }) !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px. The 10Y chip shows ten
+ * fiscal years, and the caption names them.
+ */
+export const SpanChips: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvas.getByRole("button", { name: "10Y, 10 years" }),
+		);
+		const table = statementTableOf(canvasElement);
+
+		const expectedResult = {
+			periods: 10,
+			caption: "FY2017 to FY2026 · USD billions",
+		};
+
+		const result = {
+			periods: within(table).getAllByRole("columnheader").length - 2,
+			caption: canvas
+				.getByRole("region", { name: "2.1 Income Statement Table" })
+				.querySelector('[data-slot="card-description"]')?.textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Microsoft's income statement by fiscal year at 1280 px. Its
+ * latest quarter ends after FY2026, so the table opens with TTM, the sum of
+ * the latest four quarters.
+ */
+export const TrailingTwelveMonths: Story = {
+	args: { file: microsoft },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const table = within(statementTableOf(canvasElement));
+		const revenue = within(
+			table
+				.getByRole("rowheader", { name: "Total revenue" })
+				.closest("tr") as HTMLElement,
+		).getAllByRole("cell")[0].textContent;
+
+		const expectedResult = {
+			first: "TTMto Sep 2026",
+			revenue: "346.4, derived",
+		};
+
+		const result = {
+			first: table.getAllByRole("columnheader")[1].textContent,
+			revenue,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** `block` with every line of `lines` missing in every period. */
+function withoutLines(
+	block: FinancialsBlock,
+	lines: ReadonlySet<string>,
+): FinancialsBlock {
+	return {
+		...block,
+		line: (concept) =>
+			lines.has(concept) ? block.periods.map(() => null) : block.line(concept),
+	};
+}
+
+/** The lines that the balance sheet of card 2.1 reads. */
+const BALANCE_LINES = new Set(
+	STATEMENT_TREES.balance.flatMap(function reads(one): string[] {
+		return [...one.reads, ...one.children.flatMap(reads)];
+	}),
+);
+
+/** Apple's file without a line of the balance sheet. */
+const appleWithoutBalance: CompanyFile = {
+	...apple,
+	financials: {
+		annual: withoutLines(apple.financials.annual, BALANCE_LINES),
+		quarterly: withoutLines(apple.financials.quarterly, BALANCE_LINES),
+	},
+};
+
+/**
+ * Play test: a file without the balance sheet lines of card 2.1 at 1280 px.
+ * Card 2.1 says that the file holds none of its lines, and draws no table
+ * and no span chips.
+ */
+export const EmptyStatement: Story = {
+	args: { file: appleWithoutBalance },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Balance sheet" }),
+		);
+		const card = within(
+			canvas.getByRole("region", { name: "2.1 Balance Sheet Table" }),
+		);
+
+		const expectedResult = { message: true, table: false, chips: false };
+
+		const result = {
+			message:
+				card.queryByText(
+					"The company file holds none of the lines of this table.",
+				) !== null,
+			table: card.queryByRole("table") !== null,
+			chips: card.queryByRole("group", { name: "Periods shown" }) !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

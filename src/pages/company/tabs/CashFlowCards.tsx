@@ -51,7 +51,7 @@ export interface CashBridgeCardProps {
 }
 
 /**
- * Card 2.2 of the cash flow (DESIGN.md §8 "Financials"): the bridge of one
+ * Card 2.3 of the cash flow (DESIGN.md §8 "Financials"): the bridge of one
  * period, from net income to the net change in cash. Each section names its
  * roll-up and its total. A step runs from the running total: `chart-1` when
  * it adds cash, `chart-3` when it takes cash away. A total is a
@@ -280,7 +280,7 @@ export interface FcfComparisonCardProps {
 }
 
 /**
- * Card 2.3 of the cash flow (DESIGN.md §8 "Financials"): free cash flow set
+ * Card 2.4 of the cash flow (DESIGN.md §8 "Financials"): free cash flow set
  * against one other measure, picked in a switch. The card states the ratio of
  * the chosen period in large mono figures, then draws both measures as lines
  * on one axis.
