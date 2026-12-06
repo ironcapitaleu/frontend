@@ -104,8 +104,19 @@ export const OneCompanyLight: Story = {
 	globals: { theme: "light" },
 };
 
-/** A small chart: a lower plot with no readout strip, as under the main chart. */
-export const Small: Story = { args: { size: "small" } };
+/** Play test: a small chart draws a shorter plot with no readout strip, as under the main chart. */
+export const Small: Story = {
+	args: { size: "small" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = null;
+
+		const result = within(canvasElement).queryByRole("region", {
+			name: "Legend",
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
 
 /** A small chart in the light theme. */
 export const SmallLight: Story = {

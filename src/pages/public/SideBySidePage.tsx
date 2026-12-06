@@ -42,6 +42,7 @@ import {
 	type SideBySideView,
 	writeSideBySideQuery,
 } from "@/lib/sideBySide/url";
+import { cn } from "@/lib/utils";
 
 /** The label of each metric, in the metric strip and as the title of the main chart. */
 const METRIC_LABELS: Readonly<Record<SideBySideMetric, string>> = {
@@ -487,14 +488,7 @@ function MainChart({
 							formatTick={margin ? formatPercentTick : undefined}
 						/>
 					) : (
-						<div
-							aria-busy="true"
-							className="flex h-60 flex-col justify-between md:h-72"
-						>
-							{GRID_LINES.map((line) => (
-								<div key={line} className="border-t border-border" />
-							))}
-						</div>
+						<GridLines className="h-60 md:h-72" />
 					)
 				}
 			/>
@@ -510,8 +504,8 @@ function MainChart({
 
 /**
  * The three small charts under the main chart (DESIGN.md §9, region 6), on a
- * linear axis with no readout strip. They stack below 768 px and share a row
- * from 768 px up. They wait for every company file, as the main chart does.
+ * linear axis with no readout strip. They wait for every company file, as the
+ * main chart does, and hold their grid lines while the files load.
  */
 function SmallCharts({
 	view,
@@ -520,27 +514,39 @@ function SmallCharts({
 	view: SideBySideView;
 	series: ComparisonSeries;
 }) {
-	if (!series.settled || loadedSlots(series).length === 0) return null;
+	if (series.settled && loadedSlots(series).length === 0) return null;
 	return (
 		<div className="grid gap-10 md:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
 			{smallChartMetrics(view.metric).map((metric) => {
 				const lines = comparisonLines(series, view.period, metric);
+				const range = rangeOf(
+					lines,
+					view.period === "annual" ? "fiscal years" : "quarters",
+				);
 				return (
 					<ChartCard
 						key={metric}
 						title={METRIC_LABELS[metric]}
-						caption={unitOf(series, metric)}
+						caption={series.settled ? unitOf(series, metric) : "Loading"}
 						data={comparisonTable(lines, view.period)}
 						chart={
-							<ComparisonLineChart
-								label={METRIC_LABELS[metric]}
-								lines={lines}
-								period={view.period}
-								size="small"
-								formatTick={
-									metric === "operating-margin" ? formatPercentTick : undefined
-								}
-							/>
+							series.settled ? (
+								<ComparisonLineChart
+									label={[METRIC_LABELS[metric], range]
+										.filter(Boolean)
+										.join(", ")}
+									lines={lines}
+									period={view.period}
+									size="small"
+									formatTick={
+										metric === "operating-margin"
+											? formatPercentTick
+											: undefined
+									}
+								/>
+							) : (
+								<GridLines className="h-44" />
+							)
 						}
 					/>
 				);
@@ -576,6 +582,20 @@ function LatestYear({ series }: { series: ComparisonSeries }) {
 				/>
 			</section>
 		</>
+	);
+}
+
+/** The grid lines of a chart while the company files load. */
+function GridLines({ className }: { className: string }) {
+	return (
+		<div
+			aria-busy="true"
+			className={cn("flex flex-col justify-between", className)}
+		>
+			{GRID_LINES.map((line) => (
+				<div key={line} className="border-t border-border" />
+			))}
+		</div>
 	);
 }
 
