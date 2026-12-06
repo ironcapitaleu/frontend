@@ -85,7 +85,7 @@ describe("maturityLadderCard", () => {
 	it("should name the fiscal year end and the currency in the caption when the file has a ladder", () => {
 		const file = fileWithLines(LADDER);
 
-		const expectedResult = "At the end of FY2026, on 2026-01-25 · USD";
+		const expectedResult = "FY2026 · 2026-01-25 · USD";
 
 		const result = maturityLadderCard(file)?.caption;
 
@@ -131,8 +131,7 @@ describe("noLadderLine", () => {
 	it("should name the latest fiscal year when the file has fiscal years", () => {
 		const file = fileWithLines({});
 
-		const expectedResult =
-			"The company tagged no debt maturities at the end of FY2026.";
+		const expectedResult = "No debt maturities · FY2026";
 
 		const result = noLadderLine(file);
 
@@ -141,7 +140,7 @@ describe("noLadderLine", () => {
 	it("should say that the file holds no fiscal year when the file has no fiscal year", () => {
 		const file = fileWithNoFiscalYear();
 
-		const expectedResult = "The company file holds no fiscal year.";
+		const expectedResult = "No fiscal year";
 
 		const result = noLadderLine(file);
 
@@ -168,7 +167,7 @@ describe("longTermDebtCard", () => {
 	it("should name the fiscal years and the currency in the caption when the file has fiscal years", () => {
 		const file = fileWithLines({});
 
-		const expectedResult = "At each fiscal year end, FY2025 to FY2026 · USD";
+		const expectedResult = "FY2025 to FY2026 · USD";
 
 		const result = longTermDebtCard(file).caption;
 

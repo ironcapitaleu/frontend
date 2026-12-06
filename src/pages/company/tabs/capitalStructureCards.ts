@@ -13,14 +13,14 @@ import {
 
 /**
  * Returns the line that card 5.1 shows when the latest fiscal year has no
- * debt maturities, such as `The company tagged no debt maturities at the end
- * of FY2026.` A file with no fiscal year gets a line that says so.
+ * debt maturities, such as `No debt maturities · FY2026`. A file with no
+ * fiscal year gets `No fiscal year`.
  */
 export function noLadderLine(file: CompanyFile): string {
 	const latest = file.financials.annual.periods.at(-1);
 	return latest === undefined
-		? "The company file holds no fiscal year."
-		: `The company tagged no debt maturities at the end of ${latest.label}.`;
+		? "No fiscal year"
+		: `No debt maturities · ${latest.label}`;
 }
 
 /** The number and the title of card 5.1, with or without a ladder. */
@@ -60,7 +60,7 @@ export interface CapitalCard {
 	/** The number of the card, such as `5.1`. */
 	readonly number: string;
 	readonly title: string;
-	/** Names the date or the periods, and the currency, such as `At the end of FY2026, on 2026-09-26 · USD`. */
+	/** Names the date or the periods, and the currency, such as `FY2026 · 2026-09-26 · USD`. */
 	readonly caption: string;
 	/** Names the chart for a screen reader. */
 	readonly label: string;
@@ -90,7 +90,7 @@ export function maturityLadderCard(file: CompanyFile): CapitalCard | null {
 	const { currency } = file.company;
 	return {
 		...LADDER_HEADING,
-		caption: `At the end of ${period.label}, on ${period.endsOn} · ${currency}`,
+		caption: `${period.label} · ${period.endsOn} · ${currency}`,
 		label: `Debt due by year, at the end of ${period.label}`,
 		data: {
 			periods: BUCKETS.map((bucket) => bucketColumn(bucket, period.endsOn)),
@@ -140,9 +140,7 @@ export function longTermDebtCard(file: CompanyFile): CapitalCard {
 		number: "5.2",
 		title: "Long-Term Debt",
 		caption: [
-			span === ""
-				? "At each fiscal year end"
-				: `At each fiscal year end, ${span}`,
+			span === "" ? "Fiscal year ends" : span,
 			file.company.currency,
 		].join(" · "),
 		label: span === "" ? name : `${name}, ${span}`,
@@ -161,10 +159,9 @@ export function interestExpenseCard(file: CompanyFile): CapitalCard {
 	return {
 		number: "5.5",
 		title: "Interest Expense",
-		caption: [
-			span === "" ? "Each fiscal year" : `Each fiscal year, ${span}`,
-			file.company.currency,
-		].join(" · "),
+		caption: [span === "" ? "Fiscal years" : span, file.company.currency].join(
+			" · ",
+		),
 		label: span === "" ? name : `${name}, ${span}`,
 		data: {
 			periods: annual.periods.map(toChartPeriod),
@@ -205,10 +202,9 @@ export function interestCoverageCard(file: CompanyFile): CapitalCard {
 	return {
 		number: "5.6",
 		title: "Free Cash Flow Over Interest Expense",
-		caption: [
-			span === "" ? "Each fiscal year" : `Each fiscal year, ${span}`,
-			"times the interest expense",
-		].join(" · "),
+		caption: [span === "" ? "Fiscal years" : span, "× interest expense"].join(
+			" · ",
+		),
 		label: span === "" ? name : `${name}, ${span}`,
 		formatTick: (value) => `${value}×`,
 		data: {

@@ -35,7 +35,7 @@ export interface FundingView extends ChartSeriesProps {
 	readonly stacks: boolean;
 	/** The whole of the level at each fiscal year end, or `null` where the file lacks it. */
 	readonly totals: readonly (number | null)[];
-	/** Names the periods and the currency, such as `At each fiscal year end, FY2021 to FY2026 · USD`. */
+	/** Names the periods and the currency, such as `FY2021 to FY2026 · USD`. */
 	readonly caption: string;
 }
 
@@ -167,9 +167,7 @@ export function fundingView(
 		stacks: level === "liabilities",
 		totals: whole(line),
 		caption: [
-			span === ""
-				? "At each fiscal year end"
-				: `At each fiscal year end, ${span}`,
+			span === "" ? "Fiscal year ends" : span,
 			file.company.currency,
 		].join(" · "),
 	};

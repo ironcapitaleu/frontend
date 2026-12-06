@@ -150,7 +150,7 @@ describe("fundingView", () => {
 		const file = fileWithLines(SHEET);
 		const [first, last] = file.financials.annual.periods;
 
-		const expectedResult = `At each fiscal year end, ${first?.label} to ${last?.label} · ${file.company.currency}`;
+		const expectedResult = `${first?.label} to ${last?.label} · ${file.company.currency}`;
 
 		const result = fundingView(file, "total").caption;
 
