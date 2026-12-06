@@ -746,7 +746,8 @@ export const SpanChips: Story = {
 /**
  * Play test: Microsoft's income statement by fiscal year at 1280 px. Its
  * latest quarter ends after FY2026, so the table opens with TTM, the sum of
- * the latest four quarters.
+ * the latest four quarters. The TTM header keeps the room of a closing
+ * parenthesis, so it lines up with the digits below it.
  */
 export const TrailingTwelveMonths: Story = {
 	args: { file: microsoft },
@@ -762,11 +763,14 @@ export const TrailingTwelveMonths: Story = {
 		const expectedResult = {
 			first: "TTMto Sep 2026",
 			revenue: "346.4, derived",
+			room: true,
 		};
 
+		const ttm = table.getAllByRole("columnheader")[1];
 		const result = {
-			first: table.getAllByRole("columnheader")[1].textContent,
+			first: ttm.textContent,
 			revenue,
+			room: ttm.firstElementChild?.classList.contains("mr-[1ch]") ?? false,
 		};
 
 		await expect(result).toEqual(expectedResult);
@@ -1031,7 +1035,7 @@ export const ReportStyleAmounts: Story = {
 		const income = {
 			cost: cost.textContent,
 			otherSeen: other.querySelector('[aria-hidden="true"]')?.textContent,
-			otherHeard: other.querySelector(".sr-only")?.textContent,
+			otherHeard: other.querySelector(":scope > .sr-only")?.textContent,
 			costRoom: cost.className.includes("after:w-[1ch]"),
 			otherRoom: other.className.includes("after:w-[1ch]"),
 		};

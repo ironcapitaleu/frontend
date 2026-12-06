@@ -312,7 +312,7 @@ function PeriodHead({
 			)}
 		>
 			{column.ttm ? (
-				text
+				<span className="mr-[1ch] block">{text}</span>
 			) : (
 				<button
 					type="button"
