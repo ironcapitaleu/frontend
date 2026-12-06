@@ -55,6 +55,14 @@ const meta: Meta<typeof ComparisonLineChart> = {
 	],
 };
 
+/** Presses Tab until the plot holds the keyboard focus. The entries of the readout strip come first. */
+async function tabToPlot() {
+	for (let presses = 0; presses < 10; presses += 1) {
+		if (document.activeElement?.getAttribute("role") === "group") return;
+		await userEvent.tab();
+	}
+}
+
 export default meta;
 
 type Story = StoryObj<typeof ComparisonLineChart>;
@@ -116,7 +124,7 @@ export const Phone: Story = {
 		const hintBefore = canvasElement.querySelector(
 			'[data-slot="comparison-tooltip-hint"]',
 		)?.textContent;
-		await userEvent.tab();
+		await tabToPlot();
 		const tooltip = await waitFor(() => {
 			const found = canvasElement.querySelector<HTMLElement>(
 				'[data-slot="comparison-tooltip"]',
@@ -510,7 +518,7 @@ export const NoPeriodInGap: Story = {
  */
 export const Keyboard: Story = {
 	play: async ({ canvasElement, step }) => {
-		await userEvent.tab();
+		await tabToPlot();
 
 		await step(
 			"Tab shows NVIDIA's year that ended in January 2016",

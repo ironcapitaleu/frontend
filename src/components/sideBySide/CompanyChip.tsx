@@ -1,5 +1,10 @@
 import { X } from "lucide-react";
 
+import {
+	FADE_TRANSITION,
+	FADED_CLASS,
+	previewsOnHover,
+} from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
 import { slotColor } from "./comparisonChart";
 
@@ -23,6 +28,25 @@ export interface CompanyChipProps {
 	status: CompanyChipStatus;
 	/** Removes the company and frees its slot. */
 	onRemove: () => void;
+	/**
+	 * The focus of a company that draws a line. With it, the body of the chip is
+	 * a toggle button. Leave it out for a chip with no line.
+	 */
+	focus?: CompanyChipFocus;
+}
+
+/** The focus of one {@link CompanyChip}, from the focus of the page. */
+export interface CompanyChipFocus {
+	/** `true` when the focus names the company. */
+	pressed: boolean;
+	/** `true` when the focus fades the company. */
+	faded: boolean;
+	/** Adds the company to the focus or takes it out. */
+	onToggle: () => void;
+	/** Clears the focus, on `Escape`. */
+	onClear: () => void;
+	/** Starts the preview of the company with `true`, and ends it with `false`. */
+	onPreview: (previews: boolean) => void;
 }
 
 /**
@@ -33,6 +57,11 @@ export interface CompanyChipProps {
  * retry can help. A company
  * in another currency reads "Reports in EUR", with its currency. An unknown
  * ticker shows as a dashed chip with no swatch that reads "Unknown ticker".
+ *
+ * With a `focus`, the chip is the legend entry of its company (DESIGN.md §9
+ * "Regions"): its body is a toggle button with `aria-pressed`, beside the ×.
+ * A click sets the focus, and a hover with a fine pointer, or keyboard focus,
+ * previews it. `Escape` clears the focus.
  */
 export function CompanyChip({
 	ticker,
@@ -40,18 +69,11 @@ export function CompanyChip({
 	slot,
 	status,
 	onRemove,
+	focus,
 }: CompanyChipProps) {
 	const unknown = status.kind === "unknown";
-	return (
-		<span
-			data-slot="company-chip"
-			className={cn(
-				"inline-flex items-center gap-2 rounded-sm border py-1 pr-1 pl-2.5 text-xs",
-				unknown
-					? "border-dashed border-muted-foreground text-muted-foreground"
-					: "border-muted-foreground",
-			)}
-		>
+	const body = (
+		<>
 			{!unknown && (
 				<span
 					aria-hidden="true"
@@ -63,6 +85,49 @@ export function CompanyChip({
 				{ticker}
 			</span>
 			{name && <span>{name}</span>}
+		</>
+	);
+	return (
+		<span
+			data-slot="company-chip"
+			className={cn(
+				"inline-flex items-center gap-2 rounded-sm border py-1 pr-1 pl-2.5 text-xs",
+				unknown
+					? "border-dashed border-muted-foreground text-muted-foreground"
+					: "border-muted-foreground",
+				focus?.pressed && "bg-muted",
+			)}
+		>
+			{focus ? (
+				<button
+					type="button"
+					aria-label={name ?? ticker}
+					aria-pressed={focus.pressed}
+					className={cn(
+						"btn-tactile -my-1 -ml-2.5 inline-flex items-center gap-2 self-stretch rounded-xs py-1 pl-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+						FADE_TRANSITION,
+						focus.faded && FADED_CLASS,
+					)}
+					onClick={focus.onToggle}
+					onKeyDown={(event) => {
+						if (event.key === "Escape") focus.onClear();
+					}}
+					onPointerEnter={() => {
+						if (previewsOnHover()) focus.onPreview(true);
+					}}
+					onPointerLeave={() => focus.onPreview(false)}
+					onFocus={(event) => {
+						if (event.currentTarget.matches(":focus-visible")) {
+							focus.onPreview(true);
+						}
+					}}
+					onBlur={() => focus.onPreview(false)}
+				>
+					{body}
+				</button>
+			) : (
+				body
+			)}
 			<ChipStatus status={status} />
 			<button
 				type="button"

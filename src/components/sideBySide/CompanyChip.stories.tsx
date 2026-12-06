@@ -89,6 +89,51 @@ export const UnknownTickerDark: Story = {
 	globals: { theme: "dark" },
 };
 
+/** A company of the focus: its body is pressed. */
+export const Focused: Story = {
+	args: {
+		focus: {
+			pressed: true,
+			faded: false,
+			onToggle: fn(),
+			onClear: fn(),
+			onPreview: fn(),
+		},
+	},
+};
+
+/** A company outside the focus: its body fades. */
+export const Faded: Story = {
+	args: {
+		focus: {
+			pressed: false,
+			faded: true,
+			onToggle: fn(),
+			onClear: fn(),
+			onPreview: fn(),
+		},
+	},
+};
+
+/** The focused chip in the dark theme. */
+export const FocusedDark: Story = { ...Focused, globals: { theme: "dark" } };
+
+/** Play test: a click on the body of the chip toggles the focus. */
+export const Toggle: Story = {
+	...Faded,
+	play: async ({ args, canvasElement }) => {
+		const expectedResult = 1;
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Apple Inc." }),
+		);
+		const onToggle = args.focus?.onToggle as ReturnType<typeof fn> | undefined;
+		const result = onToggle?.mock.calls.length ?? 0;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: pressing × removes the company. */
 export const Remove: Story = {
 	play: async ({ args, canvasElement }) => {

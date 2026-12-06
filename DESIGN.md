@@ -1031,7 +1031,7 @@ These parts stay off the page until their data exists.
 > page holds its companies in five color slots.
 > [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md) records
 > why a focus fades the other companies. `SideBySidePage` in
-> `src/pages/public/` draws regions 1 to 5 and the states. The build tickets
+> `src/pages/public/` draws regions 1 to 5, the states, and the focus. The build tickets
 > of the MVP Integration epic build the rest.
 
 Side by Side puts up to five companies on one chart and follows one figure over
