@@ -97,7 +97,7 @@ function StackBlock({
 	const sideBySide = stack.kind === "sideBySide";
 	const axis = partAxis(stack.parts);
 	return (
-		<div className="flex flex-col gap-2">
+		<div className="@container/parts flex flex-col gap-2">
 			<div className="flex items-baseline justify-between text-sm">
 				<span className="font-medium">{stack.label}</span>
 				<span className="font-monospace">{format(stack.total)}</span>
@@ -147,7 +147,7 @@ function StackBlock({
 									color={seriesColor(index)}
 								/>
 							)}
-							<td className="py-1 text-right font-monospace">
+							<td className="py-1 pl-2 text-right font-monospace">
 								{format(part.value)}
 							</td>
 							<td className="w-14 py-1 pr-1 text-right font-monospace text-muted-foreground">
@@ -185,7 +185,7 @@ function PartBar({ value, axis, color }: PartBarProps) {
 	const zero = (-axis.low / span) * 100;
 	const left = ((Math.min(0, value) - axis.low) / span) * 100;
 	return (
-		<td aria-hidden="true" className="relative w-1/4 py-1 pr-2 md:w-2/5">
+		<td aria-hidden="true" className="relative w-1/6 py-1 @lg/parts:w-2/5">
 			<span
 				className="absolute inset-y-0 w-px bg-foreground"
 				style={{ left: `${zero}%` }}

@@ -1052,13 +1052,59 @@ export const NegativeEquity: Story = {
 	},
 };
 
+/** Lists the parts of the table of what the company owes whose label wraps past two lines. */
+async function partsPastTwoLines(
+	canvasElement: HTMLElement,
+): Promise<string[]> {
+	const canvas = within(canvasElement);
+	await userEvent.click(canvas.getByRole("button", { name: "Balance sheet" }));
+	const owes = canvas.getByRole("table", {
+		name: "What it owes, and the equity",
+	});
+	const lines = (header: HTMLElement) => {
+		const style = getComputedStyle(header);
+		const text =
+			header.getBoundingClientRect().height -
+			Number.parseFloat(style.paddingTop) -
+			Number.parseFloat(style.paddingBottom);
+		return Math.round(text / Number.parseFloat(style.lineHeight));
+	};
+	return within(owes)
+		.getAllByRole("rowheader")
+		.filter((header) => lines(header) > 2)
+		.map((header) => header.textContent ?? "");
+}
+
 /**
- * Play test: the file of `NegativeEquity` at 390 px in the dark theme. The
- * bars side by side fit the card on a phone.
+ * Play test: the file of `NegativeEquity` at 390 px in the dark theme. No
+ * label of the bars side by side wraps past two lines.
  */
 export const NegativeEquityOnPhone: Story = {
-	...NegativeEquity,
+	args: { file: appleWithNegativeEquity },
 	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult: string[] = [];
+
+		const result = await partsPastTwoLines(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the file of `NegativeEquity` at a tablet width, where cards 2.3
+ * and 2.4 share a row. No label of the bars side by side wraps past two lines.
+ */
+export const NegativeEquityOnTablet: Story = {
+	args: { file: appleWithNegativeEquity },
+	globals: { viewport: { value: "tablet", isRotated: false }, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult: string[] = [];
+
+		const result = await partsPastTwoLines(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /**
