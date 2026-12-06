@@ -1076,6 +1076,8 @@ export const BalanceOfPinnedPeriod: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
 
 /**
  * Play test: Apple's quarterly cash flow at 390 px with 3Y. A tap on the
