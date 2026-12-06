@@ -8,11 +8,11 @@ import {
 } from "react";
 import { useNavigate } from "react-router";
 
+import { CompanyOption, optionId } from "@/components/CompanyOption";
 import SearchBar from "@/components/SearchBar";
 import { type CompanyListState, useCompanyList } from "@/hooks/useCompanyList";
-import { companyPath, matchCompanies, pageTicker } from "@/lib/company/search";
+import { companyPath, matchCompanies } from "@/lib/company/search";
 import type { CompanyListing } from "@/lib/company/source";
-import { cn } from "@/lib/utils";
 
 /** The placeholder and the accessible name of the field. */
 const LABEL = "Search by ticker or company";
@@ -138,7 +138,7 @@ function HomeSearch() {
 					className="flex flex-col p-1"
 				>
 					{matches.map((listing, index) => (
-						<MatchOption
+						<CompanyOption
 							key={listing.cik}
 							id={optionId(listId, index)}
 							listing={listing}
@@ -161,50 +161,6 @@ function HomeSearch() {
 	);
 }
 
-/** One match: the ticker in mono, or the CIK for a company without a ticker, then the name. */
-function MatchOption({
-	id,
-	listing,
-	active,
-	onHover,
-	onOpen,
-}: {
-	id: string;
-	listing: CompanyListing;
-	active: boolean;
-	onHover: () => void;
-	onOpen: () => void;
-}) {
-	const ticker = pageTicker(listing);
-	return (
-		// The listbox pattern keeps focus in the field. The field's keys drive the
-		// options, so an option takes focus only from a script and has no key
-		// handler of its own.
-		// biome-ignore lint/a11y/useKeyWithClickEvents: the combobox field handles the keys.
-		<div
-			id={id}
-			role="option"
-			tabIndex={-1}
-			aria-selected={active}
-			className={cn(
-				"flex cursor-pointer items-baseline gap-3 rounded-md px-2 py-2",
-				active && "bg-accent text-accent-foreground",
-			)}
-			// Keeps focus in the field, so its blur does not close the panel before the click.
-			onMouseDown={(event) => event.preventDefault()}
-			onMouseMove={onHover}
-			onClick={onOpen}
-		>
-			<span className="w-24 shrink-0 font-monospace text-sm">
-				{ticker ?? (
-					<span className="text-muted-foreground">CIK {listing.cik}</span>
-				)}
-			</span>
-			<span className="truncate">{listing.name}</span>
-		</div>
-	);
-}
-
 function statusLine(status: CompanyListState["status"], query: string): string {
 	if (status === "failed") {
 		return "The company list did not load. Type to try again.";
@@ -213,10 +169,6 @@ function statusLine(status: CompanyListState["status"], query: string): string {
 		return `No company matches “${query.trim()}”.`;
 	}
 	return "Loading the company list…";
-}
-
-function optionId(listId: string, index: number): string {
-	return `${listId}-option-${index}`;
 }
 
 export default HomeSearch;
