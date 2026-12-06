@@ -9,10 +9,22 @@ import {
 import Layout from "../../components/Layout";
 import { CompanyGatewayProvider } from "../../contexts/CompanyGatewayContext";
 import { ThemeProvider } from "../../contexts/ThemeContext";
+import { useCompany } from "../../hooks/useCompany";
 import { sampleCompanyGateway } from "../../lib/company/sampleCompanyGateway";
-import CompanyPage from "./CompanyPage";
+import { Ticker } from "../../lib/domain/ticker";
+import { PrintSummary, usePrintSections } from "./PrintSummary";
 
 const gateway = sampleCompanyGateway();
+const MERIDIAN = Ticker.parse("MRDN");
+
+/** The printed summary of MRDN, with the masthead and the sections it loads. */
+function PrintedMeridian() {
+	const masthead = useCompany(MERIDIAN, "masthead");
+	const summary = usePrintSections(MERIDIAN);
+	return masthead.status === "loaded" ? (
+		<PrintSummary masthead={masthead.data} summary={summary} />
+	) : null;
+}
 
 /** The names of the headings of the printed regions, in the order of the page. */
 const REGIONS = [
@@ -35,15 +47,16 @@ const TWO_PAGES = {
 };
 
 /**
- * The Overview of MRDN as the browser prints it (DESIGN.md §8 "Print
- * Summary"). Each story renders the page in the site layout at print media,
- * with the printable area of A4 or Letter paper as its viewport. The printed
- * summary shows the six regions on two pages and hides the controls of the
- * screen.
+ * The printed summary of MRDN as the browser prints it (DESIGN.md §8 "Print
+ * Summary"). Each story renders the summary in the site layout at print
+ * media, with the printable area of A4 or Letter paper as its viewport. The
+ * printed summary shows the six regions on two pages and hides the controls
+ * of the screen.
  */
-const meta: Meta<typeof CompanyPage> = {
+const meta: Meta<typeof PrintSummary> = {
 	title: "Pages/CompanyPage/PrintSummary",
-	component: CompanyPage,
+	component: PrintSummary,
+	render: () => <PrintedMeridian />,
 	parameters: { layout: "fullscreen", viewport: { options: PAPER_VIEWPORTS } },
 	beforeEach: emulatePrintMedia,
 	decorators: [
@@ -64,7 +77,7 @@ const meta: Meta<typeof CompanyPage> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof CompanyPage>;
+type Story = StoryObj<typeof PrintSummary>;
 
 /**
  * The elements of `role` that the printed page shows. The summary is
@@ -189,9 +202,8 @@ export const PrintsAtTheTypeFloor: Story = {
 };
 
 /**
- * The printed page hides the site navigation and footer, the tab strip, the
- * Export button, the "Data" buttons, the "Sources" chips, the sources index,
- * and a source card that a figure opened, with the backdrop behind it.
+ * The printed page hides the site navigation and footer, and a source card
+ * that a figure opened, with the backdrop behind it.
  */
 export const HidesScreenControls: Story = {
 	globals: { viewport: { value: "a4", isRotated: false } },
@@ -213,10 +225,6 @@ export const HidesScreenControls: Story = {
 
 		const controls = [
 			...canvas.getAllByRole("navigation", { hidden: true }),
-			...canvas.getAllByRole("button", {
-				name: /^(Export|Data|Sources|Where these numbers come from)$/,
-				hidden: true,
-			}),
 			canvas.getByRole("contentinfo", { hidden: true }),
 			card,
 			...document.querySelectorAll<HTMLElement>('[data-slot="sheet-overlay"]'),

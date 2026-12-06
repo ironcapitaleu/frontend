@@ -18,7 +18,6 @@ import {
 	keyFigureKeys,
 	keyFigureOf,
 	lineKeysOf,
-	dividendsToFreeCashFlow,
 	marginOf,
 	type MetricResult,
 	type Metric,
@@ -27,7 +26,6 @@ import {
 	nestedMetricInputsOf,
 	otherRevenueShare,
 	ownershipShares,
-	netBuyback,
 	netInsiderShares,
 	payMix,
 	priceChangeOneMonth,
@@ -49,8 +47,6 @@ import type {
 	ManagementSection,
 	MetricKey,
 	Period,
-	Series,
-	ShareholderReturnsSection,
 	Statement,
 	StatementTable,
 } from "./types";
@@ -831,39 +827,6 @@ describe("evaluateMetric", () => {
 		);
 
 		expect(result).toEqual(expectedResult);
-	});
-
-	it("should divide the FY2025 dividends paid by the FY2025 year-end market cap when it evaluates the year-end dividend yield", () => {
-		const sections = completed;
-		const cap = PRICE_FY2025 * valueFY2025(income.annual, "dilutedShares");
-
-		const expectedResult = valueFY2025(cashFlow.annual, "dividendsPaid") / cap;
-
-		const result = numberOf(
-			evaluateMetric("dividendYieldAtYearEnd", sections, YEAR_FY2025),
-		);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should give a net buyback yield below zero when the FY2025 proceeds from stock plans exceed the share repurchases", () => {
-		const sections = sectionsWith(
-			"cashFlow",
-			"annual",
-			"shareIssuanceProceeds",
-			[9],
-			valueFY2025(cashFlow.annual, "shareRepurchases") * 3,
-		);
-		const cap = PRICE_FY2025 * valueFY2025(income.annual, "dilutedShares");
-
-		const expectedResult =
-			(valueFY2025(cashFlow.annual, "shareRepurchases") * -2) / cap;
-
-		const result = numberOf(
-			evaluateMetric("buybackYieldAtYearEnd", sections, YEAR_FY2025),
-		);
-
-		expect(result).toBeCloseTo(expectedResult, 12);
 	});
 
 	it("should divide the FY2025 year-end market cap by the equity at the FY2025 year end when it evaluates the year-end P/B", () => {
@@ -1928,124 +1891,6 @@ describe("marginOf", () => {
 	});
 });
 
-describe("dividendsToFreeCashFlow", () => {
-	const annual = completed.financials?.cashFlow.annual as StatementTable;
-
-	/** Returns the sections with the FY2025 point, the tenth, of `key` set to `point`. */
-	const sectionsWith = (
-		key: LineKey,
-		point: Figure,
-		sections: CompletedSections = completed,
-	): CompletedSections => {
-		const financials = sections.financials as FinancialsSection;
-		const table = financials.cashFlow.annual;
-		const lines = table.lines.map((line) =>
-			line.key === key
-				? {
-						...line,
-						points: line.points.map((each, index) =>
-							index === 9 ? point : each,
-						),
-					}
-				: line,
-		);
-		const cashFlow = { ...financials.cashFlow, annual: { ...table, lines } };
-		return { ...sections, financials: { ...financials, cashFlow } };
-	};
-	const amountOf = (key: LineKey) =>
-		Number(annual.lines.find((line) => line.key === key)?.points[9]?.value);
-	const fy2025 = (key: LineKey) =>
-		annual.lines.find((line) => line.key === key)?.points[9] as Claim;
-
-	it("should divide dividends paid by free cash flow of the same year when all three inputs are reported", () => {
-		const expectedResult =
-			amountOf("dividendsPaid") /
-			(amountOf("operatingCashFlow") - amountOf("capitalExpenditure"));
-
-		const result = dividendsToFreeCashFlow(completed).points[9]?.value;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should read free cash flow from the freeCashFlow metric of the year when it gives a share", () => {
-		const period = annual.periods[9];
-		const freeCashFlow = evaluateMetric("freeCashFlow", completed, period);
-
-		const expectedResult =
-			freeCashFlow.kind === "value" ? freeCashFlow.claim : null;
-
-		const point = dividendsToFreeCashFlow(completed).points[9];
-		const result =
-			point?.source.kind === "derived" ? point.source.inputs[1] : null;
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	const set = (value: Claim["value"]) => (claim: Claim) => ({
-		...claim,
-		value,
-	});
-	const ocf = amountOf("operatingCashFlow");
-
-	it.each<[string, LineKey, (claim: Claim) => Figure]>([
-		["dividends paid are missing", "dividendsPaid", () => null],
-		["operating cash flow is not finite", "operatingCashFlow", set(Number.NaN)],
-		["capital expenditure is not a number", "capitalExpenditure", set("n/a")],
-		["free cash flow is 0", "capitalExpenditure", set(ocf)],
-		["free cash flow is negative", "capitalExpenditure", set(ocf + 1)],
-		[
-			"operating cash flow belongs to the year before",
-			"operatingCashFlow",
-			() =>
-				annual.lines.find(({ key }) => key === "operatingCashFlow")
-					?.points[8] as Claim,
-		],
-	])("should return a null point when %s", (_, key, change) => {
-		const sections = sectionsWith(key, change(fy2025(key)));
-
-		const expectedResult = null;
-
-		const result = dividendsToFreeCashFlow(sections).points[9];
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should find no free cash flow when operating cash flow in the year's column belongs to the year before", () => {
-		const shifted = annual.lines.find(({ key }) => key === "operatingCashFlow")
-			?.points[8] as Claim;
-		const sections = sectionsWith("operatingCashFlow", shifted);
-
-		const expectedResult = "missingInput";
-
-		const result = evaluateMetric(
-			"freeCashFlow",
-			sections,
-			annual.periods[9],
-		).kind;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should return a null point when the quotient overflows", () => {
-		const withValue = (
-			key: LineKey,
-			value: number,
-			sections: CompletedSections = completed,
-		) => sectionsWith(key, { ...fy2025(key), value }, sections);
-		const sections = withValue(
-			"dividendsPaid",
-			Number.MAX_VALUE,
-			withValue("capitalExpenditure", 0.5, withValue("operatingCashFlow", 1)),
-		);
-
-		const expectedResult = null;
-
-		const result = dividendsToFreeCashFlow(sections).points[9];
-
-		expect(result).toBe(expectedResult);
-	});
-});
-
 describe("payMix", () => {
 	const section = fakeCompanyReport.management;
 	const [first, latest] = section.ceoPay;
@@ -2188,58 +2033,6 @@ describe("netInsiderShares", () => {
 		const expectedResult = [null, null];
 
 		const result = netInsiderShares(withBought([latest, first])).points;
-
-		expect(result).toEqual(expectedResult);
-	});
-});
-
-describe("netBuyback", () => {
-	const section = fakeCompanyReport.shareholderReturns;
-	const { sharesRepurchased: bought, sharesIssuedToStaff: issued } = section;
-	const set = (series: Series, values: readonly (number | null)[]) => ({
-		...series,
-		points: series.points.map((point, position) => {
-			const value = values[position];
-			return value === null || point === null ? null : { ...point, value };
-		}),
-	});
-	const withValues = (
-		boughtValues: readonly (number | null)[],
-		issuedValues: readonly (number | null)[],
-	): ShareholderReturnsSection => ({
-		...section,
-		sharesRepurchased: set(bought, boughtValues),
-		sharesIssuedToStaff: set(issued, issuedValues),
-	});
-
-	it("should subtract the shares issued to staff from the shares bought back, giving a reported zero when they cancel", () => {
-		const expectedResult = [3_000, 0, -400];
-
-		const result = netBuyback(
-			withValues([5_000, 3_000, 100], [2_000, 3_000, 500]),
-		)
-			.points.slice(0, 3)
-			.map((point) => point?.value);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should name the bought-back and the issued claim of the year as inputs when it gives a net", () => {
-		const expectedResult = [bought.points[9]?.id, issued.points[9]?.id];
-
-		const { source } = netBuyback(section).points[9] ?? {};
-		const result =
-			source?.kind === "derived" ? source.inputs.map(({ id }) => id) : [];
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should give a year as null, not zero, when one side of that year is missing", () => {
-		const expectedResult = [null, null];
-
-		const result = netBuyback(
-			withValues([null, 1_000], [1_000, null]),
-		).points.slice(0, 2);
 
 		expect(result).toEqual(expectedResult);
 	});

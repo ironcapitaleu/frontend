@@ -9,11 +9,6 @@ import type { Claim, OverviewSection } from "../../../lib/company/types";
 import { meridianOverview } from "../../../lib/company/sample/overview";
 import { MERIDIAN } from "../../../lib/company/sample/sources";
 import { sampleCompanyGateway } from "../../../lib/company/sampleCompanyGateway";
-import {
-	type CompanyTab,
-	COMPANY_TABS,
-	tabPath,
-} from "../../../lib/company/tabs";
 import { Ticker } from "../../../lib/domain/ticker";
 import { alwaysFailingCompanyGateway } from "../../../test/fixtures/companies/always-failing";
 import { OverviewTab } from "./OverviewTab";
@@ -949,8 +944,7 @@ export const ChecksLight: Story = {
 
 /**
  * Play test: on a desktop, card 1.6 "Who Owns It" and card 1.7 "Profile" sit
- * side by side, one column each. The link opens Relationships, and the
- * founding year prints as a year.
+ * side by side, one column each, and the founding year prints as a year.
  */
 export const OwnershipAndProfile: Story = {
 	globals: { viewport: { value: "desktop", isRotated: false } },
@@ -962,16 +956,11 @@ export const OwnershipAndProfile: Story = {
 
 		const expectedResult = {
 			sideBySide: true,
-			href: tabPath(
-				"MRDN",
-				COMPANY_TABS.find(({ key }) => key === "relationships") as CompanyTab,
-			),
 			founded: "1993",
 		};
 
 		const result = {
 			sideBySide: left.top === right.top && left.right < right.left,
-			href: within(owners).getByRole("link").getAttribute("href"),
 			founded: within(profile).getByText("Founded").nextSibling?.textContent,
 		};
 
@@ -980,20 +969,18 @@ export const OwnershipAndProfile: Story = {
 };
 
 /**
- * Play test: at 320 px, card 1.7 stacks below card 1.6, the page does not
- * scroll sideways, and the Relationships link is a 44 px tap target.
+ * Play test: at 320 px, card 1.7 stacks below card 1.6, and the page does
+ * not scroll sideways.
  */
 export const OwnershipAndProfilePhone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	play: async ({ canvasElement }) => {
 		const owners = await overviewCard(canvasElement, "1.6 Who Owns It");
 		const profile = await overviewCard(canvasElement, "1.7 Profile");
-		const link = within(owners).getByRole("link").getBoundingClientRect();
 
 		const expectedResult = {
 			stacked: true,
 			pageScrolls: false,
-			tapTarget: true,
 		};
 
 		const result = {
@@ -1001,7 +988,6 @@ export const OwnershipAndProfilePhone: Story = {
 				profile.getBoundingClientRect().top >=
 				owners.getBoundingClientRect().bottom,
 			pageScrolls: document.documentElement.scrollWidth > window.innerWidth,
-			tapTarget: link.height >= 44,
 		};
 
 		await expect(result).toEqual(expectedResult);

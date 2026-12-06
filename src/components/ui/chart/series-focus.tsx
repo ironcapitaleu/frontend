@@ -1,0 +1,157 @@
+import * as React from "react";
+
+/** The opacity of a faded series: its marks and its legend swatch (DESIGN.md §3 "Focus"). */
+export const FADED_OPACITY = 0.25;
+
+/** The class that fades a group of marks, such as the layer of a line. It equals {@link FADED_OPACITY}. */
+export const FADED_CLASS = "opacity-25";
+
+/** The classes that fade a mark or a swatch in 150 ms, or at once with reduced motion. */
+export const FADE_TRANSITION =
+	"transition-opacity duration-150 motion-reduce:transition-none";
+
+/** The focus of a chart, and the actions of its legend and its marks. */
+export interface SeriesFocus {
+	/** The keys of the focused series, in the order of the chart. Empty when no focus holds. */
+	readonly focus: readonly string[];
+	/**
+	 * The keys that the focus names, in the order of the chart. Their toggles
+	 * show as pressed. Unlike `focus`, it keeps them when they name every series.
+	 */
+	readonly named: readonly string[];
+	/** The key of the series that a hover or keyboard focus previews, or `null`. */
+	readonly preview: string | null;
+	/** Adds the series to the focus or takes it out. */
+	readonly toggle: (key: string) => void;
+	/** Clears the focus and ends the preview, so every series shows at full color. */
+	readonly clear: () => void;
+	/** Starts the preview of a series, or ends it with `null`. A preview never changes the focus. */
+	readonly setPreview: (key: string | null) => void;
+	/** Returns `true` when the series fades. */
+	readonly isFaded: (key: string) => boolean;
+}
+
+/** Props for {@link SeriesFocusProvider}. */
+export interface SeriesFocusProviderProps {
+	/** The keys of every series of the charts inside, in their order. */
+	keys: readonly string[];
+	/** The focused keys. Leave it out and the provider keeps the focus itself. */
+	focus?: readonly string[];
+	/** Called with the new focus when the reader changes it. */
+	onFocusChange?: (focus: string[]) => void;
+	children?: React.ReactNode;
+}
+
+const SeriesFocusContext = React.createContext<SeriesFocus | null>(null);
+
+/**
+ * Returns the focus after a click on the entry of `key`. The click adds the
+ * series to the focus or takes it out. A focus that then holds no series, or
+ * every series of `keys`, clears itself. The focus keeps the order of `keys`.
+ */
+export function toggleFocus(
+	focus: readonly string[],
+	key: string,
+	keys: readonly string[],
+): string[] {
+	const next = focus.includes(key)
+		? focus.filter((one) => one !== key)
+		: [...focus, key];
+	const known = keys.filter((one) => next.includes(one));
+	return known.length === keys.length ? [] : known;
+}
+
+/**
+ * Returns the keys of the series that fade. The series of the focus and the
+ * previewed series keep full color, and every other series fades. A focus
+ * that names no series of `keys`, or every one, fades nothing, and a preview
+ * then keeps its series alone at full color.
+ */
+export function fadedKeys(
+	keys: readonly string[],
+	focus: readonly string[],
+	preview: string | null,
+): Set<string> {
+	const known = keys.filter((key) => focus.includes(key));
+	const kept = new Set(known.length === keys.length ? [] : known);
+	if (preview !== null && keys.includes(preview)) kept.add(preview);
+	if (kept.size === 0) return new Set();
+	return new Set(keys.filter((key) => !kept.has(key)));
+}
+
+/**
+ * Returns `true` when the device has a fine pointer that hovers, such as a
+ * mouse. A hover previews the focus there, and a touch never does.
+ */
+export function previewsOnHover(): boolean {
+	return (
+		typeof window !== "undefined" &&
+		typeof window.matchMedia === "function" &&
+		window.matchMedia("(hover: hover) and (pointer: fine)").matches
+	);
+}
+
+/**
+ * Holds the focus of the series of the charts inside, such as a chart card
+ * and its "Data" table (DESIGN.md §3 "Focus"). It keeps the focus
+ * itself, or follows `focus` and `onFocusChange` when the page holds it, such
+ * as in a URL. Inside another provider and without `focus` and
+ * `onFocusChange`, it passes the outer focus through, so one provider can
+ * hold the focus of several cards.
+ */
+export function SeriesFocusProvider({
+	keys,
+	focus,
+	onFocusChange,
+	children,
+}: SeriesFocusProviderProps) {
+	const outer = React.useContext(SeriesFocusContext);
+	const own = useOwnFocus(keys, focus, onFocusChange);
+	const value =
+		outer !== null && focus === undefined && onFocusChange === undefined
+			? outer
+			: own;
+	return (
+		<SeriesFocusContext.Provider value={value}>
+			{children}
+		</SeriesFocusContext.Provider>
+	);
+}
+
+/**
+ * Returns the focus of the nearest {@link SeriesFocusProvider}, or a focus
+ * that the caller keeps itself when no provider holds one.
+ */
+export function useSeriesFocus(keys: readonly string[]): SeriesFocus {
+	const shared = React.useContext(SeriesFocusContext);
+	const own = useOwnFocus(keys, undefined, undefined);
+	return shared ?? own;
+}
+
+function useOwnFocus(
+	keys: readonly string[],
+	controlled: readonly string[] | undefined,
+	onFocusChange: ((focus: string[]) => void) | undefined,
+): SeriesFocus {
+	const [kept, setKept] = React.useState<readonly string[]>([]);
+	const [preview, setPreview] = React.useState<string | null>(null);
+	const focus = controlled ?? kept;
+	const faded = fadedKeys(keys, focus, preview);
+	const change = (next: string[]) => {
+		setKept(next);
+		onFocusChange?.(next);
+	};
+	const known = keys.filter((key) => focus.includes(key));
+	return {
+		focus: known.length === keys.length ? [] : known,
+		named: known,
+		preview,
+		toggle: (key) => change(toggleFocus(focus, key, keys)),
+		clear: () => {
+			change([]);
+			setPreview(null);
+		},
+		setPreview,
+		isFaded: (key) => faded.has(key),
+	};
+}

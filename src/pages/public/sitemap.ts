@@ -55,6 +55,12 @@ export const SITEMAP_MEMBERS: SitemapMember[] = [
 		label: "Screener",
 		group: "Tools",
 	},
+	{
+		module: "SideBySidePage",
+		path: "/side-by-side",
+		label: "Side by Side",
+		group: "Tools",
+	},
 	{ module: "SitemapPage", path: "/sitemap", label: "Sitemap", group: "More" },
 ];
 

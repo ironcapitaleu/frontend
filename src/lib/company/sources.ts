@@ -20,17 +20,15 @@ import type {
 	Filing,
 	FinancialsSection,
 	LineKey,
-	MastheadSection,
 	MetricKey,
 	Nullable,
 	OwnershipSummary,
 	ReportedSource,
-	ShareholderReturnsSection,
 	SourceDocument,
 	SourceGroup,
 	SourceSet,
 	StatementTable,
-	TabKey,
+	SampleTabKey,
 } from "./types";
 import { ratioRanges } from "./valuationRatios";
 import { yieldClaimsOf } from "./valuationYields";
@@ -48,12 +46,6 @@ export const chartLines: Record<keyof FinancialsSection, readonly BarKey[]> = {
 	balance: ["totalAssets", "totalLiabilities", "shareholdersEquity"],
 	cashFlow: ["operatingCashFlow", "capitalExpenditure", "shareRepurchases"],
 };
-
-/** The yields of Shareholder returns card 4.5 "Total Shareholder Yield", stacked in this order. */
-export const shareholderYields = [
-	"dividendYieldAtYearEnd",
-	"buybackYieldAtYearEnd",
-] as const satisfies readonly BarKey[];
 
 /** The series of Overview card 1.2 "Ten Years at a Glance", in its order. */
 export const tenYearsBars: readonly BarKey[] = [
@@ -87,7 +79,7 @@ export function claimsOf(
  * a tab, so it gives no group.
  */
 export function figureGroupsOf(
-	tab: TabKey,
+	tab: SampleTabKey,
 	sections: CompletedSections,
 ): FigureGroup[] {
 	return blockKeys
@@ -236,7 +228,7 @@ type Reader = (sections: CompletedSections) => Nullable<readonly Figure[]>;
 
 /** The tab, the label and the readers of one block. */
 interface Block {
-	readonly tab: TabKey;
+	readonly tab: SampleTabKey;
 	readonly label: string;
 	readonly company: Reader;
 	/** Only a block that draws `SectorBenchmark` figures has this reader. */
@@ -266,11 +258,6 @@ const blockKeys = [
 	"valuationRatios",
 	"yieldsAgainstTreasury",
 	"ratioFormulas",
-	"dividendPerShare",
-	"dividendsAgainstFreeCashFlow",
-	"buybacksNetOfStaffShares",
-	"shareCount",
-	"totalShareholderYield",
 	"largestFunds",
 	"insiders",
 	"ownershipSplit",
@@ -491,68 +478,6 @@ const blocks: Readonly<Record<BlockKey, Block>> = {
 					])
 				: null,
 	},
-	dividendPerShare: {
-		tab: "shareholderReturns",
-		label: "Dividend per Share",
-		drawn: true,
-		company: (sections) =>
-			returnsLoaded(sections)
-				? sections.shareholderReturns.dividendPerShare.points
-				: null,
-	},
-	// Card 4.2 draws a share derived from these inputs. The block reads the
-	// inputs, so their filings stay in the index when a share is `null`.
-	dividendsAgainstFreeCashFlow: {
-		tab: "shareholderReturns",
-		label: "Dividends Paid Against Free Cash Flow",
-		drawn: true,
-		company: (sections) =>
-			returnsLoaded(sections)
-				? pointsOf(
-						sections.financials.cashFlow.annual,
-						lineKeysOf("dividendsToFreeCashFlow"),
-					)
-				: null,
-	},
-	// Card 4.3 reads both sides of every year, not `netBuyback`, so each 10-K
-	// stays in the index when one side is missing and no net exists.
-	buybacksNetOfStaffShares: {
-		tab: "shareholderReturns",
-		label: "Buybacks Net of Shares Issued to Staff",
-		drawn: true,
-		company: (sections) =>
-			returnsLoaded(sections)
-				? [
-						...sections.shareholderReturns.sharesRepurchased.points,
-						...sections.shareholderReturns.sharesIssuedToStaff.points,
-					]
-				: null,
-	},
-	shareCount: {
-		tab: "shareholderReturns",
-		label: "Share Count Over Ten Years",
-		drawn: true,
-		company: (sections) =>
-			returnsLoaded(sections)
-				? annualPointsOf(sections.financials, ["dilutedShares"])
-				: null,
-	},
-	// Card 4.5 draws yields derived from these inputs: the cash of each year
-	// and the year-end price and diluted shares of its market cap. The block
-	// reads the inputs, so their filings stay in the index when a yield is
-	// `null`.
-	totalShareholderYield: {
-		tab: "shareholderReturns",
-		label: "Total Shareholder Yield",
-		drawn: true,
-		company: (sections) =>
-			yieldLoaded(sections)
-				? [
-						...annualPointsOf(sections.financials, shareholderYields),
-						...sections.masthead.priceAtFiscalYearEnds.points,
-					]
-				: null,
-	},
 	// The block reads the reported inputs of `fundShare` and `fundChange` for
 	// the rows that card 5.1 lists, so the index names no other fund's 13F.
 	largestFunds: {
@@ -689,34 +614,6 @@ function valuationLoaded({
 	valuation,
 }: CompletedSections): boolean {
 	return masthead !== null && financials !== null && valuation !== null;
-}
-
-/**
- * Tells whether both sections of the Shareholder returns tab have loaded. The
- * tab draws no card otherwise, so its blocks name no filing until then.
- */
-function returnsLoaded(
-	sections: CompletedSections,
-): sections is CompletedSections & {
-	financials: FinancialsSection;
-	shareholderReturns: ShareholderReturnsSection;
-} {
-	return sections.financials !== null && sections.shareholderReturns !== null;
-}
-
-/**
- * Tells whether card 4.5 can draw: both sections of the tab and the masthead,
- * for its year-end prices, have loaded. The other cards of the tab draw
- * without the masthead.
- */
-function yieldLoaded(
-	sections: CompletedSections,
-): sections is CompletedSections & {
-	masthead: MastheadSection;
-	financials: FinancialsSection;
-	shareholderReturns: ShareholderReturnsSection;
-} {
-	return returnsLoaded(sections) && sections.masthead !== null;
 }
 
 /**

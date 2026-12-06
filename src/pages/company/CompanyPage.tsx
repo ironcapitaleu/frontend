@@ -1,39 +1,41 @@
 import type { ReactNode } from "react";
-import { Link, Navigate, useParams } from "react-router";
+import { Link, Navigate, useParams, useSearchParams } from "react-router";
 
 import { CompanyMasthead } from "@/components/company/CompanyMasthead";
 import { CompanyTabs } from "@/components/company/CompanyTabs";
+import { PeriodSwitch } from "@/components/company/PeriodSwitch";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
-import { usePrint } from "../../contexts/PrintContext";
-import { useCompany } from "../../hooks/useCompany";
-import { type CompanyTab, findTab, tabPath } from "../../lib/company/tabs";
-import type { MastheadSection } from "../../lib/company/types";
+import { useCompanyFile } from "../../hooks/useCompanyFile";
+import type { CompanyFile } from "../../lib/company/companyFile";
+import {
+	type CompanyTab,
+	findTab,
+	PERIOD_PARAM,
+	type PeriodView,
+	parsePeriodView,
+	tabPath,
+} from "../../lib/company/tabs";
 import { Ticker } from "../../lib/domain/ticker";
-import { cn } from "../../lib/utils";
-import { PrintSummary, usePrintSections } from "./PrintSummary";
 import { TAB_PANELS } from "./tabs";
 
 /**
  * The company page at `/companies/:symbol` and `/companies/:symbol/:tab`.
  *
- * The page parses `:symbol` into a `Ticker` and `:tab` into one of the seven
+ * The page parses `:symbol` into a `Ticker` and `:tab` into one of the five
  * tabs of DESIGN.md §8. A symbol that is not a valid ticker shows the missing
- * state, the same state as a ticker that the gateway does not know. A tab
- * segment in another spelling, such as `Financials` or `overview`, redirects
- * to the tab's own URL. Any other unknown tab shows the no-such-tab state.
- * Otherwise the page loads the masthead through `useCompany` and shows the
- * loading, missing, failed or loaded state.
- *
- * The loaded state shows the masthead, the tab strip and the panel of the
- * active tab from `TAB_PANELS`. On Overview, the masthead has the Export
- * button, which opens the print dialog, and the printed page shows
- * `PrintSummary` in place of the tab.
+ * state, the same state as a ticker that `companies.json` does not list. A
+ * tab segment in another spelling, such as `Financials`, and the segment of a
+ * tab that waits for data, such as `valuation`, redirect with `replace` to
+ * the tab's own URL. Any other unknown tab shows the no-such-tab state.
+ * Otherwise the page loads the company file through `useCompanyFile` and
+ * shows the loading, missing, failed or loaded state.
  */
 function CompanyPage() {
 	const { symbol = "", tab: segment } = useParams();
+	const [search] = useSearchParams();
 
 	if (!Ticker.isValid(symbol)) {
 		return <MissingCompanyState />;
@@ -42,14 +44,25 @@ function CompanyPage() {
 	if (tab === null) {
 		return <MissingTabState symbol={symbol} />;
 	}
+	const period = parsePeriodView(search);
 	if ((segment ?? null) !== tab.segment) {
-		return <Navigate to={tabPath(symbol, tab)} replace />;
+		return <Navigate to={tabPath(symbol, tab, period)} replace />;
 	}
-	return <CompanyContent ticker={Ticker.parse(symbol)} tab={tab} />;
+	return (
+		<CompanyContent ticker={Ticker.parse(symbol)} tab={tab} period={period} />
+	);
 }
 
-function CompanyContent({ ticker, tab }: { ticker: Ticker; tab: CompanyTab }) {
-	const state = useCompany(ticker, "masthead");
+function CompanyContent({
+	ticker,
+	tab,
+	period,
+}: {
+	ticker: Ticker;
+	tab: CompanyTab;
+	period: PeriodView;
+}) {
+	const state = useCompanyFile(ticker);
 
 	switch (state.status) {
 		case "loading":
@@ -67,69 +80,57 @@ function CompanyContent({ ticker, tab }: { ticker: Ticker; tab: CompanyTab }) {
 				</PageState>
 			);
 		case "loaded":
-			return tab.key === "overview" ? (
-				<OverviewCompany ticker={ticker} tab={tab} masthead={state.data} />
-			) : (
-				<LoadedCompany ticker={ticker} tab={tab} masthead={state.data} />
+			return (
+				<LoadedCompany
+					ticker={ticker}
+					tab={tab}
+					period={period}
+					file={state.file}
+				/>
 			);
 	}
 }
 
 /**
- * The Overview of a loaded company. It loads the printed summary, and its
- * Export button opens the print dialog once the summary is no longer loading.
- */
-function OverviewCompany(props: {
-	ticker: Ticker;
-	tab: CompanyTab;
-	masthead: MastheadSection;
-}) {
-	const print = usePrint();
-	const summary = usePrintSections(props.ticker);
-	return (
-		<LoadedCompany
-			{...props}
-			onExport={print}
-			exportDisabled={summary.status === "loading"}
-			printed={<PrintSummary masthead={props.masthead} summary={summary} />}
-		/>
-	);
-}
-
-/**
- * The masthead, the tab strip and the panel of a loaded company. With
- * `printed`, the printed page shows `printed` in their place.
+ * The regions of a loaded company, top to bottom: the masthead, the tab
+ * strip, and the panel of the tab. The panel places the switches of the tab
+ * above its cards. A tab without the period switch passes the annual view
+ * and no switch to its panel.
  */
 function LoadedCompany({
 	ticker,
 	tab,
-	masthead,
-	onExport,
-	exportDisabled,
-	printed,
+	period,
+	file,
 }: {
 	ticker: Ticker;
 	tab: CompanyTab;
-	masthead: MastheadSection;
-	onExport?: () => void;
-	exportDisabled?: boolean;
-	printed?: ReactNode;
+	period: PeriodView;
+	file: CompanyFile;
 }) {
+	const [, setSearch] = useSearchParams();
 	const Panel = TAB_PANELS[tab.key];
+	const view = tab.hasPeriodSwitch ? period : "annual";
+	const changePeriod = (next: PeriodView) =>
+		setSearch(next === "quarterly" ? { [PERIOD_PARAM]: next } : {});
 	return (
-		<div className="w-full max-w-6xl mx-auto px-4 py-10 flex flex-col print:p-0">
-			<div className={cn("flex flex-col", printed && "print:hidden")}>
-				<CompanyMasthead
-					masthead={masthead}
-					onExport={onExport}
-					exportDisabled={exportDisabled}
-				/>
-				<CompanyTabs symbol={ticker.value} activeTab={tab.key} />
-				<section aria-label={tab.label} className="py-10">
-					<Panel ticker={ticker} />
-				</section>
+		<div className="w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
+			<div className="flex flex-col">
+				<CompanyMasthead company={file.company} />
+				<CompanyTabs symbol={ticker.value} activeTab={tab.key} period={view} />
 			</div>
-			{printed}
+			<section aria-label={tab.label}>
+				<Panel
+					tab={tab}
+					file={file}
+					period={view}
+					periodSwitch={
+						tab.hasPeriodSwitch ? (
+							<PeriodSwitch value={period} onChange={changePeriod} />
+						) : null
+					}
+				/>
+			</section>
 		</div>
 	);
 }

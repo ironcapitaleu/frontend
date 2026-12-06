@@ -1,20 +1,24 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { fakeStockScreenerResults } from "@/test/fixtures/stocks/fake-stock-screener-results";
+import {
+	GOLD_SCREENER_ROWS,
+	SPARSE_SCREENER_ROW,
+	STORY_SCREENER_ROWS,
+} from "@/test/fixtures/screener/screener-rows";
 
 import { ScreenerResultCard } from "./ScreenerResultCard";
 
-const [alfa, beta, gamma] = fakeStockScreenerResults;
+const [apple, , amazon] = GOLD_SCREENER_ROWS;
 
 /**
  * A screener result on a phone. The card replaces a table row below 768 px:
- * ticker and name, price and 1M change, three key figures, and the 52-week
- * range. The third figure follows the sort, and its label turns to full ink.
+ * the company name, the ticker and the latest quarter end, and four figures.
+ * Growth and free cash flow take the inks of the table.
  *
- * A tap anywhere on the card opens the preview, and the ticker is the button
- * for the keyboard. The list draws the hairlines between cards. All stories
- * render at a phone width.
+ * A tap anywhere on the card opens the preview, and the company name is the
+ * button for the keyboard. The list draws the hairlines between cards. All
+ * stories render at a phone width on the gold fixture companies.
  */
 const meta: Meta<typeof ScreenerResultCard> = {
 	title: "Screener/ScreenerResultCard",
@@ -25,27 +29,11 @@ const meta: Meta<typeof ScreenerResultCard> = {
 	},
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	args: {
-		stock: alfa,
-		highlightField: "dividendYield",
+		row: apple,
 		onSelect: fn(),
 	},
 	argTypes: {
-		highlightField: {
-			control: "select",
-			options: [
-				null,
-				"peRatio",
-				"price",
-				"marketCap",
-				"priceToCash",
-				"quickRatio",
-				"currentRatio",
-				"dividendYield",
-				"buybackYield",
-			],
-			description: "The third key figure, usually the sort column.",
-		},
-		stock: { control: { disable: true } },
+		row: { control: { disable: true } },
 		onSelect: { control: { disable: true } },
 		className: { control: { disable: true } },
 	},
@@ -61,40 +49,38 @@ const meta: Meta<typeof ScreenerResultCard> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A company that lost 5% last month. The change reads in `negative`. */
-export const Loss: Story = {};
+/** Apple: growth and free cash flow are gains and read in `positive`. */
+export const Gain: Story = {};
 
-/** A company that gained last month. The change reads in `positive`. */
-export const Gain: Story = {
-	args: { stock: beta, highlightField: "buybackYield" },
+/** Amazon: free cash flow is a loss and reads in `negative`. */
+export const NegativeFreeCashFlow: Story = {
+	args: { row: amazon },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		// A probe carrying the loss class gives the color the token resolves to,
+		// so a swapped gain and loss tone fails.
+		const probe = document.createElement("span");
+		probe.className = "text-negative";
+		canvasElement.append(probe);
+		const lossColor = getComputedStyle(probe).color;
+		probe.remove();
+
+		const expectedResult = { value: "−46.9B", color: lossColor };
+
+		const figure = canvas.getByText("−46.9B");
+		const result = {
+			value: figure.textContent,
+			color: getComputedStyle(figure).color,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
-/** A company with missing metrics. Each missing figure reads as a dimmed dash. */
-export const MissingMetrics: Story = {
-	args: { stock: gamma },
-};
-
-/**
- * Sorted by a figure with a long name. The card uses the short label, so
- * even the longest one fits its column.
- */
-export const LongHighlightLabel: Story = {
-	args: { highlightField: "currentRatio" },
-};
-
-/** Sorted by P/E, which is always on the card. Its label carries the cue. */
-export const SortedByPe: Story = {
-	args: { highlightField: "peRatio" },
-};
-
-/** Sorted by market cap, the widest value. It fits its column on a phone. */
-export const SortedByMarketCap: Story = {
-	args: { highlightField: "marketCap" },
-};
-
-/** No sort. The dividend fills the third slot, and no label is highlighted. */
-export const Unsorted: Story = {
-	args: { highlightField: null },
+/** A company with missing figures. Each one reads as a dimmed dash. */
+export const MissingFigures: Story = {
+	args: { row: SPARSE_SCREENER_ROW },
 };
 
 /** The card whose preview is open. It carries the thin accent mark. */
@@ -102,43 +88,25 @@ export const Selected: Story = {
 	args: { selected: true },
 };
 
-/** Three cards in a list. The list draws the hairlines between them. */
+/** Every story company in a list. The list draws the hairlines between them. */
 export const InAList: Story = {
 	render: (args) => (
 		<div className="divide-y divide-border">
-			{[alfa, beta, gamma].map((stock) => (
-				<ScreenerResultCard key={stock.symbol} {...args} stock={stock} />
+			{STORY_SCREENER_ROWS.map((row) => (
+				<ScreenerResultCard key={row.cik} {...args} row={row} />
 			))}
 		</div>
 	),
 };
 
-/**
- * The 52-week range sits outside the ticker button, so a screen reader finds
- * it as a meter with its own name.
- */
-export const RangeIsAMeter: Story = {
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-
-		const expectedResult = "$100.00, between $90.00 and $160.00";
-
-		const result = canvas
-			.getByRole("meter", { name: "ALFA 52-week range" })
-			.getAttribute("aria-valuetext");
-
-		await expect(result).toBe(expectedResult);
-	},
-};
-
-/** Tapping the card reports its symbol, so the page opens the preview. */
+/** Tapping the card reports its CIK, so the page opens the preview. */
 export const SelectsOnTap: Story = {
 	play: async ({ args, canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = "ALFA";
+		const expectedResult = "0000320193";
 
-		await userEvent.click(canvas.getByRole("button", { name: /^ALFA/ }));
+		await userEvent.click(canvas.getByRole("button", { name: /^Apple Inc\./ }));
 		const result = (args.onSelect as ReturnType<typeof fn>).mock.lastCall?.[0];
 
 		await expect(result).toBe(expectedResult);

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 
 import { ChartCard, type ChartSeriesProps } from "./ChartCard";
+import { PeriodLineChart } from "./PeriodLineChart";
 
 const percent = (value: number) => `${value.toFixed(1)}%`;
 const billions = (value: number) => `$${(value / 1e9).toFixed(1)}B`;
@@ -209,6 +210,39 @@ export const MissingValueDark: Story = {
 };
 
 /**
+ * Play test: a note under the chart names the stock split behind the values,
+ * and it stays under the table when the reader presses "Data".
+ */
+export const WithNote: Story = {
+	args: {
+		number: "1.6",
+		title: "Shares Outstanding",
+		caption:
+			"Every balance sheet date, Q3 FY2014 to Q4 FY2026 · shares, adjusted for stock splits",
+		note: "Values before the 4-for-1 split of 2020 are restated on the new basis.",
+	},
+	play: async ({ canvasElement }) => {
+		const table = await openTable(canvasElement);
+		const note = within(canvasElement).getByText(
+			"Values before the 4-for-1 split of 2020 are restated on the new basis.",
+		);
+
+		const expectedResult = Node.DOCUMENT_POSITION_FOLLOWING;
+
+		const result =
+			table.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The note in the dark theme. */
+export const WithNoteDark: Story = {
+	...WithNote,
+	globals: { theme: "dark" },
+};
+
+/**
  * Play test: the derived Q4 FY2025 comes first, takes a dotted underline, and
  * reads ", derived" to a screen reader.
  */
@@ -287,5 +321,41 @@ export const TableViewDesktop: Story = {
 		).position;
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: the card holds the legend focus for its chart and its table. A
+ * click on "Revenue" fades the other series. The table then mutes their rows,
+ * and the focus holds when the chart returns.
+ */
+export const FocusThroughTable: Story = {
+	args: {
+		data: MISSING_VALUE,
+		chart: <PeriodLineChart {...MISSING_VALUE} label="R&D and revenue" />,
+	},
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		await step("The table mutes the rows of the faded series", async () => {
+			const expectedResult = ["R&D share of revenue", "R&D"];
+
+			await userEvent.click(canvas.getByRole("button", { name: "Revenue" }));
+			const table = await openTable(canvasElement);
+			const result = [...table.querySelectorAll("tr[data-faded]")].map(
+				(row) => row.querySelector("th")?.textContent,
+			);
+
+			await expect(result).toEqual(expectedResult);
+		});
+		await step("The focus holds when the chart returns", async () => {
+			const expectedResult = "true";
+
+			await userEvent.click(canvas.getByRole("button", { name: "Chart" }));
+			const result = canvas
+				.getByRole("button", { name: "Revenue" })
+				.getAttribute("aria-pressed");
+
+			await expect(result).toBe(expectedResult);
+		});
 	},
 };

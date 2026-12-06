@@ -1,0 +1,590 @@
+import * as React from "react";
+import {
+	CartesianGrid,
+	Line,
+	LineChart,
+	ReferenceDot,
+	ReferenceLine,
+	usePlotArea,
+	XAxis,
+	YAxis,
+} from "recharts";
+
+import {
+	ChartContainer,
+	FADE_TRANSITION,
+	FADED_CLASS,
+	FADED_OPACITY,
+	previewsOnHover,
+	type SeriesFocus,
+	useSeriesFocus,
+} from "@/components/ui/chart";
+import type { SideBySidePeriod, SideBySideScale } from "@/lib/sideBySide/url";
+import { cn } from "@/lib/utils";
+import {
+	type ComparisonLine,
+	drawnPoints,
+	leftOutOnLog,
+	lonePoints,
+	periodStops,
+	pickPeriods,
+	slotColor,
+	stepStop,
+	valueAxisTicks,
+	yearTicks,
+} from "./comparisonChart";
+
+/** The width of a line, in px (DESIGN.md §3 "Marks"). */
+const LINE_WIDTH = 2;
+/** The width of the hit area around a line, in px. A hover on it previews the company. */
+const HOVER_WIDTH = 16;
+/** The room between the tooltip and the edge of the plot, in px. */
+const TOOLTIP_INSET = 8;
+
+/** Axis text is mono at `text-xs`. ChartContainer sets the `muted-foreground` fill. */
+const AXIS_TEXT = { fontFamily: "var(--font-monospace)", fontSize: 12 };
+
+const COMPACT = new Intl.NumberFormat("en-US", {
+	notation: "compact",
+	maximumFractionDigits: 1,
+});
+
+/** Writes the month of the pointer in the tooltip title, such as "July 2024". */
+const MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
+	month: "long",
+	year: "numeric",
+	timeZone: "UTC",
+});
+/** A date in September, the month with the longest name. */
+const LONGEST_MONTH = Date.UTC(2000, 8, 1);
+
+/** Names the period and the month of the pointer, such as "Nearest quarter ends to July 2024". */
+function tooltipTitle(period: SideBySidePeriod, time: number) {
+	return `Nearest ${period === "annual" ? "fiscal year" : "quarter"} ends to ${MONTH_YEAR.format(time)}`;
+}
+
+/** The plot area inside the chart, in px from the left edge of the chart. */
+interface PlotSpan {
+	readonly left: number;
+	readonly width: number;
+}
+
+/** Props for {@link ComparisonLineChart}. */
+export interface ComparisonLineChartProps
+	extends Omit<React.ComponentProps<"div">, "children"> {
+	/** Names the chart for a screen reader, such as `Revenue, 2016 to 2026`. */
+	label: string;
+	/** The companies, in slot order. */
+	lines: readonly ComparisonLine[];
+	/** The length of the periods. It sets how far from the pointer the tooltip finds a period. */
+	period: SideBySidePeriod;
+	/** `log` draws values above 0 only, on ticks of 1, 2, and 5 times a power of ten. */
+	scale?: SideBySideScale;
+	/** Writes a value tick, such as `100B`. Leave it out for the compact number, such as `−50B`. */
+	formatTick?: (value: number) => string;
+	/** `small` draws a shorter plot with no readout strip, for the small charts under the main chart. */
+	size?: "main" | "small";
+}
+
+/**
+ * The main chart of Side by Side (DESIGN.md §9): one line per company on a
+ * date axis. Each point sits on the day its period ends, and the ticks sit on
+ * 1 January. A company draws in the color of its slot. A missing value breaks
+ * the line. On the log scale a value of 0 or less breaks it too, and a muted
+ * line under the plot names each point left out. A readout strip above the
+ * plot names each company with its latest value, and serves as the legend.
+ * A small chart has no strip, and its tooltip names each company.
+ * Each entry of the strip toggles the focus of its company, as a legend entry
+ * does (DESIGN.md §3 "Focus"), and a hover on a line previews its company. The
+ * chart follows the focus of an outer `SeriesFocusProvider`.
+ * The tooltip is a grid of rows pinned to the top of the plot: per company, the
+ * period whose end lies nearest the pointer, within half a period. A dashed
+ * hairline follows the pointer. The plot is one tab stop: the arrow keys move
+ * through the period ends, and `Escape` hides the tooltip. When the files
+ * hold no value, it shows one line instead of a plot. `ChartCard` holds the chart, with
+ * the table of `comparisonTable`.
+ */
+export function ComparisonLineChart({
+	label,
+	lines,
+	period,
+	scale = "linear",
+	formatTick = (value) => COMPACT.format(value).replace("-", "−"),
+	size = "main",
+	className,
+	...props
+}: ComparisonLineChartProps) {
+	const drawn = React.useMemo(() => drawnPoints(lines, scale), [lines, scale]);
+	const focus = useSeriesFocus(lines.map(({ ticker }) => ticker));
+	// A focused line draws above the faded ones, so the faded lines come first.
+	const drawOrder = lines
+		.map((_, index) => index)
+		.sort(
+			(a, b) =>
+				Number(focus.isFaded(lines[b].ticker)) -
+				Number(focus.isFaded(lines[a].ticker)),
+		);
+	const stops = React.useMemo(() => periodStops(drawn), [drawn]);
+	const domain: [number, number] = [stops[0] ?? 0, stops.at(-1) ?? 1];
+	const valueAxis = React.useMemo(
+		() => valueAxisTicks(drawn, scale),
+		[drawn, scale],
+	);
+	const leftOut = scale === "log" ? leftOutOnLog(lines) : [];
+
+	const plot = React.useRef<HTMLDivElement>(null);
+	const span = React.useRef<PlotSpan | null>(null);
+	const [at, setAt] = React.useState<number | null>(null);
+	// A screen reader hears the tooltip when the keyboard moves it, and not on every pointer move.
+	const [fromKeyboard, setFromKeyboard] = React.useState(false);
+	const xOf = (time: number) =>
+		span.current === null
+			? 0
+			: span.current.left +
+				((time - domain[0]) / (domain[1] - domain[0] || 1)) *
+					span.current.width;
+	const picked =
+		at === null
+			? []
+			: pickPeriods(lines, at, period).map(({ line, index }) => ({
+					line: lines[line],
+					point: lines[line].points[index],
+					drawn: drawn[line][index],
+				}));
+
+	const pointAt = (event: React.PointerEvent) => {
+		setFromKeyboard(false);
+		const surface = plot.current?.querySelector(".recharts-surface");
+		if (!surface || !span.current) return;
+		const x = event.clientX - surface.getBoundingClientRect().left;
+		const share = (x - span.current.left) / span.current.width;
+		setAt(
+			domain[0] + Math.min(1, Math.max(0, share)) * (domain[1] - domain[0]),
+		);
+	};
+	React.useEffect(() => {
+		if (at === null) return;
+		const clearOnTapOutside = (event: PointerEvent) => {
+			if (!plot.current?.contains(event.target as Node)) setAt(null);
+		};
+		document.addEventListener("pointerdown", clearOnTapOutside);
+		return () => document.removeEventListener("pointerdown", clearOnTapOutside);
+	}, [at]);
+
+	const ends = lines.map((line, index) => {
+		const last = drawn[index].filter(({ value }) => value !== null).at(-1);
+		return last ? { line, last } : null;
+	});
+	// A marker sits at each value with no value next to it, and at each period
+	// the tooltip names. While no tooltip shows, it also sits at the latest value
+	// of each line.
+	const markers = [
+		...new Map(
+			[
+				...(picked.length === 0 ? ends : []).flatMap((end) =>
+					end ? [{ line: end.line, point: end.last }] : [],
+				),
+				...lines.flatMap((line, index) =>
+					lonePoints(drawn[index]).map((position) => ({
+						line,
+						point: drawn[index][position],
+					})),
+				),
+				...picked.flatMap(({ line, drawn: point }) =>
+					point.value === null ? [] : [{ line, point }],
+				),
+			].map((marker) => [`${marker.line.ticker}-${marker.point.time}`, marker]),
+		).values(),
+	];
+	// The tooltip sits on the half of the plot away from the pointer.
+	const plotMiddle =
+		span.current === null ? 0 : span.current.left + span.current.width / 2;
+	const tooltipLeft = at !== null && xOf(at) > plotMiddle;
+
+	if (
+		lines.every(({ points }) => points.every(({ value }) => value === null))
+	) {
+		return (
+			<p
+				data-slot="comparison-line-chart"
+				className={cn("text-sm text-muted-foreground", className)}
+				{...props}
+			>
+				The company files hold no values for this chart.
+			</p>
+		);
+	}
+
+	return (
+		<div
+			data-slot="comparison-line-chart"
+			className={cn("grid gap-3", className)}
+			{...props}
+		>
+			{size === "main" && (
+				<ReadoutStrip lines={lines} period={period} focus={focus} />
+			)}
+			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset holds form controls, and the plot holds none. */}
+			<div
+				ref={plot}
+				role="group"
+				aria-label={label}
+				// The plot is one tab stop. The arrow keys move through the period ends.
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: the plot takes the keyboard path of DESIGN.md §3 "Tooltip".
+				tabIndex={0}
+				className="relative rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				onPointerMove={pointAt}
+				onPointerDown={pointAt}
+				onPointerLeave={(event) => {
+					if (event.pointerType !== "touch") setAt(null);
+				}}
+				// A click with the mouse keeps the focus off the plot, so it never starts the keyboard path.
+				onMouseDown={(event) => event.preventDefault()}
+				onFocus={(event) => {
+					// A tap can focus the plot too. Only a keyboard focus starts at the first period end.
+					if (event.currentTarget.matches(":focus-visible")) {
+						setFromKeyboard(true);
+						setAt(stops[0] ?? null);
+					}
+				}}
+				onBlur={() => setAt(null)}
+				onKeyDown={(event) => {
+					if (event.key === "ArrowRight") setAt(stepStop(stops, at, 1));
+					else if (event.key === "ArrowLeft") setAt(stepStop(stops, at, -1));
+					else if (event.key === "Escape") setAt(null);
+					else return;
+					setFromKeyboard(true);
+					event.preventDefault();
+				}}
+			>
+				<ChartContainer
+					config={{}}
+					className={cn(
+						"aspect-auto w-full",
+						size === "main" ? "h-60 md:h-72" : "h-44",
+					)}
+				>
+					<LineChart
+						accessibilityLayer={false}
+						margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+					>
+						<CartesianGrid vertical={false} stroke="var(--border)" />
+						<PlotProbe
+							onMeasure={(measured) => {
+								span.current = measured;
+							}}
+						/>
+						<XAxis
+							type="number"
+							dataKey="time"
+							domain={domain}
+							ticks={yearTicks(domain[0], domain[1])}
+							tickFormatter={(time: number) =>
+								String(new Date(time).getUTCFullYear())
+							}
+							axisLine={false}
+							tickLine={false}
+							tickMargin={8}
+							tick={AXIS_TEXT}
+						/>
+						<YAxis
+							scale={scale}
+							domain={[valueAxis[0], valueAxis[valueAxis.length - 1]]}
+							ticks={valueAxis}
+							interval={0}
+							allowDataOverflow
+							axisLine={false}
+							tickLine={false}
+							tickFormatter={formatTick}
+							tick={AXIS_TEXT}
+							width={48}
+						/>
+						{scale === "linear" && (
+							<ReferenceLine y={0} stroke="var(--foreground)" strokeWidth={1} />
+						)}
+						{at !== null && (
+							<ReferenceLine
+								x={at}
+								stroke="var(--muted-foreground)"
+								strokeWidth={1}
+								strokeDasharray="3 3"
+							/>
+						)}
+						{drawOrder.map((index) => {
+							const line = lines[index];
+							return (
+								<Line
+									key={line.ticker}
+									data={drawn[index]}
+									dataKey="value"
+									name={line.name}
+									type="linear"
+									stroke={slotColor(line.slot)}
+									strokeWidth={LINE_WIDTH}
+									strokeLinejoin="round"
+									strokeLinecap="round"
+									connectNulls={false}
+									dot={false}
+									activeDot={false}
+									isAnimationActive={false}
+									className={cn(
+										FADE_TRANSITION,
+										focus.isFaded(line.ticker) && FADED_CLASS,
+									)}
+								/>
+							);
+						})}
+						{lines.map((line, index) => (
+							<Line
+								key={`${line.ticker}-hover`}
+								data={drawn[index]}
+								dataKey="value"
+								type="linear"
+								stroke="transparent"
+								strokeWidth={HOVER_WIDTH}
+								connectNulls={false}
+								dot={false}
+								activeDot={false}
+								legendType="none"
+								isAnimationActive={false}
+								onMouseEnter={() => {
+									if (previewsOnHover()) focus.setPreview(line.ticker);
+								}}
+								onMouseLeave={() => focus.setPreview(null)}
+							/>
+						))}
+						{markers.map(({ line, point }) => (
+							<ReferenceDot
+								key={`${line.ticker}-${point.time}`}
+								x={point.time}
+								y={point.value as number}
+								r={5}
+								fill={slotColor(line.slot)}
+								opacity={focus.isFaded(line.ticker) ? FADED_OPACITY : 1}
+								className={FADE_TRANSITION}
+								stroke="var(--background)"
+								strokeWidth={2}
+							/>
+						))}
+					</LineChart>
+				</ChartContainer>
+				{/* The region stays live, so a screen reader announces the first keyboard stop too. */}
+				<p aria-live="polite" className="sr-only">
+					{/* The date of the stop leads, so two stops that name the same periods still read differently. */}
+					{fromKeyboard && at !== null
+						? [
+								new Date(at).toISOString().slice(0, 10),
+								...picked.map(
+									({ line, point }) =>
+										`${line.name}, ended ${point.periodEnd}, ${point.value === null ? "no value" : line.format(point.value)}`,
+								),
+							].join(". ")
+						: ""}
+				</p>
+				<div className="mt-2 grid md:contents">
+					{/* Below 768 px this hidden copy keeps the slot as tall as a tooltip with a row per company, so the page under the chart never moves. A hint fills the slot while no date is picked. */}
+					<ComparisonTooltip
+						aria-hidden="true"
+						data-slot="comparison-tooltip-reserve"
+						className="invisible md:hidden"
+						title={tooltipTitle(period, LONGEST_MONTH)}
+						rows={lines.flatMap((line) => {
+							const point = line.points.at(-1);
+							return point ? [{ line, point }] : [];
+						})}
+					/>
+					{at === null ? (
+						<p
+							aria-hidden="true"
+							data-slot="comparison-tooltip-hint"
+							className="col-start-1 row-start-1 self-center text-center text-sm text-muted-foreground md:hidden"
+						>
+							Tap the chart to read a {period === "annual" ? "year" : "quarter"}
+						</p>
+					) : (
+						picked.length > 0 && (
+							<ComparisonTooltip
+								title={tooltipTitle(period, at)}
+								rows={picked.map(({ line, point }) => ({ line, point }))}
+								style={
+									tooltipLeft
+										? { left: (span.current?.left ?? 0) + TOOLTIP_INSET }
+										: { right: TOOLTIP_INSET }
+								}
+							/>
+						)
+					)}
+				</div>
+			</div>
+			{leftOut.length > 0 && (
+				<p className="text-xs text-muted-foreground">
+					The log scale leaves out values of 0 or less:{" "}
+					{leftOut
+						.map(({ name, periodEnd }) => `${name}, ended ${periodEnd}`)
+						.join("; ")}
+					.
+				</p>
+			)}
+		</div>
+	);
+}
+
+/**
+ * Measures the plot area, so the pointer maps to a date. It renders nothing.
+ * Recharts gives the plot area only to the children of a chart.
+ */
+function PlotProbe({ onMeasure }: { onMeasure: (span: PlotSpan) => void }) {
+	const area = usePlotArea();
+	React.useEffect(() => {
+		if (area) onMeasure({ left: area.x, width: area.width });
+	});
+	return null;
+}
+
+/**
+ * The readout strip: the legend of the chart. Each company shows its color,
+ * its name, its latest value in mono, and the end date of that period. A
+ * company with no value reads "no value". Each entry is a toggle button with
+ * `aria-pressed` that focuses its company. A hover with a fine pointer, or
+ * keyboard focus, previews it, and `Escape` clears the focus. "Show all"
+ * follows the last entry while a focus holds.
+ */
+function ReadoutStrip({
+	lines,
+	period,
+	focus,
+}: {
+	lines: readonly ComparisonLine[];
+	period: SideBySidePeriod;
+	focus: SeriesFocus;
+}) {
+	return (
+		<section aria-label="Legend" className="grid gap-1.5">
+			<p className="text-xs font-medium text-muted-foreground">
+				{period === "annual" ? "Latest fiscal year" : "Latest quarter"}
+			</p>
+			<ul className="flex flex-wrap items-start gap-x-4 gap-y-2">
+				{lines.map((line) => {
+					const latest = line.points
+						.filter(({ value }) => value !== null)
+						.at(-1);
+					return (
+						<li key={line.ticker}>
+							<button
+								type="button"
+								aria-pressed={focus.named.includes(line.ticker)}
+								className={cn(
+									"btn-tactile grid min-w-28 gap-0.5 rounded-sm px-1.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+									FADE_TRANSITION,
+									focus.named.includes(line.ticker) && "bg-muted",
+									focus.isFaded(line.ticker) && FADED_CLASS,
+								)}
+								onClick={() => focus.toggle(line.ticker)}
+								onKeyDown={(event) => {
+									if (event.key === "Escape") focus.clear();
+								}}
+								onPointerEnter={() => {
+									if (previewsOnHover()) focus.setPreview(line.ticker);
+								}}
+								onPointerLeave={() => focus.setPreview(null)}
+								onFocus={(event) => {
+									if (event.currentTarget.matches(":focus-visible")) {
+										focus.setPreview(line.ticker);
+									}
+								}}
+								onBlur={() => focus.setPreview(null)}
+							>
+								<span className="flex items-center gap-1.5 text-xs">
+									<span
+										aria-hidden="true"
+										className="h-0.5 w-3"
+										style={{ backgroundColor: slotColor(line.slot) }}
+									/>
+									{line.name}
+								</span>
+								<span className="font-monospace text-xl font-medium">
+									{latest === undefined || latest.value === null
+										? "no value"
+										: line.format(latest.value)}
+								</span>
+								<span className="font-monospace text-sm text-muted-foreground">
+									{latest ? `ended ${latest.periodEnd}` : ""}
+								</span>
+							</button>
+						</li>
+					);
+				})}
+				{focus.focus.length > 0 && (
+					<li className="self-center">
+						<button
+							type="button"
+							className="btn-tactile rounded-sm px-1.5 py-0.5 text-xs underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+							onClick={focus.clear}
+						>
+							Show all
+						</button>
+					</li>
+				)}
+			</ul>
+		</section>
+	);
+}
+
+/**
+ * The tooltip: a grid of rows pinned to the top of the plot, under a title that
+ * names the month of the pointer. Below 768 px it sits under the plot at full
+ * width, so it never covers the points it names. A row shows a short line in the slot color, the
+ * name, the end date of the period, and the value in mono. A missing value
+ * reads "no value".
+ */
+function ComparisonTooltip({
+	title,
+	rows,
+	className,
+	...props
+}: React.ComponentProps<"div"> & {
+	title: string;
+	rows: readonly {
+		line: ComparisonLine;
+		point: ComparisonLine["points"][number];
+	}[];
+}) {
+	return (
+		<div
+			data-slot="comparison-tooltip"
+			className={cn(
+				"pointer-events-none z-10 col-start-1 row-start-1 grid w-full self-start gap-2 rounded-lg bg-popover px-3 py-2.5 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/10 md:absolute md:top-2 md:w-max md:min-w-64",
+				className,
+			)}
+			{...props}
+		>
+			<p className="text-xs font-semibold">{title}</p>
+			<dl className="grid grid-cols-[auto_auto_auto] items-center gap-x-3 gap-y-1.5">
+				{rows.map(({ line, point }) => (
+					<div key={line.ticker} className="contents">
+						<dt className="flex items-center gap-2">
+							<span
+								aria-hidden="true"
+								className="h-0.5 w-2.5 shrink-0"
+								style={{ backgroundColor: slotColor(line.slot) }}
+							/>
+							{line.name}
+						</dt>
+						<dd className="font-monospace text-sm whitespace-nowrap text-muted-foreground">
+							{point.periodEnd}
+						</dd>
+						<dd className="text-right">
+							{point.value === null ? (
+								<span className="text-muted-foreground">no value</span>
+							) : (
+								<span className="font-monospace text-foreground">
+									{line.format(point.value)}
+								</span>
+							)}
+						</dd>
+					</div>
+				))}
+			</dl>
+		</div>
+	);
+}

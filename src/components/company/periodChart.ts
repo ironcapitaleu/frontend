@@ -1,6 +1,11 @@
 import { monthSpan } from "@/lib/company/periodLabels";
 import type { IsoDate } from "@/lib/company/types";
-import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
+import type {
+	ChartPeriod,
+	ChartPoint,
+	ChartSeries,
+	ChartSeriesProps,
+} from "./ChartCard";
 
 /** The chart colors in the order of DESIGN.md §3 "Chart colors". */
 const CHART_COLORS = [
@@ -11,11 +16,14 @@ const CHART_COLORS = [
 	"var(--chart-5)",
 ] as const;
 
+/** The line that a chart with no value shows in place of its plot (DESIGN.md §3 "Gaps in the data"). */
+export const NO_VALUES = "The company file holds no values for this chart.";
+
 /** A quarter label, such as `Q3 FY2025`. The second group is the fiscal year. */
 const QUARTER_LABEL = /^Q[1-4] (FY\d{4})$/;
 
 /**
- * Returns the color of the series at `index` in the legend. The sixth series
+ * Returns the color of the series at `index` in the legend. The fifth series
  * and later take `chart-5`, the color of the "Other" group of DESIGN.md §3.
  */
 export function seriesColor(index: number): string {
@@ -103,6 +111,8 @@ export interface TooltipRow {
 	/** The written value, or `null` for a missing value. */
 	readonly text: string | null;
 	readonly derived: boolean;
+	/** `true` when the legend focus fades the series. Its value then takes `muted-foreground`. */
+	readonly faded?: boolean;
 }
 
 /**
@@ -126,10 +136,34 @@ export function tooltipRows(
 	});
 }
 
+/** The fiscal year at the end of a period label, such as `2025` in `Q3 FY2025`. */
+const FISCAL_YEAR = /FY\d{2}(\d{2})$/;
+
+/**
+ * Returns the text that the axis prints for a period label: the fiscal year
+ * with two digits, such as `FY25` for `FY2025` and for `Q4 FY2025`. A
+ * quarterly axis prints one label per fiscal year, so the text names the
+ * year alone. The tooltip and the "Data" table keep the full label.
+ */
+export function axisLabelText(label: string): string {
+	const year = FISCAL_YEAR.exec(label);
+	return year === null ? label : `FY${year[1]}`;
+}
+
+/**
+ * How the period axis thins its labels when they do not all fit: every nth
+ * label, with the latest period always printed, so the gaps stay even.
+ */
+export const PERIOD_INTERVAL = "equidistantPreserveEnd";
+
+/** The least room between two period labels, in px. */
+export const PERIOD_GAP = 16;
+
 /**
  * Returns the period labels that the axis prints. A quarterly axis prints one
  * label per fiscal year, at the latest quarter of that year in the chart. An
- * axis of fiscal years prints every label and lets Recharts thin them.
+ * axis of fiscal years offers every label, and the axis thins them by
+ * {@link PERIOD_INTERVAL}.
  */
 export function axisLabels(periods: readonly ChartPeriod[]): string[] {
 	const quarters = periods.map(({ label }) => QUARTER_LABEL.exec(label));
@@ -147,14 +181,21 @@ export function axisLabels(periods: readonly ChartPeriod[]): string[] {
 const NICE_STEPS = [1, 2, 5, 10] as const;
 
 /**
- * Returns about `count` round value ticks that span `low` and `high` and
- * always hold zero (DESIGN.md §3 "Bars start at zero"). A step is 1, 2, or 5
- * times a power of ten, so the ticks read as round numbers, such as `0`,
- * `100B`, `200B`. With no values the ticks span `0` to `1`.
+ * Returns about `count` round value ticks that span `low` and `high` and hold
+ * zero (DESIGN.md §3 "Bars start at zero"). With `holdsZero` set to `false`,
+ * the ticks span the values alone, unless every value is the same. A step is
+ * 1, 2, or 5 times a power of ten, so the ticks read as round numbers, such
+ * as `0`, `100B`, `200B`. With no values the ticks span `0` to `1`.
  */
-export function valueTicks(low: number, high: number, count = 4): number[] {
-	const from = Math.min(0, low);
-	const to = Math.max(0, high);
+export function valueTicks(
+	low: number,
+	high: number,
+	count = 4,
+	holdsZero = true,
+): number[] {
+	const spansValues = !holdsZero && low < high;
+	const from = spansValues ? low : Math.min(0, low);
+	const to = spansValues ? high : Math.max(0, high);
 	if (from === to) return [0, 1];
 	const rough = (to - from) / count;
 	const power = 10 ** Math.floor(Math.log10(rough));
@@ -165,6 +206,35 @@ export function valueTicks(low: number, high: number, count = 4): number[] {
 		// Rounds away the float error of `step * n`, such as 0.30000000000000004.
 		Number(((first + index) * step).toPrecision(12)),
 	);
+}
+
+/** The lowest and the highest value that a chart draws to scale. */
+export interface ValueBounds {
+	readonly low: number;
+	readonly high: number;
+}
+
+/**
+ * Returns the side of `bounds` that a value passes, or `null` for a value
+ * within them, a missing value, or a chart without bounds.
+ */
+export function offScale(
+	value: number | null,
+	bounds: ValueBounds | null,
+): "below" | "above" | null {
+	if (value === null || bounds === null) return null;
+	if (value < bounds.low) return "below";
+	if (value > bounds.high) return "above";
+	return null;
+}
+
+/** Returns where a value draws: the value, or the bound that it passes. */
+export function withinBounds(
+	value: number,
+	bounds: ValueBounds | null,
+): number {
+	if (bounds === null) return value;
+	return Math.min(Math.max(value, bounds.low), bounds.high);
 }
 
 /**
@@ -325,4 +395,123 @@ export function markSpan({
 				top: Math.min(top + gap, bottom - size),
 				height: size,
 			};
+}
+
+/** A run of periods in a row that all hold a value: the first and the last index. */
+export interface LineRun {
+	readonly first: number;
+	readonly last: number;
+}
+
+/**
+ * Splits the points of a line into runs of values in a row. A missing value
+ * ends a run, so the line breaks there and never joins its neighbors across
+ * the gap (DESIGN.md §3 "Gaps in the data").
+ */
+export function lineRuns(points: readonly ChartPoint[]): LineRun[] {
+	const runs: LineRun[] = [];
+	points.forEach(({ value }, index) => {
+		if (value === null) return;
+		const previous = runs[runs.length - 1];
+		if (previous?.last === index - 1) {
+			runs[runs.length - 1] = { first: previous.first, last: index };
+		} else {
+			runs.push({ first: index, last: index });
+		}
+	});
+	return runs;
+}
+
+/**
+ * Returns the indexes of the points that keep a marker while no pointer is on
+ * the chart, in order: the latest value, each derived value, and each value
+ * with no value next to it. Such a value draws no segment, so the marker alone
+ * shows it.
+ */
+export function restingMarkers(points: readonly ChartPoint[]): number[] {
+	const runs = lineRuns(points);
+	const latest = runs[runs.length - 1]?.last;
+	return points.flatMap(({ value, derived }, index) =>
+		value !== null &&
+		(index === latest ||
+			derived === true ||
+			runs.some(({ first, last }) => first === index && last === index))
+			? [index]
+			: [],
+	);
+}
+
+/** The most lines that carry a label at their end (DESIGN.md §3 "Legend and labels"). */
+const MAX_END_LABELS = 5;
+
+/**
+ * Returns `true` when the lines can carry their name and latest value at
+ * their end: at most five lines, the labels that draw lie at least
+ * `labelHeight` px apart, and the labels take at most a third of the chart
+ * width. `ends` holds the height of the value of each line in the latest
+ * period, in px, or `null` for a line that draws no label.
+ */
+export function endLabelsFit({
+	ends,
+	labelHeight,
+	labelWidth,
+	chartWidth,
+}: {
+	readonly ends: readonly (number | null)[];
+	readonly labelHeight: number;
+	readonly labelWidth: number;
+	readonly chartWidth: number;
+}): boolean {
+	if (ends.length > MAX_END_LABELS || labelWidth * 3 > chartWidth) {
+		return false;
+	}
+	const places = ends.filter((end) => end !== null).sort((a, b) => a - b);
+	return places.every(
+		(place, index) => index === 0 || place - places[index - 1] >= labelHeight,
+	);
+}
+
+/** What {@link nearestLine} reads. All lengths are in px on the plot. */
+export interface NearestLineInput {
+	readonly x: number;
+	readonly y: number;
+	/** The x of each period, oldest first. */
+	readonly xs: readonly number[];
+	/** For each series, the y of its value in each period, or `null` for a missing value. */
+	readonly ys: readonly (readonly (number | null)[])[];
+	/** The farthest a line can lie from the pointer and still count. */
+	readonly within: number;
+}
+
+/**
+ * Finds the line nearest the pointer, so a hover on a mark previews its
+ * series (DESIGN.md §3 "Focus"). Each line counts at the height of its
+ * segment under the pointer, and the nearest one within `within` px wins. A
+ * line with a gap under the pointer draws no segment there and does not
+ * count. A pointer left or right of every period finds no line.
+ */
+export function nearestLine({
+	x,
+	y,
+	xs,
+	ys,
+	within,
+}: NearestLineInput): number | null {
+	const right = xs.findIndex((one) => one >= x);
+	if (right === -1 || (right === 0 && xs[0] !== x)) return null;
+	const left = xs[right] === x ? right : right - 1;
+	const share = left === right ? 0 : (x - xs[left]) / (xs[right] - xs[left]);
+	let best: number | null = null;
+	let bestDistance = within;
+	ys.forEach((line, series) => {
+		const from = line[left];
+		const to = line[right];
+		if (from === null || to === null) return;
+		const distance = Math.abs(from + share * (to - from) - y);
+		if (distance <= bestDistance) {
+			best = series;
+			bestDistance = distance;
+		}
+	});
+	return best;
 }

@@ -2,56 +2,206 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 
-import { fakeStockScreenerResults } from "../../test/fixtures/stocks/fake-stock-screener-results";
-import { render, screen, waitFor, within } from "../../test/render";
+import type { CompanySource } from "../../lib/company/source";
+import { fileScreenerSource } from "../../lib/screener/fileScreenerSource";
+import type { ScreenerSource } from "../../lib/screener/source";
+import { alwaysLoadedCompanySource } from "../../test/fixtures/company/always-loaded";
+import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
+import { alwaysEmptyScreenerSource } from "../../test/fixtures/screener/always-empty";
+import { alwaysFailingScreenerSource } from "../../test/fixtures/screener/always-failing";
+import { alwaysLoadedScreenerSource } from "../../test/fixtures/screener/always-loaded";
+import { makeScreenerRow } from "../../test/fixtures/screener/screener-rows";
+import screenerFile from "../../test/fixtures/screener/screener.json";
+import { render, screen, within } from "../../test/render";
 import StockScreener from "./StockScreener";
 
-/** The result count the reader sees, for example "5 of 5 companies". */
-function resultCount(): string {
-	return screen.getByText(/of \d+ companies/).parentElement?.textContent ?? "";
+/** A screener source that never answers, so the page stays in its loading state. */
+const neverAnsweringSource: ScreenerSource = {
+	load: () => new Promise<never>(() => {}),
+};
+
+/** A screener source that fails on its first load and serves the fixtures after it. */
+function failingOnceSource(): ScreenerSource {
+	const failing = alwaysFailingScreenerSource();
+	const loaded = alwaysLoadedScreenerSource();
+	let loads = 0;
+	return {
+		load: () => {
+			loads += 1;
+			return loads === 1 ? failing.load() : loaded.load();
+		},
+	};
 }
 
-/** The symbols of the table rows, top to bottom. */
-function tableSymbols(): string[] {
-	const table = screen.getByRole("table");
-	return within(table)
-		.queryAllByRole("button", { name: /·/ })
-		.map((button) => button.querySelector("span")?.textContent ?? "");
+/** A screener source that serves 150 made-up companies, more than one step of the list. */
+const manyCompaniesSource: ScreenerSource = {
+	load: async () => ({
+		asOf: "2026-12-04",
+		rows: Array.from({ length: 150 }, (_, index) =>
+			makeScreenerRow({
+				cik: String(index + 1).padStart(10, "0"),
+				ticker: `C${index + 1}`,
+				name: `Company ${index + 1}`,
+			}),
+		),
+	}),
+};
+
+/** The number of company rows in the table body. */
+function tableRowCount(): number {
+	return tableNames().length;
+}
+
+/** The number of result cards in the card list. */
+async function cardCount(): Promise<number> {
+	const cards = await screen.findByRole("list", { name: "Companies" });
+	return within(cards).getAllByRole("listitem").length;
+}
+
+/** The result count the reader sees, for example "6 of 6 companies". */
+async function resultCount(): Promise<string> {
+	return (
+		(await screen.findByText(/of \d+ companies/)).parentElement?.textContent ??
+		""
+	);
+}
+
+/** The company names of the table rows, top to bottom. */
+function tableNames(): string[] {
+	return within(screen.getByRole("table"))
+		.queryAllByRole("button")
+		.filter((button) => button.getAttribute("aria-haspopup") === "dialog")
+		.map((button) => button.firstElementChild?.textContent ?? "");
+}
+
+/** Waits for the rows, then selects the row whose company name matches `name`. */
+async function selectRow(
+	user: ReturnType<typeof userEvent.setup>,
+	name: RegExp,
+) {
+	await screen.findByText(/of \d+ companies/);
+	await user.click(
+		within(screen.getByRole("table")).getByRole("button", { name }),
+	);
 }
 
 describe("StockScreener", () => {
-	it("should count every injected stock when no filter is applied", () => {
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
+	it("should count every company of the file when no filter is applied", async () => {
+		render(<StockScreener />);
 
-		const expectedResult = "5 of 5 companies";
+		const expectedResult = "6 of 6 companies";
 
-		const result = resultCount();
+		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the date of the data in the masthead when the file loads", async () => {
+		render(<StockScreener />);
+
+		const expectedResult = "Fundamentals from SEC filings, as of 2026-12-04.";
+
+		const result = (await screen.findByText("2026-12-04")).parentElement
+			?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show a busy table and no count when the file has not loaded yet", () => {
+		render(<StockScreener />, { screenerSource: neverAnsweringSource });
+
+		const expectedResult = { busy: "true", count: null };
+
+		const result = {
+			busy: screen.getByRole("table").getAttribute("aria-busy"),
+			count: screen.queryByText(/of \d+ companies/),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show the error line and no table when the file fails to load", async () => {
+		render(<StockScreener />, {
+			screenerSource: alwaysFailingScreenerSource(),
+		});
+
+		const expectedResult = { muted: true, table: null };
+
+		const line = await screen.findByText("The screener data did not load.");
+		const result = {
+			muted: line.classList.contains("text-muted-foreground"),
+			table: screen.queryByRole("table"),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show the error line and no table when the file holds an unknown schema version", async () => {
+		const file = { ...screenerFile, schema_version: 3 };
+		const screenerSource = fileScreenerSource({
+			fetchFile: async () => ({
+				ok: true,
+				status: 200,
+				json: async () => file,
+			}),
+		});
+		render(<StockScreener />, { screenerSource });
+
+		const expectedResult = null;
+
+		await screen.findByText("The screener data did not load.");
+		const result = screen.queryByRole("table");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should load the file again and show the rows when the reader presses Try again", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: failingOnceSource() });
+
+		const expectedResult = "6 of 6 companies";
+
+		await user.click(await screen.findByRole("button", { name: "Try again" }));
+		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say that the data holds no companies and show no table when the file lists none", async () => {
+		render(<StockScreener />, { screenerSource: alwaysEmptyScreenerSource() });
+
+		const expectedResult = null;
+
+		await screen.findByText("The data holds no companies yet.");
+		const result = screen.queryByRole("table");
 
 		expect(result).toBe(expectedResult);
 	});
 
 	it("should show only the rows matching the search term when a search is typed", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
+		render(<StockScreener />);
 
-		const expectedResult = ["BETA"];
+		const expectedResult = ["MICROSOFT CORP"];
 
+		await screen.findByText(/of \d+ companies/);
 		await user.type(
 			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"Beta",
+			"msft",
 		);
-		const result = tableSymbols();
+		const result = tableNames();
 
 		expect(result).toEqual(expectedResult);
 	});
 
 	it("should show the empty-state message in the table and the card list when no row matches the search", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
+		render(<StockScreener />);
 
 		// Both layouts render in jsdom, so each one carries the message.
 		const expectedResult = 2;
 
+		await screen.findByText(/of \d+ companies/);
 		await user.type(
 			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
 			"ZZZZ",
@@ -63,99 +213,49 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should apply a strategy and mark it pressed when its button is clicked", async () => {
+	it("should drop the search when its filter chip is removed", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
-		const preset = screen.getByRole("button", {
-			name: "Income at a fair price",
-		});
+		render(<StockScreener />);
 
-		const expectedResult = {
-			pressed: "true",
-			count: "2 of 5 companies",
-			rows: ["BETA", "OMEGA"],
-		};
+		const expectedResult = "6 of 6 companies";
 
-		await user.click(preset);
-		const result = {
-			pressed: preset.getAttribute("aria-pressed"),
-			count: resultCount(),
-			rows: tableSymbols(),
-		};
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should drop one criterion when its filter chip is removed", async () => {
-		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
-
-		const expectedResult = "3 of 5 companies";
-
-		await user.click(
-			screen.getByRole("button", { name: "Income at a fair price" }),
+		await screen.findByText(/of \d+ companies/);
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
+			"msft",
 		);
 		await user.click(
-			screen.getByRole("button", { name: "Remove Dividend yield filter" }),
+			screen.getByRole("button", { name: "Remove Search filter" }),
 		);
-		const result = resultCount();
+		const result = await resultCount();
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show the active-filter count on the Filters button when a strategy is applied", async () => {
+	it("should sort the revenue column descending when its header is clicked twice", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
-
-		const expectedResult = "Filters2";
-
-		await user.click(
-			screen.getByRole("button", { name: "Income at a fair price" }),
-		);
-		const result = screen.getByRole("button", { name: /^Filters/ }).textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should keep only the rows near their 52-week low when the signal is switched on", async () => {
-		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
-
-		const expectedResult = ["ALFA", "GAMMA", "OMEGA"];
-
-		await user.click(screen.getByRole("switch", { name: "Near 52-week low" }));
-		const result = tableSymbols();
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should order the rows by descending P/E when the P/E header is clicked twice", async () => {
-		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
+		render(<StockScreener />);
+		await screen.findByText(/of \d+ companies/);
 		const header = within(screen.getByRole("table")).getByRole("button", {
-			name: "P/E",
+			name: "Revenue",
 		});
 
-		const expectedResult = "DELTA";
+		const expectedResult = "descending";
 
 		await user.click(header);
 		await user.click(header);
-		const result = tableSymbols()[0];
+		const result = header.closest("th")?.getAttribute("aria-sort");
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should open the company preview when a result row is selected", async () => {
+	it("should open the company preview on the selected row when a row is selected", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
+		render(<StockScreener />);
 
-		const expectedResult = "Beta Industries";
+		const expectedResult = "MICROSOFT CORP";
 
-		await user.click(
-			within(screen.getByRole("table")).getByRole("button", {
-				name: /^BETA/,
-			}),
-		);
+		await selectRow(user, /^MICROSOFT CORP/);
 		const result = (await screen.findByRole("dialog")).querySelector(
 			"h2",
 		)?.textContent;
@@ -163,48 +263,47 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show the company page as unavailable when the reader opens a sample stock without a page", async () => {
+	it("should ask the company source by the ticker of the selected row when the row carries a CIK", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener />);
-
-		const expectedResult = {
-			link: null,
-			disabled: true,
-			description: "Company page coming soon",
+		const asked: string[] = [];
+		const files = alwaysLoadedCompanySource();
+		const companySource: CompanySource = {
+			load: (ticker) => {
+				asked.push(ticker.value);
+				return files.load(ticker);
+			},
 		};
+		render(<StockScreener />, { companySource });
 
-		await user.click(
-			within(screen.getByRole("table")).getByRole("button", {
-				name: /^AAPL/,
-			}),
-		);
-		const button = await screen.findByRole("button", {
-			name: "Open company page",
-		});
-		const result = {
-			link: screen.queryByRole("link", { name: "Open company page" }),
-			disabled: button.hasAttribute("disabled"),
-			description: document.getElementById(
-				button.getAttribute("aria-describedby") ?? "",
-			)?.textContent,
-		};
+		const expectedResult = ["MSFT"];
+
+		await selectRow(user, /^MICROSOFT CORP/);
+		await screen.findByRole("link", { name: "Open company page" });
+		const result = asked;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show the company page as unavailable when the company has no page", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, {
+			companySource: alwaysMissingCompanySource(),
+		});
+
+		const expectedResult = "Company page coming soon";
+
+		await selectRow(user, /^Apple Inc\./);
+		const result = (await screen.findByText("Company page coming soon"))
+			.textContent;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should navigate to the company page when the preview link is followed", async () => {
 		const user = userEvent.setup();
 		render(
 			<Routes>
-				<Route
-					path="/"
-					element={
-						<StockScreener
-							stocks={fakeStockScreenerResults}
-							hasCompanyPage={() => true}
-						/>
-					}
-				/>
+				<Route path="/" element={<StockScreener />} />
 				<Route
 					path="/companies/:symbol"
 					element={<div>Company detail page</div>}
@@ -214,11 +313,7 @@ describe("StockScreener", () => {
 
 		const expectedResult = true;
 
-		await user.click(
-			within(screen.getByRole("table")).getByRole("button", {
-				name: /^BETA/,
-			}),
-		);
+		await selectRow(user, /^Apple Inc\./);
 		await user.click(
 			await screen.findByRole("link", { name: "Open company page" }),
 		);
@@ -227,95 +322,17 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep the strategy pressed when a search is typed after it", async () => {
-		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
-		const preset = screen.getByRole("button", {
-			name: "Income at a fair price",
-		});
-
-		const expectedResult = "true";
-
-		await user.click(preset);
-		await user.type(
-			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"a",
-		);
-		const result = preset.getAttribute("aria-pressed");
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should keep the search when the active strategy is turned off", async () => {
-		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
-		const preset = screen.getByRole("button", {
-			name: "Income at a fair price",
-		});
-
-		const expectedResult = "Beta";
-
-		await user.click(preset);
-		await user.type(
-			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"Beta",
-		);
-		await user.click(preset);
-		const result = (
-			screen.getByRole("searchbox", {
-				name: "Search by ticker or company",
-			}) as HTMLInputElement
-		).value;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should not count the search on the Filters button when only a search is typed", async () => {
-		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
-
-		const expectedResult = "Filters";
-
-		await user.type(
-			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"Beta",
-		);
-		const result = screen.getByRole("button", { name: /^Filters/ }).textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should apply a filter from the Filters sheet and close it when the reader asks for the results", async () => {
-		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
-
-		const expectedResult = { dialog: null, count: "3 of 5 companies" };
-
-		await user.click(screen.getByRole("button", { name: /^Filters/ }));
-		const sheet = within(
-			await screen.findByRole("dialog", { name: "Filters" }),
-		);
-		await user.click(sheet.getByRole("switch", { name: "Near 52-week low" }));
-		await user.click(sheet.getByRole("button", { name: "Show 3 companies" }));
-		await waitFor(() => {
-			if (screen.queryByRole("dialog")) throw new Error("still open");
-		});
-		const result = {
-			dialog: screen.queryByRole("dialog"),
-			count: resultCount(),
-		};
-
-		expect(result).toEqual(expectedResult);
-	});
-
 	it("should name a header sort in the sort menu when the menu does not list it", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
+		render(<StockScreener />);
 
-		const expectedResult = "Quick ratio, lowest first";
+		const expectedResult = "Gross margin, lowest first";
 
+		await screen.findByText(/of \d+ companies/);
 		await user.click(
-			within(screen.getByRole("table")).getByRole("button", { name: "Quick" }),
+			within(screen.getByRole("table")).getByRole("button", {
+				name: "Gross margin",
+			}),
 		);
 		// Deviation from TESTING.md §2.2: the trigger also holds the arrow icon,
 		// so the value slot is read on its own.
@@ -326,26 +343,198 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should mark no card figure as sorted when the list has no sort", () => {
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
+	it("should show the first 100 rows of the results when the file holds more", async () => {
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
 
-		const expectedResult = 0;
+		const expectedResult = 100;
 
-		const result = screen.queryAllByText(", sorted").length;
+		await screen.findByText(/of \d+ companies/);
+		const result = tableRowCount();
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should mark the sorted figure on every card when the list is sorted by it", async () => {
+	it("should show the remaining rows when the reader presses Show more", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener stocks={fakeStockScreenerResults} />);
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
 
-		const expectedResult = fakeStockScreenerResults.length;
+		const expectedResult = 150;
 
 		await user.click(
-			within(screen.getByRole("table")).getByRole("button", { name: "P/E" }),
+			await screen.findByRole("button", { name: "Show 50 more" }),
 		);
-		const result = screen.queryAllByText(", sorted").length;
+		const result = tableRowCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name a descending header sort in the sort menu when the header is clicked twice", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = "Gross margin, highest first";
+
+		await screen.findByText(/of \d+ companies/);
+		const header = within(screen.getByRole("table")).getByRole("button", {
+			name: "Gross margin",
+		});
+		await user.click(header);
+		await user.click(header);
+		// Deviation from TESTING.md §2.2: the trigger also holds the arrow icon,
+		// so the value slot is read on its own.
+		const result = screen
+			.getByRole("combobox", { name: "Sort" })
+			.querySelector('[data-slot="select-value"]')?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should sort the table by the choice of the sort menu when the reader picks one", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = "descending";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.click(screen.getByRole("combobox", { name: "Sort" }));
+		await user.click(
+			await screen.findByRole("option", { name: "Revenue, highest first" }),
+		);
+		const result = within(screen.getByRole("table"))
+			.getByRole("button", { name: "Revenue" })
+			.closest("th")
+			?.getAttribute("aria-sort");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should open the company preview when the reader taps a result card", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = "Alphabet Inc.";
+
+		const cards = await screen.findByRole("list", { name: "Companies" });
+		const card = within(cards)
+			.getAllByRole("listitem")
+			.find((item) => item.textContent?.startsWith("Alphabet Inc."));
+		await user.click(
+			card?.querySelector('[data-slot="screener-result-card"]') ?? cards,
+		);
+		const result = (await screen.findByRole("dialog")).querySelector(
+			"h2",
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should open the preview with the CIK only when the reader clicks a figure in the row of a company without a ticker", async () => {
+		const user = userEvent.setup();
+		const screenerSource: ScreenerSource = {
+			load: async () => ({
+				asOf: "2026-12-04",
+				rows: [
+					makeScreenerRow({
+						cik: "0000000007",
+						ticker: null,
+						name: "Untraded Holdings",
+						latestQuarterEnd: null,
+						revenueTtm: 5_000_000,
+					}),
+				],
+			}),
+		};
+		render(<StockScreener />, { screenerSource });
+
+		const expectedResult = "CIK 0000000007";
+
+		const table = await screen.findByRole("table");
+		await user.click(await within(table).findByText("5.0M"));
+		const result = (await screen.findByRole("dialog")).querySelector(
+			"p",
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the first 100 cards of the results when the file holds more", async () => {
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+
+		const expectedResult = 100;
+
+		const result = await cardCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show 100 rows again when the search changes after Show more", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+
+		// Every made-up name holds "Company", so the search keeps all 150 rows.
+		const expectedResult = 100;
+
+		await user.click(
+			await screen.findByRole("button", { name: "Show 50 more" }),
+		);
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
+			"Company",
+		);
+		const result = tableRowCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show 100 rows again when the sort changes after Show more", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+
+		const expectedResult = 100;
+
+		await user.click(
+			await screen.findByRole("button", { name: "Show 50 more" }),
+		);
+		await user.click(
+			within(screen.getByRole("table")).getByRole("button", {
+				name: "Revenue",
+			}),
+		);
+		const result = tableRowCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show 100 rows again when the sort returns to no sort after Show more", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+
+		const expectedResult = 100;
+
+		await user.click(
+			await screen.findByRole("button", { name: "Show 50 more" }),
+		);
+		const revenue = within(screen.getByRole("table")).getByRole("button", {
+			name: "Revenue",
+		});
+		await user.click(revenue);
+		await user.click(revenue);
+		await user.click(revenue);
+		const result = tableRowCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should move focus to the first new row when the reader presses Show more", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+
+		const expectedResult = "Company 101";
+
+		await user.click(
+			await screen.findByRole("button", { name: "Show 50 more" }),
+		);
+		const result = document.activeElement?.firstElementChild?.textContent;
 
 		expect(result).toBe(expectedResult);
 	});

@@ -1,305 +1,205 @@
-// Pure filtering and sorting logic for the stock screener, extracted from the
-// component so it tests cleanly with a single `toEqual`. The component stays a
-// thin shell that wires state to these functions.
+// Pure filter, sort, and median logic over `ScreenerRow`, the row of `screener.json` of
+// the gold files. DESIGN.md §7, "Filters", lists the filters.
 
-/** A single screened security, in the shape the screener table renders. */
-export interface Stock {
-	readonly symbol: string;
-	readonly name: string;
-	readonly sector: string;
-	readonly country: string;
-	readonly price: number;
-	readonly marketCap: number;
-	readonly changePercent1M: number;
-	readonly peRatio: number | null;
-	readonly priceToCash: number | null;
-	readonly priceToFcf: number | null;
-	readonly quickRatio: number | null;
-	readonly currentRatio: number | null;
-	readonly buybackYield: number | null;
-	readonly dividendYield: number | null;
-	readonly weekLow52: number;
-	readonly weekHigh52: number;
-}
+import type { ScreenerRow } from "@/lib/screener/source";
+
+/** The fields of {@link ScreenerRow} that hold a number or `null`. */
+export type NumericRowField = {
+	[K in keyof ScreenerRow]: ScreenerRow[K] extends number | null ? K : never;
+}[keyof ScreenerRow];
 
 /**
- * The raw filter inputs, as they come off the form controls — numeric bounds are
- * kept as the strings the inputs produce and parsed at filter time, so an empty
- * string means "no bound".
+ * The filters of the screener. A numeric bound is in the unit of its field:
+ * an amount in units of the row's currency, a ratio as a fraction (`0.2`
+ * means 20%). An amount bound compares the amount as filed, whatever the
+ * currency of the row. `null` means no bound. A `search` that is empty or
+ * holds only spaces means no search, and spaces around the text are ignored.
  */
 export interface FilterState {
+	/** Text that the name or the ticker of a row contains, in any case. */
 	search: string;
-	country: string;
-	sector: string;
-	peMin: string;
-	peMax: string;
-	priceToCashMax: string;
-	priceToFcfMax: string;
-	quickRatioMin: string;
-	currentRatioMin: string;
-	buybackYieldMin: string;
-	dividendYieldMin: string;
-	nearFiftyTwoWeekLow: boolean;
-	downLastMonth: string;
+	revenueMin: number | null;
+	revenueGrowthMin: number | null;
+	grossMarginMin: number | null;
+	operatingMarginMin: number | null;
+	netMarginMin: number | null;
+	freeCashFlowMarginMin: number | null;
+	netDebtMax: number | null;
+	sharesChange1yMax: number | null;
 }
 
-/** The direction a sortable column is ordered in. */
+/** The fields of {@link FilterState} that hold a numeric bound. */
+export type BoundField = Exclude<keyof FilterState, "search">;
+
+/** The direction a sort orders the rows in. */
 export type SortDirection = "asc" | "desc";
 
-/** Which column the table is sorted by, and in which direction. */
+/** Which field the rows are sorted by, and in which direction. */
 export interface SortConfig {
-	field: keyof Stock;
-	direction: SortDirection;
+	readonly field: NumericRowField;
+	readonly direction: SortDirection;
 }
 
-/** A named, ready-made screen the reader applies in one click. */
-export interface StrategyPreset {
-	readonly id: string;
-	readonly label: string;
-	/** Read-only, because every page shares this object. Apply it with {@link applyPreset}. */
-	readonly filters: Readonly<FilterState>;
-}
-
-/** One active filter criterion, worded for a chip or a list. */
+/** One active filter, worded for a chip or the "Why it matched" list. */
 export interface FilterDescription {
 	readonly field: keyof FilterState;
+	/** The name of the filter in DESIGN.md §7, "Filters", such as `Net margin`. */
 	readonly label: string;
-	/** The bound as the reader reads it, for example `≤ 20` or `≥ 2%`. Empty for a switch. */
+	/** The bound as the reader reads it, such as `≥ 20%`, or the search text. */
 	readonly value: string;
 }
 
-/** The `FilterState` fields that hold free text or a numeric bound as a string. */
-type StringFilterField = {
-	[K in keyof FilterState]: FilterState[K] extends string ? K : never;
-}[keyof FilterState];
+/** How one numeric filter bounds one field of {@link ScreenerRow}. */
+interface BoundFilter {
+	readonly field: BoundField;
+	readonly label: string;
+	readonly rowField: NumericRowField;
+	readonly kind: "min" | "max";
+	readonly unit: "amount" | "ratio";
+}
 
-/** A filter state with every criterion cleared — the screener's default. */
+/** The numeric filters, in the order of DESIGN.md §7, "Filters". */
+const BOUND_FILTERS: readonly BoundFilter[] = [
+	{
+		field: "revenueMin",
+		label: "Revenue",
+		rowField: "revenueTtm",
+		kind: "min",
+		unit: "amount",
+	},
+	{
+		field: "revenueGrowthMin",
+		label: "Revenue growth",
+		rowField: "revenueGrowthTtm",
+		kind: "min",
+		unit: "ratio",
+	},
+	{
+		field: "grossMarginMin",
+		label: "Gross margin",
+		rowField: "grossMarginTtm",
+		kind: "min",
+		unit: "ratio",
+	},
+	{
+		field: "operatingMarginMin",
+		label: "Operating margin",
+		rowField: "operatingMarginTtm",
+		kind: "min",
+		unit: "ratio",
+	},
+	{
+		field: "netMarginMin",
+		label: "Net margin",
+		rowField: "netMarginTtm",
+		kind: "min",
+		unit: "ratio",
+	},
+	{
+		field: "freeCashFlowMarginMin",
+		label: "FCF margin",
+		rowField: "freeCashFlowMarginTtm",
+		kind: "min",
+		unit: "ratio",
+	},
+	{
+		field: "netDebtMax",
+		label: "Net debt",
+		rowField: "netDebt",
+		kind: "max",
+		unit: "amount",
+	},
+	{
+		field: "sharesChange1yMax",
+		label: "Shares, 1Y change",
+		rowField: "sharesChange1y",
+		kind: "max",
+		unit: "ratio",
+	},
+];
+
+/** A filter state with no search and no bound: the screener's default. */
 export const EMPTY_FILTERS: FilterState = {
 	search: "",
-	country: "",
-	sector: "",
-	peMin: "",
-	peMax: "",
-	priceToCashMax: "",
-	priceToFcfMax: "",
-	quickRatioMin: "",
-	currentRatioMin: "",
-	buybackYieldMin: "",
-	dividendYieldMin: "",
-	nearFiftyTwoWeekLow: false,
-	downLastMonth: "",
+	revenueMin: null,
+	revenueGrowthMin: null,
+	grossMarginMin: null,
+	operatingMarginMin: null,
+	netMarginMin: null,
+	freeCashFlowMarginMin: null,
+	netDebtMax: null,
+	sharesChange1yMax: null,
 };
 
-/**
- * Whether a stock trades within 20% of its 52-week low — the "Near Low" signal
- * shown as a badge and offered as a filter.
- */
-export function isNearFiftyTwoWeekLow(stock: Stock): boolean {
-	return stock.price <= stock.weekLow52 * 1.2;
-}
+/** Formats the size of a ratio bound in percent, such as `15.5`. */
+const PERCENT_FORMAT = new Intl.NumberFormat("en-US", {
+	maximumFractionDigits: 1,
+});
+
+/** Formats the size of an amount bound in short form, such as `1.5B`. */
+const AMOUNT_FORMAT = new Intl.NumberFormat("en-US", {
+	notation: "compact",
+	maximumFractionDigits: 1,
+});
 
 /**
- * Whether a numeric filter string is set to a value that actually filters —
- * non-empty and parseable as a number. A non-numeric string counts as inactive,
- * mirroring the NaN guard in {@link filterStocks} so the badge can't show a
- * phantom filter.
- */
-export function isActiveNumericFilter(value: string): boolean {
-	return value !== "" && !Number.isNaN(parseFloat(value));
-}
-
-/**
- * How many filter criteria are currently active. A text criterion (`search`,
- * `country`, `sector`) counts when its string is non-empty, and
- * `nearFiftyTwoWeekLow` counts when true. A numeric criterion counts only when
- * its string parses to a number (see {@link isActiveNumericFilter}), so the
- * count never includes a filter that {@link filterStocks} would ignore. The
- * Filters button counts {@link railFilters}, which leave out the search.
- */
-export function countActiveFilters(filters: FilterState): number {
-	return [
-		filters.search,
-		filters.country,
-		filters.sector,
-		filters.nearFiftyTwoWeekLow,
-		isActiveNumericFilter(filters.peMin),
-		isActiveNumericFilter(filters.peMax),
-		isActiveNumericFilter(filters.priceToCashMax),
-		isActiveNumericFilter(filters.priceToFcfMax),
-		isActiveNumericFilter(filters.quickRatioMin),
-		isActiveNumericFilter(filters.currentRatioMin),
-		isActiveNumericFilter(filters.buybackYieldMin),
-		isActiveNumericFilter(filters.dividendYieldMin),
-		isActiveNumericFilter(filters.downLastMonth),
-	].filter(Boolean).length;
-}
-
-/**
- * Returns the stocks matching every active criterion in `filters`, preserving
- * input order. Empty criteria are ignored, and a numeric criterion whose string
- * does not parse to a number is ignored too (see {@link isActiveNumericFilter}),
- * so a stray value can't empty the table. Numeric bounds exclude rows whose
- * value is `null` (the metric is unavailable).
+ * Returns the rows that match the search and every active bound, in input
+ * order. An active bound excludes a row whose value is `null`. A bound is
+ * inclusive: a row whose value equals the bound stays.
  *
- * @param stocks the universe to filter — not mutated
- * @param filters the active filter criteria
+ * @param rows the rows to filter, not mutated
+ * @param filters the filters to apply
  */
-export function filterStocks(
-	stocks: readonly Stock[],
+export function filterRows(
+	rows: readonly ScreenerRow[],
 	filters: FilterState,
-): Stock[] {
-	let list = [...stocks];
-
-	if (filters.search) {
-		const q = filters.search.toLowerCase();
-		list = list.filter(
-			(s) =>
-				s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q),
-		);
-	}
-	if (filters.country) {
-		list = list.filter((s) => s.country === filters.country);
-	}
-	if (filters.sector) {
-		list = list.filter((s) => s.sector === filters.sector);
-	}
-	if (isActiveNumericFilter(filters.peMin)) {
-		const min = parseFloat(filters.peMin);
-		list = list.filter((s) => s.peRatio !== null && s.peRatio >= min);
-	}
-	if (isActiveNumericFilter(filters.peMax)) {
-		const max = parseFloat(filters.peMax);
-		list = list.filter((s) => s.peRatio !== null && s.peRatio <= max);
-	}
-	if (isActiveNumericFilter(filters.priceToCashMax)) {
-		const max = parseFloat(filters.priceToCashMax);
-		list = list.filter((s) => s.priceToCash !== null && s.priceToCash <= max);
-	}
-	if (isActiveNumericFilter(filters.priceToFcfMax)) {
-		const max = parseFloat(filters.priceToFcfMax);
-		list = list.filter((s) => s.priceToFcf !== null && s.priceToFcf <= max);
-	}
-	if (isActiveNumericFilter(filters.quickRatioMin)) {
-		const min = parseFloat(filters.quickRatioMin);
-		list = list.filter((s) => s.quickRatio !== null && s.quickRatio >= min);
-	}
-	if (isActiveNumericFilter(filters.currentRatioMin)) {
-		const min = parseFloat(filters.currentRatioMin);
-		list = list.filter((s) => s.currentRatio !== null && s.currentRatio >= min);
-	}
-	if (isActiveNumericFilter(filters.buybackYieldMin)) {
-		const min = parseFloat(filters.buybackYieldMin);
-		list = list.filter((s) => s.buybackYield !== null && s.buybackYield >= min);
-	}
-	if (isActiveNumericFilter(filters.dividendYieldMin)) {
-		const min = parseFloat(filters.dividendYieldMin);
-		list = list.filter(
-			(s) => s.dividendYield !== null && s.dividendYield >= min,
-		);
-	}
-	if (filters.nearFiftyTwoWeekLow) {
-		list = list.filter(isNearFiftyTwoWeekLow);
-	}
-	if (isActiveNumericFilter(filters.downLastMonth)) {
-		const threshold = parseFloat(filters.downLastMonth);
-		list = list.filter((s) => s.changePercent1M <= -threshold);
-	}
-
-	return list;
+): ScreenerRow[] {
+	const query = filters.search.trim().toLowerCase();
+	return rows.filter(
+		(row) =>
+			matchesSearch(row, query) &&
+			BOUND_FILTERS.every((filter) =>
+				isWithinBound(row[filter.rowField], filter, filters[filter.field]),
+			),
+	);
 }
 
 /**
- * Returns the stocks ordered by `field` in `direction`. Strings compare with
- * locale ordering, numbers numerically. Rows whose value is `null` always sort
- * last, regardless of direction. Stable with respect to the input, which is not
- * mutated.
+ * Returns the rows ordered by `field` in `direction`. A row whose value is
+ * `null` sorts last in both directions. Rows with equal values keep their
+ * input order.
  *
- * @param stocks the rows to order — not mutated
- * @param field the column to sort by
+ * @param rows the rows to order, not mutated
+ * @param field the field to sort by
  * @param direction ascending or descending
  */
-export function sortStocks(
-	stocks: readonly Stock[],
-	field: keyof Stock,
+export function sortRows(
+	rows: readonly ScreenerRow[],
+	field: NumericRowField,
 	direction: SortDirection,
-): Stock[] {
-	return [...stocks].sort((a, b) => {
+): ScreenerRow[] {
+	return [...rows].sort((a, b) => {
 		const av = a[field];
 		const bv = b[field];
 		if (av === null && bv === null) return 0;
 		if (av === null) return 1;
 		if (bv === null) return -1;
-		if (typeof av === "string" && typeof bv === "string") {
-			return direction === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
-		}
-		return direction === "asc"
-			? (av as number) - (bv as number)
-			: (bv as number) - (av as number);
+		return direction === "asc" ? av - bv : bv - av;
 	});
 }
 
 /**
- * The strategies offered above the results. Each one is a plain
- * {@link FilterState}, so applying a preset is the same as setting its filters
- * by hand, and the reader can refine it afterwards. The list is fixed in code
- * until strategies become user data.
+ * The sort after the reader activates the header of `field`. A new field
+ * sorts ascending, a second activation sorts descending, and a third removes
+ * the sort.
  */
-export const STRATEGY_PRESETS: readonly StrategyPreset[] = [
-	{
-		id: "deep-value",
-		label: "Deep value",
-		filters: { ...EMPTY_FILTERS, peMax: "12", priceToFcfMax: "12" },
-	},
-	{
-		id: "fair-price-income",
-		label: "Income at a fair price",
-		filters: { ...EMPTY_FILTERS, peMax: "20", dividendYieldMin: "2" },
-	},
-	{
-		id: "cash-rich",
-		label: "Cash-rich",
-		filters: { ...EMPTY_FILTERS, quickRatioMin: "1", currentRatioMin: "1.5" },
-	},
-	{
-		id: "beaten-down",
-		label: "Beaten down",
-		filters: {
-			...EMPTY_FILTERS,
-			nearFiftyTwoWeekLow: true,
-			downLastMonth: "3",
-		},
-	},
-];
-
-/**
- * The filters a strategy and the rail own. The masthead search is not one of
- * them, so it neither breaks a preset's match nor counts on the Filters button.
- */
-export function railFilters(filters: FilterState): FilterState {
-	return { ...filters, search: "" };
-}
-
-/**
- * A fresh copy of the preset's filters, safe to hand to React state. The
- * preset's own object is shared by every page, so it is never set directly.
- */
-export function applyPreset(preset: StrategyPreset): FilterState {
-	return { ...preset.filters };
-}
-
-/**
- * The preset whose filters equal `filters` exactly, or `null` when the reader
- * has changed the screen away from every preset. The page uses it to mark the
- * active preset button.
- */
-export function findActivePreset(filters: FilterState): StrategyPreset | null {
-	return (
-		STRATEGY_PRESETS.find((preset) =>
-			(Object.keys(EMPTY_FILTERS) as (keyof FilterState)[]).every(
-				(field) => preset.filters[field] === filters[field],
-			),
-		) ?? null
-	);
+export function nextSortConfig(
+	previous: SortConfig | null,
+	field: NumericRowField,
+): SortConfig | null {
+	if (!previous || previous.field !== field) return { field, direction: "asc" };
+	if (previous.direction === "asc") return { field, direction: "desc" };
+	return null;
 }
 
 /**
@@ -321,82 +221,59 @@ export function median(values: readonly (number | null)[]): number | null {
 }
 
 /**
- * Describes each active criterion in `filters`, in the order of the filter
- * rail (`ScreenerFilterRail`): the universe, valuation, balance sheet,
- * shareholder yield, momentum, then the signals. The filter chips and the
- * "Why it matched" list render these entries. A numeric criterion counts only
- * when it parses (see {@link isActiveNumericFilter}), the same rule
- * {@link filterStocks} and {@link countActiveFilters} apply.
+ * Names each active filter as DESIGN.md §7, "Filters", names it, in the order
+ * of that table. A ratio bound reads as a percentage, such as `≥ 20%`. An
+ * amount bound reads in short form, such as `≤ 1.5B`.
  */
 export function describeActiveFilters(
 	filters: FilterState,
 ): FilterDescription[] {
-	const descriptions: FilterDescription[] = [];
-	const addText = (field: StringFilterField, label: string) => {
-		if (filters[field] !== "") {
-			descriptions.push({ field, label, value: filters[field] });
-		}
-	};
-	const addBound = (
-		field: StringFilterField,
-		label: string,
-		format: (bound: number) => string,
-	) => {
-		if (isActiveNumericFilter(filters[field])) {
-			descriptions.push({
-				field,
-				label,
-				value: format(parseFloat(filters[field])),
-			});
-		}
-	};
+	const query = filters.search.trim();
+	const search: FilterDescription[] =
+		query === "" ? [] : [{ field: "search", label: "Search", value: query }];
+	const bounds = BOUND_FILTERS.flatMap((filter) => {
+		const bound = filters[filter.field];
+		if (bound === null) return [];
+		const sign = filter.kind === "min" ? "≥" : "≤";
+		return [
+			{
+				field: filter.field,
+				label: filter.label,
+				value: `${sign} ${formatBound(bound, filter.unit)}`,
+			},
+		];
+	});
+	return [...search, ...bounds];
+}
 
-	addText("search", "Search");
-	addText("country", "Country");
-	addText("sector", "Sector");
-	addBound("peMin", "P/E", (bound) => `≥ ${bound}`);
-	addBound("peMax", "P/E", (bound) => `≤ ${bound}`);
-	addBound("priceToFcfMax", "P/FCF", (bound) => `≤ ${bound}`);
-	addBound("priceToCashMax", "P/Cash", (bound) => `≤ ${bound}`);
-	addBound("quickRatioMin", "Quick ratio", (bound) => `≥ ${bound}`);
-	addBound("currentRatioMin", "Current ratio", (bound) => `≥ ${bound}`);
-	addBound("dividendYieldMin", "Dividend yield", (bound) => `≥ ${bound}%`);
-	addBound("buybackYieldMin", "Buyback yield", (bound) => `≥ ${bound}%`);
-	// `downLastMonth` stores "down at least N%" as N, so the bound on the 1M
-	// change is −N. Sign the result once, so a negative N reads "≤ +3%".
-	addBound(
-		"downLastMonth",
-		"1M change",
-		(bound) => `≤ ${formatSigned(-bound)}%`,
+/** Whether the name or the ticker of `row` contains the lower-case `query`. */
+function matchesSearch(row: ScreenerRow, query: string): boolean {
+	return (
+		row.name.toLowerCase().includes(query) ||
+		(row.ticker?.toLowerCase().includes(query) ?? false)
 	);
-	if (filters.nearFiftyTwoWeekLow) {
-		descriptions.push({
-			field: "nearFiftyTwoWeekLow",
-			label: "Near 52-week low",
-			value: "",
-		});
-	}
+}
 
-	return descriptions;
+/** Whether `value` meets `bound`. A `null` bound is inactive and keeps every value. */
+function isWithinBound(
+	value: number | null,
+	filter: BoundFilter,
+	bound: number | null,
+): boolean {
+	if (bound === null) return true;
+	if (value === null) return false;
+	return filter.kind === "min" ? value >= bound : value <= bound;
 }
 
 /**
- * The sort after the reader activates the header of `field`. A new column
- * sorts ascending, a second activation sorts descending, and a third removes
- * the sort.
+ * A bound in short form with a true minus: `20%`, `−2%`, `1.5B`, or `−500M`.
+ * A bound that rounds to 0 has no sign.
  */
-export function nextSortConfig(
-	previous: SortConfig | null,
-	field: keyof Stock,
-): SortConfig | null {
-	if (!previous || previous.field !== field) return { field, direction: "asc" };
-	if (previous.direction === "asc") return { field, direction: "desc" };
-	return null;
-}
-
-/** A number with an explicit sign and a true minus: `+3`, `−3`, or `0`. */
-function formatSigned(value: number): string {
-	if (value > 0) return `+${value}`;
-	if (value < 0) return `−${Math.abs(value)}`;
-	return "0";
+function formatBound(bound: number, unit: BoundFilter["unit"]): string {
+	const size =
+		unit === "ratio"
+			? `${PERCENT_FORMAT.format(Math.abs(bound) * 100)}%`
+			: AMOUNT_FORMAT.format(Math.abs(bound));
+	const roundsToZero = size === "0" || size === "0%";
+	return bound < 0 && !roundsToZero ? `−${size}` : size;
 }

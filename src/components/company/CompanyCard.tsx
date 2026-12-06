@@ -6,11 +6,11 @@ import {
 	CardContent,
 	CardDescription,
 	CardHeader,
-	CardTitle,
 } from "@/components/ui/card";
 import { COMPANY_TABS } from "@/lib/company/tabs";
 import type { TabKey } from "@/lib/company/types";
 import { cn } from "@/lib/utils";
+import { CardHeading } from "./ChartCard";
 
 /** Props for {@link CompanyCard}. */
 interface CompanyCardProps extends Omit<React.ComponentProps<"div">, "title"> {
@@ -18,7 +18,7 @@ interface CompanyCardProps extends Omit<React.ComponentProps<"div">, "title"> {
 	tab: TabKey;
 	/** The card's place in the tab, from 1, read top to bottom and then left to right. */
 	position: number;
-	/** The title without its number, such as `Buybacks Net of Shares Issued to Staff`. */
+	/** The title without its number, such as `Diluted Earnings per Share`. */
 	title: string;
 	/** The muted line under the title. It names the period, the unit and the filing. */
 	caption: React.ReactNode;
@@ -31,7 +31,7 @@ interface CompanyCardProps extends Omit<React.ComponentProps<"div">, "title"> {
 /**
  * One card of a company page tab (DESIGN.md §8 "Shared Layout", region 3).
  * The serif title carries the number `row.position`, such as
- * "4.3 Buybacks Net of Shares Issued to Staff". `actions` sit at the right of
+ * "4.3 Diluted Earnings per Share". `actions` sit at the right of
  * the title. On a phone they stack, so the "Data" button sits above the
  * "Sources" chip.
  */
@@ -56,11 +56,7 @@ function CompanyCard({
 			{...props}
 		>
 			<CardHeader>
-				<CardTitle>
-					<h2 id={titleId} className="font-serif text-xl font-normal">
-						{row}.{position} {title}
-					</h2>
-				</CardTitle>
+				<CardHeading id={titleId} number={`${row}.${position}`} title={title} />
 				<CardDescription>{caption}</CardDescription>
 				{actions && (
 					<CardAction className="flex flex-col items-end gap-2 md:flex-row md:items-center">

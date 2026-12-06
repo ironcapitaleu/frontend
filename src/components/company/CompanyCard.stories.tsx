@@ -29,7 +29,7 @@ const meta: Meta<typeof CompanyCard> = {
 	args: {
 		tab: "shareholderReturns",
 		position: 3,
-		title: "Buybacks Net of Shares Issued to Staff",
+		title: "Diluted Earnings per Share",
 		caption: "FY2016–FY2025 · USD · 10-K",
 		actions,
 		children: <div className="h-40 rounded-md bg-muted" />,
@@ -42,7 +42,7 @@ type Story = StoryObj<typeof CompanyCard>;
 /** Play test: the title carries the number 4.3, from the Shareholder returns row. */
 export const Default: Story = {
 	play: async ({ canvasElement }) => {
-		const expectedResult = "4.3 Buybacks Net of Shares Issued to Staff";
+		const expectedResult = "4.3 Diluted Earnings per Share";
 
 		const result = within(canvasElement).getByRole("heading", { level: 2 });
 

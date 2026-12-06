@@ -1,15 +1,11 @@
 // Builds the summary strip's cells from the result set and the universe. Kept
 // pure so the medians test apart from the render.
 
-import { type Stock, median } from "./screener.logic";
+import type { ScreenerRow } from "@/lib/screener/source";
 
-import {
-	type ChangeTone,
-	changeTone,
-	formatNumber,
-	formatPercent,
-	formatSignedPercent,
-} from "./format";
+import { COLUMNS, type NumberColumn } from "./ScreenerTable.logic";
+import { type ChangeTone, MISSING } from "./format";
+import { median } from "./screener.logic";
 
 /** One cell of the summary strip. */
 export interface SummaryCell {
@@ -21,48 +17,35 @@ export interface SummaryCell {
 	readonly tone: ChangeTone;
 }
 
+/** The medians of DESIGN.md §7, "Filters": a label and the column of each. */
+const SUMMARY_MEDIANS: readonly {
+	readonly label: string;
+	readonly column: NumberColumn;
+}[] = [
+	{ label: "Median growth", column: COLUMNS.revenueGrowthTtm },
+	{ label: "Median operating margin", column: COLUMNS.operatingMarginTtm },
+	{ label: "Median FCF margin", column: COLUMNS.freeCashFlowMarginTtm },
+	{ label: "Median net debt", column: COLUMNS.netDebt },
+	{ label: "Median shares, 1Y change", column: COLUMNS.sharesChange1y },
+];
+
 /**
- * The four summary cells for a result set, compared with the universe.
+ * The five summary cells for a result set, compared with the universe. Each
+ * cell reads and colors its median as the table reads and colors the column.
  * `matched` is expected to be a subset of `universe`.
  */
 export function buildSummaryCells(
-	matched: readonly Stock[],
-	universe: readonly Stock[],
+	matched: readonly ScreenerRow[],
+	universe: readonly ScreenerRow[],
 ): SummaryCell[] {
-	const medianOf = (
-		stocks: readonly Stock[],
-		pick: (stock: Stock) => number | null,
-	) => median(stocks.map(pick));
-	const change = medianOf(matched, (stock) => stock.changePercent1M);
-
-	return [
-		{
-			label: "Median P/E",
-			value: formatNumber(medianOf(matched, (stock) => stock.peRatio)),
-			universe: formatNumber(medianOf(universe, (stock) => stock.peRatio)),
-			tone: "neutral",
-		},
-		{
-			label: "Median P/FCF",
-			value: formatNumber(medianOf(matched, (stock) => stock.priceToFcf)),
-			universe: formatNumber(medianOf(universe, (stock) => stock.priceToFcf)),
-			tone: "neutral",
-		},
-		{
-			label: "Median dividend",
-			value: formatPercent(medianOf(matched, (stock) => stock.dividendYield)),
-			universe: formatPercent(
-				medianOf(universe, (stock) => stock.dividendYield),
-			),
-			tone: "neutral",
-		},
-		{
-			label: "Median 1M",
-			value: formatSignedPercent(change),
-			universe: formatSignedPercent(
-				medianOf(universe, (stock) => stock.changePercent1M),
-			),
-			tone: changeTone(change),
-		},
-	];
+	return SUMMARY_MEDIANS.map(({ label, column }) => {
+		const value = median(matched.map((row) => row[column.field]));
+		const all = median(universe.map((row) => row[column.field]));
+		return {
+			label,
+			value: value === null ? MISSING : column.format(value),
+			universe: all === null ? MISSING : column.format(all),
+			tone: value === null ? "neutral" : (column.toneOf?.(value) ?? "neutral"),
+		};
+	});
 }

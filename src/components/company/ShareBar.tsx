@@ -21,9 +21,9 @@ interface ShareBarProps
 	/** Names the whole, such as "Revenue by segment". */
 	"aria-label": string;
 	/**
-	 * At most five parts. The caller folds any parts past the fifth into one
-	 * "Other" part, since DESIGN.md §8 has only five chart colors. As a fallback
-	 * a sixth part and later reuse `chart-5`.
+	 * At most five parts. With more, the caller keeps four and folds the rest
+	 * into one "Other" part, since DESIGN.md §3 has only five chart colors. As
+	 * a fallback a sixth part and later reuse `chart-5`.
 	 */
 	parts: readonly SharePart[];
 }

@@ -14,21 +14,32 @@ import {
 	YAxis,
 } from "recharts";
 
-import { ChartContainer } from "@/components/ui/chart";
+import {
+	ChartContainer,
+	FADE_TRANSITION,
+	FADED_OPACITY,
+	SeriesLegend,
+	useSeriesFocus,
+} from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
 import type { ChartSeriesProps } from "./ChartCard";
 import { PeriodTooltip } from "./PeriodTooltip";
 import {
 	axisLabels,
+	axisLabelText,
 	type BarBox,
 	type PickedBar,
 	markSpan,
 	pickBar,
 	hasDerived,
+	NO_VALUES,
 	oldestFirst,
 	type StackPart,
+	PERIOD_GAP,
+	PERIOD_INTERVAL,
 	seriesColor,
 	stackParts,
+	type TooltipRow,
 	tooltipRows,
 	valueExtent,
 	valueTicks,
@@ -90,7 +101,11 @@ export interface PeriodBarChartProps
  * the other bars fade. The plot is one tab stop: focus and the arrow keys show
  * every series of a period, and `Escape` hides the tooltip. A change of
  * periods, series or layout also hides the tooltip that the pointer shows.
- * `ChartCard` holds it, and its "Data" table lists the same values.
+ * A chart with no value draws no plot and says so.
+ * A chart of two or more series draws a `SeriesLegend` whose entries focus a
+ * series, and the bars of the other series fade (DESIGN.md §3 "Focus").
+ * `ChartCard` holds it and its focus, and its "Data" table lists the same
+ * values.
  */
 export function PeriodBarChart({
 	periods: givenPeriods,
@@ -140,6 +155,7 @@ export function PeriodBarChart({
 		emphasizeLatest && periodIndex === latest
 			? `${patternId}-hatch-latest`
 			: `${patternId}-hatch-${seriesIndex}`;
+	const focus = useSeriesFocus(series.map(({ key }) => key));
 	const plot = React.useRef<HTMLDivElement>(null);
 	const slots = React.useRef<SlotGeometry | null>(null);
 	const [hovered, setHovered] = React.useState<HoveredBar | null>(null);
@@ -203,14 +219,34 @@ export function PeriodBarChart({
 		};
 	}, [hovered]);
 	const opacityOf = (seriesIndex: number, periodIndex: number) =>
-		hovered &&
-		(hovered.period !== periodIndex || hovered.series !== seriesIndex)
-			? FADED
-			: 1;
+		Math.min(
+			hovered &&
+				(hovered.period !== periodIndex || hovered.series !== seriesIndex)
+				? FADED
+				: 1,
+			focus.isFaded(series[seriesIndex].key) ? FADED_OPACITY : 1,
+		);
+	const rowsOf = (periodIndex: number) =>
+		tooltipRows(series, periodIndex).map((row) => ({
+			...row,
+			faded: focus.isFaded(row.key),
+		}));
 	const barsInSlot = layout === "stacked" ? 1 : series.length;
 	const tooltipOffset =
 		(barsInSlot * MAX_BAR_WIDTH + (barsInSlot - 1) * BAR_GAP) / 2 +
 		TOOLTIP_CLEARANCE;
+
+	if (rows.every(({ values }) => values.every((value) => value === null))) {
+		return (
+			<p
+				data-slot="period-bar-chart"
+				className={cn("text-sm text-muted-foreground", className)}
+				{...props}
+			>
+				{NO_VALUES}
+			</p>
+		);
+	}
 
 	return (
 		<div
@@ -218,11 +254,32 @@ export function PeriodBarChart({
 			className={cn("grid gap-3", className)}
 			{...props}
 		>
-			<Legend
-				series={series}
-				showsDerived={hasDerived(series)}
-				patternId={patternId}
-			/>
+			<SeriesLegend
+				mark="bar"
+				focus={series.length > 1 ? focus : undefined}
+				entries={
+					series.length > 1
+						? series.map(({ key, name }, index) => ({
+								key,
+								name,
+								color: seriesColor(index),
+							}))
+						: []
+				}
+			>
+				{hasDerived(series) && (
+					<li className="flex items-center gap-1.5">
+						<svg aria-hidden="true" className="size-2.5" focusable="false">
+							<rect
+								width="100%"
+								height="100%"
+								fill={`url(#${patternId}-hatch-0)`}
+							/>
+						</svg>
+						Derived quarter
+					</li>
+				)}
+			</SeriesLegend>
 			<HatchPatterns
 				id={patternId}
 				colors={[
@@ -269,10 +326,13 @@ export function PeriodBarChart({
 						<XAxis
 							dataKey="label"
 							ticks={axisLabels(periods)}
+							interval={PERIOD_INTERVAL}
+							minTickGap={PERIOD_GAP}
 							axisLine={false}
 							tickLine={false}
 							tickMargin={8}
 							tick={AXIS_TEXT}
+							tickFormatter={axisLabelText}
 						/>
 						<YAxis
 							axisLine={false}
@@ -293,7 +353,7 @@ export function PeriodBarChart({
 									barPicked={hovered !== null}
 									content={content}
 									periods={periods}
-									series={series}
+									rowsOf={rowsOf}
 								/>
 							)}
 						/>
@@ -339,7 +399,7 @@ export function PeriodBarChart({
 					</BarChart>
 				</ChartContainer>
 				{hovered && (
-					<BarTooltip hovered={hovered} periods={periods} series={series} />
+					<BarTooltip hovered={hovered} periods={periods} rowsOf={rowsOf} />
 				)}
 			</div>
 		</div>
@@ -445,11 +505,12 @@ function SlotProbe({
 function BarTooltip({
 	hovered,
 	periods,
-	series,
+	rowsOf,
 }: {
 	hovered: HoveredBar;
 	periods: ChartSeriesProps["periods"];
-	series: ChartSeriesProps["series"];
+	/** Builds the tooltip rows of a period, one per series. */
+	rowsOf: (period: number) => TooltipRow[];
 }) {
 	const right = hovered.periodRight;
 	const left = hovered.periodLeft;
@@ -463,7 +524,7 @@ function BarTooltip({
 				transform: flips ? "translateX(-100%)" : undefined,
 			}}
 			period={periods[hovered.period]}
-			rows={[tooltipRows(series, hovered.period)[hovered.series]]}
+			rows={[rowsOf(hovered.period)[hovered.series]]}
 		/>
 	);
 }
@@ -490,7 +551,7 @@ function BarMark({
 	part: StackPart | null;
 	fill: string;
 	zeroFill: string;
-	/** `1`, or less while the pointer is on another bar. */
+	/** `1`, or less while the pointer is on another bar or the legend focus fades the series. */
 	opacity: number;
 	periodIndex: number;
 	seriesIndex: number;
@@ -499,6 +560,7 @@ function BarMark({
 		"data-period": periodIndex,
 		"data-series": seriesIndex,
 		opacity,
+		className: FADE_TRANSITION,
 	};
 	const x = Number(shape.x);
 	const width = Number(shape.width);
@@ -583,50 +645,6 @@ function HatchPatterns({
 }
 
 /**
- * The legend above the plot. It names each series when the chart has two or
- * more, and adds "Derived quarter" with a hatched swatch when a derived value
- * shows. A chart of one series without a derived value has no legend.
- */
-function Legend({
-	series,
-	showsDerived,
-	patternId,
-}: {
-	series: ChartSeriesProps["series"];
-	showsDerived: boolean;
-	patternId: string;
-}) {
-	const named = series.length > 1 ? series : [];
-	if (named.length === 0 && !showsDerived) return null;
-	return (
-		<ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-			{named.map(({ key, name }, index) => (
-				<li key={key} className="flex items-center gap-1.5">
-					<span
-						aria-hidden="true"
-						className="size-2.5"
-						style={{ backgroundColor: seriesColor(index) }}
-					/>
-					{name}
-				</li>
-			))}
-			{showsDerived && (
-				<li className="flex items-center gap-1.5">
-					<svg aria-hidden="true" className="size-2.5" focusable="false">
-						<rect
-							width="100%"
-							height="100%"
-							fill={`url(#${patternId}-hatch-0)`}
-						/>
-					</svg>
-					Derived quarter
-				</li>
-			)}
-		</ul>
-	);
-}
-
-/**
  * Maps the period that the keyboard reaches onto a {@link PeriodTooltip} with
  * one row per series. It shows nothing while the pointer or a tap picks a bar.
  */
@@ -634,12 +652,13 @@ function KeyboardTooltip({
 	barPicked,
 	content,
 	periods,
-	series,
+	rowsOf,
 }: {
 	barPicked: boolean;
 	content: TooltipContentProps;
 	periods: ChartSeriesProps["periods"];
-	series: ChartSeriesProps["series"];
+	/** Builds the tooltip rows of a period, one per series. */
+	rowsOf: (period: number) => TooltipRow[];
 }) {
 	const index = Number(content.activeIndex);
 	if (
@@ -650,7 +669,5 @@ function KeyboardTooltip({
 	) {
 		return null;
 	}
-	return (
-		<PeriodTooltip period={periods[index]} rows={tooltipRows(series, index)} />
-	);
+	return <PeriodTooltip period={periods[index]} rows={rowsOf(index)} />;
 }

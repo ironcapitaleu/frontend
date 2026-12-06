@@ -1,22 +1,27 @@
-// The results table's columns and their groups. Kept apart from the
-// component so the column data tests on its own.
+// The results table's columns and their groups, and how one cell reads. Kept
+// apart from the component so the column data tests on its own.
 
-import type { Stock } from "./screener.logic";
+import type { ScreenerRow } from "@/lib/screener/source";
 
 import {
 	CHANGE_TONE_CLASS,
-	METRICS,
-	type MetricField,
+	type ChangeTone,
+	MISSING,
+	MISSING_INK,
 	changeTone,
-	formatMetric,
-	formatPrice,
-	formatSignedPercent,
+	formatAmount,
+	formatRatio,
+	formatSignedRatio,
 } from "./format";
+import type { NumericRowField } from "./screener.logic";
 
-/** A sortable number column: its header, its group, and how a cell reads. */
+/** A sortable number column: its field, its labels, and how a cell reads. */
 export interface NumberColumn {
-	readonly field: keyof Stock;
+	readonly field: NumericRowField;
+	/** The name of the column outside the table, such as on a phone card. */
 	readonly label: string;
+	/** The column header, read under the label of its group. */
+	readonly short: string;
 	/**
 	 * Names the column group that starts at this column. The column draws a
 	 * hairline on its left, and the group runs until the next named column.
@@ -24,59 +29,135 @@ export interface NumberColumn {
 	readonly group?: string;
 	/** The column width in px, for the fixed table layout. */
 	readonly width: number;
-	readonly format: (stock: Stock) => string;
-	readonly toneOf?: (stock: Stock) => string;
+	readonly format: (value: number) => string;
+	/** The tone of a value. Only a column whose color follows the sign has one. */
+	readonly toneOf?: (value: number) => ChangeTone;
 }
 
-/** A column for a key figure, labelled and formatted from {@link METRICS}. */
-function metricColumn(
-	field: MetricField,
-	width: number,
-	group?: string,
-): NumberColumn {
-	return {
-		field,
-		width,
-		label: METRICS[field].short,
-		group,
-		format: (stock) => formatMetric(stock[field], field),
-	};
+/**
+ * The default columns of DESIGN.md §7, "Columns", by field. The order of the
+ * keys is the order of the table.
+ */
+export const COLUMNS = {
+	revenueTtm: {
+		field: "revenueTtm",
+		label: "Revenue",
+		short: "Revenue",
+		group: "Size and growth",
+		width: 84,
+		format: formatAmount,
+	},
+	revenueGrowthTtm: {
+		field: "revenueGrowthTtm",
+		label: "Revenue growth",
+		short: "Growth",
+		width: 76,
+		format: formatSignedRatio,
+		toneOf: (value) => changeTone(value * 100),
+	},
+	grossMarginTtm: {
+		field: "grossMarginTtm",
+		label: "Gross margin",
+		short: "Gross",
+		group: "Margins",
+		width: 72,
+		format: formatRatio,
+	},
+	operatingMarginTtm: {
+		field: "operatingMarginTtm",
+		label: "Operating margin",
+		short: "Operating",
+		width: 88,
+		format: formatRatio,
+	},
+	netMarginTtm: {
+		field: "netMarginTtm",
+		label: "Net margin",
+		short: "Net",
+		width: 68,
+		format: formatRatio,
+	},
+	freeCashFlowTtm: {
+		field: "freeCashFlowTtm",
+		label: "Free cash flow",
+		short: "FCF",
+		group: "Cash flow",
+		width: 80,
+		format: formatAmount,
+		toneOf: changeTone,
+	},
+	freeCashFlowMarginTtm: {
+		field: "freeCashFlowMarginTtm",
+		label: "FCF margin",
+		short: "FCF margin",
+		width: 96,
+		format: formatRatio,
+	},
+	netDebt: {
+		field: "netDebt",
+		label: "Net debt",
+		short: "Net debt",
+		group: "Balance sheet",
+		width: 88,
+		format: formatAmount,
+	},
+	sharesChange1y: {
+		field: "sharesChange1y",
+		label: "Shares, 1Y change",
+		short: "1Y change",
+		group: "Shares",
+		width: 92,
+		format: formatSignedRatio,
+	},
+} as const satisfies Partial<Record<NumericRowField, NumberColumn>>;
+
+/** The number columns of the table, from left to right. */
+export const NUMBER_COLUMNS: readonly NumberColumn[] = Object.values(COLUMNS);
+
+/**
+ * The mono line under the company name: the ticker and the latest quarter
+ * end, such as `AAPL · 2026-09-26`. A missing part drops out, and a row
+ * without both reads {@link MISSING}.
+ */
+export function companyDetail(row: ScreenerRow): string {
+	const parts = [row.ticker, row.latestQuarterEnd].filter(
+		(part): part is string => part !== null,
+	);
+	return parts.length === 0 ? MISSING : parts.join(" · ");
 }
 
-export const NUMBER_COLUMNS: readonly NumberColumn[] = [
-	metricColumn("marketCap", 68, "Valuation"),
-	metricColumn("peRatio", 48),
-	metricColumn("priceToFcf", 56),
-	metricColumn("priceToCash", 60),
-	metricColumn("quickRatio", 52, "Balance sheet"),
-	metricColumn("currentRatio", 62),
-	metricColumn("dividendYield", 68, "Shareholder yield"),
-	metricColumn("buybackYield", 68),
-	{
-		field: "price",
-		width: 70,
-		label: "Price",
-		group: "Price",
-		format: (stock) => formatPrice(stock.price),
-	},
-	{
-		field: "changePercent1M",
-		width: 58,
-		label: "1M",
-		format: (stock) => formatSignedPercent(stock.changePercent1M),
-		toneOf: (stock) => CHANGE_TONE_CLASS[changeTone(stock.changePercent1M)],
-	},
-];
+/** The text of the cell of `column` in `row`, or {@link MISSING} for `null`. */
+export function cellText(column: NumberColumn, row: ScreenerRow): string {
+	const value = row[column.field];
+	return value === null ? MISSING : column.format(value);
+}
+
+/**
+ * The ink class of the cell of `column` in `row`. A missing value is dimmed.
+ * A column with a tone takes `positive` or `negative` by sign. Any other cell
+ * returns `null` and keeps the `foreground` ink of the row.
+ */
+export function cellInk(column: NumberColumn, row: ScreenerRow): string | null {
+	const value = row[column.field];
+	if (value === null) return MISSING_INK;
+	return column.toneOf ? CHANGE_TONE_CLASS[column.toneOf(value)] : null;
+}
+
+/**
+ * The accessible name of the sort button of `column`. It holds the visible
+ * header, so a reader who speaks the header text finds the button.
+ */
+export function headerName(column: NumberColumn): string {
+	return column.label.toLowerCase().includes(column.short.toLowerCase())
+		? column.label
+		: `${column.short}, ${column.label}`;
+}
 
 /** The columns before the number columns: the company. */
 export const LEADING_COLUMNS = 1;
 
-/** The columns after the number columns: the 52-week range. */
-export const TRAILING_COLUMNS = 1;
-
 /** Every column in the table. */
-export const COLUMN_COUNT =
-	LEADING_COLUMNS + NUMBER_COLUMNS.length + TRAILING_COLUMNS;
+export const COLUMN_COUNT = LEADING_COLUMNS + NUMBER_COLUMNS.length;
 
 /** One cell of the group header row: a label and how many columns it spans. */
 export interface ColumnGroup {
@@ -87,9 +168,8 @@ export interface ColumnGroup {
 /**
  * The group header row: a label and how many columns it spans. It derives from
  * the `group` names, so it always spans every column. The first group covers
- * the leading columns, and the last also covers the trailing ones. The first
- * number column must name a group, or it folds into the unlabelled leading
- * group.
+ * the leading columns. The first number column must name a group, or it folds
+ * into the unlabelled leading group.
  */
 export function columnGroups(
 	columns: readonly NumberColumn[],
@@ -101,7 +181,6 @@ export function columnGroups(
 		if (column.group) groups.push({ label: column.group, span: 1 });
 		else groups[groups.length - 1].span += 1;
 	}
-	groups[groups.length - 1].span += TRAILING_COLUMNS;
 	return groups;
 }
 

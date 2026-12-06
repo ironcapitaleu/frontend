@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { fakeStockScreenerResults } from "@/test/fixtures/stocks/fake-stock-screener-results";
-
 import {
-	MISSING,
 	changeTone,
+	formatAmount,
 	formatMarketCap,
-	formatMetric,
 	formatNumber,
 	formatPercent,
 	formatPrice,
+	formatRatio,
 	formatSignedPercent,
+	formatSignedRatio,
 } from "./format";
 
 describe("formatNumber", () => {
@@ -137,29 +136,77 @@ describe("changeTone", () => {
 	});
 });
 
-describe("formatMetric", () => {
-	const [alfa, , gamma] = fakeStockScreenerResults;
+describe("formatRatio", () => {
+	it("should read a fraction as a percentage when the value is a margin", () => {
+		const margin = 0.487856;
 
-	it("should format the figure when the stock has it", () => {
-		const expectedResult = "1.0%";
+		const expectedResult = "48.8%";
 
-		const result = formatMetric(alfa.dividendYield, "dividendYield");
+		const result = formatRatio(margin);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("formatSignedRatio", () => {
+	it("should read a fraction as a signed percentage when the value is a gain", () => {
+		const growth = 0.150598;
+
+		const expectedResult = "+15.1%";
+
+		const result = formatSignedRatio(growth);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("formatAmount", () => {
+	it("should write billions with one decimal when the amount is large", () => {
+		const revenue = 59_957_000_000;
+
+		const expectedResult = "60.0B";
+
+		const result = formatAmount(revenue);
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should format a zero figure when the figure is zero", () => {
-		const expectedResult = "0.0%";
+	it("should write the amount with one decimal when it is under one thousand", () => {
+		const amount = 500;
 
-		const result = formatMetric(0, "dividendYield");
+		const expectedResult = "500.0";
+
+		const result = formatAmount(amount);
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should read as the missing mark when the figure is absent", () => {
-		const expectedResult = MISSING;
+	it("should write trillions with one decimal when the amount is very large", () => {
+		const amount = 2_340_000_000_000;
 
-		const result = formatMetric(gamma.peRatio, "peRatio");
+		const expectedResult = "2.3T";
+
+		const result = formatAmount(amount);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write a true minus when the amount is negative", () => {
+		const freeCashFlow = -46_892_000_000;
+
+		const expectedResult = "−46.9B";
+
+		const result = formatAmount(freeCashFlow);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should print no sign when a negative amount rounds to zero", () => {
+		const amount = -0.04;
+
+		const expectedResult = "0.0";
+
+		const result = formatAmount(amount);
 
 		expect(result).toBe(expectedResult);
 	});

@@ -1,131 +1,49 @@
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { EMPTY_FILTERS, describeActiveFilters } from "./screener.logic";
-import { fakeStockScreenerResults } from "@/test/fixtures/stocks/fake-stock-screener-results";
+import {
+	GOLD_SCREENER_ROWS,
+	makeScreenerRow,
+} from "@/test/fixtures/screener/screener-rows";
 import { render, screen } from "@/test/render";
 
-import {
-	CompanyPreview,
-	describeRangePosition,
-	matchValue,
-} from "./CompanyPreview";
+import { CompanyPreview, identityLine } from "./CompanyPreview";
 
-const [alfa, , gamma] = fakeStockScreenerResults;
+const apple = GOLD_SCREENER_ROWS[0];
 
-describe("matchValue", () => {
-	it("should pair each active filter with the stock's own value when several are set", () => {
-		const reasons = describeActiveFilters({
-			...EMPTY_FILTERS,
-			country: "US",
-			peMax: "25",
-			dividendYieldMin: "0.5",
-			downLastMonth: "2",
-			nearFiftyTwoWeekLow: true,
-		});
+describe("identityLine", () => {
+	it("should name the ticker, the CIK, and the end of the TTM period when the row has all three", () => {
+		const row = apple;
 
-		const expectedResult = ["US", "20.0", "1.0%", "−5.0%", "Yes"];
+		const expectedResult = "AAPL · CIK 0000320193 · TTM to 2026-09-26";
 
-		const result = reasons.map((reason) => matchValue(alfa, reason));
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should pair every other filter with the stock's own value when those are set", () => {
-		const reasons = describeActiveFilters({
-			...EMPTY_FILTERS,
-			search: "alf",
-			sector: "Technology",
-			peMin: "10",
-			priceToFcfMax: "20",
-			priceToCashMax: "12",
-			quickRatioMin: "1",
-			currentRatioMin: "1",
-			buybackYieldMin: "1",
-		});
-
-		const expectedResult = [
-			"ALFA",
-			"Technology",
-			"20.0",
-			"15.0",
-			"10.0",
-			"1.20",
-			"1.50",
-			"2.0%",
-		];
-
-		const result = reasons.map((reason) => matchValue(alfa, reason));
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should show the name when the search matched the name and not the symbol", () => {
-		const [reason] = describeActiveFilters({
-			...EMPTY_FILTERS,
-			search: "holdings",
-		});
-
-		const expectedResult = "Gamma Holdings";
-
-		const result = matchValue(gamma, reason);
-
-		expect(result).toBe(expectedResult);
-	});
-});
-
-describe("describeRangePosition", () => {
-	it("should state the distance above the low when the price is above it", () => {
-		const expectedResult = "Trading 11% above its 52-week low.";
-
-		const result = describeRangePosition(alfa);
+		const result = identityLine(row);
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should say the price is at the low when it is not above it", () => {
-		const expectedResult = "Trading at its 52-week low.";
+	it("should leave out the ticker and the period when the row has neither", () => {
+		const row = makeScreenerRow({
+			cik: "0000000007",
+			ticker: null,
+			latestQuarterEnd: null,
+		});
 
-		const result = describeRangePosition({ ...alfa, price: 90 });
+		const expectedResult = "CIK 0000000007";
 
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should say the low is not available when the low is zero", () => {
-		const expectedResult = "The 52-week low is not available.";
-
-		const result = describeRangePosition({ ...alfa, weekLow52: 0 });
+		const result = identityLine(row);
 
 		expect(result).toBe(expectedResult);
 	});
 });
 
 describe("CompanyPreview", () => {
-	it("should list the stock's value for each active filter when it opens", () => {
-		render(
-			<CompanyPreview
-				stock={alfa}
-				filters={{ ...EMPTY_FILTERS, peMax: "25" }}
-				hasCompanyPage
-				open
-				onOpenChange={() => {}}
-			/>,
-		);
-
-		const expectedResult = "P/E20.0≤ 25";
-
-		const result = screen.getByRole("listitem").textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
 	it("should ask to close when the reader presses the close button", async () => {
 		const user = userEvent.setup();
 		const onOpenChange = vi.fn();
 		render(
 			<CompanyPreview
-				stock={alfa}
-				filters={EMPTY_FILTERS}
+				row={apple}
 				hasCompanyPage
 				open
 				onOpenChange={onOpenChange}
@@ -140,11 +58,10 @@ describe("CompanyPreview", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should render no dialog when no stock is given", () => {
+	it("should render no dialog when no row is given", () => {
 		render(
 			<CompanyPreview
-				stock={null}
-				filters={EMPTY_FILTERS}
+				row={null}
 				hasCompanyPage={false}
 				open
 				onOpenChange={() => {}}
@@ -159,18 +76,17 @@ describe("CompanyPreview", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should link to the company page when the stock has one", () => {
+	it("should link to the company page when the company has one", () => {
 		render(
 			<CompanyPreview
-				stock={alfa}
-				filters={EMPTY_FILTERS}
+				row={apple}
 				hasCompanyPage
 				open
 				onOpenChange={() => {}}
 			/>,
 		);
 
-		const expectedResult = "/companies/ALFA";
+		const expectedResult = "/companies/AAPL";
 
 		const result = screen
 			.getByRole("link", { name: "Open company page" })
@@ -179,11 +95,10 @@ describe("CompanyPreview", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show the company page as unavailable, not as a link, when the stock has no page", () => {
+	it("should show the company page as unavailable, not as a link, when the company has no page", () => {
 		render(
 			<CompanyPreview
-				stock={alfa}
-				filters={EMPTY_FILTERS}
+				row={apple}
 				hasCompanyPage={false}
 				open
 				onOpenChange={() => {}}
@@ -203,6 +118,28 @@ describe("CompanyPreview", () => {
 			description: document.getElementById(
 				button.getAttribute("aria-describedby") ?? "",
 			)?.textContent,
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show a disabled button with no caption when it is not known yet whether the company has a page", () => {
+		render(
+			<CompanyPreview
+				row={apple}
+				hasCompanyPage={null}
+				open
+				onOpenChange={() => {}}
+			/>,
+		);
+
+		const expectedResult = { link: null, disabled: true, caption: null };
+
+		const button = screen.getByRole("button", { name: "Open company page" });
+		const result = {
+			link: screen.queryByRole("link", { name: "Open company page" }),
+			disabled: button.hasAttribute("disabled"),
+			caption: screen.queryByText("Company page coming soon"),
 		};
 
 		expect(result).toEqual(expectedResult);

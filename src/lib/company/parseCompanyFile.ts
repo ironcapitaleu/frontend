@@ -182,7 +182,7 @@ function readCompany(file: Record<string, unknown>): CompanyProfile {
 		cik: readString(company.cik, "company.cik"),
 		name: readString(company.name, "company.name"),
 		tickers: readArray(company.tickers, "company.tickers", readString),
-		currency: readString(company.currency, "company.currency"),
+		currency: readCurrencyCode(company.currency, "company.currency"),
 		fiscalYearEndMonth: nullable(readMonth)(
 			company.fiscal_year_end_month,
 			"company.fiscal_year_end_month",
@@ -394,6 +394,18 @@ function readString(value: unknown, path: string): string {
 		throw new InvalidCompanyFile(path, "text");
 	}
 	return value;
+}
+
+/**
+ * Reads an ISO 4217 code, such as `USD`. `Intl.NumberFormat` throws on a code
+ * of another shape, so the file fails here and not in a chart.
+ */
+function readCurrencyCode(value: unknown, path: string): string {
+	const code = readString(value, path);
+	if (!/^[A-Z]{3}$/.test(code)) {
+		throw new InvalidCompanyFile(path, "a three-letter currency code");
+	}
+	return code;
 }
 
 function readNumber(value: unknown, path: string): number {

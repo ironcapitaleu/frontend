@@ -1,0 +1,296 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
+
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { OverviewPanel } from "./OverviewPanel";
+
+const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
+const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+
+/** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
+const VIEWPORTS = {
+	phone: {
+		name: "Phone",
+		styles: { width: "390px", height: "844px" },
+		type: "mobile",
+	},
+	desktop: {
+		name: "Desktop",
+		styles: { width: "1280px", height: "1024px" },
+		type: "desktop",
+	},
+} as const;
+
+const desktop = { viewport: { value: "desktop", isRotated: false } };
+const phone = { viewport: { value: "phone", isRotated: false } };
+
+/**
+ * Overview cards 1.1 to 1.7 on the gold company files, in the annual and the
+ * quarterly view. Each case shows in both themes at 1280 px and at 390 px.
+ */
+const meta: Meta<typeof OverviewPanel> = {
+	title: "Pages/CompanyPage/OverviewPanel",
+	component: OverviewPanel,
+	tags: ["autodocs"],
+	args: {
+		tab: COMPANY_TABS[0],
+		file: apple,
+		period: "annual",
+		periodSwitch: null,
+	},
+	parameters: { viewport: { options: VIEWPORTS } },
+	decorators: [
+		(Story) => (
+			<div className="p-4">
+				<Story />
+			</div>
+		),
+	],
+};
+
+export default meta;
+type Story = StoryObj<typeof OverviewPanel>;
+
+/** Waits until the margins of card 1.2 have chosen whether their end labels fit, and returns the choice. */
+function endLabelChoice(canvasElement: HTMLElement): Promise<string> {
+	const card = within(canvasElement).getByRole("region", {
+		name: "1.2 Margins",
+	});
+	return waitFor(() => {
+		const choice = card
+			.querySelector('[data-slot="end-labels"]')
+			?.getAttribute("data-fits");
+		if (!choice) throw new Error("The end labels have not chosen yet");
+		return choice;
+	});
+}
+
+/** Play test: Apple by fiscal year at 1280 px, in the light theme. The card titles are those of DESIGN.md §8. */
+export const AppleAnnual: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"1.1 Revenue and Net Income",
+			"1.2 Margins",
+			"1.3 Revenue Growth",
+			"1.4 Free Cash Flow Against Shareholder Returns",
+			"1.5 Cash and Investments Against Long-Term Debt",
+			"1.6 Shares Outstanding",
+			"1.7 Research and Development",
+		];
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple by fiscal year at 1280 px, in the dark theme. Card 1.2
+ * takes one column, and its lines carry their end labels.
+ */
+export const AppleAnnualDark: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "true";
+
+		const result = await endLabelChoice(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple by fiscal year at 390 px, in the light theme. The end
+ * labels of card 1.2 take more than a third of the chart width, so none shows.
+ */
+export const AppleAnnualOnPhone: Story = {
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "false";
+
+		const result = await endLabelChoice(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Apple by fiscal year at 390 px, in the dark theme. */
+export const AppleAnnualOnPhoneDark: Story = {
+	globals: { ...phone, theme: "dark" },
+};
+
+/**
+ * Play test: Apple's latest 20 quarters at 1280 px, in the light theme. Cards
+ * 1.1 to 1.4 and 1.7 draw derived quarters, so each of their legends names
+ * "Derived quarter". The balance sheet of card 1.5 and the shares of card 1.6
+ * hold no derived quarter.
+ */
+export const AppleQuarterly: Story = {
+	args: { period: "quarterly" },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = 5;
+
+		const result = (
+			await within(canvasElement).findAllByText("Derived quarter")
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Apple's latest 20 quarters at 1280 px, in the dark theme. */
+export const AppleQuarterlyDark: Story = {
+	args: { period: "quarterly" },
+	globals: { ...desktop, theme: "dark" },
+};
+
+/** Apple's latest 20 quarters at 390 px, in the light theme. */
+export const AppleQuarterlyOnPhone: Story = {
+	args: { period: "quarterly" },
+	globals: { ...phone, theme: "light" },
+};
+
+/** Apple's latest 20 quarters at 390 px, in the dark theme. */
+export const AppleQuarterlyOnPhoneDark: Story = {
+	args: { period: "quarterly" },
+	globals: { ...phone, theme: "dark" },
+};
+
+/**
+ * Play test: NVIDIA by fiscal year at 1280 px, in the light theme. The note
+ * under card 1.6 names both splits.
+ */
+export const Nvidia: Story = {
+	args: { file: nvidia },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.6 Shares Outstanding",
+		});
+
+		const expectedResult =
+			"Values before the 4-for-1 split of 2021 and the 10-for-1 split of 2024 are restated on the new basis.";
+
+		const result = card.querySelector('[data-slot="chart-note"]')?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: NVIDIA by fiscal year at 1280 px, in the dark theme. The file
+ * holds no long-term debt for FY2014 to FY2019, so card 1.5 draws no debt bar
+ * in those years.
+ */
+export const NvidiaDark: Story = {
+	args: { file: nvidia },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.5 Cash and Investments Against Long-Term Debt",
+		});
+
+		const expectedResult = ["6", "7", "8", "9", "10", "11", "12"];
+
+		const result = await waitFor(() => {
+			const periods = [
+				...card.querySelectorAll('[data-mark][data-series="1"]'),
+			].map((mark) => mark.getAttribute("data-period"));
+			if (periods.length === 0) throw new Error("No debt bar has drawn yet");
+			return periods;
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** NVIDIA by fiscal year at 390 px, in the light theme. */
+export const NvidiaOnPhone: Story = {
+	args: { file: nvidia },
+	globals: { ...phone, theme: "light" },
+};
+
+/** NVIDIA by fiscal year at 390 px, in the dark theme. */
+export const NvidiaOnPhoneDark: Story = {
+	args: { file: nvidia },
+	globals: { ...phone, theme: "dark" },
+};
+
+/**
+ * Play test: Amazon by fiscal year at 1280 px, in the light theme. Revenue
+ * growth needs the year before, so FY2014, the first year, draws no bar.
+ */
+export const Amazon: Story = {
+	args: { file: amazon },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.3 Revenue Growth",
+		});
+
+		const expectedResult = [
+			"1",
+			"2",
+			"3",
+			"4",
+			"5",
+			"6",
+			"7",
+			"8",
+			"9",
+			"10",
+			"11",
+		];
+
+		const result = await waitFor(() => {
+			const periods = [...card.querySelectorAll("[data-mark]")].map((mark) =>
+				mark.getAttribute("data-period"),
+			);
+			if (periods.length === 0) throw new Error("No bar has drawn yet");
+			return periods;
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Amazon by fiscal year at 1280 px, in the dark theme. Amazon
+ * reports no R&D expense, so card 1.7 draws no plot and says so.
+ */
+export const AmazonDark: Story = {
+	args: { file: amazon },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.7 Research and Development",
+		});
+
+		const expectedResult = "The company file holds no values for this chart.";
+
+		const result = card.querySelector(
+			'[data-slot="period-line-chart"]',
+		)?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Amazon by fiscal year at 390 px, in the light theme. */
+export const AmazonOnPhone: Story = {
+	args: { file: amazon },
+	globals: { ...phone, theme: "light" },
+};
+
+/** Amazon by fiscal year at 390 px, in the dark theme. */
+export const AmazonOnPhoneDark: Story = {
+	args: { file: amazon },
+	globals: { ...phone, theme: "dark" },
+};

@@ -9,6 +9,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
+import { SeriesFocusProvider, useSeriesFocus } from "@/components/ui/chart";
 import {
 	Table,
 	TableBody,
@@ -90,6 +91,8 @@ export interface ChartCardProps
 	title: string;
 	/** The muted line under the title. It names the periods and the unit. */
 	caption: React.ReactNode;
+	/** A muted line under the chart and the table, such as the stock splits behind the values. */
+	note?: React.ReactNode;
 	/** The chart that the card shows until the reader presses "Data". */
 	chart: React.ReactNode;
 	/** The periods and the series that the chart draws. The "Data" table lists them. */
@@ -100,15 +103,29 @@ export interface ChartCardProps
 	showsTable?: boolean;
 	/** Called with the new choice when the reader presses the button. */
 	onShowsTableChange?: (showsTable: boolean) => void;
+	/**
+	 * The keys of the focused series. Leave it and `onFocusChange` out, and the
+	 * card follows the focus of an outer `SeriesFocusProvider`, or keeps the
+	 * focus itself when no provider holds one.
+	 */
+	focus?: readonly string[];
+	/**
+	 * Called with the new focus when the reader changes it in the legend. With
+	 * it, the card keeps its own focus and leaves an outer `SeriesFocusProvider`.
+	 */
+	onFocusChange?: (focus: string[]) => void;
 }
 
 /**
  * The card of a chart (DESIGN.md §3 "Charts" and §8 "Shared Layout"). The 2 px
  * rule opens it, and the serif title and the muted caption follow. The "Data"
  * button at the right of the title swaps the chart for a table of the same
- * values, and then reads "Chart". The table has one row per series and one
- * column per period, newest first. A missing value is a dimmed `—`, and a
- * derived value takes a dotted underline. The card keeps the choice while it
+ * values, and then reads "Chart". A muted `note` under the chart or the table
+ * names what the values rest on, such as a stock split. The table has one row
+ * per series and one column per period, newest first. A missing value is a dimmed `—`, and a
+ * derived value takes a dotted underline. The card holds the focus of the
+ * legend (DESIGN.md §3 "Focus") for its chart and its table, where the rows of
+ * a faded series take `muted-foreground`. The card keeps the choice while it
  * stays mounted. A page that unmounts its cards, such as on a tab switch, holds
  * the choice in `showsTable` so that it lasts until the page reloads.
  */
@@ -116,11 +133,14 @@ export function ChartCard({
 	number,
 	title,
 	caption,
+	note,
 	chart,
 	data,
 	actions,
 	showsTable: controlledShowsTable,
 	onShowsTableChange,
+	focus,
+	onFocusChange,
 	className,
 	...props
 }: ChartCardProps) {
@@ -141,11 +161,7 @@ export function ChartCard({
 			{...props}
 		>
 			<CardHeader>
-				<CardTitle>
-					<h2 id={titleId} className="font-serif text-xl font-normal">
-						{number ? `${number} ${title}` : title}
-					</h2>
-				</CardTitle>
+				<CardHeading id={titleId} number={number} title={title} />
 				<CardDescription>{caption}</CardDescription>
 				<CardAction className="flex items-center gap-2">
 					<Button
@@ -162,13 +178,50 @@ export function ChartCard({
 				</CardAction>
 			</CardHeader>
 			<CardContent id={contentId}>
-				{showsTable ? (
-					<ChartDataTable table={toDataTable(data)} labelledBy={titleId} />
-				) : (
-					chart
-				)}
+				<SeriesFocusProvider
+					keys={data.series.map(({ key }) => key)}
+					focus={focus}
+					onFocusChange={onFocusChange}
+				>
+					{showsTable ? (
+						<ChartDataTable table={toDataTable(data)} labelledBy={titleId} />
+					) : (
+						chart
+					)}
+				</SeriesFocusProvider>
 			</CardContent>
+			{note ? (
+				<p data-slot="chart-note" className="text-xs text-muted-foreground">
+					{note}
+				</p>
+			) : null}
 		</Card>
+	);
+}
+
+/**
+ * The numbered serif title of a company card, such as `3.3 Latest Fiscal Year
+ * by Segment` (DESIGN.md §8 "Shared Layout"). `ChartCard`, `CompanyCard` and
+ * a card that is a table use it.
+ */
+export function CardHeading({
+	id,
+	number,
+	title,
+}: {
+	/** The id that the region of the card names itself by. */
+	id: string;
+	/** The card number, such as `4.3`. With no number, the title stands alone. */
+	number?: string;
+	/** The title without its number. */
+	title: string;
+}) {
+	return (
+		<CardTitle>
+			<h2 id={id} className="font-serif text-xl font-normal">
+				{number ? `${number} ${title}` : title}
+			</h2>
+		</CardTitle>
 	);
 }
 
@@ -210,6 +263,7 @@ function ChartDataTable({
 	table: DataTable;
 	labelledBy: string;
 }) {
+	const focus = useSeriesFocus(table.rows.map(({ key }) => key));
 	return (
 		<Table aria-labelledby={labelledBy}>
 			<TableHeader>
@@ -230,8 +284,19 @@ function ChartDataTable({
 			</TableHeader>
 			<TableBody>
 				{table.rows.map((row) => (
-					<TableRow key={row.key}>
-						<TableHead scope="row" className={cn(FIRST_COLUMN, "font-normal")}>
+					<TableRow
+						key={row.key}
+						data-faded={focus.isFaded(row.key) || undefined}
+						className={cn(focus.isFaded(row.key) && "text-muted-foreground")}
+					>
+						<TableHead
+							scope="row"
+							className={cn(
+								FIRST_COLUMN,
+								"font-normal",
+								focus.isFaded(row.key) && "text-muted-foreground",
+							)}
+						>
 							{row.name}
 						</TableHead>
 						{row.cells.map((cell, index) => (
@@ -249,7 +314,12 @@ function ChartDataTable({
 	);
 }
 
-function DataCellText({ cell }: { cell: DataCell }) {
+/**
+ * Writes one cell of a table of figures. A missing value is a dimmed `—`,
+ * and a derived value takes a dotted underline. A screen reader hears "no
+ * value" or ", derived".
+ */
+export function DataCellText({ cell }: { cell: DataCell }) {
 	if (cell.kind === "missing") {
 		return (
 			<>

@@ -1,5 +1,4 @@
 import * as React from "react";
-import { Link } from "react-router";
 
 import { ChartActions } from "@/components/company/ChartActions";
 import { CompanyCard, CompanyCardGrid } from "@/components/company/CompanyCard";
@@ -36,7 +35,6 @@ import type {
 	Profile,
 	Series,
 } from "@/lib/company/types";
-import { COMPANY_TABS, tabPath } from "@/lib/company/tabs";
 import type { Ticker } from "@/lib/domain/ticker";
 import { cn } from "@/lib/utils";
 import { ChecksByArea } from "./ChecksByArea";
@@ -54,12 +52,6 @@ import {
 
 /** Card 1.2 draws the last ten fiscal years, as `MiniBarChart` does. */
 const TEN_YEARS = 10;
-
-/**
- * The Relationships tab, which card 1.6 links to. It is found by its key, so
- * the tab table stays the one place that spells its URL.
- */
-const RELATIONSHIPS = COMPANY_TABS.find(({ key }) => key === "relationships");
 
 /**
  * The Overview tab of the company page (DESIGN.md §8 "Overview"). It draws
@@ -221,20 +213,10 @@ export function OverviewTab({ ticker }: { ticker: Ticker }) {
 			>
 				<Loaded state={overview} what="ownership split">
 					{({ data }) => (
-						<div className="flex flex-col gap-4">
-							<ShareBar
-								aria-label="Ownership split"
-								parts={ownershipParts(data, "overview")}
-							/>
-							{RELATIONSHIPS && (
-								<Link
-									to={tabPath(ticker.value, RELATIONSHIPS)}
-									className="inline-flex min-h-11 items-center self-start text-primary underline underline-offset-4 md:min-h-0"
-								>
-									See the funds and insiders on Relationships
-								</Link>
-							)}
-						</div>
+						<ShareBar
+							aria-label="Ownership split"
+							parts={ownershipParts(data, "overview")}
+						/>
 					)}
 				</Loaded>
 			</CompanyCard>

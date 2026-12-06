@@ -186,7 +186,6 @@ export type MetricKey =
 	| "priceToEarningsAtYearEnd"
 	| "priceToEarningsMedian10y"
 	| "freeCashFlow"
-	| "dividendsToFreeCashFlow"
 	| "freeCashFlowYield"
 	| "priceToFreeCashFlow"
 	| "priceToBook"
@@ -202,9 +201,7 @@ export type MetricKey =
 	| "enterpriseValueToEbitMedian10y"
 	| "earningsYield"
 	| "earningsYieldAtYearEnd"
-	| "freeCashFlowYieldAtYearEnd"
-	| "dividendYieldAtYearEnd"
-	| "buybackYieldAtYearEnd";
+	| "freeCashFlowYieldAtYearEnd";
 
 /** The quartiles of one metric over the company's peer group. */
 export interface SectorBenchmark {
@@ -447,19 +444,26 @@ export type CompletedSections = CompanySections & {
 export type TabKey =
 	| "overview"
 	| "financials"
-	| "valuation"
+	| "segments"
 	| "shareholderReturns"
-	| "relationships"
-	| "management"
 	| "filings";
+
+/**
+ * Names one tab of the sample data: a tab of the page, or a tab that waits for
+ * data (DESIGN.md §8 "Waits for Data"). The blocks of the sample data name it.
+ */
+export type SampleTabKey =
+	| TabKey
+	| "valuation"
+	| "relationships"
+	| "management";
 
 /**
  * Names one chart, table or check card of a tab. It is a code key, so a card
  * title can change. This list holds the blocks of the Overview and Financials
  * tabs, the Shareholder returns block that only the printed Overview shows,
- * the Valuation blocks built so far, the Shareholder returns blocks built so
- * far, the Relationships blocks and the Management blocks built so far. Each
- * later tab adds its own keys.
+ * the Valuation blocks built so far, the Relationships blocks and the
+ * Management blocks built so far. Each later tab adds its own keys.
  */
 export type BlockKey =
 	| "business"
@@ -479,11 +483,6 @@ export type BlockKey =
 	| "valuationRatios"
 	| "yieldsAgainstTreasury"
 	| "ratioFormulas"
-	| "dividendPerShare"
-	| "dividendsAgainstFreeCashFlow"
-	| "buybacksNetOfStaffShares"
-	| "shareCount"
-	| "totalShareholderYield"
 	| "largestFunds"
 	| "insiders"
 	| "ownershipSplit"
@@ -503,7 +502,7 @@ export type FigureKind = "company" | "sector";
 
 /** Names the figures of one kind that one block draws. */
 export interface FigureGroupRef {
-	readonly tab: TabKey;
+	readonly tab: SampleTabKey;
 	readonly block: BlockKey;
 	/** Display copy only. No function reads it to decide. */
 	readonly label: string;

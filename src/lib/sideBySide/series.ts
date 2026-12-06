@@ -26,6 +26,8 @@ export interface ComparisonCompany {
 	readonly currency: string;
 	/** The month in which the fiscal year ends, `1` to `12`. */
 	readonly fiscalYearEndMonth: Nullable<number>;
+	/** The day of the gold build that wrote the file. */
+	readonly asOf: IsoDate;
 	/** The series of each metric, for the annual and for the quarterly view. */
 	readonly series: Readonly<Record<SideBySidePeriod, MetricSeries>>;
 }
@@ -74,6 +76,7 @@ export function toComparisonCompany(
 		name: company.name,
 		currency: company.currency,
 		fiscalYearEndMonth: company.fiscalYearEndMonth,
+		asOf: company.asOf,
 		series: {
 			annual: toMetricSeries(
 				financials.annual,

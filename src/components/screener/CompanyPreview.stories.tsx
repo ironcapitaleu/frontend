@@ -2,20 +2,21 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
-import { EMPTY_FILTERS, STRATEGY_PRESETS } from "./screener.logic";
-import { fakeStockScreenerResults } from "@/test/fixtures/stocks/fake-stock-screener-results";
+import {
+	GOLD_SCREENER_ROWS,
+	SPARSE_SCREENER_ROW,
+} from "@/test/fixtures/screener/screener-rows";
 
 import { CompanyPreview } from "./CompanyPreview";
 
-const beta = fakeStockScreenerResults[1];
+const microsoft = GOLD_SCREENER_ROWS[1];
 
 /**
  * The company preview opens as a right `Sheet` when the reader selects a
- * result. The company name is the sheet's serif title. The "Why it matched"
- * list pairs each active filter with the company's own value, and the key
- * figures sit in a two-column grid. The footer links to the company page. A
- * company without a page shows the button disabled, with "Company page coming
- * soon" below it.
+ * result. The company name is the sheet's serif title, above a mono line
+ * with the ticker, the CIK, and the end of the TTM period. The footer links to
+ * the company page. A company without a page shows the button disabled, with
+ * "Company page coming soon" below it.
  *
  * Each story renders the sheet open. A router backs the footer link.
  */
@@ -39,15 +40,13 @@ const meta: Meta<typeof CompanyPreview> = {
 		),
 	],
 	args: {
-		stock: beta,
-		filters: STRATEGY_PRESETS[1].filters,
+		row: microsoft,
 		hasCompanyPage: true,
 		open: true,
 		onOpenChange: fn(),
 	},
 	argTypes: {
-		stock: { control: { disable: true } },
-		filters: { control: { disable: true } },
+		row: { control: { disable: true } },
 		onOpenChange: { control: { disable: true } },
 	},
 };
@@ -55,16 +54,15 @@ const meta: Meta<typeof CompanyPreview> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** BETA under the "Income at a fair price" preset. */
+/** Microsoft, a gold fixture company. */
 export const Open: Story = {};
 
-/** A company with a page. The footer link opens `/companies/BETA`. */
+/** A company with a page. The footer link opens `/companies/MSFT`. */
 export const WithCompanyPage: Story = {
-	args: { filters: EMPTY_FILTERS },
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 
-		const expectedResult = "/companies/BETA";
+		const expectedResult = "/companies/MSFT";
 
 		const link = await page.findByRole("link", { name: "Open company page" });
 		const result = link.getAttribute("href");
@@ -96,20 +94,47 @@ export const WithoutCompanyPage: Story = {
 	},
 };
 
-/** No filter is active, so the list says every company matches. */
-export const WithoutFilters: Story = {
-	args: { filters: EMPTY_FILTERS },
+/**
+ * It is not known yet whether the company has a page. The button is disabled
+ * and has no caption, so the preview makes no claim about the page.
+ */
+export const CheckingCompanyPage: Story = {
+	args: { hasCompanyPage: null },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+
+		const expectedResult = { disabled: true, caption: null };
+
+		const button = await page.findByRole("button", {
+			name: "Open company page",
+		});
+		const result = {
+			disabled: button.hasAttribute("disabled"),
+			caption: page.queryByText("Company page coming soon"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
-/** GAMMA, with most figures missing. Each reads as a dimmed dash. */
-export const WithMissingFigures: Story = {
-	args: { stock: fakeStockScreenerResults[2], filters: EMPTY_FILTERS },
+/**
+ * A made-up company without a ticker or a quarter end. The mono line names the
+ * CIK only, and the company has no page.
+ */
+export const WithoutTicker: Story = {
+	args: {
+		row: { ...SPARSE_SCREENER_ROW, ticker: null, latestQuarterEnd: null },
+		hasCompanyPage: false,
+	},
 };
 
 /** A long company name wraps before the close button instead of running beneath it. */
 export const LongName: Story = {
 	args: {
-		stock: { ...beta, name: "Beta Industries Holdings and Energy Group" },
+		row: {
+			...microsoft,
+			name: "Microsoft Corporation Holdings and Cloud Services Group",
+		},
 	},
 };
 
@@ -125,7 +150,7 @@ export const Mobile: Story = {
 export const ClosesWithEscape: Story = {
 	play: async ({ args, canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
-		const dialog = await page.findByRole("dialog", { name: beta.name });
+		const dialog = await page.findByRole("dialog", { name: microsoft.name });
 		const onOpenChange = args.onOpenChange as ReturnType<typeof fn>;
 
 		const expectedResult = { focusInside: true, closeRequest: false };

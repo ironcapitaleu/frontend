@@ -3,17 +3,24 @@ import { describe, expect, it } from "vitest";
 import type { ChartSeries } from "./ChartCard";
 import {
 	axisLabels,
+	axisLabelText,
+	endLabelsFit,
 	hasDerived,
+	lineRuns,
 	markSpan,
+	nearestLine,
+	offScale,
 	oldestFirst,
 	type PickInput,
 	periodMonths,
 	pickBar,
+	restingMarkers,
 	seriesColor,
 	stackParts,
 	tooltipRows,
 	valueExtent,
 	valueTicks,
+	withinBounds,
 } from "./periodChart";
 
 const billions = (value: number) => `$${(value / 1e9).toFixed(1)}B`;
@@ -179,6 +186,32 @@ describe("tooltipRows", () => {
 	});
 });
 
+describe("axisLabelText", () => {
+	it("should write the fiscal year with two digits when the label is a fiscal year", () => {
+		const expectedResult = "FY25";
+
+		const result = axisLabelText("FY2025");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write the fiscal year alone when the label is a quarter", () => {
+		const expectedResult = "FY22";
+
+		const result = axisLabelText("Q4 FY2022");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the label when it names no fiscal year", () => {
+		const expectedResult = "2025";
+
+		const result = axisLabelText("2025");
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
 describe("axisLabels", () => {
 	it("should print every label when the periods are fiscal years", () => {
 		const periods = [
@@ -230,6 +263,22 @@ describe("valueTicks", () => {
 		const expectedResult = [-0.1, -0.05, 0];
 
 		const result = valueTicks(-0.09, -0.02);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should span the values alone when the ticks need not hold zero", () => {
+		const expectedResult = [21e9, 22e9, 23e9, 24e9, 25e9, 26e9];
+
+		const result = valueTicks(21.56e9, 25.064e9, 4, false);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold zero when the ticks need not hold zero and every value is the same", () => {
+		const expectedResult = [0, 0.1, 0.2, 0.3];
+
+		const result = valueTicks(0.3, 0.3, 4, false);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -422,5 +471,288 @@ describe("markSpan", () => {
 		const result = markSpan({ ...base, y: 100, height: 0, value: 0 });
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("lineRuns", () => {
+	it("should break the line when a value is missing", () => {
+		const points = [{ value: 1 }, { value: 2 }, { value: null }, { value: 4 }];
+
+		const expectedResult = [
+			{ first: 0, last: 1 },
+			{ first: 3, last: 3 },
+		];
+
+		const result = lineRuns(points);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep one run when a reported zero sits between two values", () => {
+		const points = [{ value: 1 }, { value: 0 }, { value: 2 }];
+
+		const expectedResult = [{ first: 0, last: 2 }];
+
+		const result = lineRuns(points);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("restingMarkers", () => {
+	it("should mark only the latest value when every value is reported", () => {
+		const points = [{ value: 1 }, { value: 2 }, { value: 3 }];
+
+		const expectedResult = [2];
+
+		const result = restingMarkers(points);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark the latest value when the latest period is missing", () => {
+		const points = [{ value: 1 }, { value: 2 }, { value: null }];
+
+		const expectedResult = [1];
+
+		const result = restingMarkers(points);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark each value when no value lies next to it", () => {
+		const points = [
+			{ value: 1 },
+			{ value: null },
+			{ value: 3 },
+			{ value: null },
+			{ value: 5 },
+			{ value: 6 },
+		];
+
+		const expectedResult = [0, 2, 5];
+
+		const result = restingMarkers(points);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark a derived value when it lies inside the line", () => {
+		const points = [{ value: 1 }, { value: 2, derived: true }, { value: 3 }];
+
+		const expectedResult = [1, 2];
+
+		const result = restingMarkers(points);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark nothing when the line has no value", () => {
+		const points = [{ value: null }, { value: null }];
+
+		const expectedResult: number[] = [];
+
+		const result = restingMarkers(points);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+/** Labels 16 px tall and 150 px wide, on a chart 800 px wide. */
+const LABELS = { labelHeight: 16, labelWidth: 150, chartWidth: 800 };
+
+describe("endLabelsFit", () => {
+	it("should fit the labels when the ends lie at least one label apart", () => {
+		const ends = [10, 70, 90];
+
+		const expectedResult = true;
+
+		const result = endLabelsFit({ ...LABELS, ends });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should drop the labels when two ends collide", () => {
+		const ends = [10, 80, 90];
+
+		const expectedResult = false;
+
+		const result = endLabelsFit({ ...LABELS, ends });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should drop the labels when the chart has more than five lines", () => {
+		const ends = [0, 20, 40, 60, 80, 100];
+
+		const expectedResult = false;
+
+		const result = endLabelsFit({ ...LABELS, ends });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fit the labels when they take at most a third of a card 540 px wide", () => {
+		const ends = [10, 70, 90];
+
+		const expectedResult = true;
+
+		const result = endLabelsFit({
+			...LABELS,
+			labelWidth: 162,
+			chartWidth: 540,
+			ends,
+		});
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should drop the labels when they take more than a third of the chart width", () => {
+		const ends = [10, 70, 90];
+
+		const expectedResult = false;
+
+		const result = endLabelsFit({ ...LABELS, chartWidth: 320, ends });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fit the labels when the line that collides has no value", () => {
+		const ends = [10, null, 90];
+
+		const expectedResult = true;
+
+		const result = endLabelsFit({ ...LABELS, ends });
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("nearestLine", () => {
+	const PLACES = {
+		xs: [0, 100, 200],
+		ys: [
+			[50, 50, 50],
+			[80, 60, 40],
+		],
+		within: 12,
+	};
+
+	it("should find the line whose segment lies nearest the pointer", () => {
+		const expectedResult = 1;
+
+		const result = nearestLine({ ...PLACES, x: 180, y: 44 });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should find no line when every line lies farther than the reach", () => {
+		const expectedResult = null;
+
+		const result = nearestLine({ ...PLACES, x: 50, y: 100 });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should skip a line with a gap under the pointer", () => {
+		const expectedResult = 1;
+
+		const result = nearestLine({
+			...PLACES,
+			ys: [
+				[50, null, 50],
+				[80, 60, 40],
+			],
+			x: 50,
+			y: 60,
+		});
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should find no line when the pointer lies left of every period", () => {
+		const expectedResult = null;
+
+		const result = nearestLine({ ...PLACES, x: -5, y: 50 });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should read the value of the period when the pointer lies on it", () => {
+		const expectedResult = 1;
+
+		const result = nearestLine({ ...PLACES, x: 0, y: 75 });
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("offScale", () => {
+	const bounds = { low: -1, high: 1 };
+
+	it("should return below when the value passes the lower bound", () => {
+		const expectedResult = "below";
+
+		const result = offScale(-8.7, bounds);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return above when the value passes the upper bound", () => {
+		const expectedResult = "above";
+
+		const result = offScale(1.2, bounds);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the value sits on a bound", () => {
+		const expectedResult = null;
+
+		const result = offScale(-1, bounds);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the chart has no bounds", () => {
+		const expectedResult = null;
+
+		const result = offScale(-8.7, null);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the value is missing", () => {
+		const expectedResult = null;
+
+		const result = offScale(null, bounds);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("withinBounds", () => {
+	it("should draw a value past the lower bound on the bound when the chart has bounds", () => {
+		const expectedResult = -1;
+
+		const result = withinBounds(-8.7, { low: -1, high: 1 });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a value within the bounds when the chart has bounds", () => {
+		const expectedResult = 0.4;
+
+		const result = withinBounds(0.4, { low: -1, high: 1 });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep every value when the chart has no bounds", () => {
+		const expectedResult = -8.7;
+
+		const result = withinBounds(-8.7, null);
+
+		expect(result).toBe(expectedResult);
 	});
 });

@@ -1,42 +1,46 @@
 import { describe, expect, it } from "vitest";
 
+import type { ScreenerRow } from "@/lib/screener/source";
+
 import {
+	type BoundField,
+	describeActiveFilters,
 	EMPTY_FILTERS,
 	type FilterDescription,
 	type FilterState,
-	type Stock,
-	STRATEGY_PRESETS,
-	applyPreset,
-	countActiveFilters,
-	describeActiveFilters,
-	filterStocks,
-	findActivePreset,
-	isActiveNumericFilter,
-	isNearFiftyTwoWeekLow,
+	filterRows,
 	median,
 	nextSortConfig,
-	railFilters,
-	sortStocks,
+	type NumericRowField,
+	sortRows,
 } from "./screener.logic";
 
-function makeStock(symbol: string, overrides: Partial<Stock> = {}): Stock {
+/** A row with every numeric field `null`, and `overrides` on top. */
+function makeRow(
+	cik: string,
+	overrides: Partial<ScreenerRow> = {},
+): ScreenerRow {
 	return {
-		symbol,
-		name: `${symbol} Inc.`,
-		sector: "Technology",
-		country: "US",
-		price: 100,
-		marketCap: 1_000_000_000,
-		changePercent1M: 0,
-		peRatio: 15,
-		priceToCash: 10,
-		priceToFcf: 12,
-		quickRatio: 1,
-		currentRatio: 1,
-		buybackYield: 0,
-		dividendYield: 0,
-		weekLow52: 50,
-		weekHigh52: 150,
+		cik,
+		ticker: `T${cik}`,
+		name: `Company ${cik}`,
+		currency: "USD",
+		latestQuarterEnd: "2026-09-30",
+		revenueTtm: null,
+		revenueGrowthTtm: null,
+		grossMarginTtm: null,
+		operatingMarginTtm: null,
+		netIncomeTtm: null,
+		netMarginTtm: null,
+		researchDevelopmentShareTtm: null,
+		freeCashFlowTtm: null,
+		freeCashFlowMarginTtm: null,
+		cashAndInvestments: null,
+		longTermDebt: null,
+		netDebt: null,
+		equity: null,
+		sharesOutstanding: null,
+		sharesChange1y: null,
 		...overrides,
 	};
 }
@@ -45,561 +49,377 @@ function withFilters(overrides: Partial<FilterState>): FilterState {
 	return { ...EMPTY_FILTERS, ...overrides };
 }
 
-describe("filterStocks", () => {
-	const numericBounds: {
-		label: keyof FilterState;
-		value: string;
-		kept: Partial<Stock>;
-		excluded: Partial<Stock>;
-	}[] = [
-		{
-			label: "peMin",
-			value: "20",
-			kept: { peRatio: 30 },
-			excluded: { peRatio: 10 },
-		},
-		{
-			label: "peMax",
-			value: "20",
-			kept: { peRatio: 10 },
-			excluded: { peRatio: 30 },
-		},
-		{
-			label: "priceToCashMax",
-			value: "10",
-			kept: { priceToCash: 5 },
-			excluded: { priceToCash: 20 },
-		},
-		{
-			label: "priceToFcfMax",
-			value: "10",
-			kept: { priceToFcf: 8 },
-			excluded: { priceToFcf: 40 },
-		},
-		{
-			label: "quickRatioMin",
-			value: "1.5",
-			kept: { quickRatio: 2 },
-			excluded: { quickRatio: 1 },
-		},
-		{
-			label: "currentRatioMin",
-			value: "1.5",
-			kept: { currentRatio: 2 },
-			excluded: { currentRatio: 1 },
-		},
-		{
-			label: "buybackYieldMin",
-			value: "2",
-			kept: { buybackYield: 4 },
-			excluded: { buybackYield: 1 },
-		},
-		{
-			label: "dividendYieldMin",
-			value: "1",
-			kept: { dividendYield: 3 },
-			excluded: { dividendYield: 0.5 },
-		},
-	];
+/** The ciks of `rows`, in order. */
+function ciks(rows: readonly ScreenerRow[]): string[] {
+	return rows.map((row) => row.cik);
+}
 
-	it("should return every stock when no criteria are set", () => {
-		const stocks = [makeStock("AAA"), makeStock("BBB")];
+/**
+ * Each bound filter with its row field, a bound, and a value beyond the bound.
+ * A minimum excludes a smaller value, a maximum a larger one.
+ */
+const BOUNDS: {
+	field: BoundField;
+	rowField: NumericRowField;
+	bound: number;
+	beyond: number;
+}[] = [
+	{ field: "revenueMin", rowField: "revenueTtm", bound: 1e9, beyond: 9e8 },
+	{
+		field: "revenueGrowthMin",
+		rowField: "revenueGrowthTtm",
+		bound: 0.2,
+		beyond: 0.19,
+	},
+	{
+		field: "grossMarginMin",
+		rowField: "grossMarginTtm",
+		bound: 0.4,
+		beyond: 0.39,
+	},
+	{
+		field: "operatingMarginMin",
+		rowField: "operatingMarginTtm",
+		bound: 0.3,
+		beyond: 0.29,
+	},
+	{ field: "netMarginMin", rowField: "netMarginTtm", bound: 0.1, beyond: 0.09 },
+	{
+		field: "freeCashFlowMarginMin",
+		rowField: "freeCashFlowMarginTtm",
+		bound: 0.15,
+		beyond: 0.14,
+	},
+	{ field: "netDebtMax", rowField: "netDebt", bound: 0, beyond: 1e6 },
+	{
+		field: "sharesChange1yMax",
+		rowField: "sharesChange1y",
+		bound: 0,
+		beyond: 0.01,
+	},
+];
 
-		const expectedResult = ["AAA", "BBB"];
+describe("filterRows", () => {
+	it("should keep every row when no filter is set", () => {
+		const rows = [makeRow("1"), makeRow("2", { revenueTtm: 5e9 })];
 
-		const result = filterStocks(stocks, EMPTY_FILTERS).map((s) => s.symbol);
+		const expectedResult = ["1", "2"];
+
+		const result = ciks(filterRows(rows, EMPTY_FILTERS));
 
 		expect(result).toEqual(expectedResult);
 	});
 
 	it.each([
-		{ query: "aaa", label: "the symbol", expected: ["AAA"] },
-		{ query: "microsoft", label: "the name", expected: ["MSFT"] },
+		{ search: "company 1", label: "the name", expected: ["1"] },
+		{ search: "t2", label: "the ticker in another case", expected: ["2"] },
+		{ search: "zzz", label: "neither the name nor a ticker", expected: [] },
 		{
-			query: "APPLE",
-			label: "the name case-insensitively",
-			expected: ["AAPL"],
+			search: " company 1 ",
+			label: "the name, with spaces around",
+			expected: ["1"],
 		},
 	])(
-		"should match a stock by $label when search is '$query'",
-		({ query, expected }) => {
-			const stocks = [
-				makeStock("AAA", { name: "Alpha Corp." }),
-				makeStock("AAPL", { name: "Apple Inc." }),
-				makeStock("MSFT", { name: "Microsoft Corp." }),
+		"should keep the rows that match $label when the search is set",
+		({ search, expected }) => {
+			const rows = [makeRow("1", { ticker: null }), makeRow("2")];
+			const filters = withFilters({ search });
+
+			const expectedResult = expected;
+
+			const result = ciks(filterRows(rows, filters));
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should keep every row when the search holds only spaces", () => {
+		const rows = [makeRow("1"), makeRow("2")];
+		const filters = withFilters({ search: "  " });
+
+		const expectedResult = ["1", "2"];
+
+		const result = ciks(filterRows(rows, filters));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each(BOUNDS)(
+		"should keep the row at the bound and drop the row beyond it when $field is set",
+		({ field, rowField, bound, beyond }) => {
+			const rows = [
+				makeRow("at", { [rowField]: bound }),
+				makeRow("beyond", { [rowField]: beyond }),
 			];
+			const filters = withFilters({ [field]: bound });
 
-			const expectedResult = expected;
+			const expectedResult = ["at"];
 
-			const result = filterStocks(stocks, withFilters({ search: query })).map(
-				(s) => s.symbol,
-			);
-
-			expect(result).toEqual(expectedResult);
-		},
-	);
-
-	it("should keep only stocks in the selected country", () => {
-		const stocks = [
-			makeStock("US1", { country: "US" }),
-			makeStock("DE1", { country: "DE" }),
-		];
-
-		const expectedResult = ["DE1"];
-
-		const result = filterStocks(stocks, withFilters({ country: "DE" })).map(
-			(s) => s.symbol,
-		);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should keep only stocks in the selected sector", () => {
-		const stocks = [
-			makeStock("TEC", { sector: "Technology" }),
-			makeStock("FIN", { sector: "Finance" }),
-		];
-
-		const expectedResult = ["FIN"];
-
-		const result = filterStocks(stocks, withFilters({ sector: "Finance" })).map(
-			(s) => s.symbol,
-		);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it.each([
-		{
-			label: "quickRatioMin",
-			criterion: { quickRatioMin: "1.0" } as Partial<FilterState>,
-			expected: ["A"],
-		},
-		{
-			label: "currentRatioMin",
-			criterion: { currentRatioMin: "1.5" } as Partial<FilterState>,
-			expected: ["A"],
-		},
-		{
-			label: "buybackYieldMin",
-			criterion: { buybackYieldMin: "2" } as Partial<FilterState>,
-			expected: ["A"],
-		},
-		{
-			label: "dividendYieldMin",
-			criterion: { dividendYieldMin: "1" } as Partial<FilterState>,
-			expected: ["A"],
-		},
-		{
-			label: "peMin",
-			criterion: { peMin: "20" } as Partial<FilterState>,
-			expected: ["B"],
-		},
-	])(
-		"should keep only stocks meeting the lower bound when $label is set",
-		({ criterion, expected }) => {
-			const stocks = [
-				makeStock("A", {
-					peRatio: 10,
-					quickRatio: 1.5,
-					currentRatio: 2.0,
-					buybackYield: 4,
-					dividendYield: 3,
-				}),
-				makeStock("B", {
-					peRatio: 30,
-					quickRatio: 0.8,
-					currentRatio: 1.0,
-					buybackYield: 1,
-					dividendYield: 0.5,
-				}),
-			];
-
-			const expectedResult = expected;
-
-			const result = filterStocks(stocks, withFilters(criterion)).map(
-				(s) => s.symbol,
-			);
+			const result = ciks(filterRows(rows, filters));
 
 			expect(result).toEqual(expectedResult);
 		},
 	);
 
-	it.each([
-		{
-			label: "peMax",
-			criterion: { peMax: "20" } as Partial<FilterState>,
-			expected: ["A"],
-		},
-		{
-			label: "priceToCashMax",
-			criterion: { priceToCashMax: "10" } as Partial<FilterState>,
-			expected: ["A"],
-		},
-		{
-			label: "priceToFcfMax",
-			criterion: { priceToFcfMax: "10" } as Partial<FilterState>,
-			expected: ["A"],
-		},
-	])(
-		"should keep only stocks meeting the upper bound when $label is set",
-		({ criterion, expected }) => {
-			const stocks = [
-				makeStock("A", { peRatio: 10, priceToCash: 5, priceToFcf: 8 }),
-				makeStock("B", { peRatio: 30, priceToCash: 25, priceToFcf: 40 }),
-			];
+	it.each(BOUNDS)(
+		"should drop a row whose value is null when $field is set",
+		({ field, bound }) => {
+			const rows = [makeRow("missing")];
+			const filters = withFilters({ [field]: bound });
 
-			const expectedResult = expected;
+			const expectedResult: string[] = [];
 
-			const result = filterStocks(stocks, withFilters(criterion)).map(
-				(s) => s.symbol,
-			);
+			const result = ciks(filterRows(rows, filters));
 
 			expect(result).toEqual(expectedResult);
 		},
 	);
 
-	it("should exclude a stock whose metric is null when a numeric bound is set", () => {
-		const stocks = [
-			makeStock("HAS", { peRatio: 12 }),
-			makeStock("NUL", { peRatio: null }),
-		];
+	it("should keep a row whose value is null for a filter that is not set", () => {
+		const rows = [makeRow("1", { revenueGrowthTtm: 0.3, netDebt: null })];
+		const filters = withFilters({ revenueGrowthMin: 0.2 });
 
-		const expectedResult = ["HAS"];
+		const expectedResult = ["1"];
 
-		const result = filterStocks(stocks, withFilters({ peMin: "5" })).map(
-			(s) => s.symbol,
-		);
+		const result = ciks(filterRows(rows, filters));
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should keep only stocks trading near their 52-week low when the flag is set", () => {
-		const stocks = [
-			makeStock("LOW", { price: 55, weekLow52: 50 }),
-			makeStock("HIGH", { price: 90, weekLow52: 50 }),
+	it("should keep only the rows that meet every filter when several are set", () => {
+		const rows = [
+			makeRow("both", { operatingMarginTtm: 0.35, sharesChange1y: -0.02 }),
+			makeRow("margin only", {
+				operatingMarginTtm: 0.35,
+				sharesChange1y: 0.02,
+			}),
+			makeRow("shares only", {
+				operatingMarginTtm: 0.1,
+				sharesChange1y: -0.02,
+			}),
 		];
-
-		const expectedResult = ["LOW"];
-
-		const result = filterStocks(
-			stocks,
-			withFilters({ nearFiftyTwoWeekLow: true }),
-		).map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should keep only stocks down at least the threshold over the last month", () => {
-		const stocks = [
-			makeStock("DROP", { changePercent1M: -8 }),
-			makeStock("DIP", { changePercent1M: -3 }),
-			makeStock("RISE", { changePercent1M: 2 }),
-		];
-
-		const expectedResult = ["DROP"];
-
-		const result = filterStocks(
-			stocks,
-			withFilters({ downLastMonth: "5" }),
-		).map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should ignore the down-last-month filter when its value is not a number", () => {
-		const stocks = [
-			makeStock("DROP", { changePercent1M: -8 }),
-			makeStock("RISE", { changePercent1M: 2 }),
-		];
-
-		const expectedResult = ["DROP", "RISE"];
-
-		const result = filterStocks(
-			stocks,
-			withFilters({ downLastMonth: "abc" }),
-		).map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it.each(numericBounds)(
-		"should ignore the $label filter when its value is not a number",
-		({ label, kept, excluded }) => {
-			const stocks = [makeStock("KEEP", kept), makeStock("DROP", excluded)];
-
-			const expectedResult = ["KEEP", "DROP"];
-
-			const result = filterStocks(stocks, withFilters({ [label]: "abc" })).map(
-				(s) => s.symbol,
-			);
-
-			expect(result).toEqual(expectedResult);
-		},
-	);
-
-	it.each(numericBounds)(
-		"should still filter on the $label bound when its value is a parseable number",
-		({ label, value, kept, excluded }) => {
-			const stocks = [makeStock("KEEP", kept), makeStock("DROP", excluded)];
-
-			const expectedResult = ["KEEP"];
-
-			const result = filterStocks(stocks, withFilters({ [label]: value })).map(
-				(s) => s.symbol,
-			);
-
-			expect(result).toEqual(expectedResult);
-		},
-	);
-
-	it("should apply every active criterion together with AND semantics", () => {
-		const stocks = [
-			makeStock("KEEP", { country: "US", peRatio: 12 }),
-			makeStock("WRONGPE", { country: "US", peRatio: 40 }),
-			makeStock("WRONGCTY", { country: "DE", peRatio: 12 }),
-		];
-
-		const expectedResult = ["KEEP"];
-
-		const result = filterStocks(
-			stocks,
-			withFilters({ country: "US", peMax: "20" }),
-		).map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should not mutate the input array", () => {
-		const stocks = [
-			makeStock("US1", { country: "US" }),
-			makeStock("DE1", { country: "DE" }),
-		];
-
-		const expectedResult = ["US1", "DE1"];
-
-		filterStocks(stocks, withFilters({ country: "US" }));
-		const result = stocks.map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-});
-
-describe("sortStocks", () => {
-	it("should order by a numeric field ascending", () => {
-		const stocks = [
-			makeStock("MID", { peRatio: 15 }),
-			makeStock("LOW", { peRatio: 5 }),
-			makeStock("HIGH", { peRatio: 30 }),
-		];
-
-		const expectedResult = ["LOW", "MID", "HIGH"];
-
-		const result = sortStocks(stocks, "peRatio", "asc").map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should order by a numeric field descending", () => {
-		const stocks = [
-			makeStock("MID", { peRatio: 15 }),
-			makeStock("LOW", { peRatio: 5 }),
-			makeStock("HIGH", { peRatio: 30 }),
-		];
-
-		const expectedResult = ["HIGH", "MID", "LOW"];
-
-		const result = sortStocks(stocks, "peRatio", "desc").map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should order by a string field with locale ordering ascending", () => {
-		const stocks = [
-			makeStock("CCC", { name: "Charlie" }),
-			makeStock("AAA", { name: "Alpha" }),
-			makeStock("BBB", { name: "Bravo" }),
-		];
-
-		const expectedResult = ["Alpha", "Bravo", "Charlie"];
-
-		const result = sortStocks(stocks, "name", "asc").map((s) => s.name);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should place null values last when sorting ascending", () => {
-		const stocks = [
-			makeStock("NUL", { peRatio: null }),
-			makeStock("LOW", { peRatio: 5 }),
-			makeStock("HIGH", { peRatio: 30 }),
-		];
-
-		const expectedResult = ["LOW", "HIGH", "NUL"];
-
-		const result = sortStocks(stocks, "peRatio", "asc").map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should place null values last when sorting descending", () => {
-		const stocks = [
-			makeStock("NUL", { peRatio: null }),
-			makeStock("LOW", { peRatio: 5 }),
-			makeStock("HIGH", { peRatio: 30 }),
-		];
-
-		const expectedResult = ["HIGH", "LOW", "NUL"];
-
-		const result = sortStocks(stocks, "peRatio", "desc").map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should keep null rows in input order when several values are null", () => {
-		const stocks = [
-			makeStock("N1", { peRatio: null }),
-			makeStock("LOW", { peRatio: 5 }),
-			makeStock("N2", { peRatio: null }),
-			makeStock("N3", { peRatio: null }),
-			makeStock("HIGH", { peRatio: 30 }),
-			makeStock("N4", { peRatio: null }),
-		];
-
-		// V8 happens to keep this order even with a comparator that calls two
-		// nulls unequal, so this pins the stability the JSDoc promises rather
-		// than reproducing a V8 failure.
-		const expectedResult = ["LOW", "HIGH", "N1", "N2", "N3", "N4"];
-
-		const result = sortStocks(stocks, "peRatio", "asc").map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should not mutate the input array", () => {
-		const stocks = [
-			makeStock("MID", { peRatio: 15 }),
-			makeStock("LOW", { peRatio: 5 }),
-		];
-
-		const expectedResult = ["MID", "LOW"];
-
-		sortStocks(stocks, "peRatio", "asc");
-		const result = stocks.map((s) => s.symbol);
-
-		expect(result).toEqual(expectedResult);
-	});
-});
-
-describe("isNearFiftyTwoWeekLow", () => {
-	it.each([
-		{ price: 60, within: "at the 20% band edge", expected: true },
-		{ price: 50, within: "at the low", expected: true },
-		{ price: 61, within: "just above the band", expected: false },
-	])(
-		"should report $expected when the price is $within",
-		({ price, expected }) => {
-			const stock = makeStock("ANY", { price, weekLow52: 50 });
-
-			const expectedResult = expected;
-
-			const result = isNearFiftyTwoWeekLow(stock);
-
-			expect(result).toBe(expectedResult);
-		},
-	);
-});
-
-describe("isActiveNumericFilter", () => {
-	it.each([
-		{ value: "5", label: "a positive integer", expected: true },
-		{ value: "0", label: "zero", expected: true },
-		{ value: "-3.5", label: "a negative decimal", expected: true },
-		{ value: "1e5", label: "scientific notation", expected: true },
-	])("should report active when the value is $label", ({ value, expected }) => {
-		const expectedResult = expected;
-
-		const result = isActiveNumericFilter(value);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it.each([
-		{ value: "", label: "an empty string", expected: false },
-		{ value: " ", label: "only whitespace", expected: false },
-		{ value: "abc", label: "a non-numeric string", expected: false },
-	])(
-		"should report inactive when the value is $label",
-		({ value, expected }) => {
-			const expectedResult = expected;
-
-			const result = isActiveNumericFilter(value);
-
-			expect(result).toBe(expectedResult);
-		},
-	);
-});
-
-describe("countActiveFilters", () => {
-	it("should count no active filters for the empty state", () => {
-		const expectedResult = 0;
-
-		const result = countActiveFilters(EMPTY_FILTERS);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should count each set string criterion and the boolean flag", () => {
 		const filters = withFilters({
-			search: "aapl",
-			country: "US",
-			nearFiftyTwoWeekLow: true,
+			operatingMarginMin: 0.3,
+			sharesChange1yMax: 0,
 		});
 
-		const expectedResult = 3;
+		const expectedResult = ["both"];
 
-		const result = countActiveFilters(filters);
+		const result = ciks(filterRows(rows, filters));
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("sortRows", () => {
+	const rows = [
+		makeRow("mid", { netDebt: 0 }),
+		makeRow("missing", { netDebt: null }),
+		makeRow("low", { netDebt: -5e9 }),
+		makeRow("high", { netDebt: 5e9 }),
+	];
+
+	it("should order the rows from low to high with null last when the direction is ascending", () => {
+		const expectedResult = ["low", "mid", "high", "missing"];
+
+		const result = ciks(sortRows(rows, "netDebt", "asc"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should order the rows from high to low with null last when the direction is descending", () => {
+		const expectedResult = ["high", "mid", "low", "missing"];
+
+		const result = ciks(sortRows(rows, "netDebt", "desc"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the input order of rows when their values are equal", () => {
+		const tied = [
+			makeRow("first", { revenueGrowthTtm: 0.1 }),
+			makeRow("second", { revenueGrowthTtm: 0.1 }),
+			makeRow("third", { revenueGrowthTtm: 0.1 }),
+		];
+
+		const expectedResult = ["first", "second", "third"];
+
+		const result = ciks(sortRows(tied, "revenueGrowthTtm", "desc"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should not reorder the input array when it sorts the rows", () => {
+		const input = [...rows];
+
+		const expectedResult = ["mid", "missing", "low", "high"];
+
+		sortRows(input, "netDebt", "asc");
+		const result = ciks(input);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("describeActiveFilters", () => {
+	it("should return no description when no filter is set", () => {
+		const filters = EMPTY_FILTERS;
+
+		const expectedResult: FilterDescription[] = [];
+
+		const result = describeActiveFilters(filters);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return no description when the search holds only spaces", () => {
+		const filters = withFilters({ search: "  " });
+
+		const expectedResult: FilterDescription[] = [];
+
+		const result = describeActiveFilters(filters);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([
+		{
+			filters: { search: "apple" },
+			expected: { field: "search", label: "Search", value: "apple" },
+		},
+		{
+			filters: { search: " apple " },
+			expected: { field: "search", label: "Search", value: "apple" },
+		},
+		{
+			filters: { revenueMin: 1.5e9 },
+			expected: { field: "revenueMin", label: "Revenue", value: "≥ 1.5B" },
+		},
+		{
+			filters: { revenueGrowthMin: 0.2 },
+			expected: {
+				field: "revenueGrowthMin",
+				label: "Revenue growth",
+				value: "≥ 20%",
+			},
+		},
+		{
+			filters: { grossMarginMin: 0.155 },
+			expected: {
+				field: "grossMarginMin",
+				label: "Gross margin",
+				value: "≥ 15.5%",
+			},
+		},
+		{
+			filters: { operatingMarginMin: 0.3 },
+			expected: {
+				field: "operatingMarginMin",
+				label: "Operating margin",
+				value: "≥ 30%",
+			},
+		},
+		{
+			filters: { netMarginMin: -0.05 },
+			expected: { field: "netMarginMin", label: "Net margin", value: "≥ −5%" },
+		},
+		{
+			filters: { freeCashFlowMarginMin: 0.15 },
+			expected: {
+				field: "freeCashFlowMarginMin",
+				label: "FCF margin",
+				value: "≥ 15%",
+			},
+		},
+		{
+			filters: { netDebtMax: -5e8 },
+			expected: { field: "netDebtMax", label: "Net debt", value: "≤ −500M" },
+		},
+		{
+			filters: { netDebtMax: -0.04 },
+			expected: { field: "netDebtMax", label: "Net debt", value: "≤ 0" },
+		},
+		{
+			filters: { sharesChange1yMax: -0.0001 },
+			expected: {
+				field: "sharesChange1yMax",
+				label: "Shares, 1Y change",
+				value: "≤ 0%",
+			},
+		},
+	] satisfies {
+		filters: Partial<FilterState>;
+		expected: FilterDescription;
+	}[])(
+		"should name the filter with its bound when $expected.field is set to $expected.value",
+		({ filters, expected }) => {
+			const state = withFilters(filters);
+
+			const expectedResult = [expected];
+
+			const result = describeActiveFilters(state);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should list the filters in the order of the design when several are set", () => {
+		const filters = withFilters({
+			sharesChange1yMax: 0,
+			revenueMin: 1e9,
+			search: "a",
+		});
+
+		const expectedResult: FilterDescription[] = [
+			{ field: "search", label: "Search", value: "a" },
+			{ field: "revenueMin", label: "Revenue", value: "≥ 1B" },
+			{ field: "sharesChange1yMax", label: "Shares, 1Y change", value: "≤ 0%" },
+		];
+
+		const result = describeActiveFilters(filters);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("nextSortConfig", () => {
+	it("should sort ascending when the first field is activated on unsorted rows", () => {
+		const expectedResult = { field: "revenueTtm", direction: "asc" };
+
+		const result = nextSortConfig(null, "revenueTtm");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should sort ascending when a new field is activated", () => {
+		const previous = { field: "netDebt", direction: "desc" } as const;
+
+		const expectedResult = { field: "revenueTtm", direction: "asc" };
+
+		const result = nextSortConfig(previous, "revenueTtm");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should sort descending when the ascending field is activated again", () => {
+		const previous = { field: "revenueTtm", direction: "asc" } as const;
+
+		const expectedResult = { field: "revenueTtm", direction: "desc" };
+
+		const result = nextSortConfig(previous, "revenueTtm");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should remove the sort when the descending field is activated again", () => {
+		const previous = { field: "revenueTtm", direction: "desc" } as const;
+
+		const expectedResult = null;
+
+		const result = nextSortConfig(previous, "revenueTtm");
 
 		expect(result).toBe(expectedResult);
 	});
-
-	const numericFields: (keyof FilterState)[] = [
-		"peMin",
-		"peMax",
-		"priceToCashMax",
-		"priceToFcfMax",
-		"quickRatioMin",
-		"currentRatioMin",
-		"buybackYieldMin",
-		"dividendYieldMin",
-		"downLastMonth",
-	];
-
-	it.each(numericFields)(
-		"should count a parseable number as an active filter when %s is set",
-		(field) => {
-			const filters = withFilters({ [field]: "5" });
-
-			const expectedResult = 1;
-
-			const result = countActiveFilters(filters);
-
-			expect(result).toBe(expectedResult);
-		},
-	);
-
-	it.each(numericFields)(
-		"should not count a non-numeric value as an active filter when %s is set",
-		(field) => {
-			const filters = withFilters({ [field]: "abc" });
-
-			const expectedResult = 0;
-
-			const result = countActiveFilters(filters);
-
-			expect(result).toBe(expectedResult);
-		},
-	);
 });
 
 describe("median", () => {
@@ -649,266 +469,6 @@ describe("median", () => {
 		const expectedResult = null;
 
 		const result = median(values);
-
-		expect(result).toBe(expectedResult);
-	});
-});
-
-function presetById(id: string) {
-	const preset = STRATEGY_PRESETS.find((candidate) => candidate.id === id);
-	if (!preset) throw new Error(`No preset with id ${id}`);
-	return preset;
-}
-
-const ALL_CRITERIA: FilterState = {
-	search: "acme",
-	country: "DE",
-	sector: "Energy",
-	peMin: "5",
-	peMax: "20",
-	priceToCashMax: "10",
-	priceToFcfMax: "12",
-	quickRatioMin: "1",
-	currentRatioMin: "1.5",
-	buybackYieldMin: "2",
-	dividendYieldMin: "3",
-	nearFiftyTwoWeekLow: true,
-	downLastMonth: "4",
-};
-
-describe("STRATEGY_PRESETS", () => {
-	it("should define four presets with unique ids", () => {
-		const expectedResult = 4;
-
-		const result = new Set(STRATEGY_PRESETS.map((preset) => preset.id)).size;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should label the presets in reading order when the page lists them", () => {
-		const expectedResult = [
-			"Deep value",
-			"Income at a fair price",
-			"Cash-rich",
-			"Beaten down",
-		];
-
-		const result = STRATEGY_PRESETS.map((preset) => preset.label);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it.each([
-		["deep-value", { peMax: "12", priceToFcfMax: "12" }],
-		["fair-price-income", { peMax: "20", dividendYieldMin: "2" }],
-		["cash-rich", { quickRatioMin: "1", currentRatioMin: "1.5" }],
-		["beaten-down", { nearFiftyTwoWeekLow: true, downLastMonth: "3" }],
-	] as const)(
-		"should screen for its own bounds when the %s preset is read",
-		(id, bounds) => {
-			const expectedResult = withFilters(bounds);
-
-			const result = presetById(id).filters;
-
-			expect(result).toEqual(expectedResult);
-		},
-	);
-});
-
-describe("railFilters", () => {
-	it("should clear the search and keep every other criterion when rail filters are read", () => {
-		const filters: FilterState = {
-			...EMPTY_FILTERS,
-			search: "beta",
-			peMax: "20",
-		};
-
-		const expectedResult = { ...EMPTY_FILTERS, peMax: "20" };
-
-		const result = railFilters(filters);
-
-		expect(result).toEqual(expectedResult);
-	});
-});
-
-describe("applyPreset", () => {
-	it("should return a copy when a preset is applied", () => {
-		const preset = presetById("deep-value");
-
-		const expectedResult = false;
-
-		const result = applyPreset(preset) === preset.filters;
-
-		expect(result).toBe(expectedResult);
-	});
-});
-
-describe("findActivePreset", () => {
-	it("should return the preset when the filters equal its filters", () => {
-		const preset = presetById("fair-price-income");
-
-		const expectedResult = preset.id;
-
-		const result = findActivePreset(applyPreset(preset))?.id;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should return null when the filters differ from every preset", () => {
-		const filters = withFilters({
-			...presetById("fair-price-income").filters,
-			sector: "Energy",
-		});
-
-		const expectedResult = null;
-
-		const result = findActivePreset(filters);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should return null when no filter is active", () => {
-		const expectedResult = null;
-
-		const result = findActivePreset(EMPTY_FILTERS);
-
-		expect(result).toBe(expectedResult);
-	});
-});
-
-describe("describeActiveFilters", () => {
-	it("should return no entries when no filter is active", () => {
-		const expectedResult: never[] = [];
-
-		const result = describeActiveFilters(EMPTY_FILTERS);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should word each active criterion in rail order when several are set", () => {
-		const filters = withFilters({
-			country: "DE",
-			peMax: "20",
-			dividendYieldMin: "2.5",
-			downLastMonth: "3",
-			nearFiftyTwoWeekLow: true,
-		});
-
-		const expectedResult = [
-			{ field: "country", label: "Country", value: "DE" },
-			{ field: "peMax", label: "P/E", value: "≤ 20" },
-			{ field: "dividendYieldMin", label: "Dividend yield", value: "≥ 2.5%" },
-			{ field: "downLastMonth", label: "1M change", value: "≤ −3%" },
-			{ field: "nearFiftyTwoWeekLow", label: "Near 52-week low", value: "" },
-		];
-
-		const result = describeActiveFilters(filters);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should skip a numeric criterion when its value does not parse", () => {
-		const filters = withFilters({ peMax: "abc", quickRatioMin: "1" });
-
-		const expectedResult = [
-			{ field: "quickRatioMin", label: "Quick ratio", value: "≥ 1" },
-		];
-
-		const result = describeActiveFilters(filters);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should pair every criterion with its label and value in rail order when all are set", () => {
-		const expectedResult: FilterDescription[] = [
-			{ field: "search", label: "Search", value: "acme" },
-			{ field: "country", label: "Country", value: "DE" },
-			{ field: "sector", label: "Sector", value: "Energy" },
-			{ field: "peMin", label: "P/E", value: "≥ 5" },
-			{ field: "peMax", label: "P/E", value: "≤ 20" },
-			{ field: "priceToFcfMax", label: "P/FCF", value: "≤ 12" },
-			{ field: "priceToCashMax", label: "P/Cash", value: "≤ 10" },
-			{ field: "quickRatioMin", label: "Quick ratio", value: "≥ 1" },
-			{ field: "currentRatioMin", label: "Current ratio", value: "≥ 1.5" },
-			{ field: "dividendYieldMin", label: "Dividend yield", value: "≥ 3%" },
-			{ field: "buybackYieldMin", label: "Buyback yield", value: "≥ 2%" },
-			{ field: "downLastMonth", label: "1M change", value: "≤ −4%" },
-			{ field: "nearFiftyTwoWeekLow", label: "Near 52-week low", value: "" },
-		];
-
-		const result = describeActiveFilters(ALL_CRITERIA);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should describe as many criteria as the badge counts when all are set", () => {
-		const expectedResult = countActiveFilters(ALL_CRITERIA);
-
-		const result = describeActiveFilters(ALL_CRITERIA).length;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should sign the 1M bound once when the drop threshold is negative or zero", () => {
-		const expectedResult = ["≤ +3%", "≤ 0%"];
-
-		const result = [
-			describeActiveFilters(withFilters({ downLastMonth: "-3" }))[0].value,
-			describeActiveFilters(withFilters({ downLastMonth: "0" }))[0].value,
-		];
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should describe both P/E bounds when a two-sided range is set", () => {
-		const filters = withFilters({ peMin: "5", peMax: "15" });
-
-		const expectedResult = ["≥ 5", "≤ 15"];
-
-		const result = describeActiveFilters(filters).map((entry) => entry.value);
-
-		expect(result).toEqual(expectedResult);
-	});
-});
-
-describe("nextSortConfig", () => {
-	it("should sort ascending when the first column is activated on an unsorted table", () => {
-		const expectedResult = { field: "peRatio", direction: "asc" };
-
-		const result = nextSortConfig(null, "peRatio");
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should sort ascending when a new column is activated", () => {
-		const expectedResult = { field: "peRatio", direction: "asc" };
-
-		const result = nextSortConfig(
-			{ field: "price", direction: "desc" },
-			"peRatio",
-		);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should sort descending when the ascending column is activated again", () => {
-		const expectedResult = { field: "peRatio", direction: "desc" };
-
-		const result = nextSortConfig(
-			{ field: "peRatio", direction: "asc" },
-			"peRatio",
-		);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should remove the sort when the descending column is activated again", () => {
-		const expectedResult = null;
-
-		const result = nextSortConfig(
-			{ field: "peRatio", direction: "desc" },
-			"peRatio",
-		);
 
 		expect(result).toBe(expectedResult);
 	});
