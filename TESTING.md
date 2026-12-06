@@ -235,9 +235,10 @@ regressed silently:
   ships, not just the one it was built in.
 - **No gold files** — a story injects fake sources. The setup of the Storybook
   project ([.storybook/vitest.setup.ts](./.storybook/vitest.setup.ts)) rejects
-  every request under `/data/` and fails the story that made it. A story that
-  leaves out a source prop, such as `list` on `CompanySourceProvider`, reaches
-  the real file adapter and fails with `[UnexpectedGoldFileRequest]`.
+  every request under the gold-files path (`GOLD_FILES_URL`) and fails the
+  story that made it. A story that leaves out a source prop, such as `list` on
+  `CompanySourceProvider`, reaches the real file adapter and fails with
+  `[UnexpectedGoldFileRequest]`.
 - **Accessibility** — `addon-a11y` runs axe checks per story. The current gate
   is `test: "todo"` (violations surface in the test UI); the goal is `"error"`
   once existing violations are cleared. New components should pass from day one.

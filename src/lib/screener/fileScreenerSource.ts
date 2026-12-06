@@ -1,3 +1,4 @@
+import { GOLD_FILES_URL } from "../company/fileCompanySource";
 import {
 	FailedScreenerRequest,
 	InvalidScreenerFile,
@@ -7,7 +8,7 @@ import {
 import type { ScreenerRow, ScreenerSnapshot, ScreenerSource } from "./source";
 
 /** The path where the site serves `screener.json` of the gold files. */
-export const SCREENER_FILE_URL = "/data/screener.json";
+export const SCREENER_FILE_URL = `${GOLD_FILES_URL}/screener.json`;
 
 /** The schema version of `screener.json` that the adapter reads. */
 const SCHEMA_VERSION = 2;

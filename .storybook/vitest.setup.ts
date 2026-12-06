@@ -37,9 +37,9 @@ function requestPath(input: RequestInfo | URL): string {
 }
 
 // A story injects fake sources. A source prop it leaves out falls back to a
-// real file adapter, which reads the gold files under `/data/`. Such a request
-// rejects, and the story fails after its render, so the gap shows even when the
-// component catches the rejection and renders an error state.
+// real file adapter, which reads the gold files under `GOLD_FILES_URL`. Such a
+// request rejects, and the story fails after its render, so the gap shows even
+// when the component catches the rejection and renders an error state.
 const realFetch = globalThis.fetch.bind(globalThis);
 globalThis.fetch = (input, init) => {
 	const path = requestPath(input);
