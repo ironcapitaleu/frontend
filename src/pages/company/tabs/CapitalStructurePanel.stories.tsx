@@ -190,7 +190,7 @@ export const AppleLiabilityParts: Story = {
  * year of card 5.3 at `level`, and returns whether the plot shows the hand
  * cursor once the chart picks the bar.
  */
-async function handCursorOnBar(
+async function showsHandCursorOnBar(
 	canvasElement: HTMLElement,
 	level: string,
 	series: number,
@@ -236,7 +236,7 @@ export const AppleTotalBarsOpen: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = true;
 
-		const result = await handCursorOnBar(canvasElement, "Total", 0);
+		const result = await showsHandCursorOnBar(canvasElement, "Total", 0);
 
 		await expect(result).toBe(expectedResult);
 	},
@@ -248,7 +248,7 @@ export const AppleLiabilityBarsOpenNothing: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = false;
 
-		const result = await handCursorOnBar(canvasElement, "Liabilities", 4);
+		const result = await showsHandCursorOnBar(canvasElement, "Liabilities", 4);
 
 		await expect(result).toBe(expectedResult);
 	},
