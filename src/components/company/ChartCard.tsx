@@ -101,9 +101,9 @@ export interface ChartCardProps
 	/** The periods and the series that the chart draws. The "Data" table lists them. */
 	data: ChartSeriesProps;
 	/**
-	 * The order of the periods in the "Data" table: `newestFirst`, the
-	 * default, or `oldestFirst`, as the chart draws them, such as the buckets
-	 * of a debt maturity ladder.
+	 * The order of the periods in the "Data" table. `newestFirst` is the
+	 * default. `oldestFirst` lists them in the order of the chart, such as the
+	 * buckets of a debt maturity ladder, nearest first.
 	 */
 	tableOrder?: TableOrder;
 	/** Controls after the "Data" button, such as the "Sources" chip. */

@@ -2,7 +2,11 @@ import * as React from "react";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
-import { CardHeading, ChartCard } from "../../../components/company/ChartCard";
+import {
+	CardHeading,
+	ChartCard,
+	type TableOrder,
+} from "../../../components/company/ChartCard";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import type { TabPanelProps } from "./index";
 import {
@@ -10,7 +14,7 @@ import {
 	LADDER_HEADING,
 	longTermDebtCard,
 	maturityLadderCard,
-	NO_LADDER,
+	noLadderLine,
 } from "./capitalStructureCards";
 
 /**
@@ -27,7 +31,7 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 	return (
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
 			{ladder === null ? (
-				<NoLadderCard />
+				<NoLadderCard line={noLadderLine(file)} />
 			) : (
 				<CapitalChart card={ladder} tableOrder="oldestFirst" />
 			)}
@@ -41,7 +45,7 @@ function CapitalChart({
 	tableOrder,
 }: {
 	card: CapitalCard;
-	tableOrder?: "oldestFirst";
+	tableOrder?: TableOrder;
 }) {
 	return (
 		<ChartCard
@@ -63,7 +67,7 @@ function CapitalChart({
 }
 
 /** Card 5.1 for a company whose latest fiscal year has no debt maturities. It draws no chart. */
-function NoLadderCard() {
+function NoLadderCard({ line }: { line: string }) {
 	const titleId = React.useId();
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
@@ -76,7 +80,7 @@ function NoLadderCard() {
 			</CardHeader>
 			<CardContent>
 				<Text font="sans" size="sm" className="text-left text-muted-foreground">
-					{NO_LADDER}
+					{line}
 				</Text>
 			</CardContent>
 		</Card>

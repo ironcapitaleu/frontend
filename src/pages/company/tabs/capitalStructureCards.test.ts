@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
-import { longTermDebtCard, maturityLadderCard } from "./capitalStructureCards";
+import {
+	longTermDebtCard,
+	maturityLadderCard,
+	noLadderLine,
+} from "./capitalStructureCards";
 
 /** The minimal company file with `lines` in its annual block, two fiscal years. */
 function fileWithLines(lines: Record<string, (number | null)[]>) {
@@ -103,13 +107,26 @@ describe("maturityLadderCard", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should write the amounts with the currency symbol when the file has a ladder", () => {
+	it("should write the amounts in the currency of the file when the file has a ladder", () => {
 		const file = fileWithLines({ DebtDueInYearOne: [null, 9_943_000_000] });
 
 		const expectedResult = "$9.9B";
 
 		const result =
 			maturityLadderCard(file)?.data.series[0].format(9_943_000_000);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("noLadderLine", () => {
+	it("should name the latest fiscal year when the file has fiscal years", () => {
+		const file = fileWithLines({});
+
+		const expectedResult =
+			"The company tagged no debt maturities at the end of FY2026.";
+
+		const result = noLadderLine(file);
 
 		expect(result).toBe(expectedResult);
 	});

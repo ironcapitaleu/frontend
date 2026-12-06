@@ -1093,7 +1093,8 @@ end, so the caption names the fiscal year and its end date. The buckets run
 nearest first in the chart and in the "Data" table, labeled `Y1` to `Y5` and
 `Later`, so all six labels fit on a phone. A bucket that the company
 did not tag draws no bar and reads as a dimmed `—`. When the latest fiscal
-year has no bucket, card 5.1 shows one line that says so and draws no chart.
+year has no bucket, card 5.1 shows one line that names that fiscal year and
+draws no chart.
 The tab shows no share classes until the company file holds them.
 
 ### Filings

@@ -11,9 +11,17 @@ import {
 	toChartSeries,
 } from "./chartSeries";
 
-/** The line that a company with no debt maturities shows in card 5.1. */
-export const NO_LADDER =
-	"The company file holds no debt maturities for this company.";
+/**
+ * Returns the line that card 5.1 shows when the latest fiscal year has no
+ * debt maturities, such as `The company tagged no debt maturities at the end
+ * of FY2026.` A file with no fiscal year gets a line that says so.
+ */
+export function noLadderLine(file: CompanyFile): string {
+	const latest = file.financials.annual.periods.at(-1);
+	return latest === undefined
+		? "The company file holds no fiscal year."
+		: `The company tagged no debt maturities at the end of ${latest.label}.`;
+}
 
 /** The number and the title of card 5.1, with or without a ladder. */
 export const LADDER_HEADING = {

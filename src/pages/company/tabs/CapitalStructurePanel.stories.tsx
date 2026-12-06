@@ -5,7 +5,7 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { CapitalStructurePanel } from "./CapitalStructurePanel";
-import { NO_LADDER } from "./capitalStructureCards";
+import { noLadderLine } from "./capitalStructureCards";
 
 /** The columns of the ladder, nearest first. */
 const LADDER_LABELS = ["Y1", "Y2", "Y3", "Y4", "Y5", "Later"];
@@ -40,7 +40,7 @@ const meta: Meta<typeof CapitalStructurePanel> = {
 	component: CapitalStructurePanel,
 	tags: ["autodocs"],
 	args: {
-		tab: COMPANY_TABS[4],
+		tab: COMPANY_TABS.find(({ key }) => key === "capitalStructure"),
 		file: apple,
 		period: "annual",
 		periodSwitch: null,
@@ -133,7 +133,7 @@ export const NoLadder: Story = {
 			name: "5.1 Debt Maturity Ladder",
 		});
 
-		const expectedResult = NO_LADDER;
+		const expectedResult = noLadderLine(nvidia);
 
 		const result = card.querySelector("[data-slot=card-content]")?.textContent;
 
