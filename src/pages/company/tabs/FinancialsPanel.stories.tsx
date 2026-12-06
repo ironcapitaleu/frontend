@@ -405,7 +405,7 @@ export const ScrollsWithFixedLines: Story = {
 	globals: { ...WIDTHS.phone, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await userEvent.click(canvas.getByRole("button", { name: "3Y" }));
+		await userEvent.click(canvas.getByRole("button", { name: "12 quarters" }));
 		const container = canvasElement.querySelector(
 			'[data-slot="table-container"]',
 		) as HTMLElement;
@@ -716,7 +716,7 @@ export const SpanChips: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await userEvent.click(canvas.getByRole("button", { name: "10Y" }));
+		await userEvent.click(canvas.getByRole("button", { name: "10 years" }));
 		const table = statementTableOf(canvasElement);
 
 		const expectedResult = {
