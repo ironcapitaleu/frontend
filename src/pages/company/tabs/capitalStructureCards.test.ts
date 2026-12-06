@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import {
+	formatMultiple,
+	interestCoverageCard,
+	interestExpenseCard,
 	longTermDebtCard,
 	maturityLadderCard,
 	noLadderLine,
@@ -168,6 +171,69 @@ describe("longTermDebtCard", () => {
 		const expectedResult = "At each fiscal year end, FY2025 to FY2026 · USD";
 
 		const result = longTermDebtCard(file).caption;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("interestExpenseCard", () => {
+	it("should return the interest expense of each fiscal year when the file has the line", () => {
+		const file = fileWithLines({ InterestExpense: [null, 3] });
+
+		const expectedResult = [null, 3];
+
+		const result = interestExpenseCard(file).data.series[0].points.map(
+			({ value }) => value,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("interestCoverageCard", () => {
+	// The minimal file holds a free cash flow of 5 and 6 in its two fiscal years.
+	it("should divide the free cash flow by the interest expense when both values are reported", () => {
+		const file = fileWithLines({ InterestExpense: [2, 3] });
+
+		const expectedResult = [2.5, 2];
+
+		const result = interestCoverageCard(file).data.series[0].points.map(
+			({ value }) => value,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return null when the interest expense is missing or not above zero", () => {
+		const file = fileWithLines({ InterestExpense: [null, 0] });
+
+		const expectedResult = [null, null];
+
+		const result = interestCoverageCard(file).data.series[0].points.map(
+			({ value }) => value,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add the free cash flow and the interest expense to the Data table when the card draws", () => {
+		const file = fileWithLines({ InterestExpense: [2, 3] });
+
+		const expectedResult = ["Free cash flow", "Interest expense"];
+
+		const result = interestCoverageCard(file).tableSeries?.map(
+			({ name }) => name,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("formatMultiple", () => {
+	it("should write one decimal and a true minus when the multiple is negative", () => {
+		const expectedResult = "−0.4×";
+
+		const result = formatMultiple(-0.43);
 
 		expect(result).toBe(expectedResult);
 	});

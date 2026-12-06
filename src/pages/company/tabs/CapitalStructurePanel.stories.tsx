@@ -62,7 +62,12 @@ type Story = StoryObj<typeof CapitalStructurePanel>;
 export const Apple: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = ["5.1 Debt Maturity Ladder", "5.2 Long-Term Debt"];
+		const expectedResult = [
+			"5.1 Debt Maturity Ladder",
+			"5.2 Long-Term Debt",
+			"5.4 Interest Expense",
+			"5.5 Free Cash Flow Over Interest Expense",
+		];
 
 		const result = within(canvasElement)
 			.getAllByRole("heading", { level: 2 })

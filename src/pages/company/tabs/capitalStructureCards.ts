@@ -66,6 +66,10 @@ export interface CapitalCard {
 	readonly label: string;
 	/** The columns and the series that the chart draws. */
 	readonly data: ChartSeriesProps;
+	/** Writes a value tick, such as `10×`. `undefined` leaves the chart its compact number. */
+	readonly formatTick?: (value: number) => string;
+	/** The rows that the "Data" table adds under the series of the chart, such as the amounts of a ratio. */
+	readonly tableSeries?: ChartSeriesProps["series"];
 }
 
 /**
@@ -144,4 +148,100 @@ export function longTermDebtCard(file: CompanyFile): CapitalCard {
 		label: span === "" ? name : `${name}, ${span}`,
 		data: { periods: annual.periods.map(toChartPeriod), series: [series] },
 	};
+}
+
+/**
+ * Returns card 5.4, the interest expense of each fiscal year of the file. A
+ * year in which the company did not tag the line draws no bar.
+ */
+export function interestExpenseCard(file: CompanyFile): CapitalCard {
+	const { annual } = file.financials;
+	const span = periodSpan(annual.periods);
+	const name = "Interest expense";
+	return {
+		number: "5.4",
+		title: "Interest Expense",
+		caption: [
+			span === "" ? "Each fiscal year" : `Each fiscal year, ${span}`,
+			file.company.currency,
+		].join(" · "),
+		label: span === "" ? name : `${name}, ${span}`,
+		data: {
+			periods: annual.periods.map(toChartPeriod),
+			series: [
+				toChartSeries(
+					annual,
+					"annual",
+					lineSeries("interestExpense", name, "InterestExpense"),
+					amountFormat(file.company.currency),
+				),
+			],
+		},
+	};
+}
+
+/**
+ * Returns card 5.5, the free cash flow of each fiscal year as a multiple of
+ * its interest expense. The multiple is `null` when either value is missing,
+ * or when the interest expense is not above zero. The "Data" table adds both
+ * amounts under the multiple.
+ */
+export function interestCoverageCard(file: CompanyFile): CapitalCard {
+	const { annual } = file.financials;
+	const span = periodSpan(annual.periods);
+	const name = "Free cash flow over interest expense";
+	const interest = annual.line("InterestExpense");
+	const amount = amountFormat(file.company.currency);
+	const amountSeries = (
+		key: string,
+		label: string,
+		values: readonly (number | null)[],
+	) => ({
+		key,
+		name: label,
+		points: values.map((value) => ({ value })),
+		format: amount,
+	});
+	return {
+		number: "5.5",
+		title: "Free Cash Flow Over Interest Expense",
+		caption: [
+			span === "" ? "Each fiscal year" : `Each fiscal year, ${span}`,
+			"times the interest expense",
+		].join(" · "),
+		label: span === "" ? name : `${name}, ${span}`,
+		formatTick: (value) => `${value}×`,
+		data: {
+			periods: annual.periods.map(toChartPeriod),
+			series: [
+				{
+					key: "interestCoverage",
+					name: "Free cash flow over interest",
+					points: annual.metrics.freeCashFlow.map((cash, index) => ({
+						value: coverage(cash, interest[index] ?? null),
+					})),
+					format: formatMultiple,
+				},
+			],
+		},
+		tableSeries: [
+			amountSeries(
+				"freeCashFlow",
+				"Free cash flow",
+				annual.metrics.freeCashFlow,
+			),
+			amountSeries("interestExpense", "Interest expense", interest),
+		],
+	};
+}
+
+/** Returns `cash` over `interest`, or `null` when a value is missing or the interest is not above zero. */
+function coverage(cash: number | null, interest: number | null): number | null {
+	if (cash === null || interest === null || interest <= 0) return null;
+	return cash / interest;
+}
+
+/** Writes a multiple with one decimal and a true minus, such as `12.3×` or `−0.4×`. */
+export function formatMultiple(value: number): string {
+	return `${value.toFixed(1)}×`.replace("-", "−");
 }

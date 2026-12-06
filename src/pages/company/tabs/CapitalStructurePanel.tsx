@@ -11,6 +11,8 @@ import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import type { TabPanelProps } from "./index";
 import {
 	type CapitalCard,
+	interestCoverageCard,
+	interestExpenseCard,
 	LADDER_HEADING,
 	longTermDebtCard,
 	maturityLadderCard,
@@ -19,8 +21,10 @@ import {
 
 /**
  * The panel of Capital structure (DESIGN.md §8 "Capital Structure"): card
- * 5.1, the debt maturity ladder at the latest fiscal year end, and card 5.2,
- * the long-term debt at each fiscal year end. The tab is annual only. On a
+ * 5.1, the debt maturity ladder at the latest fiscal year end, card 5.2, the
+ * long-term debt at each fiscal year end, card 5.4, the interest expense, and
+ * card 5.5, the free cash flow over the interest expense. The tab is annual
+ * only. On a
  * desktop the cards fill two columns, and below 1024 px they stack in the
  * order of their numbers. A company with no ladder shows one line in card
  * 5.1 that says so.
@@ -28,6 +32,8 @@ import {
 export function CapitalStructurePanel({ file }: TabPanelProps) {
 	const ladder = React.useMemo(() => maturityLadderCard(file), [file]);
 	const debt = React.useMemo(() => longTermDebtCard(file), [file]);
+	const interest = React.useMemo(() => interestExpenseCard(file), [file]);
+	const coverage = React.useMemo(() => interestCoverageCard(file), [file]);
 	return (
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
 			{ladder === null ? (
@@ -36,6 +42,8 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 				<CapitalChart card={ladder} tableOrder="oldestFirst" />
 			)}
 			<CapitalChart card={debt} />
+			<CapitalChart card={interest} />
+			<CapitalChart card={coverage} />
 		</div>
 	);
 }
@@ -52,7 +60,10 @@ function CapitalChart({
 			number={card.number}
 			title={card.title}
 			caption={card.caption}
-			data={card.data}
+			data={{
+				periods: card.data.periods,
+				series: [...card.data.series, ...(card.tableSeries ?? [])],
+			}}
 			tableOrder={tableOrder}
 			className="min-w-0"
 			chart={
@@ -60,6 +71,7 @@ function CapitalChart({
 					periods={card.data.periods}
 					series={card.data.series}
 					label={card.label}
+					formatTick={card.formatTick}
 				/>
 			}
 		/>
