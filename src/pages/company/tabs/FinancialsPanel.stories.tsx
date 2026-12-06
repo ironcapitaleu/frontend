@@ -404,7 +404,7 @@ export const TrendOfLatestQuarters: Story = {
 
 		const expectedResult = 12;
 
-		const result = row.querySelectorAll('[data-part="trend"] rect').length;
+		const result = row.querySelectorAll('[data-part="trend-bar"]').length;
 
 		await expect(result).toBe(expectedResult);
 	},
@@ -1075,6 +1075,103 @@ export const LinkedHover: Story = {
 			lit: header.closest("th")?.classList.contains("bg-accent") ?? false,
 			faded: chart.querySelector('[data-period][opacity="0.4"]') !== null,
 		}));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px. The pointer on the newest
+ * bar of the trend of total revenue lights the FY2026 column and fades the
+ * other bars of the trend. A click on the bar pins FY2026 and draws the bar
+ * in `primary`, and a Ctrl click on the bar before it adds FY2025.
+ */
+export const PinPeriodsByTrend: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const trend = canvas
+			.getByRole("rowheader", { name: "Total revenue" })
+			.closest("tr")
+			?.querySelector('[data-part="trend"]') as SVGElement;
+		const bars = trend.querySelectorAll("g[data-period]");
+		const newest = bars[bars.length - 1] as SVGGElement;
+		await userEvent.hover(newest);
+		const header = canvas.getByRole("button", { name: /^FY2026/ });
+		const { lit, faded } = await waitFor(() => {
+			const found = {
+				lit: header.closest("th")?.classList.contains("bg-accent") ?? false,
+				faded: trend.querySelectorAll('g[opacity="0.4"]').length,
+			};
+			if (!found.lit) throw new Error("Not lit yet");
+			return found;
+		});
+		await userEvent.click(newest);
+		const pinnedBar = newest
+			.querySelector('[data-part="trend-bar"]')
+			?.classList.contains("fill-primary");
+		fireEvent.click(bars[bars.length - 2] as SVGGElement, { ctrlKey: true });
+
+		const expectedResult = {
+			lit: true,
+			faded: bars.length - 1,
+			pinnedBar: true,
+			pinned: ["FY2026Sep 2026", "FY2025Sep 2025"],
+		};
+
+		const result = {
+			lit,
+			faded,
+			pinnedBar,
+			pinned: pinnedHeaders(canvasElement),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px, with the default span of
+ * five years. A touch tap on the top of the FY2026 bar pins FY2026. A touch
+ * tap on the empty top of the FY2025 slot adds FY2025, so the hit area
+ * covers the full height. A mouse click on the FY2014 bar, outside the span,
+ * keeps both pins, and the FY2014 slot has no hit area.
+ */
+export const PinPeriodsByTrendTouch: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const trend = within(canvasElement)
+			.getByRole("rowheader", { name: "Total revenue" })
+			.closest("tr")
+			?.querySelector('[data-part="trend"]') as SVGElement;
+		const bars = trend.querySelectorAll("g[data-period]");
+		const tap = (target: Element | null) => {
+			if (target === null) return;
+			fireEvent.pointerDown(target, { pointerType: "touch" });
+			fireEvent.click(target);
+		};
+		const topOf = (bar: Element | undefined) => {
+			const box = bar
+				?.querySelector('[data-part="trend-hit"]')
+				?.getBoundingClientRect();
+			return box === undefined
+				? null
+				: document.elementFromPoint(box.left + box.width / 2, box.top + 1);
+		};
+		tap(topOf(bars[bars.length - 1]));
+		tap(topOf(bars[bars.length - 2]));
+		const oldest = bars[0]?.querySelector('[data-part="trend-bar"]');
+		if (oldest) await userEvent.click(oldest);
+
+		const expectedResult = {
+			pinned: ["FY2026Sep 2026", "FY2025Sep 2025"],
+			oldestHit: false,
+		};
+
+		const result = {
+			pinned: pinnedHeaders(canvasElement),
+			oldestHit: bars[0]?.querySelector('[data-part="trend-hit"]') !== null,
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},

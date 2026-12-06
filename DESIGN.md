@@ -1032,7 +1032,7 @@ reaches a billion, then millions, then thousands. A margin reads as a percent,
 and diluted EPS takes two decimals. A negative value takes a true minus, and a value that rounds to zero reads
 without a sign. Rows
 are zebra-striped in `stripe`. Each row ends in a trend: one `chart-1` bar per
-period of the latest 13 fiscal years or 12 quarters, oldest first. A screen reader skips the trend, since the cells hold the figures. A
+period of the latest 13 fiscal years or 12 quarters, oldest first. While a period is lit, by a bar, a header, a cell, or card 2.2, the other bars of every trend fade, and the column of the period fills. The bar of a period that the table shows acts like its header: the pointer lights the period, a click pins it, and ⌘, Ctrl, or touch adds it. A bar outside the span takes no click, and the pointer on it lights no period, since the period has no column there. A pinned bar of the span turns `primary`. A screen reader and the keyboard skip the trend, since the cells hold the figures and the headers pin the same periods. A
 cell that rests on a derived quarter takes a dotted underline, and a line
 under the table says why. The first column stays in place while the periods
 scroll sideways.
