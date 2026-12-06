@@ -354,10 +354,12 @@ export function PeriodBarChart({
 								key={end}
 								aria-hidden="true"
 								data-part="pinned"
-								className="pointer-events-none absolute top-2 bottom-6 rounded-sm bg-stripe"
+								className="pointer-events-none absolute rounded-sm bg-stripe"
 								style={{
 									left: bands.firstSlot + index * bands.slotWidth,
 									width: bands.slotWidth,
+									top: bands.plotTop,
+									height: bands.plotHeight,
 								}}
 							/>
 						) : null,
@@ -385,7 +387,9 @@ export function PeriodBarChart({
 								slots.current = geometry;
 								setBands((current) =>
 									current?.firstSlot === geometry.firstSlot &&
-									current.slotWidth === geometry.slotWidth
+									current.slotWidth === geometry.slotWidth &&
+									current.plotTop === geometry.plotTop &&
+									current.plotHeight === geometry.plotHeight
 										? current
 										: geometry,
 								);
@@ -495,6 +499,9 @@ interface HoveredBar extends PickedBar {
 interface SlotGeometry {
 	readonly firstSlot: number;
 	readonly slotWidth: number;
+	/** The top of the plot area, without the axes. */
+	readonly plotTop: number;
+	readonly plotHeight: number;
 }
 
 function sameBar(a: PickedBar | null, b: PickedBar | null): boolean {
@@ -563,7 +570,12 @@ function SlotProbe({
 			secondLabel === undefined
 				? area.width
 				: Number(scale(secondLabel)) - first;
-		onMeasure({ firstSlot: first, slotWidth });
+		onMeasure({
+			firstSlot: first,
+			slotWidth,
+			plotTop: area.y,
+			plotHeight: area.height,
+		});
 	});
 	return null;
 }

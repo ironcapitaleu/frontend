@@ -5,6 +5,7 @@ import {
 	CardHeading,
 	DataCellText,
 } from "../../../components/company/ChartCard";
+import { seriesColor } from "../../../components/company/periodChart";
 import { Button } from "../../../components/ui/button";
 import {
 	Card,
@@ -25,7 +26,6 @@ import {
 	ToggleGroup,
 	ToggleGroupItem,
 } from "../../../components/ui/toggle-group";
-import { seriesColor } from "../../../components/company/periodChart";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { cn } from "../../../lib/utils";
 import { isChartable, type Ticks } from "./statementLink";
@@ -198,12 +198,12 @@ export function StatementTreeCard({
 				{nodes.length > 0 && (
 					<p className="text-sm text-muted-foreground">
 						<span className="max-md:hidden">
-							Tick up to three rows to chart them in 2.2. Pick a period by its
+							Tick up to three rows to chart them in 2.2. Pin a period by its
 							header or by its bars. ⌘ or Ctrl adds a period, and Escape clears
-							the pick.
+							the pin.
 						</span>
 						<span className="md:hidden">
-							Tick a row to chart it. Tap a period to pick it for the cards
+							Tick a row to chart it. Tap a period to pin it for the cards
 							below, and tap it again to drop it.
 						</span>
 					</p>
@@ -331,26 +331,33 @@ function PeriodHead({
 
 /**
  * The tick box of a row. A ticked row fills the box with the color of its
- * slot in card 2.2.
+ * slot in card 2.2. While every slot is taken, an unticked box is
+ * `aria-disabled` and fades.
  */
 function TickBox({
 	label,
 	slot,
+	full,
 	onTick,
 }: {
 	label: string;
 	/** The slot of the row in card 2.2, or `-1` when it is not ticked. */
 	slot: number;
+	/** `true` when three rows are ticked. */
+	full: boolean;
 	onTick: () => void;
 }) {
 	const color = slot >= 0 ? seriesColor(slot) : undefined;
+	const blocked = full && slot < 0;
 	return (
 		<button
 			type="button"
 			aria-pressed={slot >= 0}
 			aria-label={`Chart ${label}`}
+			aria-disabled={blocked}
+			title={blocked ? "Untick a row to chart this one" : undefined}
 			onClick={onTick}
-			className="btn-tactile -my-2 flex size-6 shrink-0 items-center justify-center max-md:size-11"
+			className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50 btn-tactile -my-2 flex size-6 shrink-0 items-center justify-center max-md:size-11"
 		>
 			<span
 				aria-hidden="true"
@@ -420,6 +427,7 @@ function StatementTreeRow({
 						<TickBox
 							label={node.label}
 							slot={slot}
+							full={!link.ticks.includes(null)}
 							onTick={() => link.onTick(node.key)}
 						/>
 					) : (

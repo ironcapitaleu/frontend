@@ -1037,8 +1037,8 @@ value of the file, and a missing value is an empty cell.
 **The link of the cards.** The table and the charts read as one view.
 
 - **Ticks.** A row of amounts carries a tick box with `aria-pressed`. A margin
-  and diluted EPS take none. Up to three rows tick at once, and a fourth tick
-  does nothing. Card 2.2 charts the ticked rows as bars over the fiscal years
+  and diluted EPS take none. Up to three rows tick at once. With three ticked,
+  the other boxes turn `aria-disabled` and fade until a row is unticked. Card 2.2 charts the ticked rows as bars over the fiscal years
   or quarters of the table, without TTM, and its title names them. A ticked
   row keeps its slot, `chart-1`, `chart-2`, or `chart-3`, while it stays
   ticked, and its box fills with that color
@@ -1059,7 +1059,9 @@ value of the file, and a missing value is an empty cell.
 - A line under the table says how to tick and pin.
 
 **The cash bridge.** Card 2.3 runs from net income to the net change in cash
-for one period: the latest pinned period, or the latest period of the view.
+for one period: the newest pinned period that its select lists, or else the
+latest period of the select. On a phone the select lists the latest 5 fiscal
+years or 8 quarters, so an older pin leaves the cards on the latest period.
 The select in its header pins its period alone. Three sections name their roll-up and its total:
 
 - **Operating**: `NetIncome`, plus `DepreciationAmortization` and

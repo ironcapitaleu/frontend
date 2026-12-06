@@ -828,7 +828,7 @@ export const EmptyStatement: Story = {
 /**
  * Play test: Apple's income statement at 1280 px. Unticking operating income
  * and ticking gross profit renames card 2.2. With three rows ticked, a
- * fourth tick stays off.
+ * fourth tick stays off, and its box reads as disabled.
  */
 export const TickRows: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
@@ -847,7 +847,7 @@ export const TickRows: Story = {
 
 		const expectedResult = {
 			title: true,
-			fourth: "false",
+			fourth: { pressed: "false", disabled: "true" },
 		};
 
 		const result = {
@@ -855,7 +855,10 @@ export const TickRows: Story = {
 				canvas.queryByRole("heading", {
 					name: "2.2 Total revenue, Gross profit, Net income",
 				}) !== null,
-			fourth: fourth.getAttribute("aria-pressed"),
+			fourth: {
+				pressed: fourth.getAttribute("aria-pressed"),
+				disabled: fourth.getAttribute("aria-disabled"),
+			},
 		};
 
 		await expect(result).toEqual(expectedResult);
@@ -872,8 +875,9 @@ function pinnedHeaders(root: HTMLElement): string[] {
 
 /**
  * Play test: Apple's cash flow at 1280 px. A click on the FY2025 header pins
- * it, and card 2.3 draws its bridge. ⌘ or Ctrl adds FY2024, and card 2.2
- * states the change and the sum. Escape clears the pick.
+ * it, and card 2.3 draws its bridge. ⌘ or Ctrl adds FY2024, card 2.2
+ * states the change and the sum, and the bridge stays on FY2025, the newest
+ * pinned period. Escape clears the pin.
  */
 export const PinPeriodsByHeader: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
@@ -893,12 +897,18 @@ export const PinPeriodsByHeader: Story = {
 			ctrlKey: true,
 		});
 		const both = pinnedHeaders(canvasElement);
+		const newest = within(
+			within(canvas.getByRole("table", { name: "2.3 Cash Bridge" }))
+				.getByRole("rowheader", { name: "Net income" })
+				.closest("tr") as HTMLElement,
+		).getByRole("cell", { name: /\$/ }).textContent;
 		const totals = canvas.queryByText("Pinned: FY2024, FY2025") !== null;
 		await userEvent.keyboard("{Escape}");
 
 		const expectedResult = {
 			netIncome: "$112.0B",
 			both: ["FY2025Sep 2025", "FY2024Sep 2024"],
+			newest: "$112.0B",
 			totals: true,
 			cleared: [],
 		};
@@ -906,6 +916,7 @@ export const PinPeriodsByHeader: Story = {
 		const result = {
 			netIncome,
 			both,
+			newest,
 			totals,
 			cleared: pinnedHeaders(canvasElement),
 		};
@@ -917,7 +928,7 @@ export const PinPeriodsByHeader: Story = {
 /**
  * Play test: Apple's cash flow at 1280 px. A click on a bar of card 2.2 pins
  * its period, a Ctrl click on a bar of another period adds it, and Escape
- * clears the pick.
+ * clears the pin.
  */
 export const PinPeriodsByBar: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },

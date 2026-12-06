@@ -52,9 +52,9 @@ import {
  * roll up their lines, with the Annual / Quarterly switch, the span chips,
  * and the "Download all periods (CSV)" button. Card 2.2 charts the rows
  * ticked in the table, over the periods the table shows. The cash flow adds
- * the cash bridge and free cash flow against another measure. The cards share one pick of
+ * the cash bridge and free cash flow against another measure. The cards share one pin of
  * periods and one lit period: a period header or a bar pins its period, the
- * pointer lights a period in every card, and Escape clears the pick.
+ * pointer lights a period in every card, and Escape clears the pin.
  */
 export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 	const phone = usePhone();
@@ -114,7 +114,7 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 		);
 	return (
 		// Escape bubbles here from any control of the tab. Each control keeps its own keyboard path.
-		// biome-ignore lint/a11y/noStaticElementInteractions: the panel only listens for Escape, which clears the pick.
+		// biome-ignore lint/a11y/noStaticElementInteractions: the panel only listens for Escape, which clears the pin.
 		<div
 			className="flex flex-col gap-6"
 			onKeyDown={(event) => {
@@ -281,9 +281,9 @@ function PinnedTotals({
 
 /**
  * Cards 2.3 and 2.4 of the cash flow, side by side on a desktop. Both state
- * the same period: the latest pinned period of the view, or the latest
- * period when no period of the view is pinned. The select of the bridge pins
- * its period alone.
+ * the same period: the newest pinned period that the cards show, or the
+ * latest period when they show no pinned period. The select of the bridge
+ * pins its period alone.
  */
 function CashFlowPair({
 	file,
@@ -311,10 +311,9 @@ function CashFlowPair({
 		() => fcfComparisons(file, view, phone),
 		[file, view, phone],
 	);
-	const picked = [...pins]
-		.reverse()
-		.find((end) => block.periods.some(({ endsOn }) => endsOn === end));
-	const chosen = picked ?? periods[0]?.endsOn;
+	const chosen = (
+		periods.find(({ endsOn }) => pins.includes(endsOn)) ?? periods[0]
+	)?.endsOn;
 	if (chosen === undefined) return null;
 	const { currency } = file.company;
 	const index = block.periods.findIndex(({ endsOn }) => endsOn === chosen);

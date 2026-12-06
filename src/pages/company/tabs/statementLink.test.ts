@@ -4,6 +4,7 @@ import type { ChartSeriesProps } from "../../../components/company/ChartCard";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import {
+	BRIDGE_ROWS,
 	DEFAULT_TICKS,
 	isChartable,
 	pinnedTotals,
@@ -18,6 +19,7 @@ import {
 	statementColumns,
 } from "./statementTree";
 
+const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const microsoft = parseCompanyFile(goldCompanyFiles.MSFT);
 const columns = statementColumns(microsoft, "income", "annual");
 const nodes = presentNodes(STATEMENT_TREES.income, columns);
@@ -108,6 +110,14 @@ describe("togglePin", () => {
 });
 
 describe("isChartable", () => {
+	it("should take a tick when the row is a key total", () => {
+		const expectedResult = true;
+
+		const result = isChartable("key");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should take no tick when the row is a margin", () => {
 		const expectedResult = false;
 
@@ -143,6 +153,22 @@ describe("tickedRows", () => {
 });
 
 describe("tickedChart", () => {
+	it("should mark a value derived when the table marks its cell derived", () => {
+		const quarters = statementColumns(apple, "income", "quarterly");
+		const expectedResult = true;
+
+		const result = tickedChart(
+			tickedRows(
+				presentNodes(STATEMENT_TREES.income, quarters),
+				DEFAULT_TICKS.income,
+			),
+			quarters,
+			identity,
+		).series[0].points.some(({ derived }) => derived === true);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should leave the TTM column off when the table shows one", () => {
 		const expectedResult = false;
 
@@ -198,6 +224,15 @@ describe("pinnedTotals", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should give no change when the oldest pinned value is missing", () => {
+		const expectedResult = null;
+
+		const result = pinnedTotals(DATA, ["2025-06-30", "2026-06-30"], "income")[1]
+			.change;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should give no sum when the statement is the balance sheet", () => {
 		const expectedResult = null;
 
@@ -220,5 +255,18 @@ describe("pinnedTotals", () => {
 		)[1].sum;
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("BRIDGE_ROWS", () => {
+	it("should name a row of the cash flow table when the bridge lights a row", () => {
+		const walk = (list: typeof STATEMENT_TREES.cashFlow): string[] =>
+			list.flatMap((one) => [one.key, ...walk(one.children)]);
+		const keys = new Set(walk(STATEMENT_TREES.cashFlow));
+		const expectedResult: string[] = [];
+
+		const result = Object.values(BRIDGE_ROWS).filter((key) => !keys.has(key));
+
+		expect(result).toEqual(expectedResult);
 	});
 });
