@@ -1,9 +1,8 @@
 import * as React from "react";
 import {
-	Area,
 	CartesianGrid,
-	ComposedChart,
 	Line,
+	LineChart,
 	ReferenceLine,
 	Tooltip,
 	type TooltipContentProps,
@@ -311,7 +310,7 @@ export function PeriodLineChart({
 						"has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring",
 					)}
 				>
-					<ComposedChart
+					<LineChart
 						data={rows}
 						title={label}
 						margin={{
@@ -362,23 +361,16 @@ export function PeriodLineChart({
 								/>
 							)}
 						/>
-						{tintsGap &&
-							series.length > 1 &&
-							([0, 1] as const).map((top) => (
-								<Area
-									key={`gap-${top}`}
-									type="linear"
-									dataKey={(row: LineRow) => gapBand(row.values, top)}
-									stroke="none"
-									fill={colorOf(top)}
-									fillOpacity={GAP_TINT}
-									connectNulls={false}
-									isAnimationActive={false}
-									activeDot={false}
-									legendType="none"
-									tooltipType="none"
-								/>
-							))}
+						{tintsGap && series.length > 1 && (
+							<GapTint
+								labels={rows.map(({ label }) => label)}
+								pieces={gapPieces(
+									rows.map(({ values }) => values[0] ?? null),
+									rows.map(({ values }) => values[1] ?? null),
+								)}
+								colors={[colorOf(0), colorOf(1)]}
+							/>
+						)}
 						{drawOrder.map((seriesIndex) => {
 							const { key, name, points } = series[seriesIndex];
 							const resting = new Set(restingMarkers(points));
@@ -435,7 +427,7 @@ export function PeriodLineChart({
 							shows={labelsShow}
 							onFit={setLabelsShow}
 						/>
-					</ComposedChart>
+					</LineChart>
 				</ChartContainer>
 			</div>
 		</div>
@@ -445,20 +437,97 @@ export function PeriodLineChart({
 /** The opacity of the tint between two lines. */
 const GAP_TINT = 0.1;
 
+/** A piece of the tint between two lines, and the line on top of it. */
+export interface GapPiece {
+	/** `0` when the first line is on top, `1` when the second is. */
+	readonly top: 0 | 1;
+	/** The corners as `[period index, value]`. An index between two periods marks a crossing. */
+	readonly points: readonly (readonly [number, number])[];
+}
+
 /**
- * Returns the band where line `top` of the first two lines lies above the
- * other: from the other line up to the higher of the two. Where the other
- * line is higher, the band has no height. A missing value gives `null`.
+ * Returns the tint between lines `a` and `b`, one piece per segment between
+ * two periods. A segment where the lines cross splits at the crossing into
+ * two triangles. A segment with a missing value takes no piece.
  */
-export function gapBand(
-	values: readonly (number | null)[],
-	top: 0 | 1,
-): [number, number] | null {
-	const upper = values[top] ?? null;
-	const lower = values[1 - top] ?? null;
-	return upper === null || lower === null
-		? null
-		: [lower, Math.max(upper, lower)];
+export function gapPieces(
+	a: readonly (number | null)[],
+	b: readonly (number | null)[],
+): GapPiece[] {
+	const pieces: GapPiece[] = [];
+	for (let i = 0; i + 1 < a.length; i++) {
+		const [a0, a1, b0, b1] = [a[i], a[i + 1], b[i], b[i + 1]];
+		if (a0 == null || a1 == null || b0 == null || b1 == null) continue;
+		const before = a0 - b0;
+		const after = a1 - b1;
+		if (before * after < 0) {
+			const at = before / (before - after);
+			const cross = a0 + at * (a1 - a0);
+			pieces.push({
+				top: before > 0 ? 0 : 1,
+				points: [
+					[i, a0],
+					[i + at, cross],
+					[i, b0],
+				],
+			});
+			pieces.push({
+				top: after > 0 ? 0 : 1,
+				points: [
+					[i + at, cross],
+					[i + 1, a1],
+					[i + 1, b1],
+				],
+			});
+		} else {
+			pieces.push({
+				top: before + after >= 0 ? 0 : 1,
+				points: [
+					[i, a0],
+					[i + 1, a1],
+					[i + 1, b1],
+					[i, b0],
+				],
+			});
+		}
+	}
+	return pieces;
+}
+
+/** Draws the pieces of the tint through the scales of the chart, under the lines. */
+function GapTint({
+	labels,
+	pieces,
+	colors,
+}: {
+	labels: readonly string[];
+	pieces: readonly GapPiece[];
+	colors: readonly [string, string];
+}) {
+	const xScale = useXAxisScale();
+	const yScale = useYAxisScale();
+	if (!xScale || !yScale) return null;
+	const xOf = (index: number) => {
+		const low = Math.floor(index);
+		const from = Number(xScale(labels[low]));
+		if (index === low) return from;
+		const to = Number(xScale(labels[low + 1]));
+		return from + (index - low) * (to - from);
+	};
+	return (
+		<g data-slot="gap-tint">
+			{pieces.map(({ top, points }) => (
+				<path
+					key={points.map(([index, value]) => `${index},${value}`).join(" ")}
+					d={`M${points
+						.map(([index, value]) => `${xOf(index)},${Number(yScale(value))}`)
+						.join("L")}Z`}
+					fill={colors[top]}
+					fillOpacity={GAP_TINT}
+				/>
+			))}
+		</g>
+	);
 }
 
 /** Writes the latest value of a line, or `—` when the latest period has none. */

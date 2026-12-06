@@ -187,7 +187,7 @@ export const Amazon: Story = {
 			name: "4.2 Repurchases vs Stock-Based Compensation",
 		});
 
-		const expectedResult = "Repurchases—";
+		const expectedResult = "Repurchases, —";
 
 		const result = within(card).getByRole("button", {
 			name: /^Repurchases/,

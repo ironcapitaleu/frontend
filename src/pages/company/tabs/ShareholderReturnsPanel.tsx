@@ -115,7 +115,9 @@ function CashReturned({ card }: { card: CashReturnedCard }) {
 							{card.ratio === null ? "—" : formatInUnit(card.ratio, "percent")}
 						</span>
 						<span className="text-muted-foreground">
-							{`of free cash flow returned · ${card.ratioPeriod}`}
+							{["of free cash flow returned", card.ratioPeriod]
+								.filter((part) => part !== "")
+								.join(" · ")}
 						</span>
 					</p>
 					<PeriodLineChart

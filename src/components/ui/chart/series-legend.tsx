@@ -95,10 +95,11 @@ export function SeriesLegend({
 							<span className="flex items-center gap-1.5">
 								{swatch}
 								{name}
+								<span className="sr-only">, </span>
 							</span>
 							<span
 								className={cn(
-									"font-monospace text-2xl text-foreground",
+									"font-monospace text-3xl text-foreground",
 									FADE_TRANSITION,
 								)}
 								style={{ opacity: focus?.isFaded(key) ? FADED_OPACITY : 1 }}

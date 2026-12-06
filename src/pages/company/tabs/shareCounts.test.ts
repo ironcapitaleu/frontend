@@ -34,6 +34,26 @@ describe("quarterChanges", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should give the change when the date before lies exactly 120 days back", () => {
+		const counts = [sharesOn("2025-05-30", 1000), sharesOn("2025-09-27", 970)];
+
+		const expectedResult = { ratio: -0.03, shares: -30 };
+
+		const [, result] = quarterChanges(counts);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give null when the date before lies 121 days back", () => {
+		const counts = [sharesOn("2025-05-29", 1000), sharesOn("2025-09-27", 970)];
+
+		const expectedResult = null;
+
+		const [, result] = quarterChanges(counts);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should give null when the count before is zero", () => {
 		const counts = [sharesOn("2025-06-28", 0), sharesOn("2025-09-27", 970)];
 

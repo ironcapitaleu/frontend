@@ -862,7 +862,7 @@ export const TintedGapWithReadout: Story = {
 		readout: true,
 	},
 	play: async ({ canvasElement }) => {
-		const expectedResult = "Repurchases$26.2B";
+		const expectedResult = "Repurchases, $26.2B";
 
 		const result = within(canvasElement).getByRole("button", {
 			name: /^Repurchases/,

@@ -795,16 +795,25 @@ export const SignColors: Story = {
 		short: true,
 	},
 	play: async ({ canvasElement }) => {
-		const expectedResult = "var(--positive)";
+		const expectedResult = [
+			"negative",
+			"positive",
+			"negative",
+			"positive",
+			"negative",
+			"positive",
+			"negative",
+			"negative",
+		].map((sign) => `var(--${sign})`);
 
 		const result = await waitFor(() => {
-			const fill = canvasElement
-				.querySelector('[data-period="1"][data-mark]')
-				?.getAttribute("fill");
-			if (!fill) throw new Error("No bar has drawn yet");
-			return fill;
+			const fills = [...canvasElement.querySelectorAll("[data-mark]")].map(
+				(bar) => bar.getAttribute("fill"),
+			);
+			if (fills.length < 8) throw new Error("Not every bar has drawn yet");
+			return fills;
 		});
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };

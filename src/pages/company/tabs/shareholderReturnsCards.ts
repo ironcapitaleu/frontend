@@ -39,7 +39,7 @@ export interface ShareCountCard extends CardHead {
 	readonly data: ChartSeriesProps;
 }
 
-/** Card 4.2 or 4.3: two lines on one dollar axis. */
+/** Card 4.2 or 4.3: two lines on one currency axis. */
 export interface LinesCard extends CardHead {
 	readonly data: ChartSeriesProps;
 }
@@ -62,8 +62,7 @@ export interface ShareholderReturnsCards {
 /**
  * Returns cards 4.1 to 4.3 of Shareholder returns (DESIGN.md §8 "Shareholder
  * Returns"). Card 4.1 reads the quarterly shares of the file. Cards 4.2 and
- * 4.3 read every fiscal year of the annual block. The tab is annual only, so
- * no value is derived.
+ * 4.3 read every fiscal year of the annual block.
  */
 export function shareholderReturnsCards(
 	file: CompanyFile,

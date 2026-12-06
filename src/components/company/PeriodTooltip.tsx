@@ -16,7 +16,7 @@ export interface PeriodTooltipProps extends React.ComponentProps<"div"> {
  * The tooltip of a period chart (DESIGN.md §3 "Tooltip"). It shows rows of
  * one period: one row for the bar under the pointer, or one row per series
  * on a line chart and when the keyboard moves through the periods. A row shows a short line in
- * the series color, the name in `muted-foreground`, and the value in mono
+ * the color of the mark, the name in `muted-foreground`, and the value in mono
  * `foreground`, or `muted-foreground` for a series that the legend focus
  * fades. A missing value reads "no value", and a derived value adds
  * "derived". A row with a detail adds it after the value in

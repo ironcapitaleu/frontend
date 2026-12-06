@@ -80,7 +80,7 @@ describe("shareholderReturnsCards", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should draw repurchases first and stock-based compensation second on card 4.2", () => {
+	it("should draw repurchases first and stock-based compensation second on card 4.2 when the file is Apple's", () => {
 		const expectedResult = ["Repurchases", "Stock-based compensation"];
 
 		const result = shareholderReturnsCards(
@@ -90,7 +90,21 @@ describe("shareholderReturnsCards", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should state the share of free cash flow returned in the latest year that has one", () => {
+	it("should state the share of the year before when the latest year has no free cash flow", () => {
+		const json = minimalCompanyFile();
+		json.financials.annual.metrics.free_cash_flow = [5, null];
+
+		const expectedResult = { ratio: 7 / 5, ratioPeriod: "FY2025" };
+
+		const { ratio, ratioPeriod } = shareholderReturnsCards(
+			parseCompanyFile(json),
+		).cashReturned;
+		const result = { ratio, ratioPeriod };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should state the share of free cash flow returned in the latest year when it has one", () => {
 		const expectedResult = { ratio: 8 / 6, ratioPeriod: "FY2026" };
 
 		const { ratio, ratioPeriod } = shareholderReturnsCards(
