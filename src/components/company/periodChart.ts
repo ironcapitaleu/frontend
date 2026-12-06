@@ -137,9 +137,20 @@ export function tooltipRows(
 }
 
 /**
+/**
+ * How the period axis thins its labels when they do not all fit: every nth
+ * label, with the latest period always printed, so the gaps stay even.
+ */
+export const PERIOD_INTERVAL = "equidistantPreserveEnd";
+
+/** The least room between two period labels, in px. */
+export const PERIOD_GAP = 16;
+
+/**
  * Returns the period labels that the axis prints. A quarterly axis prints one
  * label per fiscal year, at the latest quarter of that year in the chart. An
- * axis of fiscal years prints every label and lets Recharts thin them.
+ * axis of fiscal years offers every label, and the axis thins them by
+ * {@link PERIOD_INTERVAL}.
  */
 export function axisLabels(periods: readonly ChartPeriod[]): string[] {
 	const quarters = periods.map(({ label }) => QUARTER_LABEL.exec(label));

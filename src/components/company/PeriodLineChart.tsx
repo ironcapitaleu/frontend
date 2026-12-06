@@ -35,6 +35,8 @@ import {
 	offScale,
 	oldestFirst,
 	restingMarkers,
+	PERIOD_GAP,
+	PERIOD_INTERVAL,
 	seriesColor,
 	type TooltipRow,
 	tooltipRows,
@@ -305,6 +307,8 @@ export function PeriodLineChart({
 						<XAxis
 							dataKey="label"
 							ticks={axisLabels(periods)}
+							interval={PERIOD_INTERVAL}
+							minTickGap={PERIOD_GAP}
 							axisLine={false}
 							tickLine={false}
 							tickMargin={8}

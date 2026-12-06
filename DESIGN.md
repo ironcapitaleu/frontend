@@ -255,7 +255,10 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   with the symbol of that currency, such as `$416.2B` or `€750.0M`.
 - **Period labels** on a chart of one company name the fiscal year, such as
   `FY2025`. On a quarterly axis, the label names the quarter, such as
-  `Q3 FY2025`, and the axis prints one label per fiscal year. Side by Side
+  `Q3 FY2025`, and the axis prints one label per fiscal year. When the
+  labels do not fit, the axis prints every nth label, so the gaps stay even.
+  It keeps at least 16 px between two labels and always prints the latest
+  period. Side by Side
   (§9) names calendar years on a date axis, even with one company held.
 - **No draw-in motion.** A chart does not animate on load. A change of period
   or company redraws at once.
