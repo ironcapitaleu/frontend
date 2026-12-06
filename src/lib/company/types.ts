@@ -186,7 +186,6 @@ export type MetricKey =
 	| "priceToEarningsAtYearEnd"
 	| "priceToEarningsMedian10y"
 	| "freeCashFlow"
-	| "dividendsToFreeCashFlow"
 	| "freeCashFlowYield"
 	| "priceToFreeCashFlow"
 	| "priceToBook"
@@ -202,9 +201,7 @@ export type MetricKey =
 	| "enterpriseValueToEbitMedian10y"
 	| "earningsYield"
 	| "earningsYieldAtYearEnd"
-	| "freeCashFlowYieldAtYearEnd"
-	| "dividendYieldAtYearEnd"
-	| "buybackYieldAtYearEnd";
+	| "freeCashFlowYieldAtYearEnd";
 
 /** The quartiles of one metric over the company's peer group. */
 export interface SectorBenchmark {
@@ -487,11 +484,6 @@ export type BlockKey =
 	| "valuationRatios"
 	| "yieldsAgainstTreasury"
 	| "ratioFormulas"
-	| "dividendPerShare"
-	| "dividendsAgainstFreeCashFlow"
-	| "buybacksNetOfStaffShares"
-	| "shareCount"
-	| "totalShareholderYield"
 	| "largestFunds"
 	| "insiders"
 	| "ownershipSplit"
