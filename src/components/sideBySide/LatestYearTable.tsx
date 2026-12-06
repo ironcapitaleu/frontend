@@ -2,11 +2,7 @@ import { Link } from "react-router";
 
 import { formatInUnit } from "@/components/company/format";
 import { MISSING, MISSING_INK } from "@/components/screener/format";
-import {
-	FADE_TRANSITION,
-	FADED_CLASS,
-	useSeriesFocus,
-} from "@/components/ui/chart";
+import { FADED_CLASS, useSeriesFocus } from "@/components/ui/chart";
 import {
 	Table,
 	TableBody,
@@ -53,10 +49,8 @@ const FIXED_COLUMN = "max-md:sticky max-md:left-0 max-md:z-10 bg-inherit";
 
 /**
  * The "Latest Fiscal Year" table of Side by Side (DESIGN.md §9, region 7).
- * One row per company in slot order, each at its own latest annual period:
- * its fiscal year end, revenue, revenue growth, operating income, operating
- * margin, net income, free cash flow, and capital expenditures. The name
- * links to the company page. A missing value is a dimmed `—`. Below 768 px
+ * One row per company, in the order of `companies`, each at its own latest
+ * annual period. The name links to the company page. A missing value is a dimmed `—`. Below 768 px
  * the table scrolls sideways and the company column stays in place. The rows
  * follow the focus of an outer `SeriesFocusProvider`.
  */
@@ -90,7 +84,8 @@ export function LatestYearTable({
 						<TableRow
 							key={company.ticker}
 							className={cn(
-								FADE_TRANSITION,
+								// The row keeps the fill transition of its hover and adds the fade.
+								"transition-[opacity,background-color] duration-150 motion-reduce:transition-none",
 								focus.isFaded(company.ticker) && FADED_CLASS,
 							)}
 						>

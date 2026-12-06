@@ -12,7 +12,7 @@ import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
 } from "../../test/fixtures/company/always-loaded";
-import { act, render, screen } from "../../test/render";
+import { act, render, screen, within } from "../../test/render";
 import SideBySidePage from "./SideBySidePage";
 
 /** Prints the query string of the URL, so a test reads what the page wrote. */
@@ -572,6 +572,46 @@ describe("SideBySidePage", () => {
 			.map((heading) => heading.textContent);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give a company in another currency no row in the table when its file loads", async () => {
+		const loaded = alwaysLoadedCompanySource();
+		const microsoftInEuro: CompanySource = {
+			load: async (ticker) => {
+				const file = await loaded.load(ticker);
+				return ticker.value === "MSFT"
+					? { ...file, company: { ...file.company, currency: "EUR" } }
+					: file;
+			},
+		};
+		renderPage("?companies=AAPL,MSFT", { companySource: microsoftInEuro });
+		await screen.findByText(/^Source:/);
+
+		const expectedResult = ["Apple Inc."];
+
+		const result = within(
+			screen.getByRole("region", { name: "Latest Fiscal Year" }),
+		)
+			.getAllByRole("link")
+			.map((link) => link.textContent);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should fade the rows of the other companies when the URL focuses one", async () => {
+		renderPage("?companies=AAPL,NVDA&focus=NVDA");
+		await screen.findByText(/^Source:/);
+
+		const expectedResult = true;
+
+		const result = within(
+			screen.getByRole("region", { name: "Latest Fiscal Year" }),
+		)
+			.getByRole("link", { name: "Apple Inc." })
+			.closest("tr")
+			?.classList.contains("opacity-25");
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should load the list again when Retry is pressed after the list failed", async () => {

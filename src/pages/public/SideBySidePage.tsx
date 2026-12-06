@@ -557,7 +557,8 @@ function SmallCharts({
 
 /**
  * The "Latest Fiscal Year" region (DESIGN.md §9, region 7): a double rule,
- * then the table of every loaded company, each at its own latest fiscal year.
+ * then the table of each loaded company in the currency of the lowest slot,
+ * in slot order.
  */
 function LatestYear({ series }: { series: ComparisonSeries }) {
 	const loaded = loadedSlots(series);
@@ -575,10 +576,12 @@ function LatestYear({ series }: { series: ComparisonSeries }) {
 					</p>
 				</div>
 				<LatestYearTable
-					companies={loaded.map(({ slot, index }) => ({
-						company: slot.company,
-						slot: index + 1,
-					}))}
+					companies={loaded
+						.filter(({ slot }) => slot.inSlotCurrency)
+						.map(({ slot, index }) => ({
+							company: slot.company,
+							slot: index + 1,
+						}))}
 				/>
 			</section>
 		</>

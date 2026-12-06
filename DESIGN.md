@@ -1226,7 +1226,10 @@ The page has these regions, from top to bottom:
    company in slot order. The columns are the end of the fiscal year, revenue,
    revenue growth, operating income, operating margin, net income, free cash
    flow, and capital expenditures. Each row shows the latest annual period of
-   its own company. The company name links to its company page (§8).
+   its own company. The company name links to its company page (§8). A
+   company in another currency takes no row, as it draws no line. Below 768 px
+   the table scrolls sideways and the company column stays in place. A row
+   fades with the focus, as a line does.
 
 ### Rules for Side by Side
 

@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 
+import { MISSING_INK } from "@/components/screener/format";
 import type { IsoDate } from "@/lib/company/types";
 import type {
 	ComparisonCompany,
@@ -53,6 +54,14 @@ const APPLE = companyOf("AAPL", "Apple", {
 	"capital-expenditures": 10e9,
 });
 
+/** The Growth cell of the first row. */
+function growthCell(): Element {
+	const growth = screen
+		.getAllByRole("columnheader")
+		.findIndex((header) => header.textContent === "Growth");
+	return screen.getAllByRole("row")[1].children[growth];
+}
+
 /** Renders the table of `companies`, each in the slot of its place. */
 function renderTable(companies: readonly ComparisonCompany[]) {
 	render(
@@ -91,12 +100,24 @@ describe("LatestYearTable", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should write a dimmed dash that reads no value when a value is missing", () => {
+	it("should write a dash that reads no value when a value is missing", () => {
 		renderTable([companyOf("NVDA", "NVIDIA", { revenue: 200e9 })]);
 
 		const expectedResult = "—no value";
 
-		const result = screen.getAllByRole("cell")[2].textContent;
+		const result = growthCell().textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should dim the dash when a value is missing", () => {
+		renderTable([companyOf("NVDA", "NVIDIA", { revenue: 200e9 })]);
+
+		const expectedResult = true;
+
+		const result = growthCell()
+			.querySelector("[aria-hidden]")
+			?.classList.contains(MISSING_INK);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -113,7 +134,7 @@ describe("LatestYearTable", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should list the companies in slot order when there are two", () => {
+	it("should list the companies in the order given when there are two", () => {
 		renderTable([APPLE, companyOf("NVDA", "NVIDIA", {})]);
 
 		const expectedResult = ["Apple", "NVIDIA"];
