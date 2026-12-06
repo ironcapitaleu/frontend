@@ -768,9 +768,10 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the five tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.4.
-> Financials has its controls and card 2.2. Each other tab shows an empty
-> panel until the build ticket of the tab in the "Company page" milestone
-> of the MVP Integration epic draws its cards.
+> Financials has its controls and card 2.2. Segments draws cards 3.1 to
+> 3.4. Each other tab shows an empty panel until the build ticket of the
+> tab in the "Company page" milestone of the MVP Integration epic draws
+> its cards.
 
 The company page is part of the product machinery, so the modern pole leads.
 The company name in the masthead is in `font-classic`. The name speaks about

@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import {
+	CardHeading,
 	type DataCell,
 	DataCellText,
 } from "../../../components/company/ChartCard";
@@ -10,7 +11,6 @@ import {
 	CardContent,
 	CardDescription,
 	CardHeader,
-	CardTitle,
 } from "../../../components/ui/card";
 import {
 	Table,
@@ -140,11 +140,7 @@ function StatementCard({
 	return (
 		<Card role="region" aria-labelledby={titleId}>
 			<CardHeader>
-				<CardTitle>
-					<h2 id={titleId} className="font-serif text-xl font-normal">
-						{`${number} ${title}`}
-					</h2>
-				</CardTitle>
+				<CardHeading id={titleId} number={number} title={title} />
 				<CardDescription>{table.caption}</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-3">

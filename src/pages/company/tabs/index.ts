@@ -24,8 +24,8 @@ export interface TabPanelProps {
 
 /**
  * The panel of each tab of the company page. `CompanyPage` renders the panel
- * of the active tab below the tab strip and the switches. A tab whose cards
- * are not built shows {@link EmptyPanel}.
+ * of the active tab below the tab strip. A tab whose cards are not built
+ * shows {@link EmptyPanel}.
  */
 export const TAB_PANELS: Record<TabKey, ComponentType<TabPanelProps>> = {
 	overview: OverviewPanel,
