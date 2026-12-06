@@ -57,8 +57,8 @@ const FIRST_COLUMN =
  * table whose totals roll up their lines. The toolbar holds the Annual /
  * Quarterly switch, the span chips, and "Expand all". The columns run
  * newest first, after a TTM column when there is one. Each row ends in a
- * trend of the latest periods of the view. A statement with no figures shows one
- * line that says so.
+ * trend of the latest periods of the view. When the file holds none of the
+ * lines, the card shows one line that says so, and no caption.
  */
 export function StatementTreeCard({
 	number,
@@ -117,9 +117,11 @@ export function StatementTreeCard({
 		<Card role="region" aria-labelledby={titleId}>
 			<CardHeader>
 				<CardHeading id={titleId} number={number} title={title} />
-				<CardDescription className="col-start-1">
-					{tableCaption(shown, statement, unit)}
-				</CardDescription>
+				{nodes.length > 0 && (
+					<CardDescription className="col-start-1">
+						{tableCaption(shown, statement, unit)}
+					</CardDescription>
+				)}
 				<CardAction className="max-md:col-span-2 max-md:row-start-3 max-md:justify-self-stretch">
 					{download}
 				</CardAction>
@@ -144,7 +146,7 @@ export function StatementTreeCard({
 				</div>
 				{nodes.length === 0 ? (
 					<p className="text-muted-foreground">
-						The company file holds no figures for this statement.
+						The company file holds none of the lines of this table.
 					</p>
 				) : (
 					<Table aria-labelledby={titleId}>

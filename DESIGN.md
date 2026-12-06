@@ -1002,7 +1002,7 @@ it divides.
 Each name is a line of `financials.*.lines`. An "other" row holds the rest of
 its total, with a missing part counted as zero. It stays off the table when
 the parts add up in every column. A row with no value in any column stays off
-the table too. A cost, a capital expenditure, a share repurchase, and a
+the table too, unless a row under it has a value. A cost, a capital expenditure, a share repurchase, and a
 dividend read below zero.
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
@@ -1018,7 +1018,8 @@ column header names its period and the month it ends.
 A cell shows the amount in the unit of the caption, such as `346.4` under
 "USD billions". The unit is billions when the largest amount of the columns
 reaches a billion, then millions, then thousands. A margin reads as a percent,
-and diluted EPS takes two decimals. A negative value takes a true minus. Rows
+and diluted EPS takes two decimals. A negative value takes a true minus, and a value that rounds to zero reads
+without a sign. Rows
 are zebra-striped in `stripe`. Each row ends in a trend: one `chart-1` bar per
 period of the latest 13 fiscal years or 12 quarters, oldest first. A screen reader skips the trend, since the cells hold the figures. A
 cell that rests on a derived quarter takes a dotted underline, and a line

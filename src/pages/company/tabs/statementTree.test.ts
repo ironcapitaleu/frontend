@@ -293,13 +293,13 @@ describe("statementColumns", () => {
 	});
 
 	it("should hold no TTM column when the file has fewer than four quarters", () => {
-		const expectedResult = "FY2026";
+		const expectedResult = false;
 
 		const result = statementColumns(
 			withQuarters([30, 40]),
 			"income",
 			"annual",
-		)[0].label;
+		)[0].ttm;
 
 		expect(result).toBe(expectedResult);
 	});

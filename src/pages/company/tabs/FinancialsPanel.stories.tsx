@@ -772,7 +772,7 @@ const appleWithoutBalance: CompanyFile = {
 
 /**
  * Play test: a file without the balance sheet lines of card 2.1 at 1280 px.
- * Card 2.1 says that the file holds no figures, and draws no table.
+ * Card 2.1 says that the file holds none of its lines, and draws no table.
  */
 export const EmptyStatement: Story = {
 	args: { file: appleWithoutBalance },
@@ -791,7 +791,7 @@ export const EmptyStatement: Story = {
 		const result = {
 			message:
 				card.queryByText(
-					"The company file holds no figures for this statement.",
+					"The company file holds none of the lines of this table.",
 				) !== null,
 			table: card.queryByRole("table") !== null,
 		};
