@@ -1018,9 +1018,8 @@ A cell shows the amount in the unit of the caption, such as `346.4` under
 "USD billions". The unit is billions when the largest amount of the columns
 reaches a billion, then millions, then thousands. A margin reads as a percent,
 and diluted EPS takes two decimals. A negative value takes a true minus. Rows
-are zebra-striped in `stripe`. Each row ends in a trend: one bar per period of
-the view, oldest first, in `chart-1`, with the newest bar in the ink of the
-text. A screen reader skips the trend, since the cells hold the figures. A
+are zebra-striped in `stripe`. Each row ends in a trend: one `chart-1` bar per
+period of the latest 13 fiscal years or 12 quarters, oldest first. A screen reader skips the trend, since the cells hold the figures. A
 cell that rests on a derived quarter takes a dotted underline, and a line
 under the table says why. The first column stays in place while the periods
 scroll sideways.

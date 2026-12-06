@@ -57,7 +57,7 @@ const FIRST_COLUMN =
  * table whose totals roll up their lines. The toolbar holds the Annual /
  * Quarterly switch, the span chips, and "Expand all". The columns run
  * newest first, after a TTM column when there is one. Each row ends in a
- * trend of every period of the view. A statement with no figures shows one
+ * trend of the latest periods of the view. A statement with no figures shows one
  * line that says so.
  */
 export function StatementTreeCard({
@@ -106,7 +106,10 @@ export function StatementTreeCard({
 	};
 	const unit = tableUnit(nodes, shown, currency);
 	const rows = visibleRows(nodes, open);
-	const trend = columns.filter(({ ttm }) => !ttm).reverse();
+	const trend = columns
+		.filter(({ ttm }) => !ttm)
+		.slice(0, TREND_PERIODS[view])
+		.reverse();
 	const hasDerived = rows.some(({ node }) =>
 		shown.some((column) => isDerived(node, column)),
 	);
@@ -124,7 +127,10 @@ export function StatementTreeCard({
 			<CardContent className="flex flex-col gap-4">
 				<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
 					{periodSwitch}
-					<SpanChips view={view} value={option.label} onChange={onSpan} />
+					<div className="flex items-center gap-2">
+						<span className="text-sm text-muted-foreground">Show</span>
+						<SpanChips view={view} value={option.label} onChange={onSpan} />
+					</div>
 					{parents.length > 0 && (
 						<Button
 							variant="outline"
@@ -326,13 +332,18 @@ function StatementTreeRow({
 	);
 }
 
+/** The trend shows the latest 13 fiscal years or the latest 12 quarters. */
+const TREND_PERIODS: Readonly<Record<PeriodView, number>> = {
+	annual: 13,
+	quarterly: 12,
+};
+
 const TREND_WIDTH = 120;
 const TREND_HEIGHT = 24;
 
 /**
- * The trend of a row: one bar per period, oldest first, on a zero line. The
- * newest bar is in the ink of the text. A screen reader skips it, since the
- * cells hold the figures.
+ * The trend of a row: one `chart-1` bar per period, oldest first, on a zero
+ * line. A screen reader skips it, since the cells hold the figures.
  */
 function Trend({ values }: { values: readonly (number | null)[] }) {
 	const largest = Math.max(...values.map((value) => Math.abs(value ?? 0)), 0);
@@ -362,9 +373,7 @@ function Trend({ values }: { values: readonly (number | null)[] }) {
 						y={(value ?? 0) >= 0 ? zero - height : zero}
 						height={height}
 						rx={1}
-						className={
-							index === values.length - 1 ? "fill-foreground" : "fill-chart-1"
-						}
+						className="fill-chart-1"
 					/>
 				);
 			})}
