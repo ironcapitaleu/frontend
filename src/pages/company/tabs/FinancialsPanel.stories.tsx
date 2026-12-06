@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { PeriodSwitch } from "../../../components/company/PeriodSwitch";
+import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS, type PeriodView } from "../../../lib/company/tabs";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
@@ -9,6 +10,8 @@ import { FinancialsPanel } from "./FinancialsPanel";
 import { STATEMENTS, type StatementKey } from "./statementTable";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
+const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
 const VIEWPORTS = {
@@ -490,3 +493,122 @@ export const DerivedBridgeOnPhone: Story = {
 		await expect(result).toBe(expectedResult);
 	},
 };
+
+/**
+ * A story of the cash bridge of `file` in the fiscal year `year`, in `theme`
+ * at `width`. Its play test opens the cash flow, picks the year in card 2.2,
+ * and checks that the bridge draws the part `part`: the tint below zero, or
+ * the break of a bar past the bound of the axis.
+ */
+function bridgeStory(
+	file: CompanyFile,
+	year: string,
+	part: "below-zero" | "break",
+	theme: "light" | "dark",
+	width: keyof typeof WIDTHS,
+): Story {
+	return {
+		args: { file },
+		globals: { ...WIDTHS[width], theme },
+		play: async ({ canvasElement }) => {
+			const canvas = within(canvasElement);
+			const page = within(canvasElement.ownerDocument.body);
+			await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+			await userEvent.click(
+				canvas.getByRole("combobox", { name: "Period of the bridge" }),
+			);
+			await userEvent.click(await page.findByRole("option", { name: year }));
+
+			const expectedResult = true;
+
+			const result = await waitFor(() => {
+				const bridge = canvas.getByRole("table", { name: "2.2 Cash Bridge" });
+				const found = bridge.querySelector(`[data-part="${part}"]`) !== null;
+				if (!found) throw new Error(`The bridge draws no ${part}`);
+				return found;
+			});
+
+			await expect(result).toBe(expectedResult);
+		},
+	};
+}
+
+/**
+ * Play test: Meta's cash bridge of FY2025 at 1280 px. Its running total ends
+ * below zero, so a faint tint covers the part of each row below zero, and each
+ * step marks where it starts.
+ */
+export const BridgeBelowZero = bridgeStory(
+	metaPlatforms,
+	"FY2025",
+	"below-zero",
+	"light",
+	"desktop",
+);
+
+/** Play test: Meta's cash bridge of FY2025 at 1280 px, in the dark theme. */
+export const BridgeBelowZeroDark = bridgeStory(
+	metaPlatforms,
+	"FY2025",
+	"below-zero",
+	"dark",
+	"desktop",
+);
+
+/** Play test: Meta's cash bridge of FY2025 at 390 px, in the light theme. */
+export const BridgeBelowZeroOnPhone = bridgeStory(
+	metaPlatforms,
+	"FY2025",
+	"below-zero",
+	"light",
+	"phone",
+);
+
+/** Play test: Meta's cash bridge of FY2025 at 390 px, in the dark theme. */
+export const BridgeBelowZeroOnPhoneDark = bridgeStory(
+	metaPlatforms,
+	"FY2025",
+	"below-zero",
+	"dark",
+	"phone",
+);
+
+/**
+ * Play test: NVIDIA's cash bridge of FY2023 at 1280 px. Its other investing
+ * passes twice the largest total, so the bars past that bound end in a break
+ * and keep their full amounts beside them.
+ */
+export const BridgePastBound = bridgeStory(
+	nvidia,
+	"FY2023",
+	"break",
+	"light",
+	"desktop",
+);
+
+/** Play test: NVIDIA's cash bridge of FY2023 at 1280 px, in the dark theme. */
+export const BridgePastBoundDark = bridgeStory(
+	nvidia,
+	"FY2023",
+	"break",
+	"dark",
+	"desktop",
+);
+
+/** Play test: NVIDIA's cash bridge of FY2023 at 390 px, in the light theme. */
+export const BridgePastBoundOnPhone = bridgeStory(
+	nvidia,
+	"FY2023",
+	"break",
+	"light",
+	"phone",
+);
+
+/** Play test: NVIDIA's cash bridge of FY2023 at 390 px, in the dark theme. */
+export const BridgePastBoundOnPhoneDark = bridgeStory(
+	nvidia,
+	"FY2023",
+	"break",
+	"dark",
+	"phone",
+);

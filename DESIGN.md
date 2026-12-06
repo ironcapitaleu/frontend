@@ -1016,6 +1016,14 @@ income or a roll-up, the card says that the file lacks a line of the bridge.
 The bridge is derived when a line that it reads is a derived quarter. It then
 draws hatched bars, and a line under the bridge says why.
 
+The zero line sits where zero falls on the axis. When the running total falls
+below zero, a faint `stripe` tint covers the part of each row below zero. Each
+step draws a dashed `muted-foreground` mark where it starts, so a step that
+crosses zero never reads as a bar from zero. The axis reaches at most twice the
+largest bar from zero on each side of zero. A step past that bound draws to the
+bound and ends in a break mark in the page color, and its amount keeps the full
+value ([ADR 0020](./docs/adr/0020-bound-the-axis-of-the-cash-bridge.md)).
+
 **Free cash flow against another measure.** Card 2.3 sets free cash flow
 against one measure, which a switch picks: net income, capital expenditures,
 long-term debt, the margin, or free cash flow minus share-based compensation.

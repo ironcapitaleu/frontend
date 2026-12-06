@@ -269,6 +269,59 @@ class Running {
 }
 
 /**
+ * How far the axis of a bridge reaches on each side of zero, as a multiple of
+ * the largest bar that runs from zero. One huge step, such as an acquisition,
+ * would otherwise squeeze every other bar of the bridge.
+ */
+export const BRIDGE_BOUND = 2;
+
+/** The span of the bridge axis, from `low` to `high`, zero included. */
+export interface BridgeAxis {
+	readonly low: number;
+	readonly high: number;
+}
+
+/**
+ * Returns the axis of `bridge`: the span of its bars, bounded at
+ * {@link BRIDGE_BOUND} times the largest bar that runs from zero, such as net
+ * income or a total. A bridge whose bars from zero are all zero keeps its
+ * span.
+ */
+export function bridgeAxis(bridge: CashBridge): BridgeAxis {
+	const fromZero = bridgeRows(bridge)
+		.filter(({ from }) => from === 0)
+		.map(({ to }) => Math.abs(to));
+	const limit = Math.max(0, ...fromZero) * BRIDGE_BOUND;
+	if (limit === 0) return { low: bridge.low, high: bridge.high };
+	return {
+		low: Math.max(bridge.low, -limit),
+		high: Math.min(bridge.high, limit),
+	};
+}
+
+/**
+ * The ends of a bar that the axis cuts. A cut bar draws to the bound and
+ * ends in a break mark, and its amount stays in full beside it.
+ */
+export interface CutEnds {
+	readonly low: boolean;
+	readonly high: boolean;
+}
+
+/** Returns which ends of `row` lie past `axis`. */
+export function cutEnds(row: BridgeRow, axis: BridgeAxis): CutEnds {
+	return {
+		low: Math.min(row.from, row.to) < axis.low,
+		high: Math.max(row.from, row.to) > axis.high,
+	};
+}
+
+/** Every row of `bridge`, top to bottom. */
+export function bridgeRows(bridge: CashBridge): readonly BridgeRow[] {
+	return [...bridge.sections.flatMap(({ rows }) => rows), ...bridge.closing];
+}
+
+/**
  * The colors of the bridge. A color says what a bar does to the cash: a step
  * that adds cash, a step that takes cash away, a total, or free cash flow. A
  * step of zero moves no cash and takes the color of a total.

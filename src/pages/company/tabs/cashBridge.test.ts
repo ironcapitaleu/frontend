@@ -4,15 +4,41 @@ import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import {
+	BRIDGE_BOUND,
 	BRIDGE_COLOR,
 	type BridgeRow,
+	bridgeAxis,
 	bridgeColor,
+	bridgeRows,
 	type CashBridge,
 	cashBridge,
+	cutEnds,
 } from "./cashBridge";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const microsoft = parseCompanyFile(goldCompanyFiles.MSFT);
+const meta = parseCompanyFile(goldCompanyFiles.META);
+const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+
+/** The bridge of the fiscal year of `file` that ends on `endsOn`. */
+function yearEnding(file: CompanyFile, endsOn: string): CashBridge | null {
+	const { annual } = file.financials;
+	const index = annual.periods.findIndex((period) => period.endsOn === endsOn);
+	return cashBridge(annual, "annual", index);
+}
+
+/** The row of `bridge` named `label`. Throws when the bridge lacks it. */
+function rowOf(bridge: CashBridge | null, label: string): BridgeRow {
+	const row = bridge && bridgeRows(bridge).find((one) => one.label === label);
+	if (!row) throw new Error(`The bridge has no row ${label}`);
+	return row;
+}
+
+/** `bridge`, which must exist. Throws when the file lacks a line of it. */
+function present(bridge: CashBridge | null): CashBridge {
+	if (bridge === null) throw new Error("The bridge is null");
+	return bridge;
+}
 
 /** The bridge of the latest fiscal year of `file`. */
 function latestYear(file: CompanyFile): CashBridge | null {
@@ -289,5 +315,103 @@ describe("bridgeColor", () => {
 		});
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("bridgeAxis", () => {
+	it("should keep the span of the bars when no bar passes the bound", () => {
+		const bridge = present(latestYear(apple));
+		const expectedResult = { low: bridge.low, high: bridge.high };
+
+		const result = bridgeAxis(bridge);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should reach below zero when the running total falls below zero", () => {
+		const bridge = present(yearEnding(meta, "2025-12-31"));
+		const expectedResult = bridge.low;
+
+		const result = bridgeAxis(bridge).low;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should end at twice the largest bar from zero when a step passes that bound", () => {
+		const bridge = present(yearEnding(nvidia, "2023-01-29"));
+		const largest = Math.max(
+			...bridgeRows(bridge)
+				.filter(({ from }) => from === 0)
+				.map(({ to }) => Math.abs(to)),
+		);
+		const expectedResult = largest * BRIDGE_BOUND;
+
+		const result = bridgeAxis(bridge).high;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the span of the bars when every bar from zero is zero", () => {
+		const zero: BridgeRow = {
+			key: "netChange",
+			label: "Net change in cash",
+			tone: "netChange",
+			total: true,
+			value: 0,
+			from: 0,
+			to: 0,
+		};
+		const step: BridgeRow = {
+			...zero,
+			key: "step",
+			total: false,
+			from: 0,
+			to: 0,
+		};
+		const bridge: CashBridge = {
+			period: apple.financials.annual.periods[0],
+			derived: false,
+			sections: [],
+			closing: [step, zero],
+			low: -3,
+			high: 5,
+		};
+		const expectedResult = { low: -3, high: 5 };
+
+		const result = bridgeAxis(bridge);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("cutEnds", () => {
+	it("should cut the high end of a step when it passes the bound", () => {
+		const bridge = present(yearEnding(nvidia, "2023-01-29"));
+		const expectedResult = { low: false, high: true };
+
+		const result = cutEnds(
+			rowOf(bridge, "Other investing"),
+			bridgeAxis(bridge),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should cut the low end of a step when it passes the low bound", () => {
+		const row = rowOf(latestYear(apple), "Share repurchases");
+		const expectedResult = { low: true, high: false };
+
+		const result = cutEnds(row, { low: row.to + 1, high: row.from });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should cut no end of a bar when the bar lies inside the axis", () => {
+		const bridge = present(latestYear(apple));
+		const expectedResult = { low: false, high: false };
+
+		const result = cutEnds(rowOf(bridge, "Net income"), bridgeAxis(bridge));
+
+		expect(result).toEqual(expectedResult);
 	});
 });
