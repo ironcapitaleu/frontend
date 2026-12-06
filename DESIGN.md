@@ -730,8 +730,7 @@ The preview is a side sheet with these parts, from top to bottom:
    - **Free cash flow and shareholder returns**: bars of
      `metrics.free_cash_flow` and `metrics.shareholder_returns`, side by side.
    - **Shares outstanding**: a line of `shares.shares_outstanding` at the
-     balance sheet date within 45 days of each fiscal year end, as card 4.4
-     of §8 takes it. A muted note under the chart names each split that
+     balance sheet date within 45 days of each fiscal year end. A muted note under the chart names each split that
      `shares.split_factor` shows, as card 1.6 of §8 does.
 5. **Footer.** "Open company page" as the inverted primary action, and
    "Close".
@@ -1111,7 +1110,7 @@ long-term debt, then draws the lines. Against debt, the quarterly view sums the
 free cash flow of the latest four quarters. A ratio whose divisor is not above
 zero is a `—`. The caption names the currency, or `percent` for the margin. A
 measure with no value in the window stays off the switch.
-Free cash flow against payouts is card 1.4 on Overview and card 4.2 on
+Free cash flow against payouts is card 1.4 on Overview and card 4.3 on
 Shareholder returns, so card 2.4 does not repeat it.
 
 **The balance sheet cards.** Cards 2.3 and 2.4 of the balance sheet state the
@@ -1172,19 +1171,34 @@ of the income statement and the segments, and decides where they sit.
 
 ### Shareholder Returns
 
-Shareholder returns reads `financials.annual` and `shares`, and is annual
-only.
+Shareholder returns reads `financials.annual` and `shares`. It has no period
+switch. Card 4.1 spans the full width, and cards 4.2 and 4.3 share a row on a
+desktop.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
-| 4.1 Repurchases and Dividends | Stacked bars, two parts | `lines.ShareRepurchases`, `lines.DividendsPaid` |
-| 4.2 Shareholder Returns as a Share of Free Cash Flow | Bars, one series | `metrics.shareholder_returns` over `metrics.free_cash_flow` |
-| 4.3 Diluted Earnings per Share | Bars, one series, split-adjusted | `lines.EarningsPerShareDiluted` |
-| 4.4 Change in Shares Outstanding | Bars, one series, against the year before | `shares.shares_outstanding` |
+| 4.1 Shares Outstanding | Bars per quarter end from zero, the latest in `primary`. Under them, a short bar chart of the change against the quarter before | `shares.shares_outstanding` |
+| 4.2 Repurchases vs Stock-Based Compensation | Two lines, repurchases in `positive` and stock-based compensation in `negative` | `lines.ShareRepurchases`, `lines.ShareBasedCompensation` |
+| 4.3 Free Cash Flow vs Cash Returned | Two lines | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
 
-Card 4.2 shows a dimmed `—` when free cash flow is missing or not above zero.
-Card 4.4 takes the shares at the balance sheet date within 45 days of each
-fiscal year end.
+**Card 4.1.** A change bar is `positive` when the count falls and `negative`
+when it rises, so a buyback reads as a gain to the holder and dilution as a
+loss. Its tooltip adds the change in shares, such as `−351.7M shares`, and the
+tooltip of a share bar gives the full count. A change needs a balance sheet
+date at most 120 days before it, so the first quarter and a gap in the file
+draw no change bar. The pointer on a change bar lights its quarter and the
+quarter before it in the shares above, and fades the rest. The pointer on a
+share bar lights nothing below.
+
+**Card 4.2.** A faint tint fills the room between the lines, in the color of
+the line on top. Under the legend focus, a piece of the tint fades with the
+line on top of it. The legend states the latest value of each line in large
+mono figures, and a year with no value reads `—`.
+
+**Card 4.3.** The card states the share of free cash flow returned in the
+latest year that has one, in large mono figures, such as `75.1%` of free cash
+flow returned. A year whose free cash flow is missing or not above zero has no
+share. The tooltip of cash returned adds the share of that year.
 
 ### Capital Structure
 

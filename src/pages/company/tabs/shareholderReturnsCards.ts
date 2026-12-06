@@ -1,0 +1,222 @@
+import type {
+	ChartSeries,
+	ChartSeriesProps,
+} from "../../../components/company/ChartCard";
+import { formatInUnit } from "../../../components/company/format";
+import { formatSignedRatio } from "../../../components/screener/format";
+import type {
+	CompanyFile,
+	FinancialsBlock,
+} from "../../../lib/company/companyFile";
+import type { Nullable } from "../../../lib/company/types";
+import {
+	amountFormat,
+	cardText,
+	periodSpan,
+	toChartPeriod,
+} from "./chartSeries";
+import { quarterChanges } from "./shareCounts";
+
+/** The texts that every card of Shareholder returns carries. */
+interface CardHead {
+	/** The number of the card, such as `4.2`. */
+	readonly number: string;
+	readonly title: string;
+	/** Names the periods and the unit, such as `FY2014 to FY2026 · USD`. */
+	readonly caption: string;
+	/** Names the chart for a screen reader, such as `Shares outstanding, Q3 FY2014 to Q4 FY2026`. */
+	readonly label: string;
+}
+
+/**
+ * Card 4.1: the shares outstanding at each quarter end, and below them the
+ * change against the quarter before.
+ */
+export interface ShareCountCard extends CardHead {
+	readonly levels: ChartSeriesProps;
+	readonly changes: ChartSeriesProps;
+	/** Both series, for the "Data" table. */
+	readonly data: ChartSeriesProps;
+}
+
+/** Card 4.2 or 4.3: two lines on one currency axis. */
+export interface LinesCard extends CardHead {
+	readonly data: ChartSeriesProps;
+}
+
+/** Card 4.3 adds the share of free cash flow returned in its latest year. */
+export interface CashReturnedCard extends LinesCard {
+	/** The share of free cash flow returned, or `null` when no year has one. */
+	readonly ratio: number | null;
+	/** The label of the year of `ratio`, such as `FY2026`, or `""`. */
+	readonly ratioPeriod: string;
+}
+
+/** The cards of Shareholder returns, ready to draw. */
+export interface ShareholderReturnsCards {
+	readonly shareCount: ShareCountCard;
+	readonly repurchasesVsCompensation: LinesCard;
+	readonly cashReturned: CashReturnedCard;
+}
+
+/**
+ * Returns cards 4.1 to 4.3 of Shareholder returns (DESIGN.md §8 "Shareholder
+ * Returns"). Card 4.1 reads the quarterly shares of the file. Cards 4.2 and
+ * 4.3 read every fiscal year of the annual block.
+ */
+export function shareholderReturnsCards(
+	file: CompanyFile,
+): ShareholderReturnsCards {
+	const block = file.financials.annual;
+	const amount = amountFormat(file.company.currency);
+	return {
+		shareCount: shareCountCard(file),
+		repurchasesVsCompensation: {
+			number: "4.2",
+			title: "Repurchases vs Stock-Based Compensation",
+			...annualText(block, "Repurchases and stock-based compensation", file),
+			data: annualData(block, [
+				series(
+					"repurchases",
+					"Repurchases",
+					block.line("ShareRepurchases"),
+					amount,
+				),
+				series(
+					"stockBasedCompensation",
+					"Stock-based compensation",
+					block.line("ShareBasedCompensation"),
+					amount,
+				),
+			]),
+		},
+		cashReturned: cashReturnedCard(file, amount),
+	};
+}
+
+function shareCountCard(file: CompanyFile): ShareCountCard {
+	const periods = file.shares.map(({ period }) => toChartPeriod(period));
+	const changes = quarterChanges(file.shares);
+	const levels: ChartSeries = {
+		key: "sharesOutstanding",
+		name: "Shares outstanding",
+		points: file.shares.map(({ sharesOutstanding }) => ({
+			value: sharesOutstanding,
+		})),
+		format: (value) => FULL_COUNT.format(value),
+	};
+	const change: ChartSeries = {
+		key: "shareChange",
+		name: "Change",
+		points: changes.map((one) =>
+			one === null
+				? { value: null }
+				: {
+						value: one.ratio,
+						detail: `${signed(formatInUnit(one.shares, "shares"))} shares`,
+					},
+		),
+		format: formatSignedRatio,
+	};
+	return {
+		number: "4.1",
+		title: "Shares Outstanding",
+		...cardText(
+			periodSpan(file.shares.map(({ period }) => period)),
+			"Shares outstanding",
+			"quarter ends · adjusted for splits",
+		),
+		levels: { periods, series: [levels] },
+		changes: { periods, series: [change] },
+		data: { periods, series: [levels, change] },
+	};
+}
+
+function cashReturnedCard(
+	file: CompanyFile,
+	amount: (value: number) => string,
+): CashReturnedCard {
+	const block = file.financials.annual;
+	const ratios = returnsToFreeCashFlow(block);
+	const latest = ratios.reduce<number>(
+		(found, ratio, index) => (ratio === null ? found : index),
+		-1,
+	);
+	return {
+		number: "4.3",
+		title: "Free Cash Flow vs Cash Returned",
+		...annualText(block, "Free cash flow and cash returned", file),
+		data: annualData(block, [
+			series(
+				"freeCashFlow",
+				"Free cash flow",
+				block.metrics.freeCashFlow,
+				amount,
+			),
+			{
+				...series(
+					"cashReturned",
+					"Cash returned",
+					block.metrics.shareholderReturns,
+					amount,
+				),
+				points: block.metrics.shareholderReturns.map((value, index) => {
+					const ratio = ratios[index] ?? null;
+					return ratio === null
+						? { value }
+						: {
+								value,
+								detail: `${formatInUnit(ratio, "percent")} of free cash flow`,
+							};
+				}),
+			},
+		]),
+		ratio: ratios[latest] ?? null,
+		ratioPeriod: block.periods[latest]?.label ?? "",
+	};
+}
+
+/**
+ * Returns the shareholder returns of each fiscal year over its free cash
+ * flow, as a fraction. A year whose free cash flow is missing or not above
+ * zero, or whose shareholder returns are missing, gets `null`.
+ */
+export function returnsToFreeCashFlow(
+	block: FinancialsBlock,
+): Nullable<number>[] {
+	const { shareholderReturns, freeCashFlow } = block.metrics;
+	return shareholderReturns.map((returns, index) => {
+		const cash = freeCashFlow[index];
+		return returns === null || cash === null || cash <= 0
+			? null
+			: returns / cash;
+	});
+}
+
+/** Writes a share count in full, such as `14,532,259,000`. */
+const FULL_COUNT = new Intl.NumberFormat("en-US");
+
+/** Adds a `+` before a figure that has no minus, such as `+120M`. */
+function signed(text: string): string {
+	return text.startsWith("−") ? text : `+${text}`;
+}
+
+function annualText(block: FinancialsBlock, name: string, file: CompanyFile) {
+	return cardText(periodSpan(block.periods), name, file.company.currency);
+}
+
+function annualData(
+	block: FinancialsBlock,
+	lines: readonly ChartSeries[],
+): ChartSeriesProps {
+	return { periods: block.periods.map(toChartPeriod), series: lines };
+}
+
+function series(
+	key: string,
+	name: string,
+	values: readonly Nullable<number>[],
+	format: (value: number) => string,
+): ChartSeries {
+	return { key, name, points: values.map((value) => ({ value })), format };
+}

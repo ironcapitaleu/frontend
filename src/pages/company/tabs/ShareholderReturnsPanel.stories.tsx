@@ -1,0 +1,216 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
+
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { ShareholderReturnsPanel } from "./ShareholderReturnsPanel";
+
+const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
+const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
+
+/** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
+const VIEWPORTS = {
+	phone: {
+		name: "Phone",
+		styles: { width: "390px", height: "844px" },
+		type: "mobile",
+	},
+	desktop: {
+		name: "Desktop",
+		styles: { width: "1280px", height: "1024px" },
+		type: "desktop",
+	},
+} as const;
+
+const desktop = { viewport: { value: "desktop", isRotated: false } };
+const phone = { viewport: { value: "phone", isRotated: false } };
+
+/**
+ * Shareholder returns cards 4.1 to 4.3 on the gold company files of Apple,
+ * Meta, and Amazon. Each company shows in both themes at 1280 px and at
+ * 390 px.
+ */
+const meta: Meta<typeof ShareholderReturnsPanel> = {
+	title: "Pages/CompanyPage/ShareholderReturnsPanel",
+	component: ShareholderReturnsPanel,
+	tags: ["autodocs"],
+	args: {
+		tab: COMPANY_TABS[3],
+		file: apple,
+		period: "annual",
+		periodSwitch: null,
+	},
+	parameters: { viewport: { options: VIEWPORTS } },
+	decorators: [
+		(Story) => (
+			<div className="p-4">
+				<Story />
+			</div>
+		),
+	],
+};
+
+export default meta;
+type Story = StoryObj<typeof ShareholderReturnsPanel>;
+
+/** The title of card 4.1. */
+const SHARE_COUNT = "4.1 Shares Outstanding";
+
+/** Returns the two bar charts of card 4.1: the shares, then their change. */
+async function shareCharts(canvasElement: HTMLElement) {
+	const card = within(canvasElement).getByRole("region", { name: SHARE_COUNT });
+	return waitFor(() => {
+		const charts = [...card.querySelectorAll('[data-slot="period-bar-chart"]')];
+		if (charts.some((chart) => !chart.querySelector("[data-mark]"))) {
+			throw new Error("A chart of card 4.1 has drawn no bar yet");
+		}
+		return charts;
+	});
+}
+
+/** Moves the pointer onto the bar of `period` in `chart`. */
+function pointAt(chart: Element, period: number) {
+	const bar = chart.querySelector(`[data-period="${period}"]`);
+	if (!bar) throw new Error(`No bar for period ${period}`);
+	const { left, top, width, height } = bar.getBoundingClientRect();
+	bar.dispatchEvent(
+		new PointerEvent("pointermove", {
+			bubbles: true,
+			clientX: left + width / 2,
+			clientY: top + height / 2,
+			pointerType: "mouse",
+		}),
+	);
+}
+
+/** Play test: Apple at 1280 px, in the light theme. The card titles are those of DESIGN.md §8. */
+export const Apple: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			SHARE_COUNT,
+			"4.2 Repurchases vs Stock-Based Compensation",
+			"4.3 Free Cash Flow vs Cash Returned",
+		];
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple at 1280 px, in the dark theme. The pointer on the change of
+ * the tenth quarter lights that quarter and the quarter before it in the
+ * shares above, and the other bars fade.
+ */
+export const AppleDark: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const [levels, changes] = await shareCharts(canvasElement);
+		pointAt(changes, 10);
+
+		const expectedResult = ["9", "10"];
+
+		const result = await waitFor(() => {
+			const lit = [...levels.querySelectorAll("[data-period]")]
+				.filter((bar) => bar.getAttribute("opacity") === "1")
+				.map((bar) => bar.getAttribute("data-period"));
+			if (lit.length > 2) throw new Error("The bars have not faded yet");
+			return lit;
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Apple at 390 px, in the light theme. */
+export const AppleOnPhone: Story = {
+	globals: { ...phone, theme: "light" },
+};
+
+/** Apple at 390 px, in the dark theme. */
+export const AppleOnPhoneDark: Story = {
+	globals: { ...phone, theme: "dark" },
+};
+
+/**
+ * Play test: Meta at 1280 px, in the light theme. A change needs the quarter
+ * before it, so the first quarter draws no change bar.
+ */
+export const MetaPlatforms: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const [, changes] = await shareCharts(canvasElement);
+
+		const expectedResult = false;
+
+		const result = changes.querySelector('[data-period="0"]') !== null;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Meta at 1280 px, in the dark theme. */
+export const MetaPlatformsDark: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...desktop, theme: "dark" },
+};
+
+/** Meta at 390 px, in the light theme. */
+export const MetaPlatformsOnPhone: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...phone, theme: "light" },
+};
+
+/** Meta at 390 px, in the dark theme. */
+export const MetaPlatformsOnPhoneDark: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...phone, theme: "dark" },
+};
+
+/**
+ * Play test: Amazon at 1280 px, in the light theme. Amazon reports no
+ * repurchases in its latest fiscal year, so the legend of card 4.2 shows a
+ * dash for them.
+ */
+export const Amazon: Story = {
+	args: { file: amazon },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "4.2 Repurchases vs Stock-Based Compensation",
+		});
+
+		const expectedResult = "Repurchases, —";
+
+		const result = within(card).getByRole("button", {
+			name: /^Repurchases/,
+		}).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Amazon at 1280 px, in the dark theme. */
+export const AmazonDark: Story = {
+	args: { file: amazon },
+	globals: { ...desktop, theme: "dark" },
+};
+
+/** Amazon at 390 px, in the light theme. */
+export const AmazonOnPhone: Story = {
+	args: { file: amazon },
+	globals: { ...phone, theme: "light" },
+};
+
+/** Amazon at 390 px, in the dark theme. */
+export const AmazonOnPhoneDark: Story = {
+	args: { file: amazon },
+	globals: { ...phone, theme: "dark" },
+};

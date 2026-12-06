@@ -826,3 +826,48 @@ export const FadedTooltipRow: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+const usd = (value: number) => formatInUnit(value, "usd");
+
+/**
+ * Play test: card 4.2, Meta's repurchases in `positive` and stock-based
+ * compensation in `negative`. A tint fills the room between the lines in the
+ * color of the line on top, and the legend states the latest values.
+ */
+export const TintedGapWithReadout: Story = {
+	args: {
+		periods: toChartPeriods(metaPlatforms.financials.annual.periods),
+		series: [
+			{
+				key: "repurchases",
+				name: "Repurchases",
+				points: metaPlatforms.financials.annual
+					.line("ShareRepurchases")
+					.map((value) => ({ value })),
+				format: usd,
+			},
+			{
+				key: "stockBasedCompensation",
+				name: "Stock-based compensation",
+				points: metaPlatforms.financials.annual
+					.line("ShareBasedCompensation")
+					.map((value) => ({ value })),
+				format: usd,
+			},
+		],
+		label: "Repurchases and stock-based compensation",
+		formatTick: undefined,
+		colors: ["var(--positive)", "var(--negative)"],
+		tintsGap: true,
+		readout: true,
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Repurchases, $26.2B";
+
+		const result = within(canvasElement).getByRole("button", {
+			name: /^Repurchases/,
+		}).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
