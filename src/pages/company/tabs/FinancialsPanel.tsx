@@ -153,7 +153,7 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 					onTick: (key) =>
 						setTicks({
 							...ticks,
-							[statement]: toggleTick(ticks[statement], key),
+							[statement]: toggleTick(ticks[statement], key, nodes),
 						}),
 					pins,
 					onPin: pin,

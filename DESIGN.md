@@ -1049,10 +1049,12 @@ value of the file, and a missing value is an empty cell.
 - **Ticks.** A row of amounts carries a tick box with `aria-pressed`. A margin
   and diluted EPS take none. Up to three rows tick at once. With three ticked,
   the other boxes turn `aria-disabled` and fade until a row is unticked. Card 2.2 charts the ticked rows as bars over the fiscal years
-  or quarters of the table, without TTM, and its title names them. A ticked
-  row keeps its slot, `chart-1`, `chart-2`, or `chart-3`, while it stays
-  ticked, and its box fills with that color
-  ([ADR 0023](./docs/adr/0023-keep-the-color-of-a-ticked-row.md)). Each statement keeps its ticks.
+  or quarters of the table, without TTM, and its title names them. The
+  ticked rows take `chart-1`, `chart-2`, and `chart-3` in the order of the
+  table, and the title, the legend, and the bars follow that order. So the
+  same ticked rows always look the same. Each box fills with the color of its
+  row
+  ([ADR 0023](./docs/adr/0023-keep-the-color-of-a-ticked-row.md), Amendment 1). Each statement keeps its ticks.
 - **Pins.** A period header of the table is a button with `aria-pressed`. A
   click on it or on a bar of card 2.2 pins its period alone, and a second
   click drops it. ⌘ or Ctrl adds a period to the pin, and so does a tap. On a

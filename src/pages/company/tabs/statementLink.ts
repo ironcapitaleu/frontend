@@ -12,9 +12,9 @@ import {
 } from "./statementTree";
 
 /**
- * The ticked rows of a statement: one slot per color of card 2.2. A slot
- * holds the key of a row, or `null` when it is free. A row keeps its slot,
- * and so its color, while it stays ticked.
+ * The ticked rows of a statement: one slot per color of card 2.2. The ticked
+ * rows fill the first slots in the order of the table, and the free slots,
+ * `null`, follow. So the same ticked rows always take the same colors.
  */
 export type Ticks = readonly Nullable<string>[];
 
@@ -34,17 +34,27 @@ export function isChartable(kind: TreeRowKind): boolean {
 }
 
 /**
- * Returns `ticks` with `key` toggled. A ticked row frees its slot. An unticked
- * row takes the first free slot, and with no free slot the ticks stay as they
- * are.
+ * Returns `ticks` with `key` toggled. A ticked row leaves, and an unticked
+ * row joins while a slot is free. The ticked rows then fill the slots in the
+ * order of `nodes`, the rows of the table, and with no free slot the ticks
+ * stay as they are. A key that `nodes` lacks keeps its place after the rows
+ * of the table.
  */
-export function toggleTick(ticks: Ticks, key: string): Ticks {
-	const slot = ticks.indexOf(key);
-	const target = slot >= 0 ? slot : ticks.indexOf(null);
-	if (target < 0) return ticks;
-	return ticks.map((one, index) =>
-		index !== target ? one : slot >= 0 ? null : key,
-	);
+export function toggleTick(
+	ticks: Ticks,
+	key: string,
+	nodes: readonly TreeNode[],
+): Ticks {
+	const ticked = ticks.filter((one): one is string => one !== null);
+	if (!ticked.includes(key) && ticked.length === ticks.length) return ticks;
+	const next = ticked.includes(key)
+		? ticked.filter((one) => one !== key)
+		: [...ticked, key];
+	const order = allNodes(nodes).map((one) => one.key);
+	const rank = (one: string) =>
+		order.includes(one) ? order.indexOf(one) : order.length;
+	const sorted = [...next].sort((a, b) => rank(a) - rank(b));
+	return ticks.map((_, slot) => sorted[slot] ?? null);
 }
 
 /**
