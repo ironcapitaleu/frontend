@@ -11,7 +11,7 @@ import {
 	bridgeAxis,
 	bridgeColor,
 	bridgeRows,
-	type CashBridge,
+	type Bridge,
 	cashBridge,
 	cutEnds,
 } from "./cashBridge";
@@ -23,14 +23,14 @@ const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
 
 /** The bridge of the fiscal year of `file` that ends on `endsOn`. */
-function yearEnding(file: CompanyFile, endsOn: string): CashBridge | null {
+function yearEnding(file: CompanyFile, endsOn: string): Bridge | null {
 	const { annual } = file.financials;
 	const index = annual.periods.findIndex((period) => period.endsOn === endsOn);
 	return cashBridge(annual, "annual", index);
 }
 
 /** The bridge of the fiscal quarter of `file` that ends on `endsOn`. */
-function quarterEnding(file: CompanyFile, endsOn: string): CashBridge | null {
+function quarterEnding(file: CompanyFile, endsOn: string): Bridge | null {
 	const { quarterly } = file.financials;
 	const index = quarterly.periods.findIndex(
 		(period) => period.endsOn === endsOn,
@@ -39,26 +39,26 @@ function quarterEnding(file: CompanyFile, endsOn: string): CashBridge | null {
 }
 
 /** The row of `bridge` named `label`. Throws when the bridge lacks it. */
-function rowOf(bridge: CashBridge | null, label: string): BridgeRow {
+function rowOf(bridge: Bridge | null, label: string): BridgeRow {
 	const row = bridge && bridgeRows(bridge).find((one) => one.label === label);
 	if (!row) throw new Error(`The bridge has no row ${label}`);
 	return row;
 }
 
 /** `bridge`, which must exist. Throws when the file lacks a line of it. */
-function present(bridge: CashBridge | null): CashBridge {
+function present(bridge: Bridge | null): Bridge {
 	if (bridge === null) throw new Error("The bridge is null");
 	return bridge;
 }
 
 /** The bridge of the latest fiscal year of `file`. */
-function latestYear(file: CompanyFile): CashBridge | null {
+function latestYear(file: CompanyFile): Bridge | null {
 	const { annual } = file.financials;
 	return cashBridge(annual, "annual", annual.periods.length - 1);
 }
 
 /** The labels of every row of `bridge`, top to bottom. */
-function labels(bridge: CashBridge | null): string[] {
+function labels(bridge: Bridge | null): string[] {
 	if (bridge === null) return [];
 	return [
 		...bridge.sections.flatMap(({ rows }) => rows),
@@ -67,7 +67,7 @@ function labels(bridge: CashBridge | null): string[] {
 }
 
 /** The amount of the row named `label`, or `null` when the bridge lacks it. */
-function amountOf(bridge: CashBridge | null, label: string): number | null {
+function amountOf(bridge: Bridge | null, label: string): number | null {
 	const rows = [
 		...(bridge?.sections.flatMap(({ rows }) => rows) ?? []),
 		...(bridge?.closing ?? []),
@@ -388,7 +388,7 @@ describe("bridgeAxis", () => {
 			from: 0,
 			to: 40,
 		};
-		const bridge: CashBridge = {
+		const bridge: Bridge = {
 			period: apple.financials.annual.periods[0],
 			derived: false,
 			sections: [],
@@ -422,7 +422,7 @@ describe("bridgeAxis", () => {
 			from: 0,
 			to: 0,
 		};
-		const bridge: CashBridge = {
+		const bridge: Bridge = {
 			period: apple.financials.annual.periods[0],
 			derived: false,
 			sections: [],

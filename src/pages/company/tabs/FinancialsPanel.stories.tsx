@@ -102,7 +102,7 @@ function cardTitles(statement: StatementKey, title: string): string[] {
 	if (statement === "balance") {
 		return [...top, "2.3 What It Owns and Owes", "2.4 Change in a Year"];
 	}
-	return top;
+	return [...top, "2.3 Revenue to Net Income", "2.4 Cost Structure"];
 }
 
 /**
@@ -343,6 +343,15 @@ export const CashFlowQuarterlyOnPhoneDark = statementStory(
 	"phone",
 );
 
+/** Card 2.1 of the income statement, apart from the rows of the bridge in card 2.3. */
+function incomeTable(canvasElement: HTMLElement) {
+	return within(
+		within(canvasElement).getByRole("region", {
+			name: "2.1 Income Statement",
+		}),
+	);
+}
+
 /**
  * Play test: Apple's quarterly income statement at 1280 px. Q4 FY2026 is a
  * derived quarter, so its revenue takes a dotted underline and reads as
@@ -353,9 +362,10 @@ export const DerivedQuarter: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+		const table = incomeTable(canvasElement);
 		const cellsOf = (name: string) =>
 			within(
-				canvas.getByRole("rowheader", { name }).closest("tr") as HTMLElement,
+				table.getByRole("rowheader", { name }).closest("tr") as HTMLElement,
 			).getAllByRole("cell")[0].textContent;
 
 		const underline = getComputedStyle(
@@ -388,7 +398,7 @@ export const TrendOfLatestQuarters: Story = {
 	args: { period: "quarterly" },
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const row = within(canvasElement)
+		const row = incomeTable(canvasElement)
 			.getByRole("rowheader", { name: "Total revenue" })
 			.closest("tr") as HTMLElement;
 
@@ -415,7 +425,9 @@ export const ScrollsWithFixedLines: Story = {
 		const container = canvasElement.querySelector(
 			'[data-slot="table-container"]',
 		) as HTMLElement;
-		const name = canvas.getByRole("rowheader", { name: "Total revenue" });
+		const name = incomeTable(canvasElement).getByRole("rowheader", {
+			name: "Total revenue",
+		});
 		const before = name.getBoundingClientRect().left;
 		container.scrollLeft = container.scrollWidth;
 
@@ -489,6 +501,73 @@ export const BridgeOfChosenPeriod: Story = {
 			).getByRole("cell", { name: /\$/ }).textContent,
 			ratio: canvas.queryByText(/· FY2025$/) !== null,
 		}));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px. Choosing FY2025 in the
+ * select of card 2.3 draws the bridge of that year, which ends on its net
+ * income, and card 2.4 draws one line per cost.
+ */
+export const IncomeBridgeOfChosenPeriod: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(
+			canvas.getByRole("combobox", { name: "Period of the bridge" }),
+		);
+		await userEvent.click(await page.findByRole("option", { name: "FY2025" }));
+		const bridge = within(
+			canvas.getByRole("table", { name: "2.3 Revenue to Net Income" }),
+		);
+		const costs = canvas.getByRole("region", { name: "2.4 Cost Structure" });
+
+		const expectedResult = {
+			netIncome: "$112.0B",
+			lines: ["Cost of revenue", "R&D", "SG&A and other"],
+		};
+
+		const result = await waitFor(() => ({
+			netIncome: within(
+				bridge
+					.getByRole("rowheader", { name: "Net income" })
+					.closest("tr") as HTMLElement,
+			).getByRole("cell", { name: /\$/ }).textContent,
+			lines: within(costs)
+				.getAllByRole("listitem")
+				.map((item) => item.textContent),
+		}));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 390 px in the dark theme. Each
+ * amount of the bridge, such as `-$245.2B`, stays on one line.
+ */
+export const IncomeBridgeOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const bridge = within(canvasElement).getByRole("table", {
+			name: "2.3 Revenue to Net Income",
+		});
+		const expectedResult: string[] = [];
+
+		const result = within(bridge)
+			.getAllByRole("cell")
+			.filter((cell) => {
+				const style = getComputedStyle(cell);
+				const text =
+					cell.getBoundingClientRect().height -
+					Number.parseFloat(style.paddingTop) -
+					Number.parseFloat(style.paddingBottom);
+				return text / Number.parseFloat(style.lineHeight) > 1.5;
+			})
+			.map((cell) => cell.textContent ?? "");
 
 		await expect(result).toEqual(expectedResult);
 	},
