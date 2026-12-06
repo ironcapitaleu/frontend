@@ -20,6 +20,25 @@ function fileWithLines(lines: Record<string, (number | null)[]>) {
 	});
 }
 
+/** The minimal company file with no fiscal year in its annual block. */
+function fileWithNoFiscalYear() {
+	const file = minimalCompanyFile();
+	return parseCompanyFile({
+		...file,
+		financials: {
+			...file.financials,
+			annual: {
+				...file.financials.annual,
+				period_ends: [],
+				lines: {},
+				metrics: Object.fromEntries(
+					Object.keys(file.financials.annual.metrics).map((key) => [key, []]),
+				),
+			},
+		},
+	});
+}
+
 /** A ladder whose latest fiscal year has every bucket but year four. */
 const LADDER = {
 	DebtDueInYearOne: [1, 10],
@@ -84,25 +103,11 @@ describe("maturityLadderCard", () => {
 	});
 
 	it("should return null when the file has no fiscal year", () => {
-		const file = minimalCompanyFile();
-		const empty = parseCompanyFile({
-			...file,
-			financials: {
-				...file.financials,
-				annual: {
-					...file.financials.annual,
-					period_ends: [],
-					lines: {},
-					metrics: Object.fromEntries(
-						Object.keys(file.financials.annual.metrics).map((key) => [key, []]),
-					),
-				},
-			},
-		});
+		const file = fileWithNoFiscalYear();
 
 		const expectedResult = null;
 
-		const result = maturityLadderCard(empty);
+		const result = maturityLadderCard(file);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -125,6 +130,15 @@ describe("noLadderLine", () => {
 
 		const expectedResult =
 			"The company tagged no debt maturities at the end of FY2026.";
+
+		const result = noLadderLine(file);
+
+		expect(result).toBe(expectedResult);
+	});
+	it("should say that the file holds no fiscal year when the file has no fiscal year", () => {
+		const file = fileWithNoFiscalYear();
+
+		const expectedResult = "The company file holds no fiscal year.";
 
 		const result = noLadderLine(file);
 
