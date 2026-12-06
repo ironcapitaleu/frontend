@@ -1084,17 +1084,17 @@ export const LinkedHover: Story = {
 	},
 };
 
-/** The cell of the row `name` in the column of `period`, in card 2.1, the first table. */
+/** The cell of the row `name` in the column of `period`, in the card `region`. */
 function statementCell(
-	root: HTMLElement,
+	region: HTMLElement,
 	name: string,
 	period: RegExp,
 ): HTMLElement {
-	const canvas = within(root);
-	const header = canvas
+	const card = within(region);
+	const header = card
 		.getByRole("button", { name: period })
 		.closest("th") as HTMLTableCellElement;
-	const row = canvas.getAllByRole("rowheader", { name })[0]?.closest("tr");
+	const row = card.getByRole("rowheader", { name }).closest("tr");
 	return row?.children[header.cellIndex] as HTMLElement;
 }
 
@@ -1109,8 +1109,11 @@ export const ReportStyleAmounts: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const cost = statementCell(canvasElement, "Cost of revenue", /^FY2025/);
-		const other = statementCell(canvasElement, "Other income", /^FY2025/);
+		const incomeCard = canvas.getByRole("region", {
+			name: "2.1 Income Statement",
+		});
+		const cost = statementCell(incomeCard, "Cost of revenue", /^FY2025/);
+		const other = statementCell(incomeCard, "Other income", /^FY2025/);
 		const income = {
 			cost: cost.textContent,
 			otherSeen: other.querySelector('[aria-hidden="true"]')?.textContent,
@@ -1123,7 +1126,7 @@ export const ReportStyleAmounts: Story = {
 			canvas.getByRole("button", { name: "Expand Investing cash flow" }),
 		);
 		const capex = statementCell(
-			canvasElement,
+			canvas.getByRole("region", { name: "2.1 Cash Flow" }),
 			"Capital expenditures",
 			/^FY2025/,
 		).querySelector('[aria-hidden="true"]')?.textContent;
