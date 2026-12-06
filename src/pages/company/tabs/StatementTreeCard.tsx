@@ -226,8 +226,13 @@ function SpanChips({
 				if (next[0] !== undefined) onChange(next[0]);
 			}}
 		>
-			{SPAN_OPTIONS[view].map(({ label }) => (
-				<ToggleGroupItem key={label} value={label} className="max-md:h-11">
+			{SPAN_OPTIONS[view].map(({ label, name }) => (
+				<ToggleGroupItem
+					key={label}
+					value={label}
+					aria-label={name}
+					className="max-md:h-11"
+				>
 					{label}
 				</ToggleGroupItem>
 			))}
@@ -347,8 +352,9 @@ const TREND_WIDTH = 120;
 const TREND_HEIGHT = 24;
 
 /**
- * The trend of a row: one `chart-1` bar per period, oldest first, on a zero
- * line. A screen reader skips it, since the cells hold the figures.
+ * The trend of a row: one `chart-1` bar per period, oldest first. A bar of a
+ * negative value hangs below the middle. A screen reader skips it, since the
+ * cells hold the figures.
  */
 function Trend({ values }: { values: readonly (number | null)[] }) {
 	const largest = Math.max(...values.map((value) => Math.abs(value ?? 0)), 0);
