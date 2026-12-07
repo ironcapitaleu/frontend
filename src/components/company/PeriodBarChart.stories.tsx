@@ -8,6 +8,7 @@ import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
 import { formatInUnit } from "./format";
 import { PeriodBarChart } from "./PeriodBarChart";
+import type { PeriodRange } from "./periodRange";
 
 /** The latest 20 quarters, five fiscal years (DESIGN.md §8 "The period window"). */
 const QUARTER_WINDOW = 20;
@@ -771,4 +772,200 @@ export const LegendFocus: Story = {
 export const LegendFocusLight: Story = {
 	...LegendFocus,
 	globals: { theme: "light" },
+};
+
+/**
+ * Play test: a short chart of changes colored by sign, with `positive` below
+ * zero and `negative` above it, as card 4.1 draws the change in shares.
+ */
+export const SignColors: Story = {
+	args: {
+		label: "Change in shares outstanding",
+		periods: toChartPeriods(meta.shares.map(({ period }) => period)).slice(-8),
+		series: [
+			{
+				key: "change",
+				name: "Change",
+				points: [0.004, -0.002, 0.003, -0.011, 0.001, -0.006, 0.002, 0.003].map(
+					(value) => ({ value }),
+				),
+				format: percent,
+			},
+		],
+		signColors: { below: "var(--positive)", above: "var(--negative)" },
+		short: true,
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"negative",
+			"positive",
+			"negative",
+			"positive",
+			"negative",
+			"positive",
+			"negative",
+			"negative",
+		].map((sign) => `var(--${sign})`);
+
+		const result = await waitFor(() => {
+			const fills = [...canvasElement.querySelectorAll("[data-mark]")].map(
+				(bar) => bar.getAttribute("fill"),
+			);
+			if (fills.length < 8) throw new Error("Not every bar has drawn yet");
+			return fills;
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Card 4.1: Apple shares outstanding at the latest 20 quarter ends, a chart of levels. */
+const APPLE_SHARES: ChartSeriesProps = latest(
+	{
+		periods: toChartPeriods(apple.shares.map(({ period }) => period)),
+		series: [
+			{
+				key: "sharesOutstanding",
+				name: "Shares outstanding",
+				points: apple.shares.map(({ sharesOutstanding }) => ({
+					value: sharesOutstanding,
+				})),
+				format: (value) => formatInUnit(value, "shares"),
+			},
+		],
+	},
+	QUARTER_WINDOW,
+);
+
+/** Shows Apple shares outstanding with a range that the reader picks. Only a chart of levels takes a range. */
+function ChartWithRange() {
+	const [range, setRange] = useState<PeriodRange | null>(null);
+	return (
+		<PeriodBarChart
+			{...APPLE_SHARES}
+			label="Shares outstanding, the latest 20 quarters"
+			emphasizeLatest
+			range={range}
+			rangeColor="var(--positive)"
+			onRange={setRange}
+		/>
+	);
+}
+
+/** Sends a pointer event of `type` to the middle of the bar of `period`. */
+function pointerOn(
+	canvasElement: HTMLElement,
+	type: string,
+	period: number,
+	pointerType = "mouse",
+) {
+	const bar = canvasElement.querySelector(`[data-period="${period}"]`);
+	if (!bar) throw new Error(`No bar for period ${period}`);
+	const { left, top, width, height } = bar.getBoundingClientRect();
+	bar.dispatchEvent(
+		new PointerEvent(type, {
+			bubbles: true,
+			button: 0,
+			clientX: left + width / 2,
+			clientY: top + height / 2,
+			pointerType,
+		}),
+	);
+}
+
+/** Returns the periods whose bars draw in full. */
+async function fullBars(canvasElement: HTMLElement, count: number) {
+	return waitFor(() => {
+		const full = [...canvasElement.querySelectorAll("[data-period]")]
+			.filter((bar) => bar.getAttribute("opacity") === "1")
+			.map((bar) => bar.getAttribute("data-period"));
+		if (full.length !== count) throw new Error(`${full.length} bars in full`);
+		return full;
+	});
+}
+
+/**
+ * Play test: a drag from the third quarter to the sixth picks a range. A band
+ * marks it, and the bars outside it fade.
+ */
+export const RangeByDrag: Story = {
+	render: () => <ChartWithRange />,
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			if (!canvasElement.querySelector('[data-period="5"]')) throw new Error();
+		});
+		pointerOn(canvasElement, "pointerdown", 2);
+		pointerOn(canvasElement, "pointermove", 4);
+		pointerOn(canvasElement, "pointermove", 5);
+		pointerOn(canvasElement, "pointerup", 5);
+
+		const expectedResult = ["2", "3", "4", "5"];
+
+		const result = await fullBars(canvasElement, 4);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The range picked by a drag, in the light theme. */
+export const RangeByDragLight: Story = {
+	...RangeByDrag,
+	globals: { theme: "light" },
+};
+
+/**
+ * Play test: a phone picks a range by two taps, on the first period and then
+ * on the last.
+ */
+export const RangeByTaps: Story = {
+	render: () => <ChartWithRange />,
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			if (!canvasElement.querySelector('[data-period="7"]')) throw new Error();
+		});
+		pointerOn(canvasElement, "pointerup", 7, "touch");
+		pointerOn(canvasElement, "pointerup", 5, "touch");
+
+		const expectedResult = ["5", "6", "7"];
+
+		const result = await fullBars(canvasElement, 3);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Shift and the right arrow reach one period further each time,
+ * and `Escape` clears the range.
+ */
+export const RangeByKeyboard: Story = {
+	render: () => <ChartWithRange />,
+	play: async ({ canvasElement, step }) => {
+		await focusFirstPeriod(canvasElement);
+
+		await step(
+			"Shift and the right arrow pick the first three periods",
+			async () => {
+				await userEvent.keyboard("{Shift>}{ArrowRight}{ArrowRight}{/Shift}");
+				const expectedResult = ["0", "1", "2"];
+
+				const result = await fullBars(canvasElement, 3);
+
+				await expect(result).toEqual(expectedResult);
+			},
+		);
+
+		await step("Escape clears the range", async () => {
+			await userEvent.keyboard("{Escape}");
+			const expectedResult = null;
+
+			const result = await waitFor(() => {
+				const band = canvasElement.querySelector('[data-part="range"]');
+				if (band) throw new Error("The band still draws");
+				return band;
+			});
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
 };

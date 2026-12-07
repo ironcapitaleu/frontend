@@ -20,9 +20,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { MISSING, MISSING_INK } from "../screener/format";
-
-/** The first column stays fixed below 1024 px and keeps the fill of its row. */
-const FIRST_COLUMN = "max-lg:sticky max-lg:left-0 max-lg:z-10 bg-inherit";
+import { FIXED_ROW_FILL_COLUMN } from "./format";
 
 /** One period of a chart, such as a fiscal year or a quarter. */
 export interface ChartPeriod {
@@ -38,6 +36,8 @@ export interface ChartPoint {
 	readonly value: number | null;
 	/** `true` when the value is derived, such as a fourth quarter computed as the full year minus the first three quarters. */
 	readonly derived?: boolean;
+	/** A second figure that the tooltip shows after the value, such as `−553M shares`. */
+	readonly detail?: string;
 }
 
 /** One series of a chart, such as revenue. */
@@ -82,6 +82,9 @@ export interface DataTable {
 	readonly rows: readonly DataRow[];
 }
 
+/** The order of the periods in the "Data" table, by their end date. */
+export type TableOrder = "newestFirst" | "oldestFirst";
+
 /** Props for {@link ChartCard}. */
 export interface ChartCardProps
 	extends Omit<React.ComponentProps<"div">, "title"> {
@@ -97,6 +100,12 @@ export interface ChartCardProps
 	chart: React.ReactNode;
 	/** The periods and the series that the chart draws. The "Data" table lists them. */
 	data: ChartSeriesProps;
+	/**
+	 * The order of the periods in the "Data" table. `newestFirst` is the
+	 * default. `oldestFirst` lists them in the order of the chart, such as the
+	 * buckets of a debt maturity ladder, nearest first.
+	 */
+	tableOrder?: TableOrder;
 	/** Controls after the "Data" button, such as the "Sources" chip. */
 	actions?: React.ReactNode;
 	/** `true` when the card shows its table. Leave it out and the card keeps the choice itself. */
@@ -122,7 +131,8 @@ export interface ChartCardProps
  * button at the right of the title swaps the chart for a table of the same
  * values, and then reads "Chart". A muted `note` under the chart or the table
  * names what the values rest on, such as a stock split. The table has one row
- * per series and one column per period, newest first. A missing value is a dimmed `—`, and a
+ * per series and one column per period, newest first unless `tableOrder`
+ * says otherwise. A missing value is a dimmed `—`, and a
  * derived value takes a dotted underline. The card holds the focus of the
  * legend (DESIGN.md §3 "Focus") for its chart and its table, where the rows of
  * a faded series take `muted-foreground`. The card keeps the choice while it
@@ -136,6 +146,7 @@ export function ChartCard({
 	note,
 	chart,
 	data,
+	tableOrder = "newestFirst",
 	actions,
 	showsTable: controlledShowsTable,
 	onShowsTableChange,
@@ -184,7 +195,10 @@ export function ChartCard({
 					onFocusChange={onFocusChange}
 				>
 					{showsTable ? (
-						<ChartDataTable table={toDataTable(data)} labelledBy={titleId} />
+						<ChartDataTable
+							table={toDataTable(data, tableOrder)}
+							labelledBy={titleId}
+						/>
 					) : (
 						chart
 					)}
@@ -226,14 +240,19 @@ export function CardHeading({
 }
 
 /**
- * Builds the "Data" table of a chart. The periods run newest first, by their
- * end date. Each series gives one row, in the order of the legend. A point
- * that is `null` or absent gives a missing cell.
+ * Builds the "Data" table of a chart. The periods run in the order of
+ * `tableOrder`, newest first unless given, by their end date. Each series
+ * gives one row, in the order of the legend. A point that is `null` or absent
+ * gives a missing cell.
  */
-export function toDataTable({ periods, series }: ChartSeriesProps): DataTable {
+export function toDataTable(
+	{ periods, series }: ChartSeriesProps,
+	tableOrder: TableOrder = "newestFirst",
+): DataTable {
+	const sign = tableOrder === "newestFirst" ? -1 : 1;
 	const order = periods
 		.map((period, index) => ({ period, index }))
-		.sort((a, b) => b.period.end.localeCompare(a.period.end));
+		.sort((a, b) => sign * a.period.end.localeCompare(b.period.end));
 	return {
 		periods: order.map(({ period }) => period),
 		rows: series.map(({ key, name, points, format }) => ({
@@ -268,7 +287,7 @@ function ChartDataTable({
 		<Table aria-labelledby={labelledBy}>
 			<TableHeader>
 				<TableRow>
-					<TableHead scope="col" className={FIRST_COLUMN}>
+					<TableHead scope="col" className={FIXED_ROW_FILL_COLUMN}>
 						<span className="sr-only">Series</span>
 					</TableHead>
 					{table.periods.map((period) => (
@@ -292,7 +311,7 @@ function ChartDataTable({
 						<TableHead
 							scope="row"
 							className={cn(
-								FIRST_COLUMN,
+								FIXED_ROW_FILL_COLUMN,
 								"font-normal",
 								focus.isFaded(row.key) && "text-muted-foreground",
 							)}

@@ -27,7 +27,7 @@ const meta: Meta<typeof CompanyTabs> = {
 export default meta;
 type Story = StoryObj<typeof CompanyTabs>;
 
-/** Overview is the active tab at the desktop width. All five tabs fit in one row. */
+/** Overview is the active tab at the desktop width. All six tabs fit in one row. */
 export const Desktop: Story = {
 	globals: { viewport: { value: "desktop", isRotated: false } },
 };

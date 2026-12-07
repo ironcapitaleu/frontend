@@ -111,6 +111,8 @@ export interface TooltipRow {
 	/** The written value, or `null` for a missing value. */
 	readonly text: string | null;
 	readonly derived: boolean;
+	/** A second figure after the value, such as `−553M shares`. */
+	readonly detail?: string;
 	/** `true` when the legend focus fades the series. Its value then takes `muted-foreground`. */
 	readonly faded?: boolean;
 }
@@ -132,6 +134,7 @@ export function tooltipRows(
 			color: seriesColor(seriesIndex),
 			text: missing ? null : format(point.value as number),
 			derived: !missing && point.derived === true,
+			...(!missing && point.detail !== undefined && { detail: point.detail }),
 		};
 	});
 }

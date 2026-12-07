@@ -96,22 +96,32 @@ export function periodSpan(periods: readonly FiscalPeriod[]): string {
 	return first === last ? first.label : `${first.label} to ${last.label}`;
 }
 
-/**
- * Returns the writer of an amount in `currency`, the ISO code of the filing
- * currency. It writes the short form with the symbol of the currency, such
- * as `$416.2B`, `€750.0M`, or `−$34.8B`. The tooltip and the "Data" table
- * show it. The value axis keeps plain numbers, and the caption names the code.
- */
-export function amountFormat(currency: string): (value: number) => string {
-	const compact = new Intl.NumberFormat("en-US", {
-		style: "currency",
-		currency,
-		notation: "compact",
-		minimumFractionDigits: 1,
-		maximumFractionDigits: 1,
-	});
-	return (value) => compact.format(value).replace("-", "−");
+/** The caption of a card and the label that names its chart for a screen reader. */
+export interface CardText {
+	readonly caption: string;
+	readonly label: string;
 }
+
+/**
+ * Returns the caption and the screen reader label of a card over the periods
+ * `span`. The caption joins the span and `unit`, such as
+ * `FY2014 to FY2026 · USD`. The label joins `name` and the span, such as
+ * `Diluted earnings per share, FY2014 to FY2026`. An empty span leaves the
+ * unit and the name alone.
+ */
+export function cardText(span: string, name: string, unit: string): CardText {
+	return {
+		caption: [span, unit].filter((part) => part !== "").join(" · "),
+		label: span === "" ? name : `${name}, ${span}`,
+	};
+}
+
+// Deviation from AGENTS.md, "Codebase-Wide Propagation": the company tabs
+// still import `amountFormat` from here, because open PRs change
+// statementTable.ts and segmentCards.ts. Once they merge, move every import
+// of `amountFormat` from "./chartSeries" to "@/components/screener/format",
+// then delete this line.
+export { amountFormat } from "@/components/screener/format";
 
 /** Writes a ratio as a percent, such as `27.6%` for `0.276`. */
 export function formatPercent(value: number): string {

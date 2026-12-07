@@ -907,7 +907,7 @@ type, so the compiler rejects a call with the sections of the port.
 **The types in code.** STA-224 writes the types of §3 and §4 in
 `src/lib/company/types.ts`, for the masthead, the Overview tab and the
 Financials tab. The port expansion adds the section types and the port methods
-of the other five tabs, so the tab tickets can run in parallel. The code
+of the other five sections of §4, so the tab tickets can run in parallel. The code
 differs from the diagrams in four details:
 
 - Every field is `readonly`, and every list is a `readonly` array

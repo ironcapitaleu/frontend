@@ -1,0 +1,640 @@
+import { ChevronRightIcon } from "lucide-react";
+import * as React from "react";
+
+import {
+	CardHeading,
+	DataCellText,
+} from "../../../components/company/ChartCard";
+import { seriesColor } from "../../../components/company/periodChart";
+import { Button } from "../../../components/ui/button";
+import {
+	Card,
+	CardAction,
+	CardContent,
+	CardDescription,
+	CardHeader,
+} from "../../../components/ui/card";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "../../../components/ui/table";
+import {
+	ToggleGroup,
+	ToggleGroupItem,
+} from "../../../components/ui/toggle-group";
+import type { PeriodView } from "../../../lib/company/tabs";
+import { cn } from "../../../lib/utils";
+import { isChartable, TICK_SLOTS } from "./statementLink";
+import type { StatementKey } from "./statementTable";
+import {
+	cellText,
+	isDerived,
+	OPEN_AT_START,
+	parentKeys,
+	presentNodes,
+	SPAN_OPTIONS,
+	STATEMENT_TREES,
+	type StatementColumn,
+	type TableUnit,
+	type TreeNode,
+	tableCaption,
+	tableUnit,
+	visibleRows,
+} from "./statementTree";
+
+/**
+ * The first column stays fixed while the periods scroll sideways. On a phone,
+ * a long line name wraps, so the column leaves room for the periods.
+ */
+const FIRST_COLUMN =
+	"sticky left-0 z-10 bg-inherit max-md:min-w-60 max-md:max-w-64 max-md:whitespace-normal";
+
+/**
+ * Card 2.1 of Financials (DESIGN.md §8 "Financials"): the statement as a
+ * table whose totals roll up their lines. The toolbar holds the Annual /
+ * Quarterly switch, the span chips, and "Expand all". The columns run
+ * newest first, after a TTM column when there is one. Each row ends in a
+ * trend of the latest periods of the view, whose bars light and pin their
+ * periods like the headers. A row of amounts carries a tick
+ * box that charts it in card 2.2, in the color of its slot. A period header
+ * pins its period for the cards below, and a pinned column carries a
+ * `primary` rule. The period that another card lights fills its column, and
+ * the row that the cash bridge lights fills its row. When the file holds none
+ * of the lines, the card shows one line that says so, with no caption and no
+ * span chips.
+ */
+export function StatementTreeCard({
+	number,
+	title,
+	statement,
+	view,
+	columns,
+	shown,
+	span,
+	onSpan,
+	periodSwitch,
+	currency,
+	download,
+	link,
+}: {
+	number: string;
+	title: string;
+	statement: StatementKey;
+	view: PeriodView;
+	/** Every column of the view, newest first. */
+	columns: readonly StatementColumn[];
+	/** The columns that the span shows, newest first. */
+	shown: readonly StatementColumn[];
+	/** The label of the chosen span chip, such as `5Y`. */
+	span: string;
+	onSpan: (span: string) => void;
+	periodSwitch: React.ReactNode;
+	currency: string;
+	download: React.ReactNode;
+	link: TableLink;
+}) {
+	const titleId = React.useId();
+	const option =
+		SPAN_OPTIONS[view].find(({ label }) => label === span) ??
+		SPAN_OPTIONS[view][0];
+	const nodes = React.useMemo(
+		() => presentNodes(STATEMENT_TREES[statement], columns),
+		[statement, columns],
+	);
+	const parents = parentKeys(nodes);
+	const [open, setOpen] = React.useState<ReadonlySet<string>>(
+		() => new Set(OPEN_AT_START[statement]),
+	);
+	const allOpen = parents.length > 0 && parents.every((key) => open.has(key));
+	const toggle = (key: string) => {
+		const next = new Set(open);
+		if (!next.delete(key)) next.add(key);
+		setOpen(next);
+	};
+	const unit = tableUnit(nodes, shown, currency);
+	const rows = visibleRows(nodes, open);
+	const trend = columns
+		.filter(({ ttm }) => !ttm)
+		.slice(0, TREND_PERIODS[view])
+		.reverse();
+	const hasDerived = rows.some(({ node }) =>
+		shown.some((column) => isDerived(node, column)),
+	);
+	return (
+		<Card role="region" aria-labelledby={titleId}>
+			<CardHeader>
+				<CardHeading id={titleId} number={number} title={title} />
+				{nodes.length > 0 && (
+					<CardDescription className="col-start-1">
+						{tableCaption(shown, statement, unit)}
+					</CardDescription>
+				)}
+				<CardAction className="max-md:col-span-2 max-md:row-start-3 max-md:justify-self-stretch">
+					{download}
+				</CardAction>
+			</CardHeader>
+			<CardContent className="flex flex-col gap-4">
+				<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+					{periodSwitch}
+					{nodes.length > 0 && (
+						<div className="flex items-center gap-2">
+							<span className="text-sm text-muted-foreground">Show</span>
+							<SpanChips view={view} value={option.label} onChange={onSpan} />
+						</div>
+					)}
+					{parents.length > 0 && (
+						<Button
+							variant="outline"
+							size="sm"
+							className="btn-tactile max-md:h-11"
+							onClick={() => setOpen(new Set(allOpen ? [] : parents))}
+						>
+							{allOpen ? "Collapse all" : "Expand all"}
+						</Button>
+					)}
+				</div>
+				{nodes.length === 0 ? (
+					<p className="text-muted-foreground">
+						The company file holds none of the lines of this table.
+					</p>
+				) : (
+					<Table aria-labelledby={titleId}>
+						<TableHeader>
+							<TableRow
+								className="hover:bg-background"
+								onMouseLeave={() => link.onLight(null)}
+							>
+								<TableHead scope="col" className={cn(FIRST_COLUMN, "text-xs")}>
+									{unit.label}
+								</TableHead>
+								{shown.map((column) => (
+									<PeriodHead key={column.key} column={column} link={link} />
+								))}
+								<TableHead scope="col" className="text-right text-xs">
+									Trend
+								</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody onMouseLeave={() => link.onLight(null)}>
+							{rows.map(({ node, depth }) => (
+								<StatementTreeRow
+									key={node.key}
+									node={node}
+									depth={depth}
+									open={open.has(node.key)}
+									onToggle={() => toggle(node.key)}
+									columns={shown}
+									trend={trend}
+									unit={unit}
+									link={link}
+								/>
+							))}
+						</TableBody>
+					</Table>
+				)}
+				{nodes.length > 0 && (
+					<p className="text-sm text-muted-foreground">
+						<span className="max-md:hidden">
+							Tick up to three rows to chart them in 2.2. Pin a period by its
+							header or by its bars. ⌘ or Ctrl adds a period, and Escape clears
+							the pin.
+						</span>
+						<span className="md:hidden">
+							Tick a row to chart it. Tap a period to pin it for the cards
+							below, and tap it again to drop it.
+						</span>
+					</p>
+				)}
+				{hasDerived && (
+					<p className="text-sm text-muted-foreground">
+						A dotted underline marks a figure that rests on a derived quarter.
+						That quarter is the fiscal year or the year to date minus the
+						quarters before it.
+					</p>
+				)}
+			</CardContent>
+		</Card>
+	);
+}
+
+/** The span chips of `view`. One chip is always pressed. */
+function SpanChips({
+	view,
+	value,
+	onChange,
+}: {
+	view: PeriodView;
+	value: string;
+	onChange: (span: string) => void;
+}) {
+	return (
+		<ToggleGroup
+			aria-label="Periods shown"
+			variant="outline"
+			size="sm"
+			value={[value]}
+			onValueChange={(next) => {
+				if (next[0] !== undefined) onChange(next[0]);
+			}}
+		>
+			{SPAN_OPTIONS[view].map(({ label, name }) => (
+				<ToggleGroupItem
+					key={label}
+					value={label}
+					aria-label={name}
+					className="max-md:h-11"
+				>
+					{label}
+				</ToggleGroupItem>
+			))}
+		</ToggleGroup>
+	);
+}
+
+const STRONG_KINDS = new Set(["subtotal", "key", "freeCashFlow"]);
+
+/**
+ * The room of a closing parenthesis after a figure that is not below zero, so
+ * that the digits of a column line up with the figures in parentheses.
+ */
+const CLOSING_ROOM = "after:inline-block after:w-[1ch] after:content-['']";
+
+/** The same room after a period header, so the header lines up with its digits. */
+const HEADER_ROOM = "mr-[1ch]";
+
+/** The rule at the left of a pinned column. */
+const PINNED_RULE = "shadow-[inset_2px_0_0_var(--primary)]";
+
+/** How the table links to the other cards of the tab. */
+export interface TableLink {
+	/** The slot in card 2.2 of each ticked row that the table shows, by key. */
+	readonly slots: ReadonlyMap<string, number>;
+	readonly onTick: (key: string) => void;
+	/** The end dates of the pinned periods. */
+	readonly pins: readonly string[];
+	readonly onPin: (end: string, additive: boolean) => void;
+	/** The end date of the lit period, or `null`. */
+	readonly lit: string | null;
+	readonly onLight: (end: string | null) => void;
+	/** The key of the row that the cash bridge lights, or `null`. */
+	readonly litRow: string | null;
+}
+
+/**
+ * The header of a period. A fiscal year or a quarter is a button that pins
+ * its period: alone on a click, or added with ⌘ or Ctrl, or by touch. TTM
+ * takes no pin, since its months overlap the fiscal years.
+ */
+function PeriodHead({
+	column,
+	link,
+}: {
+	column: StatementColumn;
+	link: TableLink;
+}) {
+	const pointer = React.useRef("mouse");
+	const pinned = link.pins.includes(column.key);
+	const text = (
+		<>
+			{column.label}
+			<span className="block text-xs font-normal text-muted-foreground">
+				{column.note}
+			</span>
+		</>
+	);
+	return (
+		<TableHead
+			scope="col"
+			onMouseEnter={() => link.onLight(column.ttm ? null : column.key)}
+			className={cn(
+				"text-right font-monospace",
+				column.ttm && "border-r",
+				link.lit === column.key && "bg-accent",
+			)}
+		>
+			{column.ttm ? (
+				<span className={cn(HEADER_ROOM, "block")}>{text}</span>
+			) : (
+				<button
+					type="button"
+					aria-pressed={pinned}
+					onPointerDown={(event) => {
+						pointer.current = event.pointerType;
+					}}
+					onClick={(event) =>
+						link.onPin(
+							column.key,
+							event.metaKey || event.ctrlKey || pointer.current === "touch",
+						)
+					}
+					className={cn(
+						HEADER_ROOM,
+						"btn-tactile ml-auto block border-b-2 py-1 text-right font-medium max-md:min-h-11",
+						pinned
+							? "border-primary text-primary"
+							: "border-transparent hover:border-border",
+					)}
+				>
+					{text}
+				</button>
+			)}
+		</TableHead>
+	);
+}
+
+/**
+ * The tick box of a row. A ticked row fills the box with the color of its
+ * slot in card 2.2. While every slot is taken, an unticked box is
+ * `aria-disabled` and fades.
+ */
+function TickBox({
+	label,
+	slot,
+	full,
+	onTick,
+}: {
+	label: string;
+	/** The slot of the row in card 2.2, or `-1` when it is not ticked. */
+	slot: number;
+	/** `true` when three rows of the table take a slot. */
+	full: boolean;
+	onTick: () => void;
+}) {
+	const color = slot >= 0 ? seriesColor(slot) : undefined;
+	const blocked = full && slot < 0;
+	return (
+		<button
+			type="button"
+			aria-pressed={slot >= 0}
+			aria-label={`Chart ${label}`}
+			aria-disabled={blocked}
+			title={blocked ? "Untick a row to chart this one" : undefined}
+			onClick={onTick}
+			className={cn(
+				"-my-2 flex size-6 shrink-0 items-center justify-center max-md:size-11",
+				// .btn-tactile sits outside the Tailwind layers, so a blocked box leaves it off.
+				blocked ? "cursor-not-allowed opacity-50" : "btn-tactile",
+			)}
+		>
+			<span
+				aria-hidden="true"
+				className="size-3.5 rounded-[3px] border border-muted-foreground"
+				style={
+					color === undefined
+						? undefined
+						: { background: color, borderColor: color }
+				}
+			/>
+		</button>
+	);
+}
+
+/**
+ * One row of the table. A total with lines under it carries a chevron that
+ * opens or closes them. A row is zebra-striped, and a key total draws a rule
+ * above itself.
+ */
+function StatementTreeRow({
+	node,
+	depth,
+	open,
+	onToggle,
+	columns,
+	trend,
+	unit,
+	link,
+}: {
+	node: TreeNode;
+	depth: number;
+	open: boolean;
+	onToggle: () => void;
+	columns: readonly StatementColumn[];
+	trend: readonly StatementColumn[];
+	unit: TableUnit;
+	link: TableLink;
+}) {
+	const strong = STRONG_KINDS.has(node.kind);
+	const muted = node.kind === "margin";
+	const slot = link.slots.get(node.key) ?? -1;
+	const onTable = new Set(columns.map(({ key }) => key));
+	return (
+		<TableRow
+			className={cn(
+				"even:bg-stripe",
+				link.litRow === node.key && "bg-accent even:bg-accent",
+				node.kind === "key" && "border-t border-t-foreground",
+				muted && "text-muted-foreground",
+				strong && "font-medium",
+			)}
+		>
+			<TableHead
+				scope="row"
+				aria-label={node.label}
+				className={cn(
+					FIRST_COLUMN,
+					"font-normal",
+					strong && "font-medium",
+					node.kind === "freeCashFlow" && "text-primary",
+				)}
+			>
+				<span
+					className="flex items-center gap-1"
+					style={{ paddingLeft: `${depth}rem` }}
+				>
+					{isChartable(node.kind) ? (
+						<TickBox
+							label={node.label}
+							slot={slot}
+							full={link.slots.size >= TICK_SLOTS}
+							onTick={() => link.onTick(node.key)}
+						/>
+					) : (
+						<span aria-hidden="true" className="w-6 shrink-0 max-md:w-11" />
+					)}
+					{node.children.length > 0 ? (
+						<button
+							type="button"
+							aria-expanded={open}
+							aria-label={`${open ? "Collapse" : "Expand"} ${node.label}`}
+							onClick={onToggle}
+							className="btn-tactile -my-2 flex size-8 shrink-0 items-center justify-center rounded-sm hover:bg-accent max-md:size-11"
+						>
+							<ChevronRightIcon
+								aria-hidden="true"
+								className={cn(
+									"size-4 transition-transform",
+									open && "rotate-90",
+								)}
+							/>
+						</button>
+					) : (
+						<span aria-hidden="true" className="w-8 shrink-0 max-md:w-11" />
+					)}
+					{node.label}
+				</span>
+			</TableHead>
+			{columns.map((column) => {
+				const value = node.value(column.read);
+				const text = value === null ? null : cellText(node.kind, value, unit);
+				return (
+					<TableCell
+						key={column.key}
+						onMouseEnter={() => link.onLight(column.ttm ? null : column.key)}
+						className={cn(
+							"text-right font-monospace",
+							!text?.endsWith(")") && CLOSING_ROOM,
+							column.ttm && "border-r",
+							link.lit === column.key && "bg-accent",
+							link.pins.includes(column.key) && PINNED_RULE,
+						)}
+					>
+						<StatementCellText text={text} derived={isDerived(node, column)} />
+					</TableCell>
+				);
+			})}
+			<TableCell className="pl-6">
+				<Trend
+					periods={trend.map((column) => ({
+						key: column.key,
+						value: node.value(column.read),
+						shown: onTable.has(column.key),
+					}))}
+					link={link}
+				/>
+			</TableCell>
+		</TableRow>
+	);
+}
+
+/**
+ * The text of a cell. A figure in parentheses stays visible, and a screen
+ * reader hears "minus" instead, since it does not speak the parentheses.
+ */
+function StatementCellText({
+	text,
+	derived,
+}: {
+	text: string | null;
+	derived: boolean;
+}) {
+	if (text === null) return <DataCellText cell={{ kind: "missing" }} />;
+	const cell = { kind: "value", text, derived } as const;
+	if (!text.endsWith(")")) return <DataCellText cell={cell} />;
+	return (
+		<>
+			<span aria-hidden="true">
+				<DataCellText cell={cell} />
+			</span>
+			<span className="sr-only">
+				{`minus ${text.slice(1, -1)}${derived ? ", derived" : ""}`}
+			</span>
+		</>
+	);
+}
+
+/** The trend shows the latest 13 fiscal years or the latest 12 quarters. */
+const TREND_PERIODS: Readonly<Record<PeriodView, number>> = {
+	annual: 13,
+	quarterly: 12,
+};
+
+const TREND_WIDTH = 120;
+const TREND_HEIGHT = 24;
+
+/** The opacity of the other bars of a trend while a period is lit. */
+const TREND_FADED = 0.4;
+
+/**
+ * The trend of a row: one `chart-1` bar per period, oldest first. A bar of a
+ * negative value hangs below the middle. While a period is lit, by a bar, a
+ * header, a cell, or card 2.2, the other bars fade. The bar of a period that
+ * the table shows acts like its header: the pointer lights the period, a
+ * click pins it, and ⌘, Ctrl, or touch adds it. A pinned bar of the table
+ * turns `primary`. A period outside the span has no column or chart point,
+ * so its bar takes no click and stays `chart-1`, and the pointer on it lights
+ * no period. A screen reader skips the trend, and the keyboard skips it too,
+ * since the period headers pin the same periods.
+ */
+function Trend({
+	periods,
+	link,
+}: {
+	periods: readonly { key: string; value: number | null; shown: boolean }[];
+	link: TableLink;
+}) {
+	const pointer = React.useRef("mouse");
+	const largest = Math.max(
+		...periods.map(({ value }) => Math.abs(value ?? 0)),
+		0,
+	);
+	if (largest === 0) return null;
+	const negative = periods.some(({ value }) => value !== null && value < 0);
+	const zero = negative ? TREND_HEIGHT / 2 : TREND_HEIGHT;
+	const scale = zero / largest;
+	const step = TREND_WIDTH / periods.length;
+	const lit = periods.some(({ key }) => key === link.lit) ? link.lit : null;
+	return (
+		<svg
+			aria-hidden="true"
+			data-part="trend"
+			width={TREND_WIDTH}
+			height={TREND_HEIGHT}
+			viewBox={`0 0 ${TREND_WIDTH} ${TREND_HEIGHT}`}
+			className="ml-auto block"
+			onPointerDown={(event) => {
+				pointer.current = event.pointerType;
+			}}
+		>
+			{periods.map(({ key, value, shown }, index) => {
+				const height =
+					value === null ? 0 : Math.max(Math.abs(value) * scale, 1);
+				return (
+					// biome-ignore lint/a11y/noStaticElementInteractions: the period headers are the keyboard path to the same pins.
+					<g
+						key={key}
+						data-period={key}
+						opacity={lit !== null && key !== lit ? TREND_FADED : 1}
+						className={shown ? "cursor-pointer" : undefined}
+						onMouseEnter={() => link.onLight(shown ? key : null)}
+						onClick={
+							shown
+								? (event) =>
+										link.onPin(
+											key,
+											event.metaKey ||
+												event.ctrlKey ||
+												pointer.current === "touch",
+										)
+								: undefined
+						}
+					>
+						<rect
+							data-part={shown ? "trend-hit" : "trend-gap"}
+							x={index * step}
+							width={step}
+							height={TREND_HEIGHT}
+							className="fill-transparent"
+						/>
+						<rect
+							data-part="trend-bar"
+							x={index * step + step * 0.1}
+							width={Math.max(step * 0.8, 1)}
+							y={(value ?? 0) >= 0 ? zero - height : zero}
+							height={height}
+							rx={1}
+							className={
+								shown && link.pins.includes(key)
+									? "fill-primary"
+									: "fill-chart-1"
+							}
+						/>
+					</g>
+				);
+			})}
+		</svg>
+	);
+}

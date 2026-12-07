@@ -4,6 +4,7 @@ import type { ScreenerRow } from "@/lib/screener/source";
 
 import {
 	type BoundField,
+	boundRowField,
 	describeActiveFilters,
 	EMPTY_FILTERS,
 	type FilterDescription,
@@ -469,6 +470,18 @@ describe("median", () => {
 		const expectedResult = null;
 
 		const result = median(values);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("boundRowField", () => {
+	it("should return the field of the row that a filter bounds when given a bound field", () => {
+		const field = "netDebtMax";
+
+		const expectedResult: NumericRowField = "netDebt";
+
+		const result = boundRowField(field);
 
 		expect(result).toBe(expectedResult);
 	});
