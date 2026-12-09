@@ -47,7 +47,7 @@ const ENTRY_NOUN: Record<SegmentAxis, string> = {
 	business: "Segment",
 	geographic: "Segment",
 	product: "Product",
-	subsegment: "Segment",
+	subsegment: "Part",
 };
 
 /** The note under cards 3.2, 3.3, and 3.4 of the products: companies report revenue only per product. */
@@ -213,8 +213,10 @@ export function foldParts(parts: readonly SegmentPart[]): SegmentPart[] {
 
 /**
  * Returns cards 3.1 to 3.4 of Segments for the segments of `axis`
- * (DESIGN.md §8 "Segments"). The titles name a product on the `product` axis
- * and a segment on the others. Cards 3.2, 3.3, and 3.4 of the products carry
+ * (DESIGN.md §8 "Segments"). On the `subsegment` axis, `parent` names the
+ * business segment whose parts the cards show. The titles name a product on
+ * the `product` axis, a part on the `subsegment` axis, and a segment on the
+ * others. Cards 3.2, 3.3, and 3.4 of the products carry
  * {@link NO_PRODUCT_INCOME}. The charts show the fiscal years of
  * {@link segmentWindow}. Card 3.3 shows the latest of those years. Card 3.1
  * stacks the revenue, and sets it side by side when a revenue is negative,
@@ -223,8 +225,9 @@ export function foldParts(parts: readonly SegmentPart[]): SegmentPart[] {
 export function segmentCards(
 	file: CompanyFile,
 	axis: SegmentAxis,
+	parent?: string,
 ): SegmentCards {
-	const history = file.segments;
+	const history = partsOf(file.segments, parent);
 	const window = segmentWindow(history, axis) ?? { from: 0, to: 0 };
 	const years = history.fiscalYears.slice(window.from, window.to);
 	const parts = segmentParts(history, axis, window);
@@ -301,6 +304,34 @@ export function segmentCards(
 					segmentMargin(revenue, part.operatingIncome[year]),
 				),
 			formatPercent,
+		),
+	};
+}
+
+/**
+ * Returns the members of the business segments that hold parts: the parent
+ * members of the `subsegment` entries.
+ */
+export function segmentsWithParts(history: SegmentsHistory): Set<string> {
+	return new Set(
+		history.segments
+			.filter((segment) => segment.axis === "subsegment")
+			.map((segment) => segment.parentMember)
+			.filter((member): member is string => member !== null),
+	);
+}
+
+/**
+ * Keeps the `subsegment` entries of `parent` and drops the other
+ * `subsegment` entries. Without `parent`, it keeps every entry.
+ */
+function partsOf(history: SegmentsHistory, parent?: string): SegmentsHistory {
+	if (parent === undefined) return history;
+	return {
+		...history,
+		segments: history.segments.filter(
+			(segment) =>
+				segment.axis !== "subsegment" || segment.parentMember === parent,
 		),
 	};
 }

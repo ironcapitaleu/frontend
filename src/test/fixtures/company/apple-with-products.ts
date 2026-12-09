@@ -45,7 +45,7 @@ export function appleWithProducts(): CompanyFile {
 	for (const [, name, revenue] of PRODUCT_REVENUE) {
 		if (revenue.length !== years) {
 			throw new Error(
-				`[InvalidFixture] A product holds another count of fiscal years than Apple, Reason: '${name} holds ${revenue.length}, Apple holds ${years}'`,
+				`[InvalidFixture] A product does not span the fiscal years of Apple, Reason: '${name} holds ${revenue.length}, Apple holds ${years}'`,
 			);
 		}
 	}

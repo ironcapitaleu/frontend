@@ -3,11 +3,12 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import { NO_PRODUCT_INCOME } from "./segmentCards";
-import { NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
+import { BACK_TO_SEGMENTS, NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
@@ -170,6 +171,68 @@ export const AppleProductsOnPhoneDark: Story = {
 		const expectedResult = "3.1 Revenue by Product";
 
 		await userEvent.click(canvas.getByRole("button", { name: "Product" }));
+		const result = canvas.getAllByRole("heading", { level: 2 })[0].textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Alphabet with made-up parts of Google Services at 1280 px, in the
+ * light theme. "Parts" in card 3.3 opens the cards of the parts of Google
+ * Services, and the back button returns to the business segments.
+ */
+export const AlphabetParts: Story = {
+	args: { file: alphabetWithParts() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step("open the parts of Google Services", async () => {
+			const expectedResult = [
+				"Parts of Google Services",
+				"3.1 Revenue by Part",
+				"3.2 Operating Income by Part",
+				"3.3 Latest Fiscal Year by Part",
+				"3.4 Operating Margin by Part",
+			];
+
+			await userEvent.click(
+				canvas.getByRole("button", { name: "Parts of Google Services" }),
+			);
+			const result = canvas
+				.getAllByRole("heading", { level: 2 })
+				.map((heading) => heading.textContent);
+
+			await expect(result).toEqual(expectedResult);
+		});
+
+		await step("return to the business segments", async () => {
+			const expectedResult = "3.1 Revenue by Segment";
+
+			await userEvent.click(
+				canvas.getByRole("button", { name: BACK_TO_SEGMENTS }),
+			);
+			const result = canvas.getAllByRole("heading", { level: 2 })[0]
+				.textContent;
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/** Play test: Alphabet with made-up parts at 390 px, in the dark theme. The parts of Google Services open. */
+export const AlphabetPartsOnPhoneDark: Story = {
+	args: { file: alphabetWithParts() },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "Parts of Google Services";
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Parts of Google Services" }),
+		);
 		const result = canvas.getAllByRole("heading", { level: 2 })[0].textContent;
 
 		await expect(result).toBe(expectedResult);

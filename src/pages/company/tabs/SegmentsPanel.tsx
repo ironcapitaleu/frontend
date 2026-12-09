@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import * as React from "react";
 
 import {
@@ -14,6 +15,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
@@ -26,18 +28,28 @@ import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { NO_VALUES } from "../../../components/company/periodChart";
 import { MISSING, MISSING_INK } from "../../../components/screener/format";
-import type { SegmentAxis } from "../../../lib/company/companyFile";
+import type {
+	CompanyFile,
+	SegmentAxis,
+} from "../../../lib/company/companyFile";
 import type { TabPanelProps } from "./index";
 import {
 	type SegmentChartCard,
 	type SegmentTableCard,
 	segmentAxes,
 	segmentCards,
+	segmentsWithParts,
 } from "./segmentCards";
 
 /** The line that a company with no segments shows in place of the cards. */
 export const NO_SEGMENTS =
 	"The company file holds no segments or products for this company.";
+
+/** The text of the button that opens the parts of a business segment. */
+export const PARTS_LINK = "Parts";
+
+/** The text of the button that leaves the parts of a segment. */
+export const BACK_TO_SEGMENTS = "Business segments";
 
 const AXIS_LABELS: Record<SegmentAxis, string> = {
 	business: "Business",
@@ -56,12 +68,23 @@ const AXIS_LABELS: Record<SegmentAxis, string> = {
  */
 export function SegmentsPanel({ file }: TabPanelProps) {
 	const axes = React.useMemo(() => segmentAxes(file.segments), [file]);
-	const [chosen, setChosen] = React.useState<SegmentAxis | null>(null);
-	const axis = chosen !== null && axes.includes(chosen) ? chosen : axes[0];
-	const cards = React.useMemo(
-		() => (axis === undefined ? null : segmentCards(file, axis)),
-		[file, axis],
+	const withParts = React.useMemo(
+		() => segmentsWithParts(file.segments),
+		[file],
 	);
+	const [chosen, setChosen] = React.useState<SegmentAxis | null>(null);
+	const [opened, setOpened] = React.useState<string | null>(null);
+	const axis = chosen !== null && axes.includes(chosen) ? chosen : axes[0];
+	const parent =
+		axis === "business" && opened !== null && withParts.has(opened)
+			? opened
+			: null;
+	const cards = React.useMemo(() => {
+		if (axis === undefined) return null;
+		return parent === null
+			? segmentCards(file, axis)
+			: segmentCards(file, "subsegment", parent);
+	}, [file, axis, parent]);
 	if (axis === undefined || cards === null) {
 		return (
 			<Text font="sans" size="lg" className="text-left text-muted-foreground">
@@ -72,16 +95,52 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 	const [revenue, operatingIncome] = cards.charts;
 	return (
 		<div className="flex flex-col gap-6">
-			{axes.length > 1 && (
-				<AxisSwitch axes={axes} value={axis} onChange={setChosen} />
+			{parent !== null ? (
+				<PartsHeader
+					name={segmentName(file, parent)}
+					onBack={() => setOpened(null)}
+				/>
+			) : (
+				axes.length > 1 && (
+					<AxisSwitch axes={axes} value={axis} onChange={setChosen} />
+				)
 			)}
 			<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
 				<SegmentChart card={revenue} />
 				<SegmentChart card={operatingIncome} />
-				<SegmentTable card={cards.table} />
+				<SegmentTable
+					card={cards.table}
+					withParts={axis === "business" && parent === null ? withParts : null}
+					onOpenParts={setOpened}
+				/>
 				<SegmentChart card={cards.margins} />
 			</div>
 		</div>
+	);
+}
+
+/**
+ * The head of the view of the parts of one business segment: a button back to
+ * the business segments, and the name of the segment.
+ */
+function PartsHeader({ name, onBack }: { name: string; onBack: () => void }) {
+	return (
+		<div className="flex flex-wrap items-center gap-3">
+			<Button variant="outline" size="sm" onClick={onBack}>
+				<ChevronLeft aria-hidden="true" />
+				{BACK_TO_SEGMENTS}
+			</Button>
+			<h2 className="font-serif text-xl font-normal">{`Parts of ${name}`}</h2>
+		</div>
+	);
+}
+
+/** Returns the name of the business segment `member`, or the member when the file names no such segment. */
+function segmentName(file: CompanyFile, member: string): string {
+	return (
+		file.segments.segments.find(
+			(segment) => segment.axis === "business" && segment.member === member,
+		)?.name ?? member
 	);
 }
 
@@ -149,11 +208,20 @@ function SegmentChart({ card }: { card: SegmentChartCard }) {
 }
 
 /**
- * Card 3.3: a table of the latest fiscal year, one row per segment or
- * product, and the muted note of the card under it. A card that is a table
- * has no "Data" button (DESIGN.md §8).
+ * Card 3.3: a table of the latest fiscal year, one row per segment, product,
+ * or part, and the muted note of the card under it. A row of a segment in
+ * `withParts` carries a "Parts" button that calls `onOpenParts` with its
+ * member. A card that is a table has no "Data" button (DESIGN.md §8).
  */
-function SegmentTable({ card }: { card: SegmentTableCard }) {
+function SegmentTable({
+	card,
+	withParts,
+	onOpenParts,
+}: {
+	card: SegmentTableCard;
+	withParts: ReadonlySet<string> | null;
+	onOpenParts: (member: string) => void;
+}) {
 	const titleId = React.useId();
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
@@ -195,7 +263,21 @@ function SegmentTable({ card }: { card: SegmentTableCard }) {
 										scope="row"
 										className={`${FIXED_COLUMN} font-normal`}
 									>
-										{row.name}
+										<span className="flex items-center gap-2">
+											{row.name}
+											{withParts?.has(row.key) ? (
+												<Button
+													variant="link"
+													size="sm"
+													className="h-auto p-0"
+													aria-label={`Parts of ${row.name}`}
+													onClick={() => onOpenParts(row.key)}
+												>
+													{PARTS_LINK}
+													<ChevronRight aria-hidden="true" />
+												</Button>
+											) : null}
+										</span>
 									</TableHead>
 									<Figure text={row.revenue} />
 									<Figure text={row.operatingIncome} />

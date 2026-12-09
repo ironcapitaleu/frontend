@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import type { SegmentsHistory } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import {
+	alphabetWithParts,
+	GOOGLE_SERVICES,
+} from "../../../test/fixtures/company/alphabet-with-parts";
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
@@ -13,6 +17,8 @@ import {
 	segmentCards,
 	segmentMargin,
 	segmentParts,
+	segmentsWithParts,
+	type SegmentTableRow,
 	segmentWindow,
 } from "./segmentCards";
 
@@ -452,6 +458,87 @@ describe("segmentCards on the product axis", () => {
 		const cards = segmentCards(apple, "business");
 		const result = [...cards.charts, cards.table, cards.margins].map(
 			({ note }) => note,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentsWithParts", () => {
+	it("should name the parent of the parts when the file holds parts", () => {
+		const history = alphabetWithParts().segments;
+
+		const expectedResult = new Set([GOOGLE_SERVICES]);
+
+		const result = segmentsWithParts(history);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name no segment when the file holds no parts", () => {
+		const expectedResult = new Set<string>();
+
+		const result = segmentsWithParts(alphabet.segments);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentCards on the parts of a segment", () => {
+	it("should name a part in each card title when the cards show the parts of a segment", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = [
+			"3.1 Revenue by Part",
+			"3.2 Operating Income by Part",
+			"3.3 Latest Fiscal Year by Part",
+			"3.4 Operating Margin by Part",
+		];
+
+		const cards = segmentCards(file, "subsegment", GOOGLE_SERVICES);
+		const result = [...cards.charts, cards.table, cards.margins].map(
+			({ number, title }) => `${number} ${title}`,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list the parts of the segment, largest first, when the cards show the parts of a segment", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = [
+			"Google Search & other",
+			"Subscriptions, platforms, and devices",
+			"YouTube ads",
+			"Google Network",
+		];
+
+		const result = segmentCards(
+			file,
+			"subsegment",
+			GOOGLE_SERVICES,
+		).table.rows.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show no part when the segment holds no parts", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult: SegmentTableRow[] = [];
+
+		const result = segmentCards(file, "subsegment", "GoogleCloud").table.rows;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave the business cards without parts when the file holds parts", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = ["Google Services", "Google Cloud", "Other Bets"];
+
+		const result = segmentCards(file, "business").table.rows.map(
+			({ name }) => name,
 		);
 
 		expect(result).toEqual(expectedResult);

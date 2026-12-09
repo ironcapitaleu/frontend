@@ -359,7 +359,7 @@ export function DataCellText({ cell }: { cell: DataCell }) {
 
 /**
  * The muted line under the content of a card, such as the stock splits behind
- * its values, or why it has none. It renders nothing without a `note`.
+ * its values, or why it has none.
  */
 export function CardNote({ note }: { note?: React.ReactNode }) {
 	if (!note) return null;
