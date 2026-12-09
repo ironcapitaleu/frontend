@@ -88,6 +88,24 @@ describe("segmentAxes", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should leave out the product and subsegment axes when the file holds them", () => {
+		const business = apple.segments.segments[0];
+		const history = {
+			...apple.segments,
+			segments: [
+				...apple.segments.segments,
+				{ ...business, axis: "product" as const },
+				{ ...business, axis: "subsegment" as const },
+			],
+		};
+
+		const expectedResult = ["business", "geographic"];
+
+		const result = segmentAxes(history);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should return no axis when the file holds no segments", () => {
 		const expectedResult: string[] = [];
 

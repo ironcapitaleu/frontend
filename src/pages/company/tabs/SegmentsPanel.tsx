@@ -33,13 +33,13 @@ import {
 
 /** The line that a company with no segments shows in place of the cards. */
 export const NO_SEGMENTS =
-	"The company file holds no segments for this company.";
+	"The company file holds no business or geographic segments for this company.";
 
 const AXIS_LABELS: Record<SegmentAxis, string> = {
 	business: "Business",
 	geographic: "Geographic",
-	product: "Products",
-	subsegment: "Subsegments",
+	product: "Product",
+	subsegment: "Subsegment",
 };
 
 /**

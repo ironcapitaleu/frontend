@@ -77,8 +77,9 @@ type Labeler = (endsOn: IsoDate) => string;
 
 /**
  * Parses a company file, `companies/{cik}.json` of schema version 2 or 3, into
- * its five sections. It keeps every `null` as `null`. Version 3 adds the
- * segment axes `product` and `subsegment` and the field `parent_member`.
+ * its five sections. It keeps every `null` as `null`. A file of version 3 can
+ * also hold the segment axes `product` and `subsegment`, and each of its
+ * segments holds a `parent_member`.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2 or 3.
  * @throws UnequalColumnLengths when two columns of one table differ in length.

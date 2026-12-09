@@ -500,6 +500,22 @@ describe("parseCompanyFile on a file of schema version 3", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should read a null parent member when a version 2 segment carries a parent member", () => {
+		const file = minimalCompanyFile();
+		const segment = { ...file.segments.segments[0], parent_member: "x" };
+		const fileOfVersion2 = {
+			...file,
+			segments: { ...file.segments, segments: [segment] },
+		};
+
+		const expectedResult = null;
+
+		const result =
+			parseCompanyFile(fileOfVersion2).segments.segments[0].parentMember;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should throw InvalidCompanyFile when a version 3 segment has no parent member field", () => {
 		const fileOfVersion3 = { ...minimalCompanyFile(), schema_version: 3 };
 

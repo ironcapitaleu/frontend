@@ -114,9 +114,9 @@ export interface Segment {
 	/** The name that the page prints, such as `Americas`. */
 	readonly name: string;
 	/**
-	 * The business segment that holds this entry, as filed: set for every
-	 * `subsegment` and for a `product` that the company reports inside one
-	 * segment. `null` otherwise, and in each file of schema version 2.
+	 * The business segment that holds this entry, when the filing names one,
+	 * such as the segment of a `subsegment` or of a `product`. `null` when the
+	 * filing names none, and in each file of schema version 2.
 	 */
 	readonly parentMember: Nullable<string>;
 	readonly revenue: readonly Nullable<number>[];
