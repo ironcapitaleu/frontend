@@ -207,6 +207,17 @@ export const AlphabetParts: Story = {
 			await expect(result).toEqual(expectedResult);
 		});
 
+		await step("focus the title of the parts", async () => {
+			const expectedResult = canvas.getByRole("heading", {
+				level: 2,
+				name: "Parts of Google Services",
+			});
+
+			const result = document.activeElement;
+
+			await expect(result).toBe(expectedResult);
+		});
+
 		await step("return to the business segments", async () => {
 			const expectedResult = "3.1 Revenue by Segment";
 
@@ -215,6 +226,16 @@ export const AlphabetParts: Story = {
 			);
 			const result = canvas.getAllByRole("heading", { level: 2 })[0]
 				.textContent;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("focus the button of the segment that was left", async () => {
+			const expectedResult = canvas.getByRole("button", {
+				name: "Parts of Google Services",
+			});
+
+			const result = document.activeElement;
 
 			await expect(result).toBe(expectedResult);
 		});

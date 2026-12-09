@@ -11,6 +11,7 @@ import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-fi
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import {
 	foldParts,
+	NO_PART_INCOME,
 	NO_PRODUCT_INCOME,
 	type SegmentPart,
 	segmentAxes,
@@ -539,6 +540,46 @@ describe("segmentCards on the parts of a segment", () => {
 
 		const result = segmentCards(file, "business").table.rows.map(
 			({ name }) => name,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentsWithParts with a part without a parent", () => {
+	it("should name no segment when a part names no parent", () => {
+		const file = alphabetWithParts();
+		const history = {
+			...file.segments,
+			segments: file.segments.segments.map((segment) =>
+				segment.axis === "subsegment"
+					? { ...segment, parentMember: null }
+					: segment,
+			),
+		};
+
+		const expectedResult = new Set<string>();
+
+		const result = segmentsWithParts(history);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentCards notes on the parts of a segment", () => {
+	it("should note under cards 3.2, 3.3, and 3.4 that the parts hold no operating income when no part holds one", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = [
+			undefined,
+			NO_PART_INCOME,
+			NO_PART_INCOME,
+			NO_PART_INCOME,
+		];
+
+		const cards = segmentCards(file, "subsegment", GOOGLE_SERVICES);
+		const result = [...cards.charts, cards.table, cards.margins].map(
+			({ note }) => note,
 		);
 
 		expect(result).toEqual(expectedResult);

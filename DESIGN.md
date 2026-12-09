@@ -1212,8 +1212,14 @@ On the Business axis, a segment with parts (the `subsegment` entries whose
 `parent_member` names it) carries a "Parts ›" link in its row of card 3.3. The
 link opens the parts of that segment: a button "‹ Business segments" and the
 title "Parts of <segment>" replace the switch, and cards 3.1 to 3.4 show the
-parts, titled by part, such as "3.1 Revenue by Part". No card adds a part to
-its segment. The button returns to the business segments
+parts, titled by part, such as "3.1 Revenue by Part". If no part holds an
+operating income, a muted note under cards 3.2, 3.3, and 3.4 says "The company
+reports no operating income for these parts." No card adds a part to its
+segment. The title of the parts takes the focus when the view opens, and the
+"Parts ›" link of the segment takes it back when the button returns to the
+business segments. A segment shows the link only if card 3.3 lists it: a
+segment folded into "Other", or one with no value in the latest fiscal year,
+offers no parts
 ([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
 [STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
 of the income statement and the segments, and decides where they sit.
