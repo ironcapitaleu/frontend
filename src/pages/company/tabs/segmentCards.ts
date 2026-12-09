@@ -255,6 +255,7 @@ export function segmentCards(
 		axis === "product"
 			? { note: NO_PRODUCT_INCOME }
 			: axis === "subsegment" &&
+					parts.length > 0 &&
 					parts.every((part) =>
 						part.operatingIncome.every((value) => value === null),
 					)

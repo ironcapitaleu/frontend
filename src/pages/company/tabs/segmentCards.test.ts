@@ -584,4 +584,36 @@ describe("segmentCards notes on the parts of a segment", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should add no note to the parts when a part holds an operating income", () => {
+		const file = alphabetWithParts();
+		const withIncome = {
+			...file,
+			segments: {
+				...file.segments,
+				segments: file.segments.segments.map((segment) =>
+					segment.member === "goog:GoogleNetworkMember"
+						? { ...segment, operatingIncome: segment.revenue }
+						: segment,
+				),
+			},
+		};
+
+		const expectedResult = undefined;
+
+		const result = segmentCards(withIncome, "subsegment", GOOGLE_SERVICES).table
+			.note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should add no note when the segment holds no parts", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = undefined;
+
+		const result = segmentCards(file, "subsegment", "GoogleCloud").table.note;
+
+		expect(result).toBe(expectedResult);
+	});
 });
