@@ -24,8 +24,10 @@ import {
 } from "./periodLabels";
 import type { IsoDate, Nullable } from "./types";
 
-/** The schema version of the company file that this parser reads. */
-const SCHEMA_VERSION = 2;
+/** The schema versions of the company file that this parser reads. */
+const SCHEMA_VERSIONS = [2, 3] as const;
+
+type SchemaVersion = (typeof SCHEMA_VERSIONS)[number];
 
 /**
  * The year end month of a company with no annual period and no
@@ -46,7 +48,11 @@ const REPORT_FORMS: readonly ReportForm[] = [
 
 const REPORT_PERIODS: readonly ReportPeriod[] = ["FY", "Q1", "Q2", "Q3", "Q4"];
 
-const SEGMENT_AXES: readonly SegmentAxis[] = ["business", "geographic"];
+/** The segment axes of each schema version. */
+const SEGMENT_AXES: Readonly<Record<SchemaVersion, readonly SegmentAxis[]>> = {
+	2: ["business", "geographic"],
+	3: ["business", "geographic", "product", "subsegment"],
+};
 
 /**
  * The days by which the period of report of an annual report can differ from
@@ -70,17 +76,19 @@ const METRIC_FIELDS: Readonly<Record<keyof FinancialMetrics, string>> = {
 type Labeler = (endsOn: IsoDate) => string;
 
 /**
- * Parses a company file, `companies/{cik}.json` of schema version 2, into its
- * five sections. It keeps every `null` as `null`.
+ * Parses a company file, `companies/{cik}.json` of schema version 2 or 3, into
+ * its five sections. It keeps every `null` as `null`. A file of version 3 can
+ * also hold the segment axes `product` and `subsegment`, and each of its
+ * segments holds a `parent_member`.
  *
- * @throws UnexpectedSchemaVersion when `schema_version` is not 2.
+ * @throws UnexpectedSchemaVersion when `schema_version` is not 2 or 3.
  * @throws UnequalColumnLengths when two columns of one table differ in length.
  * @throws InvalidCompanyFile when a field is missing or has the wrong type.
  */
 export function parseCompanyFile(json: unknown): CompanyFile {
 	const file = readObject(json, "file");
 	const version = file.schema_version;
-	if (version !== SCHEMA_VERSION) {
+	if (!isSchemaVersion(version)) {
 		throw new UnexpectedSchemaVersion(String(version));
 	}
 	const company = readCompany(file);
@@ -107,7 +115,7 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 			),
 		},
 		shares: readShares(file.shares, quarterLabel),
-		segments: readSegments(file.segments),
+		segments: readSegments(file.segments, version),
 		filings,
 	};
 }
@@ -264,7 +272,16 @@ function readShares(value: unknown, label: Labeler): readonly ShareCount[] {
 	}));
 }
 
-function readSegments(value: unknown): SegmentsHistory {
+/** Returns `true` when `value` is a schema version that this parser reads. */
+function isSchemaVersion(value: unknown): value is SchemaVersion {
+	return SCHEMA_VERSIONS.some((version) => version === value);
+}
+
+/**
+ * Reads the segments. Version 2 has no `parent_member`, so each entry gets
+ * `null`. Version 3 requires the field on each entry.
+ */
+function readSegments(value: unknown, version: SchemaVersion): SegmentsHistory {
 	const segments = readObject(value, "segments");
 	const fiscalYears = readPeriods(
 		segments.fiscal_year_ends,
@@ -280,9 +297,16 @@ function readSegments(value: unknown): SegmentsHistory {
 			(entry, path) => {
 				const segment = readObject(entry, path);
 				return {
-					axis: readOneOf(SEGMENT_AXES)(segment.axis, `${path}.axis`),
+					axis: readOneOf(SEGMENT_AXES[version])(segment.axis, `${path}.axis`),
 					member: readString(segment.member, `${path}.member`),
 					name: readString(segment.name, `${path}.name`),
+					parentMember:
+						version === 2
+							? null
+							: nullable(readString)(
+									segment.parent_member,
+									`${path}.parent_member`,
+								),
 					revenue: readColumn(
 						segment.revenue,
 						`${path}.revenue`,

@@ -2,7 +2,7 @@ import type { IsoDate, Nullable } from "./types";
 
 /**
  * The five sections of a company file, `companies/{cik}.json` of schema
- * version 2, in the app's own types. `parseCompanyFile` builds it. DESIGN.md
+ * version 2 or 3, in the app's own types. `parseCompanyFile` builds it. DESIGN.md
  * §8 "Data" names the tabs that read each section.
  */
 export interface CompanyFile {
@@ -99,8 +99,12 @@ export interface SegmentsHistory {
 	readonly segments: readonly Segment[];
 }
 
-/** How a segment splits the company: by line of business, or by region. */
-export type SegmentAxis = "business" | "geographic";
+/**
+ * How a segment splits the company: by line of business, by region, by
+ * product, or as a part of one business segment. Schema version 2 holds only
+ * the first two.
+ */
+export type SegmentAxis = "business" | "geographic" | "product" | "subsegment";
 
 /** One segment of the company. Each array has one entry per fiscal year. */
 export interface Segment {
@@ -109,6 +113,12 @@ export interface Segment {
 	readonly member: string;
 	/** The name that the page prints, such as `Americas`. */
 	readonly name: string;
+	/**
+	 * The business segment that holds this entry, when the filing names one,
+	 * such as the segment of a `subsegment` or of a `product`. `null` when the
+	 * filing names none, and in each file of schema version 2.
+	 */
+	readonly parentMember: Nullable<string>;
 	readonly revenue: readonly Nullable<number>[];
 	readonly operatingIncome: readonly Nullable<number>[];
 }
