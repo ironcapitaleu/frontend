@@ -88,8 +88,8 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 			? segmentCards(file, axis)
 			: segmentCards(file, "subsegment", parent);
 	}, [file, axis, parent]);
-	// The button that opened or closed the parts unmounts on the click, so the
-	// focus moves to the button of the segment that the reader left.
+	// The back button unmounts on the click, so the focus moves to the "Parts"
+	// button of the segment that the reader left.
 	React.useEffect(() => {
 		if (parent !== null || leftParts.current === null) return;
 		panelRef.current
