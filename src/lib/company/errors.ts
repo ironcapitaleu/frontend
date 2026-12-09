@@ -85,8 +85,8 @@ export class MissingGuardInput extends CompanyFailure {
 }
 
 /**
- * Error indicating that a company file has a `schema_version` other than 2,
- * the version that `parseCompanyFile` reads. The page shows its failed state.
+ * Error indicating that a company file has a `schema_version` other than 2 or
+ * 3, the versions that `parseCompanyFile` reads. The page shows its failed state.
  */
 export class UnexpectedSchemaVersion extends CompanyFailure {
 	/** The version as the file holds it, written as text. */

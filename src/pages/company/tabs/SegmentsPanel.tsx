@@ -38,6 +38,8 @@ export const NO_SEGMENTS =
 const AXIS_LABELS: Record<SegmentAxis, string> = {
 	business: "Business",
 	geographic: "Geographic",
+	product: "Products",
+	subsegment: "Subsegments",
 };
 
 /**

@@ -795,11 +795,13 @@ top to bottom and then left to right.
 
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `ironcapitaleu/arkad` (accessed 2026-12-05) defines every field. The page reads schema version 2.
-A file with another `schema_version` renders the failed state with no data.
-Each segment carries an `axis`: `business` or `geographic`. When the page reads
-the company file, Segments shows the business segments, and a switch above the
-cards shows the geographic ones.
+in `ironcapitaleu/arkad` (accessed 2026-12-05) defines every field. The page reads schema versions 2
+and 3. A file with another `schema_version` renders the failed state with no data.
+Each segment carries an `axis`: `business` or `geographic`. Version 3 adds the
+axes `product` and `subsegment`, and a `parent_member` that names the business
+segment that holds the entry. Segments shows the business segments, and a
+switch above the cards shows the geographic ones. Segments does not show the
+product and subsegment entries.
 
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). The company page reads it. The file adapter, `fileCompanySource`,
