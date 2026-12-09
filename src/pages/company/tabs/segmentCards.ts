@@ -97,6 +97,17 @@ export interface SegmentTableRow {
 	readonly revenue: Nullable<string>;
 	readonly operatingIncome: Nullable<string>;
 	readonly margin: Nullable<string>;
+	/** The figures as numbers, for the sort of card 3.3. */
+	readonly values: Readonly<Record<SegmentSortField, Nullable<number>>>;
+}
+
+/** A column of card 3.3 that the reader can sort by. */
+export type SegmentSortField = "revenue" | "operatingIncome" | "margin";
+
+/** The column of card 3.3 that the rows are sorted by, and the direction. */
+export interface SegmentSort {
+	readonly field: SegmentSortField;
+	readonly direction: "asc" | "desc";
 }
 
 /** Card 3.3, the table of the latest fiscal year. */
@@ -363,6 +374,41 @@ function partsOf(
 }
 
 /**
+ * Returns the rows of card 3.3 in the order of `sort`. A missing figure goes
+ * last in both directions. Rows with equal figures keep their order. Without
+ * a sort, the rows keep the order of the legend.
+ */
+export function sortSegmentRows(
+	rows: readonly SegmentTableRow[],
+	sort: Nullable<SegmentSort>,
+): SegmentTableRow[] {
+	if (sort === null) return [...rows];
+	return [...rows].sort((a, b) => {
+		const av = a.values[sort.field];
+		const bv = b.values[sort.field];
+		if (av === null && bv === null) return 0;
+		if (av === null) return 1;
+		if (bv === null) return -1;
+		return sort.direction === "asc" ? av - bv : bv - av;
+	});
+}
+
+/**
+ * Returns the sort after the reader presses the header of `field`. A new
+ * column sorts descending, so the largest figure leads. A second press sorts
+ * ascending, and a third removes the sort.
+ */
+export function nextSegmentSort(
+	previous: Nullable<SegmentSort>,
+	field: SegmentSortField,
+): Nullable<SegmentSort> {
+	if (previous === null || previous.field !== field)
+		return { field, direction: "desc" };
+	if (previous.direction === "desc") return { field, direction: "asc" };
+	return null;
+}
+
+/**
  * Builds card 3.3 from the last of `years`, which holds a value by the rule of
  * {@link segmentWindow}. `noun` names one entry, such as `Product`.
  */
@@ -391,16 +437,19 @@ function latestYearTable(
 					(part.revenue[latest] ?? null) !== null ||
 					(part.operatingIncome[latest] ?? null) !== null,
 			)
-			.map((part) => ({
-				key: part.key,
-				name: part.name,
-				revenue: written(part.revenue[latest], formatAmount),
-				operatingIncome: written(part.operatingIncome[latest], formatAmount),
-				margin: written(
-					segmentMargin(part.revenue[latest], part.operatingIncome[latest]),
-					formatPercent,
-				),
-			})),
+			.map((part) => {
+				const revenue = part.revenue[latest] ?? null;
+				const operatingIncome = part.operatingIncome[latest] ?? null;
+				const margin = segmentMargin(revenue, operatingIncome);
+				return {
+					key: part.key,
+					name: part.name,
+					revenue: written(revenue, formatAmount),
+					operatingIncome: written(operatingIncome, formatAmount),
+					margin: written(margin, formatPercent),
+					values: { revenue, operatingIncome, margin },
+				};
+			}),
 	};
 }
 

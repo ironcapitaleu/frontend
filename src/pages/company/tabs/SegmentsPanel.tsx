@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -34,8 +34,12 @@ import type {
 } from "../../../lib/company/companyFile";
 import type { TabPanelProps } from "./index";
 import {
+	nextSegmentSort,
 	type SegmentChartCard,
+	type SegmentSort,
+	type SegmentSortField,
 	type SegmentTableCard,
+	sortSegmentRows,
 	segmentAxes,
 	segmentCards,
 	type SwitchAxis,
@@ -126,6 +130,7 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 				<SegmentChart card={revenue} />
 				<SegmentChart card={operatingIncome} />
 				<SegmentTable
+					key={`${axis}:${parent ?? ""}`}
 					card={cards.table}
 					withParts={axis === "business" && parent === null ? withParts : null}
 					onOpenParts={setOpened}
@@ -240,7 +245,9 @@ function SegmentChart({ card }: { card: SegmentChartCard }) {
  * Card 3.3: a table of the latest fiscal year, one row per segment, product,
  * or part, and the muted note of the card under it. A row of a segment in
  * `withParts` carries a "Parts" button that calls `onOpenParts` with its
- * member. A card that is a table has no "Data" button (DESIGN.md §8).
+ * member. Each figure header sorts its column: descending, ascending, then
+ * off, and it carries `aria-sort`. A card that is a table has no "Data" button
+ * (DESIGN.md §8).
  */
 function SegmentTable({
 	card,
@@ -252,6 +259,7 @@ function SegmentTable({
 	onOpenParts: (member: string) => void;
 }) {
 	const titleId = React.useId();
+	const [sort, setSort] = React.useState<SegmentSort | null>(null);
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
 			<CardHeader>
@@ -274,19 +282,19 @@ function SegmentTable({
 								<TableHead scope="col" className={FIXED_COLUMN}>
 									{card.rowHeading}
 								</TableHead>
-								<TableHead scope="col" className="text-right">
-									Revenue
-								</TableHead>
-								<TableHead scope="col" className="text-right">
-									Operating income
-								</TableHead>
-								<TableHead scope="col" className="text-right">
-									Operating margin
-								</TableHead>
+								{SORT_COLUMNS.map(({ field, label }) => (
+									<SortableHead
+										key={field}
+										field={field}
+										label={label}
+										sort={sort}
+										onSort={(next) => setSort(nextSegmentSort(sort, next))}
+									/>
+								))}
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{card.rows.map((row) => (
+							{sortSegmentRows(card.rows, sort).map((row) => (
 								<TableRow key={row.key}>
 									<TableHead
 										scope="row"
@@ -320,6 +328,61 @@ function SegmentTable({
 			</CardContent>
 			<CardNote note={card.note} />
 		</Card>
+	);
+}
+
+/** The figure columns of card 3.3, in their order. */
+const SORT_COLUMNS: readonly {
+	readonly field: SegmentSortField;
+	readonly label: string;
+}[] = [
+	{ field: "revenue", label: "Revenue" },
+	{ field: "operatingIncome", label: "Operating income" },
+	{ field: "margin", label: "Operating margin" },
+];
+
+/** A figure header of card 3.3 that sorts its column on a press and reports `aria-sort`. */
+function SortableHead({
+	field,
+	label,
+	sort,
+	onSort,
+}: {
+	field: SegmentSortField;
+	label: string;
+	sort: SegmentSort | null;
+	onSort: (field: SegmentSortField) => void;
+}) {
+	const direction = sort?.field === field ? sort.direction : null;
+	return (
+		<TableHead
+			scope="col"
+			aria-sort={
+				direction === "asc"
+					? "ascending"
+					: direction === "desc"
+						? "descending"
+						: undefined
+			}
+			className={direction ? "bg-accent/40 text-right" : "text-right"}
+		>
+			<button
+				type="button"
+				onClick={() => onSort(field)}
+				className={`inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:min-h-11 ${
+					direction
+						? "text-foreground"
+						: "text-muted-foreground hover:text-foreground"
+				}`}
+			>
+				{label}
+				{direction === "asc" ? (
+					<ArrowUp className="size-3" aria-hidden="true" />
+				) : direction === "desc" ? (
+					<ArrowDown className="size-3" aria-hidden="true" />
+				) : null}
+			</button>
+		</TableHead>
 	);
 }
 

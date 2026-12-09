@@ -260,6 +260,44 @@ export const AlphabetPartsOnPhoneDark: Story = {
 	},
 };
 
+/**
+ * Play test: Apple at 1280 px, in the light theme. "Operating margin" sorts
+ * card 3.3 by margin, largest first, and marks the column as descending.
+ */
+export const AppleSortedByMargin: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step("sort by margin, largest first", async () => {
+			const expectedResult = [
+				"Japan",
+				"Rest of Asia Pacific",
+				"Europe",
+				"Americas",
+				"Greater China",
+			];
+
+			await userEvent.click(
+				canvas.getByRole("button", { name: "Operating margin" }),
+			);
+			const result = tableRows(canvasElement);
+
+			await expect(result).toEqual(expectedResult);
+		});
+
+		await step("mark the sorted column", async () => {
+			const expectedResult = "descending";
+
+			const result = canvas
+				.getByRole("columnheader", { name: "Operating margin" })
+				.getAttribute("aria-sort");
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
 /** Apple at 390 px, in the light theme. */
 export const AppleOnPhone: Story = {
 	globals: { ...phone, theme: "light" },
