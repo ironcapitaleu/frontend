@@ -16,7 +16,11 @@ import {
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/text";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { CardHeading, ChartCard } from "../../../components/company/ChartCard";
+import {
+	CardHeading,
+	CardNote,
+	ChartCard,
+} from "../../../components/company/ChartCard";
 import { FIXED_COLUMN } from "../../../components/company/format";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
@@ -202,11 +206,7 @@ function SegmentTable({ card }: { card: SegmentTableCard }) {
 					</Table>
 				)}
 			</CardContent>
-			{card.note ? (
-				<p data-slot="chart-note" className="text-xs text-muted-foreground">
-					{card.note}
-				</p>
-			) : null}
+			<CardNote note={card.note} />
 		</Card>
 	);
 }

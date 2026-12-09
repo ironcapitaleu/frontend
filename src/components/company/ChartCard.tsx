@@ -205,11 +205,7 @@ export function ChartCard({
 					)}
 				</SeriesFocusProvider>
 			</CardContent>
-			{note ? (
-				<p data-slot="chart-note" className="text-xs text-muted-foreground">
-					{note}
-				</p>
-			) : null}
+			<CardNote note={note} />
 		</Card>
 	);
 }
@@ -358,5 +354,18 @@ export function DataCellText({ cell }: { cell: DataCell }) {
 			</span>
 			<span className="sr-only">, derived</span>
 		</>
+	);
+}
+
+/**
+ * The muted line under the content of a card, such as the stock splits behind
+ * its values, or why it has none. It renders nothing without a `note`.
+ */
+export function CardNote({ note }: { note?: React.ReactNode }) {
+	if (!note) return null;
+	return (
+		<p data-slot="chart-note" className="text-xs text-muted-foreground">
+			{note}
+		</p>
 	);
 }
