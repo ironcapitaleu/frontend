@@ -1,5 +1,7 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import * as React from "react";
 
+import { Button } from "@/components/ui/button";
 import {
 	Card,
 	CardContent,
@@ -26,18 +28,29 @@ import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { NO_VALUES } from "../../../components/company/periodChart";
 import { MISSING, MISSING_INK } from "../../../components/screener/format";
-import type { SegmentAxis } from "../../../lib/company/companyFile";
+import type {
+	CompanyFile,
+	SegmentAxis,
+} from "../../../lib/company/companyFile";
 import type { TabPanelProps } from "./index";
 import {
 	type SegmentChartCard,
 	type SegmentTableCard,
 	segmentAxes,
 	segmentCards,
+	type SwitchAxis,
+	segmentsWithParts,
 } from "./segmentCards";
 
 /** The line that a company with no segments shows in place of the cards. */
 export const NO_SEGMENTS =
 	"The company file holds no segments or products for this company.";
+
+/** The text of the button that opens the parts of a business segment. */
+const PARTS_LINK = "Parts";
+
+/** The text of the button that leaves the parts of a segment. */
+export const BACK_TO_SEGMENTS = "Business segments";
 
 const AXIS_LABELS: Record<SegmentAxis, string> = {
 	business: "Business",
@@ -56,12 +69,36 @@ const AXIS_LABELS: Record<SegmentAxis, string> = {
  */
 export function SegmentsPanel({ file }: TabPanelProps) {
 	const axes = React.useMemo(() => segmentAxes(file.segments), [file]);
-	const [chosen, setChosen] = React.useState<SegmentAxis | null>(null);
-	const axis = chosen !== null && axes.includes(chosen) ? chosen : axes[0];
-	const cards = React.useMemo(
-		() => (axis === undefined ? null : segmentCards(file, axis)),
-		[file, axis],
+	const withParts = React.useMemo(
+		() => segmentsWithParts(file.segments),
+		[file],
 	);
+	const [chosen, setChosen] = React.useState<SwitchAxis | null>(null);
+	const [opened, setOpened] = React.useState<string | null>(null);
+	const panelRef = React.useRef<HTMLDivElement>(null);
+	const leftParts = React.useRef<string | null>(null);
+	const axis = chosen !== null && axes.includes(chosen) ? chosen : axes[0];
+	const parent =
+		axis === "business" && opened !== null && withParts.has(opened)
+			? opened
+			: null;
+	const cards = React.useMemo(() => {
+		if (axis === undefined) return null;
+		return parent === null
+			? segmentCards(file, axis)
+			: segmentCards(file, "subsegment", parent);
+	}, [file, axis, parent]);
+	// The back button unmounts on the click, so the focus moves to the "Parts"
+	// button of the segment that the reader left.
+	React.useEffect(() => {
+		if (parent !== null || leftParts.current === null) return;
+		panelRef.current
+			?.querySelector<HTMLElement>(
+				`[data-parts-member="${CSS.escape(leftParts.current)}"]`,
+			)
+			?.focus();
+		leftParts.current = null;
+	}, [parent]);
 	if (axis === undefined || cards === null) {
 		return (
 			<Text font="sans" size="lg" className="text-left text-muted-foreground">
@@ -71,17 +108,68 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 	}
 	const [revenue, operatingIncome] = cards.charts;
 	return (
-		<div className="flex flex-col gap-6">
-			{axes.length > 1 && (
-				<AxisSwitch axes={axes} value={axis} onChange={setChosen} />
+		<div ref={panelRef} className="flex flex-col gap-6">
+			{parent !== null ? (
+				<PartsHeader
+					name={segmentName(file, parent)}
+					onBack={() => {
+						leftParts.current = parent;
+						setOpened(null);
+					}}
+				/>
+			) : (
+				axes.length > 1 && (
+					<AxisSwitch axes={axes} value={axis} onChange={setChosen} />
+				)
 			)}
 			<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
 				<SegmentChart card={revenue} />
 				<SegmentChart card={operatingIncome} />
-				<SegmentTable card={cards.table} />
+				<SegmentTable
+					card={cards.table}
+					withParts={axis === "business" && parent === null ? withParts : null}
+					onOpenParts={setOpened}
+				/>
 				<SegmentChart card={cards.margins} />
 			</div>
 		</div>
+	);
+}
+
+/**
+ * The head of the view of the parts of one business segment: a button back to
+ * the business segments, and the name of the segment. The heading takes the
+ * focus when the view opens, because the button that opened it is gone.
+ */
+function PartsHeader({ name, onBack }: { name: string; onBack: () => void }) {
+	const headingRef = React.useRef<HTMLHeadingElement>(null);
+	React.useEffect(() => headingRef.current?.focus(), []);
+	return (
+		<div className="flex flex-wrap items-center gap-3">
+			<Button
+				variant="outline"
+				size="sm"
+				className="btn-tactile"
+				onClick={onBack}
+			>
+				<ChevronLeft aria-hidden="true" />
+				{BACK_TO_SEGMENTS}
+			</Button>
+			<h2
+				ref={headingRef}
+				tabIndex={-1}
+				className="font-serif text-xl font-normal outline-none"
+			>{`Parts of ${name}`}</h2>
+		</div>
+	);
+}
+
+/** Returns the name of the business segment `member`, or the member when the file names no such segment. */
+function segmentName(file: CompanyFile, member: string): string {
+	return (
+		file.segments.segments.find(
+			(segment) => segment.axis === "business" && segment.member === member,
+		)?.name ?? member
 	);
 }
 
@@ -91,9 +179,9 @@ function AxisSwitch({
 	value,
 	onChange,
 }: {
-	axes: readonly SegmentAxis[];
-	value: SegmentAxis;
-	onChange: (axis: SegmentAxis) => void;
+	axes: readonly SwitchAxis[];
+	value: SwitchAxis;
+	onChange: (axis: SwitchAxis) => void;
 }) {
 	return (
 		<ToggleGroup
@@ -149,11 +237,20 @@ function SegmentChart({ card }: { card: SegmentChartCard }) {
 }
 
 /**
- * Card 3.3: a table of the latest fiscal year, one row per segment or
- * product, and the muted note of the card under it. A card that is a table
- * has no "Data" button (DESIGN.md §8).
+ * Card 3.3: a table of the latest fiscal year, one row per segment, product,
+ * or part, and the muted note of the card under it. A row of a segment in
+ * `withParts` carries a "Parts" button that calls `onOpenParts` with its
+ * member. A card that is a table has no "Data" button (DESIGN.md §8).
  */
-function SegmentTable({ card }: { card: SegmentTableCard }) {
+function SegmentTable({
+	card,
+	withParts,
+	onOpenParts,
+}: {
+	card: SegmentTableCard;
+	withParts: ReadonlySet<string> | null;
+	onOpenParts: (member: string) => void;
+}) {
 	const titleId = React.useId();
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
@@ -195,7 +292,22 @@ function SegmentTable({ card }: { card: SegmentTableCard }) {
 										scope="row"
 										className={`${FIXED_COLUMN} font-normal`}
 									>
-										{row.name}
+										<span className="flex items-center gap-2">
+											{row.name}
+											{withParts?.has(row.key) ? (
+												<Button
+													variant="link"
+													size="sm"
+													className="btn-tactile h-auto p-0 pointer-coarse:min-h-11 pointer-coarse:px-2"
+													data-parts-member={row.key}
+													aria-label={`Parts of ${row.name}`}
+													onClick={() => onOpenParts(row.key)}
+												>
+													{PARTS_LINK}
+													<ChevronRight aria-hidden="true" />
+												</Button>
+											) : null}
+										</span>
 									</TableHead>
 									<Figure text={row.revenue} />
 									<Figure text={row.operatingIncome} />

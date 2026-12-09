@@ -2,17 +2,24 @@ import { describe, expect, it } from "vitest";
 
 import type { SegmentsHistory } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import {
+	alphabetWithParts,
+	GOOGLE_SERVICES,
+} from "../../../test/fixtures/company/alphabet-with-parts";
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import {
 	foldParts,
+	NO_PART_INCOME,
 	NO_PRODUCT_INCOME,
 	type SegmentPart,
 	segmentAxes,
 	segmentCards,
 	segmentMargin,
 	segmentParts,
+	segmentsWithParts,
+	type SegmentTableRow,
 	segmentWindow,
 } from "./segmentCards";
 
@@ -455,5 +462,158 @@ describe("segmentCards on the product axis", () => {
 		);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentsWithParts", () => {
+	it("should name the parent of the parts when the file holds parts", () => {
+		const history = alphabetWithParts().segments;
+
+		const expectedResult = new Set([GOOGLE_SERVICES]);
+
+		const result = segmentsWithParts(history);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name no segment when the file holds no parts", () => {
+		const expectedResult = new Set<string>();
+
+		const result = segmentsWithParts(alphabet.segments);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentCards on the parts of a segment", () => {
+	it("should name a part in each card title when the cards show the parts of a segment", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = [
+			"3.1 Revenue by Part",
+			"3.2 Operating Income by Part",
+			"3.3 Latest Fiscal Year by Part",
+			"3.4 Operating Margin by Part",
+		];
+
+		const cards = segmentCards(file, "subsegment", GOOGLE_SERVICES);
+		const result = [...cards.charts, cards.table, cards.margins].map(
+			({ number, title }) => `${number} ${title}`,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list the parts of the segment, largest first, when the cards show the parts of a segment", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = [
+			"Google Search & other",
+			"Subscriptions, platforms, and devices",
+			"YouTube ads",
+			"Google Network",
+		];
+
+		const result = segmentCards(
+			file,
+			"subsegment",
+			GOOGLE_SERVICES,
+		).table.rows.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show no part when the segment holds no parts", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult: SegmentTableRow[] = [];
+
+		const result = segmentCards(file, "subsegment", "GoogleCloud").table.rows;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave the business cards without parts when the file holds parts", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = ["Google Services", "Google Cloud", "Other Bets"];
+
+		const result = segmentCards(file, "business").table.rows.map(
+			({ name }) => name,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentsWithParts with a part without a parent", () => {
+	it("should name no segment when a part names no parent", () => {
+		const file = alphabetWithParts();
+		const history = {
+			...file.segments,
+			segments: file.segments.segments.map((segment) =>
+				segment.axis === "subsegment"
+					? { ...segment, parentMember: null }
+					: segment,
+			),
+		};
+
+		const expectedResult = new Set<string>();
+
+		const result = segmentsWithParts(history);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentCards notes on the parts of a segment", () => {
+	it("should note under cards 3.2, 3.3, and 3.4 that the parts hold no operating income when no part holds one", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = [
+			undefined,
+			NO_PART_INCOME,
+			NO_PART_INCOME,
+			NO_PART_INCOME,
+		];
+
+		const cards = segmentCards(file, "subsegment", GOOGLE_SERVICES);
+		const result = [...cards.charts, cards.table, cards.margins].map(
+			({ note }) => note,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add no note to the parts when a part holds an operating income", () => {
+		const file = alphabetWithParts();
+		const withIncome = {
+			...file,
+			segments: {
+				...file.segments,
+				segments: file.segments.segments.map((segment) =>
+					segment.member === "goog:GoogleNetworkMember"
+						? { ...segment, operatingIncome: segment.revenue }
+						: segment,
+				),
+			},
+		};
+
+		const expectedResult = undefined;
+
+		const result = segmentCards(withIncome, "subsegment", GOOGLE_SERVICES).table
+			.note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should add no note when the segment holds no parts", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = undefined;
+
+		const result = segmentCards(file, "subsegment", "GoogleCloud").table.note;
+
+		expect(result).toBe(expectedResult);
 	});
 });

@@ -802,8 +802,8 @@ renders the failed state with no data. Each segment carries an `axis`:
 and `subsegment`, and each of its segments holds a `parent_member`: the business
 segment that holds the entry, or `null`
 ([STA-824](https://linear.app/state-machine/issue/STA-824), accessed 2026-12-09). Segments shows the business segments, and a
-switch above the cards shows the geographic segments and the products. Segments
-does not show the subsegment entries.
+switch above the cards shows the geographic segments and the products. The
+subsegment entries show in the view of the parts of their segment.
 
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). The company page reads it. The file adapter, `fileCompanySource`,
@@ -1208,6 +1208,19 @@ Product", and the first column of card 3.3 reads "Product". Companies report
 revenue only per product, so cards 3.2 and 3.4 show no values, and card 3.3
 shows a dimmed `—` for the operating income and the margin. A muted note under
 each of the three says "Companies report no operating income per product."
+On the Business axis, a segment with parts (the `subsegment` entries whose
+`parent_member` names it) carries a "Parts ›" link in its row of card 3.3. The
+link opens the parts of that segment: a button "‹ Business segments" and the
+title "Parts of <segment>" replace the switch, and cards 3.1 to 3.4 show the
+parts, titled by part, such as "3.1 Revenue by Part". If no part holds an
+operating income, a muted note under cards 3.2, 3.3, and 3.4 says "The company
+reports no operating income for these parts." No card adds a part to its
+segment. The title of the parts takes the focus when the view opens, and the
+"Parts ›" link of the segment takes it back when the button returns to the
+business segments. A segment shows the link only if card 3.3 lists it: a
+segment folded into "Other", or one with no value in the latest fiscal year,
+offers no parts
+([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
 [STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
 of the income statement and the segments, and decides where they sit.
 

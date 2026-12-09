@@ -40,15 +40,22 @@ const OTHER_KEY = "__other";
  * `subsegment` axis has no place in the switch: a subsegment is a part of one
  * business segment, and the page never shows it next to the segments.
  */
-const AXES: readonly SegmentAxis[] = ["business", "geographic", "product"];
+const AXES: readonly SwitchAxis[] = ["business", "geographic", "product"];
+
+/** An axis of the switch: every axis but `subsegment`. */
+export type SwitchAxis = Exclude<SegmentAxis, "subsegment">;
 
 /** The word that names one entry of an axis in the card titles, such as `3.1 Revenue by Product`. */
 const ENTRY_NOUN: Record<SegmentAxis, string> = {
 	business: "Segment",
 	geographic: "Segment",
 	product: "Product",
-	subsegment: "Segment",
+	subsegment: "Part",
 };
+
+/** The note under cards 3.2, 3.3, and 3.4 of parts that hold no operating income. */
+export const NO_PART_INCOME =
+	"The company reports no operating income for these parts.";
 
 /** The note under cards 3.2, 3.3, and 3.4 of the products: companies report revenue only per product. */
 export const NO_PRODUCT_INCOME =
@@ -114,7 +121,7 @@ export interface SegmentCards {
 }
 
 /** Returns the axes on which the company reports a segment, business first. */
-export function segmentAxes(history: SegmentsHistory): SegmentAxis[] {
+export function segmentAxes(history: SegmentsHistory): SwitchAxis[] {
 	return AXES.filter((axis) =>
 		history.segments.some((segment) => segment.axis === axis),
 	);
@@ -213,18 +220,28 @@ export function foldParts(parts: readonly SegmentPart[]): SegmentPart[] {
 
 /**
  * Returns cards 3.1 to 3.4 of Segments for the segments of `axis`
- * (DESIGN.md §8 "Segments"). The titles name a product on the `product` axis
- * and a segment on the others. Cards 3.2, 3.3, and 3.4 of the products carry
- * {@link NO_PRODUCT_INCOME}. The charts show the fiscal years of
+ * (DESIGN.md §8 "Segments"). On the `subsegment` axis, `parent` names the
+ * business segment whose parts the cards show. The titles name a product on
+ * the `product` axis, a part on the `subsegment` axis, and a segment on the
+ * others. Cards 3.2, 3.3, and 3.4 of the products carry
+ * {@link NO_PRODUCT_INCOME}, and those of parts with no operating income carry
+ * {@link NO_PART_INCOME}. The charts show the fiscal years of
  * {@link segmentWindow}. Card 3.3 shows the latest of those years. Card 3.1
  * stacks the revenue, and sets it side by side when a revenue is negative,
  * since only parts that cannot be negative stack.
  */
+export function segmentCards(file: CompanyFile, axis: SwitchAxis): SegmentCards;
+export function segmentCards(
+	file: CompanyFile,
+	axis: "subsegment",
+	parent: string,
+): SegmentCards;
 export function segmentCards(
 	file: CompanyFile,
 	axis: SegmentAxis,
+	parent: Nullable<string> = null,
 ): SegmentCards {
-	const history = file.segments;
+	const history = partsOf(file.segments, parent);
 	const window = segmentWindow(history, axis) ?? { from: 0, to: 0 };
 	const years = history.fiscalYears.slice(window.from, window.to);
 	const parts = segmentParts(history, axis, window);
@@ -234,7 +251,16 @@ export function segmentCards(
 	const periods = years.map(toChartPeriod);
 	const noun = ENTRY_NOUN[axis];
 	const lowerNoun = noun.toLowerCase();
-	const incomeNote = axis === "product" ? { note: NO_PRODUCT_INCOME } : {};
+	const incomeNote =
+		axis === "product"
+			? { note: NO_PRODUCT_INCOME }
+			: axis === "subsegment" &&
+					parts.length > 0 &&
+					parts.every((part) =>
+						part.operatingIncome.every((value) => value === null),
+					)
+				? { note: NO_PART_INCOME }
+				: {};
 	const card = (
 		source: Omit<SegmentChartCard, "caption" | "label" | "data">,
 		unit: string,
@@ -301,6 +327,37 @@ export function segmentCards(
 					segmentMargin(revenue, part.operatingIncome[year]),
 				),
 			formatPercent,
+		),
+	};
+}
+
+/**
+ * Returns the members of the business segments that hold parts: the parent
+ * members of the `subsegment` entries.
+ */
+export function segmentsWithParts(history: SegmentsHistory): Set<string> {
+	return new Set(
+		history.segments
+			.filter((segment) => segment.axis === "subsegment")
+			.map((segment) => segment.parentMember)
+			.filter((member): member is string => member !== null),
+	);
+}
+
+/**
+ * Keeps the `subsegment` entries of `parent` and drops the other
+ * `subsegment` entries. With a `null` parent, it keeps every entry.
+ */
+function partsOf(
+	history: SegmentsHistory,
+	parent: Nullable<string>,
+): SegmentsHistory {
+	if (parent === null) return history;
+	return {
+		...history,
+		segments: history.segments.filter(
+			(segment) =>
+				segment.axis !== "subsegment" || segment.parentMember === parent,
 		),
 	};
 }
