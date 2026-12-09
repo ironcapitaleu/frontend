@@ -35,9 +35,20 @@ const PRODUCT_REVENUE: readonly (readonly [string, string, number[]])[] = [
  * the `product` axis of schema version 3. No product names a parent member.
  * Use it to arrange the products of Segments until the gold fixtures hold
  * products.
+ *
+ * @throws Error when a product holds another count of fiscal years than the
+ * Apple fixture, so a refresh of the gold fixtures fails here.
  */
 export function appleWithProducts(): CompanyFile {
 	const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+	const years = apple.segments.fiscalYears.length;
+	for (const [, name, revenue] of PRODUCT_REVENUE) {
+		if (revenue.length !== years) {
+			throw new Error(
+				`${name} holds ${revenue.length} fiscal years, the Apple fixture ${years}`,
+			);
+		}
+	}
 	const products: Segment[] = PRODUCT_REVENUE.map(
 		([member, name, revenue]) => ({
 			axis: "product",

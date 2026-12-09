@@ -33,7 +33,7 @@ import {
 
 /** The line that a company with no segments shows in place of the cards. */
 export const NO_SEGMENTS =
-	"The company file holds no business or geographic segments for this company.";
+	"The company file holds no segments or products for this company.";
 
 const AXIS_LABELS: Record<SegmentAxis, string> = {
 	business: "Business",
@@ -145,8 +145,9 @@ function SegmentChart({ card }: { card: SegmentChartCard }) {
 }
 
 /**
- * Card 3.3: a table of the latest fiscal year, one row per segment. A card
- * that is a table has no "Data" button (DESIGN.md §8).
+ * Card 3.3: a table of the latest fiscal year, one row per segment or
+ * product, and the muted note of the card under it. A card that is a table
+ * has no "Data" button (DESIGN.md §8).
  */
 function SegmentTable({ card }: { card: SegmentTableCard }) {
 	const titleId = React.useId();
@@ -201,6 +202,11 @@ function SegmentTable({ card }: { card: SegmentTableCard }) {
 					</Table>
 				)}
 			</CardContent>
+			{card.note ? (
+				<p data-slot="chart-note" className="text-xs text-muted-foreground">
+					{card.note}
+				</p>
+			) : null}
 		</Card>
 	);
 }

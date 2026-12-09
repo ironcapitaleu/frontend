@@ -50,7 +50,7 @@ const ENTRY_NOUN: Record<SegmentAxis, string> = {
 	subsegment: "Segment",
 };
 
-/** The note under cards 3.2 and 3.4 of the products: companies report revenue only per product. */
+/** The note under cards 3.2, 3.3, and 3.4 of the products: companies report revenue only per product. */
 export const NO_PRODUCT_INCOME =
 	"Companies report no operating income per product.";
 
@@ -100,6 +100,8 @@ export interface SegmentTableCard {
 	readonly caption: string;
 	/** The heading of the name column, such as `Segment` or `Product`. */
 	readonly rowHeading: string;
+	/** A muted line under the table, such as {@link NO_PRODUCT_INCOME}. */
+	readonly note?: string;
 	/** One row per part with a figure in the latest fiscal year. Empty when no part has one. */
 	readonly rows: readonly SegmentTableRow[];
 }
@@ -212,7 +214,7 @@ export function foldParts(parts: readonly SegmentPart[]): SegmentPart[] {
 /**
  * Returns cards 3.1 to 3.4 of Segments for the segments of `axis`
  * (DESIGN.md §8 "Segments"). The titles name a product on the `product` axis
- * and a segment on the others. Cards 3.2 and 3.4 of the products carry
+ * and a segment on the others. Cards 3.2, 3.3, and 3.4 of the products carry
  * {@link NO_PRODUCT_INCOME}. The charts show the fiscal years of
  * {@link segmentWindow}. Card 3.3 shows the latest of those years. Card 3.1
  * stacks the revenue, and sets it side by side when a revenue is negative,
@@ -282,7 +284,7 @@ export function segmentCards(
 				formatAmount,
 			),
 		],
-		table: latestYearTable(years, parts, currency, noun),
+		table: { ...latestYearTable(years, parts, currency, noun), ...incomeNote },
 		margins: card(
 			{
 				number: "3.4",

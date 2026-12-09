@@ -1205,8 +1205,9 @@ geographic segments and the products when the file holds them, in that order
 ([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
 On the Product axis, the titles name a product, such as "3.1 Revenue by
 Product", and the first column of card 3.3 reads "Product". Companies report
-revenue only per product, so cards 3.2 and 3.4 show no values, and a muted note
-under each says "Companies report no operating income per product."
+revenue only per product, so cards 3.2 and 3.4 show no values, and card 3.3
+shows a dimmed `—` for the operating income and the margin. A muted note under
+each of the three says "Companies report no operating income per product."
 [STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
 of the income statement and the segments, and decides where they sit.
 

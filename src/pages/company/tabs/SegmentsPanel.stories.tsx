@@ -129,7 +129,7 @@ export const AppleDark: Story = {
 
 /**
  * Play test: Apple with made-up products at 1280 px, in the light theme.
- * "Product" titles the cards by product, and cards 3.2 and 3.4 note that
+ * "Product" titles the cards by product, and cards 3.2, 3.3, and 3.4 note that
  * companies report no operating income per product.
  */
 export const AppleProducts: Story = {
@@ -145,7 +145,7 @@ export const AppleProducts: Story = {
 				"3.3 Latest Fiscal Year by Product",
 				"3.4 Operating Margin by Product",
 			],
-			notes: 2,
+			notes: 3,
 		};
 
 		await userEvent.click(canvas.getByRole("button", { name: "Product" }));
@@ -160,14 +160,19 @@ export const AppleProducts: Story = {
 	},
 };
 
-/** Apple with made-up products at 390 px, in the dark theme, on the products. */
+/** Play test: Apple with made-up products at 390 px, in the dark theme. "Product" shows the cards of the products. */
 export const AppleProductsOnPhoneDark: Story = {
 	args: { file: appleWithProducts() },
 	globals: { ...phone, theme: "dark" },
 	play: async ({ canvasElement }) => {
-		await userEvent.click(
-			within(canvasElement).getByRole("button", { name: "Product" }),
-		);
+		const canvas = within(canvasElement);
+
+		const expectedResult = "3.1 Revenue by Product";
+
+		await userEvent.click(canvas.getByRole("button", { name: "Product" }));
+		const result = canvas.getAllByRole("heading", { level: 2 })[0].textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

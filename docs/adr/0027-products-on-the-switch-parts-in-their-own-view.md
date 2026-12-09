@@ -49,9 +49,10 @@ Drawn on a canvas of options on 2026-12-09, in the look of the Apple story of Se
 
 ## Consequences
 
-- A company with products shows three switch options. A company with only products shows the
-  switch with one option and the cards of the products.
-- On the product axis, cards 3.2 and 3.4 show no values and carry the note.
+- A company with products shows three switch options. A company with only products shows no
+  switch, and the cards of the products.
+- On the product axis, cards 3.2 and 3.4 show no values and carry the note. Card 3.3 shows a dimmed
+  `—` for the operating income and the margin, and carries the same note.
 - A product that a company files inside one segment, such as at Alphabet, shows in the flat list
   of products. The page does not group products by segment.
 

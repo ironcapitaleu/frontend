@@ -426,6 +426,16 @@ describe("segmentCards on the product axis", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should note under card 3.3 that companies report no operating income per product when the axis is product", () => {
+		const file = appleWithProducts();
+
+		const expectedResult = NO_PRODUCT_INCOME;
+
+		const result = segmentCards(file, "product").table.note;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should head the name column of card 3.3 with Product when the axis is product", () => {
 		const file = appleWithProducts();
 
@@ -437,10 +447,12 @@ describe("segmentCards on the product axis", () => {
 	});
 
 	it("should add no note to the cards when the axis is business", () => {
-		const expectedResult = [undefined, undefined, undefined];
+		const expectedResult = [undefined, undefined, undefined, undefined];
 
 		const cards = segmentCards(apple, "business");
-		const result = [...cards.charts, cards.margins].map(({ note }) => note);
+		const result = [...cards.charts, cards.table, cards.margins].map(
+			({ note }) => note,
+		);
 
 		expect(result).toEqual(expectedResult);
 	});
