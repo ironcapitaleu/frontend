@@ -3,8 +3,10 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import { NO_PRODUCT_INCOME } from "./segmentCards";
 import { NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -122,6 +124,55 @@ export const AppleDark: Story = {
 		const result = tableRows(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple with made-up products at 1280 px, in the light theme.
+ * "Product" titles the cards by product, and cards 3.2, 3.3, and 3.4 note that
+ * companies report no operating income per product.
+ */
+export const AppleProducts: Story = {
+	args: { file: appleWithProducts() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = {
+			headings: [
+				"3.1 Revenue by Product",
+				"3.2 Operating Income by Product",
+				"3.3 Latest Fiscal Year by Product",
+				"3.4 Operating Margin by Product",
+			],
+			notes: 3,
+		};
+
+		await userEvent.click(canvas.getByRole("button", { name: "Product" }));
+		const result = {
+			headings: canvas
+				.getAllByRole("heading", { level: 2 })
+				.map((heading) => heading.textContent),
+			notes: canvas.getAllByText(NO_PRODUCT_INCOME).length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple with made-up products at 390 px, in the dark theme. "Product" shows the cards of the products. */
+export const AppleProductsOnPhoneDark: Story = {
+	args: { file: appleWithProducts() },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "3.1 Revenue by Product";
+
+		await userEvent.click(canvas.getByRole("button", { name: "Product" }));
+		const result = canvas.getAllByRole("heading", { level: 2 })[0].textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
