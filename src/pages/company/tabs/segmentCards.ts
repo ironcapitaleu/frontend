@@ -37,7 +37,7 @@ export const OTHER_NAME = "Other";
 export const MARGIN_BOUNDS: ValueBounds = { low: -1, high: 1 };
 
 /** The key of the {@link OTHER_NAME} part. A member name carries a prefix such as `us-gaap:`, so it never equals this key. */
-const OTHER_KEY = "__other";
+export const OTHER_KEY = "__other";
 
 /**
  * The axes in the order of the switch: business first, the default. The

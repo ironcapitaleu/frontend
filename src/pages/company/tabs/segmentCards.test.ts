@@ -14,6 +14,7 @@ import {
 	nextSegmentSort,
 	NO_PART_INCOME,
 	NO_PRODUCT_INCOME,
+	OTHER_KEY,
 	type SegmentPart,
 	segmentAxes,
 	segmentCards,
@@ -655,7 +656,7 @@ function sortRow(
 describe("sortSegmentRows", () => {
 	it("should keep the Other row last when it holds the largest figure", () => {
 		const rows = [
-			{ ...sortRow("Other", 90, 0.1), key: "__other" },
+			{ ...sortRow("Other", 90, 0.1), key: OTHER_KEY },
 			sortRow("A", 10, 0.2),
 			sortRow("B", 30, 0.5),
 		];

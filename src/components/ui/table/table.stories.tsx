@@ -294,6 +294,8 @@ export const SelectedRow: Story = {
 	},
 };
 
+const onSortAmount = fn();
+
 /**
  * Play test: a `TableSortHead` sorts its column on a press. The header of the
  * sorted column takes a 40% `accent` tint, an arrow for its direction, and
@@ -301,8 +303,6 @@ export const SelectedRow: Story = {
  * sorts ascending, and "Tax" sorts descending. A press of "Amount" calls
  * `onSort` once.
  */
-const onSortAmount = fn();
-
 export const SortableHeaders: Story = {
 	parameters: {
 		controls: { disable: true },
