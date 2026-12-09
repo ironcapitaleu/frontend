@@ -795,7 +795,7 @@ top to bottom and then left to right.
 
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `ironcapitaleu/arkad` (accessed 2026-12-05) defines every field of schema version 2.
+in `ironcapitaleu/arkad` (accessed 2026-12-09) defines every field of schema version 3.
 The page reads schema versions 2 and 3. A file with another `schema_version`
 renders the failed state with no data. Each segment carries an `axis`:
 `business` or `geographic`. A file of version 3 can also hold the axes `product`

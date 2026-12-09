@@ -1,13 +1,13 @@
 /**
  * # Gold company files
  *
- * The six company files of schema version 2, `companies/{cik}.json`, that the
+ * The six company files of schema version 3, `companies/{cik}.json`, that the
  * gold build of `ironcapitaleu/arkad` defines.
  *
  * - Source: `gold/fixtures/companies/` in `ironcapitaleu/arkad`, branch
- *   `main`, commit `cf579dcda8784acea4c3dfeebb588d00c8979c67`, the last commit
+ *   `main`, commit `e8132816473509a9f5f9fc4ce3d0eb987832d710`, the last commit
  *   of `main` that changed the fixtures.
- * - Copied on 2026-12-05. Biome formatted the files. The JSON values are
+ * - Copied on 2026-12-09. Biome formatted the files. The JSON values are
  *   the same as at the source commit, and the same as in
  *   `scripts/gold-files/fixtures/companies/`.
  *
