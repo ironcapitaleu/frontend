@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp } from "lucide-react";
 import type * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -103,6 +104,64 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 	);
 }
 
+/**
+ * A column header that sorts its column on a press and reports `aria-sort`.
+ * The header of the sorted column takes a 40% `accent` tint and an arrow for
+ * its direction. The cells of the sorted column take the same tint from the
+ * caller.
+ */
+function TableSortHead({
+	label,
+	direction,
+	onSort,
+	buttonLabel,
+	className,
+}: {
+	/** The visible text of the header. */
+	label: React.ReactNode;
+	/** The direction of the sort of this column, or `null` if another column or none sorts. */
+	direction: "asc" | "desc" | null;
+	/** Called on a press of the header. */
+	onSort: () => void;
+	/** The accessible name of the button, when the visible text is short. */
+	buttonLabel?: string;
+	/** Extra classes of the header cell. */
+	className?: string;
+}) {
+	return (
+		<TableHead
+			scope="col"
+			aria-sort={
+				direction === "asc"
+					? "ascending"
+					: direction === "desc"
+						? "descending"
+						: undefined
+			}
+			className={cn("text-right", direction && "bg-accent/40", className)}
+		>
+			<button
+				type="button"
+				aria-label={buttonLabel}
+				onClick={onSort}
+				className={cn(
+					"btn-tactile inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:min-h-11",
+					direction
+						? "text-foreground"
+						: "text-muted-foreground hover:text-foreground",
+				)}
+			>
+				{label}
+				{direction === "asc" ? (
+					<ArrowUp className="size-3" aria-hidden="true" />
+				) : direction === "desc" ? (
+					<ArrowDown className="size-3" aria-hidden="true" />
+				) : null}
+			</button>
+		</TableHead>
+	);
+}
+
 /** A body cell. Right-align numbers and set them in `font-monospace`. */
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
 	return (
@@ -137,6 +196,7 @@ export {
 	TableBody,
 	TableFooter,
 	TableHead,
+	TableSortHead,
 	TableRow,
 	TableCell,
 	TableCaption,

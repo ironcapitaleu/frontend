@@ -1197,11 +1197,11 @@ segments keeps four and folds the rest into one "Other" part, as §3 "Chart
 colors" says ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
 Cards 3.1 to 3.4 show the fiscal years from the first to the last year with a
 value on the chosen axis, and card 3.3 shows the last of them. Each figure
-header of card 3.3 sorts its column, as the headers of the screener do: the
-first press sorts descending, so the largest figure leads, the second
-ascending, and the third returns to the order of the charts. A missing figure
-goes last. The sorted column takes a 40% `accent` tint and carries
-`aria-sort`. A switch of the axis or of the parts view resets the sort. Card 3.1 sets
+header of card 3.3 sorts its column. The first press sorts descending, so the
+largest figure leads. The second press sorts ascending, and the third returns
+to the order of the charts. The screener starts ascending instead. A missing
+figure goes last. The header and the cells of the sorted column take a 40%
+`accent` tint, and the header carries `aria-sort`. A switch of the axis or of the parts view resets the sort. Card 3.1 sets
 its parts side by side when a revenue is negative. The operating margin of a
 segment is a dimmed `—` when a value is missing or the revenue is not above
 zero. Card 3.4 draws margins to scale between −100% and 100%, as §3 "Form"

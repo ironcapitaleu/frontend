@@ -341,6 +341,19 @@ describe("segmentCards", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should hold the figures as numbers for the sort when the table lists a segment", () => {
+		const expectedResult = {
+			revenue: 342_721_000_000,
+			operatingIncome: 139_404_000_000,
+			margin: 0.406756516233321,
+		};
+
+		const [first] = segmentCards(alphabet, "business").table.rows;
+		const result = first.values;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should keep a loss as a negative operating income when a segment loses money", () => {
 		const expectedResult = -19_193_000_000;
 
@@ -640,6 +653,19 @@ function sortRow(
 }
 
 describe("sortSegmentRows", () => {
+	it("should keep the order of the rows when their figures are equal", () => {
+		const rows = [sortRow("A", 10, 0.2), sortRow("B", 10, 0.2)];
+
+		const expectedResult = ["A", "B"];
+
+		const result = sortSegmentRows(rows, {
+			field: "revenue",
+			direction: "desc",
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should put the largest margin first when the sort is descending by margin", () => {
 		const rows = [
 			sortRow("A", 10, 0.2),

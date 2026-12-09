@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
+	TableSortHead,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/text";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -283,12 +284,11 @@ function SegmentTable({
 									{card.rowHeading}
 								</TableHead>
 								{SORT_COLUMNS.map(({ field, label }) => (
-									<SortableHead
+									<TableSortHead
 										key={field}
-										field={field}
 										label={label}
-										sort={sort}
-										onSort={(next) => setSort(nextSegmentSort(sort, next))}
+										direction={sort?.field === field ? sort.direction : null}
+										onSort={() => setSort(nextSegmentSort(sort, field))}
 									/>
 								))}
 							</TableRow>
@@ -317,9 +317,15 @@ function SegmentTable({
 											) : null}
 										</span>
 									</TableHead>
-									<Figure text={row.revenue} />
-									<Figure text={row.operatingIncome} />
-									<Figure text={row.margin} />
+									<Figure
+										text={row.revenue}
+										sorted={sort?.field === "revenue"}
+									/>
+									<Figure
+										text={row.operatingIncome}
+										sorted={sort?.field === "operatingIncome"}
+									/>
+									<Figure text={row.margin} sorted={sort?.field === "margin"} />
 								</TableRow>
 							))}
 						</TableBody>
@@ -341,55 +347,19 @@ const SORT_COLUMNS: readonly {
 	{ field: "margin", label: "Operating margin" },
 ];
 
-/** A figure header of card 3.3 that sorts its column on a press and reports `aria-sort`. */
-function SortableHead({
-	field,
-	label,
-	sort,
-	onSort,
-}: {
-	field: SegmentSortField;
-	label: string;
-	sort: SegmentSort | null;
-	onSort: (field: SegmentSortField) => void;
-}) {
-	const direction = sort?.field === field ? sort.direction : null;
+/**
+ * A figure cell: mono and right-aligned, or a dimmed `—` when the figure is
+ * missing. A cell of the sorted column takes a 40% `accent` tint.
+ */
+function Figure({ text, sorted }: { text: string | null; sorted: boolean }) {
 	return (
-		<TableHead
-			scope="col"
-			aria-sort={
-				direction === "asc"
-					? "ascending"
-					: direction === "desc"
-						? "descending"
-						: undefined
+		<TableCell
+			className={
+				sorted
+					? "bg-accent/40 text-right font-monospace"
+					: "text-right font-monospace"
 			}
-			className={direction ? "bg-accent/40 text-right" : "text-right"}
 		>
-			<button
-				type="button"
-				onClick={() => onSort(field)}
-				className={`inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:min-h-11 ${
-					direction
-						? "text-foreground"
-						: "text-muted-foreground hover:text-foreground"
-				}`}
-			>
-				{label}
-				{direction === "asc" ? (
-					<ArrowUp className="size-3" aria-hidden="true" />
-				) : direction === "desc" ? (
-					<ArrowDown className="size-3" aria-hidden="true" />
-				) : null}
-			</button>
-		</TableHead>
-	);
-}
-
-/** A figure cell: mono and right-aligned, or a dimmed `—` when the figure is missing. */
-function Figure({ text }: { text: string | null }) {
-	return (
-		<TableCell className="text-right font-monospace">
 			{text ?? (
 				<>
 					<span aria-hidden="true" className={MISSING_INK}>

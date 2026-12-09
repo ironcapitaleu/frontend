@@ -1,4 +1,3 @@
-import { ArrowDown, ArrowUp } from "lucide-react";
 import type * as React from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,6 +8,7 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
+	TableSortHead,
 } from "@/components/ui/table";
 import type { ScreenerRow } from "@/lib/screener/source";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,6 @@ import {
 	COLUMN_COUNT,
 	COLUMN_GROUPS,
 	NUMBER_COLUMNS,
-	type NumberColumn,
 	cellInk,
 	cellText,
 	companyDetail,
@@ -110,11 +109,20 @@ function ScreenerTable({
 							Company
 						</TableHead>
 						{NUMBER_COLUMNS.map((column) => (
-							<SortableHead
+							<TableSortHead
 								key={column.field}
-								column={column}
-								sortConfig={sortConfig}
-								onSort={onSort}
+								label={column.short}
+								buttonLabel={headerName(column)}
+								direction={
+									sortConfig?.field === column.field
+										? sortConfig.direction
+										: null
+								}
+								onSort={() => onSort(column.field)}
+								className={cn(
+									"px-1.5",
+									column.group && "border-l border-border",
+								)}
 							/>
 						))}
 					</TableRow>
@@ -219,57 +227,6 @@ function SkeletonRows() {
 			))}
 		</TableRow>
 	));
-}
-
-/** A number column header that sorts on activation and reports `aria-sort`. */
-function SortableHead({
-	column,
-	sortConfig,
-	onSort,
-}: {
-	column: NumberColumn;
-	sortConfig: SortConfig | null;
-	onSort: (field: NumericRowField) => void;
-}) {
-	const direction =
-		sortConfig?.field === column.field ? sortConfig.direction : null;
-
-	return (
-		<TableHead
-			scope="col"
-			aria-sort={
-				direction === "asc"
-					? "ascending"
-					: direction === "desc"
-						? "descending"
-						: undefined
-			}
-			className={cn(
-				"px-1.5 text-right",
-				column.group && "border-l border-border",
-				direction && "bg-accent/40",
-			)}
-		>
-			<button
-				type="button"
-				aria-label={headerName(column)}
-				onClick={() => onSort(column.field)}
-				className={cn(
-					"inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-					direction
-						? "text-foreground"
-						: "text-muted-foreground hover:text-foreground",
-				)}
-			>
-				{column.short}
-				{direction === "asc" ? (
-					<ArrowUp className="size-3" aria-hidden="true" />
-				) : direction === "desc" ? (
-					<ArrowDown className="size-3" aria-hidden="true" />
-				) : null}
-			</button>
-		</TableHead>
-	);
 }
 
 export { NO_MATCHES, ScreenerTable, type ScreenerTableProps };

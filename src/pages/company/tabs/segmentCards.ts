@@ -9,6 +9,10 @@ import type {
 } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
 import {
+	type SortDirection,
+	sortByNullable,
+} from "../../../lib/sort/sortByNullable";
+import {
 	amountFormat,
 	cardText,
 	formatPercent,
@@ -107,7 +111,7 @@ export type SegmentSortField = "revenue" | "operatingIncome" | "margin";
 /** The column of card 3.3 that the rows are sorted by, and the direction. */
 export interface SegmentSort {
 	readonly field: SegmentSortField;
-	readonly direction: "asc" | "desc";
+	readonly direction: SortDirection;
 }
 
 /** Card 3.3, the table of the latest fiscal year. */
@@ -383,14 +387,7 @@ export function sortSegmentRows(
 	sort: Nullable<SegmentSort>,
 ): SegmentTableRow[] {
 	if (sort === null) return [...rows];
-	return [...rows].sort((a, b) => {
-		const av = a.values[sort.field];
-		const bv = b.values[sort.field];
-		if (av === null && bv === null) return 0;
-		if (av === null) return 1;
-		if (bv === null) return -1;
-		return sort.direction === "asc" ? av - bv : bv - av;
-	});
+	return sortByNullable(rows, (row) => row.values[sort.field], sort.direction);
 }
 
 /**

@@ -262,7 +262,8 @@ export const AlphabetPartsOnPhoneDark: Story = {
 
 /**
  * Play test: Apple at 1280 px, in the light theme. "Operating margin" sorts
- * card 3.3 by margin, largest first, and marks the column as descending.
+ * card 3.3 by margin, largest first, and marks the column as descending. A
+ * switch of the axis resets the sort.
  */
 export const AppleSortedByMargin: Story = {
 	globals: { ...desktop, theme: "light" },
@@ -289,6 +290,18 @@ export const AppleSortedByMargin: Story = {
 		await step("mark the sorted column", async () => {
 			const expectedResult = "descending";
 
+			const result = canvas
+				.getByRole("columnheader", { name: "Operating margin" })
+				.getAttribute("aria-sort");
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("reset the sort on a switch of the axis", async () => {
+			const expectedResult = null;
+
+			await userEvent.click(canvas.getByRole("button", { name: "Geographic" }));
+			await userEvent.click(canvas.getByRole("button", { name: "Business" }));
 			const result = canvas
 				.getByRole("columnheader", { name: "Operating margin" })
 				.getAttribute("aria-sort");
