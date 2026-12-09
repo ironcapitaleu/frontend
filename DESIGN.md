@@ -802,8 +802,8 @@ renders the failed state with no data. Each segment carries an `axis`:
 and `subsegment`, and each of its segments holds a `parent_member`: the business
 segment that holds the entry, or `null`
 ([STA-824](https://linear.app/state-machine/issue/STA-824), accessed 2026-12-09). Segments shows the business segments, and a
-switch above the cards shows the geographic ones. Segments does not show the
-product and subsegment entries.
+switch above the cards shows the geographic segments and the products. Segments
+does not show the subsegment entries.
 
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). The company page reads it. The file adapter, `fileCompanySource`,
@@ -1201,7 +1201,12 @@ its parts side by side when a revenue is negative. The operating margin of a
 segment is a dimmed `—` when a value is missing or the revenue is not above
 zero. Card 3.4 draws margins to scale between −100% and 100%, as §3 "Form"
 says. The Business axis is the default. A switch above the cards shows the
-geographic segments when the file holds both.
+geographic segments and the products when the file holds them, in that order
+([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
+On the Product axis, the titles name a product, such as "3.1 Revenue by
+Product", and the first column of card 3.3 reads "Product". Companies report
+revenue only per product, so cards 3.2 and 3.4 show no values, and a muted note
+under each says "Companies report no operating income per product."
 [STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
 of the income statement and the segments, and decides where they sit.
 

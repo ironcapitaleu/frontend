@@ -35,8 +35,24 @@ export const MARGIN_BOUNDS: ValueBounds = { low: -1, high: 1 };
 /** The key of the {@link OTHER_NAME} part. A member name carries a prefix such as `us-gaap:`, so it never equals this key. */
 const OTHER_KEY = "__other";
 
-/** The axes in the order of the switch: business first, the default. */
-const AXES: readonly SegmentAxis[] = ["business", "geographic"];
+/**
+ * The axes in the order of the switch: business first, the default. The
+ * `subsegment` axis has no place in the switch: a subsegment is a part of one
+ * business segment, and the page never shows it next to the segments.
+ */
+const AXES: readonly SegmentAxis[] = ["business", "geographic", "product"];
+
+/** The word that names one entry of an axis in the card titles, such as `3.1 Revenue by Product`. */
+const ENTRY_NOUN: Record<SegmentAxis, string> = {
+	business: "Segment",
+	geographic: "Segment",
+	product: "Product",
+	subsegment: "Segment",
+};
+
+/** The note under cards 3.2 and 3.4 of the products: companies report revenue only per product. */
+export const NO_PRODUCT_INCOME =
+	"Companies report no operating income per product.";
 
 /** One part of the segment charts: a segment, or the fold of the smallest segments. */
 export interface SegmentPart {
@@ -61,6 +77,8 @@ export interface SegmentChartCard {
 	readonly formatTick?: (value: number) => string;
 	/** The values that a line chart draws to scale. `undefined` draws every value to scale. */
 	readonly bounds?: ValueBounds;
+	/** A muted line under the chart, such as {@link NO_PRODUCT_INCOME}. */
+	readonly note?: string;
 	readonly data: ChartSeriesProps;
 }
 
@@ -80,6 +98,8 @@ export interface SegmentTableCard {
 	readonly title: string;
 	/** Names the fiscal year and the unit, such as `FY2026 · USD`. */
 	readonly caption: string;
+	/** The heading of the name column, such as `Segment` or `Product`. */
+	readonly rowHeading: string;
 	/** One row per part with a figure in the latest fiscal year. Empty when no part has one. */
 	readonly rows: readonly SegmentTableRow[];
 }
@@ -191,7 +211,9 @@ export function foldParts(parts: readonly SegmentPart[]): SegmentPart[] {
 
 /**
  * Returns cards 3.1 to 3.4 of Segments for the segments of `axis`
- * (DESIGN.md §8 "Segments"). The charts show the fiscal years of
+ * (DESIGN.md §8 "Segments"). The titles name a product on the `product` axis
+ * and a segment on the others. Cards 3.2 and 3.4 of the products carry
+ * {@link NO_PRODUCT_INCOME}. The charts show the fiscal years of
  * {@link segmentWindow}. Card 3.3 shows the latest of those years. Card 3.1
  * stacks the revenue, and sets it side by side when a revenue is negative,
  * since only parts that cannot be negative stack.
@@ -208,6 +230,9 @@ export function segmentCards(
 	const currency = file.company.currency;
 	const formatAmount = amountFormat(currency);
 	const periods = years.map(toChartPeriod);
+	const noun = ENTRY_NOUN[axis];
+	const lowerNoun = noun.toLowerCase();
+	const incomeNote = axis === "product" ? { note: NO_PRODUCT_INCOME } : {};
 	const card = (
 		source: Omit<SegmentChartCard, "caption" | "label" | "data">,
 		unit: string,
@@ -232,7 +257,7 @@ export function segmentCards(
 			card(
 				{
 					number: "3.1",
-					title: "Revenue by Segment",
+					title: `Revenue by ${noun}`,
 					form: parts.some(({ revenue }) =>
 						revenue.some((value) => value !== null && value < 0),
 					)
@@ -240,33 +265,35 @@ export function segmentCards(
 						: "stacked",
 				},
 				currency,
-				"Revenue by segment",
+				`Revenue by ${lowerNoun}`,
 				(part) => part.revenue,
 				formatAmount,
 			),
 			card(
 				{
 					number: "3.2",
-					title: "Operating Income by Segment",
+					title: `Operating Income by ${noun}`,
 					form: "grouped",
+					...incomeNote,
 				},
 				currency,
-				"Operating income by segment",
+				`Operating income by ${lowerNoun}`,
 				(part) => part.operatingIncome,
 				formatAmount,
 			),
 		],
-		table: latestYearTable(years, parts, currency),
+		table: latestYearTable(years, parts, currency, noun),
 		margins: card(
 			{
 				number: "3.4",
-				title: "Operating Margin by Segment",
+				title: `Operating Margin by ${noun}`,
 				form: "lines",
 				formatTick: formatPercentTick,
 				bounds: MARGIN_BOUNDS,
+				...incomeNote,
 			},
 			"share of revenue",
-			"Operating margin by segment",
+			`Operating margin by ${lowerNoun}`,
 			(part) =>
 				part.revenue.map((revenue, year) =>
 					segmentMargin(revenue, part.operatingIncome[year]),
@@ -276,11 +303,15 @@ export function segmentCards(
 	};
 }
 
-/** Builds card 3.3 from the last of `years`, which holds a value by the rule of {@link segmentWindow}. */
+/**
+ * Builds card 3.3 from the last of `years`, which holds a value by the rule of
+ * {@link segmentWindow}. `noun` names one entry, such as `Product`.
+ */
 function latestYearTable(
 	years: readonly FiscalPeriod[],
 	parts: readonly SegmentPart[],
 	currency: string,
+	noun: string,
 ): SegmentTableCard {
 	const latest = years.length - 1;
 	const formatAmount = amountFormat(currency);
@@ -290,7 +321,8 @@ function latestYearTable(
 	) => (value === null || value === undefined ? null : format(value));
 	return {
 		number: "3.3",
-		title: "Latest Fiscal Year by Segment",
+		title: `Latest Fiscal Year by ${noun}`,
+		rowHeading: noun,
 		caption: [years[latest]?.label ?? "", currency]
 			.filter((part) => part !== "")
 			.join(" · "),

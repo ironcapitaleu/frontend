@@ -430,6 +430,21 @@ describe("parseCompanyFile on a made-up file", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+	it("should read a null parent member when a version 2 segment carries a parent member", () => {
+		const file = minimalCompanyFile();
+		const segment = { ...file.segments.segments[0], parent_member: "x" };
+		const fileOfVersion2 = {
+			...file,
+			segments: { ...file.segments, segments: [segment] },
+		};
+
+		const expectedResult = null;
+
+		const result =
+			parseCompanyFile(fileOfVersion2).segments.segments[0].parentMember;
+
+		expect(result).toEqual(expectedResult);
+	});
 });
 
 describe("parseCompanyFile on a file of schema version 3", () => {
@@ -496,22 +511,6 @@ describe("parseCompanyFile on a file of schema version 3", () => {
 		const expectedResult = "subsegment";
 
 		const result = parseCompanyFile(fileOfVersion3).segments.segments[0].axis;
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should read a null parent member when a version 2 segment carries a parent member", () => {
-		const file = minimalCompanyFile();
-		const segment = { ...file.segments.segments[0], parent_member: "x" };
-		const fileOfVersion2 = {
-			...file,
-			segments: { ...file.segments, segments: [segment] },
-		};
-
-		const expectedResult = null;
-
-		const result =
-			parseCompanyFile(fileOfVersion2).segments.segments[0].parentMember;
 
 		expect(result).toEqual(expectedResult);
 	});

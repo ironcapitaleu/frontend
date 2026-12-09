@@ -45,8 +45,8 @@ const AXIS_LABELS: Record<SegmentAxis, string> = {
 /**
  * The panel of Segments (DESIGN.md §8 "Segments"): cards 3.1 to 3.4 on the
  * segments of the company file, by fiscal year. It shows the business
- * segments first. When the file also holds geographic segments, a switch
- * above the cards shows them. On a desktop the cards fill two columns, and
+ * segments first. When the file also holds geographic segments or products, a
+ * switch above the cards shows them. On a desktop the cards fill two columns, and
  * below 1024 px they stack in the order of their numbers. A company with no
  * segments shows one line that says so.
  */
@@ -81,7 +81,7 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 	);
 }
 
-/** The switch between the business and the geographic segments. One axis is always pressed. */
+/** The switch between the business segments, the geographic segments, and the products. One axis is always pressed. */
 function AxisSwitch({
 	axes,
 	value,
@@ -118,6 +118,7 @@ function SegmentChart({ card }: { card: SegmentChartCard }) {
 			number={card.number}
 			title={card.title}
 			caption={card.caption}
+			note={card.note}
 			data={card.data}
 			className="min-w-0"
 			chart={
@@ -169,7 +170,7 @@ function SegmentTable({ card }: { card: SegmentTableCard }) {
 						<TableHeader>
 							<TableRow>
 								<TableHead scope="col" className={FIXED_COLUMN}>
-									Segment
+									{card.rowHeading}
 								</TableHead>
 								<TableHead scope="col" className="text-right">
 									Revenue
