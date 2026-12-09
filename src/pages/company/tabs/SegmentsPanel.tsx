@@ -15,9 +15,11 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
+	TableSortHead,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/text";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { cn } from "@/lib/utils";
 import {
 	CardHeading,
 	CardNote,
@@ -34,8 +36,12 @@ import type {
 } from "../../../lib/company/companyFile";
 import type { TabPanelProps } from "./index";
 import {
+	nextSegmentSort,
 	type SegmentChartCard,
+	type SegmentSort,
+	type SegmentSortField,
 	type SegmentTableCard,
+	sortSegmentRows,
 	segmentAxes,
 	segmentCards,
 	type SwitchAxis,
@@ -126,6 +132,7 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 				<SegmentChart card={revenue} />
 				<SegmentChart card={operatingIncome} />
 				<SegmentTable
+					key={`${axis}:${parent ?? ""}`}
 					card={cards.table}
 					withParts={axis === "business" && parent === null ? withParts : null}
 					onOpenParts={setOpened}
@@ -240,7 +247,9 @@ function SegmentChart({ card }: { card: SegmentChartCard }) {
  * Card 3.3: a table of the latest fiscal year, one row per segment, product,
  * or part, and the muted note of the card under it. A row of a segment in
  * `withParts` carries a "Parts" button that calls `onOpenParts` with its
- * member. A card that is a table has no "Data" button (DESIGN.md §8).
+ * member. Each figure header sorts its column: descending, ascending, then
+ * off, and it carries `aria-sort`. A card that is a table has no "Data" button
+ * (DESIGN.md §8).
  */
 function SegmentTable({
 	card,
@@ -252,6 +261,7 @@ function SegmentTable({
 	onOpenParts: (member: string) => void;
 }) {
 	const titleId = React.useId();
+	const [sort, setSort] = React.useState<SegmentSort | null>(null);
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
 			<CardHeader>
@@ -274,19 +284,18 @@ function SegmentTable({
 								<TableHead scope="col" className={FIXED_COLUMN}>
 									{card.rowHeading}
 								</TableHead>
-								<TableHead scope="col" className="text-right">
-									Revenue
-								</TableHead>
-								<TableHead scope="col" className="text-right">
-									Operating income
-								</TableHead>
-								<TableHead scope="col" className="text-right">
-									Operating margin
-								</TableHead>
+								{SORT_COLUMNS.map(({ field, label }) => (
+									<TableSortHead
+										key={field}
+										label={label}
+										direction={sort?.field === field ? sort.direction : null}
+										onSort={() => setSort(nextSegmentSort(sort, field))}
+									/>
+								))}
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{card.rows.map((row) => (
+							{sortSegmentRows(card.rows, sort).map((row) => (
 								<TableRow key={row.key}>
 									<TableHead
 										scope="row"
@@ -309,9 +318,15 @@ function SegmentTable({
 											) : null}
 										</span>
 									</TableHead>
-									<Figure text={row.revenue} />
-									<Figure text={row.operatingIncome} />
-									<Figure text={row.margin} />
+									<Figure
+										text={row.revenue}
+										sorted={sort?.field === "revenue"}
+									/>
+									<Figure
+										text={row.operatingIncome}
+										sorted={sort?.field === "operatingIncome"}
+									/>
+									<Figure text={row.margin} sorted={sort?.field === "margin"} />
 								</TableRow>
 							))}
 						</TableBody>
@@ -323,10 +338,25 @@ function SegmentTable({
 	);
 }
 
-/** A figure cell: mono and right-aligned, or a dimmed `—` when the figure is missing. */
-function Figure({ text }: { text: string | null }) {
+/** The figure columns of card 3.3, in their order. */
+const SORT_COLUMNS: readonly {
+	readonly field: SegmentSortField;
+	readonly label: string;
+}[] = [
+	{ field: "revenue", label: "Revenue" },
+	{ field: "operatingIncome", label: "Operating income" },
+	{ field: "margin", label: "Operating margin" },
+];
+
+/**
+ * A figure cell: mono and right-aligned, or a dimmed `—` when the figure is
+ * missing. A cell of the sorted column takes a 40% `accent` tint.
+ */
+function Figure({ text, sorted }: { text: string | null; sorted: boolean }) {
 	return (
-		<TableCell className="text-right font-monospace">
+		<TableCell
+			className={cn("text-right font-monospace", sorted && "bg-accent/40")}
+		>
 			{text ?? (
 				<>
 					<span aria-hidden="true" className={MISSING_INK}>

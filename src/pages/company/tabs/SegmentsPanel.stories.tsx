@@ -242,6 +242,44 @@ export const AlphabetParts: Story = {
 	},
 };
 
+/**
+ * Play test: Alphabet with made-up parts at 1280 px, in the dark theme. Two
+ * presses of "Revenue" sort card 3.3 ascending, and the parts of Google
+ * Services open with no sort.
+ */
+export const AlphabetPartsResetSort: Story = {
+	args: { file: alphabetWithParts() },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step("sort by revenue, smallest first", async () => {
+			const expectedResult = "ascending";
+
+			await userEvent.click(canvas.getByRole("button", { name: "Revenue" }));
+			await userEvent.click(canvas.getByRole("button", { name: "Revenue" }));
+			const result = canvas
+				.getByRole("columnheader", { name: "Revenue" })
+				.getAttribute("aria-sort");
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("open the parts with no sort", async () => {
+			const expectedResult = null;
+
+			await userEvent.click(
+				canvas.getByRole("button", { name: "Parts of Google Services" }),
+			);
+			const result = canvas
+				.getByRole("columnheader", { name: "Revenue" })
+				.getAttribute("aria-sort");
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
 /** Play test: Alphabet with made-up parts at 390 px, in the dark theme. The parts of Google Services open. */
 export const AlphabetPartsOnPhoneDark: Story = {
 	args: { file: alphabetWithParts() },
@@ -257,6 +295,57 @@ export const AlphabetPartsOnPhoneDark: Story = {
 		const result = canvas.getAllByRole("heading", { level: 2 })[0].textContent;
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple at 1280 px, in the light theme. "Operating margin" sorts
+ * card 3.3 by margin, largest first, and marks the column as descending. A
+ * switch to Business and back to Geographic resets the sort.
+ */
+export const AppleSortedByMargin: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step("sort by margin, largest first", async () => {
+			const expectedResult = [
+				"Japan",
+				"Rest of Asia Pacific",
+				"Europe",
+				"Americas",
+				"Greater China",
+			];
+
+			await userEvent.click(
+				canvas.getByRole("button", { name: "Operating margin" }),
+			);
+			const result = tableRows(canvasElement);
+
+			await expect(result).toEqual(expectedResult);
+		});
+
+		await step("mark the sorted column", async () => {
+			const expectedResult = "descending";
+
+			const result = canvas
+				.getByRole("columnheader", { name: "Operating margin" })
+				.getAttribute("aria-sort");
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("reset the sort on a switch of the axis", async () => {
+			const expectedResult = null;
+
+			await userEvent.click(canvas.getByRole("button", { name: "Business" }));
+			await userEvent.click(canvas.getByRole("button", { name: "Geographic" }));
+			const result = canvas
+				.getByRole("columnheader", { name: "Operating margin" })
+				.getAttribute("aria-sort");
+
+			await expect(result).toBe(expectedResult);
+		});
 	},
 };
 

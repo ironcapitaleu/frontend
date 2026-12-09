@@ -11,8 +11,10 @@ import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-fi
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import {
 	foldParts,
+	nextSegmentSort,
 	NO_PART_INCOME,
 	NO_PRODUCT_INCOME,
+	OTHER_KEY,
 	type SegmentPart,
 	segmentAxes,
 	segmentCards,
@@ -21,6 +23,7 @@ import {
 	segmentsWithParts,
 	type SegmentTableRow,
 	segmentWindow,
+	sortSegmentRows,
 } from "./segmentCards";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -339,6 +342,19 @@ describe("segmentCards", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should hold the figures as numbers for the sort when the table lists a segment", () => {
+		const expectedResult = {
+			revenue: 342_721_000_000,
+			operatingIncome: 139_404_000_000,
+			margin: 0.406756516233321,
+		};
+
+		const [first] = segmentCards(alphabet, "business").table.rows;
+		const result = first.values;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should keep a loss as a negative operating income when a segment loses money", () => {
 		const expectedResult = -19_193_000_000;
 
@@ -388,7 +404,10 @@ describe("segmentCards", () => {
 		};
 
 		const { table } = segmentCards(alphabet, "business");
-		const result = { caption: table.caption, rows: table.rows };
+		const result = {
+			caption: table.caption,
+			rows: table.rows.map(({ values: _, ...written }) => written),
+		};
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -613,6 +632,159 @@ describe("segmentCards notes on the parts of a segment", () => {
 		const expectedResult = undefined;
 
 		const result = segmentCards(file, "subsegment", "GoogleCloud").table.note;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+/** A row of card 3.3 with only the figures that a sort reads. */
+function sortRow(
+	name: string,
+	revenue: number | null,
+	margin: number | null,
+): SegmentTableRow {
+	return {
+		key: name,
+		name,
+		revenue: null,
+		operatingIncome: null,
+		margin: null,
+		values: { revenue, operatingIncome: null, margin },
+	};
+}
+
+describe("sortSegmentRows", () => {
+	it("should keep the Other row last when it holds the largest figure", () => {
+		const rows = [
+			{ ...sortRow("Other", 90, 0.1), key: OTHER_KEY },
+			sortRow("A", 10, 0.2),
+			sortRow("B", 30, 0.5),
+		];
+
+		const expectedResult = ["B", "A", "Other"];
+
+		const result = sortSegmentRows(rows, {
+			field: "revenue",
+			direction: "desc",
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the order of the rows when their figures are equal", () => {
+		const rows = [sortRow("A", 10, 0.2), sortRow("B", 10, 0.2)];
+
+		const expectedResult = ["A", "B"];
+
+		const result = sortSegmentRows(rows, {
+			field: "revenue",
+			direction: "desc",
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put the largest margin first when the sort is descending by margin", () => {
+		const rows = [
+			sortRow("A", 10, 0.2),
+			sortRow("B", 30, 0.5),
+			sortRow("C", 20, 0.1),
+		];
+
+		const expectedResult = ["B", "A", "C"];
+
+		const result = sortSegmentRows(rows, {
+			field: "margin",
+			direction: "desc",
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put the smallest revenue first when the sort is ascending by revenue", () => {
+		const rows = [
+			sortRow("A", 10, 0.2),
+			sortRow("B", 30, 0.5),
+			sortRow("C", 20, 0.1),
+		];
+
+		const expectedResult = ["A", "C", "B"];
+
+		const result = sortSegmentRows(rows, {
+			field: "revenue",
+			direction: "asc",
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put a missing figure last when the sort is descending", () => {
+		const rows = [sortRow("A", null, null), sortRow("B", 30, 0.5)];
+
+		const expectedResult = ["B", "A"];
+
+		const result = sortSegmentRows(rows, {
+			field: "margin",
+			direction: "desc",
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put a missing figure last when the sort is ascending", () => {
+		const rows = [sortRow("A", null, null), sortRow("B", 30, 0.5)];
+
+		const expectedResult = ["B", "A"];
+
+		const result = sortSegmentRows(rows, {
+			field: "margin",
+			direction: "asc",
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the order of the rows when there is no sort", () => {
+		const rows = [sortRow("C", 20, 0.1), sortRow("A", 10, 0.2)];
+
+		const expectedResult = ["C", "A"];
+
+		const result = sortSegmentRows(rows, null).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("nextSegmentSort", () => {
+	it("should sort descending when the reader presses a new column", () => {
+		const expectedResult = { field: "margin", direction: "desc" };
+
+		const result = nextSegmentSort(
+			{ field: "revenue", direction: "desc" },
+			"margin",
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should sort ascending when the reader presses the descending column again", () => {
+		const expectedResult = { field: "margin", direction: "asc" };
+
+		const result = nextSegmentSort(
+			{ field: "margin", direction: "desc" },
+			"margin",
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should remove the sort when the reader presses the ascending column again", () => {
+		const expectedResult = null;
+
+		const result = nextSegmentSort(
+			{ field: "margin", direction: "asc" },
+			"margin",
+		);
 
 		expect(result).toBe(expectedResult);
 	});

@@ -9,6 +9,10 @@ import type {
 } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
 import {
+	type SortDirection,
+	sortByNullable,
+} from "../../../lib/sort/sortByNullable";
+import {
 	amountFormat,
 	cardText,
 	formatPercent,
@@ -33,7 +37,7 @@ export const OTHER_NAME = "Other";
 export const MARGIN_BOUNDS: ValueBounds = { low: -1, high: 1 };
 
 /** The key of the {@link OTHER_NAME} part. A member name carries a prefix such as `us-gaap:`, so it never equals this key. */
-const OTHER_KEY = "__other";
+export const OTHER_KEY = "__other";
 
 /**
  * The axes in the order of the switch: business first, the default. The
@@ -97,6 +101,17 @@ export interface SegmentTableRow {
 	readonly revenue: Nullable<string>;
 	readonly operatingIncome: Nullable<string>;
 	readonly margin: Nullable<string>;
+	/** The figures as numbers, for the sort of card 3.3. */
+	readonly values: Readonly<Record<SegmentSortField, Nullable<number>>>;
+}
+
+/** A column of card 3.3 that the reader can sort by. */
+export type SegmentSortField = "revenue" | "operatingIncome" | "margin";
+
+/** The column of card 3.3 that the rows are sorted by, and the direction. */
+export interface SegmentSort {
+	readonly field: SegmentSortField;
+	readonly direction: SortDirection;
 }
 
 /** Card 3.3, the table of the latest fiscal year. */
@@ -363,6 +378,40 @@ function partsOf(
 }
 
 /**
+ * Returns the rows of card 3.3 in the order of `sort`. A missing figure goes
+ * last in both directions. Rows with equal figures keep their order. The
+ * {@link OTHER_NAME} row sums several segments, so it stays last in every
+ * sort. Without a sort, the rows keep the order of the charts.
+ */
+export function sortSegmentRows(
+	rows: readonly SegmentTableRow[],
+	sort: Nullable<SegmentSort>,
+): SegmentTableRow[] {
+	if (sort === null) return [...rows];
+	const named = rows.filter(({ key }) => key !== OTHER_KEY);
+	const other = rows.filter(({ key }) => key === OTHER_KEY);
+	return [
+		...sortByNullable(named, (row) => row.values[sort.field], sort.direction),
+		...other,
+	];
+}
+
+/**
+ * Returns the sort after the reader presses the header of `field`. A new
+ * column sorts descending, so the largest figure leads. A second press sorts
+ * ascending, and a third removes the sort.
+ */
+export function nextSegmentSort(
+	previous: Nullable<SegmentSort>,
+	field: SegmentSortField,
+): Nullable<SegmentSort> {
+	if (previous === null || previous.field !== field)
+		return { field, direction: "desc" };
+	if (previous.direction === "desc") return { field, direction: "asc" };
+	return null;
+}
+
+/**
  * Builds card 3.3 from the last of `years`, which holds a value by the rule of
  * {@link segmentWindow}. `noun` names one entry, such as `Product`.
  */
@@ -391,16 +440,19 @@ function latestYearTable(
 					(part.revenue[latest] ?? null) !== null ||
 					(part.operatingIncome[latest] ?? null) !== null,
 			)
-			.map((part) => ({
-				key: part.key,
-				name: part.name,
-				revenue: written(part.revenue[latest], formatAmount),
-				operatingIncome: written(part.operatingIncome[latest], formatAmount),
-				margin: written(
-					segmentMargin(part.revenue[latest], part.operatingIncome[latest]),
-					formatPercent,
-				),
-			})),
+			.map((part) => {
+				const revenue = part.revenue[latest] ?? null;
+				const operatingIncome = part.operatingIncome[latest] ?? null;
+				const margin = segmentMargin(revenue, operatingIncome);
+				return {
+					key: part.key,
+					name: part.name,
+					revenue: written(revenue, formatAmount),
+					operatingIncome: written(operatingIncome, formatAmount),
+					margin: written(margin, formatPercent),
+					values: { revenue, operatingIncome, margin },
+				};
+			}),
 	};
 }
 
