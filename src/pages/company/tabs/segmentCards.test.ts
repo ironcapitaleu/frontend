@@ -653,6 +653,23 @@ function sortRow(
 }
 
 describe("sortSegmentRows", () => {
+	it("should keep the Other row last when it holds the largest figure", () => {
+		const rows = [
+			{ ...sortRow("Other", 90, 0.1), key: "__other" },
+			sortRow("A", 10, 0.2),
+			sortRow("B", 30, 0.5),
+		];
+
+		const expectedResult = ["B", "A", "Other"];
+
+		const result = sortSegmentRows(rows, {
+			field: "revenue",
+			direction: "desc",
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should keep the order of the rows when their figures are equal", () => {
 		const rows = [sortRow("A", 10, 0.2), sortRow("B", 10, 0.2)];
 

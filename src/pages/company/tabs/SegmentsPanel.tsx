@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/text";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { cn } from "@/lib/utils";
 import {
 	CardHeading,
 	CardNote,
@@ -354,11 +355,7 @@ const SORT_COLUMNS: readonly {
 function Figure({ text, sorted }: { text: string | null; sorted: boolean }) {
 	return (
 		<TableCell
-			className={
-				sorted
-					? "bg-accent/40 text-right font-monospace"
-					: "text-right font-monospace"
-			}
+			className={cn("text-right font-monospace", sorted && "bg-accent/40")}
 		>
 			{text ?? (
 				<>

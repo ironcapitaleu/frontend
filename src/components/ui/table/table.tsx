@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type * as React from "react";
 
+import type { SortDirection } from "@/lib/sort/sortByNullable";
 import { cn } from "@/lib/utils";
 
 /**
@@ -120,7 +121,7 @@ function TableSortHead({
 	/** The visible text of the header. */
 	label: React.ReactNode;
 	/** The direction of the sort of this column, or `null` if another column or none sorts. */
-	direction: "asc" | "desc" | null;
+	direction: SortDirection | null;
 	/** Called on a press of the header. */
 	onSort: () => void;
 	/** The accessible name of the button, when the visible text is short. */

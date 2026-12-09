@@ -1200,7 +1200,8 @@ value on the chosen axis, and card 3.3 shows the last of them. Each figure
 header of card 3.3 sorts its column. The first press sorts descending, so the
 largest figure leads. The second press sorts ascending, and the third returns
 to the order of the charts. The screener starts ascending instead. A missing
-figure goes last. The header and the cells of the sorted column take a 40%
+figure goes last. The "Other" row sums several segments, so it stays last in
+every sort. The header and the cells of the sorted column take a 40%
 `accent` tint, and the header carries `aria-sort`. A switch of the axis or of the parts view resets the sort. Card 3.1 sets
 its parts side by side when a revenue is negative. The operating margin of a
 segment is a dimmed `—` when a value is missing or the revenue is not above

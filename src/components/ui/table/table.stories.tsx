@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, userEvent, within } from "storybook/test";
 import {
 	Table,
 	TableBody,
@@ -8,6 +9,7 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
+	TableSortHead,
 } from "./table";
 
 type TableStoryArgs = {
@@ -289,5 +291,59 @@ export const SelectedRow: Story = {
 	render: (args) => <InvoicesTableStory {...args} />,
 	args: {
 		selectedRow: 3,
+	},
+};
+
+/**
+ * Play test: a `TableSortHead` sorts its column on a press. The header of the
+ * sorted column takes a 40% `accent` tint, an arrow for its direction, and
+ * `aria-sort`. Each header here shows one state: "Amount" is unsorted, "Fee"
+ * sorts ascending, and "Tax" sorts descending. A press of "Amount" calls
+ * `onSort` once.
+ */
+const onSortAmount = fn();
+
+export const SortableHeaders: Story = {
+	parameters: {
+		controls: { disable: true },
+	},
+	render: () => (
+		<Table>
+			<TableHeader>
+				<TableRow>
+					<TableHead scope="col">Invoice</TableHead>
+					<TableSortHead
+						label="Amount"
+						direction={null}
+						onSort={onSortAmount}
+					/>
+					<TableSortHead label="Fee" direction="asc" onSort={fn()} />
+					<TableSortHead label="Tax" direction="desc" onSort={fn()} />
+				</TableRow>
+			</TableHeader>
+			<TableBody>
+				<TableRow>
+					<TableCell>INV001</TableCell>
+					<TableCell className="text-right font-monospace">$250.00</TableCell>
+					<TableCell className="bg-accent/40 text-right font-monospace">
+						$2.50
+					</TableCell>
+					<TableCell className="bg-accent/40 text-right font-monospace">
+						$20.00
+					</TableCell>
+				</TableRow>
+			</TableBody>
+		</Table>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = 1;
+
+		onSortAmount.mockClear();
+		await userEvent.click(canvas.getByRole("button", { name: "Amount" }));
+		const result = onSortAmount.mock.calls.length;
+
+		await expect(result).toBe(expectedResult);
 	},
 };

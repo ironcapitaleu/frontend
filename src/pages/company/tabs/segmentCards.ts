@@ -379,15 +379,21 @@ function partsOf(
 
 /**
  * Returns the rows of card 3.3 in the order of `sort`. A missing figure goes
- * last in both directions. Rows with equal figures keep their order. Without
- * a sort, the rows keep the order of the legend.
+ * last in both directions. Rows with equal figures keep their order. The
+ * {@link OTHER_NAME} row sums several segments, so it stays last in every
+ * sort. Without a sort, the rows keep the order of the charts.
  */
 export function sortSegmentRows(
 	rows: readonly SegmentTableRow[],
 	sort: Nullable<SegmentSort>,
 ): SegmentTableRow[] {
 	if (sort === null) return [...rows];
-	return sortByNullable(rows, (row) => row.values[sort.field], sort.direction);
+	const named = rows.filter(({ key }) => key !== OTHER_KEY);
+	const other = rows.filter(({ key }) => key === OTHER_KEY);
+	return [
+		...sortByNullable(named, (row) => row.values[sort.field], sort.direction),
+		...other,
+	];
 }
 
 /**
