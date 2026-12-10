@@ -2,16 +2,28 @@ import { describe, expect, it } from "vitest";
 
 import type { SegmentsHistory } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import {
+	alphabetWithParts,
+	GOOGLE_SERVICES,
+} from "../../../test/fixtures/company/alphabet-with-parts";
+import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import {
 	foldParts,
+	nextSegmentSort,
+	NO_PART_INCOME,
+	NO_PRODUCT_INCOME,
+	OTHER_KEY,
 	type SegmentPart,
 	segmentAxes,
 	segmentCards,
 	segmentMargin,
 	segmentParts,
+	segmentsWithParts,
+	type SegmentTableRow,
 	segmentWindow,
+	sortSegmentRows,
 } from "./segmentCards";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -84,6 +96,24 @@ describe("segmentAxes", () => {
 		const expectedResult = ["business", "geographic"];
 
 		const result = segmentAxes(apple.segments);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list the product axis last and leave out the subsegment axis when the file holds both", () => {
+		const business = apple.segments.segments[0];
+		const history = {
+			...apple.segments,
+			segments: [
+				...apple.segments.segments,
+				{ ...business, axis: "product" as const },
+				{ ...business, axis: "subsegment" as const },
+			],
+		};
+
+		const expectedResult = ["business", "geographic", "product"];
+
+		const result = segmentAxes(history);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -312,6 +342,19 @@ describe("segmentCards", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should hold the figures as numbers for the sort when the table lists a segment", () => {
+		const expectedResult = {
+			revenue: 342_721_000_000,
+			operatingIncome: 139_404_000_000,
+			margin: 0.406756516233321,
+		};
+
+		const [first] = segmentCards(alphabet, "business").table.rows;
+		const result = first.values;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should keep a loss as a negative operating income when a segment loses money", () => {
 		const expectedResult = -19_193_000_000;
 
@@ -361,7 +404,10 @@ describe("segmentCards", () => {
 		};
 
 		const { table } = segmentCards(alphabet, "business");
-		const result = { caption: table.caption, rows: table.rows };
+		const result = {
+			caption: table.caption,
+			rows: table.rows.map(({ values: _, ...written }) => written),
+		};
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -373,5 +419,373 @@ describe("segmentCards", () => {
 		const result = { operatingIncome: row.operatingIncome, margin: row.margin };
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentCards on the product axis", () => {
+	it("should name a product in each card title when the axis is product", () => {
+		const file = appleWithProducts();
+
+		const expectedResult = [
+			"3.1 Revenue by Product",
+			"3.2 Operating Income by Product",
+			"3.3 Latest Fiscal Year by Product",
+			"3.4 Operating Margin by Product",
+		];
+
+		const cards = segmentCards(file, "product");
+		const result = [...cards.charts, cards.table, cards.margins].map(
+			({ number, title }) => `${number} ${title}`,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should note under cards 3.2 and 3.4 that companies report no operating income per product when the axis is product", () => {
+		const file = appleWithProducts();
+
+		const expectedResult = [undefined, NO_PRODUCT_INCOME, NO_PRODUCT_INCOME];
+
+		const cards = segmentCards(file, "product");
+		const result = [...cards.charts, cards.margins].map(({ note }) => note);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should note under card 3.3 that companies report no operating income per product when the axis is product", () => {
+		const file = appleWithProducts();
+
+		const expectedResult = NO_PRODUCT_INCOME;
+
+		const result = segmentCards(file, "product").table.note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should head the name column of card 3.3 with Product when the axis is product", () => {
+		const file = appleWithProducts();
+
+		const expectedResult = "Product";
+
+		const result = segmentCards(file, "product").table.rowHeading;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should add no note to the cards when the axis is business", () => {
+		const expectedResult = [undefined, undefined, undefined, undefined];
+
+		const cards = segmentCards(apple, "business");
+		const result = [...cards.charts, cards.table, cards.margins].map(
+			({ note }) => note,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentsWithParts", () => {
+	it("should name the parent of the parts when the file holds parts", () => {
+		const history = alphabetWithParts().segments;
+
+		const expectedResult = new Set([GOOGLE_SERVICES]);
+
+		const result = segmentsWithParts(history);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name no segment when the file holds no parts", () => {
+		const expectedResult = new Set<string>();
+
+		const result = segmentsWithParts(alphabet.segments);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentCards on the parts of a segment", () => {
+	it("should name a part in each card title when the cards show the parts of a segment", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = [
+			"3.1 Revenue by Part",
+			"3.2 Operating Income by Part",
+			"3.3 Latest Fiscal Year by Part",
+			"3.4 Operating Margin by Part",
+		];
+
+		const cards = segmentCards(file, "subsegment", GOOGLE_SERVICES);
+		const result = [...cards.charts, cards.table, cards.margins].map(
+			({ number, title }) => `${number} ${title}`,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list the parts of the segment, largest first, when the cards show the parts of a segment", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = [
+			"Google Search & other",
+			"Subscriptions, platforms, and devices",
+			"YouTube ads",
+			"Google Network",
+		];
+
+		const result = segmentCards(
+			file,
+			"subsegment",
+			GOOGLE_SERVICES,
+		).table.rows.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show no part when the segment holds no parts", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult: SegmentTableRow[] = [];
+
+		const result = segmentCards(file, "subsegment", "GoogleCloud").table.rows;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave the business cards without parts when the file holds parts", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = ["Google Services", "Google Cloud", "Other Bets"];
+
+		const result = segmentCards(file, "business").table.rows.map(
+			({ name }) => name,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentsWithParts with a part without a parent", () => {
+	it("should name no segment when a part names no parent", () => {
+		const file = alphabetWithParts();
+		const history = {
+			...file.segments,
+			segments: file.segments.segments.map((segment) =>
+				segment.axis === "subsegment"
+					? { ...segment, parentMember: null }
+					: segment,
+			),
+		};
+
+		const expectedResult = new Set<string>();
+
+		const result = segmentsWithParts(history);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("segmentCards notes on the parts of a segment", () => {
+	it("should note under cards 3.2, 3.3, and 3.4 that the parts hold no operating income when no part holds one", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = [
+			undefined,
+			NO_PART_INCOME,
+			NO_PART_INCOME,
+			NO_PART_INCOME,
+		];
+
+		const cards = segmentCards(file, "subsegment", GOOGLE_SERVICES);
+		const result = [...cards.charts, cards.table, cards.margins].map(
+			({ note }) => note,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add no note to the parts when a part holds an operating income", () => {
+		const file = alphabetWithParts();
+		const withIncome = {
+			...file,
+			segments: {
+				...file.segments,
+				segments: file.segments.segments.map((segment) =>
+					segment.member === "goog:GoogleNetworkMember"
+						? { ...segment, operatingIncome: segment.revenue }
+						: segment,
+				),
+			},
+		};
+
+		const expectedResult = undefined;
+
+		const result = segmentCards(withIncome, "subsegment", GOOGLE_SERVICES).table
+			.note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should add no note when the segment holds no parts", () => {
+		const file = alphabetWithParts();
+
+		const expectedResult = undefined;
+
+		const result = segmentCards(file, "subsegment", "GoogleCloud").table.note;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+/** A row of card 3.3 with only the figures that a sort reads. */
+function sortRow(
+	name: string,
+	revenue: number | null,
+	margin: number | null,
+): SegmentTableRow {
+	return {
+		key: name,
+		name,
+		revenue: null,
+		operatingIncome: null,
+		margin: null,
+		values: { revenue, operatingIncome: null, margin },
+	};
+}
+
+describe("sortSegmentRows", () => {
+	it("should keep the Other row last when it holds the largest figure", () => {
+		const rows = [
+			{ ...sortRow("Other", 90, 0.1), key: OTHER_KEY },
+			sortRow("A", 10, 0.2),
+			sortRow("B", 30, 0.5),
+		];
+
+		const expectedResult = ["B", "A", "Other"];
+
+		const result = sortSegmentRows(rows, {
+			field: "revenue",
+			direction: "desc",
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the order of the rows when their figures are equal", () => {
+		const rows = [sortRow("A", 10, 0.2), sortRow("B", 10, 0.2)];
+
+		const expectedResult = ["A", "B"];
+
+		const result = sortSegmentRows(rows, {
+			field: "revenue",
+			direction: "desc",
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put the largest margin first when the sort is descending by margin", () => {
+		const rows = [
+			sortRow("A", 10, 0.2),
+			sortRow("B", 30, 0.5),
+			sortRow("C", 20, 0.1),
+		];
+
+		const expectedResult = ["B", "A", "C"];
+
+		const result = sortSegmentRows(rows, {
+			field: "margin",
+			direction: "desc",
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put the smallest revenue first when the sort is ascending by revenue", () => {
+		const rows = [
+			sortRow("A", 10, 0.2),
+			sortRow("B", 30, 0.5),
+			sortRow("C", 20, 0.1),
+		];
+
+		const expectedResult = ["A", "C", "B"];
+
+		const result = sortSegmentRows(rows, {
+			field: "revenue",
+			direction: "asc",
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put a missing figure last when the sort is descending", () => {
+		const rows = [sortRow("A", null, null), sortRow("B", 30, 0.5)];
+
+		const expectedResult = ["B", "A"];
+
+		const result = sortSegmentRows(rows, {
+			field: "margin",
+			direction: "desc",
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put a missing figure last when the sort is ascending", () => {
+		const rows = [sortRow("A", null, null), sortRow("B", 30, 0.5)];
+
+		const expectedResult = ["B", "A"];
+
+		const result = sortSegmentRows(rows, {
+			field: "margin",
+			direction: "asc",
+		}).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the order of the rows when there is no sort", () => {
+		const rows = [sortRow("C", 20, 0.1), sortRow("A", 10, 0.2)];
+
+		const expectedResult = ["C", "A"];
+
+		const result = sortSegmentRows(rows, null).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("nextSegmentSort", () => {
+	it("should sort descending when the reader presses a new column", () => {
+		const expectedResult = { field: "margin", direction: "desc" };
+
+		const result = nextSegmentSort(
+			{ field: "revenue", direction: "desc" },
+			"margin",
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should sort ascending when the reader presses the descending column again", () => {
+		const expectedResult = { field: "margin", direction: "asc" };
+
+		const result = nextSegmentSort(
+			{ field: "margin", direction: "desc" },
+			"margin",
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should remove the sort when the reader presses the ascending column again", () => {
+		const expectedResult = null;
+
+		const result = nextSegmentSort(
+			{ field: "margin", direction: "asc" },
+			"margin",
+		);
+
+		expect(result).toBe(expectedResult);
 	});
 });

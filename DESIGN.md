@@ -795,11 +795,15 @@ top to bottom and then left to right.
 
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `ironcapitaleu/arkad` (accessed 2026-12-05) defines every field. The page reads schema version 2.
-A file with another `schema_version` renders the failed state with no data.
-Each segment carries an `axis`: `business` or `geographic`. When the page reads
-the company file, Segments shows the business segments, and a switch above the
-cards shows the geographic ones.
+in `ironcapitaleu/arkad` (accessed 2026-12-09) defines every field of schema version 3.
+The page reads schema versions 2 and 3. A file with another `schema_version`
+renders the failed state with no data. Each segment carries an `axis`:
+`business` or `geographic`. A file of version 3 can also hold the axes `product`
+and `subsegment`, and each of its segments holds a `parent_member`: the business
+segment that holds the entry, or `null`
+([STA-824](https://linear.app/state-machine/issue/STA-824), accessed 2026-12-09). Segments shows the business segments, and a
+switch above the cards shows the geographic segments and the products. The
+subsegment entries show in the view of the parts of their segment.
 
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). The company page reads it. The file adapter, `fileCompanySource`,
@@ -1192,12 +1196,37 @@ larger revenue of the same year comes first. A company with more than five
 segments keeps four and folds the rest into one "Other" part, as §3 "Chart
 colors" says ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
 Cards 3.1 to 3.4 show the fiscal years from the first to the last year with a
-value on the chosen axis, and card 3.3 shows the last of them. Card 3.1 sets
+value on the chosen axis, and card 3.3 shows the last of them. Each figure
+header of card 3.3 sorts its column. The first press sorts descending, so the
+largest figure leads. The second press sorts ascending, and the third returns
+to the order of the charts. The screener starts ascending instead. A missing
+figure goes last. The "Other" row sums several segments, so it stays last in
+every sort. The header and the cells of the sorted column take a 40%
+`accent` tint, and the header carries `aria-sort`. A switch of the axis or of the parts view resets the sort. Card 3.1 sets
 its parts side by side when a revenue is negative. The operating margin of a
 segment is a dimmed `—` when a value is missing or the revenue is not above
 zero. Card 3.4 draws margins to scale between −100% and 100%, as §3 "Form"
 says. The Business axis is the default. A switch above the cards shows the
-geographic segments when the file holds both.
+geographic segments and the products when the file holds them, in that order
+([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
+On the Product axis, the titles name a product, such as "3.1 Revenue by
+Product", and the first column of card 3.3 reads "Product". Companies report
+revenue only per product, so cards 3.2 and 3.4 show no values, and card 3.3
+shows a dimmed `—` for the operating income and the margin. A muted note under
+each of the three says "Companies report no operating income per product."
+On the Business axis, a segment with parts (the `subsegment` entries whose
+`parent_member` names it) carries a "Parts ›" link in its row of card 3.3. The
+link opens the parts of that segment: a button "‹ Business segments" and the
+title "Parts of <segment>" replace the switch, and cards 3.1 to 3.4 show the
+parts, titled by part, such as "3.1 Revenue by Part". If no part holds an
+operating income, a muted note under cards 3.2, 3.3, and 3.4 says "The company
+reports no operating income for these parts." No card adds a part to its
+segment. The title of the parts takes the focus when the view opens, and the
+"Parts ›" link of the segment takes it back when the button returns to the
+business segments. A segment shows the link only if card 3.3 lists it: a
+segment folded into "Other", or one with no value in the latest fiscal year,
+offers no parts
+([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
 [STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
 of the income statement and the segments, and decides where they sit.
 

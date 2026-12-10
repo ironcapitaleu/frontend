@@ -122,7 +122,8 @@ The site serves the gold files of `arkad` at `/data/companies.json`,
 
 The step reads the pointer `latest.json`, downloads the archive it names, and
 checks the SHA-256 of the archive and the schema version of the pointer and of
-each file. The fixtures in `scripts/gold-files/fixtures/` are a copy of
+each file. Company files can have schema version 2 or 3. `companies.json` and
+`screener.json` must have version 2. The fixtures in `scripts/gold-files/fixtures/` are a copy of
 `gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/count.mjs`
 counts the files of `dist/` and fails the build above 20,000 files, the limit of
 Cloudflare Pages. To build with the latest release of development, run
@@ -136,7 +137,7 @@ any other version. No page reads the port yet.
 `fileCompanySource` in `src/lib/company/` reads `/data/companies.json` and
 `/data/companies/<cik>.json` behind the `CompanySource` port. It resolves a
 ticker or a CIK to a CIK through `companies.json` and parses the company file
-into five sections. It reads schema version 2. The company page reads the
+into five sections. It reads schema versions 2 and 3 of the company file. The company page reads the
 port, the screener preview asks it whether a company has a page, and the home
 search lists the companies of `companies.json` through it.
 
