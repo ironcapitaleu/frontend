@@ -1,5 +1,5 @@
 {
-	"schema_version": 2,
+	"schema_version": 3,
 	"as_of": "2026-12-04",
 	"company": {
 		"cik": "0001326801",
@@ -3488,6 +3488,7 @@
 				"axis": "business",
 				"member": "FamilyOfApps",
 				"name": "Family of Apps",
+				"parent_member": null,
 				"revenue": [
 					70196000000, 84826000000, 115655000000, 114450000000, 133006000000,
 					162355000000, 198759000000
@@ -3501,6 +3502,7 @@
 				"axis": "business",
 				"member": "RealityLabs",
 				"name": "Reality Labs",
+				"parent_member": null,
 				"revenue": [
 					501000000, 1139000000, 2274000000, 2159000000, 1896000000, 2146000000,
 					2207000000
@@ -3514,6 +3516,7 @@
 				"axis": "geographic",
 				"member": "AsiaPacific",
 				"name": "Asia-Pacific",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,
@@ -3529,6 +3532,7 @@
 				"axis": "geographic",
 				"member": "Europe",
 				"name": "Europe",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,
@@ -3544,6 +3548,7 @@
 				"axis": "geographic",
 				"member": "RestOfWorld",
 				"name": "Rest of World",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,
@@ -3559,6 +3564,7 @@
 				"axis": "geographic",
 				"member": "US",
 				"name": "United States",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,
@@ -3574,6 +3580,7 @@
 				"axis": "geographic",
 				"member": "USCanada",
 				"name": "US & Canada",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,

@@ -4,6 +4,7 @@ export {
 	TableBody,
 	TableFooter,
 	TableHead,
+	TableSortHead,
 	TableRow,
 	TableCell,
 	TableCaption,

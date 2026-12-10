@@ -186,6 +186,7 @@ describe("parseCompanyFile on a made-up file", () => {
 			axis: "business",
 			member: "exmp:WidgetsMember",
 			name: "Widgets",
+			parentMember: null,
 			revenue: [60, -5],
 			operatingIncome: [null, 0],
 		};
@@ -429,6 +430,100 @@ describe("parseCompanyFile on a made-up file", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+	it("should read a null parent member when a version 2 segment carries a parent member", () => {
+		const file = minimalCompanyFile();
+		const segment = { ...file.segments.segments[0], parent_member: "x" };
+		const fileOfVersion2 = {
+			...file,
+			segments: { ...file.segments, segments: [segment] },
+		};
+
+		const expectedResult = null;
+
+		const result =
+			parseCompanyFile(fileOfVersion2).segments.segments[0].parentMember;
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("parseCompanyFile on a file of schema version 3", () => {
+	it("should read a product with its parent member when the file is version 3", () => {
+		const file = minimalCompanyFile();
+		const product = {
+			axis: "product",
+			member: "exmp:GadgetsMember",
+			name: "Gadgets",
+			parent_member: "exmp:WidgetsMember",
+			revenue: [10, 20],
+			operating_income: [null, null],
+		};
+		const fileOfVersion3 = {
+			...file,
+			schema_version: 3,
+			segments: { ...file.segments, segments: [product] },
+		};
+
+		const expectedResult = {
+			axis: "product",
+			member: "exmp:GadgetsMember",
+			name: "Gadgets",
+			parentMember: "exmp:WidgetsMember",
+			revenue: [10, 20],
+			operatingIncome: [null, null],
+		};
+
+		const result = parseCompanyFile(fileOfVersion3).segments.segments[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read a null parent member when a version 3 segment has no parent", () => {
+		const file = minimalCompanyFile();
+		const segment = { ...file.segments.segments[0], parent_member: null };
+		const fileOfVersion3 = {
+			...file,
+			schema_version: 3,
+			segments: { ...file.segments, segments: [segment] },
+		};
+
+		const expectedResult = null;
+
+		const result =
+			parseCompanyFile(fileOfVersion3).segments.segments[0].parentMember;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read the subsegment axis when the file is version 3", () => {
+		const file = minimalCompanyFile();
+		const subsegment = {
+			...file.segments.segments[0],
+			axis: "subsegment",
+			parent_member: "exmp:WidgetsMember",
+		};
+		const fileOfVersion3 = {
+			...file,
+			schema_version: 3,
+			segments: { ...file.segments, segments: [subsegment] },
+		};
+
+		const expectedResult = "subsegment";
+
+		const result = parseCompanyFile(fileOfVersion3).segments.segments[0].axis;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should throw InvalidCompanyFile when a version 3 segment has no parent member field", () => {
+		const fileOfVersion3 = { ...minimalCompanyFile(), schema_version: 3 };
+
+		const expectedResult = InvalidCompanyFile;
+
+		const result = () => parseCompanyFile(fileOfVersion3);
+
+		expect(result).toThrow(expectedResult);
+	});
 });
 
 describe("parseCompanyFile errors", () => {
@@ -447,6 +542,16 @@ describe("parseCompanyFile errors", () => {
 
 		const expectedResult =
 			"[UnexpectedSchemaVersion] The company file has a schema version the app does not read, Input: '1'";
+
+		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw UnexpectedSchemaVersion when the schema version is 4", () => {
+		const file = { ...minimalCompanyFile(), schema_version: 4 };
+
+		const expectedResult = UnexpectedSchemaVersion;
 
 		const result = () => parseCompanyFile(file);
 
@@ -606,6 +711,17 @@ describe("parseCompanyFile errors", () => {
 	});
 
 	it("should throw InvalidCompanyFile when a segment has an unknown axis", () => {
+		const file = minimalCompanyFile();
+		file.segments.segments[0].axis = "region";
+
+		const expectedResult = InvalidCompanyFile;
+
+		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw InvalidCompanyFile when a version 2 segment has the product axis", () => {
 		const file = minimalCompanyFile();
 		file.segments.segments[0].axis = "product";
 

@@ -3,9 +3,12 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
+import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
-import { NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
+import { NO_PRODUCT_INCOME } from "./segmentCards";
+import { BACK_TO_SEGMENTS, NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
@@ -122,6 +125,227 @@ export const AppleDark: Story = {
 		const result = tableRows(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple with made-up products at 1280 px, in the light theme.
+ * "Product" titles the cards by product, and cards 3.2, 3.3, and 3.4 note that
+ * companies report no operating income per product.
+ */
+export const AppleProducts: Story = {
+	args: { file: appleWithProducts() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = {
+			headings: [
+				"3.1 Revenue by Product",
+				"3.2 Operating Income by Product",
+				"3.3 Latest Fiscal Year by Product",
+				"3.4 Operating Margin by Product",
+			],
+			notes: 3,
+		};
+
+		await userEvent.click(canvas.getByRole("button", { name: "Product" }));
+		const result = {
+			headings: canvas
+				.getAllByRole("heading", { level: 2 })
+				.map((heading) => heading.textContent),
+			notes: canvas.getAllByText(NO_PRODUCT_INCOME).length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple with made-up products at 390 px, in the dark theme. "Product" shows the cards of the products. */
+export const AppleProductsOnPhoneDark: Story = {
+	args: { file: appleWithProducts() },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "3.1 Revenue by Product";
+
+		await userEvent.click(canvas.getByRole("button", { name: "Product" }));
+		const result = canvas.getAllByRole("heading", { level: 2 })[0].textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Alphabet with made-up parts of Google Services at 1280 px, in the
+ * light theme. "Parts" in card 3.3 opens the cards of the parts of Google
+ * Services, and the back button returns to the business segments.
+ */
+export const AlphabetParts: Story = {
+	args: { file: alphabetWithParts() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step("open the parts of Google Services", async () => {
+			const expectedResult = [
+				"Parts of Google Services",
+				"3.1 Revenue by Part",
+				"3.2 Operating Income by Part",
+				"3.3 Latest Fiscal Year by Part",
+				"3.4 Operating Margin by Part",
+			];
+
+			await userEvent.click(
+				canvas.getByRole("button", { name: "Parts of Google Services" }),
+			);
+			const result = canvas
+				.getAllByRole("heading", { level: 2 })
+				.map((heading) => heading.textContent);
+
+			await expect(result).toEqual(expectedResult);
+		});
+
+		await step("focus the title of the parts", async () => {
+			const expectedResult = canvas.getByRole("heading", {
+				level: 2,
+				name: "Parts of Google Services",
+			});
+
+			const result = document.activeElement;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("return to the business segments", async () => {
+			const expectedResult = "3.1 Revenue by Segment";
+
+			await userEvent.click(
+				canvas.getByRole("button", { name: BACK_TO_SEGMENTS }),
+			);
+			const result = canvas.getAllByRole("heading", { level: 2 })[0]
+				.textContent;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("focus the button of the segment that was left", async () => {
+			const expectedResult = canvas.getByRole("button", {
+				name: "Parts of Google Services",
+			});
+
+			const result = document.activeElement;
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/**
+ * Play test: Alphabet with made-up parts at 1280 px, in the dark theme. Two
+ * presses of "Revenue" sort card 3.3 ascending, and the parts of Google
+ * Services open with no sort.
+ */
+export const AlphabetPartsResetSort: Story = {
+	args: { file: alphabetWithParts() },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step("sort by revenue, smallest first", async () => {
+			const expectedResult = "ascending";
+
+			await userEvent.click(canvas.getByRole("button", { name: "Revenue" }));
+			await userEvent.click(canvas.getByRole("button", { name: "Revenue" }));
+			const result = canvas
+				.getByRole("columnheader", { name: "Revenue" })
+				.getAttribute("aria-sort");
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("open the parts with no sort", async () => {
+			const expectedResult = null;
+
+			await userEvent.click(
+				canvas.getByRole("button", { name: "Parts of Google Services" }),
+			);
+			const result = canvas
+				.getByRole("columnheader", { name: "Revenue" })
+				.getAttribute("aria-sort");
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/** Play test: Alphabet with made-up parts at 390 px, in the dark theme. The parts of Google Services open. */
+export const AlphabetPartsOnPhoneDark: Story = {
+	args: { file: alphabetWithParts() },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "Parts of Google Services";
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Parts of Google Services" }),
+		);
+		const result = canvas.getAllByRole("heading", { level: 2 })[0].textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple at 1280 px, in the light theme. "Operating margin" sorts
+ * card 3.3 by margin, largest first, and marks the column as descending. A
+ * switch to Business and back to Geographic resets the sort.
+ */
+export const AppleSortedByMargin: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step("sort by margin, largest first", async () => {
+			const expectedResult = [
+				"Japan",
+				"Rest of Asia Pacific",
+				"Europe",
+				"Americas",
+				"Greater China",
+			];
+
+			await userEvent.click(
+				canvas.getByRole("button", { name: "Operating margin" }),
+			);
+			const result = tableRows(canvasElement);
+
+			await expect(result).toEqual(expectedResult);
+		});
+
+		await step("mark the sorted column", async () => {
+			const expectedResult = "descending";
+
+			const result = canvas
+				.getByRole("columnheader", { name: "Operating margin" })
+				.getAttribute("aria-sort");
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("reset the sort on a switch of the axis", async () => {
+			const expectedResult = null;
+
+			await userEvent.click(canvas.getByRole("button", { name: "Business" }));
+			await userEvent.click(canvas.getByRole("button", { name: "Geographic" }));
+			const result = canvas
+				.getByRole("columnheader", { name: "Operating margin" })
+				.getAttribute("aria-sort");
+
+			await expect(result).toBe(expectedResult);
+		});
 	},
 };
 

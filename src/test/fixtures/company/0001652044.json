@@ -1,5 +1,5 @@
 {
-	"schema_version": 2,
+	"schema_version": 3,
 	"as_of": "2026-12-04",
 	"company": {
 		"cik": "0001652044",
@@ -4311,6 +4311,7 @@
 				"axis": "business",
 				"member": "GoogleInc.",
 				"name": "Google",
+				"parent_member": null,
 				"revenue": [
 					74544000000,
 					89984000000,
@@ -4342,6 +4343,7 @@
 				"axis": "business",
 				"member": "GoogleCloud",
 				"name": "Google Cloud",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,
@@ -4373,6 +4375,7 @@
 				"axis": "business",
 				"member": "GoogleServices",
 				"name": "Google Services",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,
@@ -4404,6 +4407,7 @@
 				"axis": "business",
 				"member": "AllOtherSegments",
 				"name": "Other Bets",
+				"parent_member": null,
 				"revenue": [
 					445000000, 288000000, 477000000, 595000000, 659000000, 657000000,
 					753000000, 1068000000, 1527000000, 1648000000, 1537000000
@@ -4418,6 +4422,7 @@
 				"axis": "geographic",
 				"member": "AmericasExcludingUnitedStates",
 				"name": "Other Americas",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,
@@ -4449,6 +4454,7 @@
 				"axis": "geographic",
 				"member": "AsiaPacific",
 				"name": "APAC",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,
@@ -4480,6 +4486,7 @@
 				"axis": "geographic",
 				"member": "EMEA",
 				"name": "EMEA",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,
@@ -4511,6 +4518,7 @@
 				"axis": "geographic",
 				"member": "US",
 				"name": "United States",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,

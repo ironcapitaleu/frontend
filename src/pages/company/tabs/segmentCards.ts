@@ -9,6 +9,10 @@ import type {
 } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
 import {
+	type SortDirection,
+	sortByNullable,
+} from "../../../lib/sort/sortByNullable";
+import {
 	amountFormat,
 	cardText,
 	formatPercent,
@@ -33,10 +37,33 @@ export const OTHER_NAME = "Other";
 export const MARGIN_BOUNDS: ValueBounds = { low: -1, high: 1 };
 
 /** The key of the {@link OTHER_NAME} part. A member name carries a prefix such as `us-gaap:`, so it never equals this key. */
-const OTHER_KEY = "__other";
+export const OTHER_KEY = "__other";
 
-/** The axes in the order of the switch: business first, the default. */
-const AXES: readonly SegmentAxis[] = ["business", "geographic"];
+/**
+ * The axes in the order of the switch: business first, the default. The
+ * `subsegment` axis has no place in the switch: a subsegment is a part of one
+ * business segment, and the page never shows it next to the segments.
+ */
+const AXES: readonly SwitchAxis[] = ["business", "geographic", "product"];
+
+/** An axis of the switch: every axis but `subsegment`. */
+export type SwitchAxis = Exclude<SegmentAxis, "subsegment">;
+
+/** The word that names one entry of an axis in the card titles, such as `3.1 Revenue by Product`. */
+const ENTRY_NOUN: Record<SegmentAxis, string> = {
+	business: "Segment",
+	geographic: "Segment",
+	product: "Product",
+	subsegment: "Part",
+};
+
+/** The note under cards 3.2, 3.3, and 3.4 of parts that hold no operating income. */
+export const NO_PART_INCOME =
+	"The company reports no operating income for these parts.";
+
+/** The note under cards 3.2, 3.3, and 3.4 of the products: companies report revenue only per product. */
+export const NO_PRODUCT_INCOME =
+	"Companies report no operating income per product.";
 
 /** One part of the segment charts: a segment, or the fold of the smallest segments. */
 export interface SegmentPart {
@@ -61,6 +88,8 @@ export interface SegmentChartCard {
 	readonly formatTick?: (value: number) => string;
 	/** The values that a line chart draws to scale. `undefined` draws every value to scale. */
 	readonly bounds?: ValueBounds;
+	/** A muted line under the chart, such as {@link NO_PRODUCT_INCOME}. */
+	readonly note?: string;
 	readonly data: ChartSeriesProps;
 }
 
@@ -72,6 +101,17 @@ export interface SegmentTableRow {
 	readonly revenue: Nullable<string>;
 	readonly operatingIncome: Nullable<string>;
 	readonly margin: Nullable<string>;
+	/** The figures as numbers, for the sort of card 3.3. */
+	readonly values: Readonly<Record<SegmentSortField, Nullable<number>>>;
+}
+
+/** A column of card 3.3 that the reader can sort by. */
+export type SegmentSortField = "revenue" | "operatingIncome" | "margin";
+
+/** The column of card 3.3 that the rows are sorted by, and the direction. */
+export interface SegmentSort {
+	readonly field: SegmentSortField;
+	readonly direction: SortDirection;
 }
 
 /** Card 3.3, the table of the latest fiscal year. */
@@ -80,6 +120,10 @@ export interface SegmentTableCard {
 	readonly title: string;
 	/** Names the fiscal year and the unit, such as `FY2026 · USD`. */
 	readonly caption: string;
+	/** The heading of the name column, such as `Segment` or `Product`. */
+	readonly rowHeading: string;
+	/** A muted line under the table, such as {@link NO_PRODUCT_INCOME}. */
+	readonly note?: string;
 	/** One row per part with a figure in the latest fiscal year. Empty when no part has one. */
 	readonly rows: readonly SegmentTableRow[];
 }
@@ -92,7 +136,7 @@ export interface SegmentCards {
 }
 
 /** Returns the axes on which the company reports a segment, business first. */
-export function segmentAxes(history: SegmentsHistory): SegmentAxis[] {
+export function segmentAxes(history: SegmentsHistory): SwitchAxis[] {
 	return AXES.filter((axis) =>
 		history.segments.some((segment) => segment.axis === axis),
 	);
@@ -191,16 +235,28 @@ export function foldParts(parts: readonly SegmentPart[]): SegmentPart[] {
 
 /**
  * Returns cards 3.1 to 3.4 of Segments for the segments of `axis`
- * (DESIGN.md §8 "Segments"). The charts show the fiscal years of
+ * (DESIGN.md §8 "Segments"). On the `subsegment` axis, `parent` names the
+ * business segment whose parts the cards show. The titles name a product on
+ * the `product` axis, a part on the `subsegment` axis, and a segment on the
+ * others. Cards 3.2, 3.3, and 3.4 of the products carry
+ * {@link NO_PRODUCT_INCOME}, and those of parts with no operating income carry
+ * {@link NO_PART_INCOME}. The charts show the fiscal years of
  * {@link segmentWindow}. Card 3.3 shows the latest of those years. Card 3.1
  * stacks the revenue, and sets it side by side when a revenue is negative,
  * since only parts that cannot be negative stack.
  */
+export function segmentCards(file: CompanyFile, axis: SwitchAxis): SegmentCards;
+export function segmentCards(
+	file: CompanyFile,
+	axis: "subsegment",
+	parent: string,
+): SegmentCards;
 export function segmentCards(
 	file: CompanyFile,
 	axis: SegmentAxis,
+	parent: Nullable<string> = null,
 ): SegmentCards {
-	const history = file.segments;
+	const history = partsOf(file.segments, parent);
 	const window = segmentWindow(history, axis) ?? { from: 0, to: 0 };
 	const years = history.fiscalYears.slice(window.from, window.to);
 	const parts = segmentParts(history, axis, window);
@@ -208,6 +264,18 @@ export function segmentCards(
 	const currency = file.company.currency;
 	const formatAmount = amountFormat(currency);
 	const periods = years.map(toChartPeriod);
+	const noun = ENTRY_NOUN[axis];
+	const lowerNoun = noun.toLowerCase();
+	const incomeNote =
+		axis === "product"
+			? { note: NO_PRODUCT_INCOME }
+			: axis === "subsegment" &&
+					parts.length > 0 &&
+					parts.every((part) =>
+						part.operatingIncome.every((value) => value === null),
+					)
+				? { note: NO_PART_INCOME }
+				: {};
 	const card = (
 		source: Omit<SegmentChartCard, "caption" | "label" | "data">,
 		unit: string,
@@ -232,7 +300,7 @@ export function segmentCards(
 			card(
 				{
 					number: "3.1",
-					title: "Revenue by Segment",
+					title: `Revenue by ${noun}`,
 					form: parts.some(({ revenue }) =>
 						revenue.some((value) => value !== null && value < 0),
 					)
@@ -240,33 +308,35 @@ export function segmentCards(
 						: "stacked",
 				},
 				currency,
-				"Revenue by segment",
+				`Revenue by ${lowerNoun}`,
 				(part) => part.revenue,
 				formatAmount,
 			),
 			card(
 				{
 					number: "3.2",
-					title: "Operating Income by Segment",
+					title: `Operating Income by ${noun}`,
 					form: "grouped",
+					...incomeNote,
 				},
 				currency,
-				"Operating income by segment",
+				`Operating income by ${lowerNoun}`,
 				(part) => part.operatingIncome,
 				formatAmount,
 			),
 		],
-		table: latestYearTable(years, parts, currency),
+		table: { ...latestYearTable(years, parts, currency, noun), ...incomeNote },
 		margins: card(
 			{
 				number: "3.4",
-				title: "Operating Margin by Segment",
+				title: `Operating Margin by ${noun}`,
 				form: "lines",
 				formatTick: formatPercentTick,
 				bounds: MARGIN_BOUNDS,
+				...incomeNote,
 			},
 			"share of revenue",
-			"Operating margin by segment",
+			`Operating margin by ${lowerNoun}`,
 			(part) =>
 				part.revenue.map((revenue, year) =>
 					segmentMargin(revenue, part.operatingIncome[year]),
@@ -276,11 +346,80 @@ export function segmentCards(
 	};
 }
 
-/** Builds card 3.3 from the last of `years`, which holds a value by the rule of {@link segmentWindow}. */
+/**
+ * Returns the members of the business segments that hold parts: the parent
+ * members of the `subsegment` entries.
+ */
+export function segmentsWithParts(history: SegmentsHistory): Set<string> {
+	return new Set(
+		history.segments
+			.filter((segment) => segment.axis === "subsegment")
+			.map((segment) => segment.parentMember)
+			.filter((member): member is string => member !== null),
+	);
+}
+
+/**
+ * Keeps the `subsegment` entries of `parent` and drops the other
+ * `subsegment` entries. With a `null` parent, it keeps every entry.
+ */
+function partsOf(
+	history: SegmentsHistory,
+	parent: Nullable<string>,
+): SegmentsHistory {
+	if (parent === null) return history;
+	return {
+		...history,
+		segments: history.segments.filter(
+			(segment) =>
+				segment.axis !== "subsegment" || segment.parentMember === parent,
+		),
+	};
+}
+
+/**
+ * Returns the rows of card 3.3 in the order of `sort`. A missing figure goes
+ * last in both directions. Rows with equal figures keep their order. The
+ * {@link OTHER_NAME} row sums several segments, so it stays last in every
+ * sort. Without a sort, the rows keep the order of the charts.
+ */
+export function sortSegmentRows(
+	rows: readonly SegmentTableRow[],
+	sort: Nullable<SegmentSort>,
+): SegmentTableRow[] {
+	if (sort === null) return [...rows];
+	const named = rows.filter(({ key }) => key !== OTHER_KEY);
+	const other = rows.filter(({ key }) => key === OTHER_KEY);
+	return [
+		...sortByNullable(named, (row) => row.values[sort.field], sort.direction),
+		...other,
+	];
+}
+
+/**
+ * Returns the sort after the reader presses the header of `field`. A new
+ * column sorts descending, so the largest figure leads. A second press sorts
+ * ascending, and a third removes the sort.
+ */
+export function nextSegmentSort(
+	previous: Nullable<SegmentSort>,
+	field: SegmentSortField,
+): Nullable<SegmentSort> {
+	if (previous === null || previous.field !== field)
+		return { field, direction: "desc" };
+	if (previous.direction === "desc") return { field, direction: "asc" };
+	return null;
+}
+
+/**
+ * Builds card 3.3 from the last of `years`, which holds a value by the rule of
+ * {@link segmentWindow}. `noun` names one entry, such as `Product`.
+ */
 function latestYearTable(
 	years: readonly FiscalPeriod[],
 	parts: readonly SegmentPart[],
 	currency: string,
+	noun: string,
 ): SegmentTableCard {
 	const latest = years.length - 1;
 	const formatAmount = amountFormat(currency);
@@ -290,7 +429,8 @@ function latestYearTable(
 	) => (value === null || value === undefined ? null : format(value));
 	return {
 		number: "3.3",
-		title: "Latest Fiscal Year by Segment",
+		title: `Latest Fiscal Year by ${noun}`,
+		rowHeading: noun,
 		caption: [years[latest]?.label ?? "", currency]
 			.filter((part) => part !== "")
 			.join(" · "),
@@ -300,16 +440,19 @@ function latestYearTable(
 					(part.revenue[latest] ?? null) !== null ||
 					(part.operatingIncome[latest] ?? null) !== null,
 			)
-			.map((part) => ({
-				key: part.key,
-				name: part.name,
-				revenue: written(part.revenue[latest], formatAmount),
-				operatingIncome: written(part.operatingIncome[latest], formatAmount),
-				margin: written(
-					segmentMargin(part.revenue[latest], part.operatingIncome[latest]),
-					formatPercent,
-				),
-			})),
+			.map((part) => {
+				const revenue = part.revenue[latest] ?? null;
+				const operatingIncome = part.operatingIncome[latest] ?? null;
+				const margin = segmentMargin(revenue, operatingIncome);
+				return {
+					key: part.key,
+					name: part.name,
+					revenue: written(revenue, formatAmount),
+					operatingIncome: written(operatingIncome, formatAmount),
+					margin: written(margin, formatPercent),
+					values: { revenue, operatingIncome, margin },
+				};
+			}),
 	};
 }
 

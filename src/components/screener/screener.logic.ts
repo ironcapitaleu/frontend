@@ -2,6 +2,7 @@
 // the gold files. DESIGN.md §7, "Filters", lists the filters.
 
 import type { ScreenerRow } from "@/lib/screener/source";
+import { type SortDirection, sortByNullable } from "@/lib/sort/sortByNullable";
 
 /** The fields of {@link ScreenerRow} that hold a number or `null`. */
 export type NumericRowField = {
@@ -31,8 +32,7 @@ export interface FilterState {
 /** The fields of {@link FilterState} that hold a numeric bound. */
 export type BoundField = Exclude<keyof FilterState, "search">;
 
-/** The direction a sort orders the rows in. */
-export type SortDirection = "asc" | "desc";
+export type { SortDirection } from "@/lib/sort/sortByNullable";
 
 /** Which field the rows are sorted by, and in which direction. */
 export interface SortConfig {
@@ -178,14 +178,7 @@ export function sortRows(
 	field: NumericRowField,
 	direction: SortDirection,
 ): ScreenerRow[] {
-	return [...rows].sort((a, b) => {
-		const av = a[field];
-		const bv = b[field];
-		if (av === null && bv === null) return 0;
-		if (av === null) return 1;
-		if (bv === null) return -1;
-		return direction === "asc" ? av - bv : bv - av;
-	});
+	return sortByNullable(rows, (row) => row[field], direction);
 }
 
 /**

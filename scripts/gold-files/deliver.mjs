@@ -23,8 +23,12 @@ import { readTarEntries } from "./tar.mjs";
 export const DEV_BUCKET_URL =
 	"https://storage.googleapis.com/arkad-dev-516509-gold-files";
 
-/** The schema version of the gold files that the frontend reads. */
-export const KNOWN_SCHEMA_VERSION = 2;
+/** The schema versions that the frontend reads, by kind of gold file. */
+export const KNOWN_SCHEMA_VERSIONS = {
+	companies: [2],
+	company: [2, 3],
+	screener: [2],
+};
 
 const FILE_KINDS = ["companies", "company", "screener"];
 const SERVED_PATH =
@@ -241,11 +245,22 @@ function checkEntry(path, bytes, seen) {
 	} catch (error) {
 		throw new InvalidArchive(`Entry '${path}' is not JSON: ${error.message}`);
 	}
-	if (body?.schema_version !== KNOWN_SCHEMA_VERSION) {
+	if (!KNOWN_SCHEMA_VERSIONS[kindOf(path)].includes(body?.schema_version)) {
 		throw new UnexpectedSchemaVersion(
 			`File '${path}' has the schema version ${body?.schema_version}`,
 		);
 	}
+}
+
+/** Returns the kind of the gold file at the served `path`. */
+function kindOf(path) {
+	if (path === "companies.json") {
+		return "companies";
+	}
+	if (path === "screener.json") {
+		return "screener";
+	}
+	return "company";
 }
 
 function parsePointer(pointer) {
@@ -282,7 +297,7 @@ function checkSchemaVersions(schemaVersions) {
 		);
 	}
 	for (const kind of FILE_KINDS) {
-		if (schemaVersions[kind] !== KNOWN_SCHEMA_VERSION) {
+		if (!KNOWN_SCHEMA_VERSIONS[kind].includes(schemaVersions[kind])) {
 			throw new UnexpectedSchemaVersion(
 				`The kind '${kind}' has the schema version ${schemaVersions[kind]}`,
 			);
