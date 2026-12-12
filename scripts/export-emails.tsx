@@ -12,7 +12,7 @@ import { join } from "node:path";
 
 import { renderAuthEmails } from "../src/emails/authEmails";
 
-const OUTPUT_DIR = process.argv[2] ?? "dist/emails";
+const OUTPUT_DIR = process.argv[2] ?? "emails-dist";
 
 mkdirSync(OUTPUT_DIR, { recursive: true });
 for (const { fileName, subject, html } of await renderAuthEmails()) {

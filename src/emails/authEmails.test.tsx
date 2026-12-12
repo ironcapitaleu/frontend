@@ -51,7 +51,7 @@ describe("renderAuthEmails", () => {
 	});
 
 	it("should render the title of each email in its h1 when rendered", async () => {
-		const expectedResult = AUTH_EMAILS.map(({ title }) => title);
+		const expectedResult = ["Welcome to Arkadic", "Sign in to Arkadic"];
 
 		const result = (await renderAuthEmails()).map(
 			({ html }) => /<h1[^>]*>([^<]+)</.exec(html)?.[1] ?? null,

@@ -70,8 +70,6 @@ export interface AuthEmailTemplate {
 	readonly fileName: string;
 	/** The subject line to enter in the Supabase dashboard. */
 	readonly subject: string;
-	/** The title of the email, in its heading. */
-	readonly title: string;
 	/** The email, with the Supabase template variables in its code and its link. */
 	readonly element: ReactElement;
 }
@@ -86,23 +84,20 @@ export const AUTH_EMAILS: readonly AuthEmailTemplate[] = [
 	{
 		fileName: "confirm-sign-up.html",
 		subject: "Your Arkadic sign-in code",
-		title: "Welcome to Arkadic",
 		element: <ConfirmSignUpEmail />,
 	},
 	{
 		fileName: "magic-link.html",
 		subject: "Your Arkadic sign-in code",
-		title: "Sign in to Arkadic",
 		element: <MagicLinkEmail />,
 	},
 ];
 
-/** One rendered email: the file name and the HTML to paste into the Supabase dashboard. */
-export interface RenderedEmail {
-	readonly fileName: string;
-	readonly subject: string;
+/** One rendered email: the file name, the subject, and the HTML to paste into the Supabase dashboard. */
+export type RenderedEmail = Omit<AuthEmailTemplate, "element"> & {
+	/** The HTML of the email, with the Supabase template variables in place. */
 	readonly html: string;
-}
+};
 
 /**
  * Renders each auth email to the HTML that the Supabase dashboard takes.

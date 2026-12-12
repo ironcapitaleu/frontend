@@ -31,4 +31,4 @@ dist-ssr
 coverage
 
 # Claude Code local (personal, per-session) settings
-.claude/settings.local.json
+.claude/settings.local.jsonemails-dist

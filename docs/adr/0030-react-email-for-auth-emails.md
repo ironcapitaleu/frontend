@@ -5,7 +5,7 @@
 | Status | Accepted by the project lead on 2026-12-12 ([STA-834 comment `2e6ea43f`](https://linear.app/state-machine/issue/STA-834#comment-2e6ea43f), accessed 2026-12-12). Amendment 1 accepted by the project lead on 2026-12-12 ([STA-834 comment `ec34b45c`](https://linear.app/state-machine/issue/STA-834#comment-ec34b45c), accessed 2026-12-12) |
 | Date | 2026-12-12 |
 | Deciders | The project lead |
-| Ticket | [STA-834](https://linear.app/state-machine/issue/STA-834) (accessed 2026-12-12) |
+| Ticket | ([STA-834](https://linear.app/state-machine/issue/STA-834), accessed 2026-12-12) |
 
 ## Context
 
@@ -57,6 +57,10 @@ that opens the link first breaks the sign-in. The code holds at commit `154c46e`
   the sent emails.
 - A later password flow adds its own email in a new PR.
 
+**Sources.** ([Supabase: Email Templates](https://supabase.com/docs/guides/auth/auth-email-templates),
+accessed 2026-12-12): the template variables `{{ .Token }}`, `{{ .TokenHash }}`, and
+`{{ .SiteURL }}`.
+
 ## Options Considered
 
 Measured on 2026-12-12 with `npm view` and `npm install` on branch `feat/auth-emails`.
@@ -105,8 +109,7 @@ Measured on 2026-12-12 with `npm view` and `npm install` on branch `feat/auth-em
 - `npm run security:check` on branch `feat/auth-emails`, run on 2026-12-12: 2 moderate, the same
   as on `dev`.
 - ([Supabase: Email Templates](https://supabase.com/docs/guides/auth/auth-email-templates),
-  accessed 2026-12-12): the template variables, including `{{ .ConfirmationURL }}`, `{{ .Token }}`,
-  `{{ .TokenHash }}`, and `{{ .SiteURL }}`, and the
+  accessed 2026-12-12): the template variables, including `{{ .ConfirmationURL }}`, and the
   dashboard and Management API as the places to set the templates of a hosted project.
 - ([Supabase: CLI configuration](https://supabase.com/docs/guides/local-development/cli/config),
   accessed 2026-12-12): `auth.email.otp_expiry` defaults to 3600 seconds, and

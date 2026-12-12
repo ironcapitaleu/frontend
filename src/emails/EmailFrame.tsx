@@ -13,13 +13,8 @@ import {
 } from "@react-email/components";
 
 /**
- * The colors of the email frame, as hex values.
- *
- * Email apps ignore CSS custom properties and `oklch()`, so the frame cannot use the
- * semantic tokens of `src/index.css`. Each value here is the hex form of a light-theme
- * token or a brand color. Ink, muted text, and the border match `--foreground`,
- * `--muted-foreground`, and `--border`. The button is deep champagne, which keeps
- * white text above 4.5:1.
+ * The colors of the email frame. Ink, muted text, and the border are the hex forms of
+ * `--foreground`, `--muted-foreground`, and `--border` in the light theme.
  */
 export const EMAIL_COLORS = {
 	band: "#0D0D0D",
