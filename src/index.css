@@ -259,7 +259,7 @@
 	   first lands. */
 	input,
 	textarea {
-		font-feature-settings: "calt" 0;
+		font-variant-ligatures: no-contextual;
 	}
 
 	p {

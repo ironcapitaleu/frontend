@@ -504,11 +504,13 @@ describe("logo hover", () => {
 });
 
 describe("text fields", () => {
-	it("should turn off contextual alternates when the text sits in an input or a textarea", () => {
+	it("should disable contextual alternates when the text sits in an input or a textarea", () => {
 		const expectedResult = true;
 
 		const result =
-			/input,\s*textarea\s*\{\s*font-feature-settings: "calt" 0;/.test(CSS);
+			/input,\s*textarea\s*\{\s*font-variant-ligatures: no-contextual;/.test(
+				CSS.replace(/\/\*[\s\S]*?\*\//g, ""),
+			);
 
 		expect(result).toBe(expectedResult);
 	});
