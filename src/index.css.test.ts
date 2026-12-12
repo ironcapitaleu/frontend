@@ -502,3 +502,14 @@ describe("logo hover", () => {
 		expect(result).toEqual(expectedResult);
 	});
 });
+
+describe("text fields", () => {
+	it("should turn off contextual alternates when the text sits in an input or a textarea", () => {
+		const expectedResult = true;
+
+		const result =
+			/input,\s*textarea\s*\{\s*font-feature-settings: "calt" 0;/.test(CSS);
+
+		expect(result).toBe(expectedResult);
+	});
+});

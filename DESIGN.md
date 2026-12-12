@@ -162,6 +162,11 @@ palette.
 The variable webfonts (Inter, Playfair Display, Cormorant, Roboto Mono) are
 loaded via `@fontsource-variable/*` imports at the top of `src/index.css`.
 
+Text fields (`input`, `textarea`) turn off Inter's contextual alternates
+(`"calt" 0`). With them on, a glyph moves to suit the next one, so typed text
+shifts while the visitor types. A trailing "@" sits higher, then drops when the
+next letter follows.
+
 ### Usage rules
 
 - **Playfair Display (`font-classic`) is the brand voice — use it when we speak
