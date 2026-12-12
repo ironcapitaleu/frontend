@@ -198,13 +198,26 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 	},
 );
 
-/** The opacity of the resting `SearchBar` ring in each theme. */
-const SEARCH_RING_ALPHA = { light: 1, dark: 0.7 } as const;
+const SEARCH_BAR = readFileSync("src/components/SearchBar.tsx", "utf8");
+/** The opacity of the resting `SearchBar` ring in each theme, read from its classes. */
+const SEARCH_RING_ALPHA = {
+	light: 1,
+	dark:
+		Number(/bg-brand-flat dark:opacity-(\d+)/.exec(SEARCH_BAR)?.[1] ?? "100") /
+		100,
+} as const;
+
+/** The token that `--brand-flat` points at in a theme block. */
+function brandFlatIn(block: string): string {
+	const name = /--brand-flat:\s*var\(--([\w-]+)\)/.exec(block)?.[1];
+	if (!name) throw new Error("[MissingToken] No --brand-flat: var(--…)");
+	return name;
+}
 
 describe("search ring", () => {
 	it.each([
-		["light", "champagne-deep-flat"],
-		["dark", "champagne-flat"],
+		["light", brandFlatIn(blockAfter(":root {"))],
+		["dark", brandFlatIn(blockAfter(".dark {"))],
 	] as const)(
 		"should reach 3:1 when the resting ring sits on the %s background",
 		(theme, flat) => {
