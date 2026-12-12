@@ -14,7 +14,7 @@ describe("Logo", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should set a smaller gap when the name sits under the mark", () => {
+	it("should space the name by 14 % of the size when the name sits under the mark", () => {
 		render(<Logo arrangement="stacked" size={100} />);
 
 		const expectedResult = "14px";
