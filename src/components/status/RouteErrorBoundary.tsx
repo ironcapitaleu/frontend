@@ -1,13 +1,15 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
+import { log } from "@/lib/log/log";
+
 /** The props of {@link RouteErrorBoundary}. */
 export interface RouteErrorBoundaryProps {
 	/** The page that can throw while it renders. */
 	children: ReactNode;
 	/** What to show once a render threw. `retry` renders the page again. */
 	fallback: (retry: () => void) => ReactNode;
-	/** A value that clears the error when it changes, such as the path of the route. */
-	resetKey: string;
+	/** The path of the route. A change of path clears the error. */
+	path: string;
 }
 
 interface RouteErrorBoundaryState {
@@ -34,21 +36,16 @@ export class RouteErrorBoundary extends Component<
 	}
 
 	override componentDidUpdate(previous: RouteErrorBoundaryProps): void {
-		if (this.state.failed && previous.resetKey !== this.props.resetKey) {
+		if (this.state.failed && previous.path !== this.props.path) {
 			this.retry();
 		}
 	}
 
 	override componentDidCatch(error: Error, _info: ErrorInfo): void {
-		console.error(
-			JSON.stringify({
-				level: "error",
-				timestamp: new Date().toISOString(),
-				event: "page_render_failure",
-				message: "A page threw while it rendered",
-				context: { error_name: error.name, path: this.props.resetKey },
-			}),
-		);
+		log("error", "page_render_failure", "A page threw while it rendered", {
+			error_name: error.name,
+			path: this.props.path,
+		});
 	}
 
 	private readonly retry = () => {

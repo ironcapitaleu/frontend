@@ -8,7 +8,7 @@ describe("Layout", () => {
 	it("should render the routed page inside the outlet", () => {
 		render(
 			<Routes>
-				<Route element={<Layout />}>
+				<Route element={<Layout errorFallback={() => null} />}>
 					<Route index element={<p>Routed page body</p>} />
 				</Route>
 			</Routes>,
@@ -24,7 +24,7 @@ describe("Layout", () => {
 	it("should render the footer copyright alongside the routed page", () => {
 		render(
 			<Routes>
-				<Route element={<Layout />}>
+				<Route element={<Layout errorFallback={() => null} />}>
 					<Route index element={<p>Routed page body</p>} />
 				</Route>
 			</Routes>,

@@ -114,8 +114,8 @@ least 120 px wide.
   stay.
 - **Chart watermark:** `ChartWatermark` puts a strip under a chart with the
   logo, the source and the link, and the mark beside the name large over the
-  chart, in the text color at 9 % opacity on light and 13 % on dark. A crop of
-  any part of the chart keeps a piece of the mark.
+  chart, in the text color at 9 % opacity on light and 13 % on dark. A crop
+  through the middle of the chart keeps a piece of the mark.
 
 **Motion.** The mark moves in three ways, and stays still when the visitor asks
 for reduced motion:
