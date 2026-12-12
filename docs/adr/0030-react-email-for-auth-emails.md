@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-12 ([STA-834 comment `2e6ea43f`](https://linear.app/state-machine/issue/STA-834#comment-2e6ea43f), accessed 2026-12-12). Amendment 1: Proposed. The project lead confirms |
+| Status | Accepted by the project lead on 2026-12-12 ([STA-834 comment `2e6ea43f`](https://linear.app/state-machine/issue/STA-834#comment-2e6ea43f), accessed 2026-12-12). Amendment 1 accepted by the project lead on 2026-12-12 ([STA-834 comment `ec34b45c`](https://linear.app/state-machine/issue/STA-834#comment-ec34b45c), accessed 2026-12-12) |
 | Date | 2026-12-12 |
 | Deciders | The project lead |
 | Ticket | [STA-834](https://linear.app/state-machine/issue/STA-834) (accessed 2026-12-12) |
