@@ -4,6 +4,8 @@ import {
 	bestHit,
 	type CompanyMatch,
 	type MatchGroup,
+	type SearchScope,
+	scopeOf,
 } from "@/lib/company/search";
 import { cn } from "@/lib/utils";
 
@@ -149,6 +151,35 @@ export function CompanyOption({
 				</span>
 			) : null}
 		</div>
+	);
+}
+
+/** What the footer says while a prefix limits the search to one field. */
+const SCOPE_LINE: Record<Exclude<SearchScope, "any">, string> = {
+	ticker: "Searching tickers only.",
+	cik: "Searching CIKs only.",
+	name: "Searching names only.",
+};
+
+/**
+ * The footer of a company search panel. Without a prefix in `query`, it names
+ * the prefixes that limit the search to one field. With one, it names that
+ * field.
+ */
+export function CompanySearchHint({ query }: { readonly query: string }) {
+	const { scope } = scopeOf(query);
+	return (
+		<p className="max-w-none border-t border-border px-4 py-2 text-xs text-muted-foreground">
+			{scope === "any" ? (
+				<>
+					Narrow with <kbd className="font-monospace">ticker:</kbd>,{" "}
+					<kbd className="font-monospace">cik:</kbd>, or{" "}
+					<kbd className="font-monospace">name:</kbd>
+				</>
+			) : (
+				SCOPE_LINE[scope]
+			)}
+		</p>
 	);
 }
 

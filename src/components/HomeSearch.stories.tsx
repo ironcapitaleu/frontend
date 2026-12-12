@@ -137,6 +137,17 @@ export const Groups: Story = {
 	},
 };
 
+/** A prefix limits the search: "name:micro" matches names only, and the footer says so. */
+export const ScopedByPrefix: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "name:micro");
+		await expect(
+			await canvas.findByText("Searching names only."),
+		).toBeInTheDocument();
+	},
+};
+
 /** The arrow keys move the active match, which the field names as its active descendant. */
 export const KeyboardNavigation: Story = {
 	play: async ({ canvasElement }) => {

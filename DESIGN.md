@@ -664,7 +664,10 @@ generates each new piece with its full file set.
   `foreground` ink, with no underline and no bold. The ticker column shows the
   ticker that matched, such as GOOG for "goog". A pick opens the page of the
   company in the home search and adds the company in Side by Side. A query of
-  digits matches the start of a CIK, and a part of a name.
+  digits matches the start of a CIK, and a part of a name. A footer under a
+  hairline names the prefixes `ticker:`, `cik:`, and `name:`, each of which
+  limits the search to one field. While a prefix is set, the footer names its
+  field.
 - **Destructive text.** `destructive` text sits on a bare surface or on a
   tint of at most 5%, such as the focused destructive item of a menu.
   `src/index.css.test.ts` blends each tint

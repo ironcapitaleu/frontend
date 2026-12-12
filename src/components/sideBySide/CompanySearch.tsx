@@ -1,6 +1,10 @@
 import { type KeyboardEvent, useId, useMemo, useState } from "react";
 
-import { CompanyMatchList, optionId } from "@/components/CompanyOption";
+import {
+	CompanyMatchList,
+	CompanySearchHint,
+	optionId,
+} from "@/components/CompanyOption";
 import { Input } from "@/components/ui/input";
 import { matchCompanies } from "@/lib/company/search";
 import { Ticker } from "@/lib/domain/ticker";
@@ -15,7 +19,8 @@ const LABEL = "Add a company by name or ticker";
  * ticker, or by CIK, and hands its main ticker to `onPick`.
  *
  * The field is a combobox. Below it, a panel lists up to eight matches in the
- * groups of `CompanyMatchList`, or a no-match line. The matches leave out the
+ * groups of `CompanyMatchList`, or a no-match line, above a footer that names
+ * the search prefixes. The matches leave out the
  * companies of `chosen` and the companies whose first ticker is missing or not
  * valid, because the URL holds the first ticker. A row shows the ticker that
  * matched, and a pick adds the company by its first ticker. The arrow keys move through the matches, Enter
@@ -130,6 +135,7 @@ export function CompanySearch({
 						No company to add matches “{query.trim()}”.
 					</p>
 				) : null}
+				{panelShown ? <CompanySearchHint query={query} /> : null}
 			</div>
 		</div>
 	);
