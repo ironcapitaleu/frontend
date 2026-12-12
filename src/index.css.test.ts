@@ -207,7 +207,7 @@ function searchRingClasses(source: string): string[] {
 	if (!classes)
 		throw new Error("[MissingClass] No element paints bg-brand-flat");
 	const unread = classes.find(
-		(name) => name.includes("opacity") && !/^(dark:)?opacity-\d+$/.test(name),
+		(name) => /(^|:)opacity-/.test(name) && !/^(dark:)?opacity-\d+$/.test(name),
 	);
 	if (unread)
 		throw new Error(
@@ -216,7 +216,7 @@ function searchRingClasses(source: string): string[] {
 	return classes;
 }
 
-/** The opacity that a class list sets, in a theme: a `dark:` class wins in dark, a plain class in both. */
+/** The opacity that the `opacity-NN` class with the given prefix sets, or null if the list has none. */
 function opacityIn(
 	classes: readonly string[],
 	prefix: "" | "dark:",
