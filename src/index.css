@@ -604,39 +604,40 @@
 	}
 
 	/* Hover: the roof lifts, the pillars grow, and the steps settle. The mark
-	   moves when it or the link around it is hovered or focused. */
+	   moves while its link is focused from the keyboard, while a mouse rests on
+	   it, and on a touch screen only while the finger is down. A touch screen
+	   keeps :hover after a tap, so the hover rules hold only where the pointer
+	   can hover. */
 	.apex-hover .apex-mark path {
 		transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 	}
-	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
-		.apex-hover
-		.apex-roof,
-	.apex-hover:hover .apex-roof {
-		transform: translateY(-6%);
+	:where(a:focus-visible, button:focus-visible, a:active, button:active)
+		.apex-hover,
+	.apex-hover:active {
+		--apex-lift: 1;
 	}
-	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
-		.apex-hover
-		:is(.apex-p1, .apex-p3),
-	.apex-hover:hover :is(.apex-p1, .apex-p3) {
-		transform: scaleY(1.14);
+	@media (hover: hover) {
+		:where(a:hover, button:hover) .apex-hover,
+		.apex-hover:hover {
+			--apex-lift: 1;
+		}
 	}
-	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
-		.apex-hover
-		.apex-p2,
-	.apex-hover:hover .apex-p2 {
-		transform: scaleY(1.09);
+	/* Each part moves by its full amount when --apex-lift is 1, and rests
+	   when it is 0. */
+	.apex-hover .apex-roof {
+		transform: translateY(calc(-6% * var(--apex-lift, 0)));
 	}
-	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
-		.apex-hover
-		.apex-s1,
-	.apex-hover:hover .apex-s1 {
-		transform: translateY(3px);
+	.apex-hover :is(.apex-p1, .apex-p3) {
+		transform: scaleY(calc(1 + 0.14 * var(--apex-lift, 0)));
 	}
-	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
-		.apex-hover
-		.apex-s2,
-	.apex-hover:hover .apex-s2 {
-		transform: translateY(7px);
+	.apex-hover .apex-p2 {
+		transform: scaleY(calc(1 + 0.09 * var(--apex-lift, 0)));
+	}
+	.apex-hover .apex-s1 {
+		transform: translateY(calc(3px * var(--apex-lift, 0)));
+	}
+	.apex-hover .apex-s2 {
+		transform: translateY(calc(7px * var(--apex-lift, 0)));
 	}
 }
 

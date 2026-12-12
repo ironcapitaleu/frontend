@@ -17,7 +17,7 @@ export type LogoArrangement = "mark" | "stacked" | "inline";
  * How the mark moves:
  * - `none`: it stands still.
  * - `build`: the steps draw out, the pillars rise, then the roof closes. It plays on each mount, so the caller limits it to once per visit.
- * - `hover`: the roof lifts, the pillars grow, and the steps settle while the mark or its link is hovered or focused.
+ * - `hover`: the roof lifts, the pillars grow, and the steps settle while a mouse rests on the mark or its link, while the link has keyboard focus, and on a touch screen while the finger is down.
  */
 export type LogoMotion = "none" | "build" | "hover";
 

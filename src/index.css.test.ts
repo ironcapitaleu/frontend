@@ -441,3 +441,64 @@ function clamp([r, g, b]: Linear): Linear {
 	const unit = (channel: number) => Math.min(1, Math.max(0, channel));
 	return [unit(r), unit(g), unit(b)];
 }
+
+/** The CSS with each `@media (hover: hover)` block cut out. */
+function outsideHoverMedia(source: string): string {
+	const opener = "@media (hover: hover) {";
+	let rest = source;
+	let start = rest.indexOf(opener);
+	while (start !== -1) {
+		let depth = 0;
+		let end = start + opener.length - 1;
+		do {
+			if (rest[end] === "{") depth += 1;
+			if (rest[end] === "}") depth -= 1;
+			end += 1;
+		} while (depth > 0 && end < rest.length);
+		rest = rest.slice(0, start) + rest.slice(end);
+		start = rest.indexOf(opener);
+	}
+	return rest;
+}
+
+describe("logo hover", () => {
+	it("should keep each hover rule of the mark inside a hover media query when the rule targets the apex mark", () => {
+		const expectedResult: string[] = [];
+
+		const result =
+			outsideHoverMedia(CSS.replace(/\/\*[\s\S]*?\*\//g, "")).match(
+				/[^{}]*:hover[^{}]*\.apex-hover[^{}]*\{|[^{}]*\.apex-hover:hover[^{}]*\{/g,
+			) ?? [];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift the mark when its link or the mark is pressed", () => {
+		const expectedResult = true;
+
+		const result =
+			/:where\([^)]*a:active, button:active\)\s*\.apex-hover,\s*\.apex-hover:active\s*\{\s*--apex-lift: 1;/.test(
+				CSS,
+			);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should move every part of the mark by the lift when the lift is set", () => {
+		const expectedResult = [
+			".apex-roof",
+			":is(.apex-p1, .apex-p3)",
+			".apex-p2",
+			".apex-s1",
+			".apex-s2",
+		];
+
+		const result = expectedResult.filter((part) =>
+			new RegExp(
+				`\\.apex-hover ${part.replace(/[.()|]/g, "\\$&")} \\{\\s*transform: [^;]*var\\(--apex-lift, 0\\)`,
+			).test(CSS),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
