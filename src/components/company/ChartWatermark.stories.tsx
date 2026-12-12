@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
 
 import { ChartWatermark } from "./ChartWatermark";
 
@@ -54,8 +55,17 @@ const meta: Meta<typeof ChartWatermark> = {
 export default meta;
 type Story = StoryObj<typeof ChartWatermark>;
 
-/** A bar chart with its watermark. */
-export const Default: Story = {};
+/** A bar chart with its watermark. The strip logo keeps the 120 px minimum of the inline lockup. */
+export const Default: Story = {
+	play: async ({ canvasElement }) => {
+		await document.fonts.ready;
+		const stripLogo = canvasElement.querySelector("figcaption [role='img']");
+
+		await expect(
+			stripLogo?.getBoundingClientRect().width,
+		).toBeGreaterThanOrEqual(120);
+	},
+};
 
 /**
  * The left third of the same chart, as a crop would show it. Part of the

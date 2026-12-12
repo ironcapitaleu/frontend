@@ -41,7 +41,7 @@ export function ChartWatermark({
 				</div>
 			</div>
 			<figcaption className="mt-1.5 flex items-center justify-between gap-4 border-t border-border pt-2.5">
-				<Logo arrangement="inline" size={28} />
+				<Logo arrangement="inline" size={30} />
 				<span className="text-xs text-muted-foreground">
 					Source: {source} · {link}
 				</span>
