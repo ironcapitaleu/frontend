@@ -75,8 +75,8 @@ flat color of the same metal:
 | ------ | ------- | ------ |
 | Champagne metal | Dark, the default | `--champagne-1` … `--champagne-5`, flat `--champagne-flat` |
 | Deep champagne metal | Light | `--champagne-deep-1` … `--champagne-deep-5`, flat `--champagne-deep-flat` |
-| Flat black | Light, the fallback | `foreground` |
-| White | Dark, when metal does not fit | `foreground` |
+| Flat black | Light, the fallback | The text color (`currentColor`) |
+| White | Dark, when metal does not fit | The text color (`currentColor`) |
 
 `--brand-metal-1` … `--brand-metal-5` and `--brand-flat` follow the theme:
 champagne in dark, deep champagne in light. The champagne tokens stay fixed, so
@@ -119,10 +119,11 @@ least 120 px wide.
 for reduced motion:
 
 - **Build-in,** once per visit, on the home page only. The steps draw out, the
-  pillars rise, then the roof closes.
+  pillars rise, then the roof closes. `motion="build"` plays it on each mount,
+  so the page limits it to once per visit.
 - **Loading,** for page and section loaders. The pillars rise and fall one
-  after another while the roof and steps pulse. Small inline spinners stay as
-  they are.
+  after another while the roof and steps pulse. Small inline waits use the
+  `Spinner`.
 - **Hover,** where the mark is a link. The roof lifts, the pillars grow, and
   the steps settle.
 
@@ -829,8 +830,8 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
   shares and net debt stay in `foreground` ink with their sign, because
   a color on them reads as a judgment. The strip of medians and the phone
   cards follow the same rule. A flat value (0.0%) is neutral.
-  Never use raw Tailwind colors such as `emerald-500`. This rule is
-  documentation only for now. STA-210 adds a CI gate.
+  Never use raw Tailwind colors such as `emerald-500`. No CI gate
+  checks this rule yet. STA-210 adds one.
 - **Flags are outlined, not colored.** A flag, such as "Near Low" once
   prices exist (STA-281), uses the outline badge in `foreground` ink. It stands out by its border, and the
   accent stays reserved.

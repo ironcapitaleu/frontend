@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /**
  * A one-line text field: a 1 px `border` frame on the `card` surface. Focus
  * draws a solid `ring` frame, with no glow. The house `SearchBar` adds its
- * gradient around it.
+ * champagne ring around it.
  */
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
 	return (

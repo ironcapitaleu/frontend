@@ -3,6 +3,7 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { ApexMark } from "./apex-mark";
 import { type LogoFinish, resolveFinish } from "./finish";
+import { Wordmark } from "./wordmark";
 
 /**
  * How the mark and the name sit together:
@@ -15,7 +16,7 @@ export type LogoArrangement = "mark" | "stacked" | "inline";
 /**
  * How the mark moves:
  * - `none`: it stands still.
- * - `build`: the steps draw out, the pillars rise, then the roof closes. Once, on mount.
+ * - `build`: the steps draw out, the pillars rise, then the roof closes. It plays on each mount, so the caller limits it to once per visit.
  * - `hover`: the roof lifts, the pillars grow, and the steps settle while the mark or its link is hovered or focused.
  */
 export type LogoMotion = "none" | "build" | "hover";
@@ -35,12 +36,6 @@ export interface LogoProps
 	label?: string;
 }
 
-const WORDMARK_FINISH_CLASS: Readonly<Record<LogoFinish, string>> = {
-	metal: "apex-wordmark-metal",
-	flat: "text-brand-flat",
-	text: "",
-};
-
 const MOTION_CLASS: Readonly<Record<LogoMotion, string>> = {
 	none: "",
 	build: "apex-build",
@@ -54,6 +49,23 @@ const WORDMARK_SCALE: Readonly<
 	stacked: 0.3,
 	inline: 0.5,
 };
+
+/**
+ * Returns the space between the mark and the name, in pixels. The mark alone
+ * has no gap.
+ *
+ * @param arrangement - How the mark and the name sit together.
+ * @param size - The width of the mark, in pixels.
+ */
+export function arrangementGap(
+	arrangement: LogoArrangement,
+	size: number,
+): number | undefined {
+	if (arrangement === "mark") {
+		return undefined;
+	}
+	return Math.round(size * (arrangement === "stacked" ? 0.14 : 0.3));
+}
 
 /**
  * `Logo` is the Arkadic brand: the apex mark, alone or with the name ARKADIC.
@@ -76,9 +88,11 @@ export function Logo({
 	motion = "none",
 	label = "Arkadic",
 	className,
+	style,
 	...props
 }: LogoProps) {
 	const markFinish = resolveFinish(finish, size);
+	const gap = arrangementGap(arrangement, size);
 
 	return (
 		<span
@@ -91,12 +105,8 @@ export function Logo({
 				MOTION_CLASS[motion],
 				className,
 			)}
-			style={
-				arrangement === "mark"
-					? undefined
-					: { gap: Math.round(size * (arrangement === "stacked" ? 0.14 : 0.3)) }
-			}
 			{...props}
+			style={{ gap, ...style }}
 		>
 			<ApexMark
 				width={size}
@@ -104,17 +114,12 @@ export function Logo({
 				withSteps={arrangement !== "stacked"}
 			/>
 			{arrangement !== "mark" && (
-				<span
+				<Wordmark
 					aria-hidden="true"
-					className={cn(
-						"font-classic font-medium uppercase leading-none tracking-[0.18em]",
-						arrangement === "stacked" && "ps-[0.18em]",
-						WORDMARK_FINISH_CLASS[markFinish],
-					)}
+					finish={markFinish}
+					className={cn(arrangement === "stacked" && "ps-[0.18em]")}
 					style={{ fontSize: Math.round(size * WORDMARK_SCALE[arrangement]) }}
-				>
-					Arkadic
-				</span>
+				/>
 			)}
 		</span>
 	);

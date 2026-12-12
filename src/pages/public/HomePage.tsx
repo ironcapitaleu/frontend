@@ -1,26 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import HomeSearch from "@/components/HomeSearch";
-import { ApexMark } from "@/components/ui/logo";
+import { ApexMark, Wordmark } from "@/components/ui/logo";
 import { Text } from "@/components/ui/text";
-import {
-	isBuildInDue,
-	markBuildInPlayed,
-	sessionStorageOrNull,
-} from "@/lib/brand/buildIn";
+import { claimBuildIn, sessionStorageOrNull } from "@/lib/brand/buildIn";
 import { cn } from "@/lib/utils";
 
 /**
- * Reports whether the hero plays its build-in on this load. It plays once per
- * visit: the first load of a session plays it, and later loads stand still.
+ * Reports whether the hero plays its build-in on this mount. It plays once per
+ * visit, a visit being one tab: the first load plays it, later loads stand still.
  */
 function useBuildInOnce(): boolean {
-	const [due] = useState(() => isBuildInDue(sessionStorageOrNull()));
-
-	useEffect(() => {
-		markBuildInPlayed(sessionStorageOrNull());
-	}, []);
-
+	const [due] = useState(() => claimBuildIn(sessionStorageOrNull()));
 	return due;
 }
 
@@ -43,14 +34,13 @@ function HeroSection() {
 				)}
 			>
 				<ApexMark width={104} finish="metal" className="w-22 sm:w-26 h-auto" />
-				<span
+				<Wordmark
+					finish="metal"
 					className={cn(
-						"apex-wordmark-metal font-classic font-medium uppercase leading-none tracking-[0.18em] ps-[0.18em] text-4xl sm:text-5xl",
+						"ps-[0.18em] text-4xl sm:text-5xl",
 						rise("[animation-delay:700ms]"),
 					)}
-				>
-					Arkadic
-				</span>
+				/>
 			</h1>
 			<Text
 				font="sans"
