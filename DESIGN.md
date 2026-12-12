@@ -61,7 +61,9 @@ crisp, fast tool.
 
 `Logo` (`src/components/ui/logo`) draws the mark and the name, and
 `BrandLoader` (`src/components/ui/brand-loader`) draws the loading motion. Use
-them wherever the brand appears, and never a copy of the shape.
+them wherever the brand appears, and never a copy of the shape. The header,
+the login page and the favicon still show the black temple of the paragraph
+above.
 
 The apex mark is a roof over three pillars, standing on two steps. The middle
 pillar is pointed. The tops of the outer pillars and the ends of the steps are
