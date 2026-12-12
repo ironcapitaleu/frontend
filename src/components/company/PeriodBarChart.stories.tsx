@@ -678,10 +678,12 @@ export const StackedDataLosesPeriods: Story = {
 		/>
 	),
 	play: async ({ canvasElement }) => {
-		const fifthBarLeft = () =>
-			canvasElement.querySelector('[data-period="4"]')?.getBoundingClientRect()
-				.left ?? 0;
-		const leftBefore = fifthBarLeft();
+		const fifthBarLeft = () => {
+			const bar = canvasElement.querySelector('[data-period="4"]');
+			if (!bar) throw new Error("No bar for period 4");
+			return bar.getBoundingClientRect().left;
+		};
+		const leftBefore = await waitFor(fifthBarLeft);
 		within(canvasElement)
 			.getByRole("button", { name: "Latest five years" })
 			.click();
