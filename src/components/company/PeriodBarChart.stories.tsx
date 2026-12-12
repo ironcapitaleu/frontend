@@ -643,17 +643,68 @@ export const TapThenKeyboard: Story = {
 };
 
 /** Shows a chart with a button that keeps only its latest five periods. */
-function ChartThatLosesPeriods() {
-	const [data, setData] = useState(APPLE_REVENUE_AND_NET_INCOME);
+function ChartThatLosesPeriods({
+	start = APPLE_REVENUE_AND_NET_INCOME,
+	layout,
+	label = "Revenue and net income",
+}: {
+	readonly start?: ChartSeriesProps;
+	readonly layout?: "grouped" | "stacked";
+	readonly label?: string;
+}) {
+	const [data, setData] = useState(start);
 	return (
 		<div className="grid gap-2">
 			<button type="button" onClick={() => setData(latest(data, 5))}>
 				Latest five years
 			</button>
-			<PeriodBarChart {...data} label="Revenue and net income" />
+			<PeriodBarChart {...data} layout={layout} label={label} />
 		</div>
 	);
 }
+
+/**
+ * Play test: stacked bars lose periods, as when the Segments tab switches from
+ * the business segments to the products of a company with fewer years. The
+ * chart redraws the five periods that stay across the whole plot, so the
+ * fifth of them moves from the left half to the right end.
+ */
+export const StackedDataLosesPeriods: Story = {
+	render: () => (
+		<ChartThatLosesPeriods
+			start={APPLE_REVENUE_BY_SEGMENT}
+			layout="stacked"
+			label="Revenue by segment"
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const fifthBarLeft = () => {
+			const bar = canvasElement.querySelector('[data-period="4"]');
+			if (!bar) throw new Error("No bar for period 4");
+			return bar.getBoundingClientRect().left;
+		};
+		const leftBefore = await waitFor(fifthBarLeft);
+		within(canvasElement)
+			.getByRole("button", { name: "Latest five years" })
+			.click();
+		const expectedResult = { periods: 5, moved: true };
+
+		await waitFor(() => {
+			if (fifthBarLeft() <= leftBefore)
+				throw new Error("The bars still stand in the slots of 12 periods");
+		});
+		const result = {
+			periods: new Set(
+				[...canvasElement.querySelectorAll("[data-period]")].map((bar) =>
+					bar.getAttribute("data-period"),
+				),
+			).size,
+			moved: fifthBarLeft() > leftBefore,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
 
 /**
  * Play test: the data changes while the pointer rests on a bar of a period
