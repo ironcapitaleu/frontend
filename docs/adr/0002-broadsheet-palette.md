@@ -138,8 +138,7 @@ that belong together, and whether the five hues stay.
 | Date | 2026-12-12 |
 | Ticket | [STA-830](https://linear.app/state-machine/issue/STA-830/design-brand-foundation-designmd-adr-and-champagne-tokens) (accessed 2026-12-12) |
 
-**Reason.** The new brand mark is champagne metal ([ADR 0028](./0028-apex-brand-mark.md) once
-accepted). "Open Questions" above names a brand color as a reason to reopen the accent. A navy or
+**Reason.** The new brand mark is champagne metal ([ADR 0028](./0028-apex-brand-mark.md)). "Open Questions" above names a brand color as a reason to reopen the accent. A navy or
 periwinkle accent next to a champagne mark gives the page two brand colors. The lead chose the
 champagne accent on 2026-12-12 from three versions in section 17 of the prototype page
 ([Arkadic logo motion and color](https://claude.ai/artifact/1H4ddqTADd33Qhgsq7FkDS), accessed

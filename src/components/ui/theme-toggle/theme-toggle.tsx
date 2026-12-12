@@ -11,22 +11,24 @@ import {
 import { THEME_CHOICES, type ThemeChoice } from "@/lib/theme/theme";
 import { cn } from "@/lib/utils";
 
-/** One selectable theme, with the icon and label it renders. */
-interface ThemeOption {
-	value: ThemeChoice;
+/** The label and icon a theme choice renders. */
+interface ThemeLook {
 	label: string;
 	Icon: LucideIcon;
 }
 
 /** The label and icon of each choice. */
-const OPTION_BY_CHOICE: Readonly<Record<ThemeChoice, ThemeOption>> = {
-	dark: { value: "dark", label: "Dark", Icon: Moon },
-	light: { value: "light", label: "Light", Icon: Sun },
-	system: { value: "system", label: "System", Icon: Monitor },
+const LOOK_BY_CHOICE: Readonly<Record<ThemeChoice, ThemeLook>> = {
+	dark: { label: "Dark", Icon: Moon },
+	light: { label: "Light", Icon: Sun },
+	system: { label: "System", Icon: Monitor },
 };
 
 /** The options the menu lists, in the order of `THEME_CHOICES`. */
-const THEME_OPTIONS = THEME_CHOICES.map((choice) => OPTION_BY_CHOICE[choice]);
+const THEME_OPTIONS = THEME_CHOICES.map((choice) => ({
+	value: choice,
+	...LOOK_BY_CHOICE[choice],
+}));
 
 /** The props of {@link ThemeToggle}. */
 export interface ThemeToggleProps {
@@ -48,7 +50,7 @@ export interface ThemeToggleProps {
  * @param props - See {@link ThemeToggleProps}.
  */
 export function ThemeToggle({ value, onChange, className }: ThemeToggleProps) {
-	const active = OPTION_BY_CHOICE[value];
+	const active = LOOK_BY_CHOICE[value];
 	const ActiveIcon = active.Icon;
 
 	return (
