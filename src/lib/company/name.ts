@@ -55,7 +55,7 @@ const LINKING_WORDS = new Set([
  *   word, and to title case as the first word.
  * - A word of three letters or fewer keeps its capitals, such as `AES`, unless
  *   it is a common short word, such as `INC` or `OIL`.
- * - A word without a vowel keeps its capitals, such as `NCR`.
+ * - A word without a vowel keeps its capitals, such as `WSFS`.
  * - A word that starts with `MC` reads `Mc` and a capital, such as `McKesson`.
  * - A word that starts with one letter and an apostrophe takes a capital after
  *   it, such as `O'Donnell`. After a longer start, the letter stays lower
@@ -88,8 +88,9 @@ function readableWord(word: string, first: boolean): string {
 	) {
 		return word;
 	}
-	// Capitalises each part of the word, so COCA-COLA reads Coca-Cola and
-	// MACY'S reads Macy's: the letter after an apostrophe stays lower case.
+	// Capitalises each part of the word, so COCA-COLA reads Coca-Cola. The
+	// letter after an apostrophe stays lower case, such as Macy's, unless one
+	// letter comes before the apostrophe, such as O'Donnell.
 	return word
 		.toLowerCase()
 		.replace(
