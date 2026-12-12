@@ -472,6 +472,23 @@ card then fades the other series in every card.
 
 ---
 
+### Emails
+
+System emails cannot use the tokens, because email apps ignore CSS custom properties and
+`oklch()`. Their frame, `EmailFrame` in `src/emails/`, holds hex forms of the light theme and the
+brand colors:
+
+- A black band (`#0D0D0D`) with the champagne logo, and a 3px champagne line (`#C8B189`) under it.
+- A white body with a Playfair title at 26px, Inter text at 14px, and a note at 12px.
+- The 6-digit sign-in code in a monospace face at 30px, on a field of the page color.
+- One deep champagne button (`#8E7246`) with white text, at a contrast above 4.5:1.
+- A footer at 11px, signed with the small deep champagne mark.
+
+Email apps do not show SVG or gradients, so the logo and the mark are PNG files in
+`public/email/`. `public/email/OFL.txt` holds the license of the Playfair font that the emails load. Each new system email passes its texts to `EmailFrame`. `npm run emails:export`
+writes the HTML for the Supabase dashboard. [ADR 0030](docs/adr/0030-react-email-for-auth-emails.md)
+records why the emails use React Email.
+
 ## 4. Shape & elevation
 
 The page is composed like a printed page: **rules and whitespace separate,
