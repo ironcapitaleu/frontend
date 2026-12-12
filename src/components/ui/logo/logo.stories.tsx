@@ -136,7 +136,7 @@ export const HoverInLink: Story = {
 // ==========================================
 
 /**
- * Play test: the logo is one image named by its label, so the name is not read twice.
+ * Play test: the logo is one image named by its label.
  */
 export const ReadsAsOneImage: Story = {
 	args: { arrangement: "inline", size: 48 },

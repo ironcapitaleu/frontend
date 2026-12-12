@@ -7,7 +7,7 @@ import { BrandLoader } from ".";
  * The `Brand Loader` is the loader of a page or a section: the apex mark in
  * the theme's metal, its pillars rising and falling one after another while
  * the roof and the steps pulse. Under reduced motion the mark stands still.
- * A small inline wait keeps the `Spinner`.
+ * A small inline wait uses the `Spinner`.
  */
 const meta: Meta<typeof BrandLoader> = {
 	title: "Components/Brand Loader",
@@ -56,8 +56,8 @@ export const AnnouncesItsLabel: Story = {
 
 		const expectedResult = "Loading the company";
 
-		const result = canvas.getByRole("status").getAttribute("aria-label");
+		const result = canvas.getByRole("status", { name: "Loading the company" });
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toHaveAccessibleName(expectedResult);
 	},
 };

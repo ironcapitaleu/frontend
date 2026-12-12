@@ -34,7 +34,8 @@ const FILL_BY_FINISH: Readonly<Record<Exclude<LogoFinish, "metal">, string>> = {
  *
  * The metal finish fills the mark with a diagonal gradient of the
  * `--brand-metal-*` tokens, which follow the theme. Each mark owns its own
- * gradient id, so many marks on one page do not clash.
+ * gradient id, so many marks on one page do not clash. The SVG does not clip
+ * to its view box, so the hover motion can move a part past its edge.
  */
 export function ApexMark({
 	width,
@@ -61,7 +62,7 @@ export function ApexMark({
 			width={width}
 			height={height}
 			fill={fill}
-			className={cn("apex-mark shrink-0", className)}
+			className={cn("apex-mark shrink-0 overflow-visible", className)}
 			{...props}
 		>
 			{finish === "metal" && (

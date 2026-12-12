@@ -524,7 +524,8 @@
 	transform-origin: bottom;
 }
 
-/* The name in the metal of the mark. */
+/* The name in the metal of the mark. The stops repeat METAL_STOP_OFFSETS in
+   src/components/ui/logo/geometry.ts. */
 .apex-wordmark-metal {
 	background-image: linear-gradient(
 		135deg,
