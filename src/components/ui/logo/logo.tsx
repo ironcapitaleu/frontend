@@ -3,6 +3,7 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { ApexMark } from "./apex-mark";
 import { type LogoFinish, resolveFinish } from "./finish";
+import { Wordmark } from "./wordmark";
 
 /**
  * How the mark and the name sit together:
@@ -34,12 +35,6 @@ export interface LogoProps
 	/** The accessible name of the logo. Defaults to `"Arkadic"`. */
 	label?: string;
 }
-
-const WORDMARK_FINISH_CLASS: Readonly<Record<LogoFinish, string>> = {
-	metal: "apex-wordmark-metal",
-	flat: "text-brand-flat",
-	text: "",
-};
 
 const MOTION_CLASS: Readonly<Record<LogoMotion, string>> = {
 	none: "",
@@ -119,17 +114,12 @@ export function Logo({
 				withSteps={arrangement !== "stacked"}
 			/>
 			{arrangement !== "mark" && (
-				<span
+				<Wordmark
 					aria-hidden="true"
-					className={cn(
-						"font-classic font-medium uppercase leading-none tracking-[0.18em]",
-						arrangement === "stacked" && "ps-[0.18em]",
-						WORDMARK_FINISH_CLASS[markFinish],
-					)}
+					finish={markFinish}
+					className={cn(arrangement === "stacked" && "ps-[0.18em]")}
 					style={{ fontSize: Math.round(size * WORDMARK_SCALE[arrangement]) }}
-				>
-					Arkadic
-				</span>
+				/>
 			)}
 		</span>
 	);

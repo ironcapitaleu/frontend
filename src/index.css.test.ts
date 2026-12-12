@@ -17,7 +17,10 @@ import { describe, expect, it } from "vitest";
  *   apart from a plain one,
  * - `destructive` text reaches 4.5:1 on `popover`, and on each tinted fill a
  *   component lays under it (`bg-destructive/5`), blended over the surface the
- *   component sits on, as the browser blends it.
+ *   component sits on, as the browser blends it,
+ * - the resting ring of the `SearchBar` reaches 3:1 on `background`, at the
+ *   opacity it has in each theme,
+ * - the two fills of the favicon stay within ΔE 2 of the flat metal tokens.
  *
  * ΔE is the distance in OKLab, times 100. Color-blind vision is simulated with
  * the Machado, Oliveira and Fernandes (2009) matrices at severity 1.0.
@@ -194,6 +197,103 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 		);
 	},
 );
+
+const SEARCH_BAR = readFileSync("src/components/SearchBar.tsx", "utf8");
+/** The classes of the resting `SearchBar` ring, the element that paints `bg-brand-flat`. */
+function searchRingClasses(source: string): string[] {
+	const classes = [...source.matchAll(/className="([^"]*)"/g)]
+		.map((match) => match[1].split(/\s+/))
+		.find((list) => list.includes("bg-brand-flat"));
+	if (!classes)
+		throw new Error("[MissingClass] No element paints bg-brand-flat");
+	const unread = classes.find(
+		(name) => /(^|:)opacity-/.test(name) && !/^(dark:)?opacity-\d+$/.test(name),
+	);
+	if (unread)
+		throw new Error(
+			`[UnexpectedClass] The ring opacity is not in the opacity-NN form, Input: '${unread}'`,
+		);
+	return classes;
+}
+
+/** The opacity that the `opacity-NN` class with the given prefix sets, or null if the list has none. */
+function opacityIn(
+	classes: readonly string[],
+	prefix: "" | "dark:",
+): number | null {
+	const value = classes
+		.map((name) => new RegExp(`^${prefix}opacity-(\\d+)$`).exec(name)?.[1])
+		.find((match) => match !== undefined);
+	return value === undefined ? null : Number(value) / 100;
+}
+
+const SEARCH_RING = searchRingClasses(SEARCH_BAR);
+/** The opacity of the resting `SearchBar` ring in each theme, read from its classes. */
+const SEARCH_RING_ALPHA = {
+	light: opacityIn(SEARCH_RING, "") ?? 1,
+	dark: opacityIn(SEARCH_RING, "dark:") ?? opacityIn(SEARCH_RING, "") ?? 1,
+} as const;
+
+/** The token that `--brand-flat` points at in a theme block. */
+function brandFlatIn(block: string): string {
+	const name = /--brand-flat:\s*var\(--([\w-]+)\)/.exec(block)?.[1];
+	if (!name) throw new Error("[MissingToken] No --brand-flat: var(--…)");
+	return name;
+}
+
+describe("search ring", () => {
+	it.each([
+		["light", brandFlatIn(blockAfter(":root {"))],
+		["dark", brandFlatIn(blockAfter(".dark {"))],
+	] as const)(
+		"should reach 3:1 when the resting ring sits on the %s background",
+		(theme, flat) => {
+			const surface = THEMES[theme].get("background");
+			const ring = THEMES.light.get(flat);
+			if (!surface || !ring) throw new Error(`[MissingToken] No --${flat}`);
+
+			const expectedResult = 3;
+
+			const result = contrast(
+				blend(ring, surface, SEARCH_RING_ALPHA[theme]),
+				surface,
+			);
+
+			expect(result).toBeGreaterThanOrEqual(expectedResult);
+		},
+	);
+});
+
+describe("favicon", () => {
+	const svg = readFileSync("public/icon.svg", "utf8");
+	const [light, dark] = [...svg.matchAll(/fill:(#[0-9A-Fa-f]{6})/g)].map(
+		([, hex]) => linearFromHex(hex),
+	);
+
+	it.each([
+		["light", () => light, "champagne-deep-flat"],
+		["dark", () => dark, "champagne-flat"],
+	] as const)(
+		"should match the flat metal token when the browser is %s",
+		(_theme, favicon, token) => {
+			const value = THEMES.light.get(token);
+			if (!value) throw new Error(`[MissingToken] No --${token}`);
+
+			const expectedResult = 2;
+
+			const result = deltaE(favicon(), value);
+
+			expect(result).toBeLessThan(expectedResult);
+		},
+	);
+});
+
+/** Converts a `#RRGGBB` color to linear sRGB. */
+function linearFromHex(hex: string): Linear {
+	const channel = (start: number) =>
+		decode(Number.parseInt(hex.slice(start, start + 2), 16) / 255);
+	return [channel(1), channel(3), channel(5)];
+}
 
 describe("destructive fills", () => {
 	it("should list the surfaces of every source file that tints a fill with destructive", () => {
