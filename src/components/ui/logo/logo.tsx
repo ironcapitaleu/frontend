@@ -62,7 +62,7 @@ const WORDMARK_SCALE: Readonly<
  * @param arrangement - How the mark and the name sit together.
  * @param size - The width of the mark, in pixels.
  */
-export function arrangementGap(
+function arrangementGap(
 	arrangement: LogoArrangement,
 	size: number,
 ): number | undefined {
