@@ -646,9 +646,11 @@ export const TapThenKeyboard: Story = {
 function ChartThatLosesPeriods({
 	start = APPLE_REVENUE_AND_NET_INCOME,
 	layout,
+	label = "Revenue and net income",
 }: {
 	readonly start?: ChartSeriesProps;
 	readonly layout?: "grouped" | "stacked";
+	readonly label?: string;
 }) {
 	const [data, setData] = useState(start);
 	return (
@@ -656,11 +658,7 @@ function ChartThatLosesPeriods({
 			<button type="button" onClick={() => setData(latest(data, 5))}>
 				Latest five years
 			</button>
-			<PeriodBarChart
-				{...data}
-				layout={layout}
-				label="Revenue and net income"
-			/>
+			<PeriodBarChart {...data} layout={layout} label={label} />
 		</div>
 	);
 }
@@ -668,28 +666,41 @@ function ChartThatLosesPeriods({
 /**
  * Play test: stacked bars lose periods, as when the Segments tab switches from
  * the business segments to the products of a company with fewer years. The
- * chart draws the five periods that stay.
+ * chart redraws the five periods that stay across the whole plot, so the
+ * fifth of them moves from the left half to the right end.
  */
 export const StackedDataLosesPeriods: Story = {
 	render: () => (
-		<ChartThatLosesPeriods start={APPLE_REVENUE_BY_SEGMENT} layout="stacked" />
+		<ChartThatLosesPeriods
+			start={APPLE_REVENUE_BY_SEGMENT}
+			layout="stacked"
+			label="Revenue by segment"
+		/>
 	),
 	play: async ({ canvasElement }) => {
+		const fifthBarLeft = () =>
+			canvasElement.querySelector('[data-period="4"]')?.getBoundingClientRect()
+				.left ?? 0;
+		const leftBefore = fifthBarLeft();
 		within(canvasElement)
 			.getByRole("button", { name: "Latest five years" })
 			.click();
-		const expectedResult = 5;
+		const expectedResult = { periods: 5, moved: true };
 
 		await waitFor(() => {
-			if (canvasElement.querySelector('[data-period="5"]')) throw new Error();
+			if (fifthBarLeft() <= leftBefore)
+				throw new Error("The bars still stand in the slots of 12 periods");
 		});
-		const result = new Set(
-			[...canvasElement.querySelectorAll("[data-period]")].map((bar) =>
-				bar.getAttribute("data-period"),
-			),
-		).size;
+		const result = {
+			periods: new Set(
+				[...canvasElement.querySelectorAll("[data-period]")].map((bar) =>
+					bar.getAttribute("data-period"),
+				),
+			).size,
+			moved: fifthBarLeft() > leftBefore,
+		};
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
