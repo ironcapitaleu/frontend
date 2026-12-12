@@ -326,7 +326,7 @@
 	background-size: 300% 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
-	.group:focus-within .bg-brand-flow {
+	.group\/search:focus-within .bg-brand-flow {
 		animation: brand-flow 7s linear infinite;
 	}
 }

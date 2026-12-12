@@ -17,7 +17,10 @@ import { describe, expect, it } from "vitest";
  *   apart from a plain one,
  * - `destructive` text reaches 4.5:1 on `popover`, and on each tinted fill a
  *   component lays under it (`bg-destructive/5`), blended over the surface the
- *   component sits on, as the browser blends it.
+ *   component sits on, as the browser blends it,
+ * - the resting ring of the `SearchBar` reaches 3:1 on `background`, at the
+ *   opacity it has in each theme,
+ * - the two fills of the favicon stay within ΔE 2 of the flat metal tokens.
  *
  * ΔE is the distance in OKLab, times 100. Color-blind vision is simulated with
  * the Machado, Oliveira and Fernandes (2009) matrices at severity 1.0.
@@ -194,6 +197,63 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 		);
 	},
 );
+
+/** The opacity of the resting `SearchBar` ring in each theme. */
+const SEARCH_RING_ALPHA = { light: 1, dark: 0.7 } as const;
+
+describe("search ring", () => {
+	it.each([
+		["light", "champagne-deep-flat"],
+		["dark", "champagne-flat"],
+	] as const)(
+		"should reach 3:1 when the resting ring sits on the %s background",
+		(theme, flat) => {
+			const surface = THEMES[theme].get("background");
+			const ring = THEMES.light.get(flat);
+			if (!surface || !ring) throw new Error(`[MissingToken] No --${flat}`);
+
+			const expectedResult = 3;
+
+			const result = contrast(
+				blend(ring, surface, SEARCH_RING_ALPHA[theme]),
+				surface,
+			);
+
+			expect(result).toBeGreaterThanOrEqual(expectedResult);
+		},
+	);
+});
+
+describe("favicon", () => {
+	const svg = readFileSync("public/icon.svg", "utf8");
+	const [light, dark] = [...svg.matchAll(/fill:(#[0-9A-Fa-f]{6})/g)].map(
+		([, hex]) => linearFromHex(hex),
+	);
+
+	it.each([
+		["light", () => light, "champagne-deep-flat"],
+		["dark", () => dark, "champagne-flat"],
+	] as const)(
+		"should match the flat metal token when the browser is %s",
+		(_theme, favicon, token) => {
+			const value = THEMES.light.get(token);
+			if (!value) throw new Error(`[MissingToken] No --${token}`);
+
+			const expectedResult = 2;
+
+			const result = deltaE(favicon(), value);
+
+			expect(result).toBeLessThan(expectedResult);
+		},
+	);
+});
+
+/** Converts a `#RRGGBB` color to linear sRGB. */
+function linearFromHex(hex: string): Linear {
+	const channel = (start: number) =>
+		decode(Number.parseInt(hex.slice(start, start + 2), 16) / 255);
+	return [channel(1), channel(3), channel(5)];
+}
 
 describe("destructive fills", () => {
 	it("should list the surfaces of every source file that tints a fill with destructive", () => {

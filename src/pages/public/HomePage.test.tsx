@@ -1,9 +1,39 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { render, screen } from "../../test/render";
+import { BUILD_IN_PLAYED_KEY } from "../../lib/brand/buildIn";
 import HomePage from "./HomePage";
 
 describe("HomePage", () => {
+	beforeEach(() => {
+		sessionStorage.clear();
+	});
+
+	it("should build in the mark when the visit has not played it", () => {
+		render(<HomePage />);
+
+		const expectedResult = true;
+
+		const result = screen
+			.getByRole("heading", { level: 1 })
+			.classList.contains("apex-build");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should not build in the mark when the visit already played it", () => {
+		sessionStorage.setItem(BUILD_IN_PLAYED_KEY, "1");
+		render(<HomePage />);
+
+		const expectedResult = false;
+
+		const result = screen
+			.getByRole("heading", { level: 1 })
+			.classList.contains("apex-build");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should render the brand heading", () => {
 		render(<HomePage />);
 

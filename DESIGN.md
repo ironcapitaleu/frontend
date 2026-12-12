@@ -818,8 +818,8 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
   shares and net debt stay in `foreground` ink with their sign, because
   a color on them reads as a judgment. The strip of medians and the phone
   cards follow the same rule. A flat value (0.0%) is neutral.
-  Never use raw Tailwind colors such as `emerald-500`. This rule is
-  documentation only for now. STA-210 adds a CI gate.
+  Never use raw Tailwind colors such as `emerald-500`. No CI gate
+  checks this rule yet. STA-210 adds one.
 - **Flags are outlined, not colored.** A flag, such as "Near Low" once
   prices exist (STA-281), uses the outline badge in `foreground` ink. It stands out by its border, and the
   accent stays reserved.

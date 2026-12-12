@@ -5,32 +5,24 @@ export const BUILD_IN_PLAYED_KEY = "arkadic-build-in-played";
 export type BuildInStorage = Pick<Storage, "getItem" | "setItem">;
 
 /**
- * Reports whether the build-in of the mark still has to play in this visit.
- * A visit is one browser session. When storage throws, the mark stands still,
- * so a blocked storage never replays the build-in on each load.
+ * Reports whether the build-in of the mark plays on this load, and records
+ * that it played. It plays on the first load of a visit. A visit is one tab,
+ * from the first load until the tab closes. When storage cannot hold the
+ * record, the mark stands still, so a full or blocked storage never replays
+ * the build-in on each load.
  *
  * @param storage - The session storage, or `null` where there is none.
- * @returns `true` when no build-in has played in this visit.
+ * @returns `true` on the first load of a visit whose storage records it.
  */
-export function isBuildInDue(storage: BuildInStorage | null): boolean {
+export function claimBuildIn(storage: BuildInStorage | null): boolean {
 	try {
-		return storage !== null && storage.getItem(BUILD_IN_PLAYED_KEY) === null;
+		if (storage === null || storage.getItem(BUILD_IN_PLAYED_KEY) !== null) {
+			return false;
+		}
+		storage.setItem(BUILD_IN_PLAYED_KEY, "1");
+		return true;
 	} catch {
 		return false;
-	}
-}
-
-/**
- * Records that the build-in played in this visit. A storage that throws
- * records nothing.
- *
- * @param storage - The session storage, or `null` where there is none.
- */
-export function markBuildInPlayed(storage: BuildInStorage | null): void {
-	try {
-		storage?.setItem(BUILD_IN_PLAYED_KEY, "1");
-	} catch {
-		/* A blocked storage keeps no record, and the next check reads it as not due. */
 	}
 }
 
