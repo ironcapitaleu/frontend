@@ -56,7 +56,7 @@ export const AnnouncesItsLabel: Story = {
 
 		const expectedResult = "Loading the company";
 
-		const result = canvas.getByRole("status", { name: "Loading the company" });
+		const result = canvas.getByRole("status");
 
 		await expect(result).toHaveAccessibleName(expectedResult);
 	},

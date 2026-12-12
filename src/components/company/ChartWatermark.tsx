@@ -19,7 +19,7 @@ export interface ChartWatermarkProps {
  * Marks a chart as Arkadic's, so a shared or cropped picture of it still
  * names its origin. A strip under the chart holds the logo, the source and
  * the link. The mark beside the name sits large over the middle of the chart,
- * in the text color at low opacity, so a crop of any part keeps a piece of it.
+ * in the text color at low opacity, so a crop through the middle of the chart keeps a piece of it.
  *
  * @param props - See {@link ChartWatermarkProps}.
  */
@@ -30,16 +30,18 @@ export function ChartWatermark({
 	className,
 }: ChartWatermarkProps) {
 	return (
-		<figure className={cn("relative overflow-hidden", className)}>
-			{children}
-			<div
-				aria-hidden="true"
-				className="pointer-events-none absolute inset-0 z-1 flex items-center justify-center text-foreground opacity-9 dark:opacity-13"
-			>
-				<Logo arrangement="inline" finish="text" size={96} />
+		<figure className={cn("overflow-hidden", className)}>
+			<div className="relative">
+				{children}
+				<div
+					aria-hidden="true"
+					className="pointer-events-none absolute inset-0 z-1 flex items-center justify-center text-foreground opacity-9 dark:opacity-13"
+				>
+					<Logo arrangement="inline" finish="text" size={96} />
+				</div>
 			</div>
 			<figcaption className="mt-1.5 flex items-center justify-between gap-4 border-t border-border pt-2.5">
-				<Logo arrangement="inline" size={18} />
+				<Logo arrangement="inline" size={28} />
 				<span className="text-xs text-muted-foreground">
 					Source: {source} · {link}
 				</span>

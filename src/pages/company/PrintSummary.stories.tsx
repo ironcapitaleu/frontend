@@ -65,7 +65,7 @@ const meta: Meta<typeof PrintSummary> = {
 				<CompanyGatewayProvider gateway={gateway}>
 					<MemoryRouter initialEntries={["/companies/MRDN"]}>
 						<Routes>
-							<Route element={<Layout />}>
+							<Route element={<Layout errorFallback={() => null} />}>
 								<Route path="/companies/:symbol" element={<Story />} />
 							</Route>
 						</Routes>

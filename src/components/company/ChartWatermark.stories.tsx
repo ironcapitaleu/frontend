@@ -30,8 +30,8 @@ function ExampleChart() {
 /**
  * The `ChartWatermark` marks a chart as Arkadic's. A strip under the chart
  * holds the logo, the source and the link. The mark beside the name sits
- * large over the chart in the text color at low opacity, so a crop of any
- * part keeps a piece of it. Switch the theme in the toolbar for dark and light.
+ * large over the chart in the text color at low opacity, so a crop through
+ * the middle of the chart keeps a piece of it. Switch the theme in the toolbar for dark and light.
  */
 const meta: Meta<typeof ChartWatermark> = {
 	title: "Company/ChartWatermark",

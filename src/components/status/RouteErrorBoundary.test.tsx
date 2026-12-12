@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { render, screen } from "../../test/render";
@@ -9,11 +10,20 @@ function BrokenPage(): never {
 	throw new Error("broken");
 }
 
+/** Whether {@link FlakyPage} throws on its next render. */
+const flaky = { broken: true };
+
+/** A page that throws while `flaky.broken` holds. */
+function FlakyPage() {
+	if (flaky.broken) throw new Error("broken");
+	return <p>Page</p>;
+}
+
 /** Renders the boundary around a page, with a fallback that offers a retry. */
-function renderBoundary(page: ReactNode, resetKey = "/a") {
+function renderBoundary(page: ReactNode, path = "/a") {
 	return render(
 		<RouteErrorBoundary
-			resetKey={resetKey}
+			path={path}
 			fallback={(retry) => (
 				<button type="button" onClick={retry}>
 					Fallback
@@ -69,6 +79,20 @@ describe("RouteErrorBoundary", () => {
 		expect(result).toEqual([expectedResult]);
 	});
 
+	it("should show the page again when retry is pressed after the error clears", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		flaky.broken = true;
+		renderBoundary(<FlakyPage />);
+		flaky.broken = false;
+
+		const expectedResult = "Page";
+
+		await userEvent.click(screen.getByRole("button", { name: "Fallback" }));
+		const result = screen.getByText("Page");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
 	it("should show the page again when the route changes after an error", () => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		const { rerender } = renderBoundary(<BrokenPage />, "/a");
@@ -76,7 +100,7 @@ describe("RouteErrorBoundary", () => {
 		const expectedResult = "Other page";
 
 		rerender(
-			<RouteErrorBoundary resetKey="/b" fallback={() => <p>Fallback</p>}>
+			<RouteErrorBoundary path="/b" fallback={() => <p>Fallback</p>}>
 				<p>Other page</p>
 			</RouteErrorBoundary>,
 		);

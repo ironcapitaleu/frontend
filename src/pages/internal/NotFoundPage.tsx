@@ -7,7 +7,7 @@ function NotFoundPage() {
 			mark="missing"
 			code="404"
 			title="This page is not here"
-			text="The link may be old, or the address has a typo."
+			text="Check the address, or follow a link below."
 		/>
 	);
 }

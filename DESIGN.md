@@ -59,9 +59,11 @@ crisp, fast tool.
 
 ### The brand mark
 
-`Logo` (`src/components/ui/logo`) draws the mark and the name, and
-`BrandLoader` (`src/components/ui/brand-loader`) draws the loading motion. Use
-them wherever the brand appears, and never a copy of the shape.
+`Logo` (`src/components/ui/logo`) draws the mark and the name. Where a layout
+places the two itself, as the home hero does, it uses `ApexMark` and
+`Wordmark` from the same folder. `BrandLoader` (`src/components/ui/brand-loader`)
+draws the loading motion. Use these wherever the brand appears, and never a
+copy of the shape.
 
 The apex mark is a roof over three pillars, standing on two steps. The middle
 pillar is pointed. The tops of the outer pillars and the ends of the steps are
@@ -112,8 +114,8 @@ least 120 px wide.
   stay.
 - **Chart watermark:** `ChartWatermark` puts a strip under a chart with the
   logo, the source and the link, and the mark beside the name large over the
-  chart, in the text color at 9 % opacity on light and 13 % on dark. A crop of
-  any part of the chart keeps a piece of the mark.
+  chart, in the text color at 9 % opacity on light and 13 % on dark. A crop
+  through the middle of the chart keeps a piece of the mark.
 
 - **Slides:** the layouts in `src/components/slides` are 16:9 frames that
   size their text in `cqw`, so a slide reads the same at any width. Slides are
