@@ -253,6 +253,15 @@
 		@apply font-serif text-18;
 	}
 
+	/* Inter's contextual alternates move a glyph to suit the next one. In a
+	   field the text moves while the visitor types: a trailing "@" sits higher
+	   and drops when the next letter follows. Fields keep each glyph where it
+	   first lands. */
+	input,
+	textarea {
+		font-variant-ligatures: no-contextual;
+	}
+
 	p {
 		@apply font-sans-serif text-18;
 		line-height: 1.6; /* 1.6 times the font size. Improves readability by increasing line height. */

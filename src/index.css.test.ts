@@ -502,3 +502,16 @@ describe("logo hover", () => {
 		expect(result).toEqual(expectedResult);
 	});
 });
+
+describe("text fields", () => {
+	it("should disable contextual alternates when the text sits in an input or a textarea", () => {
+		const expectedResult = true;
+
+		const result =
+			/input,\s*textarea\s*\{\s*font-variant-ligatures: no-contextual;/.test(
+				CSS.replace(/\/\*[\s\S]*?\*\//g, ""),
+			);
+
+		expect(result).toBe(expectedResult);
+	});
+});
