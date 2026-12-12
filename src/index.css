@@ -310,22 +310,34 @@
 	transform: var(--toast-close-button-transform) scale(0.92);
 }
 
-/* Custom animation for the AI glowing border effect */
-@keyframes gradient-flow {
-	0% {
-		background-position: 0% 50%;
-	}
-	50% {
-		background-position: 100% 50%;
-	}
-	100% {
-		background-position: 0% 50%;
+/* The flowing metal of the brand for the `SearchBar` ring and glow. It moves
+   only while the field has focus and the visitor allows motion. */
+.bg-brand-flow {
+	background-image: linear-gradient(
+		90deg,
+		var(--brand-metal-5),
+		var(--brand-metal-1),
+		var(--brand-metal-3),
+		var(--brand-metal-4),
+		var(--brand-metal-2),
+		var(--brand-metal-1),
+		var(--brand-metal-5)
+	);
+	background-size: 300% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.group\/search:focus-within .bg-brand-flow {
+		animation: brand-flow 7s linear infinite;
 	}
 }
 
-.animate-gradient-flow {
-	animation: gradient-flow 4s ease infinite;
-	background-size: 200% 200%;
+@keyframes brand-flow {
+	from {
+		background-position: 0% 50%;
+	}
+	to {
+		background-position: 300% 50%;
+	}
 }
 
 @keyframes border-draw {
@@ -512,6 +524,18 @@
 	transform-origin: bottom;
 }
 
+/* The 404 page: the middle pillar is missing. */
+.apex-missing .apex-p2 {
+	opacity: 0;
+}
+
+/* The error page: the roof has slipped off the pillars. */
+.apex-slipped .apex-roof {
+	transform-box: view-box;
+	transform-origin: 68px 60px;
+	transform: translate(9px, -7px) rotate(9deg);
+}
+
 /* The name in the metal of the mark. The stops repeat METAL_STOP_OFFSETS in
    src/components/ui/logo/geometry.ts. */
 .apex-wordmark-metal {
@@ -649,5 +673,23 @@
 	}
 	50% {
 		opacity: 1;
+	}
+}
+
+/* The text of the home hero rises in after the build-in of the mark. */
+@media (prefers-reduced-motion: no-preference) {
+	.apex-rise {
+		animation: apex-rise 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	}
+}
+
+@keyframes apex-rise {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
 	}
 }

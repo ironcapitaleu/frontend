@@ -6,3 +6,4 @@ export {
 	type LogoMotion,
 	type LogoProps,
 } from "./logo";
+export { Wordmark, type WordmarkProps } from "./wordmark";
