@@ -524,6 +524,18 @@
 	transform-origin: bottom;
 }
 
+/* The 404 page: the middle pillar is missing. */
+.apex-missing .apex-p2 {
+	opacity: 0;
+}
+
+/* The error page: the roof has slipped off the pillars. */
+.apex-slipped .apex-roof {
+	transform-box: view-box;
+	transform-origin: 68px 60px;
+	transform: translate(9px, -7px) rotate(9deg);
+}
+
 /* The name in the metal of the mark. */
 .apex-wordmark-metal {
 	background-image: linear-gradient(
