@@ -400,6 +400,7 @@ brand colors:
 
 - a black band (`#0D0D0D`) with the champagne logo, and a 3px champagne line (`#C8B189`) under it;
 - a white body with a Playfair title at 26px, Inter text at 14px, and small text at 12px;
+- the 6-digit sign-in code in Roboto Mono at 30px, on a field of the page color;
 - one deep champagne button (`#8E7246`) with white text, which holds a contrast above 4.5:1;
 - a footer signed with the small deep champagne mark.
 

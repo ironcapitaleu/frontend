@@ -15,7 +15,7 @@
 		"lint:fix": "biome lint --write",
 		"test:dev": "vitest --project unit",
 		"test:ci": "vitest run --project unit --reporter=dot --coverage",
-		"typing:check": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+		"typing:check": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
 		"security:check": "npm audit --audit-level=high",
 		"security:fix": "npm audit fix --force",
 		"storybook": "storybook dev -p 6006",
@@ -25,7 +25,7 @@
 		"test:storybook": "vitest --run --project storybook",
 		"check:stories": "node scripts/check-stories.mjs",
 		"check:coverage-doc": "node scripts/check-coverage-doc.mjs",
-		"emails:export": "tsx --tsconfig tsconfig.app.json scripts/export-emails.tsx",
+		"emails:export": "tsx --tsconfig tsconfig.scripts.json scripts/export-emails.tsx",
 		"preview": "vite preview"
 	},
 	"dependencies": {

@@ -3,11 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { render } from "@react-email/render";
 import { expect, waitFor, within } from "storybook/test";
 
-import {
-	ConfirmSignUpEmail,
-	MagicLinkEmail,
-	ResetPasswordEmail,
-} from "./authEmails";
+import { ConfirmSignUpEmail, MagicLinkEmail } from "./authEmails";
 
 /** The rendered HTML of one email, as an email app receives it. */
 interface EmailPreviewProps {
@@ -23,12 +19,15 @@ const EmailPreview = ({ title, html }: EmailPreviewProps): ReactElement => (
 	/>
 );
 
-const STORYBOOK_EXAMPLE_URL = "https://arkadic.com/auth/confirm?token=example";
+const STORYBOOK_EXAMPLE_URL =
+	"https://arkadic.com/auth/confirm?token_hash=example&type=email";
+const STORYBOOK_EXAMPLE_CODE = "482913";
 
 /**
  * Each story renders an email to HTML and shows it in a frame, as an email app
  * shows it. The pictures come from `public/email/`. The button opens an example
- * address, where the exported file holds the Supabase template variable.
+ * address and shows an example code, where the exported file holds the Supabase
+ * template variables.
  */
 const meta: Meta<typeof EmailPreview> = {
 	title: "Emails/Auth",
@@ -48,12 +47,16 @@ const loadEmail = (title: string, element: ReactElement) => async () => ({
 	html: await render(element),
 });
 
-/** The email that confirms the address of a new account. */
+/** The email that Supabase sends to an address with no account yet. */
 export const ConfirmSignUp: Story = {
 	loaders: [
 		loadEmail(
 			"Confirm sign-up email",
-			<ConfirmSignUpEmail actionUrl={STORYBOOK_EXAMPLE_URL} assetOrigin="" />,
+			<ConfirmSignUpEmail
+				code={STORYBOOK_EXAMPLE_CODE}
+				actionUrl={STORYBOOK_EXAMPLE_URL}
+				assetOrigin=""
+			/>,
 		),
 	],
 	play: async ({ canvasElement }) => {
@@ -65,27 +68,21 @@ export const ConfirmSignUp: Story = {
 				frame.contentDocument?.querySelector(
 					`a[href="${STORYBOOK_EXAMPLE_URL}"]`,
 				)?.textContent,
-			).toBe("Confirm email"),
+			).toBe("Create my account"),
 		);
 	},
 };
 
-/** The email that signs a person in without a password. */
+/** The email that Supabase sends to an address that has an account. */
 export const MagicLink: Story = {
 	loaders: [
 		loadEmail(
 			"Magic link email",
-			<MagicLinkEmail actionUrl={STORYBOOK_EXAMPLE_URL} assetOrigin="" />,
-		),
-	],
-};
-
-/** The email that opens the form for a new password. */
-export const ResetPassword: Story = {
-	loaders: [
-		loadEmail(
-			"Reset password email",
-			<ResetPasswordEmail actionUrl={STORYBOOK_EXAMPLE_URL} assetOrigin="" />,
+			<MagicLinkEmail
+				code={STORYBOOK_EXAMPLE_CODE}
+				actionUrl={STORYBOOK_EXAMPLE_URL}
+				assetOrigin=""
+			/>,
 		),
 	],
 };

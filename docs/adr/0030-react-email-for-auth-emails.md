@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-12 ([STA-834 comment `2e6ea43f`](https://linear.app/state-machine/issue/STA-834#comment-2e6ea43f), accessed 2026-12-12) |
+| Status | Accepted by the project lead on 2026-12-12 ([STA-834 comment `2e6ea43f`](https://linear.app/state-machine/issue/STA-834#comment-2e6ea43f), accessed 2026-12-12). Amendment 1: Proposed. The project lead confirms |
 | Date | 2026-12-12 |
 | Deciders | The project lead |
 | Ticket | [STA-834](https://linear.app/state-machine/issue/STA-834) (accessed 2026-12-12) |
@@ -31,6 +31,31 @@ the export step that fills the Supabase dashboard.
    into the dashboard.
 3. **React Email is a development dependency.** The app never imports `src/emails/`, so the app
    bundle does not hold it.
+
+## Amendment 1: Two Emails With the Code and the App Link
+
+Date: 2026-12-12.
+
+**Reason.** The Context names three emails and `{{ .ConfirmationURL }}`. The app signs in only with
+`signInWithOtp` and has no password. Supabase sends the confirm sign-up template to a new address
+and the magic link template to a known one. The sign-in page asks for the 6-digit code, and the
+confirm page at `/auth/confirm` checks `token_hash` only after a click. `{{ .ConfirmationURL }}`
+opens the Supabase verify endpoint, which uses up the token on the first request, so a mail scanner
+that opens the link first breaks the sign-in. The code holds at commit `154c46e` of `dev`:
+`src/lib/auth/supabaseAuthGateway.ts` and `src/pages/internal/AuthConfirmPage.tsx`.
+
+**Decision.**
+
+1. **The export holds two emails: confirm sign-up and magic link.** The app never sends the reset
+   password email, so the export has none.
+2. **Each email shows `{{ .Token }}` as the code.** Its button opens
+   `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
+
+**Consequences.**
+
+- The Site URL of the Supabase project is the origin of the link. It is `https://arkadic.com` for
+  the sent emails.
+- A later password flow adds its own email in a new PR.
 
 ## Options Considered
 
@@ -80,7 +105,8 @@ Measured on 2026-12-12 with `npm view` and `npm install` on branch `feat/auth-em
 - `npm run security:check` on branch `feat/auth-emails`, run on 2026-12-12: 2 moderate, the same
   as on `dev`.
 - ([Supabase: Email Templates](https://supabase.com/docs/guides/auth/auth-email-templates),
-  accessed 2026-12-12): the template variables, including `{{ .ConfirmationURL }}`, and the
+  accessed 2026-12-12): the template variables, including `{{ .ConfirmationURL }}`, `{{ .Token }}`,
+  `{{ .TokenHash }}`, and `{{ .SiteURL }}`, and the
   dashboard and Management API as the places to set the templates of a hosted project.
 - ([Supabase: CLI configuration](https://supabase.com/docs/guides/local-development/cli/config),
   accessed 2026-12-12): `auth.email.otp_expiry` defaults to 3600 seconds, and

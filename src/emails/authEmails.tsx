@@ -3,67 +3,63 @@ import { render } from "@react-email/render";
 
 import { EmailFrame } from "./EmailFrame";
 
+/** The template variable that Supabase Auth replaces with the 6-digit sign-in code. */
+export const SUPABASE_SIGN_IN_CODE = "{{ .Token }}";
+
 /**
- * The template variable that Supabase Auth replaces with the link of the email.
- * Confirm sign-up, reset password, and magic link all use it.
+ * The link of each sign-in email: the confirm page of the app, with the token hash.
+ *
+ * The page checks the hash only after a click, so a mail scanner that opens the
+ * link uses up nothing.
  */
-export const SUPABASE_CONFIRMATION_URL = "{{ .ConfirmationURL }}";
+export const SUPABASE_SIGN_IN_LINK =
+	"{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email";
 
 /** The origin that serves the pictures and the font of a sent email. */
 export const PRODUCTION_ASSET_ORIGIN = "https://arkadic.com";
 
 /** The props of each auth email. */
 export interface AuthEmailProps {
+	/** The sign-in code. Defaults to the Supabase template variable. */
+	readonly code?: string;
 	/** The address the button opens. Defaults to the Supabase template variable. */
 	readonly actionUrl?: string;
 	/** The origin that serves the email pictures. Defaults to the production site. */
 	readonly assetOrigin?: string;
 }
 
-/** The email that confirms the address of a new account. */
+/** The email that Supabase sends to an address with no account yet. */
 export const ConfirmSignUpEmail = ({
-	actionUrl = SUPABASE_CONFIRMATION_URL,
+	code = SUPABASE_SIGN_IN_CODE,
+	actionUrl = SUPABASE_SIGN_IN_LINK,
 	assetOrigin = PRODUCTION_ASSET_ORIGIN,
 }: AuthEmailProps): ReactElement => (
 	<EmailFrame
-		title="Confirm your email"
-		preview="Confirm your email address to finish creating your Arkadic account."
-		body="Welcome to Arkadic. Confirm your email address to finish creating your account."
-		actionLabel="Confirm email"
+		title="Welcome to Arkadic"
+		preview="Your code to finish creating your Arkadic account."
+		body="Enter this code on the sign-in page to finish creating your account, or use the button on this device."
+		code={code}
+		actionLabel="Create my account"
 		actionUrl={actionUrl}
-		note="The link works for one hour. If you did not sign up, ignore this email."
+		note="The code and the link work for one hour and only once. If you did not sign up, ignore this email."
 		assetOrigin={assetOrigin}
 	/>
 );
 
-/** The email that opens the form for a new password. */
-export const ResetPasswordEmail = ({
-	actionUrl = SUPABASE_CONFIRMATION_URL,
-	assetOrigin = PRODUCTION_ASSET_ORIGIN,
-}: AuthEmailProps): ReactElement => (
-	<EmailFrame
-		title="Reset your password"
-		preview="Choose a new password for your Arkadic account."
-		body="Someone asked to reset the password for your Arkadic account. Choose a new password with the button below."
-		actionLabel="Choose a new password"
-		actionUrl={actionUrl}
-		note="The link works for one hour. If you did not ask for this, ignore this email. Your password stays as it is."
-		assetOrigin={assetOrigin}
-	/>
-);
-
-/** The email that signs a person in without a password. */
+/** The email that Supabase sends to an address that has an account. */
 export const MagicLinkEmail = ({
-	actionUrl = SUPABASE_CONFIRMATION_URL,
+	code = SUPABASE_SIGN_IN_CODE,
+	actionUrl = SUPABASE_SIGN_IN_LINK,
 	assetOrigin = PRODUCTION_ASSET_ORIGIN,
 }: AuthEmailProps): ReactElement => (
 	<EmailFrame
 		title="Sign in to Arkadic"
-		preview="Your sign-in link for Arkadic."
-		body="Sign in to your Arkadic account with the button below. You need no password."
+		preview="Your sign-in code for Arkadic."
+		body="Enter this code on the sign-in page, or use the button on this device. You need no password."
+		code={code}
 		actionLabel="Sign in"
 		actionUrl={actionUrl}
-		note="The link works for one hour and only once. If you did not ask for this, ignore this email."
+		note="The code and the link work for one hour and only once. If you did not ask for this, ignore this email."
 		assetOrigin={assetOrigin}
 	/>
 );
@@ -74,26 +70,30 @@ export interface AuthEmailTemplate {
 	readonly fileName: string;
 	/** The subject line to enter in the Supabase dashboard. */
 	readonly subject: string;
-	/** The email, with the Supabase template variable in its link. */
+	/** The title of the email, in its heading. */
+	readonly title: string;
+	/** The email, with the Supabase template variables in its code and its link. */
 	readonly element: ReactElement;
 }
 
-/** The auth emails of Supabase that the app sends, in the order of the dashboard. */
+/**
+ * The auth emails of Supabase that the app sends, in the order of the dashboard.
+ *
+ * The app signs in with `signInWithOtp` only. Supabase sends the confirm sign-up
+ * template to a new address and the magic link template to a known one.
+ */
 export const AUTH_EMAILS: readonly AuthEmailTemplate[] = [
 	{
 		fileName: "confirm-sign-up.html",
-		subject: "Confirm your email",
+		subject: "Your Arkadic sign-in code",
+		title: "Welcome to Arkadic",
 		element: <ConfirmSignUpEmail />,
 	},
 	{
 		fileName: "magic-link.html",
-		subject: "Your sign-in link",
+		subject: "Your Arkadic sign-in code",
+		title: "Sign in to Arkadic",
 		element: <MagicLinkEmail />,
-	},
-	{
-		fileName: "reset-password.html",
-		subject: "Reset your password",
-		element: <ResetPasswordEmail />,
 	},
 ];
 

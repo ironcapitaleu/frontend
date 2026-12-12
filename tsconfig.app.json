@@ -32,10 +32,5 @@
 	},
 	/* A bare ".storybook" entry matches only files a story imports, so the
 	   Storybook config needs explicit patterns. */
-	"include": [
-		"src",
-		"scripts/export-emails.tsx",
-		".storybook/**/*.ts",
-		".storybook/**/*.tsx"
-	]
+	"include": ["src", ".storybook/**/*.ts", ".storybook/**/*.tsx"]
 }

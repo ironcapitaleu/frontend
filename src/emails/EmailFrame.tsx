@@ -4,6 +4,7 @@ import {
 	Button,
 	Container,
 	Head,
+	Heading,
 	Html,
 	Img,
 	Preview,
@@ -33,6 +34,7 @@ export const EMAIL_COLORS = {
 } as const;
 
 const SERIF = "'Playfair Display', Georgia, 'Times New Roman', serif";
+const MONO = "'Roboto Mono', Menlo, Consolas, 'Courier New', monospace";
 const SANS =
 	"Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
@@ -42,8 +44,10 @@ export interface EmailFrameProps {
 	readonly title: string;
 	/** The inbox preview line. Email apps show it after the subject. */
 	readonly preview: string;
-	/** The main text, above the button. */
+	/** The main text, above the code. */
 	readonly body: string;
+	/** The 6-digit sign-in code, set large in a monospace face above the button. */
+	readonly code: string;
 	/** The text of the button. */
 	readonly actionLabel: string;
 	/** The address the button opens. */
@@ -60,8 +64,8 @@ export interface EmailFrameProps {
 
 /**
  * The frame of every system email: a black band with the champagne logo, a champagne
- * line under the band, a white body with one deep champagne button, and a footer
- * signed with the small mark.
+ * line under the band, a white body with the sign-in code and one deep champagne button,
+ * and a footer signed with the small mark.
  *
  * Email apps do not show SVG or CSS gradients, so the logo and the mark are pictures.
  */
@@ -69,6 +73,7 @@ export const EmailFrame = ({
 	title,
 	preview,
 	body,
+	code,
 	actionLabel,
 	actionUrl,
 	note,
@@ -114,7 +119,8 @@ export const EmailFrame = ({
 					/>
 				</Section>
 				<Section style={{ padding: "32px 32px 28px" }}>
-					<Text
+					<Heading
+						as="h1"
 						style={{
 							fontFamily: SERIF,
 							fontSize: "26px",
@@ -124,7 +130,7 @@ export const EmailFrame = ({
 						}}
 					>
 						{title}
-					</Text>
+					</Heading>
 					<Text
 						style={{
 							fontSize: "14px",
@@ -134,6 +140,23 @@ export const EmailFrame = ({
 						}}
 					>
 						{body}
+					</Text>
+					<Text
+						style={{
+							fontFamily: MONO,
+							fontSize: "30px",
+							fontWeight: 600,
+							letterSpacing: "0.3em",
+							lineHeight: "1.2",
+							color: EMAIL_COLORS.ink,
+							backgroundColor: EMAIL_COLORS.page,
+							borderRadius: "6px",
+							padding: "14px 0 14px 0.3em",
+							textAlign: "center",
+							margin: "0 0 20px",
+						}}
+					>
+						{code}
 					</Text>
 					<Button
 						href={actionUrl}
