@@ -24,8 +24,8 @@ Arkadic is **timeless classics, reinterpreted for a modern age.** The whole
 design language lives in the tension between two poles held in balance — never
 one at the expense of the other.
 
-**The classical pole — timeless.** The brand mark is a Greek temple: a few clean
-columns, black on white. It is deliberate. It stands for the root of Western
+**The classical pole — timeless.** The brand mark is a temple reduced to its
+apex: a roof over three pillars on two steps, in champagne metal. It is deliberate. It stands for the root of Western
 civilization and the enduring standard of _timeless beauty, timeless standards_.
 It also stands for the enduring virtues of the craft we practice: traditional
 value investing — fiduciary duty, sound judgment, patience, "handshake-quality"
@@ -61,9 +61,7 @@ crisp, fast tool.
 
 `Logo` (`src/components/ui/logo`) draws the mark and the name, and
 `BrandLoader` (`src/components/ui/brand-loader`) draws the loading motion. Use
-them wherever the brand appears, and never a copy of the shape. The header,
-the login page and the favicon still show the black temple of the paragraph
-above.
+them wherever the brand appears, and never a copy of the shape.
 
 The apex mark is a roof over three pillars, standing on two steps. The middle
 pillar is pointed. The tops of the outer pillars and the ends of the steps are
@@ -85,15 +83,18 @@ champagne in dark, deep champagne in light. The champagne tokens stay fixed, so
 a surface that is dark in every theme, such as a slide, names them directly.
 
 - **Below 32 px the mark is flat.** A gradient does not read at that size.
-- **No disc, no tile** behind the mark on a page. Only phone and app icons put
-  the champagne mark on a black tile.
+- **No disc, no tile** behind the mark on a page or in the browser tab. The
+  favicon (`public/icon.svg`) is the flat mark in the browser theme's color.
+  Only the app icon (`public/apple-touch-icon.png`) puts the champagne mark on
+  a black tile.
 
 **Arrangements.**
 
 - **The mark alone,** with its steps.
 - **The mark over the name,** without its steps: the name takes the place of
   the base.
-- **The mark beside the name,** with its steps.
+- **The mark beside the name,** with its steps. The header uses it on desktop,
+  and the mark alone on phones.
 
 The name is ARKADIC in `font-classic` (Playfair Display), weight 500, capitals,
 letter spacing 0.18 em, in the same metal as the mark. There is no tagline.
@@ -176,8 +177,7 @@ paper, with **one champagne accent** used as a spark. The paper and the ink make
 the product feel timeless and trustworthy. The accent makes it feel alive.
 Restraint keeps the accent meaningful: the less often it appears, the more it
 says. The dark theme is neutral near-black with no tint, and a lighter
-champagne accent. Champagne is the metal [ADR 0028](./docs/adr/0028-apex-brand-mark.md)
-picks for the brand mark. The [design canvas](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU)
+champagne accent. The accent shares the metal of the brand mark. The [design canvas](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU)
 shows the palette on a company page tab, the screener, and the comparison page,
 in both themes. [ADR 0002](./docs/adr/0002-broadsheet-palette.md) records why
 this palette won.
@@ -483,9 +483,11 @@ boxes do not.**
 Motion is **the modern pole's clearest voice.** A static page can look
 classical on its own; it's response and movement that make the product feel
 contemporary, fast, and alive — the visible edge of the modern machinery
-underneath. The signature example is the flowing gradient around the
-`SearchBar`: a small, elegant spark of modernity against an otherwise calm,
-classical surface. That is the template for motion here — restrained,
+underneath. The signature example is the champagne ring of the `SearchBar`:
+a still hairline at rest, and a flowing metal with a soft glow while the field
+has focus. It is a small, elegant spark of modernity against an otherwise calm,
+classical surface. It does not take focus on load, so the ring rests until the
+visitor reaches for it. That is the template for motion here — restrained,
 purposeful, never decorative for its own sake. The named utilities live in
 `src/index.css`:
 
@@ -493,7 +495,7 @@ purposeful, never decorative for its own sake. The named utilities live in
 | ----------------------- | ------------------------------------------------------------------- |
 | `.btn-tactile`          | Buttons lift on hover and depress on active — the house feedback.   |
 | `.animate-shake-invalid`| Horizontal shake on invalid form input.                             |
-| `.animate-gradient-flow`| Flowing gradient (the `SearchBar` glow border) — the signature spark.|
+| `.bg-brand-flow`        | The flowing metal of the `SearchBar` ring, moving only on focus — the signature spark.|
 | `.mobile-menu`          | `grid-template-rows` collapse for the mobile nav.                   |
 
 Follow the collapse/expand and mobile-nav conventions in AGENTS.md — animate
@@ -504,7 +506,7 @@ height via `grid-template-rows` (`0fr` → `1fr`), never `display` toggles or th
 > utilities (the `GlowNavBar`) were brought in to explore an effect and do **not**
 > represent the current design language — the heavy "glow" look pulls toward the
 > generic-startup pole, away from the classical restraint we hold. Treat them as
-> experiments pending a decision, not house style; the `SearchBar` gradient is
+> experiments pending a decision, not house style; the `SearchBar` ring is
 > the one canonical modern spark. Don't reach for glow effects in new UI without
 > running it through the design skill's reconcile-or-evolve check.
 
@@ -598,7 +600,7 @@ generates each new piece with its full file set.
 - **Text fields.** `Input`, `InputGroup`, `Textarea`, the `Select` trigger,
   and the `Combobox` chips field are a 1 px `border` frame on the
   `card` surface. Focus draws a solid 1 px `ring` around the frame, with no
-  glow. The `SearchBar` gradient (§5) is the one glow.
+  glow. The `SearchBar` ring (§5) is the one glow.
 - **Destructive text.** `destructive` text sits on a bare surface or on a
   tint of at most 5%, such as the focused destructive item of a menu.
   `src/index.css.test.ts` blends each tint
@@ -816,8 +818,7 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
   a color on them reads as a judgment. The strip of medians and the phone
   cards follow the same rule. A flat value (0.0%) is neutral.
   Never use raw Tailwind colors such as `emerald-500`. This rule is
-  documentation only for now, because the `SearchBar` gradient still uses raw
-  colors. STA-210 migrates it and adds a CI gate.
+  documentation only for now. STA-210 adds a CI gate.
 - **Flags are outlined, not colored.** A flag, such as "Near Low" once
   prices exist (STA-281), uses the outline badge in `foreground` ink. It stands out by its border, and the
   accent stays reserved.
