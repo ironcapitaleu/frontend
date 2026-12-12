@@ -98,7 +98,7 @@ export const LightText: Story = {
 	},
 };
 
-/** The light and dark colors of the chart on {@link LightChart}, set apart so the play tests can tell them apart. */
+/** The light and dark colors of the chart on {@link LightChart}. They differ, so the play test can tell which rule won. */
 const LIGHT_CHART_CONFIG = {
 	revenue: {
 		label: "Revenue",

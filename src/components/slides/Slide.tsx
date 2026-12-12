@@ -34,7 +34,9 @@ export function SlideFrame({
 			data-slot="slide"
 			className={cn(
 				tone,
-				tone === "light" ? "[color-scheme:light]" : "[color-scheme:dark]",
+				tone === "light"
+					? "[color-scheme:light]"
+					: "[color-scheme:dark] print:[color-scheme:light]",
 				"@container relative aspect-video w-full overflow-hidden rounded-md bg-background text-foreground",
 				className,
 			)}

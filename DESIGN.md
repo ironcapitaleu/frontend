@@ -120,7 +120,7 @@ least 120 px wide.
 - **Slides:** the layouts in `src/components/slides` are 16:9 frames that
   size their text in `cqw`, so a slide reads the same at any width. Slides are
   dark in every theme. A slide with long text is light, through the `.light`
-  class, which brings back the light tokens inside a dark ancestor and ends
+  class, which restores the light tokens inside a dark ancestor and ends
   the `dark:` variant and the dark chart colors there. Like every page, a
   printed deck uses the light tokens on paper, so dark slides print light. The title
   slide uses the mark over the name, and content slides carry the small mark
