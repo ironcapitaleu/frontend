@@ -105,6 +105,18 @@ letter spacing 0.18 em, in the same metal as the mark. There is no tagline.
 the top step. The mark is at least 16 px wide, and the mark beside the name at
 least 120 px wide.
 
+**Status pages and charts.**
+
+- **404:** the mark misses its middle pillar, because the page is not there.
+  **Error:** the roof has slipped off the pillars, because something broke.
+  Both use `StatusPage` (`src/components/status`). A page that throws while it
+  renders shows the error page in place of the page, and the header and footer
+  stay.
+- **Chart watermark:** `ChartWatermark` puts a strip under a chart with the
+  logo, the source and the link, and the mark beside the name large over the
+  chart, in the text color at 9 % opacity on light and 13 % on dark. A crop
+  through the middle of the chart keeps a piece of the mark.
+
 **Motion.** The mark moves in three ways, and stays still when the visitor asks
 for reduced motion:
 
