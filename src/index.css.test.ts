@@ -199,12 +199,39 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 );
 
 const SEARCH_BAR = readFileSync("src/components/SearchBar.tsx", "utf8");
+/** The classes of the resting `SearchBar` ring, the element that paints `bg-brand-flat`. */
+function searchRingClasses(source: string): string[] {
+	const classes = [...source.matchAll(/className="([^"]*)"/g)]
+		.map((match) => match[1].split(/\s+/))
+		.find((list) => list.includes("bg-brand-flat"));
+	if (!classes)
+		throw new Error("[MissingClass] No element paints bg-brand-flat");
+	const unread = classes.find(
+		(name) => name.includes("opacity") && !/^(dark:)?opacity-\d+$/.test(name),
+	);
+	if (unread)
+		throw new Error(
+			`[UnexpectedClass] The ring opacity is not in the opacity-NN form, Input: '${unread}'`,
+		);
+	return classes;
+}
+
+/** The opacity that a class list sets, in a theme: a `dark:` class wins in dark, a plain class in both. */
+function opacityIn(
+	classes: readonly string[],
+	prefix: "" | "dark:",
+): number | null {
+	const value = classes
+		.map((name) => new RegExp(`^${prefix}opacity-(\\d+)$`).exec(name)?.[1])
+		.find((match) => match !== undefined);
+	return value === undefined ? null : Number(value) / 100;
+}
+
+const SEARCH_RING = searchRingClasses(SEARCH_BAR);
 /** The opacity of the resting `SearchBar` ring in each theme, read from its classes. */
 const SEARCH_RING_ALPHA = {
-	light: 1,
-	dark:
-		Number(/bg-brand-flat dark:opacity-(\d+)/.exec(SEARCH_BAR)?.[1] ?? "100") /
-		100,
+	light: opacityIn(SEARCH_RING, "") ?? 1,
+	dark: opacityIn(SEARCH_RING, "dark:") ?? opacityIn(SEARCH_RING, "") ?? 1,
 } as const;
 
 /** The token that `--brand-flat` points at in a theme block. */
