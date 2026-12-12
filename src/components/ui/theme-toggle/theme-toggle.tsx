@@ -41,7 +41,7 @@ export interface ThemeToggleProps {
 }
 
 /**
- * A menu that selects the light, dark, or system theme. The trigger names the
+ * A menu that selects the dark, light, or system theme. The trigger names the
  * active choice, so the control says what it does without the reader opening it.
  *
  * It is controlled: the checked item reads from `value` and every pick calls
