@@ -649,9 +649,11 @@ generates each new piece with its full file set.
   and the `Combobox` chips field are a 1 px `border` frame on the
   `card` surface. Focus draws a solid 1 px `ring` around the frame, with no
   glow. The `SearchBar` ring (§5) is the one glow.
-- **Company search.** A row of the company search shows the name in title
-  case: a name filed in capitals turns to title case and loses its state tag,
-  such as ` /DE/`.
+- **Company names.** Every page shows a company name in title case. The
+  readers of `companies.json`, of a company file, and of `screener.json` turn
+  a name filed in capitals to title case and drop its state tag, such as
+  ` /DE/`, so the search, the masthead, the chips, and the screener show one
+  name ([ADR 0031](./docs/adr/0031-company-names-in-title-case.md)).
 - **Destructive text.** `destructive` text sits on a bare surface or on a
   tint of at most 5%, such as the focused destructive item of a menu.
   `src/index.css.test.ts` blends each tint

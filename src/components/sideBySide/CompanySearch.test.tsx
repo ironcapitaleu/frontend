@@ -38,7 +38,7 @@ describe("CompanySearch", () => {
 	it("should leave out a chosen company when its name matches", async () => {
 		await typeInto("a", { chosen: ["AAPL"] });
 
-		const expectedResult = ["AMZNAmazon Com Inc", "METAMeta Platforms, Inc."];
+		const expectedResult = ["AMZNAMAZON COM INC", "METAMeta Platforms, Inc."];
 
 		const result = screen
 			.getAllByRole("option")

@@ -1,11 +1,10 @@
-import { readableName } from "@/lib/company/name";
 import { pageTicker } from "@/lib/company/search";
 import type { CompanyListing } from "@/lib/company/source";
 import { cn } from "@/lib/utils";
 
 /**
  * One match in the listbox of a company search: the ticker in mono, or the CIK
- * for a company without a ticker, then the name in title case. The field of the combobox
+ * for a company without a ticker, then the name. The field of the combobox
  * keeps the focus and drives the options with its keys.
  */
 export function CompanyOption({
@@ -46,7 +45,7 @@ export function CompanyOption({
 					<span className="text-muted-foreground">CIK {listing.cik}</span>
 				)}
 			</span>
-			<span className="truncate">{readableName(listing.name)}</span>
+			<span className="truncate">{listing.name}</span>
 		</div>
 	);
 }

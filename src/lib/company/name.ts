@@ -46,7 +46,7 @@ const LINKING_WORDS = new Set([
  * The name of a company as a search row shows it, from the name as filed with
  * SEC.
  *
- * The name loses a state tag at its end, such as ` /DE/`. Each word in
+ * The name loses a state tag at its end, such as ` /DE/`, `/NJ`, or ` \DE\`. Each word in
  * capitals turns to title case, by these rules:
  * - A word with a lower case letter keeps its case as filed, such as
  *   `AppLovin`.
@@ -57,6 +57,9 @@ const LINKING_WORDS = new Set([
  *   it is a common short word, such as `INC` or `OIL`.
  * - A word without a vowel keeps its capitals, such as `NCR`.
  * - A word that starts with `MC` reads `Mc` and a capital, such as `McKesson`.
+ * - A word that starts with one letter and an apostrophe takes a capital after
+ *   it, such as `O'Donnell`. After a longer start, the letter stays lower
+ *   case, such as `Macy's`.
  *
  * The rules guess, so an acronym of four letters or more turns to title case,
  * such as `Nvidia` for `NVIDIA`.
@@ -67,7 +70,7 @@ const LINKING_WORDS = new Set([
  */
 export function readableName(filedName: string): string {
 	return filedName
-		.replace(/\s*\/[A-Z]{2,3}\/?\s*$/, "")
+		.replace(/\s*[/\\][A-Z]{2,3}[/\\]?\s*$/, "")
 		.trim()
 		.split(" ")
 		.map((word, index) => readableWord(word, index === 0))
@@ -100,5 +103,9 @@ function readableWord(word: string, first: boolean): string {
 		.replace(
 			/^Mc([a-z])(?=[a-z]{2})/,
 			(_, letter: string) => `Mc${letter.toUpperCase()}`,
+		)
+		.replace(
+			/^([A-Z])'([a-z])/,
+			(_, first: string, letter: string) => `${first}'${letter.toUpperCase()}`,
 		);
 }

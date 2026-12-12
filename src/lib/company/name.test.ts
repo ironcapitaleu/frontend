@@ -20,9 +20,9 @@ describe("readableName", () => {
 	});
 
 	it("should keep a word as filed when it has a lower case letter", () => {
-		const expectedResult = "AppLovin Corp";
+		const expectedResult = "iSHARES Trust";
 
-		const result = readableName("AppLovin Corp");
+		const result = readableName("iSHARES TRUST");
 
 		expect(result).toBe(expectedResult);
 	});
@@ -52,17 +52,17 @@ describe("readableName", () => {
 	});
 
 	it("should keep a word in capitals when it has no vowel", () => {
-		const expectedResult = "NCR Atleos Corp";
+		const expectedResult = "WSFS Financial Corp";
 
-		const result = readableName("NCR ATLEOS CORP");
+		const result = readableName("WSFS FINANCIAL CORP");
 
 		expect(result).toBe(expectedResult);
 	});
 
 	it("should keep a word in capitals when it holds an ampersand", () => {
-		const expectedResult = "AT&T Inc.";
+		const expectedResult = "PROCTER&GAMBLE Co";
 
-		const result = readableName("AT&T INC.");
+		const result = readableName("PROCTER&GAMBLE CO");
 
 		expect(result).toBe(expectedResult);
 	});
@@ -103,6 +103,38 @@ describe("readableName", () => {
 		const expectedResult = "McKesson Corp";
 
 		const result = readableName("MCKESSON CORP");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a word in capitals when it holds a digit", () => {
+		const expectedResult = "21VIANET Group";
+
+		const result = readableName("21VIANET GROUP");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should drop the state tag when it has no closing slash", () => {
+		const expectedResult = "Emtec Inc";
+
+		const result = readableName("EMTEC INC/NJ");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should drop the state tag when it is filed with backslashes", () => {
+		const expectedResult = "Zoran Corp";
+
+		const result = readableName("ZORAN CORP \\DE\\");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should capitalise the letter after the apostrophe when one letter comes before it", () => {
+		const expectedResult = "O'Donnell Strategic Industrial";
+
+		const result = readableName("O'DONNELL STRATEGIC INDUSTRIAL");
 
 		expect(result).toBe(expectedResult);
 	});

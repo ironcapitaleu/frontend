@@ -1,3 +1,4 @@
+import { readableName } from "./name";
 import type {
 	CompanyFile,
 	CompanyProfile,
@@ -188,7 +189,7 @@ function readCompany(file: Record<string, unknown>): CompanyProfile {
 	const company = readObject(file.company, "company");
 	return {
 		cik: readString(company.cik, "company.cik"),
-		name: readString(company.name, "company.name"),
+		name: readableName(readString(company.name, "company.name")),
 		tickers: readArray(company.tickers, "company.tickers", readString),
 		currency: readCurrencyCode(company.currency, "company.currency"),
 		fiscalYearEndMonth: nullable(readMonth)(

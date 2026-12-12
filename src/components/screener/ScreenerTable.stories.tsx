@@ -170,7 +170,7 @@ export const SortsByColumn: Story = {
 
 		const expectedResult = {
 			sort: "descending",
-			firstRow: "NVIDIA CORP",
+			firstRow: "Nvidia Corp",
 			lastRow: "Sparse Filings Corp",
 		};
 
@@ -193,7 +193,7 @@ export const SortsByColumn: Story = {
 export const SelectsWithKeyboard: Story = {
 	play: async ({ args, canvasElement }) => {
 		const canvas = within(canvasElement);
-		const company = canvas.getByRole("button", { name: /^MICROSOFT CORP/ });
+		const company = canvas.getByRole("button", { name: /^Microsoft Corp/ });
 
 		const expectedResult = { state: "selected", reported: "0000789019" };
 
