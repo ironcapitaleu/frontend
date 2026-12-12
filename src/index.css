@@ -11,7 +11,15 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *):not(.light *));
+/* The dark variant ends at a `.light` scope, and holds on screen only, so a
+   printed page takes the light look, as the tokens do. */
+@custom-variant dark {
+	@media screen {
+		&:is(.dark *):not(.light *) {
+			@slot;
+		}
+	}
+}
 
 /* The light tokens. `.light` brings them back inside a dark ancestor, for a
    surface that is light in every theme, such as a light slide. */

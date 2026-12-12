@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
+import { Bar, BarChart } from "recharts";
+
+import { type ChartConfig, ChartContainer } from "../ui/chart/chart";
 import { ContentSlide, SectionSlide, SlideFrame, TitleSlide } from "./Slide";
 
 /** Example bars, in billions, from oldest to newest. */
@@ -81,6 +84,7 @@ export const LightText: Story = {
 		</ContentSlide>
 	),
 	play: async ({ canvasElement }) => {
+		requireDarkTheme();
 		const slide = canvasElement.querySelector('[data-slot="slide"]');
 		if (!slide) throw new Error("[MissingSlide] No slide in the story");
 
@@ -91,5 +95,63 @@ export const LightText: Story = {
 			.trim();
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The light and dark colors of the chart on {@link LightChart}, set apart so the play tests can tell them apart. */
+const LIGHT_CHART_CONFIG = {
+	revenue: {
+		label: "Revenue",
+		theme: { light: "rgb(10, 20, 30)", dark: "rgb(200, 210, 220)" },
+	},
+} satisfies ChartConfig;
+
+/** Throws unless the story runs in the dark theme, so a light-slide check cannot pass in the light theme by default. */
+function requireDarkTheme(): void {
+	if (!document.documentElement.classList.contains("dark"))
+		throw new Error("[MissingDarkTheme] The story needs the dark theme");
+}
+
+/** A chart and a `dark:` utility on a light slide. Both keep their light look in the dark theme of the app. */
+export const LightChart: Story = {
+	globals: { theme: "dark" },
+	render: () => (
+		<ContentSlide number="04" title="[SLIDE TITLE]" tone="light">
+			<p data-testid="dark-utility" className="dark:opacity-50">
+				[BODY TEXT]
+			</p>
+			<ChartContainer config={LIGHT_CHART_CONFIG} className="h-[60%] w-full">
+				<BarChart data={EXAMPLE_BARS.map((revenue) => ({ revenue }))}>
+					<Bar dataKey="revenue" fill="var(--color-revenue)" />
+				</BarChart>
+			</ChartContainer>
+		</ContentSlide>
+	),
+	play: async ({ canvasElement, step }) => {
+		requireDarkTheme();
+
+		await step("the chart keeps its light colors", async () => {
+			const chart = canvasElement.querySelector("[data-chart]");
+			if (!chart) throw new Error("[MissingChart] No chart in the story");
+
+			const expectedResult = "rgb(10, 20, 30)";
+
+			const result = getComputedStyle(chart)
+				.getPropertyValue("--color-revenue")
+				.trim();
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("a dark: utility does not apply", async () => {
+			const text = canvasElement.querySelector('[data-testid="dark-utility"]');
+			if (!text) throw new Error("[MissingText] No text in the story");
+
+			const expectedResult = "1";
+
+			const result = getComputedStyle(text).opacity;
+
+			await expect(result).toBe(expectedResult);
+		});
 	},
 };

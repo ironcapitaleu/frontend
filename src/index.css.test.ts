@@ -242,9 +242,9 @@ function brandFlatIn(block: string): string {
 }
 
 describe("light scope", () => {
-	it("should end the dark variant inside a light scope when the dark variant is declared", () => {
+	it("should end the dark variant inside a light scope and at print when the dark variant is declared", () => {
 		const expectedResult =
-			"@custom-variant dark (&:is(.dark *):not(.light *));";
+			"@custom-variant dark {\n\t@media screen {\n\t\t&:is(.dark *):not(.light *) {";
 
 		const result = CSS;
 
