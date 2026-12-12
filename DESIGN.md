@@ -57,6 +57,60 @@ lean classical. When the app is doing work for the user (screener, search,
 data, controls), lean modern. The two meet on every page — a serif title above a
 crisp, fast tool.
 
+### The brand mark
+
+`Logo` (`src/components/ui/logo`) draws the mark and the name, and
+`BrandLoader` (`src/components/ui/brand-loader`) draws the loading motion. Use
+them wherever the brand appears, and never a copy of the shape.
+
+The apex mark is a roof over three pillars, standing on two steps. The middle
+pillar is pointed. The tops of the outer pillars and the ends of the steps are
+cut parallel to the roof. [ADR 0028](./docs/adr/0028-apex-brand-mark.md)
+records why.
+
+**Finishes.** The mark is filled with a diagonal metal gradient, or with the
+flat color of the same metal:
+
+| Finish | Surface | Tokens |
+| ------ | ------- | ------ |
+| Champagne metal | Dark, the default | `--champagne-1` … `--champagne-5`, flat `--champagne-flat` |
+| Deep champagne metal | Light | `--champagne-deep-1` … `--champagne-deep-5`, flat `--champagne-deep-flat` |
+| Flat black | Light, the fallback | `foreground` |
+| White | Dark, when metal does not fit | `foreground` |
+
+`--brand-metal-1` … `--brand-metal-5` and `--brand-flat` follow the theme:
+champagne in dark, deep champagne in light. The champagne tokens stay fixed, so
+a surface that is dark in every theme, such as a slide, names them directly.
+
+- **Below 32 px the mark is flat.** A gradient does not read at that size.
+- **No disc, no tile** behind the mark on a page. Only phone and app icons put
+  the champagne mark on a black tile.
+
+**Arrangements.**
+
+- **The mark alone,** with its steps.
+- **The mark over the name,** without its steps: the name takes the place of
+  the base.
+- **The mark beside the name,** with its steps.
+
+The name is ARKADIC in `font-classic` (Playfair Display), weight 500, capitals,
+letter spacing 0.18 em, in the same metal as the mark. There is no tagline.
+
+**Size and space.** Clear space around the mark is three times the height of
+the top step. The mark is at least 16 px wide, and the mark beside the name at
+least 120 px wide.
+
+**Motion.** The mark moves in three ways, and stays still when the visitor asks
+for reduced motion:
+
+- **Build-in,** once per visit, on the home page only. The steps draw out, the
+  pillars rise, then the roof closes.
+- **Loading,** for page and section loaders. The pillars rise and fall one
+  after another while the roof and steps pulse. Small inline spinners stay as
+  they are.
+- **Hover,** where the mark is a link. The roof lifts, the pillars grow, and
+  the steps settle.
+
 ---
 
 ## 2. Typography
@@ -147,7 +201,7 @@ so that light and dark theming keeps working.
 | `border` / `input` / `ring` | warm hairline | dark hairline | Hairlines, field borders, focus rings. `ring` is the accent. |
 | `chart-1` … `chart-5` | navy, teal, ochre, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
 | `sidebar-*` | | | Sidebar variants of the tokens above. |
-| `brand-metal-1` … `brand-metal-5` / `brand-flat` | deep champagne | champagne | The finish of the brand mark. Never for UI state. [ADR 0028](./docs/adr/0028-apex-brand-mark.md) records the mark. |
+| `brand-metal-1` … `brand-metal-5` / `brand-flat` | deep champagne | champagne | The finish of the brand mark (§1). Never for UI state. |
 
 `bg-input-opaque` paints the `input` fill as an opaque layer over the page
 background. Use it where an `input` surface sits on top of another fill, such

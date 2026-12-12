@@ -499,3 +499,154 @@
 		text-align: left;
 	}
 }
+
+/* The apex mark (`Logo`, `BrandLoader`). Each part moves around its own box.
+   The steps grow from their center, the pillars from their foot. */
+.apex-mark path {
+	transform-box: fill-box;
+}
+.apex-mark .apex-step {
+	transform-origin: center;
+}
+.apex-mark .apex-pillar {
+	transform-origin: bottom;
+}
+
+/* The name in the metal of the mark. */
+.apex-wordmark-metal {
+	background-image: linear-gradient(
+		135deg,
+		var(--brand-metal-1),
+		var(--brand-metal-2) 30%,
+		var(--brand-metal-3) 55%,
+		var(--brand-metal-4) 78%,
+		var(--brand-metal-5)
+	);
+	background-clip: text;
+	color: transparent;
+}
+
+/* Every motion of the mark plays only when the visitor allows motion. */
+@media (prefers-reduced-motion: no-preference) {
+	/* Build-in: the steps draw out, the pillars rise, then the roof closes. */
+	.apex-build .apex-step {
+		animation: apex-grow-x 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	}
+	.apex-build .apex-s1 {
+		animation-delay: 90ms;
+	}
+	.apex-build .apex-pillar {
+		animation: apex-grow-y 300ms cubic-bezier(0.2, 0.7, 0.2, 1) 220ms both;
+	}
+	.apex-build .apex-p2 {
+		animation-delay: 300ms;
+	}
+	.apex-build .apex-roof {
+		animation: apex-close-roof 380ms cubic-bezier(0.4, 0, 0.2, 1) 380ms both;
+	}
+
+	/* Loading: the pillars rise and fall one after another while the roof and
+	   the steps pulse. */
+	.apex-loading .apex-pillar {
+		animation: apex-breathe 1.2s ease-in-out infinite;
+	}
+	.apex-loading .apex-p2 {
+		animation-delay: 0.15s;
+	}
+	.apex-loading .apex-p3 {
+		animation-delay: 0.3s;
+	}
+	.apex-loading .apex-step,
+	.apex-loading .apex-roof {
+		animation: apex-pulse 1.2s ease-in-out infinite;
+	}
+	.apex-loading .apex-s1 {
+		animation-delay: 0.08s;
+	}
+	.apex-loading .apex-roof {
+		animation-delay: 0.45s;
+	}
+
+	/* Hover: the roof lifts, the pillars grow, and the steps settle. The mark
+	   moves when it or the link around it is hovered or focused. */
+	.apex-hover .apex-mark path {
+		transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+		.apex-hover
+		.apex-roof,
+	.apex-hover:hover .apex-roof {
+		transform: translateY(-6%);
+	}
+	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+		.apex-hover
+		:is(.apex-p1, .apex-p3),
+	.apex-hover:hover :is(.apex-p1, .apex-p3) {
+		transform: scaleY(1.14);
+	}
+	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+		.apex-hover
+		.apex-p2,
+	.apex-hover:hover .apex-p2 {
+		transform: scaleY(1.09);
+	}
+	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+		.apex-hover
+		.apex-s1,
+	.apex-hover:hover .apex-s1 {
+		transform: translateY(3px);
+	}
+	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+		.apex-hover
+		.apex-s2,
+	.apex-hover:hover .apex-s2 {
+		transform: translateY(7px);
+	}
+}
+
+@keyframes apex-grow-x {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+
+@keyframes apex-grow-y {
+	from {
+		transform: scaleY(0);
+	}
+	to {
+		transform: scaleY(1);
+	}
+}
+
+@keyframes apex-close-roof {
+	from {
+		clip-path: inset(100% 0 0 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+@keyframes apex-breathe {
+	0%,
+	100% {
+		transform: scaleY(0.4);
+	}
+	50% {
+		transform: scaleY(1);
+	}
+}
+
+@keyframes apex-pulse {
+	0%,
+	100% {
+		opacity: 0.35;
+	}
+	50% {
+		opacity: 1;
+	}
+}
