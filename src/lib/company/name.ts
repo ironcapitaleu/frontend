@@ -44,7 +44,7 @@ const LINKING_WORDS = new Set([
 
 /**
  * The name of a company as a search row shows it, from the name as filed with
- * SEC.
+ * the SEC.
  *
  * The name loses a state tag at its end, such as ` /DE/`, `/NJ`, or ` \DE\`. Each word in
  * capitals turns to title case, by these rules:
