@@ -6,6 +6,16 @@ import { cn } from "@/lib/utils";
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const;
 
+/**
+ * The selector of a chart's colors in one theme. The dark colors stop at a
+ * `.light` scope, so a chart on a light surface inside the dark theme keeps
+ * its light colors.
+ */
+function chartSelector(theme: keyof typeof THEMES, id: string): string {
+	const chart = `[data-chart=${id}]`;
+	return theme === "dark" ? `.dark ${chart}:not(.light ${chart})` : chart;
+}
+
 export type ChartConfig = {
 	[k in string]: {
 		label?: React.ReactNode;
@@ -82,8 +92,8 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
 			dangerouslySetInnerHTML={{
 				__html: Object.entries(THEMES)
 					.map(
-						([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
+						([theme]) => `
+${chartSelector(theme as keyof typeof THEMES, id)} {
 ${colorConfig
 	.map(([key, itemConfig]) => {
 		const color =

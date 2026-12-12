@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
 
 import { ContentSlide, SectionSlide, SlideFrame, TitleSlide } from "./Slide";
 
@@ -73,9 +74,22 @@ export const ContentWithChart: Story = {
 
 /** A light slide for long text. It stays light in the dark theme of the app. */
 export const LightText: Story = {
+	globals: { theme: "dark" },
 	render: () => (
 		<ContentSlide number="03" title="[SLIDE TITLE]" tone="light">
 			<p className="max-w-[60%]">[BODY TEXT]</p>
 		</ContentSlide>
 	),
+	play: async ({ canvasElement }) => {
+		const slide = canvasElement.querySelector('[data-slot="slide"]');
+		if (!slide) throw new Error("[MissingSlide] No slide in the story");
+
+		const expectedResult = "oklch(0.968 0.009 84.6)";
+
+		const result = getComputedStyle(slide)
+			.getPropertyValue("--background")
+			.trim();
+
+		await expect(result).toBe(expectedResult);
+	},
 };

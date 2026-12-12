@@ -11,7 +11,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *):not(.light *));
 
 /* The light tokens. `.light` brings them back inside a dark ancestor, for a
    surface that is light in every theme, such as a light slide. */

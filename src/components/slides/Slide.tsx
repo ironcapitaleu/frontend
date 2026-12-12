@@ -13,9 +13,7 @@ export type SlideTone = "dark" | "light";
 export interface SlideFrameProps {
 	/** The tone of the slide. Defaults to `dark`. */
 	tone?: SlideTone;
-	/** The content of the slide. */
 	children: ReactNode;
-	/** Optional extra classes for the frame. */
 	className?: string;
 }
 
@@ -36,6 +34,7 @@ export function SlideFrame({
 			data-slot="slide"
 			className={cn(
 				tone,
+				tone === "light" ? "[color-scheme:light]" : "[color-scheme:dark]",
 				"@container relative aspect-video w-full overflow-hidden rounded-md bg-background text-foreground",
 				className,
 			)}
@@ -92,9 +91,9 @@ export function TitleSlide({ subtitle }: TitleSlideProps) {
 						className="ps-[0.18em] text-[5.6cqw]"
 					/>
 				</span>
-				<p className="mt-[3.6cqw] text-[2.4cqw] text-muted-foreground">
+				<h2 className="mt-[3.6cqw] text-[2.4cqw] font-normal text-muted-foreground">
 					{subtitle}
-				</p>
+				</h2>
 			</div>
 		</SlideFrame>
 	);
