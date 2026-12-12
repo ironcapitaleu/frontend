@@ -32,7 +32,7 @@ type Pair = readonly [string, string];
 
 const CSS = readFileSync("src/index.css", "utf8");
 const THEMES: Record<"light" | "dark", Tokens> = {
-	light: tokensOf(blockAfter(":root {")),
+	light: tokensOf(blockAfter(":root,\n.light {")),
 	dark: tokensOf(blockAfter(".dark {")),
 };
 const CHARTS = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"];
@@ -241,9 +241,20 @@ function brandFlatIn(block: string): string {
 	return name;
 }
 
+describe("light scope", () => {
+	it("should end the dark variant inside a light scope and at print when the dark variant is declared", () => {
+		const expectedResult =
+			"@custom-variant dark {\n\t@media screen {\n\t\t&:is(.dark *):not(.light *) {";
+
+		const result = CSS;
+
+		expect(result).toContain(expectedResult);
+	});
+});
+
 describe("search ring", () => {
 	it.each([
-		["light", brandFlatIn(blockAfter(":root {"))],
+		["light", brandFlatIn(blockAfter(":root,\n.light {"))],
 		["dark", brandFlatIn(blockAfter(".dark {"))],
 	] as const)(
 		"should reach 3:1 when the resting ring sits on the %s background",
