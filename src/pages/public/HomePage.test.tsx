@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { render, screen } from "../../test/render";
@@ -11,6 +12,22 @@ describe("HomePage", () => {
 
 	it("should build in the mark when the visit has not played it", () => {
 		render(<HomePage />);
+
+		const expectedResult = true;
+
+		const result = screen
+			.getByRole("heading", { level: 1 })
+			.classList.contains("apex-build");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should build in the mark when the page renders in StrictMode", () => {
+		render(
+			<StrictMode>
+				<HomePage />
+			</StrictMode>,
+		);
 
 		const expectedResult = true;
 
