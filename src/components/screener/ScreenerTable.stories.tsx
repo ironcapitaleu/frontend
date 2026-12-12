@@ -126,7 +126,7 @@ export const Empty: Story = {
 	args: { rows: [] },
 };
 
-/** The rows are still loading. The table keeps its headers over a skeleton of eight rows. */
+/** The rows are still loading. The table keeps its headers over the brand loader. */
 export const Loading: Story = {
 	args: { rows: [], loading: true },
 	play: async ({ canvasElement }) => {
