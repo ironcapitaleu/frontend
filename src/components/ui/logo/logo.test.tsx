@@ -14,6 +14,16 @@ describe("Logo", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should set a smaller gap when the name sits under the mark", () => {
+		render(<Logo arrangement="stacked" size={100} />);
+
+		const expectedResult = "14px";
+
+		const result = screen.getByRole("img", { name: "Arkadic" }).style.gap;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should leave out the gap when the mark stands alone", () => {
 		render(<Logo arrangement="mark" />);
 
