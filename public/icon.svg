@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024">
 <title>Arkadic logo</title>
 <rect width="100" height="100" fill="#FCFCFC"/>
-<g fill="#0A0A0A" transform="translate(18 17.7) scale(0.64)">
-<path d="M50 6 L90 76 H78 L50 27 L22 76 H10 Z"/>
-<rect x="37" y="56" width="5" height="20"/>
-<rect x="47.5" y="36" width="5" height="40"/>
-<rect x="58" y="56" width="5" height="20"/>
-<rect x="6" y="81" width="88" height="5"/>
-<rect x="0" y="90" width="100" height="5"/>
+<g fill="#0A0A0A" transform="translate(16.3 22.35) scale(0.108)">
+<path d="M312 22 L526 375 H488 L312 85 L136 375 H98 Z"/>
+<path d="M225 252 L255 230 V375 H225 Z"/>
+<path d="M297 158 L312 138 L327 158 V375 H297 Z"/>
+<path d="M369 230 L399 252 V375 H369 Z"/>
+<rect x="65" y="404" width="494" height="28"/>
+<rect x="25" y="460" width="574" height="30"/>
 </g>
 </svg>
