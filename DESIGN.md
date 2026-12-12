@@ -77,8 +77,8 @@ flat color of the same metal:
 | ------ | ------- | ------ |
 | Champagne metal | Dark, the default | `--champagne-1` … `--champagne-5`, flat `--champagne-flat` |
 | Deep champagne metal | Light | `--champagne-deep-1` … `--champagne-deep-5`, flat `--champagne-deep-flat` |
-| Flat black | Light, the fallback | `foreground` |
-| White | Dark, when metal does not fit | `foreground` |
+| Flat black | Light, the fallback | The text color (`currentColor`) |
+| White | Dark, when metal does not fit | The text color (`currentColor`) |
 
 `--brand-metal-1` … `--brand-metal-5` and `--brand-flat` follow the theme:
 champagne in dark, deep champagne in light. The champagne tokens stay fixed, so
@@ -106,10 +106,11 @@ least 120 px wide.
 for reduced motion:
 
 - **Build-in,** once per visit, on the home page only. The steps draw out, the
-  pillars rise, then the roof closes.
+  pillars rise, then the roof closes. `motion="build"` plays it on each mount,
+  so the page limits it to once per visit.
 - **Loading,** for page and section loaders. The pillars rise and fall one
-  after another while the roof and steps pulse. Small inline spinners stay as
-  they are.
+  after another while the roof and steps pulse. Small inline waits use the
+  `Spinner`.
 - **Hover,** where the mark is a link. The roof lifts, the pillars grow, and
   the steps settle.
 

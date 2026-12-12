@@ -49,5 +49,8 @@ export const APEX_UPPER_VIEW_BOX = {
 	height: 96,
 } as const;
 
-/** The offsets of the five stops of the metal gradient, from light to dark and back. */
+/**
+ * The offsets of the five stops of the metal gradient, from light to dark and
+ * back. `.apex-wordmark-metal` in `src/index.css` repeats them for the name.
+ */
 export const METAL_STOP_OFFSETS = [0, 0.3, 0.55, 0.78, 1] as const;
