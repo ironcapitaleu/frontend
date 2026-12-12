@@ -654,6 +654,16 @@ generates each new piece with its full file set.
   a name filed in capitals to title case and drop its state tag, such as
   ` /DE/`, so the search, the masthead, the chips, and the screener show one
   name ([ADR 0031](./docs/adr/0031-company-names-in-title-case.md)).
+- **Company search.** The home search and the search of Side by Side share
+  one listbox. The matches sit in two groups under small `muted-foreground`
+  labels: "Identifiers" (a ticker or the CIK) and then "Names". A hairline
+  parts the groups. Every row is `text-sm` on one baseline: a mono ticker
+  column of fixed width, or a dash for a company without a ticker, then the
+  name. A match on the CIK adds the CIK in mono `text-xs` on a second line.
+  The row is `muted-foreground`, and only the part the query matched is
+  `foreground` ink, with no underline and no bold. The ticker column shows the
+  ticker that matched, such as GOOG for "goog", and the row opens the page of
+  the company. A query of digits matches CIKs only.
 - **Destructive text.** `destructive` text sits on a bare surface or on a
   tint of at most 5%, such as the focused destructive item of a menu.
   `src/index.css.test.ts` blends each tint
@@ -1574,7 +1584,7 @@ The page has these regions, from top to bottom:
 2. **Companies.** One removable chip per held slot, in slot order. A chip
    carries the swatch of its slot, the ticker in mono, and the name. "+ Add a
    company" shows the count of held slots, such as "3 of 5", and opens a search over the
-   names and tickers of `companies.json`. The search leaves out the companies
+   names, tickers, and CIKs of `companies.json`. The search leaves out the companies
    already chosen. When no slot is free, the button turns off. A chip is the
    legend of every chart of the page. A chip is two buttons side by side: its
    body, a toggle with `aria-pressed`, and its ×. A hover on the body previews

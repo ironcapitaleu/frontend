@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { companyPath, MAX_MATCHES, matchCompanies, pageTicker } from "./search";
+import {
+	type CompanyMatch,
+	companyPath,
+	MAX_MATCHES,
+	matchCompanies,
+	pageTicker,
+} from "./search";
 import type { CompanyListing } from "./source";
 
 const apple: CompanyListing = {
@@ -43,9 +49,20 @@ function manyListings(count: number): CompanyListing[] {
 	}));
 }
 
-function ciks(listings: readonly CompanyListing[]): string[] {
-	return listings.map((listing) => listing.cik);
+function ciks(matches: readonly CompanyMatch[]): string[] {
+	return matches.map((match) => match.listing.cik);
 }
+
+const berkshire: CompanyListing = {
+	cik: "0001067983",
+	name: "BERKSHIRE HATHAWAY INC",
+	tickers: ["BRK-B", "BRK-A"],
+};
+const threeD: CompanyListing = {
+	cik: "0000910638",
+	name: "3D SYSTEMS CORP",
+	tickers: ["DDD"],
+};
 
 describe("matchCompanies", () => {
 	it("should return no company when the query is blank", () => {
@@ -118,7 +135,157 @@ describe("matchCompanies", () => {
 		const expectedResult = ["A1", "A2", "A3"];
 
 		const result = matchCompanies(manyListings(3), "a").map(
-			(listing) => listing.tickers[0],
+			(match) => match.ticker,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show the ticker equal to the query when it is not the first ticker", () => {
+		const expectedResult = "GOOG";
+
+		const result = matchCompanies([alphabet], "goog")[0].ticker;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the first ticker when it starts with the query and no ticker equals it", () => {
+		const expectedResult = "GOOGL";
+
+		const result = matchCompanies([alphabet], "goo")[0].ticker;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the shortest matching ticker when the first ticker does not start with the query", () => {
+		const expectedResult = "XFOO";
+
+		const result = matchCompanies(
+			[{ ...apple, tickers: ["FOXA", "XFOO1", "XFOO"] }],
+			"xfo",
+		)[0].ticker;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should read a dot as a dash when the query names a share class", () => {
+		const expectedResult = "BRK-B";
+
+		const result = matchCompanies([berkshire], "brk.b")[0].ticker;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should put a ticker match in the identifier group when the query matches a ticker", () => {
+		const expectedResult = "identifier";
+
+		const result = matchCompanies([apple], "aapl")[0].group;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should put a name match in the name group with its first ticker when the query matches a name", () => {
+		const expectedResult = { group: "name", ticker: "AMAT" };
+
+		const [match] = matchCompanies([applied], "materials");
+		const result = { group: match.group, ticker: match.ticker };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show no ticker when a name match has no valid ticker", () => {
+		const expectedResult = null;
+
+		const result = matchCompanies([noTicker], "hospitality")[0].ticker;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should match a CIK by its digits without leading zeros when the query is all digits", () => {
+		const expectedResult = [apple.cik];
+
+		const result = ciks(matchCompanies([alphabet, apple], "320193"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should match a CIK with its leading zeros when the query has them", () => {
+		const expectedResult = [apple.cik];
+
+		const result = ciks(matchCompanies([alphabet, apple], "0000320193"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark a CIK match with the digits it matched when the query is all digits", () => {
+		const expectedResult = { byCik: true, needle: "320193" };
+
+		const [match] = matchCompanies([apple], "0320193");
+		const result = { byCik: match.byCik, needle: match.needle };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should not match names or tickers when the query is all digits", () => {
+		const expectedResult: string[] = [];
+
+		const result = ciks(matchCompanies([threeD], "3"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return no company when the query is only zeros", () => {
+		const expectedResult: string[] = [];
+
+		const result = ciks(matchCompanies([apple, noTicker], "000"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list the exact CIK first when a longer CIK starts with the query too", () => {
+		const expectedResult = ["0000000001", "0000000012"];
+
+		const result = ciks(
+			matchCompanies(
+				[
+					{ ...apple, cik: "0000000012" },
+					{ ...apple, cik: "0000000001" },
+				],
+				"1",
+			),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list a name that starts with the query as a word first when other names hold it too", () => {
+		const expectedResult = ["0000000003", "0000000004", "0000000005"];
+
+		const result = ciks(
+			matchCompanies(
+				[
+					{ cik: "0000000005", name: "Pinevisa Ltd", tickers: [] },
+					{ cik: "0000000004", name: "Visant Corp", tickers: [] },
+					{ cik: "0000000003", name: "Visa Inc.", tickers: [] },
+				],
+				"visa",
+			),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list a later word that is the query before one inside a word when no name starts with it", () => {
+		const expectedResult = ["0000000006", "0000000007"];
+
+		const result = ciks(
+			matchCompanies(
+				[
+					{ cik: "0000000007", name: "Grandvisa Corp", tickers: [] },
+					{ cik: "0000000006", name: "First Visa Bank", tickers: [] },
+				],
+				"visa",
+			),
 		);
 
 		expect(result).toEqual(expectedResult);

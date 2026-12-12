@@ -8,7 +8,7 @@ import {
 } from "react";
 import { useNavigate } from "react-router";
 
-import { CompanyOption, optionId } from "@/components/CompanyOption";
+import { CompanyMatchList, optionId } from "@/components/CompanyOption";
 import SearchBar from "@/components/SearchBar";
 import { type CompanyListState, useCompanyList } from "@/hooks/useCompanyList";
 import { companyPath, matchCompanies } from "@/lib/company/search";
@@ -19,12 +19,13 @@ const LABEL = "Search by ticker or company";
 
 /**
  * The search of the home page. It finds a company in `companies.json` by
- * ticker or by name and opens its company page.
+ * ticker, by CIK, or by name, and opens its company page.
  *
  * The field is a combobox over the `SearchBar`. It reads the company list
  * through the list source of the nearest `CompanySourceProvider`, which
  * requests `companies.json` once per page load. Below the field, one panel
- * shows a loading line, an error line, a no-match line, or up to eight matches.
+ * shows a loading line, an error line, a no-match line, or up to eight matches
+ * in the groups of `CompanyMatchList`.
  *
  * The arrow keys move through the matches, Enter opens the active match or
  * the first one, and Escape closes the panel. A click opens a match too.
@@ -68,7 +69,7 @@ function HomeSearch() {
 		}
 		setEnterPending(false);
 		if (state.status === "loaded" && matches.length > 0) {
-			openCompany(matches[0]);
+			openCompany(matches[0].listing);
 		}
 	}, [enterPending, state.status, matches, openCompany]);
 
@@ -84,7 +85,7 @@ function HomeSearch() {
 			);
 		} else if (event.key === "Enter" && listShown) {
 			event.preventDefault();
-			openCompany(matches[Math.max(activeIndex, 0)]);
+			openCompany(matches[Math.max(activeIndex, 0)].listing);
 		} else if (
 			event.key === "Enter" &&
 			panelShown &&
@@ -130,24 +131,15 @@ function HomeSearch() {
 				hidden={!panelShown}
 				className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10"
 			>
-				<div
-					id={listId}
-					role="listbox"
-					aria-label="Companies"
+				<CompanyMatchList
+					listId={listId}
+					label="Companies"
+					matches={matches}
+					activeIndex={activeIndex}
 					hidden={!listShown}
-					className="flex flex-col p-1"
-				>
-					{matches.map((listing, index) => (
-						<CompanyOption
-							key={listing.cik}
-							id={optionId(listId, index)}
-							listing={listing}
-							active={index === activeIndex}
-							onHover={() => setActiveIndex(index)}
-							onOpen={() => openCompany(listing)}
-						/>
-					))}
-				</div>
+					onHover={setActiveIndex}
+					onPick={(match) => openCompany(match.listing)}
+				/>
 				{panelShown && !listShown ? (
 					<p
 						role="status"
