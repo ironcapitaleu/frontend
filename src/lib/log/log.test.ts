@@ -4,6 +4,7 @@ import { log } from "./log";
 
 describe("log", () => {
 	afterEach(() => {
+		vi.useRealTimers();
 		vi.restoreAllMocks();
 	});
 
@@ -33,7 +34,6 @@ describe("log", () => {
 		log("error", "page_render_failure", "A page failed to render", {
 			path: "/screener",
 		});
-		vi.useRealTimers();
 		const result = JSON.parse(String(error.mock.calls[0]?.[0]));
 
 		expect(result).toEqual(expectedResult);
