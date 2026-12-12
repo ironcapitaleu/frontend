@@ -31,4 +31,7 @@ dist-ssr
 coverage
 
 # Claude Code local (personal, per-session) settings
-.claude/settings.local.jsonemails-dist
+.claude/settings.local.json
+
+# Exported auth emails (npm run emails:export)
+emails-dist

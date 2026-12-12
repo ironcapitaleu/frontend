@@ -460,10 +460,9 @@ brand colors:
 - The 6-digit sign-in code in a monospace face at 30px, on a field of the page color.
 - One deep champagne button (`#8E7246`) with white text, at a contrast above 4.5:1.
 - A footer at 11px, signed with the small deep champagne mark.
-- `public/email/OFL.txt` holds the license of the Playfair font that the emails load.
 
 Email apps do not show SVG or gradients, so the logo and the mark are PNG files in
-`public/email/`. Each new system email passes its texts to `EmailFrame`. `npm run emails:export`
+`public/email/`. `public/email/OFL.txt` holds the license of the Playfair font that the emails load. Each new system email passes its texts to `EmailFrame`. `npm run emails:export`
 writes the HTML for the Supabase dashboard. [ADR 0030](docs/adr/0030-react-email-for-auth-emails.md)
 records why the emails use React Email.
 
