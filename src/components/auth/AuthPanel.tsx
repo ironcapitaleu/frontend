@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { Logo } from "@/components/ui/logo";
 
 /**
- * A narrow column, centered on the page, with the brand mark above its
+ * A narrow column, centered on the page, with the mark over the name above its
  * children. It holds one step of the sign-in flow.
  */
 export function AuthPanel({ children }: { children: ReactNode }) {
@@ -16,7 +16,7 @@ export function AuthPanel({ children }: { children: ReactNode }) {
 					aria-label="Arkadic home"
 					className="self-center rounded-md"
 				>
-					<Logo size={56} motion="hover" />
+					<Logo arrangement="stacked" size={64} motion="hover" />
 				</Link>
 				{children}
 			</div>
