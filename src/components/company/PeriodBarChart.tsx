@@ -537,7 +537,9 @@ export function PeriodBarChart({
 								isAnimationActive={false}
 								shape={(shape: BarShapeProps) => {
 									const periodIndex = (shape.payload as BarRow).index;
-									const value = rows[periodIndex]?.values[seriesIndex] ?? null;
+									// When the data loses periods, Recharts draws one more frame with the old rows. A bar of a period that is gone draws nothing.
+									if (rows[periodIndex] === undefined) return <g />;
+									const value = rows[periodIndex].values[seriesIndex] ?? null;
 									const point = series[seriesIndex].points[periodIndex];
 									return (
 										<BarMark

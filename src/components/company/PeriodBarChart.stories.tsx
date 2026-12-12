@@ -643,17 +643,55 @@ export const TapThenKeyboard: Story = {
 };
 
 /** Shows a chart with a button that keeps only its latest five periods. */
-function ChartThatLosesPeriods() {
-	const [data, setData] = useState(APPLE_REVENUE_AND_NET_INCOME);
+function ChartThatLosesPeriods({
+	start = APPLE_REVENUE_AND_NET_INCOME,
+	layout,
+}: {
+	readonly start?: ChartSeriesProps;
+	readonly layout?: "grouped" | "stacked";
+}) {
+	const [data, setData] = useState(start);
 	return (
 		<div className="grid gap-2">
 			<button type="button" onClick={() => setData(latest(data, 5))}>
 				Latest five years
 			</button>
-			<PeriodBarChart {...data} label="Revenue and net income" />
+			<PeriodBarChart
+				{...data}
+				layout={layout}
+				label="Revenue and net income"
+			/>
 		</div>
 	);
 }
+
+/**
+ * Play test: stacked bars lose periods, as when the Segments tab switches from
+ * the business segments to the products of a company with fewer years. The
+ * chart draws the five periods that stay.
+ */
+export const StackedDataLosesPeriods: Story = {
+	render: () => (
+		<ChartThatLosesPeriods start={APPLE_REVENUE_BY_SEGMENT} layout="stacked" />
+	),
+	play: async ({ canvasElement }) => {
+		within(canvasElement)
+			.getByRole("button", { name: "Latest five years" })
+			.click();
+		const expectedResult = 5;
+
+		await waitFor(() => {
+			if (canvasElement.querySelector('[data-period="5"]')) throw new Error();
+		});
+		const result = new Set(
+			[...canvasElement.querySelectorAll("[data-period]")].map((bar) =>
+				bar.getAttribute("data-period"),
+			),
+		).size;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
 
 /**
  * Play test: the data changes while the pointer rests on a bar of a period
