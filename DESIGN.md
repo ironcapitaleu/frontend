@@ -174,7 +174,8 @@ paper, with **one champagne accent** used as a spark. The paper and the ink make
 the product feel timeless and trustworthy. The accent makes it feel alive.
 Restraint keeps the accent meaningful: the less often it appears, the more it
 says. The dark theme is neutral near-black with no tint, and a lighter
-champagne accent. The accent shares the metal of the brand mark. The [design canvas](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU)
+champagne accent. Champagne is the metal [ADR 0028](./docs/adr/0028-apex-brand-mark.md)
+picks for the brand mark. The [design canvas](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU)
 shows the palette on a company page tab, the screener, and the comparison page,
 in both themes. [ADR 0002](./docs/adr/0002-broadsheet-palette.md) records why
 this palette won.
