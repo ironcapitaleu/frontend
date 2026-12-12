@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#431](https://github.com/ironcapitaleu/frontend/pull/431), accessed 2026-12-05). Amendment 2: accepted by the project lead on 2026-12-05 ([STA-739 comment `acda764f`](https://linear.app/state-machine/issue/STA-739#comment-acda764f), accessed 2026-12-05) |
+| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#431](https://github.com/ironcapitaleu/frontend/pull/431), accessed 2026-12-05). Amendment 2: accepted by the project lead on 2026-12-05 ([STA-739 comment `acda764f`](https://linear.app/state-machine/issue/STA-739#comment-acda764f), accessed 2026-12-05). Amendment 3: Proposed. The project lead confirms |
 | Date | 2026-12-04 |
 | Deciders | The project lead |
 | Ticket | [STA-701](https://linear.app/state-machine/issue/STA-701) |
@@ -130,6 +130,45 @@ Every neighbor pair passes in both themes, and `src/index.css.test.ts` passes. D
 **Not covered.** Which charts give their colors a meaning, such as gains, losses, or measures
 that belong together, and whether the five hues stay.
 [STA-782](https://linear.app/state-machine/issue/STA-782) (accessed 2026-12-05) decides both.
+
+## Amendment 3: A Champagne Accent
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-12 |
+| Ticket | [STA-830](https://linear.app/state-machine/issue/STA-830/design-brand-foundation-designmd-adr-and-champagne-tokens) (accessed 2026-12-12) |
+
+**Reason.** The new brand mark is champagne metal ([ADR 0028](./0028-apex-brand-mark.md) once
+accepted). "Open Questions" above names a brand color as a reason to reopen the accent. A navy or
+periwinkle accent next to a champagne mark gives the page two brand colors. The lead chose the
+champagne accent on 2026-12-12 from three versions in section 17 of the prototype page
+([Arkadic logo motion and color](https://claude.ai/artifact/1H4ddqTADd33Qhgsq7FkDS), accessed
+2026-12-12): "B, Champagne as the accent - later we can tweak the primary and secondary colors".
+
+**Decision.**
+
+1. **The accent is champagne in both themes.** `primary`, `ring`, `sidebar-primary`, and
+   `sidebar-ring` take it. Light: `oklch(0.52 0.065 76)`. Dark: `oklch(0.77 0.06 81.3)`, the flat
+   color of the champagne mark.
+2. **The light accent is darker than the deep champagne of the mark.** The flat deep champagne,
+   `oklch(0.569 0.07 77.9)`, gives ivory text on it only 4.12:1. At lightness 0.52 it reaches
+   4.5:1.
+3. **The chart colors stay.** `chart-1` stays navy. The accent marks state, and the chart colors
+   name series.
+
+**Measured** on 2026-12-12 with the WCAG contrast of `src/index.css.test.ts`.
+
+| Pair | Light | Dark |
+| ---- | ----- | ---- |
+| `primary-foreground` on `primary` | 5.1:1 | 9.5:1 |
+| `ring` on `background` | 5.1:1 | 9.5:1 |
+
+**Consequences.**
+
+- Every primary button, focus ring, active tab, and selected row mark turns champagne.
+- The accent and `chart-1` now differ in hue, so a selected bar no longer shares the hue of the
+  first series.
+- The lead plans to tune the primary and secondary colors later. That reopens this amendment.
 
 ## Options Considered
 

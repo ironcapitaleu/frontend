@@ -49,6 +49,13 @@ const TEXT_PAIRS = [
 		[ink, "accent"],
 	]),
 	["destructive", "popover"] as Pair,
+	["primary-foreground", "primary"] as Pair,
+];
+/** The accent as a focus ring or a mark, which needs 3:1 on the surfaces it sits on. */
+const ACCENT_MARKS: Pair[] = [
+	["ring", "background"],
+	["ring", "popover"],
+	["primary", "background"],
 ];
 
 /**
@@ -138,6 +145,17 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 				const expectedResult = 15;
 
 				const result = deltaE(color(first), color(second));
+
+				expect(result).toBeGreaterThanOrEqual(expectedResult);
+			},
+		);
+
+		it.each(ACCENT_MARKS)(
+			"should reach 3:1 when %s sits on %s",
+			(mark, surface) => {
+				const expectedResult = 3;
+
+				const result = contrast(color(mark), color(surface));
 
 				expect(result).toBeGreaterThanOrEqual(expectedResult);
 			},

@@ -17,8 +17,9 @@ function ThemeToggleStory({ initial }: { initial: ThemeChoice }) {
 }
 
 /**
- * The `Theme Toggle` selects the light, dark, or system theme. The system
- * option follows the operating system preference. The trigger names the active
+ * The `Theme Toggle` selects the dark, light, or system theme. Dark is the
+ * default theme of the site and comes first. The system option follows the
+ * operating system preference. The trigger names the active
  * choice, so the control reads clearly before it is opened.
  *
  * It is controlled: the header wires it to the theme source, so the checked
@@ -32,12 +33,12 @@ const meta: Meta<typeof ThemeToggleStory> = {
 		layout: "centered",
 	},
 	args: {
-		initial: "system",
+		initial: "dark",
 	},
 	argTypes: {
 		initial: {
 			control: "inline-radio",
-			options: ["light", "dark", "system"],
+			options: ["dark", "light", "system"],
 		},
 	},
 };

@@ -21,7 +21,7 @@ describe("useThemeContext", () => {
 	it("should expose the current theme choice to a consumer under the provider", () => {
 		render(<ChoiceProbe />);
 
-		const expectedResult = "system";
+		const expectedResult = "dark";
 
 		const result = screen.getByText(expectedResult);
 

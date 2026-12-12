@@ -14,7 +14,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-	/* Broadsheet: warm ivory paper and warm black ink, with one ink-navy accent. */
+	/* Broadsheet: warm ivory paper and warm black ink, with one champagne accent. */
 	--background: oklch(0.968 0.009 84.6);
 	--foreground: oklch(0.215 0.011 80.6);
 	/* Sections sit on the paper, so a card has the page's color. Floating
@@ -23,7 +23,9 @@
 	--card-foreground: oklch(0.215 0.011 80.6);
 	--popover: oklch(0.986 0.006 84.6);
 	--popover-foreground: oklch(0.215 0.011 80.6);
-	--primary: oklch(0.347 0.075 257.2);
+	/* Deep champagne, darkened from the flat mark color so ivory text on it
+	   reaches 4.5:1. */
+	--primary: oklch(0.52 0.065 76);
 	--primary-foreground: oklch(0.968 0.009 84.6);
 	--secondary: oklch(0.947 0.012 84.6);
 	--secondary-foreground: oklch(0.215 0.011 80.6);
@@ -39,7 +41,7 @@
 	--negative: oklch(0.49 0.13 27);
 	--border: oklch(0.875 0.018 81.3);
 	--input: oklch(0.875 0.018 81.3);
-	--ring: oklch(0.347 0.075 257.2);
+	--ring: oklch(0.52 0.065 76);
 	/* Chart colors name series, in a fixed order: navy, teal, ochre, plum,
 	   olive. Each reaches 3:1 on the paper, and each neighbor pair stays apart
 	   for protan and deutan readers. */
@@ -51,18 +53,42 @@
 	--radius: 0.625rem;
 	--sidebar: oklch(0.947 0.012 84.6);
 	--sidebar-foreground: oklch(0.215 0.011 80.6);
-	--sidebar-primary: oklch(0.347 0.075 257.2);
+	--sidebar-primary: oklch(0.52 0.065 76);
 	--sidebar-primary-foreground: oklch(0.968 0.009 84.6);
 	--sidebar-accent: oklch(0.915 0.018 82.8);
 	--sidebar-accent-foreground: oklch(0.215 0.011 80.6);
 	--sidebar-border: oklch(0.875 0.018 81.3);
-	--sidebar-ring: oklch(0.347 0.075 257.2);
+	--sidebar-ring: oklch(0.52 0.065 76);
+	/* The metals of the brand mark. Each ramp is the five stops of one
+	   diagonal gradient, and `flat` is the solid color of the same finish for
+	   sizes below 32 px. Champagne is the finish on dark surfaces, deep
+	   champagne the finish on light ones. Both stay fixed across themes, so a
+	   surface that is dark in every theme, such as a slide, can name one. */
+	--champagne-1: oklch(0.895 0.048 87);
+	--champagne-2: oklch(0.786 0.062 82.4);
+	--champagne-3: oklch(0.663 0.069 80.8);
+	--champagne-4: oklch(0.827 0.058 84.5);
+	--champagne-5: oklch(0.704 0.067 81.4);
+	--champagne-flat: oklch(0.77 0.06 81.3);
+	--champagne-deep-1: oklch(0.705 0.076 79.8);
+	--champagne-deep-2: oklch(0.569 0.07 77.9);
+	--champagne-deep-3: oklch(0.455 0.06 75.7);
+	--champagne-deep-4: oklch(0.638 0.07 76.5);
+	--champagne-deep-5: oklch(0.517 0.06 74.1);
+	--champagne-deep-flat: oklch(0.569 0.07 77.9);
+	/* The finish of the mark in the current theme. */
+	--brand-metal-1: var(--champagne-deep-1);
+	--brand-metal-2: var(--champagne-deep-2);
+	--brand-metal-3: var(--champagne-deep-3);
+	--brand-metal-4: var(--champagne-deep-4);
+	--brand-metal-5: var(--champagne-deep-5);
+	--brand-flat: var(--champagne-deep-flat);
 }
 
 /* The dark tokens are for the screen. Paper is white, so a page printed from
    the dark theme keeps the light tokens of `:root`. */
 @media screen {
-	/* Neutral near-black with no tint, and a periwinkle accent. */
+	/* Neutral near-black with no tint, and a champagne accent. */
 	.dark {
 		--background: oklch(0.15 0 0);
 		--foreground: oklch(0.967 0 0);
@@ -70,7 +96,7 @@
 		--card-foreground: oklch(0.967 0 0);
 		--popover: oklch(0.2 0 0);
 		--popover-foreground: oklch(0.967 0 0);
-		--primary: oklch(0.755 0.126 276);
+		--primary: oklch(0.77 0.06 81.3);
 		--primary-foreground: oklch(0.15 0 0);
 		--secondary: oklch(0.218 0 0);
 		--secondary-foreground: oklch(0.967 0 0);
@@ -84,7 +110,7 @@
 		--negative: oklch(0.72 0.14 27);
 		--border: oklch(0.285 0 0);
 		--input: oklch(1 0 0 / 15%);
-		--ring: oklch(0.755 0.126 276);
+		--ring: oklch(0.77 0.06 81.3);
 		/* The same five hues in the same order, stepped for the dark page. Each
 		   reaches 3:1 on the background and on the popover. */
 		--chart-1: oklch(0.62 0.13 255.1);
@@ -94,12 +120,18 @@
 		--chart-5: oklch(0.661 0.131 130.2);
 		--sidebar: oklch(0.2 0 0);
 		--sidebar-foreground: oklch(0.967 0 0);
-		--sidebar-primary: oklch(0.755 0.126 276);
+		--sidebar-primary: oklch(0.77 0.06 81.3);
 		--sidebar-primary-foreground: oklch(0.15 0 0);
 		--sidebar-accent: oklch(0.252 0 0);
 		--sidebar-accent-foreground: oklch(0.967 0 0);
 		--sidebar-border: oklch(0.285 0 0);
-		--sidebar-ring: oklch(0.755 0.126 276);
+		--sidebar-ring: oklch(0.77 0.06 81.3);
+		--brand-metal-1: var(--champagne-1);
+		--brand-metal-2: var(--champagne-2);
+		--brand-metal-3: var(--champagne-3);
+		--brand-metal-4: var(--champagne-4);
+		--brand-metal-5: var(--champagne-5);
+		--brand-flat: var(--champagne-flat);
 	}
 }
 
@@ -172,6 +204,7 @@
 	--color-secondary: var(--secondary);
 	--color-primary-foreground: var(--primary-foreground);
 	--color-primary: var(--primary);
+	--color-brand-flat: var(--brand-flat);
 	--color-popover-foreground: var(--popover-foreground);
 	--color-popover: var(--popover);
 	--color-card-foreground: var(--card-foreground);

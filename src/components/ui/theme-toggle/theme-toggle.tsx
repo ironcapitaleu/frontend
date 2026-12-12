@@ -20,8 +20,8 @@ interface ThemeOption {
 
 /** The options the menu lists, in display order. */
 const THEME_OPTIONS = [
-	{ value: "light", label: "Light", Icon: Sun },
 	{ value: "dark", label: "Dark", Icon: Moon },
+	{ value: "light", label: "Light", Icon: Sun },
 	{ value: "system", label: "System", Icon: Monitor },
 ] as const satisfies readonly ThemeOption[];
 
