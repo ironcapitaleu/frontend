@@ -13,7 +13,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
-:root {
+/* The light tokens. `.light` brings them back inside a dark ancestor, for a
+   surface that is light in every theme, such as a light slide. */
+:root,
+.light {
 	/* Broadsheet: warm ivory paper and warm black ink, with one champagne accent. */
 	--background: oklch(0.968 0.009 84.6);
 	--foreground: oklch(0.215 0.011 80.6);

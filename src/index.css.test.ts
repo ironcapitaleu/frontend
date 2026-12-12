@@ -32,7 +32,7 @@ type Pair = readonly [string, string];
 
 const CSS = readFileSync("src/index.css", "utf8");
 const THEMES: Record<"light" | "dark", Tokens> = {
-	light: tokensOf(blockAfter(":root {")),
+	light: tokensOf(blockAfter(":root,\n.light {")),
 	dark: tokensOf(blockAfter(".dark {")),
 };
 const CHARTS = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"];
