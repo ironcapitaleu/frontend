@@ -132,10 +132,17 @@ export const Loading: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = { busy: "true", noMatches: null };
+		const expectedResult = {
+			busy: "true",
+			loader: "Loading companies",
+			noMatches: null,
+		};
 
 		const result = {
 			busy: canvas.getByRole("table").getAttribute("aria-busy"),
+			loader: within(canvas.getByRole("table"))
+				.getByRole("status")
+				.getAttribute("aria-label"),
 			noMatches: canvas.queryByText("No companies match these filters."),
 		};
 

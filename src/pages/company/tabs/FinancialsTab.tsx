@@ -6,6 +6,7 @@ import { ChartActions } from "@/components/company/ChartActions";
 import { SourcesIndex } from "@/components/company/SourcesIndex";
 import { FIXED_COLUMN } from "@/components/company/format";
 import { MISSING, MISSING_INK } from "@/components/screener/format";
+import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import {
@@ -15,7 +16,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { BrandLoader } from "@/components/ui/brand-loader";
 import {
 	Table,
 	TableBody,
