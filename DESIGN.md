@@ -649,6 +649,9 @@ generates each new piece with its full file set.
   and the `Combobox` chips field are a 1 px `border` frame on the
   `card` surface. Focus draws a solid 1 px `ring` around the frame, with no
   glow. The `SearchBar` ring (§5) is the one glow.
+- **Company search.** A row of the company search shows the name in title
+  case: a name filed in capitals turns to title case and loses its state tag,
+  such as ` /DE/`.
 - **Destructive text.** `destructive` text sits on a bare surface or on a
   tint of at most 5%, such as the focused destructive item of a menu.
   `src/index.css.test.ts` blends each tint
