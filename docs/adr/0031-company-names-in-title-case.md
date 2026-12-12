@@ -9,7 +9,7 @@
 
 ## Context
 
-The gold files name each company as it is filed with SEC. Most names are in
+The gold files name each company as it is filed with the SEC. Most names are in
 capitals, and many end in a state tag, such as `BANK OF AMERICA CORP /DE/`.
 Other names are in mixed case, such as `AppLovin Corp`. The company search
 showed both kinds of name in one list, and the owner found it uneven.
