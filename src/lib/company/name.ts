@@ -43,7 +43,7 @@ const LINKING_WORDS = new Set([
 ]);
 
 /**
- * The name of a company as a search row shows it, from the name as filed with
+ * The name of a company as every page shows it, from the name as filed with
  * the SEC.
  *
  * The name loses a state tag at its end, such as ` /DE/`, `/NJ`, or ` \DE\`. Each word in
@@ -63,10 +63,6 @@ const LINKING_WORDS = new Set([
  *
  * The rules guess, so an acronym of four letters or more turns to title case,
  * such as `Nvidia` for `NVIDIA`.
- *
- * @example
- * readableName("BANK OF AMERICA CORP /DE/"); // "Bank of America Corp"
- * readableName("CVS HEALTH Corp"); // "CVS Health Corp"
  */
 export function readableName(filedName: string): string {
 	return filedName
@@ -106,6 +102,7 @@ function readableWord(word: string, first: boolean): string {
 		)
 		.replace(
 			/^([A-Z])'([a-z])/,
-			(_, first: string, letter: string) => `${first}'${letter.toUpperCase()}`,
+			(_, initial: string, letter: string) =>
+				`${initial}'${letter.toUpperCase()}`,
 		);
 }

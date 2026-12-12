@@ -649,7 +649,7 @@ generates each new piece with its full file set.
   and the `Combobox` chips field are a 1 px `border` frame on the
   `card` surface. Focus draws a solid 1 px `ring` around the frame, with no
   glow. The `SearchBar` ring (§5) is the one glow.
-- **Company names.** Every page shows a company name in title case. The
+- **Company names.** Every page shows the readable name of a company. The
   readers of `companies.json`, of a company file, and of `screener.json` turn
   a name filed in capitals to title case and drop its state tag, such as
   ` /DE/`, so the search, the masthead, the chips, and the screener show one
