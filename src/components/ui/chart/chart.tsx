@@ -3,8 +3,22 @@ import * as RechartsPrimitive from "recharts";
 
 import { cn } from "@/lib/utils";
 
-// Format: { THEME_NAME: CSS_SELECTOR }
-const THEMES = { light: "", dark: ".dark" } as const;
+type ChartTheme = "light" | "dark";
+const THEMES: readonly ChartTheme[] = ["light", "dark"];
+
+/**
+ * The CSS rule of a chart's colors in one theme. The dark colors stop at a
+ * `.light` scope, so a chart on a light surface inside the dark theme keeps
+ * its light colors. They hold on screen only, so a printed chart takes its
+ * light colors.
+ */
+function chartRule(theme: ChartTheme, id: string, body: string): string {
+	const chart = `[data-chart=${id}]`;
+	if (theme === "light") {
+		return `${chart} {\n${body}\n}`;
+	}
+	return `@media screen {\n.dark ${chart}:not(.light ${chart}) {\n${body}\n}\n}`;
+}
 
 export type ChartConfig = {
 	[k in string]: {
@@ -12,7 +26,7 @@ export type ChartConfig = {
 		icon?: React.ComponentType;
 	} & (
 		| { color?: string; theme?: never }
-		| { color?: never; theme: Record<keyof typeof THEMES, string> }
+		| { color?: never; theme: Record<ChartTheme, string> }
 	);
 };
 
@@ -80,22 +94,19 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
 		<style
 			// biome-ignore lint/security/noDangerouslySetInnerHtml: Safe - generates CSS variables from trusted config
 			dangerouslySetInnerHTML={{
-				__html: Object.entries(THEMES)
-					.map(
-						([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
-${colorConfig
-	.map(([key, itemConfig]) => {
-		const color =
-			itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
-			itemConfig.color;
-		return color ? `  --color-${key}: ${color};` : null;
-	})
-	.join("\n")}
-}
-`,
-					)
-					.join("\n"),
+				__html: THEMES.map((theme) =>
+					chartRule(
+						theme,
+						id,
+						colorConfig
+							.map(([key, itemConfig]) => {
+								const color = itemConfig.theme?.[theme] || itemConfig.color;
+								return color ? `  --color-${key}: ${color};` : null;
+							})
+							.filter((line) => line !== null)
+							.join("\n"),
+					),
+				).join("\n"),
 			}}
 		/>
 	);

@@ -11,10 +11,21 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* The dark variant ends at a `.light` scope, and holds on screen only, so a
+   printed page takes the light look, as the tokens do. */
+@custom-variant dark {
+	@media screen {
+		&:is(.dark *):not(.light *) {
+			@slot;
+		}
+	}
+}
 
-:root {
-	/* Broadsheet: warm ivory paper and warm black ink, with one ink-navy accent. */
+/* The light tokens. `.light` brings them back inside a dark ancestor, for a
+   surface that is light in every theme, such as a light slide. */
+:root,
+.light {
+	/* Broadsheet: warm ivory paper and warm black ink, with one champagne accent. */
 	--background: oklch(0.968 0.009 84.6);
 	--foreground: oklch(0.215 0.011 80.6);
 	/* Sections sit on the paper, so a card has the page's color. Floating
@@ -23,7 +34,9 @@
 	--card-foreground: oklch(0.215 0.011 80.6);
 	--popover: oklch(0.986 0.006 84.6);
 	--popover-foreground: oklch(0.215 0.011 80.6);
-	--primary: oklch(0.347 0.075 257.2);
+	/* Deep champagne, darkened from the flat mark color so ivory text on it
+	   reaches 4.5:1. */
+	--primary: oklch(0.52 0.065 76);
 	--primary-foreground: oklch(0.968 0.009 84.6);
 	--secondary: oklch(0.947 0.012 84.6);
 	--secondary-foreground: oklch(0.215 0.011 80.6);
@@ -39,7 +52,7 @@
 	--negative: oklch(0.49 0.13 27);
 	--border: oklch(0.875 0.018 81.3);
 	--input: oklch(0.875 0.018 81.3);
-	--ring: oklch(0.347 0.075 257.2);
+	--ring: oklch(0.52 0.065 76);
 	/* Chart colors name series, in a fixed order: navy, teal, ochre, plum,
 	   olive. Each reaches 3:1 on the paper, and each neighbor pair stays apart
 	   for protan and deutan readers. */
@@ -51,18 +64,42 @@
 	--radius: 0.625rem;
 	--sidebar: oklch(0.947 0.012 84.6);
 	--sidebar-foreground: oklch(0.215 0.011 80.6);
-	--sidebar-primary: oklch(0.347 0.075 257.2);
+	--sidebar-primary: oklch(0.52 0.065 76);
 	--sidebar-primary-foreground: oklch(0.968 0.009 84.6);
 	--sidebar-accent: oklch(0.915 0.018 82.8);
 	--sidebar-accent-foreground: oklch(0.215 0.011 80.6);
 	--sidebar-border: oklch(0.875 0.018 81.3);
-	--sidebar-ring: oklch(0.347 0.075 257.2);
+	--sidebar-ring: oklch(0.52 0.065 76);
+	/* The metals of the brand mark. Each ramp is the five stops of one
+	   diagonal gradient, and `flat` is the solid color of the same finish for
+	   sizes below 32 px. Champagne is the finish on dark surfaces, deep
+	   champagne the finish on light ones. Both stay fixed across themes, so a
+	   surface that is dark in every theme, such as a slide, can name one. */
+	--champagne-1: oklch(0.895 0.048 87);
+	--champagne-2: oklch(0.786 0.062 82.4);
+	--champagne-3: oklch(0.663 0.069 80.8);
+	--champagne-4: oklch(0.827 0.058 84.5);
+	--champagne-5: oklch(0.704 0.067 81.4);
+	--champagne-flat: oklch(0.77 0.06 81.3);
+	--champagne-deep-1: oklch(0.705 0.076 79.8);
+	--champagne-deep-2: oklch(0.569 0.07 77.9);
+	--champagne-deep-3: oklch(0.455 0.06 75.7);
+	--champagne-deep-4: oklch(0.638 0.07 76.5);
+	--champagne-deep-5: oklch(0.517 0.06 74.1);
+	--champagne-deep-flat: oklch(0.569 0.07 77.9);
+	/* The finish of the mark in the current theme. */
+	--brand-metal-1: var(--champagne-deep-1);
+	--brand-metal-2: var(--champagne-deep-2);
+	--brand-metal-3: var(--champagne-deep-3);
+	--brand-metal-4: var(--champagne-deep-4);
+	--brand-metal-5: var(--champagne-deep-5);
+	--brand-flat: var(--champagne-deep-flat);
 }
 
 /* The dark tokens are for the screen. Paper is white, so a page printed from
    the dark theme keeps the light tokens of `:root`. */
 @media screen {
-	/* Neutral near-black with no tint, and a periwinkle accent. */
+	/* Neutral near-black with no tint, and a champagne accent. */
 	.dark {
 		--background: oklch(0.15 0 0);
 		--foreground: oklch(0.967 0 0);
@@ -70,7 +107,7 @@
 		--card-foreground: oklch(0.967 0 0);
 		--popover: oklch(0.2 0 0);
 		--popover-foreground: oklch(0.967 0 0);
-		--primary: oklch(0.755 0.126 276);
+		--primary: oklch(0.77 0.06 81.3);
 		--primary-foreground: oklch(0.15 0 0);
 		--secondary: oklch(0.218 0 0);
 		--secondary-foreground: oklch(0.967 0 0);
@@ -84,7 +121,7 @@
 		--negative: oklch(0.72 0.14 27);
 		--border: oklch(0.285 0 0);
 		--input: oklch(1 0 0 / 15%);
-		--ring: oklch(0.755 0.126 276);
+		--ring: oklch(0.77 0.06 81.3);
 		/* The same five hues in the same order, stepped for the dark page. Each
 		   reaches 3:1 on the background and on the popover. */
 		--chart-1: oklch(0.62 0.13 255.1);
@@ -94,12 +131,18 @@
 		--chart-5: oklch(0.661 0.131 130.2);
 		--sidebar: oklch(0.2 0 0);
 		--sidebar-foreground: oklch(0.967 0 0);
-		--sidebar-primary: oklch(0.755 0.126 276);
+		--sidebar-primary: oklch(0.77 0.06 81.3);
 		--sidebar-primary-foreground: oklch(0.15 0 0);
 		--sidebar-accent: oklch(0.252 0 0);
 		--sidebar-accent-foreground: oklch(0.967 0 0);
 		--sidebar-border: oklch(0.285 0 0);
-		--sidebar-ring: oklch(0.755 0.126 276);
+		--sidebar-ring: oklch(0.77 0.06 81.3);
+		--brand-metal-1: var(--champagne-1);
+		--brand-metal-2: var(--champagne-2);
+		--brand-metal-3: var(--champagne-3);
+		--brand-metal-4: var(--champagne-4);
+		--brand-metal-5: var(--champagne-5);
+		--brand-flat: var(--champagne-flat);
 	}
 }
 
@@ -172,6 +215,7 @@
 	--color-secondary: var(--secondary);
 	--color-primary-foreground: var(--primary-foreground);
 	--color-primary: var(--primary);
+	--color-brand-flat: var(--brand-flat);
 	--color-popover-foreground: var(--popover-foreground);
 	--color-popover: var(--popover);
 	--color-card-foreground: var(--card-foreground);
@@ -277,22 +321,34 @@
 	transform: var(--toast-close-button-transform) scale(0.92);
 }
 
-/* Custom animation for the AI glowing border effect */
-@keyframes gradient-flow {
-	0% {
-		background-position: 0% 50%;
-	}
-	50% {
-		background-position: 100% 50%;
-	}
-	100% {
-		background-position: 0% 50%;
+/* The flowing metal of the brand for the `SearchBar` ring and glow. It moves
+   only while the field has focus and the visitor allows motion. */
+.bg-brand-flow {
+	background-image: linear-gradient(
+		90deg,
+		var(--brand-metal-5),
+		var(--brand-metal-1),
+		var(--brand-metal-3),
+		var(--brand-metal-4),
+		var(--brand-metal-2),
+		var(--brand-metal-1),
+		var(--brand-metal-5)
+	);
+	background-size: 300% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.group\/search:focus-within .bg-brand-flow {
+		animation: brand-flow 7s linear infinite;
 	}
 }
 
-.animate-gradient-flow {
-	animation: gradient-flow 4s ease infinite;
-	background-size: 200% 200%;
+@keyframes brand-flow {
+	from {
+		background-position: 0% 50%;
+	}
+	to {
+		background-position: 300% 50%;
+	}
 }
 
 @keyframes border-draw {
@@ -464,5 +520,187 @@
 		font-size: 8pt;
 		line-height: 1.4;
 		text-align: left;
+	}
+}
+
+/* The apex mark (`Logo`, `BrandLoader`). Each part moves around its own box.
+   The steps grow from their center, the pillars from their foot. */
+.apex-mark path {
+	transform-box: fill-box;
+}
+.apex-mark .apex-step {
+	transform-origin: center;
+}
+.apex-mark .apex-pillar {
+	transform-origin: bottom;
+}
+
+/* The 404 page: the middle pillar is missing. */
+.apex-missing .apex-p2 {
+	opacity: 0;
+}
+
+/* The error page: the roof has slipped off the pillars. */
+.apex-slipped .apex-roof {
+	transform-box: view-box;
+	transform-origin: 68px 60px;
+	transform: translate(9px, -7px) rotate(9deg);
+}
+
+/* The name in the metal of the mark. The stops repeat METAL_STOP_OFFSETS in
+   src/components/ui/logo/geometry.ts. */
+.apex-wordmark-metal {
+	background-image: linear-gradient(
+		135deg,
+		var(--brand-metal-1),
+		var(--brand-metal-2) 30%,
+		var(--brand-metal-3) 55%,
+		var(--brand-metal-4) 78%,
+		var(--brand-metal-5)
+	);
+	background-clip: text;
+	color: transparent;
+}
+
+/* Every motion of the mark plays only when the visitor allows motion. */
+@media (prefers-reduced-motion: no-preference) {
+	/* Build-in: the steps draw out, the pillars rise, then the roof closes. */
+	.apex-build .apex-step {
+		animation: apex-grow-x 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	}
+	.apex-build .apex-s1 {
+		animation-delay: 90ms;
+	}
+	.apex-build .apex-pillar {
+		animation: apex-grow-y 300ms cubic-bezier(0.2, 0.7, 0.2, 1) 220ms both;
+	}
+	.apex-build .apex-p2 {
+		animation-delay: 300ms;
+	}
+	.apex-build .apex-roof {
+		animation: apex-close-roof 380ms cubic-bezier(0.4, 0, 0.2, 1) 380ms both;
+	}
+
+	/* Loading: the pillars rise and fall one after another while the roof and
+	   the steps pulse. */
+	.apex-loading .apex-pillar {
+		animation: apex-breathe 1.2s ease-in-out infinite;
+	}
+	.apex-loading .apex-p2 {
+		animation-delay: 0.15s;
+	}
+	.apex-loading .apex-p3 {
+		animation-delay: 0.3s;
+	}
+	.apex-loading .apex-step,
+	.apex-loading .apex-roof {
+		animation: apex-pulse 1.2s ease-in-out infinite;
+	}
+	.apex-loading .apex-s1 {
+		animation-delay: 0.08s;
+	}
+	.apex-loading .apex-roof {
+		animation-delay: 0.45s;
+	}
+
+	/* Hover: the roof lifts, the pillars grow, and the steps settle. The mark
+	   moves when it or the link around it is hovered or focused. */
+	.apex-hover .apex-mark path {
+		transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+		.apex-hover
+		.apex-roof,
+	.apex-hover:hover .apex-roof {
+		transform: translateY(-6%);
+	}
+	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+		.apex-hover
+		:is(.apex-p1, .apex-p3),
+	.apex-hover:hover :is(.apex-p1, .apex-p3) {
+		transform: scaleY(1.14);
+	}
+	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+		.apex-hover
+		.apex-p2,
+	.apex-hover:hover .apex-p2 {
+		transform: scaleY(1.09);
+	}
+	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+		.apex-hover
+		.apex-s1,
+	.apex-hover:hover .apex-s1 {
+		transform: translateY(3px);
+	}
+	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+		.apex-hover
+		.apex-s2,
+	.apex-hover:hover .apex-s2 {
+		transform: translateY(7px);
+	}
+}
+
+@keyframes apex-grow-x {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+
+@keyframes apex-grow-y {
+	from {
+		transform: scaleY(0);
+	}
+	to {
+		transform: scaleY(1);
+	}
+}
+
+@keyframes apex-close-roof {
+	from {
+		clip-path: inset(100% 0 0 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+@keyframes apex-breathe {
+	0%,
+	100% {
+		transform: scaleY(0.4);
+	}
+	50% {
+		transform: scaleY(1);
+	}
+}
+
+@keyframes apex-pulse {
+	0%,
+	100% {
+		opacity: 0.35;
+	}
+	50% {
+		opacity: 1;
+	}
+}
+
+/* The text of the home hero rises in after the build-in of the mark. */
+@media (prefers-reduced-motion: no-preference) {
+	.apex-rise {
+		animation: apex-rise 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	}
+}
+
+@keyframes apex-rise {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
 	}
 }

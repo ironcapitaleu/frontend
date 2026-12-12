@@ -2,6 +2,7 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router";
 
+import { Logo } from "./ui/logo";
 import { ThemeToggle } from "./ui/theme-toggle";
 import { useThemeContext } from "../contexts/ThemeContext";
 
@@ -34,12 +35,14 @@ function Header() {
 					aria-label="Main navigation"
 					className="flex items-center justify-between h-16"
 				>
-					<Link to="/" aria-label="Arkadic home">
-						<img
-							src="/icon.svg"
-							alt="Arkadic"
-							className="w-9 h-9 rounded-full object-cover"
+					<Link to="/" aria-label="Arkadic home" className="rounded-md">
+						<Logo
+							arrangement="inline"
+							size={36}
+							motion="hover"
+							className="hidden md:inline-flex"
 						/>
+						<Logo size={36} motion="hover" className="md:hidden" />
 					</Link>
 
 					<div className="flex items-center gap-6">

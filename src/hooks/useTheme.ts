@@ -25,7 +25,7 @@ function systemPrefersDark(): boolean {
 }
 
 /**
- * Reads the stored choice, defaulting to `system` when storage access throws.
+ * Reads the stored choice, defaulting to `dark` when storage access throws.
  * Some privacy contexts throw on `window.localStorage` access, and the app must
  * still mount there, so this mirrors the guard in the pre-paint script.
  */
@@ -33,7 +33,7 @@ function readChoiceSafely(): ThemeChoice {
 	try {
 		return readStoredChoice(window.localStorage);
 	} catch {
-		return "system";
+		return "dark";
 	}
 }
 

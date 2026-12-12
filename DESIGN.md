@@ -24,8 +24,8 @@ Arkadic is **timeless classics, reinterpreted for a modern age.** The whole
 design language lives in the tension between two poles held in balance — never
 one at the expense of the other.
 
-**The classical pole — timeless.** The brand mark is a Greek temple: a few clean
-columns, black on white. It is deliberate. It stands for the root of Western
+**The classical pole — timeless.** The brand mark is a temple reduced to its
+apex: a roof over three pillars on two steps, in champagne metal. It is deliberate. It stands for the root of Western
 civilization and the enduring standard of _timeless beauty, timeless standards_.
 It also stands for the enduring virtues of the craft we practice: traditional
 value investing — fiduciary duty, sound judgment, patience, "handshake-quality"
@@ -56,6 +56,87 @@ and what we believe (the About page, the masthead, statements of principle),
 lean classical. When the app is doing work for the user (screener, search,
 data, controls), lean modern. The two meet on every page — a serif title above a
 crisp, fast tool.
+
+### The brand mark
+
+`Logo` (`src/components/ui/logo`) draws the mark and the name. Where a layout
+places the two itself, as the home hero does, it uses `ApexMark` and
+`Wordmark` from the same folder. `BrandLoader` (`src/components/ui/brand-loader`)
+draws the loading motion. Use these wherever the brand appears, and never a
+copy of the shape.
+
+The apex mark is a roof over three pillars, standing on two steps. The middle
+pillar is pointed. The tops of the outer pillars and the ends of the steps are
+cut parallel to the roof. [ADR 0028](./docs/adr/0028-apex-brand-mark.md)
+records why.
+
+**Finishes.** The mark is filled with a diagonal metal gradient, or with the
+flat color of the same metal:
+
+| Finish | Surface | Tokens |
+| ------ | ------- | ------ |
+| Champagne metal | Dark, the default | `--champagne-1` … `--champagne-5`, flat `--champagne-flat` |
+| Deep champagne metal | Light | `--champagne-deep-1` … `--champagne-deep-5`, flat `--champagne-deep-flat` |
+| Flat black | Light, the fallback | The text color (`currentColor`) |
+| White | Dark, when metal does not fit | The text color (`currentColor`) |
+
+`--brand-metal-1` … `--brand-metal-5` and `--brand-flat` follow the theme:
+champagne in dark, deep champagne in light. The champagne tokens stay fixed, so
+a surface that is dark in every theme, such as a slide, names them directly.
+
+- **Below 32 px the mark is flat.** A gradient does not read at that size.
+- **No disc, no tile** behind the mark on a page or in the browser tab. The
+  favicon (`public/icon.svg`) is the flat mark in the browser theme's color.
+  Only the app icon (`public/apple-touch-icon.png`) puts the champagne mark on
+  a black tile.
+
+**Arrangements.**
+
+- **The mark alone,** with its steps.
+- **The mark over the name,** without its steps: the name takes the place of
+  the base.
+- **The mark beside the name,** with its steps. The header uses it on desktop,
+  and the mark alone on phones.
+
+The name is ARKADIC in `font-classic` (Playfair Display), weight 500, capitals,
+letter spacing 0.18 em, in the same metal as the mark. There is no tagline.
+
+**Size and space.** Clear space around the mark is three times the height of
+the top step. The mark is at least 16 px wide, and the mark beside the name at
+least 120 px wide.
+
+**Status pages and charts.**
+
+- **404:** the mark misses its middle pillar, because the page is not there.
+  **Error:** the roof has slipped off the pillars, because something broke.
+  Both use `StatusPage` (`src/components/status`). A page that throws while it
+  renders shows the error page in place of the page, and the header and footer
+  stay.
+- **Chart watermark:** `ChartWatermark` puts a strip under a chart with the
+  logo, the source and the link, and the mark beside the name large over the
+  chart, in the text color at 9 % opacity on light and 13 % on dark. A crop
+  through the middle of the chart keeps a piece of the mark.
+
+- **Slides:** the layouts in `src/components/slides` are 16:9 frames that
+  size their text in `cqw`, so a slide reads the same at any width. Slides are
+  dark in every theme. A slide with long text is light, through the `.light`
+  class, which restores the light tokens inside a dark ancestor and ends
+  the `dark:` variant and the dark chart colors there. Like every page, a
+  printed deck uses the light tokens on paper, so dark slides print light. The title
+  slide uses the mark over the name, and content slides carry the small mark
+  beside the name in the top corner.
+
+**Motion.** The mark moves in three ways, and stays still when the visitor asks
+for reduced motion:
+
+- **Build-in,** once per visit, on the home page only. The steps draw out, the
+  pillars rise, then the roof closes. `motion="build"` plays it on each mount,
+  so the page limits it to once per visit.
+- **Loading,** for page and section loaders. The pillars rise and fall one
+  after another while the roof and steps pulse. Small inline waits use the
+  `Spinner`.
+- **Hover,** where the mark is a link. The roof lifts, the pillars grow, and
+  the steps settle.
 
 ---
 
@@ -116,11 +197,11 @@ Two scales coexist as tokens:
 ## 3. Color
 
 The palette is **Broadsheet**: warm ink on ivory paper, like a fine financial
-paper, with **one ink-navy accent** used as a spark. The paper and the ink make
+paper, with **one champagne accent** used as a spark. The paper and the ink make
 the product feel timeless and trustworthy. The accent makes it feel alive.
 Restraint keeps the accent meaningful: the less often it appears, the more it
-says. The dark theme is neutral near-black with no tint, and a periwinkle
-accent. The [design canvas](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU)
+says. The dark theme is neutral near-black with no tint, and a lighter
+champagne accent. The accent shares the metal of the brand mark. The [design canvas](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU)
 shows the palette on a company page tab, the screener, and the comparison page,
 in both themes. [ADR 0002](./docs/adr/0002-broadsheet-palette.md) records why
 this palette won.
@@ -137,7 +218,7 @@ so that light and dark theming keeps working.
 | `foreground` | warm black | off-white | Primary ink, and the ink of rules (§4). |
 | `card` | same as `background` | same as `background` | Sections sit on the page, so a card has no fill of its own. |
 | `popover` | a step toward white | a step toward grey | Floating surfaces: popovers, sheets, dialogs. |
-| `primary` | ink navy (hue ≈ 257) | periwinkle (hue ≈ 276) | The accent. Primary actions, the active tab, focus rings, the selected row mark. |
+| `primary` | deep champagne (hue ≈ 76) | champagne (hue ≈ 81) | The accent. Primary actions, the active tab, focus rings, the selected row mark. [ADR 0002, Amendment 3](./docs/adr/0002-broadsheet-palette.md) records why. |
 | `secondary` / `muted` | warm grey-ivory | dark grey | Quiet fills: inactive tracks, skeletons. |
 | `stripe` | a step darker than `muted` | same as `muted` | Every second body row of a table. |
 | `muted-foreground` | warm grey | mid grey | Secondary text. Reaches 4.5:1 on `background`, `muted`, `stripe`, and `accent`. |
@@ -147,6 +228,7 @@ so that light and dark theming keeps working.
 | `border` / `input` / `ring` | warm hairline | dark hairline | Hairlines, field borders, focus rings. `ring` is the accent. |
 | `chart-1` … `chart-5` | navy, teal, ochre, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
 | `sidebar-*` | | | Sidebar variants of the tokens above. |
+| `brand-metal-1` … `brand-metal-5` / `brand-flat` | deep champagne | champagne | The finish of the brand mark (§1). Never for UI state. |
 
 `bg-input-opaque` paints the `input` fill as an opaque layer over the page
 background. Use it where an `input` surface sits on top of another fill, such
@@ -380,12 +462,32 @@ card then fades the other series in every card.
 
 - Dark mode is class-based: the `.dark` class on an ancestor swaps the token
   values, driven by the `@custom-variant dark (&:is(.dark *))` declaration.
+- **Dark is the default theme.** A visitor with no stored choice sees dark,
+  whatever the operating system prefers. The theme menu lists dark, light,
+  then system. [ADR 0029](./docs/adr/0029-dark-default-theme.md) records why.
 - The dark theme is chosen, not inverted. Its chart colors keep the light hues
   and order, stepped for the dark page.
 - The palette is **low-chroma and restrained**. The accent marks emphasis,
   never decoration.
 
 ---
+
+### Emails
+
+System emails cannot use the tokens, because email apps ignore CSS custom properties and
+`oklch()`. Their frame, `EmailFrame` in `src/emails/`, holds hex forms of the light theme and the
+brand colors:
+
+- A black band (`#0D0D0D`) with the champagne logo, and a 3px champagne line (`#C8B189`) under it.
+- A white body with a Playfair title at 26px, Inter text at 14px, and a note at 12px.
+- The 6-digit sign-in code in a monospace face at 30px, on a field of the page color.
+- One deep champagne button (`#8E7246`) with white text, at a contrast above 4.5:1.
+- A footer at 11px, signed with the small deep champagne mark.
+
+Email apps do not show SVG or gradients, so the logo and the mark are PNG files in
+`public/email/`. `public/email/OFL.txt` holds the license of the Playfair font that the emails load. Each new system email passes its texts to `EmailFrame`. `npm run emails:export`
+writes the HTML for the Supabase dashboard. [ADR 0030](docs/adr/0030-react-email-for-auth-emails.md)
+records why the emails use React Email.
 
 ## 4. Shape & elevation
 
@@ -422,9 +524,11 @@ boxes do not.**
 Motion is **the modern pole's clearest voice.** A static page can look
 classical on its own; it's response and movement that make the product feel
 contemporary, fast, and alive — the visible edge of the modern machinery
-underneath. The signature example is the flowing gradient around the
-`SearchBar`: a small, elegant spark of modernity against an otherwise calm,
-classical surface. That is the template for motion here — restrained,
+underneath. The signature example is the champagne ring of the `SearchBar`:
+a still hairline at rest, and a flowing metal with a soft glow while the field
+has focus. It is a small, elegant spark of modernity against an otherwise calm,
+classical surface. It does not take focus on load, so the ring rests until the
+visitor reaches for it. That is the template for motion here — restrained,
 purposeful, never decorative for its own sake. The named utilities live in
 `src/index.css`:
 
@@ -432,7 +536,7 @@ purposeful, never decorative for its own sake. The named utilities live in
 | ----------------------- | ------------------------------------------------------------------- |
 | `.btn-tactile`          | Buttons lift on hover and depress on active — the house feedback.   |
 | `.animate-shake-invalid`| Horizontal shake on invalid form input.                             |
-| `.animate-gradient-flow`| Flowing gradient (the `SearchBar` glow border) — the signature spark.|
+| `.bg-brand-flow`        | The flowing metal of the `SearchBar` ring, moving only on focus — the signature spark.|
 | `.mobile-menu`          | `grid-template-rows` collapse for the mobile nav.                   |
 
 Follow the collapse/expand and mobile-nav conventions in AGENTS.md — animate
@@ -443,7 +547,7 @@ height via `grid-template-rows` (`0fr` → `1fr`), never `display` toggles or th
 > utilities (the `GlowNavBar`) were brought in to explore an effect and do **not**
 > represent the current design language — the heavy "glow" look pulls toward the
 > generic-startup pole, away from the classical restraint we hold. Treat them as
-> experiments pending a decision, not house style; the `SearchBar` gradient is
+> experiments pending a decision, not house style; the `SearchBar` ring is
 > the one canonical modern spark. Don't reach for glow effects in new UI without
 > running it through the design skill's reconcile-or-evolve check.
 
@@ -537,7 +641,7 @@ generates each new piece with its full file set.
 - **Text fields.** `Input`, `InputGroup`, `Textarea`, the `Select` trigger,
   and the `Combobox` chips field are a 1 px `border` frame on the
   `card` surface. Focus draws a solid 1 px `ring` around the frame, with no
-  glow. The `SearchBar` gradient (§5) is the one glow.
+  glow. The `SearchBar` ring (§5) is the one glow.
 - **Destructive text.** `destructive` text sits on a bare surface or on a
   tint of at most 5%, such as the focused destructive item of a menu.
   `src/index.css.test.ts` blends each tint
@@ -754,9 +858,8 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
   shares and net debt stay in `foreground` ink with their sign, because
   a color on them reads as a judgment. The strip of medians and the phone
   cards follow the same rule. A flat value (0.0%) is neutral.
-  Never use raw Tailwind colors such as `emerald-500`. This rule is
-  documentation only for now, because the `SearchBar` gradient still uses raw
-  colors. STA-210 migrates it and adds a CI gate.
+  Never use raw Tailwind colors such as `emerald-500`. No CI gate
+  checks this rule yet. STA-210 adds one.
 - **Flags are outlined, not colored.** A flag, such as "Near Low" once
   prices exist (STA-281), uses the outline badge in `foreground` ink. It stands out by its border, and the
   accent stays reserved.
@@ -795,11 +898,15 @@ top to bottom and then left to right.
 
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `ironcapitaleu/arkad` (accessed 2026-12-05) defines every field. The page reads schema version 2.
-A file with another `schema_version` renders the failed state with no data.
-Each segment carries an `axis`: `business` or `geographic`. When the page reads
-the company file, Segments shows the business segments, and a switch above the
-cards shows the geographic ones.
+in `ironcapitaleu/arkad` (accessed 2026-12-09) defines every field of schema version 3.
+The page reads schema versions 2 and 3. A file with another `schema_version`
+renders the failed state with no data. Each segment carries an `axis`:
+`business` or `geographic`. A file of version 3 can also hold the axes `product`
+and `subsegment`, and each of its segments holds a `parent_member`: the business
+segment that holds the entry, or `null`
+([STA-824](https://linear.app/state-machine/issue/STA-824), accessed 2026-12-09). Segments shows the business segments, and a
+switch above the cards shows the geographic segments and the products. The
+subsegment entries show in the view of the parts of their segment.
 
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). The company page reads it. The file adapter, `fileCompanySource`,
@@ -1192,12 +1299,37 @@ larger revenue of the same year comes first. A company with more than five
 segments keeps four and folds the rest into one "Other" part, as §3 "Chart
 colors" says ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
 Cards 3.1 to 3.4 show the fiscal years from the first to the last year with a
-value on the chosen axis, and card 3.3 shows the last of them. Card 3.1 sets
+value on the chosen axis, and card 3.3 shows the last of them. Each figure
+header of card 3.3 sorts its column. The first press sorts descending, so the
+largest figure leads. The second press sorts ascending, and the third returns
+to the order of the charts. The screener starts ascending instead. A missing
+figure goes last. The "Other" row sums several segments, so it stays last in
+every sort. The header and the cells of the sorted column take a 40%
+`accent` tint, and the header carries `aria-sort`. A switch of the axis or of the parts view resets the sort. Card 3.1 sets
 its parts side by side when a revenue is negative. The operating margin of a
 segment is a dimmed `—` when a value is missing or the revenue is not above
 zero. Card 3.4 draws margins to scale between −100% and 100%, as §3 "Form"
 says. The Business axis is the default. A switch above the cards shows the
-geographic segments when the file holds both.
+geographic segments and the products when the file holds them, in that order
+([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
+On the Product axis, the titles name a product, such as "3.1 Revenue by
+Product", and the first column of card 3.3 reads "Product". Companies report
+revenue only per product, so cards 3.2 and 3.4 show no values, and card 3.3
+shows a dimmed `—` for the operating income and the margin. A muted note under
+each of the three says "Companies report no operating income per product."
+On the Business axis, a segment with parts (the `subsegment` entries whose
+`parent_member` names it) carries a "Parts ›" link in its row of card 3.3. The
+link opens the parts of that segment: a button "‹ Business segments" and the
+title "Parts of <segment>" replace the switch, and cards 3.1 to 3.4 show the
+parts, titled by part, such as "3.1 Revenue by Part". If no part holds an
+operating income, a muted note under cards 3.2, 3.3, and 3.4 says "The company
+reports no operating income for these parts." No card adds a part to its
+segment. The title of the parts takes the focus when the view opens, and the
+"Parts ›" link of the segment takes it back when the button returns to the
+business segments. A segment shows the link only if card 3.3 lists it: a
+segment folded into "Other", or one with no value in the latest fiscal year,
+offers no parts
+([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
 [STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
 of the income statement and the segments, and decides where they sit.
 

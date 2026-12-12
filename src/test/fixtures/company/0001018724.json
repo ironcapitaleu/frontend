@@ -1,5 +1,5 @@
 {
-	"schema_version": 2,
+	"schema_version": 3,
 	"as_of": "2026-12-04",
 	"company": {
 		"cik": "0001018724",
@@ -3418,6 +3418,7 @@
 				"axis": "business",
 				"member": "AmazonWebServicesSegment",
 				"name": "AWS",
+				"parent_member": null,
 				"revenue": [
 					7880000000, 12219000000, 17459000000, 25655000000, 35026000000,
 					45370000000, 62202000000, 80096000000, 90757000000, 107556000000,
@@ -3433,6 +3434,7 @@
 				"axis": "business",
 				"member": "InternationalSegment",
 				"name": "International",
+				"parent_member": null,
 				"revenue": [
 					35418000000, 43983000000, 54297000000, 65866000000, 74723000000,
 					104412000000, 127787000000, 118007000000, 131200000000, 142906000000,
@@ -3448,6 +3450,7 @@
 				"axis": "business",
 				"member": "NorthAmericaSegment",
 				"name": "North America",
+				"parent_member": null,
 				"revenue": [
 					63708000000, 79785000000, 106110000000, 141366000000, 170773000000,
 					236282000000, 279833000000, 315880000000, 352828000000, 387497000000,
@@ -3463,6 +3466,7 @@
 				"axis": "geographic",
 				"member": "DE",
 				"name": "Germany",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,
@@ -3494,6 +3498,7 @@
 				"axis": "geographic",
 				"member": "GB",
 				"name": "United Kingdom",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,
@@ -3525,6 +3530,7 @@
 				"axis": "geographic",
 				"member": "JP",
 				"name": "Japan",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,
@@ -3556,6 +3562,7 @@
 				"axis": "geographic",
 				"member": "NonUs",
 				"name": "Rest of World",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,
@@ -3587,6 +3594,7 @@
 				"axis": "geographic",
 				"member": "US",
 				"name": "United States",
+				"parent_member": null,
 				"revenue": [
 					null,
 					null,
