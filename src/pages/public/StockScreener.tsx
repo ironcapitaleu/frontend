@@ -35,8 +35,6 @@ const NO_ROWS: readonly ScreenerRow[] = [];
 /** How many results the table and the card list show at first, and add per "Show more". */
 const PAGE_SIZE = 100;
 
-/** How many skeleton cards stand in for the result cards while the data loads. */
-
 /** The sort choices on a phone, where the table headers are not visible. */
 const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
 	{ label: "Default order", sort: null },
@@ -68,8 +66,9 @@ const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
  * company preview.
  *
  * The page reads `screener.json` through the source of the nearest
- * `ScreenerSourceProvider`. While the file loads, the table shows a skeleton
- * of its rows. If the file fails to load, one line and a "Try again" button
+ * `ScreenerSourceProvider`. While the file loads, the table shows the brand
+ * loader under its headers, and on a phone the loader stands in for the
+ * cards. If the file fails to load, one line and a "Try again" button
  * take the place of the results. A file without companies shows one line
  * that says so.
  *

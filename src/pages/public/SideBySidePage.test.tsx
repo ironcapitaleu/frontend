@@ -508,6 +508,22 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should show the brand loader in a busy box when the list of companies has not arrived", () => {
+		const pendingList: CompanyListSource = {
+			list: () => new Promise(() => {}),
+		};
+		renderPage("?companies=AAPL", { companyListSource: pendingList });
+
+		const expectedResult = true;
+
+		const result =
+			screen
+				.getByRole("status", { name: "Loading the list of companies" })
+				.closest('[aria-busy="true"]') !== null;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should name the companies still loading in the caption when a file has not arrived", async () => {
 		const pending: CompanySource = { load: () => new Promise(() => {}) };
 		renderPage("?companies=AAPL,MSFT", { companySource: pending });
