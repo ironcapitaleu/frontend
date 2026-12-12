@@ -692,8 +692,8 @@ Ports"). `ScreenerSourceProvider` injects the file adapter,
 `fileScreenerSource`, and the hook `useScreenerSnapshot` reads through it. The
 page has four states:
 
-- **Loading.** The table keeps its headers over a skeleton of its rows. On a
-  phone, skeleton cards stand in for the result cards.
+- **Loading.** The table keeps its headers over the `BrandLoader`. On a phone,
+  the `BrandLoader` stands in for the result cards.
 - **Failed.** The file did not load, or it holds a `schema_version` other than
   2. One line of `muted-foreground` text and a "Try again" button replace the
   results. The page shows no table.

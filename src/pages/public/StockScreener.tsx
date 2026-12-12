@@ -15,6 +15,7 @@ import {
 	sortRows,
 } from "@/components/screener/screener.logic";
 import SearchBar from "@/components/SearchBar";
+import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
 import { FilterChip } from "@/components/ui/filter-chip";
 import {
@@ -24,7 +25,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useHasCompanyPage } from "@/hooks/useHasCompanyPage";
 import { useScreenerSnapshot } from "@/hooks/useScreenerSnapshot";
 import type { ScreenerRow } from "@/lib/screener/source";
@@ -36,7 +36,6 @@ const NO_ROWS: readonly ScreenerRow[] = [];
 const PAGE_SIZE = 100;
 
 /** How many skeleton cards stand in for the result cards while the data loads. */
-const SKELETON_CARDS = 6;
 
 /** The sort choices on a phone, where the table headers are not visible. */
 const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
@@ -275,11 +274,8 @@ function ScreenerResults({
 
 				<div className="md:hidden">
 					{rows === null ? (
-						<div aria-busy="true" className="flex flex-col gap-3">
-							{Array.from({ length: SKELETON_CARDS }, (_, index) => (
-								// biome-ignore lint/suspicious/noArrayIndexKey: the skeleton cards are positional
-								<Skeleton key={index} className="h-24 w-full" />
-							))}
+						<div aria-busy="true" className="flex justify-center py-16">
+							<BrandLoader label="Loading companies" />
 						</div>
 					) : results.length === 0 ? (
 						<p className="py-12 text-center text-lg text-muted-foreground">
