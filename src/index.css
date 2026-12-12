@@ -604,39 +604,64 @@
 	}
 
 	/* Hover: the roof lifts, the pillars grow, and the steps settle. The mark
-	   moves when it or the link around it is hovered or focused. */
+	   moves while its link is focused from the keyboard, while a mouse rests on
+	   it, and on a touch screen only while the finger is down. A touch screen
+	   keeps :hover after a tap, so the hover rules hold only where the pointer
+	   can hover. */
 	.apex-hover .apex-mark path {
 		transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 	}
-	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+	:where(a:focus-visible, button:focus-visible, a:active, button:active)
 		.apex-hover
 		.apex-roof,
-	.apex-hover:hover .apex-roof {
+	.apex-hover:active .apex-roof {
 		transform: translateY(-6%);
 	}
-	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+	:where(a:focus-visible, button:focus-visible, a:active, button:active)
 		.apex-hover
 		:is(.apex-p1, .apex-p3),
-	.apex-hover:hover :is(.apex-p1, .apex-p3) {
+	.apex-hover:active :is(.apex-p1, .apex-p3) {
 		transform: scaleY(1.14);
 	}
-	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+	:where(a:focus-visible, button:focus-visible, a:active, button:active)
 		.apex-hover
 		.apex-p2,
-	.apex-hover:hover .apex-p2 {
+	.apex-hover:active .apex-p2 {
 		transform: scaleY(1.09);
 	}
-	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+	:where(a:focus-visible, button:focus-visible, a:active, button:active)
 		.apex-hover
 		.apex-s1,
-	.apex-hover:hover .apex-s1 {
+	.apex-hover:active .apex-s1 {
 		transform: translateY(3px);
 	}
-	:where(a:hover, a:focus-visible, button:hover, button:focus-visible)
+	:where(a:focus-visible, button:focus-visible, a:active, button:active)
 		.apex-hover
 		.apex-s2,
-	.apex-hover:hover .apex-s2 {
+	.apex-hover:active .apex-s2 {
 		transform: translateY(7px);
+	}
+	@media (hover: hover) {
+		:where(a:hover, button:hover) .apex-hover .apex-roof,
+		.apex-hover:hover .apex-roof {
+			transform: translateY(-6%);
+		}
+		:where(a:hover, button:hover) .apex-hover :is(.apex-p1, .apex-p3),
+		.apex-hover:hover :is(.apex-p1, .apex-p3) {
+			transform: scaleY(1.14);
+		}
+		:where(a:hover, button:hover) .apex-hover .apex-p2,
+		.apex-hover:hover .apex-p2 {
+			transform: scaleY(1.09);
+		}
+		:where(a:hover, button:hover) .apex-hover .apex-s1,
+		.apex-hover:hover .apex-s1 {
+			transform: translateY(3px);
+		}
+		:where(a:hover, button:hover) .apex-hover .apex-s2,
+		.apex-hover:hover .apex-s2 {
+			transform: translateY(7px);
+		}
 	}
 }
 

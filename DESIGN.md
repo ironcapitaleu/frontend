@@ -136,7 +136,8 @@ for reduced motion:
   after another while the roof and steps pulse. Small inline waits use the
   `Spinner`.
 - **Hover,** where the mark is a link. The roof lifts, the pillars grow, and
-  the steps settle.
+  the steps settle. On a touch screen the mark moves only while the finger is
+  down, because a touch screen keeps the hover state after a tap.
 
 ---
 

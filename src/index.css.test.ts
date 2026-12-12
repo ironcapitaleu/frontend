@@ -441,3 +441,44 @@ function clamp([r, g, b]: Linear): Linear {
 	const unit = (channel: number) => Math.min(1, Math.max(0, channel));
 	return [unit(r), unit(g), unit(b)];
 }
+
+/** The CSS with each `@media (hover: hover)` block cut out. */
+function outsideHoverMedia(source: string): string {
+	const opener = "@media (hover: hover) {";
+	let rest = source;
+	let start = rest.indexOf(opener);
+	while (start !== -1) {
+		let depth = 0;
+		let end = start + opener.length - 1;
+		do {
+			if (rest[end] === "{") depth += 1;
+			if (rest[end] === "}") depth -= 1;
+			end += 1;
+		} while (depth > 0);
+		rest = rest.slice(0, start) + rest.slice(end);
+		start = rest.indexOf(opener);
+	}
+	return rest;
+}
+
+describe("logo hover", () => {
+	it("should keep every hover rule of the mark inside a hover media query when the device is a touch screen", () => {
+		const expectedResult: string[] = [];
+
+		const result =
+			outsideHoverMedia(CSS.replace(/\/\*[\s\S]*?\*\//g, "")).match(
+				/[^{}]*:hover[^{}]*\.apex-hover[^{}]*\{|[^{}]*\.apex-hover:hover[^{}]*\{/g,
+			) ?? [];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift the mark while its link is pressed when the device is a touch screen", () => {
+		const expectedResult = true;
+
+		const result =
+			/:where\([^)]*a:active[^)]*\)\s*\.apex-hover\s*\.apex-roof/.test(CSS);
+
+		expect(result).toBe(expectedResult);
+	});
+});
