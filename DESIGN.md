@@ -117,6 +117,15 @@ least 120 px wide.
   chart, in the text color at 9 % opacity on light and 13 % on dark. A crop
   through the middle of the chart keeps a piece of the mark.
 
+- **Slides:** the layouts in `src/components/slides` are 16:9 frames that
+  size their text in `cqw`, so a slide reads the same at any width. Slides are
+  dark in every theme. A slide with long text is light, through the `.light`
+  class, which restores the light tokens inside a dark ancestor and ends
+  the `dark:` variant and the dark chart colors there. Like every page, a
+  printed deck uses the light tokens on paper, so dark slides print light. The title
+  slide uses the mark over the name, and content slides carry the small mark
+  beside the name in the top corner.
+
 **Motion.** The mark moves in three ways, and stays still when the visitor asks
 for reduced motion:
 
