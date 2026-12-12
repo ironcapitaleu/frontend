@@ -25,6 +25,7 @@
 		"test:storybook": "vitest --run --project storybook",
 		"check:stories": "node scripts/check-stories.mjs",
 		"check:coverage-doc": "node scripts/check-coverage-doc.mjs",
+		"emails:export": "tsx --tsconfig tsconfig.app.json scripts/export-emails.tsx",
 		"preview": "vite preview"
 	},
 	"dependencies": {
@@ -53,6 +54,8 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.9",
+		"@react-email/components": "^1.0.12",
+		"@react-email/render": "^2.3.2",
 		"@storybook/addon-a11y": "^10.6.9",
 		"@storybook/addon-docs": "^10.6.9",
 		"@storybook/addon-onboarding": "^10.6.9",
@@ -72,6 +75,7 @@
 		"playwright": "^1.65.1",
 		"shadcn": "^4.23.0",
 		"storybook": "^10.2.6",
+		"tsx": "^4.23.15",
 		"typescript": "~7.0.2",
 		"vite": "^8.4.0",
 		"vitest": "^5.0.1"
