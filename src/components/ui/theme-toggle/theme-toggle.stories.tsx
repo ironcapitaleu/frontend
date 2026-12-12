@@ -129,3 +129,22 @@ export const SelectsThemeFromMenu: Story = {
 		await expect(result).toBe(expectedResult);
 	},
 };
+
+/**
+ * Play test: the menu lists dark, light, then system.
+ */
+export const ListsDarkFirst: Story = {
+	args: { initial: "dark" },
+	parameters: { controls: { disable: true } },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = ["Dark", "Light", "System"];
+
+		await userEvent.click(canvas.getByRole("button"));
+		const items = await within(document.body).findAllByRole("menuitemradio");
+		const result = items.map((item) => item.textContent?.trim());
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

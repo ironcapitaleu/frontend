@@ -56,6 +56,7 @@ const ACCENT_MARKS: Pair[] = [
 	["ring", "background"],
 	["ring", "popover"],
 	["primary", "background"],
+	["primary", "accent"],
 ];
 
 /**

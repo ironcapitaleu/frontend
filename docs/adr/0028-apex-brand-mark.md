@@ -5,7 +5,7 @@
 | Status | Accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12) |
 | Date | 2026-12-12 |
 | Deciders | The project lead |
-| Ticket | [STA-829](https://linear.app/state-machine/issue/STA-829/design-apex-brand-mark-and-brand-system) |
+| Ticket | ([STA-829](https://linear.app/state-machine/issue/STA-829/design-apex-brand-mark-and-brand-system), accessed 2026-12-12) |
 
 ## Context
 
