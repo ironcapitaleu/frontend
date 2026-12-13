@@ -18,13 +18,13 @@ import {
  */
 export const EMAIL_COLORS = {
 	band: "#0D0D0D",
-	button: "#1C1914",
+	button: "#181613",
 	buttonText: "#FFFFFF",
 	page: "#ECEBE8",
 	body: "#FFFFFF",
-	ink: "#1C1914",
-	muted: "#5E584F",
-	border: "#DCD5C9",
+	ink: "#181613",
+	muted: "#5F5A55",
+	border: "#DBD9D4",
 } as const;
 
 const SERIF = "'Playfair Display', Georgia, 'Times New Roman', serif";

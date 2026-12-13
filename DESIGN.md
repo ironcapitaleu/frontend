@@ -202,15 +202,15 @@ Two scales coexist as tokens:
 
 ## 3. Color
 
-The palette is **Broadsheet**: warm ink on ivory paper, like a fine financial
-paper, with **one champagne accent** used as a spark. The paper and the ink make
-the product feel timeless and trustworthy. The accent makes it feel alive.
-Restraint keeps the accent meaningful: the less often it appears, the more it
-says. The dark theme is neutral near-black with no tint, and a lighter
-champagne accent. The [design canvas](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU)
-shows the palette on a company page tab, the screener, and the comparison page,
-in both themes. [ADR 0002](./docs/adr/0002-broadsheet-palette.md) records why
-this palette won.
+The palette is **Broadsheet**: warm black ink on a near-neutral warm paper,
+like a fine financial paper. **The accent is the ink itself.** A primary action
+is a solid block of ink, the way the brand mark is (§1, "The brand mark"). The paper and the ink
+make the product feel timeless and trustworthy. Motion and the data colors make
+it feel alive. The dark theme is neutral near-black with no tint, and its
+accent is the off-white ink. The [design canvas](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU)
+shows the first version of the palette on a company page tab, the screener, and
+the comparison page, in both themes. [ADR 0002](./docs/adr/0002-broadsheet-palette.md)
+records why this palette won, and its Amendment 4 why the accent is ink.
 
 Colors are CSS custom properties in `oklch()`, exposed to Tailwind as
 `--color-*` theme tokens. **Always style with the semantic tokens**
@@ -220,18 +220,18 @@ so that light and dark theming keeps working.
 
 | Semantic token | Light | Dark | Role |
 | -------------- | ----- | ---- | ---- |
-| `background` | ivory paper | near-black | Page surface. |
+| `background` | near-neutral warm paper | near-black | Page surface. |
 | `foreground` | warm black | off-white | Primary ink, and the ink of rules (§4). |
 | `card` | same as `background` | same as `background` | Sections sit on the page, so a card has no fill of its own. |
 | `popover` | a step toward white | a step toward grey | Floating surfaces: popovers, sheets, dialogs. |
-| `primary` | deep champagne (hue ≈ 76) | champagne (hue ≈ 81) | The accent. Primary actions, the active tab, focus rings, the selected row mark. [ADR 0002, Amendment 3](./docs/adr/0002-broadsheet-palette.md) records why. |
-| `secondary` / `muted` | warm grey-ivory | dark grey | Quiet fills: inactive tracks, skeletons. |
+| `primary` | the ink of `foreground` | the ink of `foreground` | The accent. Primary actions, the active tab, focus rings, the selected row mark. [ADR 0002, Amendment 4](./docs/adr/0002-broadsheet-palette.md) records why. |
+| `secondary` / `muted` | a step darker than the paper | dark grey | Quiet fills: inactive tracks, skeletons. |
 | `stripe` | a step darker than `muted` | same as `muted` | Every second body row of a table. |
 | `muted-foreground` | warm grey | mid grey | Secondary text. Reaches 4.5:1 on `background`, `muted`, `stripe`, and `accent`. |
 | `accent` | a step darker than `stripe` | a step lighter than `muted` | Hover fills and the selected table row. |
 | `destructive` | red | red | Errors and dangerous actions. |
 | `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
-| `border` / `input` / `ring` | warm hairline | dark hairline | Hairlines, field borders, focus rings. `ring` is the accent. |
+| `border` / `input` / `ring` | warm hairline | dark hairline | Hairlines, field borders, focus rings. `ring` is the ink. |
 | `chart-1` … `chart-5` | navy, teal, ochre, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
 | `sidebar-*` | | | Sidebar variants of the tokens above. |
 | `search-ring` / `search-flow-1` … `search-flow-3` | warm mid grey, with a flow of warm greys | neutral mid grey, with a flow of neutral greys | The `SearchBar` ring at rest and its flow on focus (§5). Every stop reaches 3:1 on the page. Never for other UI. |
@@ -487,7 +487,7 @@ brand colors:
 - A black band (`#0D0D0D`) with the white logo: the mark beside the name Arkadic.
 - A white body with a Playfair title at 26px, Inter text at 14px, and a note at 12px.
 - The 6-digit sign-in code in a monospace face at 30px, on a field of the page color.
-- One ink button (`#1C1914`) with white text, at a contrast above 4.5:1.
+- One ink button (`#181613`) with white text, at a contrast above 4.5:1.
 - A footer at 11px, signed with the small ink mark.
 
 Email apps do not show SVG or gradients, so the logo and the mark are PNG files in

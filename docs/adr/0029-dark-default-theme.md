@@ -26,6 +26,28 @@ Terms:
 2. **Light and system stay available.** A stored choice wins over the default.
 3. **The theme menu lists dark first,** then light, then system.
 
+## Amendment 1: Dark Stays the Default Without the Metal Mark
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-13 |
+| Ticket | None. The project lead chose it in a chat with the agent that wrote the palette PR that follows [ironcapitaleu/frontend#513](https://github.com/ironcapitaleu/frontend/pull/513) (accessed 2026-12-13) |
+
+**Reason.** The context above rests in part on the champagne metal mark, which "reads best on
+black". [ADR 0028](./0028-apex-brand-mark.md), Amendment 1, made the mark flat ink, drawn in the
+text color of each theme. It reads the same on both themes, so that reason no longer holds.
+
+**Decision.**
+
+1. **Dark stays the default theme.** Parts 1 to 3 of the decision stand.
+2. **The look of the mark is no reason for the default any more.** The lead keeps dark as the
+   first look of the product.
+
+**Options.** Asked on 2026-12-13: keep dark as the default, follow the operating system again in a
+new ADR, or leave this ADR as it is. The lead chose to keep dark as the default.
+
+**Consequences.** No change to the code. A first visit with no stored choice still sees dark.
+
 ## Options Considered
 
 Shown on 2026-12-12 in section 16 of the prototype page
