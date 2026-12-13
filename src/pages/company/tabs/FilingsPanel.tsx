@@ -60,6 +60,7 @@ export function FilingsPanel({ file }: TabPanelProps) {
 					</Text>
 				) : (
 					<div className="flex flex-col gap-3">
+						{/* `p-1` (4 px) holds the 2 px focus outline and its 2 px gap inside the scroll area below `md`. */}
 						<fieldset
 							aria-label="Filter by form"
 							className="-ml-1 flex min-w-0 gap-1.5 overflow-x-auto p-1 md:flex-wrap md:overflow-visible"
