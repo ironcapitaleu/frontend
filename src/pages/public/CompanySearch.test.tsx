@@ -66,6 +66,20 @@ describe("CompanySearch", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should show Berkshire Hathaway when brk-b is searched", async () => {
+		const user = userEvent.setup();
+		render(<CompanySearch />);
+
+		const expectedResult = "Berkshire Hathaway Inc.";
+
+		await user.type(searchField(), "brk-b");
+		await user.click(searchButton());
+		const result = (await screen.findByText("Berkshire Hathaway Inc."))
+			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should show the no-results message when the query matches no company", async () => {
 		const user = userEvent.setup();
 		render(<CompanySearch companies={fakeCompanySearchResults} />);
@@ -108,13 +122,28 @@ describe("CompanySearch", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should offer no quick search but Berkshire Hathaway when no query has been entered", () => {
+		render(<CompanySearch />);
+
+		const expectedResult = ["Berkshire Hathaway"];
+
+		const result = screen
+			.getAllByRole("button")
+			.map((button) => button.textContent)
+			.filter((text) => text !== "Search");
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should populate the search field when a quick-search suggestion is chosen", async () => {
 		const user = userEvent.setup();
 		render(<CompanySearch companies={fakeCompanySearchResults} />);
 
-		const expectedResult = "AAPL";
+		const expectedResult = "brk-b";
 
-		await user.click(screen.getByRole("button", { name: /apple/i }));
+		await user.click(
+			screen.getByRole("button", { name: /berkshire hathaway/i }),
+		);
 		const result = searchField().value;
 
 		expect(result).toBe(expectedResult);

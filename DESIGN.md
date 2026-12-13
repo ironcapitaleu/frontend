@@ -57,6 +57,13 @@ lean classical. When the app is doing work for the user (screener, search,
 data, controls), lean modern. The two meet on every page — a serif title above a
 crisp, fast tool.
 
+**The house example is Berkshire Hathaway.** Wherever the product shows an
+example company, such as in a hint, a legend, a placeholder, or an empty state,
+it names Berkshire Hathaway: the ticker `brk-b`, as SEC writes it, the CIK
+`1067983`, or the name `berkshire`. Each example is written as a person types
+it into the search. [ADR 0032](./docs/adr/0032-berkshire-hathaway-house-example.md)
+records why.
+
 ### The brand mark
 
 `Logo` (`src/components/ui/logo`) draws the mark and the name. Where a layout
@@ -661,13 +668,20 @@ generates each new piece with its full file set.
   column of fixed width, or a dash for a company without a ticker, then the
   name. A match on the CIK adds the CIK in mono `text-xs` on a second line.
   The row is `muted-foreground`, and only the part the query matched is
-  `foreground` ink, with no underline and no bold. The ticker column shows the
+  `foreground` ink in medium weight (500), with no underline. The ticker column shows the
   ticker that matched, such as GOOG for "goog". A pick opens the page of the
   company in the home search and adds the company in Side by Side. A query of
   digits matches the start of a CIK, and a part of a name. A footer under a
-  hairline names the prefixes `ticker:`, `cik:`, and `name:`, each of which
-  limits the search to one field. While a prefix is set, the footer names its
-  field.
+  hairline holds the chips "All", "Tickers", "CIKs", and "Names", after a
+  plain "Search in". A chip writes its prefix, `ticker:`, `cik:`, or `name:`,
+  into the field with no space after the colon, and a typed prefix presses its chip, so a person learns the
+  prefix by using the chip. A pressed chip takes `foreground` ink on `accent` in light, and on
+  `foreground` at 12% in dark, where `accent` is close to the panel.
+  A "?" at the end of the row opens a legend of the prefixes, one example
+  each, through the `grid-template-rows` transition. The open "?" takes the
+  look of a pressed chip. A bare prefix, such as
+  `ticker:` with no text after it, puts a muted line above the chips that asks
+  for the text, such as "Type a ticker, such as brk-b".
 - **Destructive text.** `destructive` text sits on a bare surface or on a
   tint of at most 5%, such as the focused destructive item of a menu.
   `src/index.css.test.ts` blends each tint

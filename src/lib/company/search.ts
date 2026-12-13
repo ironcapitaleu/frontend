@@ -75,6 +75,21 @@ export function scopeOf(query: string): ScopedQuery {
 }
 
 /**
+ * `query` with its prefix set to the one of `scope`, so a chip of the search
+ * footer does what typing the prefix does. The scope `any` drops the prefix.
+ * The text of the query stays, with a space at its end if it had one.
+ */
+export function withScope(query: string, scope: SearchScope): string {
+	const { text } = scopeOf(query);
+	const prefix = Object.keys(SCOPE_PREFIXES).find(
+		(key) => SCOPE_PREFIXES[key] === scope,
+	);
+	// Keeps a space the person typed last, so the next word stays apart.
+	const tail = text !== "" && /\s$/.test(query) ? " " : "";
+	return `${prefix ?? ""}${text}${tail}`;
+}
+
+/**
  * Finds the companies of `listings` that `query` names, for a company search.
  *
  * A prefix of {@link SCOPE_PREFIXES} limits the search to one field:
