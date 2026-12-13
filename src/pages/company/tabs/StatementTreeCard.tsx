@@ -53,13 +53,17 @@ import {
 const FIRST_COLUMN =
 	"sticky left-0 z-10 bg-inherit max-md:min-w-60 max-md:max-w-64 max-md:whitespace-normal";
 
+/** On a phone the trend scrolls. Two fixed columns leave the periods almost no room there. */
+const TREND_COLUMN = "md:sticky md:right-0 md:z-10 bg-inherit";
+
 /**
  * Card 2.1 of Financials (DESIGN.md §8 "Financials"): the statement as a
  * table whose totals roll up their lines. The toolbar holds the Annual /
  * Quarterly switch, the span chips, and "Expand all". The columns run
  * newest first, after a TTM column when there is one. Each row ends in a
  * trend of the latest periods of the view, whose bars light and pin their
- * periods like the headers. A row of amounts carries a tick
+ * periods like the headers. The line names stay at the left edge and, from
+ * 768 px, the trend at the right while the periods scroll. A row of amounts carries a tick
  * box that charts it in card 2.2, in the color of its slot. A period header
  * pins its period for the cards below, and a pinned column carries a
  * `primary` rule. The period that another card lights fills its column, and
@@ -174,7 +178,10 @@ export function StatementTreeCard({
 								{shown.map((column) => (
 									<PeriodHead key={column.key} column={column} link={link} />
 								))}
-								<TableHead scope="col" className="text-right text-xs">
+								<TableHead
+									scope="col"
+									className={cn(TREND_COLUMN, "text-right text-xs")}
+								>
 									Trend
 								</TableHead>
 							</TableRow>
@@ -497,7 +504,7 @@ function StatementTreeRow({
 					</TableCell>
 				);
 			})}
-			<TableCell className="pl-6">
+			<TableCell className={cn(TREND_COLUMN, "pl-6")}>
 				<Trend
 					periods={trend.map((column) => ({
 						key: column.key,

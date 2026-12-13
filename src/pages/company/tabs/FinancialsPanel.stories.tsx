@@ -472,6 +472,77 @@ export const ScrollsWithFixedLines: Story = {
 };
 
 /**
+ * Play test: Apple's quarterly income statement at 1280 px with 3Y of
+ * quarters. The table is wider than its card, and the trend column sits at
+ * the right edge of the card.
+ */
+export const TrendStaysAtRightEdge: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvas.getByRole("button", { name: "3Y, 12 quarters" }),
+		);
+		const table = statementTableOf(canvasElement);
+		const container = table.closest(
+			'[data-slot="table-container"]',
+		) as HTMLElement;
+		const trend = within(table).getByRole("columnheader", { name: "Trend" });
+
+		const expectedResult = { overflows: true, gapToRightEdge: 0 };
+
+		const result = await waitFor(() => {
+			if (container.scrollWidth <= container.clientWidth) {
+				throw new Error("No overflow yet");
+			}
+			return {
+				overflows: true,
+				gapToRightEdge: Math.round(
+					container.getBoundingClientRect().right -
+						trend.getBoundingClientRect().right,
+				),
+			};
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's quarterly income statement at 390 px. On a phone the
+ * trend column scrolls with the periods, so it moves left when the table
+ * scrolls to its end.
+ */
+export const TrendScrollsOnPhone: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvas.getByRole("button", { name: "3Y, 12 quarters" }),
+		);
+		const container = canvasElement.querySelector(
+			'[data-slot="table-container"]',
+		) as HTMLElement;
+		const trend = incomeTable(canvasElement).getByRole("columnheader", {
+			name: "Trend",
+		});
+		const before = trend.getBoundingClientRect().left;
+		container.scrollLeft = container.scrollWidth;
+
+		const expectedResult = { trendMoved: true };
+
+		const result = await waitFor(() => {
+			if (container.scrollLeft === 0) throw new Error("No scroll yet");
+			return { trendMoved: trend.getBoundingClientRect().left < before };
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's quarterly income statement at 1280 px. Card 2.2 draws
  * the eight quarters of the table, and its legend names "Derived quarter".
  */
