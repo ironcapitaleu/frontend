@@ -143,6 +143,30 @@ export const Default: Story = {
 	},
 };
 
+/** An invalid toggle draws its focus outline in `destructive`. */
+export const InvalidFocus: Story = {
+	render: (args) => <ToggleStory {...args} aria-invalid />,
+	args: {
+		variant: "outline",
+		label: "",
+		icon: "bold",
+	},
+	play: async ({ canvasElement }) => {
+		const toggle = within(canvasElement).getByRole("button");
+
+		const expectedResult = true;
+
+		// The test browser matches no :focus-visible after a script focus, so
+		// the story checks the class that colors the outline. It does not prove
+		// that the class wins in the cascade.
+		const result = toggle.classList.contains(
+			"aria-invalid:focus-visible:outline-destructive",
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 export const Outline: Story = {
 	render: (args) => <ToggleStory {...args} />,
 	args: {

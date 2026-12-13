@@ -102,6 +102,30 @@ export const Default: Story = {
 	},
 };
 
+/** An invalid primary button draws its focus outline in `destructive`, with a clear gap and no invalid ring. */
+export const InvalidFocus: Story = {
+	args: {
+		variant: "default",
+		children: "Submit",
+		"aria-invalid": true,
+	},
+	play: async ({ canvasElement }) => {
+		const button = within(canvasElement).getByRole("button");
+
+		const expectedResult = true;
+
+		// The test browser matches no :focus-visible after a script focus, so
+		// the story checks the classes that color the outline and drop the ring.
+		// It does not prove that they win in the cascade.
+		const result = [
+			"aria-invalid:focus-visible:outline-destructive",
+			"aria-invalid:focus-visible:ring-0",
+		].every((name) => button.classList.contains(name));
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** A dangerous action, outlined in `destructive` with no fill. */
 export const Destructive: Story = {
 	args: {

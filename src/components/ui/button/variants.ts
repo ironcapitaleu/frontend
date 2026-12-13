@@ -9,9 +9,10 @@ export const buttonVariants = cva(
 			variant: {
 				// The primary action of a view: the one solid `primary` fill. Its focus
 				// outline stands off the fill, since both are ink. The gap is clear, so
-				// the surface under the button shows through it
+				// the surface under the button shows through it. An invalid button draws
+				// the outline in `destructive` and drops its invalid ring on focus
 				default:
-					"bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring",
+					"bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring aria-invalid:focus-visible:outline-destructive aria-invalid:focus-visible:ring-0",
 				// Outlined in the `border` hairline, no fill. The quiet default for other actions
 				outline:
 					"border-border bg-transparent text-foreground hover:bg-accent aria-expanded:bg-accent",
@@ -28,7 +29,7 @@ export const buttonVariants = cva(
 				link: "text-primary underline-offset-4 hover:underline",
 				// Ink on paper, flipped: the strongest call to action on a quiet page
 				inverted:
-					"bg-foreground text-background hover:bg-foreground/90 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring",
+					"bg-foreground text-background hover:bg-foreground/90 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring aria-invalid:focus-visible:outline-destructive aria-invalid:focus-visible:ring-0",
 			},
 			size: {
 				// Height, gap, padding, inline icon padding adjustments
