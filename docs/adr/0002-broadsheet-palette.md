@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#431](https://github.com/ironcapitaleu/frontend/pull/431), accessed 2026-12-05). Amendment 2: accepted by the project lead on 2026-12-05 ([STA-739 comment `acda764f`](https://linear.app/state-machine/issue/STA-739#comment-acda764f), accessed 2026-12-05). Amendment 3: accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12). Amendment 4: accepted by the project lead on 2026-12-13 ([ironcapitaleu/frontend#514](https://github.com/ironcapitaleu/frontend/pull/514), accessed 2026-12-13) |
+| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#431](https://github.com/ironcapitaleu/frontend/pull/431), accessed 2026-12-05). Amendment 2: accepted by the project lead on 2026-12-05 ([STA-739 comment `acda764f`](https://linear.app/state-machine/issue/STA-739#comment-acda764f), accessed 2026-12-05). Amendment 3: accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12). Amendment 4: accepted by the project lead on 2026-12-13 ([ironcapitaleu/frontend#514](https://github.com/ironcapitaleu/frontend/pull/514), accessed 2026-12-13). Amendment 5: accepted by the project lead on 2026-12-13 ([ironcapitaleu/frontend#517](https://github.com/ironcapitaleu/frontend/pull/517), accessed 2026-12-13) |
 | Date | 2026-12-04 |
 | Deciders | The project lead |
 | Ticket | [STA-701](https://linear.app/state-machine/issue/STA-701) |
@@ -241,6 +241,46 @@ same math as the `contrast` function of `src/index.css.test.ts`.
 - Emails and the favicon take the new ink and border in hex.
 
 **Not covered.** Whether free cash flow needs another mark of emphasis now that `primary` is ink.
+
+## Amendment 5: Free Cash Flow Stands Out by Weight
+
+**Date:** 2026-12-13
+
+**Reason.** Amendment 4 made `primary` the ink of the text. Free cash flow read in `primary` on
+card 2.1 of the cash flow statement, so it read like the rows around it. It left open whether
+free cash flow needs another mark of emphasis.
+
+**Decision.**
+
+1. **Free cash flow takes no color of its own.** On card 2.1 its row reads in semibold (600), a
+   step above the medium weight (500) of a subtotal.
+2. **The cash bridge stays as it is.** Its free cash flow bar is ink (`primary`), the darkest bar
+   among `muted-foreground` totals, `chart-1` inflows, and `chart-3` outflows. Its label already
+   reads in semibold, as every total of the bridge does.
+
+**Options.** Asked on 2026-12-13 as a form with a text preview of the bridge and card 2.1. The
+contrast of `chart-2` is the WCAG 2 ratio of `oklch(0.629 0.11 185.3)` on the page
+`oklch(0.975 0.004 85)`, measured on 2026-12-13 with the same math as `src/index.css.test.ts`.
+
+| Option | Bridge bar | Text on card 2.1 |
+| ------ | ---------- | ---------------- |
+| **A: Ink and weight (chosen)** | Ink | Semibold ink |
+| B: A data color | `chart-2` | A darker tint of `chart-2`. `chart-2` reads at 3.10:1 on the light page, below the 4.5:1 that body text needs |
+| C: A color of its own | A new gold token | The same gold |
+
+- A adds no color, and ink stays the one mark of emphasis.
+- B adds a text tint of a chart color, and `chart-2` names a series on other cards.
+- C brings back a metal tone that Amendment 4 removed. A gold sits close to the brown of
+  `chart-3`, the outflows of the same bridge.
+
+**Consequences.**
+
+- Free cash flow on card 2.1 differs from a subtotal by weight only. Weight carries no hue, so
+  it holds for every reader and in both themes.
+- No token changes.
+
+**Not covered.** Free cash flow on other cards, such as the lines of cards 1.4, 2.4, and 4.4,
+where it is a series with a chart color.
 
 ## Options Considered
 

@@ -1143,7 +1143,7 @@ carries a chevron with `aria-expanded`. "Expand all" opens every total, and
 then reads "Collapse all". The balance sheet opens with total assets and
 total liabilities open. A row indents one step per level. A key total draws a
 rule above itself in the ink of the text, a subtotal reads in medium weight,
-and free cash flow reads in `primary`. A margin is a muted row under the line
+and free cash flow reads in semibold. A margin is a muted row under the line
 it divides.
 
 | Statement | Rows, top to bottom, children indented |
@@ -1258,8 +1258,8 @@ Then `ExchangeRateEffect` when it is not zero, and the net change in cash, the
 sum of the roll-ups and the exchange rate effect. The color of a bar says what
 it does to the cash. A step runs from the running total, in `chart-1` when it
 adds cash and in `chart-3` when it takes cash away, whatever its section. A
-total is a `muted-foreground` bar from zero, and free cash flow a `primary`
-one. A step of zero moves no cash and takes the color of a total. The bridge
+total is a `muted-foreground` bar from zero, and free cash flow an ink
+(`primary`) one. A step of zero moves no cash and takes the color of a total. The bridge
 has no legend: each row names its line and its signed amount. A missing line
 takes no row, and the "other" row of its section holds its amount. Without net
 income or a roll-up, the card says that the file lacks a line of the bridge.
