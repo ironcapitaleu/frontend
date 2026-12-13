@@ -471,8 +471,8 @@ card then fades the other series in every card.
   then system. [ADR 0029](./docs/adr/0029-dark-default-theme.md) records why.
 - The dark theme is chosen, not inverted. Its chart colors keep the light hues
   and order, stepped for the dark page.
-- The palette is **low-chroma and restrained**. The accent marks emphasis,
-  never decoration.
+- The palette is **low-chroma and restrained**. Ink marks emphasis, and the
+  chart colors name data. Neither is decoration.
 
 ---
 
@@ -628,14 +628,15 @@ generates each new piece with its full file set.
   `.btn-tactile`.
 - **Presets and filter chips.** Outlined in `muted-foreground` at the
   `rounded-lg` radius, with no fill. The active preset and a pressed `FilterChipToggle`
-  are inverted (`bg-foreground text-background`), not accented. A removable
+  are inverted (`bg-foreground text-background`). A removable
   chip carries its swatch when it names a series.
-- **Selection is ink, the action is `primary`.** A control that picks one
-  of a set shows the picked item inverted (`bg-foreground text-background`):
+- **Selection and the primary action are both ink.** A control that picks
+  one of a set shows the picked item inverted (`bg-foreground text-background`):
   presets, a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
   group frames each item in the `input` hairline, and in ink when on.
-  `primary` marks only the primary action, the active tab, focus, the
-  selected row mark, and an on switch.
+  `primary` marks the primary action, the active tab, focus, the selected row
+  mark, and an on switch. The role and the shape tell the two apart: a
+  selection sits in a row of its peers, and the primary action stands alone.
   [ADR 0003, Amendment 2](./docs/adr/0003-broadsheet-composition.md)
   records why.
 - **Switches.** On is `primary`, the off track is `input`. A switch takes
@@ -738,7 +739,7 @@ The page has these regions, from top to bottom:
 1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy
    with the `as_of` date of the file, and the `SearchBar`.
 2. **Presets.** One row of preset buttons. The active preset is inverted
-   (`bg-foreground text-background`), not accented.
+   (`bg-foreground text-background`).
 3. **Filter rail and results.** On a desktop (1024 px and wider), a 256 px
    filter rail sits left of the results. Below 1024 px, the rail moves into a
    sheet behind a "Filters" button.
