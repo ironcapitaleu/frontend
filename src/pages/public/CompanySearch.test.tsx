@@ -66,7 +66,7 @@ describe("CompanySearch", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show Berkshire Hathaway when the example of the placeholder is searched", async () => {
+	it("should show Berkshire Hathaway when brk-b is searched", async () => {
 		const user = userEvent.setup();
 		render(<CompanySearch />);
 
@@ -126,9 +126,11 @@ describe("CompanySearch", () => {
 		const user = userEvent.setup();
 		render(<CompanySearch companies={fakeCompanySearchResults} />);
 
-		const expectedResult = "AAPL";
+		const expectedResult = "brk-b";
 
-		await user.click(screen.getByRole("button", { name: /apple/i }));
+		await user.click(
+			screen.getByRole("button", { name: /berkshire hathaway/i }),
+		);
 		const result = searchField().value;
 
 		expect(result).toBe(expectedResult);

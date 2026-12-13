@@ -240,8 +240,8 @@ function EmptyState({
 				information, financial data, and recent news.
 			</p>
 			<div>
-				<Button variant="outline" onClick={() => onQuickSearch("AAPL")}>
-					Apple
+				<Button variant="outline" onClick={() => onQuickSearch("brk-b")}>
+					Berkshire Hathaway
 				</Button>
 				<Button variant="outline" onClick={() => onQuickSearch("TSLA")}>
 					Tesla
