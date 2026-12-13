@@ -1,7 +1,7 @@
 // Draws the stone mark of the emails as a PNG with a clear background.
 //
 // Run `npm run emails:mark`. It writes `public/email/mark-stone.png`: the apex
-// mark with its steps in `EMAIL_COLORS.stone`, 44 px wide at three times its
+// mark with its steps in `EMAIL_COLORS.stone`, 44px wide at three times its
 // size, so it stays sharp on a phone. Email apps do not show SVG, so the mark
 // travels as this picture.
 
