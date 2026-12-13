@@ -57,9 +57,10 @@ describe("CompanySearch", () => {
 
 	it("should write the prefix of a chip into the field when the chip is clicked", async () => {
 		await typeInto("apple");
-		await userEvent.click(screen.getByRole("button", { name: "Names" }));
 
 		const expectedResult = "name:apple";
+
+		await userEvent.click(screen.getByRole("button", { name: "Names" }));
 
 		const result = screen.getByRole("combobox");
 
@@ -69,9 +70,10 @@ describe("CompanySearch", () => {
 	it("should keep the focus in the field when a chip is clicked", async () => {
 		const onBlur = vi.fn();
 		await typeInto("apple", { onBlur });
-		await userEvent.click(screen.getByRole("button", { name: "Names" }));
 
 		const expectedResult = 0;
+
+		await userEvent.click(screen.getByRole("button", { name: "Names" }));
 
 		const result = onBlur.mock.calls.length;
 

@@ -565,6 +565,14 @@ describe("withScope", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should keep the last space when the query ends with one", () => {
+		const expectedResult = "name:berkshire ";
+
+		const result = withScope("berkshire ", "name");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should drop the prefix when the scope is any", () => {
 		const expectedResult = "berkshire";
 

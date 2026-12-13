@@ -217,7 +217,7 @@ export const BarePrefix: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.type(canvas.getByRole("combobox"), "cik:");
-		await canvas.findByRole("button", { name: "CIKs" });
+		await canvas.findByRole("button", { name: "CIKs", pressed: true });
 		await expect(canvas.queryByText(/No company matches/)).toBeNull();
 	},
 };

@@ -318,7 +318,7 @@ function CompanySearch({ companies = SAMPLE_COMPANIES }: CompanySearchProps) {
 				<div>
 					<Input
 						type="text"
-						placeholder="Search by company name or symbol (e.g., Apple, AAPL)"
+						placeholder="Search by company name or symbol, such as berkshire or brk.b"
 						value={searchTerm}
 						onChange={handleSearchTermChange}
 						onKeyDown={handleKeyDown}
