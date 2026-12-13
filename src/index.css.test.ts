@@ -251,7 +251,10 @@ describe("search ring", () => {
 		(theme) => {
 			const surface = THEMES[theme].get("background");
 			const ring = THEMES[theme].get("search-ring");
-			if (!surface || !ring) throw new Error("[MissingToken] No --search-ring");
+			if (!surface || !ring)
+				throw new Error(
+					`[MissingToken] No --background or --search-ring in ${theme}`,
+				);
 
 			const expectedResult = 3;
 
@@ -275,7 +278,10 @@ describe("search ring", () => {
 		(theme, stop) => {
 			const surface = THEMES[theme].get("background");
 			const flow = THEMES[theme].get(stop);
-			if (!surface || !flow) throw new Error(`[MissingToken] No --${stop}`);
+			if (!surface || !flow)
+				throw new Error(
+					`[MissingToken] No --background or --${stop} in ${theme}`,
+				);
 
 			const expectedResult = 3;
 

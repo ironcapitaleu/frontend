@@ -531,7 +531,7 @@ Motion is **the modern pole's clearest voice.** A static page can look
 classical on its own; it's response and movement that make the product feel
 contemporary, fast, and alive — the visible edge of the modern machinery
 underneath. The signature example is the grey ring of the `SearchBar`:
-a still hairline at rest, and a flow of lighter and darker grey with a soft
+a still hairline at rest, and a flow of greys of stronger contrast with a soft
 glow while the field has focus. It is a small, elegant spark of modernity against an otherwise calm,
 classical surface. It does not take focus on load, so the ring rests until the
 visitor reaches for it. That is the template for motion here — restrained,

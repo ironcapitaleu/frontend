@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 /**
  * The search field with the grey ring, the canonical modern spark of the
  * design language (DESIGN.md §5). At rest the ring is a still grey hairline, at
- * 3:1 on the page. While the field has focus a lighter and a darker grey flow
- * around it and a soft glow shows behind it. It forwards the input props, except
+ * 3:1 on the page. While the field has focus a flow of greys of stronger
+ * contrast moves around it and a soft glow shows behind it. It forwards the input props, except
  * `type` (always `search`) and `className` (which styles the wrapper), so a
  * page controls it with `value` and `onChange`. Without props it carries a
  * general placeholder and label.
