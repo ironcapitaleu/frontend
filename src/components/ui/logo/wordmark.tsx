@@ -2,6 +2,8 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+// A type alias, not an interface. The props add nothing to the span props, and
+// Biome rejects an empty interface that only extends another type.
 /** The props of {@link Wordmark}. */
 export type WordmarkProps = Omit<React.ComponentProps<"span">, "children">;
 

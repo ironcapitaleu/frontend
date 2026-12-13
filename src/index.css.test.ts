@@ -263,6 +263,27 @@ describe("search ring", () => {
 			expect(result).toBeGreaterThanOrEqual(expectedResult);
 		},
 	);
+
+	it.each(
+		(["light", "dark"] as const).flatMap((theme) =>
+			["search-flow-1", "search-flow-2", "search-flow-3"].map(
+				(stop) => [theme, stop] as const,
+			),
+		),
+	)(
+		"should reach 3:1 when the %s focused ring shows %s on the background",
+		(theme, stop) => {
+			const surface = THEMES[theme].get("background");
+			const flow = THEMES[theme].get(stop);
+			if (!surface || !flow) throw new Error(`[MissingToken] No --${stop}`);
+
+			const expectedResult = 3;
+
+			const result = contrast(flow, surface);
+
+			expect(result).toBeGreaterThanOrEqual(expectedResult);
+		},
+	);
 });
 
 describe("favicon", () => {

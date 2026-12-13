@@ -234,7 +234,7 @@ so that light and dark theming keeps working.
 | `border` / `input` / `ring` | warm hairline | dark hairline | Hairlines, field borders, focus rings. `ring` is the accent. |
 | `chart-1` … `chart-5` | navy, teal, ochre, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
 | `sidebar-*` | | | Sidebar variants of the tokens above. |
-| `search-ring` / `search-flow-1` … `search-flow-3` | mid grey, with a lighter and a darker grey | the same, stepped for the dark page | The `SearchBar` ring at rest and its flow on focus (§5). Never for other UI. |
+| `search-ring` / `search-flow-1` … `search-flow-3` | warm mid grey, with a darker and a deeper grey | neutral mid grey, with a lighter and a brighter grey | The `SearchBar` ring at rest and its flow on focus (§5). Every stop reaches 3:1 on the page. Never for other UI. |
 
 `bg-input-opaque` paints the `input` fill as an opaque layer over the page
 background. Use it where an `input` surface sits on top of another fill, such

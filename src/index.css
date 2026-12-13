@@ -34,8 +34,7 @@
 	--card-foreground: oklch(0.215 0.011 80.6);
 	--popover: oklch(0.986 0.006 84.6);
 	--popover-foreground: oklch(0.215 0.011 80.6);
-	/* Deep champagne, darkened from the flat mark color so ivory text on it
-	   reaches 4.5:1. */
+	/* Deep champagne, dark enough that ivory text on it reaches 4.5:1. */
 	--primary: oklch(0.52 0.065 76);
 	--primary-foreground: oklch(0.968 0.009 84.6);
 	--secondary: oklch(0.947 0.012 84.6);
@@ -72,10 +71,10 @@
 	--sidebar-ring: oklch(0.52 0.065 76);
 	/* The grey of the `SearchBar` ring: `search-ring` at rest, and the three
 	   stops of the flow while the field has focus. */
-	--search-ring: oklch(0.56 0.005 250);
-	--search-flow-1: oklch(0.55 0.005 250);
-	--search-flow-2: oklch(0.82 0.004 250);
-	--search-flow-3: oklch(0.3 0.006 250);
+	--search-ring: oklch(0.56 0.008 80);
+	--search-flow-1: oklch(0.42 0.008 80);
+	--search-flow-2: oklch(0.58 0.008 80);
+	--search-flow-3: oklch(0.24 0.008 80);
 }
 
 /* The dark tokens are for the screen. Paper is white, so a page printed from
@@ -119,10 +118,10 @@
 		--sidebar-accent-foreground: oklch(0.967 0 0);
 		--sidebar-border: oklch(0.285 0 0);
 		--sidebar-ring: oklch(0.77 0.06 81.3);
-		--search-ring: oklch(0.6 0.005 250);
-		--search-flow-1: oklch(0.6 0.005 250);
-		--search-flow-2: oklch(0.95 0.003 250);
-		--search-flow-3: oklch(0.42 0.006 250);
+		--search-ring: oklch(0.6 0 0);
+		--search-flow-1: oklch(0.75 0 0);
+		--search-flow-2: oklch(0.95 0 0);
+		--search-flow-3: oklch(0.55 0 0);
 	}
 }
 

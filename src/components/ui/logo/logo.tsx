@@ -44,7 +44,7 @@ const WORDMARK_SCALE: Readonly<
 	Record<Exclude<LogoArrangement, "mark">, number>
 > = {
 	stacked: 0.3,
-	inline: 0.5,
+	inline: 0.62,
 };
 
 /**
