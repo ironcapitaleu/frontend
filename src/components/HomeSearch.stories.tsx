@@ -137,7 +137,7 @@ export const Groups: Story = {
 	},
 };
 
-/** A prefix limits the search: "name:micro" matches names only, and the footer says so. */
+/** A prefix limits the search: for "name:micro", the footer says that the search reads names only. */
 export const ScopedByPrefix: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
@@ -145,6 +145,39 @@ export const ScopedByPrefix: Story = {
 		await expect(
 			await canvas.findByText("Searching names only."),
 		).toBeInTheDocument();
+	},
+};
+
+/** Under "name:", the panel holds no group of identifiers. */
+export const PrefixHidesIdentifiers: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "name:a");
+		await canvas.findAllByRole("option");
+		await expect(
+			canvas.queryByRole("group", { name: "Identifiers" }),
+		).not.toBeInTheDocument();
+	},
+};
+
+/** A bare prefix has not searched yet, so the panel shows no no-match line. */
+export const BarePrefix: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "cik:");
+		await canvas.findByText("Searching CIKs only.");
+		await expect(canvas.queryByText(/No company matches/)).toBeNull();
+	},
+};
+
+/** Without a prefix, the footer names the prefixes. */
+export const PrefixFooter: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "a");
+		await expect(await canvas.findByText(/Narrow with/)).toHaveTextContent(
+			"Narrow with ticker:, cik:, or name:.",
+		);
 	},
 };
 

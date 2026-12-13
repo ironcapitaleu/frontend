@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import {
 	bestHit,
 	type CompanyMatch,
+	type FieldScope,
 	type MatchGroup,
-	type SearchScope,
+	SCOPE_PREFIXES,
 	scopeOf,
 } from "@/lib/company/search";
 import { cn } from "@/lib/utils";
@@ -155,7 +156,7 @@ export function CompanyOption({
 }
 
 /** What the footer says while a prefix limits the search to one field. */
-const SCOPE_LINE: Record<Exclude<SearchScope, "any">, string> = {
+const SCOPE_LINE: Record<FieldScope, string> = {
 	ticker: "Searching tickers only.",
 	cik: "Searching CIKs only.",
 	name: "Searching names only.",
@@ -163,18 +164,40 @@ const SCOPE_LINE: Record<Exclude<SearchScope, "any">, string> = {
 
 /**
  * The footer of a company search panel. Without a prefix in `query`, it names
- * the prefixes that limit the search to one field. With one, it names that
- * field.
+ * the prefixes of `SCOPE_PREFIXES` that limit the search to one field. With
+ * one, it names that field. It is a polite live region, so a screen reader
+ * reads the change of scope. The field of the search points at it by `id`
+ * with `aria-describedby`.
  */
-export function CompanySearchHint({ query }: { readonly query: string }) {
+export function CompanySearchHint({
+	id,
+	query,
+}: {
+	readonly id: string;
+	readonly query: string;
+}) {
 	const { scope } = scopeOf(query);
+	const prefixes = Object.keys(SCOPE_PREFIXES);
 	return (
-		<p className="max-w-none border-t border-border px-4 py-2 text-xs text-muted-foreground">
+		<p
+			id={id}
+			aria-live="polite"
+			className="max-w-none border-t border-border px-4 py-2 text-xs text-muted-foreground"
+		>
 			{scope === "any" ? (
 				<>
-					Narrow with <kbd className="font-monospace">ticker:</kbd>,{" "}
-					<kbd className="font-monospace">cik:</kbd>, or{" "}
-					<kbd className="font-monospace">name:</kbd>
+					Narrow with{" "}
+					{prefixes.map((prefix, index) => (
+						<Fragment key={prefix}>
+							{index === 0
+								? null
+								: index === prefixes.length - 1
+									? ", or "
+									: ", "}
+							<kbd className="font-monospace">{prefix}</kbd>
+						</Fragment>
+					))}
+					.
 				</>
 			) : (
 				SCOPE_LINE[scope]

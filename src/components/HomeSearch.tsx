@@ -15,7 +15,7 @@ import {
 } from "@/components/CompanyOption";
 import SearchBar from "@/components/SearchBar";
 import { type CompanyListState, useCompanyList } from "@/hooks/useCompanyList";
-import { companyPath, matchCompanies } from "@/lib/company/search";
+import { companyPath, matchCompanies, scopeOf } from "@/lib/company/search";
 import type { CompanyListing } from "@/lib/company/source";
 
 /** The placeholder and the accessible name of the field. */
@@ -41,6 +41,7 @@ const LABEL = "Search by ticker or company";
 function HomeSearch() {
 	const navigate = useNavigate();
 	const listId = useId();
+	const hintId = useId();
 	const [query, setQuery] = useState("");
 	const [open, setOpen] = useState(false);
 	const [activeIndex, setActiveIndex] = useState(-1);
@@ -53,6 +54,8 @@ function HomeSearch() {
 	);
 	const panelShown = open && query.trim() !== "";
 	const listShown = panelShown && matches.length > 0;
+	// A bare prefix such as `cik:` has not searched yet, so it shows no no-match line.
+	const searched = scopeOf(query).text !== "";
 
 	/** Closes the panel and drops an Enter that waits for the list. */
 	const close = () => {
@@ -114,6 +117,7 @@ function HomeSearch() {
 				aria-autocomplete="list"
 				aria-expanded={listShown}
 				aria-controls={listId}
+				aria-describedby={hintId}
 				aria-activedescendant={
 					listShown && activeIndex >= 0
 						? optionId(listId, activeIndex)
@@ -145,7 +149,7 @@ function HomeSearch() {
 					onHover={setActiveIndex}
 					onPick={(match) => openCompany(match.listing)}
 				/>
-				{panelShown && !listShown ? (
+				{panelShown && !listShown && (searched || state.status !== "loaded") ? (
 					<p
 						role="status"
 						className="px-3 py-2.5 text-sm text-muted-foreground"
@@ -154,7 +158,7 @@ function HomeSearch() {
 					</p>
 				) : null}
 				{panelShown && state.status === "loaded" ? (
-					<CompanySearchHint query={query} />
+					<CompanySearchHint id={hintId} query={query} />
 				) : null}
 			</div>
 		</div>

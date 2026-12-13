@@ -405,6 +405,30 @@ describe("matchCompanies", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should read a dot as a dash when the query starts with ticker:", () => {
+		const expectedResult = "BRK-B";
+
+		const result = matchCompanies([berkshire], "ticker:brk.b")[0].ticker;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should match a name of digits when the query starts with name:", () => {
+		const expectedResult = ["0000893739"];
+
+		const result = ciks(
+			matchCompanies(
+				[
+					{ cik: "0001800000", name: "Other Corp", tickers: [] },
+					{ cik: "0000893739", name: "180 Degree Capital", tickers: [] },
+				],
+				"name:180",
+			),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should match a CIK when the query starts with cik: and holds digits", () => {
 		const expectedResult = [apple.cik];
 

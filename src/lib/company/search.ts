@@ -42,8 +42,11 @@ export interface CompanyMatch {
  */
 export type SearchScope = "any" | "ticker" | "cik" | "name";
 
+/** A scope that a prefix sets: one field of a company. */
+export type FieldScope = Exclude<SearchScope, "any">;
+
 /** The prefixes a query can start with, and the scope each one sets. */
-export const SCOPE_PREFIXES: Readonly<Record<string, SearchScope>> = {
+export const SCOPE_PREFIXES: Readonly<Record<string, FieldScope>> = {
 	"ticker:": "ticker",
 	"cik:": "cik",
 	"name:": "name",
@@ -90,7 +93,7 @@ export function scopeOf(query: string): ScopedQuery {
  * start of the name, then a later word that is it or starts with it, then the
  * inside of a word. Equal ranks keep the order of the list. A company appears
  * once. The result holds at most `limit` matches, and none for an empty query.
- * For a query of digits, the CIK matches leave up to three places for name
+ * Without a prefix, the CIK matches of a query of digits leave up to three places for name
  * matches, so a name such as `180 Degree Capital` shows even when many CIKs
  * start with the digits.
  */
@@ -105,32 +108,34 @@ export function matchCompanies(
 	}
 	const digits = /^[0-9]+$/.test(text);
 	const upper = text.toUpperCase();
-	const all = { tickers: true, names: true };
 	switch (scope) {
 		case "ticker":
 			return matchByTickerOrName(listings, upper, {
-				...all,
+				tickers: true,
 				names: false,
 			}).slice(0, limit);
 		case "name":
 			return matchByTickerOrName(listings, upper, {
-				...all,
 				tickers: false,
+				names: true,
 			}).slice(0, limit);
 		case "cik":
 			return digits
-				? matchByCikOrName(listings, text).byCik.slice(0, limit)
+				? matchByCikOrName(listings, text, false).byCik.slice(0, limit)
 				: [];
-		default:
+		case "any":
 			if (digits) {
-				const { byCik, byName } = matchByCikOrName(listings, text);
+				const { byCik, byName } = matchByCikOrName(listings, text, true);
 				const nameCount = Math.min(byName.length, NAME_ROOM, limit);
 				return [...byCik.slice(0, limit - nameCount), ...byName].slice(
 					0,
 					limit,
 				);
 			}
-			return matchByTickerOrName(listings, upper, all).slice(0, limit);
+			return matchByTickerOrName(listings, upper, {
+				tickers: true,
+				names: true,
+			}).slice(0, limit);
 	}
 }
 
@@ -156,6 +161,7 @@ function pageSymbol(listing: CompanyListing): string {
 function matchByCikOrName(
 	listings: readonly CompanyListing[],
 	digits: string,
+	names: boolean,
 ): { byCik: CompanyMatch[]; byName: CompanyMatch[] } {
 	const needle = withoutLeadingZeros(digits);
 	const byCik: Ranked[] = [];
@@ -173,7 +179,7 @@ function matchByCikOrName(
 				},
 				rank: cik === needle ? 0 : 1,
 			});
-		} else {
+		} else if (names) {
 			const name = nameMatch(listing, digits);
 			if (name !== null) byName.push(name);
 		}
