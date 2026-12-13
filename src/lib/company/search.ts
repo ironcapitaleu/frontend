@@ -5,6 +5,12 @@ import type { CompanyListing } from "./source";
 export const MAX_MATCHES = 8;
 
 /**
+ * The places a query of digits keeps for name matches. A short query of digits
+ * starts many CIKs, and without these places the CIKs fill the list.
+ */
+const NAME_ROOM = 3;
+
+/**
  * The group of a match: `identifier` when the query matched a ticker or the
  * CIK of the company, `name` when it matched a part of its name.
  */
@@ -46,6 +52,9 @@ export interface CompanyMatch {
  * start of the name, then a later word that is it or starts with it, then the
  * inside of a word. Equal ranks keep the order of the list. A company appears
  * once. The result holds at most `limit` matches, and none for an empty query.
+ * For a query of digits, up to three of them are name matches, so the CIKs
+ * that start with the digits leave room for a name such as `180 Degree
+ * Capital`.
  *
  * @example
  * matchCompanies(listings, "goog"); // Alphabet, shown as GOOG
@@ -60,11 +69,12 @@ export function matchCompanies(
 	if (trimmed === "") {
 		return [];
 	}
-	const upperQuery = trimmed.toUpperCase();
-	const matches = /^[0-9]+$/.test(trimmed)
-		? matchByCikOrName(listings, trimmed)
-		: matchByTickerOrName(listings, upperQuery);
-	return matches.slice(0, limit);
+	if (/^[0-9]+$/.test(trimmed)) {
+		const { byCik, byName } = matchByCikOrName(listings, trimmed);
+		const nameCount = Math.min(byName.length, NAME_ROOM);
+		return [...byCik.slice(0, limit - nameCount), ...byName].slice(0, limit);
+	}
+	return matchByTickerOrName(listings, trimmed.toUpperCase()).slice(0, limit);
 }
 
 /**
@@ -89,7 +99,7 @@ function pageSymbol(listing: CompanyListing): string {
 function matchByCikOrName(
 	listings: readonly CompanyListing[],
 	digits: string,
-): CompanyMatch[] {
+): { byCik: CompanyMatch[]; byName: CompanyMatch[] } {
 	const needle = withoutLeadingZeros(digits);
 	const byCik: Ranked[] = [];
 	const byName: Ranked[] = [];
@@ -111,7 +121,7 @@ function matchByCikOrName(
 			if (name !== null) byName.push(name);
 		}
 	}
-	return [...byRank(byCik), ...byRank(byName)];
+	return { byCik: byRank(byCik), byName: byRank(byName) };
 }
 
 function matchByTickerOrName(

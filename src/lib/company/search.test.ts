@@ -261,7 +261,28 @@ describe("matchCompanies", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should return no company when the query is only zeros", () => {
+	it("should keep a name match when CIKs that start with the digits fill the list", () => {
+		const cikHits = Array.from({ length: 8 }, (_, index) => ({
+			cik: `000180000${index}`,
+			name: `Company ${"ABCDEFGH"[index]}`,
+			tickers: [],
+		}));
+		const degree = {
+			cik: "0000893739",
+			name: "180 Degree Capital",
+			tickers: [],
+		};
+
+		const expectedResult = true;
+
+		const result = ciks(matchCompanies([...cikHits, degree], "180")).includes(
+			degree.cik,
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should match no CIK when the query is only zeros", () => {
 		const expectedResult: string[] = [];
 
 		const result = ciks(matchCompanies([apple, noTicker], "000"));
