@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { EMAIL_COLORS } from "./emails/EmailFrame";
+
 /**
  * Guards the color tokens of `src/index.css` in both themes, so a changed
  * value that breaks contrast or color-blind safety fails CI. The checks and
@@ -19,8 +21,10 @@ import { describe, expect, it } from "vitest";
  *   component lays under it (`bg-destructive/5`), blended over the surface the
  *   component sits on, as the browser blends it,
  * - the resting ring of the `SearchBar` reaches 3:1 on `background`, at the
- *   opacity it has in each theme,
- * - the two fills of the favicon stay within ΔE 2 of `foreground` in each theme.
+ *   opacity it has in each theme, and each stop of its focused flow reaches 3:1,
+ * - the two fills of the favicon stay within ΔE 2 of `foreground` in each theme,
+ * - the ink, muted and border hex of the emails stay within ΔE 2 of their light
+ *   tokens.
  *
  * ΔE is the distance in OKLab, times 100. Color-blind vision is simulated with
  * the Machado, Oliveira and Fernandes (2009) matrices at severity 1.0.
@@ -322,6 +326,26 @@ function linearFromHex(hex: string): Linear {
 		decode(Number.parseInt(hex.slice(start, start + 2), 16) / 255);
 	return [channel(1), channel(3), channel(5)];
 }
+
+describe("email colors", () => {
+	it.each([
+		["ink", "foreground"],
+		["muted", "muted-foreground"],
+		["border", "border"],
+	] as const)(
+		"should stay within ΔE 2 of its light token when the email draws its %s color",
+		(key, token) => {
+			const value = THEMES.light.get(token);
+			if (!value) throw new Error(`[MissingToken] No --${token} in light`);
+
+			const expectedResult = 2;
+
+			const result = deltaE(linearFromHex(EMAIL_COLORS[key]), value);
+
+			expect(result).toBeLessThan(expectedResult);
+		},
+	);
+});
 
 describe("destructive fills", () => {
 	it("should list the surfaces of every source file that tints a fill with destructive", () => {

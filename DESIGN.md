@@ -207,10 +207,8 @@ like a fine financial paper. **The accent is the ink itself.** A primary action
 is a solid block of ink, the way the brand mark is (§1, "The brand mark"). The paper and the ink
 make the product feel timeless and trustworthy. Motion and the data colors make
 it feel alive. The dark theme is neutral near-black with no tint, and its
-accent is the off-white ink. The [design canvas](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU)
-shows the first version of the palette on a company page tab, the screener, and
-the comparison page, in both themes. [ADR 0002](./docs/adr/0002-broadsheet-palette.md)
-records why this palette won, and its Amendment 4 why the accent is ink.
+accent is the off-white ink. [ADR 0002](./docs/adr/0002-broadsheet-palette.md) records why this palette
+won, and its Amendment 4 why the accent is ink.
 
 Colors are CSS custom properties in `oklch()`, exposed to Tailwind as
 `--color-*` theme tokens. **Always style with the semantic tokens**
@@ -880,10 +878,9 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 
 ### Rules for the screener
 
-- **The accent appears in three places.** The selected part of each filter
-  histogram uses `primary`. The selected row carries a thin `primary` mark.
-  The latest bar of the preview's revenue chart uses `primary`. Nothing else
-  on the page is accented.
+- **The accent is the ink, in three places.** The selected part of each filter
+  histogram, the thin mark on the selected row, and the latest bar of the
+  preview's revenue chart use `primary`.
 - **Numbers are mono and right-aligned.** A missing value is a dimmed `—`.
 - **Gains and losses use `positive` and `negative`.** Only revenue growth and
   free cash flow take them, by the sign of the value. The 1-year change in
@@ -893,8 +890,7 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
   Never use raw Tailwind colors such as `emerald-500`. No CI gate
   checks this rule yet. STA-210 adds one.
 - **Flags are outlined, not colored.** A flag, such as "Near Low" once
-  prices exist (STA-281), uses the outline badge in `foreground` ink. It stands out by its border, and the
-  accent stays reserved.
+  prices exist (STA-281), uses the outline badge in `foreground` ink. It stands out by its border.
 - **Rules separate, shadows float.** The table and the summary strip follow
   the table rules of §6. Only the preview sheet casts a shadow.
 - **The preview never links to a missing page.** For a company without a
@@ -1747,8 +1743,8 @@ desktop and fewer on a narrow window.
   screen — does it feel _timeless AND modern, trustworthy AND elegant_? If it's
   drifted to a legacy institution or to a generic ML startup, rebalance.
 - **Classical carries voice/values; modern carries product/machinery.** Serif
-  and black-on-white when we speak about who we are; crisp sans, fast motion,
-  and the accent spark when the user is doing work.
+  and black-on-white when we speak about who we are. Crisp sans, fast motion,
+  and the data colors when the user is doing work.
 - Style with **semantic tokens**, never raw colors — keep dark mode working.
 - **Playfair (`font-classic`)** for statements of principle and brand display;
   serif base headings otherwise; **Inter** for UI; **Roboto Mono** for numbers.
