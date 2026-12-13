@@ -38,6 +38,7 @@ import {
 	presentNodes,
 	SPAN_OPTIONS,
 	STATEMENT_TREES,
+	spokenCell,
 	type StatementColumn,
 	type TableUnit,
 	type TreeNode,
@@ -636,10 +637,8 @@ function spokenFigures(
 	return columns
 		.map((column) => {
 			const value = node.value(column.read);
-			if (value === null) return `${column.label} no figure`;
-			const text = cellText(node.kind, value, unit);
-			const spoken = text.endsWith(")") ? `minus ${text.slice(1, -1)}` : text;
-			return `${column.label} ${spoken}`;
+			const text = value === null ? null : cellText(node.kind, value, unit);
+			return `${column.label} ${spokenCell(text, isDerived(node, column))}`;
 		})
 		.join(", ");
 }
@@ -663,9 +662,7 @@ function StatementCellText({
 			<span aria-hidden="true">
 				<DataCellText cell={cell} />
 			</span>
-			<span className="sr-only">
-				{`minus ${text.slice(1, -1)}${derived ? ", derived" : ""}`}
-			</span>
+			<span className="sr-only">{spokenCell(text, derived)}</span>
 		</>
 	);
 }

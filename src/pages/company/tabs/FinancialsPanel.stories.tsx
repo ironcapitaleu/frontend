@@ -732,7 +732,8 @@ export const TrendsOnPhone: Story = {
 /**
  * Play test: Apple's income statement at 390 px. In Trends the periods hide
  * and the trend is a picture, so the trend cell of a row speaks each shown
- * period and its figure to a screen reader.
+ * period and its figure to a screen reader, in the order of the hidden
+ * period headers, oldest first.
  */
 export const TrendsSpeakFiguresOnPhone: Story = {
 	globals: { ...WIDTHS.phone, theme: "light" },
@@ -746,12 +747,19 @@ export const TrendsSpeakFiguresOnPhone: Story = {
 			.getByRole("rowheader", { name: "Total revenue" })
 			.closest("tr") as HTMLElement;
 		const trendCell = row.querySelector("td:last-child") as HTMLElement;
+		const headers = [
+			...(row.closest("table") as HTMLElement).querySelectorAll("thead th"),
+		].slice(1, -1);
 
-		const expectedResult = /^FY\d{4} [\d.]+, FY\d{4} [\d.]+/;
+		const expectedResult = headers.map(
+			(header) => header.textContent?.match(/^(FY\d{4}|TTM)/)?.[1],
+		);
 
-		const result = trendCell.textContent;
+		const result = (trendCell.textContent ?? "")
+			.split(", ")
+			.map((part) => part.split(" ")[0]);
 
-		await expect(result).toMatch(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
