@@ -234,7 +234,7 @@ so that light and dark theming keeps working.
 | `border` / `input` / `ring` | warm hairline | dark hairline | Hairlines, field borders, focus rings. `ring` is the accent. |
 | `chart-1` … `chart-5` | navy, teal, ochre, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
 | `sidebar-*` | | | Sidebar variants of the tokens above. |
-| `search-ring` / `search-flow-1` … `search-flow-3` | warm mid grey, with a darker and a deeper grey | neutral mid grey, with a lighter and a brighter grey | The `SearchBar` ring at rest and its flow on focus (§5). Every stop reaches 3:1 on the page. Never for other UI. |
+| `search-ring` / `search-flow-1` … `search-flow-3` | warm mid grey, with a flow of warm greys | neutral mid grey, with a flow of neutral greys | The `SearchBar` ring at rest and its flow on focus (§5). Every stop reaches 3:1 on the page. Never for other UI. |
 
 `bg-input-opaque` paints the `input` fill as an opaque layer over the page
 background. Use it where an `input` surface sits on top of another fill, such
@@ -531,7 +531,7 @@ Motion is **the modern pole's clearest voice.** A static page can look
 classical on its own; it's response and movement that make the product feel
 contemporary, fast, and alive — the visible edge of the modern machinery
 underneath. The signature example is the grey ring of the `SearchBar`:
-a still hairline at rest, and a flow of greys of stronger contrast with a soft
+a still hairline at rest, and a flow of greys, each at 3:1 on the page, with a soft
 glow while the field has focus. It is a small, elegant spark of modernity against an otherwise calm,
 classical surface. It does not take focus on load, so the ring rests until the
 visitor reaches for it. That is the template for motion here — restrained,
