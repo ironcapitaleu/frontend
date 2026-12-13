@@ -39,8 +39,9 @@ const withSource: Decorator = (Story, { parameters }) => (
 
 /**
  * The search of the home page. It finds a company in `companies.json` by
- * ticker or by name and opens its company page. Ticker matches come first,
- * then name matches, eight at most. The arrow keys move through the matches,
+ * ticker, by CIK, or by name, and opens its company page. The matches sit in
+ * two groups, "Identifiers" and then "Names", eight at most. Each row is grey,
+ * and the part the query matched is ink. The arrow keys move through the matches,
  * Enter opens one, and Escape closes the list. The six gold fixture companies
  * stand in for the list.
  */
@@ -85,6 +86,98 @@ export const Results: Story = {
 		await userEvent.type(canvas.getByRole("combobox"), "m");
 		const options = await canvas.findAllByRole("option");
 		await expect(options[0]).toHaveTextContent("MSFT");
+	},
+};
+
+/** Matches for "goog": Alphabet shows GOOG, the ticker that equals the query, not its first ticker GOOGL. */
+export const SecondTicker: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "goog");
+		const [option] = await canvas.findAllByRole("option");
+		await expect(option).toHaveTextContent("GOOGAlphabet Inc.");
+	},
+};
+
+/** Matches for "phab": only the part of the name the query matched is ink. */
+export const MatchedPartInInk: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "phab");
+		const [option] = await canvas.findAllByRole("option");
+		await expect(
+			within(option).getByText("phab", { selector: "span.text-foreground" }),
+		).toBeInTheDocument();
+	},
+};
+
+/** Matches for "320193", the digits of a CIK: Apple, with its CIK on a second line. */
+export const ByCik: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "320193");
+		const [option] = await canvas.findAllByRole("option");
+		await expect(option).toHaveTextContent("CIK 0000320193");
+	},
+};
+
+/** Matches for "m" in both groups: the label of each group names it. */
+export const Groups: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "m");
+		const groups = await canvas.findAllByRole("group");
+		const labels = groups.map(
+			(group) =>
+				canvasElement.ownerDocument.getElementById(
+					group.getAttribute("aria-labelledby") ?? "",
+				)?.textContent,
+		);
+		await expect(labels).toEqual(["Identifiers", "Names"]);
+	},
+};
+
+/** A prefix limits the search: for "name:micro", the footer says that the search reads names only. */
+export const ScopedByPrefix: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "name:micro");
+		await expect(
+			await canvas.findByText("Searching names only."),
+		).toBeInTheDocument();
+	},
+};
+
+/** Under "name:", the panel holds no group of identifiers. */
+export const PrefixHidesIdentifiers: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "name:a");
+		await canvas.findAllByRole("option");
+		await expect(
+			canvas.queryByRole("group", { name: "Identifiers" }),
+		).not.toBeInTheDocument();
+	},
+};
+
+/** A bare prefix has not searched yet, so the panel shows no no-match line. */
+export const BarePrefix: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "cik:");
+		await canvas.findByText("Searching CIKs only.");
+		await expect(canvas.queryByText(/No company matches/)).toBeNull();
+	},
+};
+
+/** Without a prefix, the footer names the prefixes. */
+export const PrefixFooter: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "a");
+		await expect(await canvas.findByText(/Narrow with/)).toHaveTextContent(
+			"Narrow with ticker:, cik:, or name:.",
+		);
 	},
 };
 

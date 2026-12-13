@@ -5,30 +5,34 @@
     <script>
       // Pre-paint theme: read the stored choice, resolve `system` against the OS
       // preference, and set the `.dark` class before first paint so there is no
-      // flash of the wrong theme. The storage key matches THEME_STORAGE_KEY in
+      // flash of the wrong theme. Dark is the default when nothing is stored or
+      // storage throws. The storage key matches THEME_STORAGE_KEY in
       // src/lib/theme/theme.ts.
       (() => {
         const root = document.documentElement;
+        root.classList.add("dark");
+        root.style.colorScheme = "dark";
         try {
           const stored = localStorage.getItem("theme");
           const choice =
             stored === "light" || stored === "dark" || stored === "system"
               ? stored
-              : "system";
-          const prefersDark = window.matchMedia(
-            "(prefers-color-scheme: dark)",
-          ).matches;
-          const dark = choice === "dark" || (choice === "system" && prefersDark);
+              : "dark";
+          const dark =
+            choice === "dark" ||
+            (choice === "system" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
           root.classList.toggle("dark", dark);
           root.style.colorScheme = dark ? "dark" : "light";
         } catch {
-          /* Ignore storage or matchMedia errors and keep the default theme. */
+          /* Ignore storage or matchMedia errors and keep the dark default. */
         }
       })();
     </script>
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Arkadic - Investment Partnership</title>
+    <title>Arkadic</title>
   </head>
   <body>
     <div id="root"></div>

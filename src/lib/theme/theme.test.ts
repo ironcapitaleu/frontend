@@ -58,20 +58,20 @@ describe("readStoredChoice", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should default to 'system' when nothing is stored", () => {
+	it("should default to 'dark' when nothing is stored", () => {
 		const storage = fakeStorage(null);
 
-		const expectedResult = "system";
+		const expectedResult = "dark";
 
 		const result = readStoredChoice(storage);
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should default to 'system' when the stored value is not a known choice", () => {
+	it("should default to 'dark' when the stored value is not a known choice", () => {
 		const storage = fakeStorage("sepia");
 
-		const expectedResult = "system";
+		const expectedResult = "dark";
 
 		const result = readStoredChoice(storage);
 

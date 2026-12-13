@@ -182,7 +182,7 @@ describe("StockScreener", () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 
-		const expectedResult = ["MICROSOFT CORP"];
+		const expectedResult = ["Microsoft Corp"];
 
 		await screen.findByText(/of \d+ companies/);
 		await user.type(
@@ -253,9 +253,9 @@ describe("StockScreener", () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 
-		const expectedResult = "MICROSOFT CORP";
+		const expectedResult = "Microsoft Corp";
 
-		await selectRow(user, /^MICROSOFT CORP/);
+		await selectRow(user, /^Microsoft Corp/);
 		const result = (await screen.findByRole("dialog")).querySelector(
 			"h2",
 		)?.textContent;
@@ -277,7 +277,7 @@ describe("StockScreener", () => {
 
 		const expectedResult = ["MSFT"];
 
-		await selectRow(user, /^MICROSOFT CORP/);
+		await selectRow(user, /^Microsoft Corp/);
 		await screen.findByRole("link", { name: "Open company page" });
 		const result = asked;
 

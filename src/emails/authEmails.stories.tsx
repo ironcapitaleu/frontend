@@ -1,0 +1,88 @@
+import type { ReactElement } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { render } from "@react-email/render";
+import { expect, waitFor, within } from "storybook/test";
+
+import { ConfirmSignUpEmail, MagicLinkEmail } from "./authEmails";
+
+/** The rendered HTML of one email, as an email app receives it. */
+interface EmailPreviewProps {
+	readonly title: string;
+	readonly html: string;
+}
+
+const EmailPreview = ({ title, html }: EmailPreviewProps): ReactElement => (
+	<iframe
+		title={title}
+		srcDoc={html}
+		className="h-[640px] w-full max-w-[560px] rounded-md border-0"
+	/>
+);
+
+const STORYBOOK_EXAMPLE_URL =
+	"https://arkadic.com/auth/confirm?token_hash=example&type=email";
+const STORYBOOK_EXAMPLE_CODE = "482913";
+
+/**
+ * Each story renders an email to HTML and shows it in a frame, as an email app
+ * shows it. The pictures come from `public/email/`. The button opens an example
+ * address and shows an example code, where the exported file holds the Supabase
+ * template variables.
+ */
+const meta: Meta<typeof EmailPreview> = {
+	title: "Emails/Auth",
+	component: EmailPreview,
+	tags: ["autodocs"],
+	parameters: { layout: "padded" },
+	render: (_args, { loaded }) => (
+		<EmailPreview title={loaded.title} html={loaded.html} />
+	),
+};
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const loadEmail = (title: string, element: ReactElement) => async () => ({
+	title,
+	html: await render(element),
+});
+
+/** The email that Supabase sends to an address with no account yet. */
+export const ConfirmSignUp: Story = {
+	loaders: [
+		loadEmail(
+			"Confirm sign-up email",
+			<ConfirmSignUpEmail
+				code={STORYBOOK_EXAMPLE_CODE}
+				actionUrl={STORYBOOK_EXAMPLE_URL}
+				assetOrigin=""
+			/>,
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const frame = within(canvasElement).getByTitle<HTMLIFrameElement>(
+			"Confirm sign-up email",
+		);
+		await waitFor(() =>
+			expect(
+				frame.contentDocument?.querySelector(
+					`a[href="${STORYBOOK_EXAMPLE_URL}"]`,
+				)?.textContent,
+			).toBe("Create my account"),
+		);
+	},
+};
+
+/** The email that Supabase sends to an address that has an account. */
+export const MagicLink: Story = {
+	loaders: [
+		loadEmail(
+			"Magic link email",
+			<MagicLinkEmail
+				code={STORYBOOK_EXAMPLE_CODE}
+				actionUrl={STORYBOOK_EXAMPLE_URL}
+				assetOrigin=""
+			/>,
+		),
+	],
+};

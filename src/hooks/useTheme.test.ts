@@ -16,10 +16,10 @@ describe("useTheme", () => {
 		document.documentElement.classList.remove("dark");
 	});
 
-	it("should default the choice to 'system' when nothing is stored", () => {
+	it("should default the choice to 'dark' when nothing is stored", () => {
 		const { result: hook } = renderHook(() => useTheme());
 
-		const expectedResult = "system";
+		const expectedResult = "dark";
 
 		const result = hook.current.choice;
 
@@ -64,6 +64,7 @@ describe("useTheme", () => {
 	});
 
 	it("should resolve 'system' to light when the OS does not prefer dark", () => {
+		window.localStorage.setItem(THEME_STORAGE_KEY, "system");
 		const { result: hook } = renderHook(() => useTheme());
 
 		const expectedResult = "light";
@@ -73,13 +74,13 @@ describe("useTheme", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should default the choice to 'system' when reading storage throws", () => {
+	it("should default the choice to 'dark' when reading storage throws", () => {
 		vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
 			throw new Error("storage blocked");
 		});
 		const { result: hook } = renderHook(() => useTheme());
 
-		const expectedResult = "system";
+		const expectedResult = "dark";
 
 		const result = hook.current.choice;
 
@@ -135,6 +136,7 @@ describe("useTheme", () => {
 	});
 
 	it("should re-resolve to light when the OS preference changes to light on the system choice", () => {
+		window.localStorage.setItem(THEME_STORAGE_KEY, "system");
 		const changeListeners = stubMatchMedia(true);
 		const { result: hook } = renderHook(() => useTheme());
 

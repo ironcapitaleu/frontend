@@ -1,3 +1,4 @@
+import { readableName } from "./name";
 import type { Ticker } from "../domain/ticker";
 import type { FetchFile } from "../screener/fileScreenerSource";
 import type { CompanyFile } from "./companyFile";
@@ -89,7 +90,8 @@ export function parseCompanyList(json: unknown): CompanyList {
 
 /**
  * Reads the `cik`, `name` and `tickers` columns of a parsed `companies.json`, schema
- * version 2, into one listing per company. The tickers turn upper case.
+ * version 2, into one listing per company. The tickers turn upper case, and the
+ * name takes the form of `readableName`.
  *
  * @throws InvalidCompanyList when the file does not match its schema.
  */
@@ -124,7 +126,7 @@ function readListedFile(json: unknown): ListedFile {
 		for (const ticker of upper) {
 			list.set(ticker, cik);
 		}
-		return { cik, name: names[index], tickers: upper };
+		return { cik, name: readableName(names[index]), tickers: upper };
 	});
 	return { ciks: list, listings };
 }

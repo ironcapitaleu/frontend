@@ -15,6 +15,7 @@ import {
 	sortRows,
 } from "@/components/screener/screener.logic";
 import SearchBar from "@/components/SearchBar";
+import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
 import { FilterChip } from "@/components/ui/filter-chip";
 import {
@@ -24,7 +25,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useHasCompanyPage } from "@/hooks/useHasCompanyPage";
 import { useScreenerSnapshot } from "@/hooks/useScreenerSnapshot";
 import type { ScreenerRow } from "@/lib/screener/source";
@@ -34,9 +34,6 @@ const NO_ROWS: readonly ScreenerRow[] = [];
 
 /** How many results the table and the card list show at first, and add per "Show more". */
 const PAGE_SIZE = 100;
-
-/** How many skeleton cards stand in for the result cards while the data loads. */
-const SKELETON_CARDS = 6;
 
 /** The sort choices on a phone, where the table headers are not visible. */
 const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
@@ -69,8 +66,9 @@ const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
  * company preview.
  *
  * The page reads `screener.json` through the source of the nearest
- * `ScreenerSourceProvider`. While the file loads, the table shows a skeleton
- * of its rows. If the file fails to load, one line and a "Try again" button
+ * `ScreenerSourceProvider`. While the file loads, the table shows the brand
+ * loader under its headers, and on a phone the loader stands in for the
+ * cards. If the file fails to load, one line and a "Try again" button
  * take the place of the results. A file without companies shows one line
  * that says so.
  *
@@ -275,11 +273,8 @@ function ScreenerResults({
 
 				<div className="md:hidden">
 					{rows === null ? (
-						<div aria-busy="true" className="flex flex-col gap-3">
-							{Array.from({ length: SKELETON_CARDS }, (_, index) => (
-								// biome-ignore lint/suspicious/noArrayIndexKey: the skeleton cards are positional
-								<Skeleton key={index} className="h-24 w-full" />
-							))}
+						<div aria-busy="true" className="flex justify-center py-16">
+							<BrandLoader label="Loading companies" />
 						</div>
 					) : results.length === 0 ? (
 						<p className="py-12 text-center text-lg text-muted-foreground">

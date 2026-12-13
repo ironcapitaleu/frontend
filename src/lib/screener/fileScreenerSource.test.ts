@@ -86,6 +86,18 @@ describe("parseScreenerFile", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should write the name in title case when the file holds it in capitals", () => {
+		const file = fixtureWith((columns) => {
+			(columns.name as unknown[])[0] = "MICROSOFT CORP /WA/";
+		});
+
+		const expectedResult = "Microsoft Corp";
+
+		const result = parseScreenerFile(file).rows[0].name;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep a null ticker as null when a company has no ticker", () => {
 		const file = fixtureWith((columns) => {
 			(columns.ticker as unknown[])[0] = null;

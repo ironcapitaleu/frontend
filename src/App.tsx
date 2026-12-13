@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router";
 
 import Layout from "./components/Layout";
 import CompanyPage from "./pages/company/CompanyPage";
+import ErrorPage from "./pages/internal/ErrorPage";
 import AboutPage from "./pages/public/AboutPage";
 import AuthConfirmPage from "./pages/internal/AuthConfirmPage";
 import CompanySearch from "./pages/public/CompanySearch";
@@ -27,7 +28,12 @@ import StockScreener from "./pages/public/StockScreener";
 function App() {
 	return (
 		<Routes>
-			<Route path="/" element={<Layout />}>
+			<Route
+				path="/"
+				element={
+					<Layout errorFallback={(retry) => <ErrorPage onRetry={retry} />} />
+				}
+			>
 				<Route index element={<HomePage />} />
 				<Route path="/search" element={<CompanySearch />} />
 				<Route path="/contact" element={<ContactPage />} />

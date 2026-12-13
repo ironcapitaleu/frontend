@@ -30,7 +30,7 @@ export const DrawnDark: Story = { globals: { theme: "dark" } };
 export const Loading: Story = {
 	args: {
 		ticker: "MSFT",
-		name: "MICROSOFT CORP",
+		name: "Microsoft Corp",
 		slot: 2,
 		status: { kind: "loading" },
 	},

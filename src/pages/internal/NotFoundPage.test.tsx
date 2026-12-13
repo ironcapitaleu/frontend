@@ -4,7 +4,7 @@ import { render, screen } from "../../test/render";
 import NotFoundPage from "./NotFoundPage";
 
 describe("NotFoundPage", () => {
-	it("should render the 404 status indicator", () => {
+	it("should render the 404 code when the page is missing", () => {
 		render(<NotFoundPage />);
 
 		const expectedResult = "404";
@@ -14,12 +14,12 @@ describe("NotFoundPage", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should offer a link back to the homepage", () => {
+	it("should offer a link back home when the page is missing", () => {
 		render(<NotFoundPage />);
 
 		const expectedResult = "/";
 
-		const result = screen.getByRole("link", { name: /Return to homepage/i });
+		const result = screen.getByRole("link", { name: "Home" });
 
 		expect(result).toHaveAttribute("href", expectedResult);
 	});

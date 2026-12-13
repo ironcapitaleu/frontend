@@ -1,3 +1,4 @@
+import { readableName } from "../company/name";
 import { GOLD_FILES_URL } from "../company/fileCompanySource";
 import {
 	FailedScreenerRequest,
@@ -165,13 +166,13 @@ function readColumns(columns: Record<string, unknown>): ColumnValues {
 }
 
 function toRows(columns: ColumnValues): ScreenerRow[] {
-	return columns.cik.map(
-		(_, index) =>
-			// Built from every field of FIELDS, so the object is a full ScreenerRow.
-			Object.fromEntries(
-				FIELDS.map((field) => [field, columns[field][index]]),
-			) as unknown as ScreenerRow,
-	);
+	return columns.cik.map((_, index) => {
+		// Built from every field of FIELDS, so the object is a full ScreenerRow.
+		const row = Object.fromEntries(
+			FIELDS.map((field) => [field, columns[field][index]]),
+		) as unknown as ScreenerRow;
+		return { ...row, name: readableName(row.name) };
+	});
 }
 
 function readArray<T>(

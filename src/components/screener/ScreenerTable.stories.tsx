@@ -126,16 +126,23 @@ export const Empty: Story = {
 	args: { rows: [] },
 };
 
-/** The rows are still loading. The table keeps its headers over a skeleton of eight rows. */
+/** The rows are still loading. The table keeps its headers over the brand loader. */
 export const Loading: Story = {
 	args: { rows: [], loading: true },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = { busy: "true", noMatches: null };
+		const expectedResult = {
+			busy: "true",
+			loader: "Loading companies",
+			noMatches: null,
+		};
 
 		const result = {
 			busy: canvas.getByRole("table").getAttribute("aria-busy"),
+			loader: within(canvas.getByRole("table"))
+				.getByRole("status")
+				.getAttribute("aria-label"),
 			noMatches: canvas.queryByText("No companies match these filters."),
 		};
 
@@ -163,7 +170,7 @@ export const SortsByColumn: Story = {
 
 		const expectedResult = {
 			sort: "descending",
-			firstRow: "NVIDIA CORP",
+			firstRow: "Nvidia Corp",
 			lastRow: "Sparse Filings Corp",
 		};
 
@@ -186,7 +193,7 @@ export const SortsByColumn: Story = {
 export const SelectsWithKeyboard: Story = {
 	play: async ({ args, canvasElement }) => {
 		const canvas = within(canvasElement);
-		const company = canvas.getByRole("button", { name: /^MICROSOFT CORP/ });
+		const company = canvas.getByRole("button", { name: /^Microsoft Corp/ });
 
 		const expectedResult = { state: "selected", reported: "0000789019" };
 

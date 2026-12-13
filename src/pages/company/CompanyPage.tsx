@@ -4,9 +4,9 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { CompanyMasthead } from "@/components/company/CompanyMasthead";
 import { CompanyTabs } from "@/components/company/CompanyTabs";
 import { PeriodSwitch } from "@/components/company/PeriodSwitch";
+import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
-import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
 import { useCompanyFile } from "../../hooks/useCompanyFile";
 import type { CompanyFile } from "../../lib/company/companyFile";
@@ -68,7 +68,7 @@ function CompanyContent({
 		case "loading":
 			return (
 				<div className="flex-1 flex items-center justify-center px-4">
-					<Spinner size="lg" label="Loading company" />
+					<BrandLoader label="Loading company" />
 				</div>
 			);
 		case "missing":

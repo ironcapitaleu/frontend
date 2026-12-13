@@ -20,8 +20,8 @@ export const THEME_STORAGE_KEY = "theme";
 
 /** The choices the toggle offers, in display order. */
 export const THEME_CHOICES = [
-	"light",
 	"dark",
+	"light",
 	"system",
 ] as const satisfies readonly ThemeChoice[];
 
@@ -39,18 +39,19 @@ export function isThemeChoice(value: string | null): value is ThemeChoice {
 }
 
 /**
- * Reads the persisted theme choice, defaulting to `system` when none is stored
- * or when the stored value is not a known choice.
+ * Reads the persisted theme choice, defaulting to `dark` when none is stored
+ * or when the stored value is not a known choice. Dark is the default theme of
+ * the site.
  *
  * @param storage - The storage to read from (production passes
  * `window.localStorage`, tests pass a fake).
- * @returns The stored {@link ThemeChoice}, or `system` as the default.
+ * @returns The stored {@link ThemeChoice}, or `dark` as the default.
  */
 export function readStoredChoice(
 	storage: Pick<Storage, "getItem">,
 ): ThemeChoice {
 	const stored = storage.getItem(THEME_STORAGE_KEY);
-	return isThemeChoice(stored) ? stored : "system";
+	return isThemeChoice(stored) ? stored : "dark";
 }
 
 /**

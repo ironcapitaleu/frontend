@@ -6,6 +6,7 @@ import { ChartActions } from "@/components/company/ChartActions";
 import { SourcesIndex } from "@/components/company/SourcesIndex";
 import { FIXED_COLUMN } from "@/components/company/format";
 import { MISSING, MISSING_INK } from "@/components/screener/format";
+import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import {
@@ -15,7 +16,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import {
 	Table,
 	TableBody,
@@ -77,7 +77,7 @@ const UNITS: readonly { key: Scale; label: string }[] = [
  * shows the newest period first. The "Download CSV" button saves the chosen
  * table as a file: on the right of the control row, or below the table at
  * full width on a phone. The tab loads the Financials section through
- * `useCompany`. It shows the page's spinner while
+ * `useCompany`. It shows the brand loader while
  * it loads and, when the load fails, the page's failed copy in the panel.
  */
 export function FinancialsTab({ ticker }: { ticker: Ticker }) {
@@ -101,7 +101,7 @@ export function FinancialsTab({ ticker }: { ticker: Ticker }) {
 	if (state.status === "loading") {
 		return (
 			<div className="flex justify-center py-16">
-				<Spinner size="lg" label="Loading financials" />
+				<BrandLoader label="Loading financials" />
 			</div>
 		);
 	}

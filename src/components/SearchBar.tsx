@@ -5,8 +5,10 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 /**
- * The search field with the flowing gradient glow, the canonical modern spark
- * of the design language (DESIGN.md §5). It forwards the input props, except
+ * The search field with the champagne ring, the canonical modern spark of the
+ * design language (DESIGN.md §5). At rest the ring is a still hairline in the
+ * flat metal, at 3:1 on the page. While the field has focus the metal flows
+ * around it and a soft glow shows behind it. It forwards the input props, except
  * `type` (always `search`) and `className` (which styles the wrapper), so a
  * page controls it with `value` and `onChange`. Without props it carries a
  * general placeholder and label.
@@ -18,9 +20,25 @@ function SearchBar({
 	...inputProps
 }: Omit<React.ComponentProps<typeof Input>, "type">) {
 	return (
-		<div className={cn("relative w-full max-w-xl group", className)}>
-			<div className="absolute -inset-0.5 rounded-xl bg-linear-to-r from-blue-500 via-purple-500 to-blue-500 opacity-60 blur-md transition duration-500 group-hover:opacity-100 group-focus-within:opacity-100 animate-gradient-flow pointer-events-none" />
-			<div className="relative flex items-center bg-background rounded-xl border border-muted/30">
+		<div
+			className={cn(
+				"relative w-full max-w-xl p-[1.5px] group/search",
+				className,
+			)}
+		>
+			<div
+				aria-hidden="true"
+				className="absolute -inset-1 rounded-2xl bg-brand-flow opacity-0 blur-md transition-opacity duration-300 group-focus-within/search:opacity-55 pointer-events-none"
+			/>
+			<div
+				aria-hidden="true"
+				className="absolute inset-0 rounded-xl bg-brand-flat dark:opacity-70 pointer-events-none"
+			/>
+			<div
+				aria-hidden="true"
+				className="absolute inset-0 rounded-xl bg-brand-flow opacity-0 transition-opacity duration-300 group-focus-within/search:opacity-100 pointer-events-none"
+			/>
+			<div className="relative flex items-center bg-background rounded-[calc(var(--radius-xl)-1.5px)]">
 				<Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
 				<Input
 					type="search"
