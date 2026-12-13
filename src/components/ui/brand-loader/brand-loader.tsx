@@ -1,6 +1,6 @@
 import type * as React from "react";
 
-import { ApexMark, resolveFinish } from "@/components/ui/logo";
+import { ApexMark } from "@/components/ui/logo";
 import { cn } from "@/lib/utils";
 
 /** The props of {@link BrandLoader}. */
@@ -14,7 +14,7 @@ export interface BrandLoaderProps
 
 /**
  * `BrandLoader` is the loader of a page or a section: the apex mark in the
- * theme's metal, its pillars rising and falling one after another while the
+ * text color, its pillars rising and falling one after another while the
  * roof and the steps pulse. Under reduced motion the mark stands still.
  *
  * Use it while a page or a whole section waits for its data. A small inline
@@ -40,7 +40,7 @@ export function BrandLoader({
 			)}
 			{...props}
 		>
-			<ApexMark width={size} finish={resolveFinish("metal", size)} />
+			<ApexMark width={size} />
 		</div>
 	);
 }

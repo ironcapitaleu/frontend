@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
  *   component sits on, as the browser blends it,
  * - the resting ring of the `SearchBar` reaches 3:1 on `background`, at the
  *   opacity it has in each theme,
- * - the two fills of the favicon stay within ΔE 2 of the flat metal tokens.
+ * - the two fills of the favicon stay within ΔE 2 of `foreground` in each theme.
  *
  * ΔE is the distance in OKLab, times 100. Color-blind vision is simulated with
  * the Machado, Oliveira and Fernandes (2009) matrices at severity 1.0.
@@ -199,13 +199,13 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 );
 
 const SEARCH_BAR = readFileSync("src/components/SearchBar.tsx", "utf8");
-/** The classes of the resting `SearchBar` ring, the element that paints `bg-brand-flat`. */
+/** The classes of the resting `SearchBar` ring, the element that paints `bg-search-ring`. */
 function searchRingClasses(source: string): string[] {
 	const classes = [...source.matchAll(/className="([^"]*)"/g)]
 		.map((match) => match[1].split(/\s+/))
-		.find((list) => list.includes("bg-brand-flat"));
+		.find((list) => list.includes("bg-search-ring"));
 	if (!classes)
-		throw new Error("[MissingClass] No element paints bg-brand-flat");
+		throw new Error("[MissingClass] No element paints bg-search-ring");
 	const unread = classes.find(
 		(name) => /(^|:)opacity-/.test(name) && !/^(dark:)?opacity-\d+$/.test(name),
 	);
@@ -234,13 +234,6 @@ const SEARCH_RING_ALPHA = {
 	dark: opacityIn(SEARCH_RING, "dark:") ?? opacityIn(SEARCH_RING, "") ?? 1,
 } as const;
 
-/** The token that `--brand-flat` points at in a theme block. */
-function brandFlatIn(block: string): string {
-	const name = /--brand-flat:\s*var\(--([\w-]+)\)/.exec(block)?.[1];
-	if (!name) throw new Error("[MissingToken] No --brand-flat: var(--…)");
-	return name;
-}
-
 describe("light scope", () => {
 	it("should end the dark variant inside a light scope and at print when the dark variant is declared", () => {
 		const expectedResult =
@@ -253,15 +246,15 @@ describe("light scope", () => {
 });
 
 describe("search ring", () => {
-	it.each([
-		["light", brandFlatIn(blockAfter(":root,\n.light {"))],
-		["dark", brandFlatIn(blockAfter(".dark {"))],
-	] as const)(
+	it.each(["light", "dark"] as const)(
 		"should reach 3:1 when the resting ring sits on the %s background",
-		(theme, flat) => {
+		(theme) => {
 			const surface = THEMES[theme].get("background");
-			const ring = THEMES.light.get(flat);
-			if (!surface || !ring) throw new Error(`[MissingToken] No --${flat}`);
+			const ring = THEMES[theme].get("search-ring");
+			if (!surface || !ring)
+				throw new Error(
+					`[MissingToken] No --background or --search-ring in ${theme}`,
+				);
 
 			const expectedResult = 3;
 
@@ -269,6 +262,30 @@ describe("search ring", () => {
 				blend(ring, surface, SEARCH_RING_ALPHA[theme]),
 				surface,
 			);
+
+			expect(result).toBeGreaterThanOrEqual(expectedResult);
+		},
+	);
+
+	it.each(
+		(["light", "dark"] as const).flatMap((theme) =>
+			["search-flow-1", "search-flow-2", "search-flow-3"].map(
+				(stop) => [theme, stop] as const,
+			),
+		),
+	)(
+		"should reach 3:1 when the %s focused ring shows %s on the background",
+		(theme, stop) => {
+			const surface = THEMES[theme].get("background");
+			const flow = THEMES[theme].get(stop);
+			if (!surface || !flow)
+				throw new Error(
+					`[MissingToken] No --background or --${stop} in ${theme}`,
+				);
+
+			const expectedResult = 3;
+
+			const result = contrast(flow, surface);
 
 			expect(result).toBeGreaterThanOrEqual(expectedResult);
 		},
@@ -282,13 +299,13 @@ describe("favicon", () => {
 	);
 
 	it.each([
-		["light", () => light, "champagne-deep-flat"],
-		["dark", () => dark, "champagne-flat"],
+		["light", () => light],
+		["dark", () => dark],
 	] as const)(
-		"should match the flat metal token when the browser is %s",
-		(_theme, favicon, token) => {
-			const value = THEMES.light.get(token);
-			if (!value) throw new Error(`[MissingToken] No --${token}`);
+		"should match the foreground token when the browser is %s",
+		(theme, favicon) => {
+			const value = THEMES[theme].get("foreground");
+			if (!value) throw new Error("[MissingToken] No --foreground");
 
 			const expectedResult = 2;
 

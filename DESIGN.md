@@ -25,7 +25,7 @@ design language lives in the tension between two poles held in balance — never
 one at the expense of the other.
 
 **The classical pole — timeless.** The brand mark is a temple reduced to its
-apex: a roof over three pillars on two steps, in champagne metal. It is deliberate. It stands for the root of Western
+apex: a roof over three pillars on two steps, in flat ink. It is deliberate. It stands for the root of Western
 civilization and the enduring standard of _timeless beauty, timeless standards_.
 It also stands for the enduring virtues of the craft we practice: traditional
 value investing — fiduciary duty, sound judgment, patience, "handshake-quality"
@@ -75,38 +75,30 @@ copy of the shape.
 The apex mark is a roof over three pillars, standing on two steps. The middle
 pillar is pointed. The tops of the outer pillars and the ends of the steps are
 cut parallel to the roof. [ADR 0028](./docs/adr/0028-apex-brand-mark.md)
-records why.
+records why this shape won, and its Amendment 1 why the mark and the name are
+flat ink.
 
-**Finishes.** The mark is filled with a diagonal metal gradient, or with the
-flat color of the same metal:
+**Ink.** The mark and the name are flat ink in the text color (`currentColor`):
+warm black on light, off-white on dark. A caller tints them with a text color
+class, as the chart watermark does. The brand uses this one flat color.
 
-| Finish | Surface | Tokens |
-| ------ | ------- | ------ |
-| Champagne metal | Dark, the default | `--champagne-1` … `--champagne-5`, flat `--champagne-flat` |
-| Deep champagne metal | Light | `--champagne-deep-1` … `--champagne-deep-5`, flat `--champagne-deep-flat` |
-| Flat black | Light, the fallback | The text color (`currentColor`) |
-| White | Dark, when metal does not fit | The text color (`currentColor`) |
-
-`--brand-metal-1` … `--brand-metal-5` and `--brand-flat` follow the theme:
-champagne in dark, deep champagne in light. The champagne tokens stay fixed, so
-a surface that is dark in every theme, such as a slide, names them directly.
-
-- **Below 32 px the mark is flat.** A gradient does not read at that size.
 - **No disc, no tile** behind the mark on a page or in the browser tab. The
-  favicon (`public/icon.svg`) is the flat mark in the browser theme's color.
-  Only the app icon (`public/apple-touch-icon.png`) puts the champagne mark on
-  a black tile.
+  favicon (`public/icon.svg`) is the flat mark in `foreground` of the browser
+  theme. Only the app icon (`public/apple-touch-icon.png`) puts the white mark
+  on a black tile.
 
 **Arrangements.**
 
 - **The mark alone,** with its steps.
 - **The mark over the name,** without its steps: the name takes the place of
   the base.
-- **The mark beside the name,** with its steps. The header uses it on desktop,
-  and the mark alone on phones.
+- **The mark beside the name,** with its steps. The chart watermark uses it.
+  The header shows the mark alone at every width. The home hero, the sign-in
+  panel, and the emails name the brand.
 
-The name is ARKADIC in `font-classic` (Playfair Display), weight 500, capitals,
-letter spacing 0.18 em, in the same metal as the mark. There is no tagline.
+The name is Arkadic in `font-classic` (Playfair Display), weight 500, as typed:
+a capital A, lower case after it, and no added letter spacing. It takes the ink
+of the mark. There is no tagline.
 
 **Size and space.** Clear space around the mark is three times the height of
 the top step. The mark is at least 16 px wide, and the mark beside the name at
@@ -215,7 +207,7 @@ paper, with **one champagne accent** used as a spark. The paper and the ink make
 the product feel timeless and trustworthy. The accent makes it feel alive.
 Restraint keeps the accent meaningful: the less often it appears, the more it
 says. The dark theme is neutral near-black with no tint, and a lighter
-champagne accent. The accent shares the metal of the brand mark. The [design canvas](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU)
+champagne accent. The [design canvas](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU)
 shows the palette on a company page tab, the screener, and the comparison page,
 in both themes. [ADR 0002](./docs/adr/0002-broadsheet-palette.md) records why
 this palette won.
@@ -242,7 +234,7 @@ so that light and dark theming keeps working.
 | `border` / `input` / `ring` | warm hairline | dark hairline | Hairlines, field borders, focus rings. `ring` is the accent. |
 | `chart-1` … `chart-5` | navy, teal, ochre, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
 | `sidebar-*` | | | Sidebar variants of the tokens above. |
-| `brand-metal-1` … `brand-metal-5` / `brand-flat` | deep champagne | champagne | The finish of the brand mark (§1). Never for UI state. |
+| `search-ring` / `search-flow-1` … `search-flow-3` | warm mid grey, with a flow of warm greys | neutral mid grey, with a flow of neutral greys | The `SearchBar` ring at rest and its flow on focus (§5). Every stop reaches 3:1 on the page. Never for other UI. |
 
 `bg-input-opaque` paints the `input` fill as an opaque layer over the page
 background. Use it where an `input` surface sits on top of another fill, such
@@ -492,11 +484,11 @@ System emails cannot use the tokens, because email apps ignore CSS custom proper
 `oklch()`. Their frame, `EmailFrame` in `src/emails/`, holds hex forms of the light theme and the
 brand colors:
 
-- A black band (`#0D0D0D`) with the champagne logo, and a 3px champagne line (`#C8B189`) under it.
+- A black band (`#0D0D0D`) with the white logo: the mark beside the name Arkadic.
 - A white body with a Playfair title at 26px, Inter text at 14px, and a note at 12px.
 - The 6-digit sign-in code in a monospace face at 30px, on a field of the page color.
-- One deep champagne button (`#8E7246`) with white text, at a contrast above 4.5:1.
-- A footer at 11px, signed with the small deep champagne mark.
+- One ink button (`#1C1914`) with white text, at a contrast above 4.5:1.
+- A footer at 11px, signed with the small ink mark.
 
 Email apps do not show SVG or gradients, so the logo and the mark are PNG files in
 `public/email/`. `public/email/OFL.txt` holds the license of the Playfair font that the emails load. Each new system email passes its texts to `EmailFrame`. `npm run emails:export`
@@ -538,9 +530,9 @@ boxes do not.**
 Motion is **the modern pole's clearest voice.** A static page can look
 classical on its own; it's response and movement that make the product feel
 contemporary, fast, and alive — the visible edge of the modern machinery
-underneath. The signature example is the champagne ring of the `SearchBar`:
-a still hairline at rest, and a flowing metal with a soft glow while the field
-has focus. It is a small, elegant spark of modernity against an otherwise calm,
+underneath. The signature example is the grey ring of the `SearchBar`:
+a still hairline at rest, and a flow of greys, each at 3:1 on the page, with a soft
+glow while the field has focus. It is a small, elegant spark of modernity against an otherwise calm,
 classical surface. It does not take focus on load, so the ring rests until the
 visitor reaches for it. That is the template for motion here — restrained,
 purposeful, never decorative for its own sake. The named utilities live in
@@ -550,7 +542,7 @@ purposeful, never decorative for its own sake. The named utilities live in
 | ----------------------- | ------------------------------------------------------------------- |
 | `.btn-tactile`          | Buttons lift on hover and depress on active — the house feedback.   |
 | `.animate-shake-invalid`| Horizontal shake on invalid form input.                             |
-| `.bg-brand-flow`        | The flowing metal of the `SearchBar` ring, moving only on focus — the signature spark.|
+| `.bg-search-flow`       | The flowing grey of the `SearchBar` ring, moving only on focus — the signature spark.|
 | `.mobile-menu`          | `grid-template-rows` collapse for the mobile nav.                   |
 
 Follow the collapse/expand and mobile-nav conventions in AGENTS.md — animate

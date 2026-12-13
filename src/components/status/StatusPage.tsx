@@ -34,7 +34,7 @@ export interface StatusPageProps {
 }
 
 /**
- * The layout of the 404 and error pages: the mark in metal, changed to tell
+ * The layout of the 404 and error pages: the mark in ink, changed to tell
  * what went wrong, then the code, the title, the line, and the ways out.
  *
  * @param props - See {@link StatusPageProps}.
@@ -51,7 +51,6 @@ export function StatusPage({
 			<section className="flex flex-col items-center gap-4.5 text-center">
 				<ApexMark
 					width={150}
-					finish="metal"
 					className={cn("w-30 sm:w-37.5 h-auto", MARK_CLASS[mark])}
 				/>
 				<span className="font-monospace text-xs tracking-[0.2em] text-muted-foreground">
