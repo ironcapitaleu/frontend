@@ -93,8 +93,9 @@ export const Default: Story = {
 
 		const expectedResult = true;
 
-		// The test browser applies no :focus-visible to a synthetic focus, so
-		// the story checks the class that sets the clear gap.
+		// The test browser matches no :focus-visible after a script focus (the
+		// computed offset reads 0px), so the story checks the class that sets
+		// the clear gap. It does not prove that the class wins in the cascade.
 		const result = button.classList.contains("focus-visible:outline-offset-2");
 
 		await expect(result).toBe(expectedResult);
@@ -169,8 +170,9 @@ export const Inverted: Story = {
 
 		const expectedResult = true;
 
-		// The test browser applies no :focus-visible to a synthetic focus, so
-		// the story checks the class that sets the clear gap.
+		// The test browser matches no :focus-visible after a script focus (the
+		// computed offset reads 0px), so the story checks the class that sets
+		// the clear gap. It does not prove that the class wins in the cascade.
 		const result = button.classList.contains("focus-visible:outline-offset-2");
 
 		await expect(result).toBe(expectedResult);
