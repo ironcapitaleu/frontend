@@ -61,7 +61,8 @@ crisp, fast tool.
 example company, such as in a hint, a legend, a placeholder, or an empty state,
 it names Berkshire Hathaway: the ticker `brk-b`, as SEC writes it, the CIK
 `1067983`, or the name `berkshire`. Each example is written as a person types
-it into the search.
+it into the search. [ADR 0032](./docs/adr/0032-berkshire-hathaway-house-example.md)
+records why.
 
 ### The brand mark
 
