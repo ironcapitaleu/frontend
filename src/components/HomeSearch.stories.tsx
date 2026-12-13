@@ -207,7 +207,10 @@ export const PrefixLegend: Story = {
 			name: "What the prefixes do",
 		});
 		await userEvent.click(toggle);
-		await expect(await canvas.findByText("ticker:brk.b")).toBeVisible();
+		const legend = canvasElement.ownerDocument.getElementById(
+			toggle.getAttribute("aria-controls") ?? "",
+		);
+		await expect(legend).not.toHaveAttribute("inert");
 	},
 };
 

@@ -194,8 +194,10 @@ const FIELD_WORDS: Record<
 /**
  * Grows the hit area of a chip to 44 px in height without a larger pill. The
  * area grows by 2 px at the sides only, so the areas of two chips never
- * overlap. A short chip such as "All" stays below 44 px in width, because the
- * four chips and the "?" fit one line at 390 px only at this size.
+ * overlap. The "?" grows by 2 px to the left for the same reason. A short
+ * chip such as "All" stays below 44 px in width, because the four chips and
+ * the "?" fit one line, at 390 px and in the 320 px popover of Side by Side,
+ * only at this size.
  */
 const TAP_AREA =
 	"after:absolute after:-inset-x-0.5 after:-inset-y-2.5 after:content-['']";
@@ -284,7 +286,7 @@ export function CompanySearchHint({
 					onMouseDown={keepFocus}
 					onClick={() => setLegendOpen((open) => !open)}
 					className={cn(
-						"btn-tactile relative ml-auto grid size-5 place-items-center rounded-full border border-muted-foreground/60 hover:text-foreground after:absolute after:-inset-3 after:content-['']",
+						"btn-tactile relative ml-auto grid size-5 place-items-center rounded-full border border-muted-foreground/60 hover:text-foreground after:absolute after:-inset-y-3 after:-right-3 after:-left-0.5 after:content-['']",
 						legendOpen && "border-foreground text-foreground",
 					)}
 				>
