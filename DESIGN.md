@@ -676,7 +676,8 @@ generates each new piece with its full file set.
   into the field with no space after the colon, and a typed prefix presses its chip, so a person learns the
   prefix by using the chip. A pressed chip takes `foreground` ink on `accent`.
   A "?" at the end of the row opens a legend of the prefixes, one example
-  each, through the `grid-template-rows` transition. A bare prefix, such as
+  each, through the `grid-template-rows` transition. The open "?" takes the
+  look of a pressed chip. A bare prefix, such as
   `ticker:` with no text after it, puts a muted line above the chips that asks
   for the text, such as "Type a ticker, such as brk-b".
 - **Destructive text.** `destructive` text sits on a bare surface or on a

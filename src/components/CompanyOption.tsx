@@ -196,6 +196,9 @@ const SCOPE_CHIPS: readonly { scope: SearchScope; label: string }[] = [
 const CODE =
 	"rounded border border-border bg-accent px-1 font-monospace text-foreground";
 
+/** The look of a pressed chip, and of the "?" while its legend is open. */
+const PRESSED = "border-foreground/45 bg-accent text-foreground";
+
 /**
  * Grows the hit area of a chip to 44 px in height without a larger pill. The
  * area grows by 2 px at the sides only, so the areas of two chips never
@@ -277,8 +280,7 @@ export function CompanySearchHint({
 						className={cn(
 							"btn-tactile relative rounded-full border border-border px-2 py-1 hover:text-foreground",
 							TAP_AREA,
-							chip.scope === scope &&
-								"border-foreground/45 bg-accent text-foreground",
+							chip.scope === scope && PRESSED,
 						)}
 					>
 						{chip.label}
@@ -295,7 +297,7 @@ export function CompanySearchHint({
 					onClick={() => setLegendOpen((open) => !open)}
 					className={cn(
 						"btn-tactile relative ml-auto grid size-5 place-items-center rounded-full border border-muted-foreground/60 hover:text-foreground after:absolute after:-inset-y-3 after:-right-3 after:-left-0.5 after:content-['']",
-						legendOpen && "border-foreground text-foreground",
+						legendOpen && PRESSED,
 					)}
 				>
 					?
