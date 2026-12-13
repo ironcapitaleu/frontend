@@ -88,6 +88,17 @@ export const Default: Story = {
 	argTypes: {
 		variant: { control: { disable: true } },
 	},
+	play: async ({ canvasElement }) => {
+		const button = within(canvasElement).getByRole("button");
+
+		const expectedResult = true;
+
+		// The test browser applies no :focus-visible to a synthetic focus, so
+		// the story checks the class that sets the clear gap.
+		const result = button.classList.contains("focus-visible:outline-offset-2");
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** A dangerous action, outlined in `destructive` with no fill. */
@@ -152,6 +163,17 @@ export const Inverted: Story = {
 	},
 	argTypes: {
 		variant: { control: { disable: true } },
+	},
+	play: async ({ canvasElement }) => {
+		const button = within(canvasElement).getByRole("button");
+
+		const expectedResult = true;
+
+		// The test browser applies no :focus-visible to a synthetic focus, so
+		// the story checks the class that sets the clear gap.
+		const result = button.classList.contains("focus-visible:outline-offset-2");
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

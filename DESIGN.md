@@ -229,7 +229,8 @@ so that light and dark theming keeps working.
 | `accent` | a step darker than `stripe` | a step lighter than `muted` | Hover fills and the selected table row. |
 | `destructive` | red | red | Errors and dangerous actions. |
 | `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
-| `border` / `input` / `ring` | warm hairline | dark hairline | Hairlines, field borders, focus rings. `ring` is the ink. |
+| `border` / `input` | warm hairline | dark hairline | Hairlines and field borders. |
+| `ring` | the ink of `foreground` | the ink of `foreground` | Focus rings. |
 | `chart-1` … `chart-5` | navy, teal, ochre, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
 | `sidebar-*` | | | Sidebar variants of the tokens above. |
 | `search-ring` / `search-flow-1` … `search-flow-3` | warm mid grey, with a flow of warm greys | neutral mid grey, with a flow of neutral greys | The `SearchBar` ring at rest and its flow on focus (§5). Every stop reaches 3:1 on the page. Never for other UI. |
@@ -624,7 +625,10 @@ generates each new piece with its full file set.
   `foreground` ink, `outline` in the `border` hairline, and `ghost` shows no
   frame until hover. Hover takes the `accent` fill. `destructive` is outlined
   in `destructive`, and hover darkens the outline. `inverted` fills with ink
-  for the actions §7 names. Buttons that act on the page carry
+  for the actions §7 names. A control filled with ink, such as `default`,
+  `inverted`, or the picked day of a date picker, draws its focus as a 2 px
+  outline with a clear 2 px gap, so the ring reads apart from the fill on
+  any surface. Buttons that act on the page carry
   `.btn-tactile`.
 - **Presets and filter chips.** Outlined in `muted-foreground` at the
   `rounded-lg` radius, with no fill. The active preset and a pressed `FilterChipToggle`
