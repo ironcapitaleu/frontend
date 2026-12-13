@@ -55,8 +55,8 @@ const FIRST_COLUMN =
 
 /**
  * From 768 px the trend column stays fixed at the right edge, like the line
- * names at the left. On a phone it scrolls with the periods, since both fixed
- * columns would leave the periods almost no room.
+ * names at the left. On a phone it scrolls with the periods, since two fixed
+ * columns leave the periods almost no room.
  */
 const TREND_COLUMN = "md:sticky md:right-0 md:z-10 bg-inherit";
 
