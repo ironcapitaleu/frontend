@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#431](https://github.com/ironcapitaleu/frontend/pull/431), accessed 2026-12-05). Amendment 2: accepted by the project lead on 2026-12-05 ([STA-739 comment `acda764f`](https://linear.app/state-machine/issue/STA-739#comment-acda764f), accessed 2026-12-05). Amendment 3: accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12). Amendment 4: proposed. The project lead confirms |
+| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#431](https://github.com/ironcapitaleu/frontend/pull/431), accessed 2026-12-05). Amendment 2: accepted by the project lead on 2026-12-05 ([STA-739 comment `acda764f`](https://linear.app/state-machine/issue/STA-739#comment-acda764f), accessed 2026-12-05). Amendment 3: accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12). Amendment 4: accepted by the project lead on 2026-12-13 ([ironcapitaleu/frontend#514](https://github.com/ironcapitaleu/frontend/pull/514), accessed 2026-12-13) |
 | Date | 2026-12-04 |
 | Deciders | The project lead |
 | Ticket | [STA-701](https://linear.app/state-machine/issue/STA-701) |
@@ -174,7 +174,7 @@ champagne accent on 2026-12-12 from three versions in section 17 of the prototyp
 | Field | Value |
 | ----- | ----- |
 | Date | 2026-12-13 |
-| Ticket | None. The project lead chose it in a chat with the agent that wrote [ironcapitaleu/frontend#513](https://github.com/ironcapitaleu/frontend/pull/513) (accessed 2026-12-13) |
+| Ticket | None. The project lead chose it in a chat with the agent that wrote [ironcapitaleu/frontend#514](https://github.com/ironcapitaleu/frontend/pull/514) (accessed 2026-12-13) |
 
 **Reason.** Amendment 3 made the accent champagne because the brand mark was champagne metal.
 [ADR 0028](./0028-apex-brand-mark.md), Amendment 1, made the mark flat ink. On 2026-12-13 the

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12) |
+| Status | Accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12). Amendment 1: accepted by the project lead on 2026-12-13 ([ironcapitaleu/frontend#514](https://github.com/ironcapitaleu/frontend/pull/514), accessed 2026-12-13) |
 | Date | 2026-12-12 |
 | Deciders | The project lead |
 | Ticket | ([STA-830](https://linear.app/state-machine/issue/STA-830/design-brand-foundation-designmd-adr-and-champagne-tokens), accessed 2026-12-12) |
@@ -31,7 +31,7 @@ Terms:
 | Field | Value |
 | ----- | ----- |
 | Date | 2026-12-13 |
-| Ticket | None. The project lead chose it in a chat with the agent that wrote the palette PR that follows [ironcapitaleu/frontend#513](https://github.com/ironcapitaleu/frontend/pull/513) (accessed 2026-12-13) |
+| Ticket | None. The project lead chose it in a chat with the agent that wrote [ironcapitaleu/frontend#514](https://github.com/ironcapitaleu/frontend/pull/514) (accessed 2026-12-13) |
 
 **Reason.** The context above rests in part on the champagne metal mark, which "reads best on
 black". [ADR 0028](./0028-apex-brand-mark.md), Amendment 1, made the mark flat ink, drawn in the
