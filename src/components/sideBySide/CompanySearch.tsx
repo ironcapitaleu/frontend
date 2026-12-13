@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useId, useMemo, useState } from "react";
 
-import { CompanyOption, optionId } from "@/components/CompanyOption";
+import { CompanyMatchList, optionId } from "@/components/CompanyOption";
 import { Input } from "@/components/ui/input";
 import { matchCompanies } from "@/lib/company/search";
 import { Ticker } from "@/lib/domain/ticker";
@@ -11,13 +11,14 @@ import { cn } from "@/lib/utils";
 const LABEL = "Add a company by name or ticker";
 
 /**
- * The search of Side by Side. It finds a company of `listings` by name or by
- * ticker and hands its main ticker to `onPick`.
+ * The search of Side by Side. It finds a company of `listings` by name, by
+ * ticker, or by CIK, and hands its main ticker to `onPick`.
  *
- * The field is a combobox. Below it, a panel lists up to eight matches, or a
- * no-match line. The matches leave out the companies of `chosen` and the
- * companies whose first ticker is missing or not valid, so the row shows the
- * ticker that the URL takes. The arrow keys move through the matches, Enter
+ * The field is a combobox. Below it, a panel lists up to eight matches in the
+ * groups of `CompanyMatchList`, or a no-match line. The matches leave out the
+ * companies of `chosen` and the companies whose first ticker is missing or not
+ * valid, because the URL holds the first ticker. A row shows the ticker that
+ * matched, and a pick adds the company by its first ticker. The arrow keys move through the matches, Enter
  * picks the active match or the first one, and a click picks a match too.
  * Escape empties the field and calls `onEscape`. A blur calls `onBlur`.
  *
@@ -74,7 +75,7 @@ export function CompanySearch({
 			);
 		} else if (event.key === "Enter" && listShown) {
 			event.preventDefault();
-			pick(matches[Math.max(activeIndex, 0)]);
+			pick(matches[Math.max(activeIndex, 0)].listing);
 		} else if (event.key === "Escape") {
 			// Keeps the browser from clearing the field on the same key.
 			event.preventDefault();
@@ -112,24 +113,15 @@ export function CompanySearch({
 				hidden={!panelShown}
 				className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-lg bg-popover text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10"
 			>
-				<div
-					id={listId}
-					role="listbox"
-					aria-label="Companies to add"
+				<CompanyMatchList
+					listId={listId}
+					label="Companies to add"
+					matches={matches}
+					activeIndex={activeIndex}
 					hidden={!listShown}
-					className="flex flex-col p-1"
-				>
-					{matches.map((listing, index) => (
-						<CompanyOption
-							key={listing.cik}
-							id={optionId(listId, index)}
-							listing={listing}
-							active={index === activeIndex}
-							onHover={() => setActiveIndex(index)}
-							onOpen={() => pick(listing)}
-						/>
-					))}
-				</div>
+					onHover={setActiveIndex}
+					onPick={(match) => pick(match.listing)}
+				/>
 				{panelShown && !listShown ? (
 					<p
 						role="status"
