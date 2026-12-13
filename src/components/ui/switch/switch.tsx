@@ -17,8 +17,9 @@ import { cn } from "@/lib/utils";
  * casts no shadow, since it sits inline on the page.
  *
  * Pass `checked` with `onCheckedChange` to control it, or `defaultChecked` to
- * let it hold its own state. Give it a visible `Label` through `htmlFor`, or an
- * `aria-label` when no text sits beside it.
+ * let it hold its own state. Focus draws a 2 px `ring` outline with a clear
+ * gap, since the on track is ink. Give it a visible `Label` through
+ * `htmlFor`, or an `aria-label` when no text sits beside it.
  */
 function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
 	return (

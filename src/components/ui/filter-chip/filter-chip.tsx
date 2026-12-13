@@ -108,7 +108,7 @@ function FilterChipToggle({
 			onClick={() => onPressedChange(!pressed)}
 			className={cn(
 				CHIP,
-				"shrink-0 cursor-pointer pr-2.5 transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90",
+				"shrink-0 cursor-pointer pr-2.5 transition-colors outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90",
 				className,
 			)}
 			{...props}

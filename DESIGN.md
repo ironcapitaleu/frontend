@@ -626,7 +626,8 @@ generates each new piece with its full file set.
   frame until hover. Hover takes the `accent` fill. `destructive` is outlined
   in `destructive`, and hover darkens the outline. `inverted` fills with ink
   for the actions §7 names. A control filled with ink, such as `default`,
-  `inverted`, a switch, or the picked day of a date picker, draws its focus as a 2 px
+  `inverted`, a switch, a toggle, a filter chip, or the picked day of a date
+  picker, draws its focus as a 2 px
   outline with a clear 2 px gap, so the ring reads apart from the fill on
   any surface. Buttons that act on the page carry
   `.btn-tactile`.
