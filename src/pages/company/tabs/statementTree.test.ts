@@ -465,6 +465,17 @@ describe("tableCaption", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should name only the trailing twelve months when TTM is the only column", () => {
+		const columns = statementColumns(microsoft, "income", "annual").filter(
+			({ ttm }) => ttm,
+		);
+		const expectedResult = "Trailing twelve months · USD billions";
+
+		const result = tableCaption(columns, "income", BILLIONS);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should name the latest quarter last when the balance sheet ends with it", () => {
 		const columns = spanColumns(
 			statementColumns(microsoft, "balance", "annual"),

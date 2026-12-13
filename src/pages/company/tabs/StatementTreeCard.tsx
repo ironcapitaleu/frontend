@@ -107,7 +107,13 @@ export function StatementTreeCard({
 	const ordered = React.useMemo(() => [...shown].reverse(), [shown]);
 	React.useLayoutEffect(() => {
 		const container = table.current?.parentElement;
-		if (ordered.length > 0 && container) scrollToNewest(container);
+		if (ordered.length === 0 || !container) return;
+		const first = scrollToNewest(container);
+		// The monospace digits can load after this effect and widen the columns.
+		// Scroll again then, unless the reader has scrolled in the meantime.
+		document.fonts?.ready.then(() => {
+			if (container.scrollLeft === first) scrollToNewest(container);
+		});
 	}, [ordered]);
 	const option =
 		SPAN_OPTIONS[view].find(({ label }) => label === span) ??
@@ -183,10 +189,16 @@ export function StatementTreeCard({
 									{unit.label}
 								</TableHead>
 								{ordered.map((column) => (
-									<PeriodHead key={column.key} column={column} link={link} />
+									<PeriodHead
+										key={column.key}
+										column={column}
+										link={link}
+										newest={column === ordered.at(-1)}
+									/>
 								))}
 								<TableHead
 									scope="col"
+									data-part="trend-head"
 									className={cn(TREND_COLUMN, "text-right text-xs")}
 								>
 									Trend
@@ -236,16 +248,24 @@ export function StatementTreeCard({
 }
 
 /**
- * Scrolls `container` so that the right edge of the newest period meets its
- * right edge. Where the trend column stays at the right edge, from 768 px,
- * the scroll stops at the end of the table, beside the trend.
+ * Scrolls `container` so that the newest period shows, and returns the new
+ * scroll position. From 768 px the trend column stays at the right edge, so
+ * the scroll goes to the end of the table, where the newest period sits
+ * beside the trend. On a phone the trend scrolls with the periods, so the
+ * right edge of the newest period meets the right edge of the container.
  */
-function scrollToNewest(container: HTMLElement) {
-	const newest = container.querySelector("thead th:nth-last-child(2)");
-	if (newest === null) return;
-	container.scrollLeft +=
-		newest.getBoundingClientRect().right -
-		container.getBoundingClientRect().right;
+function scrollToNewest(container: HTMLElement): number {
+	const newest = container.querySelector("th[data-newest]");
+	const trend = container.querySelector('th[data-part="trend-head"]');
+	if (newest === null || trend === null) return container.scrollLeft;
+	if (getComputedStyle(trend).position === "sticky") {
+		container.scrollLeft = container.scrollWidth;
+	} else {
+		container.scrollLeft +=
+			newest.getBoundingClientRect().right -
+			container.getBoundingClientRect().right;
+	}
+	return container.scrollLeft;
 }
 
 /** The span chips of `view`. One chip is always pressed. */
@@ -319,9 +339,12 @@ export interface TableLink {
 function PeriodHead({
 	column,
 	link,
+	newest,
 }: {
 	column: StatementColumn;
 	link: TableLink;
+	/** Marks the column that the table opens scrolled to. */
+	newest: boolean;
 }) {
 	const pointer = React.useRef("mouse");
 	const pinned = link.pins.includes(column.key);
@@ -336,6 +359,7 @@ function PeriodHead({
 	return (
 		<TableHead
 			scope="col"
+			data-newest={newest || undefined}
 			onMouseEnter={() => link.onLight(column.ttm ? null : column.key)}
 			className={cn(
 				"text-right font-monospace",

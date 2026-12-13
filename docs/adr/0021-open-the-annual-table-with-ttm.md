@@ -49,12 +49,13 @@ the left, and the periods getting more recent to the right.
 1. **The columns of the statement table run from the oldest period on the left to the newest on
    the right,** in the annual and the quarterly view, as the charts of the tab do.
 2. **The TTM column, or "Latest" on the balance sheet, comes last,** after the newest fiscal
-   year. This replaces "first" in part 3 and the choice of option A below. A rule still divides
-   it from the fiscal years.
-3. **The table opens scrolled to its right end,** so the newest periods show first on a screen
-   too narrow for every column. It scrolls there again when the view or the span changes.
+   year. This replaces "opens with" in part 1, "first column" in part 3, and the choice of
+   option A below. A rule still divides it from the fiscal years.
+3. **The table opens scrolled so that the newest period shows,** on a screen too narrow for
+   every column. It scrolls there again when the view, the statement, or the
+   span changes.
 
-Parts 1 to 6 stay, apart from the place of the column in part 3.
+Parts 1 to 6 stay, apart from the place of the column in parts 1 and 3.
 
 ### Options Considered
 
@@ -64,7 +65,7 @@ Parts 1 to 6 stay, apart from the place of the column in part 3.
 | Newest first, TTM first (before) | Newest at the left | First, beside the newest fiscal year | No |
 | Oldest to newest, TTM first | Oldest at the left | First, beside the oldest fiscal year | No |
 
-The objection to option C above was that TTM broke the order of the columns. In an order from
+The objection to option C below was that TTM broke the order of the columns. In an order from
 oldest to newest, the last place keeps TTM next to the newest fiscal year, so the objection now
 rules out the first place instead.
 

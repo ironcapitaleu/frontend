@@ -369,12 +369,12 @@ export const CashFlowQuarterlyOnPhoneDark = statementStory(
 	"phone",
 );
 
-/** Card 2.1 of the income statement, apart from the rows of the bridge in card 2.3. */
 /** The text of the newest cell of `row`. The last cell holds the trend. */
 function newestCell(row: HTMLElement) {
 	return within(row).getAllByRole("cell").at(-2)?.textContent;
 }
 
+/** Card 2.1 of the income statement, apart from the rows of the bridge in card 2.3. */
 function incomeTable(canvasElement: HTMLElement) {
 	return within(
 		within(canvasElement).getByRole("region", {
@@ -564,6 +564,39 @@ export const NewestPeriodInViewOnPhone: Story = {
 		});
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's quarterly income statement at 1280 px with 3Y of
+ * quarters. The table is wider than its card, and the newest quarter shows
+ * beside the trend column, not under it.
+ */
+export const NewestPeriodBesideTrend: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "3Y, 12 quarters" }),
+		);
+		const table = statementTableOf(canvasElement);
+		const container = table.parentElement as HTMLElement;
+		const newest = table.querySelector("th[data-newest]") as HTMLElement;
+		const trend = within(table).getByRole("columnheader", { name: "Trend" });
+
+		const expectedResult = true;
+
+		const result = await waitFor(() => {
+			if (container.scrollWidth <= container.clientWidth) {
+				throw new Error("No overflow yet");
+			}
+			return (
+				newest.getBoundingClientRect().right <=
+				trend.getBoundingClientRect().left + 1
+			);
+		});
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

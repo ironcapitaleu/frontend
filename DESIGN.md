@@ -1177,7 +1177,7 @@ after the word "Show" (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters
 in the quarterly view), and "Expand all". Each chip reads its label and
 its full name to a screen reader, such as "3Y, 12 quarters". A desktop opens with 5Y or 2Y, and
 a phone with the shortest span. The columns run from the oldest period on the left to the
-newest on the right, like the charts, and the table opens scrolled to the newest. In the
+newest on the right, like the charts, and the table opens scrolled to the newest period. In the
 annual view, a TTM column comes last when the latest quarter ends after the
 latest fiscal year ([ADR 0021](./docs/adr/0021-open-the-annual-table-with-ttm.md)).
 It sums the latest four quarters. On the balance sheet it reads "Latest" and
