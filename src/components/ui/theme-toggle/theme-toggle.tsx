@@ -43,6 +43,7 @@ export interface ThemeToggleProps {
 /**
  * A menu that selects the dark, light, or system theme. The trigger names the
  * active choice, so the control says what it does without the reader opening it.
+ * A pick closes the menu.
  *
  * It is controlled: the checked item reads from `value` and every pick calls
  * `onChange`, so the header wires it to the theme source.
@@ -72,7 +73,7 @@ export function ThemeToggle({ value, onChange, className }: ThemeToggleProps) {
 					onValueChange={(next) => onChange(next as ThemeChoice)}
 				>
 					{THEME_OPTIONS.map(({ value: option, label, Icon }) => (
-						<DropdownMenuRadioItem key={option} value={option}>
+						<DropdownMenuRadioItem key={option} value={option} closeOnClick>
 							<Icon aria-hidden="true" />
 							{label}
 						</DropdownMenuRadioItem>
