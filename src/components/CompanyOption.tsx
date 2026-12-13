@@ -178,7 +178,7 @@ const FIELD_WORDS: Record<
 	FieldScope,
 	{ field: string; noun: string; sample: string }
 > = {
-	ticker: { field: "Tickers", noun: "a ticker", sample: "brk.b" },
+	ticker: { field: "Tickers", noun: "a ticker", sample: "brk-b" },
 	cik: { field: "CIKs", noun: "a CIK", sample: "1067983" },
 	name: { field: "Names", noun: "a company name", sample: "berkshire" },
 };
@@ -248,10 +248,13 @@ export function CompanySearchHint({
 			<p id={id} aria-live="polite" className="sr-only">
 				{scope === "any"
 					? `Start with ${prefixes.slice(0, -1).join(", ")}, or ${prefixes.at(-1)} to search one field.`
-					: SCOPE_LINE[scope]}
+					: asksForText
+						? `${SCOPE_LINE[scope]} Type ${FIELD_WORDS[scope].noun}, such as ${FIELD_WORDS[scope].sample}.`
+						: SCOPE_LINE[scope]}
 			</p>
 			{asksForText ? (
-				<p className="max-w-none px-4 py-2.5 text-sm">
+				// The live line above reads the same words, so a screen reader hears them once.
+				<p aria-hidden="true" className="max-w-none px-4 py-2.5 text-sm">
 					Type {FIELD_WORDS[scope].noun}, such as{" "}
 					<code className={CODE}>{FIELD_WORDS[scope].sample}</code>
 				</p>

@@ -550,9 +550,9 @@ describe("pageTicker", () => {
 
 describe("withScope", () => {
 	it("should put the prefix of the scope before the text when the query has no prefix", () => {
-		const expectedResult = "ticker:brk.b";
+		const expectedResult = "ticker:brk-b";
 
-		const result = withScope("brk.b", "ticker");
+		const result = withScope("brk-b", "ticker");
 
 		expect(result).toBe(expectedResult);
 	});

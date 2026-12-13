@@ -91,6 +91,17 @@ describe("CompanySearch", () => {
 		expect(result).toHaveAccessibleDescription(expectedResult);
 	});
 
+	it("should ask for the text in the description when the query is only a prefix", async () => {
+		await typeInto("ticker:");
+
+		const expectedResult =
+			"Searching tickers only. Type a ticker, such as brk-b.";
+
+		const result = screen.getByRole("combobox");
+
+		expect(result).toHaveAccessibleDescription(expectedResult);
+	});
+
 	it("should leave out a chosen company when its name matches", async () => {
 		await typeInto("a", { chosen: ["AAPL"] });
 

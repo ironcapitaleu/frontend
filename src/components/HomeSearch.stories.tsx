@@ -182,7 +182,7 @@ export const BarePrefixAsksForText: Story = {
 		const canvas = within(canvasElement);
 		await userEvent.type(canvas.getByRole("combobox"), "ticker:");
 		await expect(await canvas.findByText(/^Type a ticker/)).toHaveTextContent(
-			"Type a ticker, such as brk.b",
+			"Type a ticker, such as brk-b",
 		);
 	},
 };

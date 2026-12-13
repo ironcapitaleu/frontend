@@ -59,8 +59,9 @@ crisp, fast tool.
 
 **The house example is Berkshire Hathaway.** Wherever the product shows an
 example company, such as in a hint, a legend, a placeholder, or an empty state,
-it names Berkshire Hathaway: the ticker `brk.b`, the CIK `1067983`, or the name
-`berkshire`. Each example is written as a person types it into the search.
+it names Berkshire Hathaway: the ticker `brk-b`, as SEC writes it, the CIK
+`1067983`, or the name `berkshire`. Each example is written as a person types
+it into the search.
 
 ### The brand mark
 
@@ -677,7 +678,7 @@ generates each new piece with its full file set.
   A "?" at the end of the row opens a legend of the prefixes, one example
   each, through the `grid-template-rows` transition. A bare prefix, such as
   `ticker:` with no text after it, puts a muted line above the chips that asks
-  for the text, such as "Type a ticker, such as brk.b".
+  for the text, such as "Type a ticker, such as brk-b".
 - **Destructive text.** `destructive` text sits on a bare surface or on a
   tint of at most 5%, such as the focused destructive item of a menu.
   `src/index.css.test.ts` blends each tint
