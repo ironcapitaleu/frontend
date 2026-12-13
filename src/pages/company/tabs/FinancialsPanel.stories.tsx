@@ -472,6 +472,39 @@ export const ScrollsWithFixedLines: Story = {
 };
 
 /**
+ * Play test: Apple's quarterly income statement at 1280 px with 3Y of
+ * quarters. The table is wider than its card, and the trend column stays at
+ * the right edge of the card while the periods scroll.
+ */
+export const TrendStaysAtRightEdge: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvas.getByRole("button", { name: "3Y, 12 quarters" }),
+		);
+		const table = statementTableOf(canvasElement);
+		const container = table.closest(
+			'[data-slot="table-container"]',
+		) as HTMLElement;
+		const trend = within(table).getByRole("columnheader", { name: "Trend" });
+
+		const expectedResult = { overflows: true, gapToRightEdge: 0 };
+
+		const result = await waitFor(() => ({
+			overflows: container.scrollWidth > container.clientWidth,
+			gapToRightEdge: Math.round(
+				container.getBoundingClientRect().right -
+					trend.getBoundingClientRect().right,
+			),
+		}));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's quarterly income statement at 1280 px. Card 2.2 draws
  * the eight quarters of the table, and its legend names "Derived quarter".
  */
