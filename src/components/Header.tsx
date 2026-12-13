@@ -36,13 +36,7 @@ function Header() {
 					className="flex items-center justify-between h-16"
 				>
 					<Link to="/" aria-label="Arkadic home" className="rounded-md">
-						<Logo
-							arrangement="inline"
-							size={36}
-							motion="hover"
-							className="hidden md:inline-flex"
-						/>
-						<Logo size={36} motion="hover" className="md:hidden" />
+						<Logo size={36} motion="hover" />
 					</Link>
 
 					<div className="flex items-center gap-6">

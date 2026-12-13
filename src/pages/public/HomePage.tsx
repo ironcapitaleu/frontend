@@ -33,11 +33,10 @@ function HeroSection() {
 					buildIn && "apex-build",
 				)}
 			>
-				<ApexMark width={104} finish="metal" className="w-22 sm:w-26 h-auto" />
+				<ApexMark width={104} className="w-22 sm:w-26 h-auto" />
 				<Wordmark
-					finish="metal"
 					className={cn(
-						"ps-[0.18em] text-4xl sm:text-5xl",
+						"text-4xl sm:text-5xl",
 						rise("[animation-delay:700ms]"),
 					)}
 				/>

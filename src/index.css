@@ -70,30 +70,12 @@
 	--sidebar-accent-foreground: oklch(0.215 0.011 80.6);
 	--sidebar-border: oklch(0.875 0.018 81.3);
 	--sidebar-ring: oklch(0.52 0.065 76);
-	/* The metals of the brand mark. Each ramp is the five stops of one
-	   diagonal gradient, and `flat` is the solid color of the same finish for
-	   sizes below 32 px. Champagne is the finish on dark surfaces, deep
-	   champagne the finish on light ones. Both stay fixed across themes, so a
-	   surface that is dark in every theme, such as a slide, can name one. */
-	--champagne-1: oklch(0.895 0.048 87);
-	--champagne-2: oklch(0.786 0.062 82.4);
-	--champagne-3: oklch(0.663 0.069 80.8);
-	--champagne-4: oklch(0.827 0.058 84.5);
-	--champagne-5: oklch(0.704 0.067 81.4);
-	--champagne-flat: oklch(0.77 0.06 81.3);
-	--champagne-deep-1: oklch(0.705 0.076 79.8);
-	--champagne-deep-2: oklch(0.569 0.07 77.9);
-	--champagne-deep-3: oklch(0.455 0.06 75.7);
-	--champagne-deep-4: oklch(0.638 0.07 76.5);
-	--champagne-deep-5: oklch(0.517 0.06 74.1);
-	--champagne-deep-flat: oklch(0.569 0.07 77.9);
-	/* The finish of the mark in the current theme. */
-	--brand-metal-1: var(--champagne-deep-1);
-	--brand-metal-2: var(--champagne-deep-2);
-	--brand-metal-3: var(--champagne-deep-3);
-	--brand-metal-4: var(--champagne-deep-4);
-	--brand-metal-5: var(--champagne-deep-5);
-	--brand-flat: var(--champagne-deep-flat);
+	/* The grey of the `SearchBar` ring: `search-ring` at rest, and the three
+	   stops of the flow while the field has focus. */
+	--search-ring: oklch(0.56 0.005 250);
+	--search-flow-1: oklch(0.55 0.005 250);
+	--search-flow-2: oklch(0.82 0.004 250);
+	--search-flow-3: oklch(0.3 0.006 250);
 }
 
 /* The dark tokens are for the screen. Paper is white, so a page printed from
@@ -137,12 +119,10 @@
 		--sidebar-accent-foreground: oklch(0.967 0 0);
 		--sidebar-border: oklch(0.285 0 0);
 		--sidebar-ring: oklch(0.77 0.06 81.3);
-		--brand-metal-1: var(--champagne-1);
-		--brand-metal-2: var(--champagne-2);
-		--brand-metal-3: var(--champagne-3);
-		--brand-metal-4: var(--champagne-4);
-		--brand-metal-5: var(--champagne-5);
-		--brand-flat: var(--champagne-flat);
+		--search-ring: oklch(0.6 0.005 250);
+		--search-flow-1: oklch(0.6 0.005 250);
+		--search-flow-2: oklch(0.95 0.003 250);
+		--search-flow-3: oklch(0.42 0.006 250);
 	}
 }
 
@@ -215,7 +195,7 @@
 	--color-secondary: var(--secondary);
 	--color-primary-foreground: var(--primary-foreground);
 	--color-primary: var(--primary);
-	--color-brand-flat: var(--brand-flat);
+	--color-search-ring: var(--search-ring);
 	--color-popover-foreground: var(--popover-foreground);
 	--color-popover: var(--popover);
 	--color-card-foreground: var(--card-foreground);
@@ -330,28 +310,26 @@
 	transform: var(--toast-close-button-transform) scale(0.92);
 }
 
-/* The flowing metal of the brand for the `SearchBar` ring and glow. It moves
-   only while the field has focus and the visitor allows motion. */
-.bg-brand-flow {
+/* The flowing grey of the `SearchBar` ring and glow. It moves only while
+   the field has focus and the visitor allows motion. */
+.bg-search-flow {
 	background-image: linear-gradient(
 		90deg,
-		var(--brand-metal-5),
-		var(--brand-metal-1),
-		var(--brand-metal-3),
-		var(--brand-metal-4),
-		var(--brand-metal-2),
-		var(--brand-metal-1),
-		var(--brand-metal-5)
+		var(--search-flow-1),
+		var(--search-flow-2),
+		var(--search-flow-3),
+		var(--search-flow-2),
+		var(--search-flow-1)
 	);
 	background-size: 300% 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
-	.group\/search:focus-within .bg-brand-flow {
-		animation: brand-flow 7s linear infinite;
+	.group\/search:focus-within .bg-search-flow {
+		animation: search-flow 7s linear infinite;
 	}
 }
 
-@keyframes brand-flow {
+@keyframes search-flow {
 	from {
 		background-position: 0% 50%;
 	}
@@ -554,21 +532,6 @@
 	transform-box: view-box;
 	transform-origin: 68px 60px;
 	transform: translate(9px, -7px) rotate(9deg);
-}
-
-/* The name in the metal of the mark. The stops repeat METAL_STOP_OFFSETS in
-   src/components/ui/logo/geometry.ts. */
-.apex-wordmark-metal {
-	background-image: linear-gradient(
-		135deg,
-		var(--brand-metal-1),
-		var(--brand-metal-2) 30%,
-		var(--brand-metal-3) 55%,
-		var(--brand-metal-4) 78%,
-		var(--brand-metal-5)
-	);
-	background-clip: text;
-	color: transparent;
 }
 
 /* Every motion of the mark plays only when the visitor allows motion. */

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12) |
+| Status | Accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12). Amendment 1: accepted by the project lead on 2026-12-13 ([STA-829 comment `ddb779fb`](https://linear.app/state-machine/issue/STA-829#comment-ddb779fb), accessed 2026-12-13) |
 | Date | 2026-12-12 |
 | Deciders | The project lead |
 | Ticket | ([STA-829](https://linear.app/state-machine/issue/STA-829/design-apex-brand-mark-and-brand-system), accessed 2026-12-12) |
@@ -46,6 +46,74 @@ Terms:
    visitor asks for reduced motion.
 7. **Clear space and minimum size.** Clear space around the mark is three times the height of the
    top step. The mark is at least 16 px wide, the mark beside the name at least 120 px wide.
+
+## Amendment 1: Flat Ink, and the Name as Typed
+
+Date: 2026-12-13.
+
+### Reason
+
+A person who saw the site on 2026-12-12 said it "looks very scammy right now with all the gold",
+and "a bit like a Spa or resort". The project lead relayed this in the session of 2026-12-12. The
+metal mark, the name in spaced capitals, and the champagne accent together read as a luxury brand,
+not a research tool. The lead chose flat ink for the mark on 2026-12-13, and found the name in
+capitals "too aggressive and pushy".
+
+### Decision
+
+1. **The mark has one finish: flat ink in the text color.** It is `#1C1914` on light surfaces and
+   `#F4F4F4` on dark ones, the hex forms of `--foreground` in each theme. This replaces parts 2
+   and 3 of the decision. The mark has no metal and no gradient at any size.
+2. **The browser tab shows the flat ink mark in the color of the browser theme.** Phone and app
+   icons show the white mark on a black tile. This replaces part 4.
+3. **The name is Arkadic as typed.** Playfair Display, weight 500, a capital A, lower case after
+   it, and no added letter spacing. This replaces the setting of the name in part 5. The three
+   arrangements stay.
+4. **The search ring leaves the metal too.** The ring of the search field takes a grey of its own
+   at rest and a flow of lighter and darker grey on focus.
+
+Parts 1, 6, and 7 stay: the shape, the motion, and the clear space and sizes.
+
+### Options Considered
+
+Shown on 2026-12-12 and 2026-12-13 in screenshots of the app in both themes, on `dev` at
+`086832b` for the name.
+
+| Option | Finish of the mark | Reads as | Chosen by the lead |
+| ------ | ------------------ | -------- | ------------------ |
+| **Flat ink (chosen)** | Black on light, white on dark | A publication | Yes |
+| Champagne metal (before) | Gradient | A luxury brand, "a Spa or resort" | No |
+| Stone: limestone, marble, or slate | Grey or blue-grey stone | A monument | No |
+| Ink with a cobalt or verdigris accent | Ink | A publication with a colored accent | No |
+
+| Option for the name | Reads as | Chosen by the lead |
+| ------------------- | -------- | ------------------ |
+| **C: Arkadic, serif, as typed (chosen)** | A name or a journal title | Yes |
+| A: ARKADIC, capitals, letter spacing 0.08 em | A sign, still loud | No |
+| B: Capitals in weight 400 | Almost the same as A | No |
+| D: Small capitals | Formal | No |
+| E: Arkadic in Inter | Any startup, and the mark is the only classical part left | No |
+
+- Flat ink keeps the classical voice in the shape of the mark, and leaves the signal of wealth out.
+- The name as typed reads as a name and not as a call for attention. The serif keeps it next to
+  the temple.
+
+### Consequences
+
+- `LogoFinish`, the metal ramps, and the rule for marks below 32 px leave the code.
+- The favicon, the app icon, and the pictures of the emails change to flat ink. The email button
+  changes to ink.
+- The header shows the mark alone at every width. The home hero, the sign-in panel, and the emails
+  still name the brand.
+- The accent of the app is still champagne. A change of the accent and the paper is a change of the
+  palette, not of the mark.
+
+### Sources
+
+- The lead's answers in the session of 2026-12-12 and 2026-12-13: the relayed feedback, the choice
+  of flat ink, and the choice of name C.
+- `src/index.css` at commit `086832b`: `--foreground` is `oklch(0.215 0.011 80.6)` in light and
+  `oklch(0.967 0 0)` in dark, which convert to `#1C1914` and `#F4F4F4`.
 
 ## Options Considered
 

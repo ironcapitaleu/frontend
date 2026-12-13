@@ -18,8 +18,7 @@ import {
  */
 export const EMAIL_COLORS = {
 	band: "#0D0D0D",
-	bandLine: "#C8B189",
-	button: "#8E7246",
+	button: "#1C1914",
 	buttonText: "#FFFFFF",
 	page: "#ECEBE8",
 	body: "#FFFFFF",
@@ -58,9 +57,8 @@ export interface EmailFrameProps {
 }
 
 /**
- * The frame of every system email: a black band with the champagne logo, a champagne
- * line under the band, a white body with the sign-in code and one deep champagne button,
- * and a footer signed with the small mark.
+ * The frame of every system email: a black band with the white logo, a white body with
+ * the sign-in code and one ink button, and a footer signed with the small ink mark.
  *
  * Email apps do not show SVG or CSS gradients, so the logo and the mark are pictures.
  */
@@ -100,7 +98,6 @@ export const EmailFrame = ({
 				<Section
 					style={{
 						backgroundColor: EMAIL_COLORS.band,
-						borderBottom: `3px solid ${EMAIL_COLORS.bandLine}`,
 						padding: "26px",
 						textAlign: "center",
 					}}
