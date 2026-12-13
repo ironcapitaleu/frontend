@@ -57,7 +57,7 @@ const FIRST_COLUMN =
 const TREND_COLUMN = "md:sticky md:right-0 md:z-10 bg-inherit";
 
 /** What a phone shows beside the line names: the figures or the trends. */
-type PhoneShows = "figures" | "trends";
+export type PhoneShows = "figures" | "trends";
 
 /**
  * The classes of the columns for `shows`. From 768 px the periods and the
@@ -100,6 +100,8 @@ export function StatementTreeCard({
 	span,
 	onSpan,
 	periodSwitch,
+	shows,
+	onShows,
 	currency,
 	download,
 	link,
@@ -116,6 +118,9 @@ export function StatementTreeCard({
 	span: string;
 	onSpan: (span: string) => void;
 	periodSwitch: React.ReactNode;
+	/** What a phone shows beside the line names. The choice holds across the statements. */
+	shows: PhoneShows;
+	onShows: (shows: PhoneShows) => void;
 	currency: string;
 	download: React.ReactNode;
 	link: TableLink;
@@ -132,7 +137,6 @@ export function StatementTreeCard({
 	const [open, setOpen] = React.useState<ReadonlySet<string>>(
 		() => new Set(OPEN_AT_START[statement]),
 	);
-	const [shows, setShows] = React.useState<PhoneShows>("figures");
 	const phone = phoneColumns(shows);
 	const allOpen = parents.length > 0 && parents.every((key) => open.has(key));
 	const toggle = (key: string) => {
@@ -172,7 +176,7 @@ export function StatementTreeCard({
 						</div>
 					)}
 					{nodes.length > 0 && (
-						<PhoneShowsSwitch value={shows} onChange={setShows} />
+						<PhoneShowsSwitch value={shows} onChange={onShows} />
 					)}
 					{parents.length > 0 && (
 						<Button
@@ -241,8 +245,9 @@ export function StatementTreeCard({
 							the pin.
 						</span>
 						<span className="md:hidden">
-							Tick a row to chart it. Tap a period to pin it for the cards
-							below, and tap it again to drop it.
+							{shows === "figures"
+								? "Tick a row to chart it. Tap a period to pin it for the cards below, and tap it again to drop it."
+								: "Tick a row to chart it. Tap a bar to pin its period. Figures has larger period headers to tap."}
 						</span>
 					</p>
 				)}
@@ -305,7 +310,7 @@ function PhoneShowsSwitch({
 }) {
 	return (
 		<ToggleGroup
-			aria-label="Beside the line names"
+			aria-label="Columns shown"
 			variant="outline"
 			size="sm"
 			className="md:hidden"
@@ -618,7 +623,6 @@ const TREND_PERIODS: Readonly<Record<PeriodView, number>> = {
 	quarterly: 12,
 };
 
-/** A phone draws the trend 96 px wide, so that it fits beside the line names. */
 const TREND_WIDTH = 120;
 const TREND_HEIGHT = 24;
 
@@ -634,7 +638,8 @@ const TREND_FADED = 0.4;
  * turns `primary`. A period outside the span has no column or chart point,
  * so its bar takes no click and stays `chart-1`, and the pointer on it lights
  * no period. A screen reader skips the trend, and the keyboard skips it too,
- * since the period headers pin the same periods.
+ * since the period headers pin the same periods. On a phone in Trends the
+ * headers hide, and Figures brings them back.
  */
 function Trend({
 	periods,
@@ -661,6 +666,9 @@ function Trend({
 			width={TREND_WIDTH}
 			height={TREND_HEIGHT}
 			viewBox={`0 0 ${TREND_WIDTH} ${TREND_HEIGHT}`}
+			// A phone draws the trend 96 px wide, so that it fits beside the line
+			// names. Deviation from the 44 px tap target of AGENTS.md: 13 bars in
+			// 96 px give about 7 px each. Figures keeps the 44 px period headers.
 			className="ml-auto block max-md:h-auto max-md:w-24"
 			onPointerDown={(event) => {
 				pointer.current = event.pointerType;
