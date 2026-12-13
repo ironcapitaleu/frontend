@@ -1,5 +1,5 @@
 import { Menu, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router";
 
 import { Logo } from "./ui/logo";
@@ -15,9 +15,15 @@ const NAV_LINKS = [
 	{ label: "Sign in", to: "/login" },
 ] as const;
 
+/**
+ * The site header: the brand mark, the links, and the theme picker. Below
+ * 768 px the links and the theme picker fold into a menu under the header.
+ * The "Close menu" button, a link, or a tap outside the header closes it.
+ */
 function Header() {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 	const { choice, setChoice } = useThemeContext();
+	const header = useRef<HTMLElement>(null);
 
 	useEffect(() => {
 		const mediaQuery = window.matchMedia("(min-width: 768px)");
@@ -28,8 +34,37 @@ function Header() {
 		return () => mediaQuery.removeEventListener("change", handleChange);
 	}, []);
 
+	useEffect(() => {
+		if (!isMenuOpen) return;
+		// A tap outside the header closes the menu, as the "Close menu" button
+		// does. A tap while the theme menu is open closes only the theme menu.
+		// The theme menu can leave the page before the click fires, so the
+		// pointerdown records whether it was open, ahead of the handlers of the
+		// theme menu. A click, not a pointerdown, closes the menu, so a scroll
+		// of the page does not. The path of the click is read, not the target,
+		// since the tap that opens the menu swaps the icon it lands on.
+		let themeMenuWasOpen = false;
+		const noteThemeMenu = () => {
+			themeMenuWasOpen =
+				document.querySelector('[data-slot="dropdown-menu-content"]') !== null;
+		};
+		const closeOnTapOutside = (event: MouseEvent) => {
+			const inside =
+				themeMenuWasOpen ||
+				event.composedPath().includes(header.current as EventTarget);
+			themeMenuWasOpen = false;
+			if (!inside) setIsMenuOpen(false);
+		};
+		window.addEventListener("pointerdown", noteThemeMenu, true);
+		document.addEventListener("click", closeOnTapOutside);
+		return () => {
+			window.removeEventListener("pointerdown", noteThemeMenu, true);
+			document.removeEventListener("click", closeOnTapOutside);
+		};
+	}, [isMenuOpen]);
+
 	return (
-		<header className="border-b border-border print:hidden">
+		<header ref={header} className="border-b border-border print:hidden">
 			<div className="max-w-6xl mx-auto px-4">
 				<nav
 					aria-label="Main navigation"
