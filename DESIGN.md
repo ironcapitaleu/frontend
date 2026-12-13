@@ -668,7 +668,7 @@ generates each new piece with its full file set.
   column of fixed width, or a dash for a company without a ticker, then the
   name. A match on the CIK adds the CIK in mono `text-xs` on a second line.
   The row is `muted-foreground`, and only the part the query matched is
-  `foreground` ink, with no underline and no bold. The ticker column shows the
+  `foreground` ink in medium weight (500), with no underline. The ticker column shows the
   ticker that matched, such as GOOG for "goog". A pick opens the page of the
   company in the home search and adds the company in Side by Side. A query of
   digits matches the start of a CIK, and a part of a name. A footer under a

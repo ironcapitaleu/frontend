@@ -345,7 +345,8 @@ export function optionId(listId: string, index: number): string {
 }
 
 /**
- * `text` with the best place of `needle` in ink, as `bestHit` finds it. An
+ * `text` with the best place of `needle` in ink and medium weight, as
+ * `bestHit` finds it. An
  * empty `needle` leaves the text as it is.
  */
 function MatchedText({
@@ -363,7 +364,7 @@ function MatchedText({
 	return (
 		<>
 			{text.slice(0, at)}
-			<span className="text-foreground">
+			<span className="font-medium text-foreground">
 				{text.slice(at, at + needle.length)}
 			</span>
 			{text.slice(at + needle.length)}
