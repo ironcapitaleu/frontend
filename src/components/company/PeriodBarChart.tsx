@@ -159,7 +159,7 @@ export interface SignColors {
  * color of the sign of its value. With `onRange`, a drag picks a run of
  * periods: a tinted band and two dashed lines mark it, and the bars outside
  * it fade. A click, `Escape`, a click outside the plot and outside
- * `keepRangeOn`, or a swap to the "Data" table clears it.
+ * `keepRangeOn`, or the chart leaving the page clears it.
  */
 export function PeriodBarChart({
 	periods: givenPeriods,
