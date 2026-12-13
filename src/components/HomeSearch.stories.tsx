@@ -39,8 +39,9 @@ const withSource: Decorator = (Story, { parameters }) => (
 
 /**
  * The search of the home page. It finds a company in `companies.json` by
- * ticker or by name and opens its company page. Ticker matches come first,
- * then name matches, eight at most. The arrow keys move through the matches,
+ * ticker, by CIK, or by name, and opens its company page. The matches sit in
+ * two groups, "Identifiers" and then "Names", eight at most. Each row is grey,
+ * and the part the query matched is ink. The arrow keys move through the matches,
  * Enter opens one, and Escape closes the list. The six gold fixture companies
  * stand in for the list.
  */
@@ -85,6 +86,163 @@ export const Results: Story = {
 		await userEvent.type(canvas.getByRole("combobox"), "m");
 		const options = await canvas.findAllByRole("option");
 		await expect(options[0]).toHaveTextContent("MSFT");
+	},
+};
+
+/** Matches for "goog": Alphabet shows GOOG, the ticker that equals the query, not its first ticker GOOGL. */
+export const SecondTicker: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "goog");
+		const [option] = await canvas.findAllByRole("option");
+		await expect(option).toHaveTextContent("GOOGAlphabet Inc.");
+	},
+};
+
+/** Matches for "phab": only the part of the name the query matched is ink. */
+export const MatchedPartInInk: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "phab");
+		const [option] = await canvas.findAllByRole("option");
+		await expect(
+			within(option).getByText("phab", { selector: "span.text-foreground" }),
+		).toBeInTheDocument();
+	},
+};
+
+/** Matches for "320193", the digits of a CIK: Apple, with its CIK on a second line. */
+export const ByCik: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "320193");
+		const [option] = await canvas.findAllByRole("option");
+		await expect(option).toHaveTextContent("CIK 0000320193");
+	},
+};
+
+/** Matches for "m" in both groups: the label of each group names it. */
+export const Groups: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "m");
+		const groups = await canvas.findAllByRole("group");
+		const labels = groups.map(
+			(group) =>
+				canvasElement.ownerDocument.getElementById(
+					group.getAttribute("aria-labelledby") ?? "",
+				)?.textContent,
+		);
+		await expect(labels).toEqual(["Identifiers", "Names"]);
+	},
+};
+
+/** A prefix limits the search: for "name:micro", the "Names" chip is pressed. */
+export const ScopedByPrefix: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "name:micro");
+		await expect(
+			await canvas.findByRole("button", { name: "Names" }),
+		).toHaveAttribute("aria-pressed", "true");
+	},
+};
+
+/** A chip writes its prefix into the field, as typing it does. */
+export const ChipSetsPrefix: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const field = canvas.getByRole("combobox");
+		await userEvent.type(field, "goog");
+		await userEvent.click(
+			await canvas.findByRole("button", { name: "Tickers" }),
+		);
+		await expect(field).toHaveValue("ticker:goog");
+	},
+};
+
+/** The closed legend stays out of the accessibility tree. */
+export const ClosedLegend: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "a");
+		const toggle = await canvas.findByRole("button", {
+			name: "What the prefixes do",
+		});
+		const legend = canvasElement.ownerDocument.getElementById(
+			toggle.getAttribute("aria-controls") ?? "",
+		);
+		await expect(legend).toHaveAttribute("inert");
+	},
+};
+
+/** A bare prefix asks for the text it limits, with an example. */
+export const BarePrefixAsksForText: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "ticker:");
+		await expect(await canvas.findByText(/^Type a ticker/)).toHaveTextContent(
+			"Type a ticker, such as brk-b",
+		);
+	},
+};
+
+/** Text after the prefix removes the line that asks for it. */
+export const PrefixWithTextAsksNothing: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "ticker:brk");
+		await canvas.findByRole("button", { name: "Tickers", pressed: true });
+		await expect(canvas.queryByText(/^Type a ticker/)).toBeNull();
+	},
+};
+
+/** "All" drops the prefix and keeps the text. */
+export const AllDropsPrefix: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const field = canvas.getByRole("combobox");
+		await userEvent.type(field, "cik:320193");
+		await userEvent.click(await canvas.findByRole("button", { name: "All" }));
+		await expect(field).toHaveValue("320193");
+	},
+};
+
+/** The "?" opens the legend, which says what each prefix searches. */
+export const PrefixLegend: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "a");
+		const toggle = await canvas.findByRole("button", {
+			name: "What the prefixes do",
+		});
+		await userEvent.click(toggle);
+		const legend = canvasElement.ownerDocument.getElementById(
+			toggle.getAttribute("aria-controls") ?? "",
+		);
+		await expect(legend).not.toHaveAttribute("inert");
+	},
+};
+
+/** Under "name:", the panel holds no group of identifiers. */
+export const PrefixHidesIdentifiers: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "name:a");
+		await canvas.findAllByRole("option");
+		await expect(
+			canvas.queryByRole("group", { name: "Identifiers" }),
+		).not.toBeInTheDocument();
+	},
+};
+
+/** A bare prefix has not searched yet, so the panel shows no no-match line. */
+export const BarePrefix: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "cik:");
+		await canvas.findByRole("button", { name: "CIKs", pressed: true });
+		await expect(canvas.queryByText(/No company matches/)).toBeNull();
 	},
 };
 

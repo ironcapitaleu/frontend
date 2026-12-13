@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import type { ThemeChoice } from "@/lib/theme/theme";
 
@@ -146,5 +146,30 @@ export const ListsDarkFirst: Story = {
 		const result = items.map((item) => item.textContent?.trim());
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: a pick closes the menu.
+ */
+export const ClosesAfterPick: Story = {
+	args: { initial: "dark" },
+	parameters: { controls: { disable: true } },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button"));
+		const light = await within(document.body).findByRole("menuitemradio", {
+			name: "Light",
+		});
+
+		const expectedResult = "false";
+
+		await userEvent.click(light);
+
+		await waitFor(() =>
+			expect(canvas.getByRole("button").getAttribute("aria-expanded")).toBe(
+				expectedResult,
+			),
+		);
 	},
 };

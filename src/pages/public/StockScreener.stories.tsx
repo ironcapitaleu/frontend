@@ -90,7 +90,7 @@ export const Default: Story = {
 	},
 };
 
-/** The file has not loaded yet. The table shows a skeleton of its rows. */
+/** The file has not loaded yet. The table shows the brand loader under its headers. */
 export const Loading: Story = {
 	parameters: { screenerSource: neverAnsweringSource },
 };
@@ -160,15 +160,15 @@ export const Mobile: Story = {
 	},
 };
 
-/** A phone width while the file loads: skeleton cards stand in for the results. */
+/** A phone width while the file loads: the brand loader stands in for the results. */
 export const MobileLoading: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	parameters: { screenerSource: neverAnsweringSource },
 	play: async ({ canvasElement }) => {
-		const expectedResult = 6;
+		const expectedResult = 1;
 
 		const result = canvasElement.querySelectorAll(
-			'[aria-busy="true"] > [data-slot="skeleton"]',
+			'[aria-busy="true"] > [data-slot="brand-loader"]',
 		).length;
 
 		await expect(result).toBe(expectedResult);
@@ -206,7 +206,7 @@ export const SearchAndPreview: Story = {
 
 		const expectedResult = {
 			afterSearch: "1 of 6 companies",
-			preview: "NVIDIA CORP",
+			preview: "Nvidia Corp",
 		};
 
 		await canvas.findByText(/of \d+ companies/);
@@ -216,7 +216,7 @@ export const SearchAndPreview: Story = {
 		);
 		const afterSearch =
 			canvas.getByText(/of \d+ companies/).parentElement?.textContent;
-		await userEvent.click(canvas.getByRole("button", { name: /^NVIDIA CORP/ }));
+		await userEvent.click(canvas.getByRole("button", { name: /^Nvidia Corp/ }));
 		const dialog = await page.findByRole("dialog");
 		const result = {
 			afterSearch,

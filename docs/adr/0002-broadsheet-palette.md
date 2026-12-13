@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#431](https://github.com/ironcapitaleu/frontend/pull/431), accessed 2026-12-05). Amendment 2: accepted by the project lead on 2026-12-05 ([STA-739 comment `acda764f`](https://linear.app/state-machine/issue/STA-739#comment-acda764f), accessed 2026-12-05). Amendment 3: accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12) |
+| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#431](https://github.com/ironcapitaleu/frontend/pull/431), accessed 2026-12-05). Amendment 2: accepted by the project lead on 2026-12-05 ([STA-739 comment `acda764f`](https://linear.app/state-machine/issue/STA-739#comment-acda764f), accessed 2026-12-05). Amendment 3: accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12). Amendment 4: accepted by the project lead on 2026-12-13 ([ironcapitaleu/frontend#514](https://github.com/ironcapitaleu/frontend/pull/514), accessed 2026-12-13). Amendment 5: accepted by the project lead on 2026-12-13 ([ironcapitaleu/frontend#517](https://github.com/ironcapitaleu/frontend/pull/517), accessed 2026-12-13) |
 | Date | 2026-12-04 |
 | Deciders | The project lead |
 | Ticket | [STA-701](https://linear.app/state-machine/issue/STA-701) |
@@ -168,6 +168,119 @@ champagne accent on 2026-12-12 from three versions in section 17 of the prototyp
 - The accent and `chart-1` now differ in hue, so a selected bar no longer shares the hue of the
   first series.
 - The lead plans to tune the primary and secondary colors later. That reopens this amendment.
+
+## Amendment 4: An Ink Accent on a Near-Neutral Paper
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-13 |
+| Ticket | None. The project lead chose it in a chat with the agent that wrote [ironcapitaleu/frontend#514](https://github.com/ironcapitaleu/frontend/pull/514) (accessed 2026-12-13) |
+
+**Reason.** Amendment 3 made the accent champagne because the brand mark was champagne metal.
+[ADR 0028](./0028-apex-brand-mark.md), Amendment 1, made the mark flat ink. On 2026-12-13 the
+lead asked: "But why the champagne accent then if the logo doesn't use it. Should we go with
+another color". The agent showed four accents on the 404, sign-in, financials, and screener
+pages, in both themes, each on a near-neutral paper. The lead chose B, ink.
+
+**Decision.**
+
+1. **The accent is the ink.** `primary`, `ring`, `sidebar-primary`, and `sidebar-ring` take the
+   value of `foreground` in each theme. `primary-foreground` takes the value of `background`.
+   This replaces part 1 of Amendment 3.
+2. **The light paper moves toward neutral.** Its chroma drops from 0.009 to 0.004 at hue 85. Every
+   warm token of the light theme moves with it:
+
+   | Token | Before | After |
+   | ----- | ------ | ----- |
+   | `background`, `card` | `oklch(0.968 0.009 84.6)` | `oklch(0.975 0.004 85)` |
+   | `popover` | `oklch(0.986 0.006 84.6)` | `oklch(0.99 0.003 85)` |
+   | `foreground` and the other inks | `oklch(0.215 0.011 80.6)` | `oklch(0.2 0.006 70)` |
+   | `secondary`, `muted`, `sidebar` | `oklch(0.947 0.012 84.6)` | `oklch(0.953 0.005 85)` |
+   | `muted-foreground` | `oklch(0.463 0.016 78.2)` | `oklch(0.47 0.01 70)` |
+   | `stripe` | `oklch(0.935 0.014 84.6)` | `oklch(0.942 0.006 85)` |
+   | `accent`, `sidebar-accent` | `oklch(0.915 0.018 82.8)` | `oklch(0.92 0.007 85)` |
+   | `border`, `input`, `sidebar-border` | `oklch(0.875 0.018 81.3)` | `oklch(0.885 0.007 85)` |
+
+3. **The dark theme keeps its surfaces.** Only its accent changes, to the off-white ink
+   `oklch(0.967 0 0)`.
+4. **The chart colors, gains, losses, and `destructive` stay.**
+
+**Measured** on 2026-12-13 with the WCAG 2 contrast ratio of each pair of `oklch()` values, the
+same math as the `contrast` function of `src/index.css.test.ts`.
+
+| Pair | Light | Dark |
+| ---- | ----- | ---- |
+| `primary-foreground` on `primary` | 16.85:1 | 17.88:1 |
+| `muted-foreground` on `accent` | 5.40:1 | unchanged |
+| Gains / losses on `accent` | 4.65:1 / 5.28:1 | unchanged |
+| `stripe` on the page | 1.103:1, as before | unchanged |
+| `accent` on `stripe` | 1.069:1 (1.063:1 before) | unchanged |
+
+**Options.** Shown on 2026-12-13 as boards of four pages in both themes.
+
+| Option | Light accent | Dark accent |
+| ------ | ------------ | ----------- |
+| A: Champagne | `oklch(0.52 0.065 76)` | `oklch(0.77 0.06 81.3)` |
+| **B: Ink (chosen)** | `oklch(0.2 0.006 70)` | `oklch(0.967 0 0)` |
+| C: Cobalt | `oklch(0.46 0.17 268)` | `oklch(0.72 0.13 268)` |
+| D: Verdigris | `oklch(0.47 0.075 178)` | `oklch(0.77 0.07 175)` |
+
+- B matches the flat ink mark, so the page carries one brand color: the ink.
+- A keeps a metal accent that no brand asset uses any more.
+- C sits close to navy `chart-1` in hue, so a selected bar and the first series read alike.
+- D adds a second hue that no brand asset uses.
+
+**Consequences.**
+
+- Every primary button turns solid ink: black on light, off-white on dark. Focus rings, the
+  active tab, the selected row mark, a pinned bar, and an on switch turn ink too.
+- An accent in ink no longer stands apart from the text. Free cash flow, which reads in
+  `primary` on the financial statements, now reads in the ink of the other rows. A pinned header
+  keeps its rule, so it still stands apart.
+- The light page loses most of its ivory tint and reads close to white paper.
+- Emails and the favicon take the new ink and border in hex.
+
+**Not covered.** Whether free cash flow needs another mark of emphasis now that `primary` is ink.
+
+## Amendment 5: Free Cash Flow Stands Out by Weight
+
+**Date:** 2026-12-13
+
+**Reason.** Amendment 4 made `primary` the ink of the text. Free cash flow read in `primary` on
+card 2.1 of the cash flow statement, so it read like the rows around it. It left open whether
+free cash flow needs another mark of emphasis.
+
+**Decision.**
+
+1. **Free cash flow takes no color of its own.** On card 2.1 its row reads in semibold (600), a
+   step above the medium weight (500) of a subtotal.
+2. **The cash bridge stays as it is.** Its free cash flow bar is ink (`primary`), the darkest bar
+   among `muted-foreground` totals, `chart-1` inflows, and `chart-3` outflows. Its label already
+   reads in semibold, as every total of the bridge does.
+
+**Options.** Asked on 2026-12-13 as a form with a text preview of the bridge and card 2.1. The
+contrast of `chart-2` is the WCAG 2 ratio of `oklch(0.629 0.11 185.3)` on the page
+`oklch(0.975 0.004 85)`, measured on 2026-12-13 with the same math as `src/index.css.test.ts`.
+
+| Option | Bridge bar | Text on card 2.1 |
+| ------ | ---------- | ---------------- |
+| **A: Ink and weight (chosen)** | Ink | Semibold ink |
+| B: A data color | `chart-2` | A darker tint of `chart-2`. `chart-2` reads at 3.10:1 on the light page, below the 4.5:1 that body text needs |
+| C: A color of its own | A new gold token | The same gold |
+
+- A adds no color, and ink stays the one mark of emphasis.
+- B adds a text tint of a chart color, and `chart-2` names a series on other cards.
+- C brings back a metal tone that Amendment 4 removed. A gold sits close to the brown of
+  `chart-3`, the outflows of the same bridge.
+
+**Consequences.**
+
+- Free cash flow on card 2.1 differs from a subtotal by weight only. Weight carries no hue, so
+  it holds for every reader and in both themes.
+- No token changes.
+
+**Not covered.** Free cash flow on other cards, such as the lines of cards 1.4, 2.4, and 4.4,
+where it is a series with a chart color.
 
 ## Options Considered
 

@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { EMAIL_COLORS } from "./emails/EmailFrame";
+
 /**
  * Guards the color tokens of `src/index.css` in both themes, so a changed
  * value that breaks contrast or color-blind safety fails CI. The checks and
@@ -19,8 +21,10 @@ import { describe, expect, it } from "vitest";
  *   component lays under it (`bg-destructive/5`), blended over the surface the
  *   component sits on, as the browser blends it,
  * - the resting ring of the `SearchBar` reaches 3:1 on `background`, at the
- *   opacity it has in each theme,
- * - the two fills of the favicon stay within ΔE 2 of the flat metal tokens.
+ *   opacity it has in each theme, and each stop of its focused flow reaches 3:1,
+ * - the two fills of the favicon stay within ΔE 2 of `foreground` in each theme,
+ * - the ink, muted and border hex of the emails stay within ΔE 2 of their light
+ *   tokens.
  *
  * ΔE is the distance in OKLab, times 100. Color-blind vision is simulated with
  * the Machado, Oliveira and Fernandes (2009) matrices at severity 1.0.
@@ -199,13 +203,13 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 );
 
 const SEARCH_BAR = readFileSync("src/components/SearchBar.tsx", "utf8");
-/** The classes of the resting `SearchBar` ring, the element that paints `bg-brand-flat`. */
+/** The classes of the resting `SearchBar` ring, the element that paints `bg-search-ring`. */
 function searchRingClasses(source: string): string[] {
 	const classes = [...source.matchAll(/className="([^"]*)"/g)]
 		.map((match) => match[1].split(/\s+/))
-		.find((list) => list.includes("bg-brand-flat"));
+		.find((list) => list.includes("bg-search-ring"));
 	if (!classes)
-		throw new Error("[MissingClass] No element paints bg-brand-flat");
+		throw new Error("[MissingClass] No element paints bg-search-ring");
 	const unread = classes.find(
 		(name) => /(^|:)opacity-/.test(name) && !/^(dark:)?opacity-\d+$/.test(name),
 	);
@@ -234,13 +238,6 @@ const SEARCH_RING_ALPHA = {
 	dark: opacityIn(SEARCH_RING, "dark:") ?? opacityIn(SEARCH_RING, "") ?? 1,
 } as const;
 
-/** The token that `--brand-flat` points at in a theme block. */
-function brandFlatIn(block: string): string {
-	const name = /--brand-flat:\s*var\(--([\w-]+)\)/.exec(block)?.[1];
-	if (!name) throw new Error("[MissingToken] No --brand-flat: var(--…)");
-	return name;
-}
-
 describe("light scope", () => {
 	it("should end the dark variant inside a light scope and at print when the dark variant is declared", () => {
 		const expectedResult =
@@ -253,15 +250,15 @@ describe("light scope", () => {
 });
 
 describe("search ring", () => {
-	it.each([
-		["light", brandFlatIn(blockAfter(":root,\n.light {"))],
-		["dark", brandFlatIn(blockAfter(".dark {"))],
-	] as const)(
+	it.each(["light", "dark"] as const)(
 		"should reach 3:1 when the resting ring sits on the %s background",
-		(theme, flat) => {
+		(theme) => {
 			const surface = THEMES[theme].get("background");
-			const ring = THEMES.light.get(flat);
-			if (!surface || !ring) throw new Error(`[MissingToken] No --${flat}`);
+			const ring = THEMES[theme].get("search-ring");
+			if (!surface || !ring)
+				throw new Error(
+					`[MissingToken] No --background or --search-ring in ${theme}`,
+				);
 
 			const expectedResult = 3;
 
@@ -269,6 +266,30 @@ describe("search ring", () => {
 				blend(ring, surface, SEARCH_RING_ALPHA[theme]),
 				surface,
 			);
+
+			expect(result).toBeGreaterThanOrEqual(expectedResult);
+		},
+	);
+
+	it.each(
+		(["light", "dark"] as const).flatMap((theme) =>
+			["search-flow-1", "search-flow-2", "search-flow-3"].map(
+				(stop) => [theme, stop] as const,
+			),
+		),
+	)(
+		"should reach 3:1 when the %s focused ring shows %s on the background",
+		(theme, stop) => {
+			const surface = THEMES[theme].get("background");
+			const flow = THEMES[theme].get(stop);
+			if (!surface || !flow)
+				throw new Error(
+					`[MissingToken] No --background or --${stop} in ${theme}`,
+				);
+
+			const expectedResult = 3;
+
+			const result = contrast(flow, surface);
 
 			expect(result).toBeGreaterThanOrEqual(expectedResult);
 		},
@@ -282,13 +303,13 @@ describe("favicon", () => {
 	);
 
 	it.each([
-		["light", () => light, "champagne-deep-flat"],
-		["dark", () => dark, "champagne-flat"],
+		["light", () => light],
+		["dark", () => dark],
 	] as const)(
-		"should match the flat metal token when the browser is %s",
-		(_theme, favicon, token) => {
-			const value = THEMES.light.get(token);
-			if (!value) throw new Error(`[MissingToken] No --${token}`);
+		"should match the foreground token when the browser is %s",
+		(theme, favicon) => {
+			const value = THEMES[theme].get("foreground");
+			if (!value) throw new Error("[MissingToken] No --foreground");
 
 			const expectedResult = 2;
 
@@ -305,6 +326,26 @@ function linearFromHex(hex: string): Linear {
 		decode(Number.parseInt(hex.slice(start, start + 2), 16) / 255);
 	return [channel(1), channel(3), channel(5)];
 }
+
+describe("email colors", () => {
+	it.each([
+		["ink", "foreground"],
+		["muted", "muted-foreground"],
+		["border", "border"],
+	] as const)(
+		"should stay within ΔE 2 of its light token when the email draws its %s color",
+		(key, token) => {
+			const value = THEMES.light.get(token);
+			if (!value) throw new Error(`[MissingToken] No --${token} in light`);
+
+			const expectedResult = 2;
+
+			const result = deltaE(linearFromHex(EMAIL_COLORS[key]), value);
+
+			expect(result).toBeLessThan(expectedResult);
+		},
+	);
+});
 
 describe("destructive fills", () => {
 	it("should list the surfaces of every source file that tints a fill with destructive", () => {
@@ -441,3 +482,77 @@ function clamp([r, g, b]: Linear): Linear {
 	const unit = (channel: number) => Math.min(1, Math.max(0, channel));
 	return [unit(r), unit(g), unit(b)];
 }
+
+/** The CSS with each `@media (hover: hover)` block cut out. */
+function outsideHoverMedia(source: string): string {
+	const opener = "@media (hover: hover) {";
+	let rest = source;
+	let start = rest.indexOf(opener);
+	while (start !== -1) {
+		let depth = 0;
+		let end = start + opener.length - 1;
+		do {
+			if (rest[end] === "{") depth += 1;
+			if (rest[end] === "}") depth -= 1;
+			end += 1;
+		} while (depth > 0 && end < rest.length);
+		rest = rest.slice(0, start) + rest.slice(end);
+		start = rest.indexOf(opener);
+	}
+	return rest;
+}
+
+describe("logo hover", () => {
+	it("should keep each hover rule of the mark inside a hover media query when the rule targets the apex mark", () => {
+		const expectedResult: string[] = [];
+
+		const result =
+			outsideHoverMedia(CSS.replace(/\/\*[\s\S]*?\*\//g, "")).match(
+				/[^{}]*:hover[^{}]*\.apex-hover[^{}]*\{|[^{}]*\.apex-hover:hover[^{}]*\{/g,
+			) ?? [];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift the mark when its link or the mark is pressed", () => {
+		const expectedResult = true;
+
+		const result =
+			/:where\([^)]*a:active, button:active\)\s*\.apex-hover,\s*\.apex-hover:active\s*\{\s*--apex-lift: 1;/.test(
+				CSS,
+			);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should move every part of the mark by the lift when the lift is set", () => {
+		const expectedResult = [
+			".apex-roof",
+			":is(.apex-p1, .apex-p3)",
+			".apex-p2",
+			".apex-s1",
+			".apex-s2",
+		];
+
+		const result = expectedResult.filter((part) =>
+			new RegExp(
+				`\\.apex-hover ${part.replace(/[.()|]/g, "\\$&")} \\{\\s*transform: [^;]*var\\(--apex-lift, 0\\)`,
+			).test(CSS),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("text fields", () => {
+	it("should disable contextual alternates when the text sits in an input or a textarea", () => {
+		const expectedResult = true;
+
+		const result =
+			/input,\s*textarea\s*\{\s*font-variant-ligatures: no-contextual;/.test(
+				CSS.replace(/\/\*[\s\S]*?\*\//g, ""),
+			);
+
+		expect(result).toBe(expectedResult);
+	});
+});

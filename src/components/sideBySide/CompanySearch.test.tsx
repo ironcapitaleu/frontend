@@ -35,6 +35,73 @@ async function typeInto(
 }
 
 describe("CompanySearch", () => {
+	it("should show no no-match line when the query is only a prefix", async () => {
+		await typeInto("cik:");
+
+		const expectedResult = null;
+
+		const result = screen.queryByText(/No company to add matches/);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should describe the field with the footer when a prefix is set", async () => {
+		await typeInto("name:apple");
+
+		const expectedResult = "Searching names only.";
+
+		const result = screen.getByRole("combobox");
+
+		expect(result).toHaveAccessibleDescription(expectedResult);
+	});
+
+	it("should write the prefix of a chip into the field when the chip is clicked", async () => {
+		await typeInto("apple");
+
+		const expectedResult = "name:apple";
+
+		await userEvent.click(screen.getByRole("button", { name: "Names" }));
+
+		const result = screen.getByRole("combobox");
+
+		expect(result).toHaveValue(expectedResult);
+	});
+
+	it("should keep the focus in the field when a chip is clicked", async () => {
+		const onBlur = vi.fn();
+		await typeInto("apple", { onBlur });
+
+		const expectedResult = 0;
+
+		await userEvent.click(screen.getByRole("button", { name: "Names" }));
+
+		const result = onBlur.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the prefixes in the description when no prefix is set", async () => {
+		await typeInto("apple");
+
+		const expectedResult =
+			"Start with ticker:, cik:, or name: to search one field.";
+
+		const result = screen.getByRole("combobox");
+
+		expect(result).toHaveAccessibleDescription(expectedResult);
+	});
+
+	it("should ask for the text in the description when the query is only a prefix", async () => {
+		await typeInto("ticker:");
+
+		const expectedResult =
+			"Searching tickers only. Type a ticker, such as brk-b.";
+
+		const result = screen.getByRole("combobox");
+
+		expect(result).toHaveAccessibleDescription(expectedResult);
+	});
+
 	it("should leave out a chosen company when its name matches", async () => {
 		await typeInto("a", { chosen: ["AAPL"] });
 

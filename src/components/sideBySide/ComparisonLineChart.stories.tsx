@@ -235,7 +235,7 @@ export const LogLeavesOutLoss: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const expectedResult =
-			"The log scale leaves out values of 0 or less: AMAZON COM INC, ended 2022-12-31.";
+			"The log scale leaves out values of 0 or less: Amazon Com Inc, ended 2022-12-31.";
 
 		const result =
 			within(canvasElement).getByText(/^The log scale/).textContent;
@@ -325,7 +325,7 @@ export const DataTable: Story = {
 		/>
 	),
 	play: async ({ canvasElement }) => {
-		const expectedResult = "NVIDIA CORP, ends January";
+		const expectedResult = "Nvidia Corp, ends January";
 
 		const result = [...canvasElement.querySelectorAll('th[scope="row"]')].at(
 			-1,
@@ -430,10 +430,10 @@ export const NearestPeriod: Story = {
 		pointAtDate(canvasElement, "2025-08-15");
 		const expectedResult = [
 			"Apple Inc. 2025-09-27",
-			"MICROSOFT CORP 2025-06-30",
+			"Microsoft Corp 2025-06-30",
 			"Alphabet Inc. 2025-12-31",
-			"AMAZON COM INC 2025-12-31",
-			"NVIDIA CORP 2026-01-25",
+			"Amazon Com Inc 2025-12-31",
+			"Nvidia Corp 2026-01-25",
 		];
 
 		const result = await tooltipEnds(canvasElement, "2026-01-25");
@@ -489,8 +489,8 @@ export const NoPeriodNearby: Story = {
 	play: async ({ canvasElement }) => {
 		pointAtDate(canvasElement, "2016-03-15");
 		const expectedResult = [
-			"MICROSOFT CORP 2016-06-30",
-			"NVIDIA CORP 2016-01-31",
+			"Microsoft Corp 2016-06-30",
+			"Nvidia Corp 2016-01-31",
 		];
 
 		const result = await tooltipEnds(canvasElement, "2016-01-31");
@@ -544,8 +544,8 @@ export const Keyboard: Story = {
 			"Tab shows NVIDIA's year that ended in January 2016",
 			async () => {
 				const expectedResult = [
-					"MICROSOFT CORP 2016-06-30",
-					"NVIDIA CORP 2016-01-31",
+					"Microsoft Corp 2016-06-30",
+					"Nvidia Corp 2016-01-31",
 				];
 
 				const result = await tooltipEnds(canvasElement, "2016-01-31");
@@ -560,10 +560,10 @@ export const Keyboard: Story = {
 				await userEvent.keyboard("{ArrowRight}");
 				const expectedResult = [
 					"Apple Inc. 2016-09-24",
-					"MICROSOFT CORP 2016-06-30",
+					"Microsoft Corp 2016-06-30",
 					"Alphabet Inc. 2016-12-31",
-					"AMAZON COM INC 2016-12-31",
-					"NVIDIA CORP 2016-01-31",
+					"Amazon Com Inc 2016-12-31",
+					"Nvidia Corp 2016-01-31",
 				];
 
 				const result = await tooltipEnds(canvasElement, "2016-09-24");
@@ -665,7 +665,7 @@ export const HoverPreview: Story = {
 		// The slots render in order, so the first hit line is Apple, slot 1.
 		await userEvent.hover(hitLines[0]);
 		const result = within(canvasElement)
-			.getByRole("button", { name: /^NVIDIA CORP/ })
+			.getByRole("button", { name: /^Nvidia Corp/ })
 			.classList.contains("opacity-25");
 
 		await expect(result).toBe(expectedResult);

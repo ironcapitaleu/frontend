@@ -92,7 +92,7 @@ describe("SideBySidePage", () => {
 	it("should keep the free slot in the URL when a company is removed", async () => {
 		renderPage("?companies=AAPL,MSFT,NVDA");
 		await userEvent.click(
-			await screen.findByRole("button", { name: "Remove MICROSOFT CORP" }),
+			await screen.findByRole("button", { name: "Remove Microsoft Corp" }),
 		);
 
 		const expectedResult = "?companies=AAPL,,NVDA";
@@ -171,7 +171,7 @@ describe("SideBySidePage", () => {
 	it("should write the focus to the URL when a chip is clicked", async () => {
 		renderPage("?companies=AAPL,MSFT,NVDA");
 		await userEvent.click(
-			await screen.findByRole("button", { name: "MICROSOFT CORP" }),
+			await screen.findByRole("button", { name: "Microsoft Corp" }),
 		);
 
 		const expectedResult = "?companies=AAPL,MSFT,NVDA&focus=MSFT";
@@ -184,7 +184,7 @@ describe("SideBySidePage", () => {
 	it("should take a removed company out of the focus when a focused company is removed", async () => {
 		renderPage("?companies=AAPL,MSFT,NVDA&focus=MSFT,NVDA");
 		await userEvent.click(
-			await screen.findByRole("button", { name: "Remove MICROSOFT CORP" }),
+			await screen.findByRole("button", { name: "Remove Microsoft Corp" }),
 		);
 
 		const expectedResult = "?companies=AAPL,,NVDA&focus=NVDA";
@@ -475,7 +475,7 @@ describe("SideBySidePage", () => {
 		});
 		await screen.findByRole("button", { name: "Retry" });
 
-		const expectedResult = ["Apple Inc.", "NVIDIA CORP"];
+		const expectedResult = ["Apple Inc.", "Nvidia Corp"];
 
 		const result = screen
 			.getAllByRole("button", { pressed: true })
@@ -504,6 +504,22 @@ describe("SideBySidePage", () => {
 		const result = (
 			await screen.findByRole("list", { name: "Companies" })
 		).querySelector('[data-slot="company-chip"]')?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the brand loader in a busy box when the list of companies has not arrived", () => {
+		const pendingList: CompanyListSource = {
+			list: () => new Promise(() => {}),
+		};
+		renderPage("?companies=AAPL", { companyListSource: pendingList });
+
+		const expectedResult = true;
+
+		const result =
+			screen
+				.getByRole("status", { name: "Loading the list of companies" })
+				.closest('[aria-busy="true"]') !== null;
 
 		expect(result).toBe(expectedResult);
 	});

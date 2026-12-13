@@ -26,6 +26,8 @@
 		"check:stories": "node scripts/check-stories.mjs",
 		"check:coverage-doc": "node scripts/check-coverage-doc.mjs",
 		"emails:export": "tsx --tsconfig tsconfig.scripts.json scripts/export-emails.tsx",
+		"emails:mark": "tsx --tsconfig tsconfig.scripts.json scripts/render-email-mark.tsx",
+		"emails:signature": "tsx --tsconfig tsconfig.scripts.json scripts/export-signature.tsx",
 		"preview": "vite preview"
 	},
 	"dependencies": {

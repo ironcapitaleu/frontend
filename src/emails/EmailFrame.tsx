@@ -14,23 +14,25 @@ import {
 
 /**
  * The colors of the email frame. Ink, muted text, and the border are the hex forms of
- * `--foreground`, `--muted-foreground`, and `--border` in the light theme.
+ * `--foreground`, `--muted-foreground`, and `--border` in the light theme. Stone is the
+ * mark on a background the sender cannot know: about 4:1 on white and on dark grey.
  */
 export const EMAIL_COLORS = {
 	band: "#0D0D0D",
-	bandLine: "#C8B189",
-	button: "#8E7246",
+	button: "#181613",
 	buttonText: "#FFFFFF",
 	page: "#ECEBE8",
 	body: "#FFFFFF",
-	ink: "#1C1914",
-	muted: "#5E584F",
-	border: "#DCD5C9",
+	ink: "#181613",
+	muted: "#5F5A55",
+	border: "#DBD9D4",
+	stone: "#857F79",
 } as const;
 
 const SERIF = "'Playfair Display', Georgia, 'Times New Roman', serif";
 const MONO = "'Roboto Mono', Menlo, Consolas, 'Courier New', monospace";
-const SANS =
+/** The sans-serif stack of the emails: Inter where it is installed, else the system face. */
+export const EMAIL_SANS =
 	"Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 /** The props of {@link EmailFrame}. */
@@ -58,9 +60,8 @@ export interface EmailFrameProps {
 }
 
 /**
- * The frame of every system email: a black band with the champagne logo, a champagne
- * line under the band, a white body with the sign-in code and one deep champagne button,
- * and a footer signed with the small mark.
+ * The frame of every system email: a black band with the white logo, a white body with
+ * the sign-in code and one ink button, and a footer signed with the small ink mark.
  *
  * Email apps do not show SVG or CSS gradients, so the logo and the mark are pictures.
  */
@@ -85,7 +86,7 @@ export const EmailFrame = ({
 				backgroundColor: EMAIL_COLORS.page,
 				margin: 0,
 				padding: "28px 12px",
-				fontFamily: SANS,
+				fontFamily: EMAIL_SANS,
 				color: EMAIL_COLORS.ink,
 			}}
 		>
@@ -100,7 +101,6 @@ export const EmailFrame = ({
 				<Section
 					style={{
 						backgroundColor: EMAIL_COLORS.band,
-						borderBottom: `3px solid ${EMAIL_COLORS.bandLine}`,
 						padding: "26px",
 						textAlign: "center",
 					}}

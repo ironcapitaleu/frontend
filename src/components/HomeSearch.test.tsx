@@ -171,7 +171,7 @@ describe("HomeSearch", () => {
 	it("should open the second match when ArrowDown is pressed twice before Enter", async () => {
 		const user = renderSearch();
 		await user.type(screen.getByRole("combobox"), "m");
-		await screen.findByRole("option", { name: /MICROSOFT/ });
+		await screen.findByRole("option", { name: /Microsoft/ });
 
 		const expectedResult = "Opened META";
 
@@ -184,7 +184,7 @@ describe("HomeSearch", () => {
 	it("should mark the last match active when ArrowUp is pressed first", async () => {
 		const user = renderSearch();
 		await user.type(screen.getByRole("combobox"), "m");
-		await screen.findByRole("option", { name: /MICROSOFT/ });
+		await screen.findByRole("option", { name: /Microsoft/ });
 
 		const expectedResult = "true";
 
@@ -232,7 +232,7 @@ describe("HomeSearch", () => {
 
 		const expectedResult = "Opened NVDA";
 
-		await user.click(await screen.findByRole("option", { name: /NVIDIA/ }));
+		await user.click(await screen.findByRole("option", { name: /Nvidia/ }));
 		const result = screen.getByText(/Opened/);
 
 		expect(result).toHaveTextContent(expectedResult);

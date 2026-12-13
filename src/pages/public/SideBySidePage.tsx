@@ -16,10 +16,10 @@ import {
 	formatAmount,
 } from "@/components/sideBySide/comparisonChart";
 import { LatestYearTable } from "@/components/sideBySide/LatestYearTable";
+import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
 import { SeriesFocusProvider, useSeriesFocus } from "@/components/ui/chart";
 import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useCompanyList } from "@/hooks/useCompanyList";
@@ -71,7 +71,7 @@ const EXAMPLE_QUERY = "?companies=AAPL,MSFT,GOOGL";
  * companies.
  *
  * The page reads `companies.json` first, so the chips show the names before
- * any company file arrives. While it loads, a skeleton takes its place. If it
+ * any company file arrives. While it loads, the brand loader takes its place. If it
  * fails, one line and a "Retry" button do. The chart waits for every company
  * file, so its axis does not jump.
  */
@@ -98,7 +98,12 @@ export default function SideBySidePage() {
 						</Button>
 					</div>
 				) : state.status === "loading" ? (
-					<Skeleton aria-busy="true" className="h-72 w-full" />
+					<div
+						aria-busy="true"
+						className="flex h-72 items-center justify-center"
+					>
+						<BrandLoader label="Loading the list of companies" />
+					</div>
 				) : (
 					<Comparison listings={state.listings} />
 				)}
