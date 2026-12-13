@@ -53,11 +53,7 @@ import {
 const FIRST_COLUMN =
 	"sticky left-0 z-10 bg-inherit max-md:min-w-60 max-md:max-w-64 max-md:whitespace-normal";
 
-/**
- * From 768 px the trend column stays fixed at the right edge, like the line
- * names at the left. On a phone it scrolls with the periods, since two fixed
- * columns leave the periods almost no room.
- */
+/** On a phone the trend scrolls. Two fixed columns leave the periods almost no room there. */
 const TREND_COLUMN = "md:sticky md:right-0 md:z-10 bg-inherit";
 
 /**

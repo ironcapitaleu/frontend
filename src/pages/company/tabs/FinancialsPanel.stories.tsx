@@ -473,8 +473,8 @@ export const ScrollsWithFixedLines: Story = {
 
 /**
  * Play test: Apple's quarterly income statement at 1280 px with 3Y of
- * quarters. The table is wider than its card, and the trend column stays at
- * the right edge of the card while the periods scroll.
+ * quarters. The table is wider than its card, and the trend column sits at
+ * the right edge of the card.
  */
 export const TrendStaysAtRightEdge: Story = {
 	args: { period: "quarterly" },
