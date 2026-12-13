@@ -191,6 +191,10 @@ const FIELD_WORDS: Record<
 	name: { field: "Names", noun: "a company name", sample: "berkshire" },
 };
 
+/** The look of a prefix or an example in the footer: inline code, as a person types it. */
+const CODE =
+	"rounded border border-border bg-accent px-1 font-monospace text-foreground";
+
 /**
  * Grows the hit area of a chip to 44 px in height without a larger pill. The
  * area grows by 2 px at the sides only, so the areas of two chips never
@@ -249,7 +253,7 @@ export function CompanySearchHint({
 			{asksForText ? (
 				<p className="max-w-none px-4 py-2.5 text-sm">
 					Type {FIELD_WORDS[scope].noun}, such as{" "}
-					<span className="font-monospace">{FIELD_WORDS[scope].sample}</span>
+					<code className={CODE}>{FIELD_WORDS[scope].sample}</code>
 				</p>
 			) : null}
 			<div
@@ -271,7 +275,7 @@ export function CompanySearchHint({
 							"btn-tactile relative rounded-full border border-border px-2 py-1 hover:text-foreground",
 							TAP_AREA,
 							chip.scope === scope &&
-								"border-foreground/45 bg-accent text-foreground",
+								"border-foreground/80 bg-accent text-foreground",
 						)}
 					>
 						{chip.label}
@@ -306,16 +310,14 @@ export function CompanySearchHint({
 						{Object.entries(SCOPE_PREFIXES).map(([prefix, field]) => (
 							<Fragment key={prefix}>
 								<dt>
-									<kbd className="rounded border border-border bg-accent px-1 font-monospace text-foreground">
-										{prefix}
-									</kbd>
+									<kbd className={CODE}>{prefix}</kbd>
 								</dt>
 								<dd>
 									{FIELD_WORDS[field].field} only, such as{" "}
-									<span className="font-monospace">
+									<code className={CODE}>
 										{prefix}
 										{FIELD_WORDS[field].sample}
-									</span>
+									</code>
 								</dd>
 							</Fragment>
 						))}
