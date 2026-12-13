@@ -170,14 +170,6 @@ const SCOPE_LINE: Record<FieldScope, string> = {
 	name: "Searching names only.",
 };
 
-/** The chips of the footer, in their order on screen. */
-const SCOPE_CHIPS: readonly { scope: SearchScope; label: string }[] = [
-	{ scope: "any", label: "All" },
-	{ scope: "ticker", label: "Tickers" },
-	{ scope: "cik", label: "CIKs" },
-	{ scope: "name", label: "Names" },
-];
-
 /**
  * What each field of a prefix holds, as the footer names it: the legend line,
  * the line that asks for the text after a bare prefix, and the example value.
@@ -191,6 +183,15 @@ const FIELD_WORDS: Record<
 	name: { field: "Names", noun: "a company name", sample: "berkshire" },
 };
 
+/** The chips of the footer, in their order on screen. */
+const SCOPE_CHIPS: readonly { scope: SearchScope; label: string }[] = [
+	{ scope: "any", label: "All" },
+	...(["ticker", "cik", "name"] as const).map((scope) => ({
+		scope,
+		label: FIELD_WORDS[scope].field,
+	})),
+];
+
 /** The look of a prefix or an example in the footer: inline code, as a person types it. */
 const CODE =
 	"rounded border border-border bg-accent px-1 font-monospace text-foreground";
@@ -198,10 +199,9 @@ const CODE =
 /**
  * Grows the hit area of a chip to 44 px in height without a larger pill. The
  * area grows by 2 px at the sides only, so the areas of two chips never
- * overlap. The "?" grows by 2 px to the left for the same reason. A short
- * chip such as "All" stays below 44 px in width, because the four chips and
- * the "?" fit one line, at 390 px and in the 320 px popover of Side by Side,
- * only at this size.
+ * overlap. A short chip such as "All" stays below 44 px in width, because
+ * the four chips and the "?" fit one line, at 390 px and in the 320 px
+ * popover of Side by Side, only at this size.
  */
 const TAP_AREA =
 	"after:absolute after:-inset-x-0.5 after:-inset-y-2.5 after:content-['']";
@@ -281,6 +281,7 @@ export function CompanySearchHint({
 						{chip.label}
 					</button>
 				))}
+				{/* The hit area of the "?" grows by 2 px only towards "Names", so it never covers that chip. */}
 				<button
 					type="button"
 					tabIndex={-1}

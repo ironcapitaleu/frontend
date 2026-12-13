@@ -187,6 +187,16 @@ export const BarePrefixAsksForText: Story = {
 	},
 };
 
+/** Text after the prefix removes the line that asks for it. */
+export const PrefixWithTextAsksNothing: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "ticker:brk");
+		await canvas.findByRole("button", { name: "Tickers", pressed: true });
+		await expect(canvas.queryByText(/^Type a ticker/)).toBeNull();
+	},
+};
+
 /** "All" drops the prefix and keeps the text. */
 export const AllDropsPrefix: Story = {
 	play: async ({ canvasElement }) => {
