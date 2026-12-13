@@ -37,23 +37,30 @@ function Header() {
 	useEffect(() => {
 		if (!isMenuOpen) return;
 		// A tap outside the header closes the menu, as the "Close menu" button
-		// does. The theme menu opens outside the header, so a tap in it counts
-		// as inside. A click, not a pointerdown, so a scroll of the page does
-		// not close the menu. The path of the click is read, not the target,
+		// does. A tap while the theme menu is open closes only the theme menu.
+		// The theme menu can leave the page before the click fires, so the
+		// pointerdown records whether it was open, ahead of the handlers of the
+		// theme menu. A click, not a pointerdown, closes the menu, so a scroll
+		// of the page does not. The path of the click is read, not the target,
 		// since the tap that opens the menu swaps the icon it lands on.
+		let themeMenuWasOpen = false;
+		const noteThemeMenu = () => {
+			themeMenuWasOpen =
+				document.querySelector('[data-slot="dropdown-menu-content"]') !== null;
+		};
 		const closeOnTapOutside = (event: MouseEvent) => {
-			const inside = event
-				.composedPath()
-				.some(
-					(node) =>
-						node === header.current ||
-						(node instanceof Element &&
-							node.matches('[data-slot="dropdown-menu-content"]')),
-				);
+			const inside =
+				themeMenuWasOpen ||
+				event.composedPath().includes(header.current as EventTarget);
+			themeMenuWasOpen = false;
 			if (!inside) setIsMenuOpen(false);
 		};
+		window.addEventListener("pointerdown", noteThemeMenu, true);
 		document.addEventListener("click", closeOnTapOutside);
-		return () => document.removeEventListener("click", closeOnTapOutside);
+		return () => {
+			window.removeEventListener("pointerdown", noteThemeMenu, true);
+			document.removeEventListener("click", closeOnTapOutside);
+		};
 	}, [isMenuOpen]);
 
 	return (

@@ -137,4 +137,31 @@ describe("Header", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should keep the mobile menu open when a tap outside closes the theme menu", async () => {
+		render(
+			<>
+				<Header />
+				<p>Page</p>
+			</>,
+		);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Open menu" }));
+		const mobileMenu = screen.getByRole("navigation", {
+			name: "Mobile navigation",
+		});
+		await user.click(
+			within(mobileMenu).getByRole("button", { name: /theme/i }),
+		);
+		await screen.findByRole("menu");
+
+		const expectedResult = "true";
+
+		await user.click(screen.getByText("Page"));
+		const result = screen
+			.getByRole("button", { name: "Close menu" })
+			.getAttribute("aria-expanded");
+
+		expect(result).toBe(expectedResult);
+	});
 });
