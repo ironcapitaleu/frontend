@@ -9,7 +9,9 @@ import { join } from "node:path";
 
 import { renderEmailSignature } from "../src/emails/EmailSignature";
 
-const [name, role, outputDir = "emails-dist"] = process.argv.slice(2);
+const [rawName, rawRole, outputDir = "emails-dist"] = process.argv.slice(2);
+const name = rawName?.trim();
+const role = rawRole?.trim();
 
 if (!name || !role) {
 	console.error('Usage: npm run emails:signature -- "<name>" "<role>" [dir]');

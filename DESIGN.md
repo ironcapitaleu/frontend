@@ -491,12 +491,12 @@ brand colors:
 
 Email apps do not show SVG or gradients, so the logo and the mark are PNG files in
 `public/email/`. `public/email/OFL.txt` holds the license of the Playfair font that the emails load. Each new system email passes its texts to `EmailFrame`. `npm run emails:export`
-writes the HTML for the Supabase dashboard.
+writes the HTML for the Supabase dashboard. [ADR 0030](docs/adr/0030-react-email-for-auth-emails.md)
+records why the emails use React Email.
 
 The Gmail signature, `EmailSignature` in `src/emails/`, sets the small ink mark beside two lines:
 the name in ink at 14px semibold, and the role with the company name in muted text at 12px.
-`npm run emails:signature -- "<name>" "<role>"` writes the page to copy into Gmail. [ADR 0030](docs/adr/0030-react-email-for-auth-emails.md)
-records why the emails use React Email.
+`npm run emails:signature -- "<name>" "<role>"` writes the page to copy into Gmail.
 
 ## 4. Shape & elevation
 

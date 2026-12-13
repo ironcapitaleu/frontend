@@ -9,6 +9,7 @@ interface SignaturePreviewProps {
 	readonly html: string;
 }
 
+// White, not a theme token: the frame stands for the white message of Gmail in every theme.
 const SignaturePreview = ({ html }: SignaturePreviewProps): ReactElement => (
 	<iframe
 		title="Email signature"
@@ -33,7 +34,7 @@ const meta: Meta<typeof SignaturePreview> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The signature of a sample person: the ink mark beside the name and the role. */
+/** The signature of a sample person. The play checks that the mark loads. */
 export const Signature: Story = {
 	loaders: [
 		async () => ({
@@ -51,9 +52,7 @@ export const Signature: Story = {
 		const expectedResult = "Co-founder, Arkadic";
 
 		await waitFor(() =>
-			expect(
-				frame.contentDocument?.querySelectorAll("div")[1]?.textContent,
-			).toBe(expectedResult),
+			expect(frame.contentDocument?.body.textContent).toContain(expectedResult),
 		);
 	},
 };

@@ -17,31 +17,38 @@ describe("renderEmailSignature", () => {
 	});
 
 	it("should follow the role with the company name when rendered", async () => {
-		const expectedResult = true;
+		const expectedResult = ">Co-founder, Arkadic<";
 
-		const result = (await renderEmailSignature(SAMPLE)).includes(
-			">Co-founder, Arkadic<",
-		);
+		const result = await renderEmailSignature(SAMPLE);
 
-		expect(result).toBe(expectedResult);
+		expect(result).toContain(expectedResult);
 	});
 
 	it("should load the mark from the production site when no origin is given", async () => {
-		const expectedResult = true;
+		const expectedResult = `src="${PRODUCTION_ASSET_ORIGIN}/email/mark.png"`;
 
-		const result = (await renderEmailSignature(SAMPLE)).includes(
-			`src="${PRODUCTION_ASSET_ORIGIN}/email/mark.png"`,
-		);
+		const result = await renderEmailSignature(SAMPLE);
 
-		expect(result).toBe(expectedResult);
+		expect(result).toContain(expectedResult);
 	});
 
 	it("should escape markup in the name when rendered", async () => {
-		const expectedResult = false;
+		const expectedResult = "&lt;b&gt;Jane&lt;/b&gt;";
 
-		const result = (
-			await renderEmailSignature({ name: "<b>Jane</b>", role: "Analyst" })
-		).includes("<b>Jane</b>");
+		const result = await renderEmailSignature({
+			name: "<b>Jane</b>",
+			role: "Analyst",
+		});
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should declare UTF-8 when rendered", async () => {
+		const expectedResult = true;
+
+		const result = /<meta[^>]+charset=utf-8/i.test(
+			await renderEmailSignature(SAMPLE),
+		);
 
 		expect(result).toBe(expectedResult);
 	});
