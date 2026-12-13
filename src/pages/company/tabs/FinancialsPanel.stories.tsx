@@ -536,7 +536,6 @@ export const OldestPeriodFirst: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
-
 /**
  * Play test: Apple's income statement at 390 px. The table opens scrolled so
  * that the newest period shows in full beside the line names.
@@ -566,7 +565,6 @@ export const NewestPeriodInViewOnPhone: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
-
 /**
  * Play test: Apple's quarterly income statement at 1280 px with 3Y of
  * quarters. The table is wider than its card, and the newest quarter shows
@@ -593,6 +591,33 @@ export const NewestPeriodBesideTrend: Story = {
 			return (
 				newest.getBoundingClientRect().right <=
 				trend.getBoundingClientRect().left + 1
+			);
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+/**
+ * Play test: Apple's income statement at 390 px. After Trends, Figures
+ * scrolls the table back so that the newest period shows.
+ */
+export const FiguresReturnToNewestOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const group = within(incomeShowsSwitch(canvasElement));
+		await userEvent.click(group.getByRole("button", { name: "Trends" }));
+		await userEvent.click(group.getByRole("button", { name: "Figures" }));
+		const table = statementTableOf(canvasElement);
+		const container = table.parentElement as HTMLElement;
+		const newest = table.querySelector("th[data-newest]") as HTMLElement;
+
+		const expectedResult = true;
+
+		const result = await waitFor(() => {
+			if (container.scrollLeft === 0) throw new Error("No scroll yet");
+			return (
+				newest.getBoundingClientRect().right <=
+				container.getBoundingClientRect().right + 1
 			);
 		});
 
@@ -631,33 +656,165 @@ export const PinKeepsScrollOnPhone: Story = {
 };
 
 /**
- * Play test: Apple's quarterly income statement at 390 px. On a phone the
- * trend column scrolls with the periods, so it moves right when the table
- * scrolls back to the oldest period.
+ * The visibility of the Trend header, and of the first period of the income
+ * statement, by its header and by its cell in the "Total revenue" row.
  */
-export const TrendScrollsOnPhone: Story = {
-	args: { period: "quarterly" },
+function incomeColumnsShown(canvasElement: HTMLElement) {
+	const name = incomeTable(canvasElement).getByRole("rowheader", {
+		name: "Total revenue",
+	});
+	const headers = [
+		...(name.closest("table")?.querySelectorAll("thead th") ?? []),
+	];
+	const trend = headers.find((cell) => cell.textContent === "Trend");
+	const cell = name.closest("tr")?.querySelector("td");
+	const period = headers[1]?.checkVisibility() ?? "missing";
+	return {
+		trend: trend === undefined ? "missing" : trend.checkVisibility(),
+		period:
+			period === (cell?.checkVisibility() ?? "missing") ? period : "mixed",
+	};
+}
+
+/** The "Figures | Trends" switch of the income statement card. */
+function incomeShowsSwitch(canvasElement: HTMLElement) {
+	const region = incomeTable(canvasElement)
+		.getByRole("rowheader", { name: "Total revenue" })
+		.closest('[role="region"]') as HTMLElement;
+	// A query by role skips the switch while it hides, so this reads its label.
+	return region.querySelector('[aria-label="Columns shown"]') as HTMLElement;
+}
+
+/**
+ * Play test: Apple's income statement at 390 px. A phone opens on the
+ * figures, and the trend column hides.
+ */
+export const FiguresFirstOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = { trend: false, period: true };
+
+		const result = incomeColumnsShown(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 390 px. "Trends" swaps the periods
+ * for the trend column.
+ */
+export const TrendsOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(incomeShowsSwitch(canvasElement)).getByRole("button", {
+				name: "Trends",
+			}),
+		);
+
+		const expectedResult = { trend: true, period: false };
+
+		const result = incomeColumnsShown(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 390 px. After "Trends", the
+ * choice holds when the reader moves to the cash flow statement.
+ */
+export const TrendsHoldAcrossStatementsOnPhone: Story = {
 	globals: { ...WIDTHS.phone, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(
-			canvas.getByRole("button", { name: "3Y, 12 quarters" }),
+			within(incomeShowsSwitch(canvasElement)).getByRole("button", {
+				name: "Trends",
+			}),
 		);
-		const container = canvasElement.querySelector(
-			'[data-slot="table-container"]',
-		) as HTMLElement;
-		const trend = incomeTable(canvasElement).getByRole("columnheader", {
-			name: "Trend",
-		});
-		const before = trend.getBoundingClientRect().left;
-		container.scrollLeft = 0;
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
 
-		const expectedResult = { trendMoved: true };
+		const expectedResult = "true";
 
-		const result = await waitFor(() => {
-			if (container.scrollLeft !== 0) throw new Error("No scroll yet");
-			return { trendMoved: trend.getBoundingClientRect().left > before };
-		});
+		const result = within(canvas.getByRole("region", { name: "2.1 Cash Flow" }))
+			.getByRole("button", { name: "Trends" })
+			.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 390 px in Trends. A tap on the bar
+ * of the newest year pins that year, though its header hides.
+ */
+export const TapBarInTrendsOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(incomeShowsSwitch(canvasElement)).getByRole("button", {
+				name: "Trends",
+			}),
+		);
+		const bars = incomeTable(canvasElement)
+			.getByRole("rowheader", { name: "Total revenue" })
+			.closest("tr")
+			?.querySelectorAll('[data-part="trend"] g[data-period]');
+		const newest = bars?.[bars.length - 1] as SVGGElement;
+		fireEvent.pointerDown(newest, { pointerType: "touch" });
+		fireEvent.click(newest);
+
+		const expectedResult = ["FY2026Sep 2026"];
+
+		const result = pinnedHeaders(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's cash flow statement at 390 px, with every line open. Its
+ * long line names leave the least room, and the trends still fit the card
+ * with no sideways scroll.
+ */
+export const TrendsFitOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Cash flow" }),
+		);
+		const card = within(
+			within(canvasElement).getByRole("region", { name: "2.1 Cash Flow" }),
+		);
+		await userEvent.click(card.getByRole("button", { name: "Expand all" }));
+		await userEvent.click(card.getByRole("button", { name: "Trends" }));
+		const container = card
+			.getByRole("table")
+			.closest('[data-slot="table-container"]') as HTMLElement;
+
+		const expectedResult = true;
+
+		const result = container.scrollWidth <= container.clientWidth;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px. The table shows the periods
+ * and the trend, so the "Figures | Trends" switch hides.
+ */
+export const NoFiguresSwitchOnDesktop: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = { trend: true, period: true, switch: false };
+
+		const result = {
+			...incomeColumnsShown(canvasElement),
+			switch: incomeShowsSwitch(canvasElement).checkVisibility(),
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},
