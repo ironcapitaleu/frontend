@@ -178,11 +178,17 @@ const SCOPE_CHIPS: readonly { scope: SearchScope; label: string }[] = [
 	{ scope: "name", label: "Names" },
 ];
 
-/** What each prefix of `SCOPE_PREFIXES` searches, as the legend of the footer says it. */
-const PREFIX_MEANING: Record<FieldScope, { field: string; example: string }> = {
-	ticker: { field: "Tickers", example: "ticker:brk.b" },
-	cik: { field: "CIKs", example: "cik:1067983" },
-	name: { field: "Names", example: "name:berkshire" },
+/**
+ * What each field of a prefix holds, as the footer names it: the legend line,
+ * the line that asks for the text after a bare prefix, and the example value.
+ */
+const FIELD_WORDS: Record<
+	FieldScope,
+	{ field: string; noun: string; sample: string }
+> = {
+	ticker: { field: "Tickers", noun: "a ticker", sample: "brk.b" },
+	cik: { field: "CIKs", noun: "a CIK", sample: "1067983" },
+	name: { field: "Names", noun: "a company name", sample: "berkshire" },
 };
 
 /**
@@ -220,18 +226,36 @@ export function CompanySearchHint({
 	readonly query: string;
 	readonly onQueryChange: (query: string) => void;
 }) {
-	const { scope } = scopeOf(query);
+	const { scope, text } = scopeOf(query);
+	// A bare prefix has searched nothing yet, so the footer asks for the text.
+	const asksForText = scope !== "any" && text === "";
 	const [legendOpen, setLegendOpen] = useState(false);
 	const legendId = useId();
 	const prefixes = Object.keys(SCOPE_PREFIXES);
 	return (
-		<div className="border-t border-border text-xs text-muted-foreground">
+		<div
+			className={cn(
+				"text-xs text-muted-foreground",
+				!asksForText && "border-t border-border",
+			)}
+		>
 			<p id={id} aria-live="polite" className="sr-only">
 				{scope === "any"
 					? `Start with ${prefixes.slice(0, -1).join(", ")}, or ${prefixes.at(-1)} to search one field.`
 					: SCOPE_LINE[scope]}
 			</p>
-			<div className="flex flex-wrap items-center gap-1 px-4 py-2">
+			{asksForText ? (
+				<p className="max-w-none px-4 py-2.5 text-sm">
+					Type {FIELD_WORDS[scope].noun}, such as{" "}
+					<span className="font-monospace">{FIELD_WORDS[scope].sample}</span>
+				</p>
+			) : null}
+			<div
+				className={cn(
+					"flex flex-wrap items-center gap-1 px-4 py-2",
+					asksForText && "border-t border-border",
+				)}
+			>
 				<span className="mr-1">Search in</span>
 				{SCOPE_CHIPS.map((chip) => (
 					<button
@@ -285,9 +309,10 @@ export function CompanySearchHint({
 									</kbd>
 								</dt>
 								<dd>
-									{PREFIX_MEANING[field].field} only, such as{" "}
+									{FIELD_WORDS[field].field} only, such as{" "}
 									<span className="font-monospace">
-										{PREFIX_MEANING[field].example}
+										{prefix}
+										{FIELD_WORDS[field].sample}
 									</span>
 								</dd>
 							</Fragment>

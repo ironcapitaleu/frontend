@@ -176,6 +176,17 @@ export const ClosedLegend: Story = {
 	},
 };
 
+/** A bare prefix asks for the text it limits, with an example. */
+export const BarePrefixAsksForText: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "ticker:");
+		await expect(await canvas.findByText(/^Type a ticker/)).toHaveTextContent(
+			"Type a ticker, such as brk.b",
+		);
+	},
+};
+
 /** "All" drops the prefix and keeps the text. */
 export const AllDropsPrefix: Story = {
 	play: async ({ canvasElement }) => {
