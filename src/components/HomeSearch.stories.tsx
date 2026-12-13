@@ -196,9 +196,7 @@ export const PrefixLegend: Story = {
 			name: "What the prefixes do",
 		});
 		await userEvent.click(toggle);
-		await expect(
-			await canvas.findByText("Tickers only, such as ticker:brk.b"),
-		).toBeVisible();
+		await expect(await canvas.findByText("ticker:brk.b")).toBeVisible();
 	},
 };
 

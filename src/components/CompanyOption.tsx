@@ -179,10 +179,10 @@ const SCOPE_CHIPS: readonly { scope: SearchScope; label: string }[] = [
 ];
 
 /** What each prefix of `SCOPE_PREFIXES` searches, as the legend of the footer says it. */
-const PREFIX_MEANING: Record<FieldScope, string> = {
-	ticker: "Tickers only, such as ticker:brk.b",
-	cik: "CIK numbers only, such as cik:1067983",
-	name: "Company names only, such as name:berkshire",
+const PREFIX_MEANING: Record<FieldScope, { field: string; example: string }> = {
+	ticker: { field: "Tickers", example: "ticker:brk.b" },
+	cik: { field: "CIKs", example: "cik:1067983" },
+	name: { field: "Names", example: "name:berkshire" },
 };
 
 /**
@@ -284,7 +284,12 @@ export function CompanySearchHint({
 										{prefix}
 									</kbd>
 								</dt>
-								<dd>{PREFIX_MEANING[field]}</dd>
+								<dd>
+									{PREFIX_MEANING[field].field} only, such as{" "}
+									<span className="font-monospace">
+										{PREFIX_MEANING[field].example}
+									</span>
+								</dd>
 							</Fragment>
 						))}
 					</dl>
