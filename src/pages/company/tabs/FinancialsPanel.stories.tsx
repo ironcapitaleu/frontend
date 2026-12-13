@@ -510,35 +510,50 @@ export const TrendStaysAtRightEdge: Story = {
 };
 
 /**
- * Play test: Apple's quarterly income statement at 390 px. On a phone the
- * trend column scrolls with the periods, so it moves left when the table
- * scrolls to its end.
+ * Play test: Apple's income statement at 390 px. On a phone the trend column
+ * hides, and a small trend sits under the line name.
  */
-export const TrendScrollsOnPhone: Story = {
-	args: { period: "quarterly" },
+export const TrendUnderNameOnPhone: Story = {
 	globals: { ...WIDTHS.phone, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		await userEvent.click(
-			canvas.getByRole("button", { name: "3Y, 12 quarters" }),
-		);
-		const container = canvasElement.querySelector(
-			'[data-slot="table-container"]',
-		) as HTMLElement;
-		const trend = incomeTable(canvasElement).getByRole("columnheader", {
-			name: "Trend",
-		});
-		const before = trend.getBoundingClientRect().left;
-		container.scrollLeft = container.scrollWidth;
+		const table = incomeTable(canvasElement);
+		const name = table.getByRole("rowheader", { name: "Total revenue" });
+		const trendHeader = [
+			...(name.closest("table")?.querySelectorAll("thead th") ?? []),
+		].find((cell) => cell.textContent === "Trend");
 
-		const expectedResult = { trendMoved: true };
+		const expectedResult = { trendColumnShown: false, trendUnderName: true };
 
-		const result = await waitFor(() => {
-			if (container.scrollLeft === 0) throw new Error("No scroll yet");
-			return { trendMoved: trend.getBoundingClientRect().left < before };
-		});
+		const result = {
+			trendColumnShown:
+				trendHeader === undefined ? "missing" : trendHeader.checkVisibility(),
+			trendUnderName:
+				name.querySelector('[data-part="trend-compact"]')?.checkVisibility() ??
+				false,
+		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px. The trend sits in its own
+ * column, so the line name holds no small trend.
+ */
+export const NoTrendUnderNameOnDesktop: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const name = incomeTable(canvasElement).getByRole("rowheader", {
+			name: "Total revenue",
+		});
+
+		const expectedResult = false;
+
+		const result =
+			name.querySelector('[data-part="trend-compact"]')?.checkVisibility() ??
+			false;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

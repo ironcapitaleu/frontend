@@ -1195,7 +1195,9 @@ period of the latest 13 fiscal years or 12 quarters, oldest first. While a perio
 cell that rests on a derived quarter takes a dotted underline, and a line
 under the table says why. The first column stays in place while the periods
 scroll sideways. From 768 px the trend column stays in place at the right edge too. On a
-phone it scrolls with the periods, so the periods keep their room.
+phone the trend column hides, and a small trend, 64 by 12 px, sits under each line name, so
+the periods keep their room. Its bars are too small to tap, so on a phone a period header
+pins its period.
 
 "Download all periods (CSV)" in the header of the card saves the statement in the chosen
 period view, every period, newest first, one row per line in the order of

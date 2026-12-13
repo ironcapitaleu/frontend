@@ -53,8 +53,11 @@ import {
 const FIRST_COLUMN =
 	"sticky left-0 z-10 bg-inherit max-md:min-w-60 max-md:max-w-64 max-md:whitespace-normal";
 
-/** On a phone the trend scrolls. Two fixed columns leave the periods almost no room there. */
-const TREND_COLUMN = "md:sticky md:right-0 md:z-10 bg-inherit";
+/**
+ * On a phone the trend column hides, and a small trend sits under each line
+ * name. Two fixed columns leave the periods almost no room there.
+ */
+const TREND_COLUMN = "md:sticky md:right-0 md:z-10 bg-inherit max-md:hidden";
 
 /**
  * Card 2.1 of Financials (DESIGN.md §8 "Financials"): the statement as a
@@ -63,7 +66,8 @@ const TREND_COLUMN = "md:sticky md:right-0 md:z-10 bg-inherit";
  * newest first, after a TTM column when there is one. Each row ends in a
  * trend of the latest periods of the view, whose bars light and pin their
  * periods like the headers. The line names stay at the left edge and, from
- * 768 px, the trend at the right while the periods scroll. A row of amounts carries a tick
+ * 768 px, the trend at the right while the periods scroll. On a phone a small
+ * trend sits under each line name instead. A row of amounts carries a tick
  * box that charts it in card 2.2, in the color of its slot. A period header
  * pins its period for the cards below, and a pinned column carries a
  * `primary` rule. The period that another card lights fills its column, and
@@ -428,6 +432,11 @@ function StatementTreeRow({
 	const muted = node.kind === "margin";
 	const slot = link.slots.get(node.key) ?? -1;
 	const onTable = new Set(columns.map(({ key }) => key));
+	const trendPeriods = trend.map((column) => ({
+		key: column.key,
+		value: node.value(column.read),
+		shown: onTable.has(column.key),
+	}));
 	return (
 		<TableRow
 			className={cn(
@@ -482,7 +491,12 @@ function StatementTreeRow({
 					) : (
 						<span aria-hidden="true" className="w-8 shrink-0 max-md:w-11" />
 					)}
-					{node.label}
+					<span className="flex flex-col gap-1">
+						{node.label}
+						<span className="md:hidden">
+							<Trend periods={trendPeriods} link={link} compact />
+						</span>
+					</span>
 				</span>
 			</TableHead>
 			{columns.map((column) => {
@@ -505,14 +519,7 @@ function StatementTreeRow({
 				);
 			})}
 			<TableCell className={cn(TREND_COLUMN, "pl-6")}>
-				<Trend
-					periods={trend.map((column) => ({
-						key: column.key,
-						value: node.value(column.read),
-						shown: onTable.has(column.key),
-					}))}
-					link={link}
-				/>
+				<Trend periods={trendPeriods} link={link} />
 			</TableCell>
 		</TableRow>
 	);
@@ -550,8 +557,9 @@ const TREND_PERIODS: Readonly<Record<PeriodView, number>> = {
 	quarterly: 12,
 };
 
-const TREND_WIDTH = 120;
-const TREND_HEIGHT = 24;
+const TREND_SIZE = { width: 120, height: 24 };
+/** The trend under a line name on a phone. Its bars are too small to tap. */
+const COMPACT_TREND_SIZE = { width: 64, height: 12 };
 
 /** The opacity of the other bars of a trend while a period is lit. */
 const TREND_FADED = 0.4;
@@ -570,10 +578,16 @@ const TREND_FADED = 0.4;
 function Trend({
 	periods,
 	link,
+	compact = false,
 }: {
 	periods: readonly { key: string; value: number | null; shown: boolean }[];
 	link: TableLink;
+	/** Draws the small trend under the line name, whose bars take no pointer. */
+	compact?: boolean;
 }) {
+	const { width, height: fullHeight } = compact
+		? COMPACT_TREND_SIZE
+		: TREND_SIZE;
 	const pointer = React.useRef("mouse");
 	const largest = Math.max(
 		...periods.map(({ value }) => Math.abs(value ?? 0)),
@@ -581,18 +595,18 @@ function Trend({
 	);
 	if (largest === 0) return null;
 	const negative = periods.some(({ value }) => value !== null && value < 0);
-	const zero = negative ? TREND_HEIGHT / 2 : TREND_HEIGHT;
+	const zero = negative ? fullHeight / 2 : fullHeight;
 	const scale = zero / largest;
-	const step = TREND_WIDTH / periods.length;
+	const step = width / periods.length;
 	const lit = periods.some(({ key }) => key === link.lit) ? link.lit : null;
 	return (
 		<svg
 			aria-hidden="true"
-			data-part="trend"
-			width={TREND_WIDTH}
-			height={TREND_HEIGHT}
-			viewBox={`0 0 ${TREND_WIDTH} ${TREND_HEIGHT}`}
-			className="ml-auto block"
+			data-part={compact ? "trend-compact" : "trend"}
+			width={width}
+			height={fullHeight}
+			viewBox={`0 0 ${width} ${fullHeight}`}
+			className={compact ? "pointer-events-none block" : "ml-auto block"}
 			onPointerDown={(event) => {
 				pointer.current = event.pointerType;
 			}}
@@ -620,15 +634,17 @@ function Trend({
 								: undefined
 						}
 					>
+						{!compact && (
+							<rect
+								data-part={shown ? "trend-hit" : "trend-gap"}
+								x={index * step}
+								width={step}
+								height={fullHeight}
+								className="fill-transparent"
+							/>
+						)}
 						<rect
-							data-part={shown ? "trend-hit" : "trend-gap"}
-							x={index * step}
-							width={step}
-							height={TREND_HEIGHT}
-							className="fill-transparent"
-						/>
-						<rect
-							data-part="trend-bar"
+							data-part={compact ? "trend-compact-bar" : "trend-bar"}
 							x={index * step + step * 0.1}
 							width={Math.max(step * 0.8, 1)}
 							y={(value ?? 0) >= 0 ? zero - height : zero}
