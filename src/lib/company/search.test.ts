@@ -7,6 +7,7 @@ import {
 	MAX_MATCHES,
 	matchCompanies,
 	pageTicker,
+	scopeOf,
 } from "./search";
 import type { CompanyListing } from "./source";
 
@@ -384,6 +385,101 @@ describe("matchCompanies", () => {
 				"ab",
 			),
 		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should match only tickers when the query starts with ticker:", () => {
+		const expectedResult = [applied.cik];
+
+		const result = ciks(matchCompanies([hamilton, applied], "ticker:am"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should match only names when the query starts with name:", () => {
+		const expectedResult = [hamilton.cik];
+
+		const result = ciks(matchCompanies([applied, hamilton], "name:am"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read a dot as a dash when the query starts with ticker:", () => {
+		const expectedResult = "BRK-B";
+
+		const result = matchCompanies([berkshire], "ticker:brk.b")[0].ticker;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should match a name of digits when the query starts with name:", () => {
+		const expectedResult = ["0000893739"];
+
+		const result = ciks(
+			matchCompanies(
+				[
+					{ cik: "0001800000", name: "Other Corp", tickers: [] },
+					{ cik: "0000893739", name: "180 Degree Capital", tickers: [] },
+				],
+				"name:180",
+			),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should match a CIK when the query starts with cik: and holds digits", () => {
+		const expectedResult = [apple.cik];
+
+		const result = ciks(matchCompanies([alphabet, apple], "CIK: 320193"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should match no name when the query starts with cik: and holds digits", () => {
+		const expectedResult: string[] = [];
+
+		const result = ciks(
+			matchCompanies(
+				[{ cik: "0000893739", name: "180 Degree Capital", tickers: [] }],
+				"cik:180",
+			),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return no company when the query starts with cik: and holds a letter", () => {
+		const expectedResult: string[] = [];
+
+		const result = ciks(matchCompanies([apple], "cik:aapl"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return no company when the query holds only a prefix", () => {
+		const expectedResult: string[] = [];
+
+		const result = ciks(matchCompanies([apple], "name:"));
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("scopeOf", () => {
+	it("should read the scope and the trimmed text when the query starts with a prefix in capitals", () => {
+		const expectedResult = { scope: "cik", text: "320193" };
+
+		const result = scopeOf("  CIK: 320193 ");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should search everything when the query starts with no known prefix", () => {
+		const expectedResult = { scope: "any", text: "lei:5493" };
+
+		const result = scopeOf("lei:5493");
 
 		expect(result).toEqual(expectedResult);
 	});

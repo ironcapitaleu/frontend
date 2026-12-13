@@ -35,6 +35,26 @@ async function typeInto(
 }
 
 describe("CompanySearch", () => {
+	it("should show no no-match line when the query is only a prefix", async () => {
+		await typeInto("cik:");
+
+		const expectedResult = null;
+
+		const result = screen.queryByText(/No company to add matches/);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should describe the field with the footer when a prefix is set", async () => {
+		await typeInto("name:apple");
+
+		const expectedResult = "Searching names only.";
+
+		const result = screen.getByRole("combobox");
+
+		expect(result).toHaveAccessibleDescription(expectedResult);
+	});
+
 	it("should leave out a chosen company when its name matches", async () => {
 		await typeInto("a", { chosen: ["AAPL"] });
 

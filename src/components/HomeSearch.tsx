@@ -8,10 +8,14 @@ import {
 } from "react";
 import { useNavigate } from "react-router";
 
-import { CompanyMatchList, optionId } from "@/components/CompanyOption";
+import {
+	CompanyMatchList,
+	CompanySearchHint,
+	optionId,
+} from "@/components/CompanyOption";
 import SearchBar from "@/components/SearchBar";
 import { type CompanyListState, useCompanyList } from "@/hooks/useCompanyList";
-import { companyPath, matchCompanies } from "@/lib/company/search";
+import { companyPath, matchCompanies, scopeOf } from "@/lib/company/search";
 import type { CompanyListing } from "@/lib/company/source";
 
 /** The placeholder and the accessible name of the field. */
@@ -25,7 +29,8 @@ const LABEL = "Search by ticker or company";
  * through the list source of the nearest `CompanySourceProvider`, which
  * requests `companies.json` once per page load. Below the field, one panel
  * shows a loading line, an error line, a no-match line, or up to eight matches
- * in the groups of `CompanyMatchList`.
+ * in the groups of `CompanyMatchList`. Under a loaded list, the footer names
+ * the prefixes that limit the search to one field.
  *
  * The arrow keys move through the matches, Enter opens the active match or
  * the first one, and Escape closes the panel. A click opens a match too.
@@ -36,6 +41,7 @@ const LABEL = "Search by ticker or company";
 function HomeSearch() {
 	const navigate = useNavigate();
 	const listId = useId();
+	const hintId = useId();
 	const [query, setQuery] = useState("");
 	const [open, setOpen] = useState(false);
 	const [activeIndex, setActiveIndex] = useState(-1);
@@ -48,6 +54,8 @@ function HomeSearch() {
 	);
 	const panelShown = open && query.trim() !== "";
 	const listShown = panelShown && matches.length > 0;
+	// A bare prefix such as `cik:` has not searched yet, so it shows no no-match line.
+	const searched = scopeOf(query).text !== "";
 
 	/** Closes the panel and drops an Enter that waits for the list. */
 	const close = () => {
@@ -109,6 +117,7 @@ function HomeSearch() {
 				aria-autocomplete="list"
 				aria-expanded={listShown}
 				aria-controls={listId}
+				aria-describedby={hintId}
 				aria-activedescendant={
 					listShown && activeIndex >= 0
 						? optionId(listId, activeIndex)
@@ -140,13 +149,16 @@ function HomeSearch() {
 					onHover={setActiveIndex}
 					onPick={(match) => openCompany(match.listing)}
 				/>
-				{panelShown && !listShown ? (
+				{panelShown && !listShown && (searched || state.status !== "loaded") ? (
 					<p
 						role="status"
 						className="px-3 py-2.5 text-sm text-muted-foreground"
 					>
 						{statusLine(state.status, query)}
 					</p>
+				) : null}
+				{panelShown && state.status === "loaded" ? (
+					<CompanySearchHint id={hintId} query={query} />
 				) : null}
 			</div>
 		</div>
