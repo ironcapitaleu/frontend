@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12). Amendment 1: accepted by the project lead on 2026-12-13 ([STA-829 comment `ddb779fb`](https://linear.app/state-machine/issue/STA-829#comment-ddb779fb), accessed 2026-12-13) |
+| Status | Accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12). Amendment 1: accepted by the project lead on 2026-12-13 ([STA-829 comment `ddb779fb`](https://linear.app/state-machine/issue/STA-829#comment-ddb779fb), accessed 2026-12-13). Amendment 2: accepted by the project lead on 2026-12-13 ([ironcapitaleu/frontend#520](https://github.com/ironcapitaleu/frontend/pull/520), accessed 2026-12-13) |
 | Date | 2026-12-12 |
 | Deciders | The project lead |
 | Ticket | ([STA-829](https://linear.app/state-machine/issue/STA-829/design-apex-brand-mark-and-brand-system), accessed 2026-12-12) |
@@ -114,6 +114,63 @@ Shown on 2026-12-12 and 2026-12-13 in screenshots of the app in both themes, on 
   of flat ink, and the choice of name C.
 - `src/index.css` at commit `086832b`: `--foreground` is `oklch(0.215 0.011 80.6)` in light and
   `oklch(0.967 0 0)` in dark, which convert to `#1C1914` and `#F4F4F4`.
+
+## Amendment 2: A Third Color for Unknown Backgrounds
+
+Date: 2026-12-13.
+
+### Reason
+
+The Gmail signature puts the mark in front of a background the sender cannot know: a light inbox
+or a dark one. Gmail removes the style rules and the `<picture>` sources that could switch a
+picture by theme. In a dark inbox it recolors text but leaves pictures as they are. So a mark in
+ink disappears in a dark inbox, and a mark in paper disappears in a light one. The project lead
+saw both on 2026-12-13 and asked for a mid-tone grey, kept in the design system as a third option,
+"similar to how football clubs have a home, away and third jersey".
+
+### Decision
+
+1. **The mark has three flat colors.** Ink on light surfaces and paper on dark ones, as Amendment 1
+   sets them, and stone, a warm grey, `#857F79` (`oklch(0.60 0.012 70)`). This adds to part 1 of
+   Amendment 1.
+2. **Stone is for a background the brand does not control and cannot know.** The email signature
+   is the first such place. A page of the site, the favicon, the app icon, and the system emails
+   keep ink or paper, since each of them knows its background.
+3. **Stone holds at least 3:1 on white, on dark grey, and on black.** That is the contrast WCAG
+   1.4.11 asks of a graphic.
+
+### Options Considered
+
+Shown to the lead on 2026-12-13 as the signature in a white inbox and a `#1F1F1F` inbox. Contrast
+measured on 2026-12-13 with the WCAG 2 formula.
+
+| Option | Light inbox | Dark inbox | Contrast, white / `#1F1F1F` / black |
+| ------ | ----------- | ---------- | ----------------------------------- |
+| **Stone mark (chosen)** | The same grey mark | The same grey mark | 3.95 / 4.17 / 5.31 |
+| Ink mark | Ink mark | Almost gone | 18.1 / 1.1 / 1.2 |
+| Ink mark with a white outline | Ink mark | A white outline drawing | Not measured |
+| Ink mark on a white rounded tile | Ink mark | Ink mark on a white badge | Not measured |
+| White mark on an ink tile | A dark tile | A dark tile | Not measured |
+| Text only, no mark | No mark | No mark | Not measured |
+
+- Stone is the only option in which the mark looks the same in both inboxes with no tile behind it.
+- The lead found that the outline "doesn't look really the same as light mode".
+- A tile goes against the rule of no tile behind the mark.
+- Text only leaves the mark out of the place where many people first meet it.
+
+### Consequences
+
+- `public/email/mark-stone.png` holds the stone mark, and `EMAIL_COLORS.stone` holds its hex.
+- Stone reads softer than ink on white. That is the price of one picture for both inboxes.
+- Stone has no token in `src/index.css`, because no page of the site uses it. A later place with an
+  unknown background, such as a slide in another company's deck, takes stone too.
+
+### Sources
+
+- The lead's messages in the session of 2026-12-13: the ask for a mid-tone grey as a third option,
+  and the verdict on the outline.
+- The contrast figures: the WCAG 2 relative luminance of `#857F79`, `#181613`, `#FFFFFF`,
+  `#1F1F1F`, and `#000000`, computed on 2026-12-13.
 
 ## Options Considered
 

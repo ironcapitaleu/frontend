@@ -25,7 +25,7 @@ describe("renderEmailSignature", () => {
 	});
 
 	it("should load the mark from the production site when no origin is given", async () => {
-		const expectedResult = `src="${PRODUCTION_ASSET_ORIGIN}/email/mark.png"`;
+		const expectedResult = `src="${PRODUCTION_ASSET_ORIGIN}/email/mark-stone.png"`;
 
 		const result = await renderEmailSignature(SAMPLE);
 

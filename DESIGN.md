@@ -75,12 +75,18 @@ copy of the shape.
 The apex mark is a roof over three pillars, standing on two steps. The middle
 pillar is pointed. The tops of the outer pillars and the ends of the steps are
 cut parallel to the roof. [ADR 0028](./docs/adr/0028-apex-brand-mark.md)
-records why this shape won, and its Amendment 1 why the mark and the name are
-flat ink.
+records why this shape won, its Amendment 1 why the mark and the name are
+flat ink, and its Amendment 2 why a third color, stone, serves unknown backgrounds.
 
-**Ink.** The mark and the name are flat ink in the text color (`currentColor`):
-warm black on light, off-white on dark. A caller tints them with a text color
-class, as the chart watermark does. The brand uses this one flat color.
+**Three colors.** The mark and the name are flat, and each place picks one of
+three colors, the way a club has a home, an away and a third kit:
+
+- **Ink on light,** warm black, and **paper on dark,** off-white. On a page of
+  the site both come from the text color (`currentColor`), so the theme picks
+  one. A caller tints them with a text color class, as the chart watermark does.
+- **Stone,** a warm grey (`#857F79`, `oklch(0.60 0.012 70)`), where the
+  background is not ours to know, such as an email signature. It holds about
+  4:1 on white and on dark grey. A page of the site never uses it.
 
 - **No disc, no tile** behind the mark on a page or in the browser tab. The
   favicon (`public/icon.svg`) is the flat mark in `foreground` of the browser
@@ -494,8 +500,10 @@ Email apps do not show SVG or gradients, so the logo and the mark are PNG files 
 writes the HTML for the Supabase dashboard. [ADR 0030](docs/adr/0030-react-email-for-auth-emails.md)
 records why the emails use React Email.
 
-The Gmail signature, `EmailSignature` in `src/emails/`, sets the small ink mark beside two lines:
-the name in ink at 14px semibold, and the role with the company name in muted text at 12px.
+The Gmail signature, `EmailSignature` in `src/emails/`, sets the stone mark (44 px wide), a 1 px
+rule, and two lines: the name in ink at 14px semibold, and the role with the company name in
+muted text at 12px. Gmail recolors text in a dark inbox but never a picture, so only the mark
+needs a color that holds on both. `npm run emails:mark` draws `public/email/mark-stone.png`, and
 `npm run emails:signature -- "<name>" "<role>"` writes the page to copy into Gmail.
 
 ## 4. Shape & elevation

@@ -14,7 +14,8 @@ import {
 
 /**
  * The colors of the email frame. Ink, muted text, and the border are the hex forms of
- * `--foreground`, `--muted-foreground`, and `--border` in the light theme.
+ * `--foreground`, `--muted-foreground`, and `--border` in the light theme. Stone is the
+ * mark on a background the sender cannot know: about 4:1 on white and on dark grey.
  */
 export const EMAIL_COLORS = {
 	band: "#0D0D0D",
@@ -25,6 +26,7 @@ export const EMAIL_COLORS = {
 	ink: "#181613",
 	muted: "#5F5A55",
 	border: "#DBD9D4",
+	stone: "#857F79",
 } as const;
 
 const SERIF = "'Playfair Display', Georgia, 'Times New Roman', serif";
