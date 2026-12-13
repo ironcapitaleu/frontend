@@ -186,7 +186,7 @@ const FIELD_WORDS: Record<
 /** The chips of the footer, in their order on screen. */
 const SCOPE_CHIPS: readonly { scope: SearchScope; label: string }[] = [
 	{ scope: "any", label: "All" },
-	...(["ticker", "cik", "name"] as const).map((scope) => ({
+	...(Object.keys(FIELD_WORDS) as FieldScope[]).map((scope) => ({
 		scope,
 		label: FIELD_WORDS[scope].field,
 	})),
@@ -286,7 +286,7 @@ export function CompanySearchHint({
 						{chip.label}
 					</button>
 				))}
-				{/* The hit area of the "?" grows by 2 px only towards "Names", so it never covers that chip. */}
+				{/* The hit area of the "?" grows 12 px on three sides and 2 px towards "Names", so it never covers that chip. */}
 				<button
 					type="button"
 					tabIndex={-1}
