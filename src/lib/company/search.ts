@@ -52,9 +52,9 @@ export interface CompanyMatch {
  * start of the name, then a later word that is it or starts with it, then the
  * inside of a word. Equal ranks keep the order of the list. A company appears
  * once. The result holds at most `limit` matches, and none for an empty query.
- * For a query of digits, up to three of them are name matches, so the CIKs
- * that start with the digits leave room for a name such as `180 Degree
- * Capital`.
+ * For a query of digits, the CIK matches leave up to three places for name
+ * matches, so a name such as `180 Degree Capital` shows even when many CIKs
+ * start with the digits.
  *
  * @example
  * matchCompanies(listings, "goog"); // Alphabet, shown as GOOG
@@ -71,7 +71,7 @@ export function matchCompanies(
 	}
 	if (/^[0-9]+$/.test(trimmed)) {
 		const { byCik, byName } = matchByCikOrName(listings, trimmed);
-		const nameCount = Math.min(byName.length, NAME_ROOM);
+		const nameCount = Math.min(byName.length, NAME_ROOM, limit);
 		return [...byCik.slice(0, limit - nameCount), ...byName].slice(0, limit);
 	}
 	return matchByTickerOrName(listings, trimmed.toUpperCase()).slice(0, limit);

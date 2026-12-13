@@ -273,13 +273,14 @@ describe("matchCompanies", () => {
 			tickers: [],
 		};
 
-		const expectedResult = true;
-
-		const result = ciks(matchCompanies([...cikHits, degree], "180")).includes(
+		const expectedResult = [
+			...cikHits.slice(0, 7).map(({ cik }) => cik),
 			degree.cik,
-		);
+		];
 
-		expect(result).toBe(expectedResult);
+		const result = ciks(matchCompanies([...cikHits, degree], "180"));
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should match no CIK when the query is only zeros", () => {
