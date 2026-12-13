@@ -30,8 +30,8 @@ const LABEL = "Search by ticker or company";
  * requests `companies.json` once per page load. Below the field, one panel
  * shows a loading line, an error line, a no-match line, or up to eight matches
  * in the groups of `CompanyMatchList`. Under a loaded list, the footer of
- * `CompanySearchHint` holds the chips and the legend that limit the search to
- * one field.
+ * `CompanySearchHint` holds the chips that limit the search to one field, and
+ * a legend of the prefixes.
  *
  * The arrow keys move through the matches, Enter opens the active match or
  * the first one, and Escape closes the panel. A click opens a match too.

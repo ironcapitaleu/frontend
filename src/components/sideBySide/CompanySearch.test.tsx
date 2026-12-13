@@ -66,6 +66,29 @@ describe("CompanySearch", () => {
 		expect(result).toHaveValue(expectedResult);
 	});
 
+	it("should keep the focus in the field when a chip is clicked", async () => {
+		const onBlur = vi.fn();
+		await typeInto("apple", { onBlur });
+		await userEvent.click(screen.getByRole("button", { name: "Names" }));
+
+		const expectedResult = 0;
+
+		const result = onBlur.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the prefixes in the description when no prefix is set", async () => {
+		await typeInto("apple");
+
+		const expectedResult =
+			"Start with ticker:, cik:, or name: to search one field.";
+
+		const result = screen.getByRole("combobox");
+
+		expect(result).toHaveAccessibleDescription(expectedResult);
+	});
+
 	it("should leave out a chosen company when its name matches", async () => {
 		await typeInto("a", { chosen: ["AAPL"] });
 

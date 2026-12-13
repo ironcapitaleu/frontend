@@ -20,8 +20,8 @@ const LABEL = "Add a company by name or ticker";
  *
  * The field is a combobox. Below it, a panel lists up to eight matches in the
  * groups of `CompanyMatchList`, or a no-match line, above a footer. The footer
- * holds the chips and the legend of `CompanySearchHint`, which limit the
- * search to one field.
+ * holds the chips of `CompanySearchHint` that limit the search to one field,
+ * and a legend of the prefixes.
  * The matches leave out the companies of `chosen` and the companies whose first
  * ticker is missing or not valid, because the URL holds the first ticker. A row
  * shows the ticker that matched, and a pick adds the company by its first

@@ -161,6 +161,21 @@ export const ChipSetsPrefix: Story = {
 	},
 };
 
+/** The closed legend stays out of the accessibility tree. */
+export const ClosedLegend: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "a");
+		const toggle = await canvas.findByRole("button", {
+			name: "What the prefixes do",
+		});
+		const legend = canvasElement.ownerDocument.getElementById(
+			toggle.getAttribute("aria-controls") ?? "",
+		);
+		await expect(legend).toHaveAttribute("inert");
+	},
+};
+
 /** "All" drops the prefix and keeps the text. */
 export const AllDropsPrefix: Story = {
 	play: async ({ canvasElement }) => {
@@ -181,7 +196,9 @@ export const PrefixLegend: Story = {
 			name: "What the prefixes do",
 		});
 		await userEvent.click(toggle);
-		await expect(toggle).toHaveAttribute("aria-expanded", "true");
+		await expect(
+			await canvas.findByText("Tickers only, such as ticker:brk.b"),
+		).toBeVisible();
 	},
 };
 

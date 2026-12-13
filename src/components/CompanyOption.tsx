@@ -186,6 +186,15 @@ const PREFIX_MEANING: Record<FieldScope, string> = {
 };
 
 /**
+ * Grows the hit area of a chip to 44 px in height without a larger pill. The
+ * area grows by 2 px at the sides only, so the areas of two chips never
+ * overlap. A short chip such as "All" stays below 44 px in width, because the
+ * four chips and the "?" fit one line at 390 px only at this size.
+ */
+const TAP_AREA =
+	"after:absolute after:-inset-x-0.5 after:-inset-y-2.5 after:content-['']";
+
+/**
  * Keeps the focus in the search field when a button of the footer is pressed,
  * so the panel stays open and the next key types into the field.
  */
@@ -219,7 +228,7 @@ export function CompanySearchHint({
 		<div className="border-t border-border text-xs text-muted-foreground">
 			<p id={id} aria-live="polite" className="sr-only">
 				{scope === "any"
-					? `Start with ${prefixes.join(", ")} to search one field.`
+					? `Start with ${prefixes.slice(0, -1).join(", ")}, or ${prefixes.at(-1)} to search one field.`
 					: SCOPE_LINE[scope]}
 			</p>
 			<div className="flex flex-wrap items-center gap-1 px-4 py-2">
@@ -233,7 +242,8 @@ export function CompanySearchHint({
 						onMouseDown={keepFocus}
 						onClick={() => onQueryChange(withScope(query, chip.scope))}
 						className={cn(
-							"btn-tactile rounded-full border border-border px-2 py-1 hover:text-foreground",
+							"btn-tactile relative rounded-full border border-border px-2 py-1 hover:text-foreground",
+							TAP_AREA,
 							chip.scope === scope &&
 								"border-foreground/45 bg-accent text-foreground",
 						)}
@@ -250,7 +260,7 @@ export function CompanySearchHint({
 					onMouseDown={keepFocus}
 					onClick={() => setLegendOpen((open) => !open)}
 					className={cn(
-						"btn-tactile ml-auto grid size-5 place-items-center rounded-full border border-muted-foreground/60 hover:text-foreground",
+						"btn-tactile relative ml-auto grid size-5 place-items-center rounded-full border border-muted-foreground/60 hover:text-foreground after:absolute after:-inset-3 after:content-['']",
 						legendOpen && "border-foreground text-foreground",
 					)}
 				>
@@ -259,6 +269,7 @@ export function CompanySearchHint({
 			</div>
 			<div
 				id={legendId}
+				{...(!legendOpen && { inert: true })}
 				className={cn(
 					"grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none",
 					legendOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
