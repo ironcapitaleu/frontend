@@ -99,6 +99,18 @@ export const SecondTicker: Story = {
 	},
 };
 
+/** Matches for "phab": only the part of the name the query matched is ink. */
+export const MatchedPartInInk: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("combobox"), "phab");
+		const [option] = await canvas.findAllByRole("option");
+		await expect(
+			within(option).getByText("phab", { selector: "span.text-foreground" }),
+		).toBeInTheDocument();
+	},
+};
+
 /** Matches for "320193", the digits of a CIK: Apple, with its CIK on a second line. */
 export const ByCik: Story = {
 	play: async ({ canvasElement }) => {

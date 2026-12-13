@@ -33,16 +33,18 @@ export interface CompanyMatch {
 /**
  * Finds the companies of `listings` that `query` names, for a company search.
  *
- * The shape of the query picks what it matches. A query of digits matches the
- * start of a CIK, with or without its leading zeros. Any other query matches
- * the start of a ticker, and a part of a name. A dot in the query reads as a
+ * The shape of the query picks the identifier it matches. A query of digits
+ * matches the start of a CIK, with or without its leading zeros. Any other
+ * query matches the start of a ticker. Every query also matches a part of a
+ * name, such as `180` in `180 Degree Capital`. A dot in the query reads as a
  * dash for tickers, because SEC writes a share class as `BRK-B`. Case does not
  * count, and the query is trimmed.
  *
  * Identifier matches come first: an exact ticker or CIK, then the shortest
- * ticker. Name matches follow: a name that starts with the query as a word,
- * then a name that starts with it, then a word that is it or starts with it,
- * then the rest. Equal ranks keep the order of the list. A company appears
+ * ticker that starts with the query. Name matches follow, ranked by the best
+ * place of the query in the name: the start of the name as a word, then the
+ * start of the name, then a later word that is it or starts with it, then the
+ * inside of a word. Equal ranks keep the order of the list. A company appears
  * once. The result holds at most `limit` matches, and none for an empty query.
  *
  * @example
@@ -58,9 +60,10 @@ export function matchCompanies(
 	if (trimmed === "") {
 		return [];
 	}
+	const upperQuery = trimmed.toUpperCase();
 	const matches = /^[0-9]+$/.test(trimmed)
-		? matchByCik(listings, trimmed)
-		: matchByTickerOrName(listings, trimmed.toUpperCase());
+		? matchByCikOrName(listings, trimmed)
+		: matchByTickerOrName(listings, upperQuery);
 	return matches.slice(0, limit);
 }
 
@@ -83,27 +86,32 @@ function pageSymbol(listing: CompanyListing): string {
 	return pageTicker(listing) ?? listing.cik;
 }
 
-function matchByCik(
+function matchByCikOrName(
 	listings: readonly CompanyListing[],
-	query: string,
+	digits: string,
 ): CompanyMatch[] {
-	const needle = withoutLeadingZeros(query);
-	if (needle === "") {
-		return [];
+	const needle = withoutLeadingZeros(digits);
+	const byCik: Ranked[] = [];
+	const byName: Ranked[] = [];
+	for (const listing of listings) {
+		const cik = withoutLeadingZeros(listing.cik);
+		if (needle !== "" && cik.startsWith(needle)) {
+			byCik.push({
+				match: {
+					listing,
+					group: "identifier",
+					ticker: pageTicker(listing),
+					byCik: true,
+					needle,
+				},
+				rank: cik === needle ? 0 : 1,
+			});
+		} else {
+			const name = nameMatch(listing, digits);
+			if (name !== null) byName.push(name);
+		}
 	}
-	const ranked = listings
-		.filter((listing) => withoutLeadingZeros(listing.cik).startsWith(needle))
-		.map((listing) => ({
-			match: {
-				listing,
-				group: "identifier" as const,
-				ticker: pageTicker(listing),
-				byCik: true,
-				needle,
-			},
-			rank: withoutLeadingZeros(listing.cik) === needle ? 0 : 1,
-		}));
-	return byRank(ranked);
+	return [...byRank(byCik), ...byRank(byName)];
 }
 
 function matchByTickerOrName(
@@ -111,8 +119,8 @@ function matchByTickerOrName(
 	upperQuery: string,
 ): CompanyMatch[] {
 	const tickerNeedle = upperQuery.replaceAll(".", "-");
-	const byTicker: { match: CompanyMatch; rank: number }[] = [];
-	const byName: { match: CompanyMatch; rank: number }[] = [];
+	const byTicker: Ranked[] = [];
+	const byName: Ranked[] = [];
 	for (const listing of listings) {
 		const ticker = matchingTicker(listing, tickerNeedle);
 		if (ticker !== null) {
@@ -124,25 +132,47 @@ function matchByTickerOrName(
 					byCik: false,
 					needle: tickerNeedle,
 				},
-				rank: ticker === tickerNeedle ? 0 : ticker.length,
+				rank: tickerRank(listing, tickerNeedle),
 			});
 		} else {
-			const rank = nameRank(listing.name.toUpperCase(), upperQuery);
-			if (rank !== null) {
-				byName.push({
-					match: {
-						listing,
-						group: "name",
-						ticker: pageTicker(listing),
-						byCik: false,
-						needle: upperQuery,
-					},
-					rank,
-				});
-			}
+			const name = nameMatch(listing, upperQuery);
+			if (name !== null) byName.push(name);
 		}
 	}
 	return [...byRank(byTicker), ...byRank(byName)];
+}
+
+interface Ranked {
+	readonly match: CompanyMatch;
+	readonly rank: number;
+}
+
+function nameMatch(listing: CompanyListing, needle: string): Ranked | null {
+	const hit = bestHit(listing.name, needle);
+	if (hit === null) {
+		return null;
+	}
+	return {
+		match: {
+			listing,
+			group: "name",
+			ticker: pageTicker(listing),
+			byCik: false,
+			needle,
+		},
+		rank: hit.rank,
+	};
+}
+
+/**
+ * The rank of a ticker match, lowest first: 0 for a ticker equal to `needle`,
+ * else the length of the shortest ticker that starts with it.
+ */
+function tickerRank(listing: CompanyListing, needle: string): number {
+	const lengths = listing.tickers
+		.filter((ticker) => ticker.startsWith(needle))
+		.map((ticker) => (ticker === needle ? 0 : ticker.length));
+	return Math.min(...lengths);
 }
 
 /**
@@ -173,31 +203,49 @@ function matchingTicker(
 }
 
 /**
- * The rank of a name that holds `needle`, lowest first: 0 when the name starts
- * with it as a whole word, 1 when the name starts with it, 2 when a later word
- * is it, 3 when a later word starts with it, and 4 when it sits inside a word.
- * `null` when the name does not hold it.
+ * The best place of `needle` in `text`, or `null` when `text` does not hold
+ * it. Case does not count. Each place where `needle` sits gets a rank, lowest
+ * first: 0 at the start of the text as a whole word, 1 at the start of the
+ * text, 2 as a later whole word, 3 at the start of a later word, and 4 inside
+ * a word. The lowest rank wins, and the first place wins a tie. `at` is the
+ * index of the place in `text`.
  */
-function nameRank(upperName: string, needle: string): number | null {
-	const at = upperName.indexOf(needle);
-	if (at < 0) {
+export function bestHit(
+	text: string,
+	needle: string,
+): { readonly at: number; readonly rank: number } | null {
+	if (needle === "") {
 		return null;
 	}
-	const wordStart = at === 0 || !/[A-Z0-9]/.test(upperName[at - 1]);
-	const wordEnd = !/[A-Z0-9]/.test(upperName[at + needle.length] ?? "");
+	const upper = text.toUpperCase();
+	const upperNeedle = needle.toUpperCase();
+	let best: { at: number; rank: number } | null = null;
+	for (
+		let at = upper.indexOf(upperNeedle);
+		at >= 0;
+		at = upper.indexOf(upperNeedle, at + 1)
+	) {
+		const rank = placeRank(upper, at, upperNeedle.length);
+		if (best === null || rank < best.rank) {
+			best = { at, rank };
+		}
+	}
+	return best;
+}
+
+function placeRank(upper: string, at: number, length: number): number {
+	const wordEnd = !/[A-Z0-9]/.test(upper[at + length] ?? "");
 	if (at === 0) {
 		return wordEnd ? 0 : 1;
 	}
-	if (wordStart) {
+	if (!/[A-Z0-9]/.test(upper[at - 1])) {
 		return wordEnd ? 2 : 3;
 	}
 	return 4;
 }
 
 /** The matches by rank, lowest first. Equal ranks keep the order of the list. */
-function byRank(
-	ranked: { match: CompanyMatch; rank: number }[],
-): CompanyMatch[] {
+function byRank(ranked: Ranked[]): CompanyMatch[] {
 	return ranked
 		.sort((left, right) => left.rank - right.rank)
 		.map(({ match }) => match);

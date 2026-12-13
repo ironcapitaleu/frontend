@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+	bestHit,
 	type CompanyMatch,
 	companyPath,
 	MAX_MATCHES,
@@ -226,10 +227,36 @@ describe("matchCompanies", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should not match names or tickers when the query is all digits", () => {
-		const expectedResult: string[] = [];
+	it("should match a name when the query is all digits", () => {
+		const expectedResult = [threeD.cik];
 
 		const result = ciks(matchCompanies([threeD], "3"));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should not match a ticker when the query is all digits", () => {
+		const expectedResult: string[] = [];
+
+		const result = ciks(
+			matchCompanies(
+				[{ cik: "0000000009", name: "Nine Corp", tickers: ["360"] }],
+				"360",
+			),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list CIK matches before name matches when the query is all digits", () => {
+		const expectedResult = [apple.cik, "0000000010"];
+
+		const result = ciks(
+			matchCompanies(
+				[{ cik: "0000000010", name: "320193 Holdings", tickers: [] }, apple],
+				"320193",
+			),
+		);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -289,6 +316,80 @@ describe("matchCompanies", () => {
 		);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should rank a name by its best place when the query sits inside a word before it sits as a word", () => {
+		const expectedResult = ["0000000008", "0000000007"];
+
+		const result = ciks(
+			matchCompanies(
+				[
+					{ cik: "0000000007", name: "Grandvisa Corp", tickers: [] },
+					{ cik: "0000000008", name: "Pinevisa Visa Holdings", tickers: [] },
+				],
+				"visa",
+			),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list a later word that is the query before a later word that starts with it", () => {
+		const expectedResult = ["0000000003", "0000000004"];
+
+		const result = ciks(
+			matchCompanies(
+				[
+					{ cik: "0000000004", name: "First Visant", tickers: [] },
+					{ cik: "0000000003", name: "First Visa", tickers: [] },
+				],
+				"visa",
+			),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should rank a ticker match by its shortest ticker when the shown ticker is longer", () => {
+		const expectedResult = ["0000000012", "0000000011"];
+
+		const result = ciks(
+			matchCompanies(
+				[
+					{ cik: "0000000011", name: "Four Corp", tickers: ["ABCD"] },
+					{ cik: "0000000012", name: "Three Corp", tickers: ["ABCDE", "ABC"] },
+				],
+				"ab",
+			),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("bestHit", () => {
+	it("should return the place of a later whole word when an inner match comes first", () => {
+		const expectedResult = { at: 9, rank: 2 };
+
+		const result = bestHit("Pinevisa Visa Holdings", "VISA");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return the first place when two places share a rank", () => {
+		const expectedResult = { at: 3, rank: 4 };
+
+		const result = bestHit("0001001", "1");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return null when the needle is empty", () => {
+		const expectedResult = null;
+
+		const result = bestHit("Apple Inc.", "");
+
+		expect(result).toBe(expectedResult);
 	});
 });
 

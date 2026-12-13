@@ -662,8 +662,9 @@ generates each new piece with its full file set.
   name. A match on the CIK adds the CIK in mono `text-xs` on a second line.
   The row is `muted-foreground`, and only the part the query matched is
   `foreground` ink, with no underline and no bold. The ticker column shows the
-  ticker that matched, such as GOOG for "goog", and the row opens the page of
-  the company. A query of digits matches CIKs only.
+  ticker that matched, such as GOOG for "goog". A pick opens the page of the
+  company in the home search and adds the company in Side by Side. A query of
+  digits matches the start of a CIK, and a part of a name.
 - **Destructive text.** `destructive` text sits on a bare surface or on a
   tint of at most 5%, such as the focused destructive item of a menu.
   `src/index.css.test.ts` blends each tint

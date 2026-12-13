@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 
-import type { CompanyMatch, MatchGroup } from "@/lib/company/search";
+import {
+	bestHit,
+	type CompanyMatch,
+	type MatchGroup,
+} from "@/lib/company/search";
 import { cn } from "@/lib/utils";
 
 /** The label above each group of the listbox. */
@@ -16,7 +20,9 @@ const GROUP_LABEL: Record<MatchGroup, string> = {
  *
  * The field of the combobox keeps the focus and drives the options with its
  * keys, so the list takes the active index from it. The option at index `i`
- * of `matches` has the id `optionId(listId, i)`.
+ * of `matches` has the id `optionId(listId, i)`. `matches` comes sorted by
+ * group, as `matchCompanies` returns it, so the order on screen is the order
+ * of the indexes.
  */
 export function CompanyMatchList({
 	listId,
@@ -152,8 +158,8 @@ export function optionId(listId: string, index: number): string {
 }
 
 /**
- * `text` with its first part that equals `needle` in ink. Case does not count.
- * An empty or absent `needle` leaves the text as it is.
+ * `text` with the best place of `needle` in ink, as `bestHit` finds it. An
+ * empty `needle` leaves the text as it is.
  */
 function MatchedText({
 	text,
@@ -162,10 +168,11 @@ function MatchedText({
 	readonly text: string;
 	readonly needle: string;
 }): ReactNode {
-	const at = needle === "" ? -1 : text.toUpperCase().indexOf(needle);
-	if (at < 0) {
+	const hit = bestHit(text, needle);
+	if (hit === null) {
 		return text;
 	}
+	const { at } = hit;
 	return (
 		<>
 			{text.slice(0, at)}
