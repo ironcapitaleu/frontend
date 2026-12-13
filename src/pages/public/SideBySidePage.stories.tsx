@@ -146,7 +146,7 @@ export const RemoveCompany: Story = {
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(
-			await canvas.findByRole("button", { name: "Remove MICROSOFT CORP" }),
+			await canvas.findByRole("button", { name: "Remove Microsoft Corp" }),
 		);
 
 		await step("the URL keeps the free slot", async () => {
@@ -165,7 +165,7 @@ export const RemoveCompany: Story = {
 			const expectedResult = "var(--chart-3)";
 
 			const chip = canvas
-				.getByRole("button", { name: "Remove NVIDIA CORP" })
+				.getByRole("button", { name: "Remove Nvidia Corp" })
 				.closest('[data-slot="company-chip"]');
 			const result = chip?.querySelector<HTMLElement>('[aria-hidden="true"]')
 				?.style.backgroundColor;
@@ -182,7 +182,7 @@ export const SharedFocus: Story = {
 		const expectedResult = "true";
 
 		const chip = await within(canvasElement).findByRole("button", {
-			name: "NVIDIA CORP",
+			name: "Nvidia Corp",
 		});
 		const result = chip.getAttribute("aria-pressed");
 
@@ -198,7 +198,7 @@ export const ChipClick: Story = {
 		const expectedResult = "?companies=AAPL,MSFT,NVDA&focus=MSFT";
 
 		await userEvent.click(
-			await canvas.findByRole("button", { name: "MICROSOFT CORP" }),
+			await canvas.findByRole("button", { name: "Microsoft Corp" }),
 		);
 		const probe = canvas.getByRole("status", { name: "Query" });
 		await waitFor(() => {
@@ -218,10 +218,10 @@ export const LegendClick: Story = {
 		const expectedResult = "true";
 
 		await userEvent.click(
-			await canvas.findByRole("button", { name: /^NVIDIA CORP .*ended/ }),
+			await canvas.findByRole("button", { name: /^Nvidia Corp .*ended/ }),
 		);
 		const result = canvas
-			.getByRole("button", { name: "NVIDIA CORP" })
+			.getByRole("button", { name: "Nvidia Corp" })
 			.getAttribute("aria-pressed");
 
 		await expect(result).toBe(expectedResult);
@@ -273,7 +273,7 @@ export const AddToFreeSlot: Story = {
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(
-			await canvas.findByRole("button", { name: "Remove MICROSOFT CORP" }),
+			await canvas.findByRole("button", { name: "Remove Microsoft Corp" }),
 		);
 		await openSearch(canvasElement, "meta{Enter}");
 
@@ -326,7 +326,7 @@ export const AddLimits: Story = {
 			const expectedResult = "No company to add matches “AAPL”.";
 
 			await userEvent.click(
-				canvas.getByRole("button", { name: "Remove MICROSOFT CORP" }),
+				canvas.getByRole("button", { name: "Remove Microsoft Corp" }),
 			);
 			await openSearch(canvasElement, "AAPL");
 			const result = canvas.getByText(/^No company to add/).textContent;

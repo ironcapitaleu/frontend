@@ -422,6 +422,18 @@ describe("parseCompanyListings", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should write the name in title case when the list holds it in capitals", () => {
+		const file = listWith((list) => {
+			(list.columns as { name: string[] }).name[0] = "MICROSOFT CORP /WA/";
+		});
+
+		const expectedResult = "Microsoft Corp";
+
+		const result = parseCompanyListings(file)[0].name;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should list no ticker when a company has none", () => {
 		const file = listWith((list) => {
 			(list.columns as { tickers: string[][] }).tickers[0] = [];

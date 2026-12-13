@@ -206,7 +206,7 @@ export const SearchAndPreview: Story = {
 
 		const expectedResult = {
 			afterSearch: "1 of 6 companies",
-			preview: "NVIDIA CORP",
+			preview: "Nvidia Corp",
 		};
 
 		await canvas.findByText(/of \d+ companies/);
@@ -216,7 +216,7 @@ export const SearchAndPreview: Story = {
 		);
 		const afterSearch =
 			canvas.getByText(/of \d+ companies/).parentElement?.textContent;
-		await userEvent.click(canvas.getByRole("button", { name: /^NVIDIA CORP/ }));
+		await userEvent.click(canvas.getByRole("button", { name: /^Nvidia Corp/ }));
 		const dialog = await page.findByRole("dialog");
 		const result = {
 			afterSearch,
