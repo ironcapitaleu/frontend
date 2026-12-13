@@ -566,6 +566,14 @@ export const NewestPeriodInViewOnPhone: Story = {
 	},
 };
 /**
+ * The header of the last period column of `table`. It reads the DOM, since a
+ * role query skips the trend header that a phone hides in Figures.
+ */
+function lastPeriodHead(table: HTMLElement) {
+	const headers = table.querySelectorAll("thead tr:last-child th");
+	return headers[headers.length - 2] as HTMLElement;
+}
+/**
  * Play test: Apple's quarterly income statement at 1280 px with 3Y of
  * quarters. The table is wider than its card, and the newest quarter shows
  * beside the trend column, not under it.
@@ -579,7 +587,7 @@ export const NewestPeriodBesideTrend: Story = {
 		);
 		const table = statementTableOf(canvasElement);
 		const container = table.parentElement as HTMLElement;
-		const newest = table.querySelector("th[data-newest]") as HTMLElement;
+		const newest = lastPeriodHead(table);
 		const trend = within(table).getByRole("columnheader", { name: "Trend" });
 
 		const expectedResult = true;
@@ -609,7 +617,7 @@ export const FiguresReturnToNewestOnPhone: Story = {
 		await userEvent.click(group.getByRole("button", { name: "Figures" }));
 		const table = statementTableOf(canvasElement);
 		const container = table.parentElement as HTMLElement;
-		const newest = table.querySelector("th[data-newest]") as HTMLElement;
+		const newest = lastPeriodHead(table);
 
 		const expectedResult = true;
 

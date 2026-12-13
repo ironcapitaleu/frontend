@@ -222,13 +222,11 @@ export function StatementTreeCard({
 										key={column.key}
 										column={column}
 										link={link}
-										newest={column === ordered.at(-1)}
 										className={phone.period}
 									/>
 								))}
 								<TableHead
 									scope="col"
-									data-part="trend-head"
 									className={cn(phone.trend, "text-right text-xs")}
 								>
 									Trend
@@ -280,23 +278,13 @@ export function StatementTreeCard({
 }
 
 /**
- * Scrolls `container` so that the newest period shows, and returns the new
- * scroll position. From 768 px the trend column stays at the right edge, so
- * the scroll goes to the end of the table, where the newest period sits
- * beside the trend. On a phone the trend scrolls with the periods, so the
- * right edge of the newest period meets the right edge of the container.
+ * Scrolls `container` to the end of the table, where the newest period sits,
+ * and returns the new scroll position. From 768 px the newest period sits
+ * beside the trend, which stays at the right edge. On a phone in Figures the
+ * trend hides, so the newest period meets the right edge.
  */
 function scrollToNewest(container: HTMLElement): number {
-	const newest = container.querySelector("th[data-newest]");
-	const trend = container.querySelector('th[data-part="trend-head"]');
-	if (newest === null || trend === null) return container.scrollLeft;
-	if (getComputedStyle(trend).position === "sticky") {
-		container.scrollLeft = container.scrollWidth;
-	} else {
-		container.scrollLeft +=
-			newest.getBoundingClientRect().right -
-			container.getBoundingClientRect().right;
-	}
+	container.scrollLeft = container.scrollWidth;
 	return container.scrollLeft;
 }
 
@@ -403,13 +391,10 @@ export interface TableLink {
 function PeriodHead({
 	column,
 	link,
-	newest,
 	className,
 }: {
 	column: StatementColumn;
 	link: TableLink;
-	/** Marks the column that the table opens scrolled to. */
-	newest: boolean;
 	className?: string;
 }) {
 	const pointer = React.useRef("mouse");
@@ -425,7 +410,6 @@ function PeriodHead({
 	return (
 		<TableHead
 			scope="col"
-			data-newest={newest || undefined}
 			onMouseEnter={() => link.onLight(column.ttm ? null : column.key)}
 			className={cn(
 				"text-right font-monospace",
