@@ -62,7 +62,9 @@ export type PhoneShows = "figures" | "trends";
 /**
  * The classes of the columns for `shows`. From 768 px the periods and the
  * trend both show. On a phone only one fits beside the line names, and the
- * names narrow so that the trend fits in full.
+ * names narrow so that the trend fits in full. In Trends the trend cell
+ * speaks the figures that the hidden periods hold, since the trend is a
+ * picture that a screen reader skips.
  */
 function phoneColumns(shows: PhoneShows) {
 	const trends = shows === "trends";
@@ -70,6 +72,7 @@ function phoneColumns(shows: PhoneShows) {
 		name: cn(FIRST_COLUMN, trends && "max-md:min-w-48"),
 		period: trends ? "max-md:hidden" : undefined,
 		trend: cn(TREND_COLUMN, trends ? "max-md:pl-2" : "max-md:hidden"),
+		spoken: trends ? "max-md:sr-only md:hidden" : null,
 	};
 }
 
@@ -603,6 +606,11 @@ function StatementTreeRow({
 				);
 			})}
 			<TableCell className={cn(phone.trend, "pl-6")}>
+				{phone.spoken && (
+					<span className={phone.spoken}>
+						{spokenFigures(node, columns, unit)}
+					</span>
+				)}
 				<Trend
 					periods={trend.map((column) => ({
 						key: column.key,
@@ -614,6 +622,26 @@ function StatementTreeRow({
 			</TableCell>
 		</TableRow>
 	);
+}
+
+/**
+ * Each column and the figure of `node` in it, as a screen reader hears them,
+ * for example "FY2025 281.7, FY2026 331.8, TTM 346.4".
+ */
+function spokenFigures(
+	node: TreeNode,
+	columns: readonly StatementColumn[],
+	unit: TableUnit,
+): string {
+	return columns
+		.map((column) => {
+			const value = node.value(column.read);
+			if (value === null) return `${column.label} no figure`;
+			const text = cellText(node.kind, value, unit);
+			const spoken = text.endsWith(")") ? `minus ${text.slice(1, -1)}` : text;
+			return `${column.label} ${spoken}`;
+		})
+		.join(", ");
 }
 
 /**

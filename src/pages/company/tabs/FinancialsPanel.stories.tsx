@@ -730,6 +730,32 @@ export const TrendsOnPhone: Story = {
 };
 
 /**
+ * Play test: Apple's income statement at 390 px. In Trends the periods hide
+ * and the trend is a picture, so the trend cell of a row speaks each shown
+ * period and its figure to a screen reader.
+ */
+export const TrendsSpeakFiguresOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(incomeShowsSwitch(canvasElement)).getByRole("button", {
+				name: "Trends",
+			}),
+		);
+		const row = incomeTable(canvasElement)
+			.getByRole("rowheader", { name: "Total revenue" })
+			.closest("tr") as HTMLElement;
+		const trendCell = row.querySelector("td:last-child") as HTMLElement;
+
+		const expectedResult = /^FY\d{4} [\d.]+, FY\d{4} [\d.]+/;
+
+		const result = trendCell.textContent;
+
+		await expect(result).toMatch(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's income statement at 390 px. After "Trends", the
  * choice holds when the reader moves to the cash flow statement.
  */
