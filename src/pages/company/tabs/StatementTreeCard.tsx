@@ -429,6 +429,7 @@ function StatementTreeRow({
 				node.kind === "key" && "border-t border-t-foreground",
 				muted && "text-muted-foreground",
 				strong && "font-medium",
+				node.kind === "freeCashFlow" && "font-semibold",
 			)}
 		>
 			<TableHead
@@ -438,7 +439,7 @@ function StatementTreeRow({
 					FIRST_COLUMN,
 					"font-normal",
 					strong && "font-medium",
-					node.kind === "freeCashFlow" && "text-primary",
+					node.kind === "freeCashFlow" && "font-semibold",
 				)}
 			>
 				<span

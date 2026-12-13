@@ -172,6 +172,28 @@ export const PressedStatementStays: Story = {
 	},
 };
 
+/**
+ * Play test: in Apple's cash flow statement, the free cash flow row of card
+ * 2.1 reads in semibold, a step above the medium weight of a subtotal.
+ */
+export const FreeCashFlowSemibold: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		const table = canvas.getByRole("region", { name: "2.1 Cash Flow" });
+		const row = await within(table).findByRole("rowheader", {
+			name: "Free cash flow",
+		});
+
+		const expectedResult = "600";
+
+		const result = getComputedStyle(row).fontWeight;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: Apple's income statement by fiscal year at 1280 px, in the light theme. */
 export const IncomeAnnual = statementStory(
 	"income",
