@@ -75,6 +75,19 @@ export function scopeOf(query: string): ScopedQuery {
 }
 
 /**
+ * `query` with its prefix set to the one of `scope`, so a chip of the search
+ * footer does what typing the prefix does. The scope `any` drops the prefix.
+ * The text of the query stays.
+ */
+export function withScope(query: string, scope: SearchScope): string {
+	const { text } = scopeOf(query);
+	const prefix = Object.keys(SCOPE_PREFIXES).find(
+		(key) => SCOPE_PREFIXES[key] === scope,
+	);
+	return prefix === undefined ? text : `${prefix} ${text}`;
+}
+
+/**
  * Finds the companies of `listings` that `query` names, for a company search.
  *
  * A prefix of {@link SCOPE_PREFIXES} limits the search to one field:

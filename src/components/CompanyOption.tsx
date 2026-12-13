@@ -1,4 +1,10 @@
-import { Fragment, type ReactNode } from "react";
+import {
+	Fragment,
+	type MouseEvent,
+	type ReactNode,
+	useId,
+	useState,
+} from "react";
 
 import {
 	bestHit,
@@ -6,7 +12,9 @@ import {
 	type FieldScope,
 	type MatchGroup,
 	SCOPE_PREFIXES,
+	type SearchScope,
 	scopeOf,
+	withScope,
 } from "@/lib/company/search";
 import { cn } from "@/lib/utils";
 
@@ -155,54 +163,123 @@ export function CompanyOption({
 	);
 }
 
-/** What the footer says while a prefix limits the search to one field. */
+/** What the footer tells a screen reader while a prefix limits the search to one field. */
 const SCOPE_LINE: Record<FieldScope, string> = {
 	ticker: "Searching tickers only.",
 	cik: "Searching CIKs only.",
 	name: "Searching names only.",
 };
 
+/** The chips of the footer, in their order on screen. */
+const SCOPE_CHIPS: readonly { scope: SearchScope; label: string }[] = [
+	{ scope: "any", label: "All" },
+	{ scope: "ticker", label: "Tickers" },
+	{ scope: "cik", label: "CIKs" },
+	{ scope: "name", label: "Names" },
+];
+
+/** What each prefix of `SCOPE_PREFIXES` searches, as the legend of the footer says it. */
+const PREFIX_MEANING: Record<FieldScope, string> = {
+	ticker: "Tickers only, such as ticker: goog",
+	cik: "CIK numbers only, such as cik: 320193",
+	name: "Company names only, such as name: apple",
+};
+
 /**
- * The footer of a company search panel. Without a prefix in `query`, it names
- * the prefixes of `SCOPE_PREFIXES` that limit the search to one field. With
- * one, it names that field. It is a polite live region, so a screen reader
- * reads the change of scope. The field of the search points at it by `id`
- * with `aria-describedby`.
+ * Keeps the focus in the search field when a button of the footer is pressed,
+ * so the panel stays open and the next key types into the field.
+ */
+const keepFocus = (event: MouseEvent) => event.preventDefault();
+
+/**
+ * The footer of a company search panel: a row of chips, "All", "Tickers",
+ * "CIKs", and "Names", and a "?" that opens a legend of the prefixes. A chip
+ * writes its prefix into the query through `onQueryChange`, as typing it
+ * does, and a typed prefix presses its chip. "All" drops the prefix.
+ *
+ * The buttons keep the focus in the field and stay out of the tab order. A
+ * keyboard user types the prefix instead, and the description says how. The
+ * description is a polite live region with `id`, so a screen reader reads the
+ * change of scope. The field points at it with `aria-describedby`.
  */
 export function CompanySearchHint({
 	id,
 	query,
+	onQueryChange,
 }: {
 	readonly id: string;
 	readonly query: string;
+	readonly onQueryChange: (query: string) => void;
 }) {
 	const { scope } = scopeOf(query);
+	const [legendOpen, setLegendOpen] = useState(false);
+	const legendId = useId();
 	const prefixes = Object.keys(SCOPE_PREFIXES);
 	return (
-		<p
-			id={id}
-			aria-live="polite"
-			className="max-w-none border-t border-border px-4 py-2 text-xs text-muted-foreground"
-		>
-			{scope === "any" ? (
-				<>
-					Narrow with{" "}
-					{prefixes.map((prefix, index) => (
-						<Fragment key={prefix}>
-							{index === 0
-								? null
-								: index === prefixes.length - 1
-									? ", or "
-									: ", "}
-							<kbd className="font-monospace">{prefix}</kbd>
-						</Fragment>
-					))}
-					.
-				</>
-			) : (
-				SCOPE_LINE[scope]
-			)}
-		</p>
+		<div className="border-t border-border text-xs text-muted-foreground">
+			<p id={id} aria-live="polite" className="sr-only">
+				{scope === "any"
+					? `Start with ${prefixes.join(", ")} to search one field.`
+					: SCOPE_LINE[scope]}
+			</p>
+			<div className="flex flex-wrap items-center gap-1 px-4 py-2">
+				<span className="mr-1">Search in</span>
+				{SCOPE_CHIPS.map((chip) => (
+					<button
+						key={chip.scope}
+						type="button"
+						tabIndex={-1}
+						aria-pressed={chip.scope === scope}
+						onMouseDown={keepFocus}
+						onClick={() => onQueryChange(withScope(query, chip.scope))}
+						className={cn(
+							"btn-tactile rounded-full border border-border px-2 py-1 hover:text-foreground",
+							chip.scope === scope &&
+								"border-foreground/45 bg-accent text-foreground",
+						)}
+					>
+						{chip.label}
+					</button>
+				))}
+				<button
+					type="button"
+					tabIndex={-1}
+					aria-label="What the prefixes do"
+					aria-expanded={legendOpen}
+					aria-controls={legendId}
+					onMouseDown={keepFocus}
+					onClick={() => setLegendOpen((open) => !open)}
+					className={cn(
+						"btn-tactile ml-auto grid size-5 place-items-center rounded-full border border-muted-foreground/60 hover:text-foreground",
+						legendOpen && "border-foreground text-foreground",
+					)}
+				>
+					?
+				</button>
+			</div>
+			<div
+				id={legendId}
+				className={cn(
+					"grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none",
+					legendOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+				)}
+			>
+				<div className="overflow-hidden">
+					<dl className="grid grid-cols-[4.5rem_1fr] items-center gap-y-1.5 border-t border-border px-4 py-2.5">
+						{Object.entries(SCOPE_PREFIXES).map(([prefix, field]) => (
+							<Fragment key={prefix}>
+								<dt>
+									<kbd className="rounded border border-border bg-accent px-1 font-monospace text-foreground">
+										{prefix}
+									</kbd>
+								</dt>
+								<dd>{PREFIX_MEANING[field]}</dd>
+							</Fragment>
+						))}
+					</dl>
+				</div>
+			</div>
+		</div>
 	);
 }
 

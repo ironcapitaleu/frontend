@@ -55,6 +55,17 @@ describe("CompanySearch", () => {
 		expect(result).toHaveAccessibleDescription(expectedResult);
 	});
 
+	it("should write the prefix of a chip into the field when the chip is clicked", async () => {
+		await typeInto("apple");
+		await userEvent.click(screen.getByRole("button", { name: "Names" }));
+
+		const expectedResult = "name: apple";
+
+		const result = screen.getByRole("combobox");
+
+		expect(result).toHaveValue(expectedResult);
+	});
+
 	it("should leave out a chosen company when its name matches", async () => {
 		await typeInto("a", { chosen: ["AAPL"] });
 

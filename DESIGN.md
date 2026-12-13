@@ -665,9 +665,12 @@ generates each new piece with its full file set.
   ticker that matched, such as GOOG for "goog". A pick opens the page of the
   company in the home search and adds the company in Side by Side. A query of
   digits matches the start of a CIK, and a part of a name. A footer under a
-  hairline names the prefixes `ticker:`, `cik:`, and `name:`, each of which
-  limits the search to one field. While a prefix is set, the footer names its
-  field.
+  hairline holds the chips "All", "Tickers", "CIKs", and "Names", after a
+  plain "Search in". A chip writes its prefix, `ticker:`, `cik:`, or `name:`,
+  into the field, and a typed prefix presses its chip, so a person learns the
+  prefix by using the chip. A pressed chip takes `foreground` ink on `accent`.
+  A "?" at the end of the row opens a legend of the prefixes, one example
+  each, through the `grid-template-rows` transition.
 - **Destructive text.** `destructive` text sits on a bare surface or on a
   tint of at most 5%, such as the focused destructive item of a menu.
   `src/index.css.test.ts` blends each tint

@@ -20,7 +20,8 @@ const LABEL = "Add a company by name or ticker";
  *
  * The field is a combobox. Below it, a panel lists up to eight matches in the
  * groups of `CompanyMatchList`, or a no-match line, above a footer. The footer
- * names the search prefixes, or the field that a prefix limits the search to.
+ * holds the chips and the legend of `CompanySearchHint`, which limit the
+ * search to one field.
  * The matches leave out the companies of `chosen` and the companies whose first
  * ticker is missing or not valid, because the URL holds the first ticker. A row
  * shows the ticker that matched, and a pick adds the company by its first
@@ -67,6 +68,12 @@ export function CompanySearch({
 	// A bare prefix such as `cik:` has not searched yet, so it shows no no-match line.
 	const searched = scopeOf(query).text !== "";
 
+	/** Sets the query from the field or a chip. */
+	const changeQuery = (value: string) => {
+		setQuery(value);
+		setActiveIndex(-1);
+	};
+
 	const pick = (listing: CompanyListing) => {
 		setQuery("");
 		setActiveIndex(-1);
@@ -112,10 +119,7 @@ export function CompanySearch({
 				autoComplete="off"
 				autoFocus={autoFocus}
 				value={query}
-				onChange={(event) => {
-					setQuery(event.target.value);
-					setActiveIndex(-1);
-				}}
+				onChange={(event) => changeQuery(event.target.value)}
 				onKeyDown={onKeyDown}
 				onBlur={onBlur}
 			/>
@@ -140,7 +144,13 @@ export function CompanySearch({
 						No company to add matches “{query.trim()}”.
 					</p>
 				) : null}
-				{panelShown ? <CompanySearchHint id={hintId} query={query} /> : null}
+				{panelShown ? (
+					<CompanySearchHint
+						id={hintId}
+						query={query}
+						onQueryChange={changeQuery}
+					/>
+				) : null}
 			</div>
 		</div>
 	);
