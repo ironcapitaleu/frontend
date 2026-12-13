@@ -173,6 +173,7 @@ const SCOPE_LINE: Record<FieldScope, string> = {
 /**
  * What each field of a prefix holds, as the footer names it: the legend line,
  * the line that asks for the text after a bare prefix, and the example value.
+ * The order of the keys sets the order of the field chips.
  */
 const FIELD_WORDS: Record<
 	FieldScope,
