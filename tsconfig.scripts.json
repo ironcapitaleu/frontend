@@ -4,6 +4,6 @@
 		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.scripts.tsbuildinfo",
 		"types": ["node"]
 	},
-	"include": ["scripts/export-emails.tsx", "src/emails"],
+	"include": ["scripts/export-emails.tsx", "scripts/export-signature.tsx", "src/emails"],
 	"exclude": ["src/emails/**/*.stories.tsx", "src/emails/**/*.test.tsx"]
 }

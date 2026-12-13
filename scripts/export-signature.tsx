@@ -1,0 +1,22 @@
+// Writes the Gmail signature of one person as an HTML page.
+//
+// Run `npm run emails:signature -- "Jane Doe" "Co-founder"`. Open the page in a
+// browser, select all, copy, and paste the copy into Gmail, Settings, General,
+// Signature. Gmail loads the mark from https://arkadic.com/email/mark.png.
+
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { renderEmailSignature } from "../src/emails/EmailSignature";
+
+const [name, role, outputDir = "emails-dist"] = process.argv.slice(2);
+
+if (!name || !role) {
+	console.error('Usage: npm run emails:signature -- "<name>" "<role>" [dir]');
+	process.exit(1);
+}
+
+mkdirSync(outputDir, { recursive: true });
+const path = join(outputDir, "signature.html");
+writeFileSync(path, await renderEmailSignature({ name, role }));
+console.log(path);

@@ -29,7 +29,8 @@ export const EMAIL_COLORS = {
 
 const SERIF = "'Playfair Display', Georgia, 'Times New Roman', serif";
 const MONO = "'Roboto Mono', Menlo, Consolas, 'Courier New', monospace";
-const SANS =
+/** The sans-serif stack of the emails: Inter where it is installed, else the system face. */
+export const EMAIL_SANS =
 	"Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 /** The props of {@link EmailFrame}. */
@@ -83,7 +84,7 @@ export const EmailFrame = ({
 				backgroundColor: EMAIL_COLORS.page,
 				margin: 0,
 				padding: "28px 12px",
-				fontFamily: SANS,
+				fontFamily: EMAIL_SANS,
 				color: EMAIL_COLORS.ink,
 			}}
 		>
