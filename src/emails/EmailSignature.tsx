@@ -5,7 +5,10 @@ import { render } from "@react-email/render";
 import { PRODUCTION_ASSET_ORIGIN } from "./authEmails";
 import { EMAIL_COLORS, EMAIL_SANS } from "./EmailFrame";
 
-/** The size of the stone mark in the signature, in CSS pixels. The PNG holds three times as many. */
+/**
+ * The size of the stone mark in the signature, in CSS pixels. The PNG holds three times as
+ * many. Run `npm run emails:mark` after a change, so the PNG keeps the size.
+ */
 export const EMAIL_MARK_SIZE = { width: 44, height: 37 } as const;
 
 /** The props of {@link EmailSignature}. */

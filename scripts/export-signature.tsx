@@ -2,7 +2,8 @@
 //
 // Run `npm run emails:signature -- "Jane Doe" "Co-founder"`. Open the page in a
 // browser, select all, copy, and paste the copy into Gmail, Settings, General,
-// Signature. Gmail loads the mark from https://arkadic.com/email/mark.png.
+// Signature. Gmail loads the mark from https://arkadic.com/email/mark-stone.png,
+// so paste a signature only after a release to `main` serves that file.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

@@ -500,7 +500,7 @@ Email apps do not show SVG or gradients, so the logo and the mark are PNG files 
 writes the HTML for the Supabase dashboard. [ADR 0030](docs/adr/0030-react-email-for-auth-emails.md)
 records why the emails use React Email.
 
-The Gmail signature, `EmailSignature` in `src/emails/`, sets the stone mark (44 px wide), a 1 px
+The Gmail signature, `EmailSignature` in `src/emails/`, sets the stone mark (44px wide), a 1px
 rule, and two lines: the name in ink at 14px semibold, and the role with the company name in
 muted text at 12px. Gmail recolors text in a dark inbox but never a picture, so only the mark
 needs a color that holds on both. `npm run emails:mark` draws `public/email/mark-stone.png`, and
