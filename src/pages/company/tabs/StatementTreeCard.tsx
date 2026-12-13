@@ -255,7 +255,7 @@ function SpanChips({
 	);
 }
 
-const STRONG_KINDS = new Set(["subtotal", "key", "freeCashFlow"]);
+const STRONG_KINDS = new Set(["subtotal", "key"]);
 
 /**
  * The room of a closing parenthesis after a figure that is not below zero, so

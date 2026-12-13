@@ -173,8 +173,9 @@ export const PressedStatementStays: Story = {
 };
 
 /**
- * Play test: in Apple's cash flow statement, the free cash flow row of card
- * 2.1 reads in semibold, a step above the medium weight of a subtotal.
+ * Play test: in Apple's cash flow statement, the free cash flow row header
+ * and figures of card 2.1 read in semibold, a step above the medium weight
+ * of a subtotal.
  */
 export const FreeCashFlowSemibold: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
@@ -182,15 +183,18 @@ export const FreeCashFlowSemibold: Story = {
 		const canvas = within(canvasElement);
 		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
 		const table = canvas.getByRole("region", { name: "2.1 Cash Flow" });
-		const row = await within(table).findByRole("rowheader", {
+		const header = await within(table).findByRole("rowheader", {
 			name: "Free cash flow",
 		});
+		const figure = header.closest("tr")?.querySelector("td") ?? header;
 
-		const expectedResult = "600";
+		const expectedResult = ["600", "600"];
 
-		const result = getComputedStyle(row).fontWeight;
+		const result = [header, figure].map(
+			(element) => getComputedStyle(element).fontWeight,
+		);
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
