@@ -66,6 +66,20 @@ describe("CompanySearch", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should show Berkshire Hathaway when the example of the placeholder is searched", async () => {
+		const user = userEvent.setup();
+		render(<CompanySearch />);
+
+		const expectedResult = "Berkshire Hathaway Inc.";
+
+		await user.type(searchField(), "brk-b");
+		await user.click(searchButton());
+		const result = (await screen.findByText("Berkshire Hathaway Inc."))
+			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should show the no-results message when the query matches no company", async () => {
 		const user = userEvent.setup();
 		render(<CompanySearch companies={fakeCompanySearchResults} />);

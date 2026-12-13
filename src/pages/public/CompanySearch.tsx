@@ -29,6 +29,18 @@ export interface CompanyResult {
 
 const SAMPLE_COMPANIES: readonly CompanyResult[] = [
 	{
+		symbol: "BRK-B",
+		name: "Berkshire Hathaway Inc.",
+		description:
+			"Berkshire Hathaway Inc. owns businesses in insurance, freight rail, energy, manufacturing, and retail.",
+		sector: "Financial Services",
+		industry: "Insurance - Diversified",
+		marketCap: 1000000000000,
+		founded: 1839,
+		headquarters: "Omaha, Nebraska",
+		website: "https://www.berkshirehathaway.com",
+	},
+	{
 		symbol: "AAPL",
 		name: "Apple Inc.",
 		description:
