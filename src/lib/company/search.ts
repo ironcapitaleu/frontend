@@ -93,9 +93,9 @@ export function scopeOf(query: string): ScopedQuery {
  * start of the name, then a later word that is it or starts with it, then the
  * inside of a word. Equal ranks keep the order of the list. A company appears
  * once. The result holds at most `limit` matches, and none for an empty query.
- * Without a prefix, the CIK matches of a query of digits leave up to three places for name
- * matches, so a name such as `180 Degree Capital` shows even when many CIKs
- * start with the digits.
+ * Without a prefix, the CIK matches of a query of digits leave up to three
+ * places for name matches, so a name such as `180 Degree Capital` shows even
+ * when many CIKs start with the digits.
  */
 export function matchCompanies(
 	listings: readonly CompanyListing[],
@@ -121,11 +121,16 @@ export function matchCompanies(
 			}).slice(0, limit);
 		case "cik":
 			return digits
-				? matchByCikOrName(listings, text, false).byCik.slice(0, limit)
+				? matchByCikOrName(listings, text, { names: false }).byCik.slice(
+						0,
+						limit,
+					)
 				: [];
 		case "any":
 			if (digits) {
-				const { byCik, byName } = matchByCikOrName(listings, text, true);
+				const { byCik, byName } = matchByCikOrName(listings, text, {
+					names: true,
+				});
 				const nameCount = Math.min(byName.length, NAME_ROOM, limit);
 				return [...byCik.slice(0, limit - nameCount), ...byName].slice(
 					0,
@@ -161,7 +166,7 @@ function pageSymbol(listing: CompanyListing): string {
 function matchByCikOrName(
 	listings: readonly CompanyListing[],
 	digits: string,
-	names: boolean,
+	fields: { readonly names: boolean },
 ): { byCik: CompanyMatch[]; byName: CompanyMatch[] } {
 	const needle = withoutLeadingZeros(digits);
 	const byCik: Ranked[] = [];
@@ -179,7 +184,7 @@ function matchByCikOrName(
 				},
 				rank: cik === needle ? 0 : 1,
 			});
-		} else if (names) {
+		} else if (fields.names) {
 			const name = nameMatch(listing, digits);
 			if (name !== null) byName.push(name);
 		}
