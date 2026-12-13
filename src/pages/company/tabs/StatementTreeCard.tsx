@@ -689,7 +689,8 @@ const TREND_FADED = 0.4;
  * so its bar takes no click and stays `chart-1`, and the pointer on it lights
  * no period. A screen reader skips the trend, and the keyboard skips it too,
  * since the period headers pin the same periods. On a phone in Trends the
- * headers hide, and Figures brings them back.
+ * headers hide, and Figures brings them back. There the trend cell speaks
+ * the figures of the row instead.
  */
 function Trend({
 	periods,
