@@ -196,8 +196,12 @@ const SCOPE_CHIPS: readonly { scope: SearchScope; label: string }[] = [
 const CODE =
 	"rounded border border-border bg-accent px-1 font-monospace text-foreground";
 
-/** The look of a pressed chip, and of the "?" while its legend is open. */
-const PRESSED = "border-foreground/45 bg-accent text-foreground";
+/**
+ * The look of a pressed chip, and of the "?" while its legend is open. Dark
+ * fills with ink, because `accent` there is close to the panel.
+ */
+const PRESSED =
+	"border-foreground/45 bg-accent text-foreground dark:bg-foreground/12";
 
 /**
  * Grows the hit area of a chip to 44 px in height without a larger pill. The

@@ -674,7 +674,8 @@ generates each new piece with its full file set.
   hairline holds the chips "All", "Tickers", "CIKs", and "Names", after a
   plain "Search in". A chip writes its prefix, `ticker:`, `cik:`, or `name:`,
   into the field with no space after the colon, and a typed prefix presses its chip, so a person learns the
-  prefix by using the chip. A pressed chip takes `foreground` ink on `accent`.
+  prefix by using the chip. A pressed chip takes `foreground` ink on `accent` in light, and on
+  `foreground` at 12% in dark, where `accent` is close to the panel.
   A "?" at the end of the row opens a legend of the prefixes, one example
   each, through the `grid-template-rows` transition. The open "?" takes the
   look of a pressed chip. A bare prefix, such as
