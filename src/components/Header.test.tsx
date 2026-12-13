@@ -57,4 +57,84 @@ describe("Header", () => {
 
 		expect(result).toHaveAccessibleName(expectedResult);
 	});
+
+	it("should close the mobile menu when the reader taps outside it", async () => {
+		render(
+			<>
+				<Header />
+				<p>Page</p>
+			</>,
+		);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Open menu" }));
+
+		const expectedResult = "false";
+
+		await user.click(screen.getByText("Page"));
+		const result = screen
+			.getByRole("button", { name: "Open menu" })
+			.getAttribute("aria-expanded");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the mobile menu open when a tap inside it removes its own target", async () => {
+		render(<Header />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Open menu" }));
+		// The hamburger icon swaps from the menu glyph to the X during the tap
+		// that opens the menu, so the target of that click leaves the page
+		// before the click reaches the document.
+		const glyph = document.createElement("span");
+		glyph.textContent = "Glyph";
+		screen.getByRole("banner").append(glyph);
+		glyph.addEventListener("click", () => glyph.remove());
+
+		const expectedResult = "true";
+
+		await user.click(glyph);
+		const result = screen
+			.getByRole("button", { name: "Close menu" })
+			.getAttribute("aria-expanded");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the mobile menu open when the reader taps inside it", async () => {
+		render(<Header />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Open menu" }));
+
+		const expectedResult = "true";
+
+		await user.click(screen.getByText("Theme"));
+		const result = screen
+			.getByRole("button", { name: "Close menu" })
+			.getAttribute("aria-expanded");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the mobile menu open when the reader picks a theme", async () => {
+		render(<Header />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Open menu" }));
+		const mobileMenu = screen.getByRole("navigation", {
+			name: "Mobile navigation",
+		});
+		await user.click(
+			within(mobileMenu).getByRole("button", { name: /theme/i }),
+		);
+
+		const expectedResult = "true";
+
+		await user.click(
+			await screen.findByRole("menuitemradio", { name: /dark/i }),
+		);
+		const result = screen
+			.getByRole("button", { name: "Close menu" })
+			.getAttribute("aria-expanded");
+
+		expect(result).toBe(expectedResult);
+	});
 });
