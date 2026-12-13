@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12) |
+| Status | Accepted by the project lead on 2026-12-12 ([STA-830 comment `4eefb740`](https://linear.app/state-machine/issue/STA-830#comment-4eefb740), accessed 2026-12-12). Amendment 1: accepted by the project lead on 2026-12-13 ([ironcapitaleu/frontend#514](https://github.com/ironcapitaleu/frontend/pull/514), accessed 2026-12-13) |
 | Date | 2026-12-12 |
 | Deciders | The project lead |
 | Ticket | ([STA-830](https://linear.app/state-machine/issue/STA-830/design-brand-foundation-designmd-adr-and-champagne-tokens), accessed 2026-12-12) |
@@ -25,6 +25,28 @@ Terms:
    the operating system prefers.
 2. **Light and system stay available.** A stored choice wins over the default.
 3. **The theme menu lists dark first,** then light, then system.
+
+## Amendment 1: Dark Stays the Default Without the Metal Mark
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-13 |
+| Ticket | None. The project lead chose it in a chat with the agent that wrote [ironcapitaleu/frontend#514](https://github.com/ironcapitaleu/frontend/pull/514) (accessed 2026-12-13) |
+
+**Reason.** The context above rests in part on the champagne metal mark, which "reads best on
+black". [ADR 0028](./0028-apex-brand-mark.md), Amendment 1, made the mark flat ink, drawn in the
+text color of each theme. It reads the same on both themes, so that reason no longer holds.
+
+**Decision.**
+
+1. **Dark stays the default theme.** Parts 1 to 3 of the decision stand.
+2. **The look of the mark is no reason for the default any more.** The lead keeps dark as the
+   first look of the product.
+
+**Options.** Asked on 2026-12-13: keep dark as the default, follow the operating system again in a
+new ADR, or leave this ADR as it is. The lead chose to keep dark as the default.
+
+**Consequences.** No change to the code. A first visit with no stored choice still sees dark.
 
 ## Options Considered
 

@@ -46,7 +46,7 @@ const calendarClassNames = {
 	day_button:
 		"hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-ring/50 inline-flex size-8 items-center justify-center rounded-md font-normal transition-colors outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50",
 	selected:
-		"[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary/90 [&>button]:hover:text-primary-foreground",
+		"[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary/90 [&>button]:hover:text-primary-foreground [&>button]:focus-visible:ring-0 [&>button]:focus-visible:outline-2 [&>button]:focus-visible:outline-offset-2 [&>button]:focus-visible:outline-solid [&>button]:focus-visible:outline-ring",
 	today: "[&>button]:border-accent-foreground/40 [&>button]:border",
 	outside: "text-muted-foreground opacity-50",
 	disabled: "text-muted-foreground opacity-50",

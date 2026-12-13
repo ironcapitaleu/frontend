@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 
 import { Label } from "../label";
 import { Switch } from ".";
@@ -51,6 +52,18 @@ export const Default: Story = {
 			<Label htmlFor="live-prices">Live prices</Label>
 		</div>
 	),
+	play: async ({ canvasElement }) => {
+		const control = within(canvasElement).getByRole("switch");
+
+		const expectedResult = true;
+
+		// The test browser matches no :focus-visible after a script focus, so
+		// the story checks the class that sets the clear gap. It does not prove
+		// that the class wins in the cascade.
+		const result = control.classList.contains("focus-visible:outline-offset-2");
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /**

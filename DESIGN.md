@@ -202,15 +202,13 @@ Two scales coexist as tokens:
 
 ## 3. Color
 
-The palette is **Broadsheet**: warm ink on ivory paper, like a fine financial
-paper, with **one champagne accent** used as a spark. The paper and the ink make
-the product feel timeless and trustworthy. The accent makes it feel alive.
-Restraint keeps the accent meaningful: the less often it appears, the more it
-says. The dark theme is neutral near-black with no tint, and a lighter
-champagne accent. The [design canvas](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU)
-shows the palette on a company page tab, the screener, and the comparison page,
-in both themes. [ADR 0002](./docs/adr/0002-broadsheet-palette.md) records why
-this palette won.
+The palette is **Broadsheet**: warm black ink on a near-neutral warm paper,
+like a fine financial paper. **The accent is the ink itself.** A primary action
+is a solid block of ink, the way the brand mark is (§1, "The brand mark"). The paper and the ink
+make the product feel timeless and trustworthy. Motion and the data colors make
+it feel alive. The dark theme is neutral near-black with no tint, and its
+accent is the off-white ink. [ADR 0002](./docs/adr/0002-broadsheet-palette.md) records why this palette
+won, and its Amendment 4 why the accent is ink.
 
 Colors are CSS custom properties in `oklch()`, exposed to Tailwind as
 `--color-*` theme tokens. **Always style with the semantic tokens**
@@ -220,18 +218,19 @@ so that light and dark theming keeps working.
 
 | Semantic token | Light | Dark | Role |
 | -------------- | ----- | ---- | ---- |
-| `background` | ivory paper | near-black | Page surface. |
+| `background` | near-neutral warm paper | near-black | Page surface. |
 | `foreground` | warm black | off-white | Primary ink, and the ink of rules (§4). |
 | `card` | same as `background` | same as `background` | Sections sit on the page, so a card has no fill of its own. |
 | `popover` | a step toward white | a step toward grey | Floating surfaces: popovers, sheets, dialogs. |
-| `primary` | deep champagne (hue ≈ 76) | champagne (hue ≈ 81) | The accent. Primary actions, the active tab, focus rings, the selected row mark. [ADR 0002, Amendment 3](./docs/adr/0002-broadsheet-palette.md) records why. |
-| `secondary` / `muted` | warm grey-ivory | dark grey | Quiet fills: inactive tracks, skeletons. |
+| `primary` | the ink of `foreground` | the ink of `foreground` | The accent. Primary actions, the active tab, focus rings, the selected row mark. [ADR 0002, Amendment 4](./docs/adr/0002-broadsheet-palette.md) records why. |
+| `secondary` / `muted` | a step darker than the paper | dark grey | Quiet fills: inactive tracks, skeletons. |
 | `stripe` | a step darker than `muted` | same as `muted` | Every second body row of a table. |
 | `muted-foreground` | warm grey | mid grey | Secondary text. Reaches 4.5:1 on `background`, `muted`, `stripe`, and `accent`. |
 | `accent` | a step darker than `stripe` | a step lighter than `muted` | Hover fills and the selected table row. |
 | `destructive` | red | red | Errors and dangerous actions. |
 | `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
-| `border` / `input` / `ring` | warm hairline | dark hairline | Hairlines, field borders, focus rings. `ring` is the accent. |
+| `border` / `input` | warm hairline | dark hairline | Hairlines and field borders. |
+| `ring` | the ink of `foreground` | the ink of `foreground` | Focus rings. |
 | `chart-1` … `chart-5` | navy, teal, ochre, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
 | `sidebar-*` | | | Sidebar variants of the tokens above. |
 | `search-ring` / `search-flow-1` … `search-flow-3` | warm mid grey, with a flow of warm greys | neutral mid grey, with a flow of neutral greys | The `SearchBar` ring at rest and its flow on focus (§5). Every stop reaches 3:1 on the page. Never for other UI. |
@@ -473,8 +472,8 @@ card then fades the other series in every card.
   then system. [ADR 0029](./docs/adr/0029-dark-default-theme.md) records why.
 - The dark theme is chosen, not inverted. Its chart colors keep the light hues
   and order, stepped for the dark page.
-- The palette is **low-chroma and restrained**. The accent marks emphasis,
-  never decoration.
+- The palette is **low-chroma and restrained**. Ink marks emphasis, and the
+  chart colors name data. Neither is decoration.
 
 ---
 
@@ -487,7 +486,7 @@ brand colors:
 - A black band (`#0D0D0D`) with the white logo: the mark beside the name Arkadic.
 - A white body with a Playfair title at 26px, Inter text at 14px, and a note at 12px.
 - The 6-digit sign-in code in a monospace face at 30px, on a field of the page color.
-- One ink button (`#1C1914`) with white text, at a contrast above 4.5:1.
+- One ink button (`#181613`) with white text, at a contrast above 4.5:1.
 - A footer at 11px, signed with the small ink mark.
 
 Email apps do not show SVG or gradients, so the logo and the mark are PNG files in
@@ -626,18 +625,23 @@ generates each new piece with its full file set.
   `foreground` ink, `outline` in the `border` hairline, and `ghost` shows no
   frame until hover. Hover takes the `accent` fill. `destructive` is outlined
   in `destructive`, and hover darkens the outline. `inverted` fills with ink
-  for the actions §7 names. Buttons that act on the page carry
+  for the actions §7 names. A control filled with ink, such as `default`,
+  `inverted`, a switch, a toggle, a filter chip, or the picked day of a date
+  picker, draws its focus as a 2 px
+  outline with a clear 2 px gap, so the ring reads apart from the fill on
+  any surface. Buttons that act on the page carry
   `.btn-tactile`.
 - **Presets and filter chips.** Outlined in `muted-foreground` at the
   `rounded-lg` radius, with no fill. The active preset and a pressed `FilterChipToggle`
-  are inverted (`bg-foreground text-background`), not accented. A removable
+  are inverted (`bg-foreground text-background`). A removable
   chip carries its swatch when it names a series.
-- **Selection is ink, the action is `primary`.** A control that picks one
-  of a set shows the picked item inverted (`bg-foreground text-background`):
+- **Selection and the primary action are both ink.** A control that picks
+  one of a set shows the picked item inverted (`bg-foreground text-background`):
   presets, a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
   group frames each item in the `input` hairline, and in ink when on.
-  `primary` marks only the primary action, the active tab, focus, the
-  selected row mark, and an on switch.
+  `primary` marks the primary action, the active tab, focus, the selected row
+  mark, and an on switch. The role and the shape tell the two apart: a
+  selection sits in a row of its peers, and the primary action stands alone.
   [ADR 0003, Amendment 2](./docs/adr/0003-broadsheet-composition.md)
   records why.
 - **Switches.** On is `primary`, the off track is `input`. A switch takes
@@ -740,7 +744,7 @@ The page has these regions, from top to bottom:
 1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy
    with the `as_of` date of the file, and the `SearchBar`.
 2. **Presets.** One row of preset buttons. The active preset is inverted
-   (`bg-foreground text-background`), not accented.
+   (`bg-foreground text-background`).
 3. **Filter rail and results.** On a desktop (1024 px and wider), a 256 px
    filter rail sits left of the results. Below 1024 px, the rail moves into a
    sheet behind a "Filters" button.
@@ -880,10 +884,9 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 
 ### Rules for the screener
 
-- **The accent appears in three places.** The selected part of each filter
-  histogram uses `primary`. The selected row carries a thin `primary` mark.
-  The latest bar of the preview's revenue chart uses `primary`. Nothing else
-  on the page is accented.
+- **The accent is the ink, in three places.** The selected part of each filter
+  histogram, the thin mark on the selected row, and the latest bar of the
+  preview's revenue chart use `primary`.
 - **Numbers are mono and right-aligned.** A missing value is a dimmed `—`.
 - **Gains and losses use `positive` and `negative`.** Only revenue growth and
   free cash flow take them, by the sign of the value. The 1-year change in
@@ -893,8 +896,7 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
   Never use raw Tailwind colors such as `emerald-500`. No CI gate
   checks this rule yet. STA-210 adds one.
 - **Flags are outlined, not colored.** A flag, such as "Near Low" once
-  prices exist (STA-281), uses the outline badge in `foreground` ink. It stands out by its border, and the
-  accent stays reserved.
+  prices exist (STA-281), uses the outline badge in `foreground` ink. It stands out by its border.
 - **Rules separate, shadows float.** The table and the summary strip follow
   the table rules of §6. Only the preview sheet casts a shadow.
 - **The preview never links to a missing page.** For a company without a
@@ -1747,8 +1749,8 @@ desktop and fewer on a narrow window.
   screen — does it feel _timeless AND modern, trustworthy AND elegant_? If it's
   drifted to a legacy institution or to a generic ML startup, rebalance.
 - **Classical carries voice/values; modern carries product/machinery.** Serif
-  and black-on-white when we speak about who we are; crisp sans, fast motion,
-  and the accent spark when the user is doing work.
+  and black-on-white when we speak about who we are. Crisp sans, fast motion,
+  and the data colors when the user is doing work.
 - Style with **semantic tokens**, never raw colors — keep dark mode working.
 - **Playfair (`font-classic`)** for statements of principle and brand display;
   serif base headings otherwise; **Inter** for UI; **Roboto Mono** for numbers.

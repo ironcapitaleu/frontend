@@ -129,6 +129,18 @@ export const Default: Story = {
 	argTypes: {
 		variant: { control: { disable: true } },
 	},
+	play: async ({ canvasElement }) => {
+		const toggle = within(canvasElement).getByRole("button");
+
+		const expectedResult = true;
+
+		// The test browser matches no :focus-visible after a script focus, so
+		// the story checks the class that sets the clear gap. It does not prove
+		// that the class wins in the cascade.
+		const result = toggle.classList.contains("focus-visible:outline-offset-2");
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 export const Outline: Story = {

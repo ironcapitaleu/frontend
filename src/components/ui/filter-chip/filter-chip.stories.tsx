@@ -174,3 +174,30 @@ export const Toggle: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/**
+ * A pressed chip fills with ink, so its focus draws an outline with a clear gap
+ * that reads apart from the fill.
+ */
+export const PressedFocus: Story = {
+	render: () => (
+		<FilterChipToggle
+			label="8-K"
+			value="2"
+			pressed
+			onPressedChange={() => null}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const chip = within(canvasElement).getByRole("button", { pressed: true });
+
+		const expectedResult = true;
+
+		// The test browser matches no :focus-visible after a script focus, so
+		// the story checks the class that sets the clear gap. It does not prove
+		// that the class wins in the cascade.
+		const result = chip.classList.contains("focus-visible:outline-offset-2");
+
+		await expect(result).toBe(expectedResult);
+	},
+};

@@ -47,9 +47,9 @@ interface DistributionSliderProps
  * at the ends.
  *
  * While the slider narrows the range, the bars that lie wholly inside it take
- * the `primary` accent. The track and thumbs stay in neutral ink, so the
- * histogram carries the only color. DESIGN.md §7 names every accent of the
- * screener page. Use a plain `Slider` when no distribution is available.
+ * the `primary` ink. The other bars fade to `muted-foreground`. DESIGN.md §7
+ * names every accent of the screener page. Use a plain `Slider` when no
+ * distribution is available.
  */
 function DistributionSlider({
 	label,

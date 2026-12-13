@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 
 import { Text, TextLink } from "./text";
 import { TEXT_FONTS, TEXT_SIZES, TEXT_TONES } from "./variants";
@@ -88,4 +89,15 @@ export const Links: Story = {
 			</TextLink>
 		</div>
 	),
+	play: async ({ canvasElement }) => {
+		const link = within(canvasElement).getByRole("link", { name: "About" });
+
+		const expectedResult = true;
+
+		// The test browser applies no :hover to a synthetic pointer, so the
+		// story checks the class that underlines the link on hover.
+		const result = link.classList.contains("hover:underline");
+
+		await expect(result).toBe(expectedResult);
+	},
 };
