@@ -510,50 +510,113 @@ export const TrendStaysAtRightEdge: Story = {
 };
 
 /**
- * Play test: Apple's income statement at 390 px. On a phone the trend column
- * hides, and a small trend sits under the line name.
+ * The visibility of the Trend header and of the header of the latest period
+ * of the income statement.
  */
-export const TrendUnderNameOnPhone: Story = {
+function incomeColumnsShown(canvasElement: HTMLElement) {
+	const name = incomeTable(canvasElement).getByRole("rowheader", {
+		name: "Total revenue",
+	});
+	const headers = [
+		...(name.closest("table")?.querySelectorAll("thead th") ?? []),
+	];
+	const trend = headers.find((cell) => cell.textContent === "Trend");
+	return {
+		trend: trend === undefined ? "missing" : trend.checkVisibility(),
+		period: headers[1]?.checkVisibility() ?? "missing",
+	};
+}
+
+/** The "Figures | Trends" switch of the income statement card. */
+function incomeShowsSwitch(canvasElement: HTMLElement) {
+	const region = incomeTable(canvasElement)
+		.getByRole("rowheader", { name: "Total revenue" })
+		.closest('[role="region"]') as HTMLElement;
+	// A query by role skips the switch while it hides, so this reads its label.
+	return region.querySelector(
+		'[aria-label="Beside the line names"]',
+	) as HTMLElement;
+}
+
+/**
+ * Play test: Apple's income statement at 390 px. A phone opens on the
+ * figures, and the trend column hides.
+ */
+export const FiguresFirstOnPhone: Story = {
 	globals: { ...WIDTHS.phone, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const table = incomeTable(canvasElement);
-		const name = table.getByRole("rowheader", { name: "Total revenue" });
-		const trendHeader = [
-			...(name.closest("table")?.querySelectorAll("thead th") ?? []),
-		].find((cell) => cell.textContent === "Trend");
+		const expectedResult = { trend: false, period: true };
 
-		const expectedResult = { trendColumnShown: false, trendUnderName: true };
-
-		const result = {
-			trendColumnShown:
-				trendHeader === undefined ? "missing" : trendHeader.checkVisibility(),
-			trendUnderName:
-				name.querySelector('[data-part="trend-compact"]')?.checkVisibility() ??
-				false,
-		};
+		const result = incomeColumnsShown(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
 	},
 };
 
 /**
- * Play test: Apple's income statement at 1280 px. The trend sits in its own
- * column, so the line name holds no small trend.
+ * Play test: Apple's income statement at 390 px. "Trends" swaps the periods
+ * for the trend column.
  */
-export const NoTrendUnderNameOnDesktop: Story = {
-	globals: { ...WIDTHS.desktop, theme: "light" },
+export const TrendsOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const name = incomeTable(canvasElement).getByRole("rowheader", {
-			name: "Total revenue",
-		});
+		await userEvent.click(
+			within(incomeShowsSwitch(canvasElement)).getByRole("button", {
+				name: "Trends",
+			}),
+		);
 
-		const expectedResult = false;
+		const expectedResult = { trend: true, period: false };
 
-		const result =
-			name.querySelector('[data-part="trend-compact"]')?.checkVisibility() ??
-			false;
+		const result = incomeColumnsShown(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's cash flow statement at 390 px, with every line open. Its
+ * long line names leave the least room, and the trends still fit the card
+ * with no sideways scroll.
+ */
+export const TrendsFitOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Cash flow" }),
+		);
+		const card = within(
+			within(canvasElement).getByRole("region", { name: "2.1 Cash Flow" }),
+		);
+		await userEvent.click(card.getByRole("button", { name: "Expand all" }));
+		await userEvent.click(card.getByRole("button", { name: "Trends" }));
+		const container = card
+			.getByRole("table")
+			.closest('[data-slot="table-container"]') as HTMLElement;
+
+		const expectedResult = true;
+
+		const result = container.scrollWidth <= container.clientWidth;
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px. The table shows the periods
+ * and the trend, so the "Figures | Trends" switch hides.
+ */
+export const NoFiguresSwitchOnDesktop: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = { trend: true, period: true, switch: false };
+
+		const result = {
+			...incomeColumnsShown(canvasElement),
+			switch: incomeShowsSwitch(canvasElement).checkVisibility(),
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

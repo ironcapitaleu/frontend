@@ -53,11 +53,25 @@ import {
 const FIRST_COLUMN =
 	"sticky left-0 z-10 bg-inherit max-md:min-w-60 max-md:max-w-64 max-md:whitespace-normal";
 
+/** From 768 px the trend column stays at the right edge while the periods scroll. */
+const TREND_COLUMN = "md:sticky md:right-0 md:z-10 bg-inherit";
+
+/** What a phone shows beside the line names: the figures or the trends. */
+type PhoneShows = "figures" | "trends";
+
 /**
- * On a phone the trend column hides, and a small trend sits under each line
- * name. Two fixed columns leave the periods almost no room there.
+ * The classes of the columns for `shows`. From 768 px the periods and the
+ * trend both show. On a phone only one fits beside the line names, and the
+ * names narrow so that the trend fits in full.
  */
-const TREND_COLUMN = "md:sticky md:right-0 md:z-10 bg-inherit max-md:hidden";
+function phoneColumns(shows: PhoneShows) {
+	const trends = shows === "trends";
+	return {
+		name: cn(FIRST_COLUMN, trends && "max-md:min-w-48"),
+		period: trends ? "max-md:hidden" : undefined,
+		trend: cn(TREND_COLUMN, trends ? "max-md:pl-2" : "max-md:hidden"),
+	};
+}
 
 /**
  * Card 2.1 of Financials (DESIGN.md §8 "Financials"): the statement as a
@@ -66,8 +80,9 @@ const TREND_COLUMN = "md:sticky md:right-0 md:z-10 bg-inherit max-md:hidden";
  * newest first, after a TTM column when there is one. Each row ends in a
  * trend of the latest periods of the view, whose bars light and pin their
  * periods like the headers. The line names stay at the left edge and, from
- * 768 px, the trend at the right while the periods scroll. On a phone a small
- * trend sits under each line name instead. A row of amounts carries a tick
+ * 768 px, the trend at the right while the periods scroll. On a phone a
+ * "Figures | Trends" switch picks the periods or the trend, since only one
+ * fits beside the line names. A row of amounts carries a tick
  * box that charts it in card 2.2, in the color of its slot. A period header
  * pins its period for the cards below, and a pinned column carries a
  * `primary` rule. The period that another card lights fills its column, and
@@ -117,6 +132,8 @@ export function StatementTreeCard({
 	const [open, setOpen] = React.useState<ReadonlySet<string>>(
 		() => new Set(OPEN_AT_START[statement]),
 	);
+	const [shows, setShows] = React.useState<PhoneShows>("figures");
+	const phone = phoneColumns(shows);
 	const allOpen = parents.length > 0 && parents.every((key) => open.has(key));
 	const toggle = (key: string) => {
 		const next = new Set(open);
@@ -154,6 +171,9 @@ export function StatementTreeCard({
 							<SpanChips view={view} value={option.label} onChange={onSpan} />
 						</div>
 					)}
+					{nodes.length > 0 && (
+						<PhoneShowsSwitch value={shows} onChange={setShows} />
+					)}
 					{parents.length > 0 && (
 						<Button
 							variant="outline"
@@ -176,15 +196,20 @@ export function StatementTreeCard({
 								className="hover:bg-background"
 								onMouseLeave={() => link.onLight(null)}
 							>
-								<TableHead scope="col" className={cn(FIRST_COLUMN, "text-xs")}>
+								<TableHead scope="col" className={cn(phone.name, "text-xs")}>
 									{unit.label}
 								</TableHead>
 								{shown.map((column) => (
-									<PeriodHead key={column.key} column={column} link={link} />
+									<PeriodHead
+										key={column.key}
+										column={column}
+										link={link}
+										className={phone.period}
+									/>
 								))}
 								<TableHead
 									scope="col"
-									className={cn(TREND_COLUMN, "text-right text-xs")}
+									className={cn(phone.trend, "text-right text-xs")}
 								>
 									Trend
 								</TableHead>
@@ -200,6 +225,7 @@ export function StatementTreeCard({
 									onToggle={() => toggle(node.key)}
 									columns={shown}
 									trend={trend}
+									phone={phone}
 									unit={unit}
 									link={link}
 								/>
@@ -266,6 +292,38 @@ function SpanChips({
 	);
 }
 
+/**
+ * The "Figures | Trends" switch of a phone. From 768 px the table shows both,
+ * so the switch hides.
+ */
+function PhoneShowsSwitch({
+	value,
+	onChange,
+}: {
+	value: PhoneShows;
+	onChange: (shows: PhoneShows) => void;
+}) {
+	return (
+		<ToggleGroup
+			aria-label="Beside the line names"
+			variant="outline"
+			size="sm"
+			className="md:hidden"
+			value={[value]}
+			onValueChange={(next) => {
+				if (next[0] === "figures" || next[0] === "trends") onChange(next[0]);
+			}}
+		>
+			<ToggleGroupItem value="figures" className="h-11">
+				Figures
+			</ToggleGroupItem>
+			<ToggleGroupItem value="trends" className="h-11">
+				Trends
+			</ToggleGroupItem>
+		</ToggleGroup>
+	);
+}
+
 const STRONG_KINDS = new Set(["subtotal", "key"]);
 
 /**
@@ -303,9 +361,11 @@ export interface TableLink {
 function PeriodHead({
 	column,
 	link,
+	className,
 }: {
 	column: StatementColumn;
 	link: TableLink;
+	className?: string;
 }) {
 	const pointer = React.useRef("mouse");
 	const pinned = link.pins.includes(column.key);
@@ -325,6 +385,7 @@ function PeriodHead({
 				"text-right font-monospace",
 				column.ttm && "border-r",
 				link.lit === column.key && "bg-accent",
+				className,
 			)}
 		>
 			{column.ttm ? (
@@ -416,6 +477,7 @@ function StatementTreeRow({
 	onToggle,
 	columns,
 	trend,
+	phone,
 	unit,
 	link,
 }: {
@@ -425,6 +487,7 @@ function StatementTreeRow({
 	onToggle: () => void;
 	columns: readonly StatementColumn[];
 	trend: readonly StatementColumn[];
+	phone: ReturnType<typeof phoneColumns>;
 	unit: TableUnit;
 	link: TableLink;
 }) {
@@ -432,11 +495,6 @@ function StatementTreeRow({
 	const muted = node.kind === "margin";
 	const slot = link.slots.get(node.key) ?? -1;
 	const onTable = new Set(columns.map(({ key }) => key));
-	const trendPeriods = trend.map((column) => ({
-		key: column.key,
-		value: node.value(column.read),
-		shown: onTable.has(column.key),
-	}));
 	return (
 		<TableRow
 			className={cn(
@@ -452,7 +510,7 @@ function StatementTreeRow({
 				scope="row"
 				aria-label={node.label}
 				className={cn(
-					FIRST_COLUMN,
+					phone.name,
 					"font-normal",
 					strong && "font-medium",
 					node.kind === "freeCashFlow" && "font-semibold",
@@ -491,12 +549,7 @@ function StatementTreeRow({
 					) : (
 						<span aria-hidden="true" className="w-8 shrink-0 max-md:w-11" />
 					)}
-					<span className="flex flex-col gap-1">
-						{node.label}
-						<span className="md:hidden">
-							<Trend periods={trendPeriods} link={link} compact />
-						</span>
-					</span>
+					{node.label}
 				</span>
 			</TableHead>
 			{columns.map((column) => {
@@ -512,14 +565,22 @@ function StatementTreeRow({
 							column.ttm && "border-r",
 							link.lit === column.key && "bg-accent",
 							link.pins.includes(column.key) && PINNED_RULE,
+							phone.period,
 						)}
 					>
 						<StatementCellText text={text} derived={isDerived(node, column)} />
 					</TableCell>
 				);
 			})}
-			<TableCell className={cn(TREND_COLUMN, "pl-6")}>
-				<Trend periods={trendPeriods} link={link} />
+			<TableCell className={cn(phone.trend, "pl-6")}>
+				<Trend
+					periods={trend.map((column) => ({
+						key: column.key,
+						value: node.value(column.read),
+						shown: onTable.has(column.key),
+					}))}
+					link={link}
+				/>
 			</TableCell>
 		</TableRow>
 	);
@@ -557,9 +618,9 @@ const TREND_PERIODS: Readonly<Record<PeriodView, number>> = {
 	quarterly: 12,
 };
 
-const TREND_SIZE = { width: 120, height: 24 };
-/** The trend under a line name on a phone. Its bars are too small to tap. */
-const COMPACT_TREND_SIZE = { width: 64, height: 12 };
+/** A phone draws the trend 96 px wide, so that it fits beside the line names. */
+const TREND_WIDTH = 120;
+const TREND_HEIGHT = 24;
 
 /** The opacity of the other bars of a trend while a period is lit. */
 const TREND_FADED = 0.4;
@@ -578,16 +639,10 @@ const TREND_FADED = 0.4;
 function Trend({
 	periods,
 	link,
-	compact = false,
 }: {
 	periods: readonly { key: string; value: number | null; shown: boolean }[];
 	link: TableLink;
-	/** Draws the small trend under the line name, whose bars take no pointer. */
-	compact?: boolean;
 }) {
-	const { width, height: fullHeight } = compact
-		? COMPACT_TREND_SIZE
-		: TREND_SIZE;
 	const pointer = React.useRef("mouse");
 	const largest = Math.max(
 		...periods.map(({ value }) => Math.abs(value ?? 0)),
@@ -595,18 +650,18 @@ function Trend({
 	);
 	if (largest === 0) return null;
 	const negative = periods.some(({ value }) => value !== null && value < 0);
-	const zero = negative ? fullHeight / 2 : fullHeight;
+	const zero = negative ? TREND_HEIGHT / 2 : TREND_HEIGHT;
 	const scale = zero / largest;
-	const step = width / periods.length;
+	const step = TREND_WIDTH / periods.length;
 	const lit = periods.some(({ key }) => key === link.lit) ? link.lit : null;
 	return (
 		<svg
 			aria-hidden="true"
-			data-part={compact ? "trend-compact" : "trend"}
-			width={width}
-			height={fullHeight}
-			viewBox={`0 0 ${width} ${fullHeight}`}
-			className={compact ? "pointer-events-none block" : "ml-auto block"}
+			data-part="trend"
+			width={TREND_WIDTH}
+			height={TREND_HEIGHT}
+			viewBox={`0 0 ${TREND_WIDTH} ${TREND_HEIGHT}`}
+			className="ml-auto block max-md:h-auto max-md:w-24"
 			onPointerDown={(event) => {
 				pointer.current = event.pointerType;
 			}}
@@ -634,17 +689,15 @@ function Trend({
 								: undefined
 						}
 					>
-						{!compact && (
-							<rect
-								data-part={shown ? "trend-hit" : "trend-gap"}
-								x={index * step}
-								width={step}
-								height={fullHeight}
-								className="fill-transparent"
-							/>
-						)}
 						<rect
-							data-part={compact ? "trend-compact-bar" : "trend-bar"}
+							data-part={shown ? "trend-hit" : "trend-gap"}
+							x={index * step}
+							width={step}
+							height={TREND_HEIGHT}
+							className="fill-transparent"
+						/>
+						<rect
+							data-part="trend-bar"
 							x={index * step + step * 0.1}
 							width={Math.max(step * 0.8, 1)}
 							y={(value ?? 0) >= 0 ? zero - height : zero}
