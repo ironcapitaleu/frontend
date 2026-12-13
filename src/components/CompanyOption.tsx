@@ -180,9 +180,9 @@ const SCOPE_CHIPS: readonly { scope: SearchScope; label: string }[] = [
 
 /** What each prefix of `SCOPE_PREFIXES` searches, as the legend of the footer says it. */
 const PREFIX_MEANING: Record<FieldScope, string> = {
-	ticker: "Tickers only, such as ticker: goog",
-	cik: "CIK numbers only, such as cik: 320193",
-	name: "Company names only, such as name: apple",
+	ticker: "Tickers only, such as ticker:brk.b",
+	cik: "CIK numbers only, such as cik:1067983",
+	name: "Company names only, such as name:berkshire",
 };
 
 /**

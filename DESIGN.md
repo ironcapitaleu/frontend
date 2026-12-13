@@ -57,6 +57,11 @@ lean classical. When the app is doing work for the user (screener, search,
 data, controls), lean modern. The two meet on every page — a serif title above a
 crisp, fast tool.
 
+**The house example is Berkshire Hathaway.** Wherever the product shows an
+example company, such as in a hint, a legend, a placeholder, or an empty state,
+it names Berkshire Hathaway: the ticker `brk.b`, the CIK `1067983`, or the name
+`berkshire`. Each example is written as a person types it into the search.
+
 ### The brand mark
 
 `Logo` (`src/components/ui/logo`) draws the mark and the name. Where a layout
@@ -667,7 +672,7 @@ generates each new piece with its full file set.
   digits matches the start of a CIK, and a part of a name. A footer under a
   hairline holds the chips "All", "Tickers", "CIKs", and "Names", after a
   plain "Search in". A chip writes its prefix, `ticker:`, `cik:`, or `name:`,
-  into the field, and a typed prefix presses its chip, so a person learns the
+  into the field with no space after the colon, and a typed prefix presses its chip, so a person learns the
   prefix by using the chip. A pressed chip takes `foreground` ink on `accent`.
   A "?" at the end of the row opens a legend of the prefixes, one example
   each, through the `grid-template-rows` transition.

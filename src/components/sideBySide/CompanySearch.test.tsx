@@ -59,7 +59,7 @@ describe("CompanySearch", () => {
 		await typeInto("apple");
 		await userEvent.click(screen.getByRole("button", { name: "Names" }));
 
-		const expectedResult = "name: apple";
+		const expectedResult = "name:apple";
 
 		const result = screen.getByRole("combobox");
 

@@ -84,7 +84,7 @@ export function withScope(query: string, scope: SearchScope): string {
 	const prefix = Object.keys(SCOPE_PREFIXES).find(
 		(key) => SCOPE_PREFIXES[key] === scope,
 	);
-	return prefix === undefined ? text : `${prefix} ${text}`;
+	return prefix === undefined ? text : `${prefix}${text}`;
 }
 
 /**

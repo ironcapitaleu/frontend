@@ -157,7 +157,7 @@ export const ChipSetsPrefix: Story = {
 		await userEvent.click(
 			await canvas.findByRole("button", { name: "Tickers" }),
 		);
-		await expect(field).toHaveValue("ticker: goog");
+		await expect(field).toHaveValue("ticker:goog");
 	},
 };
 

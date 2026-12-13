@@ -550,25 +550,25 @@ describe("pageTicker", () => {
 
 describe("withScope", () => {
 	it("should put the prefix of the scope before the text when the query has no prefix", () => {
-		const expectedResult = "ticker: goog";
+		const expectedResult = "ticker:brk.b";
 
-		const result = withScope("goog", "ticker");
+		const result = withScope("brk.b", "ticker");
 
 		expect(result).toBe(expectedResult);
 	});
 
 	it("should replace the prefix when the query has another one", () => {
-		const expectedResult = "cik: 320193";
+		const expectedResult = "cik:1067983";
 
-		const result = withScope("name: 320193", "cik");
+		const result = withScope("name: 1067983", "cik");
 
 		expect(result).toBe(expectedResult);
 	});
 
 	it("should drop the prefix when the scope is any", () => {
-		const expectedResult = "apple";
+		const expectedResult = "berkshire";
 
-		const result = withScope("NAME:apple", "any");
+		const result = withScope("NAME:berkshire", "any");
 
 		expect(result).toBe(expectedResult);
 	});
