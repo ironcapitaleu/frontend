@@ -83,5 +83,5 @@ Read on 2026-12-13 from the gold file `companies.json` (schema version 2,
   `as_of` 2026-12-13): row `0001067983`, name `BERKSHIRE HATHAWAY INC`,
   tickers `BRK-B` and `BRK-A`. Command:
   `python3 -c "import json; d=json.load(open('public/data/companies.json')); c=d['columns']; i=c['cik'].index('0001067983'); print(c['name'][i], c['tickers'][i])"`.
-- `matchCompanies` in `src/lib/company/search.ts` at commit `c7edd1e`: a dot in
-  a ticker reads as a dash.
+- `matchCompanies` in `src/lib/company/search.ts` at commit `79e4f7f` on
+  `dev`: a dot in a ticker reads as a dash.

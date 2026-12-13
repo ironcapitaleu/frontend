@@ -243,12 +243,6 @@ function EmptyState({
 				<Button variant="outline" onClick={() => onQuickSearch("brk-b")}>
 					Berkshire Hathaway
 				</Button>
-				<Button variant="outline" onClick={() => onQuickSearch("TSLA")}>
-					Tesla
-				</Button>
-				<Button variant="outline" onClick={() => onQuickSearch("NVDA")}>
-					NVIDIA
-				</Button>
 			</div>
 		</div>
 	);

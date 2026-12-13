@@ -122,6 +122,19 @@ describe("CompanySearch", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should offer no quick search but Berkshire Hathaway when no query has been entered", () => {
+		render(<CompanySearch />);
+
+		const expectedResult = ["Berkshire Hathaway"];
+
+		const result = screen
+			.getAllByRole("button")
+			.map((button) => button.textContent)
+			.filter((text) => text !== "Search");
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should populate the search field when a quick-search suggestion is chosen", async () => {
 		const user = userEvent.setup();
 		render(<CompanySearch companies={fakeCompanySearchResults} />);
