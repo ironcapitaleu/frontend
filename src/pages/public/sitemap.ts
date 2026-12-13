@@ -48,7 +48,6 @@ export const SITEMAP_MEMBERS: SitemapMember[] = [
 		label: "Privacy Policy",
 		group: "Arkadic",
 	},
-	{ module: "CompanySearch", path: "/search", label: "Search", group: "Tools" },
 	{
 		module: "StockScreener",
 		path: "/screener",

@@ -57,4 +57,14 @@ describe("App", () => {
 
 		expect(result).toHaveTextContent(expectedResult);
 	});
+
+	it("should open the home page when the reader visits the old search URL", async () => {
+		render(<App />, { initialEntries: ["/search"] });
+
+		const expectedResult = "Research businesses.";
+
+		const result = await screen.findByText(/Research businesses/i);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
 });

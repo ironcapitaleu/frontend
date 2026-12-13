@@ -1,11 +1,10 @@
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 
 import Layout from "./components/Layout";
 import CompanyPage from "./pages/company/CompanyPage";
 import ErrorPage from "./pages/internal/ErrorPage";
 import AboutPage from "./pages/public/AboutPage";
 import AuthConfirmPage from "./pages/internal/AuthConfirmPage";
-import CompanySearch from "./pages/public/CompanySearch";
 import ContactPage from "./pages/public/ContactPage";
 import HomePage from "./pages/public/HomePage";
 import LoginPage from "./pages/internal/LoginPage";
@@ -24,6 +23,9 @@ import StockScreener from "./pages/public/StockScreener";
  * (the same providers with a `MemoryRouter`) — so `App` can be mounted on any
  * route with an injected auth gateway, company gateway, company source and
  * screener source.
+ *
+ * `/search` leads to the home page, which holds the company search, so an old
+ * link to it still works.
  */
 function App() {
 	return (
@@ -35,7 +37,7 @@ function App() {
 				}
 			>
 				<Route index element={<HomePage />} />
-				<Route path="/search" element={<CompanySearch />} />
+				<Route path="/search" element={<Navigate to="/" replace />} />
 				<Route path="/contact" element={<ContactPage />} />
 				<Route path="/login" element={<LoginPage />} />
 				<Route path="/auth/confirm" element={<AuthConfirmPage />} />
