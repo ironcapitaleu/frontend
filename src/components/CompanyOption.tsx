@@ -275,7 +275,7 @@ export function CompanySearchHint({
 							"btn-tactile relative rounded-full border border-border px-2 py-1 hover:text-foreground",
 							TAP_AREA,
 							chip.scope === scope &&
-								"border-foreground/80 bg-accent text-foreground",
+								"border-foreground/45 bg-accent text-foreground",
 						)}
 					>
 						{chip.label}
