@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-06 ([STA-806 comment `d883e781`](https://linear.app/state-machine/issue/STA-806#comment-d883e781), accessed 2026-12-06) |
+| Status | Accepted by the project lead on 2026-12-06 ([STA-806 comment `d883e781`](https://linear.app/state-machine/issue/STA-806#comment-d883e781), accessed 2026-12-06). Amendment 1: accepted by the project lead on 2026-12-13 ([ironcapitaleu/frontend#526](https://github.com/ironcapitaleu/frontend/pull/526), accessed 2026-12-13) |
 | Date | 2026-12-06 |
 | Deciders | The project lead |
 | Ticket | [STA-806](https://linear.app/state-machine/issue/STA-806) (accessed 2026-12-06) |
@@ -32,6 +32,52 @@ In this ADR, **TTM** is the trailing twelve months: the latest four quarters of 
 4. **A TTM value is derived when one of its quarters is derived,** and takes a dotted underline.
 5. **The span chips count fiscal years only.** 5Y shows TTM and five fiscal years.
 6. **The quarterly view has no TTM column.**
+
+## Amendment 1: The Columns Run Oldest to Newest, and TTM Comes Last
+
+Date: 2026-12-13.
+
+### Reason
+
+The project lead said on 2026-12-13 that the statement table confused them. Its columns started
+on the left with the newest period, while every chart of the Financials tab runs from the oldest
+period on the left to the newest on the right. The lead asked for the earliest period in view at
+the left, and the periods getting more recent to the right.
+
+### Decision
+
+1. **The columns of the statement table run from the oldest period on the left to the newest on
+   the right,** in the annual and the quarterly view, as the charts of the tab do.
+2. **The TTM column, or "Latest" on the balance sheet, comes last,** after the newest fiscal
+   year. This replaces "opens with" in part 1, "first column" in part 3, and the choice of
+   option A below. A rule still divides it from the fiscal years.
+3. **The table opens scrolled so that the newest period shows,** on a screen too narrow for
+   every column. It scrolls there again when the view, the statement, or the
+   span changes.
+
+Parts 1 to 6 stay, apart from the place of the column in parts 1 and 3.
+
+### Options Considered
+
+| Option | Order of the columns | Place of TTM | Matches the charts |
+| ------ | -------------------- | ------------ | ------------------ |
+| **Oldest to newest, TTM last (chosen)** | Oldest at the left | Last, beside the newest fiscal year | Yes |
+| Newest first, TTM first (before) | Newest at the left | First, beside the newest fiscal year | No |
+| Oldest to newest, TTM first | Oldest at the left | First, beside the oldest fiscal year | No |
+
+The objection to option C below was that TTM broke the order of the columns. In an order from
+oldest to newest, the last place keeps TTM next to the newest fiscal year, so the objection now
+rules out the first place instead.
+
+### Consequences
+
+- A 10-K lists the newest year first, so a reader who checks a cell against the filing reads the
+  columns in the other direction.
+- On a phone the table opens on the newest period and the TTM column, and the older periods sit
+  to the left.
+- "Download all periods (CSV)" keeps the newest period first. The amendment binds the table on
+  the screen only.
+- The "Data" tables of the charts still run newest first. They are not part of this amendment.
 
 ## Options Considered
 

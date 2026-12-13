@@ -1176,8 +1176,9 @@ The toolbar of the card holds the Annual / Quarterly switch, the span chips
 after the word "Show" (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters
 in the quarterly view), and "Expand all". Each chip reads its label and
 its full name to a screen reader, such as "3Y, 12 quarters". A desktop opens with 5Y or 2Y, and
-a phone with the shortest span. The columns run newest first. In the
-annual view, a TTM column comes first when the latest quarter ends after the
+a phone with the shortest span. The columns run from the oldest period on the left to the
+newest on the right, like the charts, and the table opens scrolled to the newest period. In the
+annual view, a TTM column comes last when the latest quarter ends after the
 latest fiscal year ([ADR 0021](./docs/adr/0021-open-the-annual-table-with-ttm.md)).
 It sums the latest four quarters. On the balance sheet it reads "Latest" and
 holds the latest quarter. A rule divides it from the fiscal years. Each
@@ -1194,10 +1195,11 @@ are zebra-striped in `stripe`. Each row ends in a trend: one `chart-1` bar per
 period of the latest 13 fiscal years or 12 quarters, oldest first. While a period is lit, by a bar, a header, a cell, or card 2.2, the other bars of every trend fade, and the column of the period fills. The bar of a period that the table shows acts like its header: the pointer lights the period, a click pins it, and ⌘, Ctrl, or touch adds it. A bar outside the span takes no click, and the pointer on it lights no period, since the period has no column there. A pinned bar of the span turns `primary`. A screen reader and the keyboard skip the trend, since the cells hold the figures and the headers pin the same periods. A
 cell that rests on a derived quarter takes a dotted underline, and a line
 under the table says why. The first column stays in place while the periods
-scroll sideways. From 768 px the trend column stays in place at the right edge too. On a
-phone the periods and the trend do not both fit beside the line names, so a "Figures | Trends"
-switch in the toolbar picks one of them. It opens on Figures, and from 768 px it hides. On
-a phone the trend is 96 px wide, so that it fits beside the line names.
+scroll sideways. From 768 px the trend column stays in place at the right
+edge too. On a phone the periods and the trend do not both fit beside the line
+names, so a "Figures | Trends" switch in the toolbar picks one of them. It
+opens on Figures, holds across the three statements, and from 768 px it hides.
+On a phone the trend is 96 px wide, so that it fits beside the line names.
 
 "Download all periods (CSV)" in the header of the card saves the statement in the chosen
 period view, every period, newest first, one row per line in the order of

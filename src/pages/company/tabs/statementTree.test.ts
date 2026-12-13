@@ -452,26 +452,37 @@ describe("tableCaption", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should name the trailing twelve months first when the columns open with TTM", () => {
+	it("should name the trailing twelve months last when the columns end with TTM", () => {
 		const columns = spanColumns(
 			statementColumns(microsoft, "income", "annual"),
 			SPAN_OPTIONS.annual[1],
 		);
 		const expectedResult =
-			"Trailing twelve months, then FY2022 to FY2026 · USD billions";
+			"FY2022 to FY2026, then trailing twelve months · USD billions";
 
 		const result = tableCaption(columns, "income", BILLIONS);
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should name the latest quarter first when the balance sheet opens with it", () => {
+	it("should name only the trailing twelve months when TTM is the only column", () => {
+		const columns = statementColumns(microsoft, "income", "annual").filter(
+			({ ttm }) => ttm,
+		);
+		const expectedResult = "Trailing twelve months · USD billions";
+
+		const result = tableCaption(columns, "income", BILLIONS);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the latest quarter last when the balance sheet ends with it", () => {
 		const columns = spanColumns(
 			statementColumns(microsoft, "balance", "annual"),
 			SPAN_OPTIONS.annual[0],
 		);
 		const expectedResult =
-			"Latest quarter, then FY2024 to FY2026 · USD billions";
+			"FY2024 to FY2026, then latest quarter · USD billions";
 
 		const result = tableCaption(columns, "balance", BILLIONS);
 

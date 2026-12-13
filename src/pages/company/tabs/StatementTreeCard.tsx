@@ -76,8 +76,9 @@ function phoneColumns(shows: PhoneShows) {
 /**
  * Card 2.1 of Financials (DESIGN.md §8 "Financials"): the statement as a
  * table whose totals roll up their lines. The toolbar holds the Annual /
- * Quarterly switch, the span chips, and "Expand all". The columns run
- * newest first, after a TTM column when there is one. Each row ends in a
+ * Quarterly switch, the span chips, and "Expand all". The columns run from
+ * the oldest period to the newest, like the charts, and a TTM column comes
+ * last when there is one. The table opens scrolled to the newest period. Each row ends in a
  * trend of the latest periods of the view, whose bars light and pin their
  * periods like the headers. The line names stay at the left edge and, from
  * 768 px, the trend at the right while the periods scroll. On a phone a
@@ -118,7 +119,7 @@ export function StatementTreeCard({
 	span: string;
 	onSpan: (span: string) => void;
 	periodSwitch: React.ReactNode;
-	/** What a phone shows beside the line names. The choice holds across the statements. */
+	/** What a phone shows beside the line names. */
 	shows: PhoneShows;
 	onShows: (shows: PhoneShows) => void;
 	currency: string;
@@ -126,6 +127,19 @@ export function StatementTreeCard({
 	link: TableLink;
 }) {
 	const titleId = React.useId();
+	const table = React.useRef<HTMLTableElement>(null);
+	const ordered = React.useMemo(() => [...shown].reverse(), [shown]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: Figures on a phone shows the periods again, so the table scrolls back to the newest.
+	React.useLayoutEffect(() => {
+		const container = table.current?.parentElement;
+		if (ordered.length === 0 || !container) return;
+		const first = scrollToNewest(container);
+		// The monospace digits can load after this effect and widen the columns.
+		// Scroll again then, unless the reader has scrolled in the meantime.
+		document.fonts?.ready.then(() => {
+			if (container.scrollLeft === first) scrollToNewest(container);
+		});
+	}, [ordered, shows]);
 	const option =
 		SPAN_OPTIONS[view].find(({ label }) => label === span) ??
 		SPAN_OPTIONS[view][0];
@@ -194,7 +208,7 @@ export function StatementTreeCard({
 						The company file holds none of the lines of this table.
 					</p>
 				) : (
-					<Table aria-labelledby={titleId}>
+					<Table ref={table} aria-labelledby={titleId}>
 						<TableHeader>
 							<TableRow
 								className="hover:bg-background"
@@ -203,7 +217,7 @@ export function StatementTreeCard({
 								<TableHead scope="col" className={cn(phone.name, "text-xs")}>
 									{unit.label}
 								</TableHead>
-								{shown.map((column) => (
+								{ordered.map((column) => (
 									<PeriodHead
 										key={column.key}
 										column={column}
@@ -227,7 +241,7 @@ export function StatementTreeCard({
 									depth={depth}
 									open={open.has(node.key)}
 									onToggle={() => toggle(node.key)}
-									columns={shown}
+									columns={ordered}
 									trend={trend}
 									phone={phone}
 									unit={unit}
@@ -247,7 +261,7 @@ export function StatementTreeCard({
 						<span className="md:hidden">
 							{shows === "figures"
 								? "Tick a row to chart it. Tap a period to pin it for the cards below, and tap it again to drop it."
-								: "Tick a row to chart it. Tap a bar to pin its period. Figures has larger period headers to tap."}
+								: "Tick a row to chart it. Tap a bar to pin its period, and tap it again to drop it. Figures has larger period headers to tap."}
 						</span>
 					</p>
 				)}
@@ -261,6 +275,17 @@ export function StatementTreeCard({
 			</CardContent>
 		</Card>
 	);
+}
+
+/**
+ * Scrolls `container` to the end of the table, where the newest period sits,
+ * and returns the new scroll position. From 768 px the newest period sits
+ * beside the trend, which stays at the right edge. On a phone in Figures the
+ * trend hides, so the newest period meets the right edge.
+ */
+function scrollToNewest(container: HTMLElement): number {
+	container.scrollLeft = container.scrollWidth;
+	return container.scrollLeft;
 }
 
 /** The span chips of `view`. One chip is always pressed. */
@@ -388,7 +413,7 @@ function PeriodHead({
 			onMouseEnter={() => link.onLight(column.ttm ? null : column.key)}
 			className={cn(
 				"text-right font-monospace",
-				column.ttm && "border-r",
+				column.ttm && "border-l",
 				link.lit === column.key && "bg-accent",
 				className,
 			)}
@@ -567,7 +592,7 @@ function StatementTreeRow({
 						className={cn(
 							"text-right font-monospace",
 							!text?.endsWith(")") && CLOSING_ROOM,
-							column.ttm && "border-r",
+							column.ttm && "border-l",
 							link.lit === column.key && "bg-accent",
 							link.pins.includes(column.key) && PINNED_RULE,
 							phone.period,

@@ -369,6 +369,11 @@ export const CashFlowQuarterlyOnPhoneDark = statementStory(
 	"phone",
 );
 
+/** The text of the newest cell of `row`. The last cell holds the trend. */
+function newestCell(row: HTMLElement) {
+	return within(row).getAllByRole("cell").at(-2)?.textContent;
+}
+
 /** Card 2.1 of the income statement, apart from the rows of the bridge in card 2.3. */
 function incomeTable(canvasElement: HTMLElement) {
 	return within(
@@ -390,9 +395,9 @@ export const DerivedQuarter: Story = {
 		const canvas = within(canvasElement);
 		const table = incomeTable(canvasElement);
 		const cellsOf = (name: string) =>
-			within(
+			newestCell(
 				table.getByRole("rowheader", { name }).closest("tr") as HTMLElement,
-			).getAllByRole("cell")[0].textContent;
+			);
 
 		const underline = getComputedStyle(
 			canvas.getByText("114.5", { selector: "span" }),
@@ -504,6 +509,155 @@ export const TrendStaysAtRightEdge: Story = {
 				),
 			};
 		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's quarterly income statement at 1280 px with 3Y of
+ * quarters. The periods run from the oldest to the newest.
+ */
+export const OldestPeriodFirst: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "3Y, 12 quarters" }),
+		);
+		const periods = within(statementTableOf(canvasElement))
+			.getAllByRole("button", { name: /^Q\d FY/ })
+			.map((header) => header.firstChild?.textContent);
+
+		const expectedResult = { first: "Q1 FY2024", last: "Q4 FY2026" };
+
+		const result = { first: periods[0], last: periods.at(-1) };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+/**
+ * Play test: Apple's income statement at 390 px. The table opens scrolled so
+ * that the newest period shows in full beside the line names.
+ */
+export const NewestPeriodInViewOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const table = statementTableOf(canvasElement);
+		const container = table.parentElement as HTMLElement;
+		const newest = within(table)
+			.getAllByRole("button", { name: /^FY\d{4}/ })
+			.at(-1)
+			?.closest("th") as HTMLElement;
+		const names = table.querySelector("thead th") as HTMLElement;
+
+		const expectedResult = { leftOfEdge: true, rightOfNames: true };
+
+		const result = await waitFor(() => {
+			if (container.scrollLeft === 0) throw new Error("No scroll yet");
+			const box = newest.getBoundingClientRect();
+			return {
+				leftOfEdge: box.right <= container.getBoundingClientRect().right + 1,
+				rightOfNames: box.left >= names.getBoundingClientRect().right - 1,
+			};
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+/**
+ * The header of the last period column of `table`. It reads the DOM, since a
+ * role query skips the trend header that a phone hides in Figures.
+ */
+function lastPeriodHead(table: HTMLElement) {
+	const headers = table.querySelectorAll("thead tr:last-child th");
+	return headers[headers.length - 2] as HTMLElement;
+}
+/**
+ * Play test: Apple's quarterly income statement at 1280 px with 3Y of
+ * quarters. The table is wider than its card, and the newest quarter shows
+ * beside the trend column, not under it.
+ */
+export const NewestPeriodBesideTrend: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "3Y, 12 quarters" }),
+		);
+		const table = statementTableOf(canvasElement);
+		const container = table.parentElement as HTMLElement;
+		const newest = lastPeriodHead(table);
+		const trend = within(table).getByRole("columnheader", { name: "Trend" });
+
+		const expectedResult = true;
+
+		const result = await waitFor(() => {
+			if (container.scrollWidth <= container.clientWidth) {
+				throw new Error("No overflow yet");
+			}
+			return (
+				newest.getBoundingClientRect().right <=
+				trend.getBoundingClientRect().left + 1
+			);
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+/**
+ * Play test: Apple's income statement at 390 px. After Trends, Figures
+ * scrolls the table back so that the newest period shows.
+ */
+export const FiguresReturnToNewestOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const group = within(incomeShowsSwitch(canvasElement));
+		await userEvent.click(group.getByRole("button", { name: "Trends" }));
+		await userEvent.click(group.getByRole("button", { name: "Figures" }));
+		const table = statementTableOf(canvasElement);
+		const container = table.parentElement as HTMLElement;
+		const newest = lastPeriodHead(table);
+
+		const expectedResult = true;
+
+		const result = await waitFor(() => {
+			if (container.scrollLeft === 0) throw new Error("No scroll yet");
+			return (
+				newest.getBoundingClientRect().right <=
+				container.getBoundingClientRect().right + 1
+			);
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 390 px. After the reader scrolls
+ * back to the oldest period and pins it, the table stays where the reader
+ * left it.
+ */
+export const PinKeepsScrollOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const table = statementTableOf(canvasElement);
+		const container = table.parentElement as HTMLElement;
+		await waitFor(() => {
+			if (container.scrollLeft === 0) throw new Error("Not at the end yet");
+		});
+		container.scrollLeft = 0;
+		const oldest = within(table).getAllByRole("button", {
+			name: /^FY\d{4}/,
+		})[0] as HTMLElement;
+		fireEvent.click(oldest);
+
+		const expectedResult = { pinned: "true", scrollLeft: 0 };
+
+		const result = {
+			pinned: oldest.getAttribute("aria-pressed"),
+			scrollLeft: container.scrollLeft,
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -1062,21 +1216,22 @@ export const TrailingTwelveMonths: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const table = within(statementTableOf(canvasElement));
-		const revenue = within(
+		const revenue = newestCell(
 			table
 				.getByRole("rowheader", { name: "Total revenue" })
 				.closest("tr") as HTMLElement,
-		).getAllByRole("cell")[0].textContent;
+		);
 
 		const expectedResult = {
-			first: "TTMto Sep 2026",
+			last: "TTMto Sep 2026",
 			revenue: "346.4, derived",
 			room: true,
 		};
 
-		const ttm = table.getAllByRole("columnheader")[1];
+		// The last header is the trend, so TTM is the one before it.
+		const ttm = table.getAllByRole("columnheader").at(-2) as HTMLElement;
 		const result = {
-			first: ttm.textContent,
+			last: ttm.textContent,
 			revenue,
 			room: ttm.firstElementChild?.classList.contains("mr-[1ch]") ?? false,
 		};
@@ -1274,7 +1429,7 @@ export const PinPeriodsByHeader: Story = {
 
 		const expectedResult = {
 			netIncome: "$112.0B",
-			both: ["FY2025Sep 2025", "FY2024Sep 2024"],
+			both: ["FY2024Sep 2024", "FY2025Sep 2025"],
 			newest: "$112.0B",
 			totals: true,
 			cleared: [],
@@ -1458,7 +1613,7 @@ export const PinPeriodsByTrend: Story = {
 			lit: true,
 			faded: bars.length - 1,
 			pinnedBar: true,
-			pinned: ["FY2026Sep 2026", "FY2025Sep 2025"],
+			pinned: ["FY2025Sep 2025", "FY2026Sep 2026"],
 		};
 
 		const result = {
@@ -1506,7 +1661,7 @@ export const PinPeriodsByTrendTouch: Story = {
 		if (oldest) await userEvent.click(oldest);
 
 		const expectedResult = {
-			pinned: ["FY2026Sep 2026", "FY2025Sep 2025"],
+			pinned: ["FY2025Sep 2025", "FY2026Sep 2026"],
 			oldestHit: false,
 		};
 
@@ -1693,8 +1848,8 @@ export const PinOutsideTheWindowOnPhone: Story = {
 		const headers = within(
 			canvas.getByRole("region", { name: "2.1 Cash Flow" }),
 		).getAllByRole("button", { pressed: false, name: /^Q\d FY/ });
-		const latest = headers[0]?.firstChild?.textContent;
-		const oldest = headers[headers.length - 1] as HTMLElement;
+		const latest = headers.at(-1)?.firstChild?.textContent;
+		const oldest = headers[0] as HTMLElement;
 		await userEvent.click(oldest);
 		const trigger = canvas.getByRole("combobox", {
 			name: "Period of the bridge",

@@ -553,8 +553,9 @@ export function cellText(
 }
 
 /**
- * Returns the caption of the table: the columns that it shows, then the unit,
- * such as `Trailing twelve months, then FY2022 to FY2026 · USD billions`.
+ * Returns the caption of the table: the columns that it shows in their order
+ * on the screen, then the unit, such as
+ * `FY2022 to FY2026, then trailing twelve months · USD billions`.
  */
 export function tableCaption(
 	columns: readonly StatementColumn[],
@@ -570,11 +571,14 @@ export function tableCaption(
 			: newest === oldest
 				? newest
 				: `${oldest} to ${newest}`;
-	const lead = columns.some(({ ttm }) => ttm)
+	const trailing = columns.some(({ ttm }) => ttm)
 		? statement === "balance"
-			? "Latest quarter"
-			: "Trailing twelve months"
+			? "latest quarter"
+			: "trailing twelve months"
 		: "";
-	const parts = [lead, span].filter((part) => part !== "").join(", then ");
+	const parts =
+		span === ""
+			? trailing.charAt(0).toUpperCase() + trailing.slice(1)
+			: [span, trailing].filter((part) => part !== "").join(", then ");
 	return parts === "" ? unit.label : `${parts} · ${unit.label}`;
 }
