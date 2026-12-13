@@ -43,7 +43,7 @@ import {
 	type StatementKey,
 	statementTable,
 } from "./statementTable";
-import { StatementTreeCard } from "./StatementTreeCard";
+import { type PhoneShows, StatementTreeCard } from "./StatementTreeCard";
 import {
 	defaultSpan,
 	presentNodes,
@@ -69,6 +69,7 @@ import {
 export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 	const phone = usePhone();
 	const [statement, setStatement] = React.useState<StatementKey>("income");
+	const [shows, setShows] = React.useState<PhoneShows>("figures");
 	const [spans, setSpans] = React.useState<Partial<Record<PeriodView, string>>>(
 		{},
 	);
@@ -147,6 +148,8 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 				span={span}
 				onSpan={(next) => setSpans({ ...spans, [period]: next })}
 				periodSwitch={periodSwitch}
+				shows={shows}
+				onShows={setShows}
 				currency={currency}
 				download={
 					<Button
