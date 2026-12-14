@@ -1401,7 +1401,8 @@ header.
   and below in `foreground`, spans the current assets and the current
   liabilities. Its label states the working capital (`CurrentAssets` minus
   `CurrentLiabilities`) and the current ratio with two decimals, such as
-  "1.23× current". The label sits under the band. When the band ends in the
+  "1.23× current". A band shorter than 2% of the column draws as one rule
+  of 1 px. The label sits under the band. When the band ends in the
   last fifth of the column, it sits above the band, and when neither has
   room, it sits inside the band. A table under the columns states
   the amount and the share of each part. A part of 15% of the column

@@ -14,6 +14,7 @@ import { cn } from "../../../lib/utils";
 import {
 	balanceColumns,
 	bandLabelPosition,
+	bandLook,
 	type ColumnBlock,
 	foldBack,
 	openWholeParts,
@@ -146,8 +147,8 @@ const COLUMN_HEIGHT = "h-72";
  * The two columns of card 2.3 on one scale: the assets, and the liabilities
  * and the equity. The band between them spans from the end of the current
  * liabilities to the end of the current assets, and names the working
- * capital and the current ratio. A screen reader reads the band and the
- * tables, not the blocks.
+ * capital and the current ratio. A band too short for its stripes draws as
+ * one rule. A screen reader reads the band and the tables, not the blocks.
  */
 function BalanceColumns({
 	owns,
@@ -200,11 +201,8 @@ function BalanceColumns({
 						<span
 							aria-hidden="true"
 							data-part="working-capital"
-							className="absolute inset-x-0 border-y border-foreground bg-stripe"
-							style={{
-								top: `${band.top * 100}%`,
-								height: `${(band.bottom - band.top) * 100}%`,
-							}}
+							className={cn("absolute inset-x-0", bandLook(band).className)}
+							style={bandLook(band).style}
 						/>
 						<p
 							className="absolute inset-x-0 text-center text-xs leading-snug"
