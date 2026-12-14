@@ -21,7 +21,6 @@ import {
 	interestCoverageCard,
 	LADDER_HEADING,
 	type LadderLead,
-	latestYear,
 	ladderLead,
 	maturityLadderCard,
 	noLadderLine,
@@ -29,6 +28,7 @@ import {
 } from "./capitalStructureCards";
 import { FiscalYearSwitch } from "./FiscalYearSwitch";
 import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
+import { useChosenYear } from "./useChosenYear";
 
 /**
  * The panel of Capital structure (DESIGN.md §8 "Capital Structure"): a
@@ -44,13 +44,7 @@ import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
  * at the chosen fiscal year shows one line in card 5.1 that says so.
  */
 export function CapitalStructurePanel({ file }: TabPanelProps) {
-	const [year, setYear] = React.useState(() => latestYear(file));
-	const [yearFor, setYearFor] = React.useState(file);
-	if (yearFor !== file) {
-		// A new file opens on its own latest fiscal year.
-		setYearFor(file);
-		setYear(latestYear(file));
-	}
+	const [year, setYear] = useChosenYear(file);
 	const years = React.useMemo(() => switchYears(file), [file]);
 	const ratios = React.useMemo(() => capitalRatios(file, year), [file, year]);
 	const ladder = React.useMemo(
@@ -163,7 +157,7 @@ function LadderFigures({ lead }: { lead: LadderLead }) {
 	);
 }
 
-/** Card 5.1 for a company whose latest fiscal year has no debt maturities. It draws no chart. */
+/** Card 5.1 for a company whose chosen fiscal year has no debt maturities. It draws no chart. */
 function NoLadderCard({ line }: { line: string }) {
 	const titleId = React.useId();
 	return (

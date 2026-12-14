@@ -135,6 +135,43 @@ export const AppleYearSwitchOnPhone: Story = {
 	},
 };
 
+/** Play test: Apple at 390 px. The five years of the switch sit on one row. */
+export const AppleYearSwitchOneRowOnPhone: Story = {
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const years = within(
+			within(canvasElement).getByRole("group", { name: "Fiscal year" }),
+		);
+
+		const expectedResult = 1;
+
+		const result = new Set(
+			years.getAllByRole("button").map((button) => button.offsetTop),
+		).size;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px. A second press on the pressed "FY2026" keeps it pressed, so one year is always pressed. */
+export const AppleYearSwitchKeepsOnePressed: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const years = within(
+			within(canvasElement).getByRole("group", { name: "Fiscal year" }),
+		);
+
+		const expectedResult = ["FY2026"];
+
+		await userEvent.click(years.getByRole("button", { name: "FY2026" }));
+		const result = years
+			.getAllByRole("button", { pressed: true })
+			.map((button) => button.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: Apple at 1280 px. "FY2023" in the year switch moves the ratios to FY2023, when Apple still tagged its interest expense. */
 export const AppleYearSwitchRatios: Story = {
 	globals: { ...desktop, theme: "light" },

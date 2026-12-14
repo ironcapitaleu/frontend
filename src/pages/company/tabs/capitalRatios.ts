@@ -4,6 +4,7 @@ import {
 	toFixedWithMinus,
 } from "../../../components/screener/format";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { latestYear } from "./capitalStructureCards";
 
 /** One ratio of the strip at the top of Capital structure. */
 export interface RatioTile {
@@ -23,8 +24,8 @@ export interface RatioTile {
 const HISTORY_YEARS = 8;
 
 /**
- * Returns the six ratios of Capital structure at the fiscal year at `year`,
- * an index into the annual periods, the latest when left out: debt
+ * Returns the six ratios of Capital structure at the fiscal year at `index`
+ * into the annual periods, the latest when left out: debt
  * to equity, liabilities to assets, net debt, interest coverage, the current
  * ratio, and debt over free cash flow. Debt is the long-term debt with its
  * current maturities. Each tile notes its change on the fiscal year before,
@@ -32,10 +33,9 @@ const HISTORY_YEARS = 8;
  */
 export function capitalRatios(
 	file: CompanyFile,
-	year: number = file.financials.annual.periods.length - 1,
+	index: number = latestYear(file),
 ): readonly RatioTile[] {
 	const { annual } = file.financials;
-	const index = year;
 	const money = amountFormat(file.company.currency);
 	const input =
 		(noun: string, values: readonly (number | null)[]) =>
@@ -51,7 +51,7 @@ export function capitalRatios(
 		),
 	);
 	const previous = annual.periods[index - 1]?.label ?? null;
-	const fiscal = annual.periods[index]?.label ?? "the latest year";
+	const fiscal = annual.periods[index]?.label ?? "the chosen year";
 	const tile = (spec: RatioSpec): RatioTile => {
 		const values = annual.periods.map((_, year) => spec.of(year).value);
 		const value = values[index] ?? null;

@@ -2,7 +2,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 /**
  * The fiscal year switch of Capital structure. One year is always pressed,
- * and a press on another year moves every card that reads one year to it.
+ * and a press on another year moves the ratio strip and card 5.1 to it.
  */
 export function FiscalYearSwitch({
 	years,
