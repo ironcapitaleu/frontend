@@ -2963,6 +2963,36 @@ export const BalanceColumnsQuickRatio: Story = {
 };
 
 /**
+ * Play test: Apple's balance sheet at 1280 px in dark. With the current ratio
+ * on, the parts outside the ratio draw gray, and the parts of the ratio keep
+ * their hue.
+ */
+export const BalanceColumnsCurrentRatioGray: Story = {
+	globals: { ...WIDTHS.desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Current ratio/ }),
+		);
+		await Promise.all(
+			card.getAnimations({ subtree: true }).map(({ finished }) => finished),
+		);
+		const gray = (key: string) =>
+			getComputedStyle(
+				card.querySelector<HTMLElement>(
+					`[data-part="block"][data-key="${key}"]`,
+				) ?? card,
+			).filter.includes("grayscale(1)");
+
+		const expectedResult = { equity: true, current: false };
+
+		const result = { equity: gray("equity"), current: gray("current") };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's balance sheet on a 390 px phone in the dark theme. The
  * "Cash ratio" chip opens the current assets and hatches the receivables
  * with the other rows that it leaves out.
