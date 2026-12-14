@@ -45,76 +45,89 @@ export type Stack =
 export interface OwnsAndOwes {
 	readonly owns: Stack;
 	readonly owes: Stack;
+	/** The current assets less the current liabilities, or `null` when the file lacks either. */
+	readonly workingCapital: Nullable<WorkingCapital>;
+}
+
+/** The gap between the current assets and the current liabilities of card 2.3. */
+export interface WorkingCapital {
+	/** The current assets less the current liabilities. */
+	readonly value: number;
+	/** The current assets over the current liabilities, or `null` when the liabilities are not above zero. */
+	readonly ratio: Nullable<number>;
 }
 
 /**
- * Returns card 2.3 of the balance sheet for one period. Total assets split
- * into cash and short-term investments, receivables, property, plant and
- * equipment, goodwill and intangibles, and the other assets. Liabilities and
- * equity split into current liabilities, long-term debt, the other
- * non-current liabilities, the equity, and the other liabilities and equity,
- * such as noncontrolling interest. A missing line counts as zero, and each
- * "other" part holds the rest of its whole. A whole stacks only when no part
- * is negative (DESIGN.md §3). With a negative part, such as negative equity,
- * its parts draw side by side, and the reason names the part.
+ * Returns card 2.3 of the balance sheet for one period, split by term like
+ * the balance sheet itself. Total assets split into the current and the
+ * non-current assets. Liabilities and equity split into the current
+ * liabilities, the non-current liabilities, the equity, and the other
+ * liabilities and equity, such as noncontrolling interest. A file without
+ * the current line keeps its whole in one part. Each last part holds the
+ * rest of its whole. A whole stacks only when no part is negative
+ * (DESIGN.md §3). With a negative part, such as negative equity, its parts
+ * draw side by side, and the reason names the part.
  */
 export function ownsAndOwes(read: LineReader): OwnsAndOwes {
-	const zero = (line: string) => read(line) ?? 0;
-	const assets = read("Assets");
-	const cash = zero("CashAndEquivalents") + zero("ShortTermInvestments");
-	const intangible = zero("Goodwill") + zero("IntangibleAssets");
+	const currentAssets = read("CurrentAssets");
 	const owns = stack(
 		"What it owns",
 		"total assets",
-		assets,
-		[
-			["cash", "Cash and short-term investments", cash, "CashAndEquivalents"],
-			[
-				"receivables",
-				"Receivables",
-				zero("AccountsReceivable"),
-				"AccountsReceivable",
-			],
-			[
-				"property",
-				"Property, plant and equipment",
-				zero("PropertyPlantEquipment"),
-				"PropertyPlantEquipment",
-			],
-			[
-				"intangible",
-				"Goodwill and intangibles",
-				intangible,
-				"goodwillAndIntangibles",
-			],
-		],
-		["otherAssets", "Other assets", null],
+		read("Assets"),
+		currentAssets === null
+			? []
+			: [["current", "Current assets", currentAssets, "CurrentAssets"]],
+		currentAssets === null
+			? ["assets", "Total assets", "Assets"]
+			: ["nonCurrent", "Non-current assets", "NonCurrentAssets"],
 	);
 	const liabilities = read("Liabilities");
 	const equity = read("Equity");
+	const currentLiabilities = read("CurrentLiabilities");
 	const whole =
 		read("LiabilitiesAndEquity") ??
 		(liabilities === null || equity === null ? null : liabilities + equity);
-	const current = zero("CurrentLiabilities");
-	const debt = zero("LongTermDebt");
+	const byTerm: readonly PartSource[] =
+		currentLiabilities === null
+			? [["liabilities", "Total liabilities", liabilities ?? 0, "Liabilities"]]
+			: [
+					[
+						"currentLiabilities",
+						"Current liabilities",
+						currentLiabilities,
+						"CurrentLiabilities",
+					],
+					[
+						"nonCurrentLiabilities",
+						"Non-current liabilities",
+						liabilities === null ? 0 : liabilities - currentLiabilities,
+						"NonCurrentLiabilities",
+					],
+				];
 	const owes = stack(
 		"What it owes, and the equity",
 		"total liabilities and equity",
 		whole,
-		[
-			["current", "Current liabilities", current, "CurrentLiabilities"],
-			["debt", "Long-term debt", debt, "LongTermDebt"],
-			[
-				"otherLiabilities",
-				"Other non-current liabilities",
-				liabilities === null ? 0 : liabilities - current - debt,
-				"otherNonCurrentLiabilities",
-			],
-			["equity", "Shareholders’ equity", equity ?? 0, "Equity"],
-		],
+		[...byTerm, ["equity", "Shareholders’ equity", equity ?? 0, "Equity"]],
 		["otherClaims", "Other liabilities and equity", null],
 	);
-	return { owns, owes };
+	return {
+		owns,
+		owes,
+		workingCapital: workingCapitalOf(currentAssets, currentLiabilities),
+	};
+}
+
+/** Returns the working capital and the current ratio, or `null` when either line is missing. */
+export function workingCapitalOf(
+	currentAssets: Nullable<number>,
+	currentLiabilities: Nullable<number>,
+): Nullable<WorkingCapital> {
+	if (currentAssets === null || currentLiabilities === null) return null;
+	return {
+		value: currentAssets - currentLiabilities,
+		ratio: currentLiabilities > 0 ? currentAssets / currentLiabilities : null,
+	};
 }
 
 /** A part before its share: key, label, amount, and the row it lights. */
