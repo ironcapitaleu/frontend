@@ -17,6 +17,7 @@ import {
 	STATEMENT_TREES,
 	type StatementColumn,
 	spanColumns,
+	spokenCell,
 	statementColumns,
 	type TreeNode,
 	tableCaption,
@@ -397,6 +398,40 @@ describe("tableUnit", () => {
 		);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("spokenCell", () => {
+	it("should say no value when the figure is missing", () => {
+		const expectedResult = "no value";
+
+		const result = spokenCell(null, false);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say minus when the figure stands in parentheses", () => {
+		const expectedResult = "minus 245.2";
+
+		const result = spokenCell("(245.2)", false);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should end in derived when the figure rests on a derived quarter", () => {
+		const expectedResult = "12.3, derived";
+
+		const result = spokenCell("12.3", true);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say minus and keep the percent when a margin is below zero", () => {
+		const expectedResult = "minus 5.2%";
+
+		const result = spokenCell("(5.2%)", false);
+
+		expect(result).toBe(expectedResult);
 	});
 });
 

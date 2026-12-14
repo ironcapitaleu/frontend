@@ -38,6 +38,7 @@ import {
 	presentNodes,
 	SPAN_OPTIONS,
 	STATEMENT_TREES,
+	spokenCell,
 	type StatementColumn,
 	type TableUnit,
 	type TreeNode,
@@ -62,7 +63,9 @@ export type PhoneShows = "figures" | "trends";
 /**
  * The classes of the columns for `shows`. From 768 px the periods and the
  * trend both show. On a phone only one fits beside the line names, and the
- * names narrow so that the trend fits in full.
+ * names narrow so that the trend fits in full. In Trends the trend cell
+ * speaks the figures that the hidden periods hold, since the trend is a
+ * picture that a screen reader skips.
  */
 function phoneColumns(shows: PhoneShows) {
 	const trends = shows === "trends";
@@ -70,6 +73,7 @@ function phoneColumns(shows: PhoneShows) {
 		name: cn(FIRST_COLUMN, trends && "max-md:min-w-48"),
 		period: trends ? "max-md:hidden" : undefined,
 		trend: cn(TREND_COLUMN, trends ? "max-md:pl-2" : "max-md:hidden"),
+		spoken: trends ? "max-md:sr-only md:hidden" : null,
 	};
 }
 
@@ -603,6 +607,11 @@ function StatementTreeRow({
 				);
 			})}
 			<TableCell className={cn(phone.trend, "pl-6")}>
+				{phone.spoken && (
+					<span className={phone.spoken}>
+						{spokenFigures(node, columns, unit)}
+					</span>
+				)}
 				<Trend
 					periods={trend.map((column) => ({
 						key: column.key,
@@ -614,6 +623,24 @@ function StatementTreeRow({
 			</TableCell>
 		</TableRow>
 	);
+}
+
+/**
+ * Each column and the figure of `node` in it, as a screen reader hears them,
+ * for example "FY2025 281.7, FY2026 331.8, TTM 346.4".
+ */
+function spokenFigures(
+	node: TreeNode,
+	columns: readonly StatementColumn[],
+	unit: TableUnit,
+): string {
+	return columns
+		.map((column) => {
+			const value = node.value(column.read);
+			const text = value === null ? null : cellText(node.kind, value, unit);
+			return `${column.label} ${spokenCell(text, isDerived(node, column))}`;
+		})
+		.join(", ");
 }
 
 /**
@@ -635,9 +662,7 @@ function StatementCellText({
 			<span aria-hidden="true">
 				<DataCellText cell={cell} />
 			</span>
-			<span className="sr-only">
-				{`minus ${text.slice(1, -1)}${derived ? ", derived" : ""}`}
-			</span>
+			<span className="sr-only">{spokenCell(text, derived)}</span>
 		</>
 	);
 }
@@ -664,7 +689,8 @@ const TREND_FADED = 0.4;
  * so its bar takes no click and stays `chart-1`, and the pointer on it lights
  * no period. A screen reader skips the trend, and the keyboard skips it too,
  * since the period headers pin the same periods. On a phone in Trends the
- * headers hide, and Figures brings them back.
+ * headers hide, and Figures brings them back. There the trend cell speaks
+ * the figures of the row instead.
  */
 function Trend({
 	periods,

@@ -730,6 +730,89 @@ export const TrendsOnPhone: Story = {
 };
 
 /**
+ * Play test: Apple's income statement at 390 px. In Trends the periods hide
+ * and the trend is a picture, so the trend cell of a row speaks each shown
+ * period and its figure to a screen reader, in the order of the hidden
+ * period headers, oldest first.
+ */
+export const TrendsSpeakFiguresOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(incomeShowsSwitch(canvasElement)).getByRole("button", {
+				name: "Trends",
+			}),
+		);
+		const row = incomeTable(canvasElement)
+			.getByRole("rowheader", { name: "Total revenue" })
+			.closest("tr") as HTMLElement;
+		const trendCell = row.querySelector("td:last-child") as HTMLElement;
+		const headers = [
+			...(row.closest("table") as HTMLElement).querySelectorAll("thead th"),
+		].slice(1, -1);
+
+		const expectedResult = headers.map(
+			(header) => header.textContent?.match(/^(FY\d{4}|TTM)/)?.[1],
+		);
+
+		const result = spokenPeriods(trendCell);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px with Trends picked, as when a
+ * phone turns wide. The period columns show, so the trend cell speaks no
+ * figures and a screen reader hears each figure once.
+ */
+export const TrendsSpeakNoFiguresOnDesktop: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		// The switch hides from 768 px, so a user event cannot reach it.
+		fireEvent.click(
+			within(incomeShowsSwitch(canvasElement)).getByRole("button", {
+				hidden: true,
+				name: "Trends",
+			}),
+		);
+		const row = incomeTable(canvasElement)
+			.getByRole("rowheader", { name: "Total revenue" })
+			.closest("tr") as HTMLElement;
+		const trendCell = row.querySelector("td:last-child") as HTMLElement;
+
+		const expectedResult: string[] = [];
+
+		const result = await waitFor(() => {
+			if (trendCell.querySelector("span") === null) {
+				throw new Error("No spoken text yet");
+			}
+			return spokenPeriods(trendCell);
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * The periods that the spoken text of `trendCell` names, in order. A text that
+ * a screen reader skips, under `display: none` or `aria-hidden`, names none.
+ */
+function spokenPeriods(trendCell: HTMLElement): string[] {
+	const spoken = trendCell.querySelector("span");
+	if (
+		spoken === null ||
+		!spoken.checkVisibility() ||
+		spoken.closest('[aria-hidden="true"]') !== null
+	) {
+		return [];
+	}
+	return (spoken.textContent ?? "")
+		.split(", ")
+		.map((part) => part.split(" ")[0]);
+}
+
+/**
  * Play test: Apple's income statement at 390 px. After "Trends", the
  * choice holds when the reader moves to the cash flow statement.
  */

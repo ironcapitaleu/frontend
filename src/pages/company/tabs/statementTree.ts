@@ -553,6 +553,18 @@ export function cellText(
 }
 
 /**
+ * Returns what a screen reader hears for the cell text `text`, as
+ * {@link cellText} writes it. A missing figure is "no value", a figure in
+ * parentheses is "minus" and the figure, since a screen reader does not speak
+ * the parentheses, and a derived figure ends in ", derived".
+ */
+export function spokenCell(text: string | null, derived: boolean): string {
+	if (text === null) return "no value";
+	const figure = text.endsWith(")") ? `minus ${text.slice(1, -1)}` : text;
+	return derived ? `${figure}, derived` : figure;
+}
+
+/**
  * Returns the caption of the table: the columns that it shows in their order
  * on the screen, then the unit, such as
  * `FY2022 to FY2026, then trailing twelve months · USD billions`.

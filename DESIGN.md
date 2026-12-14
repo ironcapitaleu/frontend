@@ -1200,6 +1200,8 @@ edge too. On a phone the periods and the trend do not both fit beside the line
 names, so a "Figures | Trends" switch in the toolbar picks one of them. It
 opens on Figures, holds across the three statements, and from 768 px it hides.
 On a phone the trend is 96 px wide, so that it fits beside the line names.
+In Trends a screen reader hears each shown period and its figure in the trend
+cell, since the period columns hide and the trend is a picture.
 
 "Download all periods (CSV)" in the header of the card saves the statement in the chosen
 period view, every period, newest first, one row per line in the order of
