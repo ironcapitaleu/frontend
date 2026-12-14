@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
 
 import { PartsDonut } from "./PartsDonut";
 
@@ -75,11 +75,24 @@ export const ReadsThePart: Story = {
 		await userEvent.hover(
 			within(canvasElement).getByRole("button", { name: /^Equity/ }),
 		);
-		const result = canvasElement.querySelector("p[aria-live]")?.textContent;
+		const result = hole(canvasElement);
 
 		await expect(result).toBe(expectedResult);
 	},
 };
+
+/** Replays the events of a real tap: `pointerdown`, the `mouseenter` and `focus` that a browser adds, then `click`. */
+function tap(target: HTMLElement | Element) {
+	fireEvent.pointerDown(target, { pointerType: "touch" });
+	fireEvent.mouseEnter(target);
+	if (target instanceof HTMLElement) target.focus();
+	fireEvent.click(target, { detail: 1 });
+}
+
+/** The text in the hole of the ring. */
+function hole(canvasElement: HTMLElement) {
+	return canvasElement.querySelector('[data-slot="donut-hole"]')?.textContent;
+}
 
 /** Play test: a first tap on "Equity" reads the part and does not open it. */
 export const FirstTapReads: Story = {
@@ -90,9 +103,7 @@ export const FirstTapReads: Story = {
 
 		const expectedResult = 0;
 
-		equity.dispatchEvent(
-			new PointerEvent("click", { bubbles: true, pointerType: "touch" }),
-		);
+		tap(equity);
 		const result = (args.onPartClick as ReturnType<typeof fn>).mock.calls
 			.length;
 
@@ -106,26 +117,88 @@ export const SecondTapOpens: Story = {
 		const equity = within(canvasElement).getByRole("button", {
 			name: /^Equity/,
 		});
-		const tap = () =>
-			equity.dispatchEvent(
-				new PointerEvent("click", { bubbles: true, pointerType: "touch" }),
-			);
 
 		const expectedResult = 1;
 
-		tap();
-		// The second tap comes once the hole reads the part, as a reader sees it.
-		await waitFor(() => {
-			if (
-				!canvasElement
-					.querySelector("p[aria-live]")
-					?.textContent?.startsWith("Equity")
-			)
-				throw new Error("The hole does not read Equity yet");
-		});
-		tap();
+		tap(equity);
+		tap(equity);
 		const result = (args.onPartClick as ReturnType<typeof fn>).mock
 			.calls[0]?.[0];
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a tap on "Liabilities" after a tap on "Equity" reads liabilities and opens nothing. */
+export const TapOnAnotherPartReads: Story = {
+	play: async ({ args, canvasElement }) => {
+		const legend = within(canvasElement);
+
+		const expectedResult = 0;
+
+		tap(legend.getByRole("button", { name: /^Equity/ }));
+		tap(legend.getByRole("button", { name: /^Liabilities/ }));
+		const result = (args.onPartClick as ReturnType<typeof fn>).mock.calls
+			.length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the pointer on the slice of equity names the part in the hole. */
+export const ReadsTheSlice: Story = {
+	play: async ({ canvasElement }) => {
+		const slice = canvasElement.querySelector('[data-part="equity"]');
+		if (!slice) throw new Error("The ring draws no slice of equity");
+
+		const expectedResult = "Equity$112.1B27.7%";
+
+		await userEvent.hover(slice);
+		const result = hole(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: with a negative part first, the slice of the part that is read moves out of the ring. */
+export const ReadSliceMovesOut: Story = {
+	args: {
+		total: "$112.1B",
+		label: "Parts of equity at the end of FY2026",
+		parts: [
+			{
+				key: "oci",
+				name: "Other comprehensive income",
+				value: -6.4e9,
+				color: "var(--chart-3)",
+			},
+			{
+				key: "paidIn",
+				name: "Paid-in capital and other",
+				value: 104.8e9,
+				color: "var(--chart-1)",
+			},
+			{
+				key: "retained",
+				name: "Retained earnings",
+				value: 13.7e9,
+				color: "var(--chart-2)",
+			},
+		],
+	},
+	play: async ({ canvasElement }) => {
+		const width = () =>
+			(
+				canvasElement.querySelector(
+					'[data-part="retained"]',
+				) as SVGGraphicsElement
+			).getBBox().width;
+		const before = width();
+
+		const expectedResult = true;
+
+		await userEvent.hover(within(canvasElement).getByText("Retained earnings"));
+		const result = width() > before;
 
 		await expect(result).toBe(expectedResult);
 	},

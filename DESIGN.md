@@ -335,7 +335,7 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   legend is hollow. The pointer on a slice or a legend row reads that part:
   its slice moves 6 px out of the ring, the others fade to 30%, and the hole
   names the part, its value and its share. On a touch screen the first tap
-  reads a part, and a second tap on a part that opens opens it.
+  reads a part. A second tap opens it, if the part opens.
   [ADR 0022](./docs/adr/0022-parts-of-one-date-as-a-ring.md) records why.
 
 **Marks.**

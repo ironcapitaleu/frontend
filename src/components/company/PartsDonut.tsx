@@ -51,13 +51,14 @@ export interface PartsDonutProps
  * the whole in the hole and a legend of every part and its value. A part
  * above zero draws a slice. A part at or below zero, or a missing part, draws
  * no slice, and its legend swatch is hollow, so the legend still lists its
- * value, and each drawn part its share of the ring.
+ * value. The legend also gives each drawn part its share of the ring.
  *
  * A part is read when the pointer rests on its slice or its legend row: the
- * slice moves 6 px out of the ring, the others fade, and the hole names the
- * part, its value and its share. A part that `opens` is a button in the
- * legend, and a click on its slice does the same. On a touch screen the
- * first tap reads a part and a second tap on it opens it.
+ * slice moves {@link POP_OUT} pixels out of the ring, the others fade to
+ * {@link FADED}, and the hole names the part, its value and its share. A part
+ * that `opens` is a button in the legend, and a click on its slice does the
+ * same. On a touch screen the first tap reads a part. A second tap opens it,
+ * if the part opens.
  */
 export function PartsDonut({
 	parts,
@@ -77,10 +78,21 @@ export function PartsDonut({
 		value === null || value <= 0 || whole === 0
 			? null
 			: `${((value / whole) * 100).toFixed(1)}%`;
+	// A tap fires `mouseenter` and `focus` before `click`, so the hover state
+	// cannot tell a first tap from a second. The pointer type comes from
+	// `pointerdown`, which fires before them, and the tapped part is kept apart.
+	const pointer = React.useRef("mouse");
+	const tapped = React.useRef<number | null>(null);
 	const read = hovered === null ? null : (parts[hovered] ?? null);
+	const leave = () => {
+		tapped.current = null;
+		setHovered(null);
+	};
 	const open = (index: number, event: React.MouseEvent) => {
-		// A first tap reads the part, so a touch reader sees it before it opens.
-		if (isTouch(event) && hovered !== index) {
+		// A click from the keyboard has no pointer, and `detail` is 0.
+		const touch = event.detail > 0 && pointer.current === "touch";
+		if (touch && tapped.current !== index) {
+			tapped.current = index;
 			setHovered(index);
 			return;
 		}
@@ -90,6 +102,9 @@ export function PartsDonut({
 		<div
 			data-slot="parts-donut"
 			className={cn("flex flex-wrap items-center gap-6", className)}
+			onPointerDownCapture={(event) => {
+				pointer.current = event.pointerType;
+			}}
 			{...props}
 		>
 			<div className="relative size-56 shrink-0">
@@ -106,7 +121,7 @@ export function PartsDonut({
 							paddingAngle={slices.length > 1 ? SLICE_GAP : 0}
 							stroke="none"
 							isAnimationActive={false}
-							onMouseLeave={() => setHovered(null)}
+							onMouseLeave={leave}
 							shape={(sector: PieSectorShapeProps) => (
 								<Sector
 									{...sector}
@@ -139,7 +154,7 @@ export function PartsDonut({
 					</PieChart>
 				</ChartContainer>
 				<p
-					aria-live="polite"
+					data-slot="donut-hole"
 					className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 px-14 text-center"
 				>
 					{read === null ? (
@@ -170,7 +185,7 @@ export function PartsDonut({
 									? (event) => open(index, event)
 									: undefined
 							}
-							onHover={(on) => setHovered(on ? index : null)}
+							onHover={(on) => (on ? setHovered(index) : leave())}
 						/>
 					</li>
 				))}
@@ -257,10 +272,4 @@ function LegendEntry({
 			{content}
 		</button>
 	);
-}
-
-/** Whether a click came from a finger, so it reads a part before it opens it. */
-function isTouch(event: React.MouseEvent): boolean {
-	const native = event.nativeEvent;
-	return "pointerType" in native && native.pointerType === "touch";
 }
