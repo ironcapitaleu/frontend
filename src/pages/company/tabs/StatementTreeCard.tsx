@@ -26,6 +26,7 @@ import {
 	ToggleGroup,
 	ToggleGroupItem,
 } from "../../../components/ui/toggle-group";
+import { PHONE_QUERY } from "../../../hooks/usePhone";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { cn } from "../../../lib/utils";
 import { isChartable, TICK_SLOTS } from "./statementLink";
@@ -71,7 +72,7 @@ export type PhoneShows = "figures" | "trends";
 function phoneColumns(shows: PhoneShows) {
 	const trends = shows === "trends";
 	return {
-		name: FIRST_COLUMN,
+		name: cn(FIRST_COLUMN, trends && "max-md:max-w-64"),
 		period: trends ? "max-md:hidden" : undefined,
 		trend: cn(TREND_COLUMN, trends ? "max-md:pl-2" : "max-md:hidden"),
 		spoken: trends ? "max-md:sr-only md:hidden" : null,
@@ -142,23 +143,34 @@ export function StatementTreeCard({
 		const refit = () => fitNames(head, container, shows);
 		refit();
 		const first = scrollToNewest(container);
+		let live = true;
 		// The monospace digits can load after this effect and widen the columns.
-		// Fit and scroll again then, unless the reader has scrolled meanwhile.
+		// Fit and scroll again then, unless the reader has scrolled meanwhile or
+		// the effect has run again.
 		document.fonts?.ready.then(() => {
-			if (container.scrollLeft !== first) return;
+			if (!live || container.scrollLeft !== first) return;
 			refit();
 			scrollToNewest(container);
 		});
-		// A new width refits the names. The table stays at its end if it was there.
+		// A new width refits the names. The table stays at its end if it was
+		// there. The refit waits a frame, since it changes the size it observes.
+		let frame = 0;
 		const resize = new ResizeObserver(() => {
-			const atEnd =
-				container.scrollLeft + container.clientWidth >=
-				container.scrollWidth - 1;
-			refit();
-			if (atEnd) scrollToNewest(container);
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => {
+				const atEnd =
+					container.scrollLeft + container.clientWidth >=
+					container.scrollWidth - 1;
+				refit();
+				if (atEnd) scrollToNewest(container);
+			});
 		});
 		resize.observe(container);
-		return () => resize.disconnect();
+		return () => {
+			live = false;
+			cancelAnimationFrame(frame);
+			resize.disconnect();
+		};
 	}, [ordered, shows]);
 	const option =
 		SPAN_OPTIONS[view].find(({ label }) => label === span) ??
@@ -302,7 +314,9 @@ export function StatementTreeCard({
  * it ends where the first period in full view starts. The table opens
  * scrolled to the newest period, so without this a sliver of an older
  * period shows beside the names, cut at its left. The column keeps at least
- * the width that the stylesheet sets. Elsewhere the stylesheet alone sets it.
+ * the width that the stylesheet sets, unless no period fits beside that, as
+ * on a narrow phone. Then the names give way to the newest period. Elsewhere
+ * the stylesheet alone sets the width.
  */
 function fitNames(
 	head: HTMLTableRowElement,
@@ -315,18 +329,18 @@ function fitNames(
 	if (shows !== "figures" || !window.matchMedia(PHONE_QUERY).matches) return;
 	const room =
 		container.clientWidth - Number.parseFloat(getComputedStyle(names).minWidth);
+	const shown = rest.filter((cell) => cell.offsetWidth > 0).reverse();
 	let periods = 0;
-	for (const cell of rest.filter((cell) => cell.offsetWidth > 0).reverse()) {
+	for (const cell of shown) {
 		if (periods + cell.offsetWidth > room) break;
 		periods += cell.offsetWidth;
 	}
+	// On a narrow phone no period fits beside the names, so they give way to the newest.
+	if (periods === 0 && shown.length > 0) periods = shown[0].offsetWidth;
 	if (periods === 0) return;
 	names.style.minWidth = `${container.clientWidth - periods}px`;
 	names.style.maxWidth = names.style.minWidth;
 }
-
-/** The media query of the `max-md:` variant: narrower than 48rem. */
-const PHONE_QUERY = "(width < 48rem)";
 
 /**
  * Scrolls `container` to the end of the table, where the newest period sits,

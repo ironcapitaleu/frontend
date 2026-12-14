@@ -18,11 +18,19 @@ const microsoft = parseCompanyFile(goldCompanyFiles.MSFT);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 
-/** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
+/**
+ * The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px,
+ * plus a narrow phone at 360 px.
+ */
 const VIEWPORTS = {
 	phone: {
 		name: "Phone",
 		styles: { width: "390px", height: "844px" },
+		type: "mobile",
+	},
+	narrowPhone: {
+		name: "Narrow phone",
+		styles: { width: "360px", height: "780px" },
 		type: "mobile",
 	},
 	desktop: {
@@ -599,6 +607,27 @@ async function lastPeriodInView(canvasElement: HTMLElement) {
  */
 export const LastPeriodBesideNamesOnPhone: Story = {
 	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			leftOfEdge: true,
+			rightOfNames: true,
+			noSliver: true,
+		};
+
+		const result = await lastPeriodInView(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+/**
+ * Play test: Apple's annual income statement at 360 px. The last column
+ * shows in full beside the line names on a narrow phone too.
+ */
+export const LastPeriodBesideNamesOnNarrowPhone: Story = {
+	globals: {
+		viewport: { value: "narrowPhone", isRotated: false },
+		theme: "light",
+	},
 	play: async ({ canvasElement }) => {
 		const expectedResult = {
 			leftOfEdge: true,
