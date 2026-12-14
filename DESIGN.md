@@ -1567,7 +1567,12 @@ liabilities stack, since no tagged part of them can be negative. A rest
 below zero, from a tagging mismatch, draws below the zero line. The total
 and the equity draw side by side, since equity and its parts can be
 negative. Card 5.4 shows the latest fiscal year first, and a stepper moves
-one fiscal year back or ahead.
+one fiscal year back or ahead. On card 5.4 each side opens on its own, so
+the parts of the liabilities can stand next to the equity, and both sides
+can be open at once. "Total" closes both. The whole in the hole stays the
+liabilities and the equity. The liabilities keep `chart-1` and the equity
+`chart-2`. The parts of an open side step from the full color to a 40%
+tint, so each side still reads as one arc.
 Card 5.6 shows a dimmed `—` when the free cash flow or the interest expense
 is missing, or when the interest expense is not above zero. Its "Data" table
 adds both amounts under the multiple.

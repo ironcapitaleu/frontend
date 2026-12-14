@@ -6,13 +6,17 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ChartCard } from "../../../components/company/ChartCard";
 import { PartsDonut } from "../../../components/company/PartsDonut";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
-import { seriesColor } from "../../../components/company/periodChart";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import {
 	FUNDING_LEVELS,
+	FUNDING_SIDES,
 	type FundingLevel,
+	type FundingSide,
 	type FundingView,
+	fundingRing,
 	fundingView,
+	ringName,
+	shadeColor,
 } from "./fundingView";
 
 /**
@@ -55,16 +59,21 @@ export function FundingBarsCard({ file }: { file: CompanyFile }) {
 
 /**
  * Card 5.4: the parts of liabilities and equity at one fiscal year end, as a
- * ring. The latest year shows first. The stepper picks another, and the
- * level switch, a slice or a legend entry opens the parts of a side.
+ * ring. The latest year shows first. The stepper picks another. The switch,
+ * a slice or a legend entry opens the parts of a side, and both sides can be
+ * open at once, so the parts of the liabilities stand next to the equity.
  */
 export function FundingDonutCard({ file }: { file: CompanyFile }) {
-	const [level, setLevel] = React.useState<FundingLevel>("total");
-	const view = React.useMemo(() => fundingView(file, level), [file, level]);
+	const [opened, setOpened] = React.useState<readonly FundingSide[]>([]);
+	const view = React.useMemo(() => fundingRing(file, opened), [file, opened]);
 	const latest = view.periods.length - 1;
 	const [picked, setPicked] = React.useState<number | null>(null);
 	const year = picked ?? latest;
 	const period = view.periods[year];
+	const open = (side: FundingSide) =>
+		setOpened((sides) =>
+			FUNDING_SIDES.filter((s) => s === side || sides.includes(s)),
+		);
 	return (
 		<ChartCard
 			number="5.4"
@@ -74,29 +83,64 @@ export function FundingDonutCard({ file }: { file: CompanyFile }) {
 			className="min-w-0"
 			chart={
 				<div className="grid gap-4">
-					<LevelSwitch value={level} onChange={setLevel} />
+					<SidesSwitch value={opened} onChange={setOpened} />
 					<YearStepper view={view} value={year} onChange={setPicked} />
 					{period && (
 						<PartsDonut
-							label={`${levelName(level)} at the end of ${period.label}`}
+							label={`${ringName(opened)} at the end of ${period.label}`}
 							total={formatTotal(view, year)}
 							format={view.series[0]?.format ?? String}
-							parts={view.series.map((part, index) => ({
+							parts={view.series.map((part) => ({
 								key: part.key,
 								name: part.name,
 								value: part.points[year]?.value ?? null,
-								color: seriesColor(index),
+								color: shadeColor(part),
 								opens: part.opens !== null,
 							}))}
 							onPartClick={(index) => {
-								const opens = view.series[index]?.opens;
-								if (opens) setLevel(opens);
+								const side = view.series[index]?.side;
+								if (side) open(side);
 							}}
 						/>
 					)}
 				</div>
 			}
 		/>
+	);
+}
+
+/**
+ * The switch of card 5.4. "Liabilities" and "Equity" open or close their
+ * side on their own, and "Total" closes both. "Total" is pressed when no
+ * side is open.
+ */
+function SidesSwitch({
+	value,
+	onChange,
+}: {
+	value: readonly FundingSide[];
+	onChange: (sides: readonly FundingSide[]) => void;
+}) {
+	return (
+		<ToggleGroup
+			aria-label="Level"
+			variant="outline"
+			size="sm"
+			multiple
+			value={value.length === 0 ? ["total"] : [...value]}
+			onValueChange={(next) => {
+				const closesAll = next.includes("total") && value.length > 0;
+				onChange(
+					closesAll ? [] : FUNDING_SIDES.filter((side) => next.includes(side)),
+				);
+			}}
+		>
+			{FUNDING_LEVELS.map(({ level, name }) => (
+				<ToggleGroupItem key={level} value={level} className="btn-tactile">
+					{name}
+				</ToggleGroupItem>
+			))}
+		</ToggleGroup>
 	);
 }
 

@@ -375,7 +375,7 @@ export const AppleRingYear: Story = {
 	},
 };
 
-/** Play test: Apple at 390 px. The "Equity" entry of the legend of card 5.4 opens the parts of equity. */
+/** Play test: Apple at 390 px. The "Equity" entry of the legend of card 5.4 opens the parts of equity next to the liabilities. */
 export const AppleRingEquityOnPhone: Story = {
 	globals: { ...phone, theme: "light" },
 	play: async ({ canvasElement }) => {
@@ -384,6 +384,7 @@ export const AppleRingEquityOnPhone: Story = {
 		});
 
 		const expectedResult = [
+			"Liabilities",
 			"Paid-in capital and other",
 			"Retained earnings",
 			"Other comprehensive income",
@@ -398,6 +399,61 @@ export const AppleRingEquityOnPhone: Story = {
 		const result = [...ring.querySelectorAll("li span.flex-1")].map(
 			(name) => name.textContent,
 		);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The names in the legend of the ring of card 5.4. */
+function ringNames(card: HTMLElement): (string | null)[] {
+	return [
+		...card.querySelectorAll("[data-slot=parts-donut] li span.flex-1"),
+	].map((name) => name.textContent);
+}
+
+/** Play test: Apple at 1280 px. "Liabilities" and then "Equity" in the switch of card 5.4 open both sides at once. */
+export const AppleRingBothSides: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.4 Liabilities and Equity in One Year",
+		});
+		const level = within(within(card).getByRole("group", { name: "Level" }));
+
+		const expectedResult = [
+			"Accounts payable",
+			"Debt due within a year",
+			"Other current liabilities",
+			"Long-term debt",
+			"Other non-current liabilities",
+			"Paid-in capital and other",
+			"Retained earnings",
+			"Other comprehensive income",
+		];
+
+		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
+		await userEvent.click(level.getByRole("button", { name: "Equity" }));
+		const result = ringNames(card);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px. "Total" in the switch of card 5.4 closes both open sides. */
+export const AppleRingTotalClosesBoth: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.4 Liabilities and Equity in One Year",
+		});
+		const level = within(within(card).getByRole("group", { name: "Level" }));
+
+		const expectedResult = ["Liabilities", "Equity"];
+
+		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
+		await userEvent.click(level.getByRole("button", { name: "Equity" }));
+		await userEvent.click(level.getByRole("button", { name: "Total" }));
+		const result = ringNames(card);
 
 		await expect(result).toEqual(expectedResult);
 	},

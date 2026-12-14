@@ -213,7 +213,7 @@ export function PartsDonut({
 									? (event) => open(index, event)
 									: undefined
 							}
-							onTap={(event) => open(index, event)}
+							onRead={(event) => open(index, event)}
 							onHover={(on) => (on ? hover(index) : leave())}
 							onFocus={() => setHovered(index)}
 						/>
@@ -231,7 +231,7 @@ function LegendEntry({
 	share,
 	faded,
 	onClick,
-	onTap,
+	onRead,
 	onHover,
 	onFocus,
 }: {
@@ -240,8 +240,8 @@ function LegendEntry({
 	share: string | null;
 	faded: boolean;
 	onClick: ((event: React.MouseEvent) => void) | undefined;
-	/** Called on a click on a row that does not open, so a tap reads its part. */
-	onTap: (event: React.MouseEvent) => void;
+	/** Called on a click on a row that does not open. On a touch screen it reads the part. */
+	onRead: (event: React.MouseEvent) => void;
 	onHover: (on: boolean) => void;
 	/** Called when the button takes focus. Focus reads the part whatever the pointer. */
 	onFocus: () => void;
@@ -288,7 +288,7 @@ function LegendEntry({
 			<div
 				className={row}
 				style={fade}
-				onClick={onTap}
+				onClick={onRead}
 				onMouseEnter={() => onHover(true)}
 				onMouseLeave={() => onHover(false)}
 			>
