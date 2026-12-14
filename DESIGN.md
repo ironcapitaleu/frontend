@@ -1183,7 +1183,7 @@ the cards. Each statement shows four cards.
 | 2.4 Cost Structure (income statement) | Lines, one column | See "The income cards" |
 | 2.3 Cash Bridge (cash flow) | One bar per row, one column | See "The cash bridge" |
 | 2.4 Free Cash Flow vs … (cash flow) | Lines, one column | See "Free cash flow against another measure" |
-| 2.3 What It Owns and Owes (balance sheet) | Two stacked bars, one column | See "The balance sheet cards" |
+| 2.3 What It Owns and Owes (balance sheet) | Two columns on one scale with a working capital band | See "The balance sheet cards" |
 | 2.4 Change in a Year (balance sheet) | One bar per line from a center line, one column | See "The balance sheet cards" |
 
 | Statement | Rows ticked at the start |
@@ -1367,22 +1367,34 @@ Shareholder returns, so card 2.4 does not repeat it.
 newest pinned period of the view, or the latest period, and name it in their
 header.
 
-- **What It Owns and Owes.** Card 2.3 draws total assets as one bar of five
-  parts: cash and short-term investments (`CashAndEquivalents` plus
-  `ShortTermInvestments`), `AccountsReceivable`, `PropertyPlantEquipment`,
-  goodwill and intangibles, and the other assets, the rest of `Assets`. A
-  second bar draws `LiabilitiesAndEquity`, or liabilities plus equity, in four
-  parts: `CurrentLiabilities`, `LongTermDebt`, the other non-current
-  liabilities, `Equity`, and the other liabilities and equity, the rest of the
-  total, such as noncontrolling interest. The parts take `chart-1` to
-  `chart-5` in order, and a part of zero takes no slot. A table under each
-  bar states the amount and the share of each part. Parts stack only when none
-  is negative
+- **What It Owns and Owes.** Card 2.3 splits the balance sheet by term, as
+  the balance sheet itself does. Total assets split into `CurrentAssets` and
+  the non-current assets, the rest of `Assets`. `LiabilitiesAndEquity`, or
+  liabilities plus equity, splits into `CurrentLiabilities`, the non-current
+  liabilities (`Liabilities` minus `CurrentLiabilities`), `Equity`, and the
+  other liabilities and equity, the rest of the total, such as
+  noncontrolling interest. A file without a current line keeps its whole in
+  one part. A part of zero takes no slot.
+- **Two columns, one scale.** When both wholes stack, the card draws the
+  assets and the liabilities and equity as two columns of the same scale,
+  each part as tall as its amount. The assets take `chart-3`, the
+  liabilities `chart-1`, equity `chart-2`, and the other liabilities and
+  equity `chart-5`. The current parts take the full hue, and the others a
+  tint of it mixed into the card. A striped band between the columns spans
+  the current assets and the current liabilities. Its label states the
+  working capital (`CurrentAssets` minus `CurrentLiabilities`) and the
+  current ratio with two decimals, such as "1.23× current". A table under the
+  columns states the amount and the share of each part.
+- **The pointer previews a part.** The pointer on a part or its table row
+  fades every other part and fills the row of its line in card 2.1. Leaving
+  the columns or the table clears it.
+- **A negative part draws side by side.** Parts stack only when none is
+  negative
   ([ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md),
   Amendment 1). A whole with a negative part, such as negative equity, or
-  with named parts that add up to more than its total, draws a bar per part in
-  the table instead, from one zero line, and a sentence names the cause. A
-  whole without a total above zero draws no bar.
+  with named parts that add up to more than its total, draws no columns. Its
+  table draws a bar per part from one zero line, and a sentence names the
+  cause. A whole without a total above zero draws no bar.
 - **Change in a Year.** Card 2.4 states the change of cash and investments,
   receivables, property, plant and equipment, goodwill and intangibles,
   accounts payable, long-term debt, and equity against the fiscal year before,

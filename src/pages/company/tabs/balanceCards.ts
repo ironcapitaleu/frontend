@@ -130,6 +130,106 @@ export function workingCapitalOf(
 	};
 }
 
+/** A whole of card 2.3 whose parts stack. */
+export type PartsStack = Extract<Stack, { readonly kind: "parts" }>;
+
+/** One part of a column of card 2.3, placed as shares of the column from its top. */
+export interface ColumnBlock {
+	readonly part: StackPart;
+	/** Where the part starts, from 0 at the top of the column. */
+	readonly top: number;
+	/** How tall the part is, from 0 to 1 of the column. */
+	readonly height: number;
+	/** `true` when the part is tall enough for its name and amount. */
+	readonly labelled: boolean;
+}
+
+/** A part of card 2.3 is tall enough for its name and amount from this share of the column. */
+const LABEL_SHARE = 0.14;
+
+/** The two columns of card 2.3 on one scale, and the band between the current parts. */
+export interface BalanceColumnsLayout {
+	readonly owns: readonly ColumnBlock[];
+	readonly owes: readonly ColumnBlock[];
+	/** The span of the working capital band, or `null` when a current part is missing. */
+	readonly band: Nullable<{ readonly top: number; readonly bottom: number }>;
+}
+
+/**
+ * Places the parts of both wholes of card 2.3 on the scale of the larger
+ * whole. The band spans from the end of the smaller current part to the end
+ * of the larger one.
+ */
+export function balanceColumns(
+	owns: PartsStack,
+	owes: PartsStack,
+): BalanceColumnsLayout {
+	const scale = Math.max(owns.total, owes.total);
+	const currentAssets = owns.parts.find(({ key }) => key === "current");
+	const currentLiabilities = owes.parts.find(
+		({ key }) => key === "currentLiabilities",
+	);
+	return {
+		owns: columnBlocks(owns.parts, scale),
+		owes: columnBlocks(owes.parts, scale),
+		band:
+			currentAssets === undefined || currentLiabilities === undefined
+				? null
+				: {
+						top:
+							Math.min(currentAssets.value, currentLiabilities.value) / scale,
+						bottom:
+							Math.max(currentAssets.value, currentLiabilities.value) / scale,
+					},
+	};
+}
+
+/** Stacks `parts` from the top of a column, each as tall as its amount over `scale`. */
+function columnBlocks(
+	parts: readonly StackPart[],
+	scale: number,
+): ColumnBlock[] {
+	let top = 0;
+	return parts.map((part) => {
+		const height = part.value / scale;
+		const block = { part, top, height, labelled: height >= LABEL_SHARE };
+		top += height;
+		return block;
+	});
+}
+
+/** The hue of each part of card 2.3: the assets in `chart-3`, the liabilities in `chart-1`, the equity in `chart-2`. */
+const PART_HUES: Readonly<Record<string, string>> = {
+	current: "--chart-3",
+	nonCurrent: "--chart-3",
+	assets: "--chart-3",
+	currentLiabilities: "--chart-1",
+	nonCurrentLiabilities: "--chart-1",
+	liabilities: "--chart-1",
+	equity: "--chart-2",
+	otherClaims: "--chart-5",
+};
+
+/** Returns `true` for the parts in full color: the current parts, which the working capital compares. */
+function fullColor(key: string): boolean {
+	return key === "current" || key === "currentLiabilities";
+}
+
+/** Returns the text class of a part of card 2.3: light ink on its full hue, the text color on a tint. */
+export function partInk(key: string): string {
+	return fullColor(key) ? "text-primary-foreground" : "text-foreground";
+}
+
+/**
+ * Returns the fill of a part of card 2.3: its hue for a current part, and a
+ * tint of 45% hue and 55% card for the others. A key without a hue takes
+ * `chart-5`.
+ */
+export function partColor(key: string): string {
+	const hue = `var(${PART_HUES[key] ?? "--chart-5"})`;
+	return fullColor(key) ? hue : `color-mix(in oklab, ${hue} 45%, var(--card))`;
+}
+
 /** A part before its share: key, label, amount, and the row it lights. */
 type PartSource = readonly [string, string, number, Nullable<string>];
 

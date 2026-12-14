@@ -9,12 +9,17 @@ import {
 	CardHeader,
 } from "../../../components/ui/card";
 import { cn } from "../../../lib/utils";
-import type {
-	OwnsAndOwes,
-	Stack,
-	StackPart,
-	WorkingCapital,
-	YearChange,
+import {
+	balanceColumns,
+	type ColumnBlock,
+	type OwnsAndOwes,
+	type PartsStack,
+	partColor,
+	partInk,
+	type Stack,
+	type StackPart,
+	type WorkingCapital,
+	type YearChange,
 } from "./balanceCards";
 
 /** Writes a share of a whole as a whole percent, such as `42%`. */
@@ -103,9 +108,6 @@ export function OwnsAndOwesCard({
 /** The height of the columns of card 2.3, as a Tailwind class. */
 const COLUMN_HEIGHT = "h-72";
 
-/** A part of card 2.3 is tall enough for its name and amount from this share of the column. */
-const LABEL_SHARE = 0.14;
-
 /**
  * The two columns of card 2.3 on one scale: the assets, and the liabilities
  * and the equity. The band between them spans from the end of the current
@@ -121,30 +123,15 @@ function BalanceColumns({
 	lit,
 	onLight,
 }: {
-	owns: Extract<Stack, { kind: "parts" }>;
-	owes: Extract<Stack, { kind: "parts" }>;
+	owns: PartsStack;
+	owes: PartsStack;
 	workingCapital: WorkingCapital | null;
 	format: (value: number) => string;
 	lit: string | null;
 	onLight: (part: StackPart | null) => void;
 }) {
-	const scale = Math.max(owns.total, owes.total);
-	const share = (value: number) => value / scale;
-	const currentAssets = owns.parts.find(({ key }) => key === "current");
-	const currentLiabilities = owes.parts.find(
-		({ key }) => key === "currentLiabilities",
-	);
-	const band =
-		workingCapital !== null &&
-		currentAssets !== undefined &&
-		currentLiabilities !== undefined
-			? {
-					top: share(Math.min(currentAssets.value, currentLiabilities.value)),
-					bottom: share(
-						Math.max(currentAssets.value, currentLiabilities.value),
-					),
-				}
-			: null;
+	const layout = balanceColumns(owns, owes);
+	const band = layout.band;
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: the hover only previews a part. The table rows below hold the same amounts for every reader.
 		<div
@@ -159,8 +146,7 @@ function BalanceColumns({
 				Liabilities and equity
 			</p>
 			<Column
-				parts={owns.parts}
-				share={share}
+				blocks={layout.owns}
 				format={format}
 				lit={lit}
 				onLight={onLight}
@@ -197,8 +183,7 @@ function BalanceColumns({
 				)}
 			</div>
 			<Column
-				parts={owes.parts}
-				share={share}
+				blocks={layout.owes}
 				format={format}
 				lit={lit}
 				onLight={onLight}
@@ -215,85 +200,50 @@ const RATIO = new Intl.NumberFormat("en-US", {
 
 /** One column of card 2.3: its parts from the top, each as tall as its share of the scale. */
 function Column({
-	parts,
-	share,
+	blocks,
 	format,
 	lit,
 	onLight,
 }: {
-	parts: readonly StackPart[];
-	share: (value: number) => number;
+	blocks: readonly ColumnBlock[];
 	format: (value: number) => string;
 	lit: string | null;
 	onLight: (part: StackPart | null) => void;
 }) {
-	let top = 0;
 	return (
 		<div
 			aria-hidden="true"
 			data-part="column"
 			className={cn("relative", COLUMN_HEIGHT)}
 		>
-			{parts.map((part) => {
-				const height = share(part.value);
-				const block = (
-					// biome-ignore lint/a11y/noStaticElementInteractions: the hover only previews a part. The table rows below hold the same amounts for every reader.
-					<div
-						key={part.key}
-						data-part="block"
-						data-key={part.key}
-						className={cn(
-							"absolute inset-x-0 overflow-hidden rounded-[2px] border-b-2 border-card px-2 py-1 text-xs transition-opacity duration-150",
-							fullColor(part.key)
-								? "text-primary-foreground"
-								: "text-foreground",
-							lit !== null && lit !== part.key && "opacity-40",
-						)}
-						style={{
-							top: `${top * 100}%`,
-							height: `${height * 100}%`,
-							background: partColor(part.key),
-						}}
-						onMouseEnter={() => onLight(part)}
-					>
-						{height >= LABEL_SHARE && (
-							<>
-								<span className="block truncate">{part.label}</span>
-								<span className="block font-monospace">
-									{format(part.value)}
-								</span>
-							</>
-						)}
-					</div>
-				);
-				top += height;
-				return block;
-			})}
+			{blocks.map(({ part, top, height, labelled }) => (
+				// biome-ignore lint/a11y/noStaticElementInteractions: the hover only previews a part. The table rows below hold the same amounts for every reader.
+				<div
+					key={part.key}
+					data-part="block"
+					data-key={part.key}
+					className={cn(
+						"absolute inset-x-0 overflow-hidden rounded-[2px] border-b-2 border-card px-2 py-1 text-xs transition-opacity duration-150",
+						partInk(part.key),
+						lit !== null && lit !== part.key && "opacity-40",
+					)}
+					style={{
+						top: `${top * 100}%`,
+						height: `${height * 100}%`,
+						background: partColor(part.key),
+					}}
+					onMouseEnter={() => onLight(part)}
+				>
+					{labelled && (
+						<>
+							<span className="block truncate">{part.label}</span>
+							<span className="block font-monospace">{format(part.value)}</span>
+						</>
+					)}
+				</div>
+			))}
 		</div>
 	);
-}
-
-/** The hue of each part of card 2.3: the assets in `chart-3`, the liabilities in `chart-1`, the equity in `chart-2`. */
-const PART_HUES: Readonly<Record<string, string>> = {
-	current: "--chart-3",
-	nonCurrent: "--chart-3",
-	assets: "--chart-3",
-	currentLiabilities: "--chart-1",
-	nonCurrentLiabilities: "--chart-1",
-	liabilities: "--chart-1",
-	equity: "--chart-2",
-	otherClaims: "--chart-5",
-};
-
-/** `true` for the parts in full color: the current parts, which the working capital compares. */
-function fullColor(key: string): boolean {
-	return key === "current" || key === "currentLiabilities";
-}
-
-/** The fill of a part: full color for a current part, a tint of 45% color and 55% card for the others. */
-function partColor(key: string): string {
-	const hue = `var(${PART_HUES[key] ?? "--chart-5"})`;
-	return fullColor(key) ? hue : `color-mix(in oklab, ${hue} 45%, var(--card))`;
 }
 
 /**
