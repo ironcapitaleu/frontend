@@ -144,9 +144,10 @@ export function StatementTreeCard({
 	const ordered = React.useMemo(() => [...shown].reverse(), [shown]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: Figures on a phone shows the periods again, so the table scrolls back to the newest.
 	React.useLayoutEffect(() => {
-		const container = table.current?.parentElement;
-		const head = table.current?.tHead?.rows[0];
-		if (ordered.length === 0 || !container || !head) return;
+		const element = table.current;
+		const container = element?.parentElement;
+		const head = element?.tHead?.rows[0];
+		if (ordered.length === 0 || !element || !container || !head) return;
 		const refit = () => fitNames(head, container, shows);
 		refit();
 		const first = scrollToNewest(container);
@@ -159,24 +160,33 @@ export function StatementTreeCard({
 			refit();
 			scrollToNewest(container);
 		});
-		// A new width refits the names. The table stays at its end if it was
-		// there. The refit waits a frame, since it changes the size it observes.
+		// A new width of the container or of the table refits the names. Opened
+		// rows can widen a period column, and so the table. The table stays at
+		// its end if the reader left it there. A scroll records that, since a
+		// wider table moves the end before the observer runs. The refit waits a
+		// frame, since it changes the size it observes.
+		let atEnd = true;
+		const track = () => {
+			atEnd =
+				container.scrollLeft + container.clientWidth >=
+				container.scrollWidth - 1;
+		};
+		container.addEventListener("scroll", track, { passive: true });
 		let frame = 0;
 		const resize = new ResizeObserver(() => {
 			cancelAnimationFrame(frame);
 			frame = requestAnimationFrame(() => {
-				const atEnd =
-					container.scrollLeft + container.clientWidth >=
-					container.scrollWidth - 1;
 				refit();
 				if (atEnd) scrollToNewest(container);
 			});
 		});
 		resize.observe(container);
+		resize.observe(element);
 		return () => {
 			live = false;
 			cancelAnimationFrame(frame);
 			resize.disconnect();
+			container.removeEventListener("scroll", track);
 		};
 	}, [ordered, shows]);
 	const option =
@@ -358,7 +368,6 @@ function fitNames(
 		if (periods + width > room) break;
 		periods += width;
 	}
-	// On a narrow phone no period fits beside the names, so they give way to the newest.
 	if (periods === 0 && widths.length > 0) periods = widths[0];
 	if (periods === 0) return;
 	names.style.minWidth = `${container.clientWidth - periods}px`;

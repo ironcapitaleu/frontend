@@ -17,6 +17,9 @@ const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const microsoft = parseCompanyFile(goldCompanyFiles.MSFT);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+const appleWithWideChild = parseCompanyFile(
+	widenResearch(goldCompanyFiles.AAPL),
+);
 
 /**
  * The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px,
@@ -660,6 +663,52 @@ export const LastQuarterBesideNamesOnPhone: Story = {
 	},
 };
 /**
+ * Play test: Apple's annual income statement at 390 px, with research and
+ * development ten thousand times its size, so that its figures are wider
+ * than every total. After "Expand all" shows that line, the last column
+ * still shows in full beside the line names, with no sliver beside them.
+ */
+export const LastPeriodBesideNamesAfterExpandOnPhone: Story = {
+	args: { file: appleWithWideChild },
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			leftOfEdge: true,
+			rightOfNames: true,
+			noSliver: true,
+		};
+		await lastPeriodInView(canvasElement);
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Expand all" }),
+		);
+
+		const result = await waitFor(async () => {
+			const view = await lastPeriodInView(canvasElement);
+			if (!view.leftOfEdge || !view.noSliver) throw new Error("Not fitted");
+			return view;
+		}).catch(() => lastPeriodInView(canvasElement));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+/**
+ * A copy of the company file `raw` whose research and development line is
+ * ten thousand times its size in each period.
+ */
+function widenResearch(raw: unknown): unknown {
+	const file = structuredClone(raw) as {
+		financials: Record<string, { lines: Record<string, (number | null)[]> }>;
+	};
+	for (const view of Object.values(file.financials)) {
+		const research = view.lines.ResearchDevelopment;
+		if (!research) continue;
+		view.lines.ResearchDevelopment = research.map((value) =>
+			value === null ? null : value * 10_000,
+		);
+	}
+	return file;
+}
+/**
  * The header of the last period column of `table`. It reads the DOM, since a
  * role query skips the trend header that a phone hides in Figures.
  */
@@ -799,9 +848,7 @@ function incomeSwitchBox(canvasElement: HTMLElement, name: string): DOMRect {
 
 /**
  * Play test: Apple's quarterly income statement at 390 px. Each switch of
- * the toolbar fills a row of its own, so the three span chips of the
- * quarterly view take the same width as the four of the annual view, and
- * the switch below them stays in place.
+ * the toolbar fills a row of its own, with the same left and right edges.
  */
 export const ToolbarRowsOnPhone: Story = {
 	args: { period: "quarterly" },
