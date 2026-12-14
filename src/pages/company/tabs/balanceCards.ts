@@ -869,18 +869,24 @@ function groupsOf(parts: readonly StackPart[]): PartGroup[] {
 
 /**
  * Returns `heights` with room for a name on each of the `lines` of each
- * height above zero, one line each by default: the floor of a name line, else
- * the floor of a small name line, else an equal share of their sum.
+ * height above zero, one line each by default: the floor of a name line,
+ * else the floor of a small name line for the heights of several lines
+ * alone, else the floor of a small name line for all, else an equal share of
+ * their sum.
  */
 export function rowHeights(
 	heights: readonly number[],
 	lines: readonly number[] = [],
 ): number[] {
-	const floors = (share: number) =>
-		heights.map((_, index) => share * (lines[index] ?? 1));
+	const floors = (lineFloor: number, singleFloor: number) =>
+		heights.map((_, index) => {
+			const count = lines[index] ?? 1;
+			return count > 1 ? lineFloor * count : singleFloor;
+		});
 	return (
-		flooredHeights(heights, floors(NAME_LABEL_SHARE)) ??
-		flooredHeights(heights, floors(SMALL_LABEL_SHARE)) ??
+		flooredHeights(heights, floors(NAME_LABEL_SHARE, NAME_LABEL_SHARE)) ??
+		flooredHeights(heights, floors(SMALL_LABEL_SHARE, NAME_LABEL_SHARE)) ??
+		flooredHeights(heights, floors(SMALL_LABEL_SHARE, SMALL_LABEL_SHARE)) ??
 		equalShares(heights)
 	);
 }

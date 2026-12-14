@@ -1652,6 +1652,14 @@ describe("rowHeights", () => {
 		expect(result).toBeCloseTo(expectedResult);
 	});
 
+	it("should keep the name floor of a single line when a height of several lines falls to small names", () => {
+		const expectedResult = 0.08;
+
+		const result = rowHeights([0.25, 0.05], [4, 1])[1];
+
+		expect(result).toBeCloseTo(expectedResult);
+	});
+
 	it("should give each height an equal share when the rows lack room for a small name each", () => {
 		const expectedResult = true;
 
