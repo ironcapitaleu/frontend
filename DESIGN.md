@@ -254,9 +254,10 @@ The chart tokens name series.
 - **Assign in order, never skip.** A chart with three series takes `chart-1`,
   `chart-2`, and `chart-3`. Each pair of neighbors in this order stays apart
   for protan and deutan readers, and each color reaches 3:1 on the page in
-  both themes. A pair that skips a step is not checked. Side by Side (§9)
-  holds its colors in slots and can skip a step
-  ([ADR 0007](./docs/adr/0007-side-by-side-color-slots.md)).
+  both themes. A pair that skips a step is checked only where a rule below
+  names it. Side by Side (§9) holds its colors in slots and can skip a step
+  ([ADR 0007](./docs/adr/0007-side-by-side-color-slots.md)), and so do the
+  balance sheet sides (below).
 - **Color follows the entity.** When the reader adds or removes a series,
   such as a company in a comparison, the others keep their colors. A filter
   never repaints the series that stay.
@@ -264,6 +265,14 @@ The chart tokens name series.
   four and folds the fifth and later into one group drawn in `chart-5`, or it
   splits into small multiples
   ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
+- **Balance sheet sides keep one color.** The assets take `chart-1`, the
+  liabilities `chart-4`, and the equity `chart-2` in cards 1.4, 2.3, 5.2
+  and 5.3 ([ADR 0033](./docs/adr/0033-balance-sheet-side-colors.md)). The
+  CI check measures the pairs these cards draw side by side. In card 2.3,
+  the parts of an open side take shades of its color. In the bars of card
+  5.2 and the ring of card 5.3, a part takes the same color, which starts
+  in the color of its side and never takes the color of another side. The
+  CI check measures each pair of parts that touch.
 - **Emphasis is not a series.** To stress one bar of a single series, such as
   the latest year, draw it in `primary` and the rest in `chart-1`.
 - **Text keeps the text inks.** Labels, values, and legends use `foreground`
@@ -1384,9 +1393,10 @@ header.
   one part. A part of zero takes no slot.
 - **Two columns, one scale.** When both wholes stack, the card draws the
   assets and the liabilities and equity as two columns of the same scale,
-  each part as tall as its amount. The assets take `chart-3`, the
-  liabilities `chart-1`, equity `chart-2`, and the other liabilities and
-  equity `chart-5`. The current parts take the full hue, and the others a
+  each part as tall as its amount. The assets take `chart-1`, the
+  liabilities `chart-4`, equity `chart-2`, and the other liabilities and
+  equity `chart-5` (see "Balance sheet sides keep one color" in §3). The
+  current parts take the full hue, and the others a
   tint of it mixed into the card. A band between the columns, ruled above
   and below in `foreground`, spans the current assets and the current
   liabilities. Its label states the working capital (`CurrentAssets` minus
@@ -1618,8 +1628,8 @@ that year and its end. The ring reaches only the five years of the switch. Card
 5.2 and the "Data" table of card 5.3 hold the older years. On card 5.3 each side opens on its own, so
 the parts of the liabilities can stand next to the equity, and both sides
 can be open at once. "Total" closes both. The whole in the hole stays the
-liabilities and the equity. The liabilities keep `chart-1` and the equity
-`chart-2`. The parts of an open side step from the full color to a tint
+liabilities and the equity. The liabilities keep `chart-4` and the equity
+`chart-2`, in card 5.2 at the total too. The parts of an open side step from the full color to a tint
 of 45% color and 55% card, so each side still reads as one arc, and each
 part stays opaque. Each share in the legend is of
 the whole in the hole, a negative part included, so a part keeps its share

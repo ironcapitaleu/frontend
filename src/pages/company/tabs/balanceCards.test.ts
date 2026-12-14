@@ -414,7 +414,7 @@ describe("bandLabelPosition", () => {
 
 describe("partColor", () => {
 	it("should give the full hue when the part is current", () => {
-		const expectedResult = "var(--chart-1)";
+		const expectedResult = "var(--chart-4)";
 
 		const result = partColor(topPart("currentLiabilities"));
 
@@ -430,6 +430,14 @@ describe("partColor", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should give the assets the blue of chart-1 when the part is the current assets", () => {
+		const expectedResult = "var(--chart-1)";
+
+		const result = partColor(topPart("current"));
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should take chart-5 when the key names no part", () => {
 		const expectedResult =
 			"color-mix(in oklab, var(--chart-5) 45%, var(--card))";
@@ -441,7 +449,7 @@ describe("partColor", () => {
 
 	it("should step the hue down by 15 when the child stands second", () => {
 		const expectedResult =
-			"color-mix(in oklab, var(--chart-3) 85%, var(--card))";
+			"color-mix(in oklab, var(--chart-1) 85%, var(--card))";
 
 		const result = partColor(childPart("current", 1));
 
@@ -450,7 +458,7 @@ describe("partColor", () => {
 
 	it("should keep at least 20% hue when the child stands far down", () => {
 		const expectedResult =
-			"color-mix(in oklab, var(--chart-1) 20%, var(--card))";
+			"color-mix(in oklab, var(--chart-4) 20%, var(--card))";
 
 		const result = partColor(childPart("nonCurrentLiabilities", 4));
 
