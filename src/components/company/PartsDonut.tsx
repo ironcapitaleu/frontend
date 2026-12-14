@@ -43,7 +43,7 @@ export interface PartsDonutProps
 	format: (value: number) => string;
 	/** The whole, written in the hole, such as `$404.6B`. */
 	total: string;
-	/** Names the chart for a screen reader, such as `Liabilities and equity at the end of FY2026`. */
+	/** Names the chart for a screen reader, such as `Liabilities and Equity at the end of FY2026`. */
 	label: string;
 	/** Called with the index of the part that the reader clicks, for a part that `opens`. */
 	onPartClick?: (index: number) => void;

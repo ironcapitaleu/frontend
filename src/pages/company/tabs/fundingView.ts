@@ -270,7 +270,7 @@ export function ringName(opened: readonly FundingSide[]): string {
 	if (liabilities && equity) return "Parts of liabilities and of equity";
 	if (liabilities) return "Parts of liabilities, and equity";
 	if (equity) return "Liabilities, and parts of equity";
-	return "Liabilities and equity";
+	return "Liabilities and Equity";
 }
 
 /**

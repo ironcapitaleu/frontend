@@ -180,7 +180,7 @@ function LevelSwitch({
 
 /** Names a level for a screen reader, such as `Parts of liabilities`. */
 function levelName(level: FundingLevel): string {
-	if (level === "total") return "Liabilities and equity";
+	if (level === "total") return "Liabilities and Equity";
 	return level === "liabilities" ? "Parts of liabilities" : "Parts of equity";
 }
 

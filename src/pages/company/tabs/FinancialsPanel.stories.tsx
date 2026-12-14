@@ -2453,19 +2453,26 @@ async function openOwnsAndOwes(canvasElement: HTMLElement) {
  * Play test: Apple's balance sheet at 1280 px. Card 2.3 draws the assets and
  * the liabilities and equity as two columns on one scale. A striped band
  * spans the current assets and the current liabilities, and its label names
- * the working capital and the current ratio.
+ * the working capital and the current ratio. The right column reads
+ * "Liabilities and Equity".
  */
 export const BalanceColumns: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = await openOwnsAndOwes(canvasElement);
 
-		const expectedResult = { columns: 2, band: true, ratio: true };
+		const expectedResult = {
+			columns: 2,
+			band: true,
+			ratio: true,
+			heading: true,
+		};
 
 		const result = {
 			columns: card.querySelectorAll('[data-part="column"]').length,
 			band: card.querySelector('[data-part="working-capital"]') !== null,
 			ratio: within(card).queryByText(appleCurrentRatio()) !== null,
+			heading: within(card).queryByText("Liabilities and Equity") !== null,
 		};
 
 		await expect(result).toEqual(expectedResult);

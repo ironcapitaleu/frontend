@@ -181,7 +181,7 @@ function BalanceColumns({
 			</p>
 			<span />
 			<p aria-hidden="true" className="text-sm text-muted-foreground">
-				Liabilities and equity
+				Liabilities and Equity
 			</p>
 			<Column
 				blocks={layout.owns}
