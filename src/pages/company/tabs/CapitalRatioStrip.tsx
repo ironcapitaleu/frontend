@@ -74,7 +74,7 @@ function HistoryBars({ values }: { values: readonly (number | null)[] }) {
 						height:
 							value === null || largest === 0
 								? 0
-								: `${Math.max(2, (Math.abs(value) / largest) * 28)}px`,
+								: `max(2px, ${(Math.abs(value) / largest) * 100}%)`,
 					}}
 				/>
 			))}

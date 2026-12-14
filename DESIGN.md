@@ -1488,11 +1488,13 @@ one row. On a phone they fill two columns.
 
 The note gives the change on the fiscal year before, such as `▼ 0.53× on
 FY2025`, in `chart-1` blue for a rise and for a fall alike, because a rise is
-good for one ratio and bad for another. A percent changes in points. Net
-debt keeps the arrow of the debt, so a fall in net cash reads `▲`. A ratio
-whose bottom is zero or below, or whose input is missing, reads a dimmed `—`,
-and its muted note says why, such as "No interest expense in the file" or
-"Free cash flow is −$3.0B".
+good for one ratio and bad for another. A percent changes in points. The
+arrow follows the figure on screen, so a fall in net cash reads `▼`. A ratio
+whose input is missing, whose bottom is zero or below, or whose top is below
+zero where a negative value means nothing, reads a dimmed `—`. Its muted
+note names the input that keeps it from a value, such as "No interest
+expense for FY2026" or "Free cash flow is −$3.0B". Net debt with no cash
+line reads `—` too, because a missing cash line does not mean no cash.
 
 Card 5.1 shows the debt due in each of the five years after the latest fiscal
 year end, and the debt due later. Its values are instants at that fiscal year

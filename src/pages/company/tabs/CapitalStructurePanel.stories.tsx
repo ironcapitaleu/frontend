@@ -32,8 +32,8 @@ const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
  * Capital structure on the gold company files. A strip of six ratios opens
- * the tab. Apple tags every bucket of the
- * ladder. NVIDIA tags none, so card 5.1 shows one line. Each company shows in
+ * the tab. Apple tags every bucket of the ladder. NVIDIA tags none, so card
+ * 5.1 shows one line. Each company shows in
  * both themes at 1280 px and at 390 px. Cards 5.3 and 5.4 open the parts of a
  * side on a click.
  */
