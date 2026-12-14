@@ -1866,7 +1866,8 @@ function pinnedHeaders(root: HTMLElement): string[] {
 /**
  * Play test: Apple's cash flow at 1280 px. The pointer on the depreciation
  * step of the cash bridge lights no row of card 2.1, since the table keeps
- * that row closed under operating cash flow.
+ * that row closed under operating cash flow. The pointer on the operating
+ * cash flow step lights its row, which the table shows.
  */
 export const CashBridgeLightsOnlyAShownRow: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
@@ -1876,16 +1877,25 @@ export const CashBridgeLightsOnlyAShownRow: Story = {
 		const bridge = within(
 			canvas.getByRole("table", { name: "2.3 Cash Bridge" }),
 		);
+		const table = canvas.getByRole("region", { name: /^2\.1 / });
 		await userEvent.hover(
 			bridge.getByRole("rowheader", { name: /^Depreciation/ }),
 		);
-		const table = canvas.getByRole("region", { name: /^2\.1 / });
+		const closed = table.querySelectorAll("tr.bg-accent").length;
+		await userEvent.hover(
+			bridge.getByRole("rowheader", { name: /^Operating cash flow/ }),
+		);
+		const shown =
+			within(table)
+				.getByRole("rowheader", { name: /^Operating cash flow/ })
+				.closest("tr")
+				?.classList.contains("bg-accent") ?? false;
 
-		const expectedResult = 0;
+		const expectedResult = { closed: 0, shown: true };
 
-		const result = table.querySelectorAll("tr.bg-accent").length;
+		const result = { closed, shown };
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
