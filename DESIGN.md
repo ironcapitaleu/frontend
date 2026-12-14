@@ -1506,7 +1506,7 @@ holds the ladder and why it sits before Filings.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
-| 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the latest fiscal year end, four figures above them and a dashed line at the cash | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive`, `lines.CashAndEquivalents`, `lines.ShortTermInvestments` |
+| 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the chosen fiscal year end, four figures above them and a dashed line at the cash | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive`, `lines.CashAndEquivalents`, `lines.ShortTermInvestments` |
 | 5.2 Liabilities and Equity | Bars per fiscal year end. The total and the equity side by side, the liabilities stacked | `lines.Liabilities`, `lines.Equity` and their parts |
 | 5.3 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.2 |
 | 5.4 Cost of Debt | Bars, one series, a percent per fiscal year | `lines.InterestExpense` over the average of `lines.LongTermDebtIncludingCurrentMaturities` at the start and the end of the year |
@@ -1514,8 +1514,9 @@ holds the ladder and why it sits before Filings.
 
 A fiscal year switch opens the tab, across both columns. It offers the
 latest five fiscal years in `font-monospace`, oldest first, and opens on the
-latest. A press on a year moves the strip and card 5.1 to that year. The
-switch does not wrap, and all five years fit one row on a 390 px phone.
+latest. A press on a year moves the strip, card 5.1 and the ring of card 5.3
+to that year. Cards 5.2, 5.4 and 5.5 keep every year and draw a `bg-stripe`
+band behind the bars of the chosen year. The switch does not wrap, and all five years fit one row on a 390 px phone.
 
 A strip of six ratios at the chosen fiscal year follows the switch, above the
 cards and across both columns. It has no card number, because it is not a
@@ -1571,8 +1572,8 @@ long-term debt with its current maturities less the long-term debt. The
 liabilities stack, since no tagged part of them can be negative. A rest
 below zero, from a tagging mismatch, draws below the zero line. The total
 and the equity draw side by side, since equity and its parts can be
-negative. Card 5.3 shows the latest fiscal year first, and a stepper moves
-one fiscal year back or ahead. On card 5.3 each side opens on its own, so
+negative. Card 5.3 shows the fiscal year of the switch, and its caption names
+that year and its end. On card 5.3 each side opens on its own, so
 the parts of the liabilities can stand next to the equity, and both sides
 can be open at once. "Total" closes both. The whole in the hole stays the
 liabilities and the equity. The liabilities keep `chart-1` and the equity

@@ -223,6 +223,22 @@ export function fundingRing(
 	};
 }
 
+/**
+ * Names the fiscal year of the ring and its end, such as
+ * `FY2023 · 2023-09-30 · USD`. A year outside the file keeps the caption of
+ * the view.
+ */
+export function ringCaption(
+	file: CompanyFile,
+	view: FundingView,
+	year: number,
+): string {
+	const period = view.periods[year];
+	return period === undefined
+		? view.caption
+		: [period.label, period.end, file.company.currency].join(" · ");
+}
+
 /** Returns `opened` with `side` open too, in the order of the ring. */
 export function openSide(
 	opened: readonly FundingSide[],

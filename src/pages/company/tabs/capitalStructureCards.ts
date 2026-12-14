@@ -45,6 +45,15 @@ export function switchYears(
 		.slice(-SWITCH_YEARS);
 }
 
+/** The end of the fiscal year at `year` as the one pinned period, or none when the view lacks it. */
+export function pinnedYear(
+	view: { readonly periods: readonly { readonly end: string }[] },
+	year: number,
+): readonly string[] {
+	const end = view.periods[year]?.end;
+	return end === undefined ? [] : [end];
+}
+
 /** Returns the index of the latest fiscal year of `file`, or `-1` when it has none. */
 export function latestYear(file: CompanyFile): number {
 	return file.financials.annual.periods.length - 1;

@@ -11,6 +11,7 @@ import {
 	maturityLadderCard,
 	noLadderLine,
 	rateOnDebt,
+	pinnedYear,
 	switchYears,
 } from "./capitalStructureCards";
 
@@ -478,6 +479,31 @@ describe("switchYears", () => {
 		const expectedResult = [2, 3, 4, 5, 6];
 
 		const result = switchYears(file).map(({ index }) => index);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("pinnedYear", () => {
+	const view = {
+		periods: [
+			{ label: "FY2025", end: "2025-06-30" },
+			{ label: "FY2026", end: "2026-06-30" },
+		],
+	};
+
+	it("should pin the end of the chosen fiscal year when the view holds it", () => {
+		const expectedResult = ["2025-06-30"];
+
+		const result = pinnedYear(view, 0);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should pin nothing when the chosen fiscal year is outside the view", () => {
+		const expectedResult: string[] = [];
+
+		const result = pinnedYear(view, -1);
 
 		expect(result).toEqual(expectedResult);
 	});

@@ -9,6 +9,7 @@ import {
 	fundingView,
 	openSide,
 	type RingPart,
+	ringCaption,
 	ringName,
 	shadeColor,
 	sidesAfterPress,
@@ -361,5 +362,27 @@ describe("sidesAfterPress", () => {
 		const result = sidesAfterPress([], []);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("ringCaption", () => {
+	it("should name the fiscal year, its end and the currency when the file holds the year", () => {
+		const file = parseCompanyFile(minimalCompanyFile());
+		const view = fundingRing(file, []);
+		const expectedResult = `${file.financials.annual.periods[0]?.label} · 2025-01-26 · USD`;
+
+		const result = ringCaption(file, view, 0);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the caption of the view when the file lacks the year", () => {
+		const file = parseCompanyFile(minimalCompanyFile());
+		const view = fundingRing(file, []);
+		const expectedResult = view.caption;
+
+		const result = ringCaption(file, view, -1);
+
+		expect(result).toBe(expectedResult);
 	});
 });

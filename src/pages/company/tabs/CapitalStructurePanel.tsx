@@ -24,6 +24,7 @@ import {
 	ladderLead,
 	maturityLadderCard,
 	noLadderLine,
+	pinnedYear,
 	switchYears,
 } from "./capitalStructureCards";
 import { FiscalYearSwitch } from "./FiscalYearSwitch";
@@ -36,10 +37,10 @@ import { useChosenYear } from "./useChosenYear";
  * of six ratios at the chosen fiscal year over both columns, then card
  * 5.1, the debt maturity ladder at the chosen fiscal year end with the sums
  * due within one, three and five years and a line at the cash, cards 5.2 and
- * 5.3, the liabilities and the equity over the years and in one year, card
- * 5.4, the cost of debt with a "?", and card 5.5, the operating income and the
- * free cash flow over the interest expense. The
- * tab is annual only. On a desktop the cards fill two columns, and below
+ * 5.3, the liabilities and the equity over the years and in the chosen year,
+ * card 5.4, the cost of debt with a "?", and card 5.5, the operating income
+ * and the free cash flow over the interest expense. Cards 5.2, 5.4 and 5.5
+ * draw a band behind the chosen year. The tab is annual only. On a desktop the cards fill two columns, and below
  * 1024 px they stack in the order of their numbers. A company with no ladder
  * at the chosen fiscal year shows one line in card 5.1 that says so.
  */
@@ -62,6 +63,8 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 	);
 	const cost = React.useMemo(() => costOfDebtCard(file), [file]);
 	const coverage = React.useMemo(() => interestCoverageCard(file), [file]);
+	// Cards 5.4 and 5.5 both draw one bar group per annual period.
+	const pins = React.useMemo(() => pinnedYear(cost.data, year), [cost, year]);
 	return (
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
 			{years.length > 0 && (
@@ -81,10 +84,10 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 					reference={cashLine}
 				/>
 			)}
-			<FundingBarsCard file={file} />
-			<FundingDonutCard file={file} />
-			<CapitalChart card={cost} explainer={COST_OF_DEBT_TEXT} />
-			<CapitalChart card={coverage} />
+			<FundingBarsCard file={file} year={year} />
+			<FundingDonutCard file={file} year={year} />
+			<CapitalChart card={cost} explainer={COST_OF_DEBT_TEXT} pinned={pins} />
+			<CapitalChart card={coverage} pinned={pins} />
 		</div>
 	);
 }
@@ -95,12 +98,15 @@ function CapitalChart({
 	explainer,
 	lead,
 	reference,
+	pinned,
 }: {
 	card: CapitalCard;
 	tableOrder?: TableOrder;
 	explainer?: React.ReactNode;
 	lead?: React.ReactNode;
 	reference?: ChartReference | null;
+	/** The end dates of the periods that draw a band, such as the chosen fiscal year. */
+	pinned?: readonly string[];
 }) {
 	return (
 		<ChartCard
@@ -122,6 +128,7 @@ function CapitalChart({
 					label={card.label}
 					formatTick={card.formatTick}
 					reference={reference}
+					pinned={pinned}
 				/>
 			}
 		/>
