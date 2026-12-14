@@ -396,4 +396,46 @@ describe("capitalRatios at a chosen fiscal year", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should name no year when the chosen fiscal year is past the file", () => {
+		const file = fileWith(LINES);
+
+		const expectedResult = "No debt for the chosen year";
+
+		const result = capitalRatios(file, 5).find(
+			(tile) => tile.label === "Debt to equity",
+		)?.note;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("capitalRatios with odd inputs", () => {
+	it("should count missing cash as zero when the file holds short-term investments", () => {
+		const file = fileWith({
+			...LINES,
+			CashAndEquivalents: [null, null],
+			ShortTermInvestments: [5, 10],
+		});
+
+		const expectedResult = 40;
+
+		const result = capitalRatios(file).find((tile) => tile.label === "Net debt")
+			?.history[1];
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no ratio when the debt is below zero", () => {
+		const file = fileWith({
+			...LINES,
+			LongTermDebtIncludingCurrentMaturities: [-5, -5],
+		});
+
+		const expectedResult = "—";
+
+		const result = tileOf(file, "Debt to equity")?.value;
+
+		expect(result).toBe(expectedResult);
+	});
 });
