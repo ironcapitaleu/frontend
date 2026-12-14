@@ -7,7 +7,6 @@ import {
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { seriesColor } from "../../../components/company/periodChart";
-import { Button } from "../../../components/ui/button";
 import {
 	ToggleGroup,
 	ToggleGroupItem,
@@ -18,7 +17,6 @@ import type {
 	FinancialsBlock,
 } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
-import { cn } from "../../../lib/utils";
 import { saveCsvFile } from "../../../lib/saveCsvFile";
 import { ChangeInAYearCard, OwnsAndOwesCard } from "./BalanceCards";
 import { changeInAYear, ownsAndOwes } from "./balanceCards";
@@ -44,11 +42,7 @@ import {
 	type StatementKey,
 	statementTable,
 } from "./statementTable";
-import {
-	type PhoneShows,
-	StatementTreeCard,
-	TOOLBAR_ACTION,
-} from "./StatementTreeCard";
+import { type PhoneShows, StatementTreeCard } from "./StatementTreeCard";
 import {
 	defaultSpan,
 	presentNodes,
@@ -156,17 +150,8 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 				shows={shows}
 				onShows={setShows}
 				currency={currency}
-				download={
-					<Button
-						variant="outline"
-						size="sm"
-						className={cn(TOOLBAR_ACTION, "print:hidden")}
-						disabled={table.rows.length === 0}
-						onClick={download}
-					>
-						Download all periods (CSV)
-					</Button>
-				}
+				onDownload={download}
+				downloadDisabled={table.rows.length === 0}
 				link={{
 					slots,
 					onTick: (key) =>

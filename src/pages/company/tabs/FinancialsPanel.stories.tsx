@@ -737,7 +737,8 @@ export const ToolbarRowsOnPhone: Story = {
 /**
  * Play test: Apple's income statement at 390 px. The switch items keep the
  * height they have on a desktop and the text size of the line names, and
- * a clear layer makes each tap target at least 44 px tall.
+ * a clear layer makes each tap target at least 44 px tall. "Expand all"
+ * and "Download all periods (CSV)" are at least 44 px tall too.
  */
 export const ToolbarInScaleOnPhone: Story = {
 	globals: { ...WIDTHS.phone, theme: "light" },
@@ -748,8 +749,13 @@ export const ToolbarInScaleOnPhone: Story = {
 		const items = [
 			...region.querySelectorAll<HTMLElement>("[data-slot=toggle-group-item]"),
 		];
+		const table = incomeTable(canvasElement);
+		const actions = [
+			table.getByRole("button", { name: "Expand all" }),
+			table.getByRole("button", { name: "Download all periods (CSV)" }),
+		];
 		const lineName = getComputedStyle(
-			incomeTable(canvasElement).getByText("Total revenue"),
+			table.getByText("Total revenue"),
 		).fontSize;
 
 		const expectedResult = { compact: true, inScale: true, tappable: true };
@@ -759,10 +765,12 @@ export const ToolbarInScaleOnPhone: Story = {
 			inScale: items.every(
 				(item) => getComputedStyle(item).fontSize === lineName,
 			),
-			tappable: items.every(
-				(item) =>
-					Number.parseFloat(getComputedStyle(item, "::after").height) >= 44,
-			),
+			tappable:
+				items.every(
+					(item) =>
+						Number.parseFloat(getComputedStyle(item, "::after").height) >= 44,
+				) &&
+				actions.every((action) => action.getBoundingClientRect().height >= 44),
 		};
 
 		await expect(result).toEqual(expectedResult);

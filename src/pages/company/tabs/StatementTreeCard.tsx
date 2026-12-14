@@ -75,7 +75,8 @@ function phoneColumns(shows: PhoneShows) {
 /**
  * Card 2.1 of Financials (DESIGN.md §8 "Financials"): the statement as a
  * table whose totals roll up their lines. The toolbar holds the Annual /
- * Quarterly switch, the span chips, "Expand all", and `download`. From 768
+ * Quarterly switch, the span chips, "Expand all", and "Download all periods
+ * (CSV)". From 768
  * px it is one line. On a phone each switch fills a labelled row, and the
  * two actions sit under the table. The columns run from
  * the oldest period to the newest, like the charts, and a TTM column comes
@@ -105,7 +106,8 @@ export function StatementTreeCard({
 	shows,
 	onShows,
 	currency,
-	download,
+	onDownload,
+	downloadDisabled,
 	link,
 }: {
 	number: string;
@@ -124,7 +126,9 @@ export function StatementTreeCard({
 	shows: PhoneShows;
 	onShows: (shows: PhoneShows) => void;
 	currency: string;
-	download: React.ReactNode;
+	/** Saves every period of the statement as a CSV file. */
+	onDownload: () => void;
+	downloadDisabled: boolean;
 	link: TableLink;
 }) {
 	const titleId = React.useId();
@@ -204,7 +208,15 @@ export function StatementTreeCard({
 							{allOpen ? "Collapse all" : "Expand all"}
 						</Button>
 					)}
-					<span className="max-md:ml-auto">{download}</span>
+					<Button
+						variant="outline"
+						size="sm"
+						className={cn(TOOLBAR_ACTION, "print:hidden max-md:ml-auto")}
+						disabled={downloadDisabled}
+						onClick={onDownload}
+					>
+						Download all periods (CSV)
+					</Button>
 				</div>
 				{nodes.length === 0 ? (
 					<p className="text-muted-foreground max-md:order-2 md:col-span-2">
@@ -295,10 +307,11 @@ function scrollToNewest(container: HTMLElement): number {
  * The classes of an action button of the toolbar. From 768 px it is an
  * outline button beside the switches. On a phone it is a quiet underlined
  * link under the table, in the text size of the hint below it, with a 44 px
- * tap target.
+ * tap target. That link is the outline button without its frame, so it keeps
+ * the text colour of the toolbar.
  */
-export const TOOLBAR_ACTION =
-	"btn-tactile max-md:h-11 max-md:border-transparent max-md:bg-transparent max-md:px-0 max-md:text-sm max-md:underline max-md:underline-offset-4";
+const TOOLBAR_ACTION =
+	"btn-tactile max-md:h-11 max-md:border-transparent max-md:px-0 max-md:hover:bg-transparent max-md:text-sm max-md:underline max-md:underline-offset-4";
 
 /**
  * One switch of the toolbar. On a phone it is a row of its own: a label at
@@ -382,7 +395,6 @@ function PhoneShowsSwitch({
 			aria-label="Columns shown"
 			variant="outline"
 			size="sm"
-			className="md:hidden"
 			value={[value]}
 			onValueChange={(next) => {
 				if (next[0] === "figures" || next[0] === "trends") onChange(next[0]);
