@@ -54,8 +54,8 @@ function SlideLogo() {
 			aria-label="Arkadic"
 			className="flex items-center gap-[1.2cqw]"
 		>
-			<ApexMark width={40} finish="metal" className="h-auto w-[3.6cqw]" />
-			<Wordmark aria-hidden="true" finish="metal" className="text-[2cqw]" />
+			<ApexMark width={40} className="h-auto w-[3.6cqw]" />
+			<Wordmark aria-hidden="true" className="text-[2cqw]" />
 		</span>
 	);
 }
@@ -83,15 +83,10 @@ export function TitleSlide({ subtitle }: TitleSlideProps) {
 				>
 					<ApexMark
 						width={180}
-						finish="metal"
 						withSteps={false}
 						className="h-auto w-[18cqw]"
 					/>
-					<Wordmark
-						aria-hidden="true"
-						finish="metal"
-						className="ps-[0.18em] text-[5.6cqw]"
-					/>
+					<Wordmark aria-hidden="true" className="text-[5.6cqw]" />
 				</span>
 				<h2 className="mt-[3.6cqw] text-[2.4cqw] font-normal text-muted-foreground">
 					{subtitle}
@@ -110,7 +105,7 @@ export interface SectionSlideProps {
 }
 
 /**
- * The divider before a section: the number in metal, a hairline, and the
+ * The divider before a section: the number in the serif, a hairline, and the
  * title. The small mark sits in the lower right corner.
  *
  * @param props - See {@link SectionSlideProps}.
@@ -119,15 +114,17 @@ export function SectionSlide({ number, title }: SectionSlideProps) {
 	return (
 		<SlideFrame>
 			<div className="absolute inset-0 flex items-center gap-[4.8cqw] px-[7.2cqw]">
-				<span className="apex-wordmark-metal font-classic text-[12.8cqw] leading-none">
+				<span className="font-classic text-[12.8cqw] leading-none">
 					{number}
 				</span>
-				<span aria-hidden="true" className="h-[14cqw] w-px bg-brand-flat" />
+				<span
+					aria-hidden="true"
+					className="h-[14cqw] w-px bg-muted-foreground"
+				/>
 				<h2 className="font-classic text-[5.2cqw]">{title}</h2>
 			</div>
 			<ApexMark
 				width={40}
-				finish="metal"
 				className="absolute right-[4.4cqw] bottom-[3.6cqw] h-auto w-[4.4cqw]"
 			/>
 		</SlideFrame>

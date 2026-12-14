@@ -37,11 +37,11 @@ export function ChartWatermark({
 					aria-hidden="true"
 					className="pointer-events-none absolute inset-0 z-1 flex items-center justify-center text-foreground opacity-9 dark:opacity-13"
 				>
-					<Logo arrangement="inline" finish="text" size={96} />
+					<Logo arrangement="inline" size={96} />
 				</div>
 			</div>
 			<figcaption className="mt-1.5 flex items-center justify-between gap-4 border-t border-border pt-2.5">
-				<Logo arrangement="inline" size={30} />
+				<Logo arrangement="inline" size={36} />
 				<span className="text-xs text-muted-foreground">
 					Source: {source} · {link}
 				</span>

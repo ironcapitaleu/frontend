@@ -88,7 +88,7 @@ export const LightText: Story = {
 		const slide = canvasElement.querySelector('[data-slot="slide"]');
 		if (!slide) throw new Error("[MissingSlide] No slide in the story");
 
-		const expectedResult = "oklch(0.968 0.009 84.6)";
+		const expectedResult = "oklch(0.975 0.004 85)";
 
 		const result = getComputedStyle(slide)
 			.getPropertyValue("--background")

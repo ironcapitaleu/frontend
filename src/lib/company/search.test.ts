@@ -8,6 +8,7 @@ import {
 	matchCompanies,
 	pageTicker,
 	scopeOf,
+	withScope,
 } from "./search";
 import type { CompanyListing } from "./source";
 
@@ -542,6 +543,40 @@ describe("pageTicker", () => {
 		const expectedResult = null;
 
 		const result = pageTicker({ ...apple, tickers: ["BRK/B"] });
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("withScope", () => {
+	it("should put the prefix of the scope before the text when the query has no prefix", () => {
+		const expectedResult = "ticker:brk-b";
+
+		const result = withScope("brk-b", "ticker");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should replace the prefix when the query has another one", () => {
+		const expectedResult = "cik:1067983";
+
+		const result = withScope("name: 1067983", "cik");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the last space when the query ends with one", () => {
+		const expectedResult = "name:berkshire ";
+
+		const result = withScope("berkshire ", "name");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should drop the prefix when the scope is any", () => {
+		const expectedResult = "berkshire";
+
+		const result = withScope("NAME:berkshire", "any");
 
 		expect(result).toBe(expectedResult);
 	});

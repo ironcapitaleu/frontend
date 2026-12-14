@@ -5,9 +5,8 @@ import { Logo } from ".";
 
 /**
  * The `Logo` is the Arkadic brand: the apex mark, alone or with the name
- * ARKADIC. The metal finish follows the theme, champagne on dark and deep
- * champagne on light, so switch the theme in the toolbar to see both. Below
- * 32 px a metal mark renders in the flat color of its metal.
+ * Arkadic. Both are flat ink in the text color, black on light and white on
+ * dark, so switch the theme in the toolbar to see both.
  */
 const meta: Meta<typeof Logo> = {
 	title: "Components/Logo",
@@ -16,7 +15,6 @@ const meta: Meta<typeof Logo> = {
 	parameters: { layout: "centered" },
 	args: {
 		arrangement: "mark",
-		finish: "metal",
 		size: 96,
 		motion: "none",
 		label: "Arkadic",
@@ -26,7 +24,6 @@ const meta: Meta<typeof Logo> = {
 			control: "inline-radio",
 			options: ["mark", "stacked", "inline"],
 		},
-		finish: { control: "inline-radio", options: ["metal", "flat", "text"] },
 		motion: { control: "inline-radio", options: ["none", "build", "hover"] },
 		size: { control: { type: "range", min: 16, max: 240, step: 4 } },
 		label: { control: "text" },
@@ -42,36 +39,12 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 // ==========================================
-// FINISHES
+// SIZES
 // ==========================================
 
 /**
- * The metal finish: champagne on dark, deep champagne on light.
- */
-export const Metal: Story = {
-	args: { finish: "metal" },
-	argTypes: { finish: { control: { disable: true } } },
-};
-
-/**
- * The flat color of the theme's metal.
- */
-export const Flat: Story = {
-	args: { finish: "flat" },
-	argTypes: { finish: { control: { disable: true } } },
-};
-
-/**
- * The text color: flat black on light, the fallback, and white on dark.
- */
-export const Text: Story = {
-	args: { finish: "text" },
-	argTypes: { finish: { control: { disable: true } } },
-};
-
-/**
- * Below 32 px a metal mark renders flat, because a gradient does not read at
- * that size. The marks here are 16, 24, 32, and 48 px wide.
+ * The mark at 16, 24, 32, and 48 px wide. 16 px is the smallest size the
+ * brand allows.
  */
 export const SmallSizes: Story = {
 	parameters: { controls: { disable: true } },
@@ -89,7 +62,7 @@ export const SmallSizes: Story = {
 // ==========================================
 
 /**
- * The mark beside the name, with its steps. The header uses it on desktop.
+ * The mark beside the name, with its steps. The chart watermark uses it.
  */
 export const Inline: Story = {
 	args: { arrangement: "inline", size: 48 },

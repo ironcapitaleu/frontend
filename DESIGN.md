@@ -25,7 +25,7 @@ design language lives in the tension between two poles held in balance — never
 one at the expense of the other.
 
 **The classical pole — timeless.** The brand mark is a temple reduced to its
-apex: a roof over three pillars on two steps, in champagne metal. It is deliberate. It stands for the root of Western
+apex: a roof over three pillars on two steps, in flat ink. It is deliberate. It stands for the root of Western
 civilization and the enduring standard of _timeless beauty, timeless standards_.
 It also stands for the enduring virtues of the craft we practice: traditional
 value investing — fiduciary duty, sound judgment, patience, "handshake-quality"
@@ -57,6 +57,13 @@ lean classical. When the app is doing work for the user (screener, search,
 data, controls), lean modern. The two meet on every page — a serif title above a
 crisp, fast tool.
 
+**The house example is Berkshire Hathaway.** Wherever the product shows an
+example company, such as in a hint, a legend, a placeholder, or an empty state,
+it names Berkshire Hathaway: the ticker `brk-b`, as SEC writes it, the CIK
+`1067983`, or the name `berkshire`. Each example is written as a person types
+it into the search. [ADR 0032](./docs/adr/0032-berkshire-hathaway-house-example.md)
+records why.
+
 ### The brand mark
 
 `Logo` (`src/components/ui/logo`) draws the mark and the name. Where a layout
@@ -68,38 +75,36 @@ copy of the shape.
 The apex mark is a roof over three pillars, standing on two steps. The middle
 pillar is pointed. The tops of the outer pillars and the ends of the steps are
 cut parallel to the roof. [ADR 0028](./docs/adr/0028-apex-brand-mark.md)
-records why.
+records why this shape won, its Amendment 1 why the mark and the name are
+flat ink, and its Amendment 2 why a third color, stone, serves unknown backgrounds.
 
-**Finishes.** The mark is filled with a diagonal metal gradient, or with the
-flat color of the same metal:
+**Three colors.** The mark and the name are flat, and each place picks one of
+three colors, the way a club has a home, an away and a third kit:
 
-| Finish | Surface | Tokens |
-| ------ | ------- | ------ |
-| Champagne metal | Dark, the default | `--champagne-1` … `--champagne-5`, flat `--champagne-flat` |
-| Deep champagne metal | Light | `--champagne-deep-1` … `--champagne-deep-5`, flat `--champagne-deep-flat` |
-| Flat black | Light, the fallback | The text color (`currentColor`) |
-| White | Dark, when metal does not fit | The text color (`currentColor`) |
+- **Ink on light,** warm black, and **paper on dark,** off-white. On a page of
+  the site both come from the text color (`currentColor`), so the theme picks
+  one. A caller tints them with a text color class, as the chart watermark does.
+- **Stone,** a warm grey (`#857F79`, `oklch(0.60 0.012 70)`), where the
+  background is not ours to know, such as an email signature. It holds about
+  4:1 on white and on dark grey. A page of the site never uses it.
 
-`--brand-metal-1` … `--brand-metal-5` and `--brand-flat` follow the theme:
-champagne in dark, deep champagne in light. The champagne tokens stay fixed, so
-a surface that is dark in every theme, such as a slide, names them directly.
-
-- **Below 32 px the mark is flat.** A gradient does not read at that size.
 - **No disc, no tile** behind the mark on a page or in the browser tab. The
-  favicon (`public/icon.svg`) is the flat mark in the browser theme's color.
-  Only the app icon (`public/apple-touch-icon.png`) puts the champagne mark on
-  a black tile.
+  favicon (`public/icon.svg`) is the flat mark in `foreground` of the browser
+  theme. Only the app icon (`public/apple-touch-icon.png`) puts the white mark
+  on a black tile.
 
 **Arrangements.**
 
 - **The mark alone,** with its steps.
 - **The mark over the name,** without its steps: the name takes the place of
   the base.
-- **The mark beside the name,** with its steps. The header uses it on desktop,
-  and the mark alone on phones.
+- **The mark beside the name,** with its steps. The chart watermark uses it.
+  The header shows the mark alone at every width. The home hero, the sign-in
+  panel, and the emails name the brand.
 
-The name is ARKADIC in `font-classic` (Playfair Display), weight 500, capitals,
-letter spacing 0.18 em, in the same metal as the mark. There is no tagline.
+The name is Arkadic in `font-classic` (Playfair Display), weight 500, as typed:
+a capital A, lower case after it, and no added letter spacing. It takes the ink
+of the mark. There is no tagline.
 
 **Size and space.** Clear space around the mark is three times the height of
 the top step. The mark is at least 16 px wide, and the mark beside the name at
@@ -203,15 +208,13 @@ Two scales coexist as tokens:
 
 ## 3. Color
 
-The palette is **Broadsheet**: warm ink on ivory paper, like a fine financial
-paper, with **one champagne accent** used as a spark. The paper and the ink make
-the product feel timeless and trustworthy. The accent makes it feel alive.
-Restraint keeps the accent meaningful: the less often it appears, the more it
-says. The dark theme is neutral near-black with no tint, and a lighter
-champagne accent. The accent shares the metal of the brand mark. The [design canvas](https://claude.ai/artifact/HLhsvG3771mcrC5cTHhNcU)
-shows the palette on a company page tab, the screener, and the comparison page,
-in both themes. [ADR 0002](./docs/adr/0002-broadsheet-palette.md) records why
-this palette won.
+The palette is **Broadsheet**: warm black ink on a near-neutral warm paper,
+like a fine financial paper. **The accent is the ink itself.** A primary action
+is a solid block of ink, the way the brand mark is (§1, "The brand mark"). The paper and the ink
+make the product feel timeless and trustworthy. Motion and the data colors make
+it feel alive. The dark theme is neutral near-black with no tint, and its
+accent is the off-white ink. [ADR 0002](./docs/adr/0002-broadsheet-palette.md) records why this palette
+won, and its Amendment 4 why the accent is ink.
 
 Colors are CSS custom properties in `oklch()`, exposed to Tailwind as
 `--color-*` theme tokens. **Always style with the semantic tokens**
@@ -221,21 +224,22 @@ so that light and dark theming keeps working.
 
 | Semantic token | Light | Dark | Role |
 | -------------- | ----- | ---- | ---- |
-| `background` | ivory paper | near-black | Page surface. |
+| `background` | near-neutral warm paper | near-black | Page surface. |
 | `foreground` | warm black | off-white | Primary ink, and the ink of rules (§4). |
 | `card` | same as `background` | same as `background` | Sections sit on the page, so a card has no fill of its own. |
 | `popover` | a step toward white | a step toward grey | Floating surfaces: popovers, sheets, dialogs. |
-| `primary` | deep champagne (hue ≈ 76) | champagne (hue ≈ 81) | The accent. Primary actions, the active tab, focus rings, the selected row mark. [ADR 0002, Amendment 3](./docs/adr/0002-broadsheet-palette.md) records why. |
-| `secondary` / `muted` | warm grey-ivory | dark grey | Quiet fills: inactive tracks, skeletons. |
+| `primary` | the ink of `foreground` | the ink of `foreground` | The accent. Primary actions, the active tab, focus rings, the selected row mark. [ADR 0002, Amendment 4](./docs/adr/0002-broadsheet-palette.md) records why. |
+| `secondary` / `muted` | a step darker than the paper | dark grey | Quiet fills: inactive tracks, skeletons. |
 | `stripe` | a step darker than `muted` | same as `muted` | Every second body row of a table. |
 | `muted-foreground` | warm grey | mid grey | Secondary text. Reaches 4.5:1 on `background`, `muted`, `stripe`, and `accent`. |
 | `accent` | a step darker than `stripe` | a step lighter than `muted` | Hover fills and the selected table row. |
 | `destructive` | red | red | Errors and dangerous actions. |
 | `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
-| `border` / `input` / `ring` | warm hairline | dark hairline | Hairlines, field borders, focus rings. `ring` is the accent. |
+| `border` / `input` | warm hairline | dark hairline | Hairlines and field borders. |
+| `ring` | the ink of `foreground` | the ink of `foreground` | Focus rings. |
 | `chart-1` … `chart-5` | navy, teal, ochre, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
 | `sidebar-*` | | | Sidebar variants of the tokens above. |
-| `brand-metal-1` … `brand-metal-5` / `brand-flat` | deep champagne | champagne | The finish of the brand mark (§1). Never for UI state. |
+| `search-ring` / `search-flow-1` … `search-flow-3` | warm mid grey, with a flow of warm greys | neutral mid grey, with a flow of neutral greys | The `SearchBar` ring at rest and its flow on focus (§5). Every stop reaches 3:1 on the page. Never for other UI. |
 
 `bg-input-opaque` paints the `input` fill as an opaque layer over the page
 background. Use it where an `input` surface sits on top of another fill, such
@@ -474,8 +478,8 @@ card then fades the other series in every card.
   then system. [ADR 0029](./docs/adr/0029-dark-default-theme.md) records why.
 - The dark theme is chosen, not inverted. Its chart colors keep the light hues
   and order, stepped for the dark page.
-- The palette is **low-chroma and restrained**. The accent marks emphasis,
-  never decoration.
+- The palette is **low-chroma and restrained**. Ink marks emphasis, and the
+  chart colors name data. Neither is decoration.
 
 ---
 
@@ -485,16 +489,22 @@ System emails cannot use the tokens, because email apps ignore CSS custom proper
 `oklch()`. Their frame, `EmailFrame` in `src/emails/`, holds hex forms of the light theme and the
 brand colors:
 
-- A black band (`#0D0D0D`) with the champagne logo, and a 3px champagne line (`#C8B189`) under it.
+- A black band (`#0D0D0D`) with the white logo: the mark beside the name Arkadic.
 - A white body with a Playfair title at 26px, Inter text at 14px, and a note at 12px.
 - The 6-digit sign-in code in a monospace face at 30px, on a field of the page color.
-- One deep champagne button (`#8E7246`) with white text, at a contrast above 4.5:1.
-- A footer at 11px, signed with the small deep champagne mark.
+- One ink button (`#181613`) with white text, at a contrast above 4.5:1.
+- A footer at 11px, signed with the small ink mark.
 
 Email apps do not show SVG or gradients, so the logo and the mark are PNG files in
 `public/email/`. `public/email/OFL.txt` holds the license of the Playfair font that the emails load. Each new system email passes its texts to `EmailFrame`. `npm run emails:export`
 writes the HTML for the Supabase dashboard. [ADR 0030](docs/adr/0030-react-email-for-auth-emails.md)
 records why the emails use React Email.
+
+The Gmail signature, `EmailSignature` in `src/emails/`, sets the stone mark (44px wide), a 1px
+rule, and two lines: the name in ink at 14px semibold, and the role with the company name in
+muted text at 12px. Gmail recolors text in a dark inbox but never a picture, so only the mark
+needs a color that holds on both. `npm run emails:mark` draws `public/email/mark-stone.png`, and
+`npm run emails:signature -- "<name>" "<role>"` writes the page to copy into Gmail.
 
 ## 4. Shape & elevation
 
@@ -531,9 +541,9 @@ boxes do not.**
 Motion is **the modern pole's clearest voice.** A static page can look
 classical on its own; it's response and movement that make the product feel
 contemporary, fast, and alive — the visible edge of the modern machinery
-underneath. The signature example is the champagne ring of the `SearchBar`:
-a still hairline at rest, and a flowing metal with a soft glow while the field
-has focus. It is a small, elegant spark of modernity against an otherwise calm,
+underneath. The signature example is the grey ring of the `SearchBar`:
+a still hairline at rest, and a flow of greys, each at 3:1 on the page, with a soft
+glow while the field has focus. It is a small, elegant spark of modernity against an otherwise calm,
 classical surface. It does not take focus on load, so the ring rests until the
 visitor reaches for it. That is the template for motion here — restrained,
 purposeful, never decorative for its own sake. The named utilities live in
@@ -543,7 +553,7 @@ purposeful, never decorative for its own sake. The named utilities live in
 | ----------------------- | ------------------------------------------------------------------- |
 | `.btn-tactile`          | Buttons lift on hover and depress on active — the house feedback.   |
 | `.animate-shake-invalid`| Horizontal shake on invalid form input.                             |
-| `.bg-brand-flow`        | The flowing metal of the `SearchBar` ring, moving only on focus — the signature spark.|
+| `.bg-search-flow`       | The flowing grey of the `SearchBar` ring, moving only on focus — the signature spark.|
 | `.mobile-menu`          | `grid-template-rows` collapse for the mobile nav.                   |
 
 Follow the collapse/expand and mobile-nav conventions in AGENTS.md — animate
@@ -627,18 +637,23 @@ generates each new piece with its full file set.
   `foreground` ink, `outline` in the `border` hairline, and `ghost` shows no
   frame until hover. Hover takes the `accent` fill. `destructive` is outlined
   in `destructive`, and hover darkens the outline. `inverted` fills with ink
-  for the actions §7 names. Buttons that act on the page carry
+  for the actions §7 names. A control filled with ink, such as `default`,
+  `inverted`, a switch, a toggle, a filter chip, or the picked day of a date
+  picker, draws its focus as a 2 px
+  outline with a clear 2 px gap, so the ring reads apart from the fill on
+  any surface. Buttons that act on the page carry
   `.btn-tactile`.
 - **Presets and filter chips.** Outlined in `muted-foreground` at the
   `rounded-lg` radius, with no fill. The active preset and a pressed `FilterChipToggle`
-  are inverted (`bg-foreground text-background`), not accented. A removable
+  are inverted (`bg-foreground text-background`). A removable
   chip carries its swatch when it names a series.
-- **Selection is ink, the action is `primary`.** A control that picks one
-  of a set shows the picked item inverted (`bg-foreground text-background`):
+- **Selection and the primary action are both ink.** A control that picks
+  one of a set shows the picked item inverted (`bg-foreground text-background`):
   presets, a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
   group frames each item in the `input` hairline, and in ink when on.
-  `primary` marks only the primary action, the active tab, focus, the
-  selected row mark, and an on switch.
+  `primary` marks the primary action, the active tab, focus, the selected row
+  mark, and an on switch. The role and the shape tell the two apart: a
+  selection sits in a row of its peers, and the primary action stands alone.
   [ADR 0003, Amendment 2](./docs/adr/0003-broadsheet-composition.md)
   records why.
 - **Switches.** On is `primary`, the off track is `input`. A switch takes
@@ -661,13 +676,20 @@ generates each new piece with its full file set.
   column of fixed width, or a dash for a company without a ticker, then the
   name. A match on the CIK adds the CIK in mono `text-xs` on a second line.
   The row is `muted-foreground`, and only the part the query matched is
-  `foreground` ink, with no underline and no bold. The ticker column shows the
+  `foreground` ink in medium weight (500), with no underline. The ticker column shows the
   ticker that matched, such as GOOG for "goog". A pick opens the page of the
   company in the home search and adds the company in Side by Side. A query of
   digits matches the start of a CIK, and a part of a name. A footer under a
-  hairline names the prefixes `ticker:`, `cik:`, and `name:`, each of which
-  limits the search to one field. While a prefix is set, the footer names its
-  field.
+  hairline holds the chips "All", "Tickers", "CIKs", and "Names", after a
+  plain "Search in". A chip writes its prefix, `ticker:`, `cik:`, or `name:`,
+  into the field with no space after the colon, and a typed prefix presses its chip, so a person learns the
+  prefix by using the chip. A pressed chip takes `foreground` ink on `accent` in light, and on
+  `foreground` at 12% in dark, where `accent` is close to the panel.
+  A "?" at the end of the row opens a legend of the prefixes, one example
+  each, through the `grid-template-rows` transition. The open "?" takes the
+  look of a pressed chip. A bare prefix, such as
+  `ticker:` with no text after it, puts a muted line above the chips that asks
+  for the text, such as "Type a ticker, such as brk-b".
 - **Destructive text.** `destructive` text sits on a bare surface or on a
   tint of at most 5%, such as the focused destructive item of a menu.
   `src/index.css.test.ts` blends each tint
@@ -734,7 +756,7 @@ The page has these regions, from top to bottom:
 1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy
    with the `as_of` date of the file, and the `SearchBar`.
 2. **Presets.** One row of preset buttons. The active preset is inverted
-   (`bg-foreground text-background`), not accented.
+   (`bg-foreground text-background`).
 3. **Filter rail and results.** On a desktop (1024 px and wider), a 256 px
    filter rail sits left of the results. Below 1024 px, the rail moves into a
    sheet behind a "Filters" button.
@@ -874,10 +896,9 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 
 ### Rules for the screener
 
-- **The accent appears in three places.** The selected part of each filter
-  histogram uses `primary`. The selected row carries a thin `primary` mark.
-  The latest bar of the preview's revenue chart uses `primary`. Nothing else
-  on the page is accented.
+- **The accent is the ink, in three places.** The selected part of each filter
+  histogram, the thin mark on the selected row, and the latest bar of the
+  preview's revenue chart use `primary`.
 - **Numbers are mono and right-aligned.** A missing value is a dimmed `—`.
 - **Gains and losses use `positive` and `negative`.** Only revenue growth and
   free cash flow take them, by the sign of the value. The 1-year change in
@@ -887,8 +908,7 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
   Never use raw Tailwind colors such as `emerald-500`. No CI gate
   checks this rule yet. STA-210 adds one.
 - **Flags are outlined, not colored.** A flag, such as "Near Low" once
-  prices exist (STA-281), uses the outline badge in `foreground` ink. It stands out by its border, and the
-  accent stays reserved.
+  prices exist (STA-281), uses the outline badge in `foreground` ink. It stands out by its border.
 - **Rules separate, shadows float.** The table and the summary strip follow
   the table rules of §6. Only the preview sheet casts a shadow.
 - **The preview never links to a missing page.** For a company without a
@@ -1135,7 +1155,7 @@ carries a chevron with `aria-expanded`. "Expand all" opens every total, and
 then reads "Collapse all". The balance sheet opens with total assets and
 total liabilities open. A row indents one step per level. A key total draws a
 rule above itself in the ink of the text, a subtotal reads in medium weight,
-and free cash flow reads in `primary`. A margin is a muted row under the line
+and free cash flow reads in semibold. A margin is a muted row under the line
 it divides.
 
 | Statement | Rows, top to bottom, children indented |
@@ -1156,8 +1176,9 @@ The toolbar of the card holds the Annual / Quarterly switch, the span chips
 after the word "Show" (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters
 in the quarterly view), and "Expand all". Each chip reads its label and
 its full name to a screen reader, such as "3Y, 12 quarters". A desktop opens with 5Y or 2Y, and
-a phone with the shortest span. The columns run newest first. In the
-annual view, a TTM column comes first when the latest quarter ends after the
+a phone with the shortest span. The columns run from the oldest period on the left to the
+newest on the right, like the charts, and the table opens scrolled to the newest period. In the
+annual view, a TTM column comes last when the latest quarter ends after the
 latest fiscal year ([ADR 0021](./docs/adr/0021-open-the-annual-table-with-ttm.md)).
 It sums the latest four quarters. On the balance sheet it reads "Latest" and
 holds the latest quarter. A rule divides it from the fiscal years. Each
@@ -1174,7 +1195,11 @@ are zebra-striped in `stripe`. Each row ends in a trend: one `chart-1` bar per
 period of the latest 13 fiscal years or 12 quarters, oldest first. While a period is lit, by a bar, a header, a cell, or card 2.2, the other bars of every trend fade, and the column of the period fills. The bar of a period that the table shows acts like its header: the pointer lights the period, a click pins it, and ⌘, Ctrl, or touch adds it. A bar outside the span takes no click, and the pointer on it lights no period, since the period has no column there. A pinned bar of the span turns `primary`. A screen reader and the keyboard skip the trend, since the cells hold the figures and the headers pin the same periods. A
 cell that rests on a derived quarter takes a dotted underline, and a line
 under the table says why. The first column stays in place while the periods
-scroll sideways.
+scroll sideways. From 768 px the trend column stays in place at the right
+edge too. On a phone the periods and the trend do not both fit beside the line
+names, so a "Figures | Trends" switch in the toolbar picks one of them. It
+opens on Figures, holds across the three statements, and from 768 px it hides.
+On a phone the trend is 96 px wide, so that it fits beside the line names.
 
 "Download all periods (CSV)" in the header of the card saves the statement in the chosen
 period view, every period, newest first, one row per line in the order of
@@ -1250,8 +1275,8 @@ Then `ExchangeRateEffect` when it is not zero, and the net change in cash, the
 sum of the roll-ups and the exchange rate effect. The color of a bar says what
 it does to the cash. A step runs from the running total, in `chart-1` when it
 adds cash and in `chart-3` when it takes cash away, whatever its section. A
-total is a `muted-foreground` bar from zero, and free cash flow a `primary`
-one. A step of zero moves no cash and takes the color of a total. The bridge
+total is a `muted-foreground` bar from zero, and free cash flow an ink
+(`primary`) one. A step of zero moves no cash and takes the color of a total. The bridge
 has no legend: each row names its line and its signed amount. A missing line
 takes no row, and the "other" row of its section holds its amount. Without net
 income or a roll-up, the card says that the file lacks a line of the bridge.
@@ -1741,8 +1766,8 @@ desktop and fewer on a narrow window.
   screen — does it feel _timeless AND modern, trustworthy AND elegant_? If it's
   drifted to a legacy institution or to a generic ML startup, rebalance.
 - **Classical carries voice/values; modern carries product/machinery.** Serif
-  and black-on-white when we speak about who we are; crisp sans, fast motion,
-  and the accent spark when the user is doing work.
+  and black-on-white when we speak about who we are. Crisp sans, fast motion,
+  and the data colors when the user is doing work.
 - Style with **semantic tokens**, never raw colors — keep dark mode working.
 - **Playfair (`font-classic`)** for statements of principle and brand display;
   serif base headings otherwise; **Inter** for UI; **Roboto Mono** for numbers.

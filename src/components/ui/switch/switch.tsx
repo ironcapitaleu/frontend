@@ -17,15 +17,16 @@ import { cn } from "@/lib/utils";
  * casts no shadow, since it sits inline on the page.
  *
  * Pass `checked` with `onCheckedChange` to control it, or `defaultChecked` to
- * let it hold its own state. Give it a visible `Label` through `htmlFor`, or an
- * `aria-label` when no text sits beside it.
+ * let it hold its own state. Focus draws a 2 px `ring` outline with a clear
+ * gap, since the on track is ink. Give it a visible `Label` through
+ * `htmlFor`, or an `aria-label` when no text sits beside it.
  */
 function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
 	return (
 		<SwitchPrimitive.Root
 			data-slot="switch"
 			className={cn(
-				"peer data-checked:bg-primary data-unchecked:bg-input focus-visible:border-ring focus-visible:ring-ring/50 inline-flex h-5 w-9 shrink-0 items-center rounded-lg border border-transparent p-px outline-none transition-colors focus-visible:ring-[3px] data-disabled:cursor-not-allowed data-disabled:opacity-50",
+				"peer data-checked:bg-primary data-unchecked:bg-input focus-visible:border-ring inline-flex h-5 w-9 shrink-0 items-center rounded-lg border border-transparent p-px outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring data-disabled:cursor-not-allowed data-disabled:opacity-50",
 				className,
 			)}
 			{...props}

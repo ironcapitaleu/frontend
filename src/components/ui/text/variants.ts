@@ -34,8 +34,8 @@ export const textLinkVariants = cva("transition-colors", {
 		variant: {
 			// Underlined link inside running copy.
 			underline: "underline hover:text-foreground",
-			// Quiet link that warms to the accent on hover.
-			subtle: "text-foreground hover:text-primary",
+			// Quiet link that underlines on hover.
+			subtle: "text-foreground underline-offset-4 hover:underline",
 		},
 	},
 	defaultVariants: {

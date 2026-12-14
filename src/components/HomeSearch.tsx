@@ -29,8 +29,9 @@ const LABEL = "Search by ticker or company";
  * through the list source of the nearest `CompanySourceProvider`, which
  * requests `companies.json` once per page load. Below the field, one panel
  * shows a loading line, an error line, a no-match line, or up to eight matches
- * in the groups of `CompanyMatchList`. Under a loaded list, the footer names
- * the prefixes that limit the search to one field.
+ * in the groups of `CompanyMatchList`. Under a loaded list, the footer of
+ * `CompanySearchHint` holds the chips that limit the search to one field, and
+ * a legend of the prefixes.
  *
  * The arrow keys move through the matches, Enter opens the active match or
  * the first one, and Escape closes the panel. A click opens a match too.
@@ -56,6 +57,15 @@ function HomeSearch() {
 	const listShown = panelShown && matches.length > 0;
 	// A bare prefix such as `cik:` has not searched yet, so it shows no no-match line.
 	const searched = scopeOf(query).text !== "";
+
+	/** Sets the query from the field or a chip, and opens the panel on it. */
+	const changeQuery = (value: string) => {
+		setQuery(value);
+		setOpen(true);
+		setActiveIndex(-1);
+		setEnterPending(false);
+		if (state.status === "failed") retry();
+	};
 
 	/** Closes the panel and drops an Enter that waits for the list. */
 	const close = () => {
@@ -125,13 +135,7 @@ function HomeSearch() {
 				}
 				autoComplete="off"
 				value={query}
-				onChange={(event) => {
-					setQuery(event.target.value);
-					setOpen(true);
-					setActiveIndex(-1);
-					setEnterPending(false);
-					if (state.status === "failed") retry();
-				}}
+				onChange={(event) => changeQuery(event.target.value)}
 				onKeyDown={onKeyDown}
 				onFocus={() => setOpen(true)}
 				onBlur={close}
@@ -158,7 +162,11 @@ function HomeSearch() {
 					</p>
 				) : null}
 				{panelShown && state.status === "loaded" ? (
-					<CompanySearchHint id={hintId} query={query} />
+					<CompanySearchHint
+						id={hintId}
+						query={query}
+						onQueryChange={changeQuery}
+					/>
 				) : null}
 			</div>
 		</div>

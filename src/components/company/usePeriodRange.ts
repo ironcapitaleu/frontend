@@ -51,8 +51,8 @@ export interface PeriodRangePicking {
  * the pointer. A press and a release on one period clears the range. A touch
  * picks by two taps: the first period, then the last. Shift and an arrow key
  * reach one period further from the period that the keyboard reaches.
- * `Escape`, or a click outside the plot and outside `keepOn`, clears the
- * range.
+ * `Escape`, a click outside the plot and outside `keepOn`, or a chart that
+ * leaves the page clears the range.
  */
 export function usePeriodRange({
 	plot,
@@ -106,6 +106,20 @@ export function usePeriodRange({
 			document.removeEventListener("click", clearOnClickOutside);
 		};
 	}, [onRange, range, tapAnchor, plot, keepOn]);
+
+	// The listeners above leave with the chart, so a chart that leaves the
+	// page, such as one that the "Data" table replaces, clears its range.
+	// Otherwise nothing can clear it, and a card that shows it stays on it.
+	const current = React.useRef({ range, onRange });
+	React.useEffect(() => {
+		current.current = { range, onRange };
+	});
+	React.useEffect(
+		() => () => {
+			if (current.current.range !== null) current.current.onRange?.(null);
+		},
+		[],
+	);
 
 	return {
 		dragging,

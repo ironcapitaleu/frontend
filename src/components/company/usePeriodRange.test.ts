@@ -47,7 +47,7 @@ function picking(range: PeriodRange | null = null) {
 	const onRange = vi.fn<(range: PeriodRange | null) => void>();
 	const plot = plotRef();
 	const keeper = plotRef();
-	const { result } = renderHook(() =>
+	const { result, unmount } = renderHook(() =>
 		usePeriodRange({
 			plot,
 			periods: PERIODS,
@@ -56,7 +56,7 @@ function picking(range: PeriodRange | null = null) {
 			keepOn: [keeper],
 		}),
 	);
-	return { result, onRange, plot, keeper };
+	return { result, unmount, onRange, plot, keeper };
 }
 
 /** Sends a click from inside `element`. */
@@ -69,6 +69,71 @@ afterEach(() => {
 });
 
 describe("usePeriodRange", () => {
+	it("should clear the range when the chart leaves the page", () => {
+		const { unmount, onRange } = picking({
+			from: "2025-03-31",
+			to: "2025-09-30",
+		});
+
+		const expectedResult = null;
+
+		unmount();
+		const result = onRange.mock.lastCall?.[0];
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should clear the range when the chart leaves the page after the reader picks a range", () => {
+		const onRange = vi.fn<(range: PeriodRange | null) => void>();
+		const plot = plotRef();
+		const { rerender, unmount } = renderHook(
+			({ range }: { range: PeriodRange | null }) =>
+				usePeriodRange({ plot, periods: PERIODS, range, onRange }),
+			{ initialProps: { range: null as PeriodRange | null } },
+		);
+		rerender({ range: { from: "2025-03-31", to: "2025-09-30" } });
+
+		const expectedResult = null;
+
+		unmount();
+		const result = onRange.mock.lastCall?.[0];
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should not call back when the chart leaves the page after the reader clears the range", () => {
+		const onRange = vi.fn<(range: PeriodRange | null) => void>();
+		const plot = plotRef();
+		const { rerender, unmount } = renderHook(
+			({ range }: { range: PeriodRange | null }) =>
+				usePeriodRange({ plot, periods: PERIODS, range, onRange }),
+			{
+				initialProps: {
+					range: { from: "2025-03-31", to: "2025-09-30" } as PeriodRange | null,
+				},
+			},
+		);
+		rerender({ range: null });
+
+		const expectedResult = 0;
+
+		unmount();
+		const result = onRange.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should not call back when the chart leaves the page without a range", () => {
+		const { unmount, onRange } = picking();
+
+		const expectedResult = 0;
+
+		unmount();
+		const result = onRange.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should pick the periods from the press to the release when the mouse drags", () => {
 		const { result, onRange } = picking();
 
