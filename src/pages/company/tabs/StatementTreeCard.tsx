@@ -80,12 +80,12 @@ function phoneColumns(shows: PhoneShows) {
  * labelled row, and the two actions sit under the table. The columns run
  * from the oldest period to the newest, like the charts, and a TTM column
  * comes last when there is one. The table opens scrolled to the newest
- * period. Each row ends in a trend of the latest periods of the view, whose bars light and pin their
- * periods like the headers. The line names stay at the left edge and, from
- * 768 px, the trend at the right while the periods scroll. On a phone a
- * "Figures | Trends" switch picks the periods or the trend, since only one
- * fits beside the line names. A row of amounts carries a tick
- * box that charts it in card 2.2, in the color of its slot. A period header
+ * period. Each row ends in a trend of the latest periods of the view, whose
+ * bars light and pin their periods like the headers. The line names stay at
+ * the left edge and, from 768 px, the trend at the right while the periods
+ * scroll. On a phone a "Figures | Trends" switch picks the periods or the
+ * trend, since only one fits beside the line names. A row of amounts carries
+ * a tick box that charts it in card 2.2, in the color of its slot. A period header
  * pins its period for the cards below, and a pinned column carries a
  * `primary` rule. The period that another card lights fills its column, and
  * the row that the cash bridge lights fills its row. When the file holds none
@@ -198,6 +198,7 @@ export function StatementTreeCard({
 						</ToolbarRow>
 					)}
 				</div>
+				{/* The actions come before the table in the DOM, so a desktop keyboard reaches the download without tabbing through every row. A phone moves them under the table with order only. */}
 				<div className="flex items-center justify-between gap-3 max-md:order-3 md:col-start-2 md:row-start-1 md:justify-end">
 					{parents.length > 0 && (
 						<Button
