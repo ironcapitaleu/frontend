@@ -778,6 +778,35 @@ export const MarkHoverPreview: Story = {
 	},
 };
 
+/**
+ * Play test: a click within 12 px of the net margin line focuses it, as a
+ * click on its legend entry does. The entry turns pressed.
+ */
+export const MarkClickFocus: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "true";
+
+		const marker = await waitFor(() => {
+			const found = canvasElement.querySelector(
+				'[data-series="2"][data-marker]',
+			);
+			if (!found) throw new Error();
+			return found;
+		});
+		const { left, top, width, height } = marker.getBoundingClientRect();
+		await userEvent.pointer({
+			keys: "[MouseLeft]",
+			coords: { clientX: left + width / 2 - 20, clientY: top + height / 2 },
+			target: canvasElement.querySelector(".recharts-surface") as Element,
+		});
+		const result = within(canvasElement)
+			.getByRole("button", { name: "Net margin" })
+			.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Returns the opacity that an element shows: its own times that of each ancestor. */
 function shownOpacity(element: Element | null): number {
 	let shown = 1;

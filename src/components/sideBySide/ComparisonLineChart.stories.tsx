@@ -653,6 +653,41 @@ export const LoneMarkersStayWithTooltip: Story = {
 	},
 };
 
+/**
+ * Clicks the plot at the middle of the line of slot `index`. The press
+ * replaces the lines, so the click lands on the plot, as with a real pointer.
+ */
+async function clickOnLine(canvasElement: HTMLElement, index: number) {
+	const hitLine = canvasElement.querySelectorAll<SVGPathElement>(
+		'path[stroke="transparent"]',
+	)[index];
+	const middle = hitLine.getPointAtLength(hitLine.getTotalLength() / 2);
+	const screen = middle.matrixTransform(hitLine.getScreenCTM() ?? undefined);
+	await userEvent.pointer({
+		keys: "[MouseLeft]",
+		coords: { clientX: screen.x, clientY: screen.y },
+		target: canvasElement.querySelector(".recharts-surface") as Element,
+	});
+}
+
+/**
+ * Play test: a click on the line of Apple focuses it, as a click on its strip
+ * entry does. The entry turns pressed.
+ */
+export const ClickLine: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = "true";
+
+		await clickOnLine(canvasElement, 0);
+		const result = within(canvasElement)
+			.getByRole("button", { name: /^Apple Inc/ })
+			.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: a hover on the line of Apple previews it, so the strip entry of NVIDIA fades. */
 export const HoverPreview: Story = {
 	...TwoCompanies,

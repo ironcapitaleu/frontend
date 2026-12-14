@@ -36,8 +36,30 @@ import {
 
 /** The width of a line, in px (DESIGN.md §3 "Marks"). */
 const LINE_WIDTH = 2;
-/** The width of the hit area around a line, in px. A hover on it previews the company. */
-const HOVER_WIDTH = 16;
+/**
+ * The width of the hit area around a line, in px: 12 px on each side
+ * (DESIGN.md §3 "Focus"). A hover on it previews the company, and a click or
+ * a tap toggles its focus, as its chip does.
+ */
+const HOVER_WIDTH = 24;
+/** The class of the hit area of a line, followed by `-` and the index of its line. */
+const HIT_LINE = "hit-line";
+
+/**
+ * Returns the index of the line whose hit area lies under a point, or `null`.
+ * The press re-renders the plot and replaces the hit areas, so the click that
+ * ends it lands on the plot, and the plot asks the page what lies under the
+ * pointer.
+ */
+function hitLineAt(clientX: number, clientY: number): number | null {
+	for (const element of document.elementsFromPoint(clientX, clientY)) {
+		const layer = element.closest(`[class*="${HIT_LINE}-"]`);
+		const match = layer?.getAttribute("class")?.match(/hit-line-(\d+)/);
+		if (match) return Number(match[1]);
+	}
+	return null;
+}
+
 /** The room between the tooltip and the edge of the plot, in px. */
 const TOOLTIP_INSET = 8;
 
@@ -95,8 +117,8 @@ export interface ComparisonLineChartProps
  * plot names each company with its latest value, and serves as the legend.
  * A small chart has no strip, and its tooltip names each company.
  * Each entry of the strip toggles the focus of its company, as a legend entry
- * does (DESIGN.md §3 "Focus"), and a hover on a line previews its company. The
- * chart follows the focus of an outer `SeriesFocusProvider`.
+ * does (DESIGN.md §3 "Focus"). A hover on a line previews its company, and a
+ * click or a tap on it toggles its focus, as its entry does. The chart follows the focus of an outer `SeriesFocusProvider`.
  * The tooltip is a grid of rows pinned to the top of the plot: per company, the
  * period whose end lies nearest the pointer, within half a period. A dashed
  * hairline follows the pointer. The plot is one tab stop: the arrow keys move
@@ -235,6 +257,10 @@ export function ComparisonLineChart({
 				className="relative rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				onPointerMove={pointAt}
 				onPointerDown={pointAt}
+				onClick={(event) => {
+					const index = hitLineAt(event.clientX, event.clientY);
+					if (index !== null) focus.toggle(lines[index].ticker);
+				}}
 				onPointerLeave={(event) => {
 					if (event.pointerType !== "touch") setAt(null);
 				}}
@@ -351,6 +377,7 @@ export function ComparisonLineChart({
 									if (previewsOnHover()) focus.setPreview(line.ticker);
 								}}
 								onMouseLeave={() => focus.setPreview(null)}
+								className={`${HIT_LINE}-${index}`}
 							/>
 						))}
 						{markers.map(({ line, point }) => (
