@@ -1447,12 +1447,13 @@ header.
   other current assets. Current assets that open into no rows state neither
   ratio. The rows that the ratio leaves out, such as the inventory, draw
   hatched with lines of the card color. The band label names the ratio
-  alone, a line under the chips states its formula, and a "?" opens one
-  sentence on what the ratio tells. The pointer on a part previews that
-  part over the ratio. A ratio applies only while the period states it and
-  its part is open. A period shows a chip only for a ratio it states, and a
-  ratio that does not apply fades no part. The ratio applies again in a
-  period that states it, or when its part opens again.
+  alone, a line under the chips states its formula, with each sum of lines
+  in parentheses, and a "?" opens one sentence on what the ratio tells. The
+  pointer on a part previews that part over the ratio. A ratio applies only
+  while the period states it and its part is open. A period shows a chip
+  only for a ratio it states, and a ratio that does not apply fades no
+  part. The ratio applies again in a period that states it, or when its
+  part opens again.
 - **A negative part draws side by side.** Parts stack only when none is
   negative
   ([ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md),
