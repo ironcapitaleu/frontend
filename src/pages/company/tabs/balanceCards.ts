@@ -634,8 +634,8 @@ const NAME_LABEL_SHARE = 0.08;
 
 /**
  * A part of card 2.3 has room for its name in a small type from this share of
- * the column: one line of 10 px with 2 px above and under, 14 px of the 18rem
- * column of `BalanceCards.tsx`.
+ * the column: 14.4 px of the 18rem column of `BalanceCards.tsx`, which holds
+ * one line of 10 px with 2 px above it and the 2 px border under it.
  */
 const SMALL_LABEL_SHARE = 0.05;
 
