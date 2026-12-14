@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import { PeriodSwitch } from "../../../components/company/PeriodSwitch";
@@ -692,6 +693,50 @@ export const LastPeriodBesideNamesAfterExpandOnPhone: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+/**
+ * Play test: Apple's annual income statement at 390 px. The newest period
+ * column widens in the same frame that the table scrolls to it, before the
+ * browser sends that scroll event. The table still ends at the newest period.
+ */
+export const LastPeriodBesideNamesAfterLateWideningOnPhone: Story = {
+	decorators: [
+		(Story) => (
+			<WidenNewestOnFirstDraw>
+				<Story />
+			</WidenNewestOnFirstDraw>
+		),
+	],
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			leftOfEdge: true,
+			rightOfNames: true,
+			noSliver: true,
+		};
+
+		const result = await waitFor(async () => {
+			const view = await lastPeriodInView(canvasElement);
+			if (!view.leftOfEdge || !view.noSliver) throw new Error("Not fitted");
+			return view;
+		}).catch(() => lastPeriodInView(canvasElement));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+/**
+ * Widens the newest period column of the income statement in the commit that
+ * first draws it. A parent runs its layout effect after the card has run its
+ * own, so the card has already scrolled to the newest period.
+ */
+function WidenNewestOnFirstDraw({ children }: { children: ReactNode }) {
+	const box = useRef<HTMLDivElement>(null);
+	useLayoutEffect(() => {
+		const table = box.current && statementTableOf(box.current);
+		if (!table) throw new Error("[MissingData] The story has no table");
+		lastPeriodHead(table).style.paddingRight = "32px";
+	}, []);
+	return <div ref={box}>{children}</div>;
+}
 /**
  * A copy of the company file `raw` whose research and development line is
  * ten thousand times its size in each period.

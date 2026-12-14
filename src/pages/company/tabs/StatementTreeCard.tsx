@@ -153,15 +153,19 @@ export function StatementTreeCard({
 		scrollToNewest(container);
 		// A new width of the container or of the table refits the names. Opened
 		// rows, or the monospace digits that load after this effect, can widen a
-		// period column, and so the table. The table stays at
-		// its end if the reader left it there. A scroll records that, since a
-		// wider table moves the end before the observer runs. The refit waits a
-		// frame, since it changes the size it observes.
+		// period column, and so the table. The table stays at its end if the
+		// reader left it there. A scroll records that, since a wider table moves
+		// the end before the observer runs. The browser reports a scroll of the
+		// code a frame later, when the table can be wider already, so a scroll to
+		// the place the code set counts as the end. The refit waits a frame,
+		// since it changes the size it observes.
+		let placed = container.scrollLeft;
 		let atEnd = true;
 		const track = () => {
 			atEnd =
+				container.scrollLeft === placed ||
 				container.scrollLeft + container.clientWidth >=
-				container.scrollWidth - 1;
+					container.scrollWidth - 1;
 		};
 		container.addEventListener("scroll", track, { passive: true });
 		let frame = 0;
@@ -169,7 +173,9 @@ export function StatementTreeCard({
 			cancelAnimationFrame(frame);
 			frame = requestAnimationFrame(() => {
 				refit();
-				if (atEnd) scrollToNewest(container);
+				if (!atEnd) return;
+				scrollToNewest(container);
+				placed = container.scrollLeft;
 			});
 		});
 		resize.observe(container);
