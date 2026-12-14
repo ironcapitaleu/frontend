@@ -584,7 +584,7 @@ export function PeriodBarChart({
 								strokeDasharray="4 3"
 								label={{
 									value: reference.label,
-									position: "insideTopRight",
+									position: "insideTopLeft",
 									fill: "var(--chart-2)",
 									fontSize: 12,
 								}}

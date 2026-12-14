@@ -2,8 +2,8 @@ import type {
 	ChartPeriod,
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
-import type { CompanyFile } from "../../../lib/company/companyFile";
 import { MISSING } from "../../../components/screener/format";
+import type { CompanyFile } from "../../../lib/company/companyFile";
 import {
 	amountFormat,
 	lineSeries,
@@ -38,7 +38,7 @@ export const LADDER_HEADING = {
 const OPEN_END = "9999-12-31";
 
 /** One bucket of the debt maturity ladder: a line of the file and its column. */
-interface MaturityBucket {
+export interface MaturityBucket {
 	readonly concept: string;
 	/** The label on the axis, in the tooltip, and in the "Data" table. */
 	readonly label: string;
@@ -67,7 +67,7 @@ function fiscalYearOf(label: string): number | null {
  * one after FY2026 is FY2027. A fiscal year label in another form keeps the
  * bucket labels `Y1` to `Y5`.
  */
-function bucketLabel(bucket: MaturityBucket, label: string): string {
+export function bucketLabel(bucket: MaturityBucket, label: string): string {
 	const year = fiscalYearOf(label);
 	return bucket.years === null || year === null
 		? bucket.label
@@ -168,8 +168,10 @@ export interface LadderLead {
  * bucket the company did not tag counts as none. Returns `null` when card 5.1
  * draws no ladder.
  */
-export function ladderLead(file: CompanyFile): LadderLead | null {
-	const card = maturityLadderCard(file);
+export function ladderLead(
+	file: CompanyFile,
+	card: CapitalCard | null = maturityLadderCard(file),
+): LadderLead | null {
 	const { annual } = file.financials;
 	const latest = annual.periods.length - 1;
 	const period = annual.periods[latest];

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import {
+	bucketLabel,
 	formatMultiple,
 	interestCoverageCard,
 	interestExpenseCard,
@@ -147,6 +148,16 @@ describe("maturityLadderCard labels", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should keep the bucket label Y1 when the fiscal year label holds no year", () => {
+		const bucket = { concept: "DebtDueInYearOne", label: "Y1", years: 1 };
+
+		const expectedResult = "Y1";
+
+		const result = bucketLabel(bucket, "2026");
+
+		expect(result).toBe(expectedResult);
+	});
 });
 
 describe("ladderLead", () => {
@@ -160,6 +171,16 @@ describe("ladderLead", () => {
 			.map(({ value }) => value);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should count an untagged bucket as none when a bucket of the latest fiscal year is missing", () => {
+		const file = fileWithLines({ ...LADDER, DebtDueInYearOne: [1, null] });
+
+		const expectedResult = "$0.0";
+
+		const result = ladderLead(file)?.figures[0].value;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should give each sum its share of all the debt in the ladder when the file has a ladder", () => {

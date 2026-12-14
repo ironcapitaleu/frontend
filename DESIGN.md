@@ -1477,8 +1477,8 @@ Card 5.1 shows the debt due in each of the five years after the latest fiscal
 year end, and the debt due later. Its values are instants at that fiscal year
 end, so the caption names the fiscal year and its end date. The buckets run
 nearest first in the chart and in the "Data" table, labeled by the fiscal year
-in which they fall due, such as `FY2027`, and `Later`. On a phone the axis
-writes the short form, such as `FY27`, so all six labels fit. A fiscal year
+in which they fall due, such as `FY2027`, and `Later`. The axis writes the
+short form, such as `FY27`, so all six labels fit on a phone. A fiscal year
 label without a year keeps `Y1` to `Y5`. A bucket that the company
 did not tag draws no bar and reads as a dimmed `—`. Above the chart, four
 figures give the debt due within one, three and five years, each with its

@@ -206,12 +206,12 @@ export function ChartCard({
 					<div
 						id={explainerId}
 						className={cn(
-							"grid transition-[grid-template-rows] duration-200 ease-out",
+							"-mt-1 grid transition-[grid-template-rows] duration-200 ease-out",
 							explains ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
 						)}
 					>
 						<div className="overflow-hidden" inert={!explains}>
-							<div className="mt-2 max-w-[65ch] rounded-lg border border-border bg-accent px-3.5 py-3 text-sm text-foreground">
+							<div className="mt-3 max-w-[65ch] rounded-lg border border-border bg-accent px-3.5 py-3 text-sm text-foreground">
 								{explainer}
 							</div>
 						</div>

@@ -172,7 +172,7 @@ export const AppleLadderCashLine: Story = {
 	},
 };
 
-/** Apple's ladder figures and cash line at 390 px, in the dark theme. */
+/** Apple's ladder figures at 390 px, in the dark theme. */
 export const AppleLadderFiguresOnPhoneDark: Story = {
 	...AppleLadderFigures,
 	globals: { ...phone, theme: "dark" },

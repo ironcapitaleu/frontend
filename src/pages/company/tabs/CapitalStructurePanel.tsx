@@ -38,7 +38,12 @@ import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
  */
 export function CapitalStructurePanel({ file }: TabPanelProps) {
 	const ladder = React.useMemo(() => maturityLadderCard(file), [file]);
-	const lead = React.useMemo(() => ladderLead(file), [file]);
+	const lead = React.useMemo(() => ladderLead(file, ladder), [file, ladder]);
+	const cashLine = React.useMemo(
+		() =>
+			lead?.cash == null ? null : { value: lead.cash, label: lead.cashLabel },
+		[lead],
+	);
 	const debt = React.useMemo(() => longTermDebtCard(file), [file]);
 	const interest = React.useMemo(() => interestExpenseCard(file), [file]);
 	const coverage = React.useMemo(() => interestCoverageCard(file), [file]);
@@ -50,13 +55,11 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 				<CapitalChart
 					card={ladder}
 					tableOrder="oldestFirst"
-					explainer={LADDER_EXPLAINER}
-					lead={lead && <LadderFigures lead={lead} />}
-					reference={
-						lead?.cash == null
-							? null
-							: { value: lead.cash, label: lead.cashLabel }
+					explainer={
+						cashLine === null ? LADDER_TEXT : `${LADDER_TEXT} ${CASH_LINE_TEXT}`
 					}
+					lead={lead && <LadderFigures lead={lead} />}
+					reference={cashLine}
 				/>
 			)}
 			<CapitalChart card={debt} />
@@ -108,8 +111,12 @@ function CapitalChart({
 }
 
 /** What card 5.1 counts, under its "?". */
-const LADDER_EXPLAINER =
-	"The principal of long-term debt that falls due in each fiscal year after the balance sheet date, as the company states it in the notes to its 10-K. This is debt that carries interest: bonds, notes and term loans. Leases, commercial paper and the interest payments stay out. The dashed line is the cash, cash equivalents and short-term investments on the same balance sheet date.";
+const LADDER_TEXT =
+	"The principal of long-term debt that falls due in each fiscal year after the balance sheet date, as the company states it in the notes to its 10-K. The bars hold the principal only, not the interest on it.";
+
+/** What the dashed line of card 5.1 shows, under its "?" when the file has cash. */
+const CASH_LINE_TEXT =
+	"The dashed line is the cash, cash equivalents and short-term investments on the same balance sheet date.";
 
 /**
  * The four figures above the ladder: the debt due within one, three and five

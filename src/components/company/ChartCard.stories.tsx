@@ -253,10 +253,14 @@ export const WithExplainer: Story = {
 			name: /^What .* shows$/,
 		});
 
-		const expectedResult = "true";
+		const expectedResult = false;
 
 		await userEvent.click(button);
-		const result = button.getAttribute("aria-expanded");
+		const result = canvasElement
+			.querySelector(
+				`#${CSS.escape(button.getAttribute("aria-controls") ?? "")} > div`,
+			)
+			?.hasAttribute("inert");
 
 		await expect(result).toBe(expectedResult);
 	},
