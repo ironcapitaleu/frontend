@@ -26,8 +26,10 @@ import {
 	drawnPoints,
 	leftOutOnLog,
 	lonePoints,
+	nearestHitLine,
 	periodStops,
 	pickPeriods,
+	shortestDistance,
 	slotColor,
 	stepStop,
 	valueAxisTicks,
@@ -41,23 +43,45 @@ const LINE_WIDTH = 2;
  * (DESIGN.md §3 "Focus"). A hover on it previews the company, and a click or
  * a tap toggles its focus, as its chip does.
  */
-const HOVER_WIDTH = 24;
+const HIT_WIDTH = 24;
 /** The class of the hit area of a line, followed by `-` and the index of its line. */
 const HIT_LINE = "hit-line";
 
+/** The step between the points of a line that a click measures, in px. */
+const HIT_STEP = 2;
+
 /**
- * Returns the index of the line whose hit area lies under a point, or `null`.
- * The press re-renders the plot and replaces the hit areas, so the click that
- * ends it lands on the plot, and the plot asks the page what lies under the
- * pointer.
+ * Returns the index of the line nearest a point among those whose hit area
+ * lies under it, or `null`. The press re-renders the plot and replaces the
+ * hit areas, so the click that ends it lands on the plot, and the plot asks
+ * the page what lies under the pointer.
  */
 function hitLineAt(clientX: number, clientY: number): number | null {
-	for (const element of document.elementsFromPoint(clientX, clientY)) {
-		const layer = element.closest(`[class*="${HIT_LINE}-"]`);
-		const match = layer?.getAttribute("class")?.match(/hit-line-(\d+)/);
-		if (match) return Number(match[1]);
-	}
-	return null;
+	const candidates = document
+		.elementsFromPoint(clientX, clientY)
+		.filter((element) => element instanceof SVGPathElement)
+		.map((path) => ({
+			className:
+				path.closest(`[class*="${HIT_LINE}-"]`)?.getAttribute("class") ?? null,
+			distance: distanceToPath(path, clientX, clientY),
+		}));
+	return nearestHitLine(candidates);
+}
+
+/** Returns the distance from a point of the page to the nearest point of `path`, in px. */
+function distanceToPath(
+	path: SVGPathElement,
+	clientX: number,
+	clientY: number,
+): number {
+	const toPage = path.getScreenCTM();
+	if (toPage === null) return Number.POSITIVE_INFINITY;
+	const length = path.getTotalLength();
+	const points = Array.from(
+		{ length: Math.floor(length / HIT_STEP) + 1 },
+		(_, step) => path.getPointAtLength(step * HIT_STEP).matrixTransform(toPage),
+	);
+	return shortestDistance(points, clientX, clientY);
 }
 
 /** The room between the tooltip and the edge of the plot, in px. */
@@ -258,6 +282,13 @@ export function ComparisonLineChart({
 				onPointerMove={pointAt}
 				onPointerDown={pointAt}
 				onClick={(event) => {
+					// A click on the tooltip reads it, and changes no focus.
+					if (
+						(event.target as Element).closest(
+							'[data-slot="comparison-tooltip"]',
+						)
+					)
+						return;
 					const index = hitLineAt(event.clientX, event.clientY);
 					if (index !== null) focus.toggle(lines[index].ticker);
 				}}
@@ -367,7 +398,7 @@ export function ComparisonLineChart({
 								dataKey="value"
 								type="linear"
 								stroke="transparent"
-								strokeWidth={HOVER_WIDTH}
+								strokeWidth={HIT_WIDTH}
 								connectNulls={false}
 								dot={false}
 								activeDot={false}

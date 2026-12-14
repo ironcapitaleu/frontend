@@ -688,6 +688,76 @@ export const ClickLine: Story = {
 	},
 };
 
+/** Play test: a second click on the line of Apple clears the focus, as on its strip entry. */
+export const ClickLineTwice: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = "false";
+
+		await clickOnLine(canvasElement, 0);
+		await clickOnLine(canvasElement, 0);
+		const result = within(canvasElement)
+			.getByRole("button", { name: /^Apple Inc/ })
+			.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Apple's revenue, and a twin 2% above it, so the two lines run a few px apart. */
+const APPLE_AND_TWIN: ComparisonLine[] = (() => {
+	const [apple] = linesOf(["AAPL"], "revenue");
+	return [
+		apple,
+		{
+			...apple,
+			ticker: "TWIN",
+			name: "Apple twin",
+			slot: 2,
+			points: apple.points.map((point) => ({
+				...point,
+				value: point.value === null ? null : point.value * 1.02,
+			})),
+		},
+	];
+})();
+
+/**
+ * Play test: two lines a few px apart, the twin drawn on top. A click on the
+ * stroke of Apple focuses Apple, the nearest line, and not the twin on top.
+ */
+export const ClickNearestLine: Story = {
+	args: { lines: APPLE_AND_TWIN },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "true";
+
+		await clickOnLine(canvasElement, 0);
+		const result = within(canvasElement)
+			.getByRole("button", { name: /^Apple Inc/ })
+			.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: a small chart has no strip. A click on the line of Apple fades
+ * the other four lines.
+ */
+export const SmallClickLine: Story = {
+	args: { size: "small" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = 4;
+
+		await clickOnLine(canvasElement, 0);
+		const result = canvasElement.querySelectorAll(
+			".recharts-line.opacity-25",
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: a hover on the line of Apple previews it, so the strip entry of NVIDIA fades. */
 export const HoverPreview: Story = {
 	...TwoCompanies,
