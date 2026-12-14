@@ -686,8 +686,8 @@ generates each new piece with its full file set.
   prefix by using the chip. A pressed chip takes `foreground` ink on `accent` in light, and on
   `foreground` at 12% in dark, where `accent` is close to the panel.
   A "?" at the end of the row opens a legend of the prefixes, one example
-  each, through the `grid-template-rows` transition. The open "?" takes the
-  look of a pressed chip. A bare prefix, such as
+  each, through the `grid-template-rows` transition. The "?" is the shared
+  `HelpToggle`. A bare prefix, such as
   `ticker:` with no text after it, puts a muted line above the chips that asks
   for the text, such as "Type a ticker, such as brk-b".
 - **Destructive text.** `destructive` text sits on a bare surface or on a
@@ -1094,9 +1094,13 @@ Every tab shares these regions, from top to bottom:
    title, and a muted caption that names the periods and the unit. The
    "Data" button sits at the right of the title. A card can close with a
    muted note under the chart or the table, such as the splits behind the
-   values. A card whose figure needs a definition puts a "?" after its title,
-   a 28 px button with the 10 px radius. It opens the definition under the
-   caption, in an `accent` box, through the `grid-template-rows` transition.
+   values. A card whose figure needs a definition puts a "?" after its title.
+   It opens the definition under the caption, in an `accent` box, through
+   the `grid-template-rows` transition.
+   **Every "?" of the app is the shared `HelpToggle`:** a 20 px circle with a
+   `muted-foreground` ring at 60% and a 44 px hit area. While its definition
+   is open, it takes `foreground` ink on `accent` in light, and on
+   `foreground` at 12% in dark, the look of a pressed chip.
    On a desktop, the cards fill a grid of two equal columns, 40 px
    apart. A card takes one column or both.
 

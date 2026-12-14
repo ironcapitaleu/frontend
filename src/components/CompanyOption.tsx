@@ -6,6 +6,7 @@ import {
 	useState,
 } from "react";
 
+import { HelpToggle } from "@/components/ui/help-toggle";
 import {
 	bestHit,
 	type CompanyMatch,
@@ -198,7 +199,7 @@ const CODE =
 	"rounded border border-border bg-accent px-1 font-monospace text-foreground";
 
 /**
- * The look of a pressed chip, and of the "?" while its legend is open. Dark
+ * The look of a pressed chip. Dark
  * fills with ink, because `accent` there is close to the panel.
  */
 const PRESSED =
@@ -292,21 +293,16 @@ export function CompanySearchHint({
 					</button>
 				))}
 				{/* The hit area of the "?" grows 12 px on three sides and 2 px towards "Names", so it never covers that chip. */}
-				<button
-					type="button"
+				<HelpToggle
+					open={legendOpen}
+					hitArea="after:-inset-y-3 after:-right-3 after:-left-0.5"
 					tabIndex={-1}
+					className="ml-auto"
 					aria-label="What the prefixes do"
-					aria-expanded={legendOpen}
 					aria-controls={legendId}
 					onMouseDown={keepFocus}
 					onClick={() => setLegendOpen((open) => !open)}
-					className={cn(
-						"btn-tactile relative ml-auto grid size-5 place-items-center rounded-full border border-muted-foreground/60 hover:text-foreground after:absolute after:-inset-y-3 after:-right-3 after:-left-0.5 after:content-['']",
-						legendOpen && PRESSED,
-					)}
-				>
-					?
-				</button>
+				/>
 			</div>
 			<div
 				id={legendId}

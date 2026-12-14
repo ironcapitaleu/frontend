@@ -10,6 +10,7 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { SeriesFocusProvider, useSeriesFocus } from "@/components/ui/chart";
+import { HelpToggle } from "@/components/ui/help-toggle";
 import {
 	Table,
 	TableBody,
@@ -186,17 +187,13 @@ export function ChartCard({
 				{explainer ? (
 					<div className="flex items-center gap-2">
 						<CardHeading id={titleId} number={number} title={title} />
-						<Button
-							variant={explains ? "inverted" : "outline"}
-							size="sm"
-							className="btn-tactile size-7 rounded-lg p-0 print:hidden"
+						<HelpToggle
+							open={explains}
+							className="print:hidden"
 							aria-label={`What ${title} shows`}
-							aria-expanded={explains}
 							aria-controls={explainerId}
 							onClick={() => setExplains(!explains)}
-						>
-							?
-						</Button>
+						/>
 					</div>
 				) : (
 					<CardHeading id={titleId} number={number} title={title} />
