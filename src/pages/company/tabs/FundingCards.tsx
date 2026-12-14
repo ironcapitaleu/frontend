@@ -89,6 +89,7 @@ export function FundingDonutCard({ file }: { file: CompanyFile }) {
 						<PartsDonut
 							label={`${ringName(opened)} at the end of ${period.label}`}
 							total={formatTotal(view, year)}
+							whole={view.totals[year] ?? null}
 							format={view.series[0]?.format ?? String}
 							parts={view.series.map((part) => ({
 								key: part.key,
@@ -144,7 +145,7 @@ function SidesSwitch({
 	);
 }
 
-/** The switch of the level of a funding card. One level is always pressed. */
+/** The switch of the level of card 5.3. One level is always pressed. */
 function LevelSwitch({
 	value,
 	onChange,

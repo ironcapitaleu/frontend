@@ -195,12 +195,23 @@ describe("fundingRing", () => {
 	});
 
 	it("should give the parts of both sides when both sides are open", () => {
-		const expectedResult = 8;
+		const expectedResult = [
+			"accountsPayable",
+			"debtDueWithinAYear",
+			"otherCurrent",
+			"longTermDebt",
+			"otherNonCurrent",
+			"paidInAndOther",
+			"retainedEarnings",
+			"otherComprehensiveIncome",
+		];
 
-		const result = fundingRing(fileWithLines(SHEET), ["equity", "liabilities"])
-			.series.length;
+		const result = fundingRing(fileWithLines(SHEET), [
+			"equity",
+			"liabilities",
+		]).series.map(({ key }) => key);
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should keep the liabilities and the equity as the whole when a side is open", () => {

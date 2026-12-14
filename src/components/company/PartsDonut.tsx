@@ -13,6 +13,7 @@ import {
 	FADED_PART_OPACITY,
 } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
+import { toFixedWithMinus } from "../screener/format";
 
 /** How far the read slice moves out of the ring, in pixels. */
 const POP_OUT = 6;
@@ -46,6 +47,11 @@ export interface PartsDonutProps
 	label: string;
 	/** Called with the index of the part that the reader clicks, for a part that `opens`. */
 	onPartClick?: (index: number) => void;
+	/**
+	 * The amount of the whole in the hole. Each part's share is of this amount,
+	 * a negative part included. Without it, the share is of the drawn ring.
+	 */
+	whole?: number | null;
 }
 
 /**
@@ -53,7 +59,8 @@ export interface PartsDonutProps
  * the whole in the hole and a legend of every part and its value. A part
  * above zero draws a slice. A part at or below zero, or a missing part, draws
  * no slice, and its legend swatch is hollow, so the legend still lists its
- * value. The legend also gives each drawn part its share of the ring.
+ * value. The legend also gives each part its share: of `whole` when the
+ * caller passes it, or else of the drawn ring.
  *
  * A part is read when the pointer rests on its slice or its legend row: the
  * slice moves {@link POP_OUT} pixels out of the ring, the others fade to
@@ -68,6 +75,7 @@ export function PartsDonut({
 	total,
 	label,
 	onPartClick,
+	whole,
 	className,
 	...props
 }: PartsDonutProps) {
@@ -75,11 +83,18 @@ export function PartsDonut({
 	const slices = parts
 		.map((part, index) => ({ ...part, index }))
 		.filter(({ value }) => value !== null && value > 0);
-	const whole = slices.reduce((sum, { value }) => sum + (value ?? 0), 0);
-	const share = (value: number | null) =>
-		value === null || value <= 0 || whole === 0
+	const ring = slices.reduce((sum, { value }) => sum + (value ?? 0), 0);
+	const share = (value: number | null) => {
+		if (value === null) return null;
+		if (whole !== undefined) {
+			return whole === null || whole === 0
+				? null
+				: `${toFixedWithMinus((value / whole) * 100, 1)}%`;
+		}
+		return value <= 0 || ring === 0
 			? null
-			: `${((value / whole) * 100).toFixed(1)}%`;
+			: `${((value / ring) * 100).toFixed(1)}%`;
+	};
 	// A tap fires `mouseenter` and `focus` before `click`, so the hover state
 	// cannot tell a first tap from a second. `pointerdown` fires before them and
 	// records the pointer type. `tapped` holds the key of the part that the last

@@ -209,7 +209,6 @@ export function fundingRing(
 	const total = fundingView(file, "total");
 	return {
 		...total,
-		stacks: false,
 		series: FUNDING_SIDES.flatMap((side) => {
 			const parts = opened.includes(side)
 				? fundingView(file, side).series

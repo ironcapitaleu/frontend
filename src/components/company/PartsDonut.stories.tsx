@@ -392,6 +392,44 @@ export const NegativePart: Story = {
 	},
 };
 
+/** Play test: with `whole`, a negative part has a share too, so the shares add up to the whole in the hole. */
+export const SharesOfTheWhole: Story = {
+	args: {
+		total: "$112.1B",
+		whole: 112.1e9,
+		label: "Parts of equity at the end of FY2026",
+		parts: [
+			{
+				key: "paidIn",
+				name: "Paid-in capital and other",
+				value: 104.8e9,
+				color: "var(--chart-1)",
+			},
+			{
+				key: "retained",
+				name: "Retained earnings",
+				value: 13.7e9,
+				color: "var(--chart-2)",
+			},
+			{
+				key: "oci",
+				name: "Other comprehensive income",
+				value: -6.4e9,
+				color: "var(--chart-3)",
+			},
+		],
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["93.5%", "12.2%", "−5.7%"];
+
+		const result = [...canvasElement.querySelectorAll("li .w-12")].map(
+			(share) => share.textContent,
+		);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** A missing part reads as a dimmed `—` and draws no slice. */
 export const MissingPart: Story = {
 	args: {
