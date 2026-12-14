@@ -449,7 +449,7 @@ export const AppleTotalChartName: Story = {
 			name: "5.2 Liabilities and Equity",
 		});
 		const title = await waitFor(() => {
-			const element = card.querySelector("svg title");
+			const element = card.querySelector(".recharts-surface > title");
 			if (!element) throw new Error("The chart of card 5.2 has not drawn");
 			return element;
 		});
