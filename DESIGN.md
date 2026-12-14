@@ -1437,10 +1437,10 @@ header.
   current liabilities. An open part passes its role to its rows. The quick
   and the cash ratio count rows of the current assets, so their chips draw
   dim and dashed while the current assets are folded, and a line under the
-  chips says that a press opens them. A file that lacks a line a ratio
+  chips says that a press opens them. A press on such a chip opens the
+  current assets and turns the ratio on. A file that lacks a line a ratio
   counts states no such ratio, since the line hides in the other current
-  assets. A press on such a chip opens the current assets and turns
-  the ratio on. The rows that the ratio leaves out, such as the inventory,
+  assets. Current assets that open into no rows state neither ratio. The rows that the ratio leaves out, such as the inventory,
   draw hatched with lines of the card color. The band label names the
   ratio alone, a line under the chips states its formula, and a "?" opens
   one sentence on what the ratio tells. The pointer on a part previews

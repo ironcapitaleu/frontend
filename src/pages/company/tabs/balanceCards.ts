@@ -128,10 +128,9 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 		owes: withChildren(owes, read),
 		workingCapital: workingCapitalOf(currentAssets, currentLiabilities),
 		heldLines: new Set(
-			Object.values(RATIOS)
-				.filter(({ opens }) => opens !== null)
-				.flatMap(({ numerator }) => numerator)
-				.filter((line) => read(line) !== null),
+			COUNTED_RATIOS.flatMap((ratio) => RATIOS[ratio].numerator).filter(
+				(line) => read(line) !== null,
+			),
 		),
 	};
 }
@@ -326,6 +325,11 @@ const RATIOS: Readonly<Record<BalanceRatio, RatioTerms>> = {
 	},
 };
 
+/** The ratios of card 2.3 that count rows of the current assets. */
+const COUNTED_RATIOS = (Object.keys(RATIOS) as BalanceRatio[]).filter(
+	(ratio) => RATIOS[ratio].opens === "current",
+);
+
 /**
  * Returns what `part` is in `ratio`. An open part passes its role to its
  * children, so the rows of the current assets stay above the line of the
@@ -381,9 +385,6 @@ export function formatRatio(value: number): string {
 	return `${RATIO.format(value)}×`;
 }
 
-/** The ratios of card 2.3 that count rows of the current assets. */
-const COUNTED_RATIOS = ["quick", "cash"] as const;
-
 /** One ratio of card 2.3 and its value in the period. */
 export interface RatioValue {
 	readonly ratio: BalanceRatio;
@@ -413,8 +414,8 @@ export function ratioValues({
 		({ key }) => key === "currentLiabilities",
 	);
 	if (current === null || !currentAssets || !currentLiabilities) return [];
-	const rows = currentAssets.children.length > 0 ? COUNTED_RATIOS : [];
-	const counted = rows.flatMap((ratio) => {
+	const stated = currentAssets.children.length > 0 ? COUNTED_RATIOS : [];
+	const counted = stated.flatMap((ratio) => {
 		const { numerator } = RATIOS[ratio];
 		const above = currentAssets.children.filter(({ key }) =>
 			numerator.includes(key),
