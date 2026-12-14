@@ -753,7 +753,7 @@ page has four states:
 
 The gold files cover every company with a 10-K or 10-Q since 2009, also the
 companies that stopped filing years ago. A company is **active** if its latest
-10-K or 10-Q, or an amendment of one, has a filing date on or after `as_of`
+10-K, 10-Q, 10-KT, or 10-QT, or an amendment of one, has a filing date on or after `as_of`
 minus 15 months. The rule and the counts live in `arkad`
 ([ADR 0110](https://github.com/ironcapitaleu/arkad/blob/main/docs/adr/0110-gold-files-cover-every-10-k-and-10-q-filer.md),
 "Amendment 1", accessed 2026-12-14).
@@ -769,10 +769,10 @@ minus 15 months. The rule and the counts live in `arkad`
   company.** The rule applies to the screener only.
 
 `screener.json` schema version 3 holds the columns `active` and
-`latest_filed`. STA-842 adds them in `arkad`, and STA-843 builds this part
-of the page
-([STA-843](https://linear.app/state-machine/issue/STA-843), accessed
-2026-12-14). Until then, the page shows every company.
+`latest_filed`
+([STA-842](https://linear.app/state-machine/issue/STA-842), accessed
+2026-12-14). [STA-843](https://linear.app/state-machine/issue/STA-843)
+(accessed 2026-12-14) builds this part of the page.
 
 ### Layout
 
