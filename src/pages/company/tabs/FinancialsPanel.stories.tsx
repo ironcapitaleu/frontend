@@ -2176,8 +2176,8 @@ const appleWithCurrentAssets: CompanyFile = {
 
 /**
  * Play test: the file of `appleWithCurrentAssets` at 1280 px. The band ends
- * near the bottom of the columns, so its label sits above it and ends inside
- * the columns.
+ * near the bottom of the columns, so its label sits above it, inside the
+ * columns.
  */
 export const BalanceColumnsLabelAbove: Story = {
 	args: { file: appleWithCurrentAssets },
@@ -2191,11 +2191,65 @@ export const BalanceColumnsLabelAbove: Story = {
 
 		const columnBox = column?.getBoundingClientRect();
 		const labelBox = label?.getBoundingClientRect();
+		const bandBox = card
+			.querySelector('[data-part="working-capital"]')
+			?.getBoundingClientRect();
 		const result =
 			columnBox !== undefined &&
 			labelBox !== undefined &&
+			bandBox !== undefined &&
 			labelBox.top >= columnBox.top &&
-			labelBox.bottom <= columnBox.bottom;
+			labelBox.bottom <= bandBox.top;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Apple's file with current assets at 95% and current liabilities at 8% of the assets. */
+const appleWithWideBand: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) => {
+				const share = { CurrentAssets: 0.95, CurrentLiabilities: 0.08 }[
+					concept
+				];
+				return share === undefined
+					? apple.financials.annual.line(concept)
+					: apple.financials.annual
+							.line("Assets")
+							.map((value) => (value === null ? null : value * share));
+			},
+		},
+	},
+};
+
+/**
+ * Play test: the file of `appleWithWideBand` at 1280 px. The band spans most
+ * of the columns, so neither end has room for its label, and the label sits
+ * inside the band.
+ */
+export const BalanceColumnsLabelInside: Story = {
+	args: { file: appleWithWideBand },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const bandBox = card
+			.querySelector('[data-part="working-capital"]')
+			?.getBoundingClientRect();
+		const labelBox = card
+			.querySelector('[data-part="working-capital-label"]')
+			?.getBoundingClientRect();
+
+		const expectedResult = true;
+
+		const result =
+			bandBox !== undefined &&
+			labelBox !== undefined &&
+			labelBox.top >= bandBox.top &&
+			labelBox.bottom <= bandBox.bottom;
 
 		await expect(result).toBe(expectedResult);
 	},
@@ -2413,6 +2467,124 @@ export const BalanceColumnsLightAPart: Story = {
 				.length,
 			kept: !current.classList.contains("opacity-40"),
 			lit: row?.classList.contains("bg-accent") ?? false,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Returns the keys of the blocks of card 2.3, top to bottom and left to right. */
+function blockKeys(card: HTMLElement): string[] {
+	return [...card.querySelectorAll<HTMLElement>('[data-part="block"]')].map(
+		(block) => block.dataset.key ?? "",
+	);
+}
+
+/** Clicks the block of card 2.3 whose key is `key`. */
+async function clickBlock(card: HTMLElement, key: string) {
+	const block = card.querySelector<HTMLElement>(
+		`[data-part="block"][data-key="${key}"]`,
+	);
+	if (block === null) throw new Error(`No block of ${key}`);
+	await userEvent.click(block);
+}
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. A click on the current assets
+ * of card 2.3 puts their parts in their place, starting with the cash, and
+ * shows a chip that folds them back.
+ */
+export const BalanceColumnsOpenAPart: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await clickBlock(card, "current");
+
+		const expectedResult = {
+			first: "CashAndEquivalents",
+			whole: false,
+			chip: true,
+		};
+
+		const keys = blockKeys(card);
+		const result = {
+			first: keys[0],
+			whole: keys.includes("current"),
+			chip:
+				within(card).queryByRole("button", {
+					name: "Fold Current assets back",
+				}) !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the current assets open,
+ * a click on the cash folds them back into one part.
+ */
+export const BalanceColumnsFoldBackWithAChild: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await clickBlock(card, "current");
+		await clickBlock(card, "CashAndEquivalents");
+
+		const expectedResult = "current";
+
+		const result = blockKeys(card)[0];
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the current assets open,
+ * the × of their chip folds them back and the chip goes.
+ */
+export const BalanceColumnsFoldBackWithTheChip: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await clickBlock(card, "current");
+		await userEvent.click(
+			within(card).getByRole("button", { name: "Fold Current assets back" }),
+		);
+
+		const expectedResult = { first: "current", chips: 0 };
+
+		const result = {
+			first: blockKeys(card)[0],
+			chips: within(card).queryAllByRole("button", { name: /^Fold / }).length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. Enter on the row of the
+ * current liabilities in the table of card 2.3 opens them. The button reads
+ * as expanded, and the accounts payable show as a row under it.
+ */
+export const BalanceColumnsOpenFromTheKeyboard: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const button = within(card).getByRole("button", {
+			name: "Current liabilities",
+		});
+		button.focus();
+		await userEvent.keyboard("{Enter}");
+
+		const expectedResult = { expanded: "true", child: true };
+
+		const result = {
+			expanded: button.getAttribute("aria-expanded"),
+			child:
+				within(card).queryByRole("rowheader", { name: "Accounts payable" }) !==
+				null,
 		};
 
 		await expect(result).toEqual(expectedResult);

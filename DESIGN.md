@@ -1390,11 +1390,23 @@ header.
   "1.23× current". The label sits under the band. When the band ends in the
   last fifth of the column, it sits above the band, and when neither has
   room, it sits inside the band. A table under the columns states
-  the amount and the share of each part. A part shorter than 15% of the
-  column draws no name.
+  the amount and the share of each part. A part of 15% of the column
+  or more writes its name and amount, a part of 8% or more its name alone,
+  and a shorter part nothing.
 - **The pointer previews a part.** The pointer on a part or its table row
   fades every other part and fills the row of its line in card 2.1. The
   pointer between the columns, or off the columns and the table, clears it.
+- **A click opens a part into its parts.** A click on a part puts its rows
+  of the balance sheet table of card 2.1 in its place, and a click on one of
+  them folds it back. The last row, "Other …", holds the rest of the part, so
+  the rows add up to it. A part opens only when the file holds one of its
+  named rows and no row is below zero. Its rows take the hue of the part,
+  each 15 points less than the row above it, down to 20%. Each open part
+  shows a chip above the columns, such as "Current assets ×", and its ×
+  folds the part back. In the table under the columns, the name of a part
+  that opens is a button with a chevron and `aria-expanded`, which is the
+  path for the keyboard, and the open rows sit indented under it. The
+  working capital band keeps its place while a current part is open.
 - **A negative part draws side by side.** Parts stack only when none is
   negative
   ([ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md),
