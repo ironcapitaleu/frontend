@@ -55,10 +55,32 @@ const BALANCE_SIDE_PAIRS: readonly Pair[] = [
 	["chart-1", "chart-4"],
 	["chart-4", "chart-2"],
 ];
-/** Each pair of neighbor parts of a side in card 5.2, as `[side, index]` of the first. */
-const PART_NEIGHBORS = Object.entries(SIDE_PART_HUES).flatMap(([side, hues]) =>
-	hues.slice(1).map((_, index) => [side, index] as const),
-);
+/**
+ * Each pair of parts that touch in card 5.2 or in the ring of card 5.3, with
+ * a name for the test. The parts of a side touch in order. The ring closes, so
+ * the last part of each side also touches the first part of the other side,
+ * which is the color of that side when it is closed.
+ */
+const PART_NEIGHBORS: readonly (readonly [string, PartHue, PartHue])[] = [
+	...Object.entries(SIDE_PART_HUES).flatMap(([side, hues]) =>
+		hues
+			.slice(1)
+			.map(
+				(hue, index) =>
+					[`${side} part ${index}`, hues[index] as PartHue, hue] as const,
+			),
+	),
+	[
+		"last liabilities part and the equity",
+		SIDE_PART_HUES.liabilities.at(-1) as PartHue,
+		SIDE_PART_HUES.equity[0] as PartHue,
+	],
+	[
+		"last equity part and the liabilities",
+		SIDE_PART_HUES.equity.at(-1) as PartHue,
+		SIDE_PART_HUES.liabilities[0] as PartHue,
+	],
+];
 const NEIGHBORS = [
 	...CHARTS.slice(1).map((chart, index): Pair => [CHARTS[index], chart]),
 	...BALANCE_SIDE_PAIRS,
@@ -185,11 +207,10 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 				: mixOklab(color(hue.slice(2)), color("card"), share / 100);
 
 		it.each(PART_NEIGHBORS)(
-			"should keep the %s part %i apart from the next one for every reader",
-			(side, index) => {
-				const hues = SIDE_PART_HUES[side as keyof typeof SIDE_PART_HUES];
-				const first = partColor(hues[index] as PartHue);
-				const second = partColor(hues[index + 1] as PartHue);
+			"should keep the %s apart from the next part for every reader",
+			(_name, firstHue, secondHue) => {
+				const first = partColor(firstHue);
+				const second = partColor(secondHue);
 				const expectedResult = { normal: true, colorBlind: true };
 
 				const result = {
@@ -509,11 +530,11 @@ function simulate([r, g, b]: Linear, kind: "protan" | "deutan"): Linear {
 function mixOklab(first: Linear, second: Linear, share: number): Linear {
 	const a = oklab(first);
 	const b = oklab(second);
-	const [l, m, s] = [0, 1, 2].map(
+	const [lightness, greenRed, blueYellow] = [0, 1, 2].map(
 		(index) =>
 			share * (a[index] as number) + (1 - share) * (b[index] as number),
 	) as [number, number, number];
-	return linearFromOklab(l, m, s);
+	return linearFromOklab(lightness, greenRed, blueYellow);
 }
 
 /** Converts OKLab to linear sRGB, clamped to the sRGB gamut. */

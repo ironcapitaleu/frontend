@@ -20,8 +20,9 @@ export interface PartHue {
 }
 
 /**
- * The colors of the parts of a side when they stand next to each other, as
- * in the bars of card 5.2. The first part takes the color of the side, and
+ * The colors of the parts of a side in the bars of card 5.2 and in the ring
+ * of card 5.3, so a part keeps its color in both. The first part takes the
+ * color of the side, and
  * no part takes the color of another side. The three current liabilities
  * take shades of plum, and the two non-current liabilities shades of ochre.
  * `src/index.css.test.ts` checks each pair of neighbors.
@@ -34,7 +35,7 @@ export const SIDE_PART_HUES: Readonly<
 		{ hue: "--chart-4", share: 65 },
 		{ hue: "--chart-4", share: 30 },
 		{ hue: "--chart-3", share: 100 },
-		{ hue: "--chart-3", share: 50 },
+		{ hue: "--chart-3", share: 35 },
 	],
 	equity: [
 		{ hue: "--chart-2", share: 100 },

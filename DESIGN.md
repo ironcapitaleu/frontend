@@ -268,13 +268,11 @@ The chart tokens name series.
 - **Balance sheet sides keep one color.** The assets take `chart-1`, the
   liabilities `chart-4`, and the equity `chart-2` in cards 1.4, 2.3, 5.2
   and 5.3 ([ADR 0033](./docs/adr/0033-balance-sheet-side-colors.md)). The
-  CI check measures the pairs these cards draw side by side. In card 2.3
-  and the ring of card 5.3, the parts of an open side take shades of its
-  color. In the bars of card 5.2, the parts of a side start in its color
-  and never take the color of another side. The three current liabilities
-  take plum at 100%, 65% and 30%, the two non-current liabilities ochre at
-  100% and 50%, and the equity teal, a teal tint and olive. The CI check
-  measures each pair of neighbor parts.
+  CI check measures the pairs these cards draw side by side. In card 2.3,
+  the parts of an open side take shades of its color. In the bars of card
+  5.2 and the ring of card 5.3, a part takes the same color, which starts
+  in the color of its side and never takes the color of another side. The
+  CI check measures each pair of parts that touch.
 - **Emphasis is not a series.** To stress one bar of a single series, such as
   the latest year, draw it in `primary` and the rest in `chart-1`.
 - **Text keeps the text inks.** Labels, values, and legends use `foreground`

@@ -3,12 +3,7 @@ import type {
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
 import type { CompanyFile } from "../../../lib/company/companyFile";
-import {
-	SIDE_PART_HUES,
-	type PartHue,
-	partHueColor,
-	SIDE_HUES,
-} from "./balanceSideHues";
+import { SIDE_PART_HUES, partHueColor, SIDE_HUES } from "./balanceSideHues";
 import { amountFormat, periodSpan, toChartPeriod } from "./chartSeries";
 
 /** The level of cards 5.2 and 5.3: the whole, or the parts of one side. */
@@ -250,26 +245,17 @@ export function sidesAfterPress(
 }
 
 /**
- * The share of the side's color, in percent, in the last part of an open
- * side. The rest is the card, so the part stays opaque and a hover fade does
- * not thin it twice. The parts between step evenly.
- */
-const LIGHTEST_SHADE = 45;
-
-/**
- * The fill of a part of the ring of card 5.3: the color of its side in
- * `SIDE_HUES`. The parts of an open side step from the full color to a tint,
- * so each side still reads as one arc.
+ * The fill of a part of the ring of card 5.3. A closed side takes its color
+ * in `SIDE_HUES`. The parts of an open side take `SIDE_PART_HUES`, the colors
+ * of the same parts in card 5.2.
  */
 export function shadeColor({
 	side,
 	shade,
 	shades,
 }: Pick<RingPart, "side" | "shade" | "shades">): string {
-	const color = `var(${SIDE_HUES[side]})`;
-	if (shades <= 1) return color;
-	const tint = 100 - ((100 - LIGHTEST_SHADE) * shade) / (shades - 1);
-	return `color-mix(in oklab, ${color} ${tint}%, var(--card))`;
+	if (shades <= 1) return `var(${SIDE_HUES[side]})`;
+	return partColors(side)[shade] ?? `var(${SIDE_HUES[side]})`;
 }
 
 /** Names the ring for a screen reader, such as `Parts of liabilities, and equity`. */
@@ -322,17 +308,18 @@ function sum(
 /**
  * Returns the color of each series of card 5.2 at `level`, in the order of
  * the series. The total takes the color of each side, in the order of
- * `FUNDING_SIDES`. The parts of a side take `SIDE_PART_HUES`, and a part past
- * the end of the list takes its last color.
+ * `FUNDING_SIDES`. The parts of a side take `SIDE_PART_HUES`.
  */
-export function levelColors(level: FundingLevel, count: number): string[] {
+export function levelColors(level: FundingLevel): string[] {
 	if (level === "total") {
 		return FUNDING_SIDES.map((side) =>
 			shadeColor({ side, shade: 0, shades: 1 }),
 		);
 	}
-	const hues = SIDE_PART_HUES[level];
-	return Array.from({ length: count }, (_, index) =>
-		partHueColor(hues[Math.min(index, hues.length - 1)] as PartHue),
-	);
+	return partColors(level);
+}
+
+/** Returns the color of each part of `side`, in the order of its parts. */
+function partColors(side: FundingSide): string[] {
+	return SIDE_PART_HUES[side].map(partHueColor);
 }

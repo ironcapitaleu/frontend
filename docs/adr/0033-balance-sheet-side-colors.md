@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14) |
+| Status | Accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14). Amendment 1 accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14) |
 | Date | 2026-12-14 |
 | Deciders | The project lead |
 | Ticket | None |
@@ -49,6 +49,43 @@ Terms:
 4. **The CI check measures the pairs that the cards draw side by side.** `chart-1` with `chart-4`,
    `chart-4` with `chart-2`, and each pair of neighbor parts in card 5.2 must meet the thresholds
    of neighbors: ΔE 15 for normal vision and ΔE 8 for color-blind readers.
+
+## Amendment 1: The Ring of Card 5.3 Takes the Part Colors of Card 5.2
+
+Date: 2026-12-14.
+
+**Reason.** Cards 5.2 and 5.3 sit on one panel and show the same five liability parts. Under
+part 2, the long-term debt was ochre in the bars of 5.2 and a pale plum in the ring of 5.3, so a
+reader who matched a part across the two cards by its color matched the wrong part. The ring
+also stepped five tints of plum from 100% to 45%, the option that the table below rejects at
+ΔE 7.7 and 6.2. The arcs of a ring touch as the bars of a stack do. The ring closes, so the last
+part of each side also touches the first part of the other side.
+
+**Decision.**
+
+1. **The ring of card 5.3 takes the part colors of card 5.2.** A closed side keeps its color from
+   part 1. The parts of an open side take the colors of the same parts in card 5.2. Card 2.3 keeps
+   the shades of part 2.
+2. **The last non-current liability takes `chart-3` at 35%, not 50%.** At 50%, it touches the
+   teal of the equity where the ring closes and misses ΔE 8 for color-blind readers in the light
+   theme.
+3. **The CI check also measures the seams of the ring:** the last liability part with `chart-2`,
+   and `chart-5` with `chart-4`.
+
+Measured on 2026-12-14 from `src/index.css` at commit `dbc4e80`, as in the table below.
+
+| Pair | Light: normal / color-blind | Dark: normal / color-blind |
+| ---- | --------------------------- | -------------------------- |
+| `chart-3` 50% / `chart-2` (rejected) | 17.2 / 5.7 | 37.0 / 33.6 |
+| `chart-3` 35% / `chart-2` (chosen) | 21.5 / 12.3 | 42.5 / 39.7 |
+| `chart-3` / `chart-3` 35% | 33.5 / 33.0 | 29.2 / 26.0 |
+| `chart-5` / `chart-4` | 28.8 / 19.2 | 26.6 / 15.4 |
+
+**Consequences.**
+
+- A part keeps one color in cards 5.2 and 5.3.
+- The ring no longer reads as two arcs of one color each. The switch of card 5.3 and the legend
+  name each part.
 
 ## Options Considered
 
