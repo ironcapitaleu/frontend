@@ -18,6 +18,7 @@ import {
 	ChartContainer,
 	FADE_TRANSITION,
 	FADED_OPACITY,
+	FADED_PART_OPACITY,
 	SeriesLegend,
 	useSeriesFocus,
 } from "@/components/ui/chart";
@@ -64,8 +65,6 @@ const ZERO_MARK = 1;
 const ZERO_LINE = 1;
 /** The room between the bars of a period and the tooltip, in px. */
 const TOOLTIP_CLEARANCE = 12;
-/** The opacity of the other bars while the pointer is on one bar. */
-const FADED = 0.4;
 
 /** Axis text is mono at `text-xs`. ChartContainer sets the `muted-foreground` fill. */
 const AXIS_TEXT = { fontFamily: "var(--font-monospace)", fontSize: 12 };
@@ -319,14 +318,14 @@ export function PeriodBarChart({
 	const opacityOf = (seriesIndex: number, periodIndex: number) =>
 		Math.min(
 			ranged && (periodIndex < ranged.first || periodIndex > ranged.last)
-				? FADED
+				? FADED_PART_OPACITY
 				: 1,
 			litEnds !== null && !litEnds.includes(periods[periodIndex]?.end ?? "")
-				? FADED
+				? FADED_PART_OPACITY
 				: 1,
 			hovered &&
 				(hovered.period !== periodIndex || hovered.series !== seriesIndex)
-				? FADED
+				? FADED_PART_OPACITY
 				: 1,
 			focus.isFaded(series[seriesIndex].key) ? FADED_OPACITY : 1,
 		);

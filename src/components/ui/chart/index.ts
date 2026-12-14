@@ -15,6 +15,7 @@ export {
 	FADE_TRANSITION,
 	FADED_CLASS,
 	FADED_OPACITY,
+	FADED_PART_OPACITY,
 	fadedKeys,
 	previewsOnHover,
 	type SeriesFocus,
