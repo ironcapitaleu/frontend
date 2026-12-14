@@ -493,34 +493,45 @@ describe("ratioRole", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should put the non-current liabilities above the line when the ratio is debt to equity", () => {
+	it("should put the non-current liabilities above the line when the ratio is liabilities to equity", () => {
 		const expectedResult = "numerator";
 
 		const result = ratioRole(
 			{ key: "nonCurrentLiabilities", parent: null },
-			"debtToEquity",
+			"liabilitiesToEquity",
 		);
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep a row of the open equity below the line when the ratio is debt to equity", () => {
+	it("should keep a row of the open equity below the line when the ratio is liabilities to equity", () => {
 		const expectedResult = "denominator";
 
 		const result = ratioRole(
 			{ key: "RetainedEarnings", parent: "equity" },
-			"debtToEquity",
+			"liabilitiesToEquity",
 		);
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should leave the other liabilities and equity out when the ratio is debt to equity", () => {
+	it("should leave the other liabilities and equity out when the ratio is liabilities to equity", () => {
 		const expectedResult = "other";
 
 		const result = ratioRole(
 			{ key: "otherClaims", parent: null },
-			"debtToEquity",
+			"liabilitiesToEquity",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should put a lone total liabilities above the line when the ratio is liabilities to equity", () => {
+		const expectedResult = "numerator";
+
+		const result = ratioRole(
+			{ key: "liabilities", parent: null },
+			"liabilitiesToEquity",
 		);
 
 		expect(result).toBe(expectedResult);
@@ -563,7 +574,7 @@ describe("ratioValues", () => {
 			{ ratio: "current", value: 2 },
 			{ ratio: "quick", value: 1.25 },
 			{ ratio: "cash", value: 0.75 },
-			{ ratio: "debtToEquity", value: 70 / 30 },
+			{ ratio: "liabilitiesToEquity", value: 70 / 30 },
 		];
 
 		const result = ratioValues(ownsAndOwes(readerOf(withRows)));
@@ -574,7 +585,7 @@ describe("ratioValues", () => {
 	it("should give the current ratio alone when the current assets hold none of the counted rows", () => {
 		const expectedResult = [
 			{ ratio: "current", value: 2 },
-			{ ratio: "debtToEquity", value: 70 / 30 },
+			{ ratio: "liabilitiesToEquity", value: 70 / 30 },
 		];
 
 		const result = ratioValues(
@@ -597,7 +608,7 @@ describe("ratioValues", () => {
 		const expectedResult = [
 			{ ratio: "current", value: 2 },
 			{ ratio: "cash", value: 0.75 },
-			{ ratio: "debtToEquity", value: 70 / 30 },
+			{ ratio: "liabilitiesToEquity", value: 70 / 30 },
 		];
 
 		const result = ratioValues(ownsAndOwes(readerOf(withoutReceivables)));
@@ -610,7 +621,7 @@ describe("ratioValues", () => {
 			{ ratio: "current", value: 2 },
 			{ ratio: "quick", value: 1 },
 			{ ratio: "cash", value: 0.5 },
-			{ ratio: "debtToEquity", value: 70 / 30 },
+			{ ratio: "liabilitiesToEquity", value: 70 / 30 },
 		];
 
 		const result = ratioValues(
@@ -623,7 +634,7 @@ describe("ratioValues", () => {
 	it("should give the current ratio alone when the named rows add up to more than the current assets", () => {
 		const expectedResult = [
 			{ ratio: "current", value: 2 },
-			{ ratio: "debtToEquity", value: 70 / 30 },
+			{ ratio: "liabilitiesToEquity", value: 70 / 30 },
 		];
 
 		const result = ratioValues(
@@ -633,12 +644,52 @@ describe("ratioValues", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should give no debt to equity when the equity is zero", () => {
+	it("should give no liabilities to equity when the equity is zero", () => {
 		const expectedResult = ["current", "quick", "cash"];
 
 		const result = ratioValues(
 			ownsAndOwes(readerOf({ ...withRows, Liabilities: 100, Equity: 0 })),
 		).map(({ ratio }) => ratio);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no liabilities to equity when the file holds no liabilities line", () => {
+		const expectedResult: RatioValue[] = [];
+
+		const result = ratioValues(
+			ownsAndOwes(
+				readerOf({ Assets: 100, LiabilitiesAndEquity: 100, Equity: 30 }),
+			),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no liabilities to equity when the file holds the current liabilities alone", () => {
+		const { Liabilities: _, ...withoutTotal } = withRows;
+		const expectedResult = ["current", "quick", "cash"];
+
+		const result = ratioValues(
+			ownsAndOwes(readerOf({ ...withoutTotal, LiabilitiesAndEquity: 100 })),
+		).map(({ ratio }) => ratio);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add the current and the non-current liabilities when the file lacks the total", () => {
+		const { Liabilities: _, ...withoutTotal } = withRows;
+		const expectedResult = { ratio: "liabilitiesToEquity", value: 70 / 30 };
+
+		const result = ratioValues(
+			ownsAndOwes(
+				readerOf({
+					...withoutTotal,
+					NonCurrentLiabilities: 50,
+					LiabilitiesAndEquity: 100,
+				}),
+			),
+		).at(-1);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -653,9 +704,9 @@ describe("ratioValues", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should give debt to equity alone when the file lacks the current liabilities", () => {
+	it("should give liabilities to equity alone when the file lacks the current liabilities", () => {
 		const { CurrentLiabilities: _, ...withoutCurrentLiabilities } = withRows;
-		const expectedResult = [{ ratio: "debtToEquity", value: 70 / 30 }];
+		const expectedResult = [{ ratio: "liabilitiesToEquity", value: 70 / 30 }];
 
 		const result = ratioValues(
 			ownsAndOwes(readerOf(withoutCurrentLiabilities)),

@@ -57,6 +57,11 @@ export interface OwnsAndOwes {
 	readonly workingCapital: Nullable<WorkingCapital>;
 	/** The lines of the current assets that the quick and the cash ratio count, as the file holds them. */
 	readonly heldLines: ReadonlySet<string>;
+	/**
+	 * The total liabilities: the line of the file, or its current and
+	 * non-current lines added, or `null` when the file holds neither.
+	 */
+	readonly totalLiabilities: Nullable<number>;
 }
 
 /** The gap between the current assets and the current liabilities of card 2.3. */
@@ -127,12 +132,29 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 		owns: withChildren(owns, read),
 		owes: withChildren(owes, read),
 		workingCapital: workingCapitalOf(currentAssets, currentLiabilities),
+		totalLiabilities: totalLiabilitiesOf(liabilities, currentLiabilities, read),
 		heldLines: new Set(
 			COUNTED_RATIOS.flatMap((ratio) => RATIOS[ratio].numerator).filter(
 				(line) => read(line) !== null,
 			),
 		),
 	};
+}
+
+/**
+ * Returns the total liabilities of the file: its line, or the current and
+ * the non-current liabilities added, or `null` when the file holds neither.
+ */
+function totalLiabilitiesOf(
+	liabilities: Nullable<number>,
+	currentLiabilities: Nullable<number>,
+	read: LineReader,
+): Nullable<number> {
+	const nonCurrent = read("NonCurrentLiabilities");
+	if (liabilities !== null) return liabilities;
+	return currentLiabilities === null || nonCurrent === null
+		? null
+		: currentLiabilities + nonCurrent;
 }
 
 /** The row of the balance sheet tree that each part of card 2.3 opens into. */
@@ -267,7 +289,7 @@ export function workingCapitalOf(
 }
 
 /** A ratio that card 2.3 shows between its columns. */
-export type BalanceRatio = "current" | "quick" | "cash" | "debtToEquity";
+export type BalanceRatio = "current" | "quick" | "cash" | "liabilitiesToEquity";
 
 /**
  * What a part of card 2.3 is in a ratio: above the line, below it, a row of
@@ -323,14 +345,14 @@ const RATIOS: Readonly<Record<BalanceRatio, RatioTerms>> = {
 		explains:
 			"The cash ratio counts the cash and the short-term investments alone, and states how many times they cover what the company owes within the year.",
 	},
-	debtToEquity: {
+	liabilitiesToEquity: {
 		numerator: ["currentLiabilities", "nonCurrentLiabilities", "liabilities"],
 		denominator: "equity",
 		opens: null,
-		name: "Debt to equity",
+		name: "Liabilities to equity",
 		formula: "Total liabilities ÷ Shareholders’ equity",
 		explains:
-			"Debt to equity states how many times what the company owes covers the equity of its shareholders, so a higher figure means more of the company stands on what it owes.",
+			"Liabilities to equity sets what the company owes against the equity of its shareholders. A higher figure means more of the company stands on what it owes.",
 	},
 };
 
@@ -409,11 +431,12 @@ export function ratioValues({
 	owes,
 	workingCapital,
 	heldLines,
+	totalLiabilities,
 }: OwnsAndOwes): RatioValue[] {
 	if (owns.kind !== "parts" || owes.kind !== "parts") return [];
 	return [
 		...liquidRatios(owns.parts, owes.parts, workingCapital, heldLines),
-		...leverageRatios(owes.parts),
+		...leverageRatios(owes.parts, totalLiabilities),
 	];
 }
 
@@ -452,17 +475,18 @@ function liquidRatios(
 }
 
 /**
- * Returns debt to equity, the total liabilities over the equity, or `[]`
- * when the equity is not above zero.
+ * Returns liabilities to equity, the total liabilities over the equity, or
+ * `[]` when the file holds no total liabilities or the equity is not above
+ * zero.
  */
-function leverageRatios(owes: readonly StackPart[]): RatioValue[] {
-	const { numerator, denominator } = RATIOS.debtToEquity;
+function leverageRatios(
+	owes: readonly StackPart[],
+	totalLiabilities: Nullable<number>,
+): RatioValue[] {
+	const { denominator } = RATIOS.liabilitiesToEquity;
 	const equity = owes.find(({ key }) => key === denominator)?.value ?? 0;
-	const liabilities = owes
-		.filter(({ key }) => numerator.includes(key))
-		.reduce((total, { value }) => total + value, 0);
-	return equity > 0
-		? [{ ratio: "debtToEquity", value: liabilities / equity }]
+	return totalLiabilities !== null && equity > 0
+		? [{ ratio: "liabilitiesToEquity", value: totalLiabilities / equity }]
 		: [];
 }
 

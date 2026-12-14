@@ -2986,16 +2986,16 @@ export const BalanceColumnsQuickRatioFoldBack: Story = {
 };
 
 /**
- * Play test: Apple's balance sheet at 1280 px. The "Debt to equity" chip of
+ * Play test: Apple's balance sheet at 1280 px. The "Liabilities to equity" chip of
  * card 2.3 keeps the liabilities and the equity in full color, fades the
  * assets, and names the ratio between the columns.
  */
-export const BalanceColumnsDebtToEquity: Story = {
+export const BalanceColumnsLiabilitiesToEquity: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = await openOwnsAndOwes(canvasElement);
 		await userEvent.click(
-			within(card).getByRole("button", { name: /^Debt to equity/ }),
+			within(card).getByRole("button", { name: /^Liabilities to equity/ }),
 		);
 		const label = card.querySelector('[data-part="working-capital-label"]');
 
@@ -3006,7 +3006,7 @@ export const BalanceColumnsDebtToEquity: Story = {
 
 		const result = {
 			kept: keptKeys(card),
-			label: label?.textContent?.startsWith("Debt to equity") ?? false,
+			label: label?.textContent?.startsWith("Liabilities to equity") ?? false,
 		};
 
 		await expect(result).toEqual(expectedResult);
@@ -3015,12 +3015,12 @@ export const BalanceColumnsDebtToEquity: Story = {
 
 /**
  * Play test: Apple's balance sheet on a 390 px phone in the dark theme. The
- * "Debt to equity" chip keeps the liabilities and the equity in full color
+ * "Liabilities to equity" chip keeps the liabilities and the equity in full color
  * and fades the assets.
  */
-export const BalanceColumnsDebtToEquityOnPhoneDark: Story = {
+export const BalanceColumnsLiabilitiesToEquityOnPhoneDark: Story = {
 	globals: { ...WIDTHS.phone, theme: "dark" },
-	play: BalanceColumnsDebtToEquity.play,
+	play: BalanceColumnsLiabilitiesToEquity.play,
 };
 
 /** Apple's file with current liabilities at 99.5% of the current assets. */
