@@ -10,6 +10,7 @@ import {
 	type FilterState,
 	type SortConfig,
 	companiesShown,
+	hasStoppedFilers,
 	describeActiveFilters,
 	filterRows,
 	nextSortConfig,
@@ -75,9 +76,10 @@ const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
  * take the place of the results. A file without companies shows one line
  * that says so.
  *
- * The results cover the active companies. The switch "Include companies that
- * stopped filing" adds the others. If no company is active, one line says so
- * and the switch stays in reach.
+ * The results cover the active companies. If some company of the file
+ * stopped filing, the switch "Include companies that stopped filing" adds
+ * the others. The switch shows once the file loads. If no company is active,
+ * one line says so and the switch stays in reach.
  *
  * Below 768 px, the table turns into a list of result cards with a sort menu.
  * The layout is recorded in DESIGN.md §7.
@@ -153,16 +155,18 @@ export default function StockScreener() {
 						<>
 							{/* Deviation from DESIGN.md §7: the switch sits above the
 							    results, because the page has no filter rail yet. */}
-							<div className="flex items-center gap-3">
-								<Switch
-									id="include-stopped-filers"
-									checked={includeStoppedFilers}
-									onCheckedChange={setIncludeStoppedFilers}
-								/>
-								<Label htmlFor="include-stopped-filers" className="text-lg">
-									Include companies that stopped filing
-								</Label>
-							</div>
+							{loadedRows !== null && hasStoppedFilers(loadedRows) && (
+								<div className="flex items-center gap-3">
+									<Switch
+										id="include-stopped-filers"
+										checked={includeStoppedFilers}
+										onCheckedChange={setIncludeStoppedFilers}
+									/>
+									<Label htmlFor="include-stopped-filers" className="text-lg">
+										Include companies that stopped filing
+									</Label>
+								</div>
+							)}
 							<ScreenerResults
 								rows={shownRows}
 								filters={filters}

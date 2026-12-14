@@ -772,6 +772,9 @@ minus 15 months. The rule and the counts live in `arkad`
   only the rows where `active` is `true`.
 - **A switch adds the other companies.** The switch "Include companies that
   stopped filing" sits at the top of the filter rail and is off by default.
+  It shows only when some company of the file stopped filing, so it never
+  sits there with nothing to add, as with a file of version 2. It shows once
+  the file loads, so the results move down by one row at that moment.
 - **A row that is not active names its latest filing.** It shows "Last filed"
   and `latest_filed` under the name, in place of the latest quarter. A phone
   card shows the same line under the name.

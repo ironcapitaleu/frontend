@@ -96,7 +96,10 @@ const meta: Meta<typeof StockScreener> = {
 export default meta;
 type Story = StoryObj<typeof StockScreener>;
 
-/** The loaded file with no filter applied. The masthead names the date of the data. */
+/**
+ * The loaded file with no filter applied. The masthead names the date of the
+ * data. No company of the file stopped filing, so the page offers no switch.
+ */
 export const Default: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);

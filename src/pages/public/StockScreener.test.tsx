@@ -47,6 +47,24 @@ const manyCompaniesSource: ScreenerSource = {
 	}),
 };
 
+/** The 150 made-up companies and one that stopped filing, so the page offers the switch. */
+const manyCompaniesAndStoppedFilerSource: ScreenerSource = {
+	load: async () => {
+		const snapshot = await manyCompaniesSource.load();
+		return {
+			...snapshot,
+			rows: [
+				...snapshot.rows,
+				makeScreenerRow({
+					cik: "0000009999",
+					name: "Gone Corp",
+					active: false,
+				}),
+			],
+		};
+	},
+};
+
 /**
  * A screener source with two active companies and one that stopped filing,
  * "Gone Corp", which last filed on 2024-02-02.
@@ -135,6 +153,19 @@ describe("StockScreener", () => {
 		const expectedResult = "6 of 6 companies";
 
 		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should offer no switch when every company of the file files now", async () => {
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+		await screen.findByText(/of \d+ companies/);
+
+		const expectedResult = null;
+
+		const result = screen.queryByRole("switch", {
+			name: "Include companies that stopped filing",
+		});
 
 		expect(result).toBe(expectedResult);
 	});
@@ -236,7 +267,9 @@ describe("StockScreener", () => {
 
 	it("should show 100 rows again when the switch changes after Show more", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+		render(<StockScreener />, {
+			screenerSource: manyCompaniesAndStoppedFilerSource,
+		});
 
 		const expectedResult = 100;
 
