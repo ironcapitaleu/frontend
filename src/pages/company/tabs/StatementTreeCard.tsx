@@ -76,12 +76,11 @@ function phoneColumns(shows: PhoneShows) {
  * Card 2.1 of Financials (DESIGN.md §8 "Financials"): the statement as a
  * table whose totals roll up their lines. The toolbar holds the Annual /
  * Quarterly switch, the span chips, "Expand all", and "Download all periods
- * (CSV)". From 768
- * px it is one line. On a phone each switch fills a labelled row, and the
- * two actions sit under the table. The columns run from
- * the oldest period to the newest, like the charts, and a TTM column comes
- * last when there is one. The table opens scrolled to the newest period. Each row ends in a
- * trend of the latest periods of the view, whose bars light and pin their
+ * (CSV)". From 768 px it is one line. On a phone each switch fills a
+ * labelled row, and the two actions sit under the table. The columns run
+ * from the oldest period to the newest, like the charts, and a TTM column
+ * comes last when there is one. The table opens scrolled to the newest
+ * period. Each row ends in a trend of the latest periods of the view, whose bars light and pin their
  * periods like the headers. The line names stay at the left edge and, from
  * 768 px, the trend at the right while the periods scroll. On a phone a
  * "Figures | Trends" switch picks the periods or the trend, since only one
@@ -128,6 +127,7 @@ export function StatementTreeCard({
 	currency: string;
 	/** Saves every period of the statement as a CSV file. */
 	onDownload: () => void;
+	/** True when the statement has no rows to save. */
 	downloadDisabled: boolean;
 	link: TableLink;
 }) {
@@ -184,6 +184,7 @@ export function StatementTreeCard({
 			</CardHeader>
 			{/* The table sits in the container of the Table primitive, so the grid places that container. */}
 			<CardContent className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_auto] [&>[data-slot=table-container]]:min-w-0 max-md:[&>[data-slot=table-container]]:order-2 md:[&>[data-slot=table-container]]:col-span-2">
+				{/* gap-4 leaves room for the 44 px tap layers of two 28 px rows, 8 px each. */}
 				<div className="flex flex-col gap-4 max-md:order-1 md:col-start-1 md:row-start-1 md:flex-row md:flex-wrap md:items-center md:gap-x-5">
 					<ToolbarRow label="Periods">{periodSwitch}</ToolbarRow>
 					{nodes.length > 0 && (
@@ -317,7 +318,7 @@ const TOOLBAR_ACTION =
  * One switch of the toolbar. On a phone it is a row of its own: a label at
  * the left and the switch across the rest, its items sharing the width, so
  * that three chips or four fill the same row. The items keep their height
- * from 768 px and take the text size of the line names. A clear layer
+ * from 768 px and take the text size of the line names. An invisible layer
  * centred on each item makes its tap target 44 px tall. From 768 px the
  * label hides, since the switches sit on one line and their items name
  * themselves.

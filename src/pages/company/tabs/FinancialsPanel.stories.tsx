@@ -735,9 +735,22 @@ export const ToolbarRowsOnPhone: Story = {
 };
 
 /**
+ * Tells whether a tap 20 px above and 20 px below the centre of `item` lands
+ * on it. Both points lie outside a 28 px item and inside a 44 px tap layer.
+ */
+function hitsAboveAndBelow(item: HTMLElement): boolean {
+	item.scrollIntoView({ block: "center" });
+	const box = item.getBoundingClientRect();
+	const x = box.left + box.width / 2;
+	const y = box.top + box.height / 2;
+	return [y - 20, y + 20].every((pointY) =>
+		item.contains(document.elementFromPoint(x, pointY)),
+	);
+}
+/**
  * Play test: Apple's income statement at 390 px. The switch items keep the
  * height they have on a desktop and the text size of the line names, and
- * a clear layer makes each tap target at least 44 px tall. "Expand all"
+ * an invisible layer makes each tap target at least 44 px tall. "Expand all"
  * and "Download all periods (CSV)" are at least 44 px tall too.
  */
 export const ToolbarInScaleOnPhone: Story = {
@@ -758,18 +771,21 @@ export const ToolbarInScaleOnPhone: Story = {
 			table.getByText("Total revenue"),
 		).fontSize;
 
-		const expectedResult = { compact: true, inScale: true, tappable: true };
+		const expectedResult = {
+			found: true,
+			compact: true,
+			inScale: true,
+			tappable: true,
+		};
 
 		const result = {
+			found: items.length > 0,
 			compact: items.every((item) => item.getBoundingClientRect().height < 40),
 			inScale: items.every(
 				(item) => getComputedStyle(item).fontSize === lineName,
 			),
 			tappable:
-				items.every(
-					(item) =>
-						Number.parseFloat(getComputedStyle(item, "::after").height) >= 44,
-				) &&
+				items.every(hitsAboveAndBelow) &&
 				actions.every((action) => action.getBoundingClientRect().height >= 44),
 		};
 

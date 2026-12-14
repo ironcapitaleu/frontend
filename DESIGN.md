@@ -1182,7 +1182,7 @@ label: "Periods", "Span", and "Show" for the "Figures | Trends" switch. The
 items of a row share its width, so three chips fill the same row as four,
 and a change of view moves no control. The items keep the height they have
 from 768 px and take the text size of the line names, so the switches stay in
-scale with the title and the table. A clear layer centred on each item makes its tap
+scale with the title and the table. An invisible layer centred on each item makes its tap
 target 44 px tall. The two actions sit on one line under the table, as
 underlined links in the text size of the hint. Each chip reads its label and
 its full name to a screen reader, such as "3Y, 12 quarters". A desktop opens with 5Y or 2Y, and
