@@ -16,12 +16,12 @@ import { CapitalRatioStrip } from "./CapitalRatioStrip";
 import type { TabPanelProps } from "./index";
 import {
 	type CapitalCard,
+	COST_OF_DEBT_TEXT,
+	costOfDebtCard,
 	interestCoverageCard,
-	interestExpenseCard,
 	LADDER_HEADING,
 	type LadderLead,
 	ladderLead,
-	longTermDebtCard,
 	maturityLadderCard,
 	noLadderLine,
 } from "./capitalStructureCards";
@@ -31,10 +31,10 @@ import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
  * The panel of Capital structure (DESIGN.md §8 "Capital Structure"): a strip
  * of six ratios at the latest fiscal year over both columns, then card
  * 5.1, the debt maturity ladder at the latest fiscal year end with the sums
- * due within one, three and five years and a line at the cash, card 5.2, the
- * long-term debt at each fiscal year end, cards 5.3 and 5.4, the liabilities
- * and the equity over the years and in one year, card 5.5, the interest
- * expense, and card 5.6, the free cash flow over the interest expense. The
+ * due within one, three and five years and a line at the cash, cards 5.2 and
+ * 5.3, the liabilities and the equity over the years and in one year, card
+ * 5.4, the cost of debt with a "?", and card 5.5, the operating income and the
+ * free cash flow over the interest expense. The
  * tab is annual only. On a desktop the cards fill two columns, and below
  * 1024 px they stack in the order of their numbers. A company with no ladder
  * shows one line in card 5.1 that says so.
@@ -48,8 +48,7 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 			lead?.cash == null ? null : { value: lead.cash, label: lead.cashLabel },
 		[lead],
 	);
-	const debt = React.useMemo(() => longTermDebtCard(file), [file]);
-	const interest = React.useMemo(() => interestExpenseCard(file), [file]);
+	const cost = React.useMemo(() => costOfDebtCard(file), [file]);
 	const coverage = React.useMemo(() => interestCoverageCard(file), [file]);
 	return (
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
@@ -67,10 +66,9 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 					reference={cashLine}
 				/>
 			)}
-			<CapitalChart card={debt} />
 			<FundingBarsCard file={file} />
 			<FundingDonutCard file={file} />
-			<CapitalChart card={interest} />
+			<CapitalChart card={cost} explainer={COST_OF_DEBT_TEXT} />
 			<CapitalChart card={coverage} />
 		</div>
 	);

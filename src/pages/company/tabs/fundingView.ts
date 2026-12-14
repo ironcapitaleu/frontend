@@ -6,7 +6,7 @@ import { seriesColor } from "../../../components/company/periodChart";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { amountFormat, periodSpan, toChartPeriod } from "./chartSeries";
 
-/** The level of cards 5.3 and 5.4: the whole, or the parts of one side. */
+/** The level of cards 5.2 and 5.3: the whole, or the parts of one side. */
 export type FundingLevel = "total" | "liabilities" | "equity";
 
 /** The levels in the order of the switch, with their names. */
@@ -176,13 +176,13 @@ export function fundingView(
 	};
 }
 
-/** A side of the balance sheet, which card 5.4 can open on its own. */
+/** A side of the balance sheet, which card 5.3 can open on its own. */
 export type FundingSide = "liabilities" | "equity";
 
 /** The sides in the order of the ring. */
 export const FUNDING_SIDES: readonly FundingSide[] = ["liabilities", "equity"];
 
-/** One part of the ring of card 5.4, with its side and its place in the side. */
+/** One part of the ring of card 5.3, with its side and its place in the side. */
 export interface RingPart extends FundingPart {
 	/** The side that the part belongs to. */
 	readonly side: FundingSide;
@@ -192,7 +192,7 @@ export interface RingPart extends FundingPart {
 	readonly shades: number;
 }
 
-/** The parts of the ring of card 5.4 at each fiscal year end. */
+/** The parts of the ring of card 5.3 at each fiscal year end. */
 export interface RingView extends FundingView {
 	readonly series: readonly RingPart[];
 }
@@ -232,7 +232,7 @@ export function openSide(
 }
 
 /**
- * Returns the open sides after a press in the switch of card 5.4, which
+ * Returns the open sides after a press in the switch of card 5.3, which
  * holds `pressed` after the press. A press on "Total" while a side is open
  * closes both.
  */

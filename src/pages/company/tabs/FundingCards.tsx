@@ -21,7 +21,7 @@ import {
 } from "./fundingView";
 
 /**
- * Card 5.3: liabilities and equity at each fiscal year end, as bars. The
+ * Card 5.2: liabilities and equity at each fiscal year end, as bars. The
  * switch or a click on a bar of liabilities or equity opens its parts.
  * Liabilities stack, and the total and the equity draw side by side.
  */
@@ -30,7 +30,7 @@ export function FundingBarsCard({ file }: { file: CompanyFile }) {
 	const view = React.useMemo(() => fundingView(file, level), [file, level]);
 	return (
 		<ChartCard
-			number="5.3"
+			number="5.2"
 			title="Liabilities and Equity"
 			caption={view.caption}
 			data={view}
@@ -59,7 +59,7 @@ export function FundingBarsCard({ file }: { file: CompanyFile }) {
 }
 
 /**
- * Card 5.4: the parts of liabilities and equity at one fiscal year end, as a
+ * Card 5.3: the parts of liabilities and equity at one fiscal year end, as a
  * ring. The latest year shows first. The stepper picks another. The switch,
  * a slice or a legend entry opens the parts of a side, and both sides can be
  * open at once, so the parts of the liabilities stand next to the equity.
@@ -73,7 +73,7 @@ export function FundingDonutCard({ file }: { file: CompanyFile }) {
 	const period = view.periods[year];
 	return (
 		<ChartCard
-			number="5.4"
+			number="5.3"
 			title="Liabilities and Equity in One Year"
 			caption={view.caption}
 			data={view}
@@ -108,7 +108,7 @@ export function FundingDonutCard({ file }: { file: CompanyFile }) {
 }
 
 /**
- * The switch of card 5.4. "Liabilities" and "Equity" open or close their
+ * The switch of card 5.3. "Liabilities" and "Equity" open or close their
  * side on their own, and "Total" closes both. "Total" is pressed when no
  * side is open.
  */
@@ -139,7 +139,7 @@ function SidesSwitch({
 	);
 }
 
-/** The switch of the level of card 5.3. One level is always pressed. */
+/** The switch of the level of card 5.2. One level is always pressed. */
 function LevelSwitch({
 	value,
 	onChange,
@@ -167,7 +167,7 @@ function LevelSwitch({
 	);
 }
 
-/** Steps card 5.4 through the fiscal years, one back or one ahead. */
+/** Steps card 5.3 through the fiscal years, one back or one ahead. */
 function YearStepper({
 	view,
 	value,

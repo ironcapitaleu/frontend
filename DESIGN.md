@@ -329,7 +329,7 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   [ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md)
   records why.
 - **The parts of one whole at one date can also be a ring,** beside the bars
-  of the same parts over time, such as Capital structure card 5.4. The whole
+  of the same parts over time, such as Capital structure card 5.3. The whole
   stands in the hole, and a legend lists each part, its value and its share
   of that whole. A ring with no whole given takes the shares of the ring, and a
   whole that is missing for the date gives no shares. A part at or below zero draws no slice, and its swatch in the
@@ -965,7 +965,7 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
 > Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
-> 3.1 to 3.4. Capital structure draws cards 5.1 to 5.6. Filings draws card
+> 3.1 to 3.4. Capital structure draws cards 5.1 to 5.5. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
 > in the "Company page" milestone of the MVP Integration epic draws its cards.
 
@@ -1507,11 +1507,10 @@ holds the ladder and why it sits before Filings.
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
 | 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the latest fiscal year end, four figures above them and a dashed line at the cash | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive`, `lines.CashAndEquivalents`, `lines.ShortTermInvestments` |
-| 5.2 Long-Term Debt | Bars, one series, one bar per fiscal year end | `lines.LongTermDebtIncludingCurrentMaturities` |
-| 5.3 Liabilities and Equity | Bars per fiscal year end. The total and the equity side by side, the liabilities stacked | `lines.Liabilities`, `lines.Equity` and their parts |
-| 5.4 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.3 |
-| 5.5 Interest Expense | Bars, one series, one bar per fiscal year | `lines.InterestExpense` |
-| 5.6 Free Cash Flow Over Interest Expense | Bars, one series, a multiple per fiscal year | `metrics.free_cash_flow` over `lines.InterestExpense` |
+| 5.2 Liabilities and Equity | Bars per fiscal year end. The total and the equity side by side, the liabilities stacked | `lines.Liabilities`, `lines.Equity` and their parts |
+| 5.3 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.2 |
+| 5.4 Cost of Debt | Bars, one series, a percent per fiscal year | `lines.InterestExpense` over the average of `lines.LongTermDebtIncludingCurrentMaturities` at the start and the end of the year |
+| 5.5 Interest Coverage | Bars, two series side by side, a multiple per fiscal year | `lines.OperatingIncome` and `metrics.free_cash_flow`, each over `lines.InterestExpense` |
 
 A strip of six ratios at the latest fiscal year opens the tab, above the
 cards and across both columns. It has no card number, because it is not a
@@ -1555,7 +1554,7 @@ amount and the date, on the scale of the bars. A "?" after the title opens
 what the ladder counts and what the line is. When the latest fiscal
 year has no bucket, card 5.1 shows one line that names that fiscal year and
 draws no chart.
-Cards 5.3 and 5.4 open on the total: the liabilities and the equity. A
+Cards 5.2 and 5.3 open on the total: the liabilities and the equity. A
 switch above the chart, or a click on a bar, a slice or a legend entry of a
 side, shows the parts of that side. The parts of the liabilities are the
 accounts payable, the debt due within a year, the other current liabilities,
@@ -1567,8 +1566,8 @@ long-term debt with its current maturities less the long-term debt. The
 liabilities stack, since no tagged part of them can be negative. A rest
 below zero, from a tagging mismatch, draws below the zero line. The total
 and the equity draw side by side, since equity and its parts can be
-negative. Card 5.4 shows the latest fiscal year first, and a stepper moves
-one fiscal year back or ahead. On card 5.4 each side opens on its own, so
+negative. Card 5.3 shows the latest fiscal year first, and a stepper moves
+one fiscal year back or ahead. On card 5.3 each side opens on its own, so
 the parts of the liabilities can stand next to the equity, and both sides
 can be open at once. "Total" closes both. The whole in the hole stays the
 liabilities and the equity. The liabilities keep `chart-1` and the equity
@@ -1577,9 +1576,18 @@ of 45% color and 55% card, so each side still reads as one arc, and each
 part stays opaque. Each share in the legend is of
 the whole in the hole, a negative part included, so a part keeps its share
 when the other side opens.
-Card 5.6 shows a dimmed `—` when the free cash flow or the interest expense
-is missing, or when the interest expense is not above zero. Its "Data" table
-adds both amounts under the multiple.
+Card 5.4 divides the interest expense of a fiscal year by the average debt
+at its start and its end, so the first fiscal year of the file has no rate.
+A "?" after the title opens what the rate counts. The interest expense
+holds the interest on the long-term debt, and also on short-term borrowings and
+finance leases. It leaves out the interest added to the cost of assets, so the
+rate can differ from the coupons. A rate reads a dimmed `—` when an input is missing, or when the
+interest expense or the average debt is not above zero. Its
+"Data" table adds the interest expense and the debt under the rate.
+Card 5.5 draws the operating income and the free cash flow over the interest
+expense side by side. A multiple reads a dimmed `—` when an input is
+missing, or when the interest expense is not above zero. Its "Data" table
+adds the three amounts under the multiples.
 The tab shows no share classes until the company file holds them.
 
 ### Filings
