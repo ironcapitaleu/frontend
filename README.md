@@ -8,7 +8,7 @@ A modern React + Vite application for Arkadic's investment partnership website (
   display type, black-on-white, restrained palette) reinterpreted with modern
   app craft (elegant motion, an accent spark); see [DESIGN.md](./DESIGN.md)
 - **Stock Screener** - Search and sort companies by the fundamentals of their filings
-- **Company Search** - Comprehensive company information and analysis
+- **Company Search** - Find a company by name, ticker, or CIK from the home page
 - **Responsive Design** - Optimized for all device sizes
 - **TypeScript** - Full type safety and better developer experience
 
@@ -151,7 +151,6 @@ src/
 ├── pages/            # Route-based page components
 │   ├── HomePage.tsx       # Landing page
 │   ├── StockScreener.tsx  # Stock filtering tool
-│   ├── CompanySearch.tsx  # Company research tool
 │   ├── AboutPage.tsx      # Company information
 │   └── ContactPage.tsx    # Contact form
 ├── App.tsx           # Main app component with routing
@@ -170,10 +169,9 @@ src/
 
 ### Company Search
 
-- Search by company name or stock symbol
-- Detailed company information display
-- Financial highlights and recent news
-- External website links
+- The search on the home page finds a company by name, ticker, or CIK
+- Field chips and the `ticker:`, `cik:`, and `name:` prefixes limit it to one field
+- A match opens the company page
 
 ### Design System
 

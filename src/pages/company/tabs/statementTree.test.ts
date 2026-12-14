@@ -17,6 +17,7 @@ import {
 	STATEMENT_TREES,
 	type StatementColumn,
 	spanColumns,
+	spokenCell,
 	statementColumns,
 	type TreeNode,
 	tableCaption,
@@ -400,6 +401,40 @@ describe("tableUnit", () => {
 	});
 });
 
+describe("spokenCell", () => {
+	it("should say no value when the figure is missing", () => {
+		const expectedResult = "no value";
+
+		const result = spokenCell(null, false);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say minus when the figure stands in parentheses", () => {
+		const expectedResult = "minus 245.2";
+
+		const result = spokenCell("(245.2)", false);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should end in derived when the figure rests on a derived quarter", () => {
+		const expectedResult = "12.3, derived";
+
+		const result = spokenCell("12.3", true);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say minus and keep the percent when a margin is below zero", () => {
+		const expectedResult = "minus 5.2%";
+
+		const result = spokenCell("(5.2%)", false);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
 describe("cellText", () => {
 	it("should write zero without parentheses when a small outflow rounds to zero", () => {
 		const expectedResult = "0.0";
@@ -452,26 +487,37 @@ describe("tableCaption", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should name the trailing twelve months first when the columns open with TTM", () => {
+	it("should name the trailing twelve months last when the columns end with TTM", () => {
 		const columns = spanColumns(
 			statementColumns(microsoft, "income", "annual"),
 			SPAN_OPTIONS.annual[1],
 		);
 		const expectedResult =
-			"Trailing twelve months, then FY2022 to FY2026 · USD billions";
+			"FY2022 to FY2026, then trailing twelve months · USD billions";
 
 		const result = tableCaption(columns, "income", BILLIONS);
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should name the latest quarter first when the balance sheet opens with it", () => {
+	it("should name only the trailing twelve months when TTM is the only column", () => {
+		const columns = statementColumns(microsoft, "income", "annual").filter(
+			({ ttm }) => ttm,
+		);
+		const expectedResult = "Trailing twelve months · USD billions";
+
+		const result = tableCaption(columns, "income", BILLIONS);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the latest quarter last when the balance sheet ends with it", () => {
 		const columns = spanColumns(
 			statementColumns(microsoft, "balance", "annual"),
 			SPAN_OPTIONS.annual[0],
 		);
 		const expectedResult =
-			"Latest quarter, then FY2024 to FY2026 · USD billions";
+			"FY2024 to FY2026, then latest quarter · USD billions";
 
 		const result = tableCaption(columns, "balance", BILLIONS);
 

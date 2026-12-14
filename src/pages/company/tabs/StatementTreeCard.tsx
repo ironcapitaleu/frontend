@@ -38,6 +38,7 @@ import {
 	presentNodes,
 	SPAN_OPTIONS,
 	STATEMENT_TREES,
+	spokenCell,
 	type StatementColumn,
 	type TableUnit,
 	type TreeNode,
@@ -53,13 +54,40 @@ import {
 const FIRST_COLUMN =
 	"sticky left-0 z-10 bg-inherit max-md:min-w-60 max-md:max-w-64 max-md:whitespace-normal";
 
+/** From 768 px the trend column stays at the right edge while the periods scroll. */
+const TREND_COLUMN = "md:sticky md:right-0 md:z-10 bg-inherit";
+
+/** What a phone shows beside the line names: the figures or the trends. */
+export type PhoneShows = "figures" | "trends";
+
+/**
+ * The classes of the columns for `shows`. From 768 px the periods and the
+ * trend both show. On a phone only one fits beside the line names, and the
+ * names narrow so that the trend fits in full. In Trends the trend cell
+ * speaks the figures that the hidden periods hold, since the trend is a
+ * picture that a screen reader skips.
+ */
+function phoneColumns(shows: PhoneShows) {
+	const trends = shows === "trends";
+	return {
+		name: cn(FIRST_COLUMN, trends && "max-md:min-w-48"),
+		period: trends ? "max-md:hidden" : undefined,
+		trend: cn(TREND_COLUMN, trends ? "max-md:pl-2" : "max-md:hidden"),
+		spoken: trends ? "max-md:sr-only md:hidden" : null,
+	};
+}
+
 /**
  * Card 2.1 of Financials (DESIGN.md §8 "Financials"): the statement as a
  * table whose totals roll up their lines. The toolbar holds the Annual /
- * Quarterly switch, the span chips, and "Expand all". The columns run
- * newest first, after a TTM column when there is one. Each row ends in a
+ * Quarterly switch, the span chips, and "Expand all". The columns run from
+ * the oldest period to the newest, like the charts, and a TTM column comes
+ * last when there is one. The table opens scrolled to the newest period. Each row ends in a
  * trend of the latest periods of the view, whose bars light and pin their
- * periods like the headers. A row of amounts carries a tick
+ * periods like the headers. The line names stay at the left edge and, from
+ * 768 px, the trend at the right while the periods scroll. On a phone a
+ * "Figures | Trends" switch picks the periods or the trend, since only one
+ * fits beside the line names. A row of amounts carries a tick
  * box that charts it in card 2.2, in the color of its slot. A period header
  * pins its period for the cards below, and a pinned column carries a
  * `primary` rule. The period that another card lights fills its column, and
@@ -77,6 +105,8 @@ export function StatementTreeCard({
 	span,
 	onSpan,
 	periodSwitch,
+	shows,
+	onShows,
 	currency,
 	download,
 	link,
@@ -93,11 +123,27 @@ export function StatementTreeCard({
 	span: string;
 	onSpan: (span: string) => void;
 	periodSwitch: React.ReactNode;
+	/** What a phone shows beside the line names. */
+	shows: PhoneShows;
+	onShows: (shows: PhoneShows) => void;
 	currency: string;
 	download: React.ReactNode;
 	link: TableLink;
 }) {
 	const titleId = React.useId();
+	const table = React.useRef<HTMLTableElement>(null);
+	const ordered = React.useMemo(() => [...shown].reverse(), [shown]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: Figures on a phone shows the periods again, so the table scrolls back to the newest.
+	React.useLayoutEffect(() => {
+		const container = table.current?.parentElement;
+		if (ordered.length === 0 || !container) return;
+		const first = scrollToNewest(container);
+		// The monospace digits can load after this effect and widen the columns.
+		// Scroll again then, unless the reader has scrolled in the meantime.
+		document.fonts?.ready.then(() => {
+			if (container.scrollLeft === first) scrollToNewest(container);
+		});
+	}, [ordered, shows]);
 	const option =
 		SPAN_OPTIONS[view].find(({ label }) => label === span) ??
 		SPAN_OPTIONS[view][0];
@@ -109,6 +155,7 @@ export function StatementTreeCard({
 	const [open, setOpen] = React.useState<ReadonlySet<string>>(
 		() => new Set(OPEN_AT_START[statement]),
 	);
+	const phone = phoneColumns(shows);
 	const allOpen = parents.length > 0 && parents.every((key) => open.has(key));
 	const toggle = (key: string) => {
 		const next = new Set(open);
@@ -146,6 +193,9 @@ export function StatementTreeCard({
 							<SpanChips view={view} value={option.label} onChange={onSpan} />
 						</div>
 					)}
+					{nodes.length > 0 && (
+						<PhoneShowsSwitch value={shows} onChange={onShows} />
+					)}
 					{parents.length > 0 && (
 						<Button
 							variant="outline"
@@ -162,19 +212,27 @@ export function StatementTreeCard({
 						The company file holds none of the lines of this table.
 					</p>
 				) : (
-					<Table aria-labelledby={titleId}>
+					<Table ref={table} aria-labelledby={titleId}>
 						<TableHeader>
 							<TableRow
 								className="hover:bg-background"
 								onMouseLeave={() => link.onLight(null)}
 							>
-								<TableHead scope="col" className={cn(FIRST_COLUMN, "text-xs")}>
+								<TableHead scope="col" className={cn(phone.name, "text-xs")}>
 									{unit.label}
 								</TableHead>
-								{shown.map((column) => (
-									<PeriodHead key={column.key} column={column} link={link} />
+								{ordered.map((column) => (
+									<PeriodHead
+										key={column.key}
+										column={column}
+										link={link}
+										className={phone.period}
+									/>
 								))}
-								<TableHead scope="col" className="text-right text-xs">
+								<TableHead
+									scope="col"
+									className={cn(phone.trend, "text-right text-xs")}
+								>
 									Trend
 								</TableHead>
 							</TableRow>
@@ -187,8 +245,9 @@ export function StatementTreeCard({
 									depth={depth}
 									open={open.has(node.key)}
 									onToggle={() => toggle(node.key)}
-									columns={shown}
+									columns={ordered}
 									trend={trend}
+									phone={phone}
 									unit={unit}
 									link={link}
 								/>
@@ -204,8 +263,9 @@ export function StatementTreeCard({
 							the pin.
 						</span>
 						<span className="md:hidden">
-							Tick a row to chart it. Tap a period to pin it for the cards
-							below, and tap it again to drop it.
+							{shows === "figures"
+								? "Tick a row to chart it. Tap a period to pin it for the cards below, and tap it again to drop it."
+								: "Tick a row to chart it. Tap a bar to pin its period, and tap it again to drop it. Figures has larger period headers to tap."}
 						</span>
 					</p>
 				)}
@@ -219,6 +279,17 @@ export function StatementTreeCard({
 			</CardContent>
 		</Card>
 	);
+}
+
+/**
+ * Scrolls `container` to the end of the table, where the newest period sits,
+ * and returns the new scroll position. From 768 px the newest period sits
+ * beside the trend, which stays at the right edge. On a phone in Figures the
+ * trend hides, so the newest period meets the right edge.
+ */
+function scrollToNewest(container: HTMLElement): number {
+	container.scrollLeft = container.scrollWidth;
+	return container.scrollLeft;
 }
 
 /** The span chips of `view`. One chip is always pressed. */
@@ -251,6 +322,38 @@ function SpanChips({
 					{label}
 				</ToggleGroupItem>
 			))}
+		</ToggleGroup>
+	);
+}
+
+/**
+ * The "Figures | Trends" switch of a phone. From 768 px the table shows both,
+ * so the switch hides.
+ */
+function PhoneShowsSwitch({
+	value,
+	onChange,
+}: {
+	value: PhoneShows;
+	onChange: (shows: PhoneShows) => void;
+}) {
+	return (
+		<ToggleGroup
+			aria-label="Columns shown"
+			variant="outline"
+			size="sm"
+			className="md:hidden"
+			value={[value]}
+			onValueChange={(next) => {
+				if (next[0] === "figures" || next[0] === "trends") onChange(next[0]);
+			}}
+		>
+			<ToggleGroupItem value="figures" className="h-11">
+				Figures
+			</ToggleGroupItem>
+			<ToggleGroupItem value="trends" className="h-11">
+				Trends
+			</ToggleGroupItem>
 		</ToggleGroup>
 	);
 }
@@ -292,9 +395,11 @@ export interface TableLink {
 function PeriodHead({
 	column,
 	link,
+	className,
 }: {
 	column: StatementColumn;
 	link: TableLink;
+	className?: string;
 }) {
 	const pointer = React.useRef("mouse");
 	const pinned = link.pins.includes(column.key);
@@ -312,8 +417,9 @@ function PeriodHead({
 			onMouseEnter={() => link.onLight(column.ttm ? null : column.key)}
 			className={cn(
 				"text-right font-monospace",
-				column.ttm && "border-r",
+				column.ttm && "border-l",
 				link.lit === column.key && "bg-accent",
+				className,
 			)}
 		>
 			{column.ttm ? (
@@ -405,6 +511,7 @@ function StatementTreeRow({
 	onToggle,
 	columns,
 	trend,
+	phone,
 	unit,
 	link,
 }: {
@@ -414,6 +521,7 @@ function StatementTreeRow({
 	onToggle: () => void;
 	columns: readonly StatementColumn[];
 	trend: readonly StatementColumn[];
+	phone: ReturnType<typeof phoneColumns>;
 	unit: TableUnit;
 	link: TableLink;
 }) {
@@ -436,7 +544,7 @@ function StatementTreeRow({
 				scope="row"
 				aria-label={node.label}
 				className={cn(
-					FIRST_COLUMN,
+					phone.name,
 					"font-normal",
 					strong && "font-medium",
 					node.kind === "freeCashFlow" && "font-semibold",
@@ -488,16 +596,22 @@ function StatementTreeRow({
 						className={cn(
 							"text-right font-monospace",
 							!text?.endsWith(")") && CLOSING_ROOM,
-							column.ttm && "border-r",
+							column.ttm && "border-l",
 							link.lit === column.key && "bg-accent",
 							link.pins.includes(column.key) && PINNED_RULE,
+							phone.period,
 						)}
 					>
 						<StatementCellText text={text} derived={isDerived(node, column)} />
 					</TableCell>
 				);
 			})}
-			<TableCell className="pl-6">
+			<TableCell className={cn(phone.trend, "pl-6")}>
+				{phone.spoken && (
+					<span className={phone.spoken}>
+						{spokenFigures(node, columns, unit)}
+					</span>
+				)}
 				<Trend
 					periods={trend.map((column) => ({
 						key: column.key,
@@ -509,6 +623,24 @@ function StatementTreeRow({
 			</TableCell>
 		</TableRow>
 	);
+}
+
+/**
+ * Each column and the figure of `node` in it, as a screen reader hears them,
+ * for example "FY2025 281.7, FY2026 331.8, TTM 346.4".
+ */
+function spokenFigures(
+	node: TreeNode,
+	columns: readonly StatementColumn[],
+	unit: TableUnit,
+): string {
+	return columns
+		.map((column) => {
+			const value = node.value(column.read);
+			const text = value === null ? null : cellText(node.kind, value, unit);
+			return `${column.label} ${spokenCell(text, isDerived(node, column))}`;
+		})
+		.join(", ");
 }
 
 /**
@@ -530,9 +662,7 @@ function StatementCellText({
 			<span aria-hidden="true">
 				<DataCellText cell={cell} />
 			</span>
-			<span className="sr-only">
-				{`minus ${text.slice(1, -1)}${derived ? ", derived" : ""}`}
-			</span>
+			<span className="sr-only">{spokenCell(text, derived)}</span>
 		</>
 	);
 }
@@ -558,7 +688,9 @@ const TREND_FADED = 0.4;
  * turns `primary`. A period outside the span has no column or chart point,
  * so its bar takes no click and stays `chart-1`, and the pointer on it lights
  * no period. A screen reader skips the trend, and the keyboard skips it too,
- * since the period headers pin the same periods.
+ * since the period headers pin the same periods. On a phone in Trends the
+ * headers hide, and Figures brings them back. There the trend cell speaks
+ * the figures of the row instead.
  */
 function Trend({
 	periods,
@@ -585,7 +717,10 @@ function Trend({
 			width={TREND_WIDTH}
 			height={TREND_HEIGHT}
 			viewBox={`0 0 ${TREND_WIDTH} ${TREND_HEIGHT}`}
-			className="ml-auto block"
+			// A phone draws the trend 96 px wide, so that it fits beside the line
+			// names. Deviation from the 44 px tap target of AGENTS.md: 13 bars in
+			// 96 px give about 7 px each. Figures keeps the 44 px period headers.
+			className="ml-auto block max-md:h-auto max-md:w-24"
 			onPointerDown={(event) => {
 				pointer.current = event.pointerType;
 			}}
