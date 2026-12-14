@@ -2513,6 +2513,36 @@ export const BalanceColumnsLightAPart: Story = {
 };
 
 /**
+ * Play test: Apple's balance sheet at 1280 px in dark. The pointer on the
+ * non-current liabilities of card 2.3 turns the current liabilities gray,
+ * so the full hue of the faded part does not read as the tint of the lit
+ * one.
+ */
+export const BalanceColumnsLightANonCurrentPart: Story = {
+	globals: { ...WIDTHS.desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const block = (key: string) => {
+			const found = card.querySelector<HTMLElement>(
+				`[data-part="block"][data-key="${key}"]`,
+			);
+			if (found === null) throw new Error(`No block of ${key}`);
+			return found;
+		};
+		await userEvent.hover(block("nonCurrentLiabilities"));
+
+		const expectedResult = { faded: true, lit: false };
+
+		const result = {
+			faded: block("currentLiabilities").classList.contains("grayscale"),
+			lit: block("nonCurrentLiabilities").classList.contains("grayscale"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's balance sheet at 1280 px. A press on the current ratio
  * chip names the current ratio in the band, and a press on the working
  * capital chip names the working capital again and turns the ratio off.
@@ -3000,6 +3030,37 @@ export const BalanceColumnsQuickRatio: Story = {
 			kept: keptKeys(card),
 			label: label?.textContent?.startsWith("Quick ratio") ?? false,
 		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px in dark. With the current ratio
+ * on, the parts outside the ratio draw gray, and the parts of the ratio keep
+ * their hue.
+ */
+export const BalanceColumnsCurrentRatioGray: Story = {
+	globals: { ...WIDTHS.desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Current ratio/ }),
+		);
+		await Promise.all(
+			card.getAnimations({ subtree: true }).map(({ finished }) => finished),
+		);
+		const gray = (key: string) => {
+			const block = card.querySelector<HTMLElement>(
+				`[data-part="block"][data-key="${key}"]`,
+			);
+			if (block === null) throw new Error(`No block of ${key}`);
+			return getComputedStyle(block).filter.includes("grayscale(1)");
+		};
+
+		const expectedResult = { equity: true, current: false };
+
+		const result = { equity: gray("equity"), current: gray("current") };
 
 		await expect(result).toEqual(expectedResult);
 	},
