@@ -8,6 +8,7 @@ import type { CompanyFile } from "../../../lib/company/companyFile";
 import { yearCaption } from "./capitalStructureCards";
 import {
 	FUNDING_LEVELS,
+	levelColors,
 	type FundingLevel,
 	type FundingSide,
 	type FundingView,
@@ -50,6 +51,7 @@ export function FundingBarsCard({
 						series={view.series}
 						pinned={pinned}
 						layout={view.stacks ? "stacked" : "grouped"}
+						colors={levelColors(level, view.series.length)}
 						label={levelName(level)}
 						onBarClick={
 							view.series.some(({ opens }) => opens !== null)

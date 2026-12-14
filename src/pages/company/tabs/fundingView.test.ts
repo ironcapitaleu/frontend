@@ -10,6 +10,7 @@ import {
 	openSide,
 	type RingPart,
 	ringName,
+	levelColors,
 	shadeColor,
 	sidesAfterPress,
 } from "./fundingView";
@@ -274,7 +275,7 @@ describe("shadeColor", () => {
 
 	it("should give the full color to the first part when the side is open", () => {
 		const expectedResult =
-			"color-mix(in oklab, var(--chart-1) 100%, var(--card))";
+			"color-mix(in oklab, var(--chart-4) 100%, var(--card))";
 
 		const result = shadeColor(ringPart("liabilities", 0, 5));
 
@@ -283,11 +284,33 @@ describe("shadeColor", () => {
 
 	it("should give the lightest tint to the last part when the side is open", () => {
 		const expectedResult =
-			"color-mix(in oklab, var(--chart-1) 45%, var(--card))";
+			"color-mix(in oklab, var(--chart-4) 45%, var(--card))";
 
 		const result = shadeColor(ringPart("liabilities", 4, 5));
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("levelColors", () => {
+	it("should give each side its own color when the level is the total", () => {
+		const expectedResult = ["var(--chart-4)", "var(--chart-2)"];
+
+		const result = levelColors("total", 2);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should step the equity from its full color to a tint when the level is the equity", () => {
+		const expectedResult = [
+			"color-mix(in oklab, var(--chart-2) 100%, var(--card))",
+			"color-mix(in oklab, var(--chart-2) 72.5%, var(--card))",
+			"color-mix(in oklab, var(--chart-2) 45%, var(--card))",
+		];
+
+		const result = levelColors("equity", 3);
+
+		expect(result).toEqual(expectedResult);
 	});
 });
 

@@ -264,6 +264,11 @@ The chart tokens name series.
   four and folds the fifth and later into one group drawn in `chart-5`, or it
   splits into small multiples
   ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
+- **Balance sheet sides keep one color.** The assets take `chart-1`, the
+  liabilities `chart-4`, and the equity `chart-2` in cards 2.3, 5.2 and
+  5.3, and the parts of a side take shades of it
+  ([ADR 0033](./docs/adr/0033-balance-sheet-side-colors.md)). The CI check
+  measures the pairs these cards draw side by side.
 - **Emphasis is not a series.** To stress one bar of a single series, such as
   the latest year, draw it in `primary` and the rest in `chart-1`.
 - **Text keeps the text inks.** Labels, values, and legends use `foreground`
@@ -1384,9 +1389,10 @@ header.
   one part. A part of zero takes no slot.
 - **Two columns, one scale.** When both wholes stack, the card draws the
   assets and the liabilities and equity as two columns of the same scale,
-  each part as tall as its amount. The assets take `chart-3`, the
-  liabilities `chart-1`, equity `chart-2`, and the other liabilities and
-  equity `chart-5`. The current parts take the full hue, and the others a
+  each part as tall as its amount. The assets take `chart-1`, the
+  liabilities `chart-4`, equity `chart-2`, and the other liabilities and
+  equity `chart-5` (see "Balance sheet sides keep one color" in §3). The
+  current parts take the full hue, and the others a
   tint of it mixed into the card. A band between the columns, ruled above
   and below in `foreground`, spans the current assets and the current
   liabilities. Its label states the working capital (`CurrentAssets` minus
@@ -1618,8 +1624,8 @@ that year and its end. The ring reaches only the five years of the switch. Card
 5.2 and the "Data" table of card 5.3 hold the older years. On card 5.3 each side opens on its own, so
 the parts of the liabilities can stand next to the equity, and both sides
 can be open at once. "Total" closes both. The whole in the hole stays the
-liabilities and the equity. The liabilities keep `chart-1` and the equity
-`chart-2`. The parts of an open side step from the full color to a tint
+liabilities and the equity. The liabilities keep `chart-4` and the equity
+`chart-2`, in card 5.2 too. The parts of an open side step from the full color to a tint
 of 45% color and 55% card, so each side still reads as one arc, and each
 part stays opaque. Each share in the legend is of
 the whole in the hole, a negative part included, so a part keeps its share

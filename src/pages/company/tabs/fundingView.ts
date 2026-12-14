@@ -2,8 +2,8 @@ import type {
 	ChartSeries,
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
-import { seriesColor } from "../../../components/company/periodChart";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { SIDE_HUES } from "./balanceSideHues";
 import { amountFormat, periodSpan, toChartPeriod } from "./chartSeries";
 
 /** The level of cards 5.2 and 5.3: the whole, or the parts of one side. */
@@ -252,12 +252,16 @@ export function sidesAfterPress(
 const LIGHTEST_SHADE = 45;
 
 /**
- * The fill of a part of the ring. The liabilities take the first chart color
- * and the equity the second. The parts of an open side step from the full
- * color to a tint, so each side still reads as one arc.
+ * The fill of a part of a side: the color of the side in `SIDE_HUES`. The
+ * parts of an open side step from the full color to a tint, so each side
+ * still reads as one arc or one bar.
  */
-export function shadeColor({ side, shade, shades }: RingPart): string {
-	const color = seriesColor(FUNDING_SIDES.indexOf(side));
+export function shadeColor({
+	side,
+	shade,
+	shades,
+}: Pick<RingPart, "side" | "shade" | "shades">): string {
+	const color = `var(${SIDE_HUES[side]})`;
 	if (shades <= 1) return color;
 	const tint = 100 - ((100 - LIGHTEST_SHADE) * shade) / (shades - 1);
 	return `color-mix(in oklab, ${color} ${tint}%, var(--card))`;
@@ -308,4 +312,20 @@ function sum(
 		const other = b[index] ?? null;
 		return value === null || other === null ? null : value + other;
 	});
+}
+
+/**
+ * Returns the color of each series of card 5.2 at `level`, in the order of
+ * the series. The total takes the color of each side. A side takes the
+ * shades of its color, as in the ring of card 5.3.
+ */
+export function levelColors(level: FundingLevel, count: number): string[] {
+	if (level === "total") {
+		return FUNDING_SIDES.map((side) =>
+			shadeColor({ side, shade: 0, shades: 1 }),
+		);
+	}
+	return Array.from({ length: count }, (_, shade) =>
+		shadeColor({ side: level, shade, shades: count }),
+	);
 }

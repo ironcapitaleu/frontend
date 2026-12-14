@@ -1,6 +1,7 @@
 import type { FinancialsBlock } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
+import { SIDE_HUES } from "./balanceSideHues";
 import { STATEMENT_TREES, type TreeNode } from "./statementTree";
 
 /** Reads the value of a line in one period, or `null` when the period lacks it. */
@@ -375,15 +376,15 @@ function columnBlocks(
 	});
 }
 
-/** The hue of each part of card 2.3: the assets in `chart-3`, the liabilities in `chart-1`, the equity in `chart-2`. */
+/** The hue of each part of card 2.3: the hue of its side, and `chart-5` for the other liabilities and equity. */
 const PART_HUES: Readonly<Record<string, string>> = {
-	current: "--chart-3",
-	nonCurrent: "--chart-3",
-	assets: "--chart-3",
-	currentLiabilities: "--chart-1",
-	nonCurrentLiabilities: "--chart-1",
-	liabilities: "--chart-1",
-	equity: "--chart-2",
+	current: SIDE_HUES.assets,
+	nonCurrent: SIDE_HUES.assets,
+	assets: SIDE_HUES.assets,
+	currentLiabilities: SIDE_HUES.liabilities,
+	nonCurrentLiabilities: SIDE_HUES.liabilities,
+	liabilities: SIDE_HUES.liabilities,
+	equity: SIDE_HUES.equity,
 	otherClaims: "--chart-5",
 };
 

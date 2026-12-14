@@ -10,8 +10,9 @@ import { EMAIL_COLORS } from "./emails/EmailFrame";
  * their thresholds follow DESIGN.md §3:
  *
  * - each chart color reaches 3:1 on `background` and on `popover`,
- * - each neighbor pair in the chart order stays at least ΔE 8 apart for protan
- *   and deutan readers, and at least ΔE 15 apart for normal vision,
+ * - each neighbor pair in the chart order, and each pair of sides that the
+ *   balance sheet cards draw side by side, stays at least ΔE 8 apart for
+ *   protan and deutan readers, and at least ΔE 15 apart for normal vision,
  * - each text ink reaches 4.5:1 on `background` and on `muted`, and each ink
  *   of a table row also on `stripe`, the fill of a striped row, and on
  *   `accent`, the fill of the selected row,
@@ -40,9 +41,19 @@ const THEMES: Record<"light" | "dark", Tokens> = {
 	dark: tokensOf(blockAfter(".dark {")),
 };
 const CHARTS = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"];
-const NEIGHBORS = CHARTS.slice(1).map(
-	(chart, index): Pair => [CHARTS[index], chart],
-);
+/**
+ * The pairs that sit side by side in the balance sheet cards out of the chart
+ * order: the assets in `chart-1` against the liabilities in `chart-4`, and
+ * the liabilities against the equity in `chart-2`.
+ */
+const BALANCE_SIDE_PAIRS: readonly Pair[] = [
+	["chart-1", "chart-4"],
+	["chart-4", "chart-2"],
+];
+const NEIGHBORS = [
+	...CHARTS.slice(1).map((chart, index): Pair => [CHARTS[index], chart]),
+	...BALANCE_SIDE_PAIRS,
+];
 const TEXT_INKS = ["muted-foreground", "positive", "negative", "destructive"];
 /** `destructive` is not here: no component puts destructive text on `accent`. */
 const ROW_INKS = ["muted-foreground", "positive", "negative"];
