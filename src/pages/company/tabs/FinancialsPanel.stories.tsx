@@ -741,11 +741,10 @@ export const ReaderPlaceKeptAfterWideningOnPhone: Story = {
 		lastPeriodHead(table).style.paddingRight = "200px";
 		await nextFrames(3);
 		await scrollAndSettle(container, first);
-		const head = table.querySelector("thead tr:last-child th:nth-child(2)");
-		(head as HTMLElement).style.paddingRight = "32px";
-		await nextFrames(3);
 		const expectedResult = first;
 
+		lastPeriodHead(table).style.paddingRight = "232px";
+		await nextFrames(3);
 		const result = container.scrollLeft;
 
 		await expect(result).toBe(expectedResult);

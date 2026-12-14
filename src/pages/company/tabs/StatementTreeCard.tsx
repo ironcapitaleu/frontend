@@ -155,10 +155,10 @@ export function StatementTreeCard({
 		// rows, or the monospace digits that load after this effect, can widen a
 		// period column, and so the table. The table stays at its end if the
 		// reader left it there. A scroll records that, since a wider table moves
-		// the end before the observer runs. The browser reports a scroll that the
-		// code sets one frame later. By then the table can be wider, so that one
-		// report at the place the code set counts as the end. The refit waits a
-		// frame, since it changes the size it observes.
+		// the end before the observer runs. When the code sets a scroll, the
+		// browser reports it one frame later. By then the table can be wider, so
+		// that one report at the place the code set counts as the end. The refit
+		// waits a frame, since it changes the size it observes.
 		let placed: number | null = container.scrollLeft;
 		let atEnd = true;
 		const track = () => {
