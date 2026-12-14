@@ -5,12 +5,12 @@ import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-compa
 import {
 	bucketLabel,
 	formatMultiple,
+	costOfDebtCard,
 	interestCoverageCard,
-	interestExpenseCard,
 	ladderLead,
-	longTermDebtCard,
 	maturityLadderCard,
 	noLadderLine,
+	rateOnDebt,
 } from "./capitalStructureCards";
 
 /** The minimal company file with `lines` in its annual block, two fiscal years. */
@@ -259,55 +259,84 @@ describe("noLadderLine", () => {
 	});
 });
 
-describe("longTermDebtCard", () => {
-	it("should return the long-term debt with current maturities of each fiscal year when the file has the line", () => {
+describe("costOfDebtCard", () => {
+	it("should divide the interest expense by the average debt when the year before has the debt", () => {
 		const file = fileWithLines({
-			LongTermDebtIncludingCurrentMaturities: [null, 70],
-			LongTermDebt: [40, 60],
+			InterestExpense: [2, 3],
+			LongTermDebtIncludingCurrentMaturities: [50, 70],
 		});
 
-		const expectedResult = [null, 70];
+		const expectedResult = [null, 0.05];
 
-		const result = longTermDebtCard(file).data.series[0].points.map(
+		const result = costOfDebtCard(file).data.series[0].points.map(
 			({ value }) => value,
 		);
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should name the fiscal years and the currency in the caption when the file has fiscal years", () => {
+	it("should add the interest expense and the debt to the Data table when the card draws", () => {
 		const file = fileWithLines({});
 
-		const expectedResult = "FY2025 to FY2026 · USD";
+		const expectedResult = [
+			"Interest expense",
+			"Long-term debt with current maturities",
+		];
 
-		const result = longTermDebtCard(file).caption;
+		const result = costOfDebtCard(file).tableSeries?.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should write the tick as a percent when the card draws", () => {
+		const card = costOfDebtCard(fileWithLines({}));
+
+		const expectedResult = "4%";
+
+		const result = card.formatTick?.(0.04);
 
 		expect(result).toBe(expectedResult);
 	});
 });
 
-describe("interestExpenseCard", () => {
-	it("should return the interest expense of each fiscal year when the file has the line", () => {
-		const file = fileWithLines({ InterestExpense: [null, 3] });
+describe("rateOnDebt", () => {
+	it.each([
+		["the interest expense is missing", null, 50, 70],
+		["the debt at the start is missing", 3, null, 70],
+		["the debt at the end is missing", 3, 50, null],
+		["the average debt is zero", 3, 0, 0],
+	])("should return null when %s", (_case, interest, start, end) => {
+		const expectedResult = null;
 
-		const expectedResult = [null, 3];
+		const result = rateOnDebt(interest, start, end);
 
-		const result = interestExpenseCard(file).data.series[0].points.map(
-			({ value }) => value,
-		);
-
-		expect(result).toEqual(expectedResult);
+		expect(result).toBe(expectedResult);
 	});
 });
 
 describe("interestCoverageCard", () => {
 	// The minimal file holds a free cash flow of 5 and 6 in its two fiscal years.
+	it("should divide the operating income by the interest expense when both values are reported", () => {
+		const file = fileWithLines({
+			InterestExpense: [2, 3],
+			OperatingIncome: [10, 12],
+		});
+
+		const expectedResult = [5, 4];
+
+		const result = interestCoverageCard(file).data.series[0].points.map(
+			({ value }) => value,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should divide the free cash flow by the interest expense when both values are reported", () => {
 		const file = fileWithLines({ InterestExpense: [2, 3] });
 
 		const expectedResult = [2.5, 2];
 
-		const result = interestCoverageCard(file).data.series[0].points.map(
+		const result = interestCoverageCard(file).data.series[1].points.map(
 			({ value }) => value,
 		);
 
@@ -319,17 +348,21 @@ describe("interestCoverageCard", () => {
 
 		const expectedResult = [null, null];
 
-		const result = interestCoverageCard(file).data.series[0].points.map(
+		const result = interestCoverageCard(file).data.series[1].points.map(
 			({ value }) => value,
 		);
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should add the free cash flow and the interest expense to the Data table when the card draws", () => {
+	it("should add the three amounts to the Data table when the card draws", () => {
 		const file = fileWithLines({ InterestExpense: [2, 3] });
 
-		const expectedResult = ["Free cash flow", "Interest expense"];
+		const expectedResult = [
+			"Operating income",
+			"Free cash flow",
+			"Interest expense",
+		];
 
 		const result = interestCoverageCard(file).tableSeries?.map(
 			({ name }) => name,

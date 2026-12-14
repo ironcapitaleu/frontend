@@ -5,7 +5,7 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { CapitalStructurePanel } from "./CapitalStructurePanel";
-import { noLadderLine } from "./capitalStructureCards";
+import { COST_OF_DEBT_TEXT, noLadderLine } from "./capitalStructureCards";
 
 /** The columns of the ladder, nearest first. */
 const LADDER_LABELS = [
@@ -41,7 +41,7 @@ const phone = { viewport: { value: "phone", isRotated: false } };
  * Capital structure on the gold company files. A strip of six ratios opens
  * the tab. Apple tags every bucket of the ladder. NVIDIA tags none, so card
  * 5.1 shows one line. Each company shows in both themes at 1280 px and at
- * 390 px. Cards 5.3 and 5.4 open the parts of a side on a click.
+ * 390 px. Cards 5.2 and 5.3 open the parts of a side on a click.
  */
 const meta: Meta<typeof CapitalStructurePanel> = {
 	title: "Pages/CompanyPage/CapitalStructurePanel",
@@ -72,11 +72,10 @@ export const Apple: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = [
 			"5.1 Debt Maturity Ladder",
-			"5.2 Long-Term Debt",
-			"5.3 Liabilities and Equity",
-			"5.4 Liabilities and Equity in One Year",
-			"5.5 Interest Expense",
-			"5.6 Free Cash Flow Over Interest Expense",
+			"5.2 Liabilities and Equity",
+			"5.3 Liabilities and Equity in One Year",
+			"5.4 Cost of Debt",
+			"5.5 Interest Coverage",
 		];
 
 		const result = within(canvasElement)
@@ -239,12 +238,12 @@ function legendNames(card: HTMLElement): string[] {
 	);
 }
 
-/** Play test: Apple at 1280 px. A click on a bar of liabilities in card 5.3 opens their parts. */
+/** Play test: Apple at 1280 px. A click on a bar of liabilities in card 5.2 opens their parts. */
 export const AppleLiabilityParts: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
-			name: "5.3 Liabilities and Equity",
+			name: "5.2 Liabilities and Equity",
 		});
 		const bar = await waitFor(() => {
 			const mark = card.querySelector(
@@ -287,7 +286,7 @@ export const AppleLiabilityParts: Story = {
 
 /**
  * Moves the pointer to the middle of the bar of `series` in the latest fiscal
- * year of card 5.3 at `level`, and returns whether the plot shows the hand
+ * year of card 5.2 at `level`, and returns whether the plot shows the hand
  * cursor once the chart picks the bar.
  */
 async function showsHandCursorOnBar(
@@ -296,12 +295,12 @@ async function showsHandCursorOnBar(
 	series: number,
 ): Promise<boolean> {
 	const card = within(canvasElement).getByRole("region", {
-		name: "5.3 Liabilities and Equity",
+		name: "5.2 Liabilities and Equity",
 	});
 	const button = [
 		...card.querySelectorAll<HTMLElement>("[data-slot=toggle-group-item]"),
 	].find((item) => item.textContent === level);
-	if (!button) throw new Error(`Card 5.3 has no ${level} switch`);
+	if (!button) throw new Error(`Card 5.2 has no ${level} switch`);
 	await userEvent.click(button);
 	const latest = apple.financials.annual.periods.length - 1;
 	const bar = await waitFor(() => {
@@ -354,12 +353,12 @@ export const AppleLiabilityBarsOpenNothing: Story = {
 	},
 };
 
-/** Play test: Apple at 1280 px, in the dark theme. Two steps back on card 5.4 show FY2024. */
+/** Play test: Apple at 1280 px, in the dark theme. Two steps back on card 5.3 show FY2024. */
 export const AppleRingYear: Story = {
 	globals: { ...desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
-			name: "5.4 Liabilities and Equity in One Year",
+			name: "5.3 Liabilities and Equity in One Year",
 		});
 
 		const expectedResult = "$365.0B";
@@ -375,12 +374,12 @@ export const AppleRingYear: Story = {
 	},
 };
 
-/** Play test: Apple at 390 px. The "Equity" entry of the legend of card 5.4 opens the parts of equity next to the liabilities. */
+/** Play test: Apple at 390 px. The "Equity" entry of the legend of card 5.3 opens the parts of equity next to the liabilities. */
 export const AppleRingEquityOnPhone: Story = {
 	globals: { ...phone, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
-			name: "5.4 Liabilities and Equity in One Year",
+			name: "5.3 Liabilities and Equity in One Year",
 		});
 
 		const expectedResult = [
@@ -391,7 +390,7 @@ export const AppleRingEquityOnPhone: Story = {
 		];
 
 		const ring = card.querySelector<HTMLElement>("[data-slot=parts-donut]");
-		if (!ring) throw new Error("Card 5.4 draws no ring");
+		if (!ring) throw new Error("Card 5.3 draws no ring");
 
 		await userEvent.click(
 			within(ring).getByRole("button", { name: /^Equity/ }),
@@ -404,19 +403,19 @@ export const AppleRingEquityOnPhone: Story = {
 	},
 };
 
-/** The names in the legend of the ring of card 5.4. */
+/** The names in the legend of the ring of card 5.3. */
 function ringNames(card: HTMLElement): (string | null)[] {
 	return [
 		...card.querySelectorAll("[data-slot=parts-donut] li [data-part=name]"),
 	].map((name) => name.textContent);
 }
 
-/** Play test: Apple at 1280 px. "Liabilities" and then "Equity" in the switch of card 5.4 open both sides at once. */
+/** Play test: Apple at 1280 px. "Liabilities" and then "Equity" in the switch of card 5.3 open both sides at once. */
 export const AppleRingBothSides: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
-			name: "5.4 Liabilities and Equity in One Year",
+			name: "5.3 Liabilities and Equity in One Year",
 		});
 		const level = within(within(card).getByRole("group", { name: "Level" }));
 
@@ -439,17 +438,17 @@ export const AppleRingBothSides: Story = {
 	},
 };
 
-/** Play test: Apple at 1280 px. The "Equity" entry of card 5.4 opens the equity and keeps the parts of the liabilities open. */
+/** Play test: Apple at 1280 px. The "Equity" entry of card 5.3 opens the equity and keeps the parts of the liabilities open. */
 export const AppleRingEntryKeepsOtherSide: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
-			name: "5.4 Liabilities and Equity in One Year",
+			name: "5.3 Liabilities and Equity in One Year",
 		});
 		const level = within(within(card).getByRole("group", { name: "Level" }));
 		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
 		const ring = card.querySelector<HTMLElement>("[data-slot=parts-donut]");
-		if (!ring) throw new Error("Card 5.4 draws no ring");
+		if (!ring) throw new Error("Card 5.3 draws no ring");
 
 		const expectedResult = 8;
 
@@ -462,19 +461,19 @@ export const AppleRingEntryKeepsOtherSide: Story = {
 	},
 };
 
-/** Play test: Apple at 1280 px. The share of "Accounts payable" in card 5.4 stays the same when the equity opens too. */
+/** Play test: Apple at 1280 px. The share of "Accounts payable" in card 5.3 stays the same when the equity opens too. */
 export const AppleRingShareStays: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
-			name: "5.4 Liabilities and Equity in One Year",
+			name: "5.3 Liabilities and Equity in One Year",
 		});
 		const level = within(within(card).getByRole("group", { name: "Level" }));
 		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
 
 		const expectedResult = ringShare(card, "Accounts payable");
 		if (!expectedResult?.endsWith("%"))
-			throw new Error("Card 5.4 shows no share of Accounts payable");
+			throw new Error("Card 5.3 shows no share of Accounts payable");
 
 		await userEvent.click(level.getByRole("button", { name: "Equity" }));
 		const result = ringShare(card, "Accounts payable");
@@ -483,7 +482,7 @@ export const AppleRingShareStays: Story = {
 	},
 };
 
-/** The share in the legend of the ring of card 5.4 beside the part of the given name. */
+/** The share in the legend of the ring of card 5.3 beside the part of the given name. */
 function ringShare(card: HTMLElement, name: string): string | null | undefined {
 	const row = [...card.querySelectorAll("[data-slot=parts-donut] li")].find(
 		(entry) => entry.querySelector("[data-part=name]")?.textContent === name,
@@ -491,12 +490,12 @@ function ringShare(card: HTMLElement, name: string): string | null | undefined {
 	return row?.querySelector("[data-part=share]")?.textContent;
 }
 
-/** Play test: Apple at 1280 px. "Total" in the switch of card 5.4 closes both open sides. */
+/** Play test: Apple at 1280 px. "Total" in the switch of card 5.3 closes both open sides. */
 export const AppleRingTotalClosesBoth: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
-			name: "5.4 Liabilities and Equity in One Year",
+			name: "5.3 Liabilities and Equity in One Year",
 		});
 		const level = within(within(card).getByRole("group", { name: "Level" }));
 
@@ -508,6 +507,31 @@ export const AppleRingTotalClosesBoth: Story = {
 		const result = ringNames(card);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 390 px. The "?" of card 5.4 opens what the cost of debt counts. */
+export const AppleCostOfDebtHelp: Story = {
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.4 Cost of Debt",
+		});
+
+		const expectedResult = COST_OF_DEBT_TEXT;
+
+		const help = within(card).getByRole("button", {
+			name: "What Cost of Debt shows",
+		});
+		await userEvent.click(help);
+		const panel = document.getElementById(
+			help.getAttribute("aria-controls") ?? "",
+		);
+		const result = panel?.querySelector(
+			":scope > div:not([inert])",
+		)?.textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

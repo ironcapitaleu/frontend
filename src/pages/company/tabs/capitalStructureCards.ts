@@ -6,10 +6,10 @@ import { MISSING } from "../../../components/screener/format";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import {
 	amountFormat,
-	lineSeries,
+	formatPercent,
+	formatPercentTick,
 	periodSpan,
 	toChartPeriod,
-	toChartSeries,
 } from "./chartSeries";
 
 /**
@@ -216,90 +216,101 @@ const SHARE = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 1,
 });
 
-/**
- * Returns card 5.2, the long-term debt with its current maturities at each
- * fiscal year end of the file. A year without the line draws no bar.
- */
-export function longTermDebtCard(file: CompanyFile): CapitalCard {
-	const { annual } = file.financials;
-	const span = periodSpan(annual.periods);
-	const name = "Long-term debt with current maturities";
-	const series = toChartSeries(
-		annual,
-		"annual",
-		lineSeries(
-			"longTermDebtIncludingCurrentMaturities",
-			name,
-			"LongTermDebtIncludingCurrentMaturities",
-		),
-		amountFormat(file.company.currency),
-	);
-	return {
-		number: "5.2",
-		title: "Long-Term Debt",
-		caption: [
-			span === "" ? "Fiscal year ends" : span,
-			file.company.currency,
-		].join(" · "),
-		label: span === "" ? name : `${name}, ${span}`,
-		data: { periods: annual.periods.map(toChartPeriod), series: [series] },
-	};
-}
+/** What card 5.4 counts, under its "?". */
+export const COST_OF_DEBT_TEXT =
+	"The interest expense of the year over the average of the debt at the start and at the end of the year. The debt is the long-term debt with the part due within a year. The interest expense is the line on the income statement. It holds all interest, such as the interest on leases, and leaves out the interest that the company adds to the cost of the assets it builds. So the rate can differ from the coupons of the bonds.";
 
 /**
- * Returns card 5.5, the interest expense of each fiscal year of the file. A
- * year in which the company did not tag the line draws no bar.
+ * Returns card 5.4, the cost of debt of each fiscal year: the interest
+ * expense over the average long-term debt with current maturities at the
+ * start and at the end of the year. The rate is `null` in the first year of
+ * the file, and when a value is missing or the average debt is not above
+ * zero. The "Data" table adds the interest expense and the debt.
  */
-export function interestExpenseCard(file: CompanyFile): CapitalCard {
+export function costOfDebtCard(file: CompanyFile): CapitalCard {
 	const { annual } = file.financials;
 	const span = periodSpan(annual.periods);
-	const name = "Interest expense";
+	const name = "Cost of debt";
+	const interest = annual.line("InterestExpense");
+	const debt = annual.line("LongTermDebtIncludingCurrentMaturities");
+	const amount = amountFormat(file.company.currency);
 	return {
-		number: "5.5",
-		title: "Interest Expense",
-		caption: [span === "" ? "Fiscal years" : span, file.company.currency].join(
+		number: "5.4",
+		title: "Cost of Debt",
+		caption: [span === "" ? "Fiscal years" : span, "% of average debt"].join(
 			" · ",
 		),
 		label: span === "" ? name : `${name}, ${span}`,
+		formatTick: formatPercentTick,
 		data: {
 			periods: annual.periods.map(toChartPeriod),
 			series: [
-				toChartSeries(
-					annual,
-					"annual",
-					lineSeries("interestExpense", name, "InterestExpense"),
-					amountFormat(file.company.currency),
-				),
+				{
+					key: "costOfDebt",
+					name: "Interest over average debt",
+					points: interest.map((value, index) => ({
+						value: rateOnDebt(
+							value,
+							debt[index - 1] ?? null,
+							debt[index] ?? null,
+						),
+					})),
+					format: formatPercent,
+				},
 			],
 		},
+		tableSeries: [
+			amountSeries("interestExpense", "Interest expense", interest, amount),
+			amountSeries(
+				"longTermDebtIncludingCurrentMaturities",
+				"Long-term debt with current maturities",
+				debt,
+				amount,
+			),
+		],
 	};
 }
 
+/** Returns `interest` over the average of `start` and `end`, or `null` when a value is missing or the average is not above zero. */
+export function rateOnDebt(
+	interest: number | null,
+	start: number | null,
+	end: number | null,
+): number | null {
+	if (interest === null || start === null || end === null) return null;
+	const average = (start + end) / 2;
+	return average > 0 ? interest / average : null;
+}
+
 /**
- * Returns card 5.6, the free cash flow of each fiscal year as a multiple of
- * its interest expense. The multiple is `null` when either value is missing,
- * or when the interest expense is not above zero. The "Data" table adds both
- * amounts under the multiple.
+ * Returns card 5.5, the operating income and the free cash flow of each
+ * fiscal year, each as a multiple of the interest expense. A multiple is
+ * `null` when a value is missing, or when the interest expense is not above
+ * zero. The "Data" table adds the three amounts under the multiples.
  */
 export function interestCoverageCard(file: CompanyFile): CapitalCard {
 	const { annual } = file.financials;
 	const span = periodSpan(annual.periods);
-	const name = "Free cash flow over interest expense";
+	const name = "Operating income and free cash flow over interest expense";
 	const interest = annual.line("InterestExpense");
+	const operating = annual.line("OperatingIncome");
+	const cash = annual.metrics.freeCashFlow;
 	const amount = amountFormat(file.company.currency);
-	const amountSeries = (
+	const multipleSeries = (
 		key: string,
 		label: string,
 		values: readonly (number | null)[],
 	) => ({
 		key,
 		name: label,
-		points: values.map((value) => ({ value })),
-		format: amount,
+		points: values.map((value, index) => ({
+			value: coverage(value, interest[index] ?? null),
+		})),
+		format: formatMultiple,
 	});
 	return {
-		number: "5.6",
-		title: "Free Cash Flow Over Interest Expense",
+		number: "5.5",
+		title: "Interest Coverage",
 		caption: [span === "" ? "Fiscal years" : span, "× interest expense"].join(
 			" · ",
 		),
@@ -308,25 +319,30 @@ export function interestCoverageCard(file: CompanyFile): CapitalCard {
 		data: {
 			periods: annual.periods.map(toChartPeriod),
 			series: [
-				{
-					key: "interestCoverage",
-					name: "Free cash flow over interest",
-					points: annual.metrics.freeCashFlow.map((cash, index) => ({
-						value: coverage(cash, interest[index] ?? null),
-					})),
-					format: formatMultiple,
-				},
+				multipleSeries(
+					"operatingCoverage",
+					"Operating income over interest",
+					operating,
+				),
+				multipleSeries("cashCoverage", "Free cash flow over interest", cash),
 			],
 		},
 		tableSeries: [
-			amountSeries(
-				"freeCashFlow",
-				"Free cash flow",
-				annual.metrics.freeCashFlow,
-			),
-			amountSeries("interestExpense", "Interest expense", interest),
+			amountSeries("operatingIncome", "Operating income", operating, amount),
+			amountSeries("freeCashFlow", "Free cash flow", cash, amount),
+			amountSeries("interestExpense", "Interest expense", interest, amount),
 		],
 	};
+}
+
+/** Returns a row of amounts for the "Data" table of a card. */
+function amountSeries(
+	key: string,
+	name: string,
+	values: readonly (number | null)[],
+	format: (value: number) => string,
+) {
+	return { key, name, points: values.map((value) => ({ value })), format };
 }
 
 /** Returns `cash` over `interest`, or `null` when a value is missing or the interest is not above zero. */

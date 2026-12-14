@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the lead on 2026-12-06 ([STA-803 comment `b1f38e75`](https://linear.app/state-machine/issue/STA-803#comment-b1f38e75), accessed 2026-12-06) |
+| Status | Accepted by the lead on 2026-12-06 ([STA-803 comment `b1f38e75`](https://linear.app/state-machine/issue/STA-803#comment-b1f38e75), accessed 2026-12-06). Amendment 1: Proposed. The lead confirms |
 | Date | 2026-12-06 |
 | Deciders | The lead |
 | Ticket | [STA-803](https://linear.app/state-machine/issue/STA-803) (accessed 2026-12-06) |
@@ -35,6 +35,62 @@ In this ADR, a "bucket" is one of the six concepts of the ladder.
 3. **The tab URL is `/companies/:symbol/capital`.**
 4. **The tab is annual only and has no Annual / Quarterly switch.** The quarterly block holds the
    ladder only at fiscal year ends.
+
+## Amendment 1: Cost of Debt and Interest Coverage Take the Place of Three Cards
+
+Date: 2026-12-14.
+
+### Reason
+
+The lead chose a design of the tab on 2026-12-14 on the design canvas of the Capital structure
+redesign. In that design the tab holds the ladder, the liabilities and the equity, the cost of
+debt with a "?", and the interest coverage. It has no card of the long-term debt alone, no card
+of the interest expense alone, and no card of the free cash flow over the interest expense.
+
+Part 1 of the decision says that the tab holds the long-term debt with its current maturities at
+each fiscal year end. A card of that debt alone shows a number that a reader cannot judge without
+the interest on it. The cost of debt divides the interest expense by the average of that debt, so
+it needs the same values.
+
+### Decision
+
+1. **The tab holds the long-term debt with its current maturities in the "Data" table of the cost
+   of debt,** not in a card of its own. This replaces "the tab also holds the long-term debt" in
+   part 1 as a card.
+2. **The cost of debt is the interest expense of a fiscal year over the average of that debt at
+   its start and at its end.** The first fiscal year of the file has no rate.
+3. **The interest coverage draws the operating income and the free cash flow, each over the
+   interest expense, side by side.** It takes the place of the card of the free cash flow over the
+   interest expense and of the card of the interest expense.
+4. **The cards of the tab are 5.1 to 5.5:** the ladder, the liabilities and the equity over the
+   years, the same in one year, the cost of debt, and the interest coverage.
+
+Parts 2 to 4 stay.
+
+### Options Considered
+
+Checked on 2026-12-14 on `origin/dev` at `c27fba8`.
+
+| Option | Cards | Long-term debt at each year end |
+| ------ | ----- | ------------------------------- |
+| **Two cards in place of three (chosen)** | 5 | In the "Data" table of 5.4 |
+| Keep the three cards and add the cost of debt | 7 | In card 5.2 |
+| Add the cost of debt in place of the interest expense only | 6 | In card 5.2 |
+
+- The chosen option is the design the lead chose. Each value of the three cards stays in a "Data"
+  table.
+- The other two options keep a card of the debt and a card of the coverage that the cost of debt
+  and the new coverage already cover.
+
+### Consequences
+
+- The cards of the liabilities and the equity move from 5.3 and 5.4 to 5.2 and 5.3.
+- A reader who looks for the long-term debt as bars opens the "Data" table of 5.4.
+- The interest expense includes the interest on leases and leaves out the interest that the company
+  adds to the cost of assets, so the rate can differ from the coupons of the bonds. The "?" of
+  card 5.4 says so.
+- A company that stops tagging the interest expense, such as Apple after FY2023, shows no rate and
+  no coverage for those years.
 
 ## Options Considered
 
