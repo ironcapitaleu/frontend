@@ -2189,11 +2189,13 @@ export const BalanceColumnsLabelAbove: Story = {
 
 		const expectedResult = true;
 
+		const columnBox = column?.getBoundingClientRect();
+		const labelBox = label?.getBoundingClientRect();
 		const result =
-			column !== null &&
-			label !== null &&
-			label.getBoundingClientRect().bottom <=
-				column.getBoundingClientRect().bottom;
+			columnBox !== undefined &&
+			labelBox !== undefined &&
+			labelBox.top >= columnBox.top &&
+			labelBox.bottom <= columnBox.bottom;
 
 		await expect(result).toBe(expectedResult);
 	},

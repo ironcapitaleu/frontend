@@ -161,8 +161,8 @@ export interface BalanceColumnsLayout {
 export interface WorkingCapitalBand {
 	readonly top: number;
 	readonly bottom: number;
-	/** `true` when the label of the band fits under it, `false` when it goes above. */
-	readonly labelBelow: boolean;
+	/** Where the label of the band goes: under it, above it, or inside it when neither has room. */
+	readonly label: "below" | "above" | "inside";
 }
 
 /**
@@ -192,21 +192,33 @@ export function balanceColumns(
 	};
 }
 
-/** Below this share of the column, the three lines of the band label fit under the band. */
-const LABEL_BELOW_LIMIT = 0.75;
+/**
+ * The share of the column that the band label takes with its gap: three
+ * lines of `text-xs`, about 17% of the 18rem column of `BalanceCards.tsx`.
+ */
+const LABEL_SPAN = 0.2;
 
-/** Returns the band from `top` to `bottom`, with its label under it when the label fits there. */
+/** Returns the band from `top` to `bottom`, with its label where it has room: under, above, or inside. */
 function bandBetween(top: number, bottom: number): WorkingCapitalBand {
-	return { top, bottom, labelBelow: bottom <= LABEL_BELOW_LIMIT };
+	const label =
+		bottom + LABEL_SPAN <= 1 ? "below" : top >= LABEL_SPAN ? "above" : "inside";
+	return { top, bottom, label };
 }
 
-/** Returns the CSS position of the band label: under the band, or above it when it does not fit under. */
+/** Returns the CSS position of the band label: under the band, above it, or centered inside it. */
 export function bandLabelPosition(
 	band: WorkingCapitalBand,
-): Readonly<{ top: string } | { bottom: string }> {
-	return band.labelBelow
-		? { top: `calc(${band.bottom * 100}% + 0.25rem)` }
-		: { bottom: `calc(${(1 - band.top) * 100}% + 0.25rem)` };
+): Readonly<{ top: string; transform?: string } | { bottom: string }> {
+	if (band.label === "below") {
+		return { top: `calc(${band.bottom * 100}% + 0.25rem)` };
+	}
+	if (band.label === "above") {
+		return { bottom: `calc(${(1 - band.top) * 100}% + 0.25rem)` };
+	}
+	return {
+		top: `${((band.top + band.bottom) / 2) * 100}%`,
+		transform: "translateY(-50%)",
+	};
 }
 
 /** Stacks `parts` from the top of a column, each as tall as its amount over `scale`. */

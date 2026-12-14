@@ -289,7 +289,7 @@ describe("balanceColumns", () => {
 	});
 
 	it("should span the band from the smaller current part to the larger when both columns hold one", () => {
-		const expectedResult = { top: 0.3, bottom: 0.4, labelBelow: true };
+		const expectedResult = { top: 0.3, bottom: 0.4, label: "below" };
 
 		const [owns, owes] = wholesOf({
 			Assets: 100,
@@ -304,7 +304,7 @@ describe("balanceColumns", () => {
 	});
 
 	it("should put the band label above the band when the band ends near the bottom", () => {
-		const expectedResult = false;
+		const expectedResult = "above";
 
 		const [owns, owes] = wholesOf({
 			Assets: 100,
@@ -313,7 +313,22 @@ describe("balanceColumns", () => {
 			CurrentLiabilities: 30,
 			Equity: 30,
 		});
-		const result = balanceColumns(owns, owes).band?.labelBelow;
+		const result = balanceColumns(owns, owes).band?.label;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should put the band label inside the band when the band is too tall for room above or under it", () => {
+		const expectedResult = "inside";
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 95,
+			Liabilities: 70,
+			CurrentLiabilities: 8,
+			Equity: 30,
+		});
+		const result = balanceColumns(owns, owes).band?.label;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -340,7 +355,7 @@ describe("bandLabelPosition", () => {
 		const result = bandLabelPosition({
 			top: 0.3,
 			bottom: 0.4,
-			labelBelow: true,
+			label: "below",
 		});
 
 		expect(result).toEqual(expectedResult);
@@ -352,7 +367,19 @@ describe("bandLabelPosition", () => {
 		const result = bandLabelPosition({
 			top: 0.25,
 			bottom: 0.95,
-			labelBelow: false,
+			label: "above",
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should center the label in the band when it goes inside", () => {
+		const expectedResult = { top: "50%", transform: "translateY(-50%)" };
+
+		const result = bandLabelPosition({
+			top: 0.1,
+			bottom: 0.9,
+			label: "inside",
 		});
 
 		expect(result).toEqual(expectedResult);
