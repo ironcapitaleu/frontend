@@ -1407,11 +1407,15 @@ header.
   ends in the last fifth of the column, it sits above the band, and when
   neither has room, it sits inside the band. A table under the columns
   states the amount and the share of each part. Each part with an amount
-  draws at least 8% of the column, so it writes at least its name. The
-  larger parts give the room, each in proportion to its excess over 8%, so
-  the column keeps its length and its order of sizes. The band follows the
-  drawn edges of the current parts, and the table keeps the exact amounts.
-  A part of 15% of the column or more writes its amount as well.
+  draws tall enough to write its name. The current assets and the current
+  liabilities keep their exact heights, so the band states the working
+  capital. The other parts of a whole draw at least 8% of the column, and
+  the larger ones give the room, each in proportion to its excess over 8%.
+  The rows of an open part share the height of that part in the same way.
+  When the part lacks room for 8% per row, each row draws at least 5% and
+  writes its name in a type of 10 px. When it lacks room for 5% per row,
+  its rows share its height equally. A part of 15% of the column or more
+  writes its amount as well, and the table keeps the exact amounts.
 - **The pointer previews a part.** The pointer on a part or its table row
   fades every other part and fills the row of its line in card 2.1. The
   pointer between the columns, or off the columns and the table, clears it.

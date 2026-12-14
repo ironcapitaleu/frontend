@@ -11,6 +11,7 @@ import {
 	bandLines,
 	blockLabel,
 	flooredHeights,
+	rowHeights,
 	changeInAYear,
 	childrenOf,
 	foldBack,
@@ -1387,10 +1388,18 @@ describe("blockLabel", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should write nothing when the part takes less than 8% of the column", () => {
-		const expectedResult = "none";
+	it("should write the name in a small type when the part takes 5% to 8% of the column", () => {
+		const expectedResult = "small";
 
 		const result = blockLabel(0.07);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write nothing when the part takes less than 5% of the column", () => {
+		const expectedResult = "none";
+
+		const result = blockLabel(0.04);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -1478,42 +1487,58 @@ describe("openWholeParts", () => {
 	});
 });
 
+/** Returns Apple's latest wholes when both stack. */
+function appleStacks() {
+	const { owns, owes } = ownsAndOwes(readLatest);
+	if (owns.kind !== "parts" || owes.kind !== "parts") {
+		throw new Error("Apple's wholes do not stack");
+	}
+	return { owns, owes };
+}
+
 describe("balanceColumns with an open part", () => {
-	it("should end the band at the drawn edge of the current rows when the current assets are open", () => {
-		const { owns, owes } = ownsAndOwes(readLatest);
-		const stacks =
-			owns.kind === "parts" && owes.kind === "parts" ? { owns, owes } : null;
-		if (stacks === null) throw new Error("Apple's wholes do not stack");
-		const layout = balanceColumns(
-			stacks.owns,
-			stacks.owes,
-			new Set(["current"]),
-		);
-		const expectedResult = Math.max(
-			...layout.owns
-				.filter(({ part }) => part.parent === "current")
-				.map(({ top, height }) => top + height),
-		);
+	it("should keep the band in place when the current assets are open", () => {
+		const { owns, owes } = appleStacks();
+		const expectedResult = balanceColumns(owns, owes).band;
 
-		const result = layout.band?.bottom;
+		const result = balanceColumns(owns, owes, new Set(["current"])).band;
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the band on the working capital when the open current assets hold small rows", () => {
+		const expectedResult = { top: 0.2, bottom: 0.25 };
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 25,
+			CashAndEquivalents: 1,
+			AccountsReceivable: 2,
+			Inventory: 3,
+			Liabilities: 70,
+			CurrentLiabilities: 20,
+			Equity: 30,
+		});
+		const band = balanceColumns(owns, owes, new Set(["current"])).band;
+		const result = { top: band?.top, bottom: band?.bottom };
+
+		expect(result).toEqual(expectedResult);
 	});
 });
 
 describe("flooredHeights", () => {
-	it("should raise a height to the share of a name when the height is below it", () => {
+	it("should raise a height to the floor when the height is below it", () => {
 		const expectedResult = 0.08;
 
-		const [result] = flooredHeights([0.02, 0.98]);
+		const result = flooredHeights([0.02, 0.98], 0.08)?.[0];
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep the length of the column when it raises a height", () => {
+	it("should keep the sum of the heights when it raises a height", () => {
 		const expectedResult = 1;
 
-		const result = flooredHeights([0.02, 0.38, 0.6]).reduce(
+		const result = (flooredHeights([0.02, 0.38, 0.6], 0.08) ?? []).reduce(
 			(sum, height) => sum + height,
 			0,
 		);
@@ -1524,16 +1549,17 @@ describe("flooredHeights", () => {
 	it("should take more room from the larger height when two heights give room", () => {
 		const expectedResult = true;
 
-		const [, middle, large] = flooredHeights([0.02, 0.38, 0.6]);
-		const result = 0.6 - (large ?? 0) > 0.38 - (middle ?? 0);
+		const [, middle = 0, large = 0] =
+			flooredHeights([0.02, 0.38, 0.6], 0.08) ?? [];
+		const result = 0.6 - large > 0.38 - middle;
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep the heights when each fits a name", () => {
+	it("should keep the heights when each fits the floor", () => {
 		const expectedResult = [0.4, 0.6];
 
-		const result = flooredHeights([0.4, 0.6]);
+		const result = flooredHeights([0.4, 0.6], 0.08);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -1541,15 +1567,33 @@ describe("flooredHeights", () => {
 	it("should keep a height of zero at zero when another height is raised", () => {
 		const expectedResult = 0;
 
-		const result = flooredHeights([0, 0.02, 0.98])[0];
+		const result = flooredHeights([0, 0.02, 0.98], 0.08)?.[0];
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should give each height an equal share when the column lacks room for every name", () => {
+	it("should return null when the heights lack room for every floor", () => {
+		const expectedResult = null;
+
+		const result = flooredHeights([0.01, 0.02, 0.03], 0.08);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("rowHeights", () => {
+	it("should fall back to the floor of a small name when the rows lack room for a name line each", () => {
+		const expectedResult = 0.05;
+
+		const result = rowHeights([0.01, 0.1, 0.1])[0];
+
+		expect(result).toBeCloseTo(expectedResult);
+	});
+
+	it("should give each height an equal share when the rows lack room for a small name each", () => {
 		const expectedResult = true;
 
-		const result = flooredHeights([0.01, 0.02, 0.03]).every(
+		const result = rowHeights([0.01, 0.02, 0.03]).every(
 			(height) => Math.abs(height - 0.02) < 1e-12,
 		);
 
@@ -1558,18 +1602,14 @@ describe("flooredHeights", () => {
 });
 
 describe("balanceColumns with small parts", () => {
-	it("should write the name of every part when the current rows hold parts under 8% of the column", () => {
+	it("should write the name of every part in both columns when the current rows hold parts under 8% of the column", () => {
 		const expectedResult = false;
 
-		const { owns, owes } = ownsAndOwes(readLatest);
-		const stacks =
-			owns.kind === "parts" && owes.kind === "parts" ? { owns, owes } : null;
-		if (stacks === null) throw new Error("Apple's wholes do not stack");
-		const result = balanceColumns(
-			stacks.owns,
-			stacks.owes,
-			new Set(["current"]),
-		).owns.some(({ label }) => label === "none");
+		const { owns, owes } = appleStacks();
+		const layout = balanceColumns(owns, owes, new Set(["current"]));
+		const result = [...layout.owns, ...layout.owes].some(
+			({ label }) => label === "none",
+		);
 
 		expect(result).toBe(expectedResult);
 	});
