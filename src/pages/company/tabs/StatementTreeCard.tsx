@@ -49,10 +49,12 @@ import {
 
 /**
  * The first column stays fixed while the periods scroll sideways. On a phone,
- * a long line name wraps, so the column leaves room for the periods.
+ * a long line name wraps, so the column leaves room for the widest period,
+ * such as TTM to Sep 2026, beside it. Wider, it covers the first digits of
+ * the newest period, since the table opens scrolled to that period.
  */
 const FIRST_COLUMN =
-	"sticky left-0 z-10 bg-inherit max-md:min-w-60 max-md:max-w-64 max-md:whitespace-normal";
+	"sticky left-0 z-10 bg-inherit max-md:min-w-48 max-md:max-w-52 max-md:whitespace-normal";
 
 /** From 768 px the trend column stays at the right edge while the periods scroll. */
 const TREND_COLUMN = "md:sticky md:right-0 md:z-10 bg-inherit";
@@ -62,15 +64,14 @@ export type PhoneShows = "figures" | "trends";
 
 /**
  * The classes of the columns for `shows`. From 768 px the periods and the
- * trend both show. On a phone only one fits beside the line names, and the
- * names narrow so that the trend fits in full. In Trends the trend cell
+ * trend both show. On a phone only one fits beside the line names. In Trends the trend cell
  * speaks the figures that the hidden periods hold, since the trend is a
  * picture that a screen reader skips.
  */
 function phoneColumns(shows: PhoneShows) {
 	const trends = shows === "trends";
 	return {
-		name: cn(FIRST_COLUMN, trends && "max-md:min-w-48"),
+		name: FIRST_COLUMN,
 		period: trends ? "max-md:hidden" : undefined,
 		trend: cn(TREND_COLUMN, trends ? "max-md:pl-2" : "max-md:hidden"),
 		spoken: trends ? "max-md:sr-only md:hidden" : null,
@@ -136,13 +137,28 @@ export function StatementTreeCard({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: Figures on a phone shows the periods again, so the table scrolls back to the newest.
 	React.useLayoutEffect(() => {
 		const container = table.current?.parentElement;
-		if (ordered.length === 0 || !container) return;
+		const head = table.current?.tHead?.rows[0];
+		if (ordered.length === 0 || !container || !head) return;
+		const refit = () => fitNames(head, container, shows);
+		refit();
 		const first = scrollToNewest(container);
 		// The monospace digits can load after this effect and widen the columns.
-		// Scroll again then, unless the reader has scrolled in the meantime.
+		// Fit and scroll again then, unless the reader has scrolled meanwhile.
 		document.fonts?.ready.then(() => {
-			if (container.scrollLeft === first) scrollToNewest(container);
+			if (container.scrollLeft !== first) return;
+			refit();
+			scrollToNewest(container);
 		});
+		// A new width refits the names. The table stays at its end if it was there.
+		const resize = new ResizeObserver(() => {
+			const atEnd =
+				container.scrollLeft + container.clientWidth >=
+				container.scrollWidth - 1;
+			refit();
+			if (atEnd) scrollToNewest(container);
+		});
+		resize.observe(container);
+		return () => resize.disconnect();
 	}, [ordered, shows]);
 	const option =
 		SPAN_OPTIONS[view].find(({ label }) => label === span) ??
@@ -280,6 +296,37 @@ export function StatementTreeCard({
 		</Card>
 	);
 }
+
+/**
+ * On a phone in Figures, widens the column of line names in `head` so that
+ * it ends where the first period in full view starts. The table opens
+ * scrolled to the newest period, so without this a sliver of an older
+ * period shows beside the names, cut at its left. The column keeps at least
+ * the width that the stylesheet sets. Elsewhere the stylesheet alone sets it.
+ */
+function fitNames(
+	head: HTMLTableRowElement,
+	container: HTMLElement,
+	shows: PhoneShows,
+): void {
+	const [names, ...rest] = [...head.cells];
+	names.style.minWidth = "";
+	names.style.maxWidth = "";
+	if (shows !== "figures" || !window.matchMedia(PHONE_QUERY).matches) return;
+	const room =
+		container.clientWidth - Number.parseFloat(getComputedStyle(names).minWidth);
+	let periods = 0;
+	for (const cell of rest.filter((cell) => cell.offsetWidth > 0).reverse()) {
+		if (periods + cell.offsetWidth > room) break;
+		periods += cell.offsetWidth;
+	}
+	if (periods === 0) return;
+	names.style.minWidth = `${container.clientWidth - periods}px`;
+	names.style.maxWidth = names.style.minWidth;
+}
+
+/** The media query of the `max-md:` variant: narrower than 48rem. */
+const PHONE_QUERY = "(width < 48rem)";
 
 /**
  * Scrolls `container` to the end of the table, where the newest period sits,
