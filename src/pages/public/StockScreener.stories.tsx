@@ -9,7 +9,11 @@ import { alwaysLoadedCompanySource } from "@/test/fixtures/company/always-loaded
 import { alwaysEmptyScreenerSource } from "@/test/fixtures/screener/always-empty";
 import { alwaysFailingScreenerSource } from "@/test/fixtures/screener/always-failing";
 import { alwaysLoadedScreenerSource } from "@/test/fixtures/screener/always-loaded";
-import { makeScreenerRow } from "@/test/fixtures/screener/screener-rows";
+import {
+	GOLD_SCREENER_ROWS,
+	STOPPED_FILER_SCREENER_ROW,
+	makeScreenerRow,
+} from "@/test/fixtures/screener/screener-rows";
 
 import StockScreener from "./StockScreener";
 
@@ -32,6 +36,22 @@ const manyCompaniesSource: ScreenerSource = {
 				revenueTtm: (index + 1) * 1_000_000,
 			}),
 		),
+	}),
+};
+
+/** A source that serves the six gold companies and one company that stopped filing. */
+const stoppedFilerSource: ScreenerSource = {
+	load: async () => ({
+		asOf: "2026-12-04",
+		rows: [...GOLD_SCREENER_ROWS, STOPPED_FILER_SCREENER_ROW],
+	}),
+};
+
+/** A source whose only company stopped filing. */
+const noActiveCompanySource: ScreenerSource = {
+	load: async () => ({
+		asOf: "2026-12-04",
+		rows: [STOPPED_FILER_SCREENER_ROW],
 	}),
 };
 
@@ -85,6 +105,45 @@ export const Default: Story = {
 
 		const result = (await canvas.findByText(/of \d+ companies/)).parentElement
 			?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * The reader turned on "Include companies that stopped filing". The count
+ * covers all seven companies, and Gone Corp names its latest filing.
+ */
+export const StoppedFilersIncluded: Story = {
+	parameters: { screenerSource: stoppedFilerSource },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "7 of 7 companies";
+
+		await canvas.findByText(/of \d+ companies/);
+		await userEvent.click(
+			canvas.getByRole("switch", {
+				name: "Include companies that stopped filing",
+			}),
+		);
+		const result = (await canvas.findByText(/of 7 companies/)).parentElement
+			?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** No company in the file is active. One line says so, and the switch stays in reach. */
+export const NoActiveCompany: Story = {
+	parameters: { screenerSource: noActiveCompanySource },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "No company in this data still files with the SEC.";
+
+		const result = (await canvas.findByText(/still files with the SEC/))
+			.textContent;
 
 		await expect(result).toBe(expectedResult);
 	},

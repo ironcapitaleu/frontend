@@ -18,10 +18,7 @@ export interface ScreenerRow {
 	readonly currency: string;
 	/** The end of the latest quarter of the company. */
 	readonly latestQuarterEnd: string | null;
-	/**
-	 * Whether the company files now: its latest 10-K or 10-Q is at most 15
-	 * months older than `as_of`. Gold applies the rule.
-	 */
+	/** Whether the company files now. Gold writes it, and DESIGN.md §7 names the rule. `true` in a file of version 2. */
 	readonly active: boolean;
 	/** The filing date of the latest 10-K or 10-Q, or `null` in a file of version 2. */
 	readonly latestFiled: string | null;

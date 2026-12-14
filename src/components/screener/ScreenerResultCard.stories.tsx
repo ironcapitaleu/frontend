@@ -4,6 +4,7 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import {
 	GOLD_SCREENER_ROWS,
 	SPARSE_SCREENER_ROW,
+	STOPPED_FILER_SCREENER_ROW,
 	STORY_SCREENER_ROWS,
 } from "@/test/fixtures/screener/screener-rows";
 
@@ -81,6 +82,20 @@ export const NegativeFreeCashFlow: Story = {
 /** A company with missing figures. Each one reads as a dimmed dash. */
 export const MissingFigures: Story = {
 	args: { row: SPARSE_SCREENER_ROW },
+};
+
+/** A company that stopped filing. The mono line names its latest filing. */
+export const StoppedFiler: Story = {
+	args: { row: STOPPED_FILER_SCREENER_ROW },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "GONE · Last filed 2024-02-02";
+
+		const result = canvas.getByText(/Last filed/).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** The card whose preview is open. It carries the thin accent mark. */

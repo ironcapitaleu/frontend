@@ -181,9 +181,10 @@ describe("StockScreener", () => {
 
 		await resultCount();
 		await user.click(stoppedFilerSwitch());
-		const result = within(screen.getByRole("table")).getByRole("button", {
+		const row = within(screen.getByRole("table")).getByRole("button", {
 			name: /Gone Corp/,
-		}).lastElementChild?.textContent;
+		});
+		const result = within(row).getByText(/Last filed/).textContent;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -191,10 +192,9 @@ describe("StockScreener", () => {
 	it("should say that no company files now when no company is active", async () => {
 		render(<StockScreener />, { screenerSource: noActiveCompanySource });
 
-		const expectedResult =
-			"No company has filed a 10-K or 10-Q in the last 15 months.";
+		const expectedResult = "No company in this data still files with the SEC.";
 
-		const result = (await screen.findByText(/No company has filed/))
+		const result = (await screen.findByText(/still files with the SEC/))
 			.textContent;
 
 		expect(result).toBe(expectedResult);
@@ -206,7 +206,7 @@ describe("StockScreener", () => {
 
 		const expectedResult = "1 of 1 companies";
 
-		await screen.findByText(/No company has filed/);
+		await screen.findByText(/still files with the SEC/);
 		await user.click(stoppedFilerSwitch());
 		const result = await resultCount();
 

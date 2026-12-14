@@ -3,7 +3,10 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { STORY_SCREENER_ROWS } from "@/test/fixtures/screener/screener-rows";
+import {
+	STOPPED_FILER_SCREENER_ROW,
+	STORY_SCREENER_ROWS,
+} from "@/test/fixtures/screener/screener-rows";
 
 import { ScreenerTable } from "./ScreenerTable";
 import { type SortConfig, nextSortConfig, sortRows } from "./screener.logic";
@@ -118,6 +121,23 @@ export const Selected: Story = {
 	args: {
 		selectedCik: "0000789019",
 		sortConfig: { field: "operatingMarginTtm", direction: "desc" },
+	},
+};
+
+/**
+ * The switch adds the companies that stopped filing. The last row names its
+ * latest filing in place of the quarter end.
+ */
+export const WithStoppedFiler: Story = {
+	args: { rows: [...STORY_SCREENER_ROWS, STOPPED_FILER_SCREENER_ROW] },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "GONE · Last filed 2024-02-02";
+
+		const result = canvas.getByText(/Last filed/).textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

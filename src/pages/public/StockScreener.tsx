@@ -163,17 +163,11 @@ export default function StockScreener() {
 									Include companies that stopped filing
 								</Label>
 							</div>
-							{shownRows !== null && shownRows.length === 0 ? (
-								<p className="py-12 text-lg text-muted-foreground">
-									No company has filed a 10-K or 10-Q in the last 15 months.
-								</p>
-							) : (
-								<ScreenerResults
-									rows={shownRows}
-									filters={filters}
-									onFiltersChange={setFilters}
-								/>
-							)}
+							<ScreenerResults
+								rows={shownRows}
+								filters={filters}
+								onFiltersChange={setFilters}
+							/>
 						</>
 					)}
 				</section>
@@ -184,7 +178,9 @@ export default function StockScreener() {
 
 /**
  * The count, the filter chips, the medians, the table or the cards, and the
- * company preview. `rows` is `null` while the data loads.
+ * company preview. `rows` is `null` while the data loads. With no row to
+ * show, one line says that no company files now. The component stays
+ * mounted, so the sort survives a trip through that line.
  */
 function ScreenerResults({
 	rows,
@@ -265,6 +261,14 @@ function ScreenerResults({
 			if (button !== undefined && document.activeElement === button) return;
 		}
 	}, [focusRequest]);
+
+	if (rows !== null && rows.length === 0) {
+		return (
+			<p className="py-12 text-lg text-muted-foreground">
+				No company in this data still files with the SEC.
+			</p>
+		);
+	}
 
 	return (
 		<>

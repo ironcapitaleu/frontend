@@ -190,6 +190,20 @@ describe("parseScreenerFile", () => {
 		expect(result).toThrow(expectedResult);
 	});
 
+	it("should throw an InvalidScreenerFile when a file of version 3 has no latest_filed column", () => {
+		const file = version3With((columns) => {
+			delete columns.latest_filed;
+		});
+
+		const expectedResult = new InvalidScreenerFile(
+			"column latest_filed is not an array",
+		).message;
+
+		const result = () => parseScreenerFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
 	it("should throw an InvalidScreenerFile when an active entry is null", () => {
 		const file = version3With((columns) => {
 			(columns.active as unknown[])[4] = null;

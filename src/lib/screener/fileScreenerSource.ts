@@ -63,13 +63,9 @@ export function parseScreenerFile(json: unknown): ScreenerSnapshot {
 	if (!isDate(file.as_of)) {
 		throw new InvalidScreenerFile("as_of is not a date");
 	}
-	const definitions =
-		file.schema_version === 2
-			? SHARED_COLUMNS
-			: { ...SHARED_COLUMNS, ...FILING_STATUS_COLUMNS };
 	const columns = readColumns(
 		readObject(file.columns, "columns"),
-		definitions as Partial<Columns>,
+		file.schema_version === 2,
 	);
 	return { asOf: file.as_of, rows: toRows(columns) };
 }
@@ -112,10 +108,9 @@ type Columns = ColumnsOf<ScreenerRow>;
 /** The fields of {@link ScreenerRow} that only a file of version 3 holds. */
 type FilingStatus = Pick<ScreenerRow, "active" | "latestFiled">;
 
-/** The values of the columns that the file holds, by field. `cik` is always one. */
 type ColumnValues = {
-	readonly [K in keyof ScreenerRow]?: readonly ScreenerRow[K][];
-} & { readonly cik: readonly string[] };
+	readonly [K in keyof ScreenerRow]: readonly ScreenerRow[K][];
+};
 
 const AMOUNT = { accepts: isNumberOrNull, expected: "a number or null" };
 
@@ -164,47 +159,50 @@ const FILING_STATUS_COLUMNS: ColumnsOf<FilingStatus> = {
 	latestFiled: { name: "latest_filed", accepts: isDate, expected: "a date" },
 };
 
-/** The filing status of a row of a file of version 2, which has no such columns. */
-const VERSION_2_FILING_STATUS: FilingStatus = {
-	active: true,
-	latestFiled: null,
-};
+const COLUMNS: Columns = { ...SHARED_COLUMNS, ...FILING_STATUS_COLUMNS };
 
+const FIELDS = Object.keys(COLUMNS) as (keyof ScreenerRow)[];
+
+/**
+ * Reads every column of {@link COLUMNS}. A file of version 2 has no filing
+ * status, so each of its rows is active and has no `latestFiled`.
+ */
 function readColumns(
 	columns: Record<string, unknown>,
-	definitions: Partial<Columns>,
+	isVersion2: boolean,
 ): ColumnValues {
-	const fields = Object.keys(definitions) as (keyof ScreenerRow)[];
+	const fields = isVersion2
+		? (Object.keys(SHARED_COLUMNS) as (keyof ScreenerRow)[])
+		: FIELDS;
 	const values: Record<string, readonly unknown[]> = {};
 	for (const field of fields) {
-		values[field] = readArray(columns, definitions[field] as Column<unknown>);
+		values[field] = readArray(columns, COLUMNS[field] as Column<unknown>);
 	}
 	const cikLength = values.cik.length;
 	for (const field of fields) {
 		if (values[field].length !== cikLength) {
 			throw new UnequalColumnLengths(
-				(definitions[field] as Column<unknown>).name,
+				COLUMNS[field].name,
 				values[field].length,
 				cikLength,
 			);
 		}
 	}
-	// Each column passed the test of its field in readArray, so the
-	// values have the types of ColumnValues.
+	if (isVersion2) {
+		values.active = values.cik.map(() => true);
+		values.latestFiled = values.cik.map(() => null);
+	}
+	// Each column passed the test of its field in readArray, or holds the
+	// filing status of version 2, so the values have the types of ColumnValues.
 	return values as unknown as ColumnValues;
 }
 
 function toRows(columns: ColumnValues): ScreenerRow[] {
-	const fields = Object.keys(columns) as (keyof ScreenerRow)[];
 	return columns.cik.map((_, index) => {
-		// Every column of SHARED_COLUMNS is in `columns`, and the filing status
-		// fills the two fields that a file of version 2 lacks.
-		const row = {
-			...VERSION_2_FILING_STATUS,
-			...Object.fromEntries(
-				fields.map((field) => [field, columns[field]?.[index]]),
-			),
-		} as ScreenerRow;
+		// Built from every field of FIELDS, so the object is a full ScreenerRow.
+		const row = Object.fromEntries(
+			FIELDS.map((field) => [field, columns[field][index]]),
+		) as unknown as ScreenerRow;
 		return { ...row, name: readableName(row.name) };
 	});
 }
