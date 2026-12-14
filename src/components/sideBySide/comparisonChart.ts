@@ -335,7 +335,10 @@ export function comparisonTable(
 	return { periods, series };
 }
 
-/** An element of the plot under a click: the class of its hit line, if any, and its distance from the click. */
+/**
+ * An element of the plot under a click: the class of its hit line, if any,
+ * and its distance from the click.
+ */
 export interface HitCandidate {
 	/** The class of the hit line that holds the element, such as `hit-line-2`, or `null`. */
 	readonly className: string | null;
@@ -353,7 +356,7 @@ export function nearestHitLine(
 	let nearest: number | null = null;
 	let nearestDistance = Number.POSITIVE_INFINITY;
 	for (const { className, distance } of candidates) {
-		const match = className?.match(/hit-line-(\d+)/);
+		const match = className?.match(/(?:^|\s)hit-line-(\d+)(?:\s|$)/);
 		if (match && distance < nearestDistance) {
 			nearest = Number(match[1]);
 			nearestDistance = distance;

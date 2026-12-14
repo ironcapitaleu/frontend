@@ -50,6 +50,12 @@ const HIT_LINE = "hit-line";
 /** The step between the points of a line that a click measures, in px. */
 const HIT_STEP = 2;
 
+/** The room between the tooltip and the edge of the plot, in px. */
+const TOOLTIP_INSET = 8;
+
+/** Axis text is mono at `text-xs`. ChartContainer sets the `muted-foreground` fill. */
+const AXIS_TEXT = { fontFamily: "var(--font-monospace)", fontSize: 12 };
+
 /**
  * Returns the index of the line nearest a point among those whose hit area
  * lies under it, or `null`. The press re-renders the plot and replaces the
@@ -83,12 +89,6 @@ function distanceToPath(
 	);
 	return shortestDistance(points, clientX, clientY);
 }
-
-/** The room between the tooltip and the edge of the plot, in px. */
-const TOOLTIP_INSET = 8;
-
-/** Axis text is mono at `text-xs`. ChartContainer sets the `muted-foreground` fill. */
-const AXIS_TEXT = { fontFamily: "var(--font-monospace)", fontSize: 12 };
 
 const COMPACT = new Intl.NumberFormat("en-US", {
 	notation: "compact",
@@ -282,13 +282,8 @@ export function ComparisonLineChart({
 				onPointerMove={pointAt}
 				onPointerDown={pointAt}
 				onClick={(event) => {
-					// A click on the tooltip reads it, and changes no focus.
-					if (
-						(event.target as Element).closest(
-							'[data-slot="comparison-tooltip"]',
-						)
-					)
-						return;
+					// The tooltip takes no pointer events and sits on the half away from
+					// the pointer, so a click never lands on it.
 					const index = hitLineAt(event.clientX, event.clientY);
 					if (index !== null) focus.toggle(lines[index].ticker);
 				}}

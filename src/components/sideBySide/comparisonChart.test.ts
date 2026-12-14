@@ -459,6 +459,16 @@ describe("nearestHitLine", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should skip a class that only ends in a hit line name", () => {
+		const expectedResult = null;
+
+		const result = nearestHitLine([
+			{ className: "my-hit-line-3", distance: 0 },
+		]);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should give no line when no element names a hit line", () => {
 		const expectedResult = null;
 
