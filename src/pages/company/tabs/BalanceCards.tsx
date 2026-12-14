@@ -170,8 +170,8 @@ const COLUMN_HEIGHT = "h-72";
  * and the equity. The band between them spans from the end of the current
  * liabilities to the end of the current assets, and names the working
  * capital and the current ratio. With a ratio on, the parts outside it
- * fade, and the label names the ratio alone. A screen reader reads the band and the tables, not the
- * blocks.
+ * fade, and the label names the ratio alone. A screen reader reads the band
+ * and the tables, not the blocks.
  */
 function BalanceColumns({
 	owns,

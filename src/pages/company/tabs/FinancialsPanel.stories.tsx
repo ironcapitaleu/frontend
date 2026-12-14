@@ -2844,12 +2844,18 @@ export const BalanceColumnsCurrentRatioPinWithoutRatio: Story = {
 			within(canvasElement).getByRole("button", { name: /^FY2024/ }),
 		);
 
-		const expectedResult = { chip: false, faded: 0 };
+		const blocks = [
+			...card.querySelectorAll<HTMLElement>('[data-part="block"]'),
+		];
+
+		const expectedResult = { chip: false, drawn: true, faded: 0 };
 
 		const result = {
 			chip:
 				within(card).queryByRole("button", { name: /^Current ratio/ }) !== null,
-			faded: card.querySelectorAll('[data-part="block"].opacity-40').length,
+			drawn: blocks.length > 0,
+			faded: blocks.filter((block) => block.classList.contains("opacity-40"))
+				.length,
 		};
 
 		await expect(result).toEqual(expectedResult);

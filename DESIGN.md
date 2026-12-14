@@ -1402,9 +1402,9 @@ header.
   liabilities. Its label states the working capital (`CurrentAssets` minus
   `CurrentLiabilities`) and the current ratio with two decimals, such as
   "1.23× current". A working capital below zero draws the same neutral
-  band and states its amount with its sign. The label sits under the band. When the band ends in the
-  last fifth of the column, it sits above the band, and when neither has
-  room, it sits inside the band. A table under the columns states
+  band and states its amount with its sign. The label sits under the band.
+  When the band ends in the last fifth of the column, it sits above the
+  band, and when neither has room, it sits inside the band. A table under the columns states
   the amount and the share of each part. A part of 15% of the column
   or more writes its name and amount, a part of 8% or more its name alone,
   and a shorter part nothing.
@@ -1433,7 +1433,9 @@ header.
   An open current part passes its role to its rows. The band label names
   the ratio alone, a line under the chip states its formula, and a "?"
   opens one sentence on what the ratio tells. The pointer on a part
-  previews that part over the ratio.
+  previews that part over the ratio. A period without a current ratio
+  shows no chip and fades no part. The ratio applies again in a period
+  that has one.
 - **A negative part draws side by side.** Parts stack only when none is
   negative
   ([ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md),

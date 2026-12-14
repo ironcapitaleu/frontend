@@ -330,7 +330,7 @@ export function currentRatioOf({
 /**
  * Returns the ratio that card 2.3 applies: the ratio that the reader turned
  * on, or `null` when the period has no current ratio. Such a period shows no
- * chip, so nothing could turn the ratio off.
+ * chip, and nothing else on the card turns the ratio off.
  */
 export function appliedRatio(
 	ratio: Nullable<BalanceRatio>,
