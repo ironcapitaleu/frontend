@@ -159,8 +159,8 @@ export function companiesShown(
 
 /**
  * Returns `true` when some row of the file stopped filing, so the switch
- * "Include companies that stopped filing" has rows to add. A file of version
- * 2 marks every row active, so it gives `false`.
+ * "Include companies that stopped filing" has rows to add. Every row of a
+ * file of version 2 is active, so it gives `false`.
  *
  * @param rows the rows of the file
  */

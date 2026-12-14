@@ -76,9 +76,10 @@ const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
  * take the place of the results. A file without companies shows one line
  * that says so.
  *
- * The results cover the active companies. The switch "Include companies that
- * stopped filing" adds the others. If no company is active, one line says so
- * and the switch stays in reach.
+ * The results cover the active companies. If some company of the file
+ * stopped filing, the switch "Include companies that stopped filing" adds
+ * the others. The switch shows once the file loads. If no company is active,
+ * one line says so and the switch stays in reach.
  *
  * Below 768 px, the table turns into a list of result cards with a sort menu.
  * The layout is recorded in DESIGN.md §7.

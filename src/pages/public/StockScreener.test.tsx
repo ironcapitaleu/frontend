@@ -49,13 +49,20 @@ const manyCompaniesSource: ScreenerSource = {
 
 /** The 150 made-up companies and one that stopped filing, so the page offers the switch. */
 const manyCompaniesAndStoppedFilerSource: ScreenerSource = {
-	load: async () => ({
-		...(await manyCompaniesSource.load()),
-		rows: [
-			...(await manyCompaniesSource.load()).rows,
-			makeScreenerRow({ cik: "0000009999", name: "Gone Corp", active: false }),
-		],
-	}),
+	load: async () => {
+		const snapshot = await manyCompaniesSource.load();
+		return {
+			...snapshot,
+			rows: [
+				...snapshot.rows,
+				makeScreenerRow({
+					cik: "0000009999",
+					name: "Gone Corp",
+					active: false,
+				}),
+			],
+		};
+	},
 };
 
 /**
@@ -151,7 +158,7 @@ describe("StockScreener", () => {
 	});
 
 	it("should offer no switch when every company of the file files now", async () => {
-		render(<StockScreener />);
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
 		await screen.findByText(/of \d+ companies/);
 
 		const expectedResult = null;
