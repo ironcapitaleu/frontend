@@ -719,9 +719,9 @@ sheet speaks about one company as a whole. The reference mockup is the
 
 ### Data
 
-The screener reads `screener.json` of the gold files, schema version 3
+The screener reads `screener.json` of the gold files, schema versions 2 and 3
 ([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `arkad`, accessed 2026-12-05). The file holds one entry per company: the latest fundamentals and
+in `arkad`, accessed 2026-12-14). The file holds one entry per company: the latest fundamentals and
 the metrics over the trailing twelve months (TTM). It holds no prices. The
 company preview also reads `companies/{cik}.json` of the selected row, and only
 when the preview opens.
@@ -743,10 +743,11 @@ page has four states:
 - **Loading.** The table keeps its headers over the `BrandLoader`. On a phone,
   the `BrandLoader` stands in for the result cards.
 - **Failed.** The file did not load, or it holds a `schema_version` other than
-  3. One line of `muted-foreground` text and a "Try again" button replace the
+  2 or 3. One line of `muted-foreground` text and a "Try again" button replace the
   results. The page shows no table.
 - **Empty.** The file lists no company. One line of `muted-foreground` text
-  says so, and the page shows no table.
+  says so, and the page shows no table. With the switch off and no active
+  company, the same line shows, and the switch stays in reach.
 - **Loaded.** The results show the rows of the file.
 
 ### Companies the Screener Shows
@@ -773,7 +774,8 @@ minus 15 months. The rule and the counts live in `arkad`
 `screener.json` schema version 3 holds the columns `active` and
 `latest_filed`
 ([STA-842](https://linear.app/state-machine/issue/STA-842), accessed
-2026-12-14).
+2026-12-14). A version-2 file has no `active`, so the page counts every row
+as active. So gold and the page can ship version 3 in either order.
 
 ### Layout
 
@@ -799,7 +801,8 @@ The page has these regions, from top to bottom:
 
 The table groups its columns. A group shows as a small-caps label above the
 column headers, with a hairline on its left. The company column leads every
-row: the name, then the ticker and the latest quarter end in mono.
+row: the name, then the ticker and the latest quarter end, or for a row that
+is not active its latest filing, in mono.
 
 | Group | Column | Field of `screener.json` | Shown |
 | ----- | ------ | ------------------------ | ----- |
