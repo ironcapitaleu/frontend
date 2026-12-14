@@ -464,6 +464,9 @@ card then fades the other series in every card.
   chart, the pointer on a bar fades the other bars as "Tooltip" says, and
   previews no focus. Keyboard focus on a legend entry previews it too. A
   preview never changes the lasting focus, and a touch shows none.
+- **A click on a line changes the focus**, as a click on its legend entry
+  does. The click or the tap counts the nearest line within 12 px. The legend
+  entries stay the keyboard path.
 - **"Show all" clears the focus.** The button follows the last legend entry
   while a focus holds. `Escape` on a legend entry clears the focus too, so a
   keyboard user leaves a focus without a pointer.

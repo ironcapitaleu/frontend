@@ -9,9 +9,11 @@ import {
 	leftOutOnLog,
 	logTicks,
 	lonePoints,
+	nearestHitLine,
 	nearestPeriod,
 	periodStops,
 	pickPeriods,
+	shortestDistance,
 	slotColor,
 	stepStop,
 	valueAxisTicks,
@@ -431,5 +433,74 @@ describe("lonePoints", () => {
 		);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("nearestHitLine", () => {
+	it("should give the nearest hit line when two hit lines lie under the click", () => {
+		const expectedResult = 0;
+
+		const result = nearestHitLine([
+			{ className: "recharts-line hit-line-1", distance: 5 },
+			{ className: "recharts-line hit-line-0", distance: 1 },
+		]);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should skip an element that names no hit line when it lies nearer", () => {
+		const expectedResult = 3;
+
+		const result = nearestHitLine([
+			{ className: null, distance: 0 },
+			{ className: "recharts-line hit-line-3", distance: 4 },
+		]);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should skip a class that only ends in a hit line name", () => {
+		const expectedResult = null;
+
+		const result = nearestHitLine([
+			{ className: "my-hit-line-3", distance: 0 },
+		]);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no line when no element names a hit line", () => {
+		const expectedResult = null;
+
+		const result = nearestHitLine([
+			{ className: "recharts-grid", distance: 0 },
+		]);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("shortestDistance", () => {
+	it("should give the distance to the nearest point when there are several", () => {
+		const expectedResult = 5;
+
+		const result = shortestDistance(
+			[
+				{ x: 3, y: 4 },
+				{ x: 30, y: 40 },
+			],
+			0,
+			0,
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give infinity when there are no points", () => {
+		const expectedResult = Number.POSITIVE_INFINITY;
+
+		const result = shortestDistance([], 0, 0);
+
+		expect(result).toBe(expectedResult);
 	});
 });
