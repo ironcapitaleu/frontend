@@ -5,6 +5,7 @@ import { ChartCard } from "../../../components/company/ChartCard";
 import { PartsDonut } from "../../../components/company/PartsDonut";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { yearCaption } from "./capitalStructureCards";
 import {
 	FUNDING_LEVELS,
 	type FundingLevel,
@@ -13,30 +14,27 @@ import {
 	fundingRing,
 	fundingView,
 	openSide,
-	sidesAfterPress,
-	ringCaption,
 	ringName,
 	shadeColor,
+	sidesAfterPress,
 } from "./fundingView";
-import { pinnedYear } from "./capitalStructureCards";
 
 /**
  * Card 5.2: liabilities and equity at each fiscal year end, as bars. The
  * switch or a click on a bar of liabilities or equity opens its parts.
  * Liabilities stack, and the total and the equity draw side by side. A band
- * marks the fiscal year at `year`.
+ * marks each period in `pinned`.
  */
 export function FundingBarsCard({
 	file,
-	year,
+	pinned,
 }: {
 	file: CompanyFile;
-	/** The index into the annual periods of the fiscal year that the tab reads. */
-	year: number;
+	/** The end dates of the periods that draw a band, such as the chosen fiscal year. */
+	pinned: readonly string[];
 }) {
 	const [level, setLevel] = React.useState<FundingLevel>("total");
 	const view = React.useMemo(() => fundingView(file, level), [file, level]);
-	const pins = React.useMemo(() => pinnedYear(view, year), [view, year]);
 	return (
 		<ChartCard
 			number="5.2"
@@ -50,7 +48,7 @@ export function FundingBarsCard({
 					<PeriodBarChart
 						periods={view.periods}
 						series={view.series}
-						pinned={pins}
+						pinned={pinned}
 						layout={view.stacks ? "stacked" : "grouped"}
 						label={levelName(level)}
 						onBarClick={
@@ -89,7 +87,7 @@ export function FundingDonutCard({
 		<ChartCard
 			number="5.3"
 			title="Liabilities and Equity in One Year"
-			caption={ringCaption(file, view, year)}
+			caption={yearCaption(file, year) ?? view.caption}
 			data={view}
 			className="min-w-0"
 			chart={

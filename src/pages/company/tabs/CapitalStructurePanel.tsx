@@ -63,8 +63,7 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 	);
 	const cost = React.useMemo(() => costOfDebtCard(file), [file]);
 	const coverage = React.useMemo(() => interestCoverageCard(file), [file]);
-	// Cards 5.4 and 5.5 both draw one bar group per annual period.
-	const pins = React.useMemo(() => pinnedYear(cost.data, year), [cost, year]);
+	const pins = React.useMemo(() => pinnedYear(file, year), [file, year]);
 	return (
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
 			{years.length > 0 && (
@@ -84,7 +83,7 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 					reference={cashLine}
 				/>
 			)}
-			<FundingBarsCard file={file} year={year} />
+			<FundingBarsCard file={file} pinned={pins} />
 			<FundingDonutCard file={file} year={year} />
 			<CapitalChart card={cost} explainer={COST_OF_DEBT_TEXT} pinned={pins} />
 			<CapitalChart card={coverage} pinned={pins} />

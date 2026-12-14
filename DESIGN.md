@@ -1573,7 +1573,8 @@ liabilities stack, since no tagged part of them can be negative. A rest
 below zero, from a tagging mismatch, draws below the zero line. The total
 and the equity draw side by side, since equity and its parts can be
 negative. Card 5.3 shows the fiscal year of the switch, and its caption names
-that year and its end. On card 5.3 each side opens on its own, so
+that year and its end. The ring reaches only the five years of the switch. Card
+5.2 and the "Data" table of card 5.3 hold the older years. On card 5.3 each side opens on its own, so
 the parts of the liabilities can stand next to the equity, and both sides
 can be open at once. "Total" closes both. The whole in the hole stays the
 liabilities and the equity. The liabilities keep `chart-1` and the equity
