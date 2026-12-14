@@ -332,7 +332,7 @@ const RATIOS: Readonly<Record<BalanceRatio, RatioTerms>> = {
 		opens: "current",
 		name: "Quick ratio",
 		formula:
-			"Cash, short-term investments and receivables ÷ Current liabilities",
+			"(Cash, short-term investments and receivables) ÷ Current liabilities",
 		explains:
 			"The quick ratio leaves out the inventory and the other current assets, and states how many times what turns into cash soon covers what the company owes within the year.",
 	},
@@ -341,7 +341,7 @@ const RATIOS: Readonly<Record<BalanceRatio, RatioTerms>> = {
 		denominator: "currentLiabilities",
 		opens: "current",
 		name: "Cash ratio",
-		formula: "Cash and short-term investments ÷ Current liabilities",
+		formula: "(Cash and short-term investments) ÷ Current liabilities",
 		explains:
 			"The cash ratio counts the cash and the short-term investments alone, and states how many times they cover what the company owes within the year.",
 	},
@@ -629,7 +629,7 @@ export function workingCapitalChip(
 		on: applied === null,
 		formula: "Current assets − Current liabilities",
 		explains:
-			"Working capital is what the current assets leave once the company pays what it owes within the year. Below zero, it owes more within the year than its current assets hold.",
+			"Working capital is what the current assets leave once the company pays what it owes within the year. Below zero, the company owes more in the next year than its current assets hold.",
 	};
 }
 

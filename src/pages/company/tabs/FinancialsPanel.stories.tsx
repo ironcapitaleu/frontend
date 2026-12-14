@@ -2464,8 +2464,9 @@ export const BalanceColumns: Story = {
 			columns: card.querySelectorAll('[data-part="column"]').length,
 			band: card.querySelector('[data-part="working-capital"]') !== null,
 			chip:
-				within(card).getByRole("button", { name: /^Working capital/ })
-					.ariaPressed === "true",
+				within(card)
+					.getByRole("button", { name: /^Working capital/ })
+					.getAttribute("aria-pressed") === "true",
 			note: within(card).queryByText(/× current$/) !== null,
 			heading: within(card).queryByText("Liabilities and Equity") !== null,
 		};
@@ -2541,8 +2542,44 @@ export const BalanceColumnsWorkingCapitalChip: Story = {
 		const result = {
 			ratioLabel,
 			capitalLabel: label(),
-			ratioOff: chips.getByRole("button", { name: /^Current ratio/ })
-				.ariaPressed,
+			ratioOff: chips
+				.getByRole("button", { name: /^Current ratio/ })
+				.getAttribute("aria-pressed"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. A press on "Quick ratio"
+ * opens the current assets, and the × of their chip folds them back. A press
+ * on the working capital chip then turns the quick ratio off for good, so it
+ * stays off when the current assets open again.
+ */
+export const BalanceColumnsWorkingCapitalAfterFold: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const chips = within(card);
+		await userEvent.click(chips.getByRole("button", { name: /^Quick ratio/ }));
+		await userEvent.click(
+			chips.getByRole("button", { name: "Fold Current assets back" }),
+		);
+		await userEvent.click(
+			chips.getByRole("button", { name: /^Working capital/ }),
+		);
+		await clickBlock(card, "current");
+
+		const expectedResult = { quick: "false", capital: "true" };
+
+		const result = {
+			quick: chips
+				.getByRole("button", { name: /^Quick ratio/ })
+				.getAttribute("aria-pressed"),
+			capital: chips
+				.getByRole("button", { name: /^Working capital/ })
+				.getAttribute("aria-pressed"),
 		};
 
 		await expect(result).toEqual(expectedResult);

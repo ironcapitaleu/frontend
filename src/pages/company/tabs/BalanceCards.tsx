@@ -341,8 +341,9 @@ function Column({
 
 /**
  * The chips under the columns of card 2.3. The first chip states the
- * working capital and is on while no ratio is on, and a press on it turns
- * the ratio off. Each other chip states its ratio and turns it on or off. A locked chip draws dim and dashed, and a line
+ * working capital and is on while no ratio is on. A press on it turns the
+ * ratio off, and a press while it is on keeps it on, so one chip is on at a
+ * time. Each other chip states its ratio and turns it on or off. A locked chip draws dim and dashed, and a line
  * under the chips, which describes each locked chip, says that a press opens
  * the current assets. A line names the formula of the chip that is on, and
  * a "?" opens one sentence on what it tells.
@@ -372,9 +373,7 @@ function RatioChips({
 							label={capitalChip.name}
 							value={capitalChip.value}
 							pressed={capitalChip.on}
-							onPressedChange={() => {
-								if (!capitalChip.on) onCapital();
-							}}
+							onPressedChange={onCapital}
 							className="btn-tactile"
 						/>
 					</li>
@@ -403,7 +402,7 @@ function RatioChips({
 	);
 }
 
-/** The formula of the ratio that is on, and a "?" that opens one sentence on what it tells. */
+/** The formula of the chip that is on, and a "?" that opens one sentence on what it tells. */
 function RatioFormula({
 	chip,
 }: {
