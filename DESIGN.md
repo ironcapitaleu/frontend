@@ -748,7 +748,8 @@ page has four states:
 - **Empty.** No row is left to show: the file lists no company, or the switch
   is off and no company is active. One line of `muted-foreground` text says
   so, and the page shows no table. The switch stays in reach.
-- **Loaded.** The results show the rows of the file.
+- **Loaded.** The results show the rows of the file that pass the rule of
+  "Companies the Screener Shows".
 
 ### Companies the Screener Shows
 
