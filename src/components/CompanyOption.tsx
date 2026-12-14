@@ -6,7 +6,7 @@ import {
 	useState,
 } from "react";
 
-import { HelpToggle } from "@/components/ui/help-toggle";
+import { HelpToggle, PRESSED } from "@/components/ui/help-toggle";
 import {
 	bestHit,
 	type CompanyMatch,
@@ -197,13 +197,6 @@ const SCOPE_CHIPS: readonly { scope: SearchScope; label: string }[] = [
 /** The look of a prefix or an example in the footer: inline code, as a person types it. */
 const CODE =
 	"rounded border border-border bg-accent px-1 font-monospace text-foreground";
-
-/**
- * The look of a pressed chip. Dark
- * fills with ink, because `accent` there is close to the panel.
- */
-const PRESSED =
-	"border-foreground/45 bg-accent text-foreground dark:bg-foreground/12";
 
 /**
  * Grows the hit area of a chip to 44 px in height without a larger pill. The

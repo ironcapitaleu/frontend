@@ -41,6 +41,22 @@ export const OpenDark: Story = {
 	globals: { theme: "dark" },
 };
 
+/** Play test: a keyboard focus draws the 2 px outline with a 2 px gap. */
+export const FocusRing: Story = {
+	play: async ({ canvasElement }) => {
+		const toggle = within(canvasElement).getByRole("button");
+
+		const expectedResult = true;
+
+		// The test browser matches no :focus-visible after a script focus, so
+		// the story checks the class that sets the clear gap. It does not prove
+		// that the class wins in the cascade.
+		const result = toggle.classList.contains("focus-visible:outline-offset-2");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** A "?" that owns its state, as a caller wires it. */
 function Toggling() {
 	const [open, setOpen] = useState(false);

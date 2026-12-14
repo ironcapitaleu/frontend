@@ -165,8 +165,8 @@ export interface LadderLead {
  * Returns the figures above card 5.1 at the latest fiscal year end: the debt
  * due within one, three and five years, each with its share of all the debt
  * in the ladder, and the cash and short-term investments on the same date. A
- * bucket the company did not tag counts as none. Returns `null` when card 5.1
- * draws no ladder.
+ * bucket the company did not tag counts as none. `card` is card 5.1 of
+ * `file`, built when left out. Returns `null` when card 5.1 draws no ladder.
  */
 export function ladderLead(
 	file: CompanyFile,

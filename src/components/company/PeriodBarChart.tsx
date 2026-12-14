@@ -133,10 +133,10 @@ export interface PeriodBarChartProps
 	reference?: ChartReference | null;
 }
 
-/** A level that a bar chart draws as a dashed line with its label at the right. */
+/** A level that a bar chart draws as a dashed line with its label at the left. */
 export interface ChartReference {
 	readonly value: number;
-	/** The text above the right end of the line, such as `Cash $76.8B at 2026-06-30`. */
+	/** The text under the left end of the line, such as `Cash $76.8B at 2026-06-30`. */
 	readonly label: string;
 }
 

@@ -3,10 +3,10 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The look of the "?" while its definition is open. Dark fills with ink,
- * because `accent` there is close to the panel.
+ * The look of a pressed chip, and of the "?" while its definition is open.
+ * Dark fills with ink, because `accent` there is close to the panel.
  */
-const OPEN =
+export const PRESSED =
 	"border-foreground/45 bg-accent text-foreground dark:bg-foreground/12";
 
 /** The props of a `HelpToggle`. */
@@ -39,9 +39,9 @@ export function HelpToggle({
 			type="button"
 			aria-expanded={open}
 			className={cn(
-				"btn-tactile relative grid size-5 shrink-0 place-items-center rounded-full border border-muted-foreground/60 text-xs text-muted-foreground hover:text-foreground after:absolute after:content-['']",
+				"btn-tactile relative grid size-5 shrink-0 place-items-center rounded-full border border-muted-foreground/60 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring after:absolute after:content-['']",
 				hitArea,
-				open && OPEN,
+				open && PRESSED,
 				className,
 			)}
 			{...props}
