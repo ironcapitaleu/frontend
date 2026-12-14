@@ -7,7 +7,6 @@ import {
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { seriesColor } from "../../../components/company/periodChart";
-import { Button } from "../../../components/ui/button";
 import {
 	ToggleGroup,
 	ToggleGroupItem,
@@ -151,17 +150,8 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 				shows={shows}
 				onShows={setShows}
 				currency={currency}
-				download={
-					<Button
-						variant="outline"
-						size="sm"
-						className="btn-tactile print:hidden max-md:h-11 max-md:w-full"
-						disabled={table.rows.length === 0}
-						onClick={download}
-					>
-						Download all periods (CSV)
-					</Button>
-				}
+				onDownload={download}
+				downloadDisabled={table.rows.length === 0}
 				link={{
 					slots,
 					onTick: (key) =>

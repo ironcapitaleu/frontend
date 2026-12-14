@@ -9,7 +9,6 @@ import { seriesColor } from "../../../components/company/periodChart";
 import { Button } from "../../../components/ui/button";
 import {
 	Card,
-	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
@@ -83,15 +82,17 @@ function phoneColumns(shows: PhoneShows) {
 /**
  * Card 2.1 of Financials (DESIGN.md §8 "Financials"): the statement as a
  * table whose totals roll up their lines. The toolbar holds the Annual /
- * Quarterly switch, the span chips, and "Expand all". The columns run from
- * the oldest period to the newest, like the charts, and a TTM column comes
- * last when there is one. The table opens scrolled to the newest period. Each row ends in a
- * trend of the latest periods of the view, whose bars light and pin their
- * periods like the headers. The line names stay at the left edge and, from
- * 768 px, the trend at the right while the periods scroll. On a phone a
- * "Figures | Trends" switch picks the periods or the trend, since only one
- * fits beside the line names. A row of amounts carries a tick
- * box that charts it in card 2.2, in the color of its slot. A period header
+ * Quarterly switch, the span chips, "Expand all", and "Download all periods
+ * (CSV)". From 768 px it is one line. On a phone each switch fills a
+ * labelled row, and the two actions sit under the table. The columns run
+ * from the oldest period to the newest, like the charts, and a TTM column
+ * comes last when there is one. The table opens scrolled to the newest
+ * period. Each row ends in a trend of the latest periods of the view, whose
+ * bars light and pin their periods like the headers. The line names stay at
+ * the left edge and, from 768 px, the trend at the right while the periods
+ * scroll. On a phone a "Figures | Trends" switch picks the periods or the
+ * trend, since only one fits beside the line names. A row of amounts carries
+ * a tick box that charts it in card 2.2, in the color of its slot. A period header
  * pins its period for the cards below, and a pinned column carries a
  * `primary` rule. The period that another card lights fills its column, and
  * the row that the cash bridge lights fills its row. When the file holds none
@@ -111,7 +112,8 @@ export function StatementTreeCard({
 	shows,
 	onShows,
 	currency,
-	download,
+	onDownload,
+	downloadDisabled,
 	link,
 }: {
 	number: string;
@@ -130,7 +132,10 @@ export function StatementTreeCard({
 	shows: PhoneShows;
 	onShows: (shows: PhoneShows) => void;
 	currency: string;
-	download: React.ReactNode;
+	/** Saves every period of the statement as a CSV file. */
+	onDownload: () => void;
+	/** True when the statement has no rows to save. */
+	downloadDisabled: boolean;
 	link: TableLink;
 }) {
 	const titleId = React.useId();
@@ -209,35 +214,47 @@ export function StatementTreeCard({
 						{tableCaption(shown, statement, unit)}
 					</CardDescription>
 				)}
-				<CardAction className="max-md:col-span-2 max-md:row-start-3 max-md:justify-self-stretch">
-					{download}
-				</CardAction>
 			</CardHeader>
-			<CardContent className="flex flex-col gap-4">
-				<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-					{periodSwitch}
+			{/* The table sits in the container of the Table primitive, so the grid places that container. */}
+			<CardContent className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_auto] [&>[data-slot=table-container]]:min-w-0 max-md:[&>[data-slot=table-container]]:order-2 md:[&>[data-slot=table-container]]:col-span-2">
+				{/* gap-4 leaves room for the 44 px tap layers of two 28 px rows, 8 px each. */}
+				<div className="flex flex-col gap-4 max-md:order-1 md:col-start-1 md:row-start-1 md:flex-row md:flex-wrap md:items-center md:gap-x-5">
+					<ToolbarRow label="Periods">{periodSwitch}</ToolbarRow>
 					{nodes.length > 0 && (
-						<div className="flex items-center gap-2">
-							<span className="text-sm text-muted-foreground">Show</span>
+						<ToolbarRow label="Span">
 							<SpanChips view={view} value={option.label} onChange={onSpan} />
-						</div>
+						</ToolbarRow>
 					)}
 					{nodes.length > 0 && (
-						<PhoneShowsSwitch value={shows} onChange={onShows} />
+						<ToolbarRow label="Show" className="md:hidden">
+							<PhoneShowsSwitch value={shows} onChange={onShows} />
+						</ToolbarRow>
 					)}
+				</div>
+				{/* The actions come before the table in the DOM, so a desktop keyboard reaches the download without tabbing through every row. A phone moves them under the table with order only. */}
+				<div className="flex items-center justify-between gap-3 max-md:order-3 md:col-start-2 md:row-start-1 md:justify-end">
 					{parents.length > 0 && (
 						<Button
 							variant="outline"
 							size="sm"
-							className="btn-tactile max-md:h-11"
+							className={TOOLBAR_ACTION}
 							onClick={() => setOpen(new Set(allOpen ? [] : parents))}
 						>
 							{allOpen ? "Collapse all" : "Expand all"}
 						</Button>
 					)}
+					<Button
+						variant="outline"
+						size="sm"
+						className={cn(TOOLBAR_ACTION, "print:hidden max-md:ml-auto")}
+						disabled={downloadDisabled}
+						onClick={onDownload}
+					>
+						Download all periods (CSV)
+					</Button>
 				</div>
 				{nodes.length === 0 ? (
-					<p className="text-muted-foreground">
+					<p className="text-muted-foreground max-md:order-2 md:col-span-2">
 						The company file holds none of the lines of this table.
 					</p>
 				) : (
@@ -285,7 +302,7 @@ export function StatementTreeCard({
 					</Table>
 				)}
 				{nodes.length > 0 && (
-					<p className="text-sm text-muted-foreground">
+					<p className="text-sm text-muted-foreground max-md:order-4 md:col-span-2">
 						<span className="max-md:hidden">
 							Tick up to three rows to chart them in 2.2. Pin a period by its
 							header or by its bars. ⌘ or Ctrl adds a period, and Escape clears
@@ -299,7 +316,7 @@ export function StatementTreeCard({
 					</p>
 				)}
 				{hasDerived && (
-					<p className="text-sm text-muted-foreground">
+					<p className="text-sm text-muted-foreground max-md:order-4 md:col-span-2">
 						A dotted underline marks a figure that rests on a derived quarter.
 						That quarter is the fiscal year or the year to date minus the
 						quarters before it.
@@ -358,6 +375,53 @@ function scrollToNewest(container: HTMLElement): number {
 	return container.scrollLeft;
 }
 
+/**
+ * The classes of an action button of the toolbar. From 768 px it is an
+ * outline button beside the switches. On a phone it is a quiet underlined
+ * link under the table, in the text size of the hint below it, with a 44 px
+ * tap target. That link is the outline button without its frame, so it keeps
+ * the text colour of the toolbar.
+ */
+const TOOLBAR_ACTION =
+	"btn-tactile max-md:h-11 max-md:border-transparent max-md:px-0 max-md:hover:bg-transparent max-md:text-sm max-md:underline max-md:underline-offset-4";
+
+/**
+ * One switch of the toolbar. On a phone it is a row of its own: a label at
+ * the left and the switch across the rest, its items sharing the width, so
+ * that three chips or four fill the same row. The items keep their height
+ * from 768 px and take the text size of the line names. An invisible layer
+ * centred on each item makes its tap target 44 px tall. From 768 px the
+ * label hides, since the switches sit on one line and their items name
+ * themselves.
+ */
+function ToolbarRow({
+	label,
+	className,
+	children,
+}: {
+	label: string;
+	className?: string;
+	children: React.ReactNode;
+}) {
+	return (
+		<div
+			className={cn(
+				"flex items-center gap-3 max-md:[&_[data-slot=toggle-group-item]]:relative max-md:[&_[data-slot=toggle-group-item]]:flex-1 max-md:[&_[data-slot=toggle-group-item]]:text-sm max-md:[&_[data-slot=toggle-group-item]]:after:absolute max-md:[&_[data-slot=toggle-group-item]]:after:inset-x-0 max-md:[&_[data-slot=toggle-group-item]]:after:top-1/2 max-md:[&_[data-slot=toggle-group-item]]:after:h-11 max-md:[&_[data-slot=toggle-group-item]]:after:-translate-y-1/2 max-md:[&_[data-slot=toggle-group]]:flex-1",
+				className,
+			)}
+		>
+			{/* The switch carries its own accessible name, so the label is for the eye. */}
+			<span
+				aria-hidden="true"
+				className="w-14 shrink-0 text-xs text-muted-foreground md:hidden"
+			>
+				{label}
+			</span>
+			{children}
+		</div>
+	);
+}
+
 /** The span chips of `view`. One chip is always pressed. */
 function SpanChips({
 	view,
@@ -379,12 +443,7 @@ function SpanChips({
 			}}
 		>
 			{SPAN_OPTIONS[view].map(({ label, name }) => (
-				<ToggleGroupItem
-					key={label}
-					value={label}
-					aria-label={name}
-					className="max-md:h-11"
-				>
+				<ToggleGroupItem key={label} value={label} aria-label={name}>
 					{label}
 				</ToggleGroupItem>
 			))}
@@ -408,18 +467,13 @@ function PhoneShowsSwitch({
 			aria-label="Columns shown"
 			variant="outline"
 			size="sm"
-			className="md:hidden"
 			value={[value]}
 			onValueChange={(next) => {
 				if (next[0] === "figures" || next[0] === "trends") onChange(next[0]);
 			}}
 		>
-			<ToggleGroupItem value="figures" className="h-11">
-				Figures
-			</ToggleGroupItem>
-			<ToggleGroupItem value="trends" className="h-11">
-				Trends
-			</ToggleGroupItem>
+			<ToggleGroupItem value="figures">Figures</ToggleGroupItem>
+			<ToggleGroupItem value="trends">Trends</ToggleGroupItem>
 		</ToggleGroup>
 	);
 }
