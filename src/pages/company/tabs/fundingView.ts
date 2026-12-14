@@ -3,7 +3,12 @@ import type {
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
 import type { CompanyFile } from "../../../lib/company/companyFile";
-import { SIDE_HUES } from "./balanceSideHues";
+import {
+	SIDE_PART_HUES,
+	type PartHue,
+	partHueColor,
+	SIDE_HUES,
+} from "./balanceSideHues";
 import { amountFormat, periodSpan, toChartPeriod } from "./chartSeries";
 
 /** The level of cards 5.2 and 5.3: the whole, or the parts of one side. */
@@ -252,9 +257,9 @@ export function sidesAfterPress(
 const LIGHTEST_SHADE = 45;
 
 /**
- * The fill of a part of a side: the color of the side in `SIDE_HUES`. The
- * parts of an open side step from the full color to a tint, so each side
- * still reads as one arc or one bar.
+ * The fill of a part of the ring of card 5.3: the color of its side in
+ * `SIDE_HUES`. The parts of an open side step from the full color to a tint,
+ * so each side still reads as one arc.
  */
 export function shadeColor({
 	side,
@@ -316,8 +321,9 @@ function sum(
 
 /**
  * Returns the color of each series of card 5.2 at `level`, in the order of
- * the series. The total takes the color of each side. A side takes the
- * shades of its color, as in the ring of card 5.3.
+ * the series. The total takes the color of each side, in the order of
+ * `FUNDING_SIDES`. The parts of a side take `SIDE_PART_HUES`, and a part past
+ * the end of the list takes its last color.
  */
 export function levelColors(level: FundingLevel, count: number): string[] {
 	if (level === "total") {
@@ -325,7 +331,8 @@ export function levelColors(level: FundingLevel, count: number): string[] {
 			shadeColor({ side, shade: 0, shades: 1 }),
 		);
 	}
-	return Array.from({ length: count }, (_, shade) =>
-		shadeColor({ side: level, shade, shades: count }),
+	const hues = SIDE_PART_HUES[level];
+	return Array.from({ length: count }, (_, index) =>
+		partHueColor(hues[Math.min(index, hues.length - 1)] as PartHue),
 	);
 }

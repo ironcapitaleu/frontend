@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import {
+	FUNDING_SIDES,
 	type FundingLevel,
 	type FundingSide,
 	fundingRing,
@@ -71,6 +72,16 @@ describe("fundingView", () => {
 
 		const result = fundingView(fileWithLines(SHEET), "total").series.map(
 			({ opens }) => opens,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold the sides in the order of FUNDING_SIDES when the level is the total", () => {
+		const expectedResult = FUNDING_SIDES;
+
+		const result = fundingView(fileWithLines(SHEET), "total").series.map(
+			({ key }) => key,
 		);
 
 		expect(result).toEqual(expectedResult);
@@ -301,16 +312,36 @@ describe("levelColors", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should step the equity from its full color to a tint when the level is the equity", () => {
-		const expectedResult = [
-			"color-mix(in oklab, var(--chart-2) 100%, var(--card))",
-			"color-mix(in oklab, var(--chart-2) 72.5%, var(--card))",
-			"color-mix(in oklab, var(--chart-2) 45%, var(--card))",
+	it("should give the liabilities plum when the level is the total", () => {
+		const expectedResult = "var(--chart-4)";
+
+		const result = levelColors("total", 2)[
+			FUNDING_SIDES.indexOf("liabilities")
 		];
 
-		const result = levelColors("equity", 3);
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give the current parts plum and the non-current parts ochre when the level is the liabilities", () => {
+		const expectedResult = [
+			"var(--chart-4)",
+			"color-mix(in oklab, var(--chart-4) 65%, var(--card))",
+			"color-mix(in oklab, var(--chart-4) 30%, var(--card))",
+			"var(--chart-3)",
+			"color-mix(in oklab, var(--chart-3) 50%, var(--card))",
+		];
+
+		const result = levelColors("liabilities", 5);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give a part past the list the last color when the level is the equity", () => {
+		const expectedResult = "var(--chart-5)";
+
+		const result = levelColors("equity", 4)[3];
+
+		expect(result).toBe(expectedResult);
 	});
 });
 

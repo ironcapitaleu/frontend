@@ -3,6 +3,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { EMAIL_COLORS } from "./emails/EmailFrame";
+import {
+	type PartHue,
+	SIDE_PART_HUES,
+} from "./pages/company/tabs/balanceSideHues";
 
 /**
  * Guards the color tokens of `src/index.css` in both themes, so a changed
@@ -10,9 +14,10 @@ import { EMAIL_COLORS } from "./emails/EmailFrame";
  * their thresholds follow DESIGN.md §3:
  *
  * - each chart color reaches 3:1 on `background` and on `popover`,
- * - each neighbor pair in the chart order, and each pair of sides that the
- *   balance sheet cards draw side by side, stays at least ΔE 8 apart for
- *   protan and deutan readers, and at least ΔE 15 apart for normal vision,
+ * - each neighbor pair in the chart order, each pair of sides that the
+ *   balance sheet cards draw side by side, and each pair of neighbor parts of
+ *   a side in card 5.2, stays at least ΔE 8 apart for protan and deutan
+ *   readers, and at least ΔE 15 apart for normal vision,
  * - each text ink reaches 4.5:1 on `background` and on `muted`, and each ink
  *   of a table row also on `stripe`, the fill of a striped row, and on
  *   `accent`, the fill of the selected row,
@@ -50,6 +55,10 @@ const BALANCE_SIDE_PAIRS: readonly Pair[] = [
 	["chart-1", "chart-4"],
 	["chart-4", "chart-2"],
 ];
+/** Each pair of neighbor parts of a side in card 5.2, as `[side, index]` of the first. */
+const PART_NEIGHBORS = Object.entries(SIDE_PART_HUES).flatMap(([side, hues]) =>
+	hues.slice(1).map((_, index) => [side, index] as const),
+);
 const NEIGHBORS = [
 	...CHARTS.slice(1).map((chart, index): Pair => [CHARTS[index], chart]),
 	...BALANCE_SIDE_PAIRS,
@@ -166,6 +175,33 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 				const result = deltaE(color(first), color(second));
 
 				expect(result).toBeGreaterThanOrEqual(expectedResult);
+			},
+		);
+
+		/** `part` as the browser mixes it: in OKLab, with the card. */
+		const partColor = ({ hue, share }: PartHue): Linear =>
+			share === 100
+				? color(hue.slice(2))
+				: mixOklab(color(hue.slice(2)), color("card"), share / 100);
+
+		it.each(PART_NEIGHBORS)(
+			"should keep the %s part %i apart from the next one for every reader",
+			(side, index) => {
+				const hues = SIDE_PART_HUES[side as keyof typeof SIDE_PART_HUES];
+				const first = partColor(hues[index] as PartHue);
+				const second = partColor(hues[index + 1] as PartHue);
+				const expectedResult = { normal: true, colorBlind: true };
+
+				const result = {
+					normal: deltaE(first, second) >= 15,
+					colorBlind:
+						Math.min(
+							deltaE(simulate(first, "protan"), simulate(second, "protan")),
+							deltaE(simulate(first, "deutan"), simulate(second, "deutan")),
+						) >= 8,
+				};
+
+				expect(result).toEqual(expectedResult);
 			},
 		);
 
@@ -467,6 +503,29 @@ function simulate([r, g, b]: Linear, kind: "protan" | "deutan"): Linear {
 	const [row1, row2, row3] = MACHADO[kind];
 	const apply = ([x, y, z]: Linear) => x * r + y * g + z * b;
 	return clamp([apply(row1), apply(row2), apply(row3)]);
+}
+
+/** `first` at `share` mixed with `second` in OKLab, as CSS `color-mix(in oklab, …)` does. */
+function mixOklab(first: Linear, second: Linear, share: number): Linear {
+	const a = oklab(first);
+	const b = oklab(second);
+	const [l, m, s] = [0, 1, 2].map(
+		(index) =>
+			share * (a[index] as number) + (1 - share) * (b[index] as number),
+	) as [number, number, number];
+	return linearFromOklab(l, m, s);
+}
+
+/** Converts OKLab to linear sRGB, clamped to the sRGB gamut. */
+function linearFromOklab(lightness: number, a: number, b: number): Linear {
+	const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+	const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+	const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+	return clamp([
+		4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+		-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+		-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+	]);
 }
 
 /** The distance of two colors in OKLab, times 100. */

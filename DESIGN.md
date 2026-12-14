@@ -254,9 +254,10 @@ The chart tokens name series.
 - **Assign in order, never skip.** A chart with three series takes `chart-1`,
   `chart-2`, and `chart-3`. Each pair of neighbors in this order stays apart
   for protan and deutan readers, and each color reaches 3:1 on the page in
-  both themes. A pair that skips a step is not checked. Side by Side (§9)
-  holds its colors in slots and can skip a step
-  ([ADR 0007](./docs/adr/0007-side-by-side-color-slots.md)).
+  both themes. A pair that skips a step is checked only where a rule below
+  names it. Side by Side (§9) holds its colors in slots and can skip a step
+  ([ADR 0007](./docs/adr/0007-side-by-side-color-slots.md)), and so do the
+  balance sheet sides (below).
 - **Color follows the entity.** When the reader adds or removes a series,
   such as a company in a comparison, the others keep their colors. A filter
   never repaints the series that stay.
@@ -265,10 +266,15 @@ The chart tokens name series.
   splits into small multiples
   ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
 - **Balance sheet sides keep one color.** The assets take `chart-1`, the
-  liabilities `chart-4`, and the equity `chart-2` in cards 2.3, 5.2 and
-  5.3, and the parts of a side take shades of it
-  ([ADR 0033](./docs/adr/0033-balance-sheet-side-colors.md)). The CI check
-  measures the pairs these cards draw side by side.
+  liabilities `chart-4`, and the equity `chart-2` in cards 1.4, 2.3, 5.2
+  and 5.3 ([ADR 0033](./docs/adr/0033-balance-sheet-side-colors.md)). The
+  CI check measures the pairs these cards draw side by side. In card 2.3
+  and the ring of card 5.3, the parts of an open side take shades of its
+  color. In the bars of card 5.2, the parts of a side start in its color
+  and never take the color of another side. The three current liabilities
+  take plum at 100%, 65% and 30%, the two non-current liabilities ochre at
+  100% and 50%, and the equity teal, a teal tint and olive. The CI check
+  measures each pair of neighbor parts.
 - **Emphasis is not a series.** To stress one bar of a single series, such as
   the latest year, draw it in `primary` and the rest in `chart-1`.
 - **Text keeps the text inks.** Labels, values, and legends use `foreground`
@@ -1625,7 +1631,7 @@ that year and its end. The ring reaches only the five years of the switch. Card
 the parts of the liabilities can stand next to the equity, and both sides
 can be open at once. "Total" closes both. The whole in the hole stays the
 liabilities and the equity. The liabilities keep `chart-4` and the equity
-`chart-2`, in card 5.2 too. The parts of an open side step from the full color to a tint
+`chart-2`, in card 5.2 at the total too. The parts of an open side step from the full color to a tint
 of 45% color and 55% card, so each side still reads as one arc, and each
 part stays opaque. Each share in the legend is of
 the whole in the hole, a negative part included, so a part keeps its share
