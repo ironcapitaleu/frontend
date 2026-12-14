@@ -1,11 +1,19 @@
 import * as React from "react";
-import { Cell, Pie, PieChart } from "recharts";
+import {
+	Cell,
+	Pie,
+	PieChart,
+	type PieSectorShapeProps,
+	Sector,
+} from "recharts";
 
 import { ChartContainer, FADE_TRANSITION } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
 
-/** The opacity of the other slices while the pointer is on one slice. */
-const FADED = 0.4;
+/** The opacity of the other slices while one part is read. */
+const FADED = 0.3;
+/** How far the read slice moves out of the ring, in pixels. */
+const POP_OUT = 6;
 /** The gap between two slices, in degrees. */
 const SLICE_GAP = 1;
 
@@ -43,8 +51,13 @@ export interface PartsDonutProps
  * the whole in the hole and a legend of every part and its value. A part
  * above zero draws a slice. A part at or below zero, or a missing part, draws
  * no slice, and its legend swatch is hollow, so the legend still lists its
- * value. The pointer on a slice fades the others. A part that `opens` is a
- * button in the legend, and a click on its slice does the same.
+ * value, and each drawn part its share of the ring.
+ *
+ * A part is read when the pointer rests on its slice or its legend row: the
+ * slice moves 6 px out of the ring, the others fade, and the hole names the
+ * part, its value and its share. A part that `opens` is a button in the
+ * legend, and a click on its slice does the same. On a touch screen the
+ * first tap reads a part and a second tap on it opens it.
  */
 export function PartsDonut({
 	parts,
@@ -59,7 +72,18 @@ export function PartsDonut({
 	const slices = parts
 		.map((part, index) => ({ ...part, index }))
 		.filter(({ value }) => value !== null && value > 0);
-	const open = (index: number) => {
+	const whole = slices.reduce((sum, { value }) => sum + (value ?? 0), 0);
+	const share = (value: number | null) =>
+		value === null || value <= 0 || whole === 0
+			? null
+			: `${((value / whole) * 100).toFixed(1)}%`;
+	const read = hovered === null ? null : (parts[hovered] ?? null);
+	const open = (index: number, event: React.MouseEvent) => {
+		// A first tap reads the part, so a touch reader sees it before it opens.
+		if (isTouch(event) && hovered !== index) {
+			setHovered(index);
+			return;
+		}
 		if (parts[index]?.opens) onPartClick?.(index);
 	};
 	return (
@@ -75,14 +99,23 @@ export function PartsDonut({
 							data={slices}
 							dataKey="value"
 							nameKey="name"
-							innerRadius="58%"
-							outerRadius="100%"
+							innerRadius="54%"
+							outerRadius="94%"
 							startAngle={90}
 							endAngle={-270}
 							paddingAngle={slices.length > 1 ? SLICE_GAP : 0}
 							stroke="none"
 							isAnimationActive={false}
 							onMouseLeave={() => setHovered(null)}
+							shape={(sector: PieSectorShapeProps) => (
+								<Sector
+									{...sector}
+									outerRadius={
+										sector.outerRadius +
+										(slices[sector.index]?.index === hovered ? POP_OUT : 0)
+									}
+								/>
+							)}
 						>
 							{slices.map((slice) => (
 								<Cell
@@ -97,14 +130,31 @@ export function PartsDonut({
 										slice.opens && onPartClick && "cursor-pointer",
 									)}
 									onMouseEnter={() => setHovered(slice.index)}
-									onClick={() => open(slice.index)}
+									onClick={(event: React.MouseEvent) =>
+										open(slice.index, event)
+									}
 								/>
 							))}
 						</Pie>
 					</PieChart>
 				</ChartContainer>
-				<p className="pointer-events-none absolute inset-0 flex items-center justify-center font-monospace text-lg">
-					{total}
+				<p
+					aria-live="polite"
+					className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 px-14 text-center"
+				>
+					{read === null ? (
+						<span className="font-monospace text-lg">{total}</span>
+					) : (
+						<>
+							<span className="text-xs text-muted-foreground">{read.name}</span>
+							<span className="font-monospace text-lg">
+								{read.value === null ? "—" : format(read.value)}
+							</span>
+							<span className="font-monospace text-xs text-muted-foreground">
+								{share(read.value) ?? ""}
+							</span>
+						</>
+					)}
 				</p>
 			</div>
 			<ul className="grid min-w-48 flex-1 gap-1 text-sm">
@@ -113,9 +163,12 @@ export function PartsDonut({
 						<LegendEntry
 							part={part}
 							format={format}
+							share={share(part.value)}
 							faded={hovered !== null && hovered !== index}
 							onClick={
-								part.opens && onPartClick ? () => open(index) : undefined
+								part.opens && onPartClick
+									? (event) => open(index, event)
+									: undefined
 							}
 							onHover={(on) => setHovered(on ? index : null)}
 						/>
@@ -126,18 +179,20 @@ export function PartsDonut({
 	);
 }
 
-/** One row of the legend: the swatch, the name and the value. A part that opens is a button. */
+/** One row of the legend: the swatch, the name, the value and the share. A part that opens is a button. */
 function LegendEntry({
 	part,
 	format,
+	share,
 	faded,
 	onClick,
 	onHover,
 }: {
 	part: DonutPart;
 	format: (value: number) => string;
+	share: string | null;
 	faded: boolean;
-	onClick: (() => void) | undefined;
+	onClick: ((event: React.MouseEvent) => void) | undefined;
 	onHover: (on: boolean) => void;
 }) {
 	const drawn = part.value !== null && part.value > 0;
@@ -159,6 +214,9 @@ function LegendEntry({
 				)}
 			>
 				{part.value === null ? "—" : format(part.value)}
+			</span>
+			<span className="w-12 text-right font-monospace text-muted-foreground">
+				{share ?? ""}
 			</span>
 			{onClick && (
 				<span aria-hidden="true" className="text-muted-foreground">
@@ -199,4 +257,10 @@ function LegendEntry({
 			{content}
 		</button>
 	);
+}
+
+/** Whether a click came from a finger, so it reads a part before it opens it. */
+function isTouch(event: React.MouseEvent): boolean {
+	const native = event.nativeEvent;
+	return "pointerType" in native && native.pointerType === "touch";
 }
