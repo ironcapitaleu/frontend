@@ -31,7 +31,7 @@ export function FiscalYearSwitch({
 				<ToggleGroupItem
 					key={index}
 					value={String(index)}
-					className="btn-tactile px-2 font-monospace"
+					className="btn-tactile font-monospace"
 				>
 					{label}
 				</ToggleGroupItem>

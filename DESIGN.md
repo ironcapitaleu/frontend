@@ -1515,7 +1515,7 @@ holds the ladder and why it sits before Filings.
 A fiscal year switch opens the tab, across both columns. It offers the
 latest five fiscal years in `font-monospace`, oldest first, and opens on the
 latest. A press on a year moves the strip and card 5.1 to that year. The
-buttons keep a narrow padding, so all five fit one row on a 390 px phone.
+switch does not wrap, and all five years fit one row on a 390 px phone.
 
 A strip of six ratios at the chosen fiscal year follows the switch, above the
 cards and across both columns. It has no card number, because it is not a

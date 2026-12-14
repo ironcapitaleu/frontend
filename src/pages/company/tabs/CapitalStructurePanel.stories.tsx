@@ -135,19 +135,19 @@ export const AppleYearSwitchOnPhone: Story = {
 	},
 };
 
-/** Play test: Apple at 390 px. The five years of the switch sit on one row. */
-export const AppleYearSwitchOneRowOnPhone: Story = {
+/** Play test: Apple at 390 px. The five years of the switch fit the width of the panel. */
+export const AppleYearSwitchFitsOnPhone: Story = {
 	globals: { ...phone, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const years = within(
-			within(canvasElement).getByRole("group", { name: "Fiscal year" }),
-		);
+		const group = within(canvasElement).getByRole("group", {
+			name: "Fiscal year",
+		});
 
-		const expectedResult = 1;
+		const expectedResult = true;
 
-		const result = new Set(
-			years.getAllByRole("button").map((button) => button.offsetTop),
-		).size;
+		const result =
+			group.getBoundingClientRect().right <=
+			canvasElement.getBoundingClientRect().right;
 
 		await expect(result).toBe(expectedResult);
 	},

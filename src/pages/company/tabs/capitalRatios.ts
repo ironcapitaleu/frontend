@@ -24,8 +24,9 @@ export interface RatioTile {
 const HISTORY_YEARS = 8;
 
 /**
- * Returns the six ratios of Capital structure at the fiscal year at `index`
- * into the annual periods, the latest when left out: debt
+ * Returns the six ratios of Capital structure for one fiscal year. `index`
+ * points into the annual periods and is the latest year when left out. The
+ * ratios are debt
  * to equity, liabilities to assets, net debt, interest coverage, the current
  * ratio, and debt over free cash flow. Debt is the long-term debt with its
  * current maturities. Each tile notes its change on the fiscal year before,
