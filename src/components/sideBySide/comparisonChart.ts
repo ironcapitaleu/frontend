@@ -334,3 +334,45 @@ export function comparisonTable(
 	);
 	return { periods, series };
 }
+
+/**
+ * An element of the plot under a click: the class of its hit line, if any,
+ * and its distance from the click.
+ */
+export interface HitCandidate {
+	/** The class of the hit line that holds the element, such as `hit-line-2`, or `null`. */
+	readonly className: string | null;
+	/** The distance from the click to the line, in px. */
+	readonly distance: number;
+}
+
+/**
+ * Returns the index of the nearest line among the candidates that name a
+ * hit line, such as 2 for `hit-line-2`, or `null` when none does.
+ */
+export function nearestHitLine(
+	candidates: readonly HitCandidate[],
+): number | null {
+	let nearest: number | null = null;
+	let nearestDistance = Number.POSITIVE_INFINITY;
+	for (const { className, distance } of candidates) {
+		const match = className?.match(/(?:^|\s)hit-line-(\d+)(?:\s|$)/);
+		if (match && distance < nearestDistance) {
+			nearest = Number(match[1]);
+			nearestDistance = distance;
+		}
+	}
+	return nearest;
+}
+
+/** Returns the distance from (`x`, `y`) to the nearest of `points`, or infinity when there are none. */
+export function shortestDistance(
+	points: readonly { readonly x: number; readonly y: number }[],
+	x: number,
+	y: number,
+): number {
+	return points.reduce(
+		(nearest, point) => Math.min(nearest, Math.hypot(point.x - x, point.y - y)),
+		Number.POSITIVE_INFINITY,
+	);
+}

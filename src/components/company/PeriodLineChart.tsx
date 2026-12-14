@@ -132,8 +132,8 @@ export interface PeriodLineChartProps
  * the same tooltip between periods. A chart with no value draws no plot and
  * says so. A chart of two or more lines draws a `SeriesLegend` whose entries
  * focus a line. The other lines, their markers, and their swatches fade, and a
- * focused line draws above them. The mouse within 12 px of a line previews it
- * (DESIGN.md §3 "Focus"). With `bounds`, the axis spans the values within
+ * focused line draws above them. The mouse within 12 px of a line previews it,
+ * and a click there toggles its focus (DESIGN.md §3 "Focus"). With `bounds`, the axis spans the values within
  * them. A value past a bound draws on the bound with a triangle that points
  * past it, and the legend names the bound. The tooltip, the end label, and
  * the "Data" table keep the value. `ChartCard` holds it and its focus, and
@@ -212,9 +212,9 @@ export function PeriodLineChart({
 			color: colorOf(index),
 			faded: focus.isFaded(row.key),
 		}));
-	const previewNearest = (event: React.PointerEvent<HTMLDivElement>) => {
+	const nearestKey = (event: React.MouseEvent<HTMLDivElement>) => {
 		const surface = event.currentTarget.querySelector(".recharts-surface");
-		if (!surface || !places.current || !previewsOnHover()) return;
+		if (!surface || !places.current) return null;
 		const origin = surface.getBoundingClientRect();
 		const { xs, yOf } = places.current;
 		const nearest = nearestLine({
@@ -229,7 +229,7 @@ export function PeriodLineChart({
 			),
 			within: HOVER_REACH,
 		});
-		focus.setPreview(nearest === null ? null : series[nearest].key);
+		return nearest === null ? null : series[nearest].key;
 	};
 
 	if (values.length === 0) {
@@ -293,13 +293,22 @@ export function PeriodLineChart({
 				)}
 			</SeriesLegend>
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: the plot inside is the focusable element. The keyboard path is the Recharts accessibility layer. */}
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: a click on a line does what a click on its legend entry does, and the legend entries take the keyboard. */}
 			<div
 				// A click with the mouse keeps the focus off the plot, so it draws no focus ring.
 				onMouseDown={(event) => event.preventDefault()}
 				onPointerMove={(event) => {
-					if (series.length > 1 && event.pointerType === "mouse") {
-						previewNearest(event);
+					if (
+						series.length > 1 &&
+						event.pointerType === "mouse" &&
+						previewsOnHover()
+					) {
+						focus.setPreview(nearestKey(event));
 					}
+				}}
+				onClick={(event) => {
+					const key = series.length > 1 ? nearestKey(event) : null;
+					if (key !== null) focus.toggle(key);
 				}}
 				onPointerLeave={() => focus.setPreview(null)}
 			>
