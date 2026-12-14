@@ -1173,8 +1173,18 @@ stand in parentheses
 ([ADR 0024](./docs/adr/0024-statement-tables-in-report-style.md)).
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
-after the word "Show" (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters
-in the quarterly view), and "Expand all". Each chip reads its label and
+(3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters in the quarterly view),
+"Expand all", and "Download all periods (CSV)". From 768 px it is one line:
+the switches at the left and the two actions at the right, as outline
+buttons. The switches carry no label there, since their items name
+themselves. On a phone each switch fills a row of its own, beside a small
+label: "Periods", "Span", and "Show" for the "Figures | Trends" switch. The
+items of a row share its width, so three chips fill the same row as four,
+and a change of view moves no control. The items keep the height they have
+from 768 px and take the text size of the line names, so the switches stay in
+scale with the title and the table. An invisible layer centred on each item makes its tap
+target 44 px tall. The two actions sit on one line under the table, as
+underlined links in the text size of the hint. Each chip reads its label and
 its full name to a screen reader, such as "3Y, 12 quarters". A desktop opens with 5Y or 2Y, and
 a phone with the shortest span. The columns run from the oldest period on the left to the
 newest on the right, like the charts, and the table opens scrolled to the newest period. In the
@@ -1195,15 +1205,20 @@ are zebra-striped in `stripe`. Each row ends in a trend: one `chart-1` bar per
 period of the latest 13 fiscal years or 12 quarters, oldest first. While a period is lit, by a bar, a header, a cell, or card 2.2, the other bars of every trend fade, and the column of the period fills. The bar of a period that the table shows acts like its header: the pointer lights the period, a click pins it, and ⌘, Ctrl, or touch adds it. A bar outside the span takes no click, and the pointer on it lights no period, since the period has no column there. A pinned bar of the span turns `primary`. A screen reader and the keyboard skip the trend, since the cells hold the figures and the headers pin the same periods. A
 cell that rests on a derived quarter takes a dotted underline, and a line
 under the table says why. The first column stays in place while the periods
-scroll sideways. From 768 px the trend column stays in place at the right
+scroll sideways. On a phone in Figures it ends where the first period in
+full view starts, and its long names wrap. On a narrow phone, where no period
+fits beside it, it narrows so that the newest period fits. So no figure loses
+its first digits under the names, and no sliver of an older period shows
+beside them. From
+768 px the trend column stays in place at the right
 edge too. On a phone the periods and the trend do not both fit beside the line
-names, so a "Figures | Trends" switch in the toolbar picks one of them. It
+names, so the "Figures | Trends" switch of the toolbar picks one of them. It
 opens on Figures, holds across the three statements, and from 768 px it hides.
 On a phone the trend is 96 px wide, so that it fits beside the line names.
 In Trends a screen reader hears each shown period and its figure in the trend
 cell, since the period columns hide and the trend is a picture.
 
-"Download all periods (CSV)" in the header of the card saves the statement in the chosen
+"Download all periods (CSV)" saves the statement in the chosen
 period view, every period, newest first, one row per line in the order of
 `ROWS` in `src/pages/company/tabs/statementTable.ts`. A `Unit` column names
 the currency, the currency per share, or `percent`. Each amount is the full

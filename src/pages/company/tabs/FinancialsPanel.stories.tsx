@@ -18,11 +18,19 @@ const microsoft = parseCompanyFile(goldCompanyFiles.MSFT);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 
-/** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
+/**
+ * The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px,
+ * plus a narrow phone at 360 px.
+ */
 const VIEWPORTS = {
 	phone: {
 		name: "Phone",
 		styles: { width: "390px", height: "844px" },
+		type: "mobile",
+	},
+	narrowPhone: {
+		name: "Narrow phone",
+		styles: { width: "360px", height: "780px" },
 		type: "mobile",
 	},
 	desktop: {
@@ -566,6 +574,92 @@ export const NewestPeriodInViewOnPhone: Story = {
 	},
 };
 /**
+ * Waits for the table of the income statement card to scroll, then tells
+ * whether its last period column sits in full between the line names and
+ * the right edge, and whether each period column is either in full view or
+ * in full under the names, with no sliver beside them.
+ */
+async function lastPeriodInView(canvasElement: HTMLElement) {
+	const table = statementTableOf(canvasElement);
+	const container = table.parentElement as HTMLElement;
+	const names = table.querySelector("thead th") as HTMLElement;
+	return waitFor(() => {
+		if (container.scrollLeft === 0) throw new Error("No scroll yet");
+		const box = lastPeriodHead(table).getBoundingClientRect();
+		const edge = names.getBoundingClientRect().right;
+		const periods = [...table.querySelectorAll("thead th")]
+			.slice(1)
+			.map((cell) => cell.getBoundingClientRect())
+			.filter((cell) => cell.width > 0);
+		return {
+			leftOfEdge: box.right <= container.getBoundingClientRect().right + 1,
+			rightOfNames: box.left >= edge - 1,
+			noSliver: periods.every(
+				(cell) => cell.right <= edge + 1 || cell.left >= edge - 1,
+			),
+		};
+	});
+}
+/**
+ * Play test: Apple's annual income statement at 390 px. The last column,
+ * TTM, shows in full beside the line names, so no figure loses its first
+ * digits under them.
+ */
+export const LastPeriodBesideNamesOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			leftOfEdge: true,
+			rightOfNames: true,
+			noSliver: true,
+		};
+
+		const result = await lastPeriodInView(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+/**
+ * Play test: Apple's annual income statement at 360 px. The last column
+ * shows in full beside the line names on a narrow phone too.
+ */
+export const LastPeriodBesideNamesOnNarrowPhone: Story = {
+	globals: {
+		viewport: { value: "narrowPhone", isRotated: false },
+		theme: "light",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			leftOfEdge: true,
+			rightOfNames: true,
+			noSliver: true,
+		};
+
+		const result = await lastPeriodInView(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+/**
+ * Play test: Apple's quarterly income statement at 390 px. The newest
+ * quarter shows in full beside the line names.
+ */
+export const LastQuarterBesideNamesOnPhone: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			leftOfEdge: true,
+			rightOfNames: true,
+			noSliver: true,
+		};
+
+		const result = await lastPeriodInView(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+/**
  * The header of the last period column of `table`. It reads the DOM, since a
  * role query skips the trend header that a phone hides in Figures.
  */
@@ -692,6 +786,159 @@ function incomeShowsSwitch(canvasElement: HTMLElement) {
 	// A query by role skips the switch while it hides, so this reads its label.
 	return region.querySelector('[aria-label="Columns shown"]') as HTMLElement;
 }
+
+/** The box of the switch of the income statement card named `name`. */
+function incomeSwitchBox(canvasElement: HTMLElement, name: string): DOMRect {
+	const region = incomeShowsSwitch(canvasElement).closest(
+		'[role="region"]',
+	) as HTMLElement;
+	return (
+		region.querySelector(`[aria-label="${name}"]`) as HTMLElement
+	).getBoundingClientRect();
+}
+
+/**
+ * Play test: Apple's quarterly income statement at 390 px. Each switch of
+ * the toolbar fills a row of its own, so the three span chips of the
+ * quarterly view take the same width as the four of the annual view, and
+ * the switch below them stays in place.
+ */
+export const ToolbarRowsOnPhone: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const boxes = ["Period", "Periods shown", "Columns shown"].map((name) =>
+			incomeSwitchBox(canvasElement, name),
+		);
+
+		const expectedResult = { sameEdges: true, ownRows: true };
+
+		const result = {
+			sameEdges: boxes.every(
+				(box) =>
+					Math.abs(box.left - boxes[0].left) < 1 &&
+					Math.abs(box.right - boxes[0].right) < 1,
+			),
+			ownRows: boxes.every(
+				(box, index) => index === 0 || box.top >= boxes[index - 1].bottom,
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Tells whether a tap 20 px above and 20 px below the centre of `item` lands
+ * on it. Both points lie outside a 28 px item and inside a 44 px tap layer.
+ */
+function hitsAboveAndBelow(item: HTMLElement): boolean {
+	item.scrollIntoView({ block: "center" });
+	const box = item.getBoundingClientRect();
+	const x = box.left + box.width / 2;
+	const y = box.top + box.height / 2;
+	return [y - 20, y + 20].every((pointY) =>
+		item.contains(document.elementFromPoint(x, pointY)),
+	);
+}
+/**
+ * Play test: Apple's income statement at 390 px. The switch items keep the
+ * height they have on a desktop and the text size of the line names, and
+ * an invisible layer makes each tap target at least 44 px tall. "Expand all"
+ * and "Download all periods (CSV)" are at least 44 px tall too.
+ */
+export const ToolbarInScaleOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const region = incomeShowsSwitch(canvasElement).closest(
+			'[role="region"]',
+		) as HTMLElement;
+		const items = [
+			...region.querySelectorAll<HTMLElement>("[data-slot=toggle-group-item]"),
+		];
+		const table = incomeTable(canvasElement);
+		const actions = [
+			table.getByRole("button", { name: "Expand all" }),
+			table.getByRole("button", { name: "Download all periods (CSV)" }),
+		];
+		const lineName = getComputedStyle(
+			table.getByText("Total revenue"),
+		).fontSize;
+
+		const expectedResult = {
+			found: true,
+			compact: true,
+			inScale: true,
+			tappable: true,
+		};
+
+		const result = {
+			found: items.length > 0,
+			compact: items.every((item) => item.getBoundingClientRect().height < 40),
+			inScale: items.every(
+				(item) => getComputedStyle(item).fontSize === lineName,
+			),
+			tappable:
+				items.every(hitsAboveAndBelow) &&
+				actions.every((action) => action.getBoundingClientRect().height >= 44),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 390 px. "Expand all" and "Download
+ * all periods (CSV)" sit on one line under the table.
+ */
+export const ToolbarActionsUnderTableOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = incomeTable(canvasElement);
+		const table = card.getByRole("table").getBoundingClientRect();
+		const expand = card
+			.getByRole("button", { name: "Expand all" })
+			.getBoundingClientRect();
+		const csv = card
+			.getByRole("button", { name: "Download all periods (CSV)" })
+			.getBoundingClientRect();
+
+		const expectedResult = { underTable: true, oneLine: true };
+
+		const result = {
+			underTable: expand.top >= table.bottom,
+			oneLine: Math.abs(expand.top - csv.top) < 1,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px. The period switch, the span
+ * chips, "Expand all", and "Download all periods (CSV)" share one line above
+ * the table.
+ */
+export const ToolbarOneLineOnDesktop: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = incomeTable(canvasElement);
+		const centers = [
+			incomeSwitchBox(canvasElement, "Period"),
+			incomeSwitchBox(canvasElement, "Periods shown"),
+			card.getByRole("button", { name: "Expand all" }).getBoundingClientRect(),
+			card
+				.getByRole("button", { name: "Download all periods (CSV)" })
+				.getBoundingClientRect(),
+		].map((box) => box.top + box.height / 2);
+
+		const expectedResult = true;
+
+		const result = centers.every((center) => Math.abs(center - centers[0]) < 2);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
 
 /**
  * Play test: Apple's income statement at 390 px. A phone opens on the
