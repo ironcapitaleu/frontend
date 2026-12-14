@@ -724,6 +724,45 @@ export const LastPeriodBesideNamesAfterLateWideningOnPhone: Story = {
 	},
 };
 /**
+ * Play test: Apple's annual income statement at 390 px. The reader scrolls
+ * left, the newest period column widens past what the line names can give up,
+ * and the reader scrolls back to the place the table first showed. That place
+ * is no longer the end, so a further widening leaves the table where the
+ * reader put it.
+ */
+export const ReaderPlaceKeptAfterWideningOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await lastPeriodInView(canvasElement);
+		const table = statementTableOf(canvasElement);
+		const container = table.parentElement as HTMLElement;
+		const first = container.scrollLeft;
+		await scrollAndSettle(container, first - 40);
+		lastPeriodHead(table).style.paddingRight = "200px";
+		await nextFrames(3);
+		await scrollAndSettle(container, first);
+		const head = table.querySelector("thead tr:last-child th:nth-child(2)");
+		(head as HTMLElement).style.paddingRight = "32px";
+		await nextFrames(3);
+		const expectedResult = first;
+
+		const result = container.scrollLeft;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+/** Scrolls `container` to `left` and waits until the browser has reported it. */
+async function scrollAndSettle(container: HTMLElement, left: number) {
+	container.scrollLeft = left;
+	await nextFrames(3);
+}
+/** Waits for `count` animation frames. */
+async function nextFrames(count: number) {
+	for (let frame = 0; frame < count; frame++) {
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+	}
+}
+/**
  * Widens the newest period column of the income statement in the commit that
  * first draws it. A parent runs its layout effect after the card has run its
  * own, so the card has already scrolled to the newest period.
