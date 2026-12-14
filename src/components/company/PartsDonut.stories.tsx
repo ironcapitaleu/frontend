@@ -53,6 +53,22 @@ const meta: Meta<typeof PartsDonut> = {
 export default meta;
 type Story = StoryObj<typeof PartsDonut>;
 
+/** The parts of equity, which the "Equity" entry of the sides opens. */
+const EQUITY_PARTS = [
+	{
+		key: "paidIn",
+		name: "Paid-in capital and other",
+		value: 104.8e9,
+		color: "var(--chart-1)",
+	},
+	{
+		key: "retained",
+		name: "Retained earnings",
+		value: 13.7e9,
+		color: "var(--chart-2)",
+	},
+];
+
 /** Play test: a click on the "Equity" entry of the legend calls `onPartClick` with its index. */
 export const Sides: Story = {
 	play: async ({ args, canvasElement }) => {
@@ -82,10 +98,10 @@ export const ReadsThePart: Story = {
 	},
 };
 
-/** Replays the events of a real tap: `pointerdown`, the `mouseenter` and `focus` that a browser adds, then `click`. */
+/** Replays the events of a real tap: `pointerdown`, the `mouseover` and `focus` that a browser adds, then `click`. */
 function tap(target: HTMLElement | Element) {
 	fireEvent.pointerDown(target, { pointerType: "touch" });
-	fireEvent.mouseEnter(target);
+	fireEvent.mouseOver(target);
 	if (target instanceof HTMLElement) target.focus();
 	fireEvent.click(target, { detail: 1 });
 }
@@ -200,6 +216,35 @@ export const SecondTapOnSliceOpens: Story = {
 	},
 };
 
+/** Play test: a tap on the legend row of a part that does not open reads the part. */
+export const TapReadsARowThatDoesNotOpen: Story = {
+	args: { total: "$118.5B", parts: EQUITY_PARTS },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Retained earnings$13.7B11.6%";
+
+		tap(within(canvasElement).getByText("Retained earnings"));
+		const result = hole(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the `mouseenter` of a touch on a slice leaves the whole in the hole. */
+export const TouchHoverKeepsTheHole: Story = {
+	play: async ({ canvasElement }) => {
+		const slice = canvasElement.querySelector('[data-part="equity"]');
+		if (!slice) throw new Error("The ring draws no slice of equity");
+
+		const expectedResult = "$404.5B";
+
+		fireEvent.pointerOver(slice, { pointerType: "touch" });
+		fireEvent.mouseOver(slice);
+		const result = hole(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: the pointer on the slice of equity names the part in the hole. */
 export const ReadsTheSlice: Story = {
 	play: async ({ canvasElement }) => {
@@ -258,22 +303,6 @@ export const ReadSliceMovesOut: Story = {
 		await expect(result).toBe(expectedResult);
 	},
 };
-
-/** The parts of equity, which the "Equity" entry of the sides opens. */
-const EQUITY_PARTS = [
-	{
-		key: "paidIn",
-		name: "Paid-in capital and other",
-		value: 104.8e9,
-		color: "var(--chart-1)",
-	},
-	{
-		key: "retained",
-		name: "Retained earnings",
-		value: 13.7e9,
-		color: "var(--chart-2)",
-	},
-];
 
 /** The sides, which open the parts of equity when the reader opens "Equity". A "Total" button goes back. */
 function SidesThatOpen(args: React.ComponentProps<typeof PartsDonut>) {

@@ -96,8 +96,8 @@ export function PartsDonut({
 		setHovered(null);
 	}
 	const read = hovered === null ? null : (parts[hovered] ?? null);
-	// A touch pointer reads only through `open`. A hover that changes the hole
-	// on a tap can make Safari drop the `click`.
+	// A touch pointer reads through a tap or focus, not a hover. A hover that
+	// changes the hole on a tap can make Safari drop the `click`.
 	const hover = (index: number) => {
 		if (pointer.current !== "touch") setHovered(index);
 	};
@@ -213,6 +213,7 @@ export function PartsDonut({
 									? (event) => open(index, event)
 									: undefined
 							}
+							onTap={(event) => open(index, event)}
 							onHover={(on) => (on ? hover(index) : leave())}
 							onFocus={() => setHovered(index)}
 						/>
@@ -230,6 +231,7 @@ function LegendEntry({
 	share,
 	faded,
 	onClick,
+	onTap,
 	onHover,
 	onFocus,
 }: {
@@ -238,6 +240,8 @@ function LegendEntry({
 	share: string | null;
 	faded: boolean;
 	onClick: ((event: React.MouseEvent) => void) | undefined;
+	/** Called on a click on a row that does not open, so a tap reads its part. */
+	onTap: (event: React.MouseEvent) => void;
 	onHover: (on: boolean) => void;
 	/** Called when the button takes focus. Focus reads the part whatever the pointer. */
 	onFocus: () => void;
@@ -279,10 +283,12 @@ function LegendEntry({
 	const fade = { opacity: faded ? FADED_PART_OPACITY : 1 };
 	if (!onClick) {
 		return (
-			// biome-ignore lint/a11y/noStaticElementInteractions: the hover only fades the other slices. It adds nothing that the row does not show.
+			// biome-ignore lint/a11y/noStaticElementInteractions: the hover and the tap only read the part in the hole. They add nothing that the row does not show.
+			// biome-ignore lint/a11y/useKeyWithClickEvents: the row opens nothing, so a key has nothing to do.
 			<div
 				className={row}
 				style={fade}
+				onClick={onTap}
 				onMouseEnter={() => onHover(true)}
 				onMouseLeave={() => onHover(false)}
 			>
