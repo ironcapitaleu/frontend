@@ -1864,6 +1864,32 @@ function pinnedHeaders(root: HTMLElement): string[] {
 }
 
 /**
+ * Play test: Apple's cash flow at 1280 px. The pointer on the depreciation
+ * step of the cash bridge lights no row of card 2.1, since the table keeps
+ * that row closed under operating cash flow.
+ */
+export const CashBridgeLightsOnlyAShownRow: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		const bridge = within(
+			canvas.getByRole("table", { name: "2.3 Cash Bridge" }),
+		);
+		await userEvent.hover(
+			bridge.getByRole("rowheader", { name: /^Depreciation/ }),
+		);
+		const table = canvas.getByRole("region", { name: /^2\.1 / });
+
+		const expectedResult = 0;
+
+		const result = table.querySelectorAll("tr.bg-accent").length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's cash flow at 1280 px. A click on the FY2025 header pins
  * it, and card 2.3 draws its bridge. ⌘ or Ctrl adds FY2024, card 2.2
  * states the change and the sum, and the bridge stays on FY2025, the newest
