@@ -1470,6 +1470,30 @@ holds the ladder and why it sits before Filings.
 | 5.5 Interest Expense | Bars, one series, one bar per fiscal year | `lines.InterestExpense` |
 | 5.6 Free Cash Flow Over Interest Expense | Bars, one series, a multiple per fiscal year | `metrics.free_cash_flow` over `lines.InterestExpense` |
 
+A strip of six ratios at the latest fiscal year opens the tab, above the
+cards and across both columns. It has no card number, because it is not a
+card. A 2 px `foreground` rule tops it. Each tile gives the label, the value
+in `font-monospace`, small bars of up to eight fiscal years with the latest
+bar full and the others at 40%, and a note. On a desktop the six tiles fill
+one row. On a phone they fill two columns.
+
+| Ratio | Value | Gold field |
+| ----- | ----- | ---------- |
+| Debt to equity | Debt over equity, such as `0.70×` | `lines.LongTermDebtIncludingCurrentMaturities` over `lines.Equity` |
+| Liabilities to assets | A percent, such as `72.3%` | `lines.Liabilities` over `lines.Assets` |
+| Net debt | Debt less cash and short-term investments. Below zero it reads `Net cash $2.1B` | The debt, `lines.CashAndEquivalents`, `lines.ShortTermInvestments` |
+| Interest coverage | Operating income over interest expense, such as `50.9×`. A loss gives a negative multiple | `lines.OperatingIncome` over `lines.InterestExpense` |
+| Current ratio | Two decimals, such as `1.02` | `lines.CurrentAssets` over `lines.CurrentLiabilities` |
+| Debt over free cash flow | Years, such as `0.57 yrs` | The debt over `metrics.free_cash_flow` |
+
+The note gives the change on the fiscal year before, such as `▼ 0.53× on
+FY2025`, in `chart-1` blue for a rise and for a fall alike, because a rise is
+good for one ratio and bad for another. A percent changes in points. Net
+debt keeps the arrow of the debt, so a fall in net cash reads `▲`. A ratio
+whose bottom is zero or below, or whose input is missing, reads a dimmed `—`,
+and its muted note says why, such as "No interest expense in the file" or
+"Free cash flow is −$3.0B".
+
 Card 5.1 shows the debt due in each of the five years after the latest fiscal
 year end, and the debt due later. Its values are instants at that fiscal year
 end, so the caption names the fiscal year and its end date. The buckets run
