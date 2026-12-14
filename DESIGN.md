@@ -719,7 +719,7 @@ sheet speaks about one company as a whole. The reference mockup is the
 
 ### Data
 
-The screener reads `screener.json` of the gold files, schema version 2
+The screener reads `screener.json` of the gold files, schema version 3
 ([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
 in `arkad`, accessed 2026-12-05). The file holds one entry per company: the latest fundamentals and
 the metrics over the trailing twelve months (TTM). It holds no prices. The
@@ -743,7 +743,7 @@ page has four states:
 - **Loading.** The table keeps its headers over the `BrandLoader`. On a phone,
   the `BrandLoader` stands in for the result cards.
 - **Failed.** The file did not load, or it holds a `schema_version` other than
-  2. One line of `muted-foreground` text and a "Try again" button replace the
+  3. One line of `muted-foreground` text and a "Try again" button replace the
   results. The page shows no table.
 - **Empty.** The file lists no company. One line of `muted-foreground` text
   says so, and the page shows no table.
@@ -751,28 +751,29 @@ page has four states:
 
 ### Companies the Screener Shows
 
-The gold files cover every company with a 10-K or 10-Q since 2009, also the
-companies that stopped filing years ago. A company is **active** if its latest
+The gold files cover every company with a 10-K or 10-Q since 2009, including
+those that stopped filing years ago. A company is **active** if its latest
 10-K, 10-Q, 10-KT, or 10-QT, or an amendment of one, has a filing date on or after `as_of`
 minus 15 months. The rule and the counts live in `arkad`
 ([ADR 0110](https://github.com/ironcapitaleu/arkad/blob/main/docs/adr/0110-gold-files-cover-every-10-k-and-10-q-filer.md),
-"Amendment 1", accessed 2026-12-14).
+"Amendment 1", accessed 2026-12-14). Gold applies the rule and writes
+`active`. The page reads `active` and never applies the rule itself.
 
 - **The screener shows the active companies by default.** The results, the
   count, the strip of medians, and the histograms of the filter rail cover
-  only the rows with `active` `true`.
+  only the rows where `active` is `true`.
 - **A switch adds the other companies.** The switch "Include companies that
   stopped filing" sits at the top of the filter rail and is off by default.
 - **A row that is not active names its latest filing.** It shows "Last filed"
-  and `latest_filed` under the name, in place of the latest quarter.
+  and `latest_filed` under the name, in place of the latest quarter. A phone
+  card shows the same line under the name.
 - **The search box of the home page and the company page keep every
   company.** The rule applies to the screener only.
 
 `screener.json` schema version 3 holds the columns `active` and
 `latest_filed`
 ([STA-842](https://linear.app/state-machine/issue/STA-842), accessed
-2026-12-14). [STA-843](https://linear.app/state-machine/issue/STA-843)
-(accessed 2026-12-14) builds this part of the page.
+2026-12-14).
 
 ### Layout
 
@@ -803,7 +804,7 @@ row: the name, then the ticker and the latest quarter end in mono.
 | Group | Column | Field of `screener.json` | Shown |
 | ----- | ------ | ------------------------ | ----- |
 | Company | Name, ticker | `name`, `ticker` | Always |
-| Company | Latest quarter | `latest_quarter_end` | Always, under the name |
+| Company | Latest quarter | `latest_quarter_end` | Always, under the name. A row that is not active shows `latest_filed` instead |
 | Size and growth | Revenue | `revenue_ttm` | Default |
 | Size and growth | Growth | `revenue_growth_ttm` | Default |
 | Size and growth | Net income | `net_income_ttm` | Picker |
