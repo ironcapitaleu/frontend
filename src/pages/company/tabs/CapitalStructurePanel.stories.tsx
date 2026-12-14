@@ -38,10 +38,10 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Capital structure on the gold company files. Apple tags every bucket of the
- * ladder. NVIDIA tags none, so card 5.1 shows one line. Each company shows in
- * both themes at 1280 px and at 390 px. Cards 5.3 and 5.4 open the parts of a
- * side on a click.
+ * Capital structure on the gold company files. A strip of six ratios opens
+ * the tab. Apple tags every bucket of the ladder. NVIDIA tags none, so card
+ * 5.1 shows one line. Each company shows in both themes at 1280 px and at
+ * 390 px. Cards 5.3 and 5.4 open the parts of a side on a click.
  */
 const meta: Meta<typeof CapitalStructurePanel> = {
 	title: "Pages/CompanyPage/CapitalStructurePanel",
@@ -84,6 +84,55 @@ export const Apple: Story = {
 			.map((heading) => heading.textContent);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The value of each ratio in the strip of `canvasElement`, in order. */
+function ratioValues(canvasElement: HTMLElement) {
+	const strip = within(canvasElement).getByRole("region", { name: "Ratios" });
+	return within(strip)
+		.getAllByRole("term")
+		.map((term) => term.nextElementSibling?.textContent);
+}
+
+/**
+ * Play test: Apple's six ratios at 1280 px. Apple's latest fiscal year has
+ * no interest expense, so interest coverage reads a dash.
+ */
+export const AppleRatios: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"0.70×",
+			"72.3%",
+			"$21.4B",
+			"—",
+			"1.02",
+			"0.57 yrs",
+		];
+
+		const result = ratioValues(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Apple's ratios at 390 px, in the dark theme: two columns. */
+export const AppleRatiosOnPhoneDark: Story = {
+	...AppleRatios,
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: NVIDIA holds more cash than debt, so its net debt reads as net cash. */
+export const NvidiaNetCash: Story = {
+	args: { file: nvidia },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Net cash $2.1B";
+
+		const result = ratioValues(canvasElement)[2];
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

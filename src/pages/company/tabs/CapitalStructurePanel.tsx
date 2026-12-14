@@ -11,6 +11,8 @@ import {
 	type ChartReference,
 	PeriodBarChart,
 } from "../../../components/company/PeriodBarChart";
+import { capitalRatios } from "./capitalRatios";
+import { CapitalRatioStrip } from "./CapitalRatioStrip";
 import type { TabPanelProps } from "./index";
 import {
 	type CapitalCard,
@@ -26,7 +28,8 @@ import {
 import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
 
 /**
- * The panel of Capital structure (DESIGN.md §8 "Capital Structure"): card
+ * The panel of Capital structure (DESIGN.md §8 "Capital Structure"): a strip
+ * of six ratios at the latest fiscal year over both columns, then card
  * 5.1, the debt maturity ladder at the latest fiscal year end with the sums
  * due within one, three and five years and a line at the cash, card 5.2, the
  * long-term debt at each fiscal year end, cards 5.3 and 5.4, the liabilities
@@ -37,6 +40,7 @@ import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
  * shows one line in card 5.1 that says so.
  */
 export function CapitalStructurePanel({ file }: TabPanelProps) {
+	const ratios = React.useMemo(() => capitalRatios(file), [file]);
 	const ladder = React.useMemo(() => maturityLadderCard(file), [file]);
 	const lead = React.useMemo(() => ladderLead(file, ladder), [file, ladder]);
 	const cashLine = React.useMemo(
@@ -49,6 +53,7 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 	const coverage = React.useMemo(() => interestCoverageCard(file), [file]);
 	return (
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+			<CapitalRatioStrip tiles={ratios} />
 			{ladder === null ? (
 				<NoLadderCard line={noLadderLine(file)} />
 			) : (
