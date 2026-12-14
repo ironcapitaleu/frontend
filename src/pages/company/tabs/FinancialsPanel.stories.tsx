@@ -2977,12 +2977,13 @@ export const BalanceColumnsCurrentRatioGray: Story = {
 		await Promise.all(
 			card.getAnimations({ subtree: true }).map(({ finished }) => finished),
 		);
-		const gray = (key: string) =>
-			getComputedStyle(
-				card.querySelector<HTMLElement>(
-					`[data-part="block"][data-key="${key}"]`,
-				) ?? card,
-			).filter.includes("grayscale(1)");
+		const gray = (key: string) => {
+			const block = card.querySelector<HTMLElement>(
+				`[data-part="block"][data-key="${key}"]`,
+			);
+			if (block === null) throw new Error(`No block of ${key}`);
+			return getComputedStyle(block).filter.includes("grayscale(1)");
+		};
 
 		const expectedResult = { equity: true, current: false };
 

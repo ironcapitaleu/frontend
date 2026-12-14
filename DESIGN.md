@@ -1433,7 +1433,7 @@ header.
   "Quick ratio", "Cash ratio", and "Liabilities to equity" under the
   columns state their ratios and turn one on or off. While one is on, the
   parts above the line and below it keep their color, and the other parts
-  fade to gray as the pointer fades them. The current ratio counts the
+  fade to 40% and gray, as under the pointer. The current ratio counts the
   current assets over the current liabilities. The quick ratio counts the
   cash, the short-term investments, and the receivables, and the cash ratio
   the cash and the short-term investments, each over the current
