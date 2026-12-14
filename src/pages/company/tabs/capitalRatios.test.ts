@@ -354,4 +354,19 @@ describe("capitalRatios", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should point the arrow up when net debt turned into net cash", () => {
+		const file = fileWith({
+			...LINES,
+			LongTermDebtIncludingCurrentMaturities: [20, 10],
+			CashAndEquivalents: [15, 20],
+			ShortTermInvestments: [0, 0],
+		});
+
+		const expectedResult = "▲ $15.0 on FY2025";
+
+		const result = tileOf(file, "Net debt")?.note;
+
+		expect(result).toBe(expectedResult);
+	});
 });
