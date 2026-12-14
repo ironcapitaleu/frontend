@@ -1396,19 +1396,19 @@ header.
   each part as tall as its amount. The assets take `chart-1`, the
   liabilities `chart-4`, equity `chart-2`, and the other liabilities and
   equity `chart-5` (see "Balance sheet sides keep one color" in §3). The
-  current parts take the full hue, and the others a
-  tint of it mixed into the card. A band between the columns, ruled above
-  and below in `foreground`, spans the current assets and the current
-  liabilities. Its label states the working capital (`CurrentAssets` minus
-  `CurrentLiabilities`) and the current ratio with two decimals, such as
-  "1.23× current". A working capital below zero draws the same neutral
-  band and states its amount with its sign. A band shorter than 2% of the
-  column draws as one rule of 1 px. The label sits under the band. When the
-  band ends in the last fifth of the column, it sits above the band, and
-  when neither has room, it sits inside the band. A table under the
-  columns states the amount and the share of each part. A part of 15% of
-  the column or more writes its name and amount, a part of 8% or more its
-  name alone, and a shorter part nothing.
+  current parts take the full hue, and the others a tint of it mixed into
+  the card. A band between the columns, ruled above and below in
+  `foreground`, spans the current assets and the current liabilities. Its
+  label names the chip that is on and states its figure. By default that is
+  the working capital (`CurrentAssets` minus `CurrentLiabilities`). A
+  working capital below zero draws the same neutral band and states its
+  amount with its sign. A band shorter than 2% of the column draws as one
+  rule of 1 px. The label sits under the band. When the band ends in the
+  last fifth of the column, it sits above the band, and when neither has
+  room, it sits inside the band. A table under the columns states the
+  amount and the share of each part. A part of 15% of the column or more
+  writes its name and amount, a part of 8% or more its name alone, and a
+  shorter part nothing.
 - **The pointer previews a part.** The pointer on a part or its table row
   fades every other part and fills the row of its line in card 2.1. The
   pointer between the columns, or off the columns and the table, clears it.
@@ -1427,32 +1427,35 @@ header.
   that opens is a button with a chevron and `aria-expanded`, which is the
   path for the keyboard, and the open rows sit indented under it. The
   working capital band keeps its place while a current part is open.
-- **A ratio chip shows a ratio in the columns.** The chips "Current ratio",
-  "Quick ratio", "Cash ratio", and "Liabilities to equity" under the
-  columns state their ratios and turn one on or off. While one is on, the
-  parts above the line and below it keep their color, and the other parts
-  fade. The current ratio counts the current assets over the current
-  liabilities. The quick ratio counts the cash, the short-term investments,
-  and the receivables, and the cash ratio the cash and the short-term
-  investments, each over the current liabilities. Liabilities to equity
-  counts the total liabilities over the equity. It needs the total
-  liabilities line, or the current and the non-current lines, and an equity
-  above zero. It differs from the "Debt to equity" tile of the capital
-  structure, which counts debt alone. An open part passes its role to its
-  rows. The quick and the cash ratio count rows of the current assets, so
-  their chips draw dim and dashed while the current assets are folded, and
-  a line under the chips says that a press opens them. A press on such a
-  chip opens the current assets and turns the ratio on. A file that lacks a
-  line a ratio counts states no such ratio, since the line hides in the
-  other current assets. Current assets that open into no rows state neither
-  ratio. The rows that the ratio leaves out, such as the inventory, draw
-  hatched with lines of the card color. The band label names the ratio
-  alone, a line under the chips states its formula, and a "?" opens one
-  sentence on what the ratio tells. The pointer on a part previews that
-  part over the ratio. A ratio applies only while the period states it and
-  its part is open. A period shows a chip only for a ratio it states, and a
-  ratio that does not apply fades no part. The ratio applies again in a
-  period that states it, or when its part opens again.
+- **A ratio chip shows a ratio in the columns.** The first chip under the
+  columns, "Working capital", states the working capital and is on while no
+  ratio is on. Its formula reads "Current assets − Current liabilities". A
+  press on it turns the ratio that is on off. The chips "Current ratio",
+  "Quick ratio", "Cash ratio", and "Liabilities to equity" state their
+  ratios and turn one on or off. While one is on, the parts above the line
+  and below it keep their color, and the other parts fade. The current
+  ratio counts the current assets over the current liabilities. The quick
+  ratio counts the cash, the short-term investments, and the receivables,
+  and the cash ratio the cash and the short-term investments, each over the
+  current liabilities. Liabilities to equity counts the total liabilities
+  over the equity. It needs the total liabilities line, or the current and
+  the non-current lines, and an equity above zero. It differs from the
+  "Debt to equity" tile of the capital structure, which counts debt alone.
+  An open part passes its role to its rows. The quick and the cash ratio
+  count rows of the current assets, so their chips draw dim and dashed
+  while the current assets are folded, and a line under the chips says that
+  a press opens them. A press on such a chip opens the current assets and
+  turns the ratio on. A file that lacks a line a ratio counts states no
+  such ratio, since the line hides in the other current assets. Current
+  assets that open into no rows state neither ratio. The rows that the
+  ratio leaves out, such as the inventory, draw hatched with lines of the
+  card color. The band label names the ratio alone, a line under the chips
+  states its formula, and a "?" opens one sentence on what the ratio tells.
+  The pointer on a part previews that part over the ratio. A ratio applies
+  only while the period states it and its part is open. A period shows a
+  chip only for a ratio it states, and a ratio that does not apply fades no
+  part. The ratio applies again in a period that states it, or when its
+  part opens again.
 - **A negative part draws side by side.** Parts stack only when none is
   negative
   ([ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md),

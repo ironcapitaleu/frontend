@@ -578,15 +578,14 @@ export interface BandLine {
 	readonly className: string;
 }
 
-/** The text classes of the name, the figure, and the note of the band label. */
+/** The text classes of the name and the figure of the band label. */
 const NAME = "text-muted-foreground";
 const FIGURE = "font-monospace";
-const NOTE = "font-monospace text-muted-foreground";
 
 /**
- * Returns the lines of the band label of card 2.3. With a ratio on, it names
- * the ratio alone. Otherwise it states the working capital, a negative one
- * with its sign, and the current ratio when the file has one.
+ * Returns the lines of the band label of card 2.3: the name of the chip that
+ * is on and its figure. With a ratio on, it names the ratio. Otherwise it
+ * states the working capital, a negative one with its sign.
  */
 export function bandLines(
 	workingCapital: WorkingCapital,
@@ -599,14 +598,39 @@ export function bandLines(
 			{ text: formatRatio(applied.value), className: FIGURE },
 		];
 	}
-	const current = workingCapital.ratio;
 	return [
-		{ text: "Working capital", className: NAME },
+		{ text: WORKING_CAPITAL_NAME, className: NAME },
 		{ text: format(workingCapital.value), className: FIGURE },
-		...(current === null
-			? []
-			: [{ text: `${formatRatio(current)} current`, className: NOTE }]),
 	];
+}
+
+/** The name of the working capital chip and of the band label it sets. */
+const WORKING_CAPITAL_NAME = "Working capital";
+
+/** The working capital chip of card 2.3, the first chip, on while no ratio is on. */
+export interface WorkingCapitalChip {
+	readonly name: string;
+	/** The working capital, written by the format of the card. */
+	readonly value: string;
+	readonly on: boolean;
+	readonly formula: string;
+	readonly explains: string;
+}
+
+/** Returns the working capital chip of card 2.3, on while no ratio applies. */
+export function workingCapitalChip(
+	workingCapital: WorkingCapital,
+	applied: Nullable<RatioValue>,
+	format: (value: number) => string,
+): WorkingCapitalChip {
+	return {
+		name: WORKING_CAPITAL_NAME,
+		value: format(workingCapital.value),
+		on: applied === null,
+		formula: "Current assets − Current liabilities",
+		explains:
+			"Working capital is what the current assets leave once the company pays what it owes within the year. Below zero, it owes more within the year than its current assets hold.",
+	};
 }
 
 /** A whole of card 2.3 whose parts stack. */
