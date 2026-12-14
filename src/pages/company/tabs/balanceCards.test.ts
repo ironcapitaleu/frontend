@@ -5,6 +5,7 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import {
 	balanceColumns,
+	bandLabelPosition,
 	changeInAYear,
 	ownsAndOwes,
 	type PartsStack,
@@ -173,7 +174,36 @@ describe("ownsAndOwes", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should leave out the non-current liabilities when the file lacks total liabilities", () => {
+	it("should take the non-current liabilities from their line when the file lacks total liabilities", () => {
+		const expectedResult = 40;
+
+		const { owes } = ownsAndOwes(
+			readerOf({
+				LiabilitiesAndEquity: 100,
+				CurrentLiabilities: 30,
+				NonCurrentLiabilities: 40,
+				Equity: 30,
+			}),
+		);
+		const result =
+			owes.kind === "parts"
+				? owes.parts.find(({ key }) => key === "nonCurrentLiabilities")?.value
+				: null;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give the working capital of the period when the file holds both current lines", () => {
+		const expectedResult = { value: 10, ratio: 4 / 3 };
+
+		const result = ownsAndOwes(
+			readerOf({ CurrentAssets: 40, CurrentLiabilities: 30 }),
+		).workingCapital;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave out the non-current liabilities when the file lacks both of their lines", () => {
 		const expectedResult = ["currentLiabilities", "equity", "otherClaims"];
 
 		const { owes } = ownsAndOwes(
@@ -259,7 +289,7 @@ describe("balanceColumns", () => {
 	});
 
 	it("should span the band from the smaller current part to the larger when both columns hold one", () => {
-		const expectedResult = { top: 0.3, bottom: 0.4 };
+		const expectedResult = { top: 0.3, bottom: 0.4, labelBelow: true };
 
 		const [owns, owes] = wholesOf({
 			Assets: 100,
@@ -271,6 +301,21 @@ describe("balanceColumns", () => {
 		const result = balanceColumns(owns, owes).band;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put the band label above the band when the band ends near the bottom", () => {
+		const expectedResult = false;
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 95,
+			Liabilities: 70,
+			CurrentLiabilities: 30,
+			Equity: 30,
+		});
+		const result = balanceColumns(owns, owes).band?.labelBelow;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should draw no band when the file lacks current liabilities", () => {
@@ -285,6 +330,32 @@ describe("balanceColumns", () => {
 		const result = balanceColumns(owns, owes).band;
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("bandLabelPosition", () => {
+	it("should place the label under the band when it fits there", () => {
+		const expectedResult = { top: "calc(40% + 0.25rem)" };
+
+		const result = bandLabelPosition({
+			top: 0.3,
+			bottom: 0.4,
+			labelBelow: true,
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should place the label above the band when it does not fit under it", () => {
+		const expectedResult = { bottom: "calc(75% + 0.25rem)" };
+
+		const result = bandLabelPosition({
+			top: 0.25,
+			bottom: 0.95,
+			labelBelow: false,
+		});
+
+		expect(result).toEqual(expectedResult);
 	});
 });
 
@@ -317,7 +388,7 @@ describe("partColor", () => {
 });
 
 describe("partInk", () => {
-	it("should give the light ink when the part takes its full hue", () => {
+	it("should give the primary foreground when the part takes its full hue", () => {
 		const expectedResult = "text-primary-foreground";
 
 		const result = partInk("current");

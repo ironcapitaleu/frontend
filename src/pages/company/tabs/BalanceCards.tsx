@@ -11,6 +11,7 @@ import {
 import { cn } from "../../../lib/utils";
 import {
 	balanceColumns,
+	bandLabelPosition,
 	type ColumnBlock,
 	type OwnsAndOwes,
 	type PartsStack,
@@ -105,7 +106,7 @@ export function OwnsAndOwesCard({
 	);
 }
 
-/** The height of the columns of card 2.3, as a Tailwind class. */
+/** The height of the columns of card 2.3: 18rem, so a part of 15% holds two lines of `text-xs`. */
 const COLUMN_HEIGHT = "h-72";
 
 /**
@@ -151,7 +152,11 @@ function BalanceColumns({
 				lit={lit}
 				onLight={onLight}
 			/>
-			<div className={cn("relative", COLUMN_HEIGHT)}>
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: the pointer between the columns ends the preview of a part. */}
+			<div
+				className={cn("relative", COLUMN_HEIGHT)}
+				onMouseEnter={() => onLight(null)}
+			>
 				{band && workingCapital && (
 					<>
 						<span
@@ -165,7 +170,8 @@ function BalanceColumns({
 						/>
 						<p
 							className="absolute inset-x-0 text-center text-xs leading-snug"
-							style={{ top: `calc(${band.bottom * 100}% + 0.25rem)` }}
+							data-part="working-capital-label"
+							style={bandLabelPosition(band)}
 						>
 							<span className="block text-muted-foreground">
 								Working capital

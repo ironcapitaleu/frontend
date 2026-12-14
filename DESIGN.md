@@ -1380,21 +1380,26 @@ header.
   each part as tall as its amount. The assets take `chart-3`, the
   liabilities `chart-1`, equity `chart-2`, and the other liabilities and
   equity `chart-5`. The current parts take the full hue, and the others a
-  tint of it mixed into the card. A striped band between the columns spans
-  the current assets and the current liabilities. Its label states the
-  working capital (`CurrentAssets` minus `CurrentLiabilities`) and the
-  current ratio with two decimals, such as "1.23× current". A table under the
-  columns states the amount and the share of each part.
+  tint of it mixed into the card. A band between the columns, ruled above
+  and below in `foreground`, spans the current assets and the current
+  liabilities. Its label states the working capital (`CurrentAssets` minus
+  `CurrentLiabilities`) and the current ratio with two decimals, such as
+  "1.23× current". The label sits under the band, or above it when the band
+  ends in the last quarter of the column. A table under the columns states
+  the amount and the share of each part. A part shorter than 15% of the
+  column draws no name.
 - **The pointer previews a part.** The pointer on a part or its table row
-  fades every other part and fills the row of its line in card 2.1. Leaving
-  the columns or the table clears it.
+  fades every other part and fills the row of its line in card 2.1. The
+  pointer between the columns, or off the columns and the table, clears it.
 - **A negative part draws side by side.** Parts stack only when none is
   negative
   ([ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md),
   Amendment 1). A whole with a negative part, such as negative equity, or
-  with named parts that add up to more than its total, draws no columns. Its
-  table draws a bar per part from one zero line, and a sentence names the
-  cause. A whole without a total above zero draws no bar.
+  with named parts that add up to more than its total, draws a bar per part
+  in its table from one zero line, and a sentence names the cause. When
+  either whole does not stack, neither draws a column. A whole that stacks
+  draws one horizontal bar of its parts above its table instead. A whole
+  without a total above zero draws no bar.
 - **Change in a Year.** Card 2.4 states the change of cash and investments,
   receivables, property, plant and equipment, goodwill and intangibles,
   accounts payable, long-term debt, and equity against the fiscal year before,

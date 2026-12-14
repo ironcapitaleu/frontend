@@ -100,7 +100,9 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 					[
 						"nonCurrentLiabilities",
 						"Non-current liabilities",
-						liabilities === null ? 0 : liabilities - currentLiabilities,
+						liabilities === null
+							? (read("NonCurrentLiabilities") ?? 0)
+							: liabilities - currentLiabilities,
 						"NonCurrentLiabilities",
 					],
 				];
@@ -145,14 +147,22 @@ export interface ColumnBlock {
 }
 
 /** A part of card 2.3 is tall enough for its name and amount from this share of the column. */
-const LABEL_SHARE = 0.14;
+const LABEL_SHARE = 0.15;
 
 /** The two columns of card 2.3 on one scale, and the band between the current parts. */
 export interface BalanceColumnsLayout {
 	readonly owns: readonly ColumnBlock[];
 	readonly owes: readonly ColumnBlock[];
 	/** The span of the working capital band, or `null` when a current part is missing. */
-	readonly band: Nullable<{ readonly top: number; readonly bottom: number }>;
+	readonly band: Nullable<WorkingCapitalBand>;
+}
+
+/** The span of the working capital band, as shares of the column from its top. */
+export interface WorkingCapitalBand {
+	readonly top: number;
+	readonly bottom: number;
+	/** `true` when the label of the band fits under it, `false` when it goes above. */
+	readonly labelBelow: boolean;
 }
 
 /**
@@ -175,13 +185,28 @@ export function balanceColumns(
 		band:
 			currentAssets === undefined || currentLiabilities === undefined
 				? null
-				: {
-						top:
-							Math.min(currentAssets.value, currentLiabilities.value) / scale,
-						bottom:
-							Math.max(currentAssets.value, currentLiabilities.value) / scale,
-					},
+				: bandBetween(
+						Math.min(currentAssets.value, currentLiabilities.value) / scale,
+						Math.max(currentAssets.value, currentLiabilities.value) / scale,
+					),
 	};
+}
+
+/** Below this share of the column, the three lines of the band label fit under the band. */
+const LABEL_BELOW_LIMIT = 0.75;
+
+/** Returns the band from `top` to `bottom`, with its label under it when the label fits there. */
+function bandBetween(top: number, bottom: number): WorkingCapitalBand {
+	return { top, bottom, labelBelow: bottom <= LABEL_BELOW_LIMIT };
+}
+
+/** Returns the CSS position of the band label: under the band, or above it when it does not fit under. */
+export function bandLabelPosition(
+	band: WorkingCapitalBand,
+): Readonly<{ top: string } | { bottom: string }> {
+	return band.labelBelow
+		? { top: `calc(${band.bottom * 100}% + 0.25rem)` }
+		: { bottom: `calc(${(1 - band.top) * 100}% + 0.25rem)` };
 }
 
 /** Stacks `parts` from the top of a column, each as tall as its amount over `scale`. */
@@ -215,7 +240,7 @@ function fullColor(key: string): boolean {
 	return key === "current" || key === "currentLiabilities";
 }
 
-/** Returns the text class of a part of card 2.3: light ink on its full hue, the text color on a tint. */
+/** Returns the text class of a part of card 2.3: the primary foreground on its full hue, the text color on a tint. */
 export function partInk(key: string): string {
 	return fullColor(key) ? "text-primary-foreground" : "text-foreground";
 }

@@ -2157,6 +2157,48 @@ const appleWithNegativeEquity: CompanyFile = {
 	},
 };
 
+/** Apple's file with current assets at 95% of the assets in each period. */
+const appleWithCurrentAssets: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) =>
+				concept === "CurrentAssets"
+					? apple.financials.annual
+							.line("Assets")
+							.map((value) => (value === null ? null : value * 0.95))
+					: apple.financials.annual.line(concept),
+		},
+	},
+};
+
+/**
+ * Play test: the file of `appleWithCurrentAssets` at 1280 px. The band ends
+ * near the bottom of the columns, so its label sits above it and ends inside
+ * the columns.
+ */
+export const BalanceColumnsLabelAbove: Story = {
+	args: { file: appleWithCurrentAssets },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const column = card.querySelector('[data-part="column"]');
+		const label = card.querySelector('[data-part="working-capital-label"]');
+
+		const expectedResult = true;
+
+		const result =
+			column !== null &&
+			label !== null &&
+			label.getBoundingClientRect().bottom <=
+				column.getBoundingClientRect().bottom;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /**
  * Play test: a file with equity below zero at 1280 px. Card 2.3 draws what
  * the company owes with its equity as bars side by side, and says why.
@@ -2353,18 +2395,21 @@ export const BalanceColumnsLightAPart: Story = {
 		const current = blocks.find(
 			(block) => block.dataset.key === "currentLiabilities",
 		);
-		if (current) await userEvent.hover(current);
+		if (current === undefined)
+			throw new Error("No block of current liabilities");
+		await userEvent.hover(current);
 		const row = within(
 			within(canvasElement).getByRole("region", { name: "2.1 Balance Sheet" }),
 		)
 			.getByRole("rowheader", { name: "Current liabilities" })
 			.closest("tr");
 
-		const expectedResult = { faded: blocks.length - 1, lit: true };
+		const expectedResult = { faded: blocks.length - 1, kept: true, lit: true };
 
 		const result = {
 			faded: blocks.filter((block) => block.classList.contains("opacity-40"))
 				.length,
+			kept: !current.classList.contains("opacity-40"),
 			lit: row?.classList.contains("bg-accent") ?? false,
 		};
 
@@ -2384,15 +2429,18 @@ export const BalanceColumnsOnPhoneDark: Story = {
 			...card.querySelectorAll<HTMLElement>('[data-part="column"]'),
 		];
 
-		const expectedResult = true;
+		const expectedResult = { columns: 2, fit: true };
 
-		const result = columns.every(
-			(column) =>
-				column.getBoundingClientRect().right <=
-				card.getBoundingClientRect().right + 1,
-		);
+		const result = {
+			columns: columns.length,
+			fit: columns.every(
+				(column) =>
+					column.getBoundingClientRect().right <=
+					card.getBoundingClientRect().right + 1,
+			),
+		};
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
