@@ -1173,8 +1173,15 @@ stand in parentheses
 ([ADR 0024](./docs/adr/0024-statement-tables-in-report-style.md)).
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
-after the word "Show" (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters
-in the quarterly view), and "Expand all". Each chip reads its label and
+(3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters in the quarterly view),
+"Expand all", and "Download all periods (CSV)". From 768 px it is one line:
+the switches at the left and the two actions at the right, as outline
+buttons. The switches carry no label there, since their items name
+themselves. On a phone each switch fills a row of its own, under a small
+label: "Periods", "Span", and "Show" for the "Figures | Trends" switch. The
+items of a row share its width, so three chips fill the same row as four,
+and a change of view moves no control. Every item is 44 px tall. The two
+actions sit on one line under the table, as underlined links. Each chip reads its label and
 its full name to a screen reader, such as "3Y, 12 quarters". A desktop opens with 5Y or 2Y, and
 a phone with the shortest span. The columns run from the oldest period on the left to the
 newest on the right, like the charts, and the table opens scrolled to the newest period. In the
@@ -1197,11 +1204,11 @@ cell that rests on a derived quarter takes a dotted underline, and a line
 under the table says why. The first column stays in place while the periods
 scroll sideways. From 768 px the trend column stays in place at the right
 edge too. On a phone the periods and the trend do not both fit beside the line
-names, so a "Figures | Trends" switch in the toolbar picks one of them. It
+names, so the "Figures | Trends" switch of the toolbar picks one of them. It
 opens on Figures, holds across the three statements, and from 768 px it hides.
 On a phone the trend is 96 px wide, so that it fits beside the line names.
 
-"Download all periods (CSV)" in the header of the card saves the statement in the chosen
+"Download all periods (CSV)" saves the statement in the chosen
 period view, every period, newest first, one row per line in the order of
 `ROWS` in `src/pages/company/tabs/statementTable.ts`. A `Unit` column names
 the currency, the currency per share, or `percent`. Each amount is the full

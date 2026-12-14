@@ -693,6 +693,100 @@ function incomeShowsSwitch(canvasElement: HTMLElement) {
 	return region.querySelector('[aria-label="Columns shown"]') as HTMLElement;
 }
 
+/** The box of the switch of the income statement card named `name`. */
+function incomeSwitchBox(canvasElement: HTMLElement, name: string): DOMRect {
+	const region = incomeShowsSwitch(canvasElement).closest(
+		'[role="region"]',
+	) as HTMLElement;
+	return (
+		region.querySelector(`[aria-label="${name}"]`) as HTMLElement
+	).getBoundingClientRect();
+}
+
+/**
+ * Play test: Apple's quarterly income statement at 390 px. Each switch of
+ * the toolbar fills a row of its own, so the three span chips of the
+ * quarterly view take the same width as the four of the annual view, and
+ * the switch below them stays in place.
+ */
+export const ToolbarRowsOnPhone: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const boxes = ["Period", "Periods shown", "Columns shown"].map((name) =>
+			incomeSwitchBox(canvasElement, name),
+		);
+
+		const expectedResult = { sameEdges: true, ownRows: true };
+
+		const result = {
+			sameEdges: boxes.every(
+				(box) =>
+					Math.abs(box.left - boxes[0].left) < 1 &&
+					Math.abs(box.right - boxes[0].right) < 1,
+			),
+			ownRows: boxes.every(
+				(box, index) => index === 0 || box.top >= boxes[index - 1].bottom,
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 390 px. "Expand all" and "Download
+ * all periods (CSV)" sit on one line under the table.
+ */
+export const ToolbarActionsUnderTableOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = incomeTable(canvasElement);
+		const table = card.getByRole("table").getBoundingClientRect();
+		const expand = card
+			.getByRole("button", { name: "Expand all" })
+			.getBoundingClientRect();
+		const csv = card
+			.getByRole("button", { name: "Download all periods (CSV)" })
+			.getBoundingClientRect();
+
+		const expectedResult = { underTable: true, oneLine: true };
+
+		const result = {
+			underTable: expand.top >= table.bottom,
+			oneLine: Math.abs(expand.top - csv.top) < 1,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 1280 px. The period switch, the span
+ * chips, "Expand all", and "Download all periods (CSV)" share one line above
+ * the table.
+ */
+export const ToolbarOneLineOnDesktop: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = incomeTable(canvasElement);
+		const centers = [
+			incomeSwitchBox(canvasElement, "Period"),
+			incomeSwitchBox(canvasElement, "Periods shown"),
+			card.getByRole("button", { name: "Expand all" }).getBoundingClientRect(),
+			card
+				.getByRole("button", { name: "Download all periods (CSV)" })
+				.getBoundingClientRect(),
+		].map((box) => box.top + box.height / 2);
+
+		const expectedResult = true;
+
+		const result = centers.every((center) => Math.abs(center - centers[0]) < 2);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /**
  * Play test: Apple's income statement at 390 px. A phone opens on the
  * figures, and the trend column hides.
