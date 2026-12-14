@@ -781,8 +781,8 @@ const CURRENT_PARTS: ReadonlySet<string> = new Set([
  * Stacks `parts` from the top of a column, each as tall as its amount over
  * `scale`, with room for its name. A current part keeps its exact height, so
  * the band states the working capital. The other parts of the whole share
- * their room by `rowHeights`, and the rows of an open part share the room of
- * that part.
+ * their room by `rowHeights`, with room for a name on each of their rows, and
+ * the rows of an open part share the room of that part.
  */
 function columnBlocks(
 	parts: readonly StackPart[],
@@ -793,7 +793,10 @@ function columnBlocks(
 	const free = groups.flatMap(({ key }, index) =>
 		CURRENT_PARTS.has(key) ? [] : [index],
 	);
-	const fitted = rowHeights(free.map((index) => exact[index] ?? 0));
+	const fitted = rowHeights(
+		free.map((index) => exact[index] ?? 0),
+		free.map((index) => groups[index]?.rows.length ?? 1),
+	);
 	const heights = exact.map((height, index) => {
 		const at = free.indexOf(index);
 		return at === -1 ? height : (fitted[at] ?? 0);
@@ -841,33 +844,40 @@ function groupsOf(parts: readonly StackPart[]): PartGroup[] {
 }
 
 /**
- * Returns `heights` with room for a name in each height above zero: the
- * floor of a name line, else the floor of a small name line, else an equal
- * share of their sum.
+ * Returns `heights` with room for a name on each of the `lines` of each
+ * height above zero, one line each by default: the floor of a name line, else
+ * the floor of a small name line, else an equal share of their sum.
  */
-export function rowHeights(heights: readonly number[]): number[] {
+export function rowHeights(
+	heights: readonly number[],
+	lines: readonly number[] = [],
+): number[] {
+	const floors = (share: number) =>
+		heights.map((_, index) => share * (lines[index] ?? 1));
 	return (
-		flooredHeights(heights, NAME_LABEL_SHARE) ??
-		flooredHeights(heights, SMALL_LABEL_SHARE) ??
+		flooredHeights(heights, floors(NAME_LABEL_SHARE)) ??
+		flooredHeights(heights, floors(SMALL_LABEL_SHARE)) ??
 		equalShares(heights)
 	);
 }
 
 /**
- * Raises each height above zero to `floor`. The room comes from the heights
- * above `floor`, each in proportion to its excess, so the heights keep their
- * sum and their order of sizes. Returns `null` when they lack the room.
+ * Raises each height above zero to its floor in `floors`. The room comes from
+ * the heights above their floors, each in proportion to its excess, so the
+ * heights keep their sum. Returns `null` when they lack the room.
  */
 export function flooredHeights(
 	heights: readonly number[],
-	floor: number,
+	floors: readonly number[],
 ): Nullable<number[]> {
-	const raised = heights.map((height) =>
-		height > 0 ? Math.max(height, floor) : 0,
+	const raised = heights.map((height, index) =>
+		height > 0 ? Math.max(height, floors[index] ?? 0) : 0,
 	);
 	const added = sumOf(raised) - sumOf(heights);
 	if (added <= ROUNDING) return [...heights];
-	const excess = raised.map((height) => Math.max(height - floor, 0));
+	const excess = raised.map((height, index) =>
+		Math.max(height - (floors[index] ?? 0), 0),
+	);
 	const spare = sumOf(excess);
 	if (spare + ROUNDING < added) return null;
 	return raised.map(

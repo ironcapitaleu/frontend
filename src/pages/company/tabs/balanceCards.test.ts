@@ -1530,7 +1530,7 @@ describe("flooredHeights", () => {
 	it("should raise a height to the floor when the height is below it", () => {
 		const expectedResult = 0.08;
 
-		const result = flooredHeights([0.02, 0.98], 0.08)?.[0];
+		const result = flooredHeights([0.02, 0.98], [0.08, 0.08])?.[0];
 
 		expect(result).toBe(expectedResult);
 	});
@@ -1538,10 +1538,9 @@ describe("flooredHeights", () => {
 	it("should keep the sum of the heights when it raises a height", () => {
 		const expectedResult = 1;
 
-		const result = (flooredHeights([0.02, 0.38, 0.6], 0.08) ?? []).reduce(
-			(sum, height) => sum + height,
-			0,
-		);
+		const result = (
+			flooredHeights([0.02, 0.38, 0.6], [0.08, 0.08, 0.08]) ?? []
+		).reduce((sum, height) => sum + height, 0);
 
 		expect(result).toBeCloseTo(expectedResult);
 	});
@@ -1550,7 +1549,7 @@ describe("flooredHeights", () => {
 		const expectedResult = true;
 
 		const [, middle = 0, large = 0] =
-			flooredHeights([0.02, 0.38, 0.6], 0.08) ?? [];
+			flooredHeights([0.02, 0.38, 0.6], [0.08, 0.08, 0.08]) ?? [];
 		const result = 0.6 - large > 0.38 - middle;
 
 		expect(result).toBe(expectedResult);
@@ -1559,7 +1558,7 @@ describe("flooredHeights", () => {
 	it("should keep the heights when each fits the floor", () => {
 		const expectedResult = [0.4, 0.6];
 
-		const result = flooredHeights([0.4, 0.6], 0.08);
+		const result = flooredHeights([0.4, 0.6], [0.08, 0.08]);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -1567,7 +1566,7 @@ describe("flooredHeights", () => {
 	it("should keep a height of zero at zero when another height is raised", () => {
 		const expectedResult = 0;
 
-		const result = flooredHeights([0, 0.02, 0.98], 0.08)?.[0];
+		const result = flooredHeights([0, 0.02, 0.98], [0.08, 0.08, 0.08])?.[0];
 
 		expect(result).toBe(expectedResult);
 	});
@@ -1575,7 +1574,7 @@ describe("flooredHeights", () => {
 	it("should return null when the heights lack room for every floor", () => {
 		const expectedResult = null;
 
-		const result = flooredHeights([0.01, 0.02, 0.03], 0.08);
+		const result = flooredHeights([0.01, 0.02, 0.03], [0.08, 0.08, 0.08]);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -1586,6 +1585,14 @@ describe("rowHeights", () => {
 		const expectedResult = 0.05;
 
 		const result = rowHeights([0.01, 0.1, 0.1])[0];
+
+		expect(result).toBeCloseTo(expectedResult);
+	});
+
+	it("should give a height room for a name line on each of its lines when it holds several lines", () => {
+		const expectedResult = 0.16;
+
+		const result = rowHeights([0.08, 0.92], [2, 1])[0];
 
 		expect(result).toBeCloseTo(expectedResult);
 	});
@@ -1602,6 +1609,27 @@ describe("rowHeights", () => {
 });
 
 describe("balanceColumns with small parts", () => {
+	it("should write the name of every row when a small non-current part opens into two rows", () => {
+		const expectedResult = false;
+
+		const [owns, owes] = wholesOf({
+			Assets: 206.8,
+			CurrentAssets: 125.6,
+			Liabilities: 49.5,
+			CurrentLiabilities: 32.2,
+			LongTermDebt: 7.5,
+			Equity: 157.3,
+		});
+		const layout = balanceColumns(
+			owns,
+			owes,
+			new Set(["nonCurrentLiabilities"]),
+		);
+		const result = layout.owes.some(({ label }) => label === "none");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should write the name of every part in both columns when the current rows hold parts under 8% of the column", () => {
 		const expectedResult = false;
 
