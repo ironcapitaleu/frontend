@@ -5,6 +5,7 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { CapitalStructurePanel } from "./CapitalStructurePanel";
+import { capitalRatios } from "./capitalRatios";
 import { COST_OF_DEBT_TEXT, noLadderLine } from "./capitalStructureCards";
 
 /** The columns of the ladder, nearest first. */
@@ -113,6 +114,68 @@ export const AppleRatios: Story = {
 		const result = ratioValues(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 390 px. The year switch opens on the latest fiscal year. */
+export const AppleYearSwitchOnPhone: Story = {
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const years = within(
+			within(canvasElement).getByRole("group", { name: "Fiscal year" }),
+		);
+
+		const expectedResult = ["FY2026"];
+
+		const result = years
+			.getAllByRole("button", { pressed: true })
+			.map((button) => button.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px. "FY2023" in the year switch moves the ratios to FY2023, when Apple still tagged its interest expense. */
+export const AppleYearSwitchRatios: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const years = within(
+			within(canvasElement).getByRole("group", { name: "Fiscal year" }),
+		);
+		const fy2023 = apple.financials.annual.periods.findIndex(
+			({ label }) => label === "FY2023",
+		);
+
+		const expectedResult = capitalRatios(apple, fy2023).map(
+			({ value }) => value,
+		);
+
+		await userEvent.click(years.getByRole("button", { name: "FY2023" }));
+		const result = ratioValues(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px, in the dark theme. "FY2024" in the year switch moves the ladder of card 5.1 to the end of FY2024. */
+export const AppleYearSwitchLadder: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const years = within(
+			within(canvasElement).getByRole("group", { name: "Fiscal year" }),
+		);
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.1 Debt Maturity Ladder",
+		});
+
+		const expectedResult = "FY2024 · 2024-09-28 · USD";
+
+		await userEvent.click(years.getByRole("button", { name: "FY2024" }));
+		const result = card.querySelector(
+			"[data-slot=card-description]",
+		)?.textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

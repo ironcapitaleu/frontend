@@ -13,15 +13,41 @@ import {
 } from "./chartSeries";
 
 /**
- * Returns the line that card 5.1 shows when the latest fiscal year has no
- * debt maturities, such as `No debt maturities · FY2026`. A file with no
- * fiscal year gets `No fiscal year`.
+ * Returns the line that card 5.1 shows when the fiscal year at `year` has no
+ * debt maturities, such as `No debt maturities · FY2026`. `year` is an index
+ * into the annual periods, the latest when left out. A file with no fiscal
+ * year gets `No fiscal year`.
  */
-export function noLadderLine(file: CompanyFile): string {
-	const latest = file.financials.annual.periods.at(-1);
-	return latest === undefined
+export function noLadderLine(
+	file: CompanyFile,
+	year: number = latestYear(file),
+): string {
+	const period = file.financials.annual.periods[year];
+	return period === undefined
 		? "No fiscal year"
-		: `No debt maturities · ${latest.label}`;
+		: `No debt maturities · ${period.label}`;
+}
+
+/** The number of fiscal years that the year switch of Capital structure offers. */
+export const SWITCH_YEARS = 5;
+
+/**
+ * Returns the fiscal years that the year switch offers: the latest
+ * `SWITCH_YEARS` of `file`, oldest first, each with its index into the annual
+ * periods and its label, such as `FY2026`.
+ */
+export function switchYears(
+	file: CompanyFile,
+): readonly { readonly index: number; readonly label: string }[] {
+	const { periods } = file.financials.annual;
+	return periods
+		.map(({ label }, index) => ({ index, label }))
+		.slice(-SWITCH_YEARS);
+}
+
+/** Returns the index of the latest fiscal year of `file`, or `-1` when it has none. */
+export function latestYear(file: CompanyFile): number {
+	return file.financials.annual.periods.length - 1;
 }
 
 /** The number and the title of card 5.1, with or without a ladder. */
@@ -93,17 +119,20 @@ export interface CapitalCard {
 
 /**
  * Returns card 5.1, the debt that falls due in each of the next five years
- * and after them, as of the latest fiscal year end of the file. Each bucket
- * is one column. A bucket that the company did not tag is `null`, so it draws
- * no bar. Returns `null` when the latest fiscal year has no bucket at all.
+ * and after them, as of the end of the fiscal year at `year`, the latest
+ * when left out. Each bucket is one column. A bucket that the company did not
+ * tag is `null`, so it draws no bar. Returns `null` when that fiscal year has
+ * no bucket at all.
  */
-export function maturityLadderCard(file: CompanyFile): CapitalCard | null {
+export function maturityLadderCard(
+	file: CompanyFile,
+	year: number = latestYear(file),
+): CapitalCard | null {
 	const { annual } = file.financials;
-	const latest = annual.periods.length - 1;
-	const period = annual.periods[latest];
+	const period = annual.periods[year];
 	if (period === undefined) return null;
 	const values = BUCKETS.map(
-		({ concept }) => annual.line(concept)[latest] ?? null,
+		({ concept }) => annual.line(concept)[year] ?? null,
 	);
 	if (values.every((value) => value === null)) return null;
 	const { currency } = file.company;
@@ -162,19 +191,20 @@ export interface LadderLead {
 }
 
 /**
- * Returns the figures above card 5.1 at the latest fiscal year end: the debt
- * due within one, three and five years, each with its share of all the debt
- * in the ladder, and the cash and short-term investments on the same date. A
- * bucket the company did not tag counts as none. `card` is card 5.1 of
- * `file`, built when left out. Returns `null` when card 5.1 draws no ladder.
+ * Returns the figures above card 5.1 at the end of the fiscal year at
+ * `year`, the latest when left out: the debt due within one, three and five
+ * years, each with its share of all the debt in the ladder, and the cash and
+ * short-term investments on the same date. A bucket the company did not tag
+ * counts as none. `card` is card 5.1 of `file` at `year`, built when left
+ * out. Returns `null` when card 5.1 draws no ladder.
  */
 export function ladderLead(
 	file: CompanyFile,
-	card: CapitalCard | null = maturityLadderCard(file),
+	year: number = latestYear(file),
+	card: CapitalCard | null = maturityLadderCard(file, year),
 ): LadderLead | null {
 	const { annual } = file.financials;
-	const latest = annual.periods.length - 1;
-	const period = annual.periods[latest];
+	const period = annual.periods[year];
 	if (card === null || period === undefined) return null;
 	const due = card.data.series[0].points.map(({ value }) => value ?? 0);
 	const total = due.reduce((sum, value) => sum + value, 0);
@@ -188,7 +218,7 @@ export function ladderLead(
 		};
 	};
 	const cashParts = ["CashAndEquivalents", "ShortTermInvestments"].map(
-		(concept) => annual.line(concept)[latest] ?? null,
+		(concept) => annual.line(concept)[year] ?? null,
 	);
 	const cash = cashParts.every((part) => part === null)
 		? null

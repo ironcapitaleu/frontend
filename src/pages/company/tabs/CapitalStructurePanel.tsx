@@ -21,28 +21,46 @@ import {
 	interestCoverageCard,
 	LADDER_HEADING,
 	type LadderLead,
+	latestYear,
 	ladderLead,
 	maturityLadderCard,
 	noLadderLine,
+	switchYears,
 } from "./capitalStructureCards";
+import { FiscalYearSwitch } from "./FiscalYearSwitch";
 import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
 
 /**
- * The panel of Capital structure (DESIGN.md §8 "Capital Structure"): a strip
- * of six ratios at the latest fiscal year over both columns, then card
- * 5.1, the debt maturity ladder at the latest fiscal year end with the sums
+ * The panel of Capital structure (DESIGN.md §8 "Capital Structure"): a
+ * switch of the latest fiscal years, which opens on the latest, and a strip
+ * of six ratios at the chosen fiscal year over both columns, then card
+ * 5.1, the debt maturity ladder at the chosen fiscal year end with the sums
  * due within one, three and five years and a line at the cash, cards 5.2 and
  * 5.3, the liabilities and the equity over the years and in one year, card
  * 5.4, the cost of debt with a "?", and card 5.5, the operating income and the
  * free cash flow over the interest expense. The
  * tab is annual only. On a desktop the cards fill two columns, and below
  * 1024 px they stack in the order of their numbers. A company with no ladder
- * shows one line in card 5.1 that says so.
+ * at the chosen fiscal year shows one line in card 5.1 that says so.
  */
 export function CapitalStructurePanel({ file }: TabPanelProps) {
-	const ratios = React.useMemo(() => capitalRatios(file), [file]);
-	const ladder = React.useMemo(() => maturityLadderCard(file), [file]);
-	const lead = React.useMemo(() => ladderLead(file, ladder), [file, ladder]);
+	const [year, setYear] = React.useState(() => latestYear(file));
+	const [yearFor, setYearFor] = React.useState(file);
+	if (yearFor !== file) {
+		// A new file opens on its own latest fiscal year.
+		setYearFor(file);
+		setYear(latestYear(file));
+	}
+	const years = React.useMemo(() => switchYears(file), [file]);
+	const ratios = React.useMemo(() => capitalRatios(file, year), [file, year]);
+	const ladder = React.useMemo(
+		() => maturityLadderCard(file, year),
+		[file, year],
+	);
+	const lead = React.useMemo(
+		() => ladderLead(file, year, ladder),
+		[file, year, ladder],
+	);
 	const cashLine = React.useMemo(
 		() =>
 			lead?.cash == null ? null : { value: lead.cash, label: lead.cashLabel },
@@ -52,9 +70,12 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 	const coverage = React.useMemo(() => interestCoverageCard(file), [file]);
 	return (
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+			{years.length > 0 && (
+				<FiscalYearSwitch years={years} value={year} onChange={setYear} />
+			)}
 			<CapitalRatioStrip tiles={ratios} />
 			{ladder === null ? (
-				<NoLadderCard line={noLadderLine(file)} />
+				<NoLadderCard line={noLadderLine(file, year)} />
 			) : (
 				<CapitalChart
 					card={ladder}

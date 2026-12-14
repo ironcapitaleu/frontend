@@ -1512,11 +1512,16 @@ holds the ladder and why it sits before Filings.
 | 5.4 Cost of Debt | Bars, one series, a percent per fiscal year | `lines.InterestExpense` over the average of `lines.LongTermDebtIncludingCurrentMaturities` at the start and the end of the year |
 | 5.5 Interest Coverage | Bars, two series side by side, a multiple per fiscal year | `lines.OperatingIncome` and `metrics.free_cash_flow`, each over `lines.InterestExpense` |
 
-A strip of six ratios at the latest fiscal year opens the tab, above the
+A fiscal year switch opens the tab, across both columns. It offers the
+latest five fiscal years in `font-monospace`, oldest first, and opens on the
+latest. A press on a year moves the strip and card 5.1 to that year. The
+buttons keep a narrow padding, so all five fit one row on a 390 px phone.
+
+A strip of six ratios at the chosen fiscal year follows the switch, above the
 cards and across both columns. It has no card number, because it is not a
 card. A 2 px `foreground` rule tops it. Each tile gives the label, the value
-in `font-monospace`, small bars of up to eight fiscal years with the latest
-bar full and the others at 40%, and a note. On a desktop the six tiles fill
+in `font-monospace`, small bars of up to eight fiscal years that end at the
+chosen year, with its bar full and the others at 40%, and a note. On a desktop the six tiles fill
 one row. On a phone they fill two columns.
 
 | Ratio | Value | Gold field |
@@ -1538,7 +1543,7 @@ note names the input that keeps it from a value, such as "No interest
 expense for FY2026" or "Free cash flow is −$3.0B". Net debt with no cash
 line reads `—` too, because a missing cash line does not mean no cash.
 
-Card 5.1 shows the debt due in each of the five years after the latest fiscal
+Card 5.1 shows the debt due in each of the five years after the chosen fiscal
 year end, and the debt due later. Its values are instants at that fiscal year
 end, so the caption names the fiscal year and its end date. The buckets run
 nearest first in the chart and in the "Data" table, labeled by the fiscal year
@@ -1551,7 +1556,7 @@ share of all the debt in the ladder, and the cash and short-term investments
 on the same date. A bucket that the company did not tag counts as none in a
 sum. The chart draws the cash as a dashed `chart-2` line, labeled with the
 amount and the date, on the scale of the bars. A "?" after the title opens
-what the ladder counts and what the line is. When the latest fiscal
+what the ladder counts and what the line is. When the chosen fiscal
 year has no bucket, card 5.1 shows one line that names that fiscal year and
 draws no chart.
 Cards 5.2 and 5.3 open on the total: the liabilities and the equity. A
