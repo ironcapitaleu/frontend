@@ -331,7 +331,8 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **The parts of one whole at one date can also be a ring,** beside the bars
   of the same parts over time, such as Capital structure card 5.4. The whole
   stands in the hole, and a legend lists each part, its value and its share
-  of the ring. A part at or below zero draws no slice, and its swatch in the
+  of that whole. A ring with no whole given takes the shares of the ring, and a
+  whole that is missing for the date gives no shares. A part at or below zero draws no slice, and its swatch in the
   legend is hollow. The pointer on a slice or a legend row reads that part:
   its slice moves 6 px out of the ring, the others fade to 40%, and the hole
   names the part, its value and its share. On a touch screen the first tap
@@ -1567,7 +1568,15 @@ liabilities stack, since no tagged part of them can be negative. A rest
 below zero, from a tagging mismatch, draws below the zero line. The total
 and the equity draw side by side, since equity and its parts can be
 negative. Card 5.4 shows the latest fiscal year first, and a stepper moves
-one fiscal year back or ahead.
+one fiscal year back or ahead. On card 5.4 each side opens on its own, so
+the parts of the liabilities can stand next to the equity, and both sides
+can be open at once. "Total" closes both. The whole in the hole stays the
+liabilities and the equity. The liabilities keep `chart-1` and the equity
+`chart-2`. The parts of an open side step from the full color to a tint
+of 45% color and 55% card, so each side still reads as one arc, and each
+part stays opaque. Each share in the legend is of
+the whole in the hole, a negative part included, so a part keeps its share
+when the other side opens.
 Card 5.6 shows a dimmed `—` when the free cash flow or the interest expense
 is missing, or when the interest expense is not above zero. Its "Data" table
 adds both amounts under the multiple.

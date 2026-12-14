@@ -375,7 +375,7 @@ export const AppleRingYear: Story = {
 	},
 };
 
-/** Play test: Apple at 390 px. The "Equity" entry of the legend of card 5.4 opens the parts of equity. */
+/** Play test: Apple at 390 px. The "Equity" entry of the legend of card 5.4 opens the parts of equity next to the liabilities. */
 export const AppleRingEquityOnPhone: Story = {
 	globals: { ...phone, theme: "light" },
 	play: async ({ canvasElement }) => {
@@ -384,6 +384,7 @@ export const AppleRingEquityOnPhone: Story = {
 		});
 
 		const expectedResult = [
+			"Liabilities",
 			"Paid-in capital and other",
 			"Retained earnings",
 			"Other comprehensive income",
@@ -395,9 +396,116 @@ export const AppleRingEquityOnPhone: Story = {
 		await userEvent.click(
 			within(ring).getByRole("button", { name: /^Equity/ }),
 		);
-		const result = [...ring.querySelectorAll("li span.flex-1")].map(
+		const result = [...ring.querySelectorAll("li [data-part=name]")].map(
 			(name) => name.textContent,
 		);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The names in the legend of the ring of card 5.4. */
+function ringNames(card: HTMLElement): (string | null)[] {
+	return [
+		...card.querySelectorAll("[data-slot=parts-donut] li [data-part=name]"),
+	].map((name) => name.textContent);
+}
+
+/** Play test: Apple at 1280 px. "Liabilities" and then "Equity" in the switch of card 5.4 open both sides at once. */
+export const AppleRingBothSides: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.4 Liabilities and Equity in One Year",
+		});
+		const level = within(within(card).getByRole("group", { name: "Level" }));
+
+		const expectedResult = [
+			"Accounts payable",
+			"Debt due within a year",
+			"Other current liabilities",
+			"Long-term debt",
+			"Other non-current liabilities",
+			"Paid-in capital and other",
+			"Retained earnings",
+			"Other comprehensive income",
+		];
+
+		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
+		await userEvent.click(level.getByRole("button", { name: "Equity" }));
+		const result = ringNames(card);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px. The "Equity" entry of card 5.4 opens the equity and keeps the parts of the liabilities open. */
+export const AppleRingEntryKeepsOtherSide: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.4 Liabilities and Equity in One Year",
+		});
+		const level = within(within(card).getByRole("group", { name: "Level" }));
+		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
+		const ring = card.querySelector<HTMLElement>("[data-slot=parts-donut]");
+		if (!ring) throw new Error("Card 5.4 draws no ring");
+
+		const expectedResult = 8;
+
+		await userEvent.click(
+			within(ring).getByRole("button", { name: /^Equity/ }),
+		);
+		const result = ringNames(card).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px. The share of "Accounts payable" in card 5.4 stays the same when the equity opens too. */
+export const AppleRingShareStays: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.4 Liabilities and Equity in One Year",
+		});
+		const level = within(within(card).getByRole("group", { name: "Level" }));
+		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
+
+		const expectedResult = ringShare(card, "Accounts payable");
+		if (!expectedResult?.endsWith("%"))
+			throw new Error("Card 5.4 shows no share of Accounts payable");
+
+		await userEvent.click(level.getByRole("button", { name: "Equity" }));
+		const result = ringShare(card, "Accounts payable");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The share in the legend of the ring of card 5.4 beside the part of the given name. */
+function ringShare(card: HTMLElement, name: string): string | null | undefined {
+	const row = [...card.querySelectorAll("[data-slot=parts-donut] li")].find(
+		(entry) => entry.querySelector("[data-part=name]")?.textContent === name,
+	);
+	return row?.querySelector("[data-part=share]")?.textContent;
+}
+
+/** Play test: Apple at 1280 px. "Total" in the switch of card 5.4 closes both open sides. */
+export const AppleRingTotalClosesBoth: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.4 Liabilities and Equity in One Year",
+		});
+		const level = within(within(card).getByRole("group", { name: "Level" }));
+
+		const expectedResult = ["Liabilities", "Equity"];
+
+		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
+		await userEvent.click(level.getByRole("button", { name: "Equity" }));
+		await userEvent.click(level.getByRole("button", { name: "Total" }));
+		const result = ringNames(card);
 
 		await expect(result).toEqual(expectedResult);
 	},

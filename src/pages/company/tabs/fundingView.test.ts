@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
-import { type FundingLevel, fundingView } from "./fundingView";
+import {
+	type FundingLevel,
+	type FundingSide,
+	fundingRing,
+	fundingView,
+	openSide,
+	type RingPart,
+	ringName,
+	shadeColor,
+	sidesAfterPress,
+} from "./fundingView";
 
 /** The minimal company file with `lines` in its annual block, two fiscal years. */
 function fileWithLines(lines: Record<string, (number | null)[]>) {
@@ -153,6 +163,202 @@ describe("fundingView", () => {
 		const expectedResult = `${first?.label} to ${last?.label} · ${file.company.currency}`;
 
 		const result = fundingView(file, "total").caption;
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("fundingRing", () => {
+	it("should give the two sides when no side is open", () => {
+		const expectedResult = ["liabilities", "equity"];
+
+		const result = fundingRing(fileWithLines(SHEET), []).series.map(
+			({ key }) => key,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put the parts of the liabilities next to the equity when the liabilities are open", () => {
+		const expectedResult = [
+			"accountsPayable",
+			"debtDueWithinAYear",
+			"otherCurrent",
+			"longTermDebt",
+			"otherNonCurrent",
+			"equity",
+		];
+
+		const result = fundingRing(fileWithLines(SHEET), [
+			"liabilities",
+		]).series.map(({ key }) => key);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give the parts of both sides when both sides are open", () => {
+		const expectedResult = [
+			"accountsPayable",
+			"debtDueWithinAYear",
+			"otherCurrent",
+			"longTermDebt",
+			"otherNonCurrent",
+			"paidInAndOther",
+			"retainedEarnings",
+			"otherComprehensiveIncome",
+		];
+
+		const result = fundingRing(fileWithLines(SHEET), [
+			"equity",
+			"liabilities",
+		]).series.map(({ key }) => key);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the liabilities and the equity as the whole when a side is open", () => {
+		const expectedResult = [150, 110];
+
+		const result = fundingRing(fileWithLines(SHEET), ["liabilities"]).totals;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give each part its side, its place and the count of its side when a side is open", () => {
+		const expectedResult = [
+			["equity", 0, 3],
+			["equity", 1, 3],
+			["equity", 2, 3],
+		];
+
+		const result = fundingRing(fileWithLines(SHEET), ["equity"])
+			.series.filter(({ side }) => side === "equity")
+			.map(({ side, shade, shades }) => [side, shade, shades]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should open only the side that is closed when a side is open", () => {
+		const expectedResult = ["liabilities", null, null, null];
+
+		const result = fundingRing(fileWithLines(SHEET), ["equity"]).series.map(
+			({ opens }) => opens,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+/** A part of the ring at `shade` of `shades` in `side`. */
+function ringPart(side: FundingSide, shade: number, shades: number): RingPart {
+	return {
+		key: "part",
+		name: "Part",
+		opens: null,
+		points: [],
+		format: String,
+		side,
+		shade,
+		shades,
+	};
+}
+
+describe("shadeColor", () => {
+	it("should give the full color of the side when the side is closed", () => {
+		const expectedResult = "var(--chart-2)";
+
+		const result = shadeColor(ringPart("equity", 0, 1));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give the full color to the first part when the side is open", () => {
+		const expectedResult =
+			"color-mix(in oklab, var(--chart-1) 100%, var(--card))";
+
+		const result = shadeColor(ringPart("liabilities", 0, 5));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give the lightest tint to the last part when the side is open", () => {
+		const expectedResult =
+			"color-mix(in oklab, var(--chart-1) 45%, var(--card))";
+
+		const result = shadeColor(ringPart("liabilities", 4, 5));
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("ringName", () => {
+	it.each([
+		[[], "Liabilities and equity"],
+		[["liabilities"], "Parts of liabilities, and equity"],
+		[["equity"], "Liabilities, and parts of equity"],
+		[["liabilities", "equity"], "Parts of liabilities and of equity"],
+	] as const)(
+		"should name the ring when the open sides are %j",
+		(opened, name) => {
+			const expectedResult = name;
+
+			const result = ringName(opened);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+});
+
+describe("openSide", () => {
+	it("should keep the open side when another side opens", () => {
+		const expectedResult = ["liabilities", "equity"];
+
+		const result = openSide(["liabilities"], "equity");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should open a side once when the side is already open", () => {
+		const expectedResult = ["equity"];
+
+		const result = openSide(["equity"], "equity");
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("sidesAfterPress", () => {
+	it("should close both sides when Total is pressed while a side is open", () => {
+		const expectedResult: FundingSide[] = [];
+
+		const result = sidesAfterPress(
+			["liabilities", "equity"],
+			["liabilities", "equity", "total"],
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the other side when one of two open sides is pressed again", () => {
+		const expectedResult = ["equity"];
+
+		const result = sidesAfterPress(["liabilities", "equity"], ["equity"]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should open a side when it is pressed while no side is open", () => {
+		const expectedResult = ["liabilities"];
+
+		const result = sidesAfterPress([], ["total", "liabilities"]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep no side open when Total is pressed while no side is open", () => {
+		const expectedResult: FundingSide[] = [];
+
+		const result = sidesAfterPress([], []);
 
 		expect(result).toEqual(expectedResult);
 	});
