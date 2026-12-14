@@ -216,16 +216,40 @@ describe("deliverGoldFiles", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should fail the build when a screener file has schema version 3", async () => {
+	it("should deliver the dev files when the screener file has schema version 3", async () => {
 		const entries = [
 			{ path: "companies.json", bytes: goldFile(2) },
 			{ path: "screener.json", bytes: goldFile(3) },
 			{ path: "companies/0000320193.json", bytes: goldFile(2) },
 		];
+		const routes = releaseRoutes(entries, (pointer) => ({
+			...pointer,
+			schema_versions: { companies: 2, company: 2, screener: 3 },
+		}));
+		const targetDir = await makeTargetDir();
+
+		const expectedResult = [
+			"companies.json",
+			"companies/0000320193.json",
+			"screener.json",
+		];
+
+		await deliver("dev", fakeFetch(routes), targetDir);
+		const result = await listFiles(targetDir);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should fail the build when a screener file has schema version 4", async () => {
+		const entries = [
+			{ path: "companies.json", bytes: goldFile(2) },
+			{ path: "screener.json", bytes: goldFile(4) },
+			{ path: "companies/0000320193.json", bytes: goldFile(2) },
+		];
 		const targetDir = await makeTargetDir();
 
 		const expectedResult =
-			"[UnexpectedSchemaVersion] The gold files have a schema version the frontend does not read, Reason: 'File 'screener.json' has the schema version 3'";
+			"[UnexpectedSchemaVersion] The gold files have a schema version the frontend does not read, Reason: 'File 'screener.json' has the schema version 4'";
 
 		const result = await failureOf(
 			deliver("dev", fakeFetch(releaseRoutes(entries)), targetDir),
