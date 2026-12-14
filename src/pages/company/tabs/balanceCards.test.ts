@@ -1576,8 +1576,8 @@ describe("balanceColumns with an open part", () => {
 
 	it("should keep the band on the working capital when the open current assets hold small rows", () => {
 		const expectedResult = {
-			top: expect.closeTo(0.2),
-			bottom: expect.closeTo(0.25),
+			top: expect.closeTo(0.2, 9),
+			bottom: expect.closeTo(0.25, 9),
 		};
 
 		const [owns, owes] = wholesOf({

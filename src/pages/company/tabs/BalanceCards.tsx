@@ -218,7 +218,7 @@ function BalanceColumns({
 }) {
 	const layout = balanceColumns(owns, owes, open);
 	const band = layout.band;
-	const look = band && bandLook(band);
+	const look = band === null ? null : bandLook(band);
 	const ratio = applied?.ratio ?? null;
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: the hover only previews a part. The table rows below hold the same amounts for every reader.
