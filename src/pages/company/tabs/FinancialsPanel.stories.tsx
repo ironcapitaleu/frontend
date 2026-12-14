@@ -2862,6 +2862,50 @@ export const BalanceColumnsCurrentRatioPinWithoutRatio: Story = {
 	},
 };
 
+/** Apple's file with current liabilities at 99.5% of the current assets. */
+const appleWithEvenCurrentParts: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) => {
+				const share = { CurrentAssets: 0.4, CurrentLiabilities: 0.398 }[
+					concept
+				];
+				return share === undefined
+					? apple.financials.annual.line(concept)
+					: apple.financials.annual
+							.line("Assets")
+							.map((value) => (value === null ? null : value * share));
+			},
+		},
+	},
+};
+
+/**
+ * Play test: the file of `appleWithEvenCurrentParts` at 1280 px. The current
+ * parts of card 2.3 end almost level, so the working capital band draws as
+ * one rule of 1 px, not as two rules pressed together.
+ */
+export const BalanceColumnsThinBand: Story = {
+	args: { file: appleWithEvenCurrentParts },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = 1;
+
+		const result = Math.round(
+			card
+				.querySelector('[data-part="working-capital"]')
+				?.getBoundingClientRect().height ?? 0,
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /**
  * Play test: Apple's quarterly cash flow at 390 px with 3Y. A tap on the
  * oldest quarter of the table pins a quarter that the select of the bridge
