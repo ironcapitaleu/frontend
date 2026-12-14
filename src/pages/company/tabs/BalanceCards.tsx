@@ -1,7 +1,6 @@
 import * as React from "react";
 
 import { CardHeading } from "../../../components/company/ChartCard";
-import { seriesColor } from "../../../components/company/periodChart";
 import {
 	Card,
 	CardAction,
@@ -10,7 +9,19 @@ import {
 	CardHeader,
 } from "../../../components/ui/card";
 import { cn } from "../../../lib/utils";
-import type { OwnsAndOwes, Stack, StackPart, YearChange } from "./balanceCards";
+import {
+	balanceColumns,
+	bandLabelPosition,
+	type ColumnBlock,
+	type OwnsAndOwes,
+	type PartsStack,
+	partColor,
+	partInk,
+	type Stack,
+	type StackPart,
+	type WorkingCapital,
+	type YearChange,
+} from "./balanceCards";
 
 /** Writes a share of a whole as a whole percent, such as `42%`. */
 const PERCENT = new Intl.NumberFormat("en-US", {
@@ -32,11 +43,13 @@ interface BalanceCardProps {
 
 /**
  * Card 2.3 of the balance sheet (DESIGN.md §8 "Financials"): what the
- * company owns, and what it owes with its equity, for one period. Each whole
- * is one bar of at most five parts in `chart-1` to `chart-5`, and a table
- * under it states the amount and the share of each part. A whole with a
- * negative part draws its parts side by side against zero and says why. The
- * row of a part under the pointer lights its row in the table of card 2.1.
+ * company owns, and what it owes with its equity, for one period. When both
+ * wholes stack, they draw as two columns of one scale, the current parts on
+ * top, with the working capital as a band between the current parts. A table
+ * under each column states the amount and the share of each part. A whole
+ * with a negative part draws its parts side by side against zero and says
+ * why. The pointer on a part keeps it in full color, fades the others, and
+ * lights its row in the table of card 2.1.
  */
 export function OwnsAndOwesCard({
 	number,
@@ -47,6 +60,13 @@ export function OwnsAndOwesCard({
 	stacks,
 }: BalanceCardProps & { readonly stacks: OwnsAndOwes }) {
 	const titleId = React.useId();
+	const [lit, setLit] = React.useState<string | null>(null);
+	const light = (part: StackPart | null) => {
+		setLit(part?.key ?? null);
+		onLightRow(part?.row ?? null);
+	};
+	const { owns, owes } = stacks;
+	const columns = owns.kind === "parts" && owes.kind === "parts";
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
 			<CardHeader>
@@ -58,33 +78,197 @@ export function OwnsAndOwesCard({
 				<CardDescription>Share of the whole · {currency}</CardDescription>
 				<CardAction className="font-monospace text-sm">{period}</CardAction>
 			</CardHeader>
-			<CardContent className="flex flex-col gap-6">
-				{[stacks.owns, stacks.owes].map((stack) => (
-					<StackBlock
-						key={stack.label}
-						stack={stack}
+			<CardContent className="@container/owns flex flex-col gap-6">
+				{columns && (
+					<BalanceColumns
+						owns={owns}
+						owes={owes}
+						workingCapital={stacks.workingCapital}
 						format={format}
-						onLightRow={onLightRow}
+						lit={lit}
+						onLight={light}
 					/>
-				))}
+				)}
+				<div className="grid gap-6 @lg/owns:grid-cols-2">
+					{[owns, owes].map((stack) => (
+						<StackBlock
+							key={stack.label}
+							stack={stack}
+							bar={!columns}
+							format={format}
+							lit={lit}
+							onLight={light}
+						/>
+					))}
+				</div>
 			</CardContent>
 		</Card>
 	);
 }
 
+/** The height of the columns of card 2.3: 18rem, so a part of 15% holds two lines of `text-xs`. */
+const COLUMN_HEIGHT = "h-72";
+
 /**
- * One whole of card 2.3: its name and total, its bar, and the table of its
- * parts. A whole with a part below zero draws a bar per part instead, against
- * one zero line.
+ * The two columns of card 2.3 on one scale: the assets, and the liabilities
+ * and the equity. The band between them spans from the end of the current
+ * liabilities to the end of the current assets, and names the working
+ * capital and the current ratio. A screen reader reads the band and the
+ * tables, not the blocks.
+ */
+function BalanceColumns({
+	owns,
+	owes,
+	workingCapital,
+	format,
+	lit,
+	onLight,
+}: {
+	owns: PartsStack;
+	owes: PartsStack;
+	workingCapital: WorkingCapital | null;
+	format: (value: number) => string;
+	lit: string | null;
+	onLight: (part: StackPart | null) => void;
+}) {
+	const layout = balanceColumns(owns, owes);
+	const band = layout.band;
+	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: the hover only previews a part. The table rows below hold the same amounts for every reader.
+		<div
+			className="grid grid-cols-[1fr_6.5rem_1fr] gap-x-2 gap-y-2"
+			onMouseLeave={() => onLight(null)}
+		>
+			<p aria-hidden="true" className="text-sm text-muted-foreground">
+				Assets
+			</p>
+			<span />
+			<p aria-hidden="true" className="text-sm text-muted-foreground">
+				Liabilities and equity
+			</p>
+			<Column
+				blocks={layout.owns}
+				format={format}
+				lit={lit}
+				onLight={onLight}
+			/>
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: the pointer between the columns ends the preview of a part. */}
+			<div
+				className={cn("relative", COLUMN_HEIGHT)}
+				onMouseEnter={() => onLight(null)}
+			>
+				{band && workingCapital && (
+					<>
+						<span
+							aria-hidden="true"
+							data-part="working-capital"
+							className="absolute inset-x-0 border-y border-foreground bg-stripe"
+							style={{
+								top: `${band.top * 100}%`,
+								height: `${(band.bottom - band.top) * 100}%`,
+							}}
+						/>
+						<p
+							className="absolute inset-x-0 text-center text-xs leading-snug"
+							data-part="working-capital-label"
+							style={bandLabelPosition(band)}
+						>
+							<span className="block text-muted-foreground">
+								Working capital
+							</span>
+							<span className="block font-monospace">
+								{format(workingCapital.value)}
+							</span>
+							{workingCapital.ratio !== null && (
+								<span className="block font-monospace text-muted-foreground">
+									{RATIO.format(workingCapital.ratio)}× current
+								</span>
+							)}
+						</p>
+					</>
+				)}
+			</div>
+			<Column
+				blocks={layout.owes}
+				format={format}
+				lit={lit}
+				onLight={onLight}
+			/>
+		</div>
+	);
+}
+
+/** Writes the current ratio with two decimals, such as `1.23`. */
+const RATIO = new Intl.NumberFormat("en-US", {
+	minimumFractionDigits: 2,
+	maximumFractionDigits: 2,
+});
+
+/** One column of card 2.3: its parts from the top, each as tall as its share of the scale. */
+function Column({
+	blocks,
+	format,
+	lit,
+	onLight,
+}: {
+	blocks: readonly ColumnBlock[];
+	format: (value: number) => string;
+	lit: string | null;
+	onLight: (part: StackPart | null) => void;
+}) {
+	return (
+		<div
+			aria-hidden="true"
+			data-part="column"
+			className={cn("relative", COLUMN_HEIGHT)}
+		>
+			{blocks.map(({ part, top, height, labelled }) => (
+				// biome-ignore lint/a11y/noStaticElementInteractions: the hover only previews a part. The table rows below hold the same amounts for every reader.
+				<div
+					key={part.key}
+					data-part="block"
+					data-key={part.key}
+					className={cn(
+						"absolute inset-x-0 overflow-hidden rounded-[2px] border-b-2 border-card px-2 py-1 text-xs transition-opacity duration-150",
+						partInk(part.key),
+						lit !== null && lit !== part.key && "opacity-40",
+					)}
+					style={{
+						top: `${top * 100}%`,
+						height: `${height * 100}%`,
+						background: partColor(part.key),
+					}}
+					onMouseEnter={() => onLight(part)}
+				>
+					{labelled && (
+						<>
+							<span className="block truncate">{part.label}</span>
+							<span className="block font-monospace">{format(part.value)}</span>
+						</>
+					)}
+				</div>
+			))}
+		</div>
+	);
+}
+
+/**
+ * One whole of card 2.3: its name and total, its bar when `bar` is set, and
+ * the table of its parts. A whole with a part below zero draws a bar per part
+ * instead, against one zero line.
  */
 function StackBlock({
 	stack,
+	bar,
 	format,
-	onLightRow,
+	lit,
+	onLight,
 }: {
 	stack: Stack;
+	bar: boolean;
 	format: (value: number) => string;
-	onLightRow: (row: string | null) => void;
+	lit: string | null;
+	onLight: (part: StackPart | null) => void;
 }) {
 	if (stack.kind === "none") {
 		return (
@@ -105,37 +289,46 @@ function StackBlock({
 			{sideBySide ? (
 				<p className="text-sm text-muted-foreground">{stack.reason}</p>
 			) : (
-				<div aria-hidden="true" data-part="stack" className="flex h-9 gap-0.5">
-					{stack.parts.map((part, index) => (
-						<span
-							key={part.key}
-							className="rounded-[2px]"
-							style={{
-								flex: `${part.value} 1 0`,
-								background: seriesColor(index),
-							}}
-						/>
-					))}
-				</div>
+				bar && (
+					<div
+						aria-hidden="true"
+						data-part="stack"
+						className="flex h-9 gap-0.5"
+					>
+						{stack.parts.map((part) => (
+							<span
+								key={part.key}
+								className="rounded-[2px]"
+								style={{
+									flex: `${part.value} 1 0`,
+									background: partColor(part.key),
+								}}
+							/>
+						))}
+					</div>
+				)
 			)}
 			<table
 				aria-label={stack.label}
 				className="w-full text-sm"
-				onMouseLeave={() => onLightRow(null)}
+				onMouseLeave={() => onLight(null)}
 			>
 				<tbody>
-					{stack.parts.map((part, index) => (
+					{stack.parts.map((part) => (
 						<tr
 							key={part.key}
-							className="hover:bg-accent"
-							onMouseEnter={() => onLightRow(part.row)}
+							className={cn(
+								"transition-colors hover:bg-accent",
+								lit === part.key && "bg-accent",
+							)}
+							onMouseEnter={() => onLight(part)}
 						>
 							<th scope="row" className="py-1 pl-1 text-left font-normal">
 								<span className="flex items-center gap-2">
 									<span
 										aria-hidden="true"
 										className="size-2.5 shrink-0 rounded-[2px]"
-										style={{ background: seriesColor(index) }}
+										style={{ background: partColor(part.key) }}
 									/>
 									{part.label}
 								</span>
@@ -144,7 +337,7 @@ function StackBlock({
 								<PartBar
 									value={part.value}
 									axis={axis}
-									color={seriesColor(index)}
+									color={partColor(part.key)}
 								/>
 							)}
 							<td className="py-1 pl-2 text-right font-monospace">

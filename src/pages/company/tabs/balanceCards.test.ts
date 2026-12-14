@@ -3,7 +3,18 @@ import { describe, expect, it } from "vitest";
 import type { FinancialsBlock } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
-import { changeInAYear, ownsAndOwes, yearBefore } from "./balanceCards";
+import {
+	balanceColumns,
+	bandLabelPosition,
+	changeInAYear,
+	ownsAndOwes,
+	type PartsStack,
+	partColor,
+	partInk,
+	type Stack,
+	workingCapitalOf,
+	yearBefore,
+} from "./balanceCards";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const annual = apple.financials.annual;
@@ -35,15 +46,13 @@ describe("ownsAndOwes", () => {
 		expect(result).toBeCloseTo(expectedResult);
 	});
 
-	it("should hold the other assets as the rest of total assets when the named parts fall short", () => {
+	it("should hold the non-current assets as the rest of total assets when the file holds current assets", () => {
 		const expectedResult = 40;
 
-		const { owns } = ownsAndOwes(
-			readerOf({ Assets: 100, CashAndEquivalents: 60 }),
-		);
+		const { owns } = ownsAndOwes(readerOf({ Assets: 100, CurrentAssets: 60 }));
 		const result =
 			owns.kind === "parts"
-				? owns.parts.find(({ key }) => key === "otherAssets")?.value
+				? owns.parts.find(({ key }) => key === "nonCurrent")?.value
 				: null;
 
 		expect(result).toBe(expectedResult);
@@ -74,14 +83,14 @@ describe("ownsAndOwes", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should hold the rest of the total in other liabilities and equity when the four parts fall short", () => {
+	it("should hold the rest of the total in other liabilities and equity when the named parts fall short", () => {
 		const expectedResult = 20;
 
 		const { owes } = ownsAndOwes(
 			readerOf({
 				LiabilitiesAndEquity: 100,
+				Liabilities: 50,
 				CurrentLiabilities: 30,
-				LongTermDebt: 20,
 				Equity: 30,
 			}),
 		);
@@ -131,14 +140,91 @@ describe("ownsAndOwes", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should leave out a part of zero when the file lacks its line", () => {
-		const expectedResult = ["cash", "otherAssets"];
+	it("should leave out a part of zero when the current assets make up the whole", () => {
+		const expectedResult = ["current"];
 
-		const { owns } = ownsAndOwes(
-			readerOf({ Assets: 100, CashAndEquivalents: 60 }),
-		);
+		const { owns } = ownsAndOwes(readerOf({ Assets: 100, CurrentAssets: 100 }));
 		const result =
 			owns.kind === "parts" ? owns.parts.map(({ key }) => key) : [];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep total assets in one part when the file lacks current assets", () => {
+		const expectedResult = ["assets"];
+
+		const { owns } = ownsAndOwes(readerOf({ Assets: 100 }));
+		const result =
+			owns.kind === "parts" ? owns.parts.map(({ key }) => key) : [];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should take the current liabilities from total liabilities when the file holds both", () => {
+		const expectedResult = 40;
+
+		const { owes } = ownsAndOwes(
+			readerOf({ Liabilities: 70, CurrentLiabilities: 30, Equity: 30 }),
+		);
+		const result =
+			owes.kind === "parts"
+				? owes.parts.find(({ key }) => key === "nonCurrentLiabilities")?.value
+				: null;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take the non-current liabilities from their line when the file lacks total liabilities", () => {
+		const expectedResult = 40;
+
+		const { owes } = ownsAndOwes(
+			readerOf({
+				LiabilitiesAndEquity: 100,
+				CurrentLiabilities: 30,
+				NonCurrentLiabilities: 40,
+				Equity: 30,
+			}),
+		);
+		const result =
+			owes.kind === "parts"
+				? owes.parts.find(({ key }) => key === "nonCurrentLiabilities")?.value
+				: null;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give the working capital of the period when the file holds both current lines", () => {
+		const expectedResult = { value: 10, ratio: 4 / 3 };
+
+		const result = ownsAndOwes(
+			readerOf({ CurrentAssets: 40, CurrentLiabilities: 30 }),
+		).workingCapital;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave out the non-current liabilities when the file lacks both of their lines", () => {
+		const expectedResult = ["currentLiabilities", "equity", "otherClaims"];
+
+		const { owes } = ownsAndOwes(
+			readerOf({
+				LiabilitiesAndEquity: 100,
+				CurrentLiabilities: 30,
+				Equity: 30,
+			}),
+		);
+		const result =
+			owes.kind === "parts" ? owes.parts.map(({ key }) => key) : [];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep total liabilities in one part when the file lacks current liabilities", () => {
+		const expectedResult = ["liabilities", "equity"];
+
+		const { owes } = ownsAndOwes(readerOf({ Liabilities: 70, Equity: 30 }));
+		const result =
+			owes.kind === "parts" ? owes.parts.map(({ key }) => key) : [];
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -147,6 +233,226 @@ describe("ownsAndOwes", () => {
 		const expectedResult = "none";
 
 		const result = ownsAndOwes(readerOf({})).owns.kind;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+/** The whole of `stack`, or an error when its parts do not stack. */
+function partsOf(stack: Stack): PartsStack {
+	if (stack.kind !== "parts") throw new Error(stack.reason);
+	return stack;
+}
+
+/** Both wholes of a balance sheet that stack, read from `lines`. */
+function wholesOf(lines: Record<string, number>) {
+	const { owns, owes } = ownsAndOwes(readerOf(lines));
+	return [partsOf(owns), partsOf(owes)] as const;
+}
+
+describe("balanceColumns", () => {
+	it("should start each part where the part above it ends when a column holds several parts", () => {
+		const expectedResult = [
+			{ key: "current", top: 0, height: 0.4 },
+			{ key: "nonCurrent", top: 0.4, height: 0.6 },
+		];
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 40,
+			Liabilities: 70,
+			CurrentLiabilities: 30,
+			Equity: 30,
+		});
+		const result = balanceColumns(owns, owes).owns.map(
+			({ part, top, height }) => ({ key: part.key, top, height }),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should scale both columns to the larger whole when the wholes differ", () => {
+		const expectedResult = 0.5;
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			Liabilities: 30,
+			Equity: 20,
+			LiabilitiesAndEquity: 50,
+		});
+		const result = balanceColumns(owns, owes).owes.reduce(
+			(sum, { height }) => sum + height,
+			0,
+		);
+
+		expect(result).toBeCloseTo(expectedResult);
+	});
+
+	it("should span the band from the smaller current part to the larger when both columns hold one", () => {
+		const expectedResult = { top: 0.3, bottom: 0.4, label: "below" };
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 40,
+			Liabilities: 70,
+			CurrentLiabilities: 30,
+			Equity: 30,
+		});
+		const result = balanceColumns(owns, owes).band;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put the band label above the band when the band ends near the bottom", () => {
+		const expectedResult = "above";
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 95,
+			Liabilities: 70,
+			CurrentLiabilities: 30,
+			Equity: 30,
+		});
+		const result = balanceColumns(owns, owes).band?.label;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should put the band label inside the band when the band is too tall for room above or under it", () => {
+		const expectedResult = "inside";
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 95,
+			Liabilities: 70,
+			CurrentLiabilities: 8,
+			Equity: 30,
+		});
+		const result = balanceColumns(owns, owes).band?.label;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should draw no band when the file lacks current liabilities", () => {
+		const expectedResult = null;
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 40,
+			Liabilities: 70,
+			Equity: 30,
+		});
+		const result = balanceColumns(owns, owes).band;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("bandLabelPosition", () => {
+	it("should place the label under the band when it fits there", () => {
+		const expectedResult = { top: "calc(40% + 0.25rem)" };
+
+		const result = bandLabelPosition({
+			top: 0.3,
+			bottom: 0.4,
+			label: "below",
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should place the label above the band when it does not fit under it", () => {
+		const expectedResult = { bottom: "calc(75% + 0.25rem)" };
+
+		const result = bandLabelPosition({
+			top: 0.25,
+			bottom: 0.95,
+			label: "above",
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should center the label in the band when it goes inside", () => {
+		const expectedResult = { top: "50%", transform: "translateY(-50%)" };
+
+		const result = bandLabelPosition({
+			top: 0.1,
+			bottom: 0.9,
+			label: "inside",
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("partColor", () => {
+	it("should give the full hue when the part is current", () => {
+		const expectedResult = "var(--chart-1)";
+
+		const result = partColor("currentLiabilities");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should mix the hue into the card when the part is not current", () => {
+		const expectedResult =
+			"color-mix(in oklab, var(--chart-2) 45%, var(--card))";
+
+		const result = partColor("equity");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take chart-5 when the key names no part", () => {
+		const expectedResult =
+			"color-mix(in oklab, var(--chart-5) 45%, var(--card))";
+
+		const result = partColor("unknown");
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("partInk", () => {
+	it("should give the primary foreground when the part takes its full hue", () => {
+		const expectedResult = "text-primary-foreground";
+
+		const result = partInk("current");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give the text color when the part takes a tint", () => {
+		const expectedResult = "text-foreground";
+
+		const result = partInk("nonCurrent");
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("workingCapitalOf", () => {
+	it("should subtract the current liabilities from the current assets when both are present", () => {
+		const expectedResult = { value: 20, ratio: 1.5 };
+
+		const result = workingCapitalOf(60, 40);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no ratio when the current liabilities are zero", () => {
+		const expectedResult = null;
+
+		const result = workingCapitalOf(60, 0)?.ratio;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no working capital when the file lacks current liabilities", () => {
+		const expectedResult = null;
+
+		const result = workingCapitalOf(60, null);
 
 		expect(result).toBe(expectedResult);
 	});

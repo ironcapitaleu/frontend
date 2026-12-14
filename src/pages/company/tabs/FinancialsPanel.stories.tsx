@@ -2157,6 +2157,50 @@ const appleWithNegativeEquity: CompanyFile = {
 	},
 };
 
+/** Apple's file with current assets at 95% of the assets in each period. */
+const appleWithCurrentAssets: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) =>
+				concept === "CurrentAssets"
+					? apple.financials.annual
+							.line("Assets")
+							.map((value) => (value === null ? null : value * 0.95))
+					: apple.financials.annual.line(concept),
+		},
+	},
+};
+
+/**
+ * Play test: the file of `appleWithCurrentAssets` at 1280 px. The band ends
+ * near the bottom of the columns, so its label sits above it and ends inside
+ * the columns.
+ */
+export const BalanceColumnsLabelAbove: Story = {
+	args: { file: appleWithCurrentAssets },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const column = card.querySelector('[data-part="column"]');
+		const label = card.querySelector('[data-part="working-capital-label"]');
+
+		const expectedResult = true;
+
+		const columnBox = column?.getBoundingClientRect();
+		const labelBox = label?.getBoundingClientRect();
+		const result =
+			columnBox !== undefined &&
+			labelBox !== undefined &&
+			labelBox.top >= columnBox.top &&
+			labelBox.bottom <= columnBox.bottom;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /**
  * Play test: a file with equity below zero at 1280 px. Card 2.3 draws what
  * the company owes with its equity as bars side by side, and says why.
@@ -2293,6 +2337,109 @@ export const BalanceOfPinnedPeriod: Story = {
 			caption:
 				canvas.queryByText("FY2024 against a year before · USD") !== null,
 			lit: tableRow?.classList.contains("bg-accent") ?? false,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Apple's current ratio of the latest year, written as card 2.3 writes it. */
+function appleCurrentRatio(): string {
+	const annual = apple.financials.annual;
+	const latest = annual.periods.length - 1;
+	const assets = annual.line("CurrentAssets")[latest] ?? Number.NaN;
+	const liabilities = annual.line("CurrentLiabilities")[latest] ?? Number.NaN;
+	return `${(assets / liabilities).toFixed(2)}× current`;
+}
+
+/** Opens the balance sheet and returns card 2.3. */
+async function openOwnsAndOwes(canvasElement: HTMLElement) {
+	const canvas = within(canvasElement);
+	await userEvent.click(canvas.getByRole("button", { name: "Balance sheet" }));
+	return canvas.getByRole("region", { name: "2.3 What It Owns and Owes" });
+}
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. Card 2.3 draws the assets and
+ * the liabilities and equity as two columns on one scale. A striped band
+ * spans the current assets and the current liabilities, and its label names
+ * the working capital and the current ratio.
+ */
+export const BalanceColumns: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = { columns: 2, band: true, ratio: true };
+
+		const result = {
+			columns: card.querySelectorAll('[data-part="column"]').length,
+			band: card.querySelector('[data-part="working-capital"]') !== null,
+			ratio: within(card).queryByText(appleCurrentRatio()) !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. The pointer on the current
+ * liabilities of card 2.3 fades every other part and lights the row of the
+ * current liabilities in card 2.1.
+ */
+export const BalanceColumnsLightAPart: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const blocks = [
+			...card.querySelectorAll<HTMLElement>('[data-part="block"]'),
+		];
+		const current = blocks.find(
+			(block) => block.dataset.key === "currentLiabilities",
+		);
+		if (current === undefined)
+			throw new Error("No block of current liabilities");
+		await userEvent.hover(current);
+		const row = within(
+			within(canvasElement).getByRole("region", { name: "2.1 Balance Sheet" }),
+		)
+			.getByRole("rowheader", { name: "Current liabilities" })
+			.closest("tr");
+
+		const expectedResult = { faded: blocks.length - 1, kept: true, lit: true };
+
+		const result = {
+			faded: blocks.filter((block) => block.classList.contains("opacity-40"))
+				.length,
+			kept: !current.classList.contains("opacity-40"),
+			lit: row?.classList.contains("bg-accent") ?? false,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 390 px in the dark theme. The two
+ * columns and the band between them fit the width of the card.
+ */
+export const BalanceColumnsOnPhoneDark: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const columns = [
+			...card.querySelectorAll<HTMLElement>('[data-part="column"]'),
+		];
+
+		const expectedResult = { columns: 2, fit: true };
+
+		const result = {
+			columns: columns.length,
+			fit: columns.every(
+				(column) =>
+					column.getBoundingClientRect().right <=
+					card.getBoundingClientRect().right + 1,
+			),
 		};
 
 		await expect(result).toEqual(expectedResult);
