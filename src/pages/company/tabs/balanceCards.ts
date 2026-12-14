@@ -1,6 +1,7 @@
 import type { FinancialsBlock } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
+import { STATEMENT_TREES, type TreeNode } from "./statementTree";
 
 /** Reads the value of a line in one period, or `null` when the period lacks it. */
 type LineReader = (line: string) => Nullable<number>;
@@ -14,6 +15,12 @@ export interface StackPart {
 	readonly share: number;
 	/** The key of the row of the balance sheet table that the part lights, or `null`. */
 	readonly row: Nullable<string>;
+	/** The parts that the part opens into, or `[]` when it does not open. */
+	readonly children: readonly StackPart[];
+	/** The key of the part that holds this part, or `null` for a part of a whole. */
+	readonly parent: Nullable<string>;
+	/** The place of the part among its siblings, from 0, which sets its shade. */
+	readonly shade: number;
 }
 
 /**
@@ -114,10 +121,129 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 		["otherClaims", "Other liabilities and equity", null],
 	);
 	return {
-		owns,
-		owes,
+		owns: withChildren(owns, read),
+		owes: withChildren(owes, read),
 		workingCapital: workingCapitalOf(currentAssets, currentLiabilities),
 	};
+}
+
+/** The row of the balance sheet tree that each part of card 2.3 opens into. */
+const OPENS_INTO: Readonly<Record<string, string>> = {
+	current: "CurrentAssets",
+	nonCurrent: "NonCurrentAssets",
+	currentLiabilities: "CurrentLiabilities",
+	nonCurrentLiabilities: "NonCurrentLiabilities",
+	equity: "Equity",
+};
+
+/** Gives each part of a stacking whole the parts that it opens into. */
+function withChildren(whole: Stack, read: LineReader): Stack {
+	if (whole.kind !== "parts") return whole;
+	return {
+		...whole,
+		parts: whole.parts.map((part) => ({
+			...part,
+			children: childrenOf(part, whole.total, read),
+		})),
+	};
+}
+
+/**
+ * Returns the parts of `part` from the rows under it in the balance sheet
+ * tree of card 2.1. The "Other …" row holds the rest of the part, so the
+ * children always add up to the part as the card draws it. If the line of
+ * the part in the file does not match the part, the "Other …" row of card
+ * 2.1 differs from this one. If the file lacks that line, card 2.1 shows no
+ * "Other …" row, and the pointer on this one lights no row there. Returns
+ * `[]` when the file holds none of the named rows, or when a child is below
+ * zero, since a part opens only into parts that stack.
+ */
+export function childrenOf(
+	part: StackPart,
+	total: number,
+	read: LineReader,
+): StackPart[] {
+	const node = findNode(STATEMENT_TREES.balance, OPENS_INTO[part.key] ?? "");
+	if (node === null) return [];
+	const named = node.children
+		.filter((child) => !child.other)
+		.map((child) => [child, child.value(read)] as const)
+		.filter((entry): entry is readonly [TreeNode, number] => entry[1] !== null);
+	if (named.length === 0) return [];
+	const restValue = named.reduce((left, [, value]) => left - value, part.value);
+	const sources = [
+		...named.map(([child, value]) => [child.key, child.label, value] as const),
+		...node.children
+			.filter((child) => child.other)
+			.map((child) => [child.key, child.label, restValue] as const),
+	].filter(([, , value]) => value !== 0);
+	if (sources.some(([, , value]) => value < 0)) return [];
+	return sources.map(([key, label, value], shade) => ({
+		key,
+		label,
+		value,
+		share: value / total,
+		row: key,
+		children: [],
+		parent: part.key,
+		shade,
+	}));
+}
+
+/** Returns the node of `nodes` or of the rows under them whose key is `key`, or `null`. */
+function findNode(nodes: readonly TreeNode[], key: string): Nullable<TreeNode> {
+	for (const one of nodes) {
+		if (one.key === key) return one;
+		const found = findNode(one.children, key);
+		if (found !== null) return found;
+	}
+	return null;
+}
+
+/**
+ * Returns the open parts after a click on `part`: a child folds its parent
+ * back, an open part folds back, and a part with children opens. A click on
+ * any other part changes nothing.
+ */
+export function toggleOpen(
+	open: ReadonlySet<string>,
+	part: StackPart,
+): ReadonlySet<string> {
+	if (part.parent !== null) return foldBack(open, part.parent);
+	if (open.has(part.key)) return foldBack(open, part.key);
+	return part.children.length > 0 ? new Set([...open, part.key]) : open;
+}
+
+/** Returns the open parts without `key`. */
+export function foldBack(
+	open: ReadonlySet<string>,
+	key: string,
+): ReadonlySet<string> {
+	return new Set([...open].filter((one) => one !== key));
+}
+
+/** Returns the parts of both wholes that are open, for their chips. */
+export function openWholeParts(
+	wholes: readonly Stack[],
+	open: ReadonlySet<string>,
+): StackPart[] {
+	return wholes.flatMap((whole) =>
+		whole.kind === "parts"
+			? whole.parts.filter(
+					({ key, children }) => open.has(key) && children.length > 0,
+				)
+			: [],
+	);
+}
+
+/** Returns the parts of a column top to bottom, each open part replaced by its children. */
+export function openedParts(
+	parts: readonly StackPart[],
+	open: ReadonlySet<string>,
+): StackPart[] {
+	return parts.flatMap((part) =>
+		open.has(part.key) && part.children.length > 0 ? part.children : [part],
+	);
 }
 
 /** Returns the working capital and the current ratio, or `null` when either line is missing. */
@@ -142,12 +268,24 @@ export interface ColumnBlock {
 	readonly top: number;
 	/** How tall the part is, from 0 to 1 of the column. */
 	readonly height: number;
-	/** `true` when the part is tall enough for its name and amount. */
-	readonly labelled: boolean;
+	/** What the part writes: its name and amount, its name alone, or nothing. */
+	readonly label: BlockLabel;
 }
 
-/** A part of card 2.3 is tall enough for its name and amount from this share of the column. */
-const LABEL_SHARE = 0.15;
+/** What a part of a column of card 2.3 has room to write. */
+export type BlockLabel = "full" | "name" | "none";
+
+/** A part of card 2.3 has room for its name and amount from this share of the column. */
+const FULL_LABEL_SHARE = 0.15;
+
+/** A part of card 2.3 has room for one line, its name, from this share of the column. */
+const NAME_LABEL_SHARE = 0.08;
+
+/** Returns what a part of `height` has room to write. */
+export function blockLabel(height: number): BlockLabel {
+	if (height >= FULL_LABEL_SHARE) return "full";
+	return height >= NAME_LABEL_SHARE ? "name" : "none";
+}
 
 /** The two columns of card 2.3 on one scale, and the band between the current parts. */
 export interface BalanceColumnsLayout {
@@ -167,12 +305,14 @@ export interface WorkingCapitalBand {
 
 /**
  * Places the parts of both wholes of card 2.3 on the scale of the larger
- * whole. The band spans from the end of the smaller current part to the end
- * of the larger one.
+ * whole, each part in `open` replaced by its children. The band spans from
+ * the end of the smaller current part to the end of the larger one, open or
+ * not.
  */
 export function balanceColumns(
 	owns: PartsStack,
 	owes: PartsStack,
+	open: ReadonlySet<string> = new Set(),
 ): BalanceColumnsLayout {
 	const scale = Math.max(owns.total, owes.total);
 	const currentAssets = owns.parts.find(({ key }) => key === "current");
@@ -180,8 +320,8 @@ export function balanceColumns(
 		({ key }) => key === "currentLiabilities",
 	);
 	return {
-		owns: columnBlocks(owns.parts, scale),
-		owes: columnBlocks(owes.parts, scale),
+		owns: columnBlocks(openedParts(owns.parts, open), scale),
+		owes: columnBlocks(openedParts(owes.parts, open), scale),
 		band:
 			currentAssets === undefined || currentLiabilities === undefined
 				? null
@@ -229,7 +369,7 @@ function columnBlocks(
 	let top = 0;
 	return parts.map((part) => {
 		const height = part.value / scale;
-		const block = { part, top, height, labelled: height >= LABEL_SHARE };
+		const block = { part, top, height, label: blockLabel(height) };
 		top += height;
 		return block;
 	});
@@ -247,24 +387,41 @@ const PART_HUES: Readonly<Record<string, string>> = {
 	otherClaims: "--chart-5",
 };
 
-/** Returns `true` for the parts in full color: the current parts, which the working capital compares. */
-function fullColor(key: string): boolean {
-	return key === "current" || key === "currentLiabilities";
+/** What sets the color of a part: its key, the part that holds it, and its place. */
+type PartShade = Pick<StackPart, "key" | "parent" | "shade">;
+
+/** Each child of a part takes this much less hue than the child before it, in percent. */
+const SHADE_STEP = 15;
+
+/**
+ * Returns the share of hue in the fill of a part, in percent: 100 for a
+ * current part, which the working capital compares, and 45 for the others.
+ * The children of a part start at the share of the part and step down by
+ * 15 to no less than 20.
+ */
+function hueShare({ key, parent, shade }: PartShade): number {
+	const family = parent ?? key;
+	const base =
+		family === "current" || family === "currentLiabilities" ? 100 : 45;
+	return parent === null ? base : Math.max(base - shade * SHADE_STEP, 20);
 }
 
-/** Returns the text class of a part of card 2.3: the primary foreground on its full hue, the text color on a tint. */
-export function partInk(key: string): string {
-	return fullColor(key) ? "text-primary-foreground" : "text-foreground";
+/** Returns the text class of a part of card 2.3: the primary foreground on the full hue, the text color on a tint. */
+export function partInk(part: PartShade): string {
+	return hueShare(part) === 100 ? "text-primary-foreground" : "text-foreground";
 }
 
 /**
- * Returns the fill of a part of card 2.3: its hue for a current part, and a
- * tint of 45% hue and 55% card for the others. A key without a hue takes
- * `chart-5`.
+ * Returns the fill of a part of card 2.3: the hue of its family mixed with
+ * the card (see `hueShare`). The children of a part take its hue. A key
+ * without a hue takes `chart-5`.
  */
-export function partColor(key: string): string {
-	const hue = `var(${PART_HUES[key] ?? "--chart-5"})`;
-	return fullColor(key) ? hue : `color-mix(in oklab, ${hue} 45%, var(--card))`;
+export function partColor(part: PartShade): string {
+	const hue = `var(${PART_HUES[part.parent ?? part.key] ?? "--chart-5"})`;
+	const share = hueShare(part);
+	return share === 100
+		? hue
+		: `color-mix(in oklab, ${hue} ${share}%, var(--card))`;
 }
 
 /** A part before its share: key, label, amount, and the row it lights. */
@@ -298,12 +455,15 @@ function stack(
 		[rest[0], rest[1], total - named, rest[2]] as const,
 	]
 		.filter(([, , value]) => value !== 0)
-		.map(([key, partLabel, value, row]) => ({
+		.map(([key, partLabel, value, row], shade) => ({
 			key,
 			label: partLabel,
 			value,
 			share: value / total,
 			row,
+			children: [],
+			parent: null,
+			shade,
 		}));
 	const negative = parts.find(({ value }) => value < 0);
 	if (negative === undefined) return { kind: "parts", label, total, parts };
