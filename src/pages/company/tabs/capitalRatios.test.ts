@@ -370,3 +370,30 @@ describe("capitalRatios", () => {
 		expect(result).toBe(expectedResult);
 	});
 });
+
+describe("capitalRatios at a chosen fiscal year", () => {
+	// Debt rises by one a year from 1, and equity stays at 10.
+	it("should give the value of the chosen fiscal year when a year is given", () => {
+		const file = fileWithYears(9);
+
+		const expectedResult = "0.40×";
+
+		const result = capitalRatios(file, 3).find(
+			(tile) => tile.label === "Debt to equity",
+		)?.value;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should end the history at the chosen fiscal year when a year is given", () => {
+		const file = fileWithYears(9);
+
+		const expectedResult = [0.1, 0.2, 0.3, 0.4];
+
+		const result = capitalRatios(file, 3).find(
+			(tile) => tile.label === "Debt to equity",
+		)?.history;
+
+		expect(result).toEqual(expectedResult);
+	});
+});

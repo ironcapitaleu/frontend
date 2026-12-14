@@ -52,7 +52,7 @@ export function CapitalRatioStrip({ tiles }: { tiles: readonly RatioTile[] }) {
 
 /**
  * Small bars of a ratio over the fiscal years, oldest first, scaled to the
- * largest size. The latest bar is full, the others fade. A value below zero
+ * largest size. The last bar, the chosen year, is full, and the others fade. A value below zero
  * draws as an outline. A missing value draws no bar.
  */
 function HistoryBars({ values }: { values: readonly (number | null)[] }) {

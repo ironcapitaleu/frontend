@@ -11,6 +11,7 @@ import {
 	maturityLadderCard,
 	noLadderLine,
 	rateOnDebt,
+	switchYears,
 } from "./capitalStructureCards";
 
 /** The minimal company file with `lines` in its annual block, two fiscal years. */
@@ -38,6 +39,32 @@ function fileWithNoFiscalYear() {
 				lines: {},
 				metrics: Object.fromEntries(
 					Object.keys(file.financials.annual.metrics).map((key) => [key, []]),
+				),
+			},
+		},
+	});
+}
+
+/** The minimal company file with `years` fiscal years, ending in 2019, 2020 and on, and no line. */
+function fileWithYears(years: number) {
+	const file = minimalCompanyFile();
+	const { annual } = file.financials;
+	return parseCompanyFile({
+		...file,
+		financials: {
+			...file.financials,
+			annual: {
+				...annual,
+				period_ends: Array.from(
+					{ length: years },
+					(_, year) => `${2019 + year}-06-30`,
+				),
+				lines: {},
+				metrics: Object.fromEntries(
+					Object.keys(annual.metrics).map((key) => [
+						key,
+						Array.from({ length: years }, () => null),
+					]),
 				),
 			},
 		},
@@ -394,5 +421,64 @@ describe("formatMultiple", () => {
 		const result = formatMultiple(-0.43);
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("cards at a chosen fiscal year", () => {
+	it("should return the buckets of the chosen fiscal year when a year is given", () => {
+		const file = fileWithLines(LADDER);
+
+		const expectedResult = [1, 2, 3, 4, 5, 6];
+
+		const result = maturityLadderCard(file, 0)?.data.series[0].points.map(
+			({ value }) => value,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give the cash at the end of the chosen fiscal year when a year is given", () => {
+		const file = fileWithLines({ ...LADDER, CashAndEquivalents: [7, 9] });
+
+		const expectedResult = 7;
+
+		const result = ladderLead(file, 0)?.cash;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the chosen fiscal year when it has no debt maturities", () => {
+		const file = fileWithLines({});
+
+		const expectedResult = "No debt maturities · FY2025";
+
+		const result = noLadderLine(file, 0);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("switchYears", () => {
+	it("should offer every fiscal year oldest first when the file has fewer than five", () => {
+		const file = fileWithLines({});
+
+		const expectedResult = [
+			{ index: 0, label: "FY2025" },
+			{ index: 1, label: "FY2026" },
+		];
+
+		const result = switchYears(file);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should offer the latest five fiscal years when the file has more", () => {
+		const file = fileWithYears(7);
+
+		const expectedResult = [2, 3, 4, 5, 6];
+
+		const result = switchYears(file).map(({ index }) => index);
+
+		expect(result).toEqual(expectedResult);
 	});
 });

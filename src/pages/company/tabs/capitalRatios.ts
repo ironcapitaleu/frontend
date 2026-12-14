@@ -4,18 +4,19 @@ import {
 	toFixedWithMinus,
 } from "../../../components/screener/format";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { latestYear } from "./capitalStructureCards";
 
 /** One ratio of the strip at the top of Capital structure. */
 export interface RatioTile {
 	readonly label: string;
 	/**
-	 * The value at the latest fiscal year, such as `0.09×`, or `—` when an
+	 * The value at the chosen fiscal year, such as `0.09×`, or `—` when an
 	 * input is missing or the bottom of the ratio is not above zero.
 	 */
 	readonly value: string;
 	/** Why the value is `—`, such as `No interest expense for FY2026`, or the change on the year before. */
 	readonly note: string;
-	/** The value of each fiscal year, oldest first, for the bars under the value. `null` draws no bar. */
+	/** The value of each fiscal year up to the chosen one, oldest first, for the bars under the value. `null` draws no bar. */
 	readonly history: readonly (number | null)[];
 }
 
@@ -23,15 +24,19 @@ export interface RatioTile {
 const HISTORY_YEARS = 8;
 
 /**
- * Returns the six ratios of Capital structure at the latest fiscal year: debt
+ * Returns the six ratios of Capital structure for one fiscal year. `index`
+ * points into the annual periods and is the latest year when left out. The
+ * ratios are debt
  * to equity, liabilities to assets, net debt, interest coverage, the current
  * ratio, and debt over free cash flow. Debt is the long-term debt with its
  * current maturities. Each tile notes its change on the fiscal year before,
  * or which input keeps it from a value.
  */
-export function capitalRatios(file: CompanyFile): readonly RatioTile[] {
+export function capitalRatios(
+	file: CompanyFile,
+	index: number = latestYear(file),
+): readonly RatioTile[] {
 	const { annual } = file.financials;
-	const index = annual.periods.length - 1;
 	const money = amountFormat(file.company.currency);
 	const input =
 		(noun: string, values: readonly (number | null)[]) =>
@@ -47,7 +52,7 @@ export function capitalRatios(file: CompanyFile): readonly RatioTile[] {
 		),
 	);
 	const previous = annual.periods[index - 1]?.label ?? null;
-	const fiscal = annual.periods[index]?.label ?? "the latest year";
+	const fiscal = annual.periods[index]?.label ?? "the chosen year";
 	const tile = (spec: RatioSpec): RatioTile => {
 		const values = annual.periods.map((_, year) => spec.of(year).value);
 		const value = values[index] ?? null;
