@@ -218,7 +218,7 @@ const SHARE = new Intl.NumberFormat("en-US", {
 
 /** What card 5.4 counts, under its "?". */
 export const COST_OF_DEBT_TEXT =
-	"The interest expense of the year over the average of the debt at the start and at the end of the year. The debt is the long-term debt with the part due within a year. The interest expense is the line on the income statement. It also holds the interest on short-term borrowings and on finance leases, and it leaves out the interest that the company adds to the cost of the assets it builds. So the rate can differ from the coupons of the bonds.";
+	"The interest expense of the year over the average of the debt at the start and at the end of the year. The debt is the long-term debt with the part due within a year. The interest expense is the line on the income statement. It holds the interest on the long-term debt, and also on short-term borrowings and finance leases. It leaves out the interest that the company adds to the cost of the assets it builds. So the rate can differ from the coupons of the bonds.";
 
 /**
  * Returns card 5.4, the cost of debt of each fiscal year: the interest

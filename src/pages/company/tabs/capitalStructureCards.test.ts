@@ -306,6 +306,7 @@ describe("rateOnDebt", () => {
 		["the debt at the end is missing", 3, 50, null],
 		["the average debt is zero", 3, 0, 0],
 		["the average debt is below zero", 3, -10, 0],
+		["the interest expense is zero", 0, 50, 70],
 		["the interest expense is below zero", -1, 50, 70],
 	])("should return null when %s", (_case, interest, start, end) => {
 		const expectedResult = null;
