@@ -16,6 +16,8 @@ export function makeScreenerRow(
 		name: "Acme Corp",
 		currency: "USD",
 		latestQuarterEnd: "2026-09-30",
+		active: true,
+		latestFiled: "2026-10-30",
 		revenueTtm: null,
 		revenueGrowthTtm: null,
 		grossMarginTtm: null,

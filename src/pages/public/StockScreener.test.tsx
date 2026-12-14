@@ -47,6 +47,49 @@ const manyCompaniesSource: ScreenerSource = {
 	}),
 };
 
+/**
+ * A screener source with two active companies and one that stopped filing,
+ * "Gone Corp", which last filed on 2024-02-02.
+ */
+const stoppedFilerSource: ScreenerSource = {
+	load: async () => ({
+		asOf: "2026-12-04",
+		rows: [
+			makeScreenerRow({ cik: "0000000001", ticker: "AAA", name: "Aaa Corp" }),
+			makeScreenerRow({
+				cik: "0000000002",
+				ticker: "GONE",
+				name: "Gone Corp",
+				active: false,
+				latestFiled: "2024-02-02",
+			}),
+			makeScreenerRow({ cik: "0000000003", ticker: "CCC", name: "Ccc Corp" }),
+		],
+	}),
+};
+
+/** A screener source whose only company stopped filing. */
+const noActiveCompanySource: ScreenerSource = {
+	load: async () => ({
+		asOf: "2026-12-04",
+		rows: [
+			makeScreenerRow({
+				ticker: "GONE",
+				name: "Gone Corp",
+				active: false,
+				latestFiled: "2024-02-02",
+			}),
+		],
+	}),
+};
+
+/** The switch that adds the companies that stopped filing. */
+function stoppedFilerSwitch(): HTMLElement {
+	return screen.getByRole("switch", {
+		name: "Include companies that stopped filing",
+	});
+}
+
 /** The number of company rows in the table body. */
 function tableRowCount(): number {
 	return tableNames().length;
@@ -92,6 +135,95 @@ describe("StockScreener", () => {
 		const expectedResult = "6 of 6 companies";
 
 		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should count only the active companies when the switch is off", async () => {
+		render(<StockScreener />, { screenerSource: stoppedFilerSource });
+
+		const expectedResult = "2 of 2 companies";
+
+		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave the company that stopped filing out of the table when the switch is off", async () => {
+		render(<StockScreener />, { screenerSource: stoppedFilerSource });
+
+		const expectedResult = ["Aaa Corp", "Ccc Corp"];
+
+		await resultCount();
+		const result = tableNames();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should count every company when the reader turns the switch on", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: stoppedFilerSource });
+
+		const expectedResult = "3 of 3 companies";
+
+		await resultCount();
+		await user.click(stoppedFilerSwitch());
+		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the latest filing of a company that stopped filing when the switch is on", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: stoppedFilerSource });
+
+		const expectedResult = "GONE · Last filed 2024-02-02";
+
+		await resultCount();
+		await user.click(stoppedFilerSwitch());
+		const result = within(screen.getByRole("table")).getByRole("button", {
+			name: /Gone Corp/,
+		}).lastElementChild?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say that no company files now when no company is active", async () => {
+		render(<StockScreener />, { screenerSource: noActiveCompanySource });
+
+		const expectedResult =
+			"No company has filed a 10-K or 10-Q in the last 15 months.";
+
+		const result = (await screen.findByText(/No company has filed/))
+			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the company that stopped filing when no company is active and the reader turns the switch on", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: noActiveCompanySource });
+
+		const expectedResult = "1 of 1 companies";
+
+		await screen.findByText(/No company has filed/);
+		await user.click(stoppedFilerSwitch());
+		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show 100 rows again when the switch changes after Show more", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+
+		const expectedResult = 100;
+
+		await user.click(
+			await screen.findByRole("button", { name: "Show 50 more" }),
+		);
+		await user.click(stoppedFilerSwitch());
+		const result = tableRowCount();
 
 		expect(result).toBe(expectedResult);
 	});

@@ -116,11 +116,16 @@ export const NUMBER_COLUMNS: readonly NumberColumn[] = Object.values(COLUMNS);
 
 /**
  * The mono line under the company name: the ticker and the latest quarter
- * end, such as `AAPL · 2026-09-26`. A missing part drops out, and a row
- * without both reads {@link MISSING}.
+ * end, such as `AAPL · 2026-09-26`. A row that is not active names its latest
+ * filing in place of the quarter, such as `ACME · Last filed 2024-02-02`. A
+ * missing part drops out, and a row without both reads {@link MISSING}.
  */
 export function companyDetail(row: ScreenerRow): string {
-	const parts = [row.ticker, row.latestQuarterEnd].filter(
+	const date =
+		row.active || row.latestFiled === null
+			? row.latestQuarterEnd
+			: `Last filed ${row.latestFiled}`;
+	const parts = [row.ticker, date].filter(
 		(part): part is string => part !== null,
 	);
 	return parts.length === 0 ? MISSING : parts.join(" · ");

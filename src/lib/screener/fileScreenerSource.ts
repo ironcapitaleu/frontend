@@ -11,8 +11,8 @@ import type { ScreenerRow, ScreenerSnapshot, ScreenerSource } from "./source";
 /** The path where the site serves `screener.json` of the gold files. */
 export const SCREENER_FILE_URL = `${GOLD_FILES_URL}/screener.json`;
 
-/** The schema version of `screener.json` that the adapter reads. */
-const SCHEMA_VERSION = 2;
+/** The schema versions of `screener.json` that the adapter reads. */
+const SCHEMA_VERSIONS: readonly unknown[] = [2, 3];
 
 /** The part of an HTTP response that the adapter reads. A `Response` of `fetch` is one. */
 export interface FileResponse {
@@ -46,22 +46,31 @@ export function fileScreenerSource({
 }
 
 /**
- * Turns the columns of a parsed `screener.json`, schema version 2, into one
- * {@link ScreenerRow} per company. A `null` entry stays `null`.
+ * Turns the columns of a parsed `screener.json`, schema version 2 or 3, into
+ * one {@link ScreenerRow} per company. A `null` entry stays `null`. A file of
+ * version 2 has no `active` and no `latest_filed`, so each of its rows is
+ * active and has no `latestFiled`.
  *
- * @throws UnexpectedSchemaVersion when `schema_version` is not 2.
+ * @throws UnexpectedSchemaVersion when `schema_version` is not 2 or 3.
  * @throws UnequalColumnLengths when a column differs in length from `cik`.
  * @throws InvalidScreenerFile when the file does not match its schema.
  */
 export function parseScreenerFile(json: unknown): ScreenerSnapshot {
 	const file = readObject(json, "the file");
-	if (file.schema_version !== SCHEMA_VERSION) {
+	if (!SCHEMA_VERSIONS.includes(file.schema_version)) {
 		throw new UnexpectedSchemaVersion(file.schema_version);
 	}
 	if (!isDate(file.as_of)) {
 		throw new InvalidScreenerFile("as_of is not a date");
 	}
-	const columns = readColumns(readObject(file.columns, "columns"));
+	const definitions =
+		file.schema_version === 2
+			? SHARED_COLUMNS
+			: { ...SHARED_COLUMNS, ...FILING_STATUS_COLUMNS };
+	const columns = readColumns(
+		readObject(file.columns, "columns"),
+		definitions as Partial<Columns>,
+	);
 	return { asOf: file.as_of, rows: toRows(columns) };
 }
 
@@ -96,16 +105,22 @@ interface Column<T> {
 	readonly expected: string;
 }
 
-type Columns = { readonly [K in keyof ScreenerRow]: Column<ScreenerRow[K]> };
+type ColumnsOf<R> = { readonly [K in keyof R]: Column<R[K]> };
 
+type Columns = ColumnsOf<ScreenerRow>;
+
+/** The fields of {@link ScreenerRow} that only a file of version 3 holds. */
+type FilingStatus = Pick<ScreenerRow, "active" | "latestFiled">;
+
+/** The values of the columns that the file holds, by field. `cik` is always one. */
 type ColumnValues = {
-	readonly [K in keyof ScreenerRow]: readonly ScreenerRow[K][];
-};
+	readonly [K in keyof ScreenerRow]?: readonly ScreenerRow[K][];
+} & { readonly cik: readonly string[] };
 
 const AMOUNT = { accepts: isNumberOrNull, expected: "a number or null" };
 
-/** The column of `screener.json` behind each field of {@link ScreenerRow}. `cik` leads. */
-const COLUMNS: Columns = {
+/** The columns of `screener.json` of versions 2 and 3, by field of {@link ScreenerRow}. `cik` leads. */
+const SHARED_COLUMNS: ColumnsOf<Omit<ScreenerRow, keyof FilingStatus>> = {
 	cik: { name: "cik", accepts: isCik, expected: "a CIK of ten digits" },
 	ticker: { name: "ticker", accepts: isTextOrNull, expected: "a text or null" },
 	name: { name: "name", accepts: isText, expected: "a text" },
@@ -143,18 +158,32 @@ const COLUMNS: Columns = {
 	sharesChange1y: { name: "shares_change_1y", ...AMOUNT },
 };
 
-const FIELDS = Object.keys(COLUMNS) as (keyof ScreenerRow)[];
+/** The columns that only `screener.json` of version 3 holds. */
+const FILING_STATUS_COLUMNS: ColumnsOf<FilingStatus> = {
+	active: { name: "active", accepts: isBoolean, expected: "true or false" },
+	latestFiled: { name: "latest_filed", accepts: isDate, expected: "a date" },
+};
 
-function readColumns(columns: Record<string, unknown>): ColumnValues {
+/** The filing status of a row of a file of version 2, which has no such columns. */
+const VERSION_2_FILING_STATUS: FilingStatus = {
+	active: true,
+	latestFiled: null,
+};
+
+function readColumns(
+	columns: Record<string, unknown>,
+	definitions: Partial<Columns>,
+): ColumnValues {
+	const fields = Object.keys(definitions) as (keyof ScreenerRow)[];
 	const values: Record<string, readonly unknown[]> = {};
-	for (const field of FIELDS) {
-		values[field] = readArray(columns, COLUMNS[field] as Column<unknown>);
+	for (const field of fields) {
+		values[field] = readArray(columns, definitions[field] as Column<unknown>);
 	}
 	const cikLength = values.cik.length;
-	for (const field of FIELDS) {
+	for (const field of fields) {
 		if (values[field].length !== cikLength) {
 			throw new UnequalColumnLengths(
-				COLUMNS[field].name,
+				(definitions[field] as Column<unknown>).name,
 				values[field].length,
 				cikLength,
 			);
@@ -166,11 +195,16 @@ function readColumns(columns: Record<string, unknown>): ColumnValues {
 }
 
 function toRows(columns: ColumnValues): ScreenerRow[] {
+	const fields = Object.keys(columns) as (keyof ScreenerRow)[];
 	return columns.cik.map((_, index) => {
-		// Built from every field of FIELDS, so the object is a full ScreenerRow.
-		const row = Object.fromEntries(
-			FIELDS.map((field) => [field, columns[field][index]]),
-		) as unknown as ScreenerRow;
+		// Every column of SHARED_COLUMNS is in `columns`, and the filing status
+		// fills the two fields that a file of version 2 lacks.
+		const row = {
+			...VERSION_2_FILING_STATUS,
+			...Object.fromEntries(
+				fields.map((field) => [field, columns[field]?.[index]]),
+			),
+		} as ScreenerRow;
 		return { ...row, name: readableName(row.name) };
 	});
 }
@@ -201,6 +235,10 @@ function readObject(value: unknown, label: string): Record<string, unknown> {
 
 function isText(entry: unknown): entry is string {
 	return typeof entry === "string" && entry.length > 0;
+}
+
+function isBoolean(entry: unknown): entry is boolean {
+	return typeof entry === "boolean";
 }
 
 function isTextOrNull(entry: unknown): entry is string | null {

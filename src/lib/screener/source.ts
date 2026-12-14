@@ -1,7 +1,7 @@
 /**
  * One company of the screener: the latest fundamentals and the metrics over
  * the trailing twelve months (TTM). It holds one field for each column of
- * `screener.json` of the gold files, schema version 2.
+ * `screener.json` of the gold files, schema version 3.
  *
  * Amounts are in units of `currency`. Ratios are fractions: `0.25` means 25%.
  * Dates are ISO 8601 calendar dates, such as `2026-09-30`. `null` is a missing
@@ -18,6 +18,13 @@ export interface ScreenerRow {
 	readonly currency: string;
 	/** The end of the latest quarter of the company. */
 	readonly latestQuarterEnd: string | null;
+	/**
+	 * Whether the company files now: its latest 10-K or 10-Q is at most 15
+	 * months older than `as_of`. Gold applies the rule.
+	 */
+	readonly active: boolean;
+	/** The filing date of the latest 10-K or 10-Q, or `null` in a file of version 2. */
+	readonly latestFiled: string | null;
 	readonly revenueTtm: number | null;
 	/** TTM revenue against the TTM revenue of a year earlier, minus 1. */
 	readonly revenueGrowthTtm: number | null;
@@ -62,7 +69,7 @@ export interface ScreenerSource {
 	 * Resolves the screener data.
 	 *
 	 * @throws FailedScreenerRequest when the file did not load.
-	 * @throws UnexpectedSchemaVersion when the file has a schema version other than 2.
+	 * @throws UnexpectedSchemaVersion when the file has a schema version other than 2 or 3.
 	 * @throws UnequalColumnLengths when two columns of the file differ in length.
 	 * @throws InvalidScreenerFile when the file does not match its schema.
 	 */

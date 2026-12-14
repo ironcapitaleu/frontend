@@ -704,11 +704,12 @@ generates each new piece with its full file set.
 
 > **Target state.** This section records the approved design of the screener
 > on the gold files (Linear STA-699). The shipped page reads `screener.json`
-> and has the masthead, the search, the results, and the title and footer of
-> the company preview. The filter rail, the presets, the column picker, and
-> the other parts of the preview wait for the build tickets of the Screener
-> milestone of the epic MVP Integration. Audit the live page against this
-> section once they land.
+> and has the masthead, the search, the switch of "Companies the Screener
+> Shows", the results, and the title and footer of the company preview. The
+> page has no filter rail yet, so the switch sits above the results. The filter
+> rail, the presets, the column picker, and the other parts of the preview
+> wait for the build tickets of the Screener milestone of the epic MVP
+> Integration. Audit the live page against this section once they land.
 
 The screener is the product's main working surface, so the modern pole leads.
 The masthead title is the one classical moment on the page. The company

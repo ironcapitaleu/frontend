@@ -9,6 +9,7 @@ import {
 	EMPTY_FILTERS,
 	type FilterState,
 	type SortConfig,
+	companiesShown,
 	describeActiveFilters,
 	filterRows,
 	nextSortConfig,
@@ -18,6 +19,7 @@ import SearchBar from "@/components/SearchBar";
 import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
 import { FilterChip } from "@/components/ui/filter-chip";
+import { Label } from "@/components/ui/label";
 import {
 	Select,
 	SelectContent,
@@ -25,6 +27,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { useHasCompanyPage } from "@/hooks/useHasCompanyPage";
 import { useScreenerSnapshot } from "@/hooks/useScreenerSnapshot";
 import type { ScreenerRow } from "@/lib/screener/source";
@@ -72,12 +75,25 @@ const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
  * take the place of the results. A file without companies shows one line
  * that says so.
  *
+ * The results cover the active companies. The switch "Include companies that
+ * stopped filing" adds the others. If no company is active, one line says so
+ * and the switch stays in reach.
+ *
  * Below 768 px, the table turns into a list of result cards with a sort menu.
  * The layout is recorded in DESIGN.md §7.
  */
 export default function StockScreener() {
 	const { state, retry } = useScreenerSnapshot();
 	const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
+	const [includeStoppedFilers, setIncludeStoppedFilers] = useState(false);
+	const loadedRows = state.status === "loaded" ? state.snapshot.rows : null;
+	const shownRows = useMemo(
+		() =>
+			loadedRows === null
+				? null
+				: companiesShown(loadedRows, includeStoppedFilers),
+		[loadedRows, includeStoppedFilers],
+	);
 
 	return (
 		<div className="flex-1 bg-background">
@@ -129,16 +145,36 @@ export default function StockScreener() {
 								Try again
 							</Button>
 						</div>
-					) : state.status === "loaded" && state.snapshot.rows.length === 0 ? (
+					) : loadedRows !== null && loadedRows.length === 0 ? (
 						<p className="py-12 text-lg text-muted-foreground">
 							The data holds no companies yet.
 						</p>
 					) : (
-						<ScreenerResults
-							rows={state.status === "loaded" ? state.snapshot.rows : null}
-							filters={filters}
-							onFiltersChange={setFilters}
-						/>
+						<>
+							{/* Deviation from DESIGN.md §7: the switch sits above the
+							    results, because the page has no filter rail yet. */}
+							<div className="flex items-center gap-3">
+								<Switch
+									id="include-stopped-filers"
+									checked={includeStoppedFilers}
+									onCheckedChange={setIncludeStoppedFilers}
+								/>
+								<Label htmlFor="include-stopped-filers" className="text-lg">
+									Include companies that stopped filing
+								</Label>
+							</div>
+							{shownRows !== null && shownRows.length === 0 ? (
+								<p className="py-12 text-lg text-muted-foreground">
+									No company has filed a 10-K or 10-Q in the last 15 months.
+								</p>
+							) : (
+								<ScreenerResults
+									rows={shownRows}
+									filters={filters}
+									onFiltersChange={setFilters}
+								/>
+							)}
+						</>
 					)}
 				</section>
 			</div>
@@ -162,14 +198,22 @@ function ScreenerResults({
 	const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
 	const [selectedCik, setSelectedCik] = useState<string | null>(null);
 	const [previewOpen, setPreviewOpen] = useState(false);
-	// The step belongs to one search and one sort. A change of either stores
-	// the first `PAGE_SIZE` results again, so a sort that returns to an earlier
-	// value cannot bring an old step back, and a keystroke never redraws more.
-	const [step, setStep] = useState({ count: PAGE_SIZE, filters, sortConfig });
+	// The step belongs to one set of rows, one search, and one sort. A change
+	// of any stores the first `PAGE_SIZE` results again, so a sort that returns
+	// to an earlier value cannot bring an old step back, and a keystroke never
+	// redraws more.
+	const [step, setStep] = useState({
+		count: PAGE_SIZE,
+		rows,
+		filters,
+		sortConfig,
+	});
 	const stepMatches =
-		step.filters === filters && step.sortConfig === sortConfig;
+		step.rows === rows &&
+		step.filters === filters &&
+		step.sortConfig === sortConfig;
 	if (!stepMatches) {
-		setStep({ count: PAGE_SIZE, filters, sortConfig });
+		setStep({ count: PAGE_SIZE, rows, filters, sortConfig });
 	}
 	const shownCount = stepMatches ? step.count : PAGE_SIZE;
 	const lists = useRef<HTMLDivElement>(null);
@@ -199,7 +243,7 @@ function ScreenerResults({
 
 	const showMore = () => {
 		setFocusRequest({ index: shownCount });
-		setStep({ count: shownCount + PAGE_SIZE, filters, sortConfig });
+		setStep({ count: shownCount + PAGE_SIZE, rows, filters, sortConfig });
 	};
 
 	// After "Show more", focus moves to the first new row, because the button
