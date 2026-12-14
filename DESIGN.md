@@ -1578,9 +1578,11 @@ the whole in the hole, a negative part included, so a part keeps its share
 when the other side opens.
 Card 5.4 divides the interest expense of a fiscal year by the average debt
 at its start and its end, so the first fiscal year of the file has no rate.
-A "?" after the title opens what the rate counts. The interest expense holds
-all interest, such as the interest on leases, and leaves out the interest
-added to the cost of assets, so the rate can differ from the coupons. Its
+A "?" after the title opens what the rate counts. The interest expense also
+holds the interest on short-term borrowings and on finance leases, and leaves
+out the interest added to the cost of assets, so the rate can differ from the
+coupons. A rate reads a dimmed `—` when an input is missing, or when the
+interest expense or the average debt is not above zero. Its
 "Data" table adds the interest expense and the debt under the rate.
 Card 5.5 draws the operating income and the free cash flow over the interest
 expense side by side. A multiple reads a dimmed `—` when an input is

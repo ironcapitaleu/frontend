@@ -535,6 +535,28 @@ export const AppleCostOfDebtHelp: Story = {
 	},
 };
 
+/** Play test: Apple at 1280 px. Card 5.5 draws the operating income and the free cash flow over the interest. */
+export const AppleCoverageSeries: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.5 Interest Coverage",
+		});
+		const names = [
+			"Operating income over interest",
+			"Free cash flow over interest",
+		];
+
+		const expectedResult = names;
+
+		const result = names.filter(
+			(name) => within(card).queryAllByText(name).length > 0,
+		);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: NVIDIA at 1280 px, in the light theme. Card 5.1 says that the file holds no ladder. */
 export const NoLadder: Story = {
 	args: { file: nvidia },

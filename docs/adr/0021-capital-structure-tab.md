@@ -86,8 +86,9 @@ Checked on 2026-12-14 on `origin/dev` at `c27fba8`.
 
 - The cards of the liabilities and the equity move from 5.3 and 5.4 to 5.2 and 5.3.
 - A reader who looks for the long-term debt as bars opens the "Data" table of 5.4.
-- The interest expense includes the interest on leases and leaves out the interest that the company
-  adds to the cost of assets, so the rate can differ from the coupons of the bonds. The "?" of
+- The interest expense also holds the interest on short-term borrowings and on finance leases, and
+  it leaves out the interest that the company adds to the cost of assets, so the rate can differ
+  from the coupons of the bonds. The "?" of
   card 5.4 says so.
 - A company that stops tagging the interest expense, such as Apple after FY2023, shows no rate and
   no coverage for those years.

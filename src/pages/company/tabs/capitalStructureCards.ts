@@ -218,14 +218,14 @@ const SHARE = new Intl.NumberFormat("en-US", {
 
 /** What card 5.4 counts, under its "?". */
 export const COST_OF_DEBT_TEXT =
-	"The interest expense of the year over the average of the debt at the start and at the end of the year. The debt is the long-term debt with the part due within a year. The interest expense is the line on the income statement. It holds all interest, such as the interest on leases, and leaves out the interest that the company adds to the cost of the assets it builds. So the rate can differ from the coupons of the bonds.";
+	"The interest expense of the year over the average of the debt at the start and at the end of the year. The debt is the long-term debt with the part due within a year. The interest expense is the line on the income statement. It also holds the interest on short-term borrowings and on finance leases, and it leaves out the interest that the company adds to the cost of the assets it builds. So the rate can differ from the coupons of the bonds.";
 
 /**
  * Returns card 5.4, the cost of debt of each fiscal year: the interest
  * expense over the average long-term debt with current maturities at the
  * start and at the end of the year. The rate is `null` in the first year of
- * the file, and when a value is missing or the average debt is not above
- * zero. The "Data" table adds the interest expense and the debt.
+ * the file, and when a value is missing, or when the interest expense or
+ * the average debt is not above zero. The "Data" table adds the interest expense and the debt.
  */
 export function costOfDebtCard(file: CompanyFile): CapitalCard {
 	const { annual } = file.financials;
@@ -271,13 +271,14 @@ export function costOfDebtCard(file: CompanyFile): CapitalCard {
 	};
 }
 
-/** Returns `interest` over the average of `start` and `end`, or `null` when a value is missing or the average is not above zero. */
+/** Returns `interest` over the average of `start` and `end`, or `null` when a value is missing, or when the interest or the average is not above zero. */
 export function rateOnDebt(
 	interest: number | null,
 	start: number | null,
 	end: number | null,
 ): number | null {
-	if (interest === null || start === null || end === null) return null;
+	if (interest === null || start === null || end === null || interest <= 0)
+		return null;
 	const average = (start + end) / 2;
 	return average > 0 ? interest / average : null;
 }
