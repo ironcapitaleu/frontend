@@ -259,6 +259,111 @@ export function workingCapitalOf(
 	};
 }
 
+/** A ratio that card 2.3 shows between its columns. */
+export type BalanceRatio = "current";
+
+/** What a part of card 2.3 is in a ratio: above the line, below it, or neither. */
+export type RatioRole = "numerator" | "denominator" | "other";
+
+/** The part of card 2.3 above the line of each ratio, and the part below it. */
+const RATIO_PARTS: Readonly<
+	Record<
+		BalanceRatio,
+		{ readonly numerator: string; readonly denominator: string }
+	>
+> = {
+	current: { numerator: "current", denominator: "currentLiabilities" },
+};
+
+/**
+ * Returns what `part` is in `ratio`. An open part passes its role to its
+ * children, so the parts of the current assets stay above the line.
+ */
+export function ratioRole(
+	part: Pick<StackPart, "key" | "parent">,
+	ratio: BalanceRatio,
+): RatioRole {
+	const family = part.parent ?? part.key;
+	const { numerator, denominator } = RATIO_PARTS[ratio];
+	if (family === numerator) return "numerator";
+	return family === denominator ? "denominator" : "other";
+}
+
+/**
+ * Returns whether a part of card 2.3 draws faded. The part under the pointer,
+ * `lit`, keeps its color and fades the others. With no part under the
+ * pointer, a ratio that is on fades the parts outside it.
+ */
+export function partFaded(
+	part: Pick<StackPart, "key" | "parent">,
+	lit: Nullable<string>,
+	ratio: Nullable<BalanceRatio>,
+): boolean {
+	if (lit !== null) return lit !== part.key;
+	return ratio !== null && ratioRole(part, ratio) === "other";
+}
+
+/** Writes a ratio with two decimals, such as `1.23`. */
+const RATIO = new Intl.NumberFormat("en-US", {
+	minimumFractionDigits: 2,
+	maximumFractionDigits: 2,
+});
+
+/** Writes a ratio with two decimals and a times sign, such as `1.23×`. */
+export function formatRatio(value: number): string {
+	return `${RATIO.format(value)}×`;
+}
+
+/**
+ * Returns the current ratio that the chip of card 2.3 states, or `null` when
+ * the card draws no columns or the file has no current ratio.
+ */
+export function currentRatioOf({
+	owns,
+	owes,
+	workingCapital,
+}: OwnsAndOwes): Nullable<number> {
+	if (owns.kind !== "parts" || owes.kind !== "parts") return null;
+	return workingCapital?.ratio ?? null;
+}
+
+/** One line of the band label of card 2.3, with its text classes. */
+export interface BandLine {
+	readonly text: string;
+	readonly className: string;
+}
+
+/** The text classes of the name, the figure, and the note of the band label. */
+const NAME = "text-muted-foreground";
+const FIGURE = "font-monospace";
+const NOTE = "font-monospace text-muted-foreground";
+
+/**
+ * Returns the lines of the band label of card 2.3. With the current ratio
+ * on, it names the ratio alone. Otherwise it states the working capital, a
+ * negative one with its sign, and the current ratio when the file has one.
+ */
+export function bandLines(
+	workingCapital: WorkingCapital,
+	ratio: Nullable<BalanceRatio>,
+	format: (value: number) => string,
+): BandLine[] {
+	const current = workingCapital.ratio;
+	if (ratio === "current" && current !== null) {
+		return [
+			{ text: "Current ratio", className: NAME },
+			{ text: formatRatio(current), className: FIGURE },
+		];
+	}
+	return [
+		{ text: "Working capital", className: NAME },
+		{ text: format(workingCapital.value), className: FIGURE },
+		...(current === null
+			? []
+			: [{ text: `${formatRatio(current)} current`, className: NOTE }]),
+	];
+}
+
 /** A whole of card 2.3 whose parts stack. */
 export type PartsStack = Extract<Stack, { readonly kind: "parts" }>;
 
@@ -302,6 +407,8 @@ export interface WorkingCapitalBand {
 	readonly bottom: number;
 	/** Where the label of the band goes: under it, above it, or inside it when neither has room. */
 	readonly label: "below" | "above" | "inside";
+	/** Whether the band is too short to show its stripes, so it draws as one rule. */
+	readonly thin: boolean;
 }
 
 /**
@@ -339,11 +446,31 @@ export function balanceColumns(
  */
 const LABEL_SPAN = 0.2;
 
+/**
+ * A band shorter than this share of the column, about 6 px of the 18rem
+ * column, shows no stripes between its two rules, so it draws as one rule.
+ */
+const THIN_BAND = 0.02;
+
 /** Returns the band from `top` to `bottom`, with its label where it has room: under, above, or inside. */
 function bandBetween(top: number, bottom: number): WorkingCapitalBand {
 	const label =
 		bottom + LABEL_SPAN <= 1 ? "below" : top >= LABEL_SPAN ? "above" : "inside";
-	return { top, bottom, label };
+	return { top, bottom, label, thin: bottom - top < THIN_BAND };
+}
+
+/**
+ * Returns the CSS position and size of the band: its span, or one rule at
+ * its middle when it is thin.
+ */
+export function bandPosition(
+	band: WorkingCapitalBand,
+): Readonly<{ top: string; height?: string }> {
+	if (band.thin) return { top: `${((band.top + band.bottom) / 2) * 100}%` };
+	return {
+		top: `${band.top * 100}%`,
+		height: `${(band.bottom - band.top) * 100}%`,
+	};
 }
 
 /** Returns the CSS position of the band label: under the band, above it, or centered inside it. */

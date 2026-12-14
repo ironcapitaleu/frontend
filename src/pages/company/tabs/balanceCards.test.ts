@@ -6,15 +6,21 @@ import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-fi
 import {
 	balanceColumns,
 	bandLabelPosition,
+	bandLines,
+	bandPosition,
 	blockLabel,
 	changeInAYear,
 	childrenOf,
+	currentRatioOf,
 	foldBack,
+	formatRatio,
 	openedParts,
 	openWholeParts,
 	ownsAndOwes,
 	type PartsStack,
 	partColor,
+	partFaded,
+	ratioRole,
 	partInk,
 	type Stack,
 	type StackPart,
@@ -315,7 +321,12 @@ describe("balanceColumns", () => {
 	});
 
 	it("should span the band from the smaller current part to the larger when both columns hold one", () => {
-		const expectedResult = { top: 0.3, bottom: 0.4, label: "below" };
+		const expectedResult = {
+			top: 0.3,
+			bottom: 0.4,
+			label: "below",
+			thin: false,
+		};
 
 		const [owns, owes] = wholesOf({
 			Assets: 100,
@@ -359,6 +370,36 @@ describe("balanceColumns", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should draw the band as one rule when the current parts are almost equal", () => {
+		const expectedResult = true;
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 40,
+			Liabilities: 70,
+			CurrentLiabilities: 39,
+			Equity: 30,
+		});
+		const result = balanceColumns(owns, owes).band?.thin;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should draw the band with stripes when the current parts are 2% of the column apart", () => {
+		const expectedResult = false;
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 40,
+			Liabilities: 70,
+			CurrentLiabilities: 38,
+			Equity: 30,
+		});
+		const result = balanceColumns(owns, owes).band?.thin;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should draw no band when the file lacks current liabilities", () => {
 		const expectedResult = null;
 
@@ -374,6 +415,227 @@ describe("balanceColumns", () => {
 	});
 });
 
+describe("ratioRole", () => {
+	it("should put the current assets above the line when the ratio is the current ratio", () => {
+		const expectedResult = "numerator";
+
+		const result = ratioRole({ key: "current", parent: null }, "current");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should put the current liabilities below the line when the ratio is the current ratio", () => {
+		const expectedResult = "denominator";
+
+		const result = ratioRole(
+			{ key: "currentLiabilities", parent: null },
+			"current",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a part of the open current assets above the line when the ratio is the current ratio", () => {
+		const expectedResult = "numerator";
+
+		const result = ratioRole(
+			{ key: "CashAndEquivalents", parent: "current" },
+			"current",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave the equity out when the ratio is the current ratio", () => {
+		const expectedResult = "other";
+
+		const result = ratioRole({ key: "equity", parent: null }, "current");
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("formatRatio", () => {
+	it("should write two decimals and a times sign when the ratio is a whole number", () => {
+		const expectedResult = "2.00×";
+
+		const result = formatRatio(2);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("currentRatioOf", () => {
+	it("should give the current ratio when both wholes stack", () => {
+		const expectedResult = 2;
+
+		const result = currentRatioOf(
+			ownsAndOwes(
+				readerOf({
+					Assets: 100,
+					CurrentAssets: 40,
+					Liabilities: 70,
+					CurrentLiabilities: 20,
+					Equity: 30,
+				}),
+			),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no current ratio when a whole draws side by side", () => {
+		const expectedResult = null;
+
+		const result = currentRatioOf(
+			ownsAndOwes(
+				readerOf({
+					Assets: 100,
+					CurrentAssets: 40,
+					Liabilities: 110,
+					CurrentLiabilities: 20,
+					Equity: -10,
+				}),
+			),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no current ratio when the file lacks the current liabilities", () => {
+		const expectedResult = null;
+
+		const result = currentRatioOf(
+			ownsAndOwes(
+				readerOf({
+					Assets: 100,
+					CurrentAssets: 40,
+					Liabilities: 70,
+					Equity: 30,
+				}),
+			),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("bandLines", () => {
+	const format = (value: number) => `$${value}B`;
+
+	it("should name the current ratio alone when the current ratio is on", () => {
+		const expectedResult = ["Current ratio", "0.80×"];
+
+		const result = bandLines({ value: -5, ratio: 0.8 }, "current", format).map(
+			({ text }) => text,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should state a negative working capital with its sign when no ratio is on", () => {
+		const expectedResult = ["Working capital", "$-5B", "0.80× current"];
+
+		const result = bandLines({ value: -5, ratio: 0.8 }, null, format).map(
+			({ text }) => text,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should state the working capital alone when the file has no current ratio", () => {
+		const expectedResult = ["Working capital", "$5B"];
+
+		const result = bandLines({ value: 5, ratio: null }, "current", format).map(
+			({ text }) => text,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("partFaded", () => {
+	it("should fade a part when another part is under the pointer", () => {
+		const expectedResult = true;
+
+		const result = partFaded(
+			{ key: "current", parent: null },
+			"equity",
+			"current",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the part under the pointer in color when a ratio leaves it out", () => {
+		const expectedResult = false;
+
+		const result = partFaded(
+			{ key: "equity", parent: null },
+			"equity",
+			"current",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fade a part outside the ratio when no part is under the pointer", () => {
+		const expectedResult = true;
+
+		const result = partFaded({ key: "equity", parent: null }, null, "current");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a part of the ratio in color when no part is under the pointer", () => {
+		const expectedResult = false;
+
+		const result = partFaded(
+			{ key: "currentLiabilities", parent: null },
+			null,
+			"current",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fade no part when no part is under the pointer and no ratio is on", () => {
+		const expectedResult = false;
+
+		const result = partFaded({ key: "equity", parent: null }, null, null);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("bandPosition", () => {
+	it("should span the band when it is not thin", () => {
+		const expectedResult = { top: "25%", height: "25%" };
+
+		const result = bandPosition({
+			top: 0.25,
+			bottom: 0.5,
+			label: "below",
+			thin: false,
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put one rule at the middle of the band when it is thin", () => {
+		const expectedResult = { top: "40.5%" };
+
+		const result = bandPosition({
+			top: 0.4,
+			bottom: 0.41,
+			label: "below",
+			thin: true,
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
 describe("bandLabelPosition", () => {
 	it("should place the label under the band when it fits there", () => {
 		const expectedResult = { top: "calc(40% + 0.25rem)" };
@@ -382,6 +644,7 @@ describe("bandLabelPosition", () => {
 			top: 0.3,
 			bottom: 0.4,
 			label: "below",
+			thin: false,
 		});
 
 		expect(result).toEqual(expectedResult);
@@ -394,6 +657,7 @@ describe("bandLabelPosition", () => {
 			top: 0.25,
 			bottom: 0.95,
 			label: "above",
+			thin: false,
 		});
 
 		expect(result).toEqual(expectedResult);
@@ -406,6 +670,7 @@ describe("bandLabelPosition", () => {
 			top: 0.1,
 			bottom: 0.9,
 			label: "inside",
+			thin: false,
 		});
 
 		expect(result).toEqual(expectedResult);

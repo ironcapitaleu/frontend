@@ -2,7 +2,11 @@ import { ChevronRight } from "lucide-react";
 import * as React from "react";
 
 import { CardHeading } from "../../../components/company/ChartCard";
-import { FilterChip } from "../../../components/ui/filter-chip";
+import {
+	FilterChip,
+	FilterChipToggle,
+} from "../../../components/ui/filter-chip";
+import { HelpToggle } from "../../../components/ui/help-toggle";
 import {
 	Card,
 	CardAction,
@@ -12,14 +16,20 @@ import {
 } from "../../../components/ui/card";
 import { cn } from "../../../lib/utils";
 import {
+	type BalanceRatio,
 	balanceColumns,
 	bandLabelPosition,
+	bandLines,
+	bandPosition,
 	type ColumnBlock,
+	currentRatioOf,
+	formatRatio,
 	foldBack,
 	openWholeParts,
 	type OwnsAndOwes,
 	type PartsStack,
 	partColor,
+	partFaded,
 	partInk,
 	type Stack,
 	type StackPart,
@@ -57,7 +67,9 @@ interface BalanceCardProps {
  * lights its row in the table of card 2.1. A click on a part opens it into
  * its parts, and a click on one of those folds it back. Each open part shows
  * a chip whose × folds it back. The row of a part in the table opens it from
- * the keyboard.
+ * the keyboard. The "Current ratio" chip under the columns keeps the current
+ * assets and the current liabilities in full color, fades the other parts,
+ * and names the ratio between the columns.
  */
 export function OwnsAndOwesCard({
 	number,
@@ -80,9 +92,11 @@ export function OwnsAndOwesCard({
 		// The part under the pointer leaves the column, so its preview ends.
 		light(null);
 	};
-	const { owns, owes } = stacks;
+	const [ratio, setRatio] = React.useState<BalanceRatio | null>(null);
+	const { owns, owes, workingCapital } = stacks;
 	const columns = owns.kind === "parts" && owes.kind === "parts";
 	const opened = openWholeParts([owns, owes], open);
+	const currentRatio = currentRatioOf(stacks);
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
 			<CardHeader>
@@ -112,12 +126,20 @@ export function OwnsAndOwesCard({
 					<BalanceColumns
 						owns={owns}
 						owes={owes}
-						workingCapital={stacks.workingCapital}
+						workingCapital={workingCapital}
+						ratio={ratio}
 						format={format}
 						lit={lit}
 						onLight={light}
 						open={open}
 						onToggle={toggle}
+					/>
+				)}
+				{currentRatio !== null && (
+					<RatioChips
+						currentRatio={currentRatio}
+						ratio={ratio}
+						onRatio={setRatio}
 					/>
 				)}
 				<div className="grid gap-6 @lg/owns:grid-cols-2">
@@ -146,13 +168,16 @@ const COLUMN_HEIGHT = "h-72";
  * The two columns of card 2.3 on one scale: the assets, and the liabilities
  * and the equity. The band between them spans from the end of the current
  * liabilities to the end of the current assets, and names the working
- * capital and the current ratio. A screen reader reads the band and the
- * tables, not the blocks.
+ * capital and the current ratio. A band too short for its stripes draws as
+ * one rule. With a ratio on, the parts outside it fade, and the label names
+ * the ratio alone. A screen reader reads the band and the tables, not the
+ * blocks.
  */
 function BalanceColumns({
 	owns,
 	owes,
 	workingCapital,
+	ratio,
 	format,
 	lit,
 	onLight,
@@ -162,6 +187,7 @@ function BalanceColumns({
 	owns: PartsStack;
 	owes: PartsStack;
 	workingCapital: WorkingCapital | null;
+	ratio: BalanceRatio | null;
 	format: (value: number) => string;
 	lit: string | null;
 	onLight: (part: StackPart | null) => void;
@@ -185,6 +211,7 @@ function BalanceColumns({
 			</p>
 			<Column
 				blocks={layout.owns}
+				ratio={ratio}
 				format={format}
 				lit={lit}
 				onLight={onLight}
@@ -200,34 +227,31 @@ function BalanceColumns({
 						<span
 							aria-hidden="true"
 							data-part="working-capital"
-							className="absolute inset-x-0 border-y border-foreground bg-stripe"
-							style={{
-								top: `${band.top * 100}%`,
-								height: `${(band.bottom - band.top) * 100}%`,
-							}}
+							className={cn(
+								"absolute inset-x-0",
+								band.thin
+									? "h-px -translate-y-1/2 bg-foreground"
+									: "border-y border-foreground bg-stripe",
+							)}
+							style={bandPosition(band)}
 						/>
 						<p
 							className="absolute inset-x-0 text-center text-xs leading-snug"
 							data-part="working-capital-label"
 							style={bandLabelPosition(band)}
 						>
-							<span className="block text-muted-foreground">
-								Working capital
-							</span>
-							<span className="block font-monospace">
-								{format(workingCapital.value)}
-							</span>
-							{workingCapital.ratio !== null && (
-								<span className="block font-monospace text-muted-foreground">
-									{RATIO.format(workingCapital.ratio)}× current
+							{bandLines(workingCapital, ratio, format).map((line) => (
+								<span key={line.text} className={cn("block", line.className)}>
+									{line.text}
 								</span>
-							)}
+							))}
 						</p>
 					</>
 				)}
 			</div>
 			<Column
 				blocks={layout.owes}
+				ratio={ratio}
 				format={format}
 				lit={lit}
 				onLight={onLight}
@@ -237,25 +261,23 @@ function BalanceColumns({
 	);
 }
 
-/** Writes the current ratio with two decimals, such as `1.23`. */
-const RATIO = new Intl.NumberFormat("en-US", {
-	minimumFractionDigits: 2,
-	maximumFractionDigits: 2,
-});
-
 /**
  * One column of card 2.3: its parts from the top, each as tall as its share
  * of the scale. A click on a part that opens, or on a child, toggles it. The
- * keyboard path is the table under the column.
+ * keyboard path is the table under the column. The part under the pointer
+ * keeps its color and fades the others. With no part under the pointer, a
+ * ratio that is on fades the parts outside it.
  */
 function Column({
 	blocks,
+	ratio,
 	format,
 	lit,
 	onLight,
 	onToggle,
 }: {
 	blocks: readonly ColumnBlock[];
+	ratio: BalanceRatio | null;
 	format: (value: number) => string;
 	lit: string | null;
 	onLight: (part: StackPart | null) => void;
@@ -278,7 +300,7 @@ function Column({
 						partInk(part),
 						(part.parent !== null || part.children.length > 0) &&
 							"cursor-pointer active:brightness-90",
-						lit !== null && lit !== part.key && "opacity-40",
+						partFaded(part, lit, ratio) && "opacity-40",
 					)}
 					style={{
 						top: `${top * 100}%`,
@@ -296,6 +318,66 @@ function Column({
 					)}
 				</div>
 			))}
+		</div>
+	);
+}
+
+/**
+ * The ratio chips under the columns of card 2.3. The "Current ratio" chip
+ * states the ratio and turns it on or off. While it is on, a line names its
+ * formula, and a "?" opens one sentence on what it tells.
+ */
+function RatioChips({
+	currentRatio,
+	ratio,
+	onRatio,
+}: {
+	currentRatio: number;
+	ratio: BalanceRatio | null;
+	onRatio: (ratio: BalanceRatio | null) => void;
+}) {
+	const explainerId = React.useId();
+	const [explains, setExplains] = React.useState(false);
+	return (
+		<div className="flex flex-col gap-2">
+			<ul aria-label="Ratios" className="flex flex-wrap gap-2">
+				<li>
+					<FilterChipToggle
+						label="Current ratio"
+						value={formatRatio(currentRatio)}
+						pressed={ratio === "current"}
+						onPressedChange={(pressed) => onRatio(pressed ? "current" : null)}
+						className="btn-tactile"
+					/>
+				</li>
+			</ul>
+			{ratio === "current" && (
+				<div className="flex flex-col gap-2 animate-in fade-in">
+					<p className="flex items-center gap-2 text-sm text-muted-foreground">
+						Current assets ÷ Current liabilities
+						<HelpToggle
+							open={explains}
+							aria-label="What the current ratio tells"
+							aria-controls={explainerId}
+							onClick={() => setExplains(!explains)}
+						/>
+					</p>
+					<div
+						id={explainerId}
+						className={cn(
+							"grid transition-[grid-template-rows] duration-200 ease-out",
+							explains ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+						)}
+					>
+						<div className="overflow-hidden" inert={!explains}>
+							<p className="max-w-[65ch] rounded-lg border border-border bg-accent px-3.5 py-3 text-sm text-foreground">
+								The current ratio states how many times what the company holds
+								for the coming year covers what it owes within the year.
+							</p>
+						</div>
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }

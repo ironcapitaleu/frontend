@@ -2710,6 +2710,139 @@ export const BalanceColumnsOnPhoneDark: Story = {
 	},
 };
 
+/** Presses the "Current ratio" chip of card 2.3. */
+async function pressCurrentRatio(card: HTMLElement) {
+	await userEvent.click(
+		within(card).getByRole("button", { name: /^Current ratio/ }),
+	);
+}
+
+/** Returns the keys of the blocks of card 2.3 that draw in full color. */
+function keptKeys(card: HTMLElement): string[] {
+	return [...card.querySelectorAll<HTMLElement>('[data-part="block"]')]
+		.filter((block) => !block.classList.contains("opacity-40"))
+		.map((block) => block.dataset.key ?? "");
+}
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. The "Current ratio" chip of
+ * card 2.3 keeps the current assets and the current liabilities in full
+ * color, fades the other parts, and names the ratio between the columns.
+ */
+export const BalanceColumnsCurrentRatio: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await pressCurrentRatio(card);
+		const label = card.querySelector('[data-part="working-capital-label"]');
+
+		const expectedResult = {
+			kept: ["current", "currentLiabilities"],
+			label: true,
+		};
+
+		const result = {
+			kept: keptKeys(card),
+			label: label?.textContent?.startsWith("Current ratio") ?? false,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the current ratio on, a
+ * click opens the current assets, and their parts keep full color, since
+ * they all count above the line.
+ */
+export const BalanceColumnsCurrentRatioOpenPart: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await pressCurrentRatio(card);
+		await clickBlock(card, "current");
+
+		const expectedResult = true;
+
+		const kept = keptKeys(card);
+		const result =
+			kept.includes("CashAndEquivalents") &&
+			kept.includes("currentLiabilities") &&
+			!kept.includes("equity");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the current ratio on, the
+ * "?" next to its formula opens the sentence on what the ratio tells.
+ */
+export const BalanceColumnsCurrentRatioExplains: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await pressCurrentRatio(card);
+		await userEvent.click(
+			within(card).getByRole("button", {
+				name: "What the current ratio tells",
+			}),
+		);
+
+		const expectedResult = true;
+
+		const result = within(card)
+			.getByText(/^The current ratio states/)
+			.checkVisibility();
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Apple's file with current liabilities at 99.5% of the current assets. */
+const appleWithEvenCurrentParts: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) => {
+				const share = { CurrentAssets: 0.4, CurrentLiabilities: 0.398 }[
+					concept
+				];
+				return share === undefined
+					? apple.financials.annual.line(concept)
+					: apple.financials.annual
+							.line("Assets")
+							.map((value) => (value === null ? null : value * share));
+			},
+		},
+	},
+};
+
+/**
+ * Play test: the file of `appleWithEvenCurrentParts` at 1280 px. The current
+ * parts of card 2.3 end almost level, so the working capital band draws as
+ * one rule of 1 px, not as two rules pressed together.
+ */
+export const BalanceColumnsThinBand: Story = {
+	args: { file: appleWithEvenCurrentParts },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = 1;
+
+		const result = Math.round(
+			card
+				.querySelector('[data-part="working-capital"]')
+				?.getBoundingClientRect().height ?? 0,
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /**
  * Play test: Apple's quarterly cash flow at 390 px with 3Y. A tap on the
  * oldest quarter of the table pins a quarter that the select of the bridge
