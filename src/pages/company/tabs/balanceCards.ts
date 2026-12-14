@@ -302,6 +302,8 @@ export interface WorkingCapitalBand {
 	readonly bottom: number;
 	/** Where the label of the band goes: under it, above it, or inside it when neither has room. */
 	readonly label: "below" | "above" | "inside";
+	/** Whether the band is too short to show its stripes, so it draws as one rule. */
+	readonly thin: boolean;
 }
 
 /**
@@ -339,11 +341,46 @@ export function balanceColumns(
  */
 const LABEL_SPAN = 0.2;
 
+/**
+ * A band shorter than this share of the column, about 6 px of the 18rem
+ * column, shows no stripes between its two rules, so it draws as one rule.
+ */
+const THIN_BAND = 0.02;
+
+/** Absorbs the rounding of a share, so a gap of exactly 2% counts as 2%. */
+const ROUNDING = 1e-9;
+
 /** Returns the band from `top` to `bottom`, with its label where it has room: under, above, or inside. */
 function bandBetween(top: number, bottom: number): WorkingCapitalBand {
 	const label =
 		bottom + LABEL_SPAN <= 1 ? "below" : top >= LABEL_SPAN ? "above" : "inside";
-	return { top, bottom, label };
+	return { top, bottom, label, thin: bottom - top < THIN_BAND - ROUNDING };
+}
+
+/** The look of the band: two rules with stripes between, or one rule. */
+export interface BandLook {
+	readonly className: string;
+	readonly style: Readonly<{ top: string; height?: string }>;
+}
+
+/**
+ * Returns the look of the band: its span with a rule above and below and
+ * stripes between, or one rule of 1 px at its middle when it is thin.
+ */
+export function bandLook(band: WorkingCapitalBand): BandLook {
+	if (band.thin) {
+		return {
+			className: "h-px -translate-y-1/2 bg-foreground",
+			style: { top: `${((band.top + band.bottom) / 2) * 100}%` },
+		};
+	}
+	return {
+		className: "border-y border-foreground bg-stripe",
+		style: {
+			top: `${band.top * 100}%`,
+			height: `${(band.bottom - band.top) * 100}%`,
+		},
+	};
 }
 
 /** Returns the CSS position of the band label: under the band, above it, or centered inside it. */

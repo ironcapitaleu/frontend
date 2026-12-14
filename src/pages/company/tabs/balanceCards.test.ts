@@ -6,6 +6,7 @@ import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-fi
 import {
 	balanceColumns,
 	bandLabelPosition,
+	bandLook,
 	blockLabel,
 	changeInAYear,
 	childrenOf,
@@ -315,7 +316,12 @@ describe("balanceColumns", () => {
 	});
 
 	it("should span the band from the smaller current part to the larger when both columns hold one", () => {
-		const expectedResult = { top: 0.3, bottom: 0.4, label: "below" };
+		const expectedResult = {
+			top: 0.3,
+			bottom: 0.4,
+			label: "below",
+			thin: false,
+		};
 
 		const [owns, owes] = wholesOf({
 			Assets: 100,
@@ -359,6 +365,36 @@ describe("balanceColumns", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should draw the band as one rule when the current parts are 1% of the column apart", () => {
+		const expectedResult = true;
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 40,
+			Liabilities: 70,
+			CurrentLiabilities: 39,
+			Equity: 30,
+		});
+		const result = balanceColumns(owns, owes).band?.thin;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should draw the band with stripes when the current parts are 2% of the column apart", () => {
+		const expectedResult = false;
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 42,
+			Liabilities: 70,
+			CurrentLiabilities: 40,
+			Equity: 30,
+		});
+		const result = balanceColumns(owns, owes).band?.thin;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should draw no band when the file lacks current liabilities", () => {
 		const expectedResult = null;
 
@@ -374,6 +410,40 @@ describe("balanceColumns", () => {
 	});
 });
 
+describe("bandLook", () => {
+	it("should span the band with stripes when it is not thin", () => {
+		const expectedResult = {
+			className: "border-y border-foreground bg-stripe",
+			style: { top: "25%", height: "25%" },
+		};
+
+		const result = bandLook({
+			top: 0.25,
+			bottom: 0.5,
+			label: "below",
+			thin: false,
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw one rule at the middle of the band when it is thin", () => {
+		const expectedResult = {
+			className: "h-px -translate-y-1/2 bg-foreground",
+			style: { top: "40.5%" },
+		};
+
+		const result = bandLook({
+			top: 0.4,
+			bottom: 0.41,
+			label: "below",
+			thin: true,
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
 describe("bandLabelPosition", () => {
 	it("should place the label under the band when it fits there", () => {
 		const expectedResult = { top: "calc(40% + 0.25rem)" };
@@ -382,6 +452,7 @@ describe("bandLabelPosition", () => {
 			top: 0.3,
 			bottom: 0.4,
 			label: "below",
+			thin: false,
 		});
 
 		expect(result).toEqual(expectedResult);
@@ -394,6 +465,7 @@ describe("bandLabelPosition", () => {
 			top: 0.25,
 			bottom: 0.95,
 			label: "above",
+			thin: false,
 		});
 
 		expect(result).toEqual(expectedResult);
@@ -406,6 +478,7 @@ describe("bandLabelPosition", () => {
 			top: 0.1,
 			bottom: 0.9,
 			label: "inside",
+			thin: false,
 		});
 
 		expect(result).toEqual(expectedResult);
