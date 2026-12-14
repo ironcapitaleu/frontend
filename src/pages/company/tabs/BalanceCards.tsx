@@ -23,15 +23,20 @@ import {
 	bandLook,
 	bandLines,
 	type ColumnBlock,
-	currentRatioOf,
-	formatRatio,
 	foldBack,
+	lockedHint,
 	openWholeParts,
 	type OwnsAndOwes,
 	type PartsStack,
 	partColor,
 	partFaded,
 	partInk,
+	partLeftOut,
+	pressRatio,
+	type RatioChip,
+	type RatioValue,
+	ratioChips,
+	ratioValues,
 	type Stack,
 	type StackPart,
 	toggleOpen,
@@ -68,9 +73,11 @@ interface BalanceCardProps {
  * lights its row in the table of card 2.1. A click on a part opens it into
  * its parts, and a click on one of those folds it back. Each open part shows
  * a chip whose × folds it back. The row of a part in the table opens it from
- * the keyboard. The "Current ratio" chip under the columns keeps the current
- * assets and the current liabilities in full color, fades the other parts,
- * and names the ratio between the columns.
+ * the keyboard. A ratio chip under the columns keeps the parts of the ratio
+ * in full color, hatches the rows of an open part that it leaves out, fades
+ * the other parts, and names the ratio between the columns. The quick and
+ * the cash ratio count rows of the current assets, so their chips stay
+ * locked until the current assets open, and a press on one opens them.
  */
 export function OwnsAndOwesCard({
 	number,
@@ -97,8 +104,13 @@ export function OwnsAndOwesCard({
 	const { owns, owes, workingCapital } = stacks;
 	const columns = owns.kind === "parts" && owes.kind === "parts";
 	const opened = openWholeParts([owns, owes], open);
-	const currentRatio = currentRatioOf(stacks);
-	const ratio = appliedRatio(pickedRatio, currentRatio);
+	const values = ratioValues(stacks);
+	const applied = appliedRatio(pickedRatio, values, open);
+	const press = (chip: RatioChip) => {
+		const next = pressRatio(chip, open);
+		setOpen(next.open);
+		setRatio(next.ratio);
+	};
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
 			<CardHeader>
@@ -129,7 +141,7 @@ export function OwnsAndOwesCard({
 						owns={owns}
 						owes={owes}
 						workingCapital={workingCapital}
-						ratio={ratio}
+						applied={applied}
 						format={format}
 						lit={lit}
 						onLight={light}
@@ -137,11 +149,10 @@ export function OwnsAndOwesCard({
 						onToggle={toggle}
 					/>
 				)}
-				{currentRatio !== null && (
+				{values.length > 0 && (
 					<RatioChips
-						currentRatio={currentRatio}
-						ratio={ratio}
-						onRatio={setRatio}
+						chips={ratioChips(values, applied, open)}
+						onPress={press}
 					/>
 				)}
 				<div className="grid gap-6 @lg/owns:grid-cols-2">
@@ -171,15 +182,15 @@ const COLUMN_HEIGHT = "h-72";
  * and the equity. The band between them spans from the end of the current
  * liabilities to the end of the current assets, and names the working
  * capital and the current ratio. A band too short for its stripes draws as
- * one rule. With a ratio on, the parts outside it fade, and the label names
- * the ratio alone. A screen reader reads the band and the tables, not the
- * blocks.
+ * one rule. With a ratio on, the parts outside it fade, the rows it leaves
+ * out draw hatched, and the label names the ratio alone. A screen reader
+ * reads the band and the tables, not the blocks.
  */
 function BalanceColumns({
 	owns,
 	owes,
 	workingCapital,
-	ratio,
+	applied,
 	format,
 	lit,
 	onLight,
@@ -189,7 +200,7 @@ function BalanceColumns({
 	owns: PartsStack;
 	owes: PartsStack;
 	workingCapital: WorkingCapital | null;
-	ratio: BalanceRatio | null;
+	applied: RatioValue | null;
 	format: (value: number) => string;
 	lit: string | null;
 	onLight: (part: StackPart | null) => void;
@@ -198,6 +209,7 @@ function BalanceColumns({
 }) {
 	const layout = balanceColumns(owns, owes, open);
 	const band = layout.band;
+	const ratio = applied?.ratio ?? null;
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: the hover only previews a part. The table rows below hold the same amounts for every reader.
 		<div
@@ -237,7 +249,7 @@ function BalanceColumns({
 							data-part="working-capital-label"
 							style={bandLabelPosition(band)}
 						>
-							{bandLines(workingCapital, ratio, format).map((line) => (
+							{bandLines(workingCapital, applied, format).map((line) => (
 								<span key={line.text} className={cn("block", line.className)}>
 									{line.text}
 								</span>
@@ -296,11 +308,12 @@ function Column({
 						(part.parent !== null || part.children.length > 0) &&
 							"cursor-pointer active:brightness-90",
 						partFaded(part, lit, ratio) && "opacity-40",
+						partLeftOut(part, lit, ratio) && "bg-hatch",
 					)}
 					style={{
 						top: `${top * 100}%`,
 						height: `${height * 100}%`,
-						background: partColor(part),
+						backgroundColor: partColor(part),
 					}}
 					onMouseEnter={() => onLight(part)}
 					onClick={() => onToggle(part)}
@@ -318,61 +331,77 @@ function Column({
 }
 
 /**
- * The ratio chips under the columns of card 2.3. The "Current ratio" chip
- * states the ratio and turns it on or off. While it is on, a line names its
- * formula, and a "?" opens one sentence on what it tells.
+ * The ratio chips under the columns of card 2.3. Each chip states its ratio
+ * and turns it on or off. A locked chip draws dim and dashed, and a line
+ * under the chips, which describes each locked chip, says that a press opens
+ * the current assets. While a ratio is on, a line names its formula, and a
+ * "?" opens one sentence on what it tells.
  */
 function RatioChips({
-	currentRatio,
-	ratio,
-	onRatio,
+	chips,
+	onPress,
 }: {
-	currentRatio: number;
-	ratio: BalanceRatio | null;
-	onRatio: (ratio: BalanceRatio | null) => void;
+	chips: readonly RatioChip[];
+	onPress: (chip: RatioChip) => void;
 }) {
-	const explainerId = React.useId();
-	const [explains, setExplains] = React.useState(false);
+	const on = chips.find(({ state }) => state === "on");
+	const hint = lockedHint(chips);
+	const hintId = React.useId();
 	return (
 		<div className="flex flex-col gap-2">
 			<ul aria-label="Ratios" className="flex flex-wrap gap-2">
-				<li>
-					<FilterChipToggle
-						label="Current ratio"
-						value={formatRatio(currentRatio)}
-						pressed={ratio === "current"}
-						onPressedChange={(pressed) => onRatio(pressed ? "current" : null)}
-						className="btn-tactile"
-					/>
-				</li>
-			</ul>
-			{ratio === "current" && (
-				<div className="flex flex-col gap-2 animate-in fade-in">
-					<p className="flex items-center gap-2 text-sm text-muted-foreground">
-						Current assets ÷ Current liabilities
-						<HelpToggle
-							open={explains}
-							aria-label="What the current ratio tells"
-							aria-controls={explainerId}
-							onClick={() => setExplains(!explains)}
+				{chips.map((chip) => (
+					<li key={chip.ratio}>
+						<FilterChipToggle
+							label={chip.name}
+							value={chip.value}
+							pressed={chip.state === "on"}
+							onPressedChange={() => onPress(chip)}
+							data-state={chip.state}
+							aria-describedby={chip.state === "locked" ? hintId : undefined}
+							className="btn-tactile data-[state=locked]:border-dashed data-[state=locked]:opacity-60"
 						/>
-					</p>
-					<div
-						id={explainerId}
-						className={cn(
-							"grid transition-[grid-template-rows] duration-200 ease-out",
-							explains ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-						)}
-					>
-						<div className="overflow-hidden" inert={!explains}>
-							<p className="max-w-[65ch] rounded-lg border border-border bg-accent px-3.5 py-3 text-sm text-foreground">
-								The current ratio states how many times what the company holds
-								for the coming year covers what it owes within the year.
-							</p>
-						</div>
-					</div>
-				</div>
+					</li>
+				))}
+			</ul>
+			{hint && (
+				<p id={hintId} className="text-xs text-muted-foreground">
+					{hint}
+				</p>
 			)}
+			{on && <RatioFormula key={on.ratio} chip={on} />}
+		</div>
+	);
+}
+
+/** The formula of the ratio that is on, and a "?" that opens one sentence on what it tells. */
+function RatioFormula({ chip }: { chip: RatioChip }) {
+	const explainerId = React.useId();
+	const [explains, setExplains] = React.useState(false);
+	return (
+		<div className="flex flex-col gap-2 animate-in fade-in">
+			<p className="flex items-center gap-2 text-left text-sm text-muted-foreground">
+				{chip.formula}
+				<HelpToggle
+					open={explains}
+					aria-label={`What the ${chip.name.toLowerCase()} tells`}
+					aria-controls={explainerId}
+					onClick={() => setExplains(!explains)}
+				/>
+			</p>
+			<div
+				id={explainerId}
+				className={cn(
+					"grid transition-[grid-template-rows] duration-200 ease-out",
+					explains ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+				)}
+			>
+				<div className="overflow-hidden" inert={!explains}>
+					<p className="max-w-[65ch] rounded-lg border border-border bg-accent px-3.5 py-3 text-sm text-foreground">
+						{chip.explains}
+					</p>
+				</div>
+			</div>
 		</div>
 	);
 }

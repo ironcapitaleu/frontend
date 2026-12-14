@@ -1427,16 +1427,27 @@ header.
   that opens is a button with a chevron and `aria-expanded`, which is the
   path for the keyboard, and the open rows sit indented under it. The
   working capital band keeps its place while a current part is open.
-- **A ratio chip shows a ratio in the columns.** The "Current ratio" chip
-  under the columns states the ratio and turns it on or off. While it is
-  on, the parts above the line, the current assets, and the parts below
-  it, the current liabilities, keep their color, and the other parts fade.
-  An open current part passes its role to its rows. The band label names
-  the ratio alone, a line under the chip states its formula, and a "?"
-  opens one sentence on what the ratio tells. The pointer on a part
-  previews that part over the ratio. A period without a current ratio
-  shows no chip and fades no part. The ratio applies again in a period
-  that has one.
+- **A ratio chip shows a ratio in the columns.** The chips "Current
+  ratio", "Quick ratio", and "Cash ratio" under the columns state their
+  ratios and turn one on or off. While one is on, the parts above the line
+  and below it keep their color, and the other parts fade. The current
+  ratio counts the current assets over the current liabilities. The quick
+  ratio counts the cash, the short-term investments, and the receivables,
+  and the cash ratio the cash and the short-term investments, each over the
+  current liabilities. An open part passes its role to its rows. The quick
+  and the cash ratio count rows of the current assets, so their chips draw
+  dim and dashed while the current assets are folded, and a line under the
+  chips says that a press opens them. A press on such a chip opens the
+  current assets and turns the ratio on. A file that lacks a line a ratio
+  counts states no such ratio, since the line hides in the other current
+  assets. Current assets that open into no rows state neither ratio. The rows that the ratio leaves out, such as the inventory,
+  draw hatched with lines of the card color. The band label names the
+  ratio alone, a line under the chips states its formula, and a "?" opens
+  one sentence on what the ratio tells. The pointer on a part previews
+  that part over the ratio. A ratio applies only while the period states
+  it and its part is open, so a period without a current ratio shows no
+  chip and fades no part. The ratio applies again in a period that states
+  it, or when its part opens again.
 - **A negative part draws side by side.** Parts stack only when none is
   negative
   ([ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md),
