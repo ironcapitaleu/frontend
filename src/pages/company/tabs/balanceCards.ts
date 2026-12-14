@@ -153,7 +153,8 @@ function withChildren(whole: Stack, read: LineReader): Stack {
  * tree of card 2.1. The "Other …" row holds the rest of the part, so the
  * children always add up to the part as the card draws it. If the line of
  * the part in the file does not match the part, the "Other …" row of card
- * 2.1 differs from this one. Returns `[]` when the file holds none of the
+ * 2.1 differs from this one. If the file lacks that line, card 2.1 shows no
+ * "Other …" row, and the pointer on this one lights no row there. Returns `[]` when the file holds none of the
  * named rows, or when a child is below zero, since a part opens only into
  * parts that stack.
  */

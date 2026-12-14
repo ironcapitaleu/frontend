@@ -1299,7 +1299,8 @@ value of the file, and a missing value is an empty cell.
   period view keeps its pin.
 - **Light.** The pointer on a header, a cell, or a bar lights its period: its
   column fills with `accent`, and the bars of the other periods fade. The
-  pointer on a row of a bridge fills its row in the table.
+  pointer on a row of a bridge fills its row in the table, when the table
+  shows that row.
 - A line under the table says how to tick and pin.
 
 **The income cards.** Card 2.3 of the income statement, "Revenue to Net

@@ -208,7 +208,15 @@ export function StatementTreeCard({
 	};
 	const unit = tableUnit(nodes, shown, currency);
 	const rows = visibleRows(nodes, open);
-	const litLink = { ...link, litRow: shownRow(nodes, open, link.litRow) };
+	// Card 2.3 lights the rows under a part, which the balance sheet keeps
+	// closed at start. A bridge lights only the rows it names.
+	const litLink = {
+		...link,
+		litRow:
+			statement === "balance"
+				? shownRow(nodes, open, link.litRow)
+				: link.litRow,
+	};
 	const trend = columns
 		.filter(({ ttm }) => !ttm)
 		.slice(0, TREND_PERIODS[view])
@@ -513,8 +521,8 @@ export interface TableLink {
 	readonly lit: string | null;
 	readonly onLight: (end: string | null) => void;
 	/**
-	 * The key of the row that another card lights, or `null`. The table lights
-	 * that row, or the nearest row above it that shows.
+	 * The key of the row that another card lights, or `null`. The balance
+	 * sheet lights that row, or the nearest row above it that shows.
 	 */
 	readonly litRow: string | null;
 }
