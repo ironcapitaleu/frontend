@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import {
+	bucketLabel,
 	formatMultiple,
 	interestCoverageCard,
 	interestExpenseCard,
+	ladderLead,
 	longTermDebtCard,
 	maturityLadderCard,
 	noLadderLine,
@@ -122,6 +124,115 @@ describe("maturityLadderCard", () => {
 
 		const result =
 			maturityLadderCard(file)?.data.series[0].format(9_943_000_000);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("maturityLadderCard labels", () => {
+	it("should label each bucket with its fiscal year when the fiscal year label holds a year", () => {
+		const file = fileWithLines(LADDER);
+
+		const expectedResult = [
+			"FY2027",
+			"FY2028",
+			"FY2029",
+			"FY2030",
+			"FY2031",
+			"Later",
+		];
+
+		const result = maturityLadderCard(file)?.data.periods.map(
+			({ label }) => label,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the bucket label Y1 when the fiscal year label holds no year", () => {
+		const bucket = { concept: "DebtDueInYearOne", label: "Y1", years: 1 };
+
+		const expectedResult = "Y1";
+
+		const result = bucketLabel(bucket, "2026");
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("ladderLead", () => {
+	it("should add up the debt due within one, three and five years when the file has a ladder", () => {
+		const file = fileWithLines(LADDER);
+
+		const expectedResult = ["$10.0", "$60.0", "$110.0"];
+
+		const result = ladderLead(file)
+			?.figures.slice(0, 3)
+			.map(({ value }) => value);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should count an untagged bucket as none when a bucket of the latest fiscal year is missing", () => {
+		const file = fileWithLines({ ...LADDER, DebtDueInYearOne: [1, null] });
+
+		const expectedResult = "$0.0";
+
+		const result = ladderLead(file)?.figures[0].value;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give each sum its share of all the debt in the ladder when the file has a ladder", () => {
+		const file = fileWithLines(LADDER);
+
+		const expectedResult = "35.3% of the debt";
+
+		const result = ladderLead(file)?.figures[1].note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should add the cash and the short-term investments when the file has both", () => {
+		const file = fileWithLines({
+			...LADDER,
+			CashAndEquivalents: [0, 40],
+			ShortTermInvestments: [0, 25],
+		});
+
+		const expectedResult = 65;
+
+		const result = ladderLead(file)?.cash;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the amount and the date in the label of the cash line when the file has cash", () => {
+		const file = fileWithLines({ ...LADDER, CashAndEquivalents: [0, 40] });
+
+		const expectedResult = "Cash $40.0 at 2026-01-25";
+
+		const result = ladderLead(file)?.cashLabel;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return no cash when the file holds neither cash line", () => {
+		const file = fileWithLines(LADDER);
+
+		const expectedResult = null;
+
+		const result = ladderLead(file)?.cash;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the latest fiscal year has no bucket", () => {
+		const file = fileWithLines({ DebtDueInYearOne: [1, null] });
+
+		const expectedResult = null;
+
+		const result = ladderLead(file);
 
 		expect(result).toBe(expectedResult);
 	});

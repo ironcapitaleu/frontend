@@ -2,6 +2,7 @@ import type {
 	ChartPeriod,
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
+import { MISSING } from "../../../components/screener/format";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import {
 	amountFormat,
@@ -37,7 +38,7 @@ export const LADDER_HEADING = {
 const OPEN_END = "9999-12-31";
 
 /** One bucket of the debt maturity ladder: a line of the file and its column. */
-interface MaturityBucket {
+export interface MaturityBucket {
 	readonly concept: string;
 	/** The label on the axis, in the tooltip, and in the "Data" table. */
 	readonly label: string;
@@ -54,6 +55,24 @@ const BUCKETS: readonly MaturityBucket[] = [
 	{ concept: "DebtDueInYearFive", label: "Y5", years: 5 },
 	{ concept: "DebtDueAfterYearFive", label: "Later", years: null },
 ];
+
+/** The year of a fiscal year label such as `FY2026`, or `null` for any other label. */
+function fiscalYearOf(label: string): number | null {
+	const match = /^FY(\d{4})$/.exec(label);
+	return match ? Number(match[1]) : null;
+}
+
+/**
+ * Returns the label of `bucket` in a ladder of the fiscal year `label`. Year
+ * one after FY2026 is FY2027. A fiscal year label in another form keeps the
+ * bucket labels `Y1` to `Y5`.
+ */
+export function bucketLabel(bucket: MaturityBucket, label: string): string {
+	const year = fiscalYearOf(label);
+	return bucket.years === null || year === null
+		? bucket.label
+		: `FY${year + bucket.years}`;
+}
 
 /** One chart card of Capital structure, ready to draw. */
 export interface CapitalCard {
@@ -93,7 +112,9 @@ export function maturityLadderCard(file: CompanyFile): CapitalCard | null {
 		caption: `${period.label} · ${period.endsOn} · ${currency}`,
 		label: `Debt due by year, at the end of ${period.label}`,
 		data: {
-			periods: BUCKETS.map((bucket) => bucketColumn(bucket, period.endsOn)),
+			periods: BUCKETS.map((bucket) =>
+				bucketColumn(bucket, period.endsOn, bucketLabel(bucket, period.label)),
+			),
 			series: [
 				{
 					key: "debtDue",
@@ -107,16 +128,93 @@ export function maturityLadderCard(file: CompanyFile): CapitalCard | null {
 }
 
 /**
- * Returns the column of `bucket` for a ladder at the fiscal year end
- * `yearEnd`. The column ends `bucket.years` years after `yearEnd`, so the
- * columns sort nearest first.
+ * Returns the column of `bucket`, labeled `label`, for a ladder at the fiscal
+ * year end `yearEnd`. The column ends `bucket.years` years after `yearEnd`,
+ * so the columns sort nearest first.
  */
-function bucketColumn(bucket: MaturityBucket, yearEnd: string): ChartPeriod {
-	if (bucket.years === null) return { label: bucket.label, end: OPEN_END };
+function bucketColumn(
+	bucket: MaturityBucket,
+	yearEnd: string,
+	label: string,
+): ChartPeriod {
+	if (bucket.years === null) return { label, end: OPEN_END };
 	const end = new Date(`${yearEnd}T00:00:00Z`);
 	end.setUTCFullYear(end.getUTCFullYear() + bucket.years);
-	return { label: bucket.label, end: end.toISOString().slice(0, 10) };
+	return { label, end: end.toISOString().slice(0, 10) };
 }
+
+/** One figure above the ladder, such as the debt due within three years. */
+export interface LadderFigure {
+	readonly label: string;
+	/** The amount, such as `$11.3B`, or `—` when the file holds none. */
+	readonly value: string;
+	/** The line under the amount, such as `24.4% of the debt` or `At 2026-06-30`. */
+	readonly note: string;
+}
+
+/** The figures above the ladder and the cash that its chart draws a line at. */
+export interface LadderLead {
+	readonly figures: readonly LadderFigure[];
+	/** Cash and short-term investments at the fiscal year end, or `null` when the file holds neither. */
+	readonly cash: number | null;
+	/** The label of the cash line, such as `Cash $76.8B at 2026-06-30`. */
+	readonly cashLabel: string;
+}
+
+/**
+ * Returns the figures above card 5.1 at the latest fiscal year end: the debt
+ * due within one, three and five years, each with its share of all the debt
+ * in the ladder, and the cash and short-term investments on the same date. A
+ * bucket the company did not tag counts as none. `card` is card 5.1 of
+ * `file`, built when left out. Returns `null` when card 5.1 draws no ladder.
+ */
+export function ladderLead(
+	file: CompanyFile,
+	card: CapitalCard | null = maturityLadderCard(file),
+): LadderLead | null {
+	const { annual } = file.financials;
+	const latest = annual.periods.length - 1;
+	const period = annual.periods[latest];
+	if (card === null || period === undefined) return null;
+	const due = card.data.series[0].points.map(({ value }) => value ?? 0);
+	const total = due.reduce((sum, value) => sum + value, 0);
+	const money = amountFormat(file.company.currency);
+	const within = (years: number) => {
+		const sum = due.slice(0, years).reduce((a, value) => a + value, 0);
+		return {
+			label: `Due within ${years === 1 ? "1 year" : `${years} years`}`,
+			value: money(sum),
+			note: total > 0 ? `${SHARE.format(sum / total)} of the debt` : "",
+		};
+	};
+	const cashParts = ["CashAndEquivalents", "ShortTermInvestments"].map(
+		(concept) => annual.line(concept)[latest] ?? null,
+	);
+	const cash = cashParts.every((part) => part === null)
+		? null
+		: cashParts.reduce<number>((sum, part) => sum + (part ?? 0), 0);
+	return {
+		figures: [
+			within(1),
+			within(3),
+			within(5),
+			{
+				label: "Cash and short-term investments",
+				value: cash === null ? MISSING : money(cash),
+				note: `At ${period.endsOn}`,
+			},
+		],
+		cash,
+		cashLabel: cash === null ? "" : `Cash ${money(cash)} at ${period.endsOn}`,
+	};
+}
+
+/** A share of the ladder with one decimal, such as `24.4%`. */
+const SHARE = new Intl.NumberFormat("en-US", {
+	style: "percent",
+	minimumFractionDigits: 1,
+	maximumFractionDigits: 1,
+});
 
 /**
  * Returns card 5.2, the long-term debt with its current maturities at each
