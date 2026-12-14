@@ -11,14 +11,6 @@ let chartWidth = 800;
 
 beforeEach(() => {
 	chartWidth = 800;
-	vi.stubGlobal(
-		"ResizeObserver",
-		class {
-			observe() {}
-			unobserve() {}
-			disconnect() {}
-		},
-	);
 	vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
 		() => new DOMRect(0, 0, chartWidth, 256),
 	);

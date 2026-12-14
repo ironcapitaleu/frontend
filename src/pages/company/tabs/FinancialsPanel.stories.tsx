@@ -18,11 +18,19 @@ const microsoft = parseCompanyFile(goldCompanyFiles.MSFT);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 
-/** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
+/**
+ * The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px,
+ * plus a narrow phone at 360 px.
+ */
 const VIEWPORTS = {
 	phone: {
 		name: "Phone",
 		styles: { width: "390px", height: "844px" },
+		type: "mobile",
+	},
+	narrowPhone: {
+		name: "Narrow phone",
+		styles: { width: "360px", height: "780px" },
 		type: "mobile",
 	},
 	desktop: {
@@ -561,6 +569,92 @@ export const NewestPeriodInViewOnPhone: Story = {
 				rightOfNames: box.left >= names.getBoundingClientRect().right - 1,
 			};
 		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+/**
+ * Waits for the table of the income statement card to scroll, then tells
+ * whether its last period column sits in full between the line names and
+ * the right edge, and whether each period column is either in full view or
+ * in full under the names, with no sliver beside them.
+ */
+async function lastPeriodInView(canvasElement: HTMLElement) {
+	const table = statementTableOf(canvasElement);
+	const container = table.parentElement as HTMLElement;
+	const names = table.querySelector("thead th") as HTMLElement;
+	return waitFor(() => {
+		if (container.scrollLeft === 0) throw new Error("No scroll yet");
+		const box = lastPeriodHead(table).getBoundingClientRect();
+		const edge = names.getBoundingClientRect().right;
+		const periods = [...table.querySelectorAll("thead th")]
+			.slice(1)
+			.map((cell) => cell.getBoundingClientRect())
+			.filter((cell) => cell.width > 0);
+		return {
+			leftOfEdge: box.right <= container.getBoundingClientRect().right + 1,
+			rightOfNames: box.left >= edge - 1,
+			noSliver: periods.every(
+				(cell) => cell.right <= edge + 1 || cell.left >= edge - 1,
+			),
+		};
+	});
+}
+/**
+ * Play test: Apple's annual income statement at 390 px. The last column,
+ * TTM, shows in full beside the line names, so no figure loses its first
+ * digits under them.
+ */
+export const LastPeriodBesideNamesOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			leftOfEdge: true,
+			rightOfNames: true,
+			noSliver: true,
+		};
+
+		const result = await lastPeriodInView(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+/**
+ * Play test: Apple's annual income statement at 360 px. The last column
+ * shows in full beside the line names on a narrow phone too.
+ */
+export const LastPeriodBesideNamesOnNarrowPhone: Story = {
+	globals: {
+		viewport: { value: "narrowPhone", isRotated: false },
+		theme: "light",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			leftOfEdge: true,
+			rightOfNames: true,
+			noSliver: true,
+		};
+
+		const result = await lastPeriodInView(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+/**
+ * Play test: Apple's quarterly income statement at 390 px. The newest
+ * quarter shows in full beside the line names.
+ */
+export const LastQuarterBesideNamesOnPhone: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			leftOfEdge: true,
+			rightOfNames: true,
+			noSliver: true,
+		};
+
+		const result = await lastPeriodInView(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
 	},
