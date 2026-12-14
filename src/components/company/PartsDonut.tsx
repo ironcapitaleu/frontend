@@ -7,11 +7,13 @@ import {
 	Sector,
 } from "recharts";
 
-import { ChartContainer, FADE_TRANSITION } from "@/components/ui/chart";
+import {
+	ChartContainer,
+	FADE_TRANSITION,
+	FADED_PART_OPACITY,
+} from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
 
-/** The opacity of the other slices while one part is read. It matches the bars, which fade to 40%. */
-const FADED = 0.4;
 /** How far the read slice moves out of the ring, in pixels. */
 const POP_OUT = 6;
 /** The gap between two slices, in degrees. */
@@ -55,9 +57,9 @@ export interface PartsDonutProps
  *
  * A part is read when the pointer rests on its slice or its legend row: the
  * slice moves {@link POP_OUT} pixels out of the ring, the others fade to
- * {@link FADED}, and the hole names the part, its value and its share. A part
- * that `opens` is a button in the legend, and a click on its slice does the
- * same. On a touch screen the first tap reads a part. A second tap opens it,
+ * {@link FADED_PART_OPACITY}, and the hole names the part, its value and its
+ * share. A part that `opens` is a button in the legend, and a click on its
+ * slice does the same. On a touch screen the first tap reads a part. A second tap opens it,
  * if the part opens.
  */
 export function PartsDonut({
@@ -90,6 +92,7 @@ export function PartsDonut({
 	const [readFor, setReadFor] = React.useState(partKeys);
 	if (readFor !== partKeys) {
 		setReadFor(partKeys);
+		tapped.current = null;
 		setHovered(null);
 	}
 	const read = hovered === null ? null : (parts[hovered] ?? null);
@@ -161,7 +164,9 @@ export function PartsDonut({
 									data-part={slice.key}
 									fill={slice.color}
 									opacity={
-										hovered === null || hovered === slice.index ? 1 : FADED
+										hovered === null || hovered === slice.index
+											? 1
+											: FADED_PART_OPACITY
 									}
 									className={cn(
 										FADE_TRANSITION,
@@ -271,7 +276,7 @@ function LegendEntry({
 		"flex min-h-8 w-full items-center gap-2 rounded-sm px-2 pointer-coarse:min-h-11",
 		FADE_TRANSITION,
 	);
-	const fade = { opacity: faded ? FADED : 1 };
+	const fade = { opacity: faded ? FADED_PART_OPACITY : 1 };
 	if (!onClick) {
 		return (
 			// biome-ignore lint/a11y/noStaticElementInteractions: the hover only fades the other slices. It adds nothing that the row does not show.

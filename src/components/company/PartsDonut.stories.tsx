@@ -275,13 +275,20 @@ const EQUITY_PARTS = [
 	},
 ];
 
-/** The sides, which open the parts of equity when the reader opens "Equity". */
+/** The sides, which open the parts of equity when the reader opens "Equity". A "Total" button goes back. */
 function SidesThatOpen(args: React.ComponentProps<typeof PartsDonut>) {
 	const [opened, setOpened] = React.useState(false);
-	return opened ? (
-		<PartsDonut {...args} total="$112.1B" parts={EQUITY_PARTS} />
-	) : (
-		<PartsDonut {...args} onPartClick={() => setOpened(true)} />
+	return (
+		<>
+			<button type="button" onClick={() => setOpened(false)}>
+				Total
+			</button>
+			{opened ? (
+				<PartsDonut {...args} total="$112.1B" parts={EQUITY_PARTS} />
+			) : (
+				<PartsDonut {...args} onPartClick={() => setOpened(true)} />
+			)}
+		</>
 	);
 }
 
@@ -294,6 +301,25 @@ export const OpeningResetsTheHole: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: /^Equity/ }),
 		);
+		const result = hole(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: after a tap opens "Equity" and the reader goes back, one tap on "Equity" reads it again. */
+export const TapAfterGoingBackReads: Story = {
+	render: (args) => <SidesThatOpen {...args} />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const equity = () => canvas.getByRole("button", { name: /^Equity/ });
+		tap(equity());
+		tap(equity());
+		await userEvent.click(canvas.getByRole("button", { name: "Total" }));
+
+		const expectedResult = "Equity$112.1B27.7%";
+
+		tap(equity());
 		const result = hole(canvasElement);
 
 		await expect(result).toBe(expectedResult);
