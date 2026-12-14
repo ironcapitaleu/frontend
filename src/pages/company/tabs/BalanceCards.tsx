@@ -1,6 +1,8 @@
+import { ChevronRight } from "lucide-react";
 import * as React from "react";
 
 import { CardHeading } from "../../../components/company/ChartCard";
+import { FilterChip } from "../../../components/ui/filter-chip";
 import {
 	Card,
 	CardAction,
@@ -13,12 +15,15 @@ import {
 	balanceColumns,
 	bandLabelPosition,
 	type ColumnBlock,
+	foldBack,
+	openWholeParts,
 	type OwnsAndOwes,
 	type PartsStack,
 	partColor,
 	partInk,
 	type Stack,
 	type StackPart,
+	toggleOpen,
 	type WorkingCapital,
 	type YearChange,
 } from "./balanceCards";
@@ -49,7 +54,10 @@ interface BalanceCardProps {
  * under each column states the amount and the share of each part. A whole
  * with a negative part draws its parts side by side against zero and says
  * why. The pointer on a part keeps it in full color, fades the others, and
- * lights its row in the table of card 2.1.
+ * lights its row in the table of card 2.1. A click on a part opens it into
+ * its parts, and a click on one of those folds it back. Each open part shows
+ * a chip whose × folds it back. The row of a part in the table opens it from
+ * the keyboard.
  */
 export function OwnsAndOwesCard({
 	number,
@@ -65,8 +73,16 @@ export function OwnsAndOwesCard({
 		setLit(part?.key ?? null);
 		onLightRow(part?.row ?? null);
 	};
+	const [open, setOpen] = React.useState<ReadonlySet<string>>(new Set());
+	const fold = (key: string) => setOpen((keys) => foldBack(keys, key));
+	const toggle = (part: StackPart) => {
+		setOpen((keys) => toggleOpen(keys, part));
+		// The part under the pointer leaves the column, so its preview ends.
+		light(null);
+	};
 	const { owns, owes } = stacks;
 	const columns = owns.kind === "parts" && owes.kind === "parts";
+	const opened = openWholeParts([owns, owes], open);
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
 			<CardHeader>
@@ -79,6 +95,19 @@ export function OwnsAndOwesCard({
 				<CardAction className="font-monospace text-sm">{period}</CardAction>
 			</CardHeader>
 			<CardContent className="@container/owns flex flex-col gap-6">
+				{opened.length > 0 && (
+					<ul aria-label="Open parts" className="flex flex-wrap gap-2 py-2">
+						{opened.map((part) => (
+							<li key={part.key}>
+								<FilterChip
+									label={part.label}
+									removeLabel={`Fold ${part.label} back`}
+									onRemove={() => fold(part.key)}
+								/>
+							</li>
+						))}
+					</ul>
+				)}
 				{columns && (
 					<BalanceColumns
 						owns={owns}
@@ -87,6 +116,8 @@ export function OwnsAndOwesCard({
 						format={format}
 						lit={lit}
 						onLight={light}
+						open={open}
+						onToggle={toggle}
 					/>
 				)}
 				<div className="grid gap-6 @lg/owns:grid-cols-2">
@@ -98,6 +129,8 @@ export function OwnsAndOwesCard({
 							format={format}
 							lit={lit}
 							onLight={light}
+							open={open}
+							onToggle={toggle}
 						/>
 					))}
 				</div>
@@ -123,6 +156,8 @@ function BalanceColumns({
 	format,
 	lit,
 	onLight,
+	open,
+	onToggle,
 }: {
 	owns: PartsStack;
 	owes: PartsStack;
@@ -130,8 +165,10 @@ function BalanceColumns({
 	format: (value: number) => string;
 	lit: string | null;
 	onLight: (part: StackPart | null) => void;
+	open: ReadonlySet<string>;
+	onToggle: (part: StackPart) => void;
 }) {
-	const layout = balanceColumns(owns, owes);
+	const layout = balanceColumns(owns, owes, open);
 	const band = layout.band;
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: the hover only previews a part. The table rows below hold the same amounts for every reader.
@@ -151,6 +188,7 @@ function BalanceColumns({
 				format={format}
 				lit={lit}
 				onLight={onLight}
+				onToggle={onToggle}
 			/>
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: the pointer between the columns ends the preview of a part. */}
 			<div
@@ -193,6 +231,7 @@ function BalanceColumns({
 				format={format}
 				lit={lit}
 				onLight={onLight}
+				onToggle={onToggle}
 			/>
 		</div>
 	);
@@ -204,17 +243,23 @@ const RATIO = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 2,
 });
 
-/** One column of card 2.3: its parts from the top, each as tall as its share of the scale. */
+/**
+ * One column of card 2.3: its parts from the top, each as tall as its share
+ * of the scale. A click on a part that opens, or on a child, toggles it. The
+ * keyboard path is the table under the column.
+ */
 function Column({
 	blocks,
 	format,
 	lit,
 	onLight,
+	onToggle,
 }: {
 	blocks: readonly ColumnBlock[];
 	format: (value: number) => string;
 	lit: string | null;
 	onLight: (part: StackPart | null) => void;
+	onToggle: (part: StackPart) => void;
 }) {
 	return (
 		<div
@@ -222,29 +267,32 @@ function Column({
 			data-part="column"
 			className={cn("relative", COLUMN_HEIGHT)}
 		>
-			{blocks.map(({ part, top, height, labelled }) => (
-				// biome-ignore lint/a11y/noStaticElementInteractions: the hover only previews a part. The table rows below hold the same amounts for every reader.
+			{blocks.map(({ part, top, height, label }) => (
+				// biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: the pointer previews and opens a part. The table rows below hold the same amounts and open the same parts from the keyboard.
 				<div
 					key={part.key}
 					data-part="block"
 					data-key={part.key}
 					className={cn(
-						"absolute inset-x-0 overflow-hidden rounded-[2px] border-b-2 border-card px-2 py-1 text-xs transition-opacity duration-150",
-						partInk(part.key),
+						"absolute inset-x-0 overflow-hidden rounded-[2px] border-b-2 border-card px-2 py-1 text-xs transition-[opacity,filter] duration-150 animate-in fade-in",
+						partInk(part),
+						(part.parent !== null || part.children.length > 0) &&
+							"cursor-pointer active:brightness-90",
 						lit !== null && lit !== part.key && "opacity-40",
 					)}
 					style={{
 						top: `${top * 100}%`,
 						height: `${height * 100}%`,
-						background: partColor(part.key),
+						background: partColor(part),
 					}}
 					onMouseEnter={() => onLight(part)}
+					onClick={() => onToggle(part)}
 				>
-					{labelled && (
-						<>
-							<span className="block truncate">{part.label}</span>
-							<span className="block font-monospace">{format(part.value)}</span>
-						</>
+					{label !== "none" && (
+						<span className="block truncate">{part.label}</span>
+					)}
+					{label === "full" && (
+						<span className="block font-monospace">{format(part.value)}</span>
 					)}
 				</div>
 			))}
@@ -263,12 +311,16 @@ function StackBlock({
 	format,
 	lit,
 	onLight,
+	open,
+	onToggle,
 }: {
 	stack: Stack;
 	bar: boolean;
 	format: (value: number) => string;
 	lit: string | null;
 	onLight: (part: StackPart | null) => void;
+	open: ReadonlySet<string>;
+	onToggle: (part: StackPart) => void;
 }) {
 	if (stack.kind === "none") {
 		return (
@@ -301,7 +353,7 @@ function StackBlock({
 								className="rounded-[2px]"
 								style={{
 									flex: `${part.value} 1 0`,
-									background: partColor(part.key),
+									background: partColor(part),
 								}}
 							/>
 						))}
@@ -314,43 +366,116 @@ function StackBlock({
 				onMouseLeave={() => onLight(null)}
 			>
 				<tbody>
-					{stack.parts.map((part) => (
-						<tr
+					{stack.parts.flatMap((part) => [
+						<PartRow
 							key={part.key}
-							className={cn(
-								"transition-colors hover:bg-accent",
-								lit === part.key && "bg-accent",
-							)}
-							onMouseEnter={() => onLight(part)}
-						>
-							<th scope="row" className="py-1 pl-1 text-left font-normal">
-								<span className="flex items-center gap-2">
-									<span
-										aria-hidden="true"
-										className="size-2.5 shrink-0 rounded-[2px]"
-										style={{ background: partColor(part.key) }}
+							part={part}
+							format={format}
+							lit={lit}
+							onLight={onLight}
+							open={open.has(part.key)}
+							onToggle={onToggle}
+							bar={sideBySide ? axis : null}
+						/>,
+						...(open.has(part.key)
+							? part.children.map((child) => (
+									<PartRow
+										key={child.key}
+										part={child}
+										format={format}
+										lit={lit}
+										onLight={onLight}
+										open={false}
+										onToggle={onToggle}
+										bar={null}
 									/>
-									{part.label}
-								</span>
-							</th>
-							{sideBySide && (
-								<PartBar
-									value={part.value}
-									axis={axis}
-									color={partColor(part.key)}
-								/>
-							)}
-							<td className="py-1 pl-2 text-right font-monospace">
-								{format(part.value)}
-							</td>
-							<td className="w-14 py-1 pr-1 text-right font-monospace text-muted-foreground">
-								{PERCENT.format(part.share)}
-							</td>
-						</tr>
-					))}
+								))
+							: []),
+					])}
 				</tbody>
 			</table>
 		</div>
+	);
+}
+
+/**
+ * One row of the table of card 2.3: the swatch and the name of a part, its
+ * amount, and its share of the whole. A part that opens names itself in a
+ * button with `aria-expanded`, which is the keyboard path to open it. A child
+ * sits indented under its part.
+ */
+function PartRow({
+	part,
+	format,
+	lit,
+	onLight,
+	open,
+	onToggle,
+	bar,
+}: {
+	part: StackPart;
+	format: (value: number) => string;
+	lit: string | null;
+	onLight: (part: StackPart | null) => void;
+	open: boolean;
+	onToggle: (part: StackPart) => void;
+	bar: PartAxis | null;
+}) {
+	const name = (
+		<span className="flex items-center gap-2">
+			<span
+				aria-hidden="true"
+				className="size-2.5 shrink-0 rounded-[2px]"
+				style={{ background: partColor(part) }}
+			/>
+			{part.label}
+		</span>
+	);
+	return (
+		<tr
+			className={cn(
+				"transition-colors hover:bg-accent",
+				lit === part.key && "bg-accent",
+			)}
+			onMouseEnter={() => onLight(part)}
+		>
+			<th
+				scope="row"
+				className={cn(
+					"py-1 text-left font-normal",
+					part.parent === null ? "pl-1" : "pl-6",
+				)}
+			>
+				{part.children.length > 0 ? (
+					<button
+						type="button"
+						aria-expanded={open}
+						className="flex cursor-pointer items-center gap-1 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+						onClick={() => onToggle(part)}
+					>
+						{name}
+						<ChevronRight
+							aria-hidden="true"
+							className={cn(
+								"size-3.5 text-muted-foreground transition-transform duration-150",
+								open && "rotate-90",
+							)}
+						/>
+					</button>
+				) : (
+					name
+				)}
+			</th>
+			{bar !== null && (
+				<PartBar value={part.value} axis={bar} color={partColor(part)} />
+			)}
+			<td className="py-1 pl-2 text-right font-monospace">
+				{format(part.value)}
+			</td>
+			<td className="w-14 py-1 pr-1 text-right font-monospace text-muted-foreground">
+				{PERCENT.format(part.share)}
+			</td>
+		</tr>
 	);
 }
 

@@ -6,12 +6,19 @@ import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-fi
 import {
 	balanceColumns,
 	bandLabelPosition,
+	blockLabel,
 	changeInAYear,
+	childrenOf,
+	foldBack,
+	openedParts,
+	openWholeParts,
 	ownsAndOwes,
 	type PartsStack,
 	partColor,
 	partInk,
 	type Stack,
+	type StackPart,
+	toggleOpen,
 	workingCapitalOf,
 	yearBefore,
 } from "./balanceCards";
@@ -31,6 +38,25 @@ function blockOf(
 	lines: Record<string, readonly (number | null)[]>,
 ): FinancialsBlock {
 	return { ...annual, line: (line: string) => lines[line] ?? [] };
+}
+
+/** A part of a whole with `key`, a value of 10, and no children. */
+function topPart(key: string, children: readonly StackPart[] = []): StackPart {
+	return {
+		key,
+		label: key,
+		value: 10,
+		share: 0.1,
+		row: null,
+		children,
+		parent: null,
+		shade: 0,
+	};
+}
+
+/** The child of `parent` at `shade`. */
+function childPart(parent: string, shade: number): StackPart {
+	return { ...topPart(`${parent}-${shade}`), parent, shade };
 }
 
 describe("ownsAndOwes", () => {
@@ -390,7 +416,7 @@ describe("partColor", () => {
 	it("should give the full hue when the part is current", () => {
 		const expectedResult = "var(--chart-1)";
 
-		const result = partColor("currentLiabilities");
+		const result = partColor(topPart("currentLiabilities"));
 
 		expect(result).toBe(expectedResult);
 	});
@@ -399,7 +425,7 @@ describe("partColor", () => {
 		const expectedResult =
 			"color-mix(in oklab, var(--chart-2) 45%, var(--card))";
 
-		const result = partColor("equity");
+		const result = partColor(topPart("equity"));
 
 		expect(result).toBe(expectedResult);
 	});
@@ -408,17 +434,43 @@ describe("partColor", () => {
 		const expectedResult =
 			"color-mix(in oklab, var(--chart-5) 45%, var(--card))";
 
-		const result = partColor("unknown");
+		const result = partColor(topPart("unknown"));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should step the hue down by 15 when the child stands second", () => {
+		const expectedResult =
+			"color-mix(in oklab, var(--chart-3) 85%, var(--card))";
+
+		const result = partColor(childPart("current", 1));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep at least 20% hue when the child stands far down", () => {
+		const expectedResult =
+			"color-mix(in oklab, var(--chart-1) 20%, var(--card))";
+
+		const result = partColor(childPart("nonCurrentLiabilities", 4));
 
 		expect(result).toBe(expectedResult);
 	});
 });
 
 describe("partInk", () => {
+	it("should give the text color when a child of a current part takes a tint", () => {
+		const expectedResult = "text-foreground";
+
+		const result = partInk(childPart("current", 1));
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should give the primary foreground when the part takes its full hue", () => {
 		const expectedResult = "text-primary-foreground";
 
-		const result = partInk("current");
+		const result = partInk(topPart("current"));
 
 		expect(result).toBe(expectedResult);
 	});
@@ -426,7 +478,7 @@ describe("partInk", () => {
 	it("should give the text color when the part takes a tint", () => {
 		const expectedResult = "text-foreground";
 
-		const result = partInk("nonCurrent");
+		const result = partInk(topPart("nonCurrent"));
 
 		expect(result).toBe(expectedResult);
 	});
@@ -521,6 +573,249 @@ describe("changeInAYear", () => {
 		const expectedResult: unknown[] = [];
 
 		const result = changeInAYear(annual, "annual", 0);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("childrenOf", () => {
+	const read = readerOf({
+		CurrentAssets: 60,
+		CashAndEquivalents: 20,
+		AccountsReceivable: 15,
+	});
+	const current = { ...topPart("current"), value: 60 };
+
+	it("should hold the rest of the part in its other row when the file names some rows", () => {
+		const expectedResult = [
+			["CashAndEquivalents", 20],
+			["AccountsReceivable", 15],
+			["otherCurrentAssets", 25],
+		];
+
+		const result = childrenOf(current, 100, read).map(({ key, value }) => [
+			key,
+			value,
+		]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the part as the parent of each child when the part opens", () => {
+		const expectedResult = ["current", "current", "current"];
+
+		const result = childrenOf(current, 100, read).map(({ parent }) => parent);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no children when the file names no row under the part", () => {
+		const expectedResult: StackPart[] = [];
+
+		const result = childrenOf(current, 100, readerOf({ CurrentAssets: 60 }));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no children when the named rows add up to more than the part", () => {
+		const expectedResult: StackPart[] = [];
+
+		const result = childrenOf(
+			current,
+			100,
+			readerOf({ CashAndEquivalents: 70 }),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no children when a named row is below zero", () => {
+		const expectedResult: StackPart[] = [];
+
+		const result = childrenOf(
+			{ ...topPart("equity"), value: 60 },
+			100,
+			readerOf({ Equity: 60, RetainedEarnings: -10 }),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no children when the part has no row in the balance sheet tree", () => {
+		const expectedResult: StackPart[] = [];
+
+		const result = childrenOf(topPart("otherClaims"), 100, read);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give Apple's current assets their five rows when the file is Apple's", () => {
+		const { owns } = ownsAndOwes(readLatest);
+		const expectedResult = [
+			"CashAndEquivalents",
+			"ShortTermInvestments",
+			"AccountsReceivable",
+			"Inventory",
+			"otherCurrentAssets",
+		];
+
+		const result =
+			owns.kind === "parts"
+				? owns.parts
+						.find(({ key }) => key === "current")
+						?.children.map(({ key }) => key)
+				: [];
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("openedParts", () => {
+	const children = [childPart("current", 0), childPart("current", 1)];
+	const parts = [topPart("current", children), topPart("nonCurrent")];
+
+	it("should put the children in place of a part when the part is open", () => {
+		const expectedResult = ["current-0", "current-1", "nonCurrent"];
+
+		const result = openedParts(parts, new Set(["current"])).map(
+			({ key }) => key,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep a part whole when it is open but has no children", () => {
+		const expectedResult = ["current", "nonCurrent"];
+
+		const result = openedParts(parts, new Set(["nonCurrent"])).map(
+			({ key }) => key,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("blockLabel", () => {
+	it("should write the name and the amount when the part takes 15% of the column", () => {
+		const expectedResult = "full";
+
+		const result = blockLabel(0.15);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write the name alone when the part takes 8% of the column", () => {
+		const expectedResult = "name";
+
+		const result = blockLabel(0.08);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write nothing when the part takes less than 8% of the column", () => {
+		const expectedResult = "none";
+
+		const result = blockLabel(0.07);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("toggleOpen", () => {
+	const current = topPart("current", [childPart("current", 0)]);
+
+	it("should open a part when it has children and is closed", () => {
+		const expectedResult = ["current"];
+
+		const result = [...toggleOpen(new Set(), current)];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should fold a part back when it is open", () => {
+		const expectedResult: string[] = [];
+
+		const result = [...toggleOpen(new Set(["current"]), current)];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should fold the parent back when the part is a child", () => {
+		const expectedResult = ["equity"];
+
+		const result = [
+			...toggleOpen(new Set(["current", "equity"]), childPart("current", 2)),
+		];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should change nothing when the part has no children", () => {
+		const open = new Set(["equity"]);
+		const expectedResult = open;
+
+		const result = toggleOpen(open, topPart("nonCurrent"));
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("foldBack", () => {
+	it("should keep the other open parts when one folds back", () => {
+		const expectedResult = ["equity"];
+
+		const result = [...foldBack(new Set(["current", "equity"]), "current")];
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("openWholeParts", () => {
+	const owns: Stack = {
+		kind: "parts",
+		label: "What it owns",
+		total: 20,
+		parts: [
+			topPart("current", [childPart("current", 0)]),
+			topPart("nonCurrent"),
+		],
+	};
+	const none: Stack = { kind: "none", label: "What it owes", reason: "None" };
+
+	it("should list an open part with children when its whole stacks", () => {
+		const expectedResult = ["current"];
+
+		const result = openWholeParts([owns, none], new Set(["current"])).map(
+			({ key }) => key,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should skip an open part without children when it cannot open", () => {
+		const expectedResult: string[] = [];
+
+		const result = openWholeParts([owns, none], new Set(["nonCurrent"])).map(
+			({ key }) => key,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("balanceColumns with an open part", () => {
+	it("should keep the band in place when the current assets are open", () => {
+		const { owns, owes } = ownsAndOwes(readLatest);
+		const stacks =
+			owns.kind === "parts" && owes.kind === "parts" ? { owns, owes } : null;
+		if (stacks === null) throw new Error("Apple's wholes do not stack");
+		const expectedResult = balanceColumns(stacks.owns, stacks.owes).band;
+
+		const result = balanceColumns(
+			stacks.owns,
+			stacks.owes,
+			new Set(["current"]),
+		).band;
 
 		expect(result).toEqual(expectedResult);
 	});
