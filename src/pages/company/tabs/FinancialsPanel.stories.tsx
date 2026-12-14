@@ -2886,7 +2886,7 @@ export const BalanceColumnsQuickRatioLocked: Story = {
 			state: chip.dataset.state,
 			hint:
 				within(card).queryByText(
-					"Quick ratio and Cash ratio open the current assets.",
+					"A press on Quick ratio or Cash ratio opens the current assets.",
 				) !== null,
 		};
 

@@ -183,8 +183,8 @@ const COLUMN_HEIGHT = "h-72";
  * liabilities to the end of the current assets, and names the working
  * capital and the current ratio. A band too short for its stripes draws as
  * one rule. With a ratio on, the parts outside it fade, the rows it leaves
- * out draw hatched, and the label names the ratio alone. A screen reader reads the band and the tables, not the
- * blocks.
+ * out draw hatched, and the label names the ratio alone. A screen reader
+ * reads the band and the tables, not the blocks.
  */
 function BalanceColumns({
 	owns,
@@ -333,7 +333,8 @@ function Column({
 /**
  * The ratio chips under the columns of card 2.3. Each chip states its ratio
  * and turns it on or off. A locked chip draws dim and dashed, and a line
- * under the chips names the part that opens it. While a ratio is on, a line
+ * under the chips, which describes each locked chip, says that a press opens
+ * the current assets. While a ratio is on, a line
  * names its formula, and a "?" opens one sentence on what it tells.
  */
 function RatioChips({
@@ -345,6 +346,7 @@ function RatioChips({
 }) {
 	const on = chips.find(({ state }) => state === "on");
 	const hint = lockedHint(chips);
+	const hintId = React.useId();
 	return (
 		<div className="flex flex-col gap-2">
 			<ul aria-label="Ratios" className="flex flex-wrap gap-2">
@@ -356,12 +358,17 @@ function RatioChips({
 							pressed={chip.state === "on"}
 							onPressedChange={() => onPress(chip)}
 							data-state={chip.state}
+							aria-describedby={chip.state === "locked" ? hintId : undefined}
 							className="btn-tactile data-[state=locked]:border-dashed data-[state=locked]:opacity-60"
 						/>
 					</li>
 				))}
 			</ul>
-			{hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+			{hint && (
+				<p id={hintId} className="text-xs text-muted-foreground">
+					{hint}
+				</p>
+			)}
 			{on && <RatioFormula key={on.ratio} chip={on} />}
 		</div>
 	);

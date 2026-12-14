@@ -55,7 +55,16 @@ export interface OwnsAndOwes {
 	readonly owes: Stack;
 	/** The current assets less the current liabilities, or `null` when the file lacks either. */
 	readonly workingCapital: Nullable<WorkingCapital>;
+	/** The lines of the current assets that the quick and the cash ratio count, as the file holds them. */
+	readonly heldLines: ReadonlySet<string>;
 }
+
+/** The lines of the current assets that the quick and the cash ratio count. */
+const COUNTED_LINES = [
+	"CashAndEquivalents",
+	"ShortTermInvestments",
+	"AccountsReceivable",
+];
 
 /** The gap between the current assets and the current liabilities of card 2.3. */
 export interface WorkingCapital {
@@ -125,6 +134,7 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 		owns: withChildren(owns, read),
 		owes: withChildren(owes, read),
 		workingCapital: workingCapitalOf(currentAssets, currentLiabilities),
+		heldLines: new Set(COUNTED_LINES.filter((line) => read(line) !== null)),
 	};
 }
 
@@ -383,28 +393,33 @@ export interface RatioValue {
  * Returns the ratios that card 2.3 states for the period, in the order of
  * their chips. Returns `[]` when the card draws no columns or the file has
  * no current ratio. The quick and the cash ratio add the rows of the current
- * assets that they count, so a period whose current assets hold none of
- * those rows has neither.
+ * assets that they count. A period whose file lacks one of those lines
+ * states neither ratio that counts it, since the line then hides in the
+ * other current assets.
  */
 export function ratioValues({
 	owns,
 	owes,
 	workingCapital,
+	heldLines,
 }: OwnsAndOwes): RatioValue[] {
 	const current = workingCapital?.ratio ?? null;
 	const assets = owns.kind === "parts" ? owns.parts : [];
+	const liabilities = owes.kind === "parts" ? owes.parts : [];
 	const currentAssets = assets.find(({ key }) => key === "current");
-	if (owes.kind !== "parts" || current === null || !currentAssets) return [];
-	const currentLiabilities = currentAssets.value / current;
-	const rows = currentAssets.children;
+	const currentLiabilities = liabilities.find(
+		({ key }) => key === "currentLiabilities",
+	);
+	if (current === null || !currentAssets || !currentLiabilities) return [];
 	const counted = (["quick", "cash"] as const).flatMap((ratio) => {
-		const above = rows.filter(({ key }) =>
-			RATIOS[ratio].numerator.includes(key),
+		const { numerator } = RATIOS[ratio];
+		const above = currentAssets.children.filter(({ key }) =>
+			numerator.includes(key),
 		);
 		const sum = above.reduce((total, { value }) => total + value, 0);
-		return above.length === 0
-			? []
-			: [{ ratio, value: sum / currentLiabilities }];
+		return numerator.every((line) => heldLines.has(line))
+			? [{ ratio, value: sum / currentLiabilities.value }]
+			: [];
 	});
 	return [{ ratio: "current", value: current }, ...counted];
 }
@@ -467,8 +482,8 @@ export function ratioChips(
 export function lockedHint(chips: readonly RatioChip[]): Nullable<string> {
 	const locked = chips.filter(({ state }) => state === "locked");
 	if (locked.length === 0) return null;
-	const names = locked.map(({ name }) => name).join(" and ");
-	return `${names} open the current assets.`;
+	const names = locked.map(({ name }) => name).join(" or ");
+	return `A press on ${names} opens the current assets.`;
 }
 
 /**

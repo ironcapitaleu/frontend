@@ -555,6 +555,32 @@ describe("ratioValues", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should give no quick ratio when the file lacks the receivables", () => {
+		const { AccountsReceivable: _, ...withoutReceivables } = withRows;
+		const expectedResult = [
+			{ ratio: "current", value: 2 },
+			{ ratio: "cash", value: 0.75 },
+		];
+
+		const result = ratioValues(ownsAndOwes(readerOf(withoutReceivables)));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should count a held line of zero when the file states the short-term investments as zero", () => {
+		const expectedResult = [
+			{ ratio: "current", value: 2 },
+			{ ratio: "quick", value: 1 },
+			{ ratio: "cash", value: 0.5 },
+		];
+
+		const result = ratioValues(
+			ownsAndOwes(readerOf({ ...withRows, ShortTermInvestments: 0 })),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should give no ratio when a whole draws side by side", () => {
 		const expectedResult: RatioValue[] = [];
 
@@ -694,9 +720,17 @@ describe("ratioChips", () => {
 describe("lockedHint", () => {
 	it("should name the locked chips when the current assets are folded", () => {
 		const expectedResult =
-			"Quick ratio and Cash ratio open the current assets.";
+			"A press on Quick ratio or Cash ratio opens the current assets.";
 
 		const result = lockedHint(ratioChips(VALUES, null, new Set()));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the one locked chip when the period states no cash ratio", () => {
+		const expectedResult = "A press on Quick ratio opens the current assets.";
+
+		const result = lockedHint(ratioChips(VALUES.slice(0, 2), null, new Set()));
 
 		expect(result).toBe(expectedResult);
 	});
@@ -739,6 +773,17 @@ describe("pressRatio", () => {
 		).open;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should turn the picked ratio on when its chip is locked", () => {
+		const expectedResult = "quick";
+
+		const result = pressRatio(
+			{ ratio: "quick", state: "locked" },
+			new Set(),
+		).ratio;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should turn the ratio on when the chip is ready", () => {
