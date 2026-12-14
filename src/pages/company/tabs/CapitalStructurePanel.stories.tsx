@@ -441,6 +441,27 @@ export const AppleTotalBarsOpen: Story = {
 	},
 };
 
+/** Play test: Apple at 1280 px. The chart of card 5.2 at the total level names itself "Liabilities and Equity". */
+export const AppleTotalChartName: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.2 Liabilities and Equity",
+		});
+		const title = await waitFor(() => {
+			const element = card.querySelector("svg title");
+			if (!element) throw new Error("The chart of card 5.2 has not drawn");
+			return element;
+		});
+
+		const expectedResult = "Liabilities and Equity";
+
+		const result = title.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: Apple at 1280 px. A bar of a part of the liabilities opens nothing, so it shows no hand cursor. */
 export const AppleLiabilityBarsOpenNothing: Story = {
 	globals: { ...desktop, theme: "light" },
