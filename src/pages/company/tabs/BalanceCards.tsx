@@ -334,8 +334,8 @@ function Column({
  * The ratio chips under the columns of card 2.3. Each chip states its ratio
  * and turns it on or off. A locked chip draws dim and dashed, and a line
  * under the chips, which describes each locked chip, says that a press opens
- * the current assets. While a ratio is on, a line
- * names its formula, and a "?" opens one sentence on what it tells.
+ * the current assets. While a ratio is on, a line names its formula, and a
+ * "?" opens one sentence on what it tells.
  */
 function RatioChips({
 	chips,

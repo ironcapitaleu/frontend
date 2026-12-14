@@ -581,6 +581,16 @@ describe("ratioValues", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should give the current ratio alone when the named rows add up to more than the current assets", () => {
+		const expectedResult = [{ ratio: "current", value: 2 }];
+
+		const result = ratioValues(
+			ownsAndOwes(readerOf({ ...withRows, Inventory: 20 })),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should give no ratio when a whole draws side by side", () => {
 		const expectedResult: RatioValue[] = [];
 

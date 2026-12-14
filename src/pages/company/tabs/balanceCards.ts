@@ -59,13 +59,6 @@ export interface OwnsAndOwes {
 	readonly heldLines: ReadonlySet<string>;
 }
 
-/** The lines of the current assets that the quick and the cash ratio count. */
-const COUNTED_LINES = [
-	"CashAndEquivalents",
-	"ShortTermInvestments",
-	"AccountsReceivable",
-];
-
 /** The gap between the current assets and the current liabilities of card 2.3. */
 export interface WorkingCapital {
 	/** The current assets less the current liabilities. */
@@ -134,7 +127,12 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 		owns: withChildren(owns, read),
 		owes: withChildren(owes, read),
 		workingCapital: workingCapitalOf(currentAssets, currentLiabilities),
-		heldLines: new Set(COUNTED_LINES.filter((line) => read(line) !== null)),
+		heldLines: new Set(
+			Object.values(RATIOS)
+				.filter(({ opens }) => opens !== null)
+				.flatMap(({ numerator }) => numerator)
+				.filter((line) => read(line) !== null),
+		),
 	};
 }
 
@@ -383,6 +381,9 @@ export function formatRatio(value: number): string {
 	return `${RATIO.format(value)}×`;
 }
 
+/** The ratios of card 2.3 that count rows of the current assets. */
+const COUNTED_RATIOS = ["quick", "cash"] as const;
+
 /** One ratio of card 2.3 and its value in the period. */
 export interface RatioValue {
 	readonly ratio: BalanceRatio;
@@ -395,7 +396,8 @@ export interface RatioValue {
  * no current ratio. The quick and the cash ratio add the rows of the current
  * assets that they count. A period whose file lacks one of those lines
  * states neither ratio that counts it, since the line then hides in the
- * other current assets.
+ * other current assets. A period whose current assets open into no rows
+ * states neither ratio.
  */
 export function ratioValues({
 	owns,
@@ -411,7 +413,8 @@ export function ratioValues({
 		({ key }) => key === "currentLiabilities",
 	);
 	if (current === null || !currentAssets || !currentLiabilities) return [];
-	const counted = (["quick", "cash"] as const).flatMap((ratio) => {
+	const rows = currentAssets.children.length > 0 ? COUNTED_RATIOS : [];
+	const counted = rows.flatMap((ratio) => {
 		const { numerator } = RATIOS[ratio];
 		const above = currentAssets.children.filter(({ key }) =>
 			numerator.includes(key),
