@@ -2433,15 +2433,6 @@ export const BalanceOfPinnedPeriod: Story = {
 	},
 };
 
-/** Apple's current ratio of the latest year, written as card 2.3 writes it. */
-function appleCurrentRatio(): string {
-	const annual = apple.financials.annual;
-	const latest = annual.periods.length - 1;
-	const assets = annual.line("CurrentAssets")[latest] ?? Number.NaN;
-	const liabilities = annual.line("CurrentLiabilities")[latest] ?? Number.NaN;
-	return `${(assets / liabilities).toFixed(2)}× current`;
-}
-
 /** Opens the balance sheet and returns card 2.3. */
 async function openOwnsAndOwes(canvasElement: HTMLElement) {
 	const canvas = within(canvasElement);
@@ -2453,8 +2444,8 @@ async function openOwnsAndOwes(canvasElement: HTMLElement) {
  * Play test: Apple's balance sheet at 1280 px. Card 2.3 draws the assets and
  * the liabilities and equity as two columns on one scale. A striped band
  * spans the current assets and the current liabilities, and its label names
- * the working capital and the current ratio. The right column reads
- * "Liabilities and Equity".
+ * the working capital alone. The working capital chip comes first and is on.
+ * The right column reads "Liabilities and Equity".
  */
 export const BalanceColumns: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
@@ -2464,14 +2455,19 @@ export const BalanceColumns: Story = {
 		const expectedResult = {
 			columns: 2,
 			band: true,
-			ratio: true,
+			chip: true,
+			note: false,
 			heading: true,
 		};
 
 		const result = {
 			columns: card.querySelectorAll('[data-part="column"]').length,
 			band: card.querySelector('[data-part="working-capital"]') !== null,
-			ratio: within(card).queryByText(appleCurrentRatio()) !== null,
+			chip:
+				within(card)
+					.getByRole("button", { name: /^Working capital/ })
+					.getAttribute("aria-pressed") === "true",
+			note: within(card).queryByText(/× current$/) !== null,
 			heading: within(card).queryByText("Liabilities and Equity") !== null,
 		};
 
@@ -2510,6 +2506,83 @@ export const BalanceColumnsLightAPart: Story = {
 				.length,
 			kept: !current.classList.contains("opacity-40"),
 			lit: row?.classList.contains("bg-accent") ?? false,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. A press on the current ratio
+ * chip names the current ratio in the band, and a press on the working
+ * capital chip names the working capital again and turns the ratio off.
+ */
+export const BalanceColumnsWorkingCapitalChip: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const chips = within(card);
+		await userEvent.click(
+			chips.getByRole("button", { name: /^Current ratio/ }),
+		);
+		const label = () =>
+			card.querySelector('[data-part="working-capital-label"] span')
+				?.textContent;
+		const ratioLabel = label();
+		await userEvent.click(
+			chips.getByRole("button", { name: /^Working capital/ }),
+		);
+
+		const expectedResult = {
+			ratioLabel: "Current ratio",
+			capitalLabel: "Working capital",
+			ratioOff: "false",
+		};
+
+		const result = {
+			ratioLabel,
+			capitalLabel: label(),
+			ratioOff: chips
+				.getByRole("button", { name: /^Current ratio/ })
+				.getAttribute("aria-pressed"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. A press on "Quick ratio"
+ * opens the current assets, and the × of their chip folds them back. A press
+ * on the working capital chip then turns the quick ratio off for good, so it
+ * stays off when the current assets open again.
+ */
+export const BalanceColumnsWorkingCapitalAfterFold: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const chips = within(card);
+		await userEvent.click(chips.getByRole("button", { name: /^Quick ratio/ }));
+		await userEvent.click(
+			chips.getByRole("button", { name: "Fold Current assets back" }),
+		);
+		await userEvent.click(
+			chips.getByRole("button", { name: /^Working capital/ }),
+		);
+		await clickBlock(card, "current");
+
+		const expectedResult = { open: true, quick: "false", capital: "true" };
+
+		const result = {
+			open:
+				chips.queryByRole("button", { name: "Fold Current assets back" }) !==
+				null,
+			quick: chips
+				.getByRole("button", { name: /^Quick ratio/ })
+				.getAttribute("aria-pressed"),
+			capital: chips
+				.getByRole("button", { name: /^Working capital/ })
+				.getAttribute("aria-pressed"),
 		};
 
 		await expect(result).toEqual(expectedResult);

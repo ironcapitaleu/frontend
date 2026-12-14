@@ -41,6 +41,8 @@ import {
 	type StackPart,
 	toggleOpen,
 	type WorkingCapital,
+	type WorkingCapitalChip,
+	workingCapitalChip,
 	type YearChange,
 } from "./balanceCards";
 
@@ -73,7 +75,8 @@ interface BalanceCardProps {
  * lights its row in the table of card 2.1. A click on a part opens it into
  * its parts, and a click on one of those folds it back. Each open part shows
  * a chip whose × folds it back. The row of a part in the table opens it from
- * the keyboard. A ratio chip under the columns keeps the parts of the ratio
+ * the keyboard. The first chip under the columns, the working capital, is
+ * on while no ratio is. A ratio chip keeps the parts of the ratio
  * in full color, hatches the rows of an open part that it leaves out, fades
  * the other parts, and names the ratio between the columns. The quick and
  * the cash ratio count rows of the current assets, so their chips stay
@@ -106,6 +109,10 @@ export function OwnsAndOwesCard({
 	const opened = openWholeParts([owns, owes], open);
 	const values = ratioValues(stacks);
 	const applied = appliedRatio(pickedRatio, values, open);
+	const capitalChip =
+		columns && workingCapital !== null
+			? workingCapitalChip(workingCapital, applied, format)
+			: null;
 	const press = (chip: RatioChip) => {
 		const next = pressRatio(chip, open);
 		setOpen(next.open);
@@ -149,10 +156,12 @@ export function OwnsAndOwesCard({
 						onToggle={toggle}
 					/>
 				)}
-				{values.length > 0 && (
+				{(values.length > 0 || capitalChip !== null) && (
 					<RatioChips
+						capitalChip={capitalChip}
 						chips={ratioChips(values, applied, open)}
 						onPress={press}
+						onCapital={() => setRatio(null)}
 					/>
 				)}
 				<div className="grid gap-6 @lg/owns:grid-cols-2">
@@ -181,9 +190,9 @@ const COLUMN_HEIGHT = "h-72";
  * The two columns of card 2.3 on one scale: the assets, and the liabilities
  * and the equity. The band between them spans from the end of the current
  * liabilities to the end of the current assets, and names the working
- * capital and the current ratio. A band too short for its stripes draws as
- * one rule. With a ratio on, the parts outside it fade, the rows it leaves
- * out draw hatched, and the label names the ratio alone. A screen reader
+ * capital. A band too short for its stripes draws as one rule. With a ratio
+ * on, the parts outside it fade, the rows it leaves out draw hatched, and
+ * the label names the ratio instead. A screen reader
  * reads the band and the tables, not the blocks.
  */
 function BalanceColumns({
@@ -331,25 +340,44 @@ function Column({
 }
 
 /**
- * The ratio chips under the columns of card 2.3. Each chip states its ratio
- * and turns it on or off. A locked chip draws dim and dashed, and a line
+ * The chips under the columns of card 2.3. The first chip states the
+ * working capital and is on while no ratio applies. A press on it turns the
+ * ratio off, and a press while it is on keeps it on, so one chip is on at a
+ * time. Each other chip states its ratio and turns it on or off. A locked chip draws dim and dashed, and a line
  * under the chips, which describes each locked chip, says that a press opens
- * the current assets. While a ratio is on, a line names its formula, and a
- * "?" opens one sentence on what it tells.
+ * the current assets. A line names the formula of the chip that is on, and
+ * a "?" opens one sentence on what it tells.
  */
 function RatioChips({
+	capitalChip,
 	chips,
 	onPress,
+	onCapital,
 }: {
+	capitalChip: WorkingCapitalChip | null;
 	chips: readonly RatioChip[];
 	onPress: (chip: RatioChip) => void;
+	onCapital: () => void;
 }) {
-	const on = chips.find(({ state }) => state === "on");
+	const on =
+		chips.find(({ state }) => state === "on") ??
+		(capitalChip?.on ? capitalChip : undefined);
 	const hint = lockedHint(chips);
 	const hintId = React.useId();
 	return (
 		<div className="flex flex-col gap-2">
-			<ul aria-label="Ratios" className="flex flex-wrap gap-2">
+			<ul aria-label="Measures" className="flex flex-wrap gap-2">
+				{capitalChip && (
+					<li>
+						<FilterChipToggle
+							label={capitalChip.name}
+							value={capitalChip.value}
+							pressed={capitalChip.on}
+							onPressedChange={onCapital}
+							className="btn-tactile"
+						/>
+					</li>
+				)}
 				{chips.map((chip) => (
 					<li key={chip.ratio}>
 						<FilterChipToggle
@@ -369,13 +397,17 @@ function RatioChips({
 					{hint}
 				</p>
 			)}
-			{on && <RatioFormula key={on.ratio} chip={on} />}
+			{on && <RatioFormula key={on.name} chip={on} />}
 		</div>
 	);
 }
 
-/** The formula of the ratio that is on, and a "?" that opens one sentence on what it tells. */
-function RatioFormula({ chip }: { chip: RatioChip }) {
+/** The formula of the chip that is on, and a "?" that opens one sentence on what it tells. */
+function RatioFormula({
+	chip,
+}: {
+	chip: Pick<RatioChip, "name" | "formula" | "explains">;
+}) {
 	const explainerId = React.useId();
 	const [explains, setExplains] = React.useState(false);
 	return (

@@ -28,6 +28,7 @@ import {
 	ratioChips,
 	ratioRole,
 	ratioValues,
+	workingCapitalChip,
 	type Stack,
 	type StackPart,
 	toggleOpen,
@@ -732,7 +733,7 @@ describe("bandLines", () => {
 	});
 
 	it("should state a negative working capital with its sign when no ratio is on", () => {
-		const expectedResult = ["Working capital", "$-5B", "0.80× current"];
+		const expectedResult = ["Working capital", "$-5B"];
 
 		const result = bandLines({ value: -5, ratio: 0.8 }, null, format).map(
 			({ text }) => text,
@@ -741,14 +742,54 @@ describe("bandLines", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should state the working capital alone when the file has no current ratio", () => {
+	it("should leave the current ratio to its chip when no ratio is on", () => {
 		const expectedResult = ["Working capital", "$5B"];
 
-		const result = bandLines({ value: 5, ratio: null }, null, format).map(
+		const result = bandLines({ value: 5, ratio: 1.2 }, null, format).map(
 			({ text }) => text,
 		);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("workingCapitalChip", () => {
+	const format = (value: number) => `$${value}B`;
+
+	it("should be on when no ratio applies", () => {
+		const expectedResult = true;
+
+		const result = workingCapitalChip(
+			{ value: 5, ratio: 1.2 },
+			null,
+			format,
+		).on;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should be off when a ratio applies", () => {
+		const expectedResult = false;
+
+		const result = workingCapitalChip(
+			{ value: 5, ratio: 1.2 },
+			{ ratio: "current", value: 1.2 },
+			format,
+		).on;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write the working capital with the format of the card when it names its value", () => {
+		const expectedResult = "$-5B";
+
+		const result = workingCapitalChip(
+			{ value: -5, ratio: 0.8 },
+			null,
+			format,
+		).value;
+
+		expect(result).toBe(expectedResult);
 	});
 });
 
