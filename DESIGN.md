@@ -749,6 +749,31 @@ page has four states:
   says so, and the page shows no table.
 - **Loaded.** The results show the rows of the file.
 
+### Companies the Screener Shows
+
+The gold files cover every company with a 10-K or 10-Q since 2009, also the
+companies that stopped filing years ago. A company is **active** if its latest
+10-K or 10-Q, or an amendment of one, has a filing date on or after `as_of`
+minus 15 months. The rule and the counts live in `arkad`
+([ADR 0110](https://github.com/ironcapitaleu/arkad/blob/main/docs/adr/0110-gold-files-cover-every-10-k-and-10-q-filer.md),
+"Amendment 1", accessed 2026-12-14).
+
+- **The screener shows the active companies by default.** The results, the
+  count, the strip of medians, and the histograms of the filter rail cover
+  only the rows with `active` `true`.
+- **A switch adds the other companies.** The switch "Include companies that
+  stopped filing" sits at the top of the filter rail and is off by default.
+- **A row that is not active names its latest filing.** It shows "Last filed"
+  and `latest_filed` under the name, in place of the latest quarter.
+- **The search box of the home page and the company page keep every
+  company.** The rule applies to the screener only.
+
+`screener.json` schema version 3 holds the columns `active` and
+`latest_filed`. STA-842 adds them in `arkad`, and STA-843 builds this part
+of the page
+([STA-843](https://linear.app/state-machine/issue/STA-843), accessed
+2026-12-14). Until then, the page shows every company.
+
 ### Layout
 
 The page has these regions, from top to bottom:
