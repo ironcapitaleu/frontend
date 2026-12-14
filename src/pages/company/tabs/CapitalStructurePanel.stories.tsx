@@ -473,6 +473,8 @@ export const AppleRingShareStays: Story = {
 		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
 
 		const expectedResult = ringShare(card, "Accounts payable");
+		if (!expectedResult?.endsWith("%"))
+			throw new Error("Card 5.4 shows no share of Accounts payable");
 
 		await userEvent.click(level.getByRole("button", { name: "Equity" }));
 		const result = ringShare(card, "Accounts payable");
