@@ -11,6 +11,7 @@ import {
 	type FilterDescription,
 	type FilterState,
 	filterRows,
+	hasStoppedFilers,
 	median,
 	nextSortConfig,
 	type NumericRowField,
@@ -102,6 +103,28 @@ const BOUNDS: {
 		beyond: 0.01,
 	},
 ];
+
+describe("hasStoppedFilers", () => {
+	it("should give true when a row stopped filing", () => {
+		const rows = [makeRow("1"), makeRow("2", { active: false })];
+
+		const expectedResult = true;
+
+		const result = hasStoppedFilers(rows);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give false when every row files now", () => {
+		const rows = [makeRow("1"), makeRow("2")];
+
+		const expectedResult = false;
+
+		const result = hasStoppedFilers(rows);
+
+		expect(result).toBe(expectedResult);
+	});
+});
 
 describe("companiesShown", () => {
 	it("should keep only the active rows when the switch is off", () => {

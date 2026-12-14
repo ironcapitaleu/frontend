@@ -158,6 +158,17 @@ export function companiesShown(
 }
 
 /**
+ * Returns `true` when some row of the file stopped filing, so the switch
+ * "Include companies that stopped filing" has rows to add. A file of version
+ * 2 marks every row active, so it gives `false`.
+ *
+ * @param rows the rows of the file
+ */
+export function hasStoppedFilers(rows: readonly ScreenerRow[]): boolean {
+	return rows.some((row) => !row.active);
+}
+
+/**
  * Returns the rows that match the search and every active bound, in input
  * order. An active bound excludes a row whose value is `null`. A bound is
  * inclusive: a row whose value equals the bound stays.

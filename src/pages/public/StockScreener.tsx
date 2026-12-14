@@ -10,6 +10,7 @@ import {
 	type FilterState,
 	type SortConfig,
 	companiesShown,
+	hasStoppedFilers,
 	describeActiveFilters,
 	filterRows,
 	nextSortConfig,
@@ -153,16 +154,18 @@ export default function StockScreener() {
 						<>
 							{/* Deviation from DESIGN.md §7: the switch sits above the
 							    results, because the page has no filter rail yet. */}
-							<div className="flex items-center gap-3">
-								<Switch
-									id="include-stopped-filers"
-									checked={includeStoppedFilers}
-									onCheckedChange={setIncludeStoppedFilers}
-								/>
-								<Label htmlFor="include-stopped-filers" className="text-lg">
-									Include companies that stopped filing
-								</Label>
-							</div>
+							{loadedRows !== null && hasStoppedFilers(loadedRows) && (
+								<div className="flex items-center gap-3">
+									<Switch
+										id="include-stopped-filers"
+										checked={includeStoppedFilers}
+										onCheckedChange={setIncludeStoppedFilers}
+									/>
+									<Label htmlFor="include-stopped-filers" className="text-lg">
+										Include companies that stopped filing
+									</Label>
+								</div>
+							)}
 							<ScreenerResults
 								rows={shownRows}
 								filters={filters}
