@@ -265,7 +265,7 @@ function ScreenerResults({
 	if (rows !== null && rows.length === 0) {
 		return (
 			<p className="py-12 text-lg text-muted-foreground">
-				No company in this data still files with the SEC.
+				None of these companies still files with the SEC.
 			</p>
 		);
 	}

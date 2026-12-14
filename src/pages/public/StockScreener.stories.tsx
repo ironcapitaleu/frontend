@@ -140,7 +140,7 @@ export const NoActiveCompany: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = "No company in this data still files with the SEC.";
+		const expectedResult = "None of these companies still files with the SEC.";
 
 		const result = (await canvas.findByText(/still files with the SEC/))
 			.textContent;

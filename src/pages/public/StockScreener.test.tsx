@@ -192,7 +192,7 @@ describe("StockScreener", () => {
 	it("should say that no company files now when no company is active", async () => {
 		render(<StockScreener />, { screenerSource: noActiveCompanySource });
 
-		const expectedResult = "No company in this data still files with the SEC.";
+		const expectedResult = "None of these companies still files with the SEC.";
 
 		const result = (await screen.findByText(/still files with the SEC/))
 			.textContent;
@@ -209,6 +209,27 @@ describe("StockScreener", () => {
 		await screen.findByText(/still files with the SEC/);
 		await user.click(stoppedFilerSwitch());
 		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the sort when the results pass through the line that no company files now", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: noActiveCompanySource });
+
+		const expectedResult = "descending";
+
+		await screen.findByText(/still files with the SEC/);
+		await user.click(stoppedFilerSwitch());
+		const revenueHeader = () =>
+			within(screen.getByRole("table")).getByRole("button", {
+				name: "Revenue",
+			});
+		await user.click(revenueHeader());
+		await user.click(revenueHeader());
+		await user.click(stoppedFilerSwitch());
+		await user.click(stoppedFilerSwitch());
+		const result = revenueHeader().closest("th")?.getAttribute("aria-sort");
 
 		expect(result).toBe(expectedResult);
 	});

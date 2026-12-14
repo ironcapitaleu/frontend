@@ -124,10 +124,7 @@ export const Selected: Story = {
 	},
 };
 
-/**
- * The switch adds the companies that stopped filing. The last row names its
- * latest filing in place of the quarter end.
- */
+/** The last row is a company that stopped filing. It names its latest filing in place of the quarter end. */
 export const WithStoppedFiler: Story = {
 	args: { rows: [...STORY_SCREENER_ROWS, STOPPED_FILER_SCREENER_ROW] },
 	play: async ({ canvasElement }) => {
