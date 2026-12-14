@@ -129,6 +129,15 @@ export interface PeriodBarChartProps
 	onRange?: (range: PeriodRange | null) => void;
 	/** Elements outside the chart where a click keeps the range, such as a card that shows it. */
 	keepRangeOn?: readonly React.RefObject<HTMLElement | null>[];
+	/** A level to read the bars against, drawn as a dashed line across the plot, such as the cash beside a debt ladder. */
+	reference?: ChartReference | null;
+}
+
+/** A level that a bar chart draws as a dashed line with its label at the right. */
+export interface ChartReference {
+	readonly value: number;
+	/** The text above the right end of the line, such as `Cash $76.8B at 2026-06-30`. */
+	readonly label: string;
 }
 
 /** The colors of a bar by the sign of its value, CSS colors such as `var(--positive)`. */
@@ -180,6 +189,7 @@ export function PeriodBarChart({
 	rangeColor = "var(--primary)",
 	onRange,
 	keepRangeOn,
+	reference = null,
 	className,
 	...props
 }: PeriodBarChartProps) {
@@ -210,8 +220,9 @@ export function PeriodBarChart({
 			rows.map(({ values }) => values),
 			layout === "stacked",
 		);
-		return valueTicks(low, high);
-	}, [rows, layout]);
+		const level = reference?.value ?? 0;
+		return valueTicks(Math.min(low, level), Math.max(high, level));
+	}, [rows, layout, reference]);
 	const latest = periods.length - 1;
 	const colorOf = (seriesIndex: number) =>
 		colors?.[seriesIndex] ?? seriesColor(seriesIndex);
@@ -565,6 +576,20 @@ export function PeriodBarChart({
 							stroke="var(--foreground)"
 							strokeWidth={ZERO_LINE}
 						/>
+						{reference && (
+							<ReferenceLine
+								y={reference.value}
+								stroke="var(--chart-2)"
+								strokeWidth={1.5}
+								strokeDasharray="4 3"
+								label={{
+									value: reference.label,
+									position: "insideTopRight",
+									fill: "var(--chart-2)",
+									fontSize: 12,
+								}}
+							/>
+						)}
 					</BarChart>
 				</ChartContainer>
 				{hovered && (

@@ -108,6 +108,10 @@ export interface ChartCardProps
 	tableOrder?: TableOrder;
 	/** Controls after the "Data" button, such as the "Sources" chip. */
 	actions?: React.ReactNode;
+	/** What the card counts, in a few sentences. A "?" after the title opens it under the caption. */
+	explainer?: React.ReactNode;
+	/** Figures above the chart and the table, such as the sums that the chart adds up to. */
+	lead?: React.ReactNode;
 	/** `true` when the card shows its table. Leave it out and the card keeps the choice itself. */
 	showsTable?: boolean;
 	/** Called with the new choice when the reader presses the button. */
@@ -138,7 +142,9 @@ export interface ChartCardProps
  * legend (DESIGN.md §3 "Focus") for its chart and its table, where the rows of
  * a faded series take `muted-foreground`. The card keeps the choice while it
  * stays mounted. A page that unmounts its cards, such as on a tab switch, holds
- * the choice in `showsTable` so that it lasts until the page reloads.
+ * the choice in `showsTable` so that it lasts until the page reloads. A card
+ * with an `explainer` puts a "?" after its title, and the "?" opens the text
+ * under the caption. A `lead` sits above the chart and the table alike.
  */
 export function ChartCard({
 	number,
@@ -149,6 +155,8 @@ export function ChartCard({
 	data,
 	tableOrder = "newestFirst",
 	actions,
+	explainer,
+	lead,
 	showsTable: controlledShowsTable,
 	onShowsTableChange,
 	focus,
@@ -158,6 +166,8 @@ export function ChartCard({
 }: ChartCardProps) {
 	const titleId = React.useId();
 	const contentId = React.useId();
+	const explainerId = React.useId();
+	const [explains, setExplains] = React.useState(false);
 	const [ownShowsTable, setOwnShowsTable] = React.useState(false);
 	const showsTable = controlledShowsTable ?? ownShowsTable;
 	const toggle = () => {
@@ -173,8 +183,40 @@ export function ChartCard({
 			{...props}
 		>
 			<CardHeader>
-				<CardHeading id={titleId} number={number} title={title} />
+				{explainer ? (
+					<div className="flex items-center gap-2">
+						<CardHeading id={titleId} number={number} title={title} />
+						<Button
+							variant={explains ? "inverted" : "outline"}
+							size="sm"
+							className="btn-tactile size-7 rounded-lg p-0 print:hidden"
+							aria-label={`What ${title} shows`}
+							aria-expanded={explains}
+							aria-controls={explainerId}
+							onClick={() => setExplains(!explains)}
+						>
+							?
+						</Button>
+					</div>
+				) : (
+					<CardHeading id={titleId} number={number} title={title} />
+				)}
 				<CardDescription>{caption}</CardDescription>
+				{explainer && (
+					<div
+						id={explainerId}
+						className={cn(
+							"grid transition-[grid-template-rows] duration-200 ease-out",
+							explains ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+						)}
+					>
+						<div className="overflow-hidden" inert={!explains}>
+							<div className="mt-2 max-w-[65ch] rounded-lg border border-border bg-accent px-3.5 py-3 text-sm text-foreground">
+								{explainer}
+							</div>
+						</div>
+					</div>
+				)}
 				<CardAction className="flex items-center gap-2">
 					<Button
 						variant={showsTable ? "inverted" : "outline"}
@@ -190,6 +232,7 @@ export function ChartCard({
 				</CardAction>
 			</CardHeader>
 			<CardContent id={contentId}>
+				{lead}
 				<SeriesFocusProvider
 					keys={data.series.map(({ key }) => key)}
 					focus={focus}

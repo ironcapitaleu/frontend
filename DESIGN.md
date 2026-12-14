@@ -1094,7 +1094,10 @@ Every tab shares these regions, from top to bottom:
    title, and a muted caption that names the periods and the unit. The
    "Data" button sits at the right of the title. A card can close with a
    muted note under the chart or the table, such as the splits behind the
-   values. On a desktop, the cards fill a grid of two equal columns, 40 px
+   values. A card whose figure needs a definition puts a "?" after its title,
+   a 28 px button with the 10 px radius. It opens the definition under the
+   caption, in an `accent` box, through the `grid-template-rows` transition.
+   On a desktop, the cards fill a grid of two equal columns, 40 px
    apart. A card takes one column or both.
 
 On a phone:
@@ -1463,7 +1466,7 @@ holds the ladder and why it sits before Filings.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
-| 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the latest fiscal year end | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive` |
+| 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the latest fiscal year end, four figures above them and a dashed line at the cash | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive`, `lines.CashAndEquivalents`, `lines.ShortTermInvestments` |
 | 5.2 Long-Term Debt | Bars, one series, one bar per fiscal year end | `lines.LongTermDebtIncludingCurrentMaturities` |
 | 5.3 Liabilities and Equity | Bars per fiscal year end. The total and the equity side by side, the liabilities stacked | `lines.Liabilities`, `lines.Equity` and their parts |
 | 5.4 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.3 |
@@ -1473,9 +1476,17 @@ holds the ladder and why it sits before Filings.
 Card 5.1 shows the debt due in each of the five years after the latest fiscal
 year end, and the debt due later. Its values are instants at that fiscal year
 end, so the caption names the fiscal year and its end date. The buckets run
-nearest first in the chart and in the "Data" table, labeled `Y1` to `Y5` and
-`Later`, so all six labels fit on a phone. A bucket that the company
-did not tag draws no bar and reads as a dimmed `—`. When the latest fiscal
+nearest first in the chart and in the "Data" table, labeled by the fiscal year
+in which they fall due, such as `FY2027`, and `Later`. On a phone the axis
+writes the short form, such as `FY27`, so all six labels fit. A fiscal year
+label without a year keeps `Y1` to `Y5`. A bucket that the company
+did not tag draws no bar and reads as a dimmed `—`. Above the chart, four
+figures give the debt due within one, three and five years, each with its
+share of all the debt in the ladder, and the cash and short-term investments
+on the same date. A bucket that the company did not tag counts as none in a
+sum. The chart draws the cash as a dashed `chart-2` line, labeled with the
+amount and the date, on the scale of the bars. A "?" after the title opens
+what the ladder counts and what the line is. When the latest fiscal
 year has no bucket, card 5.1 shows one line that names that fiscal year and
 draws no chart.
 Cards 5.3 and 5.4 open on the total: the liabilities and the equity. A

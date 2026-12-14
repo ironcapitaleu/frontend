@@ -242,6 +242,32 @@ export const WithNoteDark: Story = {
 	globals: { theme: "dark" },
 };
 
+/** Play test: the "?" after the title opens the explainer under the caption. */
+export const WithExplainer: Story = {
+	args: {
+		explainer:
+			"The share of revenue that the company spends on research and development in each fiscal year.",
+	},
+	play: async ({ canvasElement }) => {
+		const button = within(canvasElement).getByRole("button", {
+			name: /^What .* shows$/,
+		});
+
+		const expectedResult = "true";
+
+		await userEvent.click(button);
+		const result = button.getAttribute("aria-expanded");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The explainer in the dark theme. */
+export const WithExplainerDark: Story = {
+	...WithExplainer,
+	globals: { theme: "dark" },
+};
+
 /**
  * Play test: the derived Q4 FY2025 comes first, takes a dotted underline, and
  * reads ", derived" to a screen reader.
