@@ -686,8 +686,8 @@ generates each new piece with its full file set.
   prefix by using the chip. A pressed chip takes `foreground` ink on `accent` in light, and on
   `foreground` at 12% in dark, where `accent` is close to the panel.
   A "?" at the end of the row opens a legend of the prefixes, one example
-  each, through the `grid-template-rows` transition. The open "?" takes the
-  look of a pressed chip. A bare prefix, such as
+  each, through the `grid-template-rows` transition. The "?" is the shared
+  `HelpToggle`. A bare prefix, such as
   `ticker:` with no text after it, puts a muted line above the chips that asks
   for the text, such as "Type a ticker, such as brk-b".
 - **Destructive text.** `destructive` text sits on a bare surface or on a
@@ -719,9 +719,9 @@ sheet speaks about one company as a whole. The reference mockup is the
 
 ### Data
 
-The screener reads `screener.json` of the gold files, schema version 2
+The screener reads `screener.json` of the gold files, schema versions 2 and 3
 ([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `arkad`, accessed 2026-12-05). The file holds one entry per company: the latest fundamentals and
+in `arkad`, accessed 2026-12-14). The file holds one entry per company: the latest fundamentals and
 the metrics over the trailing twelve months (TTM). It holds no prices. The
 company preview also reads `companies/{cik}.json` of the selected row, and only
 when the preview opens.
@@ -743,11 +743,40 @@ page has four states:
 - **Loading.** The table keeps its headers over the `BrandLoader`. On a phone,
   the `BrandLoader` stands in for the result cards.
 - **Failed.** The file did not load, or it holds a `schema_version` other than
-  2. One line of `muted-foreground` text and a "Try again" button replace the
+  2 or 3. One line of `muted-foreground` text and a "Try again" button replace the
   results. The page shows no table.
-- **Empty.** The file lists no company. One line of `muted-foreground` text
-  says so, and the page shows no table.
-- **Loaded.** The results show the rows of the file.
+- **Empty.** No row is left to show: the file lists no company, or the switch
+  is off and no company is active. One line of `muted-foreground` text says
+  so, and the page shows no table. The switch stays in reach.
+- **Loaded.** The results show the rows that "Companies the Screener Shows"
+  selects: the active rows, or every row with the switch on.
+
+### Companies the Screener Shows
+
+The gold files cover every company with a 10-K or 10-Q since 2009, including
+those that stopped filing years ago. A company is **active** if its latest
+10-K, 10-Q, 10-KT, or 10-QT, or an amendment of one, has a filing date on or after `as_of`
+minus 15 months. The rule and the counts live in `arkad`
+([ADR 0110](https://github.com/ironcapitaleu/arkad/blob/main/docs/adr/0110-gold-files-cover-every-10-k-and-10-q-filer.md),
+"Amendment 1", accessed 2026-12-14). Gold applies the rule and writes
+`active`. The page reads `active` and never applies the rule itself.
+
+- **The screener shows the active companies by default.** The results, the
+  count, the strip of medians, and the histograms of the filter rail cover
+  only the rows where `active` is `true`.
+- **A switch adds the other companies.** The switch "Include companies that
+  stopped filing" sits at the top of the filter rail and is off by default.
+- **A row that is not active names its latest filing.** It shows "Last filed"
+  and `latest_filed` under the name, in place of the latest quarter. A phone
+  card shows the same line under the name.
+- **The search box of the home page and the company page keep every
+  company.** The rule applies to the screener only.
+
+`screener.json` schema version 3 holds the columns `active` and
+`latest_filed`
+([STA-842](https://linear.app/state-machine/issue/STA-842), accessed
+2026-12-14). A version-2 file has no `active`, and the page counts every row
+of it as active. Gold and the page then ship version 3 in either order.
 
 ### Layout
 
@@ -773,12 +802,13 @@ The page has these regions, from top to bottom:
 
 The table groups its columns. A group shows as a small-caps label above the
 column headers, with a hairline on its left. The company column leads every
-row: the name, then the ticker and the latest quarter end in mono.
+row: the name, then the ticker and the latest quarter end, or for a row that
+is not active its latest filing, in mono.
 
 | Group | Column | Field of `screener.json` | Shown |
 | ----- | ------ | ------------------------ | ----- |
 | Company | Name, ticker | `name`, `ticker` | Always |
-| Company | Latest quarter | `latest_quarter_end` | Always, under the name |
+| Company | Latest quarter | `latest_quarter_end` | Always, under the name. A row that is not active shows `latest_filed` instead |
 | Size and growth | Revenue | `revenue_ttm` | Default |
 | Size and growth | Growth | `revenue_growth_ttm` | Default |
 | Size and growth | Net income | `net_income_ttm` | Picker |
@@ -815,8 +845,8 @@ margin, and free cash flow.
 ### Filters
 
 The filter rail holds one section per column group, in the order of the
-table. Each numeric filter is a `DistributionSlider` over the values of all
-companies. A filter excludes a company whose value is missing. Revenue and net
+table. Each numeric filter is a `DistributionSlider` over the values of the
+companies the screener shows. A filter excludes a company whose value is missing. Revenue and net
 debt span a wide range, so their sliders use a signed log scale, with a linear
 band around zero: the thumb and the bars share one axis, and each bar covers
 an equal span of values on it. STA-730 adds this mode to `DistributionSlider`.
@@ -1094,7 +1124,14 @@ Every tab shares these regions, from top to bottom:
    title, and a muted caption that names the periods and the unit. The
    "Data" button sits at the right of the title. A card can close with a
    muted note under the chart or the table, such as the splits behind the
-   values. On a desktop, the cards fill a grid of two equal columns, 40 px
+   values. A card whose figure needs a definition puts a "?" after its title.
+   It opens the definition under the caption, in an `accent` box, through
+   the `grid-template-rows` transition.
+   **Every "?" of the app is the shared `HelpToggle`:** a 20 px circle with a
+   `muted-foreground` ring at 60% and a 44 px hit area. While its definition
+   is open, it takes `foreground` ink on `accent` in light, and on
+   `foreground` at 12% in dark, the look of a pressed chip.
+   On a desktop, the cards fill a grid of two equal columns, 40 px
    apart. A card takes one column or both.
 
 On a phone:
@@ -1463,7 +1500,7 @@ holds the ladder and why it sits before Filings.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
-| 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the latest fiscal year end | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive` |
+| 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the latest fiscal year end, four figures above them and a dashed line at the cash | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive`, `lines.CashAndEquivalents`, `lines.ShortTermInvestments` |
 | 5.2 Long-Term Debt | Bars, one series, one bar per fiscal year end | `lines.LongTermDebtIncludingCurrentMaturities` |
 | 5.3 Liabilities and Equity | Bars per fiscal year end. The total and the equity side by side, the liabilities stacked | `lines.Liabilities`, `lines.Equity` and their parts |
 | 5.4 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.3 |
@@ -1499,9 +1536,17 @@ line reads `—` too, because a missing cash line does not mean no cash.
 Card 5.1 shows the debt due in each of the five years after the latest fiscal
 year end, and the debt due later. Its values are instants at that fiscal year
 end, so the caption names the fiscal year and its end date. The buckets run
-nearest first in the chart and in the "Data" table, labeled `Y1` to `Y5` and
-`Later`, so all six labels fit on a phone. A bucket that the company
-did not tag draws no bar and reads as a dimmed `—`. When the latest fiscal
+nearest first in the chart and in the "Data" table, labeled by the fiscal year
+in which they fall due, such as `FY2027`, and `Later`. The axis writes the
+short form, such as `FY27`, so all six labels fit on a phone. A fiscal year
+label without a year keeps `Y1` to `Y5`. A bucket that the company
+did not tag draws no bar and reads as a dimmed `—`. Above the chart, four
+figures give the debt due within one, three and five years, each with its
+share of all the debt in the ladder, and the cash and short-term investments
+on the same date. A bucket that the company did not tag counts as none in a
+sum. The chart draws the cash as a dashed `chart-2` line, labeled with the
+amount and the date, on the scale of the bars. A "?" after the title opens
+what the ladder counts and what the line is. When the latest fiscal
 year has no bucket, card 5.1 shows one line that names that fiscal year and
 draws no chart.
 Cards 5.3 and 5.4 open on the total: the liabilities and the equity. A

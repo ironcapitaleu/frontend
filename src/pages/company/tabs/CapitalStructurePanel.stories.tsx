@@ -8,7 +8,14 @@ import { CapitalStructurePanel } from "./CapitalStructurePanel";
 import { noLadderLine } from "./capitalStructureCards";
 
 /** The columns of the ladder, nearest first. */
-const LADDER_LABELS = ["Y1", "Y2", "Y3", "Y4", "Y5", "Later"];
+const LADDER_LABELS = [
+	"FY2027",
+	"FY2028",
+	"FY2029",
+	"FY2030",
+	"FY2031",
+	"Later",
+];
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
@@ -152,7 +159,7 @@ export const AppleDark: Story = {
 	},
 };
 
-/** Play test: Apple at 390 px, in the light theme. The axis prints all six columns of the ladder. */
+/** Play test: Apple at 390 px, in the light theme. The axis prints all six columns of the ladder, in their short form. */
 export const AppleOnPhone: Story = {
 	globals: { ...phone, theme: "light" },
 	play: async ({ canvasElement }) => {
@@ -160,7 +167,7 @@ export const AppleOnPhone: Story = {
 			name: "5.1 Debt Maturity Ladder",
 		});
 
-		const expectedResult = LADDER_LABELS;
+		const expectedResult = ["FY27", "FY28", "FY29", "FY30", "FY31", "Later"];
 
 		const result = await waitFor(() => {
 			const labels = [
@@ -174,6 +181,50 @@ export const AppleOnPhone: Story = {
 
 		await expect(result).toEqual(expectedResult);
 	},
+};
+
+/**
+ * Play test: Apple at 1280 px. Above the ladder, the four figures sum the debt
+ * due within one, three and five years, and name the cash.
+ */
+export const AppleLadderFigures: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.1 Debt Maturity Ladder",
+		});
+
+		const expectedResult = ["$10.0B", "$24.5B", "$33.2B", "$56.7B"];
+
+		const result = within(card)
+			.getAllByRole("definition")
+			.filter((cell) => cell.textContent?.startsWith("$"))
+			.map((cell) => cell.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px. The dashed line of the ladder names the cash and its date. */
+export const AppleLadderCashLine: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.1 Debt Maturity Ladder",
+		});
+
+		const expectedResult = "Cash $56.7B at 2026-09-26";
+
+		const result = await waitFor(() => within(card).getByText(expectedResult));
+
+		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/** Apple's ladder figures at 390 px, in the dark theme. */
+export const AppleLadderFiguresOnPhoneDark: Story = {
+	...AppleLadderFigures,
+	globals: { ...phone, theme: "dark" },
 };
 
 /** Apple at 390 px, in the dark theme. */
