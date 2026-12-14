@@ -2710,6 +2710,158 @@ export const BalanceColumnsOnPhoneDark: Story = {
 	},
 };
 
+/** Presses the "Current ratio" chip of card 2.3. */
+async function pressCurrentRatio(card: HTMLElement) {
+	await userEvent.click(
+		within(card).getByRole("button", { name: /^Current ratio/ }),
+	);
+}
+
+/** Returns the keys of the blocks of card 2.3 that draw in full color. */
+function keptKeys(card: HTMLElement): string[] {
+	return [...card.querySelectorAll<HTMLElement>('[data-part="block"]')]
+		.filter((block) => !block.classList.contains("opacity-40"))
+		.map((block) => block.dataset.key ?? "");
+}
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. The "Current ratio" chip of
+ * card 2.3 keeps the current assets and the current liabilities in full
+ * color, fades the other parts, and names the ratio between the columns.
+ */
+export const BalanceColumnsCurrentRatio: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await pressCurrentRatio(card);
+		const label = card.querySelector('[data-part="working-capital-label"]');
+
+		const expectedResult = {
+			kept: ["current", "currentLiabilities"],
+			label: true,
+		};
+
+		const result = {
+			kept: keptKeys(card),
+			label: label?.textContent?.startsWith("Current ratio") ?? false,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the current ratio on, a
+ * click opens the current assets, and their parts keep full color, since
+ * they all count above the line.
+ */
+export const BalanceColumnsCurrentRatioOpenPart: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await pressCurrentRatio(card);
+		await clickBlock(card, "current");
+
+		const expectedResult = true;
+
+		const kept = keptKeys(card);
+		const result =
+			kept.includes("CashAndEquivalents") &&
+			kept.includes("currentLiabilities") &&
+			!kept.includes("equity");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the current ratio on, the
+ * "?" next to its formula opens the sentence on what the ratio tells.
+ */
+export const BalanceColumnsCurrentRatioExplains: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await pressCurrentRatio(card);
+		await userEvent.click(
+			within(card).getByRole("button", {
+				name: "What the current ratio tells",
+			}),
+		);
+
+		const expectedResult = true;
+
+		const result = within(card)
+			.getByText(/^The current ratio states/)
+			.checkVisibility();
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet on a 390 px phone in the dark theme. The
+ * "Current ratio" chip of card 2.3 keeps the current parts in full color and
+ * fades the others.
+ */
+export const BalanceColumnsCurrentRatioOnPhoneDark: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: BalanceColumnsCurrentRatio.play,
+};
+
+/** Apple's file with no current liabilities in FY2024. */
+const appleWithoutCurrentLiabilitiesIn2024: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) => {
+				const values = apple.financials.annual.line(concept);
+				return concept === "CurrentLiabilities"
+					? apple.financials.annual.periods.map(({ label }, index) =>
+							label === "FY2024" ? null : (values[index] ?? null),
+						)
+					: values;
+			},
+		},
+	},
+};
+
+/**
+ * Play test: the file of `appleWithoutCurrentLiabilitiesIn2024` at 1280 px.
+ * With the current ratio on, a pin of FY2024, which has no current ratio,
+ * hides the chip and fades no part, so no ratio stays on that nothing can
+ * turn off.
+ */
+export const BalanceColumnsCurrentRatioPinWithoutRatio: Story = {
+	args: { file: appleWithoutCurrentLiabilitiesIn2024 },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await pressCurrentRatio(card);
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: /^FY2024/ }),
+		);
+
+		const blocks = [
+			...card.querySelectorAll<HTMLElement>('[data-part="block"]'),
+		];
+
+		const expectedResult = { chip: false, drawn: true, faded: 0 };
+
+		const result = {
+			chip:
+				within(card).queryByRole("button", { name: /^Current ratio/ }) !== null,
+			drawn: blocks.length > 0,
+			faded: blocks.filter((block) => block.classList.contains("opacity-40"))
+				.length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Apple's file with current liabilities at 99.5% of the current assets. */
 const appleWithEvenCurrentParts: CompanyFile = {
 	...apple,

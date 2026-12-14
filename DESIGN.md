@@ -1401,13 +1401,14 @@ header.
   and below in `foreground`, spans the current assets and the current
   liabilities. Its label states the working capital (`CurrentAssets` minus
   `CurrentLiabilities`) and the current ratio with two decimals, such as
-  "1.23× current". A band shorter than 2% of the column draws as one rule
-  of 1 px. The label sits under the band. When the band ends in the
-  last fifth of the column, it sits above the band, and when neither has
-  room, it sits inside the band. A table under the columns states
-  the amount and the share of each part. A part of 15% of the column
-  or more writes its name and amount, a part of 8% or more its name alone,
-  and a shorter part nothing.
+  "1.23× current". A working capital below zero draws the same neutral
+  band and states its amount with its sign. A band shorter than 2% of the
+  column draws as one rule of 1 px. The label sits under the band. When the
+  band ends in the last fifth of the column, it sits above the band, and
+  when neither has room, it sits inside the band. A table under the
+  columns states the amount and the share of each part. A part of 15% of
+  the column or more writes its name and amount, a part of 8% or more its
+  name alone, and a shorter part nothing.
 - **The pointer previews a part.** The pointer on a part or its table row
   fades every other part and fills the row of its line in card 2.1. The
   pointer between the columns, or off the columns and the table, clears it.
@@ -1426,6 +1427,16 @@ header.
   that opens is a button with a chevron and `aria-expanded`, which is the
   path for the keyboard, and the open rows sit indented under it. The
   working capital band keeps its place while a current part is open.
+- **A ratio chip shows a ratio in the columns.** The "Current ratio" chip
+  under the columns states the ratio and turns it on or off. While it is
+  on, the parts above the line, the current assets, and the parts below
+  it, the current liabilities, keep their color, and the other parts fade.
+  An open current part passes its role to its rows. The band label names
+  the ratio alone, a line under the chip states its formula, and a "?"
+  opens one sentence on what the ratio tells. The pointer on a part
+  previews that part over the ratio. A period without a current ratio
+  shows no chip and fades no part. The ratio applies again in a period
+  that has one.
 - **A negative part draws side by side.** Parts stack only when none is
   negative
   ([ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md),
