@@ -51,7 +51,8 @@ import {
  * The first column stays fixed while the periods scroll sideways. On a phone,
  * a long line name wraps, so the column leaves room for the widest period,
  * such as TTM, beside it. Wider, it covers the first digits of the newest
- * period, since the table opens scrolled to that period.
+ * period, since the table opens scrolled to that period. On a narrow phone
+ * `fitNames` narrows it further, so the newest period fits.
  */
 const FIRST_COLUMN =
 	"sticky left-0 z-10 bg-inherit max-md:min-w-48 max-md:max-w-52 max-md:whitespace-normal";
