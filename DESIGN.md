@@ -1410,7 +1410,8 @@ header.
   the column or more writes its name and amount, a part of 8% or more its
   name alone, and a shorter part nothing.
 - **The pointer previews a part.** The pointer on a part or its table row
-  fades every other part and fills the row of its line in card 2.1. The
+  fades every other part to 40% and gray, so a faded full hue never reads
+  as the tint of the lit part, and fills the row of its line in card 2.1. The
   pointer between the columns, or off the columns and the table, clears it.
 - **A click opens a part into its parts.** A click on a part puts its rows
   of the balance sheet table of card 2.1 in its place, and a click on one of

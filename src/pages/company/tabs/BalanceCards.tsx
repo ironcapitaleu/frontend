@@ -307,7 +307,7 @@ function Column({
 						partInk(part),
 						(part.parent !== null || part.children.length > 0) &&
 							"cursor-pointer active:brightness-90",
-						partFaded(part, lit, ratio) && "opacity-40",
+						partFaded(part, lit, ratio) && "opacity-40 grayscale",
 						partLeftOut(part, lit, ratio) && "bg-hatch",
 					)}
 					style={{
