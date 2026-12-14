@@ -150,18 +150,10 @@ export function StatementTreeCard({
 		if (ordered.length === 0 || !element || !container || !head) return;
 		const refit = () => fitNames(head, container, shows);
 		refit();
-		const first = scrollToNewest(container);
-		let live = true;
-		// The monospace digits can load after this effect and widen the columns.
-		// Fit and scroll again then, unless the reader has scrolled meanwhile or
-		// the effect has run again.
-		document.fonts?.ready.then(() => {
-			if (!live || container.scrollLeft !== first) return;
-			refit();
-			scrollToNewest(container);
-		});
+		scrollToNewest(container);
 		// A new width of the container or of the table refits the names. Opened
-		// rows can widen a period column, and so the table. The table stays at
+		// rows, or the monospace digits that load after this effect, can widen a
+		// period column, and so the table. The table stays at
 		// its end if the reader left it there. A scroll records that, since a
 		// wider table moves the end before the observer runs. The refit waits a
 		// frame, since it changes the size it observes.
@@ -183,7 +175,6 @@ export function StatementTreeCard({
 		resize.observe(container);
 		resize.observe(element);
 		return () => {
-			live = false;
 			cancelAnimationFrame(frame);
 			resize.disconnect();
 			container.removeEventListener("scroll", track);
@@ -375,14 +366,13 @@ function fitNames(
 }
 
 /**
- * Scrolls `container` to the end of the table, where the newest period sits,
- * and returns the new scroll position. From 768 px the newest period sits
+ * Scrolls `container` to the end of the table, where the newest period sits.
+ * From 768 px the newest period sits
  * beside the trend, which stays at the right edge. On a phone in Figures the
  * trend hides, so the newest period meets the right edge.
  */
-function scrollToNewest(container: HTMLElement): number {
+function scrollToNewest(container: HTMLElement): void {
 	container.scrollLeft = container.scrollWidth;
-	return container.scrollLeft;
 }
 
 /**

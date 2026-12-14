@@ -672,15 +672,16 @@ export const LastPeriodBesideNamesAfterExpandOnPhone: Story = {
 	args: { file: appleWithWideChild },
 	globals: { ...WIDTHS.phone, theme: "light" },
 	play: async ({ canvasElement }) => {
+		// Wait for the first scroll to the newest period.
+		await lastPeriodInView(canvasElement);
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Expand all" }),
+		);
 		const expectedResult = {
 			leftOfEdge: true,
 			rightOfNames: true,
 			noSliver: true,
 		};
-		await lastPeriodInView(canvasElement);
-		await userEvent.click(
-			within(canvasElement).getByRole("button", { name: "Expand all" }),
-		);
 
 		const result = await waitFor(async () => {
 			const view = await lastPeriodInView(canvasElement);
@@ -699,11 +700,18 @@ function widenResearch(raw: unknown): unknown {
 	const file = structuredClone(raw) as {
 		financials: Record<string, { lines: Record<string, (number | null)[]> }>;
 	};
-	for (const view of Object.values(file.financials)) {
-		const research = view.lines.ResearchDevelopment;
-		if (!research) continue;
-		view.lines.ResearchDevelopment = research.map((value) =>
-			value === null ? null : value * 10_000,
+	const views = Object.values(file.financials).filter(
+		(view) => view.lines.ResearchDevelopment,
+	);
+	// Without the wide line the story renders plain Apple, which never shows the bug.
+	if (views.length === 0) {
+		throw new Error(
+			"[MissingData] The file has no research and development line",
+		);
+	}
+	for (const view of views) {
+		view.lines.ResearchDevelopment = view.lines.ResearchDevelopment.map(
+			(value) => (value === null ? null : value * 10_000),
 		);
 	}
 	return file;
