@@ -1406,9 +1406,19 @@ header.
   rule of 1 px. The label sits under the band. When the band ends in the
   last fifth of the column, it sits above the band, and when neither has
   room, it sits inside the band. A table under the columns states the
-  amount and the share of each part. A part of 15% of the column or more
-  writes its name and amount, a part of 8% or more its name alone, and a
-  shorter part nothing.
+  amount and the share of each part. The current assets and the current
+  liabilities keep their exact heights, so the band states the working
+  capital. A current part under 5% of the column writes nothing. The other
+  parts of a whole draw at least 8% of the column for each of their rows,
+  so an open part has room for a name on each row. The larger parts give
+  the room, each in proportion to its excess over its floor. The rows of an
+  open part share the height of that part in the same way. When the column
+  lacks room for 8% per row, each row of an open part draws at least 5% and
+  writes its name in a type of 10 px, and a closed part keeps 8% while the
+  column has room for it. When an open part lacks room for 5% per row, its
+  rows share its height equally, and a row under 5% writes nothing. A part
+  of 15% of the column or more writes its amount as well, and the table
+  keeps the exact amounts.
 - **The pointer previews a part.** The pointer on a part or its table row
   fills the row of its line in card 2.1 and fades every other part. A faded
   part draws at 40% and gray, so its full hue never reads as the tint of

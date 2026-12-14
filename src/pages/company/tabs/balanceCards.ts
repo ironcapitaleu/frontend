@@ -643,12 +643,15 @@ export interface ColumnBlock {
 	readonly top: number;
 	/** How tall the part is, from 0 to 1 of the column. */
 	readonly height: number;
-	/** What the part writes: its name and amount, its name alone, or nothing. */
+	/** What the part writes: see `BlockLabel`. */
 	readonly label: BlockLabel;
 }
 
-/** What a part of a column of card 2.3 has room to write. */
-export type BlockLabel = "full" | "name" | "none";
+/**
+ * What a part of a column of card 2.3 has room to write: its name and amount,
+ * its name, its name in a small type, or nothing.
+ */
+export type BlockLabel = "full" | "name" | "small" | "none";
 
 /** A part of card 2.3 has room for its name and amount from this share of the column. */
 const FULL_LABEL_SHARE = 0.15;
@@ -656,10 +659,18 @@ const FULL_LABEL_SHARE = 0.15;
 /** A part of card 2.3 has room for one line, its name, from this share of the column. */
 const NAME_LABEL_SHARE = 0.08;
 
+/**
+ * A part of card 2.3 has room for its name in a small type from this share of
+ * the column: 14.4 px of the 18rem column of `BalanceCards.tsx`, which holds
+ * one line of 10 px with 2 px above it and the 2 px border under it.
+ */
+const SMALL_LABEL_SHARE = 0.05;
+
 /** Returns what a part of `height` has room to write. */
 export function blockLabel(height: number): BlockLabel {
-	if (height >= FULL_LABEL_SHARE) return "full";
-	return height >= NAME_LABEL_SHARE ? "name" : "none";
+	if (height >= FULL_LABEL_SHARE - ROUNDING) return "full";
+	if (height >= NAME_LABEL_SHARE - ROUNDING) return "name";
+	return height >= SMALL_LABEL_SHARE - ROUNDING ? "small" : "none";
 }
 
 /** The two columns of card 2.3 on one scale, and the band between the current parts. */
@@ -683,8 +694,8 @@ export interface WorkingCapitalBand {
 /**
  * Places the parts of both wholes of card 2.3 on the scale of the larger
  * whole, each part in `open` replaced by its children. The band spans from
- * the end of the smaller current part to the end of the larger one, open or
- * not.
+ * the drawn end of the smaller current part to the drawn end of the larger
+ * one, open or not.
  */
 export function balanceColumns(
 	owns: PartsStack,
@@ -692,21 +703,32 @@ export function balanceColumns(
 	open: ReadonlySet<string> = new Set(),
 ): BalanceColumnsLayout {
 	const scale = Math.max(owns.total, owes.total);
-	const currentAssets = owns.parts.find(({ key }) => key === "current");
-	const currentLiabilities = owes.parts.find(
-		({ key }) => key === "currentLiabilities",
-	);
+	const ownsBlocks = columnBlocks(openedParts(owns.parts, open), scale);
+	const owesBlocks = columnBlocks(openedParts(owes.parts, open), scale);
+	const currentAssetsEnd = familyEnd(ownsBlocks, "current");
+	const currentLiabilitiesEnd = familyEnd(owesBlocks, "currentLiabilities");
 	return {
-		owns: columnBlocks(openedParts(owns.parts, open), scale),
-		owes: columnBlocks(openedParts(owes.parts, open), scale),
+		owns: ownsBlocks,
+		owes: owesBlocks,
 		band:
-			currentAssets === undefined || currentLiabilities === undefined
+			currentAssetsEnd === null || currentLiabilitiesEnd === null
 				? null
 				: bandBetween(
-						Math.min(currentAssets.value, currentLiabilities.value) / scale,
-						Math.max(currentAssets.value, currentLiabilities.value) / scale,
+						Math.min(currentAssetsEnd, currentLiabilitiesEnd),
+						Math.max(currentAssetsEnd, currentLiabilitiesEnd),
 					),
 	};
+}
+
+/** Returns where the blocks of a part, or of its children, end in the column, or `null` when the column lacks the part. */
+function familyEnd(
+	blocks: readonly ColumnBlock[],
+	family: string,
+): Nullable<number> {
+	const ends = blocks
+		.filter(({ part }) => part.key === family || part.parent === family)
+		.map(({ top, height }) => top + height);
+	return ends.length === 0 ? null : Math.max(...ends);
 }
 
 /**
@@ -773,18 +795,136 @@ export function bandLabelPosition(
 	};
 }
 
-/** Stacks `parts` from the top of a column, each as tall as its amount over `scale`. */
+/** The current part of each whole of card 2.3, which the band compares. */
+const CURRENT_PARTS: ReadonlySet<string> = new Set([
+	"current",
+	"currentLiabilities",
+]);
+
+/**
+ * Stacks `parts` from the top of a column, each as tall as its amount over
+ * `scale`, with room for its name. A current part keeps its exact height, so
+ * the band states the working capital. The other parts of the whole share
+ * their room by `rowHeights`, with room for a name on each of their rows, and
+ * the rows of an open part share the room of that part.
+ */
 function columnBlocks(
 	parts: readonly StackPart[],
 	scale: number,
 ): ColumnBlock[] {
-	let top = 0;
-	return parts.map((part) => {
-		const height = part.value / scale;
-		const block = { part, top, height, label: blockLabel(height) };
-		top += height;
-		return block;
+	const groups = groupsOf(parts);
+	const exact = groups.map(({ rows }) => sumOf(rows.map(rowShare(scale))));
+	const free = groups.flatMap(({ key }, index) =>
+		CURRENT_PARTS.has(key) ? [] : [index],
+	);
+	const fitted = rowHeights(
+		free.map((index) => exact[index] ?? 0),
+		free.map((index) => groups[index]?.rows.length ?? 1),
+	);
+	const heights = exact.map((height, index) => {
+		const at = free.indexOf(index);
+		return at === -1 ? height : (fitted[at] ?? 0);
 	});
+	let top = 0;
+	return groups.flatMap(({ rows }, index) => {
+		const room = heights[index] ?? 0;
+		const own = exact[index] ?? 0;
+		const shares = rowHeights(
+			rows.map((row) => (own > 0 ? (rowShare(scale)(row) / own) * room : 0)),
+		);
+		return rows.map((part, at) => {
+			const height = shares[at] ?? 0;
+			const block = { part, top, height, label: blockLabel(height) };
+			top += height;
+			return block;
+		});
+	});
+}
+
+/** Returns the share of the column that a row of `scale` takes. */
+function rowShare(scale: number) {
+	return (row: StackPart) => row.value / scale;
+}
+
+/** A part of a whole of card 2.3 and the rows it draws: itself, or its rows when it is open. */
+interface PartGroup {
+	readonly key: string;
+	readonly rows: readonly StackPart[];
+}
+
+/** Groups the drawn parts of a column by the part of the whole that holds them. */
+function groupsOf(parts: readonly StackPart[]): PartGroup[] {
+	const groups: PartGroup[] = [];
+	for (const part of parts) {
+		const key = part.parent ?? part.key;
+		const last = groups.at(-1);
+		if (last?.key === key) {
+			groups[groups.length - 1] = { key, rows: [...last.rows, part] };
+		} else {
+			groups.push({ key, rows: [part] });
+		}
+	}
+	return groups;
+}
+
+/**
+ * Returns `heights` with room for a name on each of the `lines` of each
+ * height above zero, one line each by default: the floor of a name line,
+ * else the floor of a small name line for the heights of several lines
+ * alone, else the floor of a small name line for all, else an equal share of
+ * their sum.
+ */
+export function rowHeights(
+	heights: readonly number[],
+	lines: readonly number[] = [],
+): number[] {
+	const floors = (lineFloor: number, singleFloor: number) =>
+		heights.map((_, index) => {
+			const count = lines[index] ?? 1;
+			return count > 1 ? lineFloor * count : singleFloor;
+		});
+	return (
+		flooredHeights(heights, floors(NAME_LABEL_SHARE, NAME_LABEL_SHARE)) ??
+		flooredHeights(heights, floors(SMALL_LABEL_SHARE, NAME_LABEL_SHARE)) ??
+		flooredHeights(heights, floors(SMALL_LABEL_SHARE, SMALL_LABEL_SHARE)) ??
+		equalShares(heights)
+	);
+}
+
+/**
+ * Raises each height above zero to its floor in `floors`. The room comes from
+ * the heights above their floors, each in proportion to its excess, so the
+ * heights keep their sum. Returns `null` when they lack the room.
+ */
+export function flooredHeights(
+	heights: readonly number[],
+	floors: readonly number[],
+): Nullable<number[]> {
+	const raised = heights.map((height, index) =>
+		height > 0 ? Math.max(height, floors[index] ?? 0) : 0,
+	);
+	const added = sumOf(raised) - sumOf(heights);
+	if (added <= ROUNDING) return [...heights];
+	const excess = raised.map((height, index) =>
+		Math.max(height - (floors[index] ?? 0), 0),
+	);
+	const spare = sumOf(excess);
+	if (spare + ROUNDING < added) return null;
+	return raised.map(
+		(height, index) => height - ((excess[index] ?? 0) / spare) * added,
+	);
+}
+
+/** Returns an equal share of the sum of `heights` for each height above zero. */
+function equalShares(heights: readonly number[]): number[] {
+	const drawn = heights.filter((height) => height > 0).length;
+	const length = sumOf(heights);
+	return heights.map((height) => (height > 0 ? length / drawn : 0));
+}
+
+/** Returns the sum of `values`. */
+function sumOf(values: readonly number[]): number {
+	return values.reduce((sum, value) => sum + value, 0);
 }
 
 /** The hue of each part of card 2.3: the hue of its side, and `chart-5` for the other liabilities and equity. */
