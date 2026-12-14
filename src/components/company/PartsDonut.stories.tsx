@@ -22,7 +22,7 @@ const meta: Meta<typeof PartsDonut> = {
 	args: {
 		format: formatBillions,
 		total: "$404.5B",
-		label: "Liabilities and equity at the end of FY2026",
+		label: "Liabilities and Equity at the end of FY2026",
 		parts: [
 			{
 				key: "liabilities",

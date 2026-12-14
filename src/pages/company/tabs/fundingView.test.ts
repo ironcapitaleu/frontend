@@ -293,7 +293,7 @@ describe("shadeColor", () => {
 
 describe("ringName", () => {
 	it.each([
-		[[], "Liabilities and equity"],
+		[[], "Liabilities and Equity"],
 		[["liabilities"], "Parts of liabilities, and equity"],
 		[["equity"], "Liabilities, and parts of equity"],
 		[["liabilities", "equity"], "Parts of liabilities and of equity"],
