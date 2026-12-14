@@ -17,10 +17,10 @@ import {
 import { cn } from "../../../lib/utils";
 import {
 	type BalanceRatio,
+	appliedRatio,
 	balanceColumns,
 	bandLabelPosition,
 	bandLines,
-	bandPosition,
 	type ColumnBlock,
 	currentRatioOf,
 	formatRatio,
@@ -92,11 +92,12 @@ export function OwnsAndOwesCard({
 		// The part under the pointer leaves the column, so its preview ends.
 		light(null);
 	};
-	const [ratio, setRatio] = React.useState<BalanceRatio | null>(null);
+	const [pickedRatio, setRatio] = React.useState<BalanceRatio | null>(null);
 	const { owns, owes, workingCapital } = stacks;
 	const columns = owns.kind === "parts" && owes.kind === "parts";
 	const opened = openWholeParts([owns, owes], open);
 	const currentRatio = currentRatioOf(stacks);
+	const ratio = appliedRatio(pickedRatio, currentRatio);
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
 			<CardHeader>
@@ -168,9 +169,8 @@ const COLUMN_HEIGHT = "h-72";
  * The two columns of card 2.3 on one scale: the assets, and the liabilities
  * and the equity. The band between them spans from the end of the current
  * liabilities to the end of the current assets, and names the working
- * capital and the current ratio. A band too short for its stripes draws as
- * one rule. With a ratio on, the parts outside it fade, and the label names
- * the ratio alone. A screen reader reads the band and the tables, not the
+ * capital and the current ratio. With a ratio on, the parts outside it
+ * fade, and the label names the ratio alone. A screen reader reads the band and the tables, not the
  * blocks.
  */
 function BalanceColumns({
@@ -227,13 +227,11 @@ function BalanceColumns({
 						<span
 							aria-hidden="true"
 							data-part="working-capital"
-							className={cn(
-								"absolute inset-x-0",
-								band.thin
-									? "h-px -translate-y-1/2 bg-foreground"
-									: "border-y border-foreground bg-stripe",
-							)}
-							style={bandPosition(band)}
+							className="absolute inset-x-0 border-y border-foreground bg-stripe"
+							style={{
+								top: `${band.top * 100}%`,
+								height: `${(band.bottom - band.top) * 100}%`,
+							}}
 						/>
 						<p
 							className="absolute inset-x-0 text-center text-xs leading-snug"
@@ -264,9 +262,7 @@ function BalanceColumns({
 /**
  * One column of card 2.3: its parts from the top, each as tall as its share
  * of the scale. A click on a part that opens, or on a child, toggles it. The
- * keyboard path is the table under the column. The part under the pointer
- * keeps its color and fades the others. With no part under the pointer, a
- * ratio that is on fades the parts outside it.
+ * keyboard path is the table under the column.
  */
 function Column({
 	blocks,

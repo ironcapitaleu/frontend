@@ -327,6 +327,18 @@ export function currentRatioOf({
 	return workingCapital?.ratio ?? null;
 }
 
+/**
+ * Returns the ratio that card 2.3 applies: the ratio that the reader turned
+ * on, or `null` when the period has no current ratio. Such a period shows no
+ * chip, so nothing could turn the ratio off.
+ */
+export function appliedRatio(
+	ratio: Nullable<BalanceRatio>,
+	currentRatio: Nullable<number>,
+): Nullable<BalanceRatio> {
+	return currentRatio === null ? null : ratio;
+}
+
 /** One line of the band label of card 2.3, with its text classes. */
 export interface BandLine {
 	readonly text: string;
@@ -407,8 +419,6 @@ export interface WorkingCapitalBand {
 	readonly bottom: number;
 	/** Where the label of the band goes: under it, above it, or inside it when neither has room. */
 	readonly label: "below" | "above" | "inside";
-	/** Whether the band is too short to show its stripes, so it draws as one rule. */
-	readonly thin: boolean;
 }
 
 /**
@@ -446,31 +456,11 @@ export function balanceColumns(
  */
 const LABEL_SPAN = 0.2;
 
-/**
- * A band shorter than this share of the column, about 6 px of the 18rem
- * column, shows no stripes between its two rules, so it draws as one rule.
- */
-const THIN_BAND = 0.02;
-
 /** Returns the band from `top` to `bottom`, with its label where it has room: under, above, or inside. */
 function bandBetween(top: number, bottom: number): WorkingCapitalBand {
 	const label =
 		bottom + LABEL_SPAN <= 1 ? "below" : top >= LABEL_SPAN ? "above" : "inside";
-	return { top, bottom, label, thin: bottom - top < THIN_BAND };
-}
-
-/**
- * Returns the CSS position and size of the band: its span, or one rule at
- * its middle when it is thin.
- */
-export function bandPosition(
-	band: WorkingCapitalBand,
-): Readonly<{ top: string; height?: string }> {
-	if (band.thin) return { top: `${((band.top + band.bottom) / 2) * 100}%` };
-	return {
-		top: `${band.top * 100}%`,
-		height: `${(band.bottom - band.top) * 100}%`,
-	};
+	return { top, bottom, label };
 }
 
 /** Returns the CSS position of the band label: under the band, above it, or centered inside it. */

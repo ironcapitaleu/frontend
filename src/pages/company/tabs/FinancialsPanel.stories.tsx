@@ -2799,47 +2799,60 @@ export const BalanceColumnsCurrentRatioExplains: Story = {
 	},
 };
 
-/** Apple's file with current liabilities at 99.5% of the current assets. */
-const appleWithEvenCurrentParts: CompanyFile = {
+/**
+ * Play test: Apple's balance sheet on a 390 px phone in the dark theme. The
+ * "Current ratio" chip of card 2.3 keeps the current parts in full color and
+ * fades the others.
+ */
+export const BalanceColumnsCurrentRatioOnPhoneDark: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: BalanceColumnsCurrentRatio.play,
+};
+
+/** Apple's file with no current liabilities in FY2024. */
+const appleWithoutCurrentLiabilitiesIn2024: CompanyFile = {
 	...apple,
 	financials: {
 		...apple.financials,
 		annual: {
 			...apple.financials.annual,
 			line: (concept) => {
-				const share = { CurrentAssets: 0.4, CurrentLiabilities: 0.398 }[
-					concept
-				];
-				return share === undefined
-					? apple.financials.annual.line(concept)
-					: apple.financials.annual
-							.line("Assets")
-							.map((value) => (value === null ? null : value * share));
+				const values = apple.financials.annual.line(concept);
+				return concept === "CurrentLiabilities"
+					? apple.financials.annual.periods.map(({ label }, index) =>
+							label === "FY2024" ? null : (values[index] ?? null),
+						)
+					: values;
 			},
 		},
 	},
 };
 
 /**
- * Play test: the file of `appleWithEvenCurrentParts` at 1280 px. The current
- * parts of card 2.3 end almost level, so the working capital band draws as
- * one rule of 1 px, not as two rules pressed together.
+ * Play test: the file of `appleWithoutCurrentLiabilitiesIn2024` at 1280 px.
+ * With the current ratio on, a pin of FY2024, which has no current ratio,
+ * hides the chip and fades no part, so no ratio stays on that nothing can
+ * turn off.
  */
-export const BalanceColumnsThinBand: Story = {
-	args: { file: appleWithEvenCurrentParts },
+export const BalanceColumnsCurrentRatioPinWithoutRatio: Story = {
+	args: { file: appleWithoutCurrentLiabilitiesIn2024 },
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = await openOwnsAndOwes(canvasElement);
-
-		const expectedResult = 1;
-
-		const result = Math.round(
-			card
-				.querySelector('[data-part="working-capital"]')
-				?.getBoundingClientRect().height ?? 0,
+		await pressCurrentRatio(card);
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: /^FY2024/ }),
 		);
 
-		await expect(result).toBe(expectedResult);
+		const expectedResult = { chip: false, faded: 0 };
+
+		const result = {
+			chip:
+				within(card).queryByRole("button", { name: /^Current ratio/ }) !== null,
+			faded: card.querySelectorAll('[data-part="block"].opacity-40').length,
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
