@@ -12,17 +12,22 @@ import {
 	blockLabel,
 	changeInAYear,
 	childrenOf,
-	currentRatioOf,
 	foldBack,
 	formatRatio,
+	lockedHint,
 	openedParts,
 	openWholeParts,
 	ownsAndOwes,
 	type PartsStack,
 	partColor,
 	partFaded,
-	ratioRole,
 	partInk,
+	partLeftOut,
+	pressRatio,
+	type RatioValue,
+	ratioChips,
+	ratioRole,
+	ratioValues,
 	type Stack,
 	type StackPart,
 	toggleOpen,
@@ -447,6 +452,47 @@ describe("ratioRole", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should leave the inventory out when the ratio is the quick ratio", () => {
+		const expectedResult = "leftOut";
+
+		const result = ratioRole({ key: "Inventory", parent: "current" }, "quick");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should put the receivables above the line when the ratio is the quick ratio", () => {
+		const expectedResult = "numerator";
+
+		const result = ratioRole(
+			{ key: "AccountsReceivable", parent: "current" },
+			"quick",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave the receivables out when the ratio is the cash ratio", () => {
+		const expectedResult = "leftOut";
+
+		const result = ratioRole(
+			{ key: "AccountsReceivable", parent: "current" },
+			"cash",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a row of the open current liabilities below the line when the ratio is the cash ratio", () => {
+		const expectedResult = "denominator";
+
+		const result = ratioRole(
+			{ key: "AccountsPayable", parent: "currentLiabilities" },
+			"cash",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should leave the equity out when the ratio is the current ratio", () => {
 		const expectedResult = "other";
 
@@ -466,11 +512,35 @@ describe("formatRatio", () => {
 	});
 });
 
-describe("currentRatioOf", () => {
-	it("should give the current ratio when both wholes stack", () => {
-		const expectedResult = 2;
+describe("ratioValues", () => {
+	const withRows = {
+		Assets: 100,
+		CurrentAssets: 40,
+		CashAndEquivalents: 10,
+		ShortTermInvestments: 5,
+		AccountsReceivable: 10,
+		Inventory: 10,
+		Liabilities: 70,
+		CurrentLiabilities: 20,
+		Equity: 30,
+	};
 
-		const result = currentRatioOf(
+	it("should give the current, the quick, and the cash ratio when the current assets hold their rows", () => {
+		const expectedResult = [
+			{ ratio: "current", value: 2 },
+			{ ratio: "quick", value: 1.25 },
+			{ ratio: "cash", value: 0.75 },
+		];
+
+		const result = ratioValues(ownsAndOwes(readerOf(withRows)));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give the current ratio alone when the current assets hold none of the counted rows", () => {
+		const expectedResult = [{ ratio: "current", value: 2 }];
+
+		const result = ratioValues(
 			ownsAndOwes(
 				readerOf({
 					Assets: 100,
@@ -482,54 +552,42 @@ describe("currentRatioOf", () => {
 			),
 		);
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
-	it("should give no current ratio when a whole draws side by side", () => {
-		const expectedResult = null;
+	it("should give no ratio when a whole draws side by side", () => {
+		const expectedResult: RatioValue[] = [];
 
-		const result = currentRatioOf(
-			ownsAndOwes(
-				readerOf({
-					Assets: 100,
-					CurrentAssets: 40,
-					Liabilities: 110,
-					CurrentLiabilities: 20,
-					Equity: -10,
-				}),
-			),
+		const result = ratioValues(
+			ownsAndOwes(readerOf({ ...withRows, Liabilities: 110, Equity: -10 })),
 		);
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
-	it("should give no current ratio when the file lacks the current liabilities", () => {
-		const expectedResult = null;
+	it("should give no ratio when the file lacks the current liabilities", () => {
+		const { CurrentLiabilities: _, ...withoutCurrentLiabilities } = withRows;
+		const expectedResult: RatioValue[] = [];
 
-		const result = currentRatioOf(
-			ownsAndOwes(
-				readerOf({
-					Assets: 100,
-					CurrentAssets: 40,
-					Liabilities: 70,
-					Equity: 30,
-				}),
-			),
+		const result = ratioValues(
+			ownsAndOwes(readerOf(withoutCurrentLiabilities)),
 		);
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 });
 
 describe("bandLines", () => {
 	const format = (value: number) => `$${value}B`;
 
-	it("should name the current ratio alone when the current ratio is on", () => {
-		const expectedResult = ["Current ratio", "0.80×"];
+	it("should name the ratio alone when a ratio is on", () => {
+		const expectedResult = ["Quick ratio", "0.60×"];
 
-		const result = bandLines({ value: -5, ratio: 0.8 }, "current", format).map(
-			({ text }) => text,
-		);
+		const result = bandLines(
+			{ value: -5, ratio: 0.8 },
+			{ ratio: "quick", value: 0.6 },
+			format,
+		).map(({ text }) => text);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -547,7 +605,7 @@ describe("bandLines", () => {
 	it("should state the working capital alone when the file has no current ratio", () => {
 		const expectedResult = ["Working capital", "$5B"];
 
-		const result = bandLines({ value: 5, ratio: null }, "current", format).map(
+		const result = bandLines({ value: 5, ratio: null }, null, format).map(
 			({ text }) => text,
 		);
 
@@ -555,19 +613,179 @@ describe("bandLines", () => {
 	});
 });
 
-describe("appliedRatio", () => {
-	it("should apply the picked ratio when the period has a current ratio", () => {
-		const expectedResult = "current";
+const VALUES: readonly RatioValue[] = [
+	{ ratio: "current", value: 2 },
+	{ ratio: "quick", value: 1.25 },
+	{ ratio: "cash", value: 0.75 },
+];
 
-		const result = appliedRatio("current", 1.2);
+describe("appliedRatio", () => {
+	it("should apply the picked ratio when the period states it", () => {
+		const expectedResult = { ratio: "current", value: 2 };
+
+		const result = appliedRatio("current", VALUES, new Set());
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should apply no ratio when the period does not state the picked ratio", () => {
+		const expectedResult = null;
+
+		const result = appliedRatio(
+			"quick",
+			VALUES.slice(0, 1),
+			new Set(["current"]),
+		);
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should apply no ratio when the period has no current ratio", () => {
+	it("should apply no ratio when the part that the ratio needs is folded", () => {
 		const expectedResult = null;
 
-		const result = appliedRatio("current", null);
+		const result = appliedRatio("cash", VALUES, new Set());
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should apply the cash ratio when the current assets are open", () => {
+		const expectedResult = { ratio: "cash", value: 0.75 };
+
+		const result = appliedRatio("cash", VALUES, new Set(["current"]));
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("ratioChips", () => {
+	it("should lock the quick and the cash chip when the current assets are folded", () => {
+		const expectedResult = ["ready", "locked", "locked"];
+
+		const result = ratioChips(VALUES, null, new Set()).map(
+			({ state }) => state,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark the applied chip on when the current assets are open", () => {
+		const expectedResult = ["ready", "on", "ready"];
+
+		const result = ratioChips(
+			VALUES,
+			{ ratio: "quick", value: 1.25 },
+			new Set(["current"]),
+		).map(({ state }) => state);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should write the value of each chip with two decimals when it builds the chips", () => {
+		const expectedResult = ["2.00×", "1.25×", "0.75×"];
+
+		const result = ratioChips(VALUES, null, new Set()).map(
+			({ value }) => value,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("lockedHint", () => {
+	it("should name the locked chips when the current assets are folded", () => {
+		const expectedResult =
+			"Quick ratio and Cash ratio open the current assets.";
+
+		const result = lockedHint(ratioChips(VALUES, null, new Set()));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no hint when no chip is locked", () => {
+		const expectedResult = null;
+
+		const result = lockedHint(ratioChips(VALUES, null, new Set(["current"])));
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("pressRatio", () => {
+	it("should turn the ratio off when the chip is on", () => {
+		const expectedResult = null;
+
+		const result = pressRatio({ ratio: "quick", state: "on" }, new Set()).ratio;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should open the current assets when the chip is locked", () => {
+		const expectedResult = new Set(["equity", "current"]);
+
+		const result = pressRatio(
+			{ ratio: "cash", state: "locked" },
+			new Set(["equity"]),
+		).open;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the open parts when the ratio needs no open part", () => {
+		const expectedResult = new Set(["equity"]);
+
+		const result = pressRatio(
+			{ ratio: "current", state: "ready" },
+			new Set(["equity"]),
+		).open;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should turn the ratio on when the chip is ready", () => {
+		const expectedResult = "current";
+
+		const result = pressRatio(
+			{ ratio: "current", state: "ready" },
+			new Set(),
+		).ratio;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("partLeftOut", () => {
+	it("should hatch a row of the current assets when the quick ratio leaves it out", () => {
+		const expectedResult = true;
+
+		const result = partLeftOut(
+			{ key: "Inventory", parent: "current" },
+			null,
+			"quick",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hatch no row when a part is under the pointer", () => {
+		const expectedResult = false;
+
+		const result = partLeftOut(
+			{ key: "Inventory", parent: "current" },
+			"Inventory",
+			"quick",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hatch no row when no ratio is on", () => {
+		const expectedResult = false;
+
+		const result = partLeftOut(
+			{ key: "Inventory", parent: "current" },
+			null,
+			null,
+		);
 
 		expect(result).toBe(expectedResult);
 	});

@@ -260,33 +260,80 @@ export function workingCapitalOf(
 }
 
 /** A ratio that card 2.3 shows between its columns. */
-export type BalanceRatio = "current";
+export type BalanceRatio = "current" | "quick" | "cash";
 
-/** What a part of card 2.3 is in a ratio: above the line, below it, or neither. */
-export type RatioRole = "numerator" | "denominator" | "other";
+/**
+ * What a part of card 2.3 is in a ratio: above the line, below it, a row of
+ * the open part that the ratio leaves out, or none of these.
+ */
+export type RatioRole = "numerator" | "denominator" | "leftOut" | "other";
 
-/** The part of card 2.3 above the line of each ratio, and the part below it. */
-const RATIO_PARTS: Readonly<
-	Record<
-		BalanceRatio,
-		{ readonly numerator: string; readonly denominator: string }
-	>
-> = {
-	current: { numerator: "current", denominator: "currentLiabilities" },
+/** The parts of one ratio of card 2.3, and the words that name it. */
+interface RatioTerms {
+	/** The keys of the parts above the line. */
+	readonly numerator: readonly string[];
+	/** The key of the part below the line. */
+	readonly denominator: string;
+	/** The key of the part that must be open for the ratio to apply, or `null`. */
+	readonly opens: Nullable<string>;
+	readonly name: string;
+	readonly formula: string;
+	/** One sentence on what the ratio tells. */
+	readonly explains: string;
+}
+
+/** The ratios of card 2.3, in the order of their chips. */
+const RATIOS: Readonly<Record<BalanceRatio, RatioTerms>> = {
+	current: {
+		numerator: ["current"],
+		denominator: "currentLiabilities",
+		opens: null,
+		name: "Current ratio",
+		formula: "Current assets ÷ Current liabilities",
+		explains:
+			"The current ratio states how many times what the company holds for the coming year covers what it owes within the year.",
+	},
+	quick: {
+		numerator: [
+			"CashAndEquivalents",
+			"ShortTermInvestments",
+			"AccountsReceivable",
+		],
+		denominator: "currentLiabilities",
+		opens: "current",
+		name: "Quick ratio",
+		formula:
+			"Cash, short-term investments and receivables ÷ Current liabilities",
+		explains:
+			"The quick ratio leaves out the inventory and the other current assets, and states how many times what turns into cash soon covers what the company owes within the year.",
+	},
+	cash: {
+		numerator: ["CashAndEquivalents", "ShortTermInvestments"],
+		denominator: "currentLiabilities",
+		opens: "current",
+		name: "Cash ratio",
+		formula: "Cash and short-term investments ÷ Current liabilities",
+		explains:
+			"The cash ratio counts the cash and the short-term investments alone, and states how many times they cover what the company owes within the year.",
+	},
 };
 
 /**
  * Returns what `part` is in `ratio`. An open part passes its role to its
- * children, so the parts of the current assets stay above the line.
+ * children, so the rows of the current assets stay above the line of the
+ * current ratio. A ratio that counts some rows of an open part leaves out
+ * the other rows of that part.
  */
 export function ratioRole(
 	part: Pick<StackPart, "key" | "parent">,
 	ratio: BalanceRatio,
 ): RatioRole {
+	const { numerator, denominator, opens } = RATIOS[ratio];
 	const family = part.parent ?? part.key;
-	const { numerator, denominator } = RATIO_PARTS[ratio];
-	if (family === numerator) return "numerator";
-	return family === denominator ? "denominator" : "other";
+	if (numerator.includes(part.key) || numerator.includes(family))
+		return "numerator";
+	if (family === denominator) return "denominator";
+	return part.parent !== null && part.parent === opens ? "leftOut" : "other";
 }
 
 /**
@@ -303,6 +350,18 @@ export function partFaded(
 	return ratio !== null && ratioRole(part, ratio) === "other";
 }
 
+/**
+ * Returns whether a part of card 2.3 draws hatched, as a row that the ratio
+ * that is on leaves out. The part under the pointer draws no hatch.
+ */
+export function partLeftOut(
+	part: Pick<StackPart, "key" | "parent">,
+	lit: Nullable<string>,
+	ratio: Nullable<BalanceRatio>,
+): boolean {
+	return lit === null && ratio !== null && ratioRole(part, ratio) === "leftOut";
+}
+
 /** Writes a ratio with two decimals, such as `1.23`. */
 const RATIO = new Intl.NumberFormat("en-US", {
 	minimumFractionDigits: 2,
@@ -314,29 +373,122 @@ export function formatRatio(value: number): string {
 	return `${RATIO.format(value)}×`;
 }
 
+/** One ratio of card 2.3 and its value in the period. */
+export interface RatioValue {
+	readonly ratio: BalanceRatio;
+	readonly value: number;
+}
+
 /**
- * Returns the current ratio that the chip of card 2.3 states, or `null` when
- * the card draws no columns or the file has no current ratio.
+ * Returns the ratios that card 2.3 states for the period, in the order of
+ * their chips. Returns `[]` when the card draws no columns or the file has
+ * no current ratio. The quick and the cash ratio add the rows of the current
+ * assets that they count, so a period whose current assets hold none of
+ * those rows has neither.
  */
-export function currentRatioOf({
+export function ratioValues({
 	owns,
 	owes,
 	workingCapital,
-}: OwnsAndOwes): Nullable<number> {
-	if (owns.kind !== "parts" || owes.kind !== "parts") return null;
-	return workingCapital?.ratio ?? null;
+}: OwnsAndOwes): RatioValue[] {
+	const current = workingCapital?.ratio ?? null;
+	const assets = owns.kind === "parts" ? owns.parts : [];
+	const currentAssets = assets.find(({ key }) => key === "current");
+	if (owes.kind !== "parts" || current === null || !currentAssets) return [];
+	const currentLiabilities = currentAssets.value / current;
+	const rows = currentAssets.children;
+	const counted = (["quick", "cash"] as const).flatMap((ratio) => {
+		const above = rows.filter(({ key }) =>
+			RATIOS[ratio].numerator.includes(key),
+		);
+		const sum = above.reduce((total, { value }) => total + value, 0);
+		return above.length === 0
+			? []
+			: [{ ratio, value: sum / currentLiabilities }];
+	});
+	return [{ ratio: "current", value: current }, ...counted];
 }
 
 /**
  * Returns the ratio that card 2.3 applies: the ratio that the reader turned
- * on, or `null` when the period has no current ratio. Such a period shows no
- * chip, and nothing else on the card turns the ratio off.
+ * on, when the period states it and the part it needs is open. Otherwise
+ * `null`. Nothing else turns the ratio off, so it applies again in a period
+ * that states it, or when its part opens again.
  */
 export function appliedRatio(
-	ratio: Nullable<BalanceRatio>,
-	currentRatio: Nullable<number>,
-): Nullable<BalanceRatio> {
-	return currentRatio === null ? null : ratio;
+	picked: Nullable<BalanceRatio>,
+	values: readonly RatioValue[],
+	open: ReadonlySet<string>,
+): Nullable<RatioValue> {
+	const found = values.find(({ ratio }) => ratio === picked);
+	if (!found) return null;
+	const { opens } = RATIOS[found.ratio];
+	return opens === null || open.has(opens) ? found : null;
+}
+
+/** What a ratio chip of card 2.3 shows: ready, on, or locked until its part opens. */
+export type RatioChipState = "ready" | "on" | "locked";
+
+/** One ratio chip of card 2.3. */
+export interface RatioChip {
+	readonly ratio: BalanceRatio;
+	readonly name: string;
+	/** The ratio with two decimals and a times sign. */
+	readonly value: string;
+	readonly state: RatioChipState;
+	readonly formula: string;
+	readonly explains: string;
+}
+
+/** Returns the ratio chips of card 2.3, one per ratio that the period states. */
+export function ratioChips(
+	values: readonly RatioValue[],
+	applied: Nullable<RatioValue>,
+	open: ReadonlySet<string>,
+): RatioChip[] {
+	return values.map(({ ratio, value }) => {
+		const { name, formula, explains, opens } = RATIOS[ratio];
+		const locked = opens !== null && !open.has(opens);
+		return {
+			ratio,
+			name,
+			value: formatRatio(value),
+			state: applied?.ratio === ratio ? "on" : locked ? "locked" : "ready",
+			formula,
+			explains,
+		};
+	});
+}
+
+/**
+ * Returns the hint under the ratio chips of card 2.3 that names the locked
+ * chips, or `null` when no chip is locked.
+ */
+export function lockedHint(chips: readonly RatioChip[]): Nullable<string> {
+	const locked = chips.filter(({ state }) => state === "locked");
+	if (locked.length === 0) return null;
+	const names = locked.map(({ name }) => name).join(" and ");
+	return `${names} open the current assets.`;
+}
+
+/**
+ * Returns the ratio and the open parts after a press on `chip`. A press on
+ * the chip that is on turns the ratio off. A press on another chip turns its
+ * ratio on and opens the part that the ratio needs.
+ */
+export function pressRatio(
+	chip: Pick<RatioChip, "ratio" | "state">,
+	open: ReadonlySet<string>,
+): {
+	readonly ratio: Nullable<BalanceRatio>;
+	readonly open: ReadonlySet<string>;
+} {
+	if (chip.state === "on") return { ratio: null, open };
+	const { opens } = RATIOS[chip.ratio];
+	return {
+		ratio: chip.ratio,
+		open: opens === null ? open : new Set([...open, opens]),
+	};
 }
 
 /** One line of the band label of card 2.3, with its text classes. */
@@ -351,22 +503,22 @@ const FIGURE = "font-monospace";
 const NOTE = "font-monospace text-muted-foreground";
 
 /**
- * Returns the lines of the band label of card 2.3. With the current ratio
- * on, it names the ratio alone. Otherwise it states the working capital, a
- * negative one with its sign, and the current ratio when the file has one.
+ * Returns the lines of the band label of card 2.3. With a ratio on, it names
+ * the ratio alone. Otherwise it states the working capital, a negative one
+ * with its sign, and the current ratio when the file has one.
  */
 export function bandLines(
 	workingCapital: WorkingCapital,
-	ratio: Nullable<BalanceRatio>,
+	applied: Nullable<RatioValue>,
 	format: (value: number) => string,
 ): BandLine[] {
-	const current = workingCapital.ratio;
-	if (ratio === "current" && current !== null) {
+	if (applied !== null) {
 		return [
-			{ text: "Current ratio", className: NAME },
-			{ text: formatRatio(current), className: FIGURE },
+			{ text: RATIOS[applied.ratio].name, className: NAME },
+			{ text: formatRatio(applied.value), className: FIGURE },
 		];
 	}
+	const current = workingCapital.ratio;
 	return [
 		{ text: "Working capital", className: NAME },
 		{ text: format(workingCapital.value), className: FIGURE },

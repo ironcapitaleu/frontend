@@ -2862,6 +2862,129 @@ export const BalanceColumnsCurrentRatioPinWithoutRatio: Story = {
 	},
 };
 
+/** Returns the keys of the blocks of card 2.3 that draw hatched. */
+function hatchedKeys(card: HTMLElement): string[] {
+	return [...card.querySelectorAll<HTMLElement>('[data-part="block"]')]
+		.filter((block) => block.classList.contains("bg-hatch"))
+		.map((block) => block.dataset.key ?? "");
+}
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the current assets
+ * folded, the "Quick ratio" chip is locked, and a line under the chips says
+ * that it opens the current assets.
+ */
+export const BalanceColumnsQuickRatioLocked: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const chip = within(card).getByRole("button", { name: /^Quick ratio/ });
+
+		const expectedResult = { state: "locked", hint: true };
+
+		const result = {
+			state: chip.dataset.state,
+			hint:
+				within(card).queryByText(
+					"Quick ratio and Cash ratio open the current assets.",
+				) !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. A press on the locked "Quick
+ * ratio" chip opens the current assets, keeps the cash, the investments, the
+ * receivables, and the current liabilities in full color, and hatches the
+ * rows that the ratio leaves out.
+ */
+export const BalanceColumnsQuickRatio: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Quick ratio/ }),
+		);
+		const label = card.querySelector('[data-part="working-capital-label"]');
+
+		const expectedResult = {
+			hatched: ["Inventory", "otherCurrentAssets"],
+			kept: [
+				"CashAndEquivalents",
+				"ShortTermInvestments",
+				"AccountsReceivable",
+				"Inventory",
+				"otherCurrentAssets",
+				"currentLiabilities",
+			],
+			label: true,
+		};
+
+		const result = {
+			hatched: hatchedKeys(card),
+			kept: keptKeys(card),
+			label: label?.textContent?.startsWith("Quick ratio") ?? false,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet on a 390 px phone in the dark theme. The
+ * "Cash ratio" chip opens the current assets and hatches the receivables
+ * with the other rows that it leaves out.
+ */
+export const BalanceColumnsCashRatioOnPhoneDark: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Cash ratio/ }),
+		);
+
+		const expectedResult = [
+			"AccountsReceivable",
+			"Inventory",
+			"otherCurrentAssets",
+		];
+
+		const result = hatchedKeys(card);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the quick ratio on, the
+ * × of the "Current assets" chip folds them back, which locks the chip again
+ * and turns the ratio off.
+ */
+export const BalanceColumnsQuickRatioFoldBack: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Quick ratio/ }),
+		);
+		await userEvent.click(
+			within(card).getByRole("button", { name: "Fold Current assets back" }),
+		);
+
+		const expectedResult = { state: "locked", faded: 0 };
+
+		const result = {
+			state: within(card).getByRole("button", { name: /^Quick ratio/ }).dataset
+				.state,
+			faded: card.querySelectorAll('[data-part="block"].opacity-40').length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Apple's file with current liabilities at 99.5% of the current assets. */
 const appleWithEvenCurrentParts: CompanyFile = {
 	...apple,
