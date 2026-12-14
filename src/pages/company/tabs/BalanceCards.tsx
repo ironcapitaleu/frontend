@@ -76,8 +76,8 @@ interface BalanceCardProps {
  * its parts, and a click on one of those folds it back. Each open part shows
  * a chip whose × folds it back. The row of a part in the table opens it from
  * the keyboard. The first chip under the columns, the working capital, is
- * on while no ratio is. A ratio chip keeps the parts of the ratio
- * in full color, hatches the rows of an open part that it leaves out, fades
+ * on while no ratio applies. A ratio chip keeps the parts of the ratio in
+ * full color, hatches the rows of an open part that it leaves out, fades
  * the other parts, and names the ratio between the columns. The quick and
  * the cash ratio count rows of the current assets, so their chips stay
  * locked until the current assets open, and a press on one opens them.
@@ -218,6 +218,7 @@ function BalanceColumns({
 }) {
 	const layout = balanceColumns(owns, owes, open);
 	const band = layout.band;
+	const look = band && bandLook(band);
 	const ratio = applied?.ratio ?? null;
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: the hover only previews a part. The table rows below hold the same amounts for every reader.
@@ -245,13 +246,13 @@ function BalanceColumns({
 				className={cn("relative", COLUMN_HEIGHT)}
 				onMouseEnter={() => onLight(null)}
 			>
-				{band && workingCapital && (
+				{band && look && workingCapital && (
 					<>
 						<span
 							aria-hidden="true"
 							data-part="working-capital"
-							className={cn("absolute inset-x-0", bandLook(band).className)}
-							style={bandLook(band).style}
+							className={cn("absolute inset-x-0", look.className)}
+							style={look.style}
 						/>
 						<p
 							className="absolute inset-x-0 text-center text-xs leading-snug"

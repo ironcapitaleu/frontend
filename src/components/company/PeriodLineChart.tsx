@@ -122,25 +122,26 @@ export interface PeriodLineChartProps
  * shadcn Chart and Recharts. Each series draws 2 px straight segments with
  * round joins. A missing value breaks its line, and a value with no value
  * next to it keeps a marker, so it still shows. The latest value of a line
- * takes a solid marker, and each derived value a hollow one. Up to five lines
- * that hold a value in the latest period carry their name and that value at
- * their end, when the labels do not collide and take at most a third of the
- * chart width. The legend names every line of a chart of two or more. The
- * pointer snaps a `border` hairline to the nearest period, marks
+ * takes a solid marker, and each derived value a hollow one. Up to five
+ * lines that hold a value in the latest period carry their name and that
+ * value at their end, when the labels do not collide and take at most a
+ * third of the chart width. The legend names every line of a chart of two or
+ * more. The pointer snaps a `border` hairline to the nearest period, marks
  * that period on every line, and shows every series of the period in a
  * {@link PeriodTooltip}. The plot is one tab stop, and the arrow keys move
  * the same tooltip between periods. A chart with no value draws no plot and
  * says so. A chart of two or more lines draws a `SeriesLegend` whose entries
- * focus a line. The other lines, their markers, and their swatches fade, and a
- * focused line draws above them. The mouse within 12 px of a line previews it,
- * and a click there toggles its focus (DESIGN.md §3 "Focus"). With `bounds`, the axis spans the values within
- * them. A value past a bound draws on the bound with a triangle that points
- * past it, and the legend names the bound. The tooltip, the end label, and
- * the "Data" table keep the value. `ChartCard` holds it and its focus, and
- * its "Data" table lists the same values. With `colors`, each line takes its
- * own color. With `tintsGap`, a faint tint fills the room between the first
- * two lines, in the color of the line on top. With `readout`, the legend
- * shows the latest value of each line, and the lines carry no end label.
+ * focus a line. The other lines, their markers, and their swatches fade, and
+ * a focused line draws above them. The mouse within 12 px of a line previews
+ * it, and a click there toggles its focus (DESIGN.md §3 "Focus"). With
+ * `bounds`, the axis spans the values within them. A value past a bound
+ * draws on the bound with a triangle that points past it, and the legend
+ * names the bound. The tooltip, the end label, and the "Data" table keep the
+ * value. `ChartCard` holds it and its focus, and its "Data" table lists the
+ * same values. With `colors`, each line takes its own color. With
+ * `tintsGap`, a faint tint fills the room between the first two lines, in
+ * the color of the line on top. With `readout`, the legend shows the latest
+ * value of each line, and the lines carry no end label.
  */
 export function PeriodLineChart({
 	periods: givenPeriods,

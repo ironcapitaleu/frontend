@@ -255,6 +255,8 @@ export function shadeColor({
 	shades,
 }: Pick<RingPart, "side" | "shade" | "shades">): string {
 	if (shades <= 1) return `var(${SIDE_HUES[side]})`;
+	// The list holds a color for every part a side draws, so the fallback only
+	// serves the type checker.
 	return partColors(side)[shade] ?? `var(${SIDE_HUES[side]})`;
 }
 
