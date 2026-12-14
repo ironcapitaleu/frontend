@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import * as React from "react";
 import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
 
 import { PartsDonut } from "./PartsDonut";
@@ -199,6 +200,47 @@ export const ReadSliceMovesOut: Story = {
 
 		await userEvent.hover(within(canvasElement).getByText("Retained earnings"));
 		const result = width() > before;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The parts of equity, which the "Equity" entry of the sides opens. */
+const EQUITY_PARTS = [
+	{
+		key: "paidIn",
+		name: "Paid-in capital and other",
+		value: 104.8e9,
+		color: "var(--chart-1)",
+	},
+	{
+		key: "retained",
+		name: "Retained earnings",
+		value: 13.7e9,
+		color: "var(--chart-2)",
+	},
+];
+
+/** The sides, which open the parts of equity when the reader opens "Equity". */
+function SidesThatOpen(args: React.ComponentProps<typeof PartsDonut>) {
+	const [opened, setOpened] = React.useState(false);
+	return opened ? (
+		<PartsDonut {...args} total="$112.1B" parts={EQUITY_PARTS} />
+	) : (
+		<PartsDonut {...args} onPartClick={() => setOpened(true)} />
+	);
+}
+
+/** Play test: after "Equity" opens, the hole shows the new whole, not a part under no pointer. */
+export const OpeningResetsTheHole: Story = {
+	render: (args) => <SidesThatOpen {...args} />,
+	play: async ({ canvasElement }) => {
+		const expectedResult = "$112.1B";
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: /^Equity/ }),
+		);
+		const result = hole(canvasElement);
 
 		await expect(result).toBe(expectedResult);
 	},

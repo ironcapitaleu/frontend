@@ -10,8 +10,8 @@ import {
 import { ChartContainer, FADE_TRANSITION } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
 
-/** The opacity of the other slices while one part is read. */
-const FADED = 0.3;
+/** The opacity of the other slices while one part is read. It matches the bars, which fade to 40%. */
+const FADED = 0.4;
 /** How far the read slice moves out of the ring, in pixels. */
 const POP_OUT = 6;
 /** The gap between two slices, in degrees. */
@@ -82,7 +82,15 @@ export function PartsDonut({
 	// cannot tell a first tap from a second. The pointer type comes from
 	// `pointerdown`, which fires before them, and the tapped part is kept apart.
 	const pointer = React.useRef("mouse");
-	const tapped = React.useRef<number | null>(null);
+	const tapped = React.useRef<string | null>(null);
+	// New parts, as after a drill-down, replace the slices under the pointer
+	// without a `mouseleave`, so the read part resets here.
+	const partKeys = parts.map(({ key }) => key).join("|");
+	const [readFor, setReadFor] = React.useState(partKeys);
+	if (readFor !== partKeys) {
+		setReadFor(partKeys);
+		setHovered(null);
+	}
 	const read = hovered === null ? null : (parts[hovered] ?? null);
 	const leave = () => {
 		tapped.current = null;
@@ -91,8 +99,9 @@ export function PartsDonut({
 	const open = (index: number, event: React.MouseEvent) => {
 		// A click from the keyboard has no pointer, and `detail` is 0.
 		const touch = event.detail > 0 && pointer.current === "touch";
-		if (touch && tapped.current !== index) {
-			tapped.current = index;
+		const key = parts[index]?.key ?? null;
+		if (touch && tapped.current !== key) {
+			tapped.current = key;
 			setHovered(index);
 			return;
 		}

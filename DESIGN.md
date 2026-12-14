@@ -333,7 +333,7 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   stands in the hole, and a legend lists each part, its value and its share
   of the ring. A part at or below zero draws no slice, and its swatch in the
   legend is hollow. The pointer on a slice or a legend row reads that part:
-  its slice moves 6 px out of the ring, the others fade to 30%, and the hole
+  its slice moves 6 px out of the ring, the others fade to 40%, and the hole
   names the part, its value and its share. On a touch screen the first tap
   reads a part. A second tap opens it, if the part opens.
   [ADR 0022](./docs/adr/0022-parts-of-one-date-as-a-ring.md) records why.
