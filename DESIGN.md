@@ -1196,9 +1196,10 @@ period of the latest 13 fiscal years or 12 quarters, oldest first. While a perio
 cell that rests on a derived quarter takes a dotted underline, and a line
 under the table says why. The first column stays in place while the periods
 scroll sideways. On a phone in Figures it ends where the first period in
-full view starts. It keeps room for the widest period, such as "TTM to Sep
-2026", and its long names wrap. So no figure loses its first digits under the
-names, and no sliver of an older period shows beside them. From
+full view starts, and its long names wrap. On a narrow phone, where no period
+fits beside it, it narrows so that the newest period fits. So no figure loses
+its first digits under the names, and no sliver of an older period shows
+beside them. From
 768 px the trend column stays in place at the right
 edge too. On a phone the periods and the trend do not both fit beside the line
 names, so a "Figures | Trends" switch in the toolbar picks one of them. It

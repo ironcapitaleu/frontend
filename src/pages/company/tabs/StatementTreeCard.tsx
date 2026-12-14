@@ -51,8 +51,8 @@ import {
 /**
  * The first column stays fixed while the periods scroll sideways. On a phone,
  * a long line name wraps, so the column leaves room for the widest period,
- * such as TTM to Sep 2026, beside it. Wider, it covers the first digits of
- * the newest period, since the table opens scrolled to that period.
+ * such as TTM, beside it. Wider, it covers the first digits of the newest
+ * period, since the table opens scrolled to that period.
  */
 const FIRST_COLUMN =
 	"sticky left-0 z-10 bg-inherit max-md:min-w-48 max-md:max-w-52 max-md:whitespace-normal";
@@ -67,7 +67,8 @@ export type PhoneShows = "figures" | "trends";
  * The classes of the columns for `shows`. From 768 px the periods and the
  * trend both show. On a phone only one fits beside the line names. In Trends the trend cell
  * speaks the figures that the hidden periods hold, since the trend is a
- * picture that a screen reader skips.
+ * picture that a screen reader skips. In Trends the names grow to 256 px,
+ * since the trend needs less room than the periods.
  */
 function phoneColumns(shows: PhoneShows) {
 	const trends = shows === "trends";
@@ -324,19 +325,23 @@ function fitNames(
 	shows: PhoneShows,
 ): void {
 	const [names, ...rest] = [...head.cells];
+	// Measure before the reset, so the layout never runs with the names at their stylesheet width.
+	const widths = rest
+		.map((cell) => cell.offsetWidth)
+		.filter((width) => width > 0)
+		.reverse();
 	names.style.minWidth = "";
 	names.style.maxWidth = "";
 	if (shows !== "figures" || !window.matchMedia(PHONE_QUERY).matches) return;
 	const room =
 		container.clientWidth - Number.parseFloat(getComputedStyle(names).minWidth);
-	const shown = rest.filter((cell) => cell.offsetWidth > 0).reverse();
 	let periods = 0;
-	for (const cell of shown) {
-		if (periods + cell.offsetWidth > room) break;
-		periods += cell.offsetWidth;
+	for (const width of widths) {
+		if (periods + width > room) break;
+		periods += width;
 	}
 	// On a narrow phone no period fits beside the names, so they give way to the newest.
-	if (periods === 0 && shown.length > 0) periods = shown[0].offsetWidth;
+	if (periods === 0 && widths.length > 0) periods = widths[0];
 	if (periods === 0) return;
 	names.style.minWidth = `${container.clientWidth - periods}px`;
 	names.style.maxWidth = names.style.minWidth;
