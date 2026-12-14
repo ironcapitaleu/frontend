@@ -745,9 +745,9 @@ page has four states:
 - **Failed.** The file did not load, or it holds a `schema_version` other than
   2 or 3. One line of `muted-foreground` text and a "Try again" button replace the
   results. The page shows no table.
-- **Empty.** The file lists no company. One line of `muted-foreground` text
-  says so, and the page shows no table. With the switch off and no active
-  company, the same line shows, and the switch stays in reach.
+- **Empty.** No row is left to show: the file lists no company, or the switch
+  is off and no company is active. One line of `muted-foreground` text says
+  so, and the page shows no table. The switch stays in reach.
 - **Loaded.** The results show the rows of the file.
 
 ### Companies the Screener Shows
@@ -774,8 +774,8 @@ minus 15 months. The rule and the counts live in `arkad`
 `screener.json` schema version 3 holds the columns `active` and
 `latest_filed`
 ([STA-842](https://linear.app/state-machine/issue/STA-842), accessed
-2026-12-14). A version-2 file has no `active`, so the page counts every row
-as active. So gold and the page can ship version 3 in either order.
+2026-12-14). A version-2 file has no `active`, and the page counts every row
+of it as active. Gold and the page then ship version 3 in either order.
 
 ### Layout
 
@@ -844,8 +844,8 @@ margin, and free cash flow.
 ### Filters
 
 The filter rail holds one section per column group, in the order of the
-table. Each numeric filter is a `DistributionSlider` over the values of all
-companies. A filter excludes a company whose value is missing. Revenue and net
+table. Each numeric filter is a `DistributionSlider` over the values of the
+companies the screener shows. A filter excludes a company whose value is missing. Revenue and net
 debt span a wide range, so their sliders use a signed log scale, with a linear
 band around zero: the thumb and the bars share one axis, and each bar covers
 an equal span of values on it. STA-730 adds this mode to `DistributionSlider`.
