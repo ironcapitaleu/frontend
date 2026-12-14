@@ -75,7 +75,11 @@ export function OwnsAndOwesCard({
 	};
 	const [open, setOpen] = React.useState<ReadonlySet<string>>(new Set());
 	const fold = (key: string) => setOpen((keys) => foldBack(keys, key));
-	const toggle = (part: StackPart) => setOpen((keys) => toggleOpen(keys, part));
+	const toggle = (part: StackPart) => {
+		setOpen((keys) => toggleOpen(keys, part));
+		// The part under the pointer leaves the column, so its preview ends.
+		light(null);
+	};
 	const { owns, owes } = stacks;
 	const columns = owns.kind === "parts" && owes.kind === "parts";
 	const opened = openWholeParts([owns, owes], open);

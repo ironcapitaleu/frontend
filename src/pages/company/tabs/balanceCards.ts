@@ -151,7 +151,9 @@ function withChildren(whole: Stack, read: LineReader): Stack {
 /**
  * Returns the parts of `part` from the rows under it in the balance sheet
  * tree of card 2.1. The "Other …" row holds the rest of the part, so the
- * children always add up to it. Returns `[]` when the file holds none of the
+ * children always add up to the part as the card draws it. If the line of
+ * the part in the file does not match the part, the "Other …" row of card
+ * 2.1 differs from this one. Returns `[]` when the file holds none of the
  * named rows, or when a child is below zero, since a part opens only into
  * parts that stack.
  */
@@ -403,9 +405,9 @@ function hueShare({ key, parent, shade }: PartShade): number {
 	return parent === null ? base : Math.max(base - shade * SHADE_STEP, 20);
 }
 
-/** Returns the text class of a part of card 2.3: the primary foreground on a deep hue, the text color on a tint. */
+/** Returns the text class of a part of card 2.3: the primary foreground on the full hue, the text color on a tint. */
 export function partInk(part: PartShade): string {
-	return hueShare(part) >= 85 ? "text-primary-foreground" : "text-foreground";
+	return hueShare(part) === 100 ? "text-primary-foreground" : "text-foreground";
 }
 
 /**

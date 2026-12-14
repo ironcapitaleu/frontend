@@ -38,6 +38,7 @@ import {
 	presentNodes,
 	SPAN_OPTIONS,
 	STATEMENT_TREES,
+	shownRow,
 	spokenCell,
 	type StatementColumn,
 	type TableUnit,
@@ -207,6 +208,7 @@ export function StatementTreeCard({
 	};
 	const unit = tableUnit(nodes, shown, currency);
 	const rows = visibleRows(nodes, open);
+	const litLink = { ...link, litRow: shownRow(nodes, open, link.litRow) };
 	const trend = columns
 		.filter(({ ttm }) => !ttm)
 		.slice(0, TREND_PERIODS[view])
@@ -304,7 +306,7 @@ export function StatementTreeCard({
 									trend={trend}
 									phone={phone}
 									unit={unit}
-									link={link}
+									link={litLink}
 								/>
 							))}
 						</TableBody>
@@ -510,7 +512,10 @@ export interface TableLink {
 	/** The end date of the lit period, or `null`. */
 	readonly lit: string | null;
 	readonly onLight: (end: string | null) => void;
-	/** The key of the row that the cash bridge lights, or `null`. */
+	/**
+	 * The key of the row that another card lights, or `null`. The table lights
+	 * that row, or the nearest row above it that shows.
+	 */
 	readonly litRow: string | null;
 }
 

@@ -13,6 +13,7 @@ import {
 	OPEN_AT_START,
 	parentKeys,
 	presentNodes,
+	shownRow,
 	SPAN_OPTIONS,
 	STATEMENT_TREES,
 	type StatementColumn,
@@ -584,6 +585,40 @@ describe("tableCaption", () => {
 		const expectedResult = "USD billions";
 
 		const result = tableCaption([], "income", BILLIONS);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("shownRow", () => {
+	it("should give the row itself when it shows", () => {
+		const expectedResult = "CashAndEquivalents";
+
+		const result = shownRow(
+			STATEMENT_TREES.balance,
+			new Set(["Assets", "CurrentAssets"]),
+			"CashAndEquivalents",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give the nearest row above when the row is closed", () => {
+		const expectedResult = "CurrentAssets";
+
+		const result = shownRow(
+			STATEMENT_TREES.balance,
+			new Set(["Assets"]),
+			"CashAndEquivalents",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no row when the key names no row", () => {
+		const expectedResult = null;
+
+		const result = shownRow(STATEMENT_TREES.balance, new Set(), "Nothing");
 
 		expect(result).toBe(expectedResult);
 	});

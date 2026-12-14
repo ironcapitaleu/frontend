@@ -1404,7 +1404,11 @@ header.
   them folds it back. The last row, "Other …", holds the rest of the part, so
   the rows add up to it. A part opens only when the file holds one of its
   named rows and no row is below zero. Its rows take the hue of the part,
-  each 15 points less than the row above it, down to 20%. Each open part
+  each 15 points less than the row above it, down to 20%. Only a fill of
+  the full hue takes the primary foreground as its text. The pointer on one
+  of the rows lights its row in card 2.1, or the nearest row above it that
+  card 2.1 shows. A click ends the preview, since the part under the
+  pointer leaves the column. Each open part
   shows a chip above the columns, such as "Current assets ×", and its ×
   folds the part back. In the table under the columns, the name of a part
   that opens is a button with a chevron and `aria-expanded`, which is the

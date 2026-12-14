@@ -459,10 +459,10 @@ describe("partColor", () => {
 });
 
 describe("partInk", () => {
-	it("should give the text color when a child of a current part takes less than 85% hue", () => {
+	it("should give the text color when a child of a current part takes a tint", () => {
 		const expectedResult = "text-foreground";
 
-		const result = partInk(childPart("current", 2));
+		const result = partInk(childPart("current", 1));
 
 		expect(result).toBe(expectedResult);
 	});
@@ -629,6 +629,18 @@ describe("childrenOf", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should give no children when a named row is below zero", () => {
+		const expectedResult: StackPart[] = [];
+
+		const result = childrenOf(
+			{ ...topPart("equity"), value: 60 },
+			100,
+			readerOf({ Equity: 60, RetainedEarnings: -10 }),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should give no children when the part has no row in the balance sheet tree", () => {
 		const expectedResult: StackPart[] = [];
 
@@ -637,16 +649,24 @@ describe("childrenOf", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should give Apple's current assets children when the file is Apple's", () => {
+	it("should give Apple's current assets their five rows when the file is Apple's", () => {
 		const { owns } = ownsAndOwes(readLatest);
-		const expectedResult = true;
+		const expectedResult = [
+			"CashAndEquivalents",
+			"ShortTermInvestments",
+			"AccountsReceivable",
+			"Inventory",
+			"otherCurrentAssets",
+		];
 
 		const result =
-			owns.kind === "parts" &&
-			(owns.parts.find(({ key }) => key === "current")?.children.length ?? 0) >
-				1;
+			owns.kind === "parts"
+				? owns.parts
+						.find(({ key }) => key === "current")
+						?.children.map(({ key }) => key)
+				: [];
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 });
 
@@ -778,6 +798,24 @@ describe("openWholeParts", () => {
 		const result = openWholeParts([owns, none], new Set(["nonCurrent"])).map(
 			({ key }) => key,
 		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("balanceColumns with an open part", () => {
+	it("should keep the band in place when the current assets are open", () => {
+		const { owns, owes } = ownsAndOwes(readLatest);
+		const stacks =
+			owns.kind === "parts" && owes.kind === "parts" ? { owns, owes } : null;
+		if (stacks === null) throw new Error("Apple's wholes do not stack");
+		const expectedResult = balanceColumns(stacks.owns, stacks.owes).band;
+
+		const result = balanceColumns(
+			stacks.owns,
+			stacks.owes,
+			new Set(["current"]),
+		).band;
 
 		expect(result).toEqual(expectedResult);
 	});

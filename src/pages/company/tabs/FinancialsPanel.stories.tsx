@@ -2521,6 +2521,55 @@ export const BalanceColumnsOpenAPart: Story = {
 };
 
 /**
+ * Play test: Apple's balance sheet at 1280 px. Right after a click opens the
+ * current assets, with the pointer still, no part draws faded.
+ */
+export const BalanceColumnsOpenFadesNothing: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await clickBlock(card, "current");
+
+		const expectedResult = 0;
+
+		const result = card.querySelectorAll(
+			'[data-part="block"].opacity-40',
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the current assets open,
+ * the pointer on the cash lights the row of the current assets in card 2.1,
+ * since the cash row is closed there.
+ */
+export const BalanceColumnsLightAChild: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await clickBlock(card, "current");
+		const cash = card.querySelector<HTMLElement>(
+			'[data-part="block"][data-key="CashAndEquivalents"]',
+		);
+		if (cash === null) throw new Error("No block of cash");
+		await userEvent.hover(cash);
+		const row = within(
+			within(canvasElement).getByRole("region", { name: "2.1 Balance Sheet" }),
+		)
+			.getByRole("rowheader", { name: /^Current assets/ })
+			.closest("tr");
+
+		const expectedResult = true;
+
+		const result = row?.classList.contains("bg-accent") ?? false;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's balance sheet at 1280 px. With the current assets open,
  * a click on the cash folds them back into one part.
  */
