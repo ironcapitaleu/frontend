@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the lead on 2026-12-06 ([STA-803 comment `b1f38e75`](https://linear.app/state-machine/issue/STA-803#comment-b1f38e75), accessed 2026-12-06). Amendment 1: Proposed. The lead confirms |
+| Status | Accepted by the lead on 2026-12-06 ([STA-803 comment `b1f38e75`](https://linear.app/state-machine/issue/STA-803#comment-b1f38e75), accessed 2026-12-06). Amendment 1: accepted by the lead on 2026-12-14 ([ironcapitaleu/frontend#546](https://github.com/ironcapitaleu/frontend/pull/546), accessed 2026-12-14) |
 | Date | 2026-12-06 |
 | Deciders | The lead |
 | Ticket | [STA-803](https://linear.app/state-machine/issue/STA-803) (accessed 2026-12-06) |
