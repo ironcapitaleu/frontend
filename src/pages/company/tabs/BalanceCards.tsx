@@ -305,7 +305,7 @@ function Column({
 					className={cn(
 						"absolute inset-x-0 overflow-hidden rounded-[2px] border-b-2 border-card px-2 transition-[opacity,filter] duration-150 animate-in fade-in",
 						label === "small"
-							? "py-0.5 text-[10px] leading-[10px]"
+							? "pt-0.5 text-[10px] leading-[10px]"
 							: "py-1 text-xs",
 						partInk(part),
 						(part.parent !== null || part.children.length > 0) &&

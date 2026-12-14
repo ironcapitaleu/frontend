@@ -619,11 +619,14 @@ export interface ColumnBlock {
 	readonly top: number;
 	/** How tall the part is, from 0 to 1 of the column. */
 	readonly height: number;
-	/** What the part writes: its name and amount, its name alone, or nothing. */
+	/** What the part writes: see `BlockLabel`. */
 	readonly label: BlockLabel;
 }
 
-/** What a part of a column of card 2.3 has room to write: its name in a small type at least, or nothing. */
+/**
+ * What a part of a column of card 2.3 has room to write: its name and amount,
+ * its name, its name in a small type, or nothing.
+ */
 export type BlockLabel = "full" | "name" | "small" | "none";
 
 /** A part of card 2.3 has room for its name and amount from this share of the column. */
@@ -798,7 +801,7 @@ function columnBlocks(
 	let top = 0;
 	return groups.flatMap(({ rows }, index) => {
 		const room = heights[index] ?? 0;
-		const own = sumOf(rows.map(rowShare(scale)));
+		const own = exact[index] ?? 0;
 		const shares = rowHeights(
 			rows.map((row) => (own > 0 ? (rowShare(scale)(row) / own) * room : 0)),
 		);
@@ -824,14 +827,17 @@ interface PartGroup {
 
 /** Groups the drawn parts of a column by the part of the whole that holds them. */
 function groupsOf(parts: readonly StackPart[]): PartGroup[] {
-	return parts.reduce<PartGroup[]>((groups, part) => {
+	const groups: PartGroup[] = [];
+	for (const part of parts) {
 		const key = part.parent ?? part.key;
 		const last = groups.at(-1);
 		if (last?.key === key) {
-			return [...groups.slice(0, -1), { key, rows: [...last.rows, part] }];
+			groups[groups.length - 1] = { key, rows: [...last.rows, part] };
+		} else {
+			groups.push({ key, rows: [part] });
 		}
-		return [...groups, { key, rows: [part] }];
-	}, []);
+	}
+	return groups;
 }
 
 /**
