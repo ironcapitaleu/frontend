@@ -9,12 +9,13 @@ import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import {
 	FUNDING_LEVELS,
-	FUNDING_SIDES,
 	type FundingLevel,
 	type FundingSide,
 	type FundingView,
 	fundingRing,
 	fundingView,
+	openSide,
+	sidesAfterPress,
 	ringName,
 	shadeColor,
 } from "./fundingView";
@@ -70,10 +71,6 @@ export function FundingDonutCard({ file }: { file: CompanyFile }) {
 	const [picked, setPicked] = React.useState<number | null>(null);
 	const year = picked ?? latest;
 	const period = view.periods[year];
-	const open = (side: FundingSide) =>
-		setOpened((sides) =>
-			FUNDING_SIDES.filter((s) => s === side || sides.includes(s)),
-		);
 	return (
 		<ChartCard
 			number="5.4"
@@ -100,7 +97,7 @@ export function FundingDonutCard({ file }: { file: CompanyFile }) {
 							}))}
 							onPartClick={(index) => {
 								const side = view.series[index]?.side;
-								if (side) open(side);
+								if (side) setOpened((sides) => openSide(sides, side));
 							}}
 						/>
 					)}
@@ -130,10 +127,7 @@ function SidesSwitch({
 			multiple
 			value={value.length === 0 ? ["total"] : [...value]}
 			onValueChange={(next) => {
-				const closesAll = next.includes("total") && value.length > 0;
-				onChange(
-					closesAll ? [] : FUNDING_SIDES.filter((side) => next.includes(side)),
-				);
+				onChange(sidesAfterPress(value, next));
 			}}
 		>
 			{FUNDING_LEVELS.map(({ level, name }) => (

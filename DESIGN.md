@@ -1571,8 +1571,9 @@ one fiscal year back or ahead. On card 5.4 each side opens on its own, so
 the parts of the liabilities can stand next to the equity, and both sides
 can be open at once. "Total" closes both. The whole in the hole stays the
 liabilities and the equity. The liabilities keep `chart-1` and the equity
-`chart-2`. The parts of an open side step from the full color to a 40%
-tint, so each side still reads as one arc. Each share in the legend is of
+`chart-2`. The parts of an open side step from the full color to a tint
+of 45% color and 55% card, so each side still reads as one arc, and each
+part stays opaque. Each share in the legend is of
 the whole in the hole, a negative part included, so a part keeps its share
 when the other side opens.
 Card 5.6 shows a dimmed `—` when the free cash flow or the interest expense

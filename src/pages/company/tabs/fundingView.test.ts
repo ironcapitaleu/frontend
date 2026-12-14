@@ -7,9 +7,11 @@ import {
 	type FundingSide,
 	fundingRing,
 	fundingView,
+	openSide,
 	type RingPart,
 	ringName,
 	shadeColor,
+	sidesAfterPress,
 } from "./fundingView";
 
 /** The minimal company file with `lines` in its annual block, two fiscal years. */
@@ -272,7 +274,7 @@ describe("shadeColor", () => {
 
 	it("should give the full color to the first part when the side is open", () => {
 		const expectedResult =
-			"color-mix(in oklab, var(--chart-1) 100%, transparent)";
+			"color-mix(in oklab, var(--chart-1) 100%, var(--card))";
 
 		const result = shadeColor(ringPart("liabilities", 0, 5));
 
@@ -281,7 +283,7 @@ describe("shadeColor", () => {
 
 	it("should give the lightest tint to the last part when the side is open", () => {
 		const expectedResult =
-			"color-mix(in oklab, var(--chart-1) 40%, transparent)";
+			"color-mix(in oklab, var(--chart-1) 45%, var(--card))";
 
 		const result = shadeColor(ringPart("liabilities", 4, 5));
 
@@ -305,4 +307,59 @@ describe("ringName", () => {
 			expect(result).toBe(expectedResult);
 		},
 	);
+});
+
+describe("openSide", () => {
+	it("should keep the open side when another side opens", () => {
+		const expectedResult = ["liabilities", "equity"];
+
+		const result = openSide(["liabilities"], "equity");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should open a side once when the side is already open", () => {
+		const expectedResult = ["equity"];
+
+		const result = openSide(["equity"], "equity");
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("sidesAfterPress", () => {
+	it("should close both sides when Total is pressed while a side is open", () => {
+		const expectedResult: FundingSide[] = [];
+
+		const result = sidesAfterPress(
+			["liabilities", "equity"],
+			["liabilities", "equity", "total"],
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the other side when one of two open sides is pressed again", () => {
+		const expectedResult = ["equity"];
+
+		const result = sidesAfterPress(["liabilities", "equity"], ["equity"]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should open a side when it is pressed while no side is open", () => {
+		const expectedResult = ["liabilities"];
+
+		const result = sidesAfterPress([], ["total", "liabilities"]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep no side open when Total is pressed while no side is open", () => {
+		const expectedResult: FundingSide[] = [];
+
+		const result = sidesAfterPress([], []);
+
+		expect(result).toEqual(expectedResult);
+	});
 });

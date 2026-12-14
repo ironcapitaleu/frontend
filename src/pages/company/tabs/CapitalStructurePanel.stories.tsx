@@ -439,6 +439,29 @@ export const AppleRingBothSides: Story = {
 	},
 };
 
+/** Play test: Apple at 1280 px. The "Equity" entry of card 5.4 opens the equity and keeps the parts of the liabilities open. */
+export const AppleRingEntryKeepsOtherSide: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.4 Liabilities and Equity in One Year",
+		});
+		const level = within(within(card).getByRole("group", { name: "Level" }));
+		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
+		const ring = card.querySelector<HTMLElement>("[data-slot=parts-donut]");
+		if (!ring) throw new Error("Card 5.4 draws no ring");
+
+		const expectedResult = 8;
+
+		await userEvent.click(
+			within(ring).getByRole("button", { name: /^Equity/ }),
+		);
+		const result = ringNames(card).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: Apple at 1280 px. "Total" in the switch of card 5.4 closes both open sides. */
 export const AppleRingTotalClosesBoth: Story = {
 	globals: { ...desktop, theme: "light" },

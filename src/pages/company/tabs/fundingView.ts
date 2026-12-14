@@ -223,8 +223,33 @@ export function fundingRing(
 	};
 }
 
-/** The tint of the last part of an open side, against the card. The parts between step evenly. */
-const LIGHTEST_SHADE = 40;
+/** Returns `opened` with `side` open too, in the order of the ring. */
+export function openSide(
+	opened: readonly FundingSide[],
+	side: FundingSide,
+): FundingSide[] {
+	return FUNDING_SIDES.filter((s) => s === side || opened.includes(s));
+}
+
+/**
+ * Returns the open sides after a press in the switch of card 5.4, which
+ * holds `pressed` after the press. A press on "Total" while a side is open
+ * closes both.
+ */
+export function sidesAfterPress(
+	opened: readonly FundingSide[],
+	pressed: readonly string[],
+): FundingSide[] {
+	if (pressed.includes("total") && opened.length > 0) return [];
+	return FUNDING_SIDES.filter((side) => pressed.includes(side));
+}
+
+/**
+ * The share of the side's color, in percent, in the last part of an open
+ * side. The rest is the card, so the part stays opaque and a hover fade does
+ * not thin it twice. The parts between step evenly.
+ */
+const LIGHTEST_SHADE = 45;
 
 /**
  * The fill of a part of the ring. The liabilities take the first chart color
@@ -235,7 +260,7 @@ export function shadeColor({ side, shade, shades }: RingPart): string {
 	const color = seriesColor(FUNDING_SIDES.indexOf(side));
 	if (shades <= 1) return color;
 	const tint = 100 - ((100 - LIGHTEST_SHADE) * shade) / (shades - 1);
-	return `color-mix(in oklab, ${color} ${tint}%, transparent)`;
+	return `color-mix(in oklab, ${color} ${tint}%, var(--card))`;
 }
 
 /** Names the ring for a screen reader, such as `Parts of liabilities, and equity`. */
