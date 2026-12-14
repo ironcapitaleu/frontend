@@ -10,8 +10,10 @@ import {
 	ladderLead,
 	maturityLadderCard,
 	noLadderLine,
+	pinnedYear,
 	rateOnDebt,
 	switchYears,
+	yearCaption,
 } from "./capitalStructureCards";
 
 /** The minimal company file with `lines` in its annual block, two fiscal years. */
@@ -480,5 +482,45 @@ describe("switchYears", () => {
 		const result = switchYears(file).map(({ index }) => index);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("pinnedYear", () => {
+	it("should pin the end of the chosen fiscal year when the file holds it", () => {
+		const file = fileWithYears(3);
+		const expectedResult = ["2020-06-30"];
+
+		const result = pinnedYear(file, 1);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should pin nothing when the file lacks the chosen fiscal year", () => {
+		const file = fileWithYears(0);
+		const expectedResult: string[] = [];
+
+		const result = pinnedYear(file, -1);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("yearCaption", () => {
+	it("should name the fiscal year, its end and the currency when the file holds the year", () => {
+		const file = fileWithYears(3);
+		const expectedResult = `${file.financials.annual.periods[1]?.label} · 2020-06-30 · USD`;
+
+		const result = yearCaption(file, 1);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give null when the file lacks the year", () => {
+		const file = fileWithYears(3);
+		const expectedResult = null;
+
+		const result = yearCaption(file, 3);
+
+		expect(result).toBe(expectedResult);
 	});
 });

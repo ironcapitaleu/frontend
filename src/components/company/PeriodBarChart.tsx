@@ -455,6 +455,7 @@ export function PeriodBarChart({
 								key={end}
 								aria-hidden="true"
 								data-part="pinned"
+								data-end={end}
 								className="pointer-events-none absolute rounded-sm bg-stripe"
 								style={{
 									left: bands.firstSlot + index * bands.slotWidth,

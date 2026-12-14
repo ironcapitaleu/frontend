@@ -453,24 +453,63 @@ export const AppleLiabilityBarsOpenNothing: Story = {
 	},
 };
 
-/** Play test: Apple at 1280 px, in the dark theme. Two steps back on card 5.3 show FY2024. */
+/** Play test: Apple at 1280 px, in the dark theme. "FY2024" in the year switch moves the ring of card 5.3 and its caption to FY2024. */
 export const AppleRingYear: Story = {
 	globals: { ...desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
+		const years = within(
+			within(canvasElement).getByRole("group", { name: "Fiscal year" }),
+		);
 		const card = within(canvasElement).getByRole("region", {
 			name: "5.3 Liabilities and Equity in One Year",
 		});
 
-		const expectedResult = "$365.0B";
+		const expectedResult = {
+			caption: "FY2024 · 2024-09-28 · USD",
+			whole: "$365.0B",
+		};
 
-		const previous = within(card).getByRole("button", {
-			name: "Previous fiscal year",
+		await userEvent.click(years.getByRole("button", { name: "FY2024" }));
+		const result = {
+			caption: within(card).queryByText(/^FY2024 ·/)?.textContent,
+			whole: card.querySelector("[data-slot=parts-donut] p")?.textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px. "FY2023" in the year switch draws a band behind FY2023 in cards 5.2, 5.4 and 5.5, and in no other year. */
+export const AppleYearSwitchBands: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const years = within(
+			within(canvasElement).getByRole("group", { name: "Fiscal year" }),
+		);
+		const fy2023 = apple.financials.annual.periods.find(
+			({ label }) => label === "FY2023",
+		)?.endsOn;
+		const cards = [
+			"5.2 Liabilities and Equity",
+			"5.4 Cost of Debt",
+			"5.5 Interest Coverage",
+		].map((name) => within(canvasElement).getByRole("region", { name }));
+
+		const expectedResult = cards.map(() => [fy2023]);
+
+		await userEvent.click(years.getByRole("button", { name: "FY2023" }));
+		const result = await waitFor(() => {
+			const bands = cards.map((card) =>
+				[...card.querySelectorAll<HTMLElement>("[data-part=pinned]")].map(
+					(band) => band.dataset.end,
+				),
+			);
+			if (bands.some((band) => band.length === 0))
+				throw new Error("no band yet");
+			return bands;
 		});
-		await userEvent.click(previous);
-		await userEvent.click(previous);
-		const result = card.querySelector("[data-slot=parts-donut] p")?.textContent;
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

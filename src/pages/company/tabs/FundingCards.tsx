@@ -1,12 +1,11 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import * as React from "react";
 
-import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ChartCard } from "../../../components/company/ChartCard";
 import { PartsDonut } from "../../../components/company/PartsDonut";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { yearCaption } from "./capitalStructureCards";
 import {
 	FUNDING_LEVELS,
 	type FundingLevel,
@@ -15,17 +14,25 @@ import {
 	fundingRing,
 	fundingView,
 	openSide,
-	sidesAfterPress,
 	ringName,
 	shadeColor,
+	sidesAfterPress,
 } from "./fundingView";
 
 /**
  * Card 5.2: liabilities and equity at each fiscal year end, as bars. The
  * switch or a click on a bar of liabilities or equity opens its parts.
- * Liabilities stack, and the total and the equity draw side by side.
+ * Liabilities stack, and the total and the equity draw side by side. A band
+ * marks each period in `pinned`.
  */
-export function FundingBarsCard({ file }: { file: CompanyFile }) {
+export function FundingBarsCard({
+	file,
+	pinned,
+}: {
+	file: CompanyFile;
+	/** The end dates of the periods that draw a band, such as the chosen fiscal year. */
+	pinned: readonly string[];
+}) {
 	const [level, setLevel] = React.useState<FundingLevel>("total");
 	const view = React.useMemo(() => fundingView(file, level), [file, level]);
 	return (
@@ -41,6 +48,7 @@ export function FundingBarsCard({ file }: { file: CompanyFile }) {
 					<PeriodBarChart
 						periods={view.periods}
 						series={view.series}
+						pinned={pinned}
 						layout={view.stacks ? "stacked" : "grouped"}
 						label={levelName(level)}
 						onBarClick={
@@ -60,28 +68,31 @@ export function FundingBarsCard({ file }: { file: CompanyFile }) {
 
 /**
  * Card 5.3: the parts of liabilities and equity at one fiscal year end, as a
- * ring. The latest year shows first. The stepper picks another. The switch,
- * a slice or a legend entry opens the parts of a side, and both sides can be
- * open at once, so the parts of the liabilities stand next to the equity.
+ * ring, at the fiscal year at `year`. The switch, a slice or a legend entry
+ * opens the parts of a side, and both sides can be open at once, so the
+ * parts of the liabilities stand next to the equity.
  */
-export function FundingDonutCard({ file }: { file: CompanyFile }) {
+export function FundingDonutCard({
+	file,
+	year,
+}: {
+	file: CompanyFile;
+	/** The index into the annual periods of the fiscal year that the ring shows. */
+	year: number;
+}) {
 	const [opened, setOpened] = React.useState<readonly FundingSide[]>([]);
 	const view = React.useMemo(() => fundingRing(file, opened), [file, opened]);
-	const latest = view.periods.length - 1;
-	const [picked, setPicked] = React.useState<number | null>(null);
-	const year = picked ?? latest;
 	const period = view.periods[year];
 	return (
 		<ChartCard
 			number="5.3"
 			title="Liabilities and Equity in One Year"
-			caption={view.caption}
+			caption={yearCaption(file, year) ?? view.caption}
 			data={view}
 			className="min-w-0"
 			chart={
 				<div className="grid gap-4">
 					<SidesSwitch value={opened} onChange={setOpened} />
-					<YearStepper view={view} value={year} onChange={setPicked} />
 					{period && (
 						<PartsDonut
 							label={`${ringName(opened)} at the end of ${period.label}`}
@@ -164,49 +175,6 @@ function LevelSwitch({
 				</ToggleGroupItem>
 			))}
 		</ToggleGroup>
-	);
-}
-
-/** Steps card 5.3 through the fiscal years, one back or one ahead. */
-function YearStepper({
-	view,
-	value,
-	onChange,
-}: {
-	view: FundingView;
-	value: number;
-	onChange: (year: number) => void;
-}) {
-	const label = view.periods[value]?.label ?? "";
-	return (
-		<div className="flex items-center gap-2">
-			<Button
-				variant="outline"
-				size="icon"
-				className="btn-tactile"
-				aria-label="Previous fiscal year"
-				disabled={value <= 0}
-				onClick={() => onChange(value - 1)}
-			>
-				<ChevronLeft aria-hidden="true" />
-			</Button>
-			<output
-				aria-live="polite"
-				className="min-w-20 text-center font-monospace text-sm"
-			>
-				{label}
-			</output>
-			<Button
-				variant="outline"
-				size="icon"
-				className="btn-tactile"
-				aria-label="Next fiscal year"
-				disabled={value >= view.periods.length - 1}
-				onClick={() => onChange(value + 1)}
-			>
-				<ChevronRight aria-hidden="true" />
-			</Button>
-		</div>
 	);
 }
 

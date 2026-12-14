@@ -45,6 +45,35 @@ export function switchYears(
 		.slice(-SWITCH_YEARS);
 }
 
+/**
+ * Returns the end of the fiscal year at `year` as the one pinned period of
+ * the bar cards, or none when `file` lacks the year. Every annual card draws
+ * the periods of the file in its order, so one pin fits them all.
+ */
+export function pinnedYear(file: CompanyFile, year: number): readonly string[] {
+	const end = file.financials.annual.periods[year]?.endsOn;
+	return end === undefined ? [] : [end];
+}
+
+/**
+ * Names the fiscal year at `year`, its end and the currency, such as
+ * `FY2023 · 2023-09-30 · USD`, or `null` when `file` lacks the year.
+ */
+export function yearCaption(file: CompanyFile, year: number): string | null {
+	const period = file.financials.annual.periods[year];
+	return period === undefined
+		? null
+		: periodCaption(period, file.company.currency);
+}
+
+/** Writes the label, the end and the currency of one fiscal year. */
+function periodCaption(
+	{ label, endsOn }: { readonly label: string; readonly endsOn: string },
+	currency: string,
+): string {
+	return [label, endsOn, currency].join(" · ");
+}
+
 /** Returns the index of the latest fiscal year of `file`, or `-1` when it has none. */
 export function latestYear(file: CompanyFile): number {
 	return file.financials.annual.periods.length - 1;
@@ -138,7 +167,7 @@ export function maturityLadderCard(
 	const { currency } = file.company;
 	return {
 		...LADDER_HEADING,
-		caption: `${period.label} · ${period.endsOn} · ${currency}`,
+		caption: periodCaption(period, currency),
 		label: `Debt due by year, at the end of ${period.label}`,
 		data: {
 			periods: BUCKETS.map((bucket) =>
