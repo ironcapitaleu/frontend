@@ -10,6 +10,7 @@ import {
 	bandLook,
 	bandLines,
 	blockLabel,
+	flooredHeights,
 	changeInAYear,
 	childrenOf,
 	foldBack,
@@ -1478,19 +1479,98 @@ describe("openWholeParts", () => {
 });
 
 describe("balanceColumns with an open part", () => {
-	it("should keep the band in place when the current assets are open", () => {
+	it("should end the band at the drawn edge of the current rows when the current assets are open", () => {
 		const { owns, owes } = ownsAndOwes(readLatest);
 		const stacks =
 			owns.kind === "parts" && owes.kind === "parts" ? { owns, owes } : null;
 		if (stacks === null) throw new Error("Apple's wholes do not stack");
-		const expectedResult = balanceColumns(stacks.owns, stacks.owes).band;
+		const layout = balanceColumns(
+			stacks.owns,
+			stacks.owes,
+			new Set(["current"]),
+		);
+		const expectedResult = Math.max(
+			...layout.owns
+				.filter(({ part }) => part.parent === "current")
+				.map(({ top, height }) => top + height),
+		);
 
+		const result = layout.band?.bottom;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("flooredHeights", () => {
+	it("should raise a height to the share of a name when the height is below it", () => {
+		const expectedResult = 0.08;
+
+		const [result] = flooredHeights([0.02, 0.98]);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the length of the column when it raises a height", () => {
+		const expectedResult = 1;
+
+		const result = flooredHeights([0.02, 0.38, 0.6]).reduce(
+			(sum, height) => sum + height,
+			0,
+		);
+
+		expect(result).toBeCloseTo(expectedResult);
+	});
+
+	it("should take more room from the larger height when two heights give room", () => {
+		const expectedResult = true;
+
+		const [, middle, large] = flooredHeights([0.02, 0.38, 0.6]);
+		const result = 0.6 - (large ?? 0) > 0.38 - (middle ?? 0);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the heights when each fits a name", () => {
+		const expectedResult = [0.4, 0.6];
+
+		const result = flooredHeights([0.4, 0.6]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep a height of zero at zero when another height is raised", () => {
+		const expectedResult = 0;
+
+		const result = flooredHeights([0, 0.02, 0.98])[0];
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give each height an equal share when the column lacks room for every name", () => {
+		const expectedResult = true;
+
+		const result = flooredHeights([0.01, 0.02, 0.03]).every(
+			(height) => Math.abs(height - 0.02) < 1e-12,
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("balanceColumns with small parts", () => {
+	it("should write the name of every part when the current rows hold parts under 8% of the column", () => {
+		const expectedResult = false;
+
+		const { owns, owes } = ownsAndOwes(readLatest);
+		const stacks =
+			owns.kind === "parts" && owes.kind === "parts" ? { owns, owes } : null;
+		if (stacks === null) throw new Error("Apple's wholes do not stack");
 		const result = balanceColumns(
 			stacks.owns,
 			stacks.owes,
 			new Set(["current"]),
-		).band;
+		).owns.some(({ label }) => label === "none");
 
-		expect(result).toEqual(expectedResult);
+		expect(result).toBe(expectedResult);
 	});
 });

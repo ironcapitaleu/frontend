@@ -659,8 +659,8 @@ export interface WorkingCapitalBand {
 /**
  * Places the parts of both wholes of card 2.3 on the scale of the larger
  * whole, each part in `open` replaced by its children. The band spans from
- * the end of the smaller current part to the end of the larger one, open or
- * not.
+ * the drawn end of the smaller current part to the drawn end of the larger
+ * one, open or not.
  */
 export function balanceColumns(
 	owns: PartsStack,
@@ -668,21 +668,32 @@ export function balanceColumns(
 	open: ReadonlySet<string> = new Set(),
 ): BalanceColumnsLayout {
 	const scale = Math.max(owns.total, owes.total);
-	const currentAssets = owns.parts.find(({ key }) => key === "current");
-	const currentLiabilities = owes.parts.find(
-		({ key }) => key === "currentLiabilities",
-	);
+	const ownsBlocks = columnBlocks(openedParts(owns.parts, open), scale);
+	const owesBlocks = columnBlocks(openedParts(owes.parts, open), scale);
+	const currentAssetsEnd = familyEnd(ownsBlocks, "current");
+	const currentLiabilitiesEnd = familyEnd(owesBlocks, "currentLiabilities");
 	return {
-		owns: columnBlocks(openedParts(owns.parts, open), scale),
-		owes: columnBlocks(openedParts(owes.parts, open), scale),
+		owns: ownsBlocks,
+		owes: owesBlocks,
 		band:
-			currentAssets === undefined || currentLiabilities === undefined
+			currentAssetsEnd === null || currentLiabilitiesEnd === null
 				? null
 				: bandBetween(
-						Math.min(currentAssets.value, currentLiabilities.value) / scale,
-						Math.max(currentAssets.value, currentLiabilities.value) / scale,
+						Math.min(currentAssetsEnd, currentLiabilitiesEnd),
+						Math.max(currentAssetsEnd, currentLiabilitiesEnd),
 					),
 	};
+}
+
+/** Returns where the blocks of a part, or of its children, end in the column, or `null` when the column lacks the part. */
+function familyEnd(
+	blocks: readonly ColumnBlock[],
+	family: string,
+): Nullable<number> {
+	const ends = blocks
+		.filter(({ part }) => part.key === family || part.parent === family)
+		.map(({ top, height }) => top + height);
+	return ends.length === 0 ? null : Math.max(...ends);
 }
 
 /**
@@ -749,18 +760,52 @@ export function bandLabelPosition(
 	};
 }
 
-/** Stacks `parts` from the top of a column, each as tall as its amount over `scale`. */
+/**
+ * Stacks `parts` from the top of a column, each as tall as its amount over
+ * `scale`, with the floor of `flooredHeights`.
+ */
 function columnBlocks(
 	parts: readonly StackPart[],
 	scale: number,
 ): ColumnBlock[] {
+	const heights = flooredHeights(parts.map(({ value }) => value / scale));
 	let top = 0;
-	return parts.map((part) => {
-		const height = part.value / scale;
+	return parts.map((part, index) => {
+		const height = heights[index] ?? 0;
 		const block = { part, top, height, label: blockLabel(height) };
 		top += height;
 		return block;
 	});
+}
+
+/**
+ * Raises each height above zero to the share that fits a name, so no part
+ * draws blank. The room comes from the heights above that share, each in
+ * proportion to its excess, so the column keeps its length and its order of
+ * sizes. When the column lacks the room, each part above zero takes an
+ * equal share.
+ */
+export function flooredHeights(heights: readonly number[]): number[] {
+	const length = sumOf(heights);
+	const raised = heights.map((height) =>
+		height > 0 ? Math.max(height, NAME_LABEL_SHARE) : 0,
+	);
+	const added = sumOf(raised) - length;
+	if (added <= ROUNDING) return [...heights];
+	const excess = raised.map((height) => Math.max(height - NAME_LABEL_SHARE, 0));
+	const spare = sumOf(excess);
+	if (spare < added) {
+		const drawn = heights.filter((height) => height > 0).length;
+		return heights.map((height) => (height > 0 ? length / drawn : 0));
+	}
+	return raised.map(
+		(height, index) => height - ((excess[index] ?? 0) / spare) * added,
+	);
+}
+
+/** Returns the sum of `values`. */
+function sumOf(values: readonly number[]): number {
+	return values.reduce((sum, value) => sum + value, 0);
 }
 
 /** The hue of each part of card 2.3: the hue of its side, and `chart-5` for the other liabilities and equity. */

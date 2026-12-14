@@ -1396,19 +1396,22 @@ header.
   each part as tall as its amount. The assets take `chart-1`, the
   liabilities `chart-4`, equity `chart-2`, and the other liabilities and
   equity `chart-5` (see "Balance sheet sides keep one color" in §3). The
-  current parts take the full hue, and the others a
-  tint of it mixed into the card. A band between the columns, ruled above
-  and below in `foreground`, spans the current assets and the current
-  liabilities. Its label states the working capital (`CurrentAssets` minus
+  current parts take the full hue, and the others a tint of it mixed into
+  the card. A band between the columns, ruled above and below in
+  `foreground`, spans the current assets and the current liabilities. Its
+  label states the working capital (`CurrentAssets` minus
   `CurrentLiabilities`) and the current ratio with two decimals, such as
-  "1.23× current". A working capital below zero draws the same neutral
-  band and states its amount with its sign. A band shorter than 2% of the
-  column draws as one rule of 1 px. The label sits under the band. When the
-  band ends in the last fifth of the column, it sits above the band, and
-  when neither has room, it sits inside the band. A table under the
-  columns states the amount and the share of each part. A part of 15% of
-  the column or more writes its name and amount, a part of 8% or more its
-  name alone, and a shorter part nothing.
+  "1.23× current". A working capital below zero draws the same neutral band
+  and states its amount with its sign. A band shorter than 2% of the column
+  draws as one rule of 1 px. The label sits under the band. When the band
+  ends in the last fifth of the column, it sits above the band, and when
+  neither has room, it sits inside the band. A table under the columns
+  states the amount and the share of each part. Each part with an amount
+  draws at least 8% of the column, so it writes at least its name. The
+  larger parts give the room, each in proportion to its excess over 8%, so
+  the column keeps its length and its order of sizes. The band follows the
+  drawn edges of the current parts, and the table keeps the exact amounts.
+  A part of 15% of the column or more writes its amount as well.
 - **The pointer previews a part.** The pointer on a part or its table row
   fades every other part and fills the row of its line in card 2.1. The
   pointer between the columns, or off the columns and the table, clears it.
