@@ -797,6 +797,20 @@ describe("appliedRatio", () => {
 });
 
 describe("ratioChips", () => {
+	it("should put each sum of lines in parentheses when the chips name their formulas", () => {
+		const expectedResult = [
+			"Current assets ÷ Current liabilities",
+			"(Cash, short-term investments and receivables) ÷ Current liabilities",
+			"(Cash and short-term investments) ÷ Current liabilities",
+		];
+
+		const result = ratioChips(VALUES, null, new Set()).map(
+			({ formula }) => formula,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should lock the quick and the cash chip when the current assets are folded", () => {
 		const expectedResult = ["ready", "locked", "locked"];
 
