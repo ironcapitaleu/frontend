@@ -99,6 +99,7 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 	const liabilities = read("Liabilities");
 	const equity = read("Equity");
 	const currentLiabilities = read("CurrentLiabilities");
+	const nonCurrentLiabilities = read("NonCurrentLiabilities");
 	const whole =
 		read("LiabilitiesAndEquity") ??
 		(liabilities === null || equity === null ? null : liabilities + equity);
@@ -116,7 +117,7 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 						"nonCurrentLiabilities",
 						"Non-current liabilities",
 						liabilities === null
-							? (read("NonCurrentLiabilities") ?? 0)
+							? (nonCurrentLiabilities ?? 0)
 							: liabilities - currentLiabilities,
 						"NonCurrentLiabilities",
 					],
@@ -132,7 +133,11 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 		owns: withChildren(owns, read),
 		owes: withChildren(owes, read),
 		workingCapital: workingCapitalOf(currentAssets, currentLiabilities),
-		totalLiabilities: totalLiabilitiesOf(liabilities, currentLiabilities, read),
+		totalLiabilities: totalLiabilitiesOf(
+			liabilities,
+			currentLiabilities,
+			nonCurrentLiabilities,
+		),
 		heldLines: new Set(
 			COUNTED_RATIOS.flatMap((ratio) => RATIOS[ratio].numerator).filter(
 				(line) => read(line) !== null,
@@ -148,9 +153,8 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 function totalLiabilitiesOf(
 	liabilities: Nullable<number>,
 	currentLiabilities: Nullable<number>,
-	read: LineReader,
+	nonCurrent: Nullable<number>,
 ): Nullable<number> {
-	const nonCurrent = read("NonCurrentLiabilities");
 	if (liabilities !== null) return liabilities;
 	return currentLiabilities === null || nonCurrent === null
 		? null
@@ -668,9 +672,9 @@ const SMALL_LABEL_SHARE = 0.05;
 
 /** Returns what a part of `height` has room to write. */
 export function blockLabel(height: number): BlockLabel {
-	if (height >= FULL_LABEL_SHARE - ROUNDING) return "full";
-	if (height >= NAME_LABEL_SHARE - ROUNDING) return "name";
-	return height >= SMALL_LABEL_SHARE - ROUNDING ? "small" : "none";
+	if (height >= FULL_LABEL_SHARE - ROUNDING_MARGIN) return "full";
+	if (height >= NAME_LABEL_SHARE - ROUNDING_MARGIN) return "name";
+	return height >= SMALL_LABEL_SHARE - ROUNDING_MARGIN ? "small" : "none";
 }
 
 /** The two columns of card 2.3 on one scale, and the band between the current parts. */
@@ -744,13 +748,18 @@ const LABEL_SPAN = 0.2;
 const THIN_BAND = 0.02;
 
 /** Absorbs the rounding of a share, so a gap of exactly 2% counts as 2%. */
-const ROUNDING = 1e-9;
+const ROUNDING_MARGIN = 1e-9;
 
 /** Returns the band from `top` to `bottom`, with its label where it has room: under, above, or inside. */
 function bandBetween(top: number, bottom: number): WorkingCapitalBand {
 	const label =
 		bottom + LABEL_SPAN <= 1 ? "below" : top >= LABEL_SPAN ? "above" : "inside";
-	return { top, bottom, label, thin: bottom - top < THIN_BAND - ROUNDING };
+	return {
+		top,
+		bottom,
+		label,
+		thin: bottom - top < THIN_BAND - ROUNDING_MARGIN,
+	};
 }
 
 /** The look of the band: two rules with stripes between, or one rule. */
@@ -904,12 +913,12 @@ export function flooredHeights(
 		height > 0 ? Math.max(height, floors[index] ?? 0) : 0,
 	);
 	const added = sumOf(raised) - sumOf(heights);
-	if (added <= ROUNDING) return [...heights];
+	if (added <= ROUNDING_MARGIN) return [...heights];
 	const excess = raised.map((height, index) =>
 		Math.max(height - (floors[index] ?? 0), 0),
 	);
 	const spare = sumOf(excess);
-	if (spare + ROUNDING < added) return null;
+	if (spare + ROUNDING_MARGIN < added) return null;
 	return raised.map(
 		(height, index) => height - ((excess[index] ?? 0) / spare) * added,
 	);

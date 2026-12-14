@@ -2522,13 +2522,7 @@ export const BalanceColumnsLightANonCurrentPart: Story = {
 	globals: { ...WIDTHS.desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
 		const card = await openOwnsAndOwes(canvasElement);
-		const block = (key: string) => {
-			const found = card.querySelector<HTMLElement>(
-				`[data-part="block"][data-key="${key}"]`,
-			);
-			if (found === null) throw new Error(`No block of ${key}`);
-			return found;
-		};
+		const block = (key: string) => blockOf(card, key);
 		await userEvent.hover(block("nonCurrentLiabilities"));
 
 		const expectedResult = { faded: true, lit: false };
@@ -2626,13 +2620,18 @@ function blockKeys(card: HTMLElement): string[] {
 	);
 }
 
-/** Clicks the block of card 2.3 whose key is `key`. */
-async function clickBlock(card: HTMLElement, key: string) {
+/** Returns the block of `key` on card 2.3, or throws when it is missing. */
+function blockOf(card: HTMLElement, key: string): HTMLElement {
 	const block = card.querySelector<HTMLElement>(
 		`[data-part="block"][data-key="${key}"]`,
 	);
 	if (block === null) throw new Error(`No block of ${key}`);
-	await userEvent.click(block);
+	return block;
+}
+
+/** Clicks the block of card 2.3 whose key is `key`. */
+async function clickBlock(card: HTMLElement, key: string) {
+	await userEvent.click(blockOf(card, key));
 }
 
 /**
@@ -2696,11 +2695,7 @@ export const BalanceColumnsLightAChild: Story = {
 	play: async ({ canvasElement }) => {
 		const card = await openOwnsAndOwes(canvasElement);
 		await clickBlock(card, "current");
-		const cash = card.querySelector<HTMLElement>(
-			'[data-part="block"][data-key="CashAndEquivalents"]',
-		);
-		if (cash === null) throw new Error("No block of cash");
-		await userEvent.hover(cash);
+		await userEvent.hover(blockOf(card, "CashAndEquivalents"));
 		const row = within(
 			within(canvasElement).getByRole("region", { name: "2.1 Balance Sheet" }),
 		)
@@ -3050,13 +3045,8 @@ export const BalanceColumnsCurrentRatioGray: Story = {
 		await Promise.all(
 			card.getAnimations({ subtree: true }).map(({ finished }) => finished),
 		);
-		const gray = (key: string) => {
-			const block = card.querySelector<HTMLElement>(
-				`[data-part="block"][data-key="${key}"]`,
-			);
-			if (block === null) throw new Error(`No block of ${key}`);
-			return getComputedStyle(block).filter.includes("grayscale(1)");
-		};
+		const gray = (key: string) =>
+			getComputedStyle(blockOf(card, key)).filter.includes("grayscale(1)");
 
 		const expectedResult = { equity: true, current: false };
 

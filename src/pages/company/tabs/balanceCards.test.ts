@@ -1561,8 +1561,24 @@ describe("balanceColumns with an open part", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should keep the band in place when the current liabilities are open", () => {
+		const { owns, owes } = appleStacks();
+		const expectedResult = balanceColumns(owns, owes).band;
+
+		const result = balanceColumns(
+			owns,
+			owes,
+			new Set(["currentLiabilities"]),
+		).band;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should keep the band on the working capital when the open current assets hold small rows", () => {
-		const expectedResult = { top: 0.2, bottom: 0.25 };
+		const expectedResult = {
+			top: expect.closeTo(0.2, 9),
+			bottom: expect.closeTo(0.25, 9),
+		};
 
 		const [owns, owes] = wholesOf({
 			Assets: 100,
