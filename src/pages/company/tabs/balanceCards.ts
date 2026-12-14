@@ -607,7 +607,7 @@ export function bandLines(
 /** The name of the working capital chip and of the band label it sets. */
 const WORKING_CAPITAL_NAME = "Working capital";
 
-/** The working capital chip of card 2.3, the first chip, on while no ratio is on. */
+/** The working capital chip of card 2.3, the first chip, on while no ratio applies. */
 export interface WorkingCapitalChip {
 	readonly name: string;
 	/** The working capital, written by the format of the card. */

@@ -2571,9 +2571,12 @@ export const BalanceColumnsWorkingCapitalAfterFold: Story = {
 		);
 		await clickBlock(card, "current");
 
-		const expectedResult = { quick: "false", capital: "true" };
+		const expectedResult = { open: true, quick: "false", capital: "true" };
 
 		const result = {
+			open:
+				chips.queryByRole("button", { name: "Fold Current assets back" }) !==
+				null,
 			quick: chips
 				.getByRole("button", { name: /^Quick ratio/ })
 				.getAttribute("aria-pressed"),
