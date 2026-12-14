@@ -719,9 +719,9 @@ sheet speaks about one company as a whole. The reference mockup is the
 
 ### Data
 
-The screener reads `screener.json` of the gold files, schema version 2
+The screener reads `screener.json` of the gold files, schema versions 2 and 3
 ([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `arkad`, accessed 2026-12-05). The file holds one entry per company: the latest fundamentals and
+in `arkad`, accessed 2026-12-14). The file holds one entry per company: the latest fundamentals and
 the metrics over the trailing twelve months (TTM). It holds no prices. The
 company preview also reads `companies/{cik}.json` of the selected row, and only
 when the preview opens.
@@ -743,11 +743,40 @@ page has four states:
 - **Loading.** The table keeps its headers over the `BrandLoader`. On a phone,
   the `BrandLoader` stands in for the result cards.
 - **Failed.** The file did not load, or it holds a `schema_version` other than
-  2. One line of `muted-foreground` text and a "Try again" button replace the
+  2 or 3. One line of `muted-foreground` text and a "Try again" button replace the
   results. The page shows no table.
-- **Empty.** The file lists no company. One line of `muted-foreground` text
-  says so, and the page shows no table.
-- **Loaded.** The results show the rows of the file.
+- **Empty.** No row is left to show: the file lists no company, or the switch
+  is off and no company is active. One line of `muted-foreground` text says
+  so, and the page shows no table. The switch stays in reach.
+- **Loaded.** The results show the rows that "Companies the Screener Shows"
+  selects: the active rows, or every row with the switch on.
+
+### Companies the Screener Shows
+
+The gold files cover every company with a 10-K or 10-Q since 2009, including
+those that stopped filing years ago. A company is **active** if its latest
+10-K, 10-Q, 10-KT, or 10-QT, or an amendment of one, has a filing date on or after `as_of`
+minus 15 months. The rule and the counts live in `arkad`
+([ADR 0110](https://github.com/ironcapitaleu/arkad/blob/main/docs/adr/0110-gold-files-cover-every-10-k-and-10-q-filer.md),
+"Amendment 1", accessed 2026-12-14). Gold applies the rule and writes
+`active`. The page reads `active` and never applies the rule itself.
+
+- **The screener shows the active companies by default.** The results, the
+  count, the strip of medians, and the histograms of the filter rail cover
+  only the rows where `active` is `true`.
+- **A switch adds the other companies.** The switch "Include companies that
+  stopped filing" sits at the top of the filter rail and is off by default.
+- **A row that is not active names its latest filing.** It shows "Last filed"
+  and `latest_filed` under the name, in place of the latest quarter. A phone
+  card shows the same line under the name.
+- **The search box of the home page and the company page keep every
+  company.** The rule applies to the screener only.
+
+`screener.json` schema version 3 holds the columns `active` and
+`latest_filed`
+([STA-842](https://linear.app/state-machine/issue/STA-842), accessed
+2026-12-14). A version-2 file has no `active`, and the page counts every row
+of it as active. Gold and the page then ship version 3 in either order.
 
 ### Layout
 
@@ -773,12 +802,13 @@ The page has these regions, from top to bottom:
 
 The table groups its columns. A group shows as a small-caps label above the
 column headers, with a hairline on its left. The company column leads every
-row: the name, then the ticker and the latest quarter end in mono.
+row: the name, then the ticker and the latest quarter end, or for a row that
+is not active its latest filing, in mono.
 
 | Group | Column | Field of `screener.json` | Shown |
 | ----- | ------ | ------------------------ | ----- |
 | Company | Name, ticker | `name`, `ticker` | Always |
-| Company | Latest quarter | `latest_quarter_end` | Always, under the name |
+| Company | Latest quarter | `latest_quarter_end` | Always, under the name. A row that is not active shows `latest_filed` instead |
 | Size and growth | Revenue | `revenue_ttm` | Default |
 | Size and growth | Growth | `revenue_growth_ttm` | Default |
 | Size and growth | Net income | `net_income_ttm` | Picker |
@@ -815,8 +845,8 @@ margin, and free cash flow.
 ### Filters
 
 The filter rail holds one section per column group, in the order of the
-table. Each numeric filter is a `DistributionSlider` over the values of all
-companies. A filter excludes a company whose value is missing. Revenue and net
+table. Each numeric filter is a `DistributionSlider` over the values of the
+companies the screener shows. A filter excludes a company whose value is missing. Revenue and net
 debt span a wide range, so their sliders use a signed log scale, with a linear
 band around zero: the thumb and the bars share one axis, and each bar covers
 an equal span of values on it. STA-730 adds this mode to `DistributionSlider`.
