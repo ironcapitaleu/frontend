@@ -13,7 +13,7 @@ import {
 	FADED_PART_OPACITY,
 } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
-import { toFixedWithMinus } from "../screener/format";
+import { formatPercent } from "../screener/format";
 
 /** How far the read slice moves out of the ring, in pixels. */
 const POP_OUT = 6;
@@ -89,7 +89,7 @@ export function PartsDonut({
 		if (whole !== undefined) {
 			return whole === null || whole === 0
 				? null
-				: `${toFixedWithMinus((value / whole) * 100, 1)}%`;
+				: formatPercent((value / whole) * 100);
 		}
 		return value <= 0 || ring === 0
 			? null
@@ -272,7 +272,9 @@ function LegendEntry({
 					background: drawn ? part.color : "transparent",
 				}}
 			/>
-			<span className="flex-1 text-left">{part.name}</span>
+			<span className="flex-1 text-left" data-part="name">
+				{part.name}
+			</span>
 			<span
 				className={cn(
 					"font-monospace",
@@ -281,7 +283,10 @@ function LegendEntry({
 			>
 				{part.value === null ? "—" : format(part.value)}
 			</span>
-			<span className="w-12 text-right font-monospace text-muted-foreground">
+			<span
+				className="w-12 text-right font-monospace text-muted-foreground"
+				data-part="share"
+			>
 				{share ?? ""}
 			</span>
 			{onClick && (

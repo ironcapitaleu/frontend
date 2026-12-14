@@ -331,7 +331,8 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **The parts of one whole at one date can also be a ring,** beside the bars
   of the same parts over time, such as Capital structure card 5.4. The whole
   stands in the hole, and a legend lists each part, its value and its share
-  of that whole, or of the ring when the whole is not known. A part at or below zero draws no slice, and its swatch in the
+  of that whole. A ring with no whole given takes the shares of the ring, and a
+  whole that is missing for the date gives no shares. A part at or below zero draws no slice, and its swatch in the
   legend is hollow. The pointer on a slice or a legend row reads that part:
   its slice moves 6 px out of the ring, the others fade to 40%, and the hole
   names the part, its value and its share. On a touch screen the first tap

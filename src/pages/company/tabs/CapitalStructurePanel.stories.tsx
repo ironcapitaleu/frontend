@@ -396,7 +396,7 @@ export const AppleRingEquityOnPhone: Story = {
 		await userEvent.click(
 			within(ring).getByRole("button", { name: /^Equity/ }),
 		);
-		const result = [...ring.querySelectorAll("li span.flex-1")].map(
+		const result = [...ring.querySelectorAll("li [data-part=name]")].map(
 			(name) => name.textContent,
 		);
 
@@ -407,7 +407,7 @@ export const AppleRingEquityOnPhone: Story = {
 /** The names in the legend of the ring of card 5.4. */
 function ringNames(card: HTMLElement): (string | null)[] {
 	return [
-		...card.querySelectorAll("[data-slot=parts-donut] li span.flex-1"),
+		...card.querySelectorAll("[data-slot=parts-donut] li [data-part=name]"),
 	].map((name) => name.textContent);
 }
 
@@ -461,6 +461,33 @@ export const AppleRingEntryKeepsOtherSide: Story = {
 		await expect(result).toBe(expectedResult);
 	},
 };
+
+/** Play test: Apple at 1280 px. The share of "Accounts payable" in card 5.4 stays the same when the equity opens too. */
+export const AppleRingShareStays: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.4 Liabilities and Equity in One Year",
+		});
+		const level = within(within(card).getByRole("group", { name: "Level" }));
+		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
+
+		const expectedResult = ringShare(card, "Accounts payable");
+
+		await userEvent.click(level.getByRole("button", { name: "Equity" }));
+		const result = ringShare(card, "Accounts payable");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The share in the legend of the ring of card 5.4 beside the part of the given name. */
+function ringShare(card: HTMLElement, name: string): string | null | undefined {
+	const row = [...card.querySelectorAll("[data-slot=parts-donut] li")].find(
+		(entry) => entry.querySelector("[data-part=name]")?.textContent === name,
+	);
+	return row?.querySelector("[data-part=share]")?.textContent;
+}
 
 /** Play test: Apple at 1280 px. "Total" in the switch of card 5.4 closes both open sides. */
 export const AppleRingTotalClosesBoth: Story = {

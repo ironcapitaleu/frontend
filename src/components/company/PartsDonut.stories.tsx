@@ -422,9 +422,9 @@ export const SharesOfTheWhole: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = ["93.5%", "12.2%", "−5.7%"];
 
-		const result = [...canvasElement.querySelectorAll("li .w-12")].map(
-			(share) => share.textContent,
-		);
+		const result = [
+			...canvasElement.querySelectorAll("li [data-part=share]"),
+		].map((share) => share.textContent);
 
 		await expect(result).toEqual(expectedResult);
 	},
