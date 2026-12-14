@@ -57,6 +57,11 @@ export interface OwnsAndOwes {
 	readonly workingCapital: Nullable<WorkingCapital>;
 	/** The lines of the current assets that the quick and the cash ratio count, as the file holds them. */
 	readonly heldLines: ReadonlySet<string>;
+	/**
+	 * The total liabilities: the line of the file, or its current and
+	 * non-current lines added, or `null` when the file holds neither.
+	 */
+	readonly totalLiabilities: Nullable<number>;
 }
 
 /** The gap between the current assets and the current liabilities of card 2.3. */
@@ -127,12 +132,29 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 		owns: withChildren(owns, read),
 		owes: withChildren(owes, read),
 		workingCapital: workingCapitalOf(currentAssets, currentLiabilities),
+		totalLiabilities: totalLiabilitiesOf(liabilities, currentLiabilities, read),
 		heldLines: new Set(
 			COUNTED_RATIOS.flatMap((ratio) => RATIOS[ratio].numerator).filter(
 				(line) => read(line) !== null,
 			),
 		),
 	};
+}
+
+/**
+ * Returns the total liabilities of the file: its line, or the current and
+ * the non-current liabilities added, or `null` when the file holds neither.
+ */
+function totalLiabilitiesOf(
+	liabilities: Nullable<number>,
+	currentLiabilities: Nullable<number>,
+	read: LineReader,
+): Nullable<number> {
+	const nonCurrent = read("NonCurrentLiabilities");
+	if (liabilities !== null) return liabilities;
+	return currentLiabilities === null || nonCurrent === null
+		? null
+		: currentLiabilities + nonCurrent;
 }
 
 /** The row of the balance sheet tree that each part of card 2.3 opens into. */
@@ -267,7 +289,7 @@ export function workingCapitalOf(
 }
 
 /** A ratio that card 2.3 shows between its columns. */
-export type BalanceRatio = "current" | "quick" | "cash";
+export type BalanceRatio = "current" | "quick" | "cash" | "liabilitiesToEquity";
 
 /**
  * What a part of card 2.3 is in a ratio: above the line, below it, a row of
@@ -322,6 +344,15 @@ const RATIOS: Readonly<Record<BalanceRatio, RatioTerms>> = {
 		formula: "Cash and short-term investments ÷ Current liabilities",
 		explains:
 			"The cash ratio counts the cash and the short-term investments alone, and states how many times they cover what the company owes within the year.",
+	},
+	liabilitiesToEquity: {
+		numerator: ["currentLiabilities", "nonCurrentLiabilities", "liabilities"],
+		denominator: "equity",
+		opens: null,
+		name: "Liabilities to equity",
+		formula: "Total liabilities ÷ Shareholders’ equity",
+		explains:
+			"Liabilities to equity sets what the company owes against the equity of its shareholders. A higher figure means more of the company stands on what it owes.",
 	},
 };
 
@@ -393,22 +424,37 @@ export interface RatioValue {
 
 /**
  * Returns the ratios that card 2.3 states for the period, in the order of
- * their chips. Returns `[]` when the card draws no columns or the file has
- * no current ratio. The quick and the cash ratio add the rows of the current
- * assets that they count. A period whose file lacks one of those lines
- * states neither ratio that counts it, since the line then hides in the
- * other current assets. A period whose current assets open into no rows
- * states neither ratio.
+ * their chips, or `[]` when the card draws no columns.
  */
 export function ratioValues({
 	owns,
 	owes,
 	workingCapital,
 	heldLines,
+	totalLiabilities,
 }: OwnsAndOwes): RatioValue[] {
+	if (owns.kind !== "parts" || owes.kind !== "parts") return [];
+	return [
+		...liquidRatios(owns.parts, owes.parts, workingCapital, heldLines),
+		...leverageRatios(owes.parts, totalLiabilities),
+	];
+}
+
+/**
+ * Returns the current, the quick, and the cash ratio, or `[]` when the file
+ * has no current ratio. The quick and the cash ratio add the rows of the
+ * current assets that they count. A period whose file lacks one of those
+ * lines states neither ratio that counts it, since the line then hides in
+ * the other current assets. A period whose current assets open into no rows
+ * states neither ratio.
+ */
+function liquidRatios(
+	assets: readonly StackPart[],
+	liabilities: readonly StackPart[],
+	workingCapital: Nullable<WorkingCapital>,
+	heldLines: ReadonlySet<string>,
+): RatioValue[] {
 	const current = workingCapital?.ratio ?? null;
-	const assets = owns.kind === "parts" ? owns.parts : [];
-	const liabilities = owes.kind === "parts" ? owes.parts : [];
 	const currentAssets = assets.find(({ key }) => key === "current");
 	const currentLiabilities = liabilities.find(
 		({ key }) => key === "currentLiabilities",
@@ -426,6 +472,22 @@ export function ratioValues({
 			: [];
 	});
 	return [{ ratio: "current", value: current }, ...counted];
+}
+
+/**
+ * Returns liabilities to equity, the total liabilities over the equity, or
+ * `[]` when the file holds no total liabilities or the equity is not above
+ * zero.
+ */
+function leverageRatios(
+	owes: readonly StackPart[],
+	totalLiabilities: Nullable<number>,
+): RatioValue[] {
+	const { denominator } = RATIOS.liabilitiesToEquity;
+	const equity = owes.find(({ key }) => key === denominator)?.value ?? 0;
+	return totalLiabilities !== null && equity > 0
+		? [{ ratio: "liabilitiesToEquity", value: totalLiabilities / equity }]
+		: [];
 }
 
 /**

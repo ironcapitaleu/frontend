@@ -2985,6 +2985,44 @@ export const BalanceColumnsQuickRatioFoldBack: Story = {
 	},
 };
 
+/**
+ * Play test: Apple's balance sheet at 1280 px. The "Liabilities to equity" chip of
+ * card 2.3 keeps the liabilities and the equity in full color, fades the
+ * assets, and names the ratio between the columns.
+ */
+export const BalanceColumnsLiabilitiesToEquity: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Liabilities to equity/ }),
+		);
+		const label = card.querySelector('[data-part="working-capital-label"]');
+
+		const expectedResult = {
+			kept: ["currentLiabilities", "nonCurrentLiabilities", "equity"],
+			label: true,
+		};
+
+		const result = {
+			kept: keptKeys(card),
+			label: label?.textContent?.startsWith("Liabilities to equity") ?? false,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet on a 390 px phone in the dark theme. The
+ * "Liabilities to equity" chip keeps the liabilities and the equity in full color
+ * and fades the assets.
+ */
+export const BalanceColumnsLiabilitiesToEquityOnPhoneDark: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: BalanceColumnsLiabilitiesToEquity.play,
+};
+
 /** Apple's file with current liabilities at 99.5% of the current assets. */
 const appleWithEvenCurrentParts: CompanyFile = {
 	...apple,
