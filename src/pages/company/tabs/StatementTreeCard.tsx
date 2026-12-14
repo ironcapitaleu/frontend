@@ -180,7 +180,7 @@ export function StatementTreeCard({
 			</CardHeader>
 			{/* The table sits in the container of the Table primitive, so the grid places that container. */}
 			<CardContent className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_auto] [&>[data-slot=table-container]]:min-w-0 max-md:[&>[data-slot=table-container]]:order-2 md:[&>[data-slot=table-container]]:col-span-2">
-				<div className="flex flex-col gap-3 max-md:order-1 md:col-start-1 md:row-start-1 md:flex-row md:flex-wrap md:items-center md:gap-x-5">
+				<div className="flex flex-col gap-4 max-md:order-1 md:col-start-1 md:row-start-1 md:flex-row md:flex-wrap md:items-center md:gap-x-5">
 					<ToolbarRow label="Periods">{periodSwitch}</ToolbarRow>
 					{nodes.length > 0 && (
 						<ToolbarRow label="Span">
@@ -294,16 +294,20 @@ function scrollToNewest(container: HTMLElement): number {
 /**
  * The classes of an action button of the toolbar. From 768 px it is an
  * outline button beside the switches. On a phone it is a quiet underlined
- * link under the table, with a 44 px tap target.
+ * link under the table, in the text size of the hint below it, with a 44 px
+ * tap target.
  */
 export const TOOLBAR_ACTION =
-	"btn-tactile max-md:h-11 max-md:border-transparent max-md:bg-transparent max-md:px-0 max-md:underline max-md:underline-offset-4";
+	"btn-tactile max-md:h-11 max-md:border-transparent max-md:bg-transparent max-md:px-0 max-md:text-sm max-md:underline max-md:underline-offset-4";
 
 /**
  * One switch of the toolbar. On a phone it is a row of its own: a label at
  * the left and the switch across the rest, its items sharing the width, so
- * that three chips or four fill the same row. From 768 px the label hides,
- * since the switches sit on one line and their items name themselves.
+ * that three chips or four fill the same row. The items keep their height
+ * from 768 px and take the text size of the line names. A clear layer
+ * centred on each item makes its tap target 44 px tall. From 768 px the
+ * label hides, since the switches sit on one line and their items name
+ * themselves.
  */
 function ToolbarRow({
 	label,
@@ -317,7 +321,7 @@ function ToolbarRow({
 	return (
 		<div
 			className={cn(
-				"flex items-center gap-3 max-md:[&_[data-slot=toggle-group-item]]:h-11 max-md:[&_[data-slot=toggle-group-item]]:flex-1 max-md:[&_[data-slot=toggle-group]]:flex-1",
+				"flex items-center gap-3 max-md:[&_[data-slot=toggle-group-item]]:relative max-md:[&_[data-slot=toggle-group-item]]:flex-1 max-md:[&_[data-slot=toggle-group-item]]:text-sm max-md:[&_[data-slot=toggle-group-item]]:after:absolute max-md:[&_[data-slot=toggle-group-item]]:after:inset-x-0 max-md:[&_[data-slot=toggle-group-item]]:after:top-1/2 max-md:[&_[data-slot=toggle-group-item]]:after:h-11 max-md:[&_[data-slot=toggle-group-item]]:after:-translate-y-1/2 max-md:[&_[data-slot=toggle-group]]:flex-1",
 				className,
 			)}
 		>

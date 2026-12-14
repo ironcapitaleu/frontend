@@ -735,6 +735,41 @@ export const ToolbarRowsOnPhone: Story = {
 };
 
 /**
+ * Play test: Apple's income statement at 390 px. The switch items keep the
+ * height they have on a desktop and the text size of the line names, and
+ * a clear layer makes each tap target at least 44 px tall.
+ */
+export const ToolbarInScaleOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const region = incomeShowsSwitch(canvasElement).closest(
+			'[role="region"]',
+		) as HTMLElement;
+		const items = [
+			...region.querySelectorAll<HTMLElement>("[data-slot=toggle-group-item]"),
+		];
+		const lineName = getComputedStyle(
+			incomeTable(canvasElement).getByText("Total revenue"),
+		).fontSize;
+
+		const expectedResult = { compact: true, inScale: true, tappable: true };
+
+		const result = {
+			compact: items.every((item) => item.getBoundingClientRect().height < 40),
+			inScale: items.every(
+				(item) => getComputedStyle(item).fontSize === lineName,
+			),
+			tappable: items.every(
+				(item) =>
+					Number.parseFloat(getComputedStyle(item, "::after").height) >= 44,
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's income statement at 390 px. "Expand all" and "Download
  * all periods (CSV)" sit on one line under the table.
  */

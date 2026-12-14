@@ -1177,11 +1177,14 @@ The toolbar of the card holds the Annual / Quarterly switch, the span chips
 "Expand all", and "Download all periods (CSV)". From 768 px it is one line:
 the switches at the left and the two actions at the right, as outline
 buttons. The switches carry no label there, since their items name
-themselves. On a phone each switch fills a row of its own, under a small
+themselves. On a phone each switch fills a row of its own, beside a small
 label: "Periods", "Span", and "Show" for the "Figures | Trends" switch. The
 items of a row share its width, so three chips fill the same row as four,
-and a change of view moves no control. Every item is 44 px tall. The two
-actions sit on one line under the table, as underlined links. Each chip reads its label and
+and a change of view moves no control. The items keep the height they have
+from 768 px and take the text size of the line names, so the switches stay in
+scale with the title and the table. A clear layer centred on each item makes its tap
+target 44 px tall. The two actions sit on one line under the table, as
+underlined links in the text size of the hint. Each chip reads its label and
 its full name to a screen reader, such as "3Y, 12 quarters". A desktop opens with 5Y or 2Y, and
 a phone with the shortest span. The columns run from the oldest period on the left to the
 newest on the right, like the charts, and the table opens scrolled to the newest period. In the
