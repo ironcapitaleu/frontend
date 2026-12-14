@@ -79,8 +79,9 @@ export function PartsDonut({
 			? null
 			: `${((value / whole) * 100).toFixed(1)}%`;
 	// A tap fires `mouseenter` and `focus` before `click`, so the hover state
-	// cannot tell a first tap from a second. The pointer type comes from
-	// `pointerdown`, which fires before them, and the tapped part is kept apart.
+	// cannot tell a first tap from a second. `pointerdown` fires before them and
+	// records the pointer type. `tapped` holds the key of the part that the last
+	// tap read.
 	const pointer = React.useRef("mouse");
 	const tapped = React.useRef<string | null>(null);
 	// New parts, as after a drill-down, replace the slices under the pointer
@@ -92,6 +93,14 @@ export function PartsDonut({
 		setHovered(null);
 	}
 	const read = hovered === null ? null : (parts[hovered] ?? null);
+	// A touch pointer reads only through `open`. A hover that changes the hole
+	// on a tap can make Safari drop the `click`.
+	const hover = (index: number) => {
+		if (pointer.current !== "touch") setHovered(index);
+	};
+	const recordPointer = (event: React.PointerEvent) => {
+		pointer.current = event.pointerType;
+	};
 	const leave = () => {
 		tapped.current = null;
 		setHovered(null);
@@ -111,10 +120,15 @@ export function PartsDonut({
 		<div
 			data-slot="parts-donut"
 			className={cn("flex flex-wrap items-center gap-6", className)}
-			onPointerDownCapture={(event) => {
-				pointer.current = event.pointerType;
-			}}
 			{...props}
+			onPointerDownCapture={(event) => {
+				recordPointer(event);
+				props.onPointerDownCapture?.(event);
+			}}
+			onPointerOverCapture={(event) => {
+				recordPointer(event);
+				props.onPointerOverCapture?.(event);
+			}}
 		>
 			<div className="relative size-56 shrink-0">
 				<ChartContainer config={{}} className="aspect-square size-full">
@@ -153,7 +167,7 @@ export function PartsDonut({
 										FADE_TRANSITION,
 										slice.opens && onPartClick && "cursor-pointer",
 									)}
-									onMouseEnter={() => setHovered(slice.index)}
+									onMouseEnter={() => hover(slice.index)}
 									onClick={(event: React.MouseEvent) =>
 										open(slice.index, event)
 									}
@@ -194,7 +208,8 @@ export function PartsDonut({
 									? (event) => open(index, event)
 									: undefined
 							}
-							onHover={(on) => (on ? setHovered(index) : leave())}
+							onHover={(on) => (on ? hover(index) : leave())}
+							onFocus={() => setHovered(index)}
 						/>
 					</li>
 				))}
@@ -211,6 +226,7 @@ function LegendEntry({
 	faded,
 	onClick,
 	onHover,
+	onFocus,
 }: {
 	part: DonutPart;
 	format: (value: number) => string;
@@ -218,6 +234,8 @@ function LegendEntry({
 	faded: boolean;
 	onClick: ((event: React.MouseEvent) => void) | undefined;
 	onHover: (on: boolean) => void;
+	/** Called when the button takes focus. Focus reads the part whatever the pointer. */
+	onFocus: () => void;
 }) {
 	const drawn = part.value !== null && part.value > 0;
 	const content = (
@@ -275,7 +293,7 @@ function LegendEntry({
 			onClick={onClick}
 			onMouseEnter={() => onHover(true)}
 			onMouseLeave={() => onHover(false)}
-			onFocus={() => onHover(true)}
+			onFocus={onFocus}
 			onBlur={() => onHover(false)}
 		>
 			{content}

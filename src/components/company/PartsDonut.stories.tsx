@@ -146,6 +146,60 @@ export const TapOnAnotherPartReads: Story = {
 	},
 };
 
+/** Play test: Enter on "Liabilities" after a tap on "Equity" opens liabilities at once. */
+export const KeyAfterTapOpens: Story = {
+	play: async ({ args, canvasElement }) => {
+		const legend = within(canvasElement);
+		tap(legend.getByRole("button", { name: /^Equity/ }));
+		legend.getByRole("button", { name: /^Liabilities/ }).focus();
+
+		const expectedResult = 0;
+
+		await userEvent.keyboard("{Enter}");
+		const result = (args.onPartClick as ReturnType<typeof fn>).mock
+			.calls[0]?.[0];
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a first tap on the slice of equity reads the part and does not open it. */
+export const FirstTapOnSliceReads: Story = {
+	play: async ({ args, canvasElement }) => {
+		const slice = canvasElement.querySelector('[data-part="equity"]');
+		if (!slice) throw new Error("The ring draws no slice of equity");
+
+		const expectedResult = 0;
+
+		tap(slice);
+		const result = (args.onPartClick as ReturnType<typeof fn>).mock.calls
+			.length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a second tap on the slice of equity opens the part. */
+export const SecondTapOnSliceOpens: Story = {
+	play: async ({ args, canvasElement }) => {
+		const slice = () => {
+			const found = canvasElement.querySelector('[data-part="equity"]');
+			if (!found) throw new Error("The ring draws no slice of equity");
+			return found;
+		};
+
+		const expectedResult = 1;
+
+		tap(slice());
+		// The read slice redraws larger, so the second tap finds it again.
+		tap(slice());
+		const result = (args.onPartClick as ReturnType<typeof fn>).mock
+			.calls[0]?.[0];
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: the pointer on the slice of equity names the part in the hole. */
 export const ReadsTheSlice: Story = {
 	play: async ({ canvasElement }) => {
