@@ -714,6 +714,29 @@ export const AppleRingPin: Story = {
 	},
 };
 
+/** Play test: Apple at 1280 px. "Accounts payable" in the liabilities and "Retained earnings" in the equity stay pinned together, and the hole names their count. */
+export const AppleRingTwoPins: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "2 parts";
+
+		await clickEntry(canvasElement, "Liabilities");
+		await clickEntry(canvasElement, "Accounts payable");
+		await clickEntry(canvasElement, "Equity");
+		const retained = within(ringCard(canvasElement)).getByRole("button", {
+			name: /^Retained earnings/,
+		});
+		await userEvent.click(retained);
+		await userEvent.unhover(retained);
+		retained.blur();
+		const result = ringCard(canvasElement).querySelector(
+			"[data-slot=donut-hole] span",
+		)?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: Apple at 390 px. The "?" of card 5.4 opens what the cost of debt counts. */
 export const AppleCostOfDebtHelp: Story = {
 	globals: { ...phone, theme: "light" },
