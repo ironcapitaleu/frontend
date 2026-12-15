@@ -7,46 +7,86 @@ import {
 	ChartCard,
 	type TableOrder,
 } from "../../../components/company/ChartCard";
-import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
+import {
+	type ChartReference,
+	PeriodBarChart,
+} from "../../../components/company/PeriodBarChart";
+import { capitalRatios } from "./capitalRatios";
+import { CapitalRatioStrip } from "./CapitalRatioStrip";
 import type { TabPanelProps } from "./index";
 import {
 	type CapitalCard,
+	COST_OF_DEBT_TEXT,
+	costOfDebtCard,
 	interestCoverageCard,
-	interestExpenseCard,
 	LADDER_HEADING,
-	longTermDebtCard,
+	type LadderLead,
+	ladderLead,
 	maturityLadderCard,
 	noLadderLine,
+	pinnedYear,
+	switchYears,
 } from "./capitalStructureCards";
+import { FiscalYearSwitch } from "./FiscalYearSwitch";
 import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
+import { useChosenYear } from "./useChosenYear";
 
 /**
- * The panel of Capital structure (DESIGN.md §8 "Capital Structure"): card
- * 5.1, the debt maturity ladder at the latest fiscal year end, card 5.2, the
- * long-term debt at each fiscal year end, cards 5.3 and 5.4, the liabilities
- * and the equity over the years and in one year, card 5.5, the interest
- * expense, and card 5.6, the free cash flow over the interest expense. The
- * tab is annual only. On a desktop the cards fill two columns, and below
+ * The panel of Capital structure (DESIGN.md §8 "Capital Structure"): a
+ * switch of the latest fiscal years, which opens on the latest, and a strip
+ * of six ratios at the chosen fiscal year over both columns, then card
+ * 5.1, the debt maturity ladder at the chosen fiscal year end with the sums
+ * due within one, three and five years and a line at the cash, cards 5.2 and
+ * 5.3, the liabilities and the equity over the years and in the chosen year,
+ * card 5.4, the cost of debt with a "?", and card 5.5, the operating income
+ * and the free cash flow over the interest expense. Cards 5.2, 5.4 and 5.5
+ * draw a band behind the chosen year. The tab is annual only. On a desktop the cards fill two columns, and below
  * 1024 px they stack in the order of their numbers. A company with no ladder
- * shows one line in card 5.1 that says so.
+ * at the chosen fiscal year shows one line in card 5.1 that says so.
  */
 export function CapitalStructurePanel({ file }: TabPanelProps) {
-	const ladder = React.useMemo(() => maturityLadderCard(file), [file]);
-	const debt = React.useMemo(() => longTermDebtCard(file), [file]);
-	const interest = React.useMemo(() => interestExpenseCard(file), [file]);
+	const [year, setYear] = useChosenYear(file);
+	const years = React.useMemo(() => switchYears(file), [file]);
+	const ratios = React.useMemo(() => capitalRatios(file, year), [file, year]);
+	const ladder = React.useMemo(
+		() => maturityLadderCard(file, year),
+		[file, year],
+	);
+	const lead = React.useMemo(
+		() => ladderLead(file, year, ladder),
+		[file, year, ladder],
+	);
+	const cashLine = React.useMemo(
+		() =>
+			lead?.cash == null ? null : { value: lead.cash, label: lead.cashLabel },
+		[lead],
+	);
+	const cost = React.useMemo(() => costOfDebtCard(file), [file]);
 	const coverage = React.useMemo(() => interestCoverageCard(file), [file]);
+	const pins = React.useMemo(() => pinnedYear(file, year), [file, year]);
 	return (
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-			{ladder === null ? (
-				<NoLadderCard line={noLadderLine(file)} />
-			) : (
-				<CapitalChart card={ladder} tableOrder="oldestFirst" />
+			{years.length > 0 && (
+				<FiscalYearSwitch years={years} value={year} onChange={setYear} />
 			)}
-			<CapitalChart card={debt} />
-			<FundingBarsCard file={file} />
-			<FundingDonutCard file={file} />
-			<CapitalChart card={interest} />
-			<CapitalChart card={coverage} />
+			<CapitalRatioStrip tiles={ratios} />
+			{ladder === null ? (
+				<NoLadderCard line={noLadderLine(file, year)} />
+			) : (
+				<CapitalChart
+					card={ladder}
+					tableOrder="oldestFirst"
+					explainer={
+						cashLine === null ? LADDER_TEXT : `${LADDER_TEXT} ${CASH_LINE_TEXT}`
+					}
+					lead={lead && <LadderFigures lead={lead} />}
+					reference={cashLine}
+				/>
+			)}
+			<FundingBarsCard file={file} pinned={pins} />
+			<FundingDonutCard file={file} year={year} />
+			<CapitalChart card={cost} explainer={COST_OF_DEBT_TEXT} pinned={pins} />
+			<CapitalChart card={coverage} pinned={pins} />
 		</div>
 	);
 }
@@ -54,9 +94,18 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 function CapitalChart({
 	card,
 	tableOrder,
+	explainer,
+	lead,
+	reference,
+	pinned,
 }: {
 	card: CapitalCard;
 	tableOrder?: TableOrder;
+	explainer?: React.ReactNode;
+	lead?: React.ReactNode;
+	reference?: ChartReference | null;
+	/** The end dates of the periods that draw a band, such as the chosen fiscal year. */
+	pinned?: readonly string[];
 }) {
 	return (
 		<ChartCard
@@ -68,6 +117,8 @@ function CapitalChart({
 				series: [...card.data.series, ...(card.tableSeries ?? [])],
 			}}
 			tableOrder={tableOrder}
+			explainer={explainer}
+			lead={lead}
 			className="min-w-0"
 			chart={
 				<PeriodBarChart
@@ -75,13 +126,44 @@ function CapitalChart({
 					series={card.data.series}
 					label={card.label}
 					formatTick={card.formatTick}
+					reference={reference}
+					pinned={pinned}
 				/>
 			}
 		/>
 	);
 }
 
-/** Card 5.1 for a company whose latest fiscal year has no debt maturities. It draws no chart. */
+/** What card 5.1 counts, under its "?". */
+const LADDER_TEXT =
+	"The principal of long-term debt that falls due in each fiscal year after the balance sheet date, as the company states it in the notes to its 10-K. The bars hold the principal only, not the interest on it.";
+
+/** What the dashed line of card 5.1 shows, under its "?" when the file has cash. */
+const CASH_LINE_TEXT =
+	"The dashed line is the cash, cash equivalents and short-term investments on the same balance sheet date.";
+
+/**
+ * The four figures above the ladder: the debt due within one, three and five
+ * years, and the cash. Two columns on a phone, four from 640 px.
+ */
+function LadderFigures({ lead }: { lead: LadderLead }) {
+	return (
+		<dl className="mb-6 grid grid-cols-2 border-y border-border sm:grid-cols-4">
+			{lead.figures.map((figure) => (
+				<div
+					key={figure.label}
+					className="flex flex-col gap-1 border-border py-3 pr-3 [&:nth-child(even)]:border-l [&:nth-child(even)]:pl-3 sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:pl-4"
+				>
+					<dt className="text-sm text-muted-foreground">{figure.label}</dt>
+					<dd className="font-monospace text-xl font-medium">{figure.value}</dd>
+					<dd className="text-sm">{figure.note}</dd>
+				</div>
+			))}
+		</dl>
+	);
+}
+
+/** Card 5.1 for a company whose chosen fiscal year has no debt maturities. It draws no chart. */
 function NoLadderCard({ line }: { line: string }) {
 	const titleId = React.useId();
 	return (

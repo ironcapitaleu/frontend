@@ -13,6 +13,7 @@ import {
 	joinSections,
 	ownershipParts,
 	positionBars,
+	SIDES,
 	resultsSeries,
 	revenueParts,
 	tenYearsSeries,
@@ -367,6 +368,16 @@ describe("heldBack", () => {
 		const expectedResult = lead;
 
 		const result = heldBack(lead, [loaded]);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("SIDES", () => {
+	it("should draw the liabilities in plum when card 1.4 pairs them with the assets", () => {
+		const expectedResult = "bg-chart-4";
+
+		const result = SIDES.find(({ key }) => key === "liabilities")?.fill;
 
 		expect(result).toBe(expectedResult);
 	});

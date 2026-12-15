@@ -27,7 +27,7 @@ export const DEV_BUCKET_URL =
 export const KNOWN_SCHEMA_VERSIONS = {
 	companies: [2],
 	company: [2, 3],
-	screener: [2],
+	screener: [2, 3],
 };
 
 const FILE_KINDS = ["companies", "company", "screener"];

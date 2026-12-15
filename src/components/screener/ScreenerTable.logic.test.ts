@@ -93,6 +93,34 @@ describe("companyDetail", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should name the latest filing in place of the quarter end when the row is not active", () => {
+		const row = makeScreenerRow({
+			active: false,
+			latestFiled: "2024-02-02",
+			latestQuarterEnd: "2023-12-31",
+		});
+
+		const expectedResult = "ACME · Last filed 2024-02-02";
+
+		const result = companyDetail(row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the latest filing when the row is not active and has no quarter end", () => {
+		const row = makeScreenerRow({
+			active: false,
+			latestFiled: "2014-05-15",
+			latestQuarterEnd: null,
+		});
+
+		const expectedResult = "ACME · Last filed 2014-05-15";
+
+		const result = companyDetail(row);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should print a dash when the row has neither a ticker nor a quarter end", () => {
 		const row = makeScreenerRow({ ticker: null, latestQuarterEnd: null });
 
