@@ -962,8 +962,9 @@ const SHADE_STEP = 15;
 export const STRONGEST_SHARE = 65;
 
 /**
- * The hue a part other than a current part takes, in percent. Below 45, the
- * non-current liabilities touch the equity too closely for color-blind readers.
+ * The hue a part other than a current part takes, in percent. At 30, a closed
+ * non-current liability part touches the equity at ΔE 0.6 for color-blind
+ * readers in the light theme.
  */
 const OTHER_SHARE = 45;
 

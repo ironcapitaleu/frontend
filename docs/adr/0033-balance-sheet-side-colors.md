@@ -101,8 +101,9 @@ dark theme, the full plum gives 4.2:1 with white text and 4.3:1 with black text.
 **Decision.**
 
 1. **Every part of card 2.3 takes a tint of its color, at most 65%.** A current part takes 65%, any
-   other part 45%, and the rows of an open part step down by 15 to 20%. The side keeps its color,
-   as part 1 says. Cards 1.4, 5.2 and 5.3 keep their colors.
+   other part 45%, and the rows of an open part step down by 15 points each, to no less than 20%.
+   For card 2.3, this replaces the full color of part 2 and the last sentence of Amendment 1,
+   decision 1. The side keeps its color, as part 1 says. Cards 1.4, 5.2 and 5.3 keep their colors.
 2. **Every label of card 2.3 takes the text color.** At 65%, the text color reaches 4.5:1 on each
    color of the card in both themes.
 3. **The CI check measures the text color on each color of card 2.3 at 65%,** in both themes.
@@ -136,6 +137,9 @@ theme.
 - The current parts stand apart from the other parts by ΔE 8 to 11, not 22 to 31. They stay the
   strongest fill of their column, and the working capital band names them.
 - A change of a token or of the 65% cap that breaks the text contrast fails CI.
+- The decision does not cover the seam of an open non-current liability part and the equity. Its
+  rows step to 30% and 20%, so its last row touches the equity at ΔE 0.6 or 2.5 for color-blind
+  readers in the light theme. The 2 px rule between the blocks keeps them apart.
 
 ## Options Considered
 
