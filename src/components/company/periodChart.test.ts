@@ -414,6 +414,20 @@ describe("periodMonths", () => {
 	});
 });
 
+describe("periodMonths with named months", () => {
+	it("should keep the months of the period when the period names them", () => {
+		const expectedResult = "After Sep 2031";
+
+		const result = periodMonths({
+			label: "Later",
+			end: "9999-12-31",
+			months: "After Sep 2031",
+		});
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
 describe("markSpan", () => {
 	const base = { gap: 0, zeroMark: 1, zeroLine: 1 };
 

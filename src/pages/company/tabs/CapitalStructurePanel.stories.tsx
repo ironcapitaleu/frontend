@@ -282,6 +282,41 @@ export const AppleOnPhone: Story = {
 	},
 };
 
+/** Play test: Apple at 1280 px. The tooltip of the "Later" bar names the debt due after the five years, from Sep 2031. */
+export const AppleLaterTooltip: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.1 Debt Maturity Ladder",
+		});
+		const expectedResult = "Later · After Sep 2031";
+
+		const bar = await waitFor(() => {
+			const mark = card.querySelector('[data-period="5"][data-series="0"]');
+			if (!mark) throw new Error("The Later bar has not drawn");
+			return mark;
+		});
+		const { left, top, width, height } = bar.getBoundingClientRect();
+		bar.dispatchEvent(
+			new PointerEvent("pointermove", {
+				bubbles: true,
+				clientX: left + width / 2,
+				clientY: top + height / 2,
+				pointerType: "mouse",
+			}),
+		);
+		const result = await waitFor(() => {
+			const footer = card.querySelector(
+				"[data-slot=period-tooltip] > div:last-child",
+			);
+			if (!footer?.textContent) throw new Error("The tooltip has not shown");
+			return footer.textContent;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /**
  * Play test: Apple at 1280 px. Above the ladder, the four figures sum the debt
  * due within one, three and five years, and name the cash.

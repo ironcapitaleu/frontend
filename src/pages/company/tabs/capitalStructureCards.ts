@@ -4,6 +4,8 @@ import type {
 } from "../../../components/company/ChartCard";
 import { MISSING } from "../../../components/screener/format";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { lastMonth } from "../../../lib/company/periodLabels";
+import type { IsoDate } from "../../../lib/company/types";
 import {
 	amountFormat,
 	formatPercent,
@@ -87,10 +89,14 @@ export const LADDER_HEADING = {
 
 /**
  * The end of the bucket of debt due after year five. That bucket has no last
- * day, so it takes the last date that an ISO date can name. The date sorts
- * the bucket after the five years.
+ * day, so it takes the last date that an ISO date can name. The date only
+ * sorts the bucket after the five years. The tooltip names the bucket from
+ * the end of year five, such as `After Sep 2031`.
  */
 const OPEN_END = "9999-12-31";
+
+/** The years that the last bucket with a last day covers. The open bucket starts after them. */
+const LAST_YEAR = 5;
 
 /** One bucket of the debt maturity ladder: a line of the file and its column. */
 export interface MaturityBucket {
@@ -107,7 +113,7 @@ const BUCKETS: readonly MaturityBucket[] = [
 	{ concept: "DebtDueInYearTwo", label: "Y2", years: 2 },
 	{ concept: "DebtDueInYearThree", label: "Y3", years: 3 },
 	{ concept: "DebtDueInYearFour", label: "Y4", years: 4 },
-	{ concept: "DebtDueInYearFive", label: "Y5", years: 5 },
+	{ concept: "DebtDueInYearFive", label: "Y5", years: LAST_YEAR },
 	{ concept: "DebtDueAfterYearFive", label: "Later", years: null },
 ];
 
@@ -195,10 +201,20 @@ function bucketColumn(
 	yearEnd: string,
 	label: string,
 ): ChartPeriod {
-	if (bucket.years === null) return { label, end: OPEN_END };
-	const end = new Date(`${yearEnd}T00:00:00Z`);
-	end.setUTCFullYear(end.getUTCFullYear() + bucket.years);
-	return { label, end: end.toISOString().slice(0, 10) };
+	if (bucket.years === null)
+		return {
+			label,
+			end: OPEN_END,
+			months: `After ${lastMonth(yearsAfter(yearEnd, LAST_YEAR))}`,
+		};
+	return { label, end: yearsAfter(yearEnd, bucket.years) };
+}
+
+/** Returns the ISO date `years` years after `date`. */
+function yearsAfter(date: string, years: number): IsoDate {
+	const shifted = new Date(`${date}T00:00:00Z`);
+	shifted.setUTCFullYear(shifted.getUTCFullYear() + years);
+	return shifted.toISOString().slice(0, 10) as IsoDate;
 }
 
 /** One figure above the ladder, such as the debt due within three years. */
