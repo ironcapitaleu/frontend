@@ -350,8 +350,8 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   a part that does not open pins it, and a second click unpins it. Several
   parts can be pinned at once, as the chips of Side by Side focus several
   companies. The pinned parts stay lit and the others stay faded. The hole
-  names one pinned part, or the count, the sum and the share of several. A
-  pin that would light every part that does not open clears all pins.
+  names one pinned part, or the count, the sum and the share of several.
+  When several pins hold every part that does not open, no part is pinned.
   [ADR 0022](./docs/adr/0022-parts-of-one-date-as-a-ring.md) records why.
 
 **Marks.**

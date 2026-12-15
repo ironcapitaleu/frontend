@@ -71,7 +71,8 @@ export interface PartsDonutProps
  * and a second click unpins it. Several parts can be pinned at once: they
  * stay lit when the pointer leaves, the others stay faded, and the hole
  * names one pinned part, or the count, the sum and the share of several.
- * A pin that would light every part that does not open clears all pins.
+ * When several pins hold every part that does not open, no part is pinned.
+ * While a legend row holds the keyboard focus, the hole names its part.
  */
 export function PartsDonut({
 	parts,
@@ -114,7 +115,10 @@ export function PartsDonut({
 		setReadFor(partKeys);
 		tapped.current = null;
 		setHovered(null);
-		const kept = pinned.filter((key) => parts.some((part) => part.key === key));
+		const kept = clearWhenEveryPinned(
+			pinned.filter((key) => parts.some((part) => part.key === key)),
+			pinnableKeys(parts, onPartClick !== undefined),
+		);
 		if (kept.length !== pinned.length) setPinned(kept);
 	}
 	const lit = new Set(
@@ -143,11 +147,9 @@ export function PartsDonut({
 			tapped.current = null;
 			// A touch has no hover to leave, so the pin alone decides the hole.
 			if (touch) setHovered(null);
-			const pinnable = parts.flatMap((part) =>
-				part.opens && onPartClick ? [] : [part.key],
-			);
+			const pinnable = pinnableKeys(parts, onPartClick !== undefined);
 			if (key !== null)
-				setPinned((current) => togglePin(current, key, pinnable));
+				setPinned((current) => togglePartPin(current, key, pinnable));
 			return;
 		}
 		if (touch && tapped.current !== key) {
@@ -256,12 +258,26 @@ export function PartsDonut({
 	);
 }
 
-/**
- * Returns the pins after a click on the part at `key`: the part joins the
- * pins, or leaves them when it is pinned. When every part in `pinnable`
- * would be pinned, no part is.
- */
-function togglePin(
+/** The keys of the parts that a click pins: every part, but a part that opens when the ring opens parts. */
+function pinnableKeys(
+	parts: readonly DonutPart[],
+	opensParts: boolean,
+): string[] {
+	return parts.flatMap((part) => (part.opens && opensParts ? [] : [part.key]));
+}
+
+/** Returns no pins when several pins hold every key in `pinnable`, or else `pins`. */
+function clearWhenEveryPinned(
+	pins: readonly string[],
+	pinnable: readonly string[],
+): string[] {
+	return pins.length > 1 && pinnable.every((key) => pins.includes(key))
+		? []
+		: [...pins];
+}
+
+/** Returns the pins after a click on the part at `key`: the part joins the pins, or leaves them when it is pinned. */
+function togglePartPin(
 	pinned: readonly string[],
 	key: string,
 	pinnable: readonly string[],
@@ -269,7 +285,7 @@ function togglePin(
 	const next = pinned.includes(key)
 		? pinned.filter((pin) => pin !== key)
 		: [...pinned, key];
-	return pinnable.every((part) => next.includes(part)) ? [] : next;
+	return clearWhenEveryPinned(next, pinnable);
 }
 
 /**

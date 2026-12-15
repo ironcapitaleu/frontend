@@ -3,9 +3,10 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { FADED_PART_OPACITY } from "@/components/ui/chart";
 import { type DonutPart, PartsDonut } from "./PartsDonut";
 
-/** Two sides that open, and two parts that do not. */
+/** A side that opens, and two parts that do not. */
 const PARTS: readonly DonutPart[] = [
 	{
 		key: "liabilities",
@@ -103,6 +104,67 @@ describe("PartsDonut", () => {
 		await userEvent.click(row("Debt"));
 		await userEvent.click(row("Other"));
 		leave(row("Other"));
+		const result = hole();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fade the row of an unpinned part when two parts are pinned", async () => {
+		renderDonut({ parts: FOUR_PARTS });
+		await userEvent.click(row("Debt"));
+		await userEvent.click(row("Other"));
+		leave(row("Other"));
+
+		const expectedResult = String(FADED_PART_OPACITY);
+
+		const result = row("Cash").style.opacity;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the row of the first pin lit when a second part is pinned", async () => {
+		renderDonut({ parts: FOUR_PARTS });
+		await userEvent.click(row("Debt"));
+		await userEvent.click(row("Other"));
+		leave(row("Other"));
+
+		const expectedResult = "1";
+
+		const result = row("Debt").style.opacity;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should pin a part when it is the only part that does not open", async () => {
+		renderDonut({ parts: PARTS.slice(0, 2) });
+		const debt = row("Debt");
+
+		const expectedResult = "Debt$6016.7%";
+
+		await userEvent.click(debt);
+		leave(debt);
+		const result = hole();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should clear the pins when a change of parts leaves every part that does not open pinned", async () => {
+		const view = renderDonut({ parts: FOUR_PARTS });
+		await userEvent.click(row("Debt"));
+		await userEvent.click(row("Other"));
+		leave(row("Other"));
+
+		const expectedResult = "$400";
+
+		view.rerender(
+			<PartsDonut
+				parts={FOUR_PARTS.filter(({ key }) => key !== "cash")}
+				format={(value) => `$${value}`}
+				total="$400"
+				label="Test ring"
+				onPartClick={vi.fn()}
+			/>,
+		);
 		const result = hole();
 
 		expect(result).toBe(expectedResult);
