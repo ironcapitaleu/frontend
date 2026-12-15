@@ -204,10 +204,13 @@ export function loadedSections<K extends CompanySectionKey>(
 	return state.status === "loaded" ? state.sections : null;
 }
 
-/** The two sides of each pair of bars in card 1.4, with the chart token of each. */
+/**
+ * The two sides of each pair of bars in card 1.4, with the chart token of
+ * each: the colors of the sides in `balanceSideHues.ts`.
+ */
 export const SIDES = [
 	{ key: "assets", label: "Assets", fill: "bg-chart-1" },
-	{ key: "liabilities", label: "Liabilities", fill: "bg-chart-2" },
+	{ key: "liabilities", label: "Liabilities", fill: "bg-chart-4" },
 ] as const;
 
 /** How one bar of card 1.4 draws. */

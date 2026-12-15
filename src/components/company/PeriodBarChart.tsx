@@ -18,6 +18,7 @@ import {
 	ChartContainer,
 	FADE_TRANSITION,
 	FADED_OPACITY,
+	FADED_PART_OPACITY,
 	SeriesLegend,
 	useSeriesFocus,
 } from "@/components/ui/chart";
@@ -64,8 +65,6 @@ const ZERO_MARK = 1;
 const ZERO_LINE = 1;
 /** The room between the bars of a period and the tooltip, in px. */
 const TOOLTIP_CLEARANCE = 12;
-/** The opacity of the other bars while the pointer is on one bar. */
-const FADED = 0.4;
 
 /** Axis text is mono at `text-xs`. ChartContainer sets the `muted-foreground` fill. */
 const AXIS_TEXT = { fontFamily: "var(--font-monospace)", fontSize: 12 };
@@ -129,6 +128,15 @@ export interface PeriodBarChartProps
 	onRange?: (range: PeriodRange | null) => void;
 	/** Elements outside the chart where a click keeps the range, such as a card that shows it. */
 	keepRangeOn?: readonly React.RefObject<HTMLElement | null>[];
+	/** A level to read the bars against, drawn as a dashed line across the plot, such as the cash beside a debt ladder. */
+	reference?: ChartReference | null;
+}
+
+/** A level that a bar chart draws as a dashed line with its label at the left. */
+export interface ChartReference {
+	readonly value: number;
+	/** The text under the left end of the line, such as `Cash $76.8B at 2026-06-30`. */
+	readonly label: string;
 }
 
 /** The colors of a bar by the sign of its value, CSS colors such as `var(--positive)`. */
@@ -180,6 +188,7 @@ export function PeriodBarChart({
 	rangeColor = "var(--primary)",
 	onRange,
 	keepRangeOn,
+	reference = null,
 	className,
 	...props
 }: PeriodBarChartProps) {
@@ -210,8 +219,9 @@ export function PeriodBarChart({
 			rows.map(({ values }) => values),
 			layout === "stacked",
 		);
-		return valueTicks(low, high);
-	}, [rows, layout]);
+		const level = reference?.value ?? 0;
+		return valueTicks(Math.min(low, level), Math.max(high, level));
+	}, [rows, layout, reference]);
 	const latest = periods.length - 1;
 	const colorOf = (seriesIndex: number) =>
 		colors?.[seriesIndex] ?? seriesColor(seriesIndex);
@@ -308,14 +318,14 @@ export function PeriodBarChart({
 	const opacityOf = (seriesIndex: number, periodIndex: number) =>
 		Math.min(
 			ranged && (periodIndex < ranged.first || periodIndex > ranged.last)
-				? FADED
+				? FADED_PART_OPACITY
 				: 1,
 			litEnds !== null && !litEnds.includes(periods[periodIndex]?.end ?? "")
-				? FADED
+				? FADED_PART_OPACITY
 				: 1,
 			hovered &&
 				(hovered.period !== periodIndex || hovered.series !== seriesIndex)
-				? FADED
+				? FADED_PART_OPACITY
 				: 1,
 			focus.isFaded(series[seriesIndex].key) ? FADED_OPACITY : 1,
 		);
@@ -445,6 +455,7 @@ export function PeriodBarChart({
 								key={end}
 								aria-hidden="true"
 								data-part="pinned"
+								data-end={end}
 								className="pointer-events-none absolute rounded-sm bg-stripe"
 								style={{
 									left: bands.firstSlot + index * bands.slotWidth,
@@ -565,6 +576,20 @@ export function PeriodBarChart({
 							stroke="var(--foreground)"
 							strokeWidth={ZERO_LINE}
 						/>
+						{reference && (
+							<ReferenceLine
+								y={reference.value}
+								stroke="var(--chart-2)"
+								strokeWidth={1.5}
+								strokeDasharray="4 3"
+								label={{
+									value: reference.label,
+									position: "insideTopLeft",
+									fill: "var(--chart-2)",
+									fontSize: 12,
+								}}
+							/>
+						)}
 					</BarChart>
 				</ChartContainer>
 				{hovered && (

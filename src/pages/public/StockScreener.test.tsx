@@ -47,6 +47,67 @@ const manyCompaniesSource: ScreenerSource = {
 	}),
 };
 
+/** The 150 made-up companies and one that stopped filing, so the page offers the switch. */
+const manyCompaniesAndStoppedFilerSource: ScreenerSource = {
+	load: async () => {
+		const snapshot = await manyCompaniesSource.load();
+		return {
+			...snapshot,
+			rows: [
+				...snapshot.rows,
+				makeScreenerRow({
+					cik: "0000009999",
+					name: "Gone Corp",
+					active: false,
+				}),
+			],
+		};
+	},
+};
+
+/**
+ * A screener source with two active companies and one that stopped filing,
+ * "Gone Corp", which last filed on 2024-02-02.
+ */
+const stoppedFilerSource: ScreenerSource = {
+	load: async () => ({
+		asOf: "2026-12-04",
+		rows: [
+			makeScreenerRow({ cik: "0000000001", ticker: "AAA", name: "Aaa Corp" }),
+			makeScreenerRow({
+				cik: "0000000002",
+				ticker: "GONE",
+				name: "Gone Corp",
+				active: false,
+				latestFiled: "2024-02-02",
+			}),
+			makeScreenerRow({ cik: "0000000003", ticker: "CCC", name: "Ccc Corp" }),
+		],
+	}),
+};
+
+/** A screener source whose only company stopped filing. */
+const noActiveCompanySource: ScreenerSource = {
+	load: async () => ({
+		asOf: "2026-12-04",
+		rows: [
+			makeScreenerRow({
+				ticker: "GONE",
+				name: "Gone Corp",
+				active: false,
+				latestFiled: "2024-02-02",
+			}),
+		],
+	}),
+};
+
+/** The switch that adds the companies that stopped filing. */
+function stoppedFilerSwitch(): HTMLElement {
+	return screen.getByRole("switch", {
+		name: "Include companies that stopped filing",
+	});
+}
+
 /** The number of company rows in the table body. */
 function tableRowCount(): number {
 	return tableNames().length;
@@ -92,6 +153,131 @@ describe("StockScreener", () => {
 		const expectedResult = "6 of 6 companies";
 
 		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should offer no switch when every company of the file files now", async () => {
+		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+		await screen.findByText(/of \d+ companies/);
+
+		const expectedResult = null;
+
+		const result = screen.queryByRole("switch", {
+			name: "Include companies that stopped filing",
+		});
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should count only the active companies when the switch is off", async () => {
+		render(<StockScreener />, { screenerSource: stoppedFilerSource });
+
+		const expectedResult = "2 of 2 companies";
+
+		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave the company that stopped filing out of the table when the switch is off", async () => {
+		render(<StockScreener />, { screenerSource: stoppedFilerSource });
+
+		const expectedResult = ["Aaa Corp", "Ccc Corp"];
+
+		await resultCount();
+		const result = tableNames();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should count every company when the reader turns the switch on", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: stoppedFilerSource });
+
+		const expectedResult = "3 of 3 companies";
+
+		await resultCount();
+		await user.click(stoppedFilerSwitch());
+		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the latest filing of a company that stopped filing when the switch is on", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: stoppedFilerSource });
+
+		const expectedResult = "GONE · Last filed 2024-02-02";
+
+		await resultCount();
+		await user.click(stoppedFilerSwitch());
+		const row = within(screen.getByRole("table")).getByRole("button", {
+			name: /Gone Corp/,
+		});
+		const result = within(row).getByText(/Last filed/).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say that no company files now when no company is active", async () => {
+		render(<StockScreener />, { screenerSource: noActiveCompanySource });
+
+		const expectedResult = "None of these companies still files with the SEC.";
+
+		const result = (await screen.findByText(/still files with the SEC/))
+			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the company that stopped filing when no company is active and the reader turns the switch on", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: noActiveCompanySource });
+
+		const expectedResult = "1 of 1 companies";
+
+		await screen.findByText(/still files with the SEC/);
+		await user.click(stoppedFilerSwitch());
+		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the sort when the results pass through the line that no company files now", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: noActiveCompanySource });
+
+		const expectedResult = "descending";
+
+		await screen.findByText(/still files with the SEC/);
+		await user.click(stoppedFilerSwitch());
+		const revenueHeader = () =>
+			within(screen.getByRole("table")).getByRole("button", {
+				name: "Revenue",
+			});
+		await user.click(revenueHeader());
+		await user.click(revenueHeader());
+		await user.click(stoppedFilerSwitch());
+		await user.click(stoppedFilerSwitch());
+		const result = revenueHeader().closest("th")?.getAttribute("aria-sort");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show 100 rows again when the switch changes after Show more", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, {
+			screenerSource: manyCompaniesAndStoppedFilerSource,
+		});
+
+		const expectedResult = 100;
+
+		await user.click(
+			await screen.findByRole("button", { name: "Show 50 more" }),
+		);
+		await user.click(stoppedFilerSwitch());
+		const result = tableRowCount();
 
 		expect(result).toBe(expectedResult);
 	});

@@ -38,6 +38,7 @@ import {
 	presentNodes,
 	SPAN_OPTIONS,
 	STATEMENT_TREES,
+	shownRow,
 	spokenCell,
 	type StatementColumn,
 	type TableUnit,
@@ -144,39 +145,47 @@ export function StatementTreeCard({
 	const ordered = React.useMemo(() => [...shown].reverse(), [shown]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: Figures on a phone shows the periods again, so the table scrolls back to the newest.
 	React.useLayoutEffect(() => {
-		const container = table.current?.parentElement;
-		const head = table.current?.tHead?.rows[0];
-		if (ordered.length === 0 || !container || !head) return;
+		const element = table.current;
+		const container = element?.parentElement;
+		const head = element?.tHead?.rows[0];
+		if (ordered.length === 0 || !element || !container || !head) return;
 		const refit = () => fitNames(head, container, shows);
 		refit();
-		const first = scrollToNewest(container);
-		let live = true;
-		// The monospace digits can load after this effect and widen the columns.
-		// Fit and scroll again then, unless the reader has scrolled meanwhile or
-		// the effect has run again.
-		document.fonts?.ready.then(() => {
-			if (!live || container.scrollLeft !== first) return;
-			refit();
-			scrollToNewest(container);
-		});
-		// A new width refits the names. The table stays at its end if it was
-		// there. The refit waits a frame, since it changes the size it observes.
+		scrollToNewest(container);
+		// A new width of the container or of the table refits the names. Opened
+		// rows, or the monospace digits that load after this effect, can widen a
+		// period column, and so the table. The table stays at its end if the
+		// reader left it there. A scroll records that, since a wider table moves
+		// the end before the observer runs. When the code sets a scroll, the
+		// browser reports it one frame later. By then the table can be wider, so
+		// that one report at the place the code set counts as the end. The refit
+		// waits a frame, since it changes the size it observes.
+		let placed: number | null = container.scrollLeft;
+		let atEnd = true;
+		const track = () => {
+			const left = container.scrollLeft;
+			atEnd =
+				left === placed ||
+				left + container.clientWidth >= container.scrollWidth - 1;
+			if (left !== placed) placed = null;
+		};
+		container.addEventListener("scroll", track, { passive: true });
 		let frame = 0;
 		const resize = new ResizeObserver(() => {
 			cancelAnimationFrame(frame);
 			frame = requestAnimationFrame(() => {
-				const atEnd =
-					container.scrollLeft + container.clientWidth >=
-					container.scrollWidth - 1;
 				refit();
-				if (atEnd) scrollToNewest(container);
+				if (!atEnd) return;
+				scrollToNewest(container);
+				placed = container.scrollLeft;
 			});
 		});
 		resize.observe(container);
+		resize.observe(element);
 		return () => {
-			live = false;
 			cancelAnimationFrame(frame);
 			resize.disconnect();
+			container.removeEventListener("scroll", track);
 		};
 	}, [ordered, shows]);
 	const option =
@@ -199,6 +208,15 @@ export function StatementTreeCard({
 	};
 	const unit = tableUnit(nodes, shown, currency);
 	const rows = visibleRows(nodes, open);
+	// Card 2.3 lights the rows under a part, which the balance sheet keeps
+	// closed at start. A bridge lights only the rows it names.
+	const litLink = {
+		...link,
+		litRow:
+			statement === "balance"
+				? shownRow(nodes, open, link.litRow)
+				: link.litRow,
+	};
 	const trend = columns
 		.filter(({ ttm }) => !ttm)
 		.slice(0, TREND_PERIODS[view])
@@ -296,7 +314,7 @@ export function StatementTreeCard({
 									trend={trend}
 									phone={phone}
 									unit={unit}
-									link={link}
+									link={litLink}
 								/>
 							))}
 						</TableBody>
@@ -358,7 +376,6 @@ function fitNames(
 		if (periods + width > room) break;
 		periods += width;
 	}
-	// On a narrow phone no period fits beside the names, so they give way to the newest.
 	if (periods === 0 && widths.length > 0) periods = widths[0];
 	if (periods === 0) return;
 	names.style.minWidth = `${container.clientWidth - periods}px`;
@@ -366,14 +383,13 @@ function fitNames(
 }
 
 /**
- * Scrolls `container` to the end of the table, where the newest period sits,
- * and returns the new scroll position. From 768 px the newest period sits
+ * Scrolls `container` to the end of the table, where the newest period sits.
+ * From 768 px the newest period sits
  * beside the trend, which stays at the right edge. On a phone in Figures the
  * trend hides, so the newest period meets the right edge.
  */
-function scrollToNewest(container: HTMLElement): number {
+function scrollToNewest(container: HTMLElement): void {
 	container.scrollLeft = container.scrollWidth;
-	return container.scrollLeft;
 }
 
 /**
@@ -504,7 +520,10 @@ export interface TableLink {
 	/** The end date of the lit period, or `null`. */
 	readonly lit: string | null;
 	readonly onLight: (end: string | null) => void;
-	/** The key of the row that the cash bridge lights, or `null`. */
+	/**
+	 * The key of the row that another card lights, or `null`. The balance
+	 * sheet lights that row, or the nearest row above it that shows.
+	 */
 	readonly litRow: string | null;
 }
 

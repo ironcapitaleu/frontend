@@ -16,6 +16,8 @@ export function makeScreenerRow(
 		name: "Acme Corp",
 		currency: "USD",
 		latestQuarterEnd: "2026-09-30",
+		active: true,
+		latestFiled: "2026-10-30",
 		revenueTtm: null,
 		revenueGrowthTtm: null,
 		grossMarginTtm: null,
@@ -45,6 +47,17 @@ export const SPARSE_SCREENER_ROW: ScreenerRow = makeScreenerRow({
 	name: "Sparse Filings Corp",
 	revenueTtm: 1_250_000_000,
 	grossMarginTtm: 0.412,
+});
+
+/** A made-up company that stopped filing. It last filed on 2024-02-02. */
+export const STOPPED_FILER_SCREENER_ROW: ScreenerRow = makeScreenerRow({
+	cik: "0000000003",
+	ticker: "GONE",
+	name: "Gone Corp",
+	latestQuarterEnd: "2023-12-31",
+	active: false,
+	latestFiled: "2024-02-02",
+	revenueTtm: 310_000_000,
 });
 
 /** The six gold companies and {@link SPARSE_SCREENER_ROW}, for stories. */

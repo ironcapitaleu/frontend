@@ -254,9 +254,10 @@ The chart tokens name series.
 - **Assign in order, never skip.** A chart with three series takes `chart-1`,
   `chart-2`, and `chart-3`. Each pair of neighbors in this order stays apart
   for protan and deutan readers, and each color reaches 3:1 on the page in
-  both themes. A pair that skips a step is not checked. Side by Side (§9)
-  holds its colors in slots and can skip a step
-  ([ADR 0007](./docs/adr/0007-side-by-side-color-slots.md)).
+  both themes. A pair that skips a step is checked only where a rule below
+  names it. Side by Side (§9) holds its colors in slots and can skip a step
+  ([ADR 0007](./docs/adr/0007-side-by-side-color-slots.md)), and so do the
+  balance sheet sides (below).
 - **Color follows the entity.** When the reader adds or removes a series,
   such as a company in a comparison, the others keep their colors. A filter
   never repaints the series that stay.
@@ -264,6 +265,15 @@ The chart tokens name series.
   four and folds the fifth and later into one group drawn in `chart-5`, or it
   splits into small multiples
   ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)).
+- **Balance sheet sides keep one color.** The assets take `chart-1`, the
+  liabilities `chart-4`, and the equity `chart-2` in cards 1.4, 2.3, 5.2
+  and 5.3 ([ADR 0033](./docs/adr/0033-balance-sheet-side-colors.md)). The
+  CI check measures the pairs these cards draw side by side. In card 2.3,
+  the parts of an open side take shades of its color. In the bars of card
+  5.2 and the ring of card 5.3, a part takes one color in both cards. The
+  first part of a side takes the color of the side, and no part takes the
+  color of another side. The CI check measures each pair of parts that
+  touch.
 - **Emphasis is not a series.** To stress one bar of a single series, such as
   the latest year, draw it in `primary` and the rest in `chart-1`.
 - **Text keeps the text inks.** Labels, values, and legends use `foreground`
@@ -329,9 +339,14 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   [ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md)
   records why.
 - **The parts of one whole at one date can also be a ring,** beside the bars
-  of the same parts over time, such as Capital structure card 5.4. The whole
-  stands in the hole, and a legend lists each part and its value. A part at or
-  below zero draws no slice, and its swatch in the legend is hollow.
+  of the same parts over time, such as Capital structure card 5.3. The whole
+  stands in the hole, and a legend lists each part, its value and its share
+  of that whole. A ring with no whole given takes the shares of the ring, and a
+  whole that is missing for the date gives no shares. A part at or below zero draws no slice, and its swatch in the
+  legend is hollow. The pointer on a slice or a legend row reads that part:
+  its slice moves 6 px out of the ring, the others fade to 40%, and the hole
+  names the part, its value and its share. On a touch screen the first tap
+  reads a part. A second tap opens it, if the part opens.
   [ADR 0022](./docs/adr/0022-parts-of-one-date-as-a-ring.md) records why.
 
 **Marks.**
@@ -459,6 +474,9 @@ card then fades the other series in every card.
   chart, the pointer on a bar fades the other bars as "Tooltip" says, and
   previews no focus. Keyboard focus on a legend entry previews it too. A
   preview never changes the lasting focus, and a touch shows none.
+- **A click on a line changes the focus**, as a click on its legend entry
+  does. The click or the tap counts the nearest line within 12 px. The legend
+  entries stay the keyboard path.
 - **"Show all" clears the focus.** The button follows the last legend entry
   while a focus holds. `Escape` on a legend entry clears the focus too, so a
   keyboard user leaves a focus without a pointer.
@@ -686,8 +704,8 @@ generates each new piece with its full file set.
   prefix by using the chip. A pressed chip takes `foreground` ink on `accent` in light, and on
   `foreground` at 12% in dark, where `accent` is close to the panel.
   A "?" at the end of the row opens a legend of the prefixes, one example
-  each, through the `grid-template-rows` transition. The open "?" takes the
-  look of a pressed chip. A bare prefix, such as
+  each, through the `grid-template-rows` transition. The "?" is the shared
+  `HelpToggle`. A bare prefix, such as
   `ticker:` with no text after it, puts a muted line above the chips that asks
   for the text, such as "Type a ticker, such as brk-b".
 - **Destructive text.** `destructive` text sits on a bare surface or on a
@@ -704,11 +722,12 @@ generates each new piece with its full file set.
 
 > **Target state.** This section records the approved design of the screener
 > on the gold files (Linear STA-699). The shipped page reads `screener.json`
-> and has the masthead, the search, the results, and the title and footer of
-> the company preview. The filter rail, the presets, the column picker, and
-> the other parts of the preview wait for the build tickets of the Screener
-> milestone of the epic MVP Integration. Audit the live page against this
-> section once they land.
+> and has the masthead, the search, the switch of "Companies the Screener
+> Shows", the results, and the title and footer of the company preview. The
+> page has no filter rail yet, so the switch sits above the results. The filter
+> rail, the presets, the column picker, and the other parts of the preview
+> wait for the build tickets of the Screener milestone of the epic MVP
+> Integration. Audit the live page against this section once they land.
 
 The screener is the product's main working surface, so the modern pole leads.
 The masthead title is the one classical moment on the page. The company
@@ -719,9 +738,9 @@ sheet speaks about one company as a whole. The reference mockup is the
 
 ### Data
 
-The screener reads `screener.json` of the gold files, schema version 2
+The screener reads `screener.json` of the gold files, schema versions 2 and 3
 ([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `arkad`, accessed 2026-12-05). The file holds one entry per company: the latest fundamentals and
+in `arkad`, accessed 2026-12-14). The file holds one entry per company: the latest fundamentals and
 the metrics over the trailing twelve months (TTM). It holds no prices. The
 company preview also reads `companies/{cik}.json` of the selected row, and only
 when the preview opens.
@@ -743,11 +762,43 @@ page has four states:
 - **Loading.** The table keeps its headers over the `BrandLoader`. On a phone,
   the `BrandLoader` stands in for the result cards.
 - **Failed.** The file did not load, or it holds a `schema_version` other than
-  2. One line of `muted-foreground` text and a "Try again" button replace the
+  2 or 3. One line of `muted-foreground` text and a "Try again" button replace the
   results. The page shows no table.
-- **Empty.** The file lists no company. One line of `muted-foreground` text
-  says so, and the page shows no table.
-- **Loaded.** The results show the rows of the file.
+- **Empty.** No row is left to show: the file lists no company, or the switch
+  is off and no company is active. One line of `muted-foreground` text says
+  so, and the page shows no table. The switch stays in reach.
+- **Loaded.** The results show the rows that "Companies the Screener Shows"
+  selects: the active rows, or every row with the switch on.
+
+### Companies the Screener Shows
+
+The gold files cover every company with a 10-K or 10-Q since 2009, including
+those that stopped filing years ago. A company is **active** if its latest
+10-K, 10-Q, 10-KT, or 10-QT, or an amendment of one, has a filing date on or after `as_of`
+minus 15 months. The rule and the counts live in `arkad`
+([ADR 0110](https://github.com/ironcapitaleu/arkad/blob/main/docs/adr/0110-gold-files-cover-every-10-k-and-10-q-filer.md),
+"Amendment 1", accessed 2026-12-14). Gold applies the rule and writes
+`active`. The page reads `active` and never applies the rule itself.
+
+- **The screener shows the active companies by default.** The results, the
+  count, the strip of medians, and the histograms of the filter rail cover
+  only the rows where `active` is `true`.
+- **A switch adds the other companies.** The switch "Include companies that
+  stopped filing" sits at the top of the filter rail and is off by default.
+  It shows only when some company of the file stopped filing, so it never
+  sits there with nothing to add, as with a file of version 2. It shows once
+  the file loads, so the results move down by one row at that moment.
+- **A row that is not active names its latest filing.** It shows "Last filed"
+  and `latest_filed` under the name, in place of the latest quarter. A phone
+  card shows the same line under the name.
+- **The search box of the home page and the company page keep every
+  company.** The rule applies to the screener only.
+
+`screener.json` schema version 3 holds the columns `active` and
+`latest_filed`
+([STA-842](https://linear.app/state-machine/issue/STA-842), accessed
+2026-12-14). A version-2 file has no `active`, and the page counts every row
+of it as active. Gold and the page then ship version 3 in either order.
 
 ### Layout
 
@@ -773,12 +824,13 @@ The page has these regions, from top to bottom:
 
 The table groups its columns. A group shows as a small-caps label above the
 column headers, with a hairline on its left. The company column leads every
-row: the name, then the ticker and the latest quarter end in mono.
+row: the name, then the ticker and the latest quarter end, or for a row that
+is not active its latest filing, in mono.
 
 | Group | Column | Field of `screener.json` | Shown |
 | ----- | ------ | ------------------------ | ----- |
 | Company | Name, ticker | `name`, `ticker` | Always |
-| Company | Latest quarter | `latest_quarter_end` | Always, under the name |
+| Company | Latest quarter | `latest_quarter_end` | Always, under the name. A row that is not active shows `latest_filed` instead |
 | Size and growth | Revenue | `revenue_ttm` | Default |
 | Size and growth | Growth | `revenue_growth_ttm` | Default |
 | Size and growth | Net income | `net_income_ttm` | Picker |
@@ -815,8 +867,8 @@ margin, and free cash flow.
 ### Filters
 
 The filter rail holds one section per column group, in the order of the
-table. Each numeric filter is a `DistributionSlider` over the values of all
-companies. A filter excludes a company whose value is missing. Revenue and net
+table. Each numeric filter is a `DistributionSlider` over the values of the
+companies the screener shows. A filter excludes a company whose value is missing. Revenue and net
 debt span a wide range, so their sliders use a signed log scale, with a linear
 band around zero: the thumb and the bars share one axis, and each bar covers
 an equal span of values on it. STA-730 adds this mode to `DistributionSlider`.
@@ -929,7 +981,7 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
 > Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
-> 3.1 to 3.4. Capital structure draws cards 5.1 to 5.6. Filings draws card
+> 3.1 to 3.4. Capital structure draws cards 5.1 to 5.5. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
 > in the "Company page" milestone of the MVP Integration epic draws its cards.
 
@@ -1094,7 +1146,14 @@ Every tab shares these regions, from top to bottom:
    title, and a muted caption that names the periods and the unit. The
    "Data" button sits at the right of the title. A card can close with a
    muted note under the chart or the table, such as the splits behind the
-   values. On a desktop, the cards fill a grid of two equal columns, 40 px
+   values. A card whose figure needs a definition puts a "?" after its title.
+   It opens the definition under the caption, in an `accent` box, through
+   the `grid-template-rows` transition.
+   **Every "?" of the app is the shared `HelpToggle`:** a 20 px circle with a
+   `muted-foreground` ring at 60% and a 44 px hit area. While its definition
+   is open, it takes `foreground` ink on `accent` in light, and on
+   `foreground` at 12% in dark, the look of a pressed chip.
+   On a desktop, the cards fill a grid of two equal columns, 40 px
    apart. A card takes one column or both.
 
 On a phone:
@@ -1140,7 +1199,7 @@ the cards. Each statement shows four cards.
 | 2.4 Cost Structure (income statement) | Lines, one column | See "The income cards" |
 | 2.3 Cash Bridge (cash flow) | One bar per row, one column | See "The cash bridge" |
 | 2.4 Free Cash Flow vs … (cash flow) | Lines, one column | See "Free cash flow against another measure" |
-| 2.3 What It Owns and Owes (balance sheet) | Two stacked bars, one column | See "The balance sheet cards" |
+| 2.3 What It Owns and Owes (balance sheet) | Two columns on one scale with a working capital band | See "The balance sheet cards" |
 | 2.4 Change in a Year (balance sheet) | One bar per line from a center line, one column | See "The balance sheet cards" |
 
 | Statement | Rows ticked at the start |
@@ -1250,7 +1309,8 @@ value of the file, and a missing value is an empty cell.
   period view keeps its pin.
 - **Light.** The pointer on a header, a cell, or a bar lights its period: its
   column fills with `accent`, and the bars of the other periods fade. The
-  pointer on a row of a bridge fills its row in the table.
+  pointer on a row of a bridge fills its row in the table, when the table
+  shows that row.
 - A line under the table says how to tick and pin.
 
 **The income cards.** Card 2.3 of the income statement, "Revenue to Net
@@ -1324,22 +1384,101 @@ Shareholder returns, so card 2.4 does not repeat it.
 newest pinned period of the view, or the latest period, and name it in their
 header.
 
-- **What It Owns and Owes.** Card 2.3 draws total assets as one bar of five
-  parts: cash and short-term investments (`CashAndEquivalents` plus
-  `ShortTermInvestments`), `AccountsReceivable`, `PropertyPlantEquipment`,
-  goodwill and intangibles, and the other assets, the rest of `Assets`. A
-  second bar draws `LiabilitiesAndEquity`, or liabilities plus equity, in four
-  parts: `CurrentLiabilities`, `LongTermDebt`, the other non-current
-  liabilities, `Equity`, and the other liabilities and equity, the rest of the
-  total, such as noncontrolling interest. The parts take `chart-1` to
-  `chart-5` in order, and a part of zero takes no slot. A table under each
-  bar states the amount and the share of each part. Parts stack only when none
-  is negative
+- **What It Owns and Owes.** Card 2.3 splits the balance sheet by term, as
+  the balance sheet itself does. Total assets split into `CurrentAssets` and
+  the non-current assets, the rest of `Assets`. `LiabilitiesAndEquity`, or
+  liabilities plus equity, splits into `CurrentLiabilities`, the non-current
+  liabilities (`Liabilities` minus `CurrentLiabilities`), `Equity`, and the
+  other liabilities and equity, the rest of the total, such as
+  noncontrolling interest. A file without a current line keeps its whole in
+  one part. A part of zero takes no slot.
+- **Two columns, one scale.** When both wholes stack, the card draws the
+  assets and the liabilities and equity as two columns of the same scale,
+  each part as tall as its amount. The assets take `chart-1`, the
+  liabilities `chart-4`, equity `chart-2`, and the other liabilities and
+  equity `chart-5` (see "Balance sheet sides keep one color" in §3). The
+  current parts take the full hue, and the others a tint of it mixed into
+  the card. A band between the columns, ruled above and below in
+  `foreground`, spans the current assets and the current liabilities. Its
+  label names the chip that is on and states its figure. By default that is
+  the working capital (`CurrentAssets` minus `CurrentLiabilities`). A
+  working capital below zero draws the same neutral band and states its
+  amount with its sign. A band shorter than 2% of the column draws as one
+  rule of 1 px. The label sits under the band. When the band ends in the
+  last fifth of the column, it sits above the band, and when neither has
+  room, it sits inside the band. A table under the columns states the
+  amount and the share of each part. The current assets and the current
+  liabilities keep their exact heights, so the band states the working
+  capital. A current part under 5% of the column writes nothing. The other
+  parts of a whole draw at least 8% of the column for each of their rows,
+  so an open part has room for a name on each row. The larger parts give
+  the room, each in proportion to its excess over its floor. The rows of an
+  open part share the height of that part in the same way. When the column
+  lacks room for 8% per row, or an open current part lacks it, each row of
+  an open part draws at least 5% and writes its name in a type of 10 px. A
+  closed part keeps 8% while the column has room for it. When an open part
+  lacks room for 5% per row, its rows share its height equally, and a row
+  under 5% writes nothing. A part of 15% of the column or more writes its
+  amount as well, and the table keeps the exact amounts.
+- **The pointer previews a part.** The pointer on a part or its table row
+  fills the row of its line in card 2.1 and fades every other part. A faded
+  part draws at 40% and gray, so its full hue never reads as the tint of
+  the lit part. The pointer between the columns, or off the columns and the
+  table, clears it.
+- **A click opens a part into its parts.** A click on a part puts its rows
+  of the balance sheet table of card 2.1 in its place, and a click on one of
+  them folds it back. The last row, "Other …", holds the rest of the part, so
+  the rows add up to it. A part opens only when the file holds one of its
+  named rows and no row is below zero. Its rows take the hue of the part,
+  each 15 points less than the row above it, down to 20%. Only a fill of
+  the full hue takes the primary foreground as its text. The pointer on one
+  of the rows lights its row in card 2.1, or the nearest row above it that
+  card 2.1 shows. A click ends the preview, since the part under the
+  pointer leaves the column. Each open part
+  shows a chip above the columns, such as "Current assets ×", and its ×
+  folds the part back. In the table under the columns, the name of a part
+  that opens is a button with a chevron and `aria-expanded`, which is the
+  path for the keyboard, and the open rows sit indented under it. The
+  working capital band keeps its place while a current part is open.
+- **A chip under the columns picks a measure.** The first chip under the
+  columns, "Working capital", states the working capital and is on while no
+  ratio applies. Its formula reads "Current assets − Current liabilities".
+  A press on it turns the ratio off, and a press while it is on keeps it
+  on. The chips "Current ratio", "Quick ratio", "Cash ratio", and
+  "Liabilities to equity" state their ratios and turn one on or off. While
+  one is on, the parts above the line and below it keep their color, and
+  the other parts fade to 40% and gray, as under the pointer. The current
+  ratio counts the current assets over the current liabilities. The quick
+  ratio counts the cash, the short-term investments, and the receivables,
+  and the cash ratio the cash and the short-term investments, each over the
+  current liabilities. Liabilities to equity counts the total liabilities
+  over the equity. It needs the total liabilities line, or the current and
+  the non-current lines, and an equity above zero. It differs from the
+  "Debt to equity" tile of the capital structure, which counts debt alone.
+  An open part passes its role to its rows. The quick and the cash ratio
+  count rows of the current assets, so their chips draw dim and dashed
+  while the current assets are folded, and a line under the chips says that
+  a press opens them. A press on such a chip opens the current assets and
+  turns the ratio on. A file that lacks a line a ratio counts states no
+  such ratio, since the line hides in the other current assets. Current
+  assets that open into no rows state neither ratio. The rows that the
+  ratio leaves out, such as the inventory, draw hatched with lines of the
+  card color. The band label names the chip that is on. A line under the
+  chips states its formula. Each sum of lines in the formula stands in
+  parentheses. A "?" opens one sentence on what it tells. The pointer on a
+  part previews that part over the ratio. A ratio applies only while the
+  period states it and its part is open. A period shows a chip only for a
+  ratio it states, and a ratio that does not apply fades no part. The ratio
+  applies again in a period that states it, or when its part opens again.
+- **A negative part draws side by side.** Parts stack only when none is
+  negative
   ([ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md),
   Amendment 1). A whole with a negative part, such as negative equity, or
-  with named parts that add up to more than its total, draws a bar per part in
-  the table instead, from one zero line, and a sentence names the cause. A
-  whole without a total above zero draws no bar.
+  with named parts that add up to more than its total, draws a bar per part
+  in its table from one zero line, and a sentence names the cause. When
+  either whole does not stack, neither draws a column. A whole that stacks
+  draws one horizontal bar of its parts above its table instead. A whole
+  without a total above zero draws no bar.
 - **Change in a Year.** Card 2.4 states the change of cash and investments,
   receivables, property, plant and equipment, goodwill and intangibles,
   accounts payable, long-term debt, and equity against the fiscal year before,
@@ -1463,22 +1602,61 @@ holds the ladder and why it sits before Filings.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
-| 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the latest fiscal year end | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive` |
-| 5.2 Long-Term Debt | Bars, one series, one bar per fiscal year end | `lines.LongTermDebtIncludingCurrentMaturities` |
-| 5.3 Liabilities and Equity | Bars per fiscal year end. The total and the equity side by side, the liabilities stacked | `lines.Liabilities`, `lines.Equity` and their parts |
-| 5.4 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.3 |
-| 5.5 Interest Expense | Bars, one series, one bar per fiscal year | `lines.InterestExpense` |
-| 5.6 Free Cash Flow Over Interest Expense | Bars, one series, a multiple per fiscal year | `metrics.free_cash_flow` over `lines.InterestExpense` |
+| 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the chosen fiscal year end, four figures above them and a dashed line at the cash | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive`, `lines.CashAndEquivalents`, `lines.ShortTermInvestments` |
+| 5.2 Liabilities and Equity | Bars per fiscal year end. The total and the equity side by side, the liabilities stacked | `lines.Liabilities`, `lines.Equity` and their parts |
+| 5.3 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.2 |
+| 5.4 Cost of Debt | Bars, one series, a percent per fiscal year | `lines.InterestExpense` over the average of `lines.LongTermDebtIncludingCurrentMaturities` at the start and the end of the year |
+| 5.5 Interest Coverage | Bars, two series side by side, a multiple per fiscal year | `lines.OperatingIncome` and `metrics.free_cash_flow`, each over `lines.InterestExpense` |
 
-Card 5.1 shows the debt due in each of the five years after the latest fiscal
+A fiscal year switch opens the tab, across both columns. It offers the
+latest five fiscal years in `font-monospace`, oldest first, and opens on the
+latest. A press on a year moves the strip, card 5.1 and the ring of card 5.3
+to that year. Cards 5.2, 5.4 and 5.5 keep every year and draw a `bg-stripe`
+band behind the bars of the chosen year. The switch does not wrap, and all five years fit one row on a 390 px phone.
+
+A strip of six ratios at the chosen fiscal year follows the switch, above the
+cards and across both columns. It has no card number, because it is not a
+card. A 2 px `foreground` rule tops it. Each tile gives the label, the value
+in `font-monospace`, small bars of up to eight fiscal years that end at the
+chosen year, with its bar full and the others at 40%, and a note. On a desktop the six tiles fill
+one row. On a phone they fill two columns.
+
+| Ratio | Value | Gold field |
+| ----- | ----- | ---------- |
+| Debt to equity | Debt over equity, such as `0.70×` | `lines.LongTermDebtIncludingCurrentMaturities` over `lines.Equity` |
+| Liabilities to assets | A percent, such as `72.3%` | `lines.Liabilities` over `lines.Assets` |
+| Net debt | Debt less cash and short-term investments. Below zero it reads `Net cash $2.1B` | The debt, `lines.CashAndEquivalents`, `lines.ShortTermInvestments` |
+| Interest coverage | Operating income over interest expense, such as `50.9×`. A loss gives a negative multiple | `lines.OperatingIncome` over `lines.InterestExpense` |
+| Current ratio | Two decimals, such as `1.02` | `lines.CurrentAssets` over `lines.CurrentLiabilities` |
+| Debt over free cash flow | Years, such as `0.57 yrs` | The debt over `metrics.free_cash_flow` |
+
+The note gives the change on the fiscal year before, such as `▼ 0.53× on
+FY2025`, in `chart-1` blue for a rise and for a fall alike, because a rise is
+good for one ratio and bad for another. A percent changes in points. The
+arrow follows the figure on screen, so a fall in net cash reads `▼`. A ratio
+whose input is missing, whose bottom is zero or below, or whose top is below
+zero where a negative value means nothing, reads a dimmed `—`. Its muted
+note names the input that keeps it from a value, such as "No interest
+expense for FY2026" or "Free cash flow is −$3.0B". Net debt with no cash
+line reads `—` too, because a missing cash line does not mean no cash.
+
+Card 5.1 shows the debt due in each of the five years after the chosen fiscal
 year end, and the debt due later. Its values are instants at that fiscal year
 end, so the caption names the fiscal year and its end date. The buckets run
-nearest first in the chart and in the "Data" table, labeled `Y1` to `Y5` and
-`Later`, so all six labels fit on a phone. A bucket that the company
-did not tag draws no bar and reads as a dimmed `—`. When the latest fiscal
+nearest first in the chart and in the "Data" table, labeled by the fiscal year
+in which they fall due, such as `FY2027`, and `Later`. The axis writes the
+short form, such as `FY27`, so all six labels fit on a phone. A fiscal year
+label without a year keeps `Y1` to `Y5`. A bucket that the company
+did not tag draws no bar and reads as a dimmed `—`. Above the chart, four
+figures give the debt due within one, three and five years, each with its
+share of all the debt in the ladder, and the cash and short-term investments
+on the same date. A bucket that the company did not tag counts as none in a
+sum. The chart draws the cash as a dashed `chart-2` line, labeled with the
+amount and the date, on the scale of the bars. A "?" after the title opens
+what the ladder counts and what the line is. When the chosen fiscal
 year has no bucket, card 5.1 shows one line that names that fiscal year and
 draws no chart.
-Cards 5.3 and 5.4 open on the total: the liabilities and the equity. A
+Cards 5.2 and 5.3 open on the total: the liabilities and the equity. A
 switch above the chart, or a click on a bar, a slice or a legend entry of a
 side, shows the parts of that side. The parts of the liabilities are the
 accounts payable, the debt due within a year, the other current liabilities,
@@ -1490,11 +1668,29 @@ long-term debt with its current maturities less the long-term debt. The
 liabilities stack, since no tagged part of them can be negative. A rest
 below zero, from a tagging mismatch, draws below the zero line. The total
 and the equity draw side by side, since equity and its parts can be
-negative. Card 5.4 shows the latest fiscal year first, and a stepper moves
-one fiscal year back or ahead.
-Card 5.6 shows a dimmed `—` when the free cash flow or the interest expense
-is missing, or when the interest expense is not above zero. Its "Data" table
-adds both amounts under the multiple.
+negative. Card 5.3 shows the fiscal year of the switch, and its caption names
+that year and its end. The ring reaches only the five years of the switch. Card
+5.2 and the "Data" table of card 5.3 hold the older years. On card 5.3 each side opens on its own, so
+the parts of the liabilities can stand next to the equity, and both sides
+can be open at once. "Total" closes both. The whole in the hole stays the
+liabilities and the equity. The liabilities keep `chart-4` and the equity
+`chart-2`, in card 5.2 at the total too. The parts of an open side step from the full color to a tint
+of 45% color and 55% card, so each side still reads as one arc, and each
+part stays opaque. Each share in the legend is of
+the whole in the hole, a negative part included, so a part keeps its share
+when the other side opens.
+Card 5.4 divides the interest expense of a fiscal year by the average debt
+at its start and its end, so the first fiscal year of the file has no rate.
+A "?" after the title opens what the rate counts. The interest expense
+holds the interest on the long-term debt, and also on short-term borrowings and
+finance leases. It leaves out the interest added to the cost of assets, so the
+rate can differ from the coupons. A rate reads a dimmed `—` when an input is missing, or when the
+interest expense or the average debt is not above zero. Its
+"Data" table adds the interest expense and the debt under the rate.
+Card 5.5 draws the operating income and the free cash flow over the interest
+expense side by side. A multiple reads a dimmed `—` when an input is
+missing, or when the interest expense is not above zero. Its "Data" table
+adds the three amounts under the multiples.
 The tab shows no share classes until the company file holds them.
 
 ### Filings

@@ -122,25 +122,26 @@ export interface PeriodLineChartProps
  * shadcn Chart and Recharts. Each series draws 2 px straight segments with
  * round joins. A missing value breaks its line, and a value with no value
  * next to it keeps a marker, so it still shows. The latest value of a line
- * takes a solid marker, and each derived value a hollow one. Up to five lines
- * that hold a value in the latest period carry their name and that value at
- * their end, when the labels do not collide and take at most a third of the
- * chart width. The legend names every line of a chart of two or more. The
- * pointer snaps a `border` hairline to the nearest period, marks
+ * takes a solid marker, and each derived value a hollow one. Up to five
+ * lines that hold a value in the latest period carry their name and that
+ * value at their end, when the labels do not collide and take at most a
+ * third of the chart width. The legend names every line of a chart of two or
+ * more. The pointer snaps a `border` hairline to the nearest period, marks
  * that period on every line, and shows every series of the period in a
  * {@link PeriodTooltip}. The plot is one tab stop, and the arrow keys move
  * the same tooltip between periods. A chart with no value draws no plot and
  * says so. A chart of two or more lines draws a `SeriesLegend` whose entries
- * focus a line. The other lines, their markers, and their swatches fade, and a
- * focused line draws above them. The mouse within 12 px of a line previews it
- * (DESIGN.md §3 "Focus"). With `bounds`, the axis spans the values within
- * them. A value past a bound draws on the bound with a triangle that points
- * past it, and the legend names the bound. The tooltip, the end label, and
- * the "Data" table keep the value. `ChartCard` holds it and its focus, and
- * its "Data" table lists the same values. With `colors`, each line takes its
- * own color. With `tintsGap`, a faint tint fills the room between the first
- * two lines, in the color of the line on top. With `readout`, the legend
- * shows the latest value of each line, and the lines carry no end label.
+ * focus a line. The other lines, their markers, and their swatches fade, and
+ * a focused line draws above them. The mouse within 12 px of a line previews
+ * it, and a click there toggles its focus (DESIGN.md §3 "Focus"). With
+ * `bounds`, the axis spans the values within them. A value past a bound
+ * draws on the bound with a triangle that points past it, and the legend
+ * names the bound. The tooltip, the end label, and the "Data" table keep the
+ * value. `ChartCard` holds it and its focus, and its "Data" table lists the
+ * same values. With `colors`, each line takes its own color. With
+ * `tintsGap`, a faint tint fills the room between the first two lines, in
+ * the color of the line on top. With `readout`, the legend shows the latest
+ * value of each line, and the lines carry no end label.
  */
 export function PeriodLineChart({
 	periods: givenPeriods,
@@ -212,9 +213,9 @@ export function PeriodLineChart({
 			color: colorOf(index),
 			faded: focus.isFaded(row.key),
 		}));
-	const previewNearest = (event: React.PointerEvent<HTMLDivElement>) => {
+	const nearestKey = (event: React.MouseEvent<HTMLDivElement>) => {
 		const surface = event.currentTarget.querySelector(".recharts-surface");
-		if (!surface || !places.current || !previewsOnHover()) return;
+		if (!surface || !places.current) return null;
 		const origin = surface.getBoundingClientRect();
 		const { xs, yOf } = places.current;
 		const nearest = nearestLine({
@@ -229,7 +230,7 @@ export function PeriodLineChart({
 			),
 			within: HOVER_REACH,
 		});
-		focus.setPreview(nearest === null ? null : series[nearest].key);
+		return nearest === null ? null : series[nearest].key;
 	};
 
 	if (values.length === 0) {
@@ -293,13 +294,22 @@ export function PeriodLineChart({
 				)}
 			</SeriesLegend>
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: the plot inside is the focusable element. The keyboard path is the Recharts accessibility layer. */}
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: a click on a line does what a click on its legend entry does, and the legend entries take the keyboard. */}
 			<div
 				// A click with the mouse keeps the focus off the plot, so it draws no focus ring.
 				onMouseDown={(event) => event.preventDefault()}
 				onPointerMove={(event) => {
-					if (series.length > 1 && event.pointerType === "mouse") {
-						previewNearest(event);
+					if (
+						series.length > 1 &&
+						event.pointerType === "mouse" &&
+						previewsOnHover()
+					) {
+						focus.setPreview(nearestKey(event));
 					}
+				}}
+				onClick={(event) => {
+					const key = series.length > 1 ? nearestKey(event) : null;
+					if (key !== null) focus.toggle(key);
 				}}
 				onPointerLeave={() => focus.setPreview(null)}
 			>
