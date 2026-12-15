@@ -5,11 +5,13 @@ import type { ScreenerRow } from "@/lib/screener/source";
 import {
 	type BoundField,
 	boundRowField,
+	companiesShown,
 	describeActiveFilters,
 	EMPTY_FILTERS,
 	type FilterDescription,
 	type FilterState,
 	filterRows,
+	hasStoppedFilers,
 	median,
 	nextSortConfig,
 	type NumericRowField,
@@ -27,6 +29,8 @@ function makeRow(
 		name: `Company ${cik}`,
 		currency: "USD",
 		latestQuarterEnd: "2026-09-30",
+		active: true,
+		latestFiled: "2026-10-30",
 		revenueTtm: null,
 		revenueGrowthTtm: null,
 		grossMarginTtm: null,
@@ -99,6 +103,50 @@ const BOUNDS: {
 		beyond: 0.01,
 	},
 ];
+
+describe("hasStoppedFilers", () => {
+	it("should give true when a row stopped filing", () => {
+		const rows = [makeRow("1"), makeRow("2", { active: false })];
+
+		const expectedResult = true;
+
+		const result = hasStoppedFilers(rows);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give false when every row files now", () => {
+		const rows = [makeRow("1"), makeRow("2")];
+
+		const expectedResult = false;
+
+		const result = hasStoppedFilers(rows);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("companiesShown", () => {
+	it("should keep only the active rows when the switch is off", () => {
+		const rows = [makeRow("1"), makeRow("2", { active: false }), makeRow("3")];
+
+		const expectedResult = ["1", "3"];
+
+		const result = companiesShown(rows, false).map((row) => row.cik);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep every row when the switch is on", () => {
+		const rows = [makeRow("1"), makeRow("2", { active: false }), makeRow("3")];
+
+		const expectedResult = ["1", "2", "3"];
+
+		const result = companiesShown(rows, true).map((row) => row.cik);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
 
 describe("filterRows", () => {
 	it("should keep every row when no filter is set", () => {

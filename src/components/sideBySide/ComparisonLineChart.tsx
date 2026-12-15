@@ -26,8 +26,10 @@ import {
 	drawnPoints,
 	leftOutOnLog,
 	lonePoints,
+	nearestHitLine,
 	periodStops,
 	pickPeriods,
+	shortestDistance,
 	slotColor,
 	stepStop,
 	valueAxisTicks,
@@ -36,13 +38,59 @@ import {
 
 /** The width of a line, in px (DESIGN.md §3 "Marks"). */
 const LINE_WIDTH = 2;
-/** The width of the hit area around a line, in px. A hover on it previews the company. */
-const HOVER_WIDTH = 16;
+/**
+ * The width of the hit area around a line, in px: 12 px on each side
+ * (DESIGN.md §3 "Focus"). A hover on it previews the company, and a click or
+ * a tap toggles its focus, as its chip does.
+ */
+const HIT_WIDTH = 24;
+/** The class of the hit area of a line, followed by `-` and the index of its line. */
+const HIT_LINE = "hit-line";
+
+/** The step between the points of a line that a click measures, in px. */
+const HIT_STEP = 2;
+
 /** The room between the tooltip and the edge of the plot, in px. */
 const TOOLTIP_INSET = 8;
 
 /** Axis text is mono at `text-xs`. ChartContainer sets the `muted-foreground` fill. */
 const AXIS_TEXT = { fontFamily: "var(--font-monospace)", fontSize: 12 };
+
+/**
+ * Returns the index of the line nearest a point among those whose hit area
+ * lies under it, or `null`. The press re-renders the plot and replaces the
+ * hit areas, so the click that ends it lands on the plot, and the plot asks
+ * the page what lies under the pointer.
+ */
+function hitLineAt(clientX: number, clientY: number): number | null {
+	const candidates = document
+		.elementsFromPoint(clientX, clientY)
+		.filter((element) => element instanceof SVGPathElement)
+		.flatMap((path) => {
+			const className =
+				path.closest(`[class*="${HIT_LINE}-"]`)?.getAttribute("class") ?? null;
+			return className === null
+				? []
+				: [{ className, distance: distanceToPath(path, clientX, clientY) }];
+		});
+	return nearestHitLine(candidates);
+}
+
+/** Returns the distance from a point of the page to the nearest point of `path`, in px. */
+function distanceToPath(
+	path: SVGPathElement,
+	clientX: number,
+	clientY: number,
+): number {
+	const toPage = path.getScreenCTM();
+	if (toPage === null) return Number.POSITIVE_INFINITY;
+	const length = path.getTotalLength();
+	const points = Array.from(
+		{ length: Math.floor(length / HIT_STEP) + 1 },
+		(_, step) => path.getPointAtLength(step * HIT_STEP).matrixTransform(toPage),
+	);
+	return shortestDistance(points, clientX, clientY);
+}
 
 const COMPACT = new Intl.NumberFormat("en-US", {
 	notation: "compact",
@@ -88,21 +136,22 @@ export interface ComparisonLineChartProps
 
 /**
  * The main chart of Side by Side (DESIGN.md §9): one line per company on a
- * date axis. Each point sits on the day its period ends, and the ticks sit on
- * 1 January. A company draws in the color of its slot. A missing value breaks
- * the line. On the log scale a value of 0 or less breaks it too, and a muted
- * line under the plot names each point left out. A readout strip above the
- * plot names each company with its latest value, and serves as the legend.
- * A small chart has no strip, and its tooltip names each company.
- * Each entry of the strip toggles the focus of its company, as a legend entry
- * does (DESIGN.md §3 "Focus"), and a hover on a line previews its company. The
- * chart follows the focus of an outer `SeriesFocusProvider`.
- * The tooltip is a grid of rows pinned to the top of the plot: per company, the
- * period whose end lies nearest the pointer, within half a period. A dashed
- * hairline follows the pointer. The plot is one tab stop: the arrow keys move
- * through the period ends, and `Escape` hides the tooltip. When the files
- * hold no value, it shows one line instead of a plot. `ChartCard` holds the chart, with
- * the table of `comparisonTable`.
+ * date axis. Each point sits on the day its period ends, and the ticks sit
+ * on 1 January. A company draws in the color of its slot. A missing value
+ * breaks the line. On the log scale a value of 0 or less breaks it too, and
+ * a muted line under the plot names each point left out. A readout strip
+ * above the plot names each company with its latest value, and serves as the
+ * legend. A small chart has no strip, and its tooltip names each company.
+ * Each entry of the strip toggles the focus of its company, as a legend
+ * entry does (DESIGN.md §3 "Focus"). A hover on a line previews its company,
+ * and a click or a tap on it toggles its focus, as its entry does. The chart
+ * follows the focus of an outer `SeriesFocusProvider`. The tooltip is a grid
+ * of rows pinned to the top of the plot: per company, the period whose end
+ * lies nearest the pointer, within half a period. A dashed hairline follows
+ * the pointer. The plot is one tab stop: the arrow keys move through the
+ * period ends, and `Escape` hides the tooltip. When the files hold no value,
+ * it shows one line instead of a plot. `ChartCard` holds the chart, with the
+ * table of `comparisonTable`.
  */
 export function ComparisonLineChart({
 	label,
@@ -235,6 +284,12 @@ export function ComparisonLineChart({
 				className="relative rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				onPointerMove={pointAt}
 				onPointerDown={pointAt}
+				onClick={(event) => {
+					// The tooltip takes no pointer events and sits on the half away from
+					// the pointer, so a click never lands on it.
+					const index = hitLineAt(event.clientX, event.clientY);
+					if (index !== null) focus.toggle(lines[index].ticker);
+				}}
 				onPointerLeave={(event) => {
 					if (event.pointerType !== "touch") setAt(null);
 				}}
@@ -341,7 +396,7 @@ export function ComparisonLineChart({
 								dataKey="value"
 								type="linear"
 								stroke="transparent"
-								strokeWidth={HOVER_WIDTH}
+								strokeWidth={HIT_WIDTH}
 								connectNulls={false}
 								dot={false}
 								activeDot={false}
@@ -351,6 +406,7 @@ export function ComparisonLineChart({
 									if (previewsOnHover()) focus.setPreview(line.ticker);
 								}}
 								onMouseLeave={() => focus.setPreview(null)}
+								className={`${HIT_LINE}-${index}`}
 							/>
 						))}
 						{markers.map(({ line, point }) => (

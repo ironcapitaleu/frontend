@@ -143,6 +143,32 @@ const AMOUNT_FORMAT = new Intl.NumberFormat("en-US", {
 });
 
 /**
+ * Returns the rows that the screener shows before any filter, in input order:
+ * the active rows, or every row when `includeStoppedFilers` is on. DESIGN.md
+ * §7, "Companies the Screener Shows", holds the rule.
+ *
+ * @param rows the rows of the file, not mutated
+ * @param includeStoppedFilers whether the rows of companies that stopped filing stay
+ */
+export function companiesShown(
+	rows: readonly ScreenerRow[],
+	includeStoppedFilers: boolean,
+): readonly ScreenerRow[] {
+	return includeStoppedFilers ? rows : rows.filter((row) => row.active);
+}
+
+/**
+ * Returns `true` when some row of the file stopped filing, so the switch
+ * "Include companies that stopped filing" has rows to add. Every row of a
+ * file of version 2 is active, so it gives `false`.
+ *
+ * @param rows the rows of the file
+ */
+export function hasStoppedFilers(rows: readonly ScreenerRow[]): boolean {
+	return rows.some((row) => !row.active);
+}
+
+/**
  * Returns the rows that match the search and every active bound, in input
  * order. An active bound excludes a row whose value is `null`. A bound is
  * inclusive: a row whose value equals the bound stays.

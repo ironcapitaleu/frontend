@@ -33,7 +33,7 @@ interface ScreenerResultCardProps
 
 /**
  * One screener result on a phone, in place of a table row. The card shows the
- * company name, the ticker and the latest quarter end in mono, and four
+ * company name, the line of `companyDetail` in mono, and four
  * figures: revenue, revenue growth, operating margin, and free cash flow. The
  * figures take the inks of the table, so growth and free cash flow read in
  * `positive` or `negative` by sign.

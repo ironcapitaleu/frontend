@@ -18,6 +18,8 @@ interface FilterChipProps
 	value?: string;
 	/** Called when the reader removes the filter. */
 	onRemove: () => void;
+	/** The name of the remove button. It defaults to "Remove {label} filter". */
+	removeLabel?: string;
 }
 
 /**
@@ -45,6 +47,7 @@ function FilterChip({
 	label,
 	value,
 	onRemove,
+	removeLabel,
 	className,
 	...props
 }: FilterChipProps) {
@@ -62,7 +65,7 @@ function FilterChip({
 			    jitter. The color change is the feedback. */}
 			<button
 				type="button"
-				aria-label={`Remove ${label} filter`}
+				aria-label={removeLabel ?? `Remove ${label} filter`}
 				onClick={onRemove}
 				className="relative inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors outline-none after:absolute after:-inset-y-3 after:-right-1 after:-left-5 hover:bg-foreground/10 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
 			>

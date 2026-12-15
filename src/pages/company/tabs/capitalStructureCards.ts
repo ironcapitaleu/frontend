@@ -2,25 +2,81 @@ import type {
 	ChartPeriod,
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
+import { MISSING } from "../../../components/screener/format";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import {
 	amountFormat,
-	lineSeries,
+	formatPercent,
+	formatPercentTick,
 	periodSpan,
 	toChartPeriod,
-	toChartSeries,
 } from "./chartSeries";
 
 /**
- * Returns the line that card 5.1 shows when the latest fiscal year has no
- * debt maturities, such as `No debt maturities · FY2026`. A file with no
- * fiscal year gets `No fiscal year`.
+ * Returns the line that card 5.1 shows when the fiscal year at `year` has no
+ * debt maturities, such as `No debt maturities · FY2026`. `year` is an index
+ * into the annual periods, the latest when left out. A file with no fiscal
+ * year gets `No fiscal year`.
  */
-export function noLadderLine(file: CompanyFile): string {
-	const latest = file.financials.annual.periods.at(-1);
-	return latest === undefined
+export function noLadderLine(
+	file: CompanyFile,
+	year: number = latestYear(file),
+): string {
+	const period = file.financials.annual.periods[year];
+	return period === undefined
 		? "No fiscal year"
-		: `No debt maturities · ${latest.label}`;
+		: `No debt maturities · ${period.label}`;
+}
+
+/** The number of fiscal years that the year switch of Capital structure offers. */
+export const SWITCH_YEARS = 5;
+
+/**
+ * Returns the fiscal years that the year switch offers: the latest
+ * `SWITCH_YEARS` of `file`, oldest first, each with its index into the annual
+ * periods and its label, such as `FY2026`.
+ */
+export function switchYears(
+	file: CompanyFile,
+): readonly { readonly index: number; readonly label: string }[] {
+	const { periods } = file.financials.annual;
+	return periods
+		.map(({ label }, index) => ({ index, label }))
+		.slice(-SWITCH_YEARS);
+}
+
+/**
+ * Returns the end of the fiscal year at `year` as the one pinned period of
+ * the bar cards, or none when `file` lacks the year. Every annual card draws
+ * the periods of the file in its order, so one pin fits them all.
+ */
+export function pinnedYear(file: CompanyFile, year: number): readonly string[] {
+	const end = file.financials.annual.periods[year]?.endsOn;
+	return end === undefined ? [] : [end];
+}
+
+/**
+ * Names the fiscal year at `year`, its end and the currency, such as
+ * `FY2023 · 2023-09-30 · USD`, or `null` when `file` lacks the year.
+ */
+export function yearCaption(file: CompanyFile, year: number): string | null {
+	const period = file.financials.annual.periods[year];
+	return period === undefined
+		? null
+		: periodCaption(period, file.company.currency);
+}
+
+/** Writes the label, the end and the currency of one fiscal year. */
+function periodCaption(
+	{ label, endsOn }: { readonly label: string; readonly endsOn: string },
+	currency: string,
+): string {
+	return [label, endsOn, currency].join(" · ");
+}
+
+/** Returns the index of the latest fiscal year of `file`, or `-1` when it has none. */
+export function latestYear(file: CompanyFile): number {
+	return file.financials.annual.periods.length - 1;
 }
 
 /** The number and the title of card 5.1, with or without a ladder. */
@@ -37,7 +93,7 @@ export const LADDER_HEADING = {
 const OPEN_END = "9999-12-31";
 
 /** One bucket of the debt maturity ladder: a line of the file and its column. */
-interface MaturityBucket {
+export interface MaturityBucket {
 	readonly concept: string;
 	/** The label on the axis, in the tooltip, and in the "Data" table. */
 	readonly label: string;
@@ -54,6 +110,24 @@ const BUCKETS: readonly MaturityBucket[] = [
 	{ concept: "DebtDueInYearFive", label: "Y5", years: 5 },
 	{ concept: "DebtDueAfterYearFive", label: "Later", years: null },
 ];
+
+/** The year of a fiscal year label such as `FY2026`, or `null` for any other label. */
+function fiscalYearOf(label: string): number | null {
+	const match = /^FY(\d{4})$/.exec(label);
+	return match ? Number(match[1]) : null;
+}
+
+/**
+ * Returns the label of `bucket` in a ladder of the fiscal year `label`. Year
+ * one after FY2026 is FY2027. A fiscal year label in another form keeps the
+ * bucket labels `Y1` to `Y5`.
+ */
+export function bucketLabel(bucket: MaturityBucket, label: string): string {
+	const year = fiscalYearOf(label);
+	return bucket.years === null || year === null
+		? bucket.label
+		: `FY${year + bucket.years}`;
+}
 
 /** One chart card of Capital structure, ready to draw. */
 export interface CapitalCard {
@@ -74,26 +148,31 @@ export interface CapitalCard {
 
 /**
  * Returns card 5.1, the debt that falls due in each of the next five years
- * and after them, as of the latest fiscal year end of the file. Each bucket
- * is one column. A bucket that the company did not tag is `null`, so it draws
- * no bar. Returns `null` when the latest fiscal year has no bucket at all.
+ * and after them, as of the end of the fiscal year at `year`, the latest
+ * when left out. Each bucket is one column. A bucket that the company did not
+ * tag is `null`, so it draws no bar. Returns `null` when that fiscal year has
+ * no bucket at all.
  */
-export function maturityLadderCard(file: CompanyFile): CapitalCard | null {
+export function maturityLadderCard(
+	file: CompanyFile,
+	year: number = latestYear(file),
+): CapitalCard | null {
 	const { annual } = file.financials;
-	const latest = annual.periods.length - 1;
-	const period = annual.periods[latest];
+	const period = annual.periods[year];
 	if (period === undefined) return null;
 	const values = BUCKETS.map(
-		({ concept }) => annual.line(concept)[latest] ?? null,
+		({ concept }) => annual.line(concept)[year] ?? null,
 	);
 	if (values.every((value) => value === null)) return null;
 	const { currency } = file.company;
 	return {
 		...LADDER_HEADING,
-		caption: `${period.label} · ${period.endsOn} · ${currency}`,
+		caption: periodCaption(period, currency),
 		label: `Debt due by year, at the end of ${period.label}`,
 		data: {
-			periods: BUCKETS.map((bucket) => bucketColumn(bucket, period.endsOn)),
+			periods: BUCKETS.map((bucket) =>
+				bucketColumn(bucket, period.endsOn, bucketLabel(bucket, period.label)),
+			),
 			series: [
 				{
 					key: "debtDue",
@@ -107,101 +186,191 @@ export function maturityLadderCard(file: CompanyFile): CapitalCard | null {
 }
 
 /**
- * Returns the column of `bucket` for a ladder at the fiscal year end
- * `yearEnd`. The column ends `bucket.years` years after `yearEnd`, so the
- * columns sort nearest first.
+ * Returns the column of `bucket`, labeled `label`, for a ladder at the fiscal
+ * year end `yearEnd`. The column ends `bucket.years` years after `yearEnd`,
+ * so the columns sort nearest first.
  */
-function bucketColumn(bucket: MaturityBucket, yearEnd: string): ChartPeriod {
-	if (bucket.years === null) return { label: bucket.label, end: OPEN_END };
+function bucketColumn(
+	bucket: MaturityBucket,
+	yearEnd: string,
+	label: string,
+): ChartPeriod {
+	if (bucket.years === null) return { label, end: OPEN_END };
 	const end = new Date(`${yearEnd}T00:00:00Z`);
 	end.setUTCFullYear(end.getUTCFullYear() + bucket.years);
-	return { label: bucket.label, end: end.toISOString().slice(0, 10) };
+	return { label, end: end.toISOString().slice(0, 10) };
+}
+
+/** One figure above the ladder, such as the debt due within three years. */
+export interface LadderFigure {
+	readonly label: string;
+	/** The amount, such as `$11.3B`, or `—` when the file holds none. */
+	readonly value: string;
+	/** The line under the amount, such as `24.4% of the debt` or `At 2026-06-30`. */
+	readonly note: string;
+}
+
+/** The figures above the ladder and the cash that its chart draws a line at. */
+export interface LadderLead {
+	readonly figures: readonly LadderFigure[];
+	/** Cash and short-term investments at the fiscal year end, or `null` when the file holds neither. */
+	readonly cash: number | null;
+	/** The label of the cash line, such as `Cash $76.8B at 2026-06-30`. */
+	readonly cashLabel: string;
 }
 
 /**
- * Returns card 5.2, the long-term debt with its current maturities at each
- * fiscal year end of the file. A year without the line draws no bar.
+ * Returns the figures above card 5.1 at the end of the fiscal year at
+ * `year`, the latest when left out: the debt due within one, three and five
+ * years, each with its share of all the debt in the ladder, and the cash and
+ * short-term investments on the same date. A bucket the company did not tag
+ * counts as none. `card` is card 5.1 of `file` at `year`, built when left
+ * out. Returns `null` when card 5.1 draws no ladder.
  */
-export function longTermDebtCard(file: CompanyFile): CapitalCard {
+export function ladderLead(
+	file: CompanyFile,
+	year: number = latestYear(file),
+	card: CapitalCard | null = maturityLadderCard(file, year),
+): LadderLead | null {
 	const { annual } = file.financials;
-	const span = periodSpan(annual.periods);
-	const name = "Long-term debt with current maturities";
-	const series = toChartSeries(
-		annual,
-		"annual",
-		lineSeries(
-			"longTermDebtIncludingCurrentMaturities",
-			name,
-			"LongTermDebtIncludingCurrentMaturities",
-		),
-		amountFormat(file.company.currency),
+	const period = annual.periods[year];
+	if (card === null || period === undefined) return null;
+	const due = card.data.series[0].points.map(({ value }) => value ?? 0);
+	const total = due.reduce((sum, value) => sum + value, 0);
+	const money = amountFormat(file.company.currency);
+	const within = (years: number) => {
+		const sum = due.slice(0, years).reduce((a, value) => a + value, 0);
+		return {
+			label: `Due within ${years === 1 ? "1 year" : `${years} years`}`,
+			value: money(sum),
+			note: total > 0 ? `${SHARE.format(sum / total)} of the debt` : "",
+		};
+	};
+	const cashParts = ["CashAndEquivalents", "ShortTermInvestments"].map(
+		(concept) => annual.line(concept)[year] ?? null,
 	);
+	const cash = cashParts.every((part) => part === null)
+		? null
+		: cashParts.reduce<number>((sum, part) => sum + (part ?? 0), 0);
 	return {
-		number: "5.2",
-		title: "Long-Term Debt",
-		caption: [
-			span === "" ? "Fiscal year ends" : span,
-			file.company.currency,
-		].join(" · "),
-		label: span === "" ? name : `${name}, ${span}`,
-		data: { periods: annual.periods.map(toChartPeriod), series: [series] },
+		figures: [
+			within(1),
+			within(3),
+			within(5),
+			{
+				label: "Cash and short-term investments",
+				value: cash === null ? MISSING : money(cash),
+				note: `At ${period.endsOn}`,
+			},
+		],
+		cash,
+		cashLabel: cash === null ? "" : `Cash ${money(cash)} at ${period.endsOn}`,
 	};
 }
 
+/** A share of the ladder with one decimal, such as `24.4%`. */
+const SHARE = new Intl.NumberFormat("en-US", {
+	style: "percent",
+	minimumFractionDigits: 1,
+	maximumFractionDigits: 1,
+});
+
+/** What card 5.4 counts, under its "?". */
+export const COST_OF_DEBT_TEXT =
+	"The interest expense of the year over the average of the debt at the start and at the end of the year. The debt is the long-term debt with the part due within a year. The interest expense is the line on the income statement. It holds the interest on the long-term debt, and also on short-term borrowings and finance leases. It leaves out the interest that the company adds to the cost of the assets it builds. So the rate can differ from the coupons of the bonds.";
+
 /**
- * Returns card 5.5, the interest expense of each fiscal year of the file. A
- * year in which the company did not tag the line draws no bar.
+ * Returns card 5.4, the cost of debt of each fiscal year: the interest
+ * expense over the average long-term debt with current maturities at the
+ * start and at the end of the year. The rate is `null` in the first year of
+ * the file, and when a value is missing, or when the interest expense or
+ * the average debt is not above zero. The "Data" table adds the interest expense and the debt.
  */
-export function interestExpenseCard(file: CompanyFile): CapitalCard {
+export function costOfDebtCard(file: CompanyFile): CapitalCard {
 	const { annual } = file.financials;
 	const span = periodSpan(annual.periods);
-	const name = "Interest expense";
+	const name = "Cost of debt";
+	const interest = annual.line("InterestExpense");
+	const debt = annual.line("LongTermDebtIncludingCurrentMaturities");
+	const amount = amountFormat(file.company.currency);
 	return {
-		number: "5.5",
-		title: "Interest Expense",
-		caption: [span === "" ? "Fiscal years" : span, file.company.currency].join(
+		number: "5.4",
+		title: "Cost of Debt",
+		caption: [span === "" ? "Fiscal years" : span, "% of average debt"].join(
 			" · ",
 		),
 		label: span === "" ? name : `${name}, ${span}`,
+		formatTick: formatPercentTick,
 		data: {
 			periods: annual.periods.map(toChartPeriod),
 			series: [
-				toChartSeries(
-					annual,
-					"annual",
-					lineSeries("interestExpense", name, "InterestExpense"),
-					amountFormat(file.company.currency),
-				),
+				{
+					key: "costOfDebt",
+					name: "Interest over average debt",
+					points: interest.map((value, index) => ({
+						value: rateOnDebt(
+							value,
+							debt[index - 1] ?? null,
+							debt[index] ?? null,
+						),
+					})),
+					format: formatPercent,
+				},
 			],
 		},
+		tableSeries: [
+			amountSeries("interestExpense", "Interest expense", interest, amount),
+			amountSeries(
+				"longTermDebtIncludingCurrentMaturities",
+				"Long-term debt with current maturities",
+				debt,
+				amount,
+			),
+		],
 	};
 }
 
+/** Returns `interest` over the average of `start` and `end`, or `null` when a value is missing, or when the interest or the average is not above zero. */
+export function rateOnDebt(
+	interest: number | null,
+	start: number | null,
+	end: number | null,
+): number | null {
+	if (interest === null || start === null || end === null || interest <= 0)
+		return null;
+	const average = (start + end) / 2;
+	return average > 0 ? interest / average : null;
+}
+
 /**
- * Returns card 5.6, the free cash flow of each fiscal year as a multiple of
- * its interest expense. The multiple is `null` when either value is missing,
- * or when the interest expense is not above zero. The "Data" table adds both
- * amounts under the multiple.
+ * Returns card 5.5, the operating income and the free cash flow of each
+ * fiscal year, each as a multiple of the interest expense. A multiple is
+ * `null` when a value is missing, or when the interest expense is not above
+ * zero. The "Data" table adds the three amounts under the multiples.
  */
 export function interestCoverageCard(file: CompanyFile): CapitalCard {
 	const { annual } = file.financials;
 	const span = periodSpan(annual.periods);
-	const name = "Free cash flow over interest expense";
+	const name = "Operating income and free cash flow over interest expense";
 	const interest = annual.line("InterestExpense");
+	const operating = annual.line("OperatingIncome");
+	const cash = annual.metrics.freeCashFlow;
 	const amount = amountFormat(file.company.currency);
-	const amountSeries = (
+	const multipleSeries = (
 		key: string,
 		label: string,
 		values: readonly (number | null)[],
 	) => ({
 		key,
 		name: label,
-		points: values.map((value) => ({ value })),
-		format: amount,
+		points: values.map((value, index) => ({
+			value: coverage(value, interest[index] ?? null),
+		})),
+		format: formatMultiple,
 	});
 	return {
-		number: "5.6",
-		title: "Free Cash Flow Over Interest Expense",
+		number: "5.5",
+		title: "Interest Coverage",
 		caption: [span === "" ? "Fiscal years" : span, "× interest expense"].join(
 			" · ",
 		),
@@ -210,25 +379,30 @@ export function interestCoverageCard(file: CompanyFile): CapitalCard {
 		data: {
 			periods: annual.periods.map(toChartPeriod),
 			series: [
-				{
-					key: "interestCoverage",
-					name: "Free cash flow over interest",
-					points: annual.metrics.freeCashFlow.map((cash, index) => ({
-						value: coverage(cash, interest[index] ?? null),
-					})),
-					format: formatMultiple,
-				},
+				multipleSeries(
+					"operatingCoverage",
+					"Operating income over interest",
+					operating,
+				),
+				multipleSeries("cashCoverage", "Free cash flow over interest", cash),
 			],
 		},
 		tableSeries: [
-			amountSeries(
-				"freeCashFlow",
-				"Free cash flow",
-				annual.metrics.freeCashFlow,
-			),
-			amountSeries("interestExpense", "Interest expense", interest),
+			amountSeries("operatingIncome", "Operating income", operating, amount),
+			amountSeries("freeCashFlow", "Free cash flow", cash, amount),
+			amountSeries("interestExpense", "Interest expense", interest, amount),
 		],
 	};
+}
+
+/** Returns a row of amounts for the "Data" table of a card. */
+function amountSeries(
+	key: string,
+	name: string,
+	values: readonly (number | null)[],
+	format: (value: number) => string,
+) {
+	return { key, name, points: values.map((value) => ({ value })), format };
 }
 
 /** Returns `cash` over `interest`, or `null` when a value is missing or the interest is not above zero. */

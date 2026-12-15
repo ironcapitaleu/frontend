@@ -1864,6 +1864,42 @@ function pinnedHeaders(root: HTMLElement): string[] {
 }
 
 /**
+ * Play test: Apple's cash flow at 1280 px. The pointer on the depreciation
+ * step of the cash bridge lights no row of card 2.1, since the table keeps
+ * that row closed under operating cash flow. The pointer on the operating
+ * cash flow step lights its row, which the table shows.
+ */
+export const CashBridgeLightsOnlyAShownRow: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		const bridge = within(
+			canvas.getByRole("table", { name: "2.3 Cash Bridge" }),
+		);
+		const table = canvas.getByRole("region", { name: /^2\.1 / });
+		await userEvent.hover(
+			bridge.getByRole("rowheader", { name: /^Depreciation/ }),
+		);
+		const closed = table.querySelectorAll("tr.bg-accent").length;
+		await userEvent.hover(
+			bridge.getByRole("rowheader", { name: /^Operating cash flow/ }),
+		);
+		const shown =
+			within(table)
+				.getByRole("rowheader", { name: /^Operating cash flow/ })
+				.closest("tr")
+				?.classList.contains("bg-accent") ?? false;
+
+		const expectedResult = { closed: 0, shown: true };
+
+		const result = { closed, shown };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's cash flow at 1280 px. A click on the FY2025 header pins
  * it, and card 2.3 draws its bridge. ⌘ or Ctrl adds FY2024, card 2.2
  * states the change and the sum, and the bridge stays on FY2025, the newest
@@ -2157,6 +2193,104 @@ const appleWithNegativeEquity: CompanyFile = {
 	},
 };
 
+/** Apple's file with current assets at 95% of the assets in each period. */
+const appleWithCurrentAssets: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) =>
+				concept === "CurrentAssets"
+					? apple.financials.annual
+							.line("Assets")
+							.map((value) => (value === null ? null : value * 0.95))
+					: apple.financials.annual.line(concept),
+		},
+	},
+};
+
+/**
+ * Play test: the file of `appleWithCurrentAssets` at 1280 px. The band ends
+ * near the bottom of the columns, so its label sits above it, inside the
+ * columns.
+ */
+export const BalanceColumnsLabelAbove: Story = {
+	args: { file: appleWithCurrentAssets },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const column = card.querySelector('[data-part="column"]');
+		const label = card.querySelector('[data-part="working-capital-label"]');
+
+		const expectedResult = true;
+
+		const columnBox = column?.getBoundingClientRect();
+		const labelBox = label?.getBoundingClientRect();
+		const bandBox = card
+			.querySelector('[data-part="working-capital"]')
+			?.getBoundingClientRect();
+		const result =
+			columnBox !== undefined &&
+			labelBox !== undefined &&
+			bandBox !== undefined &&
+			labelBox.top >= columnBox.top &&
+			labelBox.bottom <= bandBox.top;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Apple's file with current assets at 95% and current liabilities at 8% of the assets. */
+const appleWithWideBand: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) => {
+				const share = { CurrentAssets: 0.95, CurrentLiabilities: 0.08 }[
+					concept
+				];
+				return share === undefined
+					? apple.financials.annual.line(concept)
+					: apple.financials.annual
+							.line("Assets")
+							.map((value) => (value === null ? null : value * share));
+			},
+		},
+	},
+};
+
+/**
+ * Play test: the file of `appleWithWideBand` at 1280 px. The band spans most
+ * of the columns, so neither end has room for its label, and the label sits
+ * inside the band.
+ */
+export const BalanceColumnsLabelInside: Story = {
+	args: { file: appleWithWideBand },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const bandBox = card
+			.querySelector('[data-part="working-capital"]')
+			?.getBoundingClientRect();
+		const labelBox = card
+			.querySelector('[data-part="working-capital-label"]')
+			?.getBoundingClientRect();
+
+		const expectedResult = true;
+
+		const result =
+			bandBox !== undefined &&
+			labelBox !== undefined &&
+			labelBox.top >= bandBox.top &&
+			labelBox.bottom <= bandBox.bottom;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /**
  * Play test: a file with equity below zero at 1280 px. Card 2.3 draws what
  * the company owes with its equity as bars side by side, and says why.
@@ -2296,6 +2430,764 @@ export const BalanceOfPinnedPeriod: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Opens the balance sheet and returns card 2.3. */
+async function openOwnsAndOwes(canvasElement: HTMLElement) {
+	const canvas = within(canvasElement);
+	await userEvent.click(canvas.getByRole("button", { name: "Balance sheet" }));
+	return canvas.getByRole("region", { name: "2.3 What It Owns and Owes" });
+}
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. Card 2.3 draws the assets and
+ * the liabilities and equity as two columns on one scale. A striped band
+ * spans the current assets and the current liabilities, and its label names
+ * the working capital alone. The working capital chip comes first and is on.
+ * The right column reads "Liabilities and Equity".
+ */
+export const BalanceColumns: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = {
+			columns: 2,
+			band: true,
+			chip: true,
+			note: false,
+			heading: true,
+		};
+
+		const result = {
+			columns: card.querySelectorAll('[data-part="column"]').length,
+			band: card.querySelector('[data-part="working-capital"]') !== null,
+			chip:
+				within(card)
+					.getByRole("button", { name: /^Working capital/ })
+					.getAttribute("aria-pressed") === "true",
+			note: within(card).queryByText(/× current$/) !== null,
+			heading: within(card).queryByText("Liabilities and Equity") !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. The pointer on the current
+ * liabilities of card 2.3 fades every other part and lights the row of the
+ * current liabilities in card 2.1.
+ */
+export const BalanceColumnsLightAPart: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const blocks = [
+			...card.querySelectorAll<HTMLElement>('[data-part="block"]'),
+		];
+		const current = blocks.find(
+			(block) => block.dataset.key === "currentLiabilities",
+		);
+		if (current === undefined)
+			throw new Error("No block of current liabilities");
+		await userEvent.hover(current);
+		const row = within(
+			within(canvasElement).getByRole("region", { name: "2.1 Balance Sheet" }),
+		)
+			.getByRole("rowheader", { name: "Current liabilities" })
+			.closest("tr");
+
+		const expectedResult = { faded: blocks.length - 1, kept: true, lit: true };
+
+		const result = {
+			faded: blocks.filter((block) => block.classList.contains("opacity-40"))
+				.length,
+			kept: !current.classList.contains("opacity-40"),
+			lit: row?.classList.contains("bg-accent") ?? false,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px in dark. The pointer on the
+ * non-current liabilities of card 2.3 turns the current liabilities gray,
+ * so the full hue of the faded part does not read as the tint of the lit
+ * one.
+ */
+export const BalanceColumnsLightANonCurrentPart: Story = {
+	globals: { ...WIDTHS.desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const block = (key: string) => blockOf(card, key);
+		await userEvent.hover(block("nonCurrentLiabilities"));
+
+		const expectedResult = { faded: true, lit: false };
+
+		const result = {
+			faded: block("currentLiabilities").classList.contains("grayscale"),
+			lit: block("nonCurrentLiabilities").classList.contains("grayscale"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. A press on the current ratio
+ * chip names the current ratio in the band, and a press on the working
+ * capital chip names the working capital again and turns the ratio off.
+ */
+export const BalanceColumnsWorkingCapitalChip: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const chips = within(card);
+		await userEvent.click(
+			chips.getByRole("button", { name: /^Current ratio/ }),
+		);
+		const label = () =>
+			card.querySelector('[data-part="working-capital-label"] span')
+				?.textContent;
+		const ratioLabel = label();
+		await userEvent.click(
+			chips.getByRole("button", { name: /^Working capital/ }),
+		);
+
+		const expectedResult = {
+			ratioLabel: "Current ratio",
+			capitalLabel: "Working capital",
+			ratioOff: "false",
+		};
+
+		const result = {
+			ratioLabel,
+			capitalLabel: label(),
+			ratioOff: chips
+				.getByRole("button", { name: /^Current ratio/ })
+				.getAttribute("aria-pressed"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. A press on "Quick ratio"
+ * opens the current assets, and the × of their chip folds them back. A press
+ * on the working capital chip then turns the quick ratio off for good, so it
+ * stays off when the current assets open again.
+ */
+export const BalanceColumnsWorkingCapitalAfterFold: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const chips = within(card);
+		await userEvent.click(chips.getByRole("button", { name: /^Quick ratio/ }));
+		await userEvent.click(
+			chips.getByRole("button", { name: "Fold Current assets back" }),
+		);
+		await userEvent.click(
+			chips.getByRole("button", { name: /^Working capital/ }),
+		);
+		await clickBlock(card, "current");
+
+		const expectedResult = { open: true, quick: "false", capital: "true" };
+
+		const result = {
+			open:
+				chips.queryByRole("button", { name: "Fold Current assets back" }) !==
+				null,
+			quick: chips
+				.getByRole("button", { name: /^Quick ratio/ })
+				.getAttribute("aria-pressed"),
+			capital: chips
+				.getByRole("button", { name: /^Working capital/ })
+				.getAttribute("aria-pressed"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Returns the keys of the blocks of card 2.3, top to bottom and left to right. */
+function blockKeys(card: HTMLElement): string[] {
+	return [...card.querySelectorAll<HTMLElement>('[data-part="block"]')].map(
+		(block) => block.dataset.key ?? "",
+	);
+}
+
+/** Returns the block of `key` on card 2.3, or throws when it is missing. */
+function blockOf(card: HTMLElement, key: string): HTMLElement {
+	const block = card.querySelector<HTMLElement>(
+		`[data-part="block"][data-key="${key}"]`,
+	);
+	if (block === null) throw new Error(`No block of ${key}`);
+	return block;
+}
+
+/** Clicks the block of card 2.3 whose key is `key`. */
+async function clickBlock(card: HTMLElement, key: string) {
+	await userEvent.click(blockOf(card, key));
+}
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. A click on the current assets
+ * of card 2.3 puts their parts in their place, starting with the cash, and
+ * shows a chip that folds them back.
+ */
+export const BalanceColumnsOpenAPart: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await clickBlock(card, "current");
+
+		const expectedResult = {
+			first: "CashAndEquivalents",
+			whole: false,
+			chip: true,
+		};
+
+		const keys = blockKeys(card);
+		const result = {
+			first: keys[0],
+			whole: keys.includes("current"),
+			chip:
+				within(card).queryByRole("button", {
+					name: "Fold Current assets back",
+				}) !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. Right after a click opens the
+ * current assets, with the pointer still, no part draws faded.
+ */
+export const BalanceColumnsOpenFadesNothing: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await clickBlock(card, "current");
+
+		const expectedResult = 0;
+
+		const result = card.querySelectorAll(
+			'[data-part="block"].opacity-40',
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the current assets open,
+ * the pointer on the cash lights the row of the current assets in card 2.1,
+ * since the cash row is closed there.
+ */
+export const BalanceColumnsLightAChild: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await clickBlock(card, "current");
+		await userEvent.hover(blockOf(card, "CashAndEquivalents"));
+		const row = within(
+			within(canvasElement).getByRole("region", { name: "2.1 Balance Sheet" }),
+		)
+			.getByRole("rowheader", { name: /^Current assets/ })
+			.closest("tr");
+
+		const expectedResult = true;
+
+		const result = row?.classList.contains("bg-accent") ?? false;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the current assets open,
+ * a click on the cash folds them back into one part.
+ */
+export const BalanceColumnsFoldBackWithAChild: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await clickBlock(card, "current");
+		await clickBlock(card, "CashAndEquivalents");
+
+		const expectedResult = "current";
+
+		const result = blockKeys(card)[0];
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the current assets open,
+ * the × of their chip folds them back and the chip goes.
+ */
+export const BalanceColumnsFoldBackWithTheChip: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await clickBlock(card, "current");
+		await userEvent.click(
+			within(card).getByRole("button", { name: "Fold Current assets back" }),
+		);
+
+		const expectedResult = { first: "current", chips: 0 };
+
+		const result = {
+			first: blockKeys(card)[0],
+			chips: within(card).queryAllByRole("button", { name: /^Fold / }).length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. Enter on the row of the
+ * current liabilities in the table of card 2.3 opens them. The button reads
+ * as expanded, and the accounts payable show as a row under it.
+ */
+export const BalanceColumnsOpenFromTheKeyboard: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const button = within(card).getByRole("button", {
+			name: "Current liabilities",
+		});
+		button.focus();
+		await userEvent.keyboard("{Enter}");
+
+		const expectedResult = { expanded: "true", child: true };
+
+		const result = {
+			expanded: button.getAttribute("aria-expanded"),
+			child:
+				within(card).queryByRole("rowheader", { name: "Accounts payable" }) !==
+				null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 390 px in the dark theme. The two
+ * columns and the band between them fit the width of the card.
+ */
+export const BalanceColumnsOnPhoneDark: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const columns = [
+			...card.querySelectorAll<HTMLElement>('[data-part="column"]'),
+		];
+
+		const expectedResult = { columns: 2, fit: true };
+
+		const result = {
+			columns: columns.length,
+			fit: columns.every(
+				(column) =>
+					column.getBoundingClientRect().right <=
+					card.getBoundingClientRect().right + 1,
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Presses the "Current ratio" chip of card 2.3. */
+async function pressCurrentRatio(card: HTMLElement) {
+	await userEvent.click(
+		within(card).getByRole("button", { name: /^Current ratio/ }),
+	);
+}
+
+/** Returns the keys of the blocks of card 2.3 that draw in full color. */
+function keptKeys(card: HTMLElement): string[] {
+	return [...card.querySelectorAll<HTMLElement>('[data-part="block"]')]
+		.filter((block) => !block.classList.contains("opacity-40"))
+		.map((block) => block.dataset.key ?? "");
+}
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. The "Current ratio" chip of
+ * card 2.3 keeps the current assets and the current liabilities in full
+ * color, fades the other parts, and names the ratio between the columns.
+ */
+export const BalanceColumnsCurrentRatio: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await pressCurrentRatio(card);
+		const label = card.querySelector('[data-part="working-capital-label"]');
+
+		const expectedResult = {
+			kept: ["current", "currentLiabilities"],
+			label: true,
+		};
+
+		const result = {
+			kept: keptKeys(card),
+			label: label?.textContent?.startsWith("Current ratio") ?? false,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the current ratio on, a
+ * click opens the current assets, and their parts keep full color, since
+ * they all count above the line.
+ */
+export const BalanceColumnsCurrentRatioOpenPart: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await pressCurrentRatio(card);
+		await clickBlock(card, "current");
+
+		const expectedResult = true;
+
+		const kept = keptKeys(card);
+		const result =
+			kept.includes("CashAndEquivalents") &&
+			kept.includes("currentLiabilities") &&
+			!kept.includes("equity");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the current ratio on, the
+ * "?" next to its formula opens the sentence on what the ratio tells.
+ */
+export const BalanceColumnsCurrentRatioExplains: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await pressCurrentRatio(card);
+		await userEvent.click(
+			within(card).getByRole("button", {
+				name: "What the current ratio tells",
+			}),
+		);
+
+		const expectedResult = true;
+
+		const result = within(card)
+			.getByText(/^The current ratio states/)
+			.checkVisibility();
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet on a 390 px phone in the dark theme. The
+ * "Current ratio" chip of card 2.3 keeps the current parts in full color and
+ * fades the others.
+ */
+export const BalanceColumnsCurrentRatioOnPhoneDark: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: BalanceColumnsCurrentRatio.play,
+};
+
+/** Apple's file with no current liabilities in FY2024. */
+const appleWithoutCurrentLiabilitiesIn2024: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) => {
+				const values = apple.financials.annual.line(concept);
+				return concept === "CurrentLiabilities"
+					? apple.financials.annual.periods.map(({ label }, index) =>
+							label === "FY2024" ? null : (values[index] ?? null),
+						)
+					: values;
+			},
+		},
+	},
+};
+
+/**
+ * Play test: the file of `appleWithoutCurrentLiabilitiesIn2024` at 1280 px.
+ * With the current ratio on, a pin of FY2024, which has no current ratio,
+ * hides the chip and fades no part, so no ratio stays on that nothing can
+ * turn off.
+ */
+export const BalanceColumnsCurrentRatioPinWithoutRatio: Story = {
+	args: { file: appleWithoutCurrentLiabilitiesIn2024 },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await pressCurrentRatio(card);
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: /^FY2024/ }),
+		);
+
+		const blocks = [
+			...card.querySelectorAll<HTMLElement>('[data-part="block"]'),
+		];
+
+		const expectedResult = { chip: false, drawn: true, faded: 0 };
+
+		const result = {
+			chip:
+				within(card).queryByRole("button", { name: /^Current ratio/ }) !== null,
+			drawn: blocks.length > 0,
+			faded: blocks.filter((block) => block.classList.contains("opacity-40"))
+				.length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Returns the keys of the blocks of card 2.3 that draw hatched. */
+function hatchedKeys(card: HTMLElement): string[] {
+	return [...card.querySelectorAll<HTMLElement>('[data-part="block"]')]
+		.filter((block) => block.classList.contains("bg-hatch"))
+		.map((block) => block.dataset.key ?? "");
+}
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the current assets
+ * folded, the "Quick ratio" chip is locked, and a line under the chips says
+ * that it opens the current assets.
+ */
+export const BalanceColumnsQuickRatioLocked: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		const chip = within(card).getByRole("button", { name: /^Quick ratio/ });
+
+		const expectedResult = { state: "locked", hint: true };
+
+		const result = {
+			state: chip.dataset.state,
+			hint:
+				within(card).queryByText(
+					"A press on Quick ratio or Cash ratio opens the current assets.",
+				) !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. A press on the locked "Quick
+ * ratio" chip opens the current assets, keeps the cash, the investments, the
+ * receivables, and the current liabilities in full color, and hatches the
+ * rows that the ratio leaves out.
+ */
+export const BalanceColumnsQuickRatio: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Quick ratio/ }),
+		);
+		const label = card.querySelector('[data-part="working-capital-label"]');
+
+		const expectedResult = {
+			hatched: ["Inventory", "otherCurrentAssets"],
+			kept: [
+				"CashAndEquivalents",
+				"ShortTermInvestments",
+				"AccountsReceivable",
+				"Inventory",
+				"otherCurrentAssets",
+				"currentLiabilities",
+			],
+			label: true,
+		};
+
+		const result = {
+			hatched: hatchedKeys(card),
+			kept: keptKeys(card),
+			label: label?.textContent?.startsWith("Quick ratio") ?? false,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px in dark. With the current ratio
+ * on, the parts outside the ratio draw gray, and the parts of the ratio keep
+ * their hue.
+ */
+export const BalanceColumnsCurrentRatioGray: Story = {
+	globals: { ...WIDTHS.desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Current ratio/ }),
+		);
+		await Promise.all(
+			card.getAnimations({ subtree: true }).map(({ finished }) => finished),
+		);
+		const gray = (key: string) =>
+			getComputedStyle(blockOf(card, key)).filter.includes("grayscale(1)");
+
+		const expectedResult = { equity: true, current: false };
+
+		const result = { equity: gray("equity"), current: gray("current") };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet on a 390 px phone in the dark theme. The
+ * "Cash ratio" chip opens the current assets and hatches the receivables
+ * with the other rows that it leaves out.
+ */
+export const BalanceColumnsCashRatioOnPhoneDark: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Cash ratio/ }),
+		);
+
+		const expectedResult = [
+			"AccountsReceivable",
+			"Inventory",
+			"otherCurrentAssets",
+		];
+
+		const result = hatchedKeys(card);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. With the quick ratio on, the
+ * × of the "Current assets" chip folds them back, which locks the chip again
+ * and turns the ratio off.
+ */
+export const BalanceColumnsQuickRatioFoldBack: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Quick ratio/ }),
+		);
+		await userEvent.click(
+			within(card).getByRole("button", { name: "Fold Current assets back" }),
+		);
+
+		const expectedResult = { state: "locked", faded: 0 };
+
+		const result = {
+			state: within(card).getByRole("button", { name: /^Quick ratio/ }).dataset
+				.state,
+			faded: card.querySelectorAll('[data-part="block"].opacity-40').length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. The "Liabilities to equity" chip of
+ * card 2.3 keeps the liabilities and the equity in full color, fades the
+ * assets, and names the ratio between the columns.
+ */
+export const BalanceColumnsLiabilitiesToEquity: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Liabilities to equity/ }),
+		);
+		const label = card.querySelector('[data-part="working-capital-label"]');
+
+		const expectedResult = {
+			kept: ["currentLiabilities", "nonCurrentLiabilities", "equity"],
+			label: true,
+		};
+
+		const result = {
+			kept: keptKeys(card),
+			label: label?.textContent?.startsWith("Liabilities to equity") ?? false,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet on a 390 px phone in the dark theme. The
+ * "Liabilities to equity" chip keeps the liabilities and the equity in full color
+ * and fades the assets.
+ */
+export const BalanceColumnsLiabilitiesToEquityOnPhoneDark: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: BalanceColumnsLiabilitiesToEquity.play,
+};
+
+/** Apple's file with current liabilities at 99.5% of the current assets. */
+const appleWithEvenCurrentParts: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) => {
+				const share = { CurrentAssets: 0.4, CurrentLiabilities: 0.398 }[
+					concept
+				];
+				return share === undefined
+					? apple.financials.annual.line(concept)
+					: apple.financials.annual
+							.line("Assets")
+							.map((value) => (value === null ? null : value * share));
+			},
+		},
+	},
+};
+
+/**
+ * Play test: the file of `appleWithEvenCurrentParts` at 1280 px. The current
+ * parts of card 2.3 end almost level, so the working capital band draws as
+ * one rule of 1 px, not as two rules pressed together.
+ */
+export const BalanceColumnsThinBand: Story = {
+	args: { file: appleWithEvenCurrentParts },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = 1;
+
+		const result = Math.round(
+			card
+				.querySelector('[data-part="working-capital"]')
+				?.getBoundingClientRect().height ?? 0,
+		);
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

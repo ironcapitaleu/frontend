@@ -471,6 +471,24 @@ export function visibleRows(
 	]);
 }
 
+/**
+ * Returns the key of the row that the table shows for `key`: the row itself
+ * when it shows, or else the nearest row above it that shows, such as current
+ * assets for a closed cash row. Returns `null` when `key` names no row.
+ */
+export function shownRow(
+	nodes: readonly TreeNode[],
+	open: ReadonlySet<string>,
+	key: string | null,
+): string | null {
+	for (const one of nodes) {
+		if (one.key === key) return key;
+		const below = shownRow(one.children, open, key);
+		if (below !== null) return open.has(one.key) ? below : one.key;
+	}
+	return null;
+}
+
 /** Returns the keys of every row of `nodes` that rolls up other rows. */
 export function parentKeys(nodes: readonly TreeNode[]): string[] {
 	return nodes.flatMap((one) =>
