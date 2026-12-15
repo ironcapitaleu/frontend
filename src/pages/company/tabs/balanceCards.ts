@@ -957,14 +957,17 @@ const SHADE_STEP = 15;
 /**
  * Returns the share of hue in the fill of a part, in percent: 100 for a
  * current part, which the working capital compares, and 45 for the others.
- * The children of a part start at the share of the part and step down by
- * 15 to no less than 20.
+ * The children of a part step down by 15 to no less than 20. No child takes
+ * the full hue, so the children of a current part start at 85 and all of
+ * them take the same text color.
  */
 function hueShare({ key, parent, shade }: PartShade): number {
 	const family = parent ?? key;
 	const base =
 		family === "current" || family === "currentLiabilities" ? 100 : 45;
-	return parent === null ? base : Math.max(base - shade * SHADE_STEP, 20);
+	if (parent === null) return base;
+	const first = Math.min(base, 100 - SHADE_STEP);
+	return Math.max(first - shade * SHADE_STEP, 20);
 }
 
 /** Returns the text class of a part of card 2.3: the primary foreground on the full hue, the text color on a tint. */

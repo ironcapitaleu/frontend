@@ -1440,9 +1440,11 @@ header.
   of the balance sheet table of card 2.1 in its place, and a click on one of
   them folds it back. The last row, "Other …", holds the rest of the part, so
   the rows add up to it. A part opens only when the file holds one of its
-  named rows and no row is below zero. Its rows take the hue of the part,
-  each 15 points less than the row above it, down to 20%. Only a fill of
-  the full hue takes the primary foreground as its text. The pointer on one
+  named rows and no row is below zero. Its rows take a tint of the hue of
+  the part, each 15 points less than the row above it, down to 20%. No row
+  takes the full hue, so the first row of a current part takes 85%, and all
+  rows of a part take the same text color. Only a fill of the full hue takes
+  the primary foreground as its text. The pointer on one
   of the rows lights its row in card 2.1, or the nearest row above it that
   card 2.1 shows. A click ends the preview, since the part under the
   pointer leaves the column. Each open part

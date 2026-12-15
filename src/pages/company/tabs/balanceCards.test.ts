@@ -1170,9 +1170,18 @@ describe("partColor", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should step the hue down by 15 when the child stands second", () => {
+	it("should give 85% hue when the child stands first under a current part", () => {
 		const expectedResult =
 			"color-mix(in oklab, var(--chart-1) 85%, var(--card))";
+
+		const result = partColor(childPart("current", 0));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should step the hue down by 15 when the child stands second", () => {
+		const expectedResult =
+			"color-mix(in oklab, var(--chart-1) 70%, var(--card))";
 
 		const result = partColor(childPart("current", 1));
 
@@ -1194,6 +1203,14 @@ describe("partInk", () => {
 		const expectedResult = "text-foreground";
 
 		const result = partInk(childPart("current", 1));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give the text color when the child stands first under a current part", () => {
+		const expectedResult = "text-foreground";
+
+		const result = partInk(childPart("current", 0));
 
 		expect(result).toBe(expectedResult);
 	});
