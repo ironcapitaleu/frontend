@@ -956,9 +956,10 @@ const SHADE_STEP = 15;
 
 /**
  * The most hue a child of a part takes, in percent. Up to 65, the text color
- * holds 4.5:1 on each hue in both themes, so every child takes it.
+ * holds 4.5:1 on the hues of the current parts in both themes, so every child
+ * takes it. `src/index.css.test.ts` checks this.
  */
-const CHILD_SHARE = 65;
+export const CHILD_SHARE = 65;
 
 /**
  * Returns the share of hue in the fill of a part, in percent: 100 for a

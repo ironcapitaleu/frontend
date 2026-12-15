@@ -1443,8 +1443,8 @@ header.
   named rows and no row is below zero. Its rows take a tint of the hue of
   the part, each 15 points less than the row above it, down to 20%. The
   first row takes the share of the part, but no more than 65%. Up to 65%,
-  the text color holds 4.5:1 on each hue in both themes, so all rows of a
-  part take it. Only a fill of the full hue takes the primary foreground as
+  the text color holds 4.5:1 on the hues of the current parts in both
+  themes, so all rows of a part take it. Only a fill of the full hue takes the primary foreground as
   its text. The pointer on one
   of the rows lights its row in card 2.1, or the nearest row above it that
   card 2.1 shows. A click ends the preview, since the part under the
