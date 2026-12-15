@@ -65,9 +65,11 @@ export interface PartsDonutProps
  * A part is read when the pointer rests on its slice or its legend row: the
  * slice moves {@link POP_OUT} pixels out of the ring, the others fade to
  * {@link FADED_PART_OPACITY}, and the hole names the part, its value and its
- * share. A part that `opens` is a button in the legend, and a click on its
- * slice does the same. On a touch screen the first tap reads a part. A second tap opens it,
- * if the part opens.
+ * share. Each legend row is a button. A click on the row or the slice of a
+ * part that `opens` opens it. On a touch screen the first tap reads a part. A second tap opens it,
+ * if the part opens. A click or a tap on a part that does not open pins it:
+ * the part stays read when the pointer leaves, until a second click on it
+ * or a click on another part that does not open.
  */
 export function PartsDonut({
 	parts,
@@ -80,6 +82,7 @@ export function PartsDonut({
 	...props
 }: PartsDonutProps) {
 	const [hovered, setHovered] = React.useState<number | null>(null);
+	const [pinned, setPinned] = React.useState<string | null>(null);
 	const slices = parts
 		.map((part, index) => ({ ...part, index }))
 		.filter(({ value }) => value !== null && value > 0);
@@ -109,8 +112,11 @@ export function PartsDonut({
 		setReadFor(partKeys);
 		tapped.current = null;
 		setHovered(null);
+		if (!parts.some(({ key }) => key === pinned)) setPinned(null);
 	}
-	const read = hovered === null ? null : (parts[hovered] ?? null);
+	const pinnedIndex = parts.findIndex(({ key }) => key === pinned);
+	const shown = hovered ?? (pinnedIndex === -1 ? null : pinnedIndex);
+	const read = shown === null ? null : (parts[shown] ?? null);
 	// A touch pointer reads through a tap or focus, not a hover. A hover that
 	// changes the hole on a tap can make Safari drop the `click`.
 	const hover = (index: number) => {
@@ -127,12 +133,19 @@ export function PartsDonut({
 		// A click from the keyboard has no pointer, and `detail` is 0.
 		const touch = event.detail > 0 && pointer.current === "touch";
 		const key = parts[index]?.key ?? null;
+		if (!(parts[index]?.opens && onPartClick)) {
+			tapped.current = null;
+			// A touch has no hover to leave, so the pin alone decides the hole.
+			if (touch) setHovered(null);
+			setPinned((current) => (current === key ? null : key));
+			return;
+		}
 		if (touch && tapped.current !== key) {
 			tapped.current = key;
 			setHovered(index);
 			return;
 		}
-		if (parts[index]?.opens) onPartClick?.(index);
+		onPartClick(index);
 	};
 	return (
 		<div
@@ -168,7 +181,7 @@ export function PartsDonut({
 									{...sector}
 									outerRadius={
 										sector.outerRadius +
-										(slices[sector.index]?.index === hovered ? POP_OUT : 0)
+										(slices[sector.index]?.index === shown ? POP_OUT : 0)
 									}
 								/>
 							)}
@@ -179,14 +192,11 @@ export function PartsDonut({
 									data-part={slice.key}
 									fill={slice.color}
 									opacity={
-										hovered === null || hovered === slice.index
+										shown === null || shown === slice.index
 											? 1
 											: FADED_PART_OPACITY
 									}
-									className={cn(
-										FADE_TRANSITION,
-										slice.opens && onPartClick && "cursor-pointer",
-									)}
+									className={cn(FADE_TRANSITION, "cursor-pointer")}
 									onMouseEnter={() => hover(slice.index)}
 									onClick={(event: React.MouseEvent) =>
 										open(slice.index, event)
@@ -222,13 +232,10 @@ export function PartsDonut({
 							part={part}
 							format={format}
 							share={share(part.value)}
-							faded={hovered !== null && hovered !== index}
-							onClick={
-								part.opens && onPartClick
-									? (event) => open(index, event)
-									: undefined
-							}
-							onRead={(event) => open(index, event)}
+							faded={shown !== null && shown !== index}
+							opens={Boolean(part.opens && onPartClick)}
+							pinned={part.key === pinned}
+							onClick={(event) => open(index, event)}
 							onHover={(on) => (on ? hover(index) : leave())}
 							onFocus={() => setHovered(index)}
 						/>
@@ -239,14 +246,19 @@ export function PartsDonut({
 	);
 }
 
-/** One row of the legend: the swatch, the name, the value and the share. A part that opens is a button. */
+/**
+ * One row of the legend: the swatch, the name, the value and the share, as a
+ * button. A row that opens its part ends in `›`. A row that does not open
+ * pins its part, and states the pin through `aria-pressed`.
+ */
 function LegendEntry({
 	part,
 	format,
 	share,
 	faded,
+	opens,
+	pinned,
 	onClick,
-	onRead,
 	onHover,
 	onFocus,
 }: {
@@ -254,9 +266,9 @@ function LegendEntry({
 	format: (value: number) => string;
 	share: string | null;
 	faded: boolean;
-	onClick: ((event: React.MouseEvent) => void) | undefined;
-	/** Called on a click on a row that does not open. On a touch screen it reads the part. */
-	onRead: (event: React.MouseEvent) => void;
+	opens: boolean;
+	pinned: boolean;
+	onClick: (event: React.MouseEvent) => void;
 	onHover: (on: boolean) => void;
 	/** Called when the button takes focus. Focus reads the part whatever the pointer. */
 	onFocus: () => void;
@@ -289,7 +301,7 @@ function LegendEntry({
 			>
 				{share ?? ""}
 			</span>
-			{onClick && (
+			{opens && (
 				<span aria-hidden="true" className="text-muted-foreground">
 					›
 				</span>
@@ -301,26 +313,12 @@ function LegendEntry({
 		FADE_TRANSITION,
 	);
 	const fade = { opacity: faded ? FADED_PART_OPACITY : 1 };
-	if (!onClick) {
-		return (
-			// biome-ignore lint/a11y/noStaticElementInteractions: the hover and the tap only read the part in the hole. They add nothing that the row does not show.
-			// biome-ignore lint/a11y/useKeyWithClickEvents: the row opens nothing, so a key has nothing to do.
-			<div
-				className={row}
-				style={fade}
-				onClick={onRead}
-				onMouseEnter={() => onHover(true)}
-				onMouseLeave={() => onHover(false)}
-			>
-				{content}
-			</div>
-		);
-	}
 	return (
 		<button
 			type="button"
-			className={cn(row, "btn-tactile hover:bg-muted")}
+			className={cn(row, "btn-tactile hover:bg-muted", pinned && "bg-muted")}
 			style={fade}
+			aria-pressed={opens ? undefined : pinned}
 			onClick={onClick}
 			onMouseEnter={() => onHover(true)}
 			onMouseLeave={() => onHover(false)}

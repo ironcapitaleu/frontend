@@ -570,14 +570,32 @@ function ringNames(card: HTMLElement): (string | null)[] {
 	].map((name) => name.textContent);
 }
 
-/** Play test: Apple at 1280 px. "Liabilities" and then "Equity" in the switch of card 5.3 open both sides at once. */
+/** The ring of card 5.3. */
+function ringCard(canvasElement: HTMLElement): HTMLElement {
+	const card = within(canvasElement).getByRole("region", {
+		name: "5.3 Liabilities and Equity in One Year",
+	});
+	const ring = card.querySelector<HTMLElement>("[data-slot=parts-donut]");
+	if (!ring) throw new Error("Card 5.3 draws no ring");
+	return ring;
+}
+
+/** Clicks the legend entry of card 5.3 whose name starts with `name`. */
+async function clickEntry(canvasElement: HTMLElement, name: string) {
+	await userEvent.click(
+		within(ringCard(canvasElement)).getByRole("button", {
+			name: new RegExp(`^${name}`),
+		}),
+	);
+}
+
+/** Play test: Apple at 1280 px. The "Liabilities" and then the "Equity" entry of card 5.3 open both sides at once. */
 export const AppleRingBothSides: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
 			name: "5.3 Liabilities and Equity in One Year",
 		});
-		const level = within(within(card).getByRole("group", { name: "Level" }));
 
 		const expectedResult = [
 			"Accounts payable",
@@ -590,34 +608,33 @@ export const AppleRingBothSides: Story = {
 			"Other comprehensive income",
 		];
 
-		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
-		await userEvent.click(level.getByRole("button", { name: "Equity" }));
+		await clickEntry(canvasElement, "Liabilities");
+		await clickEntry(canvasElement, "Equity");
 		const result = ringNames(card);
 
 		await expect(result).toEqual(expectedResult);
 	},
 };
 
-/** Play test: Apple at 1280 px. The "Equity" entry of card 5.3 opens the equity and keeps the parts of the liabilities open. */
-export const AppleRingEntryKeepsOtherSide: Story = {
+/** Play test: Apple at 1280 px. Card 5.3 shows a chip for each open side, in the order of the ring. */
+export const AppleRingChips: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
 			name: "5.3 Liabilities and Equity in One Year",
 		});
-		const level = within(within(card).getByRole("group", { name: "Level" }));
-		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
-		const ring = card.querySelector<HTMLElement>("[data-slot=parts-donut]");
-		if (!ring) throw new Error("Card 5.3 draws no ring");
 
-		const expectedResult = 8;
+		const expectedResult = ["Close Liabilities", "Close Equity"];
 
-		await userEvent.click(
-			within(ring).getByRole("button", { name: /^Equity/ }),
-		);
-		const result = ringNames(card).length;
+		await clickEntry(canvasElement, "Equity");
+		await clickEntry(canvasElement, "Liabilities");
+		const result = within(
+			within(card).getByRole("list", { name: "Open sides" }),
+		)
+			.getAllByRole("button")
+			.map((button) => button.getAttribute("aria-label"));
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
@@ -628,14 +645,13 @@ export const AppleRingShareStays: Story = {
 		const card = within(canvasElement).getByRole("region", {
 			name: "5.3 Liabilities and Equity in One Year",
 		});
-		const level = within(within(card).getByRole("group", { name: "Level" }));
-		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
+		await clickEntry(canvasElement, "Liabilities");
 
 		const expectedResult = ringShare(card, "Accounts payable");
 		if (!expectedResult?.endsWith("%"))
 			throw new Error("Card 5.3 shows no share of Accounts payable");
 
-		await userEvent.click(level.getByRole("button", { name: "Equity" }));
+		await clickEntry(canvasElement, "Equity");
 		const result = ringShare(card, "Accounts payable");
 
 		await expect(result).toBe(expectedResult);
@@ -650,23 +666,51 @@ function ringShare(card: HTMLElement, name: string): string | null | undefined {
 	return row?.querySelector("[data-part=share]")?.textContent;
 }
 
-/** Play test: Apple at 1280 px. "Total" in the switch of card 5.3 closes both open sides. */
-export const AppleRingTotalClosesBoth: Story = {
+/** Play test: Apple at 1280 px. The × of the "Liabilities" chip of card 5.3 closes the liabilities and keeps the equity open. */
+export const AppleRingChipCloses: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
 			name: "5.3 Liabilities and Equity in One Year",
 		});
-		const level = within(within(card).getByRole("group", { name: "Level" }));
 
-		const expectedResult = ["Liabilities", "Equity"];
+		const expectedResult = [
+			"Liabilities",
+			"Paid-in capital and other",
+			"Retained earnings",
+			"Other comprehensive income",
+		];
 
-		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
-		await userEvent.click(level.getByRole("button", { name: "Equity" }));
-		await userEvent.click(level.getByRole("button", { name: "Total" }));
+		await clickEntry(canvasElement, "Liabilities");
+		await clickEntry(canvasElement, "Equity");
+		await userEvent.click(
+			within(card).getByRole("button", { name: "Close Liabilities" }),
+		);
 		const result = ringNames(card);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px. A click on "Long-term debt" in card 5.3 keeps it in the hole after the pointer leaves the ring. */
+export const AppleRingPin: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		await clickEntry(canvasElement, "Liabilities");
+		const row = within(ringCard(canvasElement)).getByRole("button", {
+			name: /^Long-term debt/,
+		});
+
+		const expectedResult = "Long-term debt";
+
+		await userEvent.click(row);
+		await userEvent.unhover(row);
+		row.blur();
+		const result = ringCard(canvasElement).querySelector(
+			"[data-slot=donut-hole] span",
+		)?.textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
