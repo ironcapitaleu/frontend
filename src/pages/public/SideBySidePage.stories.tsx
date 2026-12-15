@@ -10,7 +10,7 @@ import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
 } from "../../test/fixtures/company/always-loaded";
-import { clickOnLine } from "../../test/lineTargets";
+import { clickOnLine, waitForLines } from "../../test/lineTargets";
 import SideBySidePage from "./SideBySidePage";
 
 const loadedSource = alwaysLoadedCompanySource();
@@ -236,12 +236,7 @@ export const LineClick: Story = {
 		const canvas = within(canvasElement);
 		const expectedResult = "true";
 
-		await waitFor(() => {
-			const found = canvasElement.querySelector<SVGPathElement>(
-				'[data-slot="comparison-line-chart"] path[stroke="transparent"]',
-			);
-			if (!found || found.getTotalLength() === 0) throw new Error("waiting");
-		});
+		await waitForLines(canvasElement);
 		await clickOnLine(canvasElement, 0);
 		const result = canvas
 			.getByRole("button", { name: "Apple Inc." })

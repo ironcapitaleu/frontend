@@ -8,6 +8,9 @@ import { valueTicks } from "@/components/company/periodChart";
 import type { SeriesPoint } from "@/lib/sideBySide/series";
 import type { SideBySidePeriod, SideBySideScale } from "@/lib/sideBySide/url";
 
+/** The class of the hit area of a line, followed by `-` and the index of its line. */
+export const HIT_LINE = "hit-line";
+
 /** One day, in ms. */
 const DAY = 86_400_000;
 

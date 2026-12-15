@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import {
 	type ComparisonLine,
 	drawnPoints,
+	HIT_LINE,
 	leftOutOnLog,
 	lonePoints,
 	nearestHitLine,
@@ -48,8 +49,6 @@ import {
  * a tap toggles its focus, as its chip does.
  */
 const HIT_WIDTH = 24;
-/** The class of the hit area of a line, followed by `-` and the index of its line. */
-const HIT_LINE = "hit-line";
 
 /** The step between the points of a line that a click measures, in px. */
 const HIT_STEP = 2;
@@ -369,29 +368,30 @@ export function ComparisonLineChart({
 								strokeDasharray="3 3"
 							/>
 						)}
-						{lines.map((line, index) => (
-							<Line
-								key={`${line.ticker}-halo`}
-								data={drawn[index]}
-								dataKey="value"
-								type="linear"
-								stroke={slotColor(line.slot)}
-								strokeWidth={HALO_WIDTH}
-								strokeOpacity={HALO_OPACITY}
-								strokeLinejoin="round"
-								strokeLinecap="round"
-								connectNulls={false}
-								dot={false}
-								activeDot={false}
-								legendType="none"
-								isAnimationActive={false}
-								className={cn(
-									HALO_CLASS,
-									FADE_TRANSITION,
-									!focus.isLifted(line.ticker) && "opacity-0",
-								)}
-							/>
-						))}
+						{lines.length > 1 &&
+							lines.map((line, index) => (
+								<Line
+									key={`${line.ticker}-halo`}
+									data={drawn[index]}
+									dataKey="value"
+									type="linear"
+									stroke={slotColor(line.slot)}
+									strokeWidth={HALO_WIDTH}
+									strokeOpacity={HALO_OPACITY}
+									strokeLinejoin="round"
+									strokeLinecap="round"
+									connectNulls={false}
+									dot={false}
+									activeDot={false}
+									legendType="none"
+									isAnimationActive={false}
+									className={cn(
+										HALO_CLASS,
+										FADE_TRANSITION,
+										!focus.isLifted(line.ticker) && "opacity-0",
+									)}
+								/>
+							))}
 						{drawOrder.map((index) => {
 							const line = lines[index];
 							return (
