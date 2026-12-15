@@ -13,6 +13,7 @@ import {
 	DRAWN_LINE,
 	HALO_LINE,
 	hoverOnLine,
+	unhoverLine,
 } from "@/test/lineTargets";
 import { ComparisonLineChart } from "./ComparisonLineChart";
 import { type ComparisonLine, comparisonTable, dayOf } from "./comparisonChart";
@@ -677,23 +678,44 @@ export const ClickLine: Story = {
 	},
 };
 
-/** Play test: the mouse on the line of Apple lifts it to 3 px while the pointer stays. */
+/** Returns the settled widths of the lines of Apple and NVIDIA, once they equal `expected`. */
+function settledWidths(canvasElement: HTMLElement, expected: string[]) {
+	return waitFor(() => {
+		const widths = ["Apple", "Nvidia"].map((name) => {
+			const line = canvasElement.querySelector(
+				`${DRAWN_LINE} path[name^="${name}"]`,
+			);
+			return line ? getComputedStyle(line).strokeWidth : "";
+		});
+		if (widths.join() !== expected.join()) throw new Error();
+		return widths;
+	});
+}
+
+/** Play test: the mouse on the line of Apple lifts it alone to 3 px. */
 export const HoverLineLifts: Story = {
 	...TwoCompanies,
 	play: async ({ canvasElement }) => {
-		const expectedResult = "3px";
+		const expectedResult = ["3px", "2px"];
 
 		await hoverOnLine(canvasElement, 0);
-		const result = await waitFor(() => {
-			const line = canvasElement.querySelector(
-				`${DRAWN_LINE} path[name^="Apple"]`,
-			);
-			const width = line ? getComputedStyle(line).strokeWidth : "";
-			if (width !== expectedResult) throw new Error();
-			return width;
-		});
+		const result = await settledWidths(canvasElement, expectedResult);
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the lift of a hover ends when the pointer leaves the line. */
+export const HoverLineSettles: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "2px"];
+
+		await hoverOnLine(canvasElement, 0);
+		await unhoverLine(canvasElement, 0);
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
@@ -807,11 +829,7 @@ export const HoverPreview: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = true;
 
-		const hitLines = canvasElement.querySelectorAll<SVGPathElement>(
-			'path[stroke="transparent"]',
-		);
-		// The slots render in order, so the first hit line is Apple, slot 1.
-		await userEvent.hover(hitLines[0]);
+		await hoverOnLine(canvasElement, 0);
 		const result = within(canvasElement)
 			.getByRole("button", { name: /^Nvidia Corp/ })
 			.classList.contains("opacity-25");

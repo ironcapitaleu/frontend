@@ -30,6 +30,11 @@ export async function hoverOnLine(canvasElement: HTMLElement, index: number) {
 	await userEvent.hover(hitLinesOf(canvasElement)[index]);
 }
 
+/** Moves the mouse off the hit area of the line of slot `index`, in the first comparison chart inside `canvasElement`. */
+export async function unhoverLine(canvasElement: HTMLElement, index: number) {
+	await userEvent.unhover(hitLinesOf(canvasElement)[index]);
+}
+
 /**
  * Clicks the plot at the middle of the line of slot `index`, in the first
  * comparison chart inside `canvasElement`. The press replaces the lines, so the
