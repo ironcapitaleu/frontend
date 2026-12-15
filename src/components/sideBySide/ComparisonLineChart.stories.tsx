@@ -8,6 +8,7 @@ import type { ComparisonMetric } from "@/lib/sideBySide/series";
 import { toComparisonCompany } from "@/lib/sideBySide/series";
 import type { SideBySidePeriod } from "@/lib/sideBySide/url";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
+import { clickOnLine, DRAWN_LINE, HALO_LINE } from "@/test/lineTargets";
 import { ComparisonLineChart } from "./ComparisonLineChart";
 import { type ComparisonLine, comparisonTable, dayOf } from "./comparisonChart";
 
@@ -211,7 +212,7 @@ export const Gap: Story = {
 		const result =
 			canvasElement
 				.querySelectorAll(
-					'[data-slot="comparison-line-chart"] .recharts-line-curve',
+					`[data-slot="comparison-line-chart"] ${DRAWN_LINE} .recharts-line-curve`,
 				)[1]
 				?.getAttribute("d")
 				?.split("M").length ?? 0;
@@ -654,23 +655,6 @@ export const LoneMarkersStayWithTooltip: Story = {
 };
 
 /**
- * Clicks the plot at the middle of the line of slot `index`. The press
- * replaces the lines, so the click lands on the plot, as with a real pointer.
- */
-async function clickOnLine(canvasElement: HTMLElement, index: number) {
-	const hitLine = canvasElement.querySelectorAll<SVGPathElement>(
-		'path[stroke="transparent"]',
-	)[index];
-	const middle = hitLine.getPointAtLength(hitLine.getTotalLength() / 2);
-	const screen = middle.matrixTransform(hitLine.getScreenCTM() ?? undefined);
-	await userEvent.pointer({
-		keys: "[MouseLeft]",
-		coords: { clientX: screen.x, clientY: screen.y },
-		target: canvasElement.querySelector(".recharts-surface") as Element,
-	});
-}
-
-/**
  * Play test: a click on the line of Apple focuses it, as a click on its strip
  * entry does. The entry turns pressed.
  */
@@ -685,6 +669,40 @@ export const ClickLine: Story = {
 			.getAttribute("aria-pressed");
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: a click on the line of Apple lifts it to 3 px, and its halo
+ * shows. The lift holds after the click, as the focus does.
+ */
+export const ClickLineLifts: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = { width: "3px", halo: "1" };
+
+		await clickOnLine(canvasElement, 0);
+		const result = await waitFor(() => {
+			const line = canvasElement.querySelector(
+				`${DRAWN_LINE} path[name^="Apple"]`,
+			);
+			const stroke = line?.getAttribute("stroke");
+			const halo = canvasElement
+				.querySelector(`${HALO_LINE} path[stroke="${stroke}"]`)
+				?.closest(".recharts-line");
+			const found = {
+				width: line ? getComputedStyle(line).strokeWidth : "",
+				halo: halo ? getComputedStyle(halo).opacity : "",
+			};
+			if (
+				found.width !== expectedResult.width ||
+				found.halo !== expectedResult.halo
+			)
+				throw new Error();
+			return found;
+		});
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

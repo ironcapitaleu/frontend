@@ -19,6 +19,12 @@ import {
 	FADE_TRANSITION,
 	FADED_CLASS,
 	FADED_OPACITY,
+	HALO_CLASS,
+	HALO_OPACITY,
+	HALO_WIDTH,
+	LIFTED_LINE_CLASS,
+	LINE_LIFT_TRANSITION,
+	LINE_WIDTH,
 	previewsOnHover,
 	SeriesLegend,
 	useSeriesFocus,
@@ -46,8 +52,6 @@ import {
 	withinBounds,
 } from "./periodChart";
 
-/** The width of a line, in px (DESIGN.md §3 "Marks"). */
-const LINE_WIDTH = 2;
 /** The width of the zero line, in px. */
 const ZERO_LINE = 1;
 /** The room between the pointer hairline and the tooltip, in px. */
@@ -312,6 +316,11 @@ export function PeriodLineChart({
 					if (key !== null) focus.toggle(key);
 				}}
 				onPointerLeave={() => focus.setPreview(null)}
+				className={cn(
+					focus.preview !== null &&
+						focus.isLifted(focus.preview) &&
+						"cursor-pointer",
+				)}
 			>
 				<ChartContainer
 					config={{}}
@@ -385,6 +394,30 @@ export function PeriodLineChart({
 								]}
 							/>
 						)}
+						{series.length > 1 &&
+							series.map(({ key }, seriesIndex) => (
+								<Line
+									key={`${key}-halo`}
+									type="linear"
+									dataKey={(row: LineRow) => row.values[seriesIndex]}
+									stroke={colorOf(seriesIndex)}
+									strokeWidth={HALO_WIDTH}
+									strokeOpacity={HALO_OPACITY}
+									strokeLinejoin="round"
+									strokeLinecap="round"
+									connectNulls={false}
+									isAnimationActive={false}
+									dot={false}
+									activeDot={false}
+									legendType="none"
+									tooltipType="none"
+									className={cn(
+										HALO_CLASS,
+										FADE_TRANSITION,
+										!focus.isLifted(key) && "opacity-0",
+									)}
+								/>
+							))}
 						{drawOrder.map((seriesIndex) => {
 							const { key, name, points } = series[seriesIndex];
 							const resting = new Set(restingMarkers(points));
@@ -422,7 +455,9 @@ export function PeriodLineChart({
 									activeDot={markerWhere(() => true)}
 									className={cn(
 										FADE_TRANSITION,
+										LINE_LIFT_TRANSITION,
 										focus.isFaded(key) && FADED_CLASS,
+										focus.isLifted(key) && LIFTED_LINE_CLASS,
 									)}
 								/>
 							);
