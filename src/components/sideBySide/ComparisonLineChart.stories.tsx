@@ -685,7 +685,7 @@ function settledWidths(canvasElement: HTMLElement, expected: string[]) {
 			const line = canvasElement.querySelector(
 				`${DRAWN_LINE} path[name^="${name}"]`,
 			);
-			return line ? getComputedStyle(line).strokeWidth : "";
+			return line ? getComputedStyle(line).strokeWidth : "none";
 		});
 		if (widths.join() !== expected.join())
 			throw new Error(

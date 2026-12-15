@@ -679,7 +679,10 @@ function lineOpacities(canvasElement: HTMLElement): string[] {
 function settledOpacities(canvasElement: HTMLElement, expected: string[]) {
 	return waitFor(() => {
 		const opacities = lineOpacities(canvasElement);
-		if (opacities.join() !== expected.join()) throw new Error();
+		if (opacities.join() !== expected.join())
+			throw new Error(
+				`[UnexpectedLineOpacities] The lines did not settle, Reason: 'Opacities ${opacities.join()}, expected ${expected.join()}'`,
+			);
 		return opacities;
 	});
 }
@@ -759,9 +762,12 @@ function settledWidths(canvasElement: HTMLElement, expected: string[]) {
 			const path = canvasElement.querySelector(
 				`${DRAWN_LINE} path[name="${name}"]`,
 			);
-			return path ? getComputedStyle(path).strokeWidth : "";
+			return path ? getComputedStyle(path).strokeWidth : "none";
 		});
-		if (widths.join() !== expected.join()) throw new Error();
+		if (widths.join() !== expected.join())
+			throw new Error(
+				`[UnexpectedLineWidths] The lines did not settle, Reason: 'Widths ${widths.join()}, expected ${expected.join()}'`,
+			);
 		return widths;
 	});
 }

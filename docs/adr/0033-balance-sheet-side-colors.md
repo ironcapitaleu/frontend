@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14). Amendment 1 accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14). Amendment 2 accepted by the project lead on 2026-12-15 ([ironcapitaleu/frontend#571](https://github.com/ironcapitaleu/frontend/pull/571), accessed 2026-12-15) |
+| Status | Accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14). Amendment 1 accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14). Amendment 2 accepted by the project lead on 2026-12-15 ([ironcapitaleu/frontend#571](https://github.com/ironcapitaleu/frontend/pull/571), accessed 2026-12-15). Correction of the seam figures of Amendment 2 confirmed by the project lead on 2026-12-15 ([ironcapitaleu/frontend#573](https://github.com/ironcapitaleu/frontend/pull/573), accessed 2026-12-15) |
 | Date | 2026-12-14 |
 | Deciders | The project lead |
 | Ticket | None |
