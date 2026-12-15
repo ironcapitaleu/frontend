@@ -346,7 +346,12 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   legend is hollow. The pointer on a slice or a legend row reads that part:
   its slice moves 6 px out of the ring, the others fade to 40%, and the hole
   names the part, its value and its share. On a touch screen the first tap
-  reads a part. A second tap opens it, if the part opens.
+  reads a part. A second tap opens it, if the part opens. A click or a tap on
+  a part that does not open pins it, and a second click unpins it. Several
+  parts can be pinned at once, as the chips of Side by Side focus several
+  companies. The pinned parts stay lit and the others stay faded. The hole
+  names one pinned part, or the count, the sum and the share of several.
+  When several pins hold every part that does not open, no part is pinned.
   [ADR 0022](./docs/adr/0022-parts-of-one-date-as-a-ring.md) records why.
 
 **Marks.**
@@ -1656,9 +1661,10 @@ amount and the date, on the scale of the bars. A "?" after the title opens
 what the ladder counts and what the line is. When the chosen fiscal
 year has no bucket, card 5.1 shows one line that names that fiscal year and
 draws no chart.
-Cards 5.2 and 5.3 open on the total: the liabilities and the equity. A
-switch above the chart, or a click on a bar, a slice or a legend entry of a
-side, shows the parts of that side. The parts of the liabilities are the
+Cards 5.2 and 5.3 open on the total: the liabilities and the equity. On
+card 5.2 a switch above the chart, or a click on a bar of a side, shows the
+parts of that side. Card 5.3 has no switch: a click on the slice or the
+legend entry of a side shows its parts. The parts of the liabilities are the
 accounts payable, the debt due within a year, the other current liabilities,
 the long-term debt, and the other non-current liabilities. The parts of the
 equity are the paid-in capital and other, the retained earnings, and the
@@ -1670,9 +1676,11 @@ below zero, from a tagging mismatch, draws below the zero line. The total
 and the equity draw side by side, since equity and its parts can be
 negative. Card 5.3 shows the fiscal year of the switch, and its caption names
 that year and its end. The ring reaches only the five years of the switch. Card
-5.2 and the "Data" table of card 5.3 hold the older years. On card 5.3 each side opens on its own, so
-the parts of the liabilities can stand next to the equity, and both sides
-can be open at once. "Total" closes both. The whole in the hole stays the
+5.2 and the "Data" table of card 5.3 hold the older years. On card 5.3 each
+side opens on its own, so the parts of the liabilities can stand next to the
+equity, and both sides can be open at once. Each open side shows a chip
+above the ring, such as "Liabilities ×", and its × closes that side, as the
+chips of card 2.3 fold a part back. The whole in the hole stays the
 liabilities and the equity. The liabilities keep `chart-4` and the equity
 `chart-2`, in card 5.2 at the total too. The parts of an open side step from the full color to a tint
 of 45% color and 55% card, so each side still reads as one arc, and each

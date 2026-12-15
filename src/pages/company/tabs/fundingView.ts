@@ -231,17 +231,12 @@ export function openSide(
 	return FUNDING_SIDES.filter((s) => s === side || opened.includes(s));
 }
 
-/**
- * Returns the open sides after a press in the switch of card 5.3, which
- * holds `pressed` after the press. A press on "Total" while a side is open
- * closes both.
- */
-export function sidesAfterPress(
+/** Returns `opened` with `side` closed, as the × of its chip on card 5.3 does. */
+export function closeSide(
 	opened: readonly FundingSide[],
-	pressed: readonly string[],
+	side: FundingSide,
 ): FundingSide[] {
-	if (pressed.includes("total") && opened.length > 0) return [];
-	return FUNDING_SIDES.filter((side) => pressed.includes(side));
+	return opened.filter((s) => s !== side);
 }
 
 /**

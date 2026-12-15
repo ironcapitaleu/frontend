@@ -229,6 +229,25 @@ export const TapReadsARowThatDoesNotOpen: Story = {
 	},
 };
 
+/** Play test: a click on a part that does not open keeps it in the hole after the pointer leaves. */
+export const ClickPinsAPart: Story = {
+	args: { total: "$118.5B", parts: EQUITY_PARTS },
+	play: async ({ canvasElement }) => {
+		const row = within(canvasElement).getByRole("button", {
+			name: /^Retained earnings/,
+		});
+
+		const expectedResult = "Retained earnings$13.7B11.6%";
+
+		await userEvent.click(row);
+		await userEvent.unhover(row);
+		row.blur();
+		const result = hole(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: the `mouseenter` of a touch on a slice leaves the whole in the hole. */
 export const TouchHoverKeepsTheHole: Story = {
 	play: async ({ canvasElement }) => {
