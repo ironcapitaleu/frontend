@@ -13,6 +13,7 @@ import {
 	OPEN_AT_START,
 	parentKeys,
 	presentNodes,
+	shownRow,
 	SPAN_OPTIONS,
 	STATEMENT_TREES,
 	type StatementColumn,
@@ -211,6 +212,17 @@ describe("tree values", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should count missing repurchases and dividends as zero when the row is other financing", () => {
+		const column = columnOf({ FinancingCashFlow: -50 });
+		const expectedResult = -50;
+
+		const result = nodeOf(STATEMENT_TREES.cashFlow, "otherFinancing").value(
+			column.read,
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should subtract capital expenditures from operating cash flow when the row is free cash flow", () => {
 		const column = columnOf({
 			OperatingCashFlow: 100,
@@ -301,6 +313,28 @@ describe("statementColumns", () => {
 			"income",
 			"annual",
 		)[0].ttm;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold no latest value when the latest quarter lacks the line", () => {
+		const column = statementColumns(
+			withQuarters([null]),
+			"balance",
+			"annual",
+		)[0];
+		const expectedResult = null;
+
+		const result = column.read("Revenue");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should mark no latest value as derived when the latest quarter is reported", () => {
+		const column = statementColumns(withQuarters([40]), "balance", "annual")[0];
+		const expectedResult = false;
+
+		const result = column.derived("Assets");
 
 		expect(result).toBe(expectedResult);
 	});
@@ -398,6 +432,20 @@ describe("tableUnit", () => {
 		);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("tableUnit when every amount is small", () => {
+	it("should count in the smallest unit when no amount reaches a thousand", () => {
+		const expectedResult = "USD thousands";
+
+		const result = tableUnit(
+			STATEMENT_TREES.income,
+			[columnOf({ Revenue: 0 })],
+			"USD",
+		).label;
+
+		expect(result).toBe(expectedResult);
 	});
 });
 
@@ -520,6 +568,57 @@ describe("tableCaption", () => {
 			"FY2024 to FY2026, then latest quarter · USD billions";
 
 		const result = tableCaption(columns, "balance", BILLIONS);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name one fiscal year when the table shows one year", () => {
+		const columns = [columnOf({})];
+		const expectedResult = "FY2026 · USD billions";
+
+		const result = tableCaption(columns, "income", BILLIONS);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name only the unit when the table shows no column", () => {
+		const expectedResult = "USD billions";
+
+		const result = tableCaption([], "income", BILLIONS);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("shownRow", () => {
+	it("should give the row itself when it shows", () => {
+		const expectedResult = "CashAndEquivalents";
+
+		const result = shownRow(
+			STATEMENT_TREES.balance,
+			new Set(["Assets", "CurrentAssets"]),
+			"CashAndEquivalents",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give the nearest row above when the row is closed", () => {
+		const expectedResult = "CurrentAssets";
+
+		const result = shownRow(
+			STATEMENT_TREES.balance,
+			new Set(["Assets"]),
+			"CashAndEquivalents",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no row when the key names no row", () => {
+		const expectedResult = null;
+
+		const result = shownRow(STATEMENT_TREES.balance, new Set(), "Nothing");
 
 		expect(result).toBe(expectedResult);
 	});

@@ -25,6 +25,28 @@ function fixtureWith(
 	return file;
 }
 
+/**
+ * The fixture file as schema version 3: the third company stopped filing, and
+ * the others file now.
+ */
+function version3With(
+	change: (columns: Record<string, unknown>) => void = () => {},
+): unknown {
+	const file = fixtureWith((columns) => {
+		columns.active = [true, true, false, true, true, true];
+		columns.latest_filed = [
+			"2026-10-31",
+			"2026-10-29",
+			"2024-02-02",
+			"2026-08-27",
+			"2026-10-30",
+			"2026-10-30",
+		];
+		change(columns);
+	});
+	return { ...(file as object), schema_version: 3 };
+}
+
 /** A {@link FetchFile} that answers every request with `status` and `body`. */
 function answering(status: number, body: () => Promise<unknown>): FetchFile {
 	return async () => ({ ok: status < 400, status, json: body });
@@ -38,6 +60,8 @@ describe("parseScreenerFile", () => {
 			name: "Apple Inc.",
 			currency: "USD",
 			latestQuarterEnd: "2026-09-26",
+			active: true,
+			latestFiled: null,
 			revenueTtm: 478834000000,
 			revenueGrowthTtm: 0.150598,
 			grossMarginTtm: 0.487856,
@@ -130,6 +154,104 @@ describe("parseScreenerFile", () => {
 		const result = parseScreenerFile(file).rows.length;
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should read active as false when a file of version 3 marks the company as not active", () => {
+		const file = version3With();
+
+		const expectedResult = false;
+
+		const result = parseScreenerFile(file).rows[2].active;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should read latest_filed as latestFiled when given a file of version 3", () => {
+		const file = version3With();
+
+		const expectedResult = "2024-02-02";
+
+		const result = parseScreenerFile(file).rows[2].latestFiled;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should throw an InvalidScreenerFile when a file of version 3 has no active column", () => {
+		const file = version3With((columns) => {
+			delete columns.active;
+		});
+
+		const expectedResult = new InvalidScreenerFile(
+			"column active is not an array",
+		).message;
+
+		const result = () => parseScreenerFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw an InvalidScreenerFile when a file of version 3 has no latest_filed column", () => {
+		const file = version3With((columns) => {
+			delete columns.latest_filed;
+		});
+
+		const expectedResult = new InvalidScreenerFile(
+			"column latest_filed is not an array",
+		).message;
+
+		const result = () => parseScreenerFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw an InvalidScreenerFile when an active entry is null", () => {
+		const file = version3With((columns) => {
+			(columns.active as unknown[])[4] = null;
+		});
+
+		const expectedResult = new InvalidScreenerFile(
+			"entry 4 of active is not true or false",
+		).message;
+
+		const result = () => parseScreenerFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw an InvalidScreenerFile when a latest_filed entry is null", () => {
+		const file = version3With((columns) => {
+			(columns.latest_filed as unknown[])[0] = null;
+		});
+
+		const expectedResult = new InvalidScreenerFile(
+			"entry 0 of latest_filed is not a date",
+		).message;
+
+		const result = () => parseScreenerFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw an UnequalColumnLengths when the active column is shorter than cik", () => {
+		const file = version3With((columns) => {
+			(columns.active as unknown[]).pop();
+		});
+
+		const expectedResult = new UnequalColumnLengths("active", 5, 6).message;
+
+		const result = () => parseScreenerFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw an UnexpectedSchemaVersion when the schema version is 4", () => {
+		const file = { ...screenerFile, schema_version: 4 };
+
+		const expectedResult = new UnexpectedSchemaVersion(4).message;
+
+		const result = () => parseScreenerFile(file);
+
+		expect(result).toThrow(expectedResult);
 	});
 
 	it("should throw an UnexpectedSchemaVersion when the schema version is 1", () => {

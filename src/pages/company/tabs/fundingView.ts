@@ -3,9 +3,10 @@ import type {
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { SIDE_PART_HUES, partHueColor, SIDE_HUES } from "./balanceSideHues";
 import { amountFormat, periodSpan, toChartPeriod } from "./chartSeries";
 
-/** The level of cards 5.3 and 5.4: the whole, or the parts of one side. */
+/** The level of cards 5.2 and 5.3: the whole, or the parts of one side. */
 export type FundingLevel = "total" | "liabilities" | "equity";
 
 /** The levels in the order of the switch, with their names. */
@@ -175,6 +176,100 @@ export function fundingView(
 	};
 }
 
+/** A side of the balance sheet, which card 5.3 can open on its own. */
+export type FundingSide = "liabilities" | "equity";
+
+/** The sides in the order of the ring. */
+export const FUNDING_SIDES: readonly FundingSide[] = ["liabilities", "equity"];
+
+/** One part of the ring of card 5.3, with its side and its place in the side. */
+export interface RingPart extends FundingPart {
+	/** The side that the part belongs to. */
+	readonly side: FundingSide;
+	/** The place of the part in its side, from 0. */
+	readonly shade: number;
+	/** The count of the parts of its side in the ring. */
+	readonly shades: number;
+}
+
+/** The parts of the ring of card 5.3 at each fiscal year end. */
+export interface RingView extends FundingView {
+	readonly series: readonly RingPart[];
+}
+
+/**
+ * Returns the parts of the whole balance sheet with each side in `opened`
+ * broken into its parts, so the parts of the liabilities can stand next to
+ * the equity. The whole stays the liabilities and the equity.
+ */
+export function fundingRing(
+	file: CompanyFile,
+	opened: readonly FundingSide[],
+): RingView {
+	const total = fundingView(file, "total");
+	return {
+		...total,
+		series: FUNDING_SIDES.flatMap((side) => {
+			const parts = opened.includes(side)
+				? fundingView(file, side).series
+				: total.series.filter(({ key }) => key === side);
+			return parts.map((part, shade) => ({
+				...part,
+				side,
+				shade,
+				shades: parts.length,
+			}));
+		}),
+	};
+}
+
+/** Returns `opened` with `side` open too, in the order of the ring. */
+export function openSide(
+	opened: readonly FundingSide[],
+	side: FundingSide,
+): FundingSide[] {
+	return FUNDING_SIDES.filter((s) => s === side || opened.includes(s));
+}
+
+/**
+ * Returns the open sides after a press in the switch of card 5.3, which
+ * holds `pressed` after the press. A press on "Total" while a side is open
+ * closes both.
+ */
+export function sidesAfterPress(
+	opened: readonly FundingSide[],
+	pressed: readonly string[],
+): FundingSide[] {
+	if (pressed.includes("total") && opened.length > 0) return [];
+	return FUNDING_SIDES.filter((side) => pressed.includes(side));
+}
+
+/**
+ * The fill of a part of the ring of card 5.3. A closed side takes its color
+ * in `SIDE_HUES`. The parts of an open side take `SIDE_PART_HUES`, the colors
+ * of the same parts in card 5.2.
+ */
+export function shadeColor({
+	side,
+	shade,
+	shades,
+}: Pick<RingPart, "side" | "shade" | "shades">): string {
+	if (shades <= 1) return `var(${SIDE_HUES[side]})`;
+	// The list holds a color for every part a side draws, so the fallback only
+	// serves the type checker.
+	return partColors(side)[shade] ?? `var(${SIDE_HUES[side]})`;
+}
+
+/** Names the ring for a screen reader, such as `Parts of liabilities, and equity`. */
+export function ringName(opened: readonly FundingSide[]): string {
+	const liabilities = opened.includes("liabilities");
+	const equity = opened.includes("equity");
+	if (liabilities && equity) return "Parts of liabilities and of equity";
+	if (liabilities) return "Parts of liabilities, and equity";
+	if (equity) return "Liabilities, and parts of equity";
+	return "Liabilities and Equity";
+}
+
 /**
  * The debt due within a year: the long-term debt with its current
  * maturities, less the long-term debt. It is `null` where either is missing.
@@ -210,4 +305,23 @@ function sum(
 		const other = b[index] ?? null;
 		return value === null || other === null ? null : value + other;
 	});
+}
+
+/**
+ * Returns the color of each series of card 5.2 at `level`, in the order of
+ * the series. The total takes the color of each side, in the order of
+ * `FUNDING_SIDES`. The parts of a side take `SIDE_PART_HUES`.
+ */
+export function levelColors(level: FundingLevel): string[] {
+	if (level === "total") {
+		return FUNDING_SIDES.map((side) =>
+			shadeColor({ side, shade: 0, shades: 1 }),
+		);
+	}
+	return partColors(level);
+}
+
+/** Returns the color of each part of `side`, in the order of its parts. */
+function partColors(side: FundingSide): string[] {
+	return SIDE_PART_HUES[side].map(partHueColor);
 }

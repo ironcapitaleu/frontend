@@ -3,6 +3,9 @@ import * as React from "react";
 /** The opacity of a faded series: its marks and its legend swatch (DESIGN.md §3 "Focus"). */
 export const FADED_OPACITY = 0.25;
 
+/** The opacity of the other parts while the pointer reads one part, such as a bar or a slice. */
+export const FADED_PART_OPACITY = 0.4;
+
 /** The class that fades a group of marks, such as the layer of a line. It equals {@link FADED_OPACITY}. */
 export const FADED_CLASS = "opacity-25";
 

@@ -140,6 +140,30 @@ export const RemovesOnClick: Story = {
 };
 
 /**
+ * A chip that closes something other than a filter names its remove button
+ * with `removeLabel`, such as card 2.3 of the balance sheet, which folds an
+ * open part back.
+ */
+export const RemoveLabel: Story = {
+	args: {
+		label: "Current assets",
+		value: undefined,
+		removeLabel: "Fold Current assets back",
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = true;
+
+		const result =
+			canvas.queryByRole("button", { name: "Fold Current assets back" }) !==
+			null;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
  * `FilterChipToggle` calls `onPressedChange` with the new state when pressed.
  * The pressed chip is inverted (`bg-foreground text-background`).
  */
