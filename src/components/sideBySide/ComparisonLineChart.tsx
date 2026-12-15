@@ -15,6 +15,12 @@ import {
 	FADE_TRANSITION,
 	FADED_CLASS,
 	FADED_OPACITY,
+	HALO_CLASS,
+	HALO_OPACITY,
+	HALO_WIDTH,
+	LIFTED_LINE_CLASS,
+	LINE_LIFT_TRANSITION,
+	LINE_WIDTH,
 	previewsOnHover,
 	type SeriesFocus,
 	useSeriesFocus,
@@ -24,6 +30,8 @@ import { cn } from "@/lib/utils";
 import {
 	type ComparisonLine,
 	drawnPoints,
+	HIT_LINE,
+	HIT_LINE_SELECTOR,
 	leftOutOnLog,
 	lonePoints,
 	nearestHitLine,
@@ -36,16 +44,12 @@ import {
 	yearTicks,
 } from "./comparisonChart";
 
-/** The width of a line, in px (DESIGN.md §3 "Marks"). */
-const LINE_WIDTH = 2;
 /**
  * The width of the hit area around a line, in px: 12 px on each side
  * (DESIGN.md §3 "Focus"). A hover on it previews the company, and a click or
  * a tap toggles its focus, as its chip does.
  */
 const HIT_WIDTH = 24;
-/** The class of the hit area of a line, followed by `-` and the index of its line. */
-const HIT_LINE = "hit-line";
 
 /** The step between the points of a line that a click measures, in px. */
 const HIT_STEP = 2;
@@ -68,7 +72,7 @@ function hitLineAt(clientX: number, clientY: number): number | null {
 		.filter((element) => element instanceof SVGPathElement)
 		.flatMap((path) => {
 			const className =
-				path.closest(`[class*="${HIT_LINE}-"]`)?.getAttribute("class") ?? null;
+				path.closest(HIT_LINE_SELECTOR)?.getAttribute("class") ?? null;
 			return className === null
 				? []
 				: [{ className, distance: distanceToPath(path, clientX, clientY) }];
@@ -365,6 +369,30 @@ export function ComparisonLineChart({
 								strokeDasharray="3 3"
 							/>
 						)}
+						{lines.length > 1 &&
+							lines.map((line, index) => (
+								<Line
+									key={`${line.ticker}-halo`}
+									data={drawn[index]}
+									dataKey="value"
+									type="linear"
+									stroke={slotColor(line.slot)}
+									strokeWidth={HALO_WIDTH}
+									strokeOpacity={HALO_OPACITY}
+									strokeLinejoin="round"
+									strokeLinecap="round"
+									connectNulls={false}
+									dot={false}
+									activeDot={false}
+									legendType="none"
+									isAnimationActive={false}
+									className={cn(
+										HALO_CLASS,
+										FADE_TRANSITION,
+										!focus.isLifted(line.ticker) && "opacity-0",
+									)}
+								/>
+							))}
 						{drawOrder.map((index) => {
 							const line = lines[index];
 							return (
@@ -384,7 +412,9 @@ export function ComparisonLineChart({
 									isAnimationActive={false}
 									className={cn(
 										FADE_TRANSITION,
+										LINE_LIFT_TRANSITION,
 										focus.isFaded(line.ticker) && FADED_CLASS,
+										focus.isLifted(line.ticker) && LIFTED_LINE_CLASS,
 									)}
 								/>
 							);
@@ -406,7 +436,10 @@ export function ComparisonLineChart({
 									if (previewsOnHover()) focus.setPreview(line.ticker);
 								}}
 								onMouseLeave={() => focus.setPreview(null)}
-								className={`${HIT_LINE}-${index}`}
+								className={cn(
+									`${HIT_LINE}-${index}`,
+									lines.length > 1 && "cursor-pointer",
+								)}
 							/>
 						))}
 						{markers.map(({ line, point }) => (

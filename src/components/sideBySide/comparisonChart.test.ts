@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { IsoDate } from "@/lib/company/types";
 import {
+	HIT_LINE,
 	type ComparisonLine,
 	comparisonTable,
 	dayOf,
@@ -441,8 +442,8 @@ describe("nearestHitLine", () => {
 		const expectedResult = 0;
 
 		const result = nearestHitLine([
-			{ className: "recharts-line hit-line-1", distance: 5 },
-			{ className: "recharts-line hit-line-0", distance: 1 },
+			{ className: `recharts-line ${HIT_LINE}-1`, distance: 5 },
+			{ className: `recharts-line ${HIT_LINE}-0`, distance: 1 },
 		]);
 
 		expect(result).toBe(expectedResult);
@@ -453,7 +454,7 @@ describe("nearestHitLine", () => {
 
 		const result = nearestHitLine([
 			{ className: null, distance: 0 },
-			{ className: "recharts-line hit-line-3", distance: 4 },
+			{ className: `recharts-line ${HIT_LINE}-3`, distance: 4 },
 		]);
 
 		expect(result).toBe(expectedResult);
@@ -463,7 +464,7 @@ describe("nearestHitLine", () => {
 		const expectedResult = null;
 
 		const result = nearestHitLine([
-			{ className: "my-hit-line-3", distance: 0 },
+			{ className: `my-${HIT_LINE}-3`, distance: 0 },
 		]);
 
 		expect(result).toBe(expectedResult);

@@ -361,7 +361,7 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **A gap in the page color** separates the marks: 2 px between bars side by
   side, and 1 px between the parts of a stack, so a stack still reads as one
   bar. A mark never takes a stroke around it.
-- **Lines** are 2 px wide with round joins. Markers are 8 px dots with a 2 px
+- **Lines** are 2 px wide with round joins, and 3 px while lifted ("Focus"). Markers are 8 px dots with a 2 px
   ring in the page color. A line shows a marker at its latest value, at the
   period under the pointer, at each derived value, and at each value with no
   value next to it, which draws no segment. A derived value always
@@ -482,6 +482,12 @@ card then fades the other series in every card.
 - **A click on a line changes the focus**, as a click on its legend entry
   does. The click or the tap counts the nearest line within 12 px. The legend
   entries stay the keyboard path.
+- **A line lifts while it is previewed or focused.** It widens from 2 px to
+  3 px, and a 10 px halo in its own color, at an opacity of 0.2, shows under
+  it. The width and the halo change in 150 ms, and at once with
+  `prefers-reduced-motion`. A focused line stays lifted after the pointer
+  leaves. The pointer turns to a hand over a line that a click focuses. A
+  chart with one series lifts no line, because a click on it changes no focus.
 - **"Show all" clears the focus.** The button follows the last legend entry
   while a focus holds. `Escape` on a legend entry clears the focus too, so a
   keyboard user leaves a focus without a pointer.
