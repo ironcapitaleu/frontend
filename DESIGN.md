@@ -1407,9 +1407,11 @@ header.
   assets and the liabilities and equity as two columns of the same scale,
   each part as tall as its amount. The assets take `chart-1`, the
   liabilities `chart-4`, equity `chart-2`, and the other liabilities and
-  equity `chart-5` (see "Balance sheet sides keep one color" in §3). The
-  current parts take the full hue, and the others a tint of it mixed into
-  the card. A band between the columns, ruled above and below in
+  equity `chart-5` (see "Balance sheet sides keep one color" in §3). Each
+  part takes a tint of its hue mixed into the card: 65% for the current
+  parts and 45% for the others. Every label in the card takes the text
+  color. Up to 65%, the text color holds 4.5:1 on each hue in both themes,
+  and the token checks in CI keep it so. A band between the columns, ruled above and below in
   `foreground`, spans the current assets and the current liabilities. Its
   label names the chip that is on and states its figure. By default that is
   the working capital (`CurrentAssets` minus `CurrentLiabilities`). A
@@ -1433,19 +1435,15 @@ header.
   amount as well, and the table keeps the exact amounts.
 - **The pointer previews a part.** The pointer on a part or its table row
   fills the row of its line in card 2.1 and fades every other part. A faded
-  part draws at 40% and gray, so its full hue never reads as the tint of
-  the lit part. The pointer between the columns, or off the columns and the
+  part draws at 40% and gray, so its hue never reads as the tint of the
+  lit part. The pointer between the columns, or off the columns and the
   table, clears it.
 - **A click opens a part into its parts.** A click on a part puts its rows
   of the balance sheet table of card 2.1 in its place, and a click on one of
   them folds it back. The last row, "Other …", holds the rest of the part, so
   the rows add up to it. A part opens only when the file holds one of its
-  named rows and no row is below zero. Its rows take a tint of the hue of
-  the part, each 15 points less than the row above it, down to 20%. The
-  first row takes the share of the part, but no more than 65%. Up to 65%,
-  the text color holds 4.5:1 on the hues of the current parts in both
-  themes, so all rows of a part take it. Only a fill of the full hue takes the primary foreground as
-  its text. The pointer on one
+  named rows and no row is below zero. Its rows take the tint of the part,
+  each 15 points less than the row above it, down to 20%. The pointer on one
   of the rows lights its row in card 2.1, or the nearest row above it that
   card 2.1 shows. A click ends the preview, since the part under the
   pointer leaves the column. Each open part

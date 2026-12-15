@@ -3,10 +3,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { EMAIL_COLORS } from "./emails/EmailFrame";
-import { CHILD_SHARE } from "./pages/company/tabs/balanceCards";
+import { PART_HUES, STRONGEST_SHARE } from "./pages/company/tabs/balanceCards";
 import {
 	type PartHue,
-	SIDE_HUES,
 	SIDE_PART_HUES,
 } from "./pages/company/tabs/balanceSideHues";
 
@@ -23,8 +22,8 @@ import {
  * - each text ink reaches 4.5:1 on `background` and on `muted`, and each ink
  *   of a table row also on `stripe`, the fill of a striped row, and on
  *   `accent`, the fill of the selected row,
- * - `foreground` text reaches 4.5:1 on the first row of an open current part
- *   in card 2.3, the hue of its side mixed into `card` at `CHILD_SHARE`,
+ * - `foreground` text reaches 4.5:1 on each fill of card 2.3 at its strongest,
+ *   each hue of a part mixed into `card` at `STRONGEST_SHARE`,
  * - the table `stripe` reaches 1.1:1 on `background`, so a striped row reads
  *   apart from a plain one,
  * - `destructive` text reaches 4.5:1 on `popover`, and on each tinted fill a
@@ -50,6 +49,10 @@ const THEMES: Record<"light" | "dark", Tokens> = {
 	dark: tokensOf(blockAfter(".dark {")),
 };
 const CHARTS = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"];
+/** Each hue a part of card 2.3 takes, with `chart-5` for a key without one. */
+const BALANCE_PART_HUES = [
+	...new Set([...Object.values(PART_HUES), "--chart-5"]),
+].map((hue) => hue.slice(2));
 /**
  * The pairs that sit side by side in the balance sheet cards out of the chart
  * order: the assets in `chart-1` against the liabilities in `chart-4`, and
@@ -260,16 +263,12 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 			},
 		);
 
-		it.each([SIDE_HUES.assets, SIDE_HUES.liabilities])(
-			"should reach 4.5:1 when foreground text sits on the first open row in %s",
+		it.each(BALANCE_PART_HUES)(
+			"should reach 4.5:1 when foreground text sits on the strongest part of card 2.3 in %s",
 			(hue) => {
 				const expectedResult = 4.5;
 
-				const fill = mixOklab(
-					color(hue.slice(2)),
-					color("card"),
-					CHILD_SHARE / 100,
-				);
+				const fill = mixOklab(color(hue), color("card"), STRONGEST_SHARE / 100);
 				const result = contrast(color("foreground"), fill);
 
 				expect(result).toBeGreaterThanOrEqual(expectedResult);
