@@ -962,6 +962,12 @@ const SHADE_STEP = 15;
 export const STRONGEST_SHARE = 65;
 
 /**
+ * The hue a part other than a current part takes, in percent. Below 45, the
+ * non-current liabilities touch the equity too closely for color-blind readers.
+ */
+const OTHER_SHARE = 45;
+
+/**
  * Returns the share of hue in the fill of a part, in percent: 65 for a
  * current part, which the working capital compares, and 45 for the others.
  * The children of a part start at its share and step down by 15 to no less
@@ -972,7 +978,7 @@ function hueShare({ key, parent, shade }: PartShade): number {
 	const base =
 		family === "current" || family === "currentLiabilities"
 			? STRONGEST_SHARE
-			: 45;
+			: OTHER_SHARE;
 	return parent === null ? base : Math.max(base - shade * SHADE_STEP, 20);
 }
 

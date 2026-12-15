@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14). Amendment 1 accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14) |
+| Status | Accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14). Amendment 1 accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14). Amendment 2 proposed on 2026-12-15, the project lead confirms |
 | Date | 2026-12-14 |
 | Deciders | The project lead |
 | Ticket | None |
@@ -86,6 +86,56 @@ Measured on 2026-12-14 from `src/index.css` at commit `dbc4e80`, as in the table
 - A part keeps one color in cards 5.2 and 5.3.
 - The ring no longer reads as two arcs of one color each. The switch of card 5.3 and the legend
   name each part.
+
+## Amendment 2: Card 2.3 Draws Every Part as a Tint of at Most 65%
+
+Date: 2026-12-15.
+
+**Reason.** Card 2.3 writes the name of each part on its fill. Under part 2, a current part took
+the full color and wrote its label in the primary foreground, and every tint took the text color.
+So the labels of one column changed color, and in dark mode the cash and the accounts payable read
+black among white labels. No text color reaches 4.5:1 on every full color in both themes. In the
+dark theme, the full plum gives 4.2:1 with white text and 4.3:1 with black text. Small labels need
+4.5:1.
+
+**Decision.**
+
+1. **Every part of card 2.3 takes a tint of its color, at most 65%.** A current part takes 65%, any
+   other part 45%, and the rows of an open part step down by 15 to 20%. The side keeps its color,
+   as part 1 says. Cards 1.4, 5.2 and 5.3 keep their colors.
+2. **Every label of card 2.3 takes the text color.** At 65%, the text color reaches 4.5:1 on each
+   color of the card in both themes.
+3. **The CI check measures the text color on each color of card 2.3 at 65%,** in both themes.
+
+Measured on 2026-12-15 from `src/index.css` at commit `66c584b`, with WCAG contrast and ΔE as in
+part 4.
+
+| Text color on the 65% tint | Light | Dark |
+| -------------------------- | ----- | ---- |
+| `chart-1` | 6.75 | 6.61 |
+| `chart-2` | 8.40 | 5.08 |
+| `chart-4` | 4.78 | 7.74 |
+| `chart-5` | 7.27 | 5.72 |
+
+| Current part against the non-current part of its side | Light: normal / color-blind | Dark: normal / color-blind |
+| ------------------------------------------------------ | --------------------------- | -------------------------- |
+| `chart-1` 100% / 45% (part 2) | 24.6 / 23.2 | 26.8 / 26.1 |
+| `chart-1` 65% / 45% (chosen) | 8.9 / 8.3 | 9.8 / 9.5 |
+| `chart-4` 100% / 45% (part 2) | 30.8 / 30.0 | 24.7 / 21.5 |
+| `chart-4` 65% / 45% (chosen) | 11.2 / 10.9 | 9.0 / 7.8 |
+| `chart-4` 30% / `chart-2` 45% (rejected) | 8.7 / 0.6 | 14.8 / 11.6 |
+
+A tint of 75% fails the text color: `chart-4` in the light theme and `chart-2` in the dark theme
+fall below 4.5:1. A non-current part at 30% sets the current parts further apart, but the
+non-current liabilities then touch the equity at ΔE 0.6 for color-blind readers in the light
+theme.
+
+**Consequences.**
+
+- Every label of card 2.3 takes one color, and each reaches 4.5:1.
+- The current parts stand apart from the other parts by ΔE 8 to 11, not 22 to 31. They stay the
+  strongest fill of their column, and the working capital band names them.
+- A change of a token or of the 65% cap that breaks the text contrast fails CI.
 
 ## Options Considered
 

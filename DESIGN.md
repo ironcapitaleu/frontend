@@ -1411,7 +1411,8 @@ header.
   part takes a tint of its hue mixed into the card: 65% for the current
   parts and 45% for the others. Every label in the card takes the text
   color. Up to 65%, the text color holds 4.5:1 on each hue in both themes,
-  and the token checks in CI keep it so. A band between the columns, ruled above and below in
+  and the token checks in CI keep it so
+  ([ADR 0033](./docs/adr/0033-balance-sheet-side-colors.md), Amendment 2). A band between the columns, ruled above and below in
   `foreground`, spans the current assets and the current liabilities. Its
   label names the chip that is on and states its figure. By default that is
   the working capital (`CurrentAssets` minus `CurrentLiabilities`). A
