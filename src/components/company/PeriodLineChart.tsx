@@ -394,29 +394,30 @@ export function PeriodLineChart({
 								]}
 							/>
 						)}
-						{series.map(({ key }, seriesIndex) => (
-							<Line
-								key={`${key}-halo`}
-								type="linear"
-								dataKey={(row: LineRow) => row.values[seriesIndex]}
-								stroke={colorOf(seriesIndex)}
-								strokeWidth={HALO_WIDTH}
-								strokeOpacity={HALO_OPACITY}
-								strokeLinejoin="round"
-								strokeLinecap="round"
-								connectNulls={false}
-								isAnimationActive={false}
-								dot={false}
-								activeDot={false}
-								legendType="none"
-								tooltipType="none"
-								className={cn(
-									HALO_CLASS,
-									FADE_TRANSITION,
-									!focus.isLifted(key) && "opacity-0",
-								)}
-							/>
-						))}
+						{series.length > 1 &&
+							series.map(({ key }, seriesIndex) => (
+								<Line
+									key={`${key}-halo`}
+									type="linear"
+									dataKey={(row: LineRow) => row.values[seriesIndex]}
+									stroke={colorOf(seriesIndex)}
+									strokeWidth={HALO_WIDTH}
+									strokeOpacity={HALO_OPACITY}
+									strokeLinejoin="round"
+									strokeLinecap="round"
+									connectNulls={false}
+									isAnimationActive={false}
+									dot={false}
+									activeDot={false}
+									legendType="none"
+									tooltipType="none"
+									className={cn(
+										HALO_CLASS,
+										FADE_TRANSITION,
+										!focus.isLifted(key) && "opacity-0",
+									)}
+								/>
+							))}
 						{drawOrder.map((seriesIndex) => {
 							const { key, name, points } = series[seriesIndex];
 							const resting = new Set(restingMarkers(points));

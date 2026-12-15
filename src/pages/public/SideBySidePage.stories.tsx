@@ -10,6 +10,7 @@ import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
 } from "../../test/fixtures/company/always-loaded";
+import { clickOnLine } from "../../test/lineTargets";
 import SideBySidePage from "./SideBySidePage";
 
 const loadedSource = alwaysLoadedCompanySource();
@@ -235,20 +236,13 @@ export const LineClick: Story = {
 		const canvas = within(canvasElement);
 		const expectedResult = "true";
 
-		const hitLine = await waitFor(() => {
+		await waitFor(() => {
 			const found = canvasElement.querySelector<SVGPathElement>(
 				'[data-slot="comparison-line-chart"] path[stroke="transparent"]',
 			);
 			if (!found || found.getTotalLength() === 0) throw new Error("waiting");
-			return found;
 		});
-		const middle = hitLine.getPointAtLength(hitLine.getTotalLength() / 2);
-		const screen = middle.matrixTransform(hitLine.getScreenCTM() ?? undefined);
-		await userEvent.pointer({
-			keys: "[MouseLeft]",
-			coords: { clientX: screen.x, clientY: screen.y },
-			target: hitLine.ownerSVGElement as Element,
-		});
+		await clickOnLine(canvasElement, 0);
 		const result = canvas
 			.getByRole("button", { name: "Apple Inc." })
 			.getAttribute("aria-pressed");

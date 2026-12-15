@@ -29,8 +29,11 @@ export const HALO_WIDTH = 10;
 /** The opacity of the stroke of a halo, in the color of its line. */
 export const HALO_OPACITY = 0.2;
 
-/** The classes of the halo of a line. The halo takes no pointer events, so the line under it keeps its hover. */
-export const HALO_CLASS = "line-halo pointer-events-none";
+/** The class that marks the halo of a line. */
+export const HALO = "line-halo";
+
+/** The classes of the halo of a line. The halo takes no pointer events, so only the hit area of a line answers the pointer. */
+export const HALO_CLASS = `${HALO} pointer-events-none`;
 
 /** The focus of a chart, and the actions of its legend and its marks. */
 export interface SeriesFocus {

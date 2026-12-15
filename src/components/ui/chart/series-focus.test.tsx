@@ -129,6 +129,22 @@ describe("liftedKeys", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should lift the preview alone when the focus names every series", () => {
+		const expectedResult = ["nvidia"];
+
+		const result = [...liftedKeys(KEYS, KEYS, "nvidia")];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift only the known series when the focus names one outside the chart", () => {
+		const expectedResult = ["apple"];
+
+		const result = [...liftedKeys(KEYS, ["apple", "meta"], null)];
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should lift nothing when the chart has one series", () => {
 		const expectedResult: string[] = [];
 

@@ -361,7 +361,7 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **A gap in the page color** separates the marks: 2 px between bars side by
   side, and 1 px between the parts of a stack, so a stack still reads as one
   bar. A mark never takes a stroke around it.
-- **Lines** are 2 px wide with round joins. Markers are 8 px dots with a 2 px
+- **Lines** are 2 px wide with round joins, and 3 px while lifted ("Focus"). Markers are 8 px dots with a 2 px
   ring in the page color. A line shows a marker at its latest value, at the
   period under the pointer, at each derived value, and at each value with no
   value next to it, which draws no segment. A derived value always

@@ -6,6 +6,7 @@ import type { FinancialsBlock, FiscalPeriod } from "@/lib/company/companyFile";
 import type { Nullable } from "@/lib/company/types";
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
+import { DRAWN_LINE } from "@/test/lineTargets";
 import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
 import { formatInUnit } from "./format";
 import { PeriodLineChart } from "./PeriodLineChart";
@@ -400,7 +401,9 @@ export const GapBreaksLine: Story = {
 		const expectedResult = { parts: 2, markedPeriods: ["0", "12"] };
 
 		const path = await waitFor(() => {
-			const found = canvasElement.querySelector(".recharts-line-curve");
+			const found = canvasElement.querySelector(
+				`${DRAWN_LINE} .recharts-line-curve`,
+			);
 			if (!found) throw new Error();
 			return found.getAttribute("d") ?? "";
 		});
@@ -659,7 +662,7 @@ export const Desktop: Story = {
 
 /** Returns the opacity of each line, in the order of the series. */
 function lineOpacities(canvasElement: HTMLElement): string[] {
-	return [...canvasElement.querySelectorAll(".recharts-line:not(.line-halo)")]
+	return [...canvasElement.querySelectorAll(DRAWN_LINE)]
 		.map((line) => ({
 			name: line.querySelector("path")?.getAttribute("name") ?? "",
 			opacity: getComputedStyle(line).opacity,
@@ -754,7 +757,7 @@ function settledWidths(canvasElement: HTMLElement, expected: string[]) {
 	return waitFor(() => {
 		const widths = APPLE_MARGINS.series.map(({ name }) => {
 			const path = canvasElement.querySelector(
-				`.recharts-line:not(.line-halo) path[name="${name}"]`,
+				`${DRAWN_LINE} path[name="${name}"]`,
 			);
 			return path ? getComputedStyle(path).strokeWidth : "";
 		});
