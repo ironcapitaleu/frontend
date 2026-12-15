@@ -712,6 +712,7 @@ export const HoverLineSettles: Story = {
 		const expectedResult = ["2px", "2px"];
 
 		await hoverOnLine(canvasElement, 0);
+		await settledWidths(canvasElement, ["3px", "2px"]);
 		await unhoverLine(canvasElement, 0);
 		const result = await settledWidths(canvasElement, expectedResult);
 
