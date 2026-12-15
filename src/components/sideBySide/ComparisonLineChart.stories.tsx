@@ -687,7 +687,10 @@ function settledWidths(canvasElement: HTMLElement, expected: string[]) {
 			);
 			return line ? getComputedStyle(line).strokeWidth : "";
 		});
-		if (widths.join() !== expected.join()) throw new Error();
+		if (widths.join() !== expected.join())
+			throw new Error(
+				`[UnexpectedLineWidths] The lines did not settle, Reason: 'Widths ${widths.join()}, expected ${expected.join()}'`,
+			);
 		return widths;
 	});
 }
