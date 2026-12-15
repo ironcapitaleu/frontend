@@ -955,18 +955,23 @@ type PartShade = Pick<StackPart, "key" | "parent" | "shade">;
 const SHADE_STEP = 15;
 
 /**
+ * The most hue a child of a part takes, in percent. Up to 65, the text color
+ * holds 4.5:1 on each hue in both themes, so every child takes it.
+ */
+const CHILD_SHARE = 65;
+
+/**
  * Returns the share of hue in the fill of a part, in percent: 100 for a
  * current part, which the working capital compares, and 45 for the others.
- * The children of a part step down by 15 to no less than 20. No child takes
- * the full hue, so the children of a current part start at 85 and all of
- * them take the same text color.
+ * The children of a part start at its share, but at no more than 65, and
+ * step down by 15 to no less than 20.
  */
 function hueShare({ key, parent, shade }: PartShade): number {
 	const family = parent ?? key;
 	const base =
 		family === "current" || family === "currentLiabilities" ? 100 : 45;
 	if (parent === null) return base;
-	const first = Math.min(base, 100 - SHADE_STEP);
+	const first = Math.min(base, CHILD_SHARE);
 	return Math.max(first - shade * SHADE_STEP, 20);
 }
 

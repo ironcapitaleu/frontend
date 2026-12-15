@@ -1170,9 +1170,9 @@ describe("partColor", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should give 85% hue when the child stands first under a current part", () => {
+	it("should give 65% hue when the child stands first under a current part", () => {
 		const expectedResult =
-			"color-mix(in oklab, var(--chart-1) 85%, var(--card))";
+			"color-mix(in oklab, var(--chart-1) 65%, var(--card))";
 
 		const result = partColor(childPart("current", 0));
 
@@ -1181,9 +1181,18 @@ describe("partColor", () => {
 
 	it("should step the hue down by 15 when the child stands second", () => {
 		const expectedResult =
-			"color-mix(in oklab, var(--chart-1) 70%, var(--card))";
+			"color-mix(in oklab, var(--chart-1) 50%, var(--card))";
 
 		const result = partColor(childPart("current", 1));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give the share of the part when the child stands first under a non-current part", () => {
+		const expectedResult =
+			"color-mix(in oklab, var(--chart-4) 45%, var(--card))";
+
+		const result = partColor(childPart("nonCurrentLiabilities", 0));
 
 		expect(result).toBe(expectedResult);
 	});
