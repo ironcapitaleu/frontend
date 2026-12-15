@@ -18,6 +18,12 @@ const PARTS: readonly DonutPart[] = [
 	{ key: "other", name: "Other", value: 40, color: "green" },
 ];
 
+/** `PARTS` and a third part that does not open, so two pins leave one part unpinned. */
+const FOUR_PARTS: readonly DonutPart[] = [
+	...PARTS,
+	{ key: "cash", name: "Cash", value: 100, color: "teal" },
+];
+
 /** Renders the ring with `PARTS`, a whole of 400 and `props` on top. */
 function renderDonut(props: Partial<ComponentProps<typeof PartsDonut>> = {}) {
 	return render(
@@ -89,14 +95,95 @@ describe("PartsDonut", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should move the pin when another part is clicked", async () => {
-		renderDonut();
+	it("should name the count, the sum and the share in the hole when two parts are pinned", async () => {
+		renderDonut({ parts: FOUR_PARTS });
 
-		const expectedResult = "Other$4010.0%";
+		const expectedResult = "2 parts$10020.0%";
 
 		await userEvent.click(row("Debt"));
 		await userEvent.click(row("Other"));
 		leave(row("Other"));
+		const result = hole();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the other pin when one of two pinned parts is clicked again", async () => {
+		renderDonut({ parts: FOUR_PARTS });
+
+		const expectedResult = "Other$408.0%";
+
+		await userEvent.click(row("Debt"));
+		await userEvent.click(row("Other"));
+		await userEvent.click(row("Debt"));
+		leave(row("Debt"));
+		const result = hole();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should clear every pin when a click would pin every part that does not open", async () => {
+		renderDonut();
+
+		const expectedResult = "$400";
+
+		await userEvent.click(row("Debt"));
+		await userEvent.click(row("Other"));
+		leave(row("Other"));
+		const result = hole();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name only the hovered part when the pointer rests on a part while two are pinned", async () => {
+		renderDonut({ parts: FOUR_PARTS });
+		await userEvent.click(row("Debt"));
+		await userEvent.click(row("Other"));
+		leave(row("Other"));
+
+		const expectedResult = "Cash$10020.0%";
+
+		await userEvent.hover(row("Cash"));
+		const result = hole();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should sum only the values that are there when a pinned part has no value", async () => {
+		renderDonut({
+			parts: [
+				...FOUR_PARTS,
+				{ key: "gap", name: "Gap", value: null, color: "grey" },
+			],
+		});
+
+		const expectedResult = "2 parts$6012.0%";
+
+		await userEvent.click(row("Debt"));
+		await userEvent.click(row("Gap"));
+		leave(row("Gap"));
+		const result = hole();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the pin whose part stays when the other pinned part leaves the ring", async () => {
+		const view = renderDonut({ parts: FOUR_PARTS });
+		await userEvent.click(row("Debt"));
+		await userEvent.click(row("Cash"));
+		leave(row("Cash"));
+
+		const expectedResult = "Debt$6015.0%";
+
+		view.rerender(
+			<PartsDonut
+				parts={FOUR_PARTS.filter(({ key }) => key !== "cash")}
+				format={(value) => `$${value}`}
+				total="$400"
+				label="Test ring"
+				onPartClick={vi.fn()}
+			/>,
+		);
 		const result = hole();
 
 		expect(result).toBe(expectedResult);

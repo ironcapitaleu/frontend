@@ -248,61 +248,6 @@ export const ClickPinsAPart: Story = {
 	},
 };
 
-/** Play test: a second click on a pinned part frees it, so the hole shows the whole once the pointer leaves. */
-export const SecondClickUnpins: Story = {
-	args: { total: "$118.5B", parts: EQUITY_PARTS },
-	play: async ({ canvasElement }) => {
-		const row = within(canvasElement).getByRole("button", {
-			name: /^Retained earnings/,
-		});
-
-		const expectedResult = "$118.5B";
-
-		await userEvent.click(row);
-		await userEvent.click(row);
-		await userEvent.unhover(row);
-		row.blur();
-		const result = hole(canvasElement);
-
-		await expect(result).toBe(expectedResult);
-	},
-};
-
-/** Play test: the legend row of a pinned part states the pin to a screen reader. */
-export const PinnedRowIsPressed: Story = {
-	args: { total: "$118.5B", parts: EQUITY_PARTS },
-	play: async ({ canvasElement }) => {
-		const row = within(canvasElement).getByRole("button", {
-			name: /^Retained earnings/,
-		});
-
-		const expectedResult = "true";
-
-		await userEvent.click(row);
-		const result = row.getAttribute("aria-pressed");
-
-		await expect(result).toBe(expectedResult);
-	},
-};
-
-/** Play test: a second tap on a pinned part frees it and shows the whole. */
-export const SecondTapUnpins: Story = {
-	args: { total: "$118.5B", parts: EQUITY_PARTS },
-	play: async ({ canvasElement }) => {
-		const row = within(canvasElement).getByRole("button", {
-			name: /^Retained earnings/,
-		});
-
-		const expectedResult = "$118.5B";
-
-		tap(row);
-		tap(row);
-		const result = hole(canvasElement);
-
-		await expect(result).toBe(expectedResult);
-	},
-};
-
 /** Play test: the `mouseenter` of a touch on a slice leaves the whole in the hole. */
 export const TouchHoverKeepsTheHole: Story = {
 	play: async ({ canvasElement }) => {

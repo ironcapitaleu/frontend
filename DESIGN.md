@@ -347,9 +347,11 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   its slice moves 6 px out of the ring, the others fade to 40%, and the hole
   names the part, its value and its share. On a touch screen the first tap
   reads a part. A second tap opens it, if the part opens. A click or a tap on
-  a part that does not open pins it: it stays read, and the others stay
-  faded, until a second click on it or a click on another part that does
-  not open.
+  a part that does not open pins it, and a second click unpins it. Several
+  parts can be pinned at once, as the chips of Side by Side focus several
+  companies. The pinned parts stay lit and the others stay faded. The hole
+  names one pinned part, or the count, the sum and the share of several. A
+  pin that would light every part that does not open clears all pins.
   [ADR 0022](./docs/adr/0022-parts-of-one-date-as-a-ring.md) records why.
 
 **Marks.**

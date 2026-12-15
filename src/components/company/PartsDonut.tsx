@@ -67,9 +67,11 @@ export interface PartsDonutProps
  * {@link FADED_PART_OPACITY}, and the hole names the part, its value and its
  * share. Each legend row is a button. A click on the row or the slice of a
  * part that `opens` opens it. On a touch screen the first tap reads a part. A second tap opens it,
- * if the part opens. A click or a tap on a part that does not open pins it:
- * the part stays read when the pointer leaves, until a second click on it
- * or a click on another part that does not open.
+ * if the part opens. A click or a tap on a part that does not open pins it,
+ * and a second click unpins it. Several parts can be pinned at once: they
+ * stay lit when the pointer leaves, the others stay faded, and the hole
+ * names one pinned part, or the count, the sum and the share of several.
+ * A pin that would light every part that does not open clears all pins.
  */
 export function PartsDonut({
 	parts,
@@ -82,7 +84,7 @@ export function PartsDonut({
 	...props
 }: PartsDonutProps) {
 	const [hovered, setHovered] = React.useState<number | null>(null);
-	const [pinned, setPinned] = React.useState<string | null>(null);
+	const [pinned, setPinned] = React.useState<readonly string[]>([]);
 	const slices = parts
 		.map((part, index) => ({ ...part, index }))
 		.filter(({ value }) => value !== null && value > 0);
@@ -112,11 +114,15 @@ export function PartsDonut({
 		setReadFor(partKeys);
 		tapped.current = null;
 		setHovered(null);
-		if (!parts.some(({ key }) => key === pinned)) setPinned(null);
+		const kept = pinned.filter((key) => parts.some((part) => part.key === key));
+		if (kept.length !== pinned.length) setPinned(kept);
 	}
-	const pinnedIndex = parts.findIndex(({ key }) => key === pinned);
-	const shown = hovered ?? (pinnedIndex === -1 ? null : pinnedIndex);
-	const read = shown === null ? null : (parts[shown] ?? null);
+	const lit = new Set(
+		hovered === null
+			? parts.flatMap(({ key }, index) => (pinned.includes(key) ? [index] : []))
+			: [hovered],
+	);
+	const read = readOf(parts, lit);
 	// A touch pointer reads through a tap or focus, not a hover. A hover that
 	// changes the hole on a tap can make Safari drop the `click`.
 	const hover = (index: number) => {
@@ -137,7 +143,11 @@ export function PartsDonut({
 			tapped.current = null;
 			// A touch has no hover to leave, so the pin alone decides the hole.
 			if (touch) setHovered(null);
-			setPinned((current) => (current === key ? null : key));
+			const pinnable = parts.flatMap((part) =>
+				part.opens && onPartClick ? [] : [part.key],
+			);
+			if (key !== null)
+				setPinned((current) => togglePin(current, key, pinnable));
 			return;
 		}
 		if (touch && tapped.current !== key) {
@@ -181,7 +191,7 @@ export function PartsDonut({
 									{...sector}
 									outerRadius={
 										sector.outerRadius +
-										(slices[sector.index]?.index === shown ? POP_OUT : 0)
+										(lit.has(slices[sector.index]?.index ?? -1) ? POP_OUT : 0)
 									}
 								/>
 							)}
@@ -192,7 +202,7 @@ export function PartsDonut({
 									data-part={slice.key}
 									fill={slice.color}
 									opacity={
-										shown === null || shown === slice.index
+										lit.size === 0 || lit.has(slice.index)
 											? 1
 											: FADED_PART_OPACITY
 									}
@@ -232,9 +242,9 @@ export function PartsDonut({
 							part={part}
 							format={format}
 							share={share(part.value)}
-							faded={shown !== null && shown !== index}
+							faded={lit.size > 0 && !lit.has(index)}
 							opens={Boolean(part.opens && onPartClick)}
-							pinned={part.key === pinned}
+							pinned={pinned.includes(part.key)}
 							onClick={(event) => open(index, event)}
 							onHover={(on) => (on ? hover(index) : leave())}
 							onFocus={() => setHovered(index)}
@@ -244,6 +254,41 @@ export function PartsDonut({
 			</ul>
 		</div>
 	);
+}
+
+/**
+ * Returns the pins after a click on the part at `key`: the part joins the
+ * pins, or leaves them when it is pinned. When every part in `pinnable`
+ * would be pinned, no part is.
+ */
+function togglePin(
+	pinned: readonly string[],
+	key: string,
+	pinnable: readonly string[],
+): string[] {
+	const next = pinned.includes(key)
+		? pinned.filter((pin) => pin !== key)
+		: [...pinned, key];
+	return pinnable.every((part) => next.includes(part)) ? [] : next;
+}
+
+/**
+ * What the hole names for the lit parts at `lit`: nothing when none is lit,
+ * the part when one is, or else the count and the sum of their values. The
+ * sum skips a missing value, and it is `null` when every value is missing.
+ */
+function readOf(
+	parts: readonly DonutPart[],
+	lit: ReadonlySet<number>,
+): { name: string; value: number | null } | null {
+	const read = [...lit].flatMap((index) => parts[index] ?? []);
+	if (read.length === 0) return null;
+	if (read.length === 1) return read[0] ?? null;
+	const values = read.flatMap(({ value }) => (value === null ? [] : [value]));
+	return {
+		name: `${read.length} parts`,
+		value: values.length === 0 ? null : values.reduce((a, b) => a + b, 0),
+	};
 }
 
 /**
