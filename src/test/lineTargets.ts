@@ -1,10 +1,10 @@
 import { userEvent, waitFor } from "storybook/test";
 
-import { HIT_LINE } from "@/components/sideBySide/comparisonChart";
+import { HIT_LINE_SELECTOR } from "@/components/sideBySide/comparisonChart";
 import { HALO } from "@/components/ui/chart";
 
 /** The selector of a drawn line. It matches neither the halo nor the hit area of a line. */
-export const DRAWN_LINE = `.recharts-line:not(.${HALO}):not([class*="${HIT_LINE}-"])`;
+export const DRAWN_LINE = `.recharts-line:not(.${HALO}):not(${HIT_LINE_SELECTOR})`;
 
 /** The selector of the halo of a line. */
 export const HALO_LINE = `.recharts-line.${HALO}`;
@@ -14,7 +14,7 @@ function hitLinesOf(canvasElement: HTMLElement) {
 	const chart =
 		canvasElement.querySelector('[data-slot="comparison-line-chart"]') ??
 		canvasElement;
-	return chart.querySelectorAll<SVGPathElement>(`[class*="${HIT_LINE}-"] path`);
+	return chart.querySelectorAll<SVGPathElement>(`${HIT_LINE_SELECTOR} path`);
 }
 
 /** Waits until the first comparison chart inside `canvasElement` draws its lines. */

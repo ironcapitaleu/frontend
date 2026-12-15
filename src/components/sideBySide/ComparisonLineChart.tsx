@@ -31,6 +31,7 @@ import {
 	type ComparisonLine,
 	drawnPoints,
 	HIT_LINE,
+	HIT_LINE_SELECTOR,
 	leftOutOnLog,
 	lonePoints,
 	nearestHitLine,
@@ -71,7 +72,7 @@ function hitLineAt(clientX: number, clientY: number): number | null {
 		.filter((element) => element instanceof SVGPathElement)
 		.flatMap((path) => {
 			const className =
-				path.closest(`[class*="${HIT_LINE}-"]`)?.getAttribute("class") ?? null;
+				path.closest(HIT_LINE_SELECTOR)?.getAttribute("class") ?? null;
 			return className === null
 				? []
 				: [{ className, distance: distanceToPath(path, clientX, clientY) }];
