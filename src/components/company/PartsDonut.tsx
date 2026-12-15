@@ -65,10 +65,11 @@ export interface PartsDonutProps
  * A part is read when the pointer rests on its slice or its legend row: the
  * slice moves {@link POP_OUT} pixels out of the ring, the others fade to
  * {@link FADED_PART_OPACITY}, and the hole names the part, its value and its
- * share. A part that `opens` is a button in the legend, and a click on its
- * slice does the same. On a touch screen the first tap reads a part. A second tap opens it,
+ * share. Each legend row is a button. A click on the row or the slice of a
+ * part that `opens` opens it. On a touch screen the first tap reads a part. A second tap opens it,
  * if the part opens. A click or a tap on a part that does not open pins it:
- * the part stays read when the pointer leaves, until a second click on it.
+ * the part stays read when the pointer leaves, until a second click on it
+ * or a click on another part.
  */
 export function PartsDonut({
 	parts,
@@ -133,6 +134,7 @@ export function PartsDonut({
 		const touch = event.detail > 0 && pointer.current === "touch";
 		const key = parts[index]?.key ?? null;
 		if (!(parts[index]?.opens && onPartClick)) {
+			tapped.current = null;
 			// A touch has no hover to leave, so the pin alone decides the hole.
 			if (touch) setHovered(null);
 			setPinned((current) => (current === key ? null : key));

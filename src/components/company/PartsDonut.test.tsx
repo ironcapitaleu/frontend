@@ -49,6 +49,12 @@ function tap(target: HTMLElement) {
 	fireEvent.click(target, { detail: 1 });
 }
 
+/** Replays a tap that takes no focus, as a tap on a slice of the ring does. */
+function tapWithoutFocus(target: HTMLElement) {
+	fireEvent.pointerDown(target, { pointerType: "touch" });
+	fireEvent.click(target, { detail: 1 });
+}
+
 /** Moves the pointer and the focus off `target`. */
 function leave(target: HTMLElement) {
 	fireEvent.mouseLeave(target);
@@ -165,6 +171,20 @@ describe("PartsDonut", () => {
 		const result = onPartClick.mock.calls;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read a part that opens when it is tapped after a pin on another part", () => {
+		const onPartClick = vi.fn();
+		renderDonut({ onPartClick });
+
+		const expectedResult = 0;
+
+		tapWithoutFocus(row("Liabilities"));
+		tapWithoutFocus(row("Debt"));
+		tapWithoutFocus(row("Liabilities"));
+		const result = onPartClick.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should show the whole when a pinned part is tapped again", () => {

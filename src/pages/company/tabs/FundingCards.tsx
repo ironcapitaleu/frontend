@@ -2,9 +2,9 @@ import * as React from "react";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ChartCard } from "../../../components/company/ChartCard";
-import { FilterChip } from "../../../components/ui/filter-chip";
 import { PartsDonut } from "../../../components/company/PartsDonut";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
+import { FilterChip } from "../../../components/ui/filter-chip";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { yearCaption } from "./capitalStructureCards";
 import {

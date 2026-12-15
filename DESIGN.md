@@ -348,7 +348,7 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   names the part, its value and its share. On a touch screen the first tap
   reads a part. A second tap opens it, if the part opens. A click or a tap on
   a part that does not open pins it: it stays read, and the others stay
-  faded, until a second click on it.
+  faded, until a second click on it or a click on another part.
   [ADR 0022](./docs/adr/0022-parts-of-one-date-as-a-ring.md) records why.
 
 **Marks.**
