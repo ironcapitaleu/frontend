@@ -173,7 +173,7 @@ describe("PartsDonut", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should read a part that opens when it is tapped after a pin on another part", () => {
+	it("should not open a part when it is tapped after a pin on another part", () => {
 		const onPartClick = vi.fn();
 		renderDonut({ onPartClick });
 

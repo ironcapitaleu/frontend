@@ -69,7 +69,7 @@ export interface PartsDonutProps
  * part that `opens` opens it. On a touch screen the first tap reads a part. A second tap opens it,
  * if the part opens. A click or a tap on a part that does not open pins it:
  * the part stays read when the pointer leaves, until a second click on it
- * or a click on another part.
+ * or a click on another part that does not open.
  */
 export function PartsDonut({
 	parts,
