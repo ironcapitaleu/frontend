@@ -659,7 +659,7 @@ export const Desktop: Story = {
 
 /** Returns the opacity of each line, in the order of the series. */
 function lineOpacities(canvasElement: HTMLElement): string[] {
-	return [...canvasElement.querySelectorAll(".recharts-line")]
+	return [...canvasElement.querySelectorAll(".recharts-line:not(.line-halo)")]
 		.map((line) => ({
 			name: line.querySelector("path")?.getAttribute("name") ?? "",
 			opacity: getComputedStyle(line).opacity,
@@ -746,6 +746,50 @@ export const HoverPreview: Story = {
 
 			await expect(result).toEqual(expectedResult);
 		});
+	},
+};
+
+/** Returns the settled widths of the lines, in the order of the series, once they equal `expected`. */
+function settledWidths(canvasElement: HTMLElement, expected: string[]) {
+	return waitFor(() => {
+		const widths = APPLE_MARGINS.series.map(({ name }) => {
+			const path = canvasElement.querySelector(
+				`.recharts-line:not(.line-halo) path[name="${name}"]`,
+			);
+			return path ? getComputedStyle(path).strokeWidth : "";
+		});
+		if (widths.join() !== expected.join()) throw new Error();
+		return widths;
+	});
+}
+
+/** Play test: a hover on "Operating margin" lifts its line to 3 px. */
+export const HoverLifts: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "3px", "2px"];
+
+		await userEvent.hover(
+			within(canvasElement).getByRole("button", { name: "Operating margin" }),
+		);
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a focused line stays lifted after the pointer leaves. */
+export const FocusLifts: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "2px", "3px"];
+
+		const entry = within(canvasElement).getByRole("button", {
+			name: "Net margin",
+		});
+		await userEvent.click(entry);
+		await userEvent.unhover(entry);
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

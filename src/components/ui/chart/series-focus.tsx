@@ -13,6 +13,25 @@ export const FADED_CLASS = "opacity-25";
 export const FADE_TRANSITION =
 	"transition-opacity duration-150 motion-reduce:transition-none";
 
+/** The width of a line, in px (DESIGN.md §3 "Marks"). */
+export const LINE_WIDTH = 2;
+
+/** The classes that draw a lifted line 3 px wide (DESIGN.md §3 "Focus"). */
+export const LIFTED_LINE_CLASS = "[&_.recharts-line-curve]:[stroke-width:3px]";
+
+/** The classes that change the width of a line in 150 ms, or at once with reduced motion. */
+export const LINE_LIFT_TRANSITION =
+	"[&_.recharts-line-curve]:transition-[stroke-width] [&_.recharts-line-curve]:duration-150 motion-reduce:[&_.recharts-line-curve]:transition-none";
+
+/** The width of the halo under a lifted line, in px. */
+export const HALO_WIDTH = 10;
+
+/** The opacity of the stroke of a halo, in the color of its line. */
+export const HALO_OPACITY = 0.2;
+
+/** The classes of the halo of a line. The halo takes no pointer events, so the line under it keeps its hover. */
+export const HALO_CLASS = "line-halo pointer-events-none";
+
 /** The focus of a chart, and the actions of its legend and its marks. */
 export interface SeriesFocus {
 	/** The keys of the focused series, in the order of the chart. Empty when no focus holds. */
@@ -32,6 +51,8 @@ export interface SeriesFocus {
 	readonly setPreview: (key: string | null) => void;
 	/** Returns `true` when the series fades. */
 	readonly isFaded: (key: string) => boolean;
+	/** Returns `true` when the line of the series lifts: it is wider and takes a halo. */
+	readonly isLifted: (key: string) => boolean;
 }
 
 /** Props for {@link SeriesFocusProvider}. */
@@ -80,6 +101,23 @@ export function fadedKeys(
 	if (preview !== null && keys.includes(preview)) kept.add(preview);
 	if (kept.size === 0) return new Set();
 	return new Set(keys.filter((key) => !kept.has(key)));
+}
+
+/**
+ * Returns the keys of the series whose lines lift: the series of the focus
+ * and the previewed series. A chart with fewer than two series lifts none,
+ * because a click on its line changes no focus.
+ */
+export function liftedKeys(
+	keys: readonly string[],
+	focus: readonly string[],
+	preview: string | null,
+): Set<string> {
+	if (keys.length < 2) return new Set();
+	const known = keys.filter((key) => focus.includes(key));
+	const lifted = new Set(known.length === keys.length ? [] : known);
+	if (preview !== null && keys.includes(preview)) lifted.add(preview);
+	return lifted;
 }
 
 /**
@@ -140,6 +178,7 @@ function useOwnFocus(
 	const [preview, setPreview] = React.useState<string | null>(null);
 	const focus = controlled ?? kept;
 	const faded = fadedKeys(keys, focus, preview);
+	const lifted = liftedKeys(keys, focus, preview);
 	const change = (next: string[]) => {
 		setKept(next);
 		onFocusChange?.(next);
@@ -156,5 +195,6 @@ function useOwnFocus(
 		},
 		setPreview,
 		isFaded: (key) => faded.has(key),
+		isLifted: (key) => lifted.has(key),
 	};
 }

@@ -228,6 +228,35 @@ export const LegendClick: Story = {
 	},
 };
 
+/** Play test: a click on the line of Apple in the main chart presses its chip. */
+export const LineClick: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT,NVDA" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const expectedResult = "true";
+
+		const hitLine = await waitFor(() => {
+			const found = canvasElement.querySelector<SVGPathElement>(
+				'[data-slot="comparison-line-chart"] path[stroke="transparent"]',
+			);
+			if (!found || found.getTotalLength() === 0) throw new Error("waiting");
+			return found;
+		});
+		const middle = hitLine.getPointAtLength(hitLine.getTotalLength() / 2);
+		const screen = middle.matrixTransform(hitLine.getScreenCTM() ?? undefined);
+		await userEvent.pointer({
+			keys: "[MouseLeft]",
+			coords: { clientX: screen.x, clientY: screen.y },
+			target: hitLine.ownerSVGElement as Element,
+		});
+		const result = canvas
+			.getByRole("button", { name: "Apple Inc." })
+			.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Opens the search of "+ Add a company" and types `text` into it. */
 async function openSearch(canvasElement: HTMLElement, text: string) {
 	const canvas = within(canvasElement);

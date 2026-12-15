@@ -482,6 +482,12 @@ card then fades the other series in every card.
 - **A click on a line changes the focus**, as a click on its legend entry
   does. The click or the tap counts the nearest line within 12 px. The legend
   entries stay the keyboard path.
+- **A line lifts while it is previewed or focused.** It widens from 2 px to
+  3 px, and a 10 px halo in its own color, at an opacity of 0.2, shows under
+  it. The width and the halo change in 150 ms, and at once with
+  `prefers-reduced-motion`. A focused line stays lifted after the pointer
+  leaves. The pointer turns to a hand over a line that a click focuses. A
+  chart with one series lifts no line, because a click on it changes no focus.
 - **"Show all" clears the focus.** The button follows the last legend entry
   while a focus holds. `Escape` on a legend entry clears the focus too, so a
   keyboard user leaves a focus without a pointer.

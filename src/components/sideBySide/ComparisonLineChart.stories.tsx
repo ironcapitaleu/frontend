@@ -688,6 +688,44 @@ export const ClickLine: Story = {
 	},
 };
 
+/**
+ * Play test: a click on the line of Apple lifts it to 3 px, and its halo
+ * shows. The lift holds after the click, as the focus does.
+ */
+export const ClickLineLifts: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = { width: "3px", halo: "1" };
+
+		await clickOnLine(canvasElement, 0);
+		const result = await waitFor(() => {
+			const lines = [...canvasElement.querySelectorAll(".recharts-line")];
+			const [halo, line] = [".line-halo", ":not(.line-halo)"].map((kind) =>
+				lines.find(
+					(one) =>
+						one.matches(kind) &&
+						one.querySelector("path")?.getAttribute("stroke") ===
+							lines[0].querySelector("path")?.getAttribute("stroke"),
+				),
+			);
+			const found = {
+				width: line?.querySelector("path")
+					? getComputedStyle(line.querySelector("path") as Element).strokeWidth
+					: "",
+				halo: halo ? getComputedStyle(halo).opacity : "",
+			};
+			if (
+				found.width !== expectedResult.width ||
+				found.halo !== expectedResult.halo
+			)
+				throw new Error();
+			return found;
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: a second click on the line of Apple clears the focus, as on its strip entry. */
 export const ClickLineTwice: Story = {
 	...TwoCompanies,
