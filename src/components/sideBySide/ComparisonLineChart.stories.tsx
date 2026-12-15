@@ -8,7 +8,12 @@ import type { ComparisonMetric } from "@/lib/sideBySide/series";
 import { toComparisonCompany } from "@/lib/sideBySide/series";
 import type { SideBySidePeriod } from "@/lib/sideBySide/url";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
-import { clickOnLine, DRAWN_LINE, HALO_LINE } from "@/test/lineTargets";
+import {
+	clickOnLine,
+	DRAWN_LINE,
+	HALO_LINE,
+	hoverOnLine,
+} from "@/test/lineTargets";
 import { ComparisonLineChart } from "./ComparisonLineChart";
 import { type ComparisonLine, comparisonTable, dayOf } from "./comparisonChart";
 
@@ -667,6 +672,26 @@ export const ClickLine: Story = {
 		const result = within(canvasElement)
 			.getByRole("button", { name: /^Apple Inc/ })
 			.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the mouse on the line of Apple lifts it to 3 px while the pointer stays. */
+export const HoverLineLifts: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = "3px";
+
+		await hoverOnLine(canvasElement, 0);
+		const result = await waitFor(() => {
+			const line = canvasElement.querySelector(
+				`${DRAWN_LINE} path[name^="Apple"]`,
+			);
+			const width = line ? getComputedStyle(line).strokeWidth : "";
+			if (width !== expectedResult) throw new Error();
+			return width;
+		});
 
 		await expect(result).toBe(expectedResult);
 	},

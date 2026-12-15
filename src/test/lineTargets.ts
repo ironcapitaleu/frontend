@@ -25,6 +25,11 @@ export function waitForLines(canvasElement: HTMLElement) {
 	});
 }
 
+/** Moves the mouse onto the hit area of the line of slot `index`, in the first comparison chart inside `canvasElement`. */
+export async function hoverOnLine(canvasElement: HTMLElement, index: number) {
+	await userEvent.hover(hitLinesOf(canvasElement)[index]);
+}
+
 /**
  * Clicks the plot at the middle of the line of slot `index`, in the first
  * comparison chart inside `canvasElement`. The press replaces the lines, so the
