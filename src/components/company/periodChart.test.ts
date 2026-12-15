@@ -412,9 +412,7 @@ describe("periodMonths", () => {
 
 		expect(result).toBe(expectedResult);
 	});
-});
 
-describe("periodMonths with named months", () => {
 	it("should keep the months of the period when the period names them", () => {
 		const expectedResult = "After Sep 2031";
 

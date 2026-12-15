@@ -90,13 +90,12 @@ export const LADDER_HEADING = {
 /**
  * The end of the bucket of debt due after year five. That bucket has no last
  * day, so it takes the last date that an ISO date can name. The date only
- * sorts the bucket after the five years. The tooltip names the bucket from
- * the end of year five, such as `After Sep 2031`.
+ * sorts the bucket after the five years.
  */
 const OPEN_END = "9999-12-31";
 
 /** The years that the last bucket with a last day covers. The open bucket starts after them. */
-const LAST_YEAR = 5;
+const DATED_YEARS = 5;
 
 /** One bucket of the debt maturity ladder: a line of the file and its column. */
 export interface MaturityBucket {
@@ -113,7 +112,7 @@ const BUCKETS: readonly MaturityBucket[] = [
 	{ concept: "DebtDueInYearTwo", label: "Y2", years: 2 },
 	{ concept: "DebtDueInYearThree", label: "Y3", years: 3 },
 	{ concept: "DebtDueInYearFour", label: "Y4", years: 4 },
-	{ concept: "DebtDueInYearFive", label: "Y5", years: LAST_YEAR },
+	{ concept: "DebtDueInYearFive", label: "Y5", years: DATED_YEARS },
 	{ concept: "DebtDueAfterYearFive", label: "Later", years: null },
 ];
 
@@ -205,7 +204,7 @@ function bucketColumn(
 		return {
 			label,
 			end: OPEN_END,
-			months: `After ${lastMonth(yearsAfter(yearEnd, LAST_YEAR))}`,
+			months: `After ${lastMonth(yearsAfter(yearEnd, DATED_YEARS))}`,
 		};
 	return { label, end: yearsAfter(yearEnd, bucket.years) };
 }

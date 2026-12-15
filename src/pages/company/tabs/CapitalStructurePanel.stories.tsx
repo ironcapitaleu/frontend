@@ -282,6 +282,27 @@ export const AppleOnPhone: Story = {
 	},
 };
 
+/** Moves a mouse pointer to the middle of the bar of `card` that `selector` finds, once the bar draws. */
+async function hoverBar(card: HTMLElement, selector: string): Promise<void> {
+	const bar = await waitFor(() => {
+		const mark = card.querySelector(selector);
+		if (!mark)
+			throw new Error(
+				`[MissingBar] The bar has not drawn, Reason: '${selector}'`,
+			);
+		return mark;
+	});
+	const { left, top, width, height } = bar.getBoundingClientRect();
+	bar.dispatchEvent(
+		new PointerEvent("pointermove", {
+			bubbles: true,
+			clientX: left + width / 2,
+			clientY: top + height / 2,
+			pointerType: "mouse",
+		}),
+	);
+}
+
 /** Play test: Apple at 1280 px. The tooltip of the "Later" bar names the debt due after the five years, from Sep 2031. */
 export const AppleLaterTooltip: Story = {
 	globals: { ...desktop, theme: "light" },
@@ -291,20 +312,7 @@ export const AppleLaterTooltip: Story = {
 		});
 		const expectedResult = "Later · After Sep 2031";
 
-		const bar = await waitFor(() => {
-			const mark = card.querySelector('[data-period="5"][data-series="0"]');
-			if (!mark) throw new Error("The Later bar has not drawn");
-			return mark;
-		});
-		const { left, top, width, height } = bar.getBoundingClientRect();
-		bar.dispatchEvent(
-			new PointerEvent("pointermove", {
-				bubbles: true,
-				clientX: left + width / 2,
-				clientY: top + height / 2,
-				pointerType: "mouse",
-			}),
-		);
+		await hoverBar(card, '[data-period="5"][data-series="0"]');
 		const result = await waitFor(() => {
 			const footer = card.querySelector(
 				"[data-slot=period-tooltip] > div:last-child",
@@ -438,21 +446,9 @@ async function showsHandCursorOnBar(
 	if (!button) throw new Error(`Card 5.2 has no ${level} switch`);
 	await userEvent.click(button);
 	const latest = apple.financials.annual.periods.length - 1;
-	const bar = await waitFor(() => {
-		const mark = card.querySelector(
-			`[data-period="${latest}"][data-series="${series}"][data-mark="positive"]`,
-		);
-		if (!mark) throw new Error("The bar has not drawn");
-		return mark;
-	});
-	const { left, top, width, height } = bar.getBoundingClientRect();
-	bar.dispatchEvent(
-		new PointerEvent("pointermove", {
-			bubbles: true,
-			clientX: left + width / 2,
-			clientY: top + height / 2,
-			pointerType: "mouse",
-		}),
+	await hoverBar(
+		card,
+		`[data-period="${latest}"][data-series="${series}"][data-mark="positive"]`,
 	);
 	return waitFor(() => {
 		// The tooltip shows that the chart picked the bar before the cursor is read.
