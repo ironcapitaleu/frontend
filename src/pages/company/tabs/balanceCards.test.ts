@@ -23,7 +23,6 @@ import {
 	type PartsStack,
 	partColor,
 	partFaded,
-	partInk,
 	partLeftOut,
 	pressRatio,
 	type RatioValue,
@@ -1136,8 +1135,9 @@ describe("bandLabelPosition", () => {
 });
 
 describe("partColor", () => {
-	it("should give the full hue when the part is current", () => {
-		const expectedResult = "var(--chart-4)";
+	it("should give 65% hue when the part is current", () => {
+		const expectedResult =
+			"color-mix(in oklab, var(--chart-4) 65%, var(--card))";
 
 		const result = partColor(topPart("currentLiabilities"));
 
@@ -1154,7 +1154,8 @@ describe("partColor", () => {
 	});
 
 	it("should give the assets the blue of chart-1 when the part is the current assets", () => {
-		const expectedResult = "var(--chart-1)";
+		const expectedResult =
+			"color-mix(in oklab, var(--chart-1) 65%, var(--card))";
 
 		const result = partColor(topPart("current"));
 
@@ -1170,11 +1171,29 @@ describe("partColor", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should give 65% hue when the child stands first under a current part", () => {
+		const expectedResult =
+			"color-mix(in oklab, var(--chart-1) 65%, var(--card))";
+
+		const result = partColor(childPart("current", 0));
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should step the hue down by 15 when the child stands second", () => {
 		const expectedResult =
-			"color-mix(in oklab, var(--chart-1) 85%, var(--card))";
+			"color-mix(in oklab, var(--chart-1) 50%, var(--card))";
 
 		const result = partColor(childPart("current", 1));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give the share of the part when the child stands first under a non-current part", () => {
+		const expectedResult =
+			"color-mix(in oklab, var(--chart-4) 45%, var(--card))";
+
+		const result = partColor(childPart("nonCurrentLiabilities", 0));
 
 		expect(result).toBe(expectedResult);
 	});
@@ -1184,32 +1203,6 @@ describe("partColor", () => {
 			"color-mix(in oklab, var(--chart-4) 20%, var(--card))";
 
 		const result = partColor(childPart("nonCurrentLiabilities", 4));
-
-		expect(result).toBe(expectedResult);
-	});
-});
-
-describe("partInk", () => {
-	it("should give the text color when a child of a current part takes a tint", () => {
-		const expectedResult = "text-foreground";
-
-		const result = partInk(childPart("current", 1));
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should give the primary foreground when the part takes its full hue", () => {
-		const expectedResult = "text-primary-foreground";
-
-		const result = partInk(topPart("current"));
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should give the text color when the part takes a tint", () => {
-		const expectedResult = "text-foreground";
-
-		const result = partInk(topPart("nonCurrent"));
 
 		expect(result).toBe(expectedResult);
 	});

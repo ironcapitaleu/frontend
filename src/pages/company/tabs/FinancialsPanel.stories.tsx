@@ -2515,8 +2515,8 @@ export const BalanceColumnsLightAPart: Story = {
 /**
  * Play test: Apple's balance sheet at 1280 px in dark. The pointer on the
  * non-current liabilities of card 2.3 turns the current liabilities gray,
- * so the full hue of the faded part does not read as the tint of the lit
- * one.
+ * so the stronger tint of the faded part does not read as the tint of the
+ * lit one.
  */
 export const BalanceColumnsLightANonCurrentPart: Story = {
 	globals: { ...WIDTHS.desktop, theme: "dark" },

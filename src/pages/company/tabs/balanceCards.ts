@@ -937,7 +937,7 @@ function sumOf(values: readonly number[]): number {
 }
 
 /** The hue of each part of card 2.3: the hue of its side, and `chart-5` for the other liabilities and equity. */
-const PART_HUES: Readonly<Record<string, string>> = {
+export const PART_HUES: Readonly<Record<string, string>> = {
 	current: SIDE_HUES.assets,
 	nonCurrent: SIDE_HUES.assets,
 	assets: SIDE_HUES.assets,
@@ -955,21 +955,32 @@ type PartShade = Pick<StackPart, "key" | "parent" | "shade">;
 const SHADE_STEP = 15;
 
 /**
- * Returns the share of hue in the fill of a part, in percent: 100 for a
+ * The most hue a part of card 2.3 takes, in percent. Up to 65, the text color
+ * holds 4.5:1 on each hue of the card in both themes, so every part writes its
+ * label in the text color. `src/index.css.test.ts` checks this.
+ */
+export const STRONGEST_SHARE = 65;
+
+/**
+ * The hue a part other than a current part takes, in percent. At 30, a closed
+ * non-current liability part touches the equity at ΔE 0.6 for color-blind
+ * readers in the light theme.
+ */
+const OTHER_SHARE = 45;
+
+/**
+ * Returns the share of hue in the fill of a part, in percent: 65 for a
  * current part, which the working capital compares, and 45 for the others.
- * The children of a part start at the share of the part and step down by
- * 15 to no less than 20.
+ * The children of a part start at its share and step down by 15 to no less
+ * than 20.
  */
 function hueShare({ key, parent, shade }: PartShade): number {
 	const family = parent ?? key;
 	const base =
-		family === "current" || family === "currentLiabilities" ? 100 : 45;
+		family === "current" || family === "currentLiabilities"
+			? STRONGEST_SHARE
+			: OTHER_SHARE;
 	return parent === null ? base : Math.max(base - shade * SHADE_STEP, 20);
-}
-
-/** Returns the text class of a part of card 2.3: the primary foreground on the full hue, the text color on a tint. */
-export function partInk(part: PartShade): string {
-	return hueShare(part) === 100 ? "text-primary-foreground" : "text-foreground";
 }
 
 /**
@@ -979,10 +990,7 @@ export function partInk(part: PartShade): string {
  */
 export function partColor(part: PartShade): string {
 	const hue = `var(${PART_HUES[part.parent ?? part.key] ?? "--chart-5"})`;
-	const share = hueShare(part);
-	return share === 100
-		? hue
-		: `color-mix(in oklab, ${hue} ${share}%, var(--card))`;
+	return `color-mix(in oklab, ${hue} ${hueShare(part)}%, var(--card))`;
 }
 
 /** A part before its share: key, label, amount, and the row it lights. */

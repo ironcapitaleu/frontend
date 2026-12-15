@@ -8,7 +8,13 @@ import type { ComparisonMetric } from "@/lib/sideBySide/series";
 import { toComparisonCompany } from "@/lib/sideBySide/series";
 import type { SideBySidePeriod } from "@/lib/sideBySide/url";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
-import { clickOnLine, DRAWN_LINE, HALO_LINE } from "@/test/lineTargets";
+import {
+	clickOnLine,
+	DRAWN_LINE,
+	HALO_LINE,
+	hoverOnLine,
+	unhoverLine,
+} from "@/test/lineTargets";
 import { ComparisonLineChart } from "./ComparisonLineChart";
 import { type ComparisonLine, comparisonTable, dayOf } from "./comparisonChart";
 
@@ -672,6 +678,48 @@ export const ClickLine: Story = {
 	},
 };
 
+/** Returns the settled widths of the lines of Apple and NVIDIA, once they equal `expected`. */
+function settledWidths(canvasElement: HTMLElement, expected: string[]) {
+	return waitFor(() => {
+		const widths = ["Apple", "Nvidia"].map((name) => {
+			const line = canvasElement.querySelector(
+				`${DRAWN_LINE} path[name^="${name}"]`,
+			);
+			return line ? getComputedStyle(line).strokeWidth : "";
+		});
+		if (widths.join() !== expected.join()) throw new Error();
+		return widths;
+	});
+}
+
+/** Play test: the mouse on the line of Apple lifts it alone to 3 px. */
+export const HoverLineLifts: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["3px", "2px"];
+
+		await hoverOnLine(canvasElement, 0);
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the lift of a hover ends when the pointer leaves the line. */
+export const HoverLineSettles: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "2px"];
+
+		await hoverOnLine(canvasElement, 0);
+		await settledWidths(canvasElement, ["3px", "2px"]);
+		await unhoverLine(canvasElement, 0);
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /**
  * Play test: a click on the line of Apple lifts it to 3 px, and its halo
  * shows. The lift holds after the click, as the focus does.
@@ -782,11 +830,7 @@ export const HoverPreview: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = true;
 
-		const hitLines = canvasElement.querySelectorAll<SVGPathElement>(
-			'path[stroke="transparent"]',
-		);
-		// The slots render in order, so the first hit line is Apple, slot 1.
-		await userEvent.hover(hitLines[0]);
+		await hoverOnLine(canvasElement, 0);
 		const result = within(canvasElement)
 			.getByRole("button", { name: /^Nvidia Corp/ })
 			.classList.contains("opacity-25");

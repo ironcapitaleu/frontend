@@ -32,7 +32,7 @@ export const HALO_OPACITY = 0.2;
 /** The class that marks the halo of a line. */
 export const HALO = "line-halo";
 
-/** The classes of the halo of a line. The halo takes no pointer events, so only the hit area of a line answers the pointer. */
+/** The classes of the halo of a line. The halo takes no pointer events, so the pointer reaches the chart below it. */
 export const HALO_CLASS = `${HALO} pointer-events-none`;
 
 /** The focus of a chart, and the actions of its legend and its marks. */
