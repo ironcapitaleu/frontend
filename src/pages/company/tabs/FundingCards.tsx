@@ -10,6 +10,7 @@ import { yearCaption } from "./capitalStructureCards";
 import {
 	closeSide,
 	FUNDING_LEVELS,
+	LEVEL_NAMES,
 	levelColors,
 	type FundingLevel,
 	type FundingSide,
@@ -101,8 +102,8 @@ export function FundingDonutCard({
 							{opened.map((side) => (
 								<li key={side}>
 									<FilterChip
-										label={sideName(side)}
-										removeLabel={`Close ${sideName(side)}`}
+										label={LEVEL_NAMES[side]}
+										removeLabel={`Close ${LEVEL_NAMES[side]}`}
 										onRemove={() =>
 											setOpened((sides) => closeSide(sides, side))
 										}
@@ -134,11 +135,6 @@ export function FundingDonutCard({
 			}
 		/>
 	);
-}
-
-/** Names a side, such as `Liabilities`. */
-function sideName(side: FundingSide): string {
-	return FUNDING_LEVELS.find(({ level }) => level === side)?.name ?? side;
 }
 
 /** The switch of the level of card 5.2. One level is always pressed. */
