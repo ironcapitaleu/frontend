@@ -53,7 +53,7 @@ function CompanyMasthead({
 					<span className="hidden md:inline">{identityLine(company)}</span>
 					<span className="md:hidden">{phoneIdentityLine(company)}</span>
 				</p>
-				<h1 className="font-classic text-4xl font-medium leading-tight md:text-48">
+				<h1 className="font-classic text-4xl font-medium leading-tight break-words md:text-48">
 					{company.name}
 				</h1>
 			</div>

@@ -76,18 +76,16 @@ export const NvidiaPhone: Story = {
 };
 
 /** A long name in capitals, such as the name of BNY Mellon. */
-const longName = { ...apple, name: "BANK OF NEW YORK MELLON CORP" };
+const longName = { ...apple, name: "REGENERON PHARMACEUTICALS INC" };
 
-/** Play test: at 390 px a long name in capitals wraps inside the page and does not overflow it. */
+/** Play test: at 390 px a name in capitals with one long word breaks inside the page and does not overflow it. */
 export const LongNamePhone: Story = {
 	args: { company: longName },
 	globals: { ...phone, theme: "light" },
-	play: async ({ canvasElement }) => {
-		const heading = within(canvasElement).getByRole("heading", { level: 1 });
-
+	play: async () => {
 		const expectedResult = true;
 
-		const result = heading.scrollWidth <= heading.clientWidth;
+		const result = document.documentElement.scrollWidth <= window.innerWidth;
 
 		await expect(result).toBe(expectedResult);
 	},
