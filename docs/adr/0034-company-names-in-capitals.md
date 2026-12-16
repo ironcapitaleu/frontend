@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-16 ([ironcapitaleu/frontend#576](https://github.com/ironcapitaleu/frontend/pull/576), accessed 2026-12-16) |
+| Status | Accepted by the project lead on 2026-12-16 ([ironcapitaleu/frontend#576](https://github.com/ironcapitaleu/frontend/pull/576), accessed 2026-12-16). The wording of the cost of option A in Options Considered confirmed by the project lead on 2026-12-16 ([ironcapitaleu/frontend#585](https://github.com/ironcapitaleu/frontend/pull/585), accessed 2026-12-16) |
 | Date | 2026-12-15 |
 | Deciders | The project lead |
 | Ticket | None |
