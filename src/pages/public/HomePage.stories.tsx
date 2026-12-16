@@ -54,7 +54,7 @@ export const Default: Story = {
 		const canvas = within(canvasElement);
 		await userEvent.type(canvas.getByRole("combobox"), "aapl");
 		await expect(
-			await canvas.findByRole("option", { name: /Apple/ }),
+			await canvas.findByRole("option", { name: /APPLE INC/ }),
 		).toBeInTheDocument();
 	},
 };

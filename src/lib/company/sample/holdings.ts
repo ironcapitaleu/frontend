@@ -18,12 +18,12 @@ function sum(claims: readonly Claim[]): number {
 // 2026, with the change in percent against 31 Mar 2026. 32 smaller funds hold
 // the rest of the 16.10B shares of all 38 filers.
 const LARGEST_FUNDS: [string, number, number][] = [
-	["Harbor Point Index Funds", 2.13, 1.2],
-	["Northfield Asset Management", 1.84, 0.8],
-	["Granite Bay Advisors", 0.98, -0.4],
-	["Larkspur Capital", 0.95, 2.6],
-	["Oakmont Trust Company", 0.55, 1.1],
-	["Eastline Investors", 0.44, -3.9],
+	["HARBOR POINT INDEX FUNDS", 2.13, 1.2],
+	["NORTHFIELD ASSET MANAGEMENT", 1.84, 0.8],
+	["GRANITE BAY ADVISORS", 0.98, -0.4],
+	["LARKSPUR CAPITAL", 0.95, 2.6],
+	["OAKMONT TRUST COMPANY", 0.55, 1.1],
+	["EASTLINE INVESTORS", 0.44, -3.9],
 ];
 const INSTITUTION_SHARES = 16.1;
 
@@ -31,15 +31,15 @@ const INSTITUTION_SHARES = 16.1;
 // Funds" card all read as funds. The smaller funds past them keep numbered
 // names.
 const NEXT_FUNDS = [
-	"Willowmere Partners",
-	"Copper Ridge Capital",
-	"Saltmarsh Asset Management",
-	"Brightwater Holdings",
+	"WILLOWMERE PARTNERS",
+	"COPPER RIDGE CAPITAL",
+	"SALTMARSH ASSET MANAGEMENT",
+	"BRIGHTWATER HOLDINGS",
 ];
 
 /**
  * One fund row: its name, its shares in billions at 30 Jun 2026, and its
- * change in percent against 31 Mar 2026. The change is `null` for Fund 38,
+ * change in percent against 31 Mar 2026. The change is `null` for FUND 38,
  * which first filed a 13F-HR for Q2 2026.
  */
 type Fund = [string, number, number | null];
@@ -48,7 +48,7 @@ function funds(): Fund[] {
 	const smaller = Array.from(
 		{ length: 31 },
 		(_, row): Fund => [
-			NEXT_FUNDS[row] ?? `Fund ${row + 7}`,
+			NEXT_FUNDS[row] ?? `FUND ${row + 7}`,
 			0.43 - 0.009 * row,
 			(((row * 7) % 11) - 5) * 0.4,
 		],
@@ -57,7 +57,7 @@ function funds(): Fund[] {
 	const rest =
 		INSTITUTION_SHARES -
 		listed.reduce((total, [, shares]) => total + shares, 0);
-	return [...listed, ["Fund 38", rest, null]];
+	return [...listed, ["FUND 38", rest, null]];
 }
 
 /** The quarter end that the 13F totals cover. */

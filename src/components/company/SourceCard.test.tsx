@@ -160,7 +160,7 @@ describe("SourceCard", () => {
 		render(<SourceCard claim={revenue} />);
 
 		const expectedResult = [
-			"10-K for FY2025, Quillvane Instruments, Inc.",
+			"10-K for FY2025, QUILLVANE INSTRUMENTS, INC.",
 			"19 Feb 2026",
 			"Consolidated statements of income › Revenue",
 			"us-gaap:Revenues",
@@ -200,7 +200,7 @@ describe("SourceCard", () => {
 		render(<SourceCard claim={institutionShares} />);
 
 		const expectedResult = [
-			"13F-HR for Q3 2025, Quillvane Instruments, Inc.",
+			"13F-HR for Q3 2025, QUILLVANE INSTRUMENTS, INC.",
 			"14 Nov 2025",
 			"Information table › Shares (sshPrnamt)",
 		];

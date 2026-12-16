@@ -57,7 +57,7 @@ const manyCompaniesAndStoppedFilerSource: ScreenerSource = {
 				...snapshot.rows,
 				makeScreenerRow({
 					cik: "0000009999",
-					name: "Gone Corp",
+					name: "GONE CORP",
 					active: false,
 				}),
 			],
@@ -67,21 +67,21 @@ const manyCompaniesAndStoppedFilerSource: ScreenerSource = {
 
 /**
  * A screener source with two active companies and one that stopped filing,
- * "Gone Corp", which last filed on 2024-02-02.
+ * "GONE CORP", which last filed on 2024-02-02.
  */
 const stoppedFilerSource: ScreenerSource = {
 	load: async () => ({
 		asOf: "2026-12-04",
 		rows: [
-			makeScreenerRow({ cik: "0000000001", ticker: "AAA", name: "Aaa Corp" }),
+			makeScreenerRow({ cik: "0000000001", ticker: "AAA", name: "AAA CORP" }),
 			makeScreenerRow({
 				cik: "0000000002",
 				ticker: "GONE",
-				name: "Gone Corp",
+				name: "GONE CORP",
 				active: false,
 				latestFiled: "2024-02-02",
 			}),
-			makeScreenerRow({ cik: "0000000003", ticker: "CCC", name: "Ccc Corp" }),
+			makeScreenerRow({ cik: "0000000003", ticker: "CCC", name: "CCC CORP" }),
 		],
 	}),
 };
@@ -93,7 +93,7 @@ const noActiveCompanySource: ScreenerSource = {
 		rows: [
 			makeScreenerRow({
 				ticker: "GONE",
-				name: "Gone Corp",
+				name: "GONE CORP",
 				active: false,
 				latestFiled: "2024-02-02",
 			}),
@@ -183,7 +183,7 @@ describe("StockScreener", () => {
 	it("should leave the company that stopped filing out of the table when the switch is off", async () => {
 		render(<StockScreener />, { screenerSource: stoppedFilerSource });
 
-		const expectedResult = ["Aaa Corp", "Ccc Corp"];
+		const expectedResult = ["AAA CORP", "CCC CORP"];
 
 		await resultCount();
 		const result = tableNames();
@@ -213,7 +213,7 @@ describe("StockScreener", () => {
 		await resultCount();
 		await user.click(stoppedFilerSwitch());
 		const row = within(screen.getByRole("table")).getByRole("button", {
-			name: /Gone Corp/,
+			name: /GONE CORP/,
 		});
 		const result = within(row).getByText(/Last filed/).textContent;
 
@@ -368,7 +368,7 @@ describe("StockScreener", () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 
-		const expectedResult = ["Microsoft Corp"];
+		const expectedResult = ["MICROSOFT CORP"];
 
 		await screen.findByText(/of \d+ companies/);
 		await user.type(
@@ -439,9 +439,9 @@ describe("StockScreener", () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 
-		const expectedResult = "Microsoft Corp";
+		const expectedResult = "MICROSOFT CORP";
 
-		await selectRow(user, /^Microsoft Corp/);
+		await selectRow(user, /^MICROSOFT CORP/);
 		const result = (await screen.findByRole("dialog")).querySelector(
 			"h2",
 		)?.textContent;
@@ -463,7 +463,7 @@ describe("StockScreener", () => {
 
 		const expectedResult = ["MSFT"];
 
-		await selectRow(user, /^Microsoft Corp/);
+		await selectRow(user, /^MICROSOFT CORP/);
 		await screen.findByRole("link", { name: "Open company page" });
 		const result = asked;
 
@@ -478,7 +478,7 @@ describe("StockScreener", () => {
 
 		const expectedResult = "Company page coming soon";
 
-		await selectRow(user, /^Apple Inc\./);
+		await selectRow(user, /^APPLE INC\./);
 		const result = (await screen.findByText("Company page coming soon"))
 			.textContent;
 
@@ -499,7 +499,7 @@ describe("StockScreener", () => {
 
 		const expectedResult = true;
 
-		await selectRow(user, /^Apple Inc\./);
+		await selectRow(user, /^APPLE INC\./);
 		await user.click(
 			await screen.findByRole("link", { name: "Open company page" }),
 		);
@@ -598,12 +598,12 @@ describe("StockScreener", () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 
-		const expectedResult = "Alphabet Inc.";
+		const expectedResult = "ALPHABET INC.";
 
 		const cards = await screen.findByRole("list", { name: "Companies" });
 		const card = within(cards)
 			.getAllByRole("listitem")
-			.find((item) => item.textContent?.startsWith("Alphabet Inc."));
+			.find((item) => item.textContent?.startsWith("ALPHABET INC."));
 		await user.click(
 			card?.querySelector('[data-slot="screener-result-card"]') ?? cards,
 		);
@@ -623,7 +623,7 @@ describe("StockScreener", () => {
 					makeScreenerRow({
 						cik: "0000000007",
 						ticker: null,
-						name: "Untraded Holdings",
+						name: "UNTRADED HOLDINGS",
 						latestQuarterEnd: null,
 						revenueTtm: 5_000_000,
 					}),

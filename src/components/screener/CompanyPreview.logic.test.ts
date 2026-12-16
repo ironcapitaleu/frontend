@@ -230,7 +230,7 @@ describe("whyItMatched", () => {
 		const filters = withFilters({ search: "inc" });
 
 		const expectedResult: MatchReason[] = [
-			{ label: "Name", value: "Apple Inc.", bound: "contains “inc”" },
+			{ label: "Name", value: "APPLE INC.", bound: "contains “inc”" },
 		];
 
 		const result = whyItMatched(apple, filters);
@@ -239,10 +239,10 @@ describe("whyItMatched", () => {
 	});
 
 	it("should name the company when the row has no ticker", () => {
-		const row = makeScreenerRow({ ticker: null, name: "Acme Corp" });
+		const row = makeScreenerRow({ ticker: null, name: "ACME CORP" });
 		const filters = withFilters({ search: "acme" });
 
-		const expectedResult = "Acme Corp";
+		const expectedResult = "ACME CORP";
 
 		const result = whyItMatched(row, filters)[0].value;
 

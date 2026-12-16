@@ -149,7 +149,7 @@ describe("parseCompanyFile on a made-up file", () => {
 	it("should read the company and the date of the data when the file is valid", () => {
 		const expectedResult = {
 			cik: "0000000001",
-			name: "Example Corp",
+			name: "EXAMPLE CORP",
 			tickers: ["EXMP"],
 			currency: "USD",
 			fiscalYearEndMonth: 1,

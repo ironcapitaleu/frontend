@@ -10,7 +10,7 @@ const meta: Meta<typeof CompanyChip> = {
 	tags: ["autodocs"],
 	args: {
 		ticker: "AAPL",
-		name: "Apple Inc.",
+		name: "APPLE INC.",
 		slot: 1,
 		status: { kind: "drawn" },
 		onRemove: fn(),
@@ -30,7 +30,7 @@ export const DrawnDark: Story = { globals: { theme: "dark" } };
 export const Loading: Story = {
 	args: {
 		ticker: "MSFT",
-		name: "Microsoft Corp",
+		name: "MICROSOFT CORP",
 		slot: 2,
 		status: { kind: "loading" },
 	},
@@ -40,7 +40,7 @@ export const Loading: Story = {
 export const Failed: Story = {
 	args: {
 		ticker: "META",
-		name: "Meta Platforms, Inc.",
+		name: "META PLATFORMS, INC.",
 		slot: 4,
 		status: { kind: "failed", onRetry: fn() },
 	},
@@ -50,7 +50,7 @@ export const Failed: Story = {
 export const NoFile: Story = {
 	args: {
 		ticker: "META",
-		name: "Meta Platforms, Inc.",
+		name: "META PLATFORMS, INC.",
 		slot: 4,
 		status: { kind: "failed" },
 	},
@@ -125,7 +125,7 @@ export const Toggle: Story = {
 		const expectedResult = 1;
 
 		await userEvent.click(
-			within(canvasElement).getByRole("button", { name: "Apple Inc." }),
+			within(canvasElement).getByRole("button", { name: "APPLE INC." }),
 		);
 		const onToggle = args.focus?.onToggle as ReturnType<typeof fn> | undefined;
 		const result = onToggle?.mock.calls.length ?? 0;
@@ -140,7 +140,7 @@ export const Remove: Story = {
 		const expectedResult = 1;
 
 		await userEvent.click(
-			within(canvasElement).getByRole("button", { name: "Remove Apple Inc." }),
+			within(canvasElement).getByRole("button", { name: "Remove APPLE INC." }),
 		);
 		const result = (args.onRemove as ReturnType<typeof fn>).mock.calls.length;
 

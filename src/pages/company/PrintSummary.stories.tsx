@@ -28,7 +28,7 @@ function PrintedMeridian() {
 
 /** The names of the headings of the printed regions, in the order of the page. */
 const REGIONS = [
-	"Meridian Semiconductor Corp.",
+	"MERIDIAN SEMICONDUCTOR CORP.",
 	"Key figures",
 	"The business",
 	"Checks by area",

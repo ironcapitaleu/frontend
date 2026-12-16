@@ -115,7 +115,7 @@ export const Default: Story = {
 
 /**
  * The reader turned on "Include companies that stopped filing". The count
- * covers all seven companies, and Gone Corp names its latest filing.
+ * covers all seven companies, and GONE CORP names its latest filing.
  */
 export const StoppedFilersIncluded: Story = {
 	parameters: { screenerSource: stoppedFilerSource },
@@ -268,7 +268,7 @@ export const SearchAndPreview: Story = {
 
 		const expectedResult = {
 			afterSearch: "1 of 6 companies",
-			preview: "Nvidia Corp",
+			preview: "NVIDIA CORP",
 		};
 
 		await canvas.findByText(/of \d+ companies/);
@@ -278,7 +278,7 @@ export const SearchAndPreview: Story = {
 		);
 		const afterSearch =
 			canvas.getByText(/of \d+ companies/).parentElement?.textContent;
-		await userEvent.click(canvas.getByRole("button", { name: /^Nvidia Corp/ }));
+		await userEvent.click(canvas.getByRole("button", { name: /^NVIDIA CORP/ }));
 		const dialog = await page.findByRole("dialog");
 		const result = {
 			afterSearch,

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-13 ([ironcapitaleu/frontend#511](https://github.com/ironcapitaleu/frontend/pull/511), accessed 2026-12-13) |
+| Status | Superseded by ADR 0034 |
 | Date | 2026-12-12 |
 | Deciders | The project lead |
 | Ticket | None |
