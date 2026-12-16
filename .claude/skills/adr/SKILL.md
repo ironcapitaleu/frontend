@@ -167,8 +167,8 @@ add sections.
 - A link never replaces a fact. Copy each fact the decision rests on into the ADR, because a person
   can delete a ticket or a document.
 - An ADR links no design document, guideline, or skill, and no ADR with the status "Proposed".
-  These can change or be deleted. An ADR keeps its meaning, so such a link makes it say something
-  else later. Copy the fact instead. An ADR can link an accepted or a superseded ADR, because
+  These can change or be deleted. An ADR keeps the claims it makes, so such a link makes it say
+  something else later. Copy the fact instead. An ADR can link an accepted or a superseded ADR, because
   neither changes a claim it already makes. An amendment adds a dated section and a status, and
   a wording fix changes no claim.
 - State what the decision does not cover. A reader must not take a gap for a covered case.
