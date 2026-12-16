@@ -38,7 +38,7 @@ the gold files of the `dev` release: 15,299 names, of which 11,690 are filed in 
 
 | Option | Names it changes | Names that read wrong | One case in a list |
 | ------ | ---------------- | --------------------- | ------------------ |
-| **A (chosen): capitals everywhere** | 3,609 names in mixed case | None | Yes |
+| **A (chosen): capitals everywhere** | 3,609 names in mixed case | None by a guess. A brand in mixed case loses its case, such as `APPLOVIN CORP` | Yes |
 | B: the filed name as it is | None | None | No: 11,690 in capitals, 3,609 in mixed case |
 | C: capitals in the masthead only, title case elsewhere | The masthead | As ADR 0031 outside the masthead, such as `Jpmorgan` in the search | No: two forms of one name on one page |
 | D: title case, as ADR 0031 | 11,690 names in capitals | Acronyms and brands of four letters or more, such as `Jpmorgan` and `Nvidia` | Yes |

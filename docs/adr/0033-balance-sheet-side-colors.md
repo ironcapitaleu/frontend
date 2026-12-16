@@ -140,7 +140,8 @@ theme.
 - The decision does not cover the seam of an open non-current liability part and the equity. Its
   rows step to 30% and 20%. In the light theme, for color-blind readers, its last row touches the
   equity at ΔE 0.6 when that row is at 30%, and at ΔE 2.5 when it is at 20%. Measured on
-  2026-12-15 at commit `ee6bb03`, as in part 4. The 2 px rule between the blocks keeps them apart.
+  2026-12-15 from `src/index.css` at commit `ee6bb03`, as in part 4. The 2 px rule between the
+  blocks keeps them apart.
 
 ## Options Considered
 
