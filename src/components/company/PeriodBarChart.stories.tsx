@@ -4,7 +4,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import type { FinancialsBlock, FiscalPeriod } from "@/lib/company/companyFile";
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
-import { pointerOnBar } from "@/test/barPointer";
+import { pointerAtMiddle } from "@/test/pointerAtMiddle";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
 import { formatInUnit } from "./format";
@@ -501,7 +501,7 @@ export const DerivedTooltip: Story = {
 /** Taps an element with a touch, as a phone does. */
 function tapAt(element: Element | null) {
 	if (!element) throw new Error("Nothing to tap");
-	pointerOnBar(element, "pointerdown", "touch");
+	pointerAtMiddle(element, "pointerdown", "touch");
 }
 
 /** Moves the pointer to the middle of the bar of `period` and `series`. */
@@ -510,7 +510,7 @@ function pointAt(canvasElement: HTMLElement, period: number, series: number) {
 		`[data-period="${period}"][data-series="${series}"]`,
 	);
 	if (!bar) throw new Error(`No bar for period ${period}, series ${series}`);
-	pointerOnBar(bar);
+	pointerAtMiddle(bar);
 }
 
 /**
@@ -897,7 +897,7 @@ function pointerOn(
 ) {
 	const bar = canvasElement.querySelector(`[data-period="${period}"]`);
 	if (!bar) throw new Error(`No bar for period ${period}`);
-	pointerOnBar(bar, type, pointerType);
+	pointerAtMiddle(bar, type, pointerType);
 }
 
 /** Returns the periods whose bars draw in full. */
