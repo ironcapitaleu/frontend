@@ -14,7 +14,7 @@ const FOCUSABLE = [
 	"textarea",
 	"[tabindex]",
 ]
-	.map((element) => `${element}:not(:disabled):not([tabindex="-1"])`)
+	.map((selector) => `${selector}:not(:disabled):not([tabindex="-1"])`)
 	.join(", ");
 
 /**

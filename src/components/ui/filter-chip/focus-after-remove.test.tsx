@@ -117,6 +117,22 @@ describe("focusAfterRemove", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should skip a link with tabindex -1 when no chip is left", () => {
+		const scope = scopeWith([]);
+		const link = document.createElement("a");
+		link.href = "#skipped";
+		link.tabIndex = -1;
+		link.textContent = "Skipped";
+		scope.prepend(link);
+
+		const expectedResult = "Chart";
+
+		focusAfterRemove(scope, 0);
+		const result = focusedText();
+
+		expect(result).toBe(expectedResult);
+	});
 });
 
 /** A text field, then a row of chips A and B whose × removes the chip with the hook. */
