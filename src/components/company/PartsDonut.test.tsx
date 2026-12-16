@@ -109,19 +109,6 @@ describe("PartsDonut", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should fade the row of an unpinned part when two parts are pinned", async () => {
-		renderDonut({ parts: FOUR_PARTS });
-		await userEvent.click(row("Debt"));
-		await userEvent.click(row("Other"));
-		leave(row("Other"));
-
-		const expectedResult = String(FADED_PART_OPACITY);
-
-		const result = row("Cash").style.opacity;
-
-		expect(result).toBe(expectedResult);
-	});
-
 	it("should keep both pinned rows lit and fade the other when two parts are pinned", async () => {
 		renderDonut({ parts: FOUR_PARTS });
 		await userEvent.click(row("Debt"));
