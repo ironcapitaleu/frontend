@@ -1,7 +1,6 @@
 /**
- * Sends a pointer event of `type` to the middle of `element`, from a mouse
- * unless `init` names another `pointerType`, such as `touch`. `init` adds
- * fields to the event, such as `ctrlKey`.
+ * Sends a pointer event of `type` to the middle of `element`. `init` adds
+ * fields to the event, such as `ctrlKey`, or a `pointerType` other than `mouse`.
  */
 export function pointerAtMiddle(
 	element: Element,
