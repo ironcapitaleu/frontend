@@ -164,6 +164,19 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should press the linear button when the URL asks for log and the chart holds a loss", async () => {
+		renderPage("?companies=AMZN&metric=net-income&scale=log");
+		await screen.findByText(/^Source:/);
+
+		const expectedResult = "true";
+
+		const result = screen
+			.getByRole("button", { name: "Linear" })
+			.getAttribute("aria-pressed");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should describe the log button with the reason when the chart holds a loss", async () => {
 		renderPage("?companies=AMZN&metric=net-income");
 		await screen.findByText(/^Source:/);

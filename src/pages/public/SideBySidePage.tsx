@@ -327,6 +327,9 @@ function ComparisonRegions({
 	// The log scale cannot draw a value of 0 or less, so such a value turns it off.
 	const logFits = leftOutOnLog(lines).length === 0;
 	const scale = logFits ? view.scale : "linear";
+	// The line that says why Log is off shows once every file has loaded, so
+	// the button names it only from then on.
+	const logOffReason = series.settled && !logFits ? logOffReasonId : null;
 
 	return (
 		<div className="flex flex-col gap-5">
@@ -340,7 +343,7 @@ function ComparisonRegions({
 					{view.metric !== "operating-margin" && (
 						<ScaleSwitch
 							value={scale}
-							logOffReasonId={logFits ? null : logOffReasonId}
+							logOffReasonId={logOffReason}
 							onChange={(next) => show({ ...view, scale: next })}
 						/>
 					)}
@@ -366,7 +369,7 @@ function ComparisonRegions({
 				series={series}
 				lines={lines}
 				scale={scale}
-				logOffReasonId={logFits ? null : logOffReasonId}
+				logOffReasonId={logOffReason}
 			/>
 			<SmallCharts view={view} series={series} />
 			<LatestYear series={series} />
@@ -446,7 +449,7 @@ function chipStatus(
  * The Linear / Log switch. One scale is always pressed. Log is off while the
  * chart holds a value of 0 or less, and then names the line that says why.
  *
- * @param logOffReasonId - The id of the line that says why Log is off, or `null` while Log is on.
+ * @param logOffReasonId - The id of the line that says why Log is off, or `null` while Log is on or the files load.
  */
 function ScaleSwitch({
 	value,
@@ -484,7 +487,7 @@ function ScaleSwitch({
  * source line. While the chart cannot draw the log scale, a line under the
  * chart says why "Log" is off.
  *
- * @param logOffReasonId - The id of the line that says why Log is off, or `null` while Log is on.
+ * @param logOffReasonId - The id of the line that says why Log is off, or `null` while Log is on or the files load.
  */
 function MainChart({
 	view,
@@ -537,7 +540,7 @@ function MainChart({
 					)
 				}
 			/>
-			{series.settled && logOffReasonId !== null && !margin && (
+			{logOffReasonId !== null && !margin && (
 				<p id={logOffReasonId} className="text-xs text-muted-foreground">
 					{LOG_OFF_REASON}
 				</p>
