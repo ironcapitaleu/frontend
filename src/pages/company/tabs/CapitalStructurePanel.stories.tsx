@@ -401,15 +401,8 @@ export const AppleLiabilityParts: Story = {
 			"Other non-current liabilities",
 		];
 
-		const { left, top, width, height } = bar.getBoundingClientRect();
 		// A click from `userEvent` carries no coordinates, and the chart picks a bar by them.
-		bar.dispatchEvent(
-			new MouseEvent("click", {
-				bubbles: true,
-				clientX: left + width / 2,
-				clientY: top + height / 2,
-			}),
-		);
+		pointerOnBar(bar, "click");
 		const result = await waitFor(() => {
 			const names = legendNames(card);
 			if (names.length !== 5) throw new Error("The parts have not drawn");
