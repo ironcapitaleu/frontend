@@ -148,6 +148,8 @@ add sections.
 - **Supersede** when the decision changes as a whole. Write a new ADR, and name the old ADR in its
   "Context". Set the `Status` row of the old ADR to "Superseded by ADR NNNN", and change nothing
   else in it.
+- **Fix wording** when the text is unclear or imprecise and the decision, its facts, links, and dates
+  stay. Edit the text in place and name the edit in the PR. No amendment and no new status.
 
 ## Critical Invariants
 
