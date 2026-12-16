@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { FilterChip } from "./filter-chip";
 import { focusAfterRemove, useFocusAfterRemove } from "./focus-after-remove";
@@ -22,6 +22,10 @@ function scopeWith(chips: readonly string[]): HTMLElement {
 }
 
 describe("focusAfterRemove", () => {
+	afterEach(() => {
+		document.body.replaceChildren();
+	});
+
 	it("should focus the remove button that takes the place of the removed chip when one follows it", () => {
 		const scope = scopeWith(["Liabilities", "Equity"]);
 
@@ -81,13 +85,14 @@ function FieldThenChips() {
 
 describe("useFocusAfterRemove", () => {
 	it("should leave focus in place when focus did not fall to the page body", () => {
-		document.body.replaceChildren();
 		render(<FieldThenChips />);
 		const outside = screen.getByRole("textbox", { name: "Outside" });
 		outside.focus();
 
 		const expectedResult = outside;
 
+		// A user-event click focuses the ×, and its removal drops focus to the body.
+		// `fireEvent` leaves focus in the field, which is the case under test.
 		fireEvent.click(screen.getByRole("button", { name: "Remove A filter" }));
 		const result = document.activeElement;
 
