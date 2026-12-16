@@ -1801,6 +1801,11 @@ shows Apple in `chart-1` and NVIDIA in `chart-3`, with slot 2 free.
 - **`scale=log` with `operating-margin`** draws a linear axis, because a margin
   can be 0 or less. The URL keeps the parameter, so the next amount metric
   opens on the log scale again.
+- **A value of 0 or less turns "Log" off.** The chart draws a linear axis,
+  and a muted line under it says why: "The log scale is off, because the chart
+  holds a value of 0 or less." The button names that line as its description.
+  With `scale=log` the URL keeps the parameter, as it does for
+  `operating-margin`.
 
 ### Data
 
@@ -1927,9 +1932,17 @@ the three small charts by these rules, and `comparisonTable` in
   year ends, such as "NVIDIA, ends January".
 - **The log scale shows amounts above 0 only.** Its ticks are 1, 2, and 5
   times a power of ten. When that gives more than seven ticks, the axis keeps
-  the powers of ten alone. A value of 0 or less breaks the line as a missing
-  value does. One muted line under the plot names each company and period that
-  the scale leaves out.
+  the powers of ten alone. The page offers it only while every value of the
+  chart lies above 0. `ComparisonLineChart` itself still takes `scale="log"`
+  with such a value: the value breaks the line as a missing value does, and
+  one muted line under the plot names each company and period left out.
+- **A zero, a loss, and a missing value read apart.** A value of 0 draws a
+  point at 0. A loss draws below 0, and the value axis runs below 0 to hold
+  it. A missing value breaks the line. One muted line under the main plot
+  names each break by company and by its first and last period, such as "The
+  company files hold no value for NVIDIA, Q3 2022 to Q1 2023." A missing value
+  before the first value or after the last one breaks no line, so the line
+  names none. The small charts carry no such line.
 - **Colors follow the slot.** Slot 1 draws in `chart-1`, slot 5 in `chart-5`.
   A removed company frees its slot, and the other companies keep their colors.
   A new company takes the lowest free slot.

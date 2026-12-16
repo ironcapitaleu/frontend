@@ -106,6 +106,53 @@ describe("ComparisonLineChart", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should name each gap under the plot when a line misses quarters between two values", () => {
+		render(
+			<ComparisonLineChart
+				label="Free cash flow"
+				lines={[
+					lineOf("NVIDIA", 1, [
+						["2022-05-01", 1],
+						["2022-07-31", null],
+						["2022-10-30", null],
+						["2023-01-29", 2],
+					]),
+				]}
+				period="quarterly"
+			/>,
+		);
+
+		const expectedResult =
+			"The company files hold no value for NVIDIA, Q3 2022 to Q4 2022.";
+
+		const result = screen.getByText(/hold no value for/).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name no gap when a small chart misses a value between two values", () => {
+		render(
+			<ComparisonLineChart
+				label="Free cash flow"
+				lines={[
+					lineOf("NVIDIA", 1, [
+						["2021-01-31", 1],
+						["2022-01-30", null],
+						["2023-01-29", 2],
+					]),
+				]}
+				period="annual"
+				size="small"
+			/>,
+		);
+
+		const expectedResult = null;
+
+		const result = screen.queryByText(/hold no value for/);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should show the first period end when the keyboard focuses the plot", async () => {
 		const user = userEvent.setup();
 		render(

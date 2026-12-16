@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { ChartCard } from "@/components/company/ChartCard";
@@ -14,6 +14,7 @@ import {
 	type ComparisonLine,
 	comparisonTable,
 	formatAmount,
+	leftOutOnLog,
 } from "@/components/sideBySide/comparisonChart";
 import { LatestYearTable } from "@/components/sideBySide/LatestYearTable";
 import { BrandLoader } from "@/components/ui/brand-loader";
@@ -56,6 +57,10 @@ const METRIC_LABELS: Readonly<Record<SideBySideMetric, string>> = {
 
 /** The grid lines of the chart while the company files load. */
 const GRID_LINES = ["1", "2", "3", "4", "5", "6", "7"] as const;
+
+/** Why the Log button is off. */
+const LOG_OFF_REASON =
+	"The log scale is off, because the chart holds a value of 0 or less.";
 
 /** The link of the empty state. */
 const EXAMPLE_QUERY = "?companies=AAPL,MSFT,GOOGL";
@@ -171,6 +176,7 @@ function ComparisonRegions({
 	drawing: readonly string[];
 }) {
 	const focus = useSeriesFocus(drawing);
+	const logOffReasonId = useId();
 	const [adding, setAdding] = useState(false);
 	const [added, setAdded] = useState<string | null>(null);
 	const addButton = useRef<HTMLButtonElement>(null);
@@ -317,6 +323,14 @@ function ComparisonRegions({
 		);
 	}
 
+	const lines = comparisonLines(series, view.period, view.metric);
+	// The log scale cannot draw a value of 0 or less, so such a value turns it off.
+	const logFits = leftOutOnLog(lines).length === 0;
+	const scale = logFits ? view.scale : "linear";
+	// The line that says why Log is off shows once every file has loaded, so
+	// the button names it only from then on.
+	const logOffReason = series.settled && !logFits ? logOffReasonId : null;
+
 	return (
 		<div className="flex flex-col gap-5">
 			<div className="flex flex-wrap items-center justify-between gap-4">
@@ -328,8 +342,10 @@ function ComparisonRegions({
 					/>
 					{view.metric !== "operating-margin" && (
 						<ScaleSwitch
-							value={view.scale}
-							onChange={(scale) => show({ ...view, scale })}
+							value={scale}
+							logFits={logFits}
+							logOffReasonId={logOffReason}
+							onChange={(next) => show({ ...view, scale: next })}
 						/>
 					)}
 				</div>
@@ -349,7 +365,13 @@ function ComparisonRegions({
 					))}
 				</TabsList>
 			</Tabs>
-			<MainChart view={view} series={series} />
+			<MainChart
+				view={view}
+				series={series}
+				lines={lines}
+				scale={scale}
+				logOffReasonId={logOffReason}
+			/>
 			<SmallCharts view={view} series={series} />
 			<LatestYear series={series} />
 		</div>
@@ -424,12 +446,23 @@ function chipStatus(
 	return { kind: "failed", onRetry: () => series.retry(entry.ticker) };
 }
 
-/** The Linear / Log switch. One scale is always pressed. */
+/**
+ * The Linear / Log switch. One scale is always pressed. Log is off while a
+ * loaded value is 0 or less, even before every file has loaded. Once every
+ * file has loaded, it names the line that says why.
+ *
+ * @param logFits - Whether every value of the chart lies above 0.
+ * @param logOffReasonId - The id of the line that says why Log is off, or `null` while Log is on or the files load.
+ */
 function ScaleSwitch({
 	value,
+	logFits,
+	logOffReasonId,
 	onChange,
 }: {
 	value: SideBySideScale;
+	logFits: boolean;
+	logOffReasonId: string | null;
 	onChange: (value: SideBySideScale) => void;
 }) {
 	return (
@@ -443,22 +476,39 @@ function ScaleSwitch({
 			}}
 		>
 			<ToggleGroupItem value="linear">Linear</ToggleGroupItem>
-			<ToggleGroupItem value="log">Log</ToggleGroupItem>
+			<ToggleGroupItem
+				value="log"
+				disabled={!logFits}
+				aria-describedby={logOffReasonId ?? undefined}
+			>
+				Log
+			</ToggleGroupItem>
 		</ToggleGroup>
 	);
 }
 
-/** The main chart: one line per company that draws, with its caption and source line. */
+/**
+ * The main chart: one line per company that draws, with its caption and
+ * source line. While the chart cannot draw the log scale, a line under the
+ * chart says why "Log" is off.
+ *
+ * @param logOffReasonId - The id of the line that says why Log is off, or `null` while Log is on or the files load.
+ */
 function MainChart({
 	view,
 	series,
+	lines,
+	scale,
+	logOffReasonId,
 }: {
 	view: SideBySideView;
 	series: ComparisonSeries;
+	lines: readonly ComparisonLine[];
+	scale: SideBySideScale;
+	logOffReasonId: string | null;
 }) {
 	const margin = view.metric === "operating-margin";
 	const loaded = loadedSlots(series);
-	const lines = comparisonLines(series, view.period, view.metric);
 	const range = rangeOf(
 		lines,
 		view.period === "annual" ? "fiscal years" : "quarters",
@@ -487,7 +537,7 @@ function MainChart({
 							label={[title, range].filter(Boolean).join(", ")}
 							lines={lines}
 							period={view.period}
-							scale={margin ? "linear" : view.scale}
+							scale={margin ? "linear" : scale}
 							formatTick={margin ? formatPercentTick : undefined}
 						/>
 					) : (
@@ -495,6 +545,11 @@ function MainChart({
 					)
 				}
 			/>
+			{logOffReasonId !== null && !margin && (
+				<p id={logOffReasonId} className="text-xs text-muted-foreground">
+					{LOG_OFF_REASON}
+				</p>
+			)}
 			{series.settled && asOf && (
 				<p className="text-xs text-muted-foreground">
 					Source: the 10-K and 10-Q filings of each company, through the gold

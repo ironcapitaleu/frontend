@@ -138,6 +138,94 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should turn the log button off when the chart holds a loss", async () => {
+		renderPage("?companies=AMZN&metric=net-income");
+		// The source line shows once the company files have loaded.
+		await screen.findByText(/^Source:/);
+
+		const expectedResult = true;
+
+		const result = screen
+			.getByRole("button", { name: "Log" })
+			.matches(":disabled, [data-disabled]");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should turn the log button off when a loaded file holds a loss and another file still loads", async () => {
+		const loaded = alwaysLoadedCompanySource();
+		const amazonLoaded: CompanySource = {
+			load: (ticker) =>
+				ticker.value === "AMZN" ? loaded.load(ticker) : new Promise(() => {}),
+		};
+		renderPage("?companies=AMZN,AAPL&metric=net-income", {
+			companySource: amazonLoaded,
+		});
+		await screen.findByText("Loading 1 of 2 companies");
+
+		const expectedResult = true;
+
+		const result = screen
+			.getByRole("button", { name: "Log" })
+			.matches(":disabled, [data-disabled]");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say why the log button is off when the chart holds a loss", async () => {
+		renderPage("?companies=AMZN&metric=net-income");
+
+		const expectedResult =
+			"The log scale is off, because the chart holds a value of 0 or less.";
+
+		const result = (await screen.findByText(/^The log scale is off/))
+			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should press the linear button when the URL asks for log and the chart holds a loss", async () => {
+		renderPage("?companies=AMZN&metric=net-income&scale=log");
+		await screen.findByText(/^Source:/);
+
+		const expectedResult = "true";
+
+		const result = screen
+			.getByRole("button", { name: "Linear" })
+			.getAttribute("aria-pressed");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should describe the log button with the reason when the chart holds a loss", async () => {
+		renderPage("?companies=AMZN&metric=net-income");
+		await screen.findByText(/^Source:/);
+
+		const expectedResult =
+			"The log scale is off, because the chart holds a value of 0 or less.";
+
+		const result = document.getElementById(
+			screen
+				.getByRole("button", { name: "Log" })
+				.getAttribute("aria-describedby") ?? "",
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should press the log button when the URL asks for log and every value lies above 0", async () => {
+		renderPage("?companies=AAPL&scale=log");
+		await screen.findByText(/^Source:/);
+
+		const expectedResult = "true";
+
+		const result = screen
+			.getByRole("button", { name: "Log" })
+			.getAttribute("aria-pressed");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should count only the pending files in the caption when one file has loaded", async () => {
 		const loaded = alwaysLoadedCompanySource();
 		const oneLoaded: CompanySource = {
