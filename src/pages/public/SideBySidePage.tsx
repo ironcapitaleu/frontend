@@ -447,9 +447,9 @@ function chipStatus(
 }
 
 /**
- * The Linear / Log switch. One scale is always pressed. Log is off while the
- * chart holds a value of 0 or less, also while the other files load. Once
- * every file has loaded, it names the line that says why.
+ * The Linear / Log switch. One scale is always pressed. Log is off while a
+ * loaded value is 0 or less, even before every file has loaded. Once every
+ * file has loaded, it names the line that says why.
  *
  * @param logFits - Whether every value of the chart lies above 0.
  * @param logOffReasonId - The id of the line that says why Log is off, or `null` while Log is on or the files load.
