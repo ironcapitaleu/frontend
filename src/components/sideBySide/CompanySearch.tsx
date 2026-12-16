@@ -19,7 +19,9 @@ const LABEL = "Add a company by name or ticker";
  * ticker, or by CIK, and hands its main ticker to `onPick`.
  *
  * The field is a combobox. Below it, a panel lists up to eight matches in the
- * groups of `CompanyMatchList`, or a no-match line, above a footer. The footer
+ * groups of `CompanyMatchList`, or a no-match line, above a footer. The panel
+ * sits in the flow of the page, so it moves the content below it down and
+ * covers no text. The footer
  * holds the chips of `CompanySearchHint` that limit the search to one field,
  * and a legend of the prefixes.
  * The matches leave out the companies of `chosen` and the companies whose first
@@ -125,7 +127,7 @@ export function CompanySearch({
 			/>
 			<div
 				hidden={!panelShown}
-				className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-lg bg-popover text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10"
+				className="mt-2 overflow-hidden rounded-lg bg-popover text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10"
 			>
 				<CompanyMatchList
 					listId={listId}

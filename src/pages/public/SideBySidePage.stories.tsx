@@ -283,6 +283,76 @@ export const SearchOpenPhone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "light" },
 };
 
+/** The open search on a phone in the dark theme. */
+export const SearchOpenPhoneDark: Story = {
+	...SearchOpen,
+	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "dark" },
+};
+
+/**
+ * Play test: the open search sits in the flow of the page, so its panel ends
+ * above the metric strip and covers none of it.
+ */
+export const SearchCoversNothing: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT,NVDA" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const expectedResult = true;
+
+		await openSearch(canvasElement, "m");
+		const panelBottom =
+			canvas
+				.getByRole("listbox", { name: "Companies to add" })
+				.parentElement?.getBoundingClientRect().bottom ??
+			Number.POSITIVE_INFINITY;
+		const tabsTop = canvas
+			.getByRole("tablist", { name: "Metric" })
+			.getBoundingClientRect().top;
+		const result = panelBottom <= tabsTop;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The same check on a phone. */
+export const SearchCoversNothingPhone: Story = {
+	...SearchCoversNothing,
+	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "light" },
+};
+
+/** Play test: a query that matches no company shows the no-match line. */
+export const SearchNoMatch: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT,NVDA" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "No company to add matches “zzzz”.";
+
+		await openSearch(canvasElement, "zzzz");
+		const result = within(canvasElement).getByText(
+			/^No company to add matches/,
+		).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** No match in the dark theme. */
+export const SearchNoMatchDark: Story = {
+	...SearchNoMatch,
+	globals: { ...desktop, theme: "dark" },
+};
+
+/** No match on a phone. */
+export const SearchNoMatchPhone: Story = {
+	...SearchNoMatch,
+	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "light" },
+};
+
+/** No match on a phone in the dark theme. */
+export const SearchNoMatchPhoneDark: Story = {
+	...SearchNoMatch,
+	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "dark" },
+};
+
 /**
  * Play test: removing Microsoft frees slot 2. Meta then takes slot 2, draws in
  * `chart-2`, and the URL lists it second.

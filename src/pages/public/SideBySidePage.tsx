@@ -247,7 +247,7 @@ function ComparisonRegions({
 				</li>
 			))}
 			{withAdd && (
-				<li className="relative">
+				<li>
 					<Button
 						ref={addButton}
 						variant="outline"
@@ -263,17 +263,6 @@ function ComparisonRegions({
 							{held.length} of {SIDE_BY_SIDE_SLOT_COUNT}
 						</span>
 					</Button>
-					{adding && freeSlot !== -1 && (
-						<CompanySearch
-							listings={listings}
-							chosen={chosen}
-							onPick={add}
-							onEscape={closeSearch}
-							onBlur={() => setAdding(false)}
-							autoFocus
-							className="absolute top-full left-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-md bg-background"
-						/>
-					)}
 				</li>
 			)}
 		</ul>
@@ -334,6 +323,17 @@ function ComparisonRegions({
 					)}
 				</div>
 			</div>
+			{adding && freeSlot !== -1 && (
+				<CompanySearch
+					listings={listings}
+					chosen={chosen}
+					onPick={add}
+					onEscape={closeSearch}
+					onBlur={() => setAdding(false)}
+					autoFocus
+					className="w-full md:max-w-md"
+				/>
+			)}
 			<Tabs
 				value={view.metric}
 				onValueChange={(metric) =>
