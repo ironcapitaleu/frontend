@@ -13,7 +13,7 @@ import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
 } from "../../test/fixtures/company/always-loaded";
-import { act, render, screen, within } from "../../test/render";
+import { act, fireEvent, render, screen, within } from "../../test/render";
 import SideBySidePage from "./SideBySidePage";
 
 /** Prints the query string of the URL, so a test reads what the page wrote. */
@@ -426,6 +426,112 @@ describe("SideBySidePage", () => {
 		const expectedResult = button;
 
 		const result = document.activeElement;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the search open when a pointer press moves the focus and its click has not landed", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const target = screen.getByRole("tab", { name: "Net income" });
+		fireEvent.pointerDown(target);
+		act(() => target.focus());
+
+		const expectedResult = 1;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should close the search when the keyboard moves the focus after a right-click", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		fireEvent.pointerDown(screen.getByRole("combobox"), { button: 2 });
+		await user.tab();
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should close the search when the keyboard moves the focus after a press opens the context menu", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const field = screen.getByRole("combobox");
+		fireEvent.pointerDown(field, { button: 0 });
+		fireEvent.contextMenu(field);
+		await user.tab();
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should close the search when a press outside it opens the context menu", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const target = screen.getByRole("tab", { name: "Net income" });
+		fireEvent.pointerDown(target, { button: 0 });
+		act(() => target.focus());
+		fireEvent.contextMenu(target);
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the search open when a tap moves the focus after its pointer is up", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const target = screen.getByRole("tab", { name: "Net income" });
+		fireEvent.pointerDown(target);
+		fireEvent.pointerUp(target);
+		act(() => target.focus());
+
+		const expectedResult = 1;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should close the search when the click of a pointer press lands", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const target = screen.getByRole("tab", { name: "Net income" });
+		fireEvent.pointerDown(target);
+		act(() => target.focus());
+		fireEvent.pointerUp(target);
+		fireEvent.click(target);
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
 
 		expect(result).toBe(expectedResult);
 	});

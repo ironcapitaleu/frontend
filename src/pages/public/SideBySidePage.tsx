@@ -195,6 +195,48 @@ function ComparisonRegions({
 		setAdding(false);
 		setAdded(ticker);
 	};
+	// The field sits in the flow of the page, so closing it moves the content
+	// below it up. A pointer press moves the focus before its click lands, so
+	// the field waits for that click before it closes, and the click keeps its
+	// target. A blur from the keyboard closes the field at once.
+	const pointerIsDown = useRef(false);
+	useEffect(() => {
+		// Only a primary press ends in a click. A right or middle press
+		// makes none, so it needs no guard.
+		const press = (event: PointerEvent) => {
+			pointerIsDown.current = event.button === 0;
+		};
+		const release = () => {
+			pointerIsDown.current = false;
+		};
+		// A tap moves the focus after its pointer is up, so the press ends with
+		// its click, or with a cancel when the tap turns into a scroll.
+		document.addEventListener("pointerdown", press, true);
+		document.addEventListener("click", release, true);
+		document.addEventListener("pointercancel", release, true);
+		// Ctrl plus a primary press on macOS opens the menu and makes no click.
+		document.addEventListener("contextmenu", release, true);
+		return () => {
+			document.removeEventListener("pointerdown", press, true);
+			document.removeEventListener("click", release, true);
+			document.removeEventListener("pointercancel", release, true);
+			document.removeEventListener("contextmenu", release, true);
+		};
+	}, []);
+	const closeOnBlur = () => {
+		if (!pointerIsDown.current) {
+			setAdding(false);
+			return;
+		}
+		// A press that opens the context menu makes no click, so it closes too.
+		const close = () => {
+			document.removeEventListener("click", close);
+			document.removeEventListener("contextmenu", close);
+			setAdding(false);
+		};
+		document.addEventListener("click", close);
+		document.addEventListener("contextmenu", close);
+	};
 	const closeSearch = () => {
 		setAdding(false);
 		addButton.current?.focus();
@@ -253,7 +295,7 @@ function ComparisonRegions({
 				</li>
 			))}
 			{withAdd && (
-				<li className="relative">
+				<li>
 					<Button
 						ref={addButton}
 						variant="outline"
@@ -269,17 +311,6 @@ function ComparisonRegions({
 							{held.length} of {SIDE_BY_SIDE_SLOT_COUNT}
 						</span>
 					</Button>
-					{adding && freeSlot !== -1 && (
-						<CompanySearch
-							listings={listings}
-							chosen={chosen}
-							onPick={add}
-							onEscape={closeSearch}
-							onBlur={() => setAdding(false)}
-							autoFocus
-							className="absolute top-full left-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-md bg-background"
-						/>
-					)}
 				</li>
 			)}
 		</ul>
@@ -350,6 +381,17 @@ function ComparisonRegions({
 					)}
 				</div>
 			</div>
+			{adding && freeSlot !== -1 && (
+				<CompanySearch
+					listings={listings}
+					chosen={chosen}
+					onPick={add}
+					onEscape={closeSearch}
+					onBlur={closeOnBlur}
+					autoFocus
+					className="md:max-w-md"
+				/>
+			)}
 			<Tabs
 				value={view.metric}
 				onValueChange={(metric) =>
