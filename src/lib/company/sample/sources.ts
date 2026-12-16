@@ -26,7 +26,7 @@ export interface LineRecord {
 }
 
 /** The made-up company that files the sample filings. */
-export const MERIDIAN = "Meridian Semiconductor Corp.";
+export const MERIDIAN = "MERIDIAN SEMICONDUCTOR CORP.";
 
 /**
  * Error indicating that the sample data has no record for a lookup, such as

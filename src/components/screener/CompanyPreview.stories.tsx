@@ -200,7 +200,7 @@ export const LongName: Story = {
 	args: {
 		row: {
 			...microsoft,
-			name: "Microsoft Corporation Holdings and Cloud Services Group",
+			name: "MICROSOFT CORPoration Holdings and Cloud Services Group",
 		},
 	},
 };

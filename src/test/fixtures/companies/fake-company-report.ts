@@ -106,7 +106,7 @@ function filing(
 	return {
 		kind: "filing",
 		form,
-		filer: "Quillvane Instruments, Inc.",
+		filer: "QUILLVANE INSTRUMENTS, INC.",
 		accessionNumber: accession,
 		filedOn: date(filedOn),
 		periodLabel,
@@ -223,7 +223,7 @@ export function fakeMasthead(ticker: Ticker): MastheadSection {
 	const yearEnds = YEARS.map(yearEnd);
 	return {
 		ticker,
-		name: "Quillvane Instruments, Inc.",
+		name: "QUILLVANE INSTRUMENTS, INC.",
 		listings: [{ exchange: "NASDAQ", symbol: ticker.value }],
 		sector: "Industrials",
 		country: "United States",
@@ -284,7 +284,7 @@ function benchmark(
 	unit: Unit = "percent",
 ): SectorBenchmark {
 	const names = ["lowerQuartile", "median", "upperQuartile"] as const;
-	const peers = ["Alder Controls", "Brisk Metrology"];
+	const peers = ["ALDER CONTROLS", "BRISK METROLOGY"];
 	const [lowerQuartile, median, upperQuartile] = names.map((name, position) => {
 		const inputs = peers.map((peer, row) =>
 			reported(
@@ -1006,8 +1006,8 @@ const FUND_13FS = FUNDS.map(([name], row) => ({
 
 /** The companies that Quillvane holds a stake in, with the shares held and outstanding. */
 const STAKES: [string, Ticker | null, number, number][] = [
-	["Corvid Sensing", Ticker.parse("CRVD"), 2_400_000, 48_000_000],
-	["Dunmore Optics", null, 1_100_000, 30_000_000],
+	["CORVID SENSING", Ticker.parse("CRVD"), 2_400_000, 48_000_000],
+	["DUNMORE OPTICS", null, 1_100_000, 30_000_000],
 ];
 
 /**

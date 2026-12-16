@@ -1566,7 +1566,7 @@ describe("per-row derived figures", () => {
 	it("should divide the shares held by the shares outstanding of the target when it gives a stake", () => {
 		const section = fakeCompanyReport.relationships;
 
-		// Corvid Sensing 2.4M ÷ 48M.
+		// CORVID SENSING 2.4M ÷ 48M.
 		const expectedResult = {
 			id: "metric.stakePercent.stakes.0",
 			value: 2_400_000 / 48_000_000,

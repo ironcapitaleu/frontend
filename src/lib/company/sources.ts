@@ -169,7 +169,7 @@ export function sectorMedianOf(
 
 /**
  * Names a document as the page writes it: a filing by its form, period and
- * filer, such as "10-K for FY2025, Meridian Semiconductor Inc.", or a market
+ * filer, such as "10-K for FY2025, MERIDIAN SEMICONDUCTOR CORP.", or a market
  * dataset by its name.
  */
 export function documentLabel(document: SourceDocument): string {

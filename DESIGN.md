@@ -694,10 +694,10 @@ generates each new piece with its full file set.
   `card` surface. Focus draws a solid 1 px `ring` around the frame, with no
   glow. The `SearchBar` ring (§5) is the one glow.
 - **Company names.** Every page shows the readable name of a company. The
-  readers of `companies.json`, of a company file, and of `screener.json` turn
-  a name filed in capitals to title case and drop its state tag, such as
-  ` /DE/`, so the search, the masthead, the chips, and the screener show one
-  name ([ADR 0031](./docs/adr/0031-company-names-in-title-case.md)).
+  readers of `companies.json`, of a company file, and of `screener.json` write
+  the filed name in capitals and drop its state tag, such as ` /DE/`, so the
+  search, the masthead, the chips, and the screener show one name, such as
+  `JPMORGAN CHASE & CO` ([ADR 0034](./docs/adr/0034-company-names-in-capitals.md)).
 - **Company search.** The home search and the search of Side by Side share
   one listbox. The matches sit in two groups under small `muted-foreground`
   labels: "Identifiers" (a ticker or the CIK) and then "Names". A hairline
@@ -1146,7 +1146,10 @@ Every tab shares these regions, from top to bottom:
 1. **Masthead.** A mono line with the tickers, the CIK, the SIC code, the
    currency, and the month in which the fiscal year ends. Under it, the
    company name in `font-classic`. At the right, a mono line names the date
-   of the data, `as_of`, and says that it comes from SEC filings.
+   of the data, `as_of`, and says that it comes from SEC filings. On a phone
+   the name takes its size from its longest word, so a word such as
+   `PHARMACEUTICALS` stays on one line
+   ([ADR 0035](./docs/adr/0035-masthead-name-size-on-phones.md)).
 2. **Tab strip.** The six tabs in one row below the masthead, above a
    hairline.
 3. **Controls.** The switches of the tab, such as the Annual / Quarterly
@@ -1658,7 +1661,8 @@ year end, and the debt due later. Its values are instants at that fiscal year
 end, so the caption names the fiscal year and its end date. The buckets run
 nearest first in the chart and in the "Data" table, labeled by the fiscal year
 in which they fall due, such as `FY2027`, and `Later`. The axis writes the
-short form, such as `FY27`, so all six labels fit on a phone. A fiscal year
+short form, such as `FY27`, so all six labels fit on a phone. The tooltip of
+`Later` names the month after which it falls due, such as `After Sep 2031`. A fiscal year
 label without a year keeps `Y1` to `Y5`. A bucket that the company
 did not tag draws no bar and reads as a dimmed `—`. Above the chart, four
 figures give the debt due within one, three and five years, each with its

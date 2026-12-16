@@ -14,12 +14,12 @@ import type { CompanyListing } from "./source";
 
 const apple: CompanyListing = {
 	cik: "0000320193",
-	name: "Apple Inc.",
+	name: "APPLE INC.",
 	tickers: ["AAPL"],
 };
 const alphabet: CompanyListing = {
 	cik: "0001652044",
-	name: "Alphabet Inc.",
+	name: "ALPHABET INC.",
 	tickers: ["GOOGL", "GOOG"],
 };
 const applied: CompanyListing = {
@@ -29,17 +29,17 @@ const applied: CompanyListing = {
 };
 const aaplHoldings: CompanyListing = {
 	cik: "0000000001",
-	name: "Pineapple Holdings",
+	name: "PINEAPPLE HOLDINGS",
 	tickers: ["AAPLX"],
 };
 const hamilton: CompanyListing = {
 	cik: "0001433642",
-	name: "Hamilton Lane INC",
+	name: "HAMILTON LANE INC",
 	tickers: ["HLNE"],
 };
 const noTicker: CompanyListing = {
 	cik: "0000000002",
-	name: "Apple Hospitality Trust",
+	name: "APPLE HOSPITALITY TRUST",
 	tickers: [],
 };
 
@@ -112,7 +112,7 @@ describe("matchCompanies", () => {
 		const expectedResult = [alphabet.cik];
 
 		const result = ciks(
-			matchCompanies([{ ...alphabet, name: "Google Holdings" }], "goo"),
+			matchCompanies([{ ...alphabet, name: "GOOGLE HOLDINGS" }], "goo"),
 		);
 
 		expect(result).toEqual(expectedResult);
@@ -242,7 +242,7 @@ describe("matchCompanies", () => {
 
 		const result = ciks(
 			matchCompanies(
-				[{ cik: "0000000009", name: "Nine Corp", tickers: ["360"] }],
+				[{ cik: "0000000009", name: "NINE CORP", tickers: ["360"] }],
 				"360",
 			),
 		);
@@ -255,7 +255,7 @@ describe("matchCompanies", () => {
 
 		const result = ciks(
 			matchCompanies(
-				[{ cik: "0000000010", name: "320193 Holdings", tickers: [] }, apple],
+				[{ cik: "0000000010", name: "320193 HOLDINGS", tickers: [] }, apple],
 				"320193",
 			),
 		);
@@ -271,7 +271,7 @@ describe("matchCompanies", () => {
 		}));
 		const degree = {
 			cik: "0000893739",
-			name: "180 Degree Capital",
+			name: "180 DEGREE CAPITAL",
 			tickers: [],
 		};
 
@@ -315,9 +315,9 @@ describe("matchCompanies", () => {
 		const result = ciks(
 			matchCompanies(
 				[
-					{ cik: "0000000005", name: "Pinevisa Ltd", tickers: [] },
-					{ cik: "0000000004", name: "Visant Corp", tickers: [] },
-					{ cik: "0000000003", name: "Visa Inc.", tickers: [] },
+					{ cik: "0000000005", name: "PINEVISA LTD", tickers: [] },
+					{ cik: "0000000004", name: "VISANT CORP", tickers: [] },
+					{ cik: "0000000003", name: "VISA INC.", tickers: [] },
 				],
 				"visa",
 			),
@@ -332,8 +332,8 @@ describe("matchCompanies", () => {
 		const result = ciks(
 			matchCompanies(
 				[
-					{ cik: "0000000007", name: "Grandvisa Corp", tickers: [] },
-					{ cik: "0000000006", name: "First Visa Bank", tickers: [] },
+					{ cik: "0000000007", name: "GRANDVISA CORP", tickers: [] },
+					{ cik: "0000000006", name: "FIRST VISA BANK", tickers: [] },
 				],
 				"visa",
 			),
@@ -348,8 +348,8 @@ describe("matchCompanies", () => {
 		const result = ciks(
 			matchCompanies(
 				[
-					{ cik: "0000000007", name: "Grandvisa Corp", tickers: [] },
-					{ cik: "0000000008", name: "Pinevisa Visa Holdings", tickers: [] },
+					{ cik: "0000000007", name: "GRANDVISA CORP", tickers: [] },
+					{ cik: "0000000008", name: "PINEVISA VISA HOLDINGS", tickers: [] },
 				],
 				"visa",
 			),
@@ -364,8 +364,8 @@ describe("matchCompanies", () => {
 		const result = ciks(
 			matchCompanies(
 				[
-					{ cik: "0000000004", name: "First Visant", tickers: [] },
-					{ cik: "0000000003", name: "First Visa", tickers: [] },
+					{ cik: "0000000004", name: "FIRST VISANT", tickers: [] },
+					{ cik: "0000000003", name: "FIRST VISA", tickers: [] },
 				],
 				"visa",
 			),
@@ -380,8 +380,8 @@ describe("matchCompanies", () => {
 		const result = ciks(
 			matchCompanies(
 				[
-					{ cik: "0000000011", name: "Four Corp", tickers: ["ABCD"] },
-					{ cik: "0000000012", name: "Three Corp", tickers: ["ABCDE", "ABC"] },
+					{ cik: "0000000011", name: "FOUR CORP", tickers: ["ABCD"] },
+					{ cik: "0000000012", name: "THREE CORP", tickers: ["ABCDE", "ABC"] },
 				],
 				"ab",
 			),
@@ -420,8 +420,8 @@ describe("matchCompanies", () => {
 		const result = ciks(
 			matchCompanies(
 				[
-					{ cik: "0001800000", name: "Other Corp", tickers: [] },
-					{ cik: "0000893739", name: "180 Degree Capital", tickers: [] },
+					{ cik: "0001800000", name: "OTHER CORP", tickers: [] },
+					{ cik: "0000893739", name: "180 DEGREE CAPITAL", tickers: [] },
 				],
 				"name:180",
 			),
@@ -443,7 +443,7 @@ describe("matchCompanies", () => {
 
 		const result = ciks(
 			matchCompanies(
-				[{ cik: "0000893739", name: "180 Degree Capital", tickers: [] }],
+				[{ cik: "0000893739", name: "180 DEGREE CAPITAL", tickers: [] }],
 				"cik:180",
 			),
 		);
@@ -490,7 +490,7 @@ describe("bestHit", () => {
 	it("should return the place of a later whole word when an inner match comes first", () => {
 		const expectedResult = { at: 9, rank: 2 };
 
-		const result = bestHit("Pinevisa Visa Holdings", "VISA");
+		const result = bestHit("PINEVISA VISA HOLDINGS", "VISA");
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -506,7 +506,7 @@ describe("bestHit", () => {
 	it("should return null when the needle is empty", () => {
 		const expectedResult = null;
 
-		const result = bestHit("Apple Inc.", "");
+		const result = bestHit("APPLE INC.", "");
 
 		expect(result).toBe(expectedResult);
 	});

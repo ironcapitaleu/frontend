@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
-import { asOfLine, identityLine, phoneIdentityLine } from "./CompanyMasthead";
+import {
+	asOfLine,
+	identityLine,
+	phoneIdentityLine,
+	phoneNameSize,
+} from "./CompanyMasthead";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL).company;
 const alphabet = parseCompanyFile(goldCompanyFiles.GOOGL).company;
@@ -66,4 +71,21 @@ describe("asOfLine", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+});
+
+describe("phoneNameSize", () => {
+	it.each([
+		["APPLE INC.", "text-4xl", 5],
+		["SKYWORKS TECHNOLOGIES INC", "text-4xl", 12],
+		["INTERNATIONAL BUSINESS MACHINES CORP", "text-3xl", 13],
+		["REGENERON PHARMACEUTICALS INC", "text-3xl", 15],
+		["CROWN TELECOMMUNICATIONS CORP", "text-2xl", 18],
+	] as const)(
+		"should size %s as %s when its longest word has %i letters",
+		(name, expectedResult, _letters) => {
+			const result = phoneNameSize(name);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });

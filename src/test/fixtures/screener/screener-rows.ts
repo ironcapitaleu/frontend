@@ -13,7 +13,7 @@ export function makeScreenerRow(
 	return {
 		cik: "0000000001",
 		ticker: "ACME",
-		name: "Acme Corp",
+		name: "ACME CORP",
 		currency: "USD",
 		latestQuarterEnd: "2026-09-30",
 		active: true,
@@ -44,7 +44,7 @@ export function makeScreenerRow(
 export const SPARSE_SCREENER_ROW: ScreenerRow = makeScreenerRow({
 	cik: "0000000002",
 	ticker: "SPRS",
-	name: "Sparse Filings Corp",
+	name: "SPARSE FILINGS CORP",
 	revenueTtm: 1_250_000_000,
 	grossMarginTtm: 0.412,
 });
@@ -53,7 +53,7 @@ export const SPARSE_SCREENER_ROW: ScreenerRow = makeScreenerRow({
 export const STOPPED_FILER_SCREENER_ROW: ScreenerRow = makeScreenerRow({
 	cik: "0000000003",
 	ticker: "GONE",
-	name: "Gone Corp",
+	name: "GONE CORP",
 	latestQuarterEnd: "2023-12-31",
 	active: false,
 	latestFiled: "2024-02-02",
