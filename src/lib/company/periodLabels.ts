@@ -61,12 +61,22 @@ export function monthSpan(endsOn: IsoDate, months: number): string {
 	const first = new Date(
 		Date.UTC(last.getUTCFullYear(), last.getUTCMonth() - months + 1, 1),
 	);
-	const lastText = `${MONTH.format(last)} ${last.getUTCFullYear()}`;
+	const lastText = lastMonth(endsOn);
 	const firstText =
 		first.getUTCFullYear() === last.getUTCFullYear()
 			? MONTH.format(first)
 			: `${MONTH.format(first)} ${first.getUTCFullYear()}`;
 	return `${firstText} – ${lastText}`;
+}
+
+/**
+ * Names the last month of a period that ends on `endsOn`, such as `Sep 2025`
+ * for Apple's fiscal year 2025. It follows the dating rule of
+ * {@link monthSpan}.
+ */
+export function lastMonth(endsOn: IsoDate): string {
+	const last = shiftedDate(endsOn);
+	return `${MONTH.format(last)} ${last.getUTCFullYear()}`;
 }
 
 /** Returns the days from `from` to `to`, negative if `to` is earlier. */

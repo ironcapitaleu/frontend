@@ -113,6 +113,16 @@ describe("maturityLadderCard", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should name the open bucket from the end of year five when the file has a ladder", () => {
+		const file = fileWithLines(LADDER);
+
+		const expectedResult = "After Jan 2031";
+
+		const result = maturityLadderCard(file)?.data.periods[5].months;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should name the fiscal year end and the currency in the caption when the file has a ladder", () => {
 		const file = fileWithLines(LADDER);
 
