@@ -343,6 +343,7 @@ function ComparisonRegions({
 					{view.metric !== "operating-margin" && (
 						<ScaleSwitch
 							value={scale}
+							logFits={logFits}
 							logOffReasonId={logOffReason}
 							onChange={(next) => show({ ...view, scale: next })}
 						/>
@@ -447,16 +448,20 @@ function chipStatus(
 
 /**
  * The Linear / Log switch. One scale is always pressed. Log is off while the
- * chart holds a value of 0 or less, and then names the line that says why.
+ * chart holds a value of 0 or less, also while the other files load. Once
+ * every file has loaded, it names the line that says why.
  *
+ * @param logFits - Whether every value of the chart lies above 0.
  * @param logOffReasonId - The id of the line that says why Log is off, or `null` while Log is on or the files load.
  */
 function ScaleSwitch({
 	value,
+	logFits,
 	logOffReasonId,
 	onChange,
 }: {
 	value: SideBySideScale;
+	logFits: boolean;
 	logOffReasonId: string | null;
 	onChange: (value: SideBySideScale) => void;
 }) {
@@ -473,7 +478,7 @@ function ScaleSwitch({
 			<ToggleGroupItem value="linear">Linear</ToggleGroupItem>
 			<ToggleGroupItem
 				value="log"
-				disabled={logOffReasonId !== null}
+				disabled={!logFits}
 				aria-describedby={logOffReasonId ?? undefined}
 			>
 				Log

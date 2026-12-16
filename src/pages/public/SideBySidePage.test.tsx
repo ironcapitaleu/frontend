@@ -152,6 +152,26 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should turn the log button off when a loaded file holds a loss and another file still loads", async () => {
+		const loaded = alwaysLoadedCompanySource();
+		const amazonLoaded: CompanySource = {
+			load: (ticker) =>
+				ticker.value === "AMZN" ? loaded.load(ticker) : new Promise(() => {}),
+		};
+		renderPage("?companies=AMZN,AAPL&metric=net-income", {
+			companySource: amazonLoaded,
+		});
+		await screen.findByText("Loading 1 of 2 companies");
+
+		const expectedResult = true;
+
+		const result = screen
+			.getByRole("button", { name: "Log" })
+			.matches(":disabled, [data-disabled]");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should say why the log button is off when the chart holds a loss", async () => {
 		renderPage("?companies=AMZN&metric=net-income");
 
