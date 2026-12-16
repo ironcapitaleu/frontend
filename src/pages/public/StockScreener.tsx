@@ -19,7 +19,7 @@ import {
 import SearchBar from "@/components/SearchBar";
 import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
-import { FilterChip } from "@/components/ui/filter-chip";
+import { FilterChip, useFocusAfterRemove } from "@/components/ui/filter-chip";
 import { Label } from "@/components/ui/label";
 import {
 	Select,
@@ -217,6 +217,7 @@ function ScreenerResults({
 	}
 	const shownCount = stepMatches ? step.count : PAGE_SIZE;
 	const lists = useRef<HTMLDivElement>(null);
+	const { scopeRef, removing } = useFocusAfterRemove<HTMLDivElement>();
 	// A new object per press, so each press focuses even at the same index.
 	const [focusRequest, setFocusRequest] = useState<{ index: number } | null>(
 		null,
@@ -275,7 +276,9 @@ function ScreenerResults({
 	}
 
 	return (
-		<>
+		// `contents` keeps the layout of the parent. The wrapper only gives the
+		// chips and the controls after them one scope for the focus after a removal.
+		<div ref={scopeRef} className="contents">
 			<div className="flex flex-wrap items-center gap-3">
 				{rows === null ? null : (
 					<p aria-live="polite" className="text-lg">
@@ -285,17 +288,18 @@ function ScreenerResults({
 						</span>
 					</p>
 				)}
-				{chips.map((chip) => (
+				{chips.map((chip, index) => (
 					<FilterChip
 						key={chip.field}
 						label={chip.label}
 						value={chip.value}
-						onRemove={() =>
+						onRemove={() => {
+							removing(index);
 							onFiltersChange((previous) => ({
 								...previous,
 								[chip.field]: EMPTY_FILTERS[chip.field],
-							}))
-						}
+							}));
+						}}
 					/>
 				))}
 				<div className="ml-auto flex items-center gap-2">
@@ -365,7 +369,7 @@ function ScreenerResults({
 				open={previewOpen}
 				onOpenChange={setPreviewOpen}
 			/>
-		</>
+		</div>
 	);
 }
 

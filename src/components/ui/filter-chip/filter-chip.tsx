@@ -39,6 +39,9 @@ interface FilterChipProps
  * the text would need about 20 px of right padding, which leaves the X
  * floating in a gutter, so the text stays clickable.
  *
+ * The chip does not move focus when it goes. A row of chips uses
+ * `useFocusAfterRemove`, so a reader on the keyboard keeps their place.
+ *
  * The chip holds no state, so `onRemove` can fire twice on a fast double
  * click, and the caller must tolerate removing a filter that is already gone.
  * Use a `Badge` for a label that the reader cannot remove.
@@ -65,6 +68,7 @@ function FilterChip({
 			    jitter. The color change is the feedback. */}
 			<button
 				type="button"
+				data-slot="filter-chip-remove"
 				aria-label={removeLabel ?? `Remove ${label} filter`}
 				onClick={onRemove}
 				className="relative inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors outline-none after:absolute after:-inset-y-3 after:-right-1 after:-left-5 hover:bg-foreground/10 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"

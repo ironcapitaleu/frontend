@@ -418,6 +418,24 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should keep focus on the page when the last filter chip is removed from the keyboard", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+		await screen.findByText(/of \d+ companies/);
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
+			"msft",
+		);
+		screen.getByRole("button", { name: "Remove Search filter" }).focus();
+
+		const expectedResult = false;
+
+		await user.keyboard("{Enter}");
+		const result = document.activeElement === document.body;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should sort the revenue column descending when its header is clicked twice", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);

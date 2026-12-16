@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+
+import { focusAfterRemove } from "./focus-after-remove";
+
+/** Builds a scope with one remove button per name in `chips`, then a control named "Chart". */
+function scopeWith(chips: readonly string[]): HTMLElement {
+	const scope = document.createElement("div");
+	for (const name of chips) {
+		const remove = document.createElement("button");
+		remove.dataset.slot = "filter-chip-remove";
+		remove.textContent = name;
+		scope.append(remove);
+	}
+	const control = document.createElement("button");
+	control.textContent = "Chart";
+	scope.append(control);
+	document.body.replaceChildren(scope);
+	return scope;
+}
+
+describe("focusAfterRemove", () => {
+	it("should focus the remove button that takes the place of the removed chip when one follows it", () => {
+		const scope = scopeWith(["Liabilities", "Equity"]);
+
+		const expectedResult = "Equity";
+
+		focusAfterRemove(scope, 1);
+		const result = document.activeElement?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should focus the last remove button when the removed chip was the last of the row", () => {
+		const scope = scopeWith(["Liabilities"]);
+
+		const expectedResult = "Liabilities";
+
+		focusAfterRemove(scope, 1);
+		const result = document.activeElement?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should focus the first control after the row when no chip is left", () => {
+		const scope = scopeWith([]);
+
+		const expectedResult = "Chart";
+
+		focusAfterRemove(scope, 0);
+		const result = document.activeElement?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+});
