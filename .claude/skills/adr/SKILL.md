@@ -150,8 +150,8 @@ add sections.
   else in it.
 - **Fix wording** in an accepted ADR when the text is unclear and the edit changes no claim: the
   decision, its facts, links, dates, and quotes stay. If a reader acts differently after the edit,
-  it is an amendment. Edit the text in place and name the edit in the PR. It needs no amendment and
-  no new status. A superseded ADR stays as it is.
+  it is an amendment. Otherwise, edit the text in place and name the edit in the PR. The fix needs
+  no amendment and no new status. A superseded ADR stays as it is.
 
 ## Critical Invariants
 
@@ -169,8 +169,8 @@ add sections.
 - An ADR links no design document, guideline, or skill, and no ADR with the status "Proposed".
   These can change or be deleted. An ADR keeps its meaning, so such a link makes it say something
   else later. Copy the fact instead. An ADR can link an accepted or a superseded ADR, because
-  neither changes its meaning. An amendment only adds a section and a status, and a wording fix
-  changes no claim.
+  neither changes a claim it already makes. An amendment adds a dated section and a status, and
+  a wording fix changes no claim.
 - State what the decision does not cover. A reader must not take a gap for a covered case.
 - The reasons and the options live in the ADR only. `AGENTS.md` can state the rule that the
   decision adds, with a link to the ADR. A design doc links to the ADR and does not repeat the
