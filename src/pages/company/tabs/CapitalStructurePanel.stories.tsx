@@ -4,6 +4,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { pointerOnBar } from "../../../test/barPointer";
 import { CapitalStructurePanel } from "./CapitalStructurePanel";
 import { capitalRatios } from "./capitalRatios";
 import { COST_OF_DEBT_TEXT, noLadderLine } from "./capitalStructureCards";
@@ -292,15 +293,7 @@ async function hoverBar(card: HTMLElement, selector: string): Promise<void> {
 			);
 		return mark;
 	});
-	const { left, top, width, height } = bar.getBoundingClientRect();
-	bar.dispatchEvent(
-		new PointerEvent("pointermove", {
-			bubbles: true,
-			clientX: left + width / 2,
-			clientY: top + height / 2,
-			pointerType: "mouse",
-		}),
-	);
+	pointerOnBar(bar);
 }
 
 /** Play test: Apple at 1280 px. The tooltip of the "Later" bar names the debt due after the five years, from Sep 2031. */

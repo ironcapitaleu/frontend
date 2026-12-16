@@ -72,11 +72,11 @@ describe("PartsDonut", () => {
 	it("should keep a part in the hole when it was clicked and the pointer leaves", async () => {
 		renderDonut();
 		const debt = row("Debt");
+		await userEvent.click(debt);
+		leave(debt);
 
 		const expectedResult = "Debt$6015.0%";
 
-		await userEvent.click(debt);
-		leave(debt);
 		const result = hole();
 
 		expect(result).toBe(expectedResult);
@@ -85,12 +85,12 @@ describe("PartsDonut", () => {
 	it("should show the whole when a pinned part is clicked again and the pointer leaves", async () => {
 		renderDonut();
 		const debt = row("Debt");
-
-		const expectedResult = "$400";
-
 		await userEvent.click(debt);
 		await userEvent.click(debt);
 		leave(debt);
+
+		const expectedResult = "$400";
+
 		const result = hole();
 
 		expect(result).toBe(expectedResult);
@@ -98,12 +98,12 @@ describe("PartsDonut", () => {
 
 	it("should name the count, the sum and the share in the hole when two parts are pinned", async () => {
 		renderDonut({ parts: FOUR_PARTS });
-
-		const expectedResult = "2 parts$10020.0%";
-
 		await userEvent.click(row("Debt"));
 		await userEvent.click(row("Other"));
 		leave(row("Other"));
+
+		const expectedResult = "2 parts$10020.0%";
+
 		const result = hole();
 
 		expect(result).toBe(expectedResult);
@@ -135,14 +135,27 @@ describe("PartsDonut", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should keep the row of the second pin lit when two parts are pinned", async () => {
+		renderDonut({ parts: FOUR_PARTS });
+		await userEvent.click(row("Debt"));
+		await userEvent.click(row("Other"));
+		leave(row("Other"));
+
+		const expectedResult = "1";
+
+		const result = row("Other").style.opacity;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should pin a part when it is the only part that does not open", async () => {
 		renderDonut({ parts: PARTS.slice(0, 2) });
 		const debt = row("Debt");
+		await userEvent.click(debt);
+		leave(debt);
 
 		const expectedResult = "Debt$6016.7%";
 
-		await userEvent.click(debt);
-		leave(debt);
 		const result = hole();
 
 		expect(result).toBe(expectedResult);
@@ -172,13 +185,13 @@ describe("PartsDonut", () => {
 
 	it("should keep the other pin when one of two pinned parts is clicked again", async () => {
 		renderDonut({ parts: FOUR_PARTS });
-
-		const expectedResult = "Other$408.0%";
-
 		await userEvent.click(row("Debt"));
 		await userEvent.click(row("Other"));
 		await userEvent.click(row("Debt"));
 		leave(row("Debt"));
+
+		const expectedResult = "Other$408.0%";
+
 		const result = hole();
 
 		expect(result).toBe(expectedResult);
@@ -186,12 +199,12 @@ describe("PartsDonut", () => {
 
 	it("should clear every pin when a click would pin every part that does not open", async () => {
 		renderDonut();
-
-		const expectedResult = "$400";
-
 		await userEvent.click(row("Debt"));
 		await userEvent.click(row("Other"));
 		leave(row("Other"));
+
+		const expectedResult = "$400";
+
 		const result = hole();
 
 		expect(result).toBe(expectedResult);
@@ -218,12 +231,12 @@ describe("PartsDonut", () => {
 				{ key: "gap", name: "Gap", value: null, color: "grey" },
 			],
 		});
-
-		const expectedResult = "2 parts$6012.0%";
-
 		await userEvent.click(row("Debt"));
 		await userEvent.click(row("Gap"));
 		leave(row("Gap"));
+
+		const expectedResult = "2 parts$6012.0%";
+
 		const result = hole();
 
 		expect(result).toBe(expectedResult);
@@ -287,11 +300,11 @@ describe("PartsDonut", () => {
 	it("should pin a part that opens when no onPartClick is given", async () => {
 		renderDonut({ onPartClick: undefined });
 		const liabilities = row("Liabilities");
+		await userEvent.click(liabilities);
+		leave(liabilities);
 
 		const expectedResult = "Liabilities$30075.0%";
 
-		await userEvent.click(liabilities);
-		leave(liabilities);
 		const result = hole();
 
 		expect(result).toBe(expectedResult);
@@ -416,11 +429,11 @@ describe("PartsDonut", () => {
 			],
 		});
 		const gap = row("Gap");
+		await userEvent.click(gap);
+		leave(gap);
 
 		const expectedResult = "Gap—";
 
-		await userEvent.click(gap);
-		leave(gap);
 		const result = hole();
 
 		expect(result).toBe(expectedResult);

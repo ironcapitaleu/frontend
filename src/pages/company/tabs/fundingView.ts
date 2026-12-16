@@ -9,15 +9,21 @@ import { amountFormat, periodSpan, toChartPeriod } from "./chartSeries";
 /** The level of cards 5.2 and 5.3: the whole, or the parts of one side. */
 export type FundingLevel = "total" | "liabilities" | "equity";
 
+/** The name of each level, such as `Liabilities`. */
+export const LEVEL_NAMES: Readonly<Record<FundingLevel, string>> = {
+	total: "Total",
+	liabilities: "Liabilities",
+	equity: "Equity",
+};
+
 /** The levels in the order of the switch, with their names. */
 export const FUNDING_LEVELS: readonly {
 	readonly level: FundingLevel;
 	readonly name: string;
-}[] = [
-	{ level: "total", name: "Total" },
-	{ level: "liabilities", name: "Liabilities" },
-	{ level: "equity", name: "Equity" },
-];
+}[] = (["total", "liabilities", "equity"] as const).map((level) => ({
+	level,
+	name: LEVEL_NAMES[level],
+}));
 
 /** One part of a level, as a series, and the level that a click on it opens. */
 export interface FundingPart extends ChartSeries {
