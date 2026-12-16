@@ -9,6 +9,14 @@ export const DRAWN_LINE = `.recharts-line:not(.${HALO}):not(${HIT_LINE_SELECTOR}
 /** The selector of the halo of a line. */
 export const HALO_LINE = `.recharts-line.${HALO}`;
 
+/** Thrown when a comparison chart has no line at slot `index`. */
+class MissingLine extends Error {
+	constructor(index: number) {
+		super(`[MissingLine] The chart has no line at slot ${index}`);
+		this.name = "MissingLine";
+	}
+}
+
 /** Returns the hit areas of the lines of the first comparison chart inside `canvasElement`. */
 function hitLinesOf(canvasElement: HTMLElement) {
 	const chart =
@@ -24,7 +32,7 @@ function hitLinesOf(canvasElement: HTMLElement) {
 function hitLineAt(canvasElement: HTMLElement, index: number): SVGPathElement {
 	const hitLine = hitLinesOf(canvasElement)[index];
 	if (!hitLine) {
-		throw new Error(`[MissingLine] The chart has no line at slot ${index}`);
+		throw new MissingLine(index);
 	}
 	return hitLine;
 }

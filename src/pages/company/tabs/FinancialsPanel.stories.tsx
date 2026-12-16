@@ -9,7 +9,7 @@ import type {
 } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS, type PeriodView } from "../../../lib/company/tabs";
-import { pointerOnBar } from "../../../test/barPointer";
+import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { FinancialsPanel } from "./FinancialsPanel";
 import { STATEMENTS, type StatementKey } from "./statementTable";
@@ -1971,13 +1971,8 @@ export const PinPeriodsByBar: Story = {
 				if (!found) throw new Error("No bar yet");
 				return found;
 			});
-			pointerOnBar(bar, "pointerdown");
-			const { left, top, width, height } = bar.getBoundingClientRect();
-			fireEvent.click(bar, {
-				clientX: left + width / 2,
-				clientY: top + height / 2,
-				ctrlKey,
-			});
+			pointerAtMiddle(bar, "pointerdown");
+			pointerAtMiddle(bar, "click", { ctrlKey });
 		};
 		await clickBar(4, false);
 		const one = pinnedHeaders(canvasElement).length;

@@ -3,7 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
-import { pointerOnBar } from "../../../test/barPointer";
+import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { CapitalStructurePanel } from "./CapitalStructurePanel";
 import { capitalRatios } from "./capitalRatios";
@@ -293,7 +293,7 @@ async function hoverBar(card: HTMLElement, selector: string): Promise<void> {
 			);
 		return mark;
 	});
-	pointerOnBar(bar);
+	pointerAtMiddle(bar);
 }
 
 /** Play test: Apple at 1280 px. The tooltip of the "Later" bar names the debt due after the five years, from Sep 2031. */
@@ -402,7 +402,7 @@ export const AppleLiabilityParts: Story = {
 		];
 
 		// A click from `userEvent` carries no coordinates, and the chart picks a bar by them.
-		pointerOnBar(bar, "click");
+		pointerAtMiddle(bar, "click");
 		const result = await waitFor(() => {
 			const names = legendNames(card);
 			if (names.length !== 5) throw new Error("The parts have not drawn");
