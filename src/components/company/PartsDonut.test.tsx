@@ -122,30 +122,19 @@ describe("PartsDonut", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep the row of the first pin lit when a second part is pinned", async () => {
+	it("should keep both pinned rows lit and fade the other when two parts are pinned", async () => {
 		renderDonut({ parts: FOUR_PARTS });
 		await userEvent.click(row("Debt"));
 		await userEvent.click(row("Other"));
 		leave(row("Other"));
 
-		const expectedResult = "1";
+		const expectedResult = ["1", "1", String(FADED_PART_OPACITY)];
 
-		const result = row("Debt").style.opacity;
+		const result = ["Debt", "Other", "Cash"].map(
+			(name) => row(name).style.opacity,
+		);
 
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should keep the row of the second pin lit when two parts are pinned", async () => {
-		renderDonut({ parts: FOUR_PARTS });
-		await userEvent.click(row("Debt"));
-		await userEvent.click(row("Other"));
-		leave(row("Other"));
-
-		const expectedResult = "1";
-
-		const result = row("Other").style.opacity;
-
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should pin a part when it is the only part that does not open", async () => {

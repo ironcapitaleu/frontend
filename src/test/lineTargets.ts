@@ -24,9 +24,7 @@ function hitLinesOf(canvasElement: HTMLElement) {
 function hitLineAt(canvasElement: HTMLElement, index: number): SVGPathElement {
 	const hitLine = hitLinesOf(canvasElement)[index];
 	if (!hitLine) {
-		throw new Error(
-			`[MissingLine] The chart has no line of this slot, Reason: '${index}'`,
-		);
+		throw new Error(`[MissingLine] The chart has no line at slot ${index}`);
 	}
 	return hitLine;
 }

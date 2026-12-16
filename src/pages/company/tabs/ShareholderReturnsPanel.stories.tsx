@@ -3,8 +3,8 @@ import { expect, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
-import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { pointerOnBar } from "../../../test/barPointer";
+import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { ShareholderReturnsPanel } from "./ShareholderReturnsPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
