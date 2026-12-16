@@ -1801,10 +1801,11 @@ shows Apple in `chart-1` and NVIDIA in `chart-3`, with slot 2 free.
 - **`scale=log` with `operating-margin`** draws a linear axis, because a margin
   can be 0 or less. The URL keeps the parameter, so the next amount metric
   opens on the log scale again.
-- **`scale=log` with a value of 0 or less** draws a linear axis too, and the
-  "Log" button is off. A muted line under the chart says why: "The log scale
-  is off, because the chart holds a value of 0 or less." The URL keeps the
-  parameter, as it does for `operating-margin`.
+- **A value of 0 or less turns "Log" off.** The chart draws a linear axis,
+  and a muted line under it says why: "The log scale is off, because the chart
+  holds a value of 0 or less." The button names that line as its description.
+  With `scale=log` the URL keeps the parameter, as it does for
+  `operating-margin`.
 
 ### Data
 

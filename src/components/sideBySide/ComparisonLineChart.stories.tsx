@@ -204,8 +204,8 @@ export const Phone: Story = {
 
 /**
  * Play test: Amazon's net income on the linear scale, with its 2016 value set
- * to 0. The zero draws at 0, and the loss of 2022 draws below it, so the value
- * axis runs below 0.
+ * to 0, so the story shows a zero. The play test checks that the loss of 2022
+ * runs the value axis below 0. The `drawnPoints` unit test holds the zero.
  */
 export const ZeroAndLoss: Story = {
 	args: {
@@ -237,8 +237,9 @@ export const ZeroAndLossLight: Story = {
 };
 
 /**
- * NVIDIA reports no capital expenditures for three quarters of 2022, so its
- * free cash flow breaks there, and a line under the plot names the quarters.
+ * NVIDIA reports no capital expenditures for three quarters, from Q3 2022 to
+ * Q1 2023, so its free cash flow breaks there, and a line under the plot names
+ * the quarters.
  */
 export const Gap: Story = {
 	args: {

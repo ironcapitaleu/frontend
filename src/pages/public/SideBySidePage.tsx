@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { ChartCard } from "@/components/company/ChartCard";
@@ -176,6 +176,7 @@ function ComparisonRegions({
 	drawing: readonly string[];
 }) {
 	const focus = useSeriesFocus(drawing);
+	const logOffReasonId = useId();
 	const [adding, setAdding] = useState(false);
 	const [added, setAdded] = useState<string | null>(null);
 	const addButton = useRef<HTMLButtonElement>(null);
@@ -322,10 +323,9 @@ function ComparisonRegions({
 		);
 	}
 
+	const lines = comparisonLines(series, view.period, view.metric);
 	// The log scale cannot draw a value of 0 or less, so such a value turns it off.
-	const logFits =
-		leftOutOnLog(comparisonLines(series, view.period, view.metric)).length ===
-		0;
+	const logFits = leftOutOnLog(lines).length === 0;
 	const scale = logFits ? view.scale : "linear";
 
 	return (
@@ -340,7 +340,7 @@ function ComparisonRegions({
 					{view.metric !== "operating-margin" && (
 						<ScaleSwitch
 							value={scale}
-							logFits={logFits}
+							logOffReasonId={logFits ? null : logOffReasonId}
 							onChange={(next) => show({ ...view, scale: next })}
 						/>
 					)}
@@ -364,8 +364,9 @@ function ComparisonRegions({
 			<MainChart
 				view={view}
 				series={series}
+				lines={lines}
 				scale={scale}
-				logTurnedOff={view.scale === "log" && !logFits}
+				logOffReasonId={logFits ? null : logOffReasonId}
 			/>
 			<SmallCharts view={view} series={series} />
 			<LatestYear series={series} />
@@ -443,15 +444,17 @@ function chipStatus(
 
 /**
  * The Linear / Log switch. One scale is always pressed. Log is off while the
- * chart holds a value of 0 or less.
+ * chart holds a value of 0 or less, and then names the line that says why.
+ *
+ * @param logOffReasonId - The id of the line that says why Log is off, or `null` while Log is on.
  */
 function ScaleSwitch({
 	value,
-	logFits,
+	logOffReasonId,
 	onChange,
 }: {
 	value: SideBySideScale;
-	logFits: boolean;
+	logOffReasonId: string | null;
 	onChange: (value: SideBySideScale) => void;
 }) {
 	return (
@@ -467,8 +470,8 @@ function ScaleSwitch({
 			<ToggleGroupItem value="linear">Linear</ToggleGroupItem>
 			<ToggleGroupItem
 				value="log"
-				disabled={!logFits}
-				title={logFits ? undefined : LOG_OFF_REASON}
+				disabled={logOffReasonId !== null}
+				aria-describedby={logOffReasonId ?? undefined}
 			>
 				Log
 			</ToggleGroupItem>
@@ -478,23 +481,26 @@ function ScaleSwitch({
 
 /**
  * The main chart: one line per company that draws, with its caption and
- * source line. When the URL asks for the log scale and the chart cannot draw
- * it, a line under the chart says why it shows the linear scale.
+ * source line. While the chart cannot draw the log scale, a line under the
+ * chart says why "Log" is off.
+ *
+ * @param logOffReasonId - The id of the line that says why Log is off, or `null` while Log is on.
  */
 function MainChart({
 	view,
 	series,
+	lines,
 	scale,
-	logTurnedOff,
+	logOffReasonId,
 }: {
 	view: SideBySideView;
 	series: ComparisonSeries;
+	lines: readonly ComparisonLine[];
 	scale: SideBySideScale;
-	logTurnedOff: boolean;
+	logOffReasonId: string | null;
 }) {
 	const margin = view.metric === "operating-margin";
 	const loaded = loadedSlots(series);
-	const lines = comparisonLines(series, view.period, view.metric);
 	const range = rangeOf(
 		lines,
 		view.period === "annual" ? "fiscal years" : "quarters",
@@ -531,8 +537,10 @@ function MainChart({
 					)
 				}
 			/>
-			{series.settled && logTurnedOff && !margin && (
-				<p className="text-xs text-muted-foreground">{LOG_OFF_REASON}</p>
+			{series.settled && logOffReasonId !== null && !margin && (
+				<p id={logOffReasonId} className="text-xs text-muted-foreground">
+					{LOG_OFF_REASON}
+				</p>
 			)}
 			{series.settled && asOf && (
 				<p className="text-xs text-muted-foreground">

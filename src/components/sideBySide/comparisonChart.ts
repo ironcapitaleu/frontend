@@ -298,8 +298,10 @@ export interface ValueGap {
 
 /**
  * Returns each run of missing values that breaks a line, in the order of the
- * lines. A missing value before the first value or after the last one breaks
- * no line, so it is left out. A value of 0 or less is a value, not a gap.
+ * lines. A missing value is a point whose value is `null`. A period with no
+ * point names no gap. A missing value before the first value or after the
+ * last one breaks no line, so it is left out. A value of 0 or less is a value,
+ * not a gap.
  */
 export function gapsInLines(
 	lines: readonly ComparisonLine[],

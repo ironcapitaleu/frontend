@@ -152,14 +152,30 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should say why the chart shows the linear scale when the URL asks for log and the chart holds a loss", async () => {
-		renderPage("?companies=AMZN&metric=net-income&scale=log");
+	it("should say why the log button is off when the chart holds a loss", async () => {
+		renderPage("?companies=AMZN&metric=net-income");
 
 		const expectedResult =
 			"The log scale is off, because the chart holds a value of 0 or less.";
 
 		const result = (await screen.findByText(/^The log scale is off/))
 			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should describe the log button with the reason when the chart holds a loss", async () => {
+		renderPage("?companies=AMZN&metric=net-income");
+		await screen.findByText(/^Source:/);
+
+		const expectedResult =
+			"The log scale is off, because the chart holds a value of 0 or less.";
+
+		const result = document.getElementById(
+			screen
+				.getByRole("button", { name: "Log" })
+				.getAttribute("aria-describedby") ?? "",
+		)?.textContent;
 
 		expect(result).toBe(expectedResult);
 	});
