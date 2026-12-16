@@ -106,7 +106,7 @@ function filing(
 	return {
 		kind: "filing",
 		form,
-		filer: "Quillvane Instruments, Inc.",
+		filer: "QUILLVANE INSTRUMENTS, INC.",
 		accessionNumber: accession,
 		filedOn: date(filedOn),
 		periodLabel,
@@ -223,7 +223,7 @@ export function fakeMasthead(ticker: Ticker): MastheadSection {
 	const yearEnds = YEARS.map(yearEnd);
 	return {
 		ticker,
-		name: "Quillvane Instruments, Inc.",
+		name: "QUILLVANE INSTRUMENTS, INC.",
 		listings: [{ exchange: "NASDAQ", symbol: ticker.value }],
 		sector: "Industrials",
 		country: "United States",

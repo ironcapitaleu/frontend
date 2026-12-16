@@ -14,8 +14,8 @@ const phone = { viewport: { value: "mobile1", isRotated: false } };
 
 /**
  * The masthead of the company page on the gold fixtures. The stories cover
- * the desktop and the phone width in both themes, and a company with four
- * tickers.
+ * the desktop and the phone width in both themes, a company with four
+ * tickers, and a long name in capitals.
  */
 const meta: Meta<typeof CompanyMasthead> = {
 	title: "Company/CompanyMasthead",
@@ -72,5 +72,29 @@ export const Phone: Story = {
 /** NVIDIA at 390 px, in the dark theme. */
 export const NvidiaPhone: Story = {
 	args: { company: nvidia },
+	globals: { ...phone, theme: "dark" },
+};
+
+/** A long name in capitals, such as the name of BNY Mellon. */
+const longName = { ...apple, name: "BANK OF NEW YORK MELLON CORP" };
+
+/** Play test: at 390 px a long name in capitals wraps inside the page and does not overflow it. */
+export const LongNamePhone: Story = {
+	args: { company: longName },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const heading = within(canvasElement).getByRole("heading", { level: 1 });
+
+		const expectedResult = true;
+
+		const result = heading.scrollWidth <= heading.clientWidth;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A long name in capitals at 390 px, in the dark theme. */
+export const LongNamePhoneDark: Story = {
+	args: { company: longName },
 	globals: { ...phone, theme: "dark" },
 };

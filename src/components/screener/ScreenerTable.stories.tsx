@@ -188,7 +188,7 @@ export const SortsByColumn: Story = {
 		const expectedResult = {
 			sort: "descending",
 			firstRow: "NVIDIA CORP",
-			lastRow: "Sparse Filings Corp",
+			lastRow: "SPARSE FILINGS CORP",
 		};
 
 		await userEvent.click(header);

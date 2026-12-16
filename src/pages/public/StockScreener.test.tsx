@@ -57,7 +57,7 @@ const manyCompaniesAndStoppedFilerSource: ScreenerSource = {
 				...snapshot.rows,
 				makeScreenerRow({
 					cik: "0000009999",
-					name: "Gone Corp",
+					name: "GONE CORP",
 					active: false,
 				}),
 			],
@@ -67,21 +67,21 @@ const manyCompaniesAndStoppedFilerSource: ScreenerSource = {
 
 /**
  * A screener source with two active companies and one that stopped filing,
- * "Gone Corp", which last filed on 2024-02-02.
+ * "GONE CORP", which last filed on 2024-02-02.
  */
 const stoppedFilerSource: ScreenerSource = {
 	load: async () => ({
 		asOf: "2026-12-04",
 		rows: [
-			makeScreenerRow({ cik: "0000000001", ticker: "AAA", name: "Aaa Corp" }),
+			makeScreenerRow({ cik: "0000000001", ticker: "AAA", name: "AAA CORP" }),
 			makeScreenerRow({
 				cik: "0000000002",
 				ticker: "GONE",
-				name: "Gone Corp",
+				name: "GONE CORP",
 				active: false,
 				latestFiled: "2024-02-02",
 			}),
-			makeScreenerRow({ cik: "0000000003", ticker: "CCC", name: "Ccc Corp" }),
+			makeScreenerRow({ cik: "0000000003", ticker: "CCC", name: "CCC CORP" }),
 		],
 	}),
 };
@@ -93,7 +93,7 @@ const noActiveCompanySource: ScreenerSource = {
 		rows: [
 			makeScreenerRow({
 				ticker: "GONE",
-				name: "Gone Corp",
+				name: "GONE CORP",
 				active: false,
 				latestFiled: "2024-02-02",
 			}),
@@ -183,7 +183,7 @@ describe("StockScreener", () => {
 	it("should leave the company that stopped filing out of the table when the switch is off", async () => {
 		render(<StockScreener />, { screenerSource: stoppedFilerSource });
 
-		const expectedResult = ["Aaa Corp", "Ccc Corp"];
+		const expectedResult = ["AAA CORP", "CCC CORP"];
 
 		await resultCount();
 		const result = tableNames();
@@ -213,7 +213,7 @@ describe("StockScreener", () => {
 		await resultCount();
 		await user.click(stoppedFilerSwitch());
 		const row = within(screen.getByRole("table")).getByRole("button", {
-			name: /Gone Corp/,
+			name: /GONE CORP/,
 		});
 		const result = within(row).getByText(/Last filed/).textContent;
 
@@ -623,7 +623,7 @@ describe("StockScreener", () => {
 					makeScreenerRow({
 						cik: "0000000007",
 						ticker: null,
-						name: "Untraded Holdings",
+						name: "UNTRADED HOLDINGS",
 						latestQuarterEnd: null,
 						revenueTtm: 5_000_000,
 					}),

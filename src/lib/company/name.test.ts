@@ -43,6 +43,14 @@ describe("readableName", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should drop the state tag when it is in lower case", () => {
+		const expectedResult = "EXAMPLE HOLDINGS INC";
+
+		const result = readableName("Example Holdings Inc /de/");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep a slash when it sits inside the name", () => {
 		const expectedResult = "AT&T INC/NEW YORK";
 

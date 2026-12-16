@@ -13,8 +13,8 @@ const LISTINGS: readonly CompanyListing[] = [
 		name: "META PLATFORMS, INC.",
 		tickers: ["META", "METAM"],
 	},
-	{ cik: "0000000001", name: "Acme Without Ticker", tickers: [] },
-	{ cik: "0000000002", name: "Acme Bad Ticker", tickers: ["$$$", "ACME"] },
+	{ cik: "0000000001", name: "ACME WITHOUT TICKER", tickers: [] },
+	{ cik: "0000000002", name: "ACME BAD TICKER", tickers: ["$$$", "ACME"] },
 ];
 
 /** Renders the search and types `text` into its field. */

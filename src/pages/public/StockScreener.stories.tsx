@@ -115,7 +115,7 @@ export const Default: Story = {
 
 /**
  * The reader turned on "Include companies that stopped filing". The count
- * covers all seven companies, and Gone Corp names its latest filing.
+ * covers all seven companies, and GONE CORP names its latest filing.
  */
 export const StoppedFilersIncluded: Story = {
 	parameters: { screenerSource: stoppedFilerSource },

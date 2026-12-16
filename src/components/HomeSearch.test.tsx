@@ -31,7 +31,7 @@ function renderSearch(companyListSource?: CompanyListSource) {
 const withTickerlessCompany: CompanyListSource = {
 	list: async () => [
 		{ cik: "0000320193", name: "APPLE INC.", tickers: ["AAPL"] },
-		{ cik: "0000000002", name: "Apple Hospitality Trust", tickers: [] },
+		{ cik: "0000000002", name: "APPLE HOSPITALITY TRUST", tickers: [] },
 	],
 };
 
@@ -245,7 +245,7 @@ describe("HomeSearch", () => {
 		const expectedResult = "Opened 0000000002";
 
 		await user.click(
-			await screen.findByRole("option", { name: /Apple Hospitality/ }),
+			await screen.findByRole("option", { name: /APPLE HOSPITALITY/ }),
 		);
 		const result = screen.getByText(/Opened/);
 
