@@ -961,11 +961,7 @@ const SHADE_STEP = 15;
  */
 export const STRONGEST_SHARE = 65;
 
-/**
- * The hue a part other than a current part takes, in percent. At 30, a closed
- * non-current liability part touches the equity at ΔE 0.6 for color-blind
- * readers in the light theme.
- */
+/** The hue a part other than a current part takes, in percent. */
 const OTHER_SHARE = 45;
 
 /**
