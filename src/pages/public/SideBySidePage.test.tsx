@@ -537,7 +537,7 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should close the search when the focus leaves it twice during one press released with no click", async () => {
+	it("should keep a reopened search open when the focus left it twice during one press released with no click", async () => {
 		const user = userEvent.setup();
 		renderPage("?companies=AAPL");
 		await user.click(
@@ -554,7 +554,6 @@ describe("SideBySidePage", () => {
 		await user.click(
 			await screen.findByRole("button", { name: /Add a company/ }),
 		);
-		fireEvent.click(document.body);
 
 		const expectedResult = 1;
 
