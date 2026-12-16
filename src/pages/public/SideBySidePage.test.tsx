@@ -359,6 +359,22 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should close the search when the keyboard moves the focus after a right-click", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		fireEvent.pointerDown(screen.getByRole("combobox"), { button: 2 });
+		await user.tab();
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep the search open when a tap moves the focus after its pointer is up", async () => {
 		const user = userEvent.setup();
 		renderPage("?companies=AAPL");

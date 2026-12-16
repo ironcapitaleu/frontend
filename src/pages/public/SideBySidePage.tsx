@@ -195,8 +195,10 @@ function ComparisonRegions({
 	// target. A blur from the keyboard closes the field at once.
 	const pointerIsDown = useRef(false);
 	useEffect(() => {
-		const press = () => {
-			pointerIsDown.current = true;
+		// Only a primary press ends in a click. A right or middle press
+		// makes none, so it needs no guard.
+		const press = (event: PointerEvent) => {
+			pointerIsDown.current = event.button === 0;
 		};
 		const release = () => {
 			pointerIsDown.current = false;
