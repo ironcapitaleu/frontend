@@ -3,14 +3,18 @@ import * as React from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { FilterChip } from "./filter-chip";
-import { focusAfterRemove, useFocusAfterRemove } from "./focus-after-remove";
+import {
+	CHIP_REMOVE_SLOT,
+	focusAfterRemove,
+	useFocusAfterRemove,
+} from "./focus-after-remove";
 
 /** Builds a scope with one remove button per name in `chips`, then a control named "Chart". */
 function scopeWith(chips: readonly string[]): HTMLElement {
 	const scope = document.createElement("div");
 	for (const name of chips) {
 		const remove = document.createElement("button");
-		remove.dataset.slot = "filter-chip-remove";
+		remove.dataset.slot = CHIP_REMOVE_SLOT;
 		remove.textContent = name;
 		scope.append(remove);
 	}
@@ -50,6 +54,21 @@ describe("focusAfterRemove", () => {
 
 	it("should focus the first control after the row when no chip is left", () => {
 		const scope = scopeWith([]);
+
+		const expectedResult = "Chart";
+
+		focusAfterRemove(scope, 0);
+		const result = document.activeElement?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should skip a hidden control when no chip is left", () => {
+		const scope = scopeWith([]);
+		const hidden = document.createElement("button");
+		hidden.textContent = "Hidden";
+		hidden.checkVisibility = () => false;
+		scope.prepend(hidden);
 
 		const expectedResult = "Chart";
 

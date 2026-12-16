@@ -1,10 +1,13 @@
 import * as React from "react";
 
+/** The `data-slot` of the remove button of a `FilterChip`. */
+export const CHIP_REMOVE_SLOT = "filter-chip-remove";
+
 /** The selector of the remove button of a `FilterChip`. */
-export const CHIP_REMOVE_SELECTOR = '[data-slot="filter-chip-remove"]';
+const CHIP_REMOVE_SELECTOR = `[data-slot="${CHIP_REMOVE_SLOT}"]`;
 
 const FOCUSABLE =
-	'button:not([disabled]):not([tabindex="-1"]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+	'button:not([disabled]):not([tabindex="-1"]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled])';
 
 /**
  * Moves focus after the chip at `index` inside `scope` is gone: to the remove
