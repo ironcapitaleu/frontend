@@ -82,7 +82,7 @@ describe("phoneNameSize", () => {
 		["CROWN TELECOMMUNICATIONS CORP", "text-2xl", 18],
 	] as const)(
 		"should size %s as %s when its longest word has %i letters",
-		(name, expectedResult) => {
+		(name, expectedResult, _letters) => {
 			const result = phoneNameSize(name);
 
 			expect(result).toBe(expectedResult);
