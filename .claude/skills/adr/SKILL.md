@@ -1,8 +1,8 @@
 ---
 name: adr
 description: >
-  Use when the user asks to "write an ADR", "record this decision", "amend the ADR", "supersede
-  the ADR", or asks "does this need an ADR" or "why is the code like this". Also use when a task
+  Use when the user asks to "write an ADR", "record this decision", "amend the ADR", "fix the
+  wording of an ADR", "supersede the ADR", or asks "does this need an ADR" or "why is the code like this". Also use when a task
   makes you choose between options and the test in AGENTS.md, "Architecture Decision Records",
   says to write an ADR. Also use for an architecture decision that is hard to reverse or has
   long-term trade-offs for the system or the team. Also use for one that a later engineer will
@@ -40,7 +40,7 @@ To write an ADR:
    the decision and both options in the PR description, and ask the owner.
 2. **Search `docs/adr/`** for an ADR on the same subject.
    - If an accepted ADR covers the subject and the decision stays, link to it and stop.
-   - If the decision changes in part, add an amendment (see "Amend or Supersede").
+   - If the decision changes in part, add an amendment (see "Change an Accepted ADR").
    - If the decision changes as a whole, write a new ADR that supersedes the old one.
 3. **Collect the facts before you write.** Measure each option that you can measure. Write down
    the command or the source, the date, and the result. A reason without a number, a source, or a
@@ -80,7 +80,7 @@ To write an ADR:
    - If the decider wants time, or no person is in the chat, as in a CI job, keep "Proposed".
 
 The same steps hold for an amendment. Write it, then ask the decider at once with the form.
-Record the answer in the `Status` row of the ADR, as "Amend or Supersede" says.
+Record the answer in the `Status` row of the ADR, as "Change an Accepted ADR" says.
 
 ## Template
 
@@ -139,7 +139,7 @@ file on a branch.>
 Keep the order of the six sections. Leave out a section only if it has no content. A long ADR can
 add sections.
 
-## Amend or Supersede
+## Change an Accepted ADR
 
 - **Amend** when a part of the decision changes and the rest stays. Add a section
   `## Amendment N: <Title>` after "Decision", with its own date, reason, decision, and
@@ -148,8 +148,10 @@ add sections.
 - **Supersede** when the decision changes as a whole. Write a new ADR, and name the old ADR in its
   "Context". Set the `Status` row of the old ADR to "Superseded by ADR NNNN", and change nothing
   else in it.
-- **Fix wording** when the text is unclear or imprecise and the decision, its facts, links, and dates
-  stay. Edit the text in place and name the edit in the PR. No amendment and no new status.
+- **Fix wording** in an accepted ADR when the text is unclear and the edit changes no claim: the
+  decision, its facts, links, dates, and quotes stay. If a reader acts differently after the edit,
+  it is an amendment. Edit the text in place and name the edit in the PR. It needs no amendment and
+  no new status. A superseded ADR stays as it is.
 
 ## Critical Invariants
 
@@ -165,9 +167,10 @@ add sections.
 - A link never replaces a fact. Copy each fact the decision rests on into the ADR, because a person
   can delete a ticket or a document.
 - An ADR links no design document, guideline, or skill, and no ADR with the status "Proposed".
-  These can change or be deleted. An ADR stays as written, so such a link makes it say something
+  These can change or be deleted. An ADR keeps its meaning, so such a link makes it say something
   else later. Copy the fact instead. An ADR can link an accepted or a superseded ADR, because
-  neither changes its existing text. An amendment only adds a section and a status.
+  neither changes its meaning. An amendment only adds a section and a status, and a wording fix
+  changes no claim.
 - State what the decision does not cover. A reader must not take a gap for a covered case.
 - The reasons and the options live in the ADR only. `AGENTS.md` can state the rule that the
   decision adds, with a link to the ADR. A design doc links to the ADR and does not repeat the
