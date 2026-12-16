@@ -393,6 +393,24 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should close the search when a press outside it opens the context menu", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const target = screen.getByRole("tab", { name: "Net income" });
+		fireEvent.pointerDown(target, { button: 0 });
+		act(() => target.focus());
+		fireEvent.contextMenu(target);
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep the search open when a tap moves the focus after its pointer is up", async () => {
 		const user = userEvent.setup();
 		renderPage("?companies=AAPL");

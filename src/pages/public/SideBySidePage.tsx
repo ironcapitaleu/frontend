@@ -222,7 +222,14 @@ function ComparisonRegions({
 			setAdding(false);
 			return;
 		}
-		document.addEventListener("click", () => setAdding(false), { once: true });
+		// A press that opens the context menu makes no click, so it closes too.
+		const close = () => {
+			document.removeEventListener("click", close);
+			document.removeEventListener("contextmenu", close);
+			setAdding(false);
+		};
+		document.addEventListener("click", close);
+		document.addEventListener("contextmenu", close);
 	};
 	const closeSearch = () => {
 		setAdding(false);
