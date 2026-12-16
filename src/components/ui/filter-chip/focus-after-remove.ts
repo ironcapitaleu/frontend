@@ -4,7 +4,7 @@ import * as React from "react";
 export const CHIP_REMOVE_SELECTOR = '[data-slot="filter-chip-remove"]';
 
 const FOCUSABLE =
-	'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+	'button:not([disabled]):not([tabindex="-1"]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * Moves focus after the chip at `index` inside `scope` is gone: to the remove
@@ -31,9 +31,10 @@ function isVisible(element: HTMLElement): boolean {
 
 /**
  * Keeps keyboard focus on the page when the × of a chip removes the chip.
- * Put `scopeRef` on the element that holds the chip row and the controls
- * after it, and call `removing` with the index of the chip in its row before
- * the chip goes. After the next render, focus moves as
+ * Put `scopeRef` on the element whose first focusable content is the chip
+ * row, followed by the controls after it. Call `removing` with the index of
+ * the chip in its row before the chip goes, in the same handler that changes
+ * the state to remove it. After that render, focus moves as
  * {@link focusAfterRemove} says, but only when focus fell to the page body.
  */
 export function useFocusAfterRemove<T extends HTMLElement>() {

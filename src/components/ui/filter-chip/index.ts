@@ -4,8 +4,4 @@ export {
 	FilterChipToggle,
 	type FilterChipToggleProps,
 } from "./filter-chip";
-export {
-	CHIP_REMOVE_SELECTOR,
-	focusAfterRemove,
-	useFocusAfterRemove,
-} from "./focus-after-remove";
+export { useFocusAfterRemove } from "./focus-after-remove";

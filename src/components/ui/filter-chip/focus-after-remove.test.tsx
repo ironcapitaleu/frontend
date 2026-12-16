@@ -1,6 +1,9 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import * as React from "react";
 import { describe, expect, it } from "vitest";
 
-import { focusAfterRemove } from "./focus-after-remove";
+import { FilterChip } from "./filter-chip";
+import { focusAfterRemove, useFocusAfterRemove } from "./focus-after-remove";
 
 /** Builds a scope with one remove button per name in `chips`, then a control named "Chart". */
 function scopeWith(chips: readonly string[]): HTMLElement {
@@ -48,6 +51,45 @@ describe("focusAfterRemove", () => {
 
 		focusAfterRemove(scope, 0);
 		const result = document.activeElement?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+/** A text field, then a row of chips A and B whose × removes the chip with the hook. */
+function FieldThenChips() {
+	const [chips, setChips] = React.useState(["A", "B"]);
+	const { scopeRef, removing } = useFocusAfterRemove<HTMLDivElement>();
+	return (
+		<>
+			<input aria-label="Outside" />
+			<div ref={scopeRef}>
+				{chips.map((chip, index) => (
+					<FilterChip
+						key={chip}
+						label={chip}
+						onRemove={() => {
+							removing(index);
+							setChips((all) => all.filter((one) => one !== chip));
+						}}
+					/>
+				))}
+			</div>
+		</>
+	);
+}
+
+describe("useFocusAfterRemove", () => {
+	it("should leave focus in place when focus did not fall to the page body", () => {
+		document.body.replaceChildren();
+		render(<FieldThenChips />);
+		const outside = screen.getByRole("textbox", { name: "Outside" });
+		outside.focus();
+
+		const expectedResult = outside;
+
+		fireEvent.click(screen.getByRole("button", { name: "Remove A filter" }));
+		const result = document.activeElement;
 
 		expect(result).toBe(expectedResult);
 	});
