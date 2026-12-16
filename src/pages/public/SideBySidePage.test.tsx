@@ -537,6 +537,32 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should close the search when the focus leaves it twice during one press released with no click", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const field = screen.getByRole("combobox");
+		const target = screen.getByRole("tab", { name: "Net income" });
+		fireEvent.pointerDown(target, { button: 0, pointerType: "mouse" });
+		act(() => target.focus());
+		act(() => field.focus());
+		act(() => target.focus());
+		fireEvent.pointerUp(target, { pointerType: "mouse" });
+		await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		fireEvent.click(document.body);
+
+		const expectedResult = 1;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep the search open when a tap moves the focus after its pointer is up", async () => {
 		const user = userEvent.setup();
 		renderPage("?companies=AAPL");
