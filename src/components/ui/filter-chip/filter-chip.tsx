@@ -3,6 +3,8 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+import { CHIP_REMOVE_SLOT } from "./focus-after-remove";
+
 /**
  * The chip that `FilterChip` and `FilterChipToggle` share: outlined in
  * `muted-foreground` at the `rounded-lg` radius, with no fill.
@@ -68,7 +70,7 @@ function FilterChip({
 			    jitter. The color change is the feedback. */}
 			<button
 				type="button"
-				data-slot="filter-chip-remove"
+				data-slot={CHIP_REMOVE_SLOT}
 				aria-label={removeLabel ?? `Remove ${label} filter`}
 				onClick={onRemove}
 				className="relative inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors outline-none after:absolute after:-inset-y-3 after:-right-1 after:-left-5 hover:bg-foreground/10 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
