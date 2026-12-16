@@ -412,6 +412,18 @@ describe("periodMonths", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should keep the months of the period when the period names them", () => {
+		const expectedResult = "After Sep 2031";
+
+		const result = periodMonths({
+			label: "Later",
+			end: "9999-12-31",
+			months: "After Sep 2031",
+		});
+
+		expect(result).toBe(expectedResult);
+	});
 });
 
 describe("markSpan", () => {

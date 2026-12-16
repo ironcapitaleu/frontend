@@ -5,6 +5,7 @@ import {
 	fiscalQuarterLabel,
 	fiscalYearLabel,
 	labelYearEndMonth,
+	lastMonth,
 	monthSpan,
 } from "./periodLabels";
 import type { IsoDate } from "./types";
@@ -102,6 +103,16 @@ describe("labelYearEndMonth", () => {
 		const expectedResult = 12;
 
 		const result = labelYearEndMonth(date("2026-01-03"));
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("lastMonth", () => {
+	it("should name the month before when a 52/53-week year ends in the first days of a month", () => {
+		const expectedResult = "Dec 2025";
+
+		const result = lastMonth(date("2026-01-03"));
 
 		expect(result).toBe(expectedResult);
 	});
