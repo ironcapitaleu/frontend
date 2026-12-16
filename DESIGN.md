@@ -675,7 +675,10 @@ generates each new piece with its full file set.
 - **Presets and filter chips.** Outlined in `muted-foreground` at the
   `rounded-lg` radius, with no fill. The active preset and a pressed `FilterChipToggle`
   are inverted (`bg-foreground text-background`). A removable
-  chip carries its swatch when it names a series.
+  chip carries its swatch when it names a series. When its × removes a chip,
+  focus moves to the × of the chip that takes its place, else to the last
+  chip of the row, else to the first control after the row
+  ([ADR 0036](./docs/adr/0036-focus-after-a-chip-closes.md)).
 - **Selection and the primary action are both ink.** A control that picks
   one of a set shows the picked item inverted (`bg-foreground text-background`):
   presets, a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle

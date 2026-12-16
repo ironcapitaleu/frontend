@@ -709,6 +709,30 @@ export const AppleRingChipCloses: Story = {
 	},
 };
 
+/**
+ * Play test: Apple at 1280 px. Enter on the × of the "Liabilities" chip of
+ * card 5.3 moves focus to the × of the "Equity" chip, so the keyboard keeps
+ * its place.
+ */
+export const AppleRingChipKeepsFocus: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.3 Liabilities and Equity in One Year",
+		});
+		await clickEntry(canvasElement, "Liabilities");
+		await clickEntry(canvasElement, "Equity");
+		within(card).getByRole("button", { name: "Close Liabilities" }).focus();
+
+		const expectedResult = "Close Equity";
+
+		await userEvent.keyboard("{Enter}");
+		const result = document.activeElement?.getAttribute("aria-label");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: Apple at 1280 px. A click on "Long-term debt" in card 5.3 keeps it in the hole after the pointer leaves the ring. */
 export const AppleRingPin: Story = {
 	globals: { ...desktop, theme: "dark" },

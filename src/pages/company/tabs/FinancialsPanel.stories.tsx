@@ -2569,6 +2569,28 @@ export const BalanceColumnsWorkingCapitalChip: Story = {
 };
 
 /**
+ * Play test: Apple's balance sheet at 1280 px. Enter on the × of the only
+ * chip of card 2.3 folds the part back and keeps focus inside the card.
+ */
+export const BalanceColumnsChipKeepsFocus: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await clickBlock(card, "current");
+		within(card)
+			.getByRole("button", { name: "Fold Current assets back" })
+			.focus();
+
+		const expectedResult = true;
+
+		await userEvent.keyboard("{Enter}");
+		const result = card.contains(document.activeElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's balance sheet at 1280 px. A press on "Quick ratio"
  * opens the current assets, and the × of their chip folds them back. A press
  * on the working capital chip then turns the quick ratio off for good, so it
