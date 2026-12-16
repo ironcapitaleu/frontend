@@ -200,6 +200,7 @@ function ComparisonRegions({
 	// the field waits for that click before it closes, and the click keeps its
 	// target. A blur from the keyboard closes the field at once.
 	const pointerIsDown = useRef(false);
+	const searchField = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		// Only a primary press ends in a click. A right or middle press
 		// makes none, so it needs no guard.
@@ -216,11 +217,14 @@ function ComparisonRegions({
 		document.addEventListener("pointercancel", release, true);
 		// Ctrl plus a primary press on macOS opens the menu and makes no click.
 		document.addEventListener("contextmenu", release, true);
+		// A press released outside the window makes no click.
+		window.addEventListener("blur", release);
 		return () => {
 			document.removeEventListener("pointerdown", press, true);
 			document.removeEventListener("click", release, true);
 			document.removeEventListener("pointercancel", release, true);
 			document.removeEventListener("contextmenu", release, true);
+			window.removeEventListener("blur", release);
 		};
 	}, []);
 	const closeOnBlur = () => {
@@ -229,9 +233,12 @@ function ComparisonRegions({
 			return;
 		}
 		// A press that opens the context menu makes no click, so it closes too.
+		// A press with no click leaves this listener armed. If the focus is back
+		// in the field when the next click lands, the field stays open.
 		const close = () => {
 			document.removeEventListener("click", close);
 			document.removeEventListener("contextmenu", close);
+			if (searchField.current?.contains(document.activeElement)) return;
 			setAdding(false);
 		};
 		document.addEventListener("click", close);
@@ -382,15 +389,17 @@ function ComparisonRegions({
 				</div>
 			</div>
 			{adding && freeSlot !== -1 && (
-				<CompanySearch
-					listings={listings}
-					chosen={chosen}
-					onPick={add}
-					onEscape={closeSearch}
-					onBlur={closeOnBlur}
-					autoFocus
-					className="md:max-w-md"
-				/>
+				<div ref={searchField} className="contents">
+					<CompanySearch
+						listings={listings}
+						chosen={chosen}
+						onPick={add}
+						onEscape={closeSearch}
+						onBlur={closeOnBlur}
+						autoFocus
+						className="md:max-w-md"
+					/>
+				</div>
 			)}
 			<Tabs
 				value={view.metric}

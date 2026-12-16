@@ -499,6 +499,43 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should keep the search open when a press outside made no click and the next click lands in the field", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const field = screen.getByRole("combobox");
+		const target = screen.getByRole("tab", { name: "Net income" });
+		fireEvent.pointerDown(target, { button: 0 });
+		act(() => target.focus());
+		act(() => field.focus());
+		fireEvent.click(field);
+
+		const expectedResult = 1;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should close the search when the keyboard moves the focus after a press released outside the window", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		fireEvent.pointerDown(screen.getByRole("combobox"), { button: 0 });
+		fireEvent.blur(window);
+		await user.tab();
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep the search open when a tap moves the focus after its pointer is up", async () => {
 		const user = userEvent.setup();
 		renderPage("?companies=AAPL");
