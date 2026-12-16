@@ -201,11 +201,15 @@ function ComparisonRegions({
 		const release = () => {
 			pointerIsDown.current = false;
 		};
+		// A tap moves the focus after its pointer is up, so the press ends with
+		// its click, or with a cancel when the tap turns into a scroll.
 		document.addEventListener("pointerdown", press, true);
-		document.addEventListener("pointerup", release, true);
+		document.addEventListener("click", release, true);
+		document.addEventListener("pointercancel", release, true);
 		return () => {
 			document.removeEventListener("pointerdown", press, true);
-			document.removeEventListener("pointerup", release, true);
+			document.removeEventListener("click", release, true);
+			document.removeEventListener("pointercancel", release, true);
 		};
 	}, []);
 	const closeOnBlur = () => {
