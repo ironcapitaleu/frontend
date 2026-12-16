@@ -501,7 +501,7 @@ export const DerivedTooltip: Story = {
 /** Taps an element with a touch, as a phone does. */
 function tapAt(element: Element | null) {
 	if (!element) throw new Error("Nothing to tap");
-	pointerAtMiddle(element, "pointerdown", "touch");
+	pointerAtMiddle(element, "pointerdown", { pointerType: "touch" });
 }
 
 /** Moves the pointer to the middle of the bar of `period` and `series`. */
@@ -897,7 +897,7 @@ function pointerOn(
 ) {
 	const bar = canvasElement.querySelector(`[data-period="${period}"]`);
 	if (!bar) throw new Error(`No bar for period ${period}`);
-	pointerAtMiddle(bar, type, pointerType);
+	pointerAtMiddle(bar, type, { pointerType });
 }
 
 /** Returns the periods whose bars draw in full. */

@@ -9,7 +9,7 @@ export const DRAWN_LINE = `.recharts-line:not(.${HALO}):not(${HIT_LINE_SELECTOR}
 /** The selector of the halo of a line. */
 export const HALO_LINE = `.recharts-line.${HALO}`;
 
-/** Thrown when a comparison chart has no line at the asked slot. */
+/** Thrown when a comparison chart has no line at slot `index`. */
 class MissingLine extends Error {
 	constructor(index: number) {
 		super(`[MissingLine] The chart has no line at slot ${index}`);

@@ -1972,7 +1972,7 @@ export const PinPeriodsByBar: Story = {
 				return found;
 			});
 			pointerAtMiddle(bar, "pointerdown");
-			pointerAtMiddle(bar, "click", "mouse", { ctrlKey });
+			pointerAtMiddle(bar, "click", { ctrlKey });
 		};
 		await clickBar(4, false);
 		const one = pinnedHeaders(canvasElement).length;
