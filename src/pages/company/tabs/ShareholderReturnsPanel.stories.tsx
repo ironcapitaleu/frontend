@@ -3,7 +3,7 @@ import { expect, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
-import { pointerOnBar } from "../../../test/barPointer";
+import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { ShareholderReturnsPanel } from "./ShareholderReturnsPanel";
 
@@ -119,7 +119,7 @@ export const AppleDark: Story = {
 function mouseOn(chart: Element, type: string, period: number) {
 	const bar = chart.querySelector(`[data-period="${period}"]`);
 	if (!bar) throw new Error(`No bar for period ${period}`);
-	pointerOnBar(bar, type);
+	pointerAtMiddle(bar, type);
 }
 
 /**

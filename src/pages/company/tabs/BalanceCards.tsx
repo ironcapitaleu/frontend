@@ -5,6 +5,7 @@ import { CardHeading } from "../../../components/company/ChartCard";
 import {
 	FilterChip,
 	FilterChipToggle,
+	useFocusAfterRemove,
 } from "../../../components/ui/filter-chip";
 import { HelpToggle } from "../../../components/ui/help-toggle";
 import {
@@ -97,6 +98,7 @@ export function OwnsAndOwesCard({
 	};
 	const [open, setOpen] = React.useState<ReadonlySet<string>>(new Set());
 	const fold = (key: string) => setOpen((keys) => foldBack(keys, key));
+	const { scopeRef, removing } = useFocusAfterRemove<HTMLDivElement>();
 	const toggle = (part: StackPart) => {
 		setOpen((keys) => toggleOpen(keys, part));
 		// The part under the pointer leaves the column, so its preview ends.
@@ -128,15 +130,21 @@ export function OwnsAndOwesCard({
 				<CardDescription>Share of the whole · {currency}</CardDescription>
 				<CardAction className="font-monospace text-sm">{period}</CardAction>
 			</CardHeader>
-			<CardContent className="@container/owns flex flex-col gap-6">
+			<CardContent
+				ref={scopeRef}
+				className="@container/owns flex flex-col gap-6"
+			>
 				{opened.length > 0 && (
 					<ul aria-label="Open parts" className="flex flex-wrap gap-2 py-2">
-						{opened.map((part) => (
+						{opened.map((part, index) => (
 							<li key={part.key}>
 								<FilterChip
 									label={part.label}
 									removeLabel={`Fold ${part.label} back`}
-									onRemove={() => fold(part.key)}
+									onRemove={() => {
+										removing(index);
+										fold(part.key);
+									}}
 								/>
 							</li>
 						))}
