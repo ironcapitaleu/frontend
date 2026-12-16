@@ -75,10 +75,13 @@ export const NvidiaPhone: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
-/** A long name in capitals, such as the name of BNY Mellon. */
+/** A name in capitals with one word wider than a phone, the name of Regeneron. */
 const longName = { ...apple, name: "REGENERON PHARMACEUTICALS INC" };
 
-/** Play test: at 390 px a name in capitals with one long word breaks inside the page and does not overflow it. */
+/**
+ * Play test: at 390 px a name in capitals with one long word breaks inside the
+ * page and does not overflow it.
+ */
 export const LongNamePhone: Story = {
 	args: { company: longName },
 	globals: { ...phone, theme: "light" },
