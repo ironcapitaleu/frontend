@@ -3,14 +3,18 @@ import * as React from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { FilterChip } from "./filter-chip";
-import { focusAfterRemove, useFocusAfterRemove } from "./focus-after-remove";
+import {
+	CHIP_REMOVE_SLOT,
+	focusAfterRemove,
+	useFocusAfterRemove,
+} from "./focus-after-remove";
 
 /** Builds a scope with one remove button per name in `chips`, then a control named "Chart". */
 function scopeWith(chips: readonly string[]): HTMLElement {
 	const scope = document.createElement("div");
 	for (const name of chips) {
 		const remove = document.createElement("button");
-		remove.dataset.slot = "filter-chip-remove";
+		remove.dataset.slot = CHIP_REMOVE_SLOT;
 		remove.textContent = name;
 		scope.append(remove);
 	}
@@ -19,6 +23,14 @@ function scopeWith(chips: readonly string[]): HTMLElement {
 	scope.append(control);
 	document.body.replaceChildren(scope);
 	return scope;
+}
+
+/** The text of the focused control, or `null` when focus sits on the page body. */
+function focusedText(): string | null {
+	const active = document.activeElement;
+	return active === null || active === document.body
+		? null
+		: active.textContent;
 }
 
 describe("focusAfterRemove", () => {
@@ -32,7 +44,7 @@ describe("focusAfterRemove", () => {
 		const expectedResult = "Equity";
 
 		focusAfterRemove(scope, 1);
-		const result = document.activeElement?.textContent;
+		const result = focusedText();
 
 		expect(result).toBe(expectedResult);
 	});
@@ -43,7 +55,7 @@ describe("focusAfterRemove", () => {
 		const expectedResult = "Liabilities";
 
 		focusAfterRemove(scope, 1);
-		const result = document.activeElement?.textContent;
+		const result = focusedText();
 
 		expect(result).toBe(expectedResult);
 	});
@@ -54,7 +66,70 @@ describe("focusAfterRemove", () => {
 		const expectedResult = "Chart";
 
 		focusAfterRemove(scope, 0);
-		const result = document.activeElement?.textContent;
+		const result = focusedText();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should skip a hidden control when no chip is left", () => {
+		const scope = scopeWith([]);
+		const hidden = document.createElement("button");
+		hidden.textContent = "Hidden";
+		hidden.checkVisibility = () => false;
+		scope.prepend(hidden);
+
+		const expectedResult = "Chart";
+
+		focusAfterRemove(scope, 0);
+		const result = focusedText();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should skip a disabled control with a tabindex when no chip is left", () => {
+		const scope = scopeWith([]);
+		const disabled = document.createElement("input");
+		disabled.disabled = true;
+		disabled.tabIndex = 0;
+		scope.prepend(disabled);
+
+		const expectedResult = "Chart";
+
+		focusAfterRemove(scope, 0);
+		const result = focusedText();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should skip a control in a disabled fieldset when no chip is left", () => {
+		const scope = scopeWith([]);
+		const fieldset = document.createElement("fieldset");
+		fieldset.disabled = true;
+		const inside = document.createElement("button");
+		inside.textContent = "Inside";
+		fieldset.append(inside);
+		scope.prepend(fieldset);
+
+		const expectedResult = "Chart";
+
+		focusAfterRemove(scope, 0);
+		const result = focusedText();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should skip a link with tabindex -1 when no chip is left", () => {
+		const scope = scopeWith([]);
+		const link = document.createElement("a");
+		link.href = "#skipped";
+		link.tabIndex = -1;
+		link.textContent = "Skipped";
+		scope.prepend(link);
+
+		const expectedResult = "Chart";
+
+		focusAfterRemove(scope, 0);
+		const result = focusedText();
 
 		expect(result).toBe(expectedResult);
 	});
