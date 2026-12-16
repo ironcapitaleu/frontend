@@ -26,13 +26,27 @@ const MONTHS = [
 const MONO_LINE = "font-monospace text-sm text-muted-foreground tabular-nums";
 
 /**
+ * The phone sizes of the company name, each with the most letters a word can
+ * hold and still fit on one line of a 390 px phone. Playfair capitals at 36 px
+ * fit 12 letters, at 30 px 15 letters, such as `PHARMACEUTICALS`.
+ */
+const PHONE_NAME_SIZES = [
+	{ maxLetters: 12, className: "text-4xl" },
+	{ maxLetters: 15, className: "text-3xl" },
+] as const;
+
+/** The phone size of a name whose longest word has more than 15 letters. */
+const SMALLEST_PHONE_NAME_SIZE = "text-2xl";
+
+/**
  * The masthead of the company page, the first region of every tab
  * (DESIGN.md §8 "Shared Layout"). A mono line names the tickers, the CIK, the
  * SIC code, the currency and the month in which the fiscal year ends. The
  * company name sits under it in `font-classic`. At the right, a mono line
  * names the date of the data and says that it comes from SEC filings.
  *
- * On a phone the first line shows the first ticker and the currency only.
+ * On a phone the first line shows the first ticker and the currency only, and
+ * the name gets smaller when its longest word is long, so no word breaks.
  */
 function CompanyMasthead({
 	company,
@@ -53,13 +67,31 @@ function CompanyMasthead({
 					<span className="hidden md:inline">{identityLine(company)}</span>
 					<span className="md:hidden">{phoneIdentityLine(company)}</span>
 				</p>
-				<h1 className="font-classic text-4xl font-medium leading-tight break-words md:text-48">
+				<h1
+					className={cn(
+						"font-classic font-medium leading-tight break-words md:text-48",
+						phoneNameSize(company.name),
+					)}
+				>
 					{company.name}
 				</h1>
 			</div>
 			<p className={MONO_LINE}>{asOfLine(company)}</p>
 		</header>
 	);
+}
+
+/**
+ * The size of the company name on a phone, from its longest word, so that the
+ * word fits on one line. A name of short words keeps the largest size. A word
+ * longer than 19 letters still breaks inside the word.
+ */
+function phoneNameSize(name: string): string {
+	const longestWord = Math.max(...name.split(/\s+/).map((word) => word.length));
+	const size = PHONE_NAME_SIZES.find(
+		({ maxLetters }) => longestWord <= maxLetters,
+	);
+	return size?.className ?? SMALLEST_PHONE_NAME_SIZE;
 }
 
 /**
@@ -100,4 +132,5 @@ export {
 	type CompanyMastheadProps,
 	identityLine,
 	phoneIdentityLine,
+	phoneNameSize,
 };

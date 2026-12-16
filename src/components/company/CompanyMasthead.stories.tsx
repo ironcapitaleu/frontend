@@ -75,20 +75,58 @@ export const NvidiaPhone: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
-/** A name in capitals with one word wider than a phone, the name of Regeneron. */
+/** A name in capitals with a word of 15 letters, the name of Regeneron. */
 const longName = { ...apple, name: "REGENERON PHARMACEUTICALS INC" };
 
+/** A name in capitals with a word of 18 letters. */
+const longerName = { ...apple, name: "CROWN TELECOMMUNICATIONS CORP" };
+
 /**
- * Play test: at 390 px a name in capitals with one long word breaks inside the
- * page and does not overflow it.
+ * Whether each word of the heading fits on one line of it, so no word breaks.
+ * It sets each word alone in the font of the heading and compares the widths.
  */
+function everyWordFits(heading: HTMLElement): boolean {
+	const font = getComputedStyle(heading).font;
+	const words = (heading.textContent ?? "").split(/\s+/);
+	return words.every((word) => {
+		const probe = document.createElement("span");
+		probe.style.font = font;
+		probe.style.whiteSpace = "nowrap";
+		probe.textContent = word;
+		document.body.append(probe);
+		const width = probe.getBoundingClientRect().width;
+		probe.remove();
+		return width <= heading.clientWidth;
+	});
+}
+
+/** Play test: at 390 px a name with a word of 15 letters keeps the word on one line. */
 export const LongNamePhone: Story = {
 	args: { company: longName },
 	globals: { ...phone, theme: "light" },
-	play: async () => {
+	play: async ({ canvasElement }) => {
+		const heading = within(canvasElement).getByRole("heading", { level: 1 });
+		await document.fonts.ready;
+
 		const expectedResult = true;
 
-		const result = document.documentElement.scrollWidth <= window.innerWidth;
+		const result = everyWordFits(heading);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: at 390 px a name with a word of 18 letters keeps the word on one line. */
+export const LongerNamePhone: Story = {
+	args: { company: longerName },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const heading = within(canvasElement).getByRole("heading", { level: 1 });
+		await document.fonts.ready;
+
+		const expectedResult = true;
+
+		const result = everyWordFits(heading);
 
 		await expect(result).toBe(expectedResult);
 	},
