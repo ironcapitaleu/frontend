@@ -75,8 +75,8 @@ export const NvidiaPhone: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
-/** A name in capitals with a word of 12 letters, the most `text-4xl` holds. */
-const twelveLetterName = { ...apple, name: "SKYWORKS TECHNOLOGIES INC" };
+/** A name in capitals with a wide word of 12 letters, the most `text-4xl` holds. */
+const twelveLetterName = { ...apple, name: "ACME INCORPORATED" };
 
 /** A name in capitals with a word of 15 letters, the name of Regeneron. */
 const longName = { ...apple, name: "REGENERON PHARMACEUTICALS INC" };
@@ -106,52 +106,41 @@ function everyWordFits(heading: HTMLElement): boolean {
 	});
 }
 
+/** Play test body: every word of the masthead name fits on one line. */
+async function playEveryWordFits({
+	canvasElement,
+}: {
+	canvasElement: HTMLElement;
+}): Promise<void> {
+	const heading = within(canvasElement).getByRole("heading", { level: 1 });
+	await document.fonts.ready;
+
+	const expectedResult = true;
+
+	const result = everyWordFits(heading);
+
+	await expect(result).toBe(expectedResult);
+}
+
 /** Play test: at phone width a name with a word of 12 letters keeps the word on one line. */
 export const TwelveLetterNamePhone: Story = {
 	args: { company: twelveLetterName },
 	globals: { ...phone, theme: "light" },
-	play: async ({ canvasElement }) => {
-		const heading = within(canvasElement).getByRole("heading", { level: 1 });
-		await document.fonts.ready;
-
-		const expectedResult = true;
-
-		const result = everyWordFits(heading);
-
-		await expect(result).toBe(expectedResult);
-	},
+	play: playEveryWordFits,
 };
 
 /** Play test: at phone width a name with a word of 15 letters keeps the word on one line. */
 export const LongNamePhone: Story = {
 	args: { company: longName },
 	globals: { ...phone, theme: "light" },
-	play: async ({ canvasElement }) => {
-		const heading = within(canvasElement).getByRole("heading", { level: 1 });
-		await document.fonts.ready;
-
-		const expectedResult = true;
-
-		const result = everyWordFits(heading);
-
-		await expect(result).toBe(expectedResult);
-	},
+	play: playEveryWordFits,
 };
 
 /** Play test: at phone width a name with a word of 18 letters keeps the word on one line. */
 export const LongerNamePhone: Story = {
 	args: { company: longerName },
 	globals: { ...phone, theme: "light" },
-	play: async ({ canvasElement }) => {
-		const heading = within(canvasElement).getByRole("heading", { level: 1 });
-		await document.fonts.ready;
-
-		const expectedResult = true;
-
-		const result = everyWordFits(heading);
-
-		await expect(result).toBe(expectedResult);
-	},
+	play: playEveryWordFits,
 };
 
 /**
