@@ -189,6 +189,32 @@ function ComparisonRegions({
 		setAdding(false);
 		setAdded(ticker);
 	};
+	// The field sits in the flow of the page, so closing it moves the content
+	// below it up. A pointer press moves the focus before its click lands, so
+	// the field waits for that click before it closes, and the click keeps its
+	// target. A blur from the keyboard closes the field at once.
+	const pointerIsDown = useRef(false);
+	useEffect(() => {
+		const press = () => {
+			pointerIsDown.current = true;
+		};
+		const release = () => {
+			pointerIsDown.current = false;
+		};
+		document.addEventListener("pointerdown", press, true);
+		document.addEventListener("pointerup", release, true);
+		return () => {
+			document.removeEventListener("pointerdown", press, true);
+			document.removeEventListener("pointerup", release, true);
+		};
+	}, []);
+	const closeOnBlur = () => {
+		if (!pointerIsDown.current) {
+			setAdding(false);
+			return;
+		}
+		document.addEventListener("click", () => setAdding(false), { once: true });
+	};
 	const closeSearch = () => {
 		setAdding(false);
 		addButton.current?.focus();
@@ -329,9 +355,9 @@ function ComparisonRegions({
 					chosen={chosen}
 					onPick={add}
 					onEscape={closeSearch}
-					onBlur={() => setAdding(false)}
+					onBlur={closeOnBlur}
 					autoFocus
-					className="w-full md:max-w-md"
+					className="md:max-w-md"
 				/>
 			)}
 			<Tabs

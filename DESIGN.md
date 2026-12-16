@@ -1851,10 +1851,12 @@ The page has these regions, from top to bottom:
    company" shows the count of held slots, such as "3 of 5", and opens a search over the
    names, tickers, and CIKs of `companies.json`. The search leaves out the companies
    already chosen. The field opens on its own row under the chips, full width
-   on a phone and at most `28rem` wide above 768 px. Its panel of matches sits
-   in the flow of the page, so it moves the metric strip and the charts down
-   and covers no text. The search of the empty state does the same. When no
-   slot is free, the button turns off. A chip is the
+   on a phone and at most `28rem` wide from 768 px up. Its panel of matches
+   sits in the flow of the page, so it moves the metric strip and the charts
+   down and covers no text. The search of the empty state does the same. A
+   click outside the field closes it only once the click has landed, so the
+   content that moves up does not take the click. When no slot is free, the
+   button turns off. A chip is the
    legend of every chart of the page. A chip is two buttons side by side: its
    body, a toggle with `aria-pressed`, and its ×. A hover on the body previews
    the focus, and a click sets it, as on a legend entry (§3 "Focus"). The ×

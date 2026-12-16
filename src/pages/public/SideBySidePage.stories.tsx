@@ -314,6 +314,36 @@ export const SearchCoversNothing: Story = {
 	},
 };
 
+/**
+ * Play test: the open search of the empty state sits in the flow of the page,
+ * so its panel ends above the link to the example companies.
+ */
+export const EmptySearchCoversNothing: Story = {
+	parameters: { path: "/side-by-side" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const expectedResult = true;
+
+		await userEvent.type(
+			await canvas.findByRole("combobox", {
+				name: "Add a company by name or ticker",
+			}),
+			"m",
+		);
+		const panelBottom =
+			canvas
+				.getByRole("listbox", { name: "Companies to add" })
+				.parentElement?.getBoundingClientRect().bottom ??
+			Number.POSITIVE_INFINITY;
+		const linkTop = canvas
+			.getByRole("link", { name: "Apple, Microsoft, and Alphabet" })
+			.getBoundingClientRect().top;
+		const result = panelBottom <= linkTop;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** The same check on a phone. */
 export const SearchCoversNothingPhone: Story = {
 	...SearchCoversNothing,
