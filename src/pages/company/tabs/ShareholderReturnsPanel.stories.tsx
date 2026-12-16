@@ -3,6 +3,7 @@ import { expect, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { pointerOnBar } from "../../../test/barPointer";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { ShareholderReturnsPanel } from "./ShareholderReturnsPanel";
 
@@ -70,21 +71,6 @@ async function shareCharts(canvasElement: HTMLElement) {
 	});
 }
 
-/** Moves the pointer onto the bar of `period` in `chart`. */
-function pointAt(chart: Element, period: number) {
-	const bar = chart.querySelector(`[data-period="${period}"]`);
-	if (!bar) throw new Error(`No bar for period ${period}`);
-	const { left, top, width, height } = bar.getBoundingClientRect();
-	bar.dispatchEvent(
-		new PointerEvent("pointermove", {
-			bubbles: true,
-			clientX: left + width / 2,
-			clientY: top + height / 2,
-			pointerType: "mouse",
-		}),
-	);
-}
-
 /** Play test: Apple at 1280 px, in the light theme. The card titles are those of DESIGN.md §8. */
 export const Apple: Story = {
 	globals: { ...desktop, theme: "light" },
@@ -113,7 +99,7 @@ export const AppleDark: Story = {
 	globals: { ...desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
 		const [levels, changes] = await shareCharts(canvasElement);
-		pointAt(changes, 10);
+		mouseOn(changes, "pointermove", 10);
 
 		const expectedResult = ["9", "10"];
 
@@ -133,16 +119,7 @@ export const AppleDark: Story = {
 function mouseOn(chart: Element, type: string, period: number) {
 	const bar = chart.querySelector(`[data-period="${period}"]`);
 	if (!bar) throw new Error(`No bar for period ${period}`);
-	const { left, top, width, height } = bar.getBoundingClientRect();
-	bar.dispatchEvent(
-		new PointerEvent(type, {
-			bubbles: true,
-			button: 0,
-			clientX: left + width / 2,
-			clientY: top + height / 2,
-			pointerType: "mouse",
-		}),
-	);
+	pointerOnBar(bar, type);
 }
 
 /**

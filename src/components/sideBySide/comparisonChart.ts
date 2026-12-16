@@ -349,15 +349,15 @@ export function comparisonTable(
  * and its distance from the click.
  */
 export interface HitCandidate {
-	/** The class of the hit line that holds the element, such as `hit-line-2`, or `null`. */
+	/** The class of the hit line that holds the element, `${HIT_LINE}-<slot>`, or `null`. */
 	readonly className: string | null;
 	/** The distance from the click to the line, in px. */
 	readonly distance: number;
 }
 
 /**
- * Returns the index of the nearest line among the candidates that name a
- * hit line, such as 2 for `hit-line-2`, or `null` when none does.
+ * Returns the slot of the nearest line among the candidates that name a hit
+ * line, or `null` when none does.
  */
 export function nearestHitLine(
 	candidates: readonly HitCandidate[],

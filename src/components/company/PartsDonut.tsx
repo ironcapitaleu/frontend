@@ -258,7 +258,7 @@ export function PartsDonut({
 	);
 }
 
-/** The keys of the parts that a click pins: every part, but a part that opens when the ring opens parts. */
+/** The keys of the parts that a click pins: every part except a part that opens, when the ring opens parts. */
 function pinnableKeys(
 	parts: readonly DonutPart[],
 	opensParts: boolean,

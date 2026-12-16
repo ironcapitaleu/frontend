@@ -695,11 +695,14 @@ function settledWidths(canvasElement: HTMLElement, expected: string[]) {
 	});
 }
 
+/** The widths of the lines of Apple and NVIDIA while the line of Apple is lifted. */
+const APPLE_LIFTED = ["3px", "2px"];
+
 /** Play test: the mouse on the line of Apple lifts it alone to 3 px. */
 export const HoverLineLifts: Story = {
 	...TwoCompanies,
 	play: async ({ canvasElement }) => {
-		const expectedResult = ["3px", "2px"];
+		const expectedResult = APPLE_LIFTED;
 
 		await hoverOnLine(canvasElement, 0);
 		const result = await settledWidths(canvasElement, expectedResult);
@@ -715,7 +718,7 @@ export const HoverLineSettles: Story = {
 		const expectedResult = ["2px", "2px"];
 
 		await hoverOnLine(canvasElement, 0);
-		await settledWidths(canvasElement, ["3px", "2px"]);
+		await settledWidths(canvasElement, APPLE_LIFTED);
 		await unhoverLine(canvasElement, 0);
 		const result = await settledWidths(canvasElement, expectedResult);
 
