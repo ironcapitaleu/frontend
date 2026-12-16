@@ -81,6 +81,9 @@ const longName = { ...apple, name: "REGENERON PHARMACEUTICALS INC" };
 /** A name in capitals with a word of 18 letters. */
 const longerName = { ...apple, name: "CROWN TELECOMMUNICATIONS CORP" };
 
+/** A name in capitals with a word of 21 letters, too long for the smallest size. */
+const longestName = { ...apple, name: "ACME ELECTROMECHANOTHERAPY CORP" };
+
 /**
  * Whether each word of the heading fits on one line of it, so no word breaks.
  * It sets each word alone in the font of the heading and compares the widths.
@@ -100,7 +103,7 @@ function everyWordFits(heading: HTMLElement): boolean {
 	});
 }
 
-/** Play test: at 390 px a name with a word of 15 letters keeps the word on one line. */
+/** Play test: at phone width a name with a word of 15 letters keeps the word on one line. */
 export const LongNamePhone: Story = {
 	args: { company: longName },
 	globals: { ...phone, theme: "light" },
@@ -116,7 +119,7 @@ export const LongNamePhone: Story = {
 	},
 };
 
-/** Play test: at 390 px a name with a word of 18 letters keeps the word on one line. */
+/** Play test: at phone width a name with a word of 18 letters keeps the word on one line. */
 export const LongerNamePhone: Story = {
 	args: { company: longerName },
 	globals: { ...phone, theme: "light" },
@@ -132,7 +135,25 @@ export const LongerNamePhone: Story = {
 	},
 };
 
-/** A long name in capitals at 390 px, in the dark theme. */
+/**
+ * Play test: at phone width a word too long for every size breaks inside the
+ * word, and the page does not scroll sideways.
+ */
+export const LongestNamePhone: Story = {
+	args: { company: longestName },
+	globals: { ...phone, theme: "light" },
+	play: async () => {
+		await document.fonts.ready;
+
+		const expectedResult = true;
+
+		const result = document.documentElement.scrollWidth <= window.innerWidth;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A long name in capitals at phone width, in the dark theme. */
 export const LongNamePhoneDark: Story = {
 	args: { company: longName },
 	globals: { ...phone, theme: "dark" },

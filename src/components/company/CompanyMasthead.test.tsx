@@ -81,7 +81,7 @@ describe("phoneNameSize", () => {
 		["REGENERON PHARMACEUTICALS INC", "text-3xl"],
 		["CROWN TELECOMMUNICATIONS CORP", "text-2xl"],
 	] as const)(
-		"should size %s as %s when its longest word decides the size",
+		"should size %s as %s when its longest word has that many letters",
 		(name, expectedResult) => {
 			const result = phoneNameSize(name);
 

@@ -27,8 +27,8 @@ const MONO_LINE = "font-monospace text-sm text-muted-foreground tabular-nums";
 
 /**
  * The phone sizes of the company name, each with the most letters a word can
- * hold and still fit on one line of a 390 px phone. Playfair capitals at 36 px
- * fit 12 letters, at 30 px 15 letters, such as `PHARMACEUTICALS`.
+ * hold and still fit on one line of a 320 px phone, such as 15 letters for
+ * `PHARMACEUTICALS` at `text-3xl`.
  */
 const PHONE_NAME_SIZES = [
 	{ maxLetters: 12, className: "text-4xl" },
@@ -83,8 +83,7 @@ function CompanyMasthead({
 
 /**
  * The size of the company name on a phone, from its longest word, so that the
- * word fits on one line. A name of short words keeps the largest size. A word
- * longer than 19 letters still breaks inside the word.
+ * word fits on one line. A name of short words keeps the largest size.
  */
 function phoneNameSize(name: string): string {
 	const longestWord = Math.max(...name.split(/\s+/).map((word) => word.length));
