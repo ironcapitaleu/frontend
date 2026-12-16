@@ -75,13 +75,13 @@ describe("asOfLine", () => {
 
 describe("phoneNameSize", () => {
 	it.each([
-		["APPLE INC.", "text-4xl"],
-		["SKYWORKS TECHNOLOGIES INC", "text-4xl"],
-		["INTERNATIONAL BUSINESS MACHINES CORP", "text-3xl"],
-		["REGENERON PHARMACEUTICALS INC", "text-3xl"],
-		["CROWN TELECOMMUNICATIONS CORP", "text-2xl"],
+		["APPLE INC.", "text-4xl", 5],
+		["SKYWORKS TECHNOLOGIES INC", "text-4xl", 12],
+		["INTERNATIONAL BUSINESS MACHINES CORP", "text-3xl", 13],
+		["REGENERON PHARMACEUTICALS INC", "text-3xl", 15],
+		["CROWN TELECOMMUNICATIONS CORP", "text-2xl", 18],
 	] as const)(
-		"should size %s as %s when its longest word has that many letters",
+		"should size %s as %s when its longest word has %i letters",
 		(name, expectedResult) => {
 			const result = phoneNameSize(name);
 
