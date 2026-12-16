@@ -200,6 +200,7 @@ function ComparisonRegions({
 	// the field waits for that click before it closes, and the click keeps its
 	// target. A blur from the keyboard closes the field at once.
 	const pointerIsDown = useRef(false);
+	const pendingClose = useRef<(() => void) | null>(null);
 	useEffect(() => {
 		// Only a primary press ends in a click. A right or middle press
 		// makes none, so it needs no guard.
@@ -209,15 +210,28 @@ function ComparisonRegions({
 		const release = () => {
 			pointerIsDown.current = false;
 		};
-		// A tap moves the focus after its pointer is up, so the press ends with
-		// its click, or with a cancel when the tap turns into a scroll.
+		// A mouse or pen press ends with its click in the task of its
+		// pointerup. A press released with no click, such as one let go outside
+		// the window, ends one task later and closes a field that waits for its
+		// click.
+		const releaseAfterPointerUp = (event: PointerEvent) => {
+			// A tap moves the focus after its pointer is up, so the press ends
+			// with its click, or with a cancel when the tap turns into a scroll.
+			if (event.pointerType === "touch") return;
+			setTimeout(() => {
+				release();
+				pendingClose.current?.();
+			}, 0);
+		};
 		document.addEventListener("pointerdown", press, true);
+		document.addEventListener("pointerup", releaseAfterPointerUp, true);
 		document.addEventListener("click", release, true);
 		document.addEventListener("pointercancel", release, true);
 		// Ctrl plus a primary press on macOS opens the menu and makes no click.
 		document.addEventListener("contextmenu", release, true);
 		return () => {
 			document.removeEventListener("pointerdown", press, true);
+			document.removeEventListener("pointerup", releaseAfterPointerUp, true);
 			document.removeEventListener("click", release, true);
 			document.removeEventListener("pointercancel", release, true);
 			document.removeEventListener("contextmenu", release, true);
@@ -228,13 +242,17 @@ function ComparisonRegions({
 			setAdding(false);
 			return;
 		}
-		// A press that opens the context menu makes no click, so it closes too.
+		// One press arms one close. A second blur during the press keeps it.
+		if (pendingClose.current) return;
 		const close = () => {
+			pendingClose.current = null;
 			document.removeEventListener("click", close);
 			document.removeEventListener("contextmenu", close);
 			setAdding(false);
 		};
+		pendingClose.current = close;
 		document.addEventListener("click", close);
+		// A press that opens the context menu makes no click, so it closes too.
 		document.addEventListener("contextmenu", close);
 	};
 	const closeSearch = () => {
