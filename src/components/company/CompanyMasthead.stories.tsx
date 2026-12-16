@@ -51,7 +51,7 @@ export const FourTickers: Story = {
 	globals: desktop,
 };
 
-/** Play test: at 390 px the first line shows the first ticker and the currency only. */
+/** Play test: at phone width the first line shows the first ticker and the currency only. */
 export const Phone: Story = {
 	args: { company: alphabet },
 	globals: { ...phone, theme: "light" },
@@ -69,23 +69,90 @@ export const Phone: Story = {
 	},
 };
 
-/** NVIDIA at 390 px, in the dark theme. */
+/** NVIDIA at phone width, in the dark theme. */
 export const NvidiaPhone: Story = {
 	args: { company: nvidia },
 	globals: { ...phone, theme: "dark" },
 };
 
-/** A name in capitals with one word wider than a phone, the name of Regeneron. */
+/** A name in capitals with a wide word of 12 letters, the most `text-4xl` holds. */
+const twelveLetterName = { ...apple, name: "ACME INCORPORATED" };
+
+/** A name in capitals with a word of 15 letters, the name of Regeneron. */
 const longName = { ...apple, name: "REGENERON PHARMACEUTICALS INC" };
 
+/** A name in capitals with a word of 18 letters. */
+const longerName = { ...apple, name: "CROWN TELECOMMUNICATIONS CORP" };
+
+/** A name in capitals with a word of 21 letters, too long for the smallest size. */
+const longestName = { ...apple, name: "ACME ELECTROMECHANOTHERAPY CORP" };
+
 /**
- * Play test: at 390 px a name in capitals with one long word breaks inside the
- * page and does not overflow it.
+ * Whether each word of the heading fits on one line of it, so no word breaks.
+ * It sets each word alone in the font of the heading and compares the widths.
  */
+function everyWordFits(heading: HTMLElement): boolean {
+	const font = getComputedStyle(heading).font;
+	const words = (heading.textContent ?? "").split(/\s+/);
+	return words.every((word) => {
+		const probe = document.createElement("span");
+		probe.style.font = font;
+		probe.style.whiteSpace = "nowrap";
+		probe.textContent = word;
+		document.body.append(probe);
+		const width = probe.getBoundingClientRect().width;
+		probe.remove();
+		return width <= heading.clientWidth;
+	});
+}
+
+/** Play test body: every word of the masthead name fits on one line. */
+async function playEveryWordFits({
+	canvasElement,
+}: {
+	canvasElement: HTMLElement;
+}): Promise<void> {
+	const heading = within(canvasElement).getByRole("heading", { level: 1 });
+	await document.fonts.ready;
+
+	const expectedResult = true;
+
+	const result = everyWordFits(heading);
+
+	await expect(result).toBe(expectedResult);
+}
+
+/** Play test: at phone width a name with a word of 12 letters keeps the word on one line. */
+export const TwelveLetterNamePhone: Story = {
+	args: { company: twelveLetterName },
+	globals: { ...phone, theme: "light" },
+	play: playEveryWordFits,
+};
+
+/** Play test: at phone width a name with a word of 15 letters keeps the word on one line. */
 export const LongNamePhone: Story = {
 	args: { company: longName },
 	globals: { ...phone, theme: "light" },
+	play: playEveryWordFits,
+};
+
+/** Play test: at phone width a name with a word of 18 letters keeps the word on one line. */
+export const LongerNamePhone: Story = {
+	args: { company: longerName },
+	globals: { ...phone, theme: "light" },
+	play: playEveryWordFits,
+};
+
+/**
+ * Play test: at phone width a word too long for every size breaks inside the
+ * word, and the page does not scroll sideways.
+ */
+export const LongestNamePhone: Story = {
+	args: { company: longestName },
+	globals: { ...phone, theme: "light" },
 	play: async () => {
+		await document.fonts.ready;
+
 		const expectedResult = true;
 
 		const result = document.documentElement.scrollWidth <= window.innerWidth;
@@ -94,7 +161,7 @@ export const LongNamePhone: Story = {
 	},
 };
 
-/** A long name in capitals at 390 px, in the dark theme. */
+/** A long name in capitals at phone width, in the dark theme. */
 export const LongNamePhoneDark: Story = {
 	args: { company: longName },
 	globals: { ...phone, theme: "dark" },

@@ -1146,7 +1146,10 @@ Every tab shares these regions, from top to bottom:
 1. **Masthead.** A mono line with the tickers, the CIK, the SIC code, the
    currency, and the month in which the fiscal year ends. Under it, the
    company name in `font-classic`. At the right, a mono line names the date
-   of the data, `as_of`, and says that it comes from SEC filings.
+   of the data, `as_of`, and says that it comes from SEC filings. On a phone
+   the name takes its size from its longest word, so a word such as
+   `PHARMACEUTICALS` stays on one line
+   ([ADR 0035](./docs/adr/0035-masthead-name-size-on-phones.md)).
 2. **Tab strip.** The six tabs in one row below the masthead, above a
    hairline.
 3. **Controls.** The switches of the tab, such as the Annual / Quarterly
