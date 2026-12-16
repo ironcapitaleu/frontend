@@ -499,34 +499,35 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep the search open when a press outside made no click and the next click lands in the field", async () => {
+	it("should close the search when a press outside it is released with no click", async () => {
 		const user = userEvent.setup();
 		renderPage("?companies=AAPL");
 		await user.click(
 			await screen.findByRole("button", { name: /Add a company/ }),
 		);
-		const field = screen.getByRole("combobox");
 		const target = screen.getByRole("tab", { name: "Net income" });
-		fireEvent.pointerDown(target, { button: 0 });
+		fireEvent.pointerDown(target, { button: 0, pointerType: "mouse" });
 		act(() => target.focus());
-		act(() => field.focus());
-		fireEvent.click(field);
+		fireEvent.pointerUp(target, { pointerType: "mouse" });
+		await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
-		const expectedResult = 1;
+		const expectedResult = 0;
 
 		const result = screen.queryAllByRole("combobox").length;
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should close the search when the keyboard moves the focus after a press released outside the window", async () => {
+	it("should close the search when the keyboard moves the focus after a press on it is released with no click", async () => {
 		const user = userEvent.setup();
 		renderPage("?companies=AAPL");
 		await user.click(
 			await screen.findByRole("button", { name: /Add a company/ }),
 		);
-		fireEvent.pointerDown(screen.getByRole("combobox"), { button: 0 });
-		fireEvent.blur(window);
+		const field = screen.getByRole("combobox");
+		fireEvent.pointerDown(field, { button: 0, pointerType: "mouse" });
+		fireEvent.pointerUp(field, { pointerType: "mouse" });
+		await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 		await user.tab();
 
 		const expectedResult = 0;
@@ -543,9 +544,10 @@ describe("SideBySidePage", () => {
 			await screen.findByRole("button", { name: /Add a company/ }),
 		);
 		const target = screen.getByRole("tab", { name: "Net income" });
-		fireEvent.pointerDown(target);
-		fireEvent.pointerUp(target);
+		fireEvent.pointerDown(target, { pointerType: "touch" });
+		fireEvent.pointerUp(target, { pointerType: "touch" });
 		act(() => target.focus());
+		await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
 		const expectedResult = 1;
 

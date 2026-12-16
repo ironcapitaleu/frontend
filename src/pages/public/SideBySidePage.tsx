@@ -200,7 +200,7 @@ function ComparisonRegions({
 	// the field waits for that click before it closes, and the click keeps its
 	// target. A blur from the keyboard closes the field at once.
 	const pointerIsDown = useRef(false);
-	const searchField = useRef<HTMLDivElement>(null);
+	const pendingClose = useRef<(() => void) | null>(null);
 	useEffect(() => {
 		// Only a primary press ends in a click. A right or middle press
 		// makes none, so it needs no guard.
@@ -210,21 +210,30 @@ function ComparisonRegions({
 		const release = () => {
 			pointerIsDown.current = false;
 		};
+		// A mouse press ends with its click in the task of its pointerup. A
+		// press released with no click, such as one let go outside the window,
+		// ends one task later and closes a field that waits for its click.
+		const releaseAfterPointerUp = (event: PointerEvent) => {
+			if (event.pointerType === "touch") return;
+			setTimeout(() => {
+				release();
+				pendingClose.current?.();
+			}, 0);
+		};
 		// A tap moves the focus after its pointer is up, so the press ends with
 		// its click, or with a cancel when the tap turns into a scroll.
 		document.addEventListener("pointerdown", press, true);
+		document.addEventListener("pointerup", releaseAfterPointerUp, true);
 		document.addEventListener("click", release, true);
 		document.addEventListener("pointercancel", release, true);
 		// Ctrl plus a primary press on macOS opens the menu and makes no click.
 		document.addEventListener("contextmenu", release, true);
-		// A press released outside the window makes no click.
-		window.addEventListener("blur", release);
 		return () => {
 			document.removeEventListener("pointerdown", press, true);
+			document.removeEventListener("pointerup", releaseAfterPointerUp, true);
 			document.removeEventListener("click", release, true);
 			document.removeEventListener("pointercancel", release, true);
 			document.removeEventListener("contextmenu", release, true);
-			window.removeEventListener("blur", release);
 		};
 	}, []);
 	const closeOnBlur = () => {
@@ -233,14 +242,13 @@ function ComparisonRegions({
 			return;
 		}
 		// A press that opens the context menu makes no click, so it closes too.
-		// A press with no click leaves this listener armed. If the focus is back
-		// in the field when the next click lands, the field stays open.
 		const close = () => {
+			pendingClose.current = null;
 			document.removeEventListener("click", close);
 			document.removeEventListener("contextmenu", close);
-			if (searchField.current?.contains(document.activeElement)) return;
 			setAdding(false);
 		};
+		pendingClose.current = close;
 		document.addEventListener("click", close);
 		document.addEventListener("contextmenu", close);
 	};
@@ -389,17 +397,15 @@ function ComparisonRegions({
 				</div>
 			</div>
 			{adding && freeSlot !== -1 && (
-				<div ref={searchField} className="contents">
-					<CompanySearch
-						listings={listings}
-						chosen={chosen}
-						onPick={add}
-						onEscape={closeSearch}
-						onBlur={closeOnBlur}
-						autoFocus
-						className="md:max-w-md"
-					/>
-				</div>
+				<CompanySearch
+					listings={listings}
+					chosen={chosen}
+					onPick={add}
+					onEscape={closeSearch}
+					onBlur={closeOnBlur}
+					autoFocus
+					className="md:max-w-md"
+				/>
 			)}
 			<Tabs
 				value={view.metric}
