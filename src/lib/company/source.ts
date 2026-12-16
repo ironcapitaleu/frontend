@@ -29,7 +29,7 @@ export interface CompanySource {
 export interface CompanyListing {
 	/** The CIK of ten digits, such as `0000320193`. */
 	readonly cik: string;
-	/** The name in the form of `readableName`, such as `MICROSOFT CORP` for the filed `Microsoft Corp /WA/`. */
+	/** The name in the form of `readableName`, such as `APPLOVIN CORP` for the filed `AppLovin Corp`. */
 	readonly name: string;
 	/** Every ticker of the company in upper case. The first is the main ticker. The list is empty for a company without a ticker. */
 	readonly tickers: readonly string[];

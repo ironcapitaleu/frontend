@@ -477,7 +477,7 @@ export const MissingPart: Story = {
 	},
 };
 
-/** The sides at 390 px, in the dark theme. */
+/** The sides at 320 px, in the dark theme. */
 export const SidesOnPhoneDark: Story = {
 	globals: {
 		theme: "dark",

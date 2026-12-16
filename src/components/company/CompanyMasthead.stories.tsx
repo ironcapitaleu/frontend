@@ -89,14 +89,17 @@ const longestName = { ...apple, name: "ACME ELECTROMECHANOTHERAPY CORP" };
 
 /**
  * Whether each word of the heading fits on one line of it, so no word breaks.
- * It sets each word alone in the font of the heading and compares the widths.
+ * It sets each word alone in the font, letter spacing and case of the heading
+ * and compares the widths.
  */
 function everyWordFits(heading: HTMLElement): boolean {
-	const font = getComputedStyle(heading).font;
+	const style = getComputedStyle(heading);
 	const words = (heading.textContent ?? "").split(/\s+/);
 	return words.every((word) => {
 		const probe = document.createElement("span");
-		probe.style.font = font;
+		probe.style.font = style.font;
+		probe.style.letterSpacing = style.letterSpacing;
+		probe.style.textTransform = style.textTransform;
 		probe.style.whiteSpace = "nowrap";
 		probe.textContent = word;
 		document.body.append(probe);

@@ -17,7 +17,7 @@ export interface CompanyFile {
 export interface CompanyProfile {
 	/** The CIK with ten digits, such as `0000320193`. */
 	readonly cik: string;
-	/** The name in the form of `readableName`, such as `MICROSOFT CORP` for the filed `Microsoft Corp /WA/`. */
+	/** The name in the form of `readableName`, such as `APPLOVIN CORP` for the filed `AppLovin Corp`. */
 	readonly name: string;
 	/** The tickers of the company, the main ticker first. */
 	readonly tickers: readonly string[];

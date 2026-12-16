@@ -786,7 +786,7 @@ export const HoverOneBarLight: Story = {
 	globals: { theme: "light" },
 };
 
-/** Card 1.1 on a phone, 390 px wide. */
+/** Card 1.1 on a phone, 320 px wide. */
 export const Phone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 };
