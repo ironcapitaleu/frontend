@@ -138,6 +138,45 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should turn the log button off when the chart holds a loss", async () => {
+		renderPage("?companies=AMZN&metric=net-income");
+		// The source line shows once the company files have loaded.
+		await screen.findByText(/^Source:/);
+
+		const expectedResult = true;
+
+		const result = screen
+			.getByRole("button", { name: "Log" })
+			.matches(":disabled, [data-disabled]");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say why the chart shows the linear scale when the URL asks for log and the chart holds a loss", async () => {
+		renderPage("?companies=AMZN&metric=net-income&scale=log");
+
+		const expectedResult =
+			"The log scale is off, because the chart holds a value of 0 or less.";
+
+		const result = (await screen.findByText(/^The log scale is off/))
+			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should press the log button when the URL asks for log and every value lies above 0", async () => {
+		renderPage("?companies=AAPL&scale=log");
+		await screen.findByText(/^Source:/);
+
+		const expectedResult = "true";
+
+		const result = screen
+			.getByRole("button", { name: "Log" })
+			.getAttribute("aria-pressed");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should count only the pending files in the caption when one file has loaded", async () => {
 		const loaded = alwaysLoadedCompanySource();
 		const oneLoaded: CompanySource = {

@@ -203,8 +203,42 @@ export const Phone: Story = {
 };
 
 /**
+ * Play test: Amazon's net income on the linear scale, with its 2016 value set
+ * to 0. The zero draws at 0, and the loss of 2022 draws below it, so the value
+ * axis runs below 0.
+ */
+export const ZeroAndLoss: Story = {
+	args: {
+		lines: linesOf(["AMZN"], "net-income").map((line) => ({
+			...line,
+			points: line.points.map((point, index) =>
+				index === 0 ? { ...point, value: 0 } : point,
+			),
+		})),
+		label: "Net income, 2016 to 2025",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		// The axis draws its ticks once the chart has measured its box.
+		const result = () =>
+			[
+				...canvasElement.querySelectorAll(".recharts-yAxis-tick-labels text"),
+			].some((tick) => tick.textContent?.startsWith("−"));
+
+		await waitFor(() => expect(result()).toBe(expectedResult));
+	},
+};
+
+/** The zero and the loss in the light theme. */
+export const ZeroAndLossLight: Story = {
+	...ZeroAndLoss,
+	globals: { theme: "light" },
+};
+
+/**
  * NVIDIA reports no capital expenditures for three quarters of 2022, so its
- * free cash flow breaks there.
+ * free cash flow breaks there, and a line under the plot names the quarters.
  */
 export const Gap: Story = {
 	args: {

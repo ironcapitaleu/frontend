@@ -14,6 +14,7 @@ import {
 	type ComparisonLine,
 	comparisonTable,
 	formatAmount,
+	leftOutOnLog,
 } from "@/components/sideBySide/comparisonChart";
 import { LatestYearTable } from "@/components/sideBySide/LatestYearTable";
 import { BrandLoader } from "@/components/ui/brand-loader";
@@ -56,6 +57,10 @@ const METRIC_LABELS: Readonly<Record<SideBySideMetric, string>> = {
 
 /** The grid lines of the chart while the company files load. */
 const GRID_LINES = ["1", "2", "3", "4", "5", "6", "7"] as const;
+
+/** Why the Log button is off. */
+const LOG_OFF_REASON =
+	"The log scale is off, because the chart holds a value of 0 or less.";
 
 /** The link of the empty state. */
 const EXAMPLE_QUERY = "?companies=AAPL,MSFT,GOOGL";
@@ -317,6 +322,12 @@ function ComparisonRegions({
 		);
 	}
 
+	// The log scale cannot draw a value of 0 or less, so such a value turns it off.
+	const logFits =
+		leftOutOnLog(comparisonLines(series, view.period, view.metric)).length ===
+		0;
+	const scale = logFits ? view.scale : "linear";
+
 	return (
 		<div className="flex flex-col gap-5">
 			<div className="flex flex-wrap items-center justify-between gap-4">
@@ -328,8 +339,9 @@ function ComparisonRegions({
 					/>
 					{view.metric !== "operating-margin" && (
 						<ScaleSwitch
-							value={view.scale}
-							onChange={(scale) => show({ ...view, scale })}
+							value={scale}
+							logFits={logFits}
+							onChange={(next) => show({ ...view, scale: next })}
 						/>
 					)}
 				</div>
@@ -349,7 +361,12 @@ function ComparisonRegions({
 					))}
 				</TabsList>
 			</Tabs>
-			<MainChart view={view} series={series} />
+			<MainChart
+				view={view}
+				series={series}
+				scale={scale}
+				logTurnedOff={view.scale === "log" && !logFits}
+			/>
 			<SmallCharts view={view} series={series} />
 			<LatestYear series={series} />
 		</div>
@@ -424,12 +441,17 @@ function chipStatus(
 	return { kind: "failed", onRetry: () => series.retry(entry.ticker) };
 }
 
-/** The Linear / Log switch. One scale is always pressed. */
+/**
+ * The Linear / Log switch. One scale is always pressed. Log is off while the
+ * chart holds a value of 0 or less.
+ */
 function ScaleSwitch({
 	value,
+	logFits,
 	onChange,
 }: {
 	value: SideBySideScale;
+	logFits: boolean;
 	onChange: (value: SideBySideScale) => void;
 }) {
 	return (
@@ -443,18 +465,32 @@ function ScaleSwitch({
 			}}
 		>
 			<ToggleGroupItem value="linear">Linear</ToggleGroupItem>
-			<ToggleGroupItem value="log">Log</ToggleGroupItem>
+			<ToggleGroupItem
+				value="log"
+				disabled={!logFits}
+				title={logFits ? undefined : LOG_OFF_REASON}
+			>
+				Log
+			</ToggleGroupItem>
 		</ToggleGroup>
 	);
 }
 
-/** The main chart: one line per company that draws, with its caption and source line. */
+/**
+ * The main chart: one line per company that draws, with its caption and
+ * source line. When the URL asks for the log scale and the chart cannot draw
+ * it, a line under the chart says why it shows the linear scale.
+ */
 function MainChart({
 	view,
 	series,
+	scale,
+	logTurnedOff,
 }: {
 	view: SideBySideView;
 	series: ComparisonSeries;
+	scale: SideBySideScale;
+	logTurnedOff: boolean;
 }) {
 	const margin = view.metric === "operating-margin";
 	const loaded = loadedSlots(series);
@@ -487,7 +523,7 @@ function MainChart({
 							label={[title, range].filter(Boolean).join(", ")}
 							lines={lines}
 							period={view.period}
-							scale={margin ? "linear" : view.scale}
+							scale={margin ? "linear" : scale}
 							formatTick={margin ? formatPercentTick : undefined}
 						/>
 					) : (
@@ -495,6 +531,9 @@ function MainChart({
 					)
 				}
 			/>
+			{series.settled && logTurnedOff && !margin && (
+				<p className="text-xs text-muted-foreground">{LOG_OFF_REASON}</p>
+			)}
 			{series.settled && asOf && (
 				<p className="text-xs text-muted-foreground">
 					Source: the 10-K and 10-Q filings of each company, through the gold
