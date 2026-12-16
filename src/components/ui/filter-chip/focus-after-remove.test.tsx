@@ -25,6 +25,14 @@ function scopeWith(chips: readonly string[]): HTMLElement {
 	return scope;
 }
 
+/** The text of the focused control, or `null` when focus sits on the page body. */
+function focusedText(): string | null {
+	const active = document.activeElement;
+	return active === null || active === document.body
+		? null
+		: active.textContent;
+}
+
 describe("focusAfterRemove", () => {
 	afterEach(() => {
 		document.body.replaceChildren();
@@ -36,7 +44,7 @@ describe("focusAfterRemove", () => {
 		const expectedResult = "Equity";
 
 		focusAfterRemove(scope, 1);
-		const result = document.activeElement?.textContent;
+		const result = focusedText();
 
 		expect(result).toBe(expectedResult);
 	});
@@ -47,7 +55,7 @@ describe("focusAfterRemove", () => {
 		const expectedResult = "Liabilities";
 
 		focusAfterRemove(scope, 1);
-		const result = document.activeElement?.textContent;
+		const result = focusedText();
 
 		expect(result).toBe(expectedResult);
 	});
@@ -58,7 +66,7 @@ describe("focusAfterRemove", () => {
 		const expectedResult = "Chart";
 
 		focusAfterRemove(scope, 0);
-		const result = document.activeElement?.textContent;
+		const result = focusedText();
 
 		expect(result).toBe(expectedResult);
 	});
@@ -73,7 +81,39 @@ describe("focusAfterRemove", () => {
 		const expectedResult = "Chart";
 
 		focusAfterRemove(scope, 0);
-		const result = document.activeElement?.textContent;
+		const result = focusedText();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should skip a disabled control with a tabindex when no chip is left", () => {
+		const scope = scopeWith([]);
+		const disabled = document.createElement("input");
+		disabled.disabled = true;
+		disabled.tabIndex = 0;
+		scope.prepend(disabled);
+
+		const expectedResult = "Chart";
+
+		focusAfterRemove(scope, 0);
+		const result = focusedText();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should skip a control in a disabled fieldset when no chip is left", () => {
+		const scope = scopeWith([]);
+		const fieldset = document.createElement("fieldset");
+		fieldset.disabled = true;
+		const inside = document.createElement("button");
+		inside.textContent = "Inside";
+		fieldset.append(inside);
+		scope.prepend(fieldset);
+
+		const expectedResult = "Chart";
+
+		focusAfterRemove(scope, 0);
+		const result = focusedText();
 
 		expect(result).toBe(expectedResult);
 	});

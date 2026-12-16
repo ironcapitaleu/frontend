@@ -3,11 +3,19 @@ import * as React from "react";
 /** The `data-slot` of the remove button of a `FilterChip`. */
 export const CHIP_REMOVE_SLOT = "filter-chip-remove";
 
-/** The selector of the remove button of a `FilterChip`. */
 const CHIP_REMOVE_SELECTOR = `[data-slot="${CHIP_REMOVE_SLOT}"]`;
 
-const FOCUSABLE =
-	'button:not([disabled]):not([tabindex="-1"]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled])';
+/** Controls that take focus from the keyboard. `:disabled` also matches a control inside a disabled `fieldset`. */
+const FOCUSABLE = [
+	"button",
+	"[href]",
+	"input",
+	"select",
+	"textarea",
+	"[tabindex]",
+]
+	.map((element) => `${element}:not(:disabled):not([tabindex="-1"])`)
+	.join(", ");
 
 /**
  * Moves focus after the chip at `index` inside `scope` is gone: to the remove
