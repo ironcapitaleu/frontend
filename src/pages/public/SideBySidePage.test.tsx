@@ -92,7 +92,7 @@ describe("SideBySidePage", () => {
 	it("should keep the free slot in the URL when a company is removed", async () => {
 		renderPage("?companies=AAPL,MSFT,NVDA");
 		await userEvent.click(
-			await screen.findByRole("button", { name: "Remove Microsoft Corp" }),
+			await screen.findByRole("button", { name: "Remove MICROSOFT CORP" }),
 		);
 
 		const expectedResult = "?companies=AAPL,,NVDA";
@@ -171,7 +171,7 @@ describe("SideBySidePage", () => {
 	it("should write the focus to the URL when a chip is clicked", async () => {
 		renderPage("?companies=AAPL,MSFT,NVDA");
 		await userEvent.click(
-			await screen.findByRole("button", { name: "Microsoft Corp" }),
+			await screen.findByRole("button", { name: "MICROSOFT CORP" }),
 		);
 
 		const expectedResult = "?companies=AAPL,MSFT,NVDA&focus=MSFT";
@@ -184,7 +184,7 @@ describe("SideBySidePage", () => {
 	it("should take a removed company out of the focus when a focused company is removed", async () => {
 		renderPage("?companies=AAPL,MSFT,NVDA&focus=MSFT,NVDA");
 		await userEvent.click(
-			await screen.findByRole("button", { name: "Remove Microsoft Corp" }),
+			await screen.findByRole("button", { name: "Remove MICROSOFT CORP" }),
 		);
 
 		const expectedResult = "?companies=AAPL,,NVDA&focus=NVDA";
@@ -199,7 +199,7 @@ describe("SideBySidePage", () => {
 			companySource: failingForMetaSource(),
 		});
 		await userEvent.click(
-			await screen.findByRole("button", { name: "Apple Inc." }),
+			await screen.findByRole("button", { name: "APPLE INC." }),
 		);
 
 		const expectedResult = "?companies=AAPL,META,NVDA&focus=AAPL,META";
@@ -223,7 +223,7 @@ describe("SideBySidePage", () => {
 			companySource: microsoftInEuro,
 		});
 		await userEvent.click(
-			await screen.findByRole("button", { name: "Apple Inc." }),
+			await screen.findByRole("button", { name: "APPLE INC." }),
 		);
 
 		const expectedResult = "?companies=AAPL,MSFT,NVDA&focus=AAPL,MSFT";
@@ -253,7 +253,7 @@ describe("SideBySidePage", () => {
 			companySource: failingForMetaSource(),
 		});
 		await userEvent.click(
-			await screen.findByRole("button", { name: "Apple Inc." }),
+			await screen.findByRole("button", { name: "APPLE INC." }),
 		);
 
 		const expectedResult = "?companies=AAPL,META,NVDA";
@@ -365,7 +365,7 @@ describe("SideBySidePage", () => {
 		);
 		await user.keyboard("meta{Enter}");
 
-		const expectedResult = "Remove Meta Platforms, Inc.";
+		const expectedResult = "Remove META PLATFORMS, INC.";
 
 		const result = document.activeElement?.getAttribute("aria-label");
 
@@ -459,7 +459,7 @@ describe("SideBySidePage", () => {
 		});
 		await screen.findByRole("button", { name: "Retry" });
 
-		const expectedResult = ["Apple Inc."];
+		const expectedResult = ["APPLE INC."];
 
 		const result = screen
 			.getAllByRole("button", { pressed: false })
@@ -475,7 +475,7 @@ describe("SideBySidePage", () => {
 		});
 		await screen.findByRole("button", { name: "Retry" });
 
-		const expectedResult = ["Apple Inc.", "Nvidia Corp"];
+		const expectedResult = ["APPLE INC.", "NVIDIA CORP"];
 
 		const result = screen
 			.getAllByRole("button", { pressed: true })
@@ -604,7 +604,7 @@ describe("SideBySidePage", () => {
 		renderPage("?companies=AAPL,MSFT", { companySource: microsoftInEuro });
 		await screen.findByText(/^Source:/);
 
-		const expectedResult = ["Apple Inc."];
+		const expectedResult = ["APPLE INC."];
 
 		const result = within(
 			screen.getByRole("region", { name: "Latest Fiscal Year" }),
@@ -624,7 +624,7 @@ describe("SideBySidePage", () => {
 		const result = within(
 			screen.getByRole("region", { name: "Latest Fiscal Year" }),
 		)
-			.getByRole("link", { name: "Apple Inc." })
+			.getByRole("link", { name: "APPLE INC." })
 			.closest("tr")
 			?.classList.contains(FADED_CLASS);
 

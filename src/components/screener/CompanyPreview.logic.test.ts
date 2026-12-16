@@ -230,7 +230,7 @@ describe("whyItMatched", () => {
 		const filters = withFilters({ search: "inc" });
 
 		const expectedResult: MatchReason[] = [
-			{ label: "Name", value: "Apple Inc.", bound: "contains “inc”" },
+			{ label: "Name", value: "APPLE INC.", bound: "contains “inc”" },
 		];
 
 		const result = whyItMatched(apple, filters);

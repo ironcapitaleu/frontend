@@ -58,7 +58,7 @@ describe("fileCompanySource", () => {
 	it("should resolve the company file of the CIK that companies.json lists when loaded with a main ticker", async () => {
 		const source = fileCompanySource({ fetchFile: servingFixtures() });
 
-		const expectedResult = "Apple Inc.";
+		const expectedResult = "APPLE INC.";
 
 		const result = (await source.load(Ticker.parse("AAPL"))).company.name;
 
@@ -78,7 +78,7 @@ describe("fileCompanySource", () => {
 	it("should resolve the company file of the CIK when loaded with the CIK", async () => {
 		const source = fileCompanySource({ fetchFile: servingFixtures() });
 
-		const expectedResult = "Apple Inc.";
+		const expectedResult = "APPLE INC.";
 
 		const result = (await source.load(Ticker.parse("0000320193"))).company.name;
 
@@ -413,7 +413,7 @@ describe("parseCompanyListings", () => {
 	it("should list the CIK, the name and the tickers of Alphabet when given the fixture list", () => {
 		const expectedResult = {
 			cik: "0001652044",
-			name: "Alphabet Inc.",
+			name: "ALPHABET INC.",
 			tickers: ["GOOGL", "GOOG", "GOOGN", "GOOGM"],
 		};
 
@@ -422,12 +422,12 @@ describe("parseCompanyListings", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should write the name in title case when the list holds it in capitals", () => {
+	it("should write the name in capitals without its state tag when the list holds it in mixed case", () => {
 		const file = listWith((list) => {
-			(list.columns as { name: string[] }).name[0] = "MICROSOFT CORP /WA/";
+			(list.columns as { name: string[] }).name[0] = "Microsoft Corp /WA/";
 		});
 
-		const expectedResult = "Microsoft Corp";
+		const expectedResult = "MICROSOFT CORP";
 
 		const result = parseCompanyListings(file)[0].name;
 

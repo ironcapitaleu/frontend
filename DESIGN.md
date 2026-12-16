@@ -694,10 +694,10 @@ generates each new piece with its full file set.
   `card` surface. Focus draws a solid 1 px `ring` around the frame, with no
   glow. The `SearchBar` ring (§5) is the one glow.
 - **Company names.** Every page shows the readable name of a company. The
-  readers of `companies.json`, of a company file, and of `screener.json` turn
-  a name filed in capitals to title case and drop its state tag, such as
-  ` /DE/`, so the search, the masthead, the chips, and the screener show one
-  name ([ADR 0031](./docs/adr/0031-company-names-in-title-case.md)).
+  readers of `companies.json`, of a company file, and of `screener.json` write
+  the filed name in capitals and drop its state tag, such as ` /DE/`, so the
+  search, the masthead, the chips, and the screener show one name, such as
+  `JPMORGAN CHASE & CO` ([ADR 0034](./docs/adr/0034-company-names-in-capitals.md)).
 - **Company search.** The home search and the search of Side by Side share
   one listbox. The matches sit in two groups under small `muted-foreground`
   labels: "Identifiers" (a ticker or the CIK) and then "Names". A hairline

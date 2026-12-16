@@ -6,11 +6,11 @@ import type { CompanyListing } from "@/lib/company/source";
 import { CompanySearch } from "./CompanySearch";
 
 const LISTINGS: readonly CompanyListing[] = [
-	{ cik: "0000320193", name: "Apple Inc.", tickers: ["AAPL"] },
+	{ cik: "0000320193", name: "APPLE INC.", tickers: ["AAPL"] },
 	{ cik: "0001018724", name: "AMAZON COM INC", tickers: ["AMZN"] },
 	{
 		cik: "0001326801",
-		name: "Meta Platforms, Inc.",
+		name: "META PLATFORMS, INC.",
 		tickers: ["META", "METAM"],
 	},
 	{ cik: "0000000001", name: "Acme Without Ticker", tickers: [] },
@@ -105,7 +105,7 @@ describe("CompanySearch", () => {
 	it("should leave out a chosen company when its name matches", async () => {
 		await typeInto("a", { chosen: ["AAPL"] });
 
-		const expectedResult = ["AMZNAMAZON COM INC", "METAMeta Platforms, Inc."];
+		const expectedResult = ["AMZNAMAZON COM INC", "METAMETA PLATFORMS, INC."];
 
 		const result = screen
 			.getAllByRole("option")

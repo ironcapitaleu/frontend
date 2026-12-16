@@ -368,7 +368,7 @@ describe("StockScreener", () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 
-		const expectedResult = ["Microsoft Corp"];
+		const expectedResult = ["MICROSOFT CORP"];
 
 		await screen.findByText(/of \d+ companies/);
 		await user.type(
@@ -439,9 +439,9 @@ describe("StockScreener", () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 
-		const expectedResult = "Microsoft Corp";
+		const expectedResult = "MICROSOFT CORP";
 
-		await selectRow(user, /^Microsoft Corp/);
+		await selectRow(user, /^MICROSOFT CORP/);
 		const result = (await screen.findByRole("dialog")).querySelector(
 			"h2",
 		)?.textContent;
@@ -463,7 +463,7 @@ describe("StockScreener", () => {
 
 		const expectedResult = ["MSFT"];
 
-		await selectRow(user, /^Microsoft Corp/);
+		await selectRow(user, /^MICROSOFT CORP/);
 		await screen.findByRole("link", { name: "Open company page" });
 		const result = asked;
 
@@ -478,7 +478,7 @@ describe("StockScreener", () => {
 
 		const expectedResult = "Company page coming soon";
 
-		await selectRow(user, /^Apple Inc\./);
+		await selectRow(user, /^APPLE INC\./);
 		const result = (await screen.findByText("Company page coming soon"))
 			.textContent;
 
@@ -499,7 +499,7 @@ describe("StockScreener", () => {
 
 		const expectedResult = true;
 
-		await selectRow(user, /^Apple Inc\./);
+		await selectRow(user, /^APPLE INC\./);
 		await user.click(
 			await screen.findByRole("link", { name: "Open company page" }),
 		);
@@ -598,12 +598,12 @@ describe("StockScreener", () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 
-		const expectedResult = "Alphabet Inc.";
+		const expectedResult = "ALPHABET INC.";
 
 		const cards = await screen.findByRole("list", { name: "Companies" });
 		const card = within(cards)
 			.getAllByRole("listitem")
-			.find((item) => item.textContent?.startsWith("Alphabet Inc."));
+			.find((item) => item.textContent?.startsWith("ALPHABET INC."));
 		await user.click(
 			card?.querySelector('[data-slot="screener-result-card"]') ?? cards,
 		);

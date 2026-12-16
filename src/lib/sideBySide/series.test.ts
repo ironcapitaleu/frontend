@@ -92,7 +92,7 @@ describe("toComparisonCompany", () => {
 	it("should copy the name, main ticker, currency, fiscal year end month, and as of day when given Apple", () => {
 		const expectedResult = {
 			ticker: "AAPL",
-			name: "Apple Inc.",
+			name: "APPLE INC.",
 			currency: "USD",
 			fiscalYearEndMonth: 9,
 			asOf: apple.company.asOf,

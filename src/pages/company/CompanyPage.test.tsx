@@ -61,7 +61,7 @@ describe("CompanyPage", () => {
 	it("should show the company name as the page heading when the company file loads", async () => {
 		render(<App />, { initialEntries: ["/companies/NVDA"] });
 
-		const expectedResult = "Nvidia Corp";
+		const expectedResult = "NVIDIA CORP";
 
 		const result = (await screen.findByRole("heading", { level: 1 }))
 			.textContent;

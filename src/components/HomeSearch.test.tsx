@@ -30,7 +30,7 @@ function renderSearch(companyListSource?: CompanyListSource) {
 /** A list source that holds Apple and one company without a ticker. */
 const withTickerlessCompany: CompanyListSource = {
 	list: async () => [
-		{ cik: "0000320193", name: "Apple Inc.", tickers: ["AAPL"] },
+		{ cik: "0000320193", name: "APPLE INC.", tickers: ["AAPL"] },
 		{ cik: "0000000002", name: "Apple Hospitality Trust", tickers: [] },
 	],
 };
@@ -77,7 +77,7 @@ describe("HomeSearch", () => {
 		await user.type(screen.getByRole("combobox"), "aapl{Enter}{Escape}");
 		answer();
 		await user.keyboard("{ArrowDown}");
-		await screen.findByText(/Opened|Apple Inc\./);
+		await screen.findByText(/Opened|APPLE INC\./);
 
 		const expectedResult = null;
 
@@ -94,7 +94,7 @@ describe("HomeSearch", () => {
 		await user.tab();
 		answer();
 		await user.click(field);
-		await screen.findByText(/Opened|Apple Inc\./);
+		await screen.findByText(/Opened|APPLE INC\./);
 
 		const expectedResult = null;
 
@@ -133,9 +133,9 @@ describe("HomeSearch", () => {
 		const user = renderSearch(failingOnceCompanyListSource());
 		await user.type(screen.getByRole("combobox"), "aapl");
 
-		const expectedResult = "Apple Inc.";
+		const expectedResult = "APPLE INC.";
 
-		const result = await screen.findByRole("option", { name: /Apple/ });
+		const result = await screen.findByRole("option", { name: /APPLE INC/ });
 
 		expect(result).toHaveTextContent(expectedResult);
 	});
@@ -144,7 +144,7 @@ describe("HomeSearch", () => {
 		const user = renderSearch();
 		const field = screen.getByRole("combobox");
 		await user.type(field, "aapl");
-		await screen.findByRole("option", { name: /Apple/ });
+		await screen.findByRole("option", { name: /APPLE INC/ });
 		await user.tab();
 		await user.click(field);
 
@@ -158,7 +158,7 @@ describe("HomeSearch", () => {
 	it("should open the first match when Enter is pressed without an active match", async () => {
 		const user = renderSearch();
 		await user.type(screen.getByRole("combobox"), "goog");
-		await screen.findByRole("option", { name: /Alphabet/ });
+		await screen.findByRole("option", { name: /ALPHABET/ });
 
 		const expectedResult = "Opened GOOGL";
 
@@ -171,7 +171,7 @@ describe("HomeSearch", () => {
 	it("should open the second match when ArrowDown is pressed twice before Enter", async () => {
 		const user = renderSearch();
 		await user.type(screen.getByRole("combobox"), "m");
-		await screen.findByRole("option", { name: /Microsoft/ });
+		await screen.findByRole("option", { name: /MICROSOFT/ });
 
 		const expectedResult = "Opened META";
 
@@ -184,7 +184,7 @@ describe("HomeSearch", () => {
 	it("should mark the last match active when ArrowUp is pressed first", async () => {
 		const user = renderSearch();
 		await user.type(screen.getByRole("combobox"), "m");
-		await screen.findByRole("option", { name: /Microsoft/ });
+		await screen.findByRole("option", { name: /MICROSOFT/ });
 
 		const expectedResult = "true";
 
@@ -199,9 +199,9 @@ describe("HomeSearch", () => {
 		const user = renderSearch();
 		const field = screen.getByRole("combobox");
 		await user.type(field, "aapl");
-		await screen.findByRole("option", { name: /Apple/ });
+		await screen.findByRole("option", { name: /APPLE INC/ });
 
-		const expectedResult = screen.getByRole("option", { name: /Apple/ }).id;
+		const expectedResult = screen.getByRole("option", { name: /APPLE INC/ }).id;
 
 		await user.keyboard("{ArrowDown}");
 		const result = field.getAttribute("aria-activedescendant");
@@ -213,7 +213,7 @@ describe("HomeSearch", () => {
 		const user = renderSearch();
 		const field = screen.getByRole("combobox");
 		await user.type(field, "aapl");
-		await screen.findByRole("option", { name: /Apple/ });
+		await screen.findByRole("option", { name: /APPLE INC/ });
 
 		const expectedResult = { expanded: "false", value: "aapl" };
 
@@ -232,7 +232,7 @@ describe("HomeSearch", () => {
 
 		const expectedResult = "Opened NVDA";
 
-		await user.click(await screen.findByRole("option", { name: /Nvidia/ }));
+		await user.click(await screen.findByRole("option", { name: /NVIDIA/ }));
 		const result = screen.getByText(/Opened/);
 
 		expect(result).toHaveTextContent(expectedResult);

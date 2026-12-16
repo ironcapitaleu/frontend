@@ -14,12 +14,12 @@ import type { CompanyListing } from "./source";
 
 const apple: CompanyListing = {
 	cik: "0000320193",
-	name: "Apple Inc.",
+	name: "APPLE INC.",
 	tickers: ["AAPL"],
 };
 const alphabet: CompanyListing = {
 	cik: "0001652044",
-	name: "Alphabet Inc.",
+	name: "ALPHABET INC.",
 	tickers: ["GOOGL", "GOOG"],
 };
 const applied: CompanyListing = {
@@ -506,7 +506,7 @@ describe("bestHit", () => {
 	it("should return null when the needle is empty", () => {
 		const expectedResult = null;
 
-		const result = bestHit("Apple Inc.", "");
+		const result = bestHit("APPLE INC.", "");
 
 		expect(result).toBe(expectedResult);
 	});
