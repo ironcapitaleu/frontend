@@ -10,6 +10,7 @@ import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
 } from "../../test/fixtures/company/always-loaded";
+import { clickOnLine, waitForLines } from "../../test/lineTargets";
 import SideBySidePage from "./SideBySidePage";
 
 const loadedSource = alwaysLoadedCompanySource();
@@ -222,6 +223,23 @@ export const LegendClick: Story = {
 		);
 		const result = canvas
 			.getByRole("button", { name: "Nvidia Corp" })
+			.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a click on the line of Apple in the main chart presses its chip. */
+export const LineClick: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT,NVDA" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const expectedResult = "true";
+
+		await waitForLines(canvasElement);
+		await clickOnLine(canvasElement, 0);
+		const result = canvas
+			.getByRole("button", { name: "Apple Inc." })
 			.getAttribute("aria-pressed");
 
 		await expect(result).toBe(expectedResult);

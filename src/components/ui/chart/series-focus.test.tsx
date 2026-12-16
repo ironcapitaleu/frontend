@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
 	fadedKeys,
+	liftedKeys,
 	type SeriesFocus,
 	SeriesFocusProvider,
 	toggleFocus,
@@ -98,6 +99,64 @@ describe("fadedKeys", () => {
 		const expectedResult: string[] = [];
 
 		const result = [...fadedKeys(KEYS, KEYS, null)];
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("liftedKeys", () => {
+	it("should lift nothing when no focus and no preview hold", () => {
+		const expectedResult: string[] = [];
+
+		const result = [...liftedKeys(KEYS, [], null)];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift the focus and the previewed series when both hold", () => {
+		const expectedResult = ["apple", "nvidia"];
+
+		const result = [...liftedKeys(KEYS, ["apple"], "nvidia")];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift nothing when the focus names every series", () => {
+		const expectedResult: string[] = [];
+
+		const result = [...liftedKeys(KEYS, KEYS, null)];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift the preview alone when the focus names every series", () => {
+		const expectedResult = ["nvidia"];
+
+		const result = [...liftedKeys(KEYS, KEYS, "nvidia")];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift only the known series when the focus names one outside the chart", () => {
+		const expectedResult = ["apple"];
+
+		const result = [...liftedKeys(KEYS, ["apple", "meta"], null)];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift nothing when the chart has one series", () => {
+		const expectedResult: string[] = [];
+
+		const result = [...liftedKeys(["apple"], [], "apple")];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift nothing when the preview names no series of the chart", () => {
+		const expectedResult: string[] = [];
+
+		const result = [...liftedKeys(KEYS, [], "meta")];
 
 		expect(result).toEqual(expectedResult);
 	});

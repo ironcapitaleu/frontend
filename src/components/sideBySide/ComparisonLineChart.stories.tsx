@@ -8,6 +8,13 @@ import type { ComparisonMetric } from "@/lib/sideBySide/series";
 import { toComparisonCompany } from "@/lib/sideBySide/series";
 import type { SideBySidePeriod } from "@/lib/sideBySide/url";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
+import {
+	clickOnLine,
+	DRAWN_LINE,
+	HALO_LINE,
+	hoverOnLine,
+	unhoverLine,
+} from "@/test/lineTargets";
 import { ComparisonLineChart } from "./ComparisonLineChart";
 import { type ComparisonLine, comparisonTable, dayOf } from "./comparisonChart";
 
@@ -211,7 +218,7 @@ export const Gap: Story = {
 		const result =
 			canvasElement
 				.querySelectorAll(
-					'[data-slot="comparison-line-chart"] .recharts-line-curve',
+					`[data-slot="comparison-line-chart"] ${DRAWN_LINE} .recharts-line-curve`,
 				)[1]
 				?.getAttribute("d")
 				?.split("M").length ?? 0;
@@ -654,23 +661,6 @@ export const LoneMarkersStayWithTooltip: Story = {
 };
 
 /**
- * Clicks the plot at the middle of the line of slot `index`. The press
- * replaces the lines, so the click lands on the plot, as with a real pointer.
- */
-async function clickOnLine(canvasElement: HTMLElement, index: number) {
-	const hitLine = canvasElement.querySelectorAll<SVGPathElement>(
-		'path[stroke="transparent"]',
-	)[index];
-	const middle = hitLine.getPointAtLength(hitLine.getTotalLength() / 2);
-	const screen = middle.matrixTransform(hitLine.getScreenCTM() ?? undefined);
-	await userEvent.pointer({
-		keys: "[MouseLeft]",
-		coords: { clientX: screen.x, clientY: screen.y },
-		target: canvasElement.querySelector(".recharts-surface") as Element,
-	});
-}
-
-/**
  * Play test: a click on the line of Apple focuses it, as a click on its strip
  * entry does. The entry turns pressed.
  */
@@ -685,6 +675,85 @@ export const ClickLine: Story = {
 			.getAttribute("aria-pressed");
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Returns the settled widths of the lines of Apple and NVIDIA, once they equal `expected`. */
+function settledWidths(canvasElement: HTMLElement, expected: string[]) {
+	return waitFor(() => {
+		const widths = ["Apple", "Nvidia"].map((name) => {
+			const line = canvasElement.querySelector(
+				`${DRAWN_LINE} path[name^="${name}"]`,
+			);
+			return line ? getComputedStyle(line).strokeWidth : "none";
+		});
+		if (widths.join() !== expected.join())
+			throw new Error(
+				`[UnexpectedLineWidths] The lines did not settle, Reason: 'Widths ${widths.join()}, expected ${expected.join()}'`,
+			);
+		return widths;
+	});
+}
+
+/** Play test: the mouse on the line of Apple lifts it alone to 3 px. */
+export const HoverLineLifts: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["3px", "2px"];
+
+		await hoverOnLine(canvasElement, 0);
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the lift of a hover ends when the pointer leaves the line. */
+export const HoverLineSettles: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "2px"];
+
+		await hoverOnLine(canvasElement, 0);
+		await settledWidths(canvasElement, ["3px", "2px"]);
+		await unhoverLine(canvasElement, 0);
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: a click on the line of Apple lifts it to 3 px, and its halo
+ * shows. The lift holds after the click, as the focus does.
+ */
+export const ClickLineLifts: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = { width: "3px", halo: "1" };
+
+		await clickOnLine(canvasElement, 0);
+		const result = await waitFor(() => {
+			const line = canvasElement.querySelector(
+				`${DRAWN_LINE} path[name^="Apple"]`,
+			);
+			const stroke = line?.getAttribute("stroke");
+			const halo = canvasElement
+				.querySelector(`${HALO_LINE} path[stroke="${stroke}"]`)
+				?.closest(".recharts-line");
+			const found = {
+				width: line ? getComputedStyle(line).strokeWidth : "",
+				halo: halo ? getComputedStyle(halo).opacity : "",
+			};
+			if (
+				found.width !== expectedResult.width ||
+				found.halo !== expectedResult.halo
+			)
+				throw new Error();
+			return found;
+		});
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
@@ -764,11 +833,7 @@ export const HoverPreview: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = true;
 
-		const hitLines = canvasElement.querySelectorAll<SVGPathElement>(
-			'path[stroke="transparent"]',
-		);
-		// The slots render in order, so the first hit line is Apple, slot 1.
-		await userEvent.hover(hitLines[0]);
+		await hoverOnLine(canvasElement, 0);
 		const result = within(canvasElement)
 			.getByRole("button", { name: /^Nvidia Corp/ })
 			.classList.contains("opacity-25");

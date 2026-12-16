@@ -8,6 +8,15 @@ import { valueTicks } from "@/components/company/periodChart";
 import type { SeriesPoint } from "@/lib/sideBySide/series";
 import type { SideBySidePeriod, SideBySideScale } from "@/lib/sideBySide/url";
 
+/** The class of the hit area of a line, followed by `-` and the index of its line. */
+export const HIT_LINE = "hit-line";
+
+/** Selects the hit area of any line. */
+export const HIT_LINE_SELECTOR = `[class*="${HIT_LINE}-"]`;
+
+/** Matches the class of a hit area and captures the index of its line. */
+const HIT_LINE_CLASS = new RegExp(`(?:^|\\s)${HIT_LINE}-(\\d+)(?:\\s|$)`);
+
 /** One day, in ms. */
 const DAY = 86_400_000;
 
@@ -356,7 +365,7 @@ export function nearestHitLine(
 	let nearest: number | null = null;
 	let nearestDistance = Number.POSITIVE_INFINITY;
 	for (const { className, distance } of candidates) {
-		const match = className?.match(/(?:^|\s)hit-line-(\d+)(?:\s|$)/);
+		const match = className?.match(HIT_LINE_CLASS);
 		if (match && distance < nearestDistance) {
 			nearest = Number(match[1]);
 			nearestDistance = distance;

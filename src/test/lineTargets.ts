@@ -1,0 +1,52 @@
+import { userEvent, waitFor } from "storybook/test";
+
+import { HIT_LINE_SELECTOR } from "@/components/sideBySide/comparisonChart";
+import { HALO } from "@/components/ui/chart";
+
+/** The selector of a drawn line. It matches neither the halo nor the hit area of a line. */
+export const DRAWN_LINE = `.recharts-line:not(.${HALO}):not(${HIT_LINE_SELECTOR})`;
+
+/** The selector of the halo of a line. */
+export const HALO_LINE = `.recharts-line.${HALO}`;
+
+/** Returns the hit areas of the lines of the first comparison chart inside `canvasElement`. */
+function hitLinesOf(canvasElement: HTMLElement) {
+	const chart =
+		canvasElement.querySelector('[data-slot="comparison-line-chart"]') ??
+		canvasElement;
+	return chart.querySelectorAll<SVGPathElement>(`${HIT_LINE_SELECTOR} path`);
+}
+
+/** Waits until the first comparison chart inside `canvasElement` draws its lines. */
+export function waitForLines(canvasElement: HTMLElement) {
+	return waitFor(() => {
+		const [first] = hitLinesOf(canvasElement);
+		if (!first || first.getTotalLength() === 0) throw new Error("waiting");
+	});
+}
+
+/** Moves the mouse onto the hit area of the line of slot `index`, in the first comparison chart inside `canvasElement`. */
+export async function hoverOnLine(canvasElement: HTMLElement, index: number) {
+	await userEvent.hover(hitLinesOf(canvasElement)[index]);
+}
+
+/** Moves the mouse off the hit area of the line of slot `index`, in the first comparison chart inside `canvasElement`. */
+export async function unhoverLine(canvasElement: HTMLElement, index: number) {
+	await userEvent.unhover(hitLinesOf(canvasElement)[index]);
+}
+
+/**
+ * Clicks the plot at the middle of the line of slot `index`, in the first
+ * comparison chart inside `canvasElement`. The press replaces the lines, so the
+ * click lands on the plot, as with a real pointer.
+ */
+export async function clickOnLine(canvasElement: HTMLElement, index: number) {
+	const hitLine = hitLinesOf(canvasElement)[index];
+	const middle = hitLine.getPointAtLength(hitLine.getTotalLength() / 2);
+	const screen = middle.matrixTransform(hitLine.getScreenCTM() ?? undefined);
+	await userEvent.pointer({
+		keys: "[MouseLeft]",
+		coords: { clientX: screen.x, clientY: screen.y },
+		target: hitLine.ownerSVGElement as Element,
+	});
+}

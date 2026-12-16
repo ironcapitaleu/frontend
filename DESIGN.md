@@ -346,7 +346,12 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   legend is hollow. The pointer on a slice or a legend row reads that part:
   its slice moves 6 px out of the ring, the others fade to 40%, and the hole
   names the part, its value and its share. On a touch screen the first tap
-  reads a part. A second tap opens it, if the part opens.
+  reads a part. A second tap opens it, if the part opens. A click or a tap on
+  a part that does not open pins it, and a second click unpins it. Several
+  parts can be pinned at once, as the chips of Side by Side focus several
+  companies. The pinned parts stay lit and the others stay faded. The hole
+  names one pinned part, or the count, the sum and the share of several.
+  When several pins hold every part that does not open, no part is pinned.
   [ADR 0022](./docs/adr/0022-parts-of-one-date-as-a-ring.md) records why.
 
 **Marks.**
@@ -356,7 +361,7 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **A gap in the page color** separates the marks: 2 px between bars side by
   side, and 1 px between the parts of a stack, so a stack still reads as one
   bar. A mark never takes a stroke around it.
-- **Lines** are 2 px wide with round joins. Markers are 8 px dots with a 2 px
+- **Lines** are 2 px wide with round joins, and 3 px while lifted ("Focus"). Markers are 8 px dots with a 2 px
   ring in the page color. A line shows a marker at its latest value, at the
   period under the pointer, at each derived value, and at each value with no
   value next to it, which draws no segment. A derived value always
@@ -477,6 +482,12 @@ card then fades the other series in every card.
 - **A click on a line changes the focus**, as a click on its legend entry
   does. The click or the tap counts the nearest line within 12 px. The legend
   entries stay the keyboard path.
+- **A line lifts while it is previewed or focused.** It widens from 2 px to
+  3 px, and a 10 px halo in its own color, at an opacity of 0.2, shows under
+  it. The width and the halo change in 150 ms, and at once with
+  `prefers-reduced-motion`. A focused line stays lifted after the pointer
+  leaves. The pointer turns to a hand over a line that a click focuses. A
+  chart with one series lifts no line, because a click on it changes no focus.
 - **"Show all" clears the focus.** The button follows the last legend entry
   while a focus holds. `Escape` on a legend entry clears the focus too, so a
   keyboard user leaves a focus without a pointer.
@@ -1396,9 +1407,12 @@ header.
   assets and the liabilities and equity as two columns of the same scale,
   each part as tall as its amount. The assets take `chart-1`, the
   liabilities `chart-4`, equity `chart-2`, and the other liabilities and
-  equity `chart-5` (see "Balance sheet sides keep one color" in §3). The
-  current parts take the full hue, and the others a tint of it mixed into
-  the card. A band between the columns, ruled above and below in
+  equity `chart-5` (see "Balance sheet sides keep one color" in §3). Each
+  part takes a tint of its hue mixed into the card: 65% for the current
+  parts and 45% for the others. Every label in the card takes the text
+  color. Up to 65%, the text color holds 4.5:1 on each hue in both themes,
+  and the token checks in CI keep it so
+  ([ADR 0033](./docs/adr/0033-balance-sheet-side-colors.md), Amendment 2). A band between the columns, ruled above and below in
   `foreground`, spans the current assets and the current liabilities. Its
   label names the chip that is on and states its figure. By default that is
   the working capital (`CurrentAssets` minus `CurrentLiabilities`). A
@@ -1422,16 +1436,15 @@ header.
   amount as well, and the table keeps the exact amounts.
 - **The pointer previews a part.** The pointer on a part or its table row
   fills the row of its line in card 2.1 and fades every other part. A faded
-  part draws at 40% and gray, so its full hue never reads as the tint of
-  the lit part. The pointer between the columns, or off the columns and the
+  part draws at 40% and gray, so its hue never reads as the tint of the
+  lit part. The pointer between the columns, or off the columns and the
   table, clears it.
 - **A click opens a part into its parts.** A click on a part puts its rows
   of the balance sheet table of card 2.1 in its place, and a click on one of
   them folds it back. The last row, "Other …", holds the rest of the part, so
   the rows add up to it. A part opens only when the file holds one of its
-  named rows and no row is below zero. Its rows take the hue of the part,
-  each 15 points less than the row above it, down to 20%. Only a fill of
-  the full hue takes the primary foreground as its text. The pointer on one
+  named rows and no row is below zero. Its rows take the tint of the part,
+  each 15 points less than the row above it, down to 20%. The pointer on one
   of the rows lights its row in card 2.1, or the nearest row above it that
   card 2.1 shows. A click ends the preview, since the part under the
   pointer leaves the column. Each open part
@@ -1656,9 +1669,10 @@ amount and the date, on the scale of the bars. A "?" after the title opens
 what the ladder counts and what the line is. When the chosen fiscal
 year has no bucket, card 5.1 shows one line that names that fiscal year and
 draws no chart.
-Cards 5.2 and 5.3 open on the total: the liabilities and the equity. A
-switch above the chart, or a click on a bar, a slice or a legend entry of a
-side, shows the parts of that side. The parts of the liabilities are the
+Cards 5.2 and 5.3 open on the total: the liabilities and the equity. On
+card 5.2 a switch above the chart, or a click on a bar of a side, shows the
+parts of that side. Card 5.3 has no switch: a click on the slice or the
+legend entry of a side shows its parts. The parts of the liabilities are the
 accounts payable, the debt due within a year, the other current liabilities,
 the long-term debt, and the other non-current liabilities. The parts of the
 equity are the paid-in capital and other, the retained earnings, and the
@@ -1670,9 +1684,11 @@ below zero, from a tagging mismatch, draws below the zero line. The total
 and the equity draw side by side, since equity and its parts can be
 negative. Card 5.3 shows the fiscal year of the switch, and its caption names
 that year and its end. The ring reaches only the five years of the switch. Card
-5.2 and the "Data" table of card 5.3 hold the older years. On card 5.3 each side opens on its own, so
-the parts of the liabilities can stand next to the equity, and both sides
-can be open at once. "Total" closes both. The whole in the hole stays the
+5.2 and the "Data" table of card 5.3 hold the older years. On card 5.3 each
+side opens on its own, so the parts of the liabilities can stand next to the
+equity, and both sides can be open at once. Each open side shows a chip
+above the ring, such as "Liabilities ×", and its × closes that side, as the
+chips of card 2.3 fold a part back. The whole in the hole stays the
 liabilities and the equity. The liabilities keep `chart-4` and the equity
 `chart-2`, in card 5.2 at the total too. The parts of an open side step from the full color to a tint
 of 45% color and 55% card, so each side still reads as one arc, and each
