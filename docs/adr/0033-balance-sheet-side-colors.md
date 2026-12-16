@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14). Amendment 1 accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14). Amendment 2 accepted by the project lead on 2026-12-15 ([ironcapitaleu/frontend#571](https://github.com/ironcapitaleu/frontend/pull/571), accessed 2026-12-15). Correction of the seam figures of Amendment 2 confirmed by the project lead on 2026-12-15 ([ironcapitaleu/frontend#573](https://github.com/ironcapitaleu/frontend/pull/573), accessed 2026-12-15) |
+| Status | Accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14). Amendment 1 accepted by the project lead on 2026-12-14 ([ironcapitaleu/frontend#554](https://github.com/ironcapitaleu/frontend/pull/554), accessed 2026-12-14). Amendment 2 accepted by the project lead on 2026-12-15 ([ironcapitaleu/frontend#571](https://github.com/ironcapitaleu/frontend/pull/571), accessed 2026-12-15). Correction of the seam figures of Amendment 2 confirmed by the project lead on 2026-12-15 ([ironcapitaleu/frontend#573](https://github.com/ironcapitaleu/frontend/pull/573), accessed 2026-12-15). The name of the source file in the last consequence of Amendment 2 confirmed by the project lead on 2026-12-16 ([ironcapitaleu/frontend#585](https://github.com/ironcapitaleu/frontend/pull/585), accessed 2026-12-16) |
 | Date | 2026-12-14 |
 | Deciders | The project lead |
 | Ticket | None |
@@ -140,7 +140,8 @@ theme.
 - The decision does not cover the seam of an open non-current liability part and the equity. Its
   rows step to 30% and 20%. In the light theme, for color-blind readers, its last row touches the
   equity at ΔE 0.6 when that row is at 30%, and at ΔE 2.5 when it is at 20%. Measured on
-  2026-12-15 at commit `ee6bb03`, as in part 4. The 2 px rule between the blocks keeps them apart.
+  2026-12-15 from `src/index.css` at commit `ee6bb03`, as in part 4. The 2 px rule between the
+  blocks keeps them apart.
 
 ## Options Considered
 
