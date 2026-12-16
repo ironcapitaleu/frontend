@@ -208,10 +208,13 @@ function ComparisonRegions({
 		document.addEventListener("pointerdown", press, true);
 		document.addEventListener("click", release, true);
 		document.addEventListener("pointercancel", release, true);
+		// Ctrl plus a primary press on macOS opens the menu and makes no click.
+		document.addEventListener("contextmenu", release, true);
 		return () => {
 			document.removeEventListener("pointerdown", press, true);
 			document.removeEventListener("click", release, true);
 			document.removeEventListener("pointercancel", release, true);
+			document.removeEventListener("contextmenu", release, true);
 		};
 	}, []);
 	const closeOnBlur = () => {
