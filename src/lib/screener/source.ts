@@ -12,7 +12,7 @@ export interface ScreenerRow {
 	readonly cik: string;
 	/** The first ticker of the company, or `null` when it has none. */
 	readonly ticker: string | null;
-	/** The name in the form of `readableName`, such as `MICROSOFT CORP` for the filed `Microsoft Corp /WA/`. */
+	/** The name in the form of `readableName`, such as `APPLOVIN CORP` for the filed `AppLovin Corp`. */
 	readonly name: string;
 	/** The ISO 4217 code of the currency of the amounts, such as `USD`. */
 	readonly currency: string;
