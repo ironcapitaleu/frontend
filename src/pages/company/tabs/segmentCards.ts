@@ -9,7 +9,7 @@ import type {
 } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
 import {
-	type SortDirection,
+	type ColumnSort,
 	sortByNullable,
 } from "../../../lib/sort/sortByNullable";
 import {
@@ -109,10 +109,7 @@ export interface SegmentTableRow {
 export type SegmentSortField = "revenue" | "operatingIncome" | "margin";
 
 /** The column of card 3.3 that the rows are sorted by, and the direction. */
-export interface SegmentSort {
-	readonly field: SegmentSortField;
-	readonly direction: SortDirection;
-}
+export type SegmentSort = ColumnSort<SegmentSortField>;
 
 /** Card 3.3, the table of the latest fiscal year. */
 export interface SegmentTableCard {
@@ -394,21 +391,6 @@ export function sortSegmentRows(
 		...sortByNullable(named, (row) => row.values[sort.field], sort.direction),
 		...other,
 	];
-}
-
-/**
- * Returns the sort after the reader presses the header of `field`. A new
- * column sorts descending, so the largest figure leads. A second press sorts
- * ascending, and a third removes the sort.
- */
-export function nextSegmentSort(
-	previous: Nullable<SegmentSort>,
-	field: SegmentSortField,
-): Nullable<SegmentSort> {
-	if (previous === null || previous.field !== field)
-		return { field, direction: "desc" };
-	if (previous.direction === "desc") return { field, direction: "asc" };
-	return null;
 }
 
 /**

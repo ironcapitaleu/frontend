@@ -1,3 +1,4 @@
+import * as React from "react";
 import { Link } from "react-router";
 
 import { formatInUnit } from "@/components/company/format";
@@ -14,13 +15,19 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
+	TableSortHead,
 } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
 import type {
 	ComparisonCompany,
 	ComparisonMetric,
 } from "@/lib/sideBySide/series";
-import { formatAmount, slotColor } from "./comparisonChart";
+import {
+	type ColumnSort,
+	nextColumnSort,
+	sortByNullable,
+} from "@/lib/sort/sortByNullable";
+import { cn } from "@/lib/utils";
+import { dayOf, formatAmount, slotColor } from "./comparisonChart";
 
 /** One company of the table and the color slot it draws in. */
 export interface LatestYearCompany {
@@ -48,13 +55,52 @@ const COLUMNS: readonly {
 	},
 ];
 
+/** A column that sorts the table: the end of the fiscal year, or a metric. */
+export type LatestYearField = "period-end" | ComparisonMetric;
+
+/** The sort of the table, or `null` for the order of the companies. */
+export type LatestYearSort = ColumnSort<LatestYearField> | null;
+
+/**
+ * Returns the companies in the order of `sort`. The end of the fiscal year
+ * sorts by date. A company with no value in the sorted column goes last, and
+ * companies with equal values keep their order. With no sort, the order of
+ * `companies` holds.
+ */
+export function sortLatestYear(
+	companies: readonly LatestYearCompany[],
+	sort: LatestYearSort,
+): LatestYearCompany[] {
+	if (sort === null) return [...companies];
+	return sortByNullable(
+		companies,
+		({ company }) => latestOf(company, sort.field),
+		sort.direction,
+	);
+}
+
+/** Returns the number a company sorts by in `field`, or `null` when it has none. */
+function latestOf(
+	company: ComparisonCompany,
+	field: LatestYearField,
+): number | null {
+	const annual = company.series.annual;
+	const latest = annual.revenue.length - 1;
+	if (field === "period-end") {
+		const end = annual.revenue[latest]?.periodEnd;
+		return end === undefined ? null : dayOf(end);
+	}
+	return annual[field][latest]?.value ?? null;
+}
+
 /** The shared classes of the company column: it stays in place while a phone scrolls the table sideways. */
 const FIXED_COLUMN = "max-md:sticky max-md:left-0 max-md:z-10 bg-inherit";
 
 /**
  * The "Latest Fiscal Year" table of Side by Side (DESIGN.md §9, region 7).
- * One row per company, in the order of `companies`, each at its own latest
- * annual period. The name links to the company page. A missing value is a dimmed `—`. Below 768 px
+ * One row per company, each at its own latest annual period, in the order of
+ * `companies` until a header sorts the table. Each header but "Company" sorts
+ * its column: descending, ascending, then off. The name links to the company page. A missing value is a dimmed `—`. Below 768 px
  * the table scrolls sideways and the company column stays in place. The rows
  * follow the focus of an outer `SeriesFocusProvider`.
  */
@@ -64,6 +110,17 @@ export function LatestYearTable({
 	companies: readonly LatestYearCompany[];
 }) {
 	const focus = useSeriesFocus(companies.map(({ company }) => company.ticker));
+	const [sort, setSort] = React.useState<LatestYearSort>(null);
+	const sortHead = (field: LatestYearField, label: string) => (
+		<TableSortHead
+			key={field}
+			label={label}
+			direction={sort?.field === field ? sort.direction : null}
+			onSort={() => setSort(nextColumnSort(sort, field))}
+		/>
+	);
+	const cellClass = (field: LatestYearField) =>
+		cn("text-right font-monospace", sort?.field === field && "bg-accent/40");
 	return (
 		<Table>
 			<TableHeader>
@@ -71,18 +128,12 @@ export function LatestYearTable({
 					<TableHead scope="col" className={FIXED_COLUMN}>
 						Company
 					</TableHead>
-					<TableHead scope="col" className="text-right">
-						Fiscal year end
-					</TableHead>
-					{COLUMNS.map(({ metric, label }) => (
-						<TableHead key={metric} scope="col" className="text-right">
-							{label}
-						</TableHead>
-					))}
+					{sortHead("period-end", "Fiscal year end")}
+					{COLUMNS.map(({ metric, label }) => sortHead(metric, label))}
 				</TableRow>
 			</TableHeader>
 			<TableBody>
-				{companies.map(({ company, slot }) => {
+				{sortLatestYear(companies, sort).map(({ company, slot }) => {
 					const latest = company.series.annual.revenue.length - 1;
 					return (
 						<TableRow
@@ -107,7 +158,7 @@ export function LatestYearTable({
 									{company.name}
 								</Link>
 							</TableHead>
-							<TableCell className="text-right font-monospace">
+							<TableCell className={cellClass("period-end")}>
 								<ValueText
 									text={company.series.annual.revenue[latest]?.periodEnd}
 								/>
@@ -115,7 +166,7 @@ export function LatestYearTable({
 							{COLUMNS.map(({ metric, percent }) => {
 								const value = company.series.annual[metric][latest]?.value;
 								return (
-									<TableCell key={metric} className="text-right font-monospace">
+									<TableCell key={metric} className={cellClass(metric)}>
 										<ValueText
 											text={
 												value === null || value === undefined

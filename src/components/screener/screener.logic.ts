@@ -2,7 +2,11 @@
 // the gold files. DESIGN.md §7, "Filters", lists the filters.
 
 import type { ScreenerRow } from "@/lib/screener/source";
-import { type SortDirection, sortByNullable } from "@/lib/sort/sortByNullable";
+import {
+	type ColumnSort,
+	type SortDirection,
+	sortByNullable,
+} from "@/lib/sort/sortByNullable";
 
 /** The fields of {@link ScreenerRow} that hold a number or `null`. */
 export type NumericRowField = {
@@ -35,10 +39,7 @@ export type BoundField = Exclude<keyof FilterState, "search">;
 export type { SortDirection } from "@/lib/sort/sortByNullable";
 
 /** Which field the rows are sorted by, and in which direction. */
-export interface SortConfig {
-	readonly field: NumericRowField;
-	readonly direction: SortDirection;
-}
+export type SortConfig = ColumnSort<NumericRowField>;
 
 /** One active filter, worded for a chip or the "Why it matched" list. */
 export interface FilterDescription {
