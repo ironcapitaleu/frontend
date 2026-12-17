@@ -130,7 +130,7 @@ Categorize each comment:
 | **Clearly valid** | Implement immediately | Bug fix, security issue, naming rule violation, missing test, style per AGENTS.md |
 | **Ambiguous / subjective** | Escalate to human | Architecture choice, scope question, "maybe we should...", taste-based |
 | **Already resolved** | Skip | Marked as resolved, outdated by subsequent commits |
-| **Nitpick / trivial** | Implement if correct and cheap, even when it is the only finding. It starts a push on its own. Otherwise, reply on the PR with the reason and do not change the code | Typo, minor formatting, a 🟣 finding |
+| **Nitpick / trivial** | Fix it in this PR if it is correct, even when it is the only finding, when it is on a line the PR did not change, or when the review calls it a follow-up. It starts a push on its own. If it is wrong, reply on the PR with the reason and do not change the code | Typo, minor formatting, a 🟣 finding |
 
 ### Step 3: Implement Valid Feedback
 
@@ -139,6 +139,11 @@ For each clearly valid comment:
 2. Track what was changed and why (mapping comment → change)
 
 Group related changes into a single commit where possible.
+
+**Fix nits in the PR, never in a follow-up.** A follow-up PR for a nit costs a review loop and a
+merge. Fix each correct nit in the PR that is open. Also fix a nit you notice yourself in a file the
+PR changes, such as unclear wording in a comment. Never report a nit as a follow-up while its PR is
+open.
 
 ### Step 4: Report to Human
 

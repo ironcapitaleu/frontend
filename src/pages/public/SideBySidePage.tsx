@@ -211,7 +211,7 @@ function ComparisonRegions({
 			pointerIsDown.current = false;
 		};
 		// A mouse or pen press ends with its click in the task of its
-		// pointerup. A press released with no click, such as one let go outside
+		// pointerup. A press released with no click, such as one released outside
 		// the window, ends one task later and closes a field that waits for its
 		// click.
 		const releaseAfterPointerUp = (event: PointerEvent) => {
@@ -242,7 +242,7 @@ function ComparisonRegions({
 			setAdding(false);
 			return;
 		}
-		// One press arms one close. A second blur during the press keeps it.
+		// One press arms one close. A second blur during the same press arms no second close.
 		if (pendingClose.current) return;
 		const close = () => {
 			pendingClose.current = null;
