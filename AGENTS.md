@@ -539,8 +539,8 @@ concerns or embeds many open decisions at once. Run this scope gate **before** o
 - **Mechanism before convention.** Ship a component or feature with minimal docs; refine contested
   prose or a *new* convention in a follow-up. Convention debates are where review rounds multiply.
 - **No unrelated fixes.** A fix noticed in passing — an import order, a typo in another module —
-  rides its own PR, never the feature's. A nit is the exception: fix a nit from a review, or one in
-  a file the PR changes, in the PR, and a nit from a release review in the next PR into `dev`
+  rides its own PR, never the feature's. A nit is the exception. Fix a nit from a review, or one
+  in a file the PR changes, in that PR. Fix a nit from a release review in the next PR into `dev`
   (see the `pr-iterate` and `release` skills).
 - **Stack, don't pile.** For genuinely sequential work, open a short stack of small PRs, each
   reviewable in one sitting, rather than one PR that grows across review rounds.

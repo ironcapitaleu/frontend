@@ -149,7 +149,7 @@ says.
 On a PR into `dev`, also look for open release nits. Search the merged release PRs (`dev` into
 `main`) for comments headed "Nits for the next PR" that have no "Fixed in" reply. Fix each nit that
 `dev` still has, name the fixes in the PR description, and reply "Fixed in #<this PR>" on each
-comment you cleared.
+comment whose nits `dev` no longer has once this PR merges.
 
 ### Step 4: Report to Human
 
