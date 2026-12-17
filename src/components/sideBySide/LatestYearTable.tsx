@@ -27,7 +27,7 @@ import {
 	sortByNullable,
 } from "@/lib/sort/sortByNullable";
 import { cn } from "@/lib/utils";
-import { formatAmount, slotColor } from "./comparisonChart";
+import { dayOf, formatAmount, slotColor } from "./comparisonChart";
 
 /** One company of the table and the color slot it draws in. */
 export interface LatestYearCompany {
@@ -88,7 +88,7 @@ function latestOf(
 	const latest = annual.revenue.length - 1;
 	if (field === "period-end") {
 		const end = annual.revenue[latest]?.periodEnd;
-		return end === undefined ? null : Date.parse(end);
+		return end === undefined ? null : dayOf(end);
 	}
 	return annual[field][latest]?.value ?? null;
 }
@@ -98,9 +98,9 @@ const FIXED_COLUMN = "max-md:sticky max-md:left-0 max-md:z-10 bg-inherit";
 
 /**
  * The "Latest Fiscal Year" table of Side by Side (DESIGN.md §9, region 7).
- * One row per company, in the order of `companies`, each at its own latest
- * annual period. Each header but "Company" sorts its column: descending,
- * ascending, then off. The name links to the company page. A missing value is a dimmed `—`. Below 768 px
+ * One row per company, each at its own latest annual period, in the order of
+ * `companies` until a header sorts the table. Each header but "Company" sorts
+ * its column: descending, ascending, then off. The name links to the company page. A missing value is a dimmed `—`. Below 768 px
  * the table scrolls sideways and the company column stays in place. The rows
  * follow the focus of an outer `SeriesFocusProvider`.
  */

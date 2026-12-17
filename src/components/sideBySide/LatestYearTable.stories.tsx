@@ -67,31 +67,23 @@ export const PhoneDark: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "dark" },
 };
 
-/** Returns the revenue of each row in billions, from top to bottom. */
-function revenuesOf(canvasElement: HTMLElement): number[] {
-	const headers = within(canvasElement).getAllByRole("columnheader");
-	const column = headers.findIndex(
-		(header) => header.textContent === "Revenue",
-	);
-	return within(canvasElement)
-		.getAllByRole("row")
-		.slice(1)
-		.map((row) =>
-			Number.parseFloat(
-				row.children[column].textContent?.replace("$", "") ?? "",
-			),
-		);
-}
-
 /** Play test: a press on "Revenue" sorts the rows by revenue, largest first. */
 export const SortByRevenue: Story = {
 	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"AMAZON COM INC",
+			"APPLE INC.",
+			"ALPHABET INC.",
+			"MICROSOFT CORP",
+			"NVIDIA CORP",
+		];
+
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Revenue" }),
 		);
-		const result = revenuesOf(canvasElement);
-
-		const expectedResult = [...result].sort((a, b) => b - a);
+		const result = within(canvasElement)
+			.getAllByRole("link")
+			.map((link) => link.textContent);
 
 		await expect(result).toEqual(expectedResult);
 	},

@@ -9,7 +9,11 @@ import type {
 	ComparisonMetric,
 	SeriesPoint,
 } from "@/lib/sideBySide/series";
-import { LatestYearTable, sortLatestYear } from "./LatestYearTable";
+import {
+	type LatestYearSort,
+	LatestYearTable,
+	sortLatestYear,
+} from "./LatestYearTable";
 
 const METRICS: readonly ComparisonMetric[] = [
 	"revenue",
@@ -159,10 +163,8 @@ describe("sortLatestYear", () => {
 	const slotted = (list: readonly ComparisonCompany[]) =>
 		list.map((company, index) => ({ company, slot: index + 1 }));
 	/** The tickers of the companies in the order of `sort`. */
-	const order = (
-		list: readonly ComparisonCompany[],
-		sort: Parameters<typeof sortLatestYear>[1],
-	) => sortLatestYear(slotted(list), sort).map(({ company }) => company.ticker);
+	const order = (list: readonly ComparisonCompany[], sort: LatestYearSort) =>
+		sortLatestYear(slotted(list), sort).map(({ company }) => company.ticker);
 
 	it("should put the largest value first when a column sorts descending", () => {
 		const expectedResult = ["AMZN", "MSFT"];
@@ -201,6 +203,25 @@ describe("sortLatestYear", () => {
 		const expectedResult = ["NVDA", "AMZN", "MSFT"];
 
 		const result = order([SMALL, EMPTY, LARGE], {
+			field: "period-end",
+			direction: "desc",
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put a company last when it has no period to sort by its end", () => {
+		const expectedResult = ["AMZN", "MSFT", "META"];
+		const noPeriods: ComparisonCompany = {
+			...SMALL,
+			ticker: "META",
+			series: {
+				...SMALL.series,
+				annual: { ...SMALL.series.annual, revenue: [] },
+			},
+		};
+
+		const result = order([noPeriods, SMALL, LARGE], {
 			field: "period-end",
 			direction: "desc",
 		});
