@@ -13,7 +13,7 @@ import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
 } from "../../test/fixtures/company/always-loaded";
-import { act, render, screen, within } from "../../test/render";
+import { act, fireEvent, render, screen, within } from "../../test/render";
 import SideBySidePage from "./SideBySidePage";
 
 /** Prints the query string of the URL, so a test reads what the page wrote. */
@@ -134,6 +134,94 @@ describe("SideBySidePage", () => {
 		const result = (
 			await screen.findByRole("group", { name: "Scale" })
 		).getAttribute("aria-label");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should turn the log button off when the chart holds a loss", async () => {
+		renderPage("?companies=AMZN&metric=net-income");
+		// The source line shows once the company files have loaded.
+		await screen.findByText(/^Source:/);
+
+		const expectedResult = true;
+
+		const result = screen
+			.getByRole("button", { name: "Log" })
+			.matches(":disabled, [data-disabled]");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should turn the log button off when a loaded file holds a loss and another file still loads", async () => {
+		const loaded = alwaysLoadedCompanySource();
+		const amazonLoaded: CompanySource = {
+			load: (ticker) =>
+				ticker.value === "AMZN" ? loaded.load(ticker) : new Promise(() => {}),
+		};
+		renderPage("?companies=AMZN,AAPL&metric=net-income", {
+			companySource: amazonLoaded,
+		});
+		await screen.findByText("Loading 1 of 2 companies");
+
+		const expectedResult = true;
+
+		const result = screen
+			.getByRole("button", { name: "Log" })
+			.matches(":disabled, [data-disabled]");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say why the log button is off when the chart holds a loss", async () => {
+		renderPage("?companies=AMZN&metric=net-income");
+
+		const expectedResult =
+			"The log scale is off, because the chart holds a value of 0 or less.";
+
+		const result = (await screen.findByText(/^The log scale is off/))
+			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should press the linear button when the URL asks for log and the chart holds a loss", async () => {
+		renderPage("?companies=AMZN&metric=net-income&scale=log");
+		await screen.findByText(/^Source:/);
+
+		const expectedResult = "true";
+
+		const result = screen
+			.getByRole("button", { name: "Linear" })
+			.getAttribute("aria-pressed");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should describe the log button with the reason when the chart holds a loss", async () => {
+		renderPage("?companies=AMZN&metric=net-income");
+		await screen.findByText(/^Source:/);
+
+		const expectedResult =
+			"The log scale is off, because the chart holds a value of 0 or less.";
+
+		const result = document.getElementById(
+			screen
+				.getByRole("button", { name: "Log" })
+				.getAttribute("aria-describedby") ?? "",
+		)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should press the log button when the URL asks for log and every value lies above 0", async () => {
+		renderPage("?companies=AAPL&scale=log");
+		await screen.findByText(/^Source:/);
+
+		const expectedResult = "true";
+
+		const result = screen
+			.getByRole("button", { name: "Log" })
+			.getAttribute("aria-pressed");
 
 		expect(result).toBe(expectedResult);
 	});
@@ -338,6 +426,176 @@ describe("SideBySidePage", () => {
 		const expectedResult = button;
 
 		const result = document.activeElement;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the search open when a pointer press moves the focus and its click has not landed", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const target = screen.getByRole("tab", { name: "Net income" });
+		fireEvent.pointerDown(target);
+		act(() => target.focus());
+
+		const expectedResult = 1;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should close the search when the keyboard moves the focus after a right-click", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		fireEvent.pointerDown(screen.getByRole("combobox"), { button: 2 });
+		await user.tab();
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should close the search when the keyboard moves the focus after a press opens the context menu", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const field = screen.getByRole("combobox");
+		fireEvent.pointerDown(field, { button: 0 });
+		fireEvent.contextMenu(field);
+		await user.tab();
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should close the search when a press outside it opens the context menu", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const target = screen.getByRole("tab", { name: "Net income" });
+		fireEvent.pointerDown(target, { button: 0 });
+		act(() => target.focus());
+		fireEvent.contextMenu(target);
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should close the search when a press outside it is released with no click", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const target = screen.getByRole("tab", { name: "Net income" });
+		fireEvent.pointerDown(target, { button: 0, pointerType: "mouse" });
+		act(() => target.focus());
+		fireEvent.pointerUp(target, { pointerType: "mouse" });
+		await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should close the search when the keyboard moves the focus after a press on it is released with no click", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const field = screen.getByRole("combobox");
+		fireEvent.pointerDown(field, { button: 0, pointerType: "mouse" });
+		fireEvent.pointerUp(field, { pointerType: "mouse" });
+		await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+		await user.tab();
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a reopened search open when the focus left it twice during one press released with no click", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const field = screen.getByRole("combobox");
+		const target = screen.getByRole("tab", { name: "Net income" });
+		fireEvent.pointerDown(target, { button: 0, pointerType: "mouse" });
+		act(() => target.focus());
+		act(() => field.focus());
+		act(() => target.focus());
+		fireEvent.pointerUp(target, { pointerType: "mouse" });
+		await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+
+		const expectedResult = 1;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the search open when a tap moves the focus after its pointer is up", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const target = screen.getByRole("tab", { name: "Net income" });
+		fireEvent.pointerDown(target, { pointerType: "touch" });
+		fireEvent.pointerUp(target, { pointerType: "touch" });
+		act(() => target.focus());
+		await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+		const expectedResult = 1;
+
+		const result = screen.queryAllByRole("combobox").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should close the search when the click of a pointer press lands", async () => {
+		const user = userEvent.setup();
+		renderPage("?companies=AAPL");
+		await user.click(
+			await screen.findByRole("button", { name: /Add a company/ }),
+		);
+		const target = screen.getByRole("tab", { name: "Net income" });
+		fireEvent.pointerDown(target);
+		act(() => target.focus());
+		fireEvent.pointerUp(target);
+		fireEvent.click(target);
+
+		const expectedResult = 0;
+
+		const result = screen.queryAllByRole("combobox").length;
 
 		expect(result).toBe(expectedResult);
 	});

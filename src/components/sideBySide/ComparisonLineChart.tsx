@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import {
 	type ComparisonLine,
 	drawnPoints,
+	gapsInLines,
 	HIT_LINE,
 	HIT_LINE_SELECTOR,
 	leftOutOnLog,
@@ -141,9 +142,10 @@ export interface ComparisonLineChartProps
 /**
  * The main chart of Side by Side (DESIGN.md §9): one line per company on a
  * date axis. Each point sits on the day its period ends, and the ticks sit
- * on 1 January. A company draws in the color of its slot. A missing value
- * breaks the line. On the log scale a value of 0 or less breaks it too, and
- * a muted line under the plot names each point left out. A readout strip
+ * on 1 January. A company draws in the color of its slot. A value of 0 draws
+ * at 0, and a loss draws below it. A missing value breaks the line, and a
+ * muted line under a main plot names each gap. On the log scale a value of 0
+ * or less breaks the line too, and a muted line names each point left out. A readout strip
  * above the plot names each company with its latest value, and serves as the
  * legend. A small chart has no strip, and its tooltip names each company.
  * Each entry of the strip toggles the focus of its company, as a legend
@@ -184,6 +186,7 @@ export function ComparisonLineChart({
 		[drawn, scale],
 	);
 	const leftOut = scale === "log" ? leftOutOnLog(lines) : [];
+	const gaps = size === "main" ? gapsInLines(lines, period) : [];
 
 	const plot = React.useRef<HTMLDivElement>(null);
 	const span = React.useRef<PlotSpan | null>(null);
@@ -505,6 +508,18 @@ export function ComparisonLineChart({
 					)}
 				</div>
 			</div>
+			{gaps.length > 0 && (
+				<p className="text-xs text-muted-foreground">
+					The company files hold no value for{" "}
+					{gaps
+						.map(
+							({ name, from, to }) =>
+								`${name}, ${from === to ? from : `${from} to ${to}`}`,
+						)
+						.join("; ")}
+					.
+				</p>
+			)}
 			{leftOut.length > 0 && (
 				<p className="text-xs text-muted-foreground">
 					The log scale leaves out values of 0 or less:{" "}
