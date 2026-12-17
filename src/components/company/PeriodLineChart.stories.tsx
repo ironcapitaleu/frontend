@@ -914,6 +914,9 @@ export const MarkPressFlattens: Story = {
 	},
 };
 
+/** A wait past the width transition of a line, in ms: twice the `duration-150` of `LINE_LIFT_TRANSITION`. */
+const AFTER_LINE_LIFT_MS = 300;
+
 /** Play test: a right press near the lifted net margin line leaves it lifted, as a button ignores it. */
 export const MarkRightPressKeepsLift: Story = {
 	play: async ({ canvasElement }) => {
@@ -923,8 +926,8 @@ export const MarkRightPressKeepsLift: Story = {
 		await userEvent.pointer(near);
 		await settledWidths(canvasElement, expectedResult);
 		await userEvent.pointer({ keys: "[MouseRight>]", ...near });
-		// A wrong press starts a 150 ms width transition, so the widths are read once, after it ends.
-		await new Promise((done) => setTimeout(done, 300));
+		// A wrong press starts the width transition, so the widths are read once, after it ends.
+		await new Promise((done) => setTimeout(done, AFTER_LINE_LIFT_MS));
 		const result = lineWidths(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
