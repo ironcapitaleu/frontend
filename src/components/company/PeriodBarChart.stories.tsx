@@ -4,6 +4,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import type { FinancialsBlock, FiscalPeriod } from "@/lib/company/companyFile";
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
+import { pointerAtMiddle } from "@/test/pointerAtMiddle";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
 import { formatInUnit } from "./format";
@@ -500,15 +501,7 @@ export const DerivedTooltip: Story = {
 /** Taps an element with a touch, as a phone does. */
 function tapAt(element: Element | null) {
 	if (!element) throw new Error("Nothing to tap");
-	const { left, top, width, height } = element.getBoundingClientRect();
-	element.dispatchEvent(
-		new PointerEvent("pointerdown", {
-			bubbles: true,
-			clientX: left + width / 2,
-			clientY: top + height / 2,
-			pointerType: "touch",
-		}),
-	);
+	pointerAtMiddle(element, "pointerdown", { pointerType: "touch" });
 }
 
 /** Moves the pointer to the middle of the bar of `period` and `series`. */
@@ -517,15 +510,7 @@ function pointAt(canvasElement: HTMLElement, period: number, series: number) {
 		`[data-period="${period}"][data-series="${series}"]`,
 	);
 	if (!bar) throw new Error(`No bar for period ${period}, series ${series}`);
-	const { left, top, width, height } = bar.getBoundingClientRect();
-	bar.dispatchEvent(
-		new PointerEvent("pointermove", {
-			bubbles: true,
-			clientX: left + width / 2,
-			clientY: top + height / 2,
-			pointerType: "mouse",
-		}),
-	);
+	pointerAtMiddle(bar);
 }
 
 /**
@@ -786,7 +771,7 @@ export const HoverOneBarLight: Story = {
 	globals: { theme: "light" },
 };
 
-/** Card 1.1 on a phone, 390 px wide. */
+/** Card 1.1 on a phone, 320 px wide. */
 export const Phone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 };
@@ -912,16 +897,7 @@ function pointerOn(
 ) {
 	const bar = canvasElement.querySelector(`[data-period="${period}"]`);
 	if (!bar) throw new Error(`No bar for period ${period}`);
-	const { left, top, width, height } = bar.getBoundingClientRect();
-	bar.dispatchEvent(
-		new PointerEvent(type, {
-			bubbles: true,
-			button: 0,
-			clientX: left + width / 2,
-			clientY: top + height / 2,
-			pointerType,
-		}),
-	);
+	pointerAtMiddle(bar, type, { pointerType });
 }
 
 /** Returns the periods whose bars draw in full. */

@@ -96,10 +96,13 @@ export function stackParts(
 /**
  * Names the months that a period covers, such as `Oct 2024 – Sep 2025` for a
  * fiscal year or `Oct – Dec 2024` for a quarter. A label such as `Q1 FY2025`
- * marks a quarter, and any other label a year.
+ * marks a quarter, and any other label a year. A period that names its
+ * `months` keeps them.
  */
-export function periodMonths({ label, end }: ChartPeriod): string {
-	return monthSpan(end as IsoDate, QUARTER_LABEL.test(label) ? 3 : 12);
+export function periodMonths({ label, end, months }: ChartPeriod): string {
+	return (
+		months ?? monthSpan(end as IsoDate, QUARTER_LABEL.test(label) ? 3 : 12)
+	);
 }
 
 /** One row of the tooltip: a series and its value in the period. */

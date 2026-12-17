@@ -1163,7 +1163,7 @@ describe("the MRDN relationships sample data", () => {
 	});
 
 	it("should leave no figure a quarter earlier only when the fund first filed for Q2 2026", () => {
-		const expectedResult = ["Fund 38"];
+		const expectedResult = ["FUND 38"];
 
 		const result = funds
 			.filter((fund) => fund.sharesQuarterEarlier === null)

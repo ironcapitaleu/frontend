@@ -287,31 +287,77 @@ export function leftOutOnLog(lines: readonly ComparisonLine[]): LeftOutPoint[] {
 	);
 }
 
+/** A run of missing values inside one line, named by its first and its last period. */
+export interface ValueGap {
+	readonly name: string;
+	/** The label of the first missing period, such as `Q2 2022` (see {@link periodColumn}). */
+	readonly from: string;
+	/** The label of the last missing period. It equals `from` for a gap of one period. */
+	readonly to: string;
+}
+
+/**
+ * Returns each run of missing values that breaks a line, in the order of the
+ * lines. A missing value is a point whose value is `null`. A period with no
+ * point names no gap. A missing value before the first value or after the
+ * last one breaks no line, so it is left out. A value of 0 or less is a value,
+ * not a gap.
+ */
+export function gapsInLines(
+	lines: readonly ComparisonLine[],
+	period: SideBySidePeriod,
+): ValueGap[] {
+	return lines.flatMap(({ name, points }) => {
+		const label = (index: number) =>
+			periodColumn(points[index].periodEnd, period).label;
+		const valued = points.flatMap(({ value }, index) =>
+			value === null ? [] : [index],
+		);
+		const gaps: ValueGap[] = [];
+		valued.slice(1).forEach((index, position) => {
+			const previous = valued[position];
+			if (index - previous > 1) {
+				gaps.push({ name, from: label(previous + 1), to: label(index - 1) });
+			}
+		});
+		return gaps;
+	});
+}
+
+/**
+ * Returns the column of a period that ends on `end`: its calendar year, or the
+ * calendar quarter it stands for. It moves the end of a quarter back 7 days
+ * before it picks the quarter, so Apple's quarter that ends on 1 July 2023
+ * takes Q2 2023.
+ */
+export function periodColumn(
+	end: string,
+	period: SideBySidePeriod,
+): ChartPeriod {
+	const year = end.slice(0, 4);
+	if (period === "annual") return { label: year, end: `${year}-12-31` };
+	const standsFor = new Date(dayOf(end) - WEEK_DRIFT_DAYS * DAY);
+	const quarterYear = standsFor.getUTCFullYear();
+	const quarter = Math.floor(standsFor.getUTCMonth() / 3) + 1;
+	const lastMonth = String(quarter * 3).padStart(2, "0");
+	return {
+		label: `Q${quarter} ${quarterYear}`,
+		end: `${quarterYear}-${lastMonth}-28`,
+	};
+}
+
 /**
  * Builds the "Data" table of the chart for `ChartCard`. It has one column per
  * calendar year in which a fiscal year ends, or per calendar quarter in which
- * a quarter ends. It moves the end of a quarter back 7 days before it picks
- * the column, so Apple's quarter that ends on 1 July 2023 takes Q2 2023. Each
- * row names the company and the month its fiscal year ends, such as
- * `NVIDIA, ends January`. Two periods of one company in one column keep the
- * later one.
+ * a quarter ends (see {@link periodColumn}). Each row names the company and
+ * the month its fiscal year ends, such as `NVIDIA, ends January`. Two periods
+ * of one company in one column keep the later one.
  */
 export function comparisonTable(
 	lines: readonly ComparisonLine[],
 	period: SideBySidePeriod,
 ): ChartSeriesProps {
-	const columnOf = (end: string): ChartPeriod => {
-		const year = end.slice(0, 4);
-		if (period === "annual") return { label: year, end: `${year}-12-31` };
-		const standsFor = new Date(dayOf(end) - WEEK_DRIFT_DAYS * DAY);
-		const quarterYear = standsFor.getUTCFullYear();
-		const quarter = Math.floor(standsFor.getUTCMonth() / 3) + 1;
-		const lastMonth = String(quarter * 3).padStart(2, "0");
-		return {
-			label: `Q${quarter} ${quarterYear}`,
-			end: `${quarterYear}-${lastMonth}-28`,
-		};
-	};
+	const columnOf = (end: string) => periodColumn(end, period);
 	const columns = new Map<string, ChartPeriod>();
 	for (const { points } of lines) {
 		for (const { periodEnd } of points) {
@@ -349,15 +395,15 @@ export function comparisonTable(
  * and its distance from the click.
  */
 export interface HitCandidate {
-	/** The class of the hit line that holds the element, such as `hit-line-2`, or `null`. */
+	/** The class of the hit line that holds the element, `${HIT_LINE}-<slot>` such as `hit-line-2`, or `null`. */
 	readonly className: string | null;
 	/** The distance from the click to the line, in px. */
 	readonly distance: number;
 }
 
 /**
- * Returns the index of the nearest line among the candidates that name a
- * hit line, such as 2 for `hit-line-2`, or `null` when none does.
+ * Returns the slot of the nearest line among the candidates that name a hit
+ * line, or `null` when none does.
  */
 export function nearestHitLine(
 	candidates: readonly HitCandidate[],

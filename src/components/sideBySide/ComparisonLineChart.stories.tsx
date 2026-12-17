@@ -203,8 +203,43 @@ export const Phone: Story = {
 };
 
 /**
- * NVIDIA reports no capital expenditures for three quarters of 2022, so its
- * free cash flow breaks there.
+ * Play test: Amazon's net income on the linear scale, with its 2016 value set
+ * to 0, so the story shows a zero. The play test checks that the loss of 2022
+ * runs the value axis below 0. The `drawnPoints` unit test holds the zero.
+ */
+export const ZeroAndLoss: Story = {
+	args: {
+		lines: linesOf(["AMZN"], "net-income").map((line) => ({
+			...line,
+			points: line.points.map((point, index) =>
+				index === 0 ? { ...point, value: 0 } : point,
+			),
+		})),
+		label: "Net income, 2016 to 2025",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		// The axis draws its ticks once the chart has measured its box.
+		const result = () =>
+			[
+				...canvasElement.querySelectorAll(".recharts-yAxis-tick-labels text"),
+			].some((tick) => tick.textContent?.startsWith("−"));
+
+		await waitFor(() => expect(result()).toBe(expectedResult));
+	},
+};
+
+/** The zero and the loss in the light theme. */
+export const ZeroAndLossLight: Story = {
+	...ZeroAndLoss,
+	globals: { theme: "light" },
+};
+
+/**
+ * NVIDIA reports no capital expenditures for three quarters, from Q3 2022 to
+ * Q1 2023, so its free cash flow breaks there, and a line under the plot names
+ * the quarters.
  */
 export const Gap: Story = {
 	args: {
@@ -242,7 +277,7 @@ export const LogLeavesOutLoss: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const expectedResult =
-			"The log scale leaves out values of 0 or less: Amazon Com Inc, ended 2022-12-31.";
+			"The log scale leaves out values of 0 or less: AMAZON COM INC, ended 2022-12-31.";
 
 		const result =
 			within(canvasElement).getByText(/^The log scale/).textContent;
@@ -332,7 +367,7 @@ export const DataTable: Story = {
 		/>
 	),
 	play: async ({ canvasElement }) => {
-		const expectedResult = "Nvidia Corp, ends January";
+		const expectedResult = "NVIDIA CORP, ends January";
 
 		const result = [...canvasElement.querySelectorAll('th[scope="row"]')].at(
 			-1,
@@ -436,11 +471,11 @@ export const NearestPeriod: Story = {
 	play: async ({ canvasElement }) => {
 		pointAtDate(canvasElement, "2025-08-15");
 		const expectedResult = [
-			"Apple Inc. 2025-09-27",
-			"Microsoft Corp 2025-06-30",
-			"Alphabet Inc. 2025-12-31",
-			"Amazon Com Inc 2025-12-31",
-			"Nvidia Corp 2026-01-25",
+			"APPLE INC. 2025-09-27",
+			"MICROSOFT CORP 2025-06-30",
+			"ALPHABET INC. 2025-12-31",
+			"AMAZON COM INC 2025-12-31",
+			"NVIDIA CORP 2026-01-25",
 		];
 
 		const result = await tooltipEnds(canvasElement, "2026-01-25");
@@ -496,8 +531,8 @@ export const NoPeriodNearby: Story = {
 	play: async ({ canvasElement }) => {
 		pointAtDate(canvasElement, "2016-03-15");
 		const expectedResult = [
-			"Microsoft Corp 2016-06-30",
-			"Nvidia Corp 2016-01-31",
+			"MICROSOFT CORP 2016-06-30",
+			"NVIDIA CORP 2016-01-31",
 		];
 
 		const result = await tooltipEnds(canvasElement, "2016-01-31");
@@ -551,8 +586,8 @@ export const Keyboard: Story = {
 			"Tab shows NVIDIA's year that ended in January 2016",
 			async () => {
 				const expectedResult = [
-					"Microsoft Corp 2016-06-30",
-					"Nvidia Corp 2016-01-31",
+					"MICROSOFT CORP 2016-06-30",
+					"NVIDIA CORP 2016-01-31",
 				];
 
 				const result = await tooltipEnds(canvasElement, "2016-01-31");
@@ -566,11 +601,11 @@ export const Keyboard: Story = {
 			async () => {
 				await userEvent.keyboard("{ArrowRight}");
 				const expectedResult = [
-					"Apple Inc. 2016-09-24",
-					"Microsoft Corp 2016-06-30",
-					"Alphabet Inc. 2016-12-31",
-					"Amazon Com Inc 2016-12-31",
-					"Nvidia Corp 2016-01-31",
+					"APPLE INC. 2016-09-24",
+					"MICROSOFT CORP 2016-06-30",
+					"ALPHABET INC. 2016-12-31",
+					"AMAZON COM INC 2016-12-31",
+					"NVIDIA CORP 2016-01-31",
 				];
 
 				const result = await tooltipEnds(canvasElement, "2016-09-24");
@@ -671,7 +706,7 @@ export const ClickLine: Story = {
 
 		await clickOnLine(canvasElement, 0);
 		const result = within(canvasElement)
-			.getByRole("button", { name: /^Apple Inc/ })
+			.getByRole("button", { name: /^APPLE INC/ })
 			.getAttribute("aria-pressed");
 
 		await expect(result).toBe(expectedResult);
@@ -681,7 +716,7 @@ export const ClickLine: Story = {
 /** Returns the settled widths of the lines of Apple and NVIDIA, once they equal `expected`. */
 function settledWidths(canvasElement: HTMLElement, expected: string[]) {
 	return waitFor(() => {
-		const widths = ["Apple", "Nvidia"].map((name) => {
+		const widths = ["APPLE", "NVIDIA"].map((name) => {
 			const line = canvasElement.querySelector(
 				`${DRAWN_LINE} path[name^="${name}"]`,
 			);
@@ -695,11 +730,14 @@ function settledWidths(canvasElement: HTMLElement, expected: string[]) {
 	});
 }
 
+/** The widths of the lines of Apple and NVIDIA while the line of Apple is lifted. */
+const APPLE_LIFTED = ["3px", "2px"];
+
 /** Play test: the mouse on the line of Apple lifts it alone to 3 px. */
 export const HoverLineLifts: Story = {
 	...TwoCompanies,
 	play: async ({ canvasElement }) => {
-		const expectedResult = ["3px", "2px"];
+		const expectedResult = APPLE_LIFTED;
 
 		await hoverOnLine(canvasElement, 0);
 		const result = await settledWidths(canvasElement, expectedResult);
@@ -715,7 +753,7 @@ export const HoverLineSettles: Story = {
 		const expectedResult = ["2px", "2px"];
 
 		await hoverOnLine(canvasElement, 0);
-		await settledWidths(canvasElement, ["3px", "2px"]);
+		await settledWidths(canvasElement, APPLE_LIFTED);
 		await unhoverLine(canvasElement, 0);
 		const result = await settledWidths(canvasElement, expectedResult);
 
@@ -735,7 +773,7 @@ export const ClickLineLifts: Story = {
 		await clickOnLine(canvasElement, 0);
 		const result = await waitFor(() => {
 			const line = canvasElement.querySelector(
-				`${DRAWN_LINE} path[name^="Apple"]`,
+				`${DRAWN_LINE} path[name^="APPLE"]`,
 			);
 			const stroke = line?.getAttribute("stroke");
 			const halo = canvasElement
@@ -766,7 +804,7 @@ export const ClickLineTwice: Story = {
 		await clickOnLine(canvasElement, 0);
 		await clickOnLine(canvasElement, 0);
 		const result = within(canvasElement)
-			.getByRole("button", { name: /^Apple Inc/ })
+			.getByRole("button", { name: /^APPLE INC/ })
 			.getAttribute("aria-pressed");
 
 		await expect(result).toBe(expectedResult);
@@ -802,7 +840,7 @@ export const ClickNearestLine: Story = {
 
 		await clickOnLine(canvasElement, 0);
 		const result = within(canvasElement)
-			.getByRole("button", { name: /^Apple Inc/ })
+			.getByRole("button", { name: /^APPLE INC/ })
 			.getAttribute("aria-pressed");
 
 		await expect(result).toBe(expectedResult);
@@ -835,7 +873,7 @@ export const HoverPreview: Story = {
 
 		await hoverOnLine(canvasElement, 0);
 		const result = within(canvasElement)
-			.getByRole("button", { name: /^Nvidia Corp/ })
+			.getByRole("button", { name: /^NVIDIA CORP/ })
 			.classList.contains("opacity-25");
 
 		await expect(result).toBe(expectedResult);

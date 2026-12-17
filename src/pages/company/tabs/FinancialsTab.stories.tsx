@@ -144,7 +144,7 @@ export const FigureSources: Story = {
 };
 
 /**
- * Play test: at 390 px the page does not scroll sideways. The table scrolls
+ * Play test: at 320 px the page does not scroll sideways. The table scrolls
  * inside its card, and the line names stay fixed at its left edge.
  */
 export const Phone: Story = {
@@ -397,7 +397,7 @@ export const SourcesNameCharts: Story = {
 };
 
 /**
- * Play test: at 390 px the statement and period switches are select menus,
+ * Play test: at 320 px the statement and period switches are select menus,
  * and picking a statement from the menu changes the card.
  */
 export const PhoneMenus: Story = {
@@ -431,7 +431,7 @@ export const PhoneMenus: Story = {
 };
 
 /**
- * Play test: at 390 px the table shows the newest fiscal year first, and the
+ * Play test: at 320 px the table shows the newest fiscal year first, and the
  * caption still names the periods oldest to newest.
  */
 export const PhoneNewestFirst: Story = {
@@ -800,7 +800,7 @@ export const DownloadCsvQuarterly: Story = {
 };
 
 /**
- * Play test: at 390 px the "Download CSV" button sits below the table, at
+ * Play test: at 320 px the "Download CSV" button sits below the table, at
  * the full width of the card. The file keeps the oldest year first, although
  * the phone shows the newest year first.
  */

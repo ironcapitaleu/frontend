@@ -976,7 +976,7 @@ describe("figureGroupsOf", () => {
 			.filter(({ ref }) => !isSectorBenchmark(ref))
 			.flatMap((group) => group.claims);
 
-		const expectedResult = ["Quillvane Instruments, Inc."];
+		const expectedResult = ["QUILLVANE INSTRUMENTS, INC."];
 
 		const result = [
 			...new Set(

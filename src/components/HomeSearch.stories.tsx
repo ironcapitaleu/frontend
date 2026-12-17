@@ -95,18 +95,18 @@ export const SecondTicker: Story = {
 		const canvas = within(canvasElement);
 		await userEvent.type(canvas.getByRole("combobox"), "goog");
 		const [option] = await canvas.findAllByRole("option");
-		await expect(option).toHaveTextContent("GOOGAlphabet Inc.");
+		await expect(option).toHaveTextContent("GOOGALPHABET INC.");
 	},
 };
 
-/** Matches for "phab": only the part of the name the query matched is ink. */
+/** Matches for "phab": only the part of the name the query matched, `PHAB`, is ink. */
 export const MatchedPartInInk: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.type(canvas.getByRole("combobox"), "phab");
 		const [option] = await canvas.findAllByRole("option");
 		await expect(
-			within(option).getByText("phab", { selector: "span.text-foreground" }),
+			within(option).getByText("PHAB", { selector: "span.text-foreground" }),
 		).toBeInTheDocument();
 	},
 };

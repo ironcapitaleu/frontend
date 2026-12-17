@@ -9,6 +9,7 @@ import type {
 } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS, type PeriodView } from "../../../lib/company/tabs";
+import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { FinancialsPanel } from "./FinancialsPanel";
 import { STATEMENTS, type StatementKey } from "./statementTable";
@@ -1970,16 +1971,8 @@ export const PinPeriodsByBar: Story = {
 				if (!found) throw new Error("No bar yet");
 				return found;
 			});
-			const box = bar.getBoundingClientRect();
-			const point = {
-				clientX: box.left + box.width / 2,
-				clientY: box.top + box.height / 2,
-				pointerType: "mouse",
-			};
-			bar.dispatchEvent(
-				new PointerEvent("pointerdown", { bubbles: true, ...point }),
-			);
-			fireEvent.click(bar, { ...point, ctrlKey });
+			pointerAtMiddle(bar, "pointerdown");
+			pointerAtMiddle(bar, "click", { ctrlKey });
 		};
 		await clickBar(4, false);
 		const one = pinnedHeaders(canvasElement).length;
@@ -2572,6 +2565,28 @@ export const BalanceColumnsWorkingCapitalChip: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's balance sheet at 1280 px. Enter on the × of the only
+ * chip of card 2.3 folds the part back and keeps focus inside the card.
+ */
+export const BalanceColumnsChipKeepsFocus: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await clickBlock(card, "current");
+		within(card)
+			.getByRole("button", { name: "Fold Current assets back" })
+			.focus();
+
+		const expectedResult = true;
+
+		await userEvent.keyboard("{Enter}");
+		const result = card.contains(document.activeElement);
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

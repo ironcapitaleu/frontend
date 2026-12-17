@@ -4,12 +4,16 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ChartCard } from "../../../components/company/ChartCard";
 import { PartsDonut } from "../../../components/company/PartsDonut";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
-import { FilterChip } from "../../../components/ui/filter-chip";
+import {
+	FilterChip,
+	useFocusAfterRemove,
+} from "../../../components/ui/filter-chip";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { yearCaption } from "./capitalStructureCards";
 import {
 	closeSide,
 	FUNDING_LEVELS,
+	LEVEL_NAMES,
 	levelColors,
 	type FundingLevel,
 	type FundingSide,
@@ -85,6 +89,7 @@ export function FundingDonutCard({
 	year: number;
 }) {
 	const [opened, setOpened] = React.useState<readonly FundingSide[]>([]);
+	const { scopeRef, removing } = useFocusAfterRemove<HTMLDivElement>();
 	const view = React.useMemo(() => fundingRing(file, opened), [file, opened]);
 	const period = view.periods[year];
 	return (
@@ -95,17 +100,18 @@ export function FundingDonutCard({
 			data={view}
 			className="min-w-0"
 			chart={
-				<div className="grid gap-4">
+				<div ref={scopeRef} className="grid gap-4">
 					{opened.length > 0 && (
 						<ul aria-label="Open sides" className="flex flex-wrap gap-2 py-2">
-							{opened.map((side) => (
+							{opened.map((side, index) => (
 								<li key={side}>
 									<FilterChip
-										label={sideName(side)}
-										removeLabel={`Close ${sideName(side)}`}
-										onRemove={() =>
-											setOpened((sides) => closeSide(sides, side))
-										}
+										label={LEVEL_NAMES[side]}
+										removeLabel={`Close ${LEVEL_NAMES[side]}`}
+										onRemove={() => {
+											removing(index);
+											setOpened((sides) => closeSide(sides, side));
+										}}
 									/>
 								</li>
 							))}
@@ -134,11 +140,6 @@ export function FundingDonutCard({
 			}
 		/>
 	);
-}
-
-/** Names a side, such as `Liabilities`. */
-function sideName(side: FundingSide): string {
-	return FUNDING_LEVELS.find(({ level }) => level === side)?.name ?? side;
 }
 
 /** The switch of the level of card 5.2. One level is always pressed. */

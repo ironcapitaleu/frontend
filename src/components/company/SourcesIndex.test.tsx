@@ -9,7 +9,7 @@ function filing(form: Filing["form"], number: string, filedOn: string): Filing {
 	return {
 		kind: "filing",
 		form,
-		filer: "Test Corp",
+		filer: "TEST CORP",
 		accessionNumber: `0001999999-26-00000${number}`,
 		filedOn: filedOn as IsoDate,
 		periodLabel: form === "10-K" ? "FY2025" : "Q1 FY2026",
@@ -97,12 +97,12 @@ describe("SourcesIndex", () => {
 
 		const expectedResult = [
 			{
-				filing: "10-Q for Q1 FY2026, Test Corp",
+				filing: "10-Q for Q1 FY2026, TEST CORP",
 				filed: "Filed 8 May 2026",
 				link: "https://www.sec.gov/test/2",
 			},
 			{
-				filing: "10-K for FY2025, Test Corp",
+				filing: "10-K for FY2025, TEST CORP",
 				filed: "Filed 20 Feb 2026",
 				link: "https://www.sec.gov/test/1",
 			},

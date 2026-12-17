@@ -9,12 +9,32 @@ export const DRAWN_LINE = `.recharts-line:not(.${HALO}):not(${HIT_LINE_SELECTOR}
 /** The selector of the halo of a line. */
 export const HALO_LINE = `.recharts-line.${HALO}`;
 
+/** Thrown when a comparison chart has no line at slot `index`. */
+class MissingLine extends Error {
+	constructor(index: number) {
+		super(`[MissingLine] The chart has no line at slot ${index}`);
+		this.name = "MissingLine";
+	}
+}
+
 /** Returns the hit areas of the lines of the first comparison chart inside `canvasElement`. */
 function hitLinesOf(canvasElement: HTMLElement) {
 	const chart =
 		canvasElement.querySelector('[data-slot="comparison-line-chart"]') ??
 		canvasElement;
 	return chart.querySelectorAll<SVGPathElement>(`${HIT_LINE_SELECTOR} path`);
+}
+
+/**
+ * Returns the hit area of the line of slot `index`, in the first comparison
+ * chart inside `canvasElement`. Throws when the chart has no such line.
+ */
+function hitLineAt(canvasElement: HTMLElement, index: number): SVGPathElement {
+	const hitLine = hitLinesOf(canvasElement)[index];
+	if (!hitLine) {
+		throw new MissingLine(index);
+	}
+	return hitLine;
 }
 
 /** Waits until the first comparison chart inside `canvasElement` draws its lines. */
@@ -27,12 +47,12 @@ export function waitForLines(canvasElement: HTMLElement) {
 
 /** Moves the mouse onto the hit area of the line of slot `index`, in the first comparison chart inside `canvasElement`. */
 export async function hoverOnLine(canvasElement: HTMLElement, index: number) {
-	await userEvent.hover(hitLinesOf(canvasElement)[index]);
+	await userEvent.hover(hitLineAt(canvasElement, index));
 }
 
 /** Moves the mouse off the hit area of the line of slot `index`, in the first comparison chart inside `canvasElement`. */
 export async function unhoverLine(canvasElement: HTMLElement, index: number) {
-	await userEvent.unhover(hitLinesOf(canvasElement)[index]);
+	await userEvent.unhover(hitLineAt(canvasElement, index));
 }
 
 /**
@@ -41,7 +61,7 @@ export async function unhoverLine(canvasElement: HTMLElement, index: number) {
  * click lands on the plot, as with a real pointer.
  */
 export async function clickOnLine(canvasElement: HTMLElement, index: number) {
-	const hitLine = hitLinesOf(canvasElement)[index];
+	const hitLine = hitLineAt(canvasElement, index);
 	const middle = hitLine.getPointAtLength(hitLine.getTotalLength() / 2);
 	const screen = middle.matrixTransform(hitLine.getScreenCTM() ?? undefined);
 	await userEvent.pointer({

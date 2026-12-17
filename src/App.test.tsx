@@ -43,11 +43,11 @@ describe("App", () => {
 		const user = userEvent.setup();
 		render(<App />, { initialEntries: ["/screener"] });
 
-		const expectedResult = "Apple Inc.";
+		const expectedResult = "APPLE INC.";
 
 		await user.click(
 			within(await screen.findByRole("table")).getByRole("button", {
-				name: /^Apple/,
+				name: /^APPLE/,
 			}),
 		);
 		await user.click(

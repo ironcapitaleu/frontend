@@ -121,7 +121,7 @@ export const SelectsOnTap: Story = {
 
 		const expectedResult = "0000320193";
 
-		await userEvent.click(canvas.getByRole("button", { name: /^Apple Inc\./ }));
+		await userEvent.click(canvas.getByRole("button", { name: /^APPLE INC\./ }));
 		const result = (args.onSelect as ReturnType<typeof fn>).mock.lastCall?.[0];
 
 		await expect(result).toBe(expectedResult);

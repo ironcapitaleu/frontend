@@ -675,7 +675,10 @@ generates each new piece with its full file set.
 - **Presets and filter chips.** Outlined in `muted-foreground` at the
   `rounded-lg` radius, with no fill. The active preset and a pressed `FilterChipToggle`
   are inverted (`bg-foreground text-background`). A removable
-  chip carries its swatch when it names a series.
+  chip carries its swatch when it names a series. When its × removes a chip,
+  focus moves to the × of the chip that takes its place, else to the last
+  chip of the row, else to the first control after the row
+  ([ADR 0036](./docs/adr/0036-focus-after-a-chip-closes.md)).
 - **Selection and the primary action are both ink.** A control that picks
   one of a set shows the picked item inverted (`bg-foreground text-background`):
   presets, a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
@@ -694,10 +697,10 @@ generates each new piece with its full file set.
   `card` surface. Focus draws a solid 1 px `ring` around the frame, with no
   glow. The `SearchBar` ring (§5) is the one glow.
 - **Company names.** Every page shows the readable name of a company. The
-  readers of `companies.json`, of a company file, and of `screener.json` turn
-  a name filed in capitals to title case and drop its state tag, such as
-  ` /DE/`, so the search, the masthead, the chips, and the screener show one
-  name ([ADR 0031](./docs/adr/0031-company-names-in-title-case.md)).
+  readers of `companies.json`, of a company file, and of `screener.json` write
+  the filed name in capitals and drop its state tag, such as ` /DE/`, so the
+  search, the masthead, the chips, and the screener show one name, such as
+  `JPMORGAN CHASE & CO` ([ADR 0034](./docs/adr/0034-company-names-in-capitals.md)).
 - **Company search.** The home search and the search of Side by Side share
   one listbox. The matches sit in two groups under small `muted-foreground`
   labels: "Identifiers" (a ticker or the CIK) and then "Names". A hairline
@@ -1146,7 +1149,10 @@ Every tab shares these regions, from top to bottom:
 1. **Masthead.** A mono line with the tickers, the CIK, the SIC code, the
    currency, and the month in which the fiscal year ends. Under it, the
    company name in `font-classic`. At the right, a mono line names the date
-   of the data, `as_of`, and says that it comes from SEC filings.
+   of the data, `as_of`, and says that it comes from SEC filings. On a phone
+   the name takes its size from its longest word, so a word such as
+   `PHARMACEUTICALS` stays on one line
+   ([ADR 0035](./docs/adr/0035-masthead-name-size-on-phones.md)).
 2. **Tab strip.** The six tabs in one row below the masthead, above a
    hairline.
 3. **Controls.** The switches of the tab, such as the Annual / Quarterly
@@ -1658,7 +1664,8 @@ year end, and the debt due later. Its values are instants at that fiscal year
 end, so the caption names the fiscal year and its end date. The buckets run
 nearest first in the chart and in the "Data" table, labeled by the fiscal year
 in which they fall due, such as `FY2027`, and `Later`. The axis writes the
-short form, such as `FY27`, so all six labels fit on a phone. A fiscal year
+short form, such as `FY27`, so all six labels fit on a phone. The tooltip of
+`Later` names the month after which it falls due, such as `After Sep 2031`. A fiscal year
 label without a year keeps `Y1` to `Y5`. A bucket that the company
 did not tag draws no bar and reads as a dimmed `—`. Above the chart, four
 figures give the debt due within one, three and five years, each with its
@@ -1794,6 +1801,11 @@ shows Apple in `chart-1` and NVIDIA in `chart-3`, with slot 2 free.
 - **`scale=log` with `operating-margin`** draws a linear axis, because a margin
   can be 0 or less. The URL keeps the parameter, so the next amount metric
   opens on the log scale again.
+- **A value of 0 or less turns "Log" off.** The chart draws a linear axis,
+  and a muted line under it says why: "The log scale is off, because the chart
+  holds a value of 0 or less." The button names that line as its description.
+  With `scale=log` the URL keeps the parameter, as it does for
+  `operating-margin`.
 
 ### Data
 
@@ -1843,7 +1855,13 @@ The page has these regions, from top to bottom:
    carries the swatch of its slot, the ticker in mono, and the name. "+ Add a
    company" shows the count of held slots, such as "3 of 5", and opens a search over the
    names, tickers, and CIKs of `companies.json`. The search leaves out the companies
-   already chosen. When no slot is free, the button turns off. A chip is the
+   already chosen. The field opens on its own row under the chips, full width
+   on a phone and at most `28rem` wide from 768 px up. Its panel of matches
+   sits in the flow of the page, so it moves the metric strip and the charts
+   down and covers no text. The search of the empty state does the same. A
+   click outside the field closes it only once the click has landed, so the
+   content that moves up does not take the click. When no slot is free, the
+   button turns off. A chip is the
    legend of every chart of the page. A chip is two buttons side by side: its
    body, a toggle with `aria-pressed`, and its ×. A hover on the body previews
    the focus, and a click sets it, as on a legend entry (§3 "Focus"). The ×
@@ -1920,9 +1938,17 @@ the three small charts by these rules, and `comparisonTable` in
   year ends, such as "NVIDIA, ends January".
 - **The log scale shows amounts above 0 only.** Its ticks are 1, 2, and 5
   times a power of ten. When that gives more than seven ticks, the axis keeps
-  the powers of ten alone. A value of 0 or less breaks the line as a missing
-  value does. One muted line under the plot names each company and period that
-  the scale leaves out.
+  the powers of ten alone. The page offers it only while every value of the
+  chart lies above 0. `ComparisonLineChart` itself still takes `scale="log"`
+  with such a value: the value breaks the line as a missing value does, and
+  one muted line under the plot names each company and period left out.
+- **A zero, a loss, and a missing value read apart.** A value of 0 draws a
+  point at 0. A loss draws below 0, and the value axis runs below 0 to hold
+  it. A missing value breaks the line. One muted line under the main plot
+  names each break by company and by its first and last period, such as "The
+  company files hold no value for NVIDIA, Q3 2022 to Q1 2023." A missing value
+  before the first value or after the last one breaks no line, so the line
+  names none. The small charts carry no such line.
 - **Colors follow the slot.** Slot 1 draws in `chart-1`, slot 5 in `chart-5`.
   A removed company frees its slot, and the other companies keep their colors.
   A new company takes the lowest free slot.

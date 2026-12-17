@@ -44,12 +44,12 @@ function subsidiaries(): Subsidiary[] {
 // MRDN only, so no target company has a page. The sample names no ticker,
 // so every ticker is null.
 const STAKES: [string, number, number, string, string][] = [
-	["Halden Data Systems", 12.4, 310, "2026-08-03", "2026-08-06"],
-	["Arcline Photonics", 7.2, 145, "2026-07-24", "2026-07-30"],
-	["Tessellate Networks", 4.8, 520, "2026-08-10", "2026-08-12"],
-	["Quarrystone Robotics", 3.1, 88, "2026-07-31", "2026-08-05"],
-	["Velmora Biosciences", 1.9, 240, "2026-08-04", "2026-08-07"],
-	["Brightkeel Energy", 0.8, 1200, "2026-07-28", "2026-07-31"],
+	["HALDEN DATA SYSTEMS", 12.4, 310, "2026-08-03", "2026-08-06"],
+	["ARCLINE PHOTONICS", 7.2, 145, "2026-07-24", "2026-07-30"],
+	["TESSELLATE NETWORKS", 4.8, 520, "2026-08-10", "2026-08-12"],
+	["QUARRYSTONE ROBOTICS", 3.1, 88, "2026-07-31", "2026-08-05"],
+	["VELMORA BIOSCIENCES", 1.9, 240, "2026-08-04", "2026-08-07"],
+	["BRIGHTKEEL ENERGY", 0.8, 1200, "2026-07-28", "2026-07-31"],
 ];
 
 /**

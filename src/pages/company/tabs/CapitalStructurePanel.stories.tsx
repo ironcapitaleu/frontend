@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { CapitalStructurePanel } from "./CapitalStructurePanel";
 import { capitalRatios } from "./capitalRatios";
@@ -282,6 +283,41 @@ export const AppleOnPhone: Story = {
 	},
 };
 
+/** Moves a mouse pointer to the middle of the bar of `card` that `selector` finds, once the bar draws. */
+async function hoverBar(card: HTMLElement, selector: string): Promise<void> {
+	const bar = await waitFor(() => {
+		const mark = card.querySelector(selector);
+		if (!mark)
+			throw new Error(
+				`[MissingBar] The bar has not drawn, Reason: '${selector}'`,
+			);
+		return mark;
+	});
+	pointerAtMiddle(bar);
+}
+
+/** Play test: Apple at 1280 px. The tooltip of the "Later" bar names the debt due after the five years, from Sep 2031. */
+export const AppleLaterTooltip: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.1 Debt Maturity Ladder",
+		});
+		const expectedResult = "Later · After Sep 2031";
+
+		await hoverBar(card, '[data-period="5"][data-series="0"]');
+		const result = await waitFor(() => {
+			const footer = card.querySelector(
+				"[data-slot=period-tooltip] > div:last-child",
+			);
+			if (!footer?.textContent) throw new Error("The tooltip has not shown");
+			return footer.textContent;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /**
  * Play test: Apple at 1280 px. Above the ladder, the four figures sum the debt
  * due within one, three and five years, and name the cash.
@@ -365,15 +401,8 @@ export const AppleLiabilityParts: Story = {
 			"Other non-current liabilities",
 		];
 
-		const { left, top, width, height } = bar.getBoundingClientRect();
 		// A click from `userEvent` carries no coordinates, and the chart picks a bar by them.
-		bar.dispatchEvent(
-			new MouseEvent("click", {
-				bubbles: true,
-				clientX: left + width / 2,
-				clientY: top + height / 2,
-			}),
-		);
+		pointerAtMiddle(bar, "click");
 		const result = await waitFor(() => {
 			const names = legendNames(card);
 			if (names.length !== 5) throw new Error("The parts have not drawn");
@@ -403,21 +432,9 @@ async function showsHandCursorOnBar(
 	if (!button) throw new Error(`Card 5.2 has no ${level} switch`);
 	await userEvent.click(button);
 	const latest = apple.financials.annual.periods.length - 1;
-	const bar = await waitFor(() => {
-		const mark = card.querySelector(
-			`[data-period="${latest}"][data-series="${series}"][data-mark="positive"]`,
-		);
-		if (!mark) throw new Error("The bar has not drawn");
-		return mark;
-	});
-	const { left, top, width, height } = bar.getBoundingClientRect();
-	bar.dispatchEvent(
-		new PointerEvent("pointermove", {
-			bubbles: true,
-			clientX: left + width / 2,
-			clientY: top + height / 2,
-			pointerType: "mouse",
-		}),
+	await hoverBar(
+		card,
+		`[data-period="${latest}"][data-series="${series}"][data-mark="positive"]`,
 	);
 	return waitFor(() => {
 		// The tooltip shows that the chart picked the bar before the cursor is read.
@@ -689,6 +706,30 @@ export const AppleRingChipCloses: Story = {
 		const result = ringNames(card);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple at 1280 px. Enter on the × of the "Liabilities" chip of
+ * card 5.3 moves focus to the × of the "Equity" chip, so the keyboard keeps
+ * its place.
+ */
+export const AppleRingChipKeepsFocus: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.3 Liabilities and Equity in One Year",
+		});
+		await clickEntry(canvasElement, "Liabilities");
+		await clickEntry(canvasElement, "Equity");
+		within(card).getByRole("button", { name: "Close Liabilities" }).focus();
+
+		const expectedResult = "Close Equity";
+
+		await userEvent.keyboard("{Enter}");
+		const result = document.activeElement?.getAttribute("aria-label");
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
