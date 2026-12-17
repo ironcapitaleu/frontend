@@ -1926,11 +1926,13 @@ the three small charts by these rules, and `comparisonTable` in
   pointer, such as "Nearest fiscal year ends to July 2024". Its columns are
   the name, the end date in mono, and the value in mono. A dashed hairline in
   `muted-foreground` follows the pointer and does not snap, because the
-  companies share no period. Below 768 px the tooltip sits under the plot at
-  full width, so it never covers the points it names. Its slot keeps the
-  height of a tooltip with a row per company, so the page under the chart
-  never moves. While no date is picked, a muted hint in the slot reads
-  "Tap the chart to read a year", or "a quarter". The keyboard moves through the
+  companies share no period. Below 768 px, and on the three small charts at
+  every width, the tooltip sits under the plot at full width, so it never
+  covers the points it names. A small plot has no half that the tooltip fits
+  in. Its slot keeps the height of a tooltip with a row per company, so the
+  page under the chart never moves. While no date is picked, a muted hint in
+  the slot reads "Tap the chart to read a year", or "a quarter". From 768 px,
+  the hint under a small chart reads "Point at the chart to read a year". The keyboard moves through the
   period ends of every company, oldest first.
   [ADR 0013](./docs/adr/0013-line-tooltip-shows-the-whole-period.md),
   Amendment 1, records why.
