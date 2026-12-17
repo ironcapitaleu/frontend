@@ -242,7 +242,8 @@ function ComparisonRegions({
 			setAdding(false);
 			return;
 		}
-		// One press arms one close. A second blur during the same press arms no second close.
+		// One press arms one close. A second blur during the same press arms
+		// no second close.
 		if (pendingClose.current) return;
 		const close = () => {
 			pendingClose.current = null;

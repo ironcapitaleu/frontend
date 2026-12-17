@@ -147,9 +147,11 @@ open. If a fix pushes the PR past its size budget, escalate it to the human, as 
 says.
 
 On a PR into `dev`, also look for open release nits. Search the merged release PRs (`dev` into
-`main`) for comments headed "Nits for the next PR" that have no "Fixed in" line. Fix each nit that
-`dev` still has, name the fixes in the PR description, and add a last line "Fixed in #<this PR>"
-to each comment whose nits `dev` no longer has once this PR merges.
+`main`) for comments headed "Nits for the next PR". A nit is open while no later reply on the same
+release PR names it as fixed. Name each nit as the nits comment lists it, by its file and line. Fix
+each open nit that `dev` still has, and name the fixes in the PR description. For each open nit
+that `dev` no longer has, reply on that release PR with "Fixed on `dev`" and the nit, with the PR
+that fixed it if you know it.
 
 ### Step 4: Report to Human
 
