@@ -1892,8 +1892,13 @@ The page has these regions, from top to bottom:
    company in slot order. The columns are the end of the fiscal year, revenue,
    revenue growth, operating income, operating margin, net income, free cash
    flow, and capital expenditures. Each row shows the latest annual period of
-   its own company. The company name links to its company page (§8). A
-   company in another currency takes no row, as it draws no line. Below 768 px
+   its own company. Each header but "Company" sorts its column, as in card
+   3.3: the first press sorts descending, the second ascending, and the third
+   returns to the slot order. The fiscal year end sorts by date. A missing
+   value goes last. The header and the cells of the sorted column take a 40%
+   `accent` tint, and the header carries `aria-sort`. The company name links
+   to its company page (§8). A company in another currency takes no row, as
+   it draws no line. Below 768 px
    the table scrolls sideways and the company column stays in place. A row
    fades with the focus, as a line does.
 

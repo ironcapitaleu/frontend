@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
 import { toComparisonCompany } from "@/lib/sideBySide/series";
@@ -65,4 +65,83 @@ export const Phone: Story = {
 /** On a phone, in the dark theme. */
 export const PhoneDark: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "dark" },
+};
+
+/** Returns the revenue of each row in billions, from top to bottom. */
+function revenuesOf(canvasElement: HTMLElement): number[] {
+	const headers = within(canvasElement).getAllByRole("columnheader");
+	const column = headers.findIndex(
+		(header) => header.textContent === "Revenue",
+	);
+	return within(canvasElement)
+		.getAllByRole("row")
+		.slice(1)
+		.map((row) =>
+			Number.parseFloat(
+				row.children[column].textContent?.replace("$", "") ?? "",
+			),
+		);
+}
+
+/** Play test: a press on "Revenue" sorts the rows by revenue, largest first. */
+export const SortByRevenue: Story = {
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Revenue" }),
+		);
+		const result = revenuesOf(canvasElement);
+
+		const expectedResult = [...result].sort((a, b) => b - a);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a second press on "Revenue" sorts it ascending, and the header reports it. */
+export const SortByRevenueAscending: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "ascending";
+
+		const button = within(canvasElement).getByRole("button", {
+			name: "Revenue",
+		});
+		await userEvent.click(button);
+		await userEvent.click(button);
+		const result = button.closest("th")?.getAttribute("aria-sort");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a third press on "Revenue" brings back the order of the companies. */
+export const SortOff: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"APPLE INC.",
+			"MICROSOFT CORP",
+			"NVIDIA CORP",
+			"AMAZON COM INC",
+			"ALPHABET INC.",
+		];
+
+		const button = within(canvasElement).getByRole("button", {
+			name: "Revenue",
+		});
+		for (let press = 0; press < 3; press += 1) await userEvent.click(button);
+		const result = within(canvasElement)
+			.getAllByRole("link")
+			.map((link) => link.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The table sorted by revenue, in the dark theme. */
+export const SortedDark: Story = {
+	globals: { theme: "dark" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Revenue" }),
+		);
+	},
 };

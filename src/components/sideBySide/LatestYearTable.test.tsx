@@ -9,7 +9,7 @@ import type {
 	ComparisonMetric,
 	SeriesPoint,
 } from "@/lib/sideBySide/series";
-import { LatestYearTable } from "./LatestYearTable";
+import { LatestYearTable, sortLatestYear } from "./LatestYearTable";
 
 const METRICS: readonly ComparisonMetric[] = [
 	"revenue",
@@ -21,15 +21,16 @@ const METRICS: readonly ComparisonMetric[] = [
 	"capital-expenditures",
 ];
 
-/** A company with two fiscal years. Each metric takes `latest` in the later year. */
+/** A company with two fiscal years. Each metric takes `latest` in the later year, which ends on `periodEnd`. */
 function companyOf(
 	ticker: string,
 	name: string,
 	latest: Partial<Record<ComparisonMetric, number | null>>,
+	periodEnd = "2025-12-31",
 ): ComparisonCompany {
 	const series = (metric: ComparisonMetric): readonly SeriesPoint[] => [
 		{ periodEnd: "2024-12-31" as IsoDate, value: 1 },
-		{ periodEnd: "2025-12-31" as IsoDate, value: latest[metric] ?? null },
+		{ periodEnd: periodEnd as IsoDate, value: latest[metric] ?? null },
 	];
 	const annual = Object.fromEntries(
 		METRICS.map((metric) => [metric, series(metric)]),
@@ -140,6 +141,77 @@ describe("LatestYearTable", () => {
 		const expectedResult = ["Apple", "NVIDIA"];
 
 		const result = screen.getAllByRole("link").map((link) => link.textContent);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("sortLatestYear", () => {
+	const SMALL = companyOf(
+		"MSFT",
+		"Microsoft",
+		{ revenue: 200e9 },
+		"2025-06-30",
+	);
+	const LARGE = companyOf("AMZN", "Amazon", { revenue: 600e9 }, "2025-12-31");
+	const EMPTY = companyOf("NVDA", "NVIDIA", {}, "2026-01-31");
+	/** The companies of `list`, each in the slot of its place. */
+	const slotted = (list: readonly ComparisonCompany[]) =>
+		list.map((company, index) => ({ company, slot: index + 1 }));
+	/** The tickers of the companies in the order of `sort`. */
+	const order = (
+		list: readonly ComparisonCompany[],
+		sort: Parameters<typeof sortLatestYear>[1],
+	) => sortLatestYear(slotted(list), sort).map(({ company }) => company.ticker);
+
+	it("should put the largest value first when a column sorts descending", () => {
+		const expectedResult = ["AMZN", "MSFT"];
+
+		const result = order([SMALL, LARGE], {
+			field: "revenue",
+			direction: "desc",
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put the smallest value first when a column sorts ascending", () => {
+		const expectedResult = ["MSFT", "AMZN"];
+
+		const result = order([LARGE, SMALL], {
+			field: "revenue",
+			direction: "asc",
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put a company last when it has no value in the sorted column", () => {
+		const expectedResult = ["MSFT", "AMZN", "NVDA"];
+
+		const result = order([EMPTY, LARGE, SMALL], {
+			field: "revenue",
+			direction: "asc",
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should order by date when the fiscal year end sorts descending", () => {
+		const expectedResult = ["NVDA", "AMZN", "MSFT"];
+
+		const result = order([SMALL, EMPTY, LARGE], {
+			field: "period-end",
+			direction: "desc",
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the order of the companies when no column sorts", () => {
+		const expectedResult = ["NVDA", "MSFT", "AMZN"];
+
+		const result = order([EMPTY, SMALL, LARGE], null);
 
 		expect(result).toEqual(expectedResult);
 	});
