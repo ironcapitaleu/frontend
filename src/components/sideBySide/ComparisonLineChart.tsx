@@ -517,7 +517,10 @@ export function ComparisonLineChart({
 							<p
 								aria-hidden="true"
 								data-slot="comparison-tooltip-hint"
-								className={cn(HINT_CLASS, "md:hidden")}
+								className={cn(
+									HINT_CLASS,
+									under ? "pointer-fine:hidden" : "md:hidden",
+								)}
 							>
 								Tap the chart to read a {periodWord}
 							</p>
@@ -525,7 +528,7 @@ export function ComparisonLineChart({
 								<p
 									aria-hidden="true"
 									data-slot="comparison-tooltip-hint"
-									className={cn(HINT_CLASS, "hidden md:block")}
+									className={cn(HINT_CLASS, "hidden pointer-fine:block")}
 								>
 									Point at the chart to read a {periodWord}
 								</p>

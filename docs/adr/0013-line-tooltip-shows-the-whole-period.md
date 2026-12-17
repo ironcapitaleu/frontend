@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-05 ([STA-741 comment `f99fe1bd`](https://linear.app/state-machine/issue/STA-741#comment-f99fe1bd), accessed 2026-12-05). Amendment 1: accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#449](https://github.com/ironcapitaleu/frontend/pull/449), accessed 2026-12-05) |
+| Status | Accepted by the project lead on 2026-12-05 ([STA-741 comment `f99fe1bd`](https://linear.app/state-machine/issue/STA-741#comment-f99fe1bd), accessed 2026-12-05). Amendment 1: accepted by the project lead on 2026-12-05 ([ironcapitaleu/frontend#449](https://github.com/ironcapitaleu/frontend/pull/449), accessed 2026-12-05). Amendment 2: Proposed. The project lead confirms |
 | Date | 2026-12-05 |
 | Deciders | The project lead |
 | Ticket | [STA-741](https://linear.app/state-machine/issue/STA-741) (accessed 2026-12-05) |
@@ -55,6 +55,43 @@ share no period, so the chart has no slot for a hairline to snap to. This answer
 
 **Consequences.** The rows of one tooltip can name periods that end up to half a period apart.
 Each row names the end date of its period, so the reader sees which period each value belongs to.
+
+## Amendment 2: The Small Charts of Side by Side Read Under the Plot
+
+Date: 2026-12-17.
+
+**Reason.** Side by Side draws one main chart and three small charts. The tooltip of a chart sits
+on the half of the plot away from the pointer. On a small chart no half is as wide as the tooltip,
+so the tooltip covers most of the plot and the lines it names. The owner reported it with a
+screenshot of the small chart "Free cash flow" at a desktop width.
+
+Measured on 2026-12-17 in a Storybook build of `dev` at commit `0f11cfe`, on the page story
+`FiveCompaniesDark` of `src/pages/public/SideBySidePage.stories.tsx`, with the pointer at 20%,
+50%, and 80% of each plot:
+
+| Width | Main chart covered | Small charts covered | Tooltip width ÷ small plot width |
+| ----- | ------------------ | -------------------- | -------------------------------- |
+| 1024 px | 16% | 55% to 79% | 1.02 to 1.06 |
+| 1280 px | 13% | 64% to 66% | 0.79 to 0.81 |
+| 1536 px | 10% | 52% to 54% | 0.64 to 0.66 |
+
+**Decision.**
+
+1. **A small chart puts its tooltip under the plot at every width.** It uses the slot that every
+   chart uses below 768 px. The slot keeps the height of a tooltip with a row per company, so the
+   page does not move when the tooltip opens.
+2. **The main chart keeps its tooltip on the plot from 768 px.** It covers 10% to 16% of the plot.
+3. **The hint in the empty slot follows the input.** With a mouse, it asks the reader to point at
+   the chart. With touch, it asks for a tap.
+
+**Consequences.**
+
+- Each small chart is taller at a desktop width by the height of its slot. The slot shows the hint
+  until a date is picked.
+- The reader looks down from the plot to read a small chart, and across the plot to read the main
+  chart.
+- If the small charts grow so that half a plot fits the tooltip, the measurement above no longer
+  holds, and this amendment opens again.
 
 ## Options Considered
 

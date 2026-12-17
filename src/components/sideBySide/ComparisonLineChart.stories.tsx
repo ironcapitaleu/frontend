@@ -134,24 +134,50 @@ export const Small: Story = {
 export const SmallDesktop: Story = {
 	args: { size: "small" },
 	globals: { viewport: { value: "desktop" } },
-	play: async ({ canvasElement }) => {
-		const expectedResult = "static";
+	play: async ({ canvasElement, step }) => {
+		const chart = canvasElement.querySelector<HTMLElement>(
+			'[data-slot="comparison-line-chart"]',
+		);
+		if (!chart)
+			throw new Error("[MissingChart] The comparison chart did not render");
+		const heightBefore = chart.offsetHeight;
 
 		pointAtDate(canvasElement, "2023-08-15");
-		const tooltip = await waitFor(() => {
-			const found = canvasElement.querySelector<HTMLElement>(
-				'[data-slot="comparison-tooltip"]:not([aria-hidden="true"])',
-			);
-			if (!found) throw new Error("The tooltip has not opened");
-			return found;
+		const tooltip = await openTooltip(canvasElement);
+
+		await step("the tooltip sits under the plot", async () => {
+			const expectedResult = "static";
+
+			const result = getComputedStyle(tooltip).position;
+
+			await expect(result).toBe(expectedResult);
 		});
+
+		await step("the chart keeps its height", async () => {
+			const expectedResult = heightBefore;
+
+			const result = chart.offsetHeight;
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/** Play test: at a desktop width, the main chart keeps its tooltip on the plot. */
+export const MainDesktop: Story = {
+	globals: { viewport: { value: "desktop" } },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "absolute";
+
+		pointAtDate(canvasElement, "2023-08-15");
+		const tooltip = await openTooltip(canvasElement);
 		const result = getComputedStyle(tooltip).position;
 
 		await expect(result).toBe(expectedResult);
 	},
 };
 
-/** Play test: under a small chart at a desktop width, the hint asks for the pointer, not a tap. */
+/** Play test: under a small chart, a mouse sees a hint that asks to point, not to tap. */
 export const SmallDesktopHint: Story = {
 	args: { size: "small" },
 	globals: { viewport: { value: "desktop" } },
@@ -497,6 +523,17 @@ function pointAtDate(canvasElement: HTMLElement, isoDate: string) {
 			pointerType: "mouse",
 		}),
 	);
+}
+
+/** Waits for the tooltip to open, and returns it. */
+async function openTooltip(canvasElement: HTMLElement) {
+	return waitFor(() => {
+		const found = canvasElement.querySelector<HTMLElement>(
+			'[data-slot="comparison-tooltip"]:not([aria-hidden="true"])',
+		);
+		if (!found) throw new Error("The tooltip has not opened");
+		return found;
+	});
 }
 
 /** Waits for a tooltip whose text includes `marker`, and returns the end dates it names. */
