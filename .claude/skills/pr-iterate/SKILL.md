@@ -143,11 +143,13 @@ Group related changes into a single commit where possible.
 **Fix nits in the PR, never in a follow-up.** A follow-up PR for a nit costs a review loop and a
 merge. Fix each correct nit in the PR that is open. Also fix a nit you notice yourself in a file the
 PR changes, such as unclear wording in a comment. Never report a nit as a follow-up while its PR is
-open.
+open. If a fix pushes the PR past its size budget, escalate it to the human, as the table in Step 2
+says.
 
-On a PR into `dev`, also read the latest merged release PR (`dev` into `main`) for a comment headed
-"Nits for the next PR". Fix each nit in it that `dev` still has, and name the fixes in the PR
-description.
+On a PR into `dev`, also look for open release nits. Search the merged release PRs (`dev` into
+`main`) for comments headed "Nits for the next PR" that have no "Fixed in" reply. Fix each nit that
+`dev` still has, name the fixes in the PR description, and reply "Fixed in #<this PR>" on each
+comment you cleared.
 
 ### Step 4: Report to Human
 
