@@ -7,6 +7,7 @@ import {
 	type SeriesFocus,
 	SeriesFocusProvider,
 	toggleFocus,
+	useLinePress,
 	useSeriesFocus,
 } from "./series-focus";
 
@@ -236,6 +237,49 @@ describe("useSeriesFocus", () => {
 		const result = hook.current.focus;
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("useLinePress", () => {
+	/** Renders the focus of `KEYS` with the press of its lines, and previews `nvidia`. */
+	function renderPreviewedPress() {
+		const { result: hook } = renderHook(() => {
+			const focus = useSeriesFocus(KEYS);
+			return { focus, linePress: useLinePress(focus) };
+		});
+		act(() => hook.current.focus.setPreview("nvidia"));
+		return hook;
+	}
+
+	it("should draw a lifted line flat when the mouse presses it", () => {
+		const expectedResult = false;
+
+		const hook = renderPreviewedPress();
+		act(() => hook.current.linePress.press("nvidia"));
+		const result = hook.current.linePress.isLifted("nvidia");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should lift the line again when the press ends", () => {
+		const expectedResult = true;
+
+		const hook = renderPreviewedPress();
+		act(() => hook.current.linePress.press("nvidia"));
+		act(() => hook.current.linePress.press(null));
+		const result = hook.current.linePress.isLifted("nvidia");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a lifted line lifted when the mouse presses another line", () => {
+		const expectedResult = true;
+
+		const hook = renderPreviewedPress();
+		act(() => hook.current.linePress.press("apple"));
+		const result = hook.current.linePress.isLifted("nvidia");
+
+		expect(result).toBe(expectedResult);
 	});
 });
 

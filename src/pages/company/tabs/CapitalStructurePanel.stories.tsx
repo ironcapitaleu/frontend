@@ -442,7 +442,9 @@ async function showsHandCursorOnBar(
 			"[data-slot=period-tooltip]",
 		)?.parentElement;
 		if (!plot) throw new Error("The chart has not picked the bar");
-		return plot.classList.contains("cursor-pointer");
+		// The cursor that shows, not the class, so a style inside the chart that overrides the class fails the test.
+		const wrapper = plot.querySelector(".recharts-wrapper");
+		return wrapper !== null && getComputedStyle(wrapper).cursor === "pointer";
 	});
 }
 
@@ -465,15 +467,15 @@ export const AppleTotalChartName: Story = {
 		const card = within(canvasElement).getByRole("region", {
 			name: "5.2 Liabilities and Equity",
 		});
-		const title = await waitFor(() => {
-			const element = card.querySelector(".recharts-surface > title");
+		const surface = await waitFor(() => {
+			const element = card.querySelector(".recharts-surface");
 			if (!element) throw new Error("The chart of card 5.2 has not drawn");
 			return element;
 		});
 
 		const expectedResult = "Liabilities and Equity";
 
-		const result = title.textContent;
+		const result = surface.getAttribute("aria-label");
 
 		await expect(result).toBe(expectedResult);
 	},

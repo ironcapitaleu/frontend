@@ -23,6 +23,7 @@ import {
 	LINE_WIDTH,
 	previewsOnHover,
 	type SeriesFocus,
+	useLinePress,
 	useSeriesFocus,
 } from "@/components/ui/chart";
 import type { SideBySidePeriod, SideBySideScale } from "@/lib/sideBySide/url";
@@ -171,6 +172,7 @@ export function ComparisonLineChart({
 }: ComparisonLineChartProps) {
 	const drawn = React.useMemo(() => drawnPoints(lines, scale), [lines, scale]);
 	const focus = useSeriesFocus(lines.map(({ ticker }) => ticker));
+	const linePress = useLinePress(focus);
 	// A focused line draws above the faded ones, so the faded lines come first.
 	const drawOrder = lines
 		.map((_, index) => index)
@@ -290,7 +292,19 @@ export function ComparisonLineChart({
 				tabIndex={0}
 				className="relative rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				onPointerMove={pointAt}
-				onPointerDown={pointAt}
+				onPointerDown={(event) => {
+					pointAt(event);
+					if (
+						lines.length > 1 &&
+						event.pointerType === "mouse" &&
+						event.button === 0
+					) {
+						const index = hitLineAt(event.clientX, event.clientY);
+						linePress.press(index === null ? null : lines[index].ticker);
+					}
+				}}
+				onPointerUp={() => linePress.press(null)}
+				onPointerCancel={() => linePress.press(null)}
 				onClick={(event) => {
 					// The tooltip takes no pointer events and sits on the half away from
 					// the pointer, so a click never lands on it.
@@ -299,6 +313,7 @@ export function ComparisonLineChart({
 				}}
 				onPointerLeave={(event) => {
 					if (event.pointerType !== "touch") setAt(null);
+					linePress.press(null);
 				}}
 				// A click with the mouse keeps the focus off the plot, so it never starts the keyboard path.
 				onMouseDown={(event) => event.preventDefault()}
@@ -392,7 +407,7 @@ export function ComparisonLineChart({
 									className={cn(
 										HALO_CLASS,
 										FADE_TRANSITION,
-										!focus.isLifted(line.ticker) && "opacity-0",
+										!linePress.isLifted(line.ticker) && "opacity-0",
 									)}
 								/>
 							))}
@@ -417,7 +432,7 @@ export function ComparisonLineChart({
 										FADE_TRANSITION,
 										LINE_LIFT_TRANSITION,
 										focus.isFaded(line.ticker) && FADED_CLASS,
-										focus.isLifted(line.ticker) && LIFTED_LINE_CLASS,
+										linePress.isLifted(line.ticker) && LIFTED_LINE_CLASS,
 									)}
 								/>
 							);

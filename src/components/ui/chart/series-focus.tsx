@@ -201,3 +201,24 @@ function useOwnFocus(
 		isLifted: (key) => lifted.has(key),
 	};
 }
+
+/** Tells which lines draw lifted while the mouse presses one. */
+export interface LinePress {
+	/** Returns `true` when the line of the series draws lifted: it lifts, and no press holds it down. */
+	readonly isLifted: (key: string) => boolean;
+	/** Starts the press of a line, or ends it with `null`. */
+	readonly press: (key: string | null) => void;
+}
+
+/**
+ * Holds the line that a press of the mouse holds down (DESIGN.md §3 "Focus").
+ * A pressed line draws as a resting line does, 2 px wide and with no halo,
+ * until the press ends.
+ */
+export function useLinePress(focus: SeriesFocus): LinePress {
+	const [pressed, press] = React.useState<string | null>(null);
+	return {
+		isLifted: (key) => focus.isLifted(key) && key !== pressed,
+		press,
+	};
+}
