@@ -1931,14 +1931,16 @@ the three small charts by these rules, and `comparisonTable` in
   pointer, such as "Nearest fiscal year ends to July 2024". Its columns are
   the name, the end date in mono, and the value in mono. A dashed hairline in
   `muted-foreground` follows the pointer and does not snap, because the
-  companies share no period. Below 768 px the tooltip sits under the plot at
-  full width, so it never covers the points it names. Its slot keeps the
-  height of a tooltip with a row per company, so the page under the chart
-  never moves. While no date is picked, a muted hint in the slot reads
-  "Tap the chart to read a year", or "a quarter". The keyboard moves through the
-  period ends of every company, oldest first.
+  companies share no period. Below 768 px, and on the three small charts at
+  every width, the tooltip sits under the plot at full width, so it never
+  covers the points it names. Its slot keeps the height of a tooltip with a
+  row per company, so the page under the chart never moves. While no date is
+  picked, a muted hint in the slot reads "Tap the chart to read a year", or "a
+  quarter". With a mouse, the hint under a small chart reads "Point at the
+  chart to read a year", or "a quarter". The keyboard moves through the period
+  ends of every company, oldest first.
   [ADR 0013](./docs/adr/0013-line-tooltip-shows-the-whole-period.md),
-  Amendment 1, records why.
+  Amendments 1 and 2, record why.
 - **The "Data" table has one column per calendar year** in which a fiscal year
   ends, or per calendar quarter in which a quarter ends. A quarter of a
   52/53-week calendar can end up to 7 days after the month end it stands for,
