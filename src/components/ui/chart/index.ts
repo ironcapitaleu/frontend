@@ -24,11 +24,13 @@ export {
 	LIFTED_LINE_CLASS,
 	LINE_LIFT_TRANSITION,
 	LINE_WIDTH,
+	type LinePress,
 	liftedKeys,
 	previewsOnHover,
 	type SeriesFocus,
 	SeriesFocusProvider,
 	type SeriesFocusProviderProps,
 	toggleFocus,
+	useLinePress,
 	useSeriesFocus,
 } from "./series-focus";

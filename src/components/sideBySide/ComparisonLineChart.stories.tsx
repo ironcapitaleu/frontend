@@ -13,6 +13,7 @@ import {
 	DRAWN_LINE,
 	HALO_LINE,
 	hoverOnLine,
+	pressOnLine,
 	unhoverLine,
 } from "@/test/lineTargets";
 import { ComparisonLineChart } from "./ComparisonLineChart";
@@ -740,6 +741,24 @@ export const HoverLineLifts: Story = {
 		const expectedResult = APPLE_LIFTED;
 
 		await hoverOnLine(canvasElement, 0);
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the mouse button held down on the lifted line of Apple presses
+ * it back to 2 px, as a button presses down.
+ */
+export const PressLineFlattens: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "2px"];
+
+		await hoverOnLine(canvasElement, 0);
+		await settledWidths(canvasElement, APPLE_LIFTED);
+		await pressOnLine(canvasElement, 0);
 		const result = await settledWidths(canvasElement, expectedResult);
 
 		await expect(result).toEqual(expectedResult);

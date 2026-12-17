@@ -488,6 +488,11 @@ card then fades the other series in every card.
   `prefers-reduced-motion`. A focused line stays lifted after the pointer
   leaves. The pointer turns to a hand over a line that a click focuses. A
   chart with one series lifts no line, because a click on it changes no focus.
+- **A press flattens a lifted line,** as `.btn-tactile` presses a button
+  down. While the mouse button is down on a line, the line draws at 2 px with
+  no halo. The click that ends the press focuses the line, and it lifts again.
+  The line never moves, because its place on the plot is its value. A touch
+  shows no press.
 - **"Show all" clears the focus.** The button follows the last legend entry
   while a focus holds. `Escape` on a legend entry clears the focus too, so a
   keyboard user leaves a focus without a pointer.

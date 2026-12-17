@@ -813,36 +813,32 @@ export const MarkHoverPreview: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = ["0.25", "0.25", "1"];
 
-		const marker = await waitFor(() => {
-			const found = canvasElement.querySelector(
-				'[data-series="2"][data-marker]',
-			);
-			if (!found) throw new Error();
-			return found;
-		});
-		const { left, top, width, height } = marker.getBoundingClientRect();
-		await userEvent.pointer({
-			coords: { clientX: left + width / 2 - 20, clientY: top + height / 2 },
-			target: canvasElement.querySelector(".recharts-surface") as Element,
-		});
+		await userEvent.pointer(await nearNetMargin(canvasElement));
 		const result = await settledOpacities(canvasElement, expectedResult);
 
 		await expect(result).toEqual(expectedResult);
 	},
 };
 
-/** Clicks 20 px left of the marker of the net margin, within 12 px of its line. */
-async function clickNearNetMargin(canvasElement: HTMLElement) {
+/** Returns the point 20 px left of the marker of the net margin, within 12 px of its line, and the plot under it. */
+async function nearNetMargin(canvasElement: HTMLElement) {
 	const marker = await waitFor(() => {
 		const found = canvasElement.querySelector('[data-series="2"][data-marker]');
 		if (!found) throw new Error();
 		return found;
 	});
 	const { left, top, width, height } = marker.getBoundingClientRect();
-	await userEvent.pointer({
-		keys: "[MouseLeft]",
+	return {
 		coords: { clientX: left + width / 2 - 20, clientY: top + height / 2 },
 		target: canvasElement.querySelector(".recharts-surface") as Element,
+	};
+}
+
+/** Clicks 20 px left of the marker of the net margin, within 12 px of its line. */
+async function clickNearNetMargin(canvasElement: HTMLElement) {
+	await userEvent.pointer({
+		keys: "[MouseLeft]",
+		...(await nearNetMargin(canvasElement)),
 	});
 }
 
@@ -873,6 +869,76 @@ export const MarkClickTwice: Story = {
 		const result = within(canvasElement)
 			.getByRole("button", { name: "Net margin" })
 			.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the mouse within 12 px of a line that a click focuses shows a hand. */
+export const MarkHoverShowsHand: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "pointer";
+
+		await userEvent.pointer(await nearNetMargin(canvasElement));
+		const result = await waitFor(() => {
+			const wrapper = canvasElement.querySelector(".recharts-wrapper");
+			const cursor = wrapper ? getComputedStyle(wrapper).cursor : "none";
+			if (cursor !== expectedResult) throw new Error(cursor);
+			return cursor;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: the mouse button held down near the lifted net margin line
+ * presses it back to 2 px, as a button presses down.
+ */
+export const MarkPressFlattens: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "2px", "2px"];
+
+		const near = await nearNetMargin(canvasElement);
+		await userEvent.pointer(near);
+		await settledWidths(canvasElement, ["2px", "2px", "3px"]);
+		await userEvent.pointer({ keys: "[MouseLeft>]", ...near });
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the chart names itself to a screen reader and carries no SVG
+ * title, so the browser shows no tooltip of its own over the chart.
+ */
+export const NoBrowserTooltip: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "";
+
+		const title = await waitFor(() => {
+			const element = canvasElement.querySelector(".recharts-surface > title");
+			if (!element) throw new Error("The chart has not drawn");
+			return element;
+		});
+		const result = title.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the chart takes its name from `label`. */
+export const NamedByLabel: Story = {
+	play: async ({ canvasElement, args }) => {
+		const expectedResult = args.label;
+
+		const surface = await waitFor(() => {
+			const element = canvasElement.querySelector(".recharts-surface");
+			if (!element) throw new Error("The chart has not drawn");
+			return element;
+		});
+		const result = surface.getAttribute("aria-label");
 
 		await expect(result).toBe(expectedResult);
 	},
