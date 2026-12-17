@@ -765,6 +765,31 @@ export const PressLineFlattens: Story = {
 	},
 };
 
+/** Play test: the mouse button held down on the lifted line of Apple hides its halo. */
+export const PressLineHidesHalo: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = "0";
+
+		await hoverOnLine(canvasElement, 0);
+		await settledWidths(canvasElement, APPLE_LIFTED);
+		await pressOnLine(canvasElement, 0);
+		const result = await waitFor(() => {
+			const stroke = canvasElement
+				.querySelector(`${DRAWN_LINE} path[name^="APPLE"]`)
+				?.getAttribute("stroke");
+			const halo = canvasElement
+				.querySelector(`${HALO_LINE} path[stroke="${stroke}"]`)
+				?.closest(".recharts-line");
+			const opacity = halo ? getComputedStyle(halo).opacity : "";
+			if (opacity !== expectedResult) throw new Error(opacity);
+			return opacity;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: the lift of a hover ends when the pointer leaves the line. */
 export const HoverLineSettles: Story = {
 	...TwoCompanies,

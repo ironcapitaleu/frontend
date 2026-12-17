@@ -305,7 +305,11 @@ export function PeriodLineChart({
 				// A click with the mouse keeps the focus off the plot, so it draws no focus ring.
 				onMouseDown={(event) => event.preventDefault()}
 				onPointerDown={(event) => {
-					if (series.length > 1 && event.pointerType === "mouse") {
+					if (
+						series.length > 1 &&
+						event.pointerType === "mouse" &&
+						event.button === 0
+					) {
 						linePress.press(nearestKey(event));
 					}
 				}}

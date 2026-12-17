@@ -294,7 +294,11 @@ export function ComparisonLineChart({
 				onPointerMove={pointAt}
 				onPointerDown={(event) => {
 					pointAt(event);
-					if (lines.length > 1 && event.pointerType === "mouse") {
+					if (
+						lines.length > 1 &&
+						event.pointerType === "mouse" &&
+						event.button === 0
+					) {
 						const index = hitLineAt(event.clientX, event.clientY);
 						linePress.press(index === null ? null : lines[index].ticker);
 					}

@@ -202,7 +202,7 @@ function useOwnFocus(
 	};
 }
 
-/** The lines of a chart as a press of the mouse draws them. */
+/** Tells which lines draw lifted while the mouse presses one. */
 export interface LinePress {
 	/** Returns `true` when the line of the series draws lifted: it lifts, and no press holds it down. */
 	readonly isLifted: (key: string) => boolean;
@@ -211,10 +211,9 @@ export interface LinePress {
 }
 
 /**
- * Holds the line that the mouse presses (DESIGN.md §3 "Focus"). A pressed
- * line draws as a resting line does, 2 px wide and with no halo, until the
- * press ends. The click that ends the press then focuses the line, and the
- * line lifts again.
+ * Holds the line that the main mouse button presses (DESIGN.md §3 "Focus").
+ * A pressed line draws as a resting line does, 2 px wide and with no halo,
+ * until the press ends.
  */
 export function useLinePress(focus: SeriesFocus): LinePress {
 	const [pressed, press] = React.useState<string | null>(null);

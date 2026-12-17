@@ -909,6 +909,23 @@ export const MarkPressFlattens: Story = {
 	},
 };
 
+/** Play test: a right press near the lifted net margin line leaves it lifted, as a button ignores it. */
+export const MarkRightPressKeepsLift: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "2px", "3px"];
+
+		const near = await nearNetMargin(canvasElement);
+		await userEvent.pointer(near);
+		await settledWidths(canvasElement, expectedResult);
+		await userEvent.pointer({ keys: "[MouseRight>]", ...near });
+		// A wrong press flattens the line after a render, so the widths are read after one frame.
+		await new Promise((done) => requestAnimationFrame(done));
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /**
  * Play test: the chart names itself to a screen reader and carries no SVG
  * title, so the browser shows no tooltip of its own over the chart.
@@ -917,12 +934,12 @@ export const NoBrowserTooltip: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = "";
 
-		const title = await waitFor(() => {
-			const element = canvasElement.querySelector(".recharts-surface > title");
+		const surface = await waitFor(() => {
+			const element = canvasElement.querySelector(".recharts-surface");
 			if (!element) throw new Error("The chart has not drawn");
 			return element;
 		});
-		const result = title.textContent;
+		const result = surface.querySelector("title")?.textContent ?? "";
 
 		await expect(result).toBe(expectedResult);
 	},
