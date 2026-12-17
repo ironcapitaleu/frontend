@@ -183,9 +183,9 @@ to the release PR to address a finding — that means pushing to `dev`. Handle a
 - **Real defect in the promoted diff** (a bug, a security issue) → do not merge. Fix it on `dev`
   first, through the normal `pr-iterate` loop on a fix PR into `dev`. Let the release PR pick the
   fix up, then continue the release.
-- **Cosmetic nit about already-merged content** → fix it in the next PR you open into `dev`, and
-  name the fix in that PR's description. Open no PR for nits alone. Tell the human which nits wait
-  for that PR. Never skip one silently.
+- **Cosmetic nit about already-merged content** → post a comment on the release PR headed "Nits
+  for the next PR", with each nit, its file, and its line. The next PR into `dev` fixes them, as
+  `pr-iterate` Step 3 says. Open no PR for nits alone. Never skip one silently.
 
 Merge only after the review round is clean or every open finding is a nit that waits for the next PR.
 
