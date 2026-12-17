@@ -731,6 +731,17 @@ function settledWidths(canvasElement: HTMLElement, expected: string[]) {
 	});
 }
 
+/** Returns the opacity of the halo of the line whose name starts with `name`, or `""` when it has none. */
+function haloOpacity(canvasElement: HTMLElement, name: string): string {
+	const stroke = canvasElement
+		.querySelector(`${DRAWN_LINE} path[name^="${name}"]`)
+		?.getAttribute("stroke");
+	const halo = canvasElement
+		.querySelector(`${HALO_LINE} path[stroke="${stroke}"]`)
+		?.closest(".recharts-line");
+	return halo ? getComputedStyle(halo).opacity : "";
+}
+
 /** The widths of the lines of Apple and NVIDIA while the line of Apple is lifted. */
 const APPLE_LIFTED = ["3px", "2px"];
 
@@ -775,13 +786,7 @@ export const PressLineHidesHalo: Story = {
 		await settledWidths(canvasElement, APPLE_LIFTED);
 		await pressOnLine(canvasElement, 0);
 		const result = await waitFor(() => {
-			const stroke = canvasElement
-				.querySelector(`${DRAWN_LINE} path[name^="APPLE"]`)
-				?.getAttribute("stroke");
-			const halo = canvasElement
-				.querySelector(`${HALO_LINE} path[stroke="${stroke}"]`)
-				?.closest(".recharts-line");
-			const opacity = halo ? getComputedStyle(halo).opacity : "";
+			const opacity = haloOpacity(canvasElement, "APPLE");
 			if (opacity !== expectedResult) throw new Error(opacity);
 			return opacity;
 		});
@@ -819,13 +824,9 @@ export const ClickLineLifts: Story = {
 			const line = canvasElement.querySelector(
 				`${DRAWN_LINE} path[name^="APPLE"]`,
 			);
-			const stroke = line?.getAttribute("stroke");
-			const halo = canvasElement
-				.querySelector(`${HALO_LINE} path[stroke="${stroke}"]`)
-				?.closest(".recharts-line");
 			const found = {
 				width: line ? getComputedStyle(line).strokeWidth : "",
-				halo: halo ? getComputedStyle(halo).opacity : "",
+				halo: haloOpacity(canvasElement, "APPLE"),
 			};
 			if (
 				found.width !== expectedResult.width ||

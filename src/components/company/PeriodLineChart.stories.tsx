@@ -755,15 +755,20 @@ export const HoverPreview: Story = {
 	},
 };
 
+/** Returns the widths of the lines now, in the order of the series. */
+function lineWidths(canvasElement: HTMLElement) {
+	return APPLE_MARGINS.series.map(({ name }) => {
+		const path = canvasElement.querySelector(
+			`${DRAWN_LINE} path[name="${name}"]`,
+		);
+		return path ? getComputedStyle(path).strokeWidth : "none";
+	});
+}
+
 /** Returns the settled widths of the lines, in the order of the series, once they equal `expected`. */
 function settledWidths(canvasElement: HTMLElement, expected: string[]) {
 	return waitFor(() => {
-		const widths = APPLE_MARGINS.series.map(({ name }) => {
-			const path = canvasElement.querySelector(
-				`${DRAWN_LINE} path[name="${name}"]`,
-			);
-			return path ? getComputedStyle(path).strokeWidth : "none";
-		});
+		const widths = lineWidths(canvasElement);
 		if (widths.join() !== expected.join())
 			throw new Error(
 				`[UnexpectedLineWidths] The lines did not settle, Reason: 'Widths ${widths.join()}, expected ${expected.join()}'`,
@@ -918,9 +923,9 @@ export const MarkRightPressKeepsLift: Story = {
 		await userEvent.pointer(near);
 		await settledWidths(canvasElement, expectedResult);
 		await userEvent.pointer({ keys: "[MouseRight>]", ...near });
-		// A wrong press flattens the line after a render, so the widths are read after one frame.
-		await new Promise((done) => requestAnimationFrame(done));
-		const result = await settledWidths(canvasElement, expectedResult);
+		// A wrong press starts a 150 ms width transition, so the widths are read once, after it ends.
+		await new Promise((done) => setTimeout(done, 300));
+		const result = lineWidths(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
 	},

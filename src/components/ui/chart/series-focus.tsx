@@ -211,7 +211,7 @@ export interface LinePress {
 }
 
 /**
- * Holds the line that the main mouse button presses (DESIGN.md §3 "Focus").
+ * Holds the line that a press of the mouse holds down (DESIGN.md §3 "Focus").
  * A pressed line draws as a resting line does, 2 px wide and with no halo,
  * until the press ends.
  */
