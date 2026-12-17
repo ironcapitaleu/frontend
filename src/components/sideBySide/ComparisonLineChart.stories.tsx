@@ -178,9 +178,8 @@ export const MainDesktop: Story = {
 };
 
 /** Play test: under a small chart, a mouse sees a hint that asks to point, not to tap. */
-export const SmallDesktopHint: Story = {
+export const SmallMouseHint: Story = {
 	args: { size: "small" },
-	globals: { viewport: { value: "desktop" } },
 	play: async ({ canvasElement }) => {
 		const expectedResult = ["Point at the chart to read a year"];
 

@@ -268,7 +268,7 @@ export function ComparisonLineChart({
 	const plotSide: React.CSSProperties = tooltipLeft
 		? { left: (span.current?.left ?? 0) + TOOLTIP_INSET }
 		: { right: TOOLTIP_INSET };
-	const tooltipPlace = under ? undefined : plotSide;
+	const tooltipPlace = under ? {} : plotSide;
 
 	if (
 		lines.every(({ points }) => points.every(({ value }) => value === null))

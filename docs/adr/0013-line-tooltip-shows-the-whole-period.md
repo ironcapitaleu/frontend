@@ -81,8 +81,8 @@ Measured on 2026-12-17 in a Storybook build of `dev` at commit `0f11cfe`, on the
    chart uses below 768 px. The slot keeps the height of a tooltip with a row per company, so the
    page does not move when the tooltip opens.
 2. **The main chart keeps its tooltip on the plot from 768 px.** It covers 10% to 16% of the plot.
-3. **The hint in the empty slot follows the input.** With a mouse, it asks the reader to point at
-   the chart. With touch, it asks for a tap.
+3. **The hint under a small chart follows the input.** With a mouse, it asks the reader to point
+   at the chart. With touch, it asks for a tap.
 
 **Consequences.**
 
