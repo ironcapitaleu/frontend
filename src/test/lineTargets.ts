@@ -62,11 +62,30 @@ export async function unhoverLine(canvasElement: HTMLElement, index: number) {
  */
 export async function clickOnLine(canvasElement: HTMLElement, index: number) {
 	const hitLine = hitLineAt(canvasElement, index);
-	const middle = hitLine.getPointAtLength(hitLine.getTotalLength() / 2);
-	const screen = middle.matrixTransform(hitLine.getScreenCTM() ?? undefined);
+	const screen = middleOf(hitLine);
 	await userEvent.pointer({
 		keys: "[MouseLeft]",
 		coords: { clientX: screen.x, clientY: screen.y },
 		target: hitLine.ownerSVGElement as Element,
 	});
+}
+
+/**
+ * Presses the mouse button on the middle of the line of slot `index`, in the
+ * first comparison chart inside `canvasElement`, and holds it down.
+ */
+export async function pressOnLine(canvasElement: HTMLElement, index: number) {
+	const hitLine = hitLineAt(canvasElement, index);
+	const screen = middleOf(hitLine);
+	await userEvent.pointer({
+		keys: "[MouseLeft>]",
+		coords: { clientX: screen.x, clientY: screen.y },
+		target: hitLine,
+	});
+}
+
+/** Returns the middle of a line on the screen, in px. */
+function middleOf(hitLine: SVGPathElement): DOMPoint {
+	const middle = hitLine.getPointAtLength(hitLine.getTotalLength() / 2);
+	return middle.matrixTransform(hitLine.getScreenCTM() ?? undefined);
 }

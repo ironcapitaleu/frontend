@@ -11,7 +11,6 @@ import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-fi
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import {
 	foldParts,
-	nextSegmentSort,
 	NO_PART_INCOME,
 	NO_PRODUCT_INCOME,
 	OTHER_KEY,
@@ -752,40 +751,5 @@ describe("sortSegmentRows", () => {
 		const result = sortSegmentRows(rows, null).map(({ name }) => name);
 
 		expect(result).toEqual(expectedResult);
-	});
-});
-
-describe("nextSegmentSort", () => {
-	it("should sort descending when the reader presses a new column", () => {
-		const expectedResult = { field: "margin", direction: "desc" };
-
-		const result = nextSegmentSort(
-			{ field: "revenue", direction: "desc" },
-			"margin",
-		);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should sort ascending when the reader presses the descending column again", () => {
-		const expectedResult = { field: "margin", direction: "asc" };
-
-		const result = nextSegmentSort(
-			{ field: "margin", direction: "desc" },
-			"margin",
-		);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should remove the sort when the reader presses the ascending column again", () => {
-		const expectedResult = null;
-
-		const result = nextSegmentSort(
-			{ field: "margin", direction: "asc" },
-			"margin",
-		);
-
-		expect(result).toBe(expectedResult);
 	});
 });

@@ -488,6 +488,11 @@ card then fades the other series in every card.
   `prefers-reduced-motion`. A focused line stays lifted after the pointer
   leaves. The pointer turns to a hand over a line that a click focuses. A
   chart with one series lifts no line, because a click on it changes no focus.
+- **A press flattens a lifted line,** as `.btn-tactile` presses a button
+  down. While the main mouse button is down on a line, the line draws at 2 px
+  with no halo. On release, the click toggles the focus of the line, and the
+  line lifts again while the pointer rests on it. The line never moves,
+  because its place on the plot is its value. A touch shows no press.
 - **"Show all" clears the focus.** The button follows the last legend entry
   while a focus holds. `Escape` on a legend entry clears the focus too, so a
   keyboard user leaves a focus without a pointer.
@@ -1887,8 +1892,13 @@ The page has these regions, from top to bottom:
    company in slot order. The columns are the end of the fiscal year, revenue,
    revenue growth, operating income, operating margin, net income, free cash
    flow, and capital expenditures. Each row shows the latest annual period of
-   its own company. The company name links to its company page (§8). A
-   company in another currency takes no row, as it draws no line. Below 768 px
+   its own company. Each header but "Company" sorts its column, as in card
+   3.3: the first press sorts descending, the second ascending, and the third
+   returns to the slot order. The fiscal year end sorts by date. A missing
+   value goes last. The header and the cells of the sorted column take a 40%
+   `accent` tint, and the header carries `aria-sort`. The company name links
+   to its company page (§8). A company in another currency takes no row, as
+   it draws no line. Below 768 px
    the table scrolls sideways and the company column stays in place. A row
    fades with the focus, as a line does.
 
@@ -1921,14 +1931,16 @@ the three small charts by these rules, and `comparisonTable` in
   pointer, such as "Nearest fiscal year ends to July 2024". Its columns are
   the name, the end date in mono, and the value in mono. A dashed hairline in
   `muted-foreground` follows the pointer and does not snap, because the
-  companies share no period. Below 768 px the tooltip sits under the plot at
-  full width, so it never covers the points it names. Its slot keeps the
-  height of a tooltip with a row per company, so the page under the chart
-  never moves. While no date is picked, a muted hint in the slot reads
-  "Tap the chart to read a year", or "a quarter". The keyboard moves through the
-  period ends of every company, oldest first.
+  companies share no period. Below 768 px, and on the three small charts at
+  every width, the tooltip sits under the plot at full width, so it never
+  covers the points it names. Its slot keeps the height of a tooltip with a
+  row per company, so the page under the chart never moves. While no date is
+  picked, a muted hint in the slot reads "Tap the chart to read a year", or "a
+  quarter". With a mouse, the hint under a small chart reads "Point at the
+  chart to read a year", or "a quarter". The keyboard moves through the period
+  ends of every company, oldest first.
   [ADR 0013](./docs/adr/0013-line-tooltip-shows-the-whole-period.md),
-  Amendment 1, records why.
+  Amendments 1 and 2, record why.
 - **The "Data" table has one column per calendar year** in which a fiscal year
   ends, or per calendar quarter in which a quarter ends. A quarter of a
   52/53-week calendar can end up to 7 days after the month end it stands for,

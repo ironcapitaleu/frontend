@@ -175,7 +175,7 @@ export function PartsDonut({
 		>
 			<div className="relative size-56 shrink-0">
 				<ChartContainer config={{}} className="aspect-square size-full">
-					<PieChart title={label}>
+					<PieChart aria-label={label}>
 						<Pie
 							data={slices}
 							dataKey="value"

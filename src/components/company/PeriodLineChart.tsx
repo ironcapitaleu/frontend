@@ -27,6 +27,7 @@ import {
 	LINE_WIDTH,
 	previewsOnHover,
 	SeriesLegend,
+	useLinePress,
 	useSeriesFocus,
 } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
@@ -202,6 +203,7 @@ export function PeriodLineChart({
 	// The labels need the plot height, which only the chart knows, so `EndLabels` reports whether they fit.
 	const [labelsShow, setLabelsShow] = React.useState(false);
 	const focus = useSeriesFocus(series.map(({ key }) => key));
+	const linePress = useLinePress(focus);
 	const places = React.useRef<LinePlaces | null>(null);
 	// A focused series draws above the faded ones, so the faded lines come first.
 	const drawOrder = series
@@ -302,6 +304,17 @@ export function PeriodLineChart({
 			<div
 				// A click with the mouse keeps the focus off the plot, so it draws no focus ring.
 				onMouseDown={(event) => event.preventDefault()}
+				onPointerDown={(event) => {
+					if (
+						series.length > 1 &&
+						event.pointerType === "mouse" &&
+						event.button === 0
+					) {
+						linePress.press(nearestKey(event));
+					}
+				}}
+				onPointerUp={() => linePress.press(null)}
+				onPointerCancel={() => linePress.press(null)}
 				onPointerMove={(event) => {
 					if (
 						series.length > 1 &&
@@ -315,11 +328,12 @@ export function PeriodLineChart({
 					const key = series.length > 1 ? nearestKey(event) : null;
 					if (key !== null) focus.toggle(key);
 				}}
-				onPointerLeave={() => focus.setPreview(null)}
+				onPointerLeave={() => {
+					focus.setPreview(null);
+					linePress.press(null);
+				}}
 				className={cn(
-					focus.preview !== null &&
-						focus.isLifted(focus.preview) &&
-						"cursor-pointer",
+					series.length > 1 && focus.preview !== null && "cursor-pointer",
 				)}
 			>
 				<ChartContainer
@@ -331,7 +345,7 @@ export function PeriodLineChart({
 				>
 					<LineChart
 						data={rows}
-						title={label}
+						aria-label={label}
 						margin={{
 							top: 8,
 							right: labelsShow ? labelWidth : PLOT_RIGHT,
@@ -414,7 +428,7 @@ export function PeriodLineChart({
 									className={cn(
 										HALO_CLASS,
 										FADE_TRANSITION,
-										!focus.isLifted(key) && "opacity-0",
+										!linePress.isLifted(key) && "opacity-0",
 									)}
 								/>
 							))}
@@ -457,7 +471,7 @@ export function PeriodLineChart({
 										FADE_TRANSITION,
 										LINE_LIFT_TRANSITION,
 										focus.isFaded(key) && FADED_CLASS,
-										focus.isLifted(key) && LIFTED_LINE_CLASS,
+										linePress.isLifted(key) && LIFTED_LINE_CLASS,
 									)}
 								/>
 							);
