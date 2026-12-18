@@ -476,7 +476,7 @@ export function PeriodBarChart({
 				>
 					<BarChart
 						data={rows}
-						title={label}
+						aria-label={label}
 						barGap={BAR_GAP}
 						maxBarSize={MAX_BAR_WIDTH}
 						stackOffset={layout === "stacked" ? "sign" : undefined}

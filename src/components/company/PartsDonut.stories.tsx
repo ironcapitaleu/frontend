@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as React from "react";
-import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
+import {
+	expect,
+	fireEvent,
+	fn,
+	userEvent,
+	waitFor,
+	within,
+} from "storybook/test";
 
 import { PartsDonut } from "./PartsDonut";
 
@@ -68,6 +75,28 @@ const EQUITY_PARTS = [
 		color: "var(--chart-2)",
 	},
 ];
+
+/**
+ * Play test: the ring takes its name from `label`, and carries no SVG title,
+ * so the browser shows no tooltip of its own over it.
+ */
+export const NamedByLabel: Story = {
+	play: async ({ args, canvasElement }) => {
+		const expectedResult = { name: args.label, title: "" };
+
+		const surface = await waitFor(() => {
+			const element = canvasElement.querySelector(".recharts-surface");
+			if (!element) throw new Error("The ring has not drawn");
+			return element;
+		});
+		const result = {
+			name: surface.getAttribute("aria-label"),
+			title: surface.querySelector("title")?.textContent ?? "",
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
 
 /** Play test: a click on the "Equity" entry of the legend calls `onPartClick` with its index. */
 export const Sides: Story = {

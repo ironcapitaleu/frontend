@@ -13,6 +13,7 @@ import {
 	DRAWN_LINE,
 	HALO_LINE,
 	hoverOnLine,
+	pressOnLine,
 	unhoverLine,
 } from "@/test/lineTargets";
 import { ComparisonLineChart } from "./ComparisonLineChart";
@@ -123,6 +124,81 @@ export const Small: Story = {
 
 		await expect(result).toBe(expectedResult);
 	},
+};
+
+/**
+ * Play test: a small chart at a desktop width. The plot has no half that the
+ * tooltip fits in, so the pointer opens the tooltip under the plot, where it
+ * covers no line.
+ */
+export const SmallDesktop: Story = {
+	args: { size: "small" },
+	globals: { viewport: { value: "desktop" } },
+	play: async ({ canvasElement, step }) => {
+		const chart = canvasElement.querySelector<HTMLElement>(
+			'[data-slot="comparison-line-chart"]',
+		);
+		if (!chart)
+			throw new Error("[MissingChart] The comparison chart did not render");
+		const heightBefore = chart.offsetHeight;
+
+		pointAtDate(canvasElement, "2023-08-15");
+		const tooltip = await openTooltip(canvasElement);
+
+		await step("the tooltip sits under the plot", async () => {
+			const expectedResult = "static";
+
+			const result = getComputedStyle(tooltip).position;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the chart keeps its height", async () => {
+			const expectedResult = heightBefore;
+
+			const result = chart.offsetHeight;
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/** Play test: at a desktop width, the main chart keeps its tooltip on the plot. */
+export const MainDesktop: Story = {
+	globals: { viewport: { value: "desktop" } },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "absolute";
+
+		pointAtDate(canvasElement, "2023-08-15");
+		const tooltip = await openTooltip(canvasElement);
+		const result = getComputedStyle(tooltip).position;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: under a small chart, a mouse sees a hint that asks to point, not to tap. */
+export const SmallMouseHint: Story = {
+	args: { size: "small" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["Point at the chart to read a year"];
+
+		const result = [
+			...canvasElement.querySelectorAll<HTMLElement>(
+				'[data-slot="comparison-tooltip-hint"]',
+			),
+		]
+			.filter((hint) => getComputedStyle(hint).display !== "none")
+			.map((hint) => hint.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A small chart at a desktop width in the light theme. */
+export const SmallDesktopLight: Story = {
+	args: { size: "small" },
+	globals: { viewport: { value: "desktop" }, theme: "light" },
 };
 
 /** A small chart in the light theme. */
@@ -448,6 +524,17 @@ function pointAtDate(canvasElement: HTMLElement, isoDate: string) {
 	);
 }
 
+/** Waits for the tooltip to open, and returns it. */
+async function openTooltip(canvasElement: HTMLElement) {
+	return waitFor(() => {
+		const found = canvasElement.querySelector<HTMLElement>(
+			'[data-slot="comparison-tooltip"]:not([aria-hidden="true"])',
+		);
+		if (!found) throw new Error("The tooltip has not opened");
+		return found;
+	});
+}
+
 /** Waits for a tooltip whose text includes `marker`, and returns the end dates it names. */
 async function tooltipEnds(canvasElement: HTMLElement, marker: string) {
 	return waitFor(() => {
@@ -730,6 +817,17 @@ function settledWidths(canvasElement: HTMLElement, expected: string[]) {
 	});
 }
 
+/** Returns the opacity of the halo of the line whose name starts with `name`, or `""` when it has none. */
+function haloOpacity(canvasElement: HTMLElement, name: string): string {
+	const stroke = canvasElement
+		.querySelector(`${DRAWN_LINE} path[name^="${name}"]`)
+		?.getAttribute("stroke");
+	const halo = canvasElement
+		.querySelector(`${HALO_LINE} path[stroke="${stroke}"]`)
+		?.closest(".recharts-line");
+	return halo ? getComputedStyle(halo).opacity : "";
+}
+
 /** The widths of the lines of Apple and NVIDIA while the line of Apple is lifted. */
 const APPLE_LIFTED = ["3px", "2px"];
 
@@ -743,6 +841,43 @@ export const HoverLineLifts: Story = {
 		const result = await settledWidths(canvasElement, expectedResult);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the mouse button held down on the lifted line of Apple presses
+ * it back to 2 px, as a button presses down.
+ */
+export const PressLineFlattens: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "2px"];
+
+		await hoverOnLine(canvasElement, 0);
+		await settledWidths(canvasElement, APPLE_LIFTED);
+		await pressOnLine(canvasElement, 0);
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the mouse button held down on the lifted line of Apple hides its halo. */
+export const PressLineHidesHalo: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = "0";
+
+		await hoverOnLine(canvasElement, 0);
+		await settledWidths(canvasElement, APPLE_LIFTED);
+		await pressOnLine(canvasElement, 0);
+		const result = await waitFor(() => {
+			const opacity = haloOpacity(canvasElement, "APPLE");
+			if (opacity !== expectedResult) throw new Error(opacity);
+			return opacity;
+		});
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
@@ -775,13 +910,9 @@ export const ClickLineLifts: Story = {
 			const line = canvasElement.querySelector(
 				`${DRAWN_LINE} path[name^="APPLE"]`,
 			);
-			const stroke = line?.getAttribute("stroke");
-			const halo = canvasElement
-				.querySelector(`${HALO_LINE} path[stroke="${stroke}"]`)
-				?.closest(".recharts-line");
 			const found = {
 				width: line ? getComputedStyle(line).strokeWidth : "",
-				halo: halo ? getComputedStyle(halo).opacity : "",
+				halo: haloOpacity(canvasElement, "APPLE"),
 			};
 			if (
 				found.width !== expectedResult.width ||
