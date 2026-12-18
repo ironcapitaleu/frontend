@@ -27,21 +27,15 @@ Make `ironcapitaleu/frontend` as secure as possible without breaking the site. F
 - Branch flow: feature PRs go into `dev`, then `dev` is released to `main`. The `Enforce Merge Policy` check rejects any PR into `main` whose head is not `dev`. Never open a PR from a fix branch to `main`.
 - GitHub access: use the `mcp__github__*` tools. Load missing tools with ToolSearch. Where a skill shows a `gh` command, use the matching MCP tool. One exception: to read the check runs of a commit that has no PR (the merge commit on `main`), use the read-only `gh api repos/ironcapitaleu/frontend/commits/<sha>/check-runs`.
 - Package manager: npm. CI pins Node from `.nvmrc` (24.x, which ships npm 11). If local `npm --version` is below 11, run every npm command as `npx -y npm@11 ...`. npm 10 fails with ERESOLVE on this lockfile.
-- Lockfile: `package-lock.json`. It carries a known peer conflict (`@storybook/addon-vitest` wants `@vitest/browser-playwright@^4`, the repo uses 5). Any re-resolve needs `--legacy-peer-deps`. `npm ci` without flags still works.
-- `--legacy-peer-deps` has a side effect. It drops the peer link from `@tailwindcss/vite` to `vite`, so npm rewrites the `dev` / `devOptional` flags on about 70 lockfile entries and marks the `vite` toolchain as dev-only. On 2026-11-02 this flag change alone made the Cloudflare Pages build fail (PR #361, commit 69a6375). GitHub CI did not catch it. Step 7 below keeps the flags from the base branch. Never ship a flag change in a security PR.
+- Lockfile: `package-lock.json`. It resolves without `--legacy-peer-deps` as of 2026-12-18.
+- Never use `--legacy-peer-deps`. It has a side effect. It drops the peer link from `@tailwindcss/vite` to `vite`, so npm rewrites the `dev` / `devOptional` flags on about 70 lockfile entries and marks the `vite` toolchain as dev-only. On 2026-11-02 this flag change alone made the Cloudflare Pages build fail (PR #361, commit 69a6375). GitHub CI did not catch it. Step 7 below keeps the flags from the base branch. Never ship a flag change in a security PR.
 - Never use `npm audit fix`. It pulls unrelated bumps (it moved zod 3 to 4 and shadcn minor). Update only the vulnerable packages by name.
 - Required checks on the fix PR: `ci` (its `Security Check` step runs `npm audit --audit-level=high`), `Enforce Merge Policy`, and `Cloudflare Pages`. Branch protection does not list `Cloudflare Pages`, but this routine treats it as required: never merge a PR whose head commit has no `Cloudflare Pages` success.
 - Cloudflare Pages posts a `Cloudflare Pages` check run and a bot comment on each PR head commit. The check run only says "Build failed". The build log is in the Cloudflare dashboard, and this routine cannot read it. So a Pages failure is diagnosed by comparing the change against the last commit that built, not by reading a log.
 - `ci` runs only on pull requests and a weekly schedule, not on pushes to `dev`. The `ci` result on the PR head proves `dev` after a squash merge, because the tree is the same.
 - Claude review (`claude-auto-review` job in the `Claude` workflow) is advisory. It runs once, when a PR is opened. If it posts findings, fix the real defects before merging. If the job fails, times out, or never runs, that does not block the merge. Note it in the report and go on.
 - `Security Check` exists to show which dependencies currently fail the audit. It stays red while any unfixable high or critical advisory remains. That is expected. Never change it to make CI green.
-- Known unfixable advisories, as of 2026-12-13. This is the one list: the other routines point here, so update it here when an advisory changes. Re-check each run, and fix any that became fixable like any other advisory. All four are moderate, so none of them fails `Security Check`.
-  - Cause: all four come from one chain. `@storybook/react-vite` pins `@joshwooding/vite-plugin-react-docgen-typescript@^0.7.0`, which pins `glob@^13`, which pins `minimatch@^10`. Version 0.7.0 of the plugin is the only 0.7 release. Version 0.9 of the plugin drops `glob`.
-  - Check: `npm view @storybook/react-vite dependencies`, `npm view @storybook/react-vite peerDependencies`, `npm view @joshwooding/vite-plugin-react-docgen-typescript@^0.7.0 dependencies`.
-  - GHSA-qxr8-q827-836c (`glob`, moderate). The fix is glob 14.0.6+. No patched 13.x release.
-  - GHSA-c6wh-w8c3-cv3g (`glob`, moderate). The fix is glob 14.0.6+. No patched 13.x release.
-  - GHSA-g3hv-75wg-m249 (`minimatch`, moderate). The fix is minimatch 11.0.1+. No patched 10.x release.
-  - GHSA-c859-jr93-m5j4 (`minimatch`, moderate). The fix is minimatch 11.0.8+. No patched 10.x release.
+- Known unfixable advisories, as of 2026-12-18: none. This is the one list: the other routines point here, so update it here when an advisory changes. Re-check each run, and fix any that became fixable like any other advisory.
 - Run order: this runs daily at 09:23 Zurich, after the Dependabot routine (daily 02:47). The upstream sync runs Mondays at 11:13. If a Dependabot PR or a `chore/upstream-*` PR is open, do not touch it.
 - Required reviews: the account this routine runs as has a ruleset bypass. The fix PR and the release PR are your own PRs, so you cannot approve them. Merge them through the bypass once the merge conditions hold. If a merge is still refused, leave the PR open, do not try any other workaround, and hand off (see Hand off to the human).
 
@@ -78,7 +72,7 @@ Any other failing step or required check, any new advisory, or any pending requi
 6. Look for an open PR into `dev` whose head branch starts with `chore/security-`. Close rule: if its Description lists GHSA IDs as step 10 writes them, and none of them appears on `dev` any longer, add `routine-closed`, post a short comment that says why, and close it. If an open PR is left, update that branch (merge `origin/dev` into it, never rebase or force-push) instead of opening a new one. If no open `chore/security-*` PR is left, create branch `chore/security-<short-pkg-list>-bump` from `origin/dev`. Never push to `main`, `dev`, or a `claude/*` branch.
 7. Bump the packages and keep the base lockfile flags:
    1. Save the base lockfile: `git show origin/dev:package-lock.json > <scratch>/base-lock.json`.
-   2. Run `npm update <pkg...> --package-lock-only --legacy-peer-deps --ignore-scripts`. Name only the vulnerable packages. Transitive moves they force (for example rolldown/postcss under vite) are fine.
+   2. Run `npm update <pkg...> --package-lock-only --ignore-scripts`. Name only the vulnerable packages. Transitive moves they force (for example rolldown/postcss under vite) are fine.
    3. Restore the install flags from the base on every entry that exists in both lockfiles. The script also keeps the base key order, so the diff holds only real changes:
 
       ```bash
@@ -152,7 +146,7 @@ When something needs the human (an unfixable advisory, a refused merge, a failin
 ```
 [routine] @DeCa09 **What:** <one line: the PR or advisory, package, severity>
 **Why it needs you:** <one or two lines: no patch / needs a major bump of X / needs code changes in Y / Cloudflare Pages fails on commit Z and the build log is only in the dashboard>
-**To proceed:** <concrete next step: e.g. "bump @storybook/react-vite once it accepts docgen plugin 0.9", "wait for a patched glob 13.x. Nothing to do now", "open <dashboard link> and read the build error", "approve the visual change in PR #N">
+**To proceed:** <concrete next step: e.g. "wait for a patched <pkg> release. Nothing to do now", "open <dashboard link> and read the build error", "approve the visual change in PR #N">
 ```
 
 - If a PR exists for it (the fix PR or the release PR), post the note as a comment on that PR. End it with a blank line, `---`, and `_Generated by [Claude Code](https://claude.ai/code)_`.
