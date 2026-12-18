@@ -9,7 +9,7 @@ import { expect } from "storybook/test";
  */
 const meta: Meta = {
 	title: "Test/Preview Annotations",
-	tags: ["!dev", "!autodocs"],
+	tags: ["!dev"],
 	render: () => <p>[PREVIEW]</p>,
 };
 
