@@ -344,7 +344,7 @@ A UI change is complete when:
 ## 5. Shared test infrastructure (`src/test/`)
 
 `src/test/` holds code that tests share. The shared setup keeps the Arrange phase uniform and
-short. Its main parts:
+short. The main parts of the folder:
 
 - **A custom `render()`** that wraps the subject in the app's real providers —
   `AuthProvider` and a router (`MemoryRouter` for unit tests). Prefer it over
