@@ -8,6 +8,14 @@ import type { ComparisonMetric } from "@/lib/sideBySide/series";
 import { toComparisonCompany } from "@/lib/sideBySide/series";
 import type { SideBySidePeriod } from "@/lib/sideBySide/url";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
+import {
+	clickOnLine,
+	DRAWN_LINE,
+	HALO_LINE,
+	hoverOnLine,
+	pressOnLine,
+	unhoverLine,
+} from "@/test/lineTargets";
 import { ComparisonLineChart } from "./ComparisonLineChart";
 import { type ComparisonLine, comparisonTable, dayOf } from "./comparisonChart";
 
@@ -118,6 +126,81 @@ export const Small: Story = {
 	},
 };
 
+/**
+ * Play test: a small chart at a desktop width. The plot has no half that the
+ * tooltip fits in, so the pointer opens the tooltip under the plot, where it
+ * covers no line.
+ */
+export const SmallDesktop: Story = {
+	args: { size: "small" },
+	globals: { viewport: { value: "desktop" } },
+	play: async ({ canvasElement, step }) => {
+		const chart = canvasElement.querySelector<HTMLElement>(
+			'[data-slot="comparison-line-chart"]',
+		);
+		if (!chart)
+			throw new Error("[MissingChart] The comparison chart did not render");
+		const heightBefore = chart.offsetHeight;
+
+		pointAtDate(canvasElement, "2023-08-15");
+		const tooltip = await openTooltip(canvasElement);
+
+		await step("the tooltip sits under the plot", async () => {
+			const expectedResult = "static";
+
+			const result = getComputedStyle(tooltip).position;
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("the chart keeps its height", async () => {
+			const expectedResult = heightBefore;
+
+			const result = chart.offsetHeight;
+
+			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/** Play test: at a desktop width, the main chart keeps its tooltip on the plot. */
+export const MainDesktop: Story = {
+	globals: { viewport: { value: "desktop" } },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "absolute";
+
+		pointAtDate(canvasElement, "2023-08-15");
+		const tooltip = await openTooltip(canvasElement);
+		const result = getComputedStyle(tooltip).position;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: under a small chart, a mouse sees a hint that asks to point, not to tap. */
+export const SmallMouseHint: Story = {
+	args: { size: "small" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["Point at the chart to read a year"];
+
+		const result = [
+			...canvasElement.querySelectorAll<HTMLElement>(
+				'[data-slot="comparison-tooltip-hint"]',
+			),
+		]
+			.filter((hint) => getComputedStyle(hint).display !== "none")
+			.map((hint) => hint.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A small chart at a desktop width in the light theme. */
+export const SmallDesktopLight: Story = {
+	args: { size: "small" },
+	globals: { viewport: { value: "desktop" }, theme: "light" },
+};
+
 /** A small chart in the light theme. */
 export const SmallLight: Story = {
 	args: { size: "small" },
@@ -196,8 +279,43 @@ export const Phone: Story = {
 };
 
 /**
- * NVIDIA reports no capital expenditures for three quarters of 2022, so its
- * free cash flow breaks there.
+ * Play test: Amazon's net income on the linear scale, with its 2016 value set
+ * to 0, so the story shows a zero. The play test checks that the loss of 2022
+ * runs the value axis below 0. The `drawnPoints` unit test holds the zero.
+ */
+export const ZeroAndLoss: Story = {
+	args: {
+		lines: linesOf(["AMZN"], "net-income").map((line) => ({
+			...line,
+			points: line.points.map((point, index) =>
+				index === 0 ? { ...point, value: 0 } : point,
+			),
+		})),
+		label: "Net income, 2016 to 2025",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		// The axis draws its ticks once the chart has measured its box.
+		const result = () =>
+			[
+				...canvasElement.querySelectorAll(".recharts-yAxis-tick-labels text"),
+			].some((tick) => tick.textContent?.startsWith("−"));
+
+		await waitFor(() => expect(result()).toBe(expectedResult));
+	},
+};
+
+/** The zero and the loss in the light theme. */
+export const ZeroAndLossLight: Story = {
+	...ZeroAndLoss,
+	globals: { theme: "light" },
+};
+
+/**
+ * NVIDIA reports no capital expenditures for three quarters, from Q3 2022 to
+ * Q1 2023, so its free cash flow breaks there, and a line under the plot names
+ * the quarters.
  */
 export const Gap: Story = {
 	args: {
@@ -211,7 +329,7 @@ export const Gap: Story = {
 		const result =
 			canvasElement
 				.querySelectorAll(
-					'[data-slot="comparison-line-chart"] .recharts-line-curve',
+					`[data-slot="comparison-line-chart"] ${DRAWN_LINE} .recharts-line-curve`,
 				)[1]
 				?.getAttribute("d")
 				?.split("M").length ?? 0;
@@ -235,7 +353,7 @@ export const LogLeavesOutLoss: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const expectedResult =
-			"The log scale leaves out values of 0 or less: Amazon Com Inc, ended 2022-12-31.";
+			"The log scale leaves out values of 0 or less: AMAZON COM INC, ended 2022-12-31.";
 
 		const result =
 			within(canvasElement).getByText(/^The log scale/).textContent;
@@ -325,7 +443,7 @@ export const DataTable: Story = {
 		/>
 	),
 	play: async ({ canvasElement }) => {
-		const expectedResult = "Nvidia Corp, ends January";
+		const expectedResult = "NVIDIA CORP, ends January";
 
 		const result = [...canvasElement.querySelectorAll('th[scope="row"]')].at(
 			-1,
@@ -406,6 +524,17 @@ function pointAtDate(canvasElement: HTMLElement, isoDate: string) {
 	);
 }
 
+/** Waits for the tooltip to open, and returns it. */
+async function openTooltip(canvasElement: HTMLElement) {
+	return waitFor(() => {
+		const found = canvasElement.querySelector<HTMLElement>(
+			'[data-slot="comparison-tooltip"]:not([aria-hidden="true"])',
+		);
+		if (!found) throw new Error("The tooltip has not opened");
+		return found;
+	});
+}
+
 /** Waits for a tooltip whose text includes `marker`, and returns the end dates it names. */
 async function tooltipEnds(canvasElement: HTMLElement, marker: string) {
 	return waitFor(() => {
@@ -429,11 +558,11 @@ export const NearestPeriod: Story = {
 	play: async ({ canvasElement }) => {
 		pointAtDate(canvasElement, "2025-08-15");
 		const expectedResult = [
-			"Apple Inc. 2025-09-27",
-			"Microsoft Corp 2025-06-30",
-			"Alphabet Inc. 2025-12-31",
-			"Amazon Com Inc 2025-12-31",
-			"Nvidia Corp 2026-01-25",
+			"APPLE INC. 2025-09-27",
+			"MICROSOFT CORP 2025-06-30",
+			"ALPHABET INC. 2025-12-31",
+			"AMAZON COM INC 2025-12-31",
+			"NVIDIA CORP 2026-01-25",
 		];
 
 		const result = await tooltipEnds(canvasElement, "2026-01-25");
@@ -489,8 +618,8 @@ export const NoPeriodNearby: Story = {
 	play: async ({ canvasElement }) => {
 		pointAtDate(canvasElement, "2016-03-15");
 		const expectedResult = [
-			"Microsoft Corp 2016-06-30",
-			"Nvidia Corp 2016-01-31",
+			"MICROSOFT CORP 2016-06-30",
+			"NVIDIA CORP 2016-01-31",
 		];
 
 		const result = await tooltipEnds(canvasElement, "2016-01-31");
@@ -544,8 +673,8 @@ export const Keyboard: Story = {
 			"Tab shows NVIDIA's year that ended in January 2016",
 			async () => {
 				const expectedResult = [
-					"Microsoft Corp 2016-06-30",
-					"Nvidia Corp 2016-01-31",
+					"MICROSOFT CORP 2016-06-30",
+					"NVIDIA CORP 2016-01-31",
 				];
 
 				const result = await tooltipEnds(canvasElement, "2016-01-31");
@@ -559,11 +688,11 @@ export const Keyboard: Story = {
 			async () => {
 				await userEvent.keyboard("{ArrowRight}");
 				const expectedResult = [
-					"Apple Inc. 2016-09-24",
-					"Microsoft Corp 2016-06-30",
-					"Alphabet Inc. 2016-12-31",
-					"Amazon Com Inc 2016-12-31",
-					"Nvidia Corp 2016-01-31",
+					"APPLE INC. 2016-09-24",
+					"MICROSOFT CORP 2016-06-30",
+					"ALPHABET INC. 2016-12-31",
+					"AMAZON COM INC 2016-12-31",
+					"NVIDIA CORP 2016-01-31",
 				];
 
 				const result = await tooltipEnds(canvasElement, "2016-09-24");
@@ -654,23 +783,6 @@ export const LoneMarkersStayWithTooltip: Story = {
 };
 
 /**
- * Clicks the plot at the middle of the line of slot `index`. The press
- * replaces the lines, so the click lands on the plot, as with a real pointer.
- */
-async function clickOnLine(canvasElement: HTMLElement, index: number) {
-	const hitLine = canvasElement.querySelectorAll<SVGPathElement>(
-		'path[stroke="transparent"]',
-	)[index];
-	const middle = hitLine.getPointAtLength(hitLine.getTotalLength() / 2);
-	const screen = middle.matrixTransform(hitLine.getScreenCTM() ?? undefined);
-	await userEvent.pointer({
-		keys: "[MouseLeft]",
-		coords: { clientX: screen.x, clientY: screen.y },
-		target: canvasElement.querySelector(".recharts-surface") as Element,
-	});
-}
-
-/**
  * Play test: a click on the line of Apple focuses it, as a click on its strip
  * entry does. The entry turns pressed.
  */
@@ -681,10 +793,136 @@ export const ClickLine: Story = {
 
 		await clickOnLine(canvasElement, 0);
 		const result = within(canvasElement)
-			.getByRole("button", { name: /^Apple Inc/ })
+			.getByRole("button", { name: /^APPLE INC/ })
 			.getAttribute("aria-pressed");
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Returns the settled widths of the lines of Apple and NVIDIA, once they equal `expected`. */
+function settledWidths(canvasElement: HTMLElement, expected: string[]) {
+	return waitFor(() => {
+		const widths = ["APPLE", "NVIDIA"].map((name) => {
+			const line = canvasElement.querySelector(
+				`${DRAWN_LINE} path[name^="${name}"]`,
+			);
+			return line ? getComputedStyle(line).strokeWidth : "none";
+		});
+		if (widths.join() !== expected.join())
+			throw new Error(
+				`[UnexpectedLineWidths] The lines did not settle, Reason: 'Widths ${widths.join()}, expected ${expected.join()}'`,
+			);
+		return widths;
+	});
+}
+
+/** Returns the opacity of the halo of the line whose name starts with `name`, or `""` when it has none. */
+function haloOpacity(canvasElement: HTMLElement, name: string): string {
+	const stroke = canvasElement
+		.querySelector(`${DRAWN_LINE} path[name^="${name}"]`)
+		?.getAttribute("stroke");
+	const halo = canvasElement
+		.querySelector(`${HALO_LINE} path[stroke="${stroke}"]`)
+		?.closest(".recharts-line");
+	return halo ? getComputedStyle(halo).opacity : "";
+}
+
+/** The widths of the lines of Apple and NVIDIA while the line of Apple is lifted. */
+const APPLE_LIFTED = ["3px", "2px"];
+
+/** Play test: the mouse on the line of Apple lifts it alone to 3 px. */
+export const HoverLineLifts: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = APPLE_LIFTED;
+
+		await hoverOnLine(canvasElement, 0);
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the mouse button held down on the lifted line of Apple presses
+ * it back to 2 px, as a button presses down.
+ */
+export const PressLineFlattens: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "2px"];
+
+		await hoverOnLine(canvasElement, 0);
+		await settledWidths(canvasElement, APPLE_LIFTED);
+		await pressOnLine(canvasElement, 0);
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the mouse button held down on the lifted line of Apple hides its halo. */
+export const PressLineHidesHalo: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = "0";
+
+		await hoverOnLine(canvasElement, 0);
+		await settledWidths(canvasElement, APPLE_LIFTED);
+		await pressOnLine(canvasElement, 0);
+		const result = await waitFor(() => {
+			const opacity = haloOpacity(canvasElement, "APPLE");
+			if (opacity !== expectedResult) throw new Error(opacity);
+			return opacity;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the lift of a hover ends when the pointer leaves the line. */
+export const HoverLineSettles: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "2px"];
+
+		await hoverOnLine(canvasElement, 0);
+		await settledWidths(canvasElement, APPLE_LIFTED);
+		await unhoverLine(canvasElement, 0);
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: a click on the line of Apple lifts it to 3 px, and its halo
+ * shows. The lift holds after the click, as the focus does.
+ */
+export const ClickLineLifts: Story = {
+	...TwoCompanies,
+	play: async ({ canvasElement }) => {
+		const expectedResult = { width: "3px", halo: "1" };
+
+		await clickOnLine(canvasElement, 0);
+		const result = await waitFor(() => {
+			const line = canvasElement.querySelector(
+				`${DRAWN_LINE} path[name^="APPLE"]`,
+			);
+			const found = {
+				width: line ? getComputedStyle(line).strokeWidth : "",
+				halo: haloOpacity(canvasElement, "APPLE"),
+			};
+			if (
+				found.width !== expectedResult.width ||
+				found.halo !== expectedResult.halo
+			)
+				throw new Error();
+			return found;
+		});
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
@@ -697,7 +935,7 @@ export const ClickLineTwice: Story = {
 		await clickOnLine(canvasElement, 0);
 		await clickOnLine(canvasElement, 0);
 		const result = within(canvasElement)
-			.getByRole("button", { name: /^Apple Inc/ })
+			.getByRole("button", { name: /^APPLE INC/ })
 			.getAttribute("aria-pressed");
 
 		await expect(result).toBe(expectedResult);
@@ -733,7 +971,7 @@ export const ClickNearestLine: Story = {
 
 		await clickOnLine(canvasElement, 0);
 		const result = within(canvasElement)
-			.getByRole("button", { name: /^Apple Inc/ })
+			.getByRole("button", { name: /^APPLE INC/ })
 			.getAttribute("aria-pressed");
 
 		await expect(result).toBe(expectedResult);
@@ -764,13 +1002,9 @@ export const HoverPreview: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = true;
 
-		const hitLines = canvasElement.querySelectorAll<SVGPathElement>(
-			'path[stroke="transparent"]',
-		);
-		// The slots render in order, so the first hit line is Apple, slot 1.
-		await userEvent.hover(hitLines[0]);
+		await hoverOnLine(canvasElement, 0);
 		const result = within(canvasElement)
-			.getByRole("button", { name: /^Nvidia Corp/ })
+			.getByRole("button", { name: /^NVIDIA CORP/ })
 			.classList.contains("opacity-25");
 
 		await expect(result).toBe(expectedResult);

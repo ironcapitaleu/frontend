@@ -418,8 +418,8 @@ function SourcesFooter({
  * Names the filings behind the printed figures: the company figures of
  * the Overview blocks that {@link isOnPaper} keeps, and the points of region 4. It gives one entry for
  * each form, with the newest filing's form first. A form with one filing
- * gets its label, such as "8-K for 28 May 2026, Meridian Semiconductor
- * Corp.", and a form with more gets its periods and a count, such as "10-K
+ * gets its label, such as "8-K for 28 May 2026, MERIDIAN SEMICONDUCTOR
+ * CORP.", and a form with more gets its periods and a count, such as "10-K
  * for FY2017 to FY2026 (10 filings)". The sector medians are left out, so
  * the footer names no peer filing.
  */

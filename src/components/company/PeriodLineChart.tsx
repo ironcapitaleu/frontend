@@ -19,8 +19,15 @@ import {
 	FADE_TRANSITION,
 	FADED_CLASS,
 	FADED_OPACITY,
+	HALO_CLASS,
+	HALO_OPACITY,
+	HALO_WIDTH,
+	LIFTED_LINE_CLASS,
+	LINE_LIFT_TRANSITION,
+	LINE_WIDTH,
 	previewsOnHover,
 	SeriesLegend,
+	useLinePress,
 	useSeriesFocus,
 } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
@@ -46,8 +53,6 @@ import {
 	withinBounds,
 } from "./periodChart";
 
-/** The width of a line, in px (DESIGN.md §3 "Marks"). */
-const LINE_WIDTH = 2;
 /** The width of the zero line, in px. */
 const ZERO_LINE = 1;
 /** The room between the pointer hairline and the tooltip, in px. */
@@ -198,6 +203,7 @@ export function PeriodLineChart({
 	// The labels need the plot height, which only the chart knows, so `EndLabels` reports whether they fit.
 	const [labelsShow, setLabelsShow] = React.useState(false);
 	const focus = useSeriesFocus(series.map(({ key }) => key));
+	const linePress = useLinePress(focus);
 	const places = React.useRef<LinePlaces | null>(null);
 	// A focused series draws above the faded ones, so the faded lines come first.
 	const drawOrder = series
@@ -298,6 +304,17 @@ export function PeriodLineChart({
 			<div
 				// A click with the mouse keeps the focus off the plot, so it draws no focus ring.
 				onMouseDown={(event) => event.preventDefault()}
+				onPointerDown={(event) => {
+					if (
+						series.length > 1 &&
+						event.pointerType === "mouse" &&
+						event.button === 0
+					) {
+						linePress.press(nearestKey(event));
+					}
+				}}
+				onPointerUp={() => linePress.press(null)}
+				onPointerCancel={() => linePress.press(null)}
 				onPointerMove={(event) => {
 					if (
 						series.length > 1 &&
@@ -311,7 +328,13 @@ export function PeriodLineChart({
 					const key = series.length > 1 ? nearestKey(event) : null;
 					if (key !== null) focus.toggle(key);
 				}}
-				onPointerLeave={() => focus.setPreview(null)}
+				onPointerLeave={() => {
+					focus.setPreview(null);
+					linePress.press(null);
+				}}
+				className={cn(
+					series.length > 1 && focus.preview !== null && "cursor-pointer",
+				)}
 			>
 				<ChartContainer
 					config={{}}
@@ -322,7 +345,7 @@ export function PeriodLineChart({
 				>
 					<LineChart
 						data={rows}
-						title={label}
+						aria-label={label}
 						margin={{
 							top: 8,
 							right: labelsShow ? labelWidth : PLOT_RIGHT,
@@ -385,6 +408,30 @@ export function PeriodLineChart({
 								]}
 							/>
 						)}
+						{series.length > 1 &&
+							series.map(({ key }, seriesIndex) => (
+								<Line
+									key={`${key}-halo`}
+									type="linear"
+									dataKey={(row: LineRow) => row.values[seriesIndex]}
+									stroke={colorOf(seriesIndex)}
+									strokeWidth={HALO_WIDTH}
+									strokeOpacity={HALO_OPACITY}
+									strokeLinejoin="round"
+									strokeLinecap="round"
+									connectNulls={false}
+									isAnimationActive={false}
+									dot={false}
+									activeDot={false}
+									legendType="none"
+									tooltipType="none"
+									className={cn(
+										HALO_CLASS,
+										FADE_TRANSITION,
+										!linePress.isLifted(key) && "opacity-0",
+									)}
+								/>
+							))}
 						{drawOrder.map((seriesIndex) => {
 							const { key, name, points } = series[seriesIndex];
 							const resting = new Set(restingMarkers(points));
@@ -422,7 +469,9 @@ export function PeriodLineChart({
 									activeDot={markerWhere(() => true)}
 									className={cn(
 										FADE_TRANSITION,
+										LINE_LIFT_TRANSITION,
 										focus.isFaded(key) && FADED_CLASS,
+										linePress.isLifted(key) && LIFTED_LINE_CLASS,
 									)}
 								/>
 							);

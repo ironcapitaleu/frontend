@@ -27,7 +27,7 @@ const phone = { viewport: { value: "mobile1", isRotated: false } };
  * page on the two company routes, like `App`, and mirrors `Layout` (a
  * full-height flex column) so the centered states sit as in the running app.
  * Apple shows each tab at 1280 px in the light theme, and NVIDIA shows each
- * tab at 390 px in the dark theme.
+ * tab at 320 px in the dark theme.
  */
 const meta: Meta<typeof CompanyPage> = {
 	title: "Pages/CompanyPage",
@@ -91,37 +91,37 @@ export const AppleOverviewDark: Story = {
 	globals: { ...desktop, theme: "dark" },
 };
 
-/** Apple's Overview at 390 px, in the light theme. */
+/** Apple's Overview at 320 px, in the light theme. */
 export const AppleOverviewOnPhone: Story = {
 	globals: { ...phone, theme: "light" },
 };
 
-/** NVIDIA's Overview at 390 px, in the dark theme. */
+/** NVIDIA's Overview at 320 px, in the dark theme. */
 export const NvidiaOverviewOnPhone: Story = {
 	parameters: { path: "/companies/NVDA" },
 	globals: { ...phone, theme: "dark" },
 };
 
-/** NVIDIA's Financials at 390 px, in the dark theme. */
+/** NVIDIA's Financials at 320 px, in the dark theme. */
 export const NvidiaFinancialsOnPhone: Story = {
 	parameters: { path: "/companies/NVDA/financials" },
 	globals: { ...phone, theme: "dark" },
 };
 
-/** NVIDIA's Segments at 390 px, in the dark theme. */
+/** NVIDIA's Segments at 320 px, in the dark theme. */
 export const NvidiaSegmentsOnPhone: Story = {
 	parameters: { path: "/companies/NVDA/segments" },
 	globals: { ...phone, theme: "dark" },
 };
 
-/** NVIDIA's Shareholder returns at 390 px, in the dark theme. */
+/** NVIDIA's Shareholder returns at 320 px, in the dark theme. */
 export const NvidiaShareholderReturnsOnPhone: Story = {
 	parameters: { path: "/companies/NVDA/returns" },
 	globals: { ...phone, theme: "dark" },
 };
 
 /**
- * Play test: NVIDIA's Filings at 390 px, in the dark theme. The page does not
+ * Play test: NVIDIA's Filings at 320 px, in the dark theme. The page does not
  * scroll sideways, because the tab strip scrolls inside itself.
  */
 export const NvidiaFilingsOnPhone: Story = {
@@ -154,7 +154,7 @@ export const Missing: Story = {
 	parameters: { companySource: missingSource },
 };
 
-/** The missing state at 390 px. */
+/** The missing state at 320 px. */
 export const MissingOnPhone: Story = {
 	parameters: { companySource: missingSource },
 	globals: phone,

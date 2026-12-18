@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import {
+	closeSide,
 	FUNDING_SIDES,
 	type FundingLevel,
 	type FundingSide,
@@ -13,7 +14,6 @@ import {
 	ringName,
 	levelColors,
 	shadeColor,
-	sidesAfterPress,
 } from "./fundingView";
 
 /** The minimal company file with `lines` in its annual block, two fiscal years. */
@@ -383,38 +383,19 @@ describe("openSide", () => {
 	});
 });
 
-describe("sidesAfterPress", () => {
-	it("should close both sides when Total is pressed while a side is open", () => {
-		const expectedResult: FundingSide[] = [];
-
-		const result = sidesAfterPress(
-			["liabilities", "equity"],
-			["liabilities", "equity", "total"],
-		);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should keep the other side when one of two open sides is pressed again", () => {
+describe("closeSide", () => {
+	it("should keep the other side open when one of two open sides closes", () => {
 		const expectedResult = ["equity"];
 
-		const result = sidesAfterPress(["liabilities", "equity"], ["equity"]);
+		const result = closeSide(["liabilities", "equity"], "liabilities");
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should open a side when it is pressed while no side is open", () => {
+	it("should leave the sides as they are when the side is not open", () => {
 		const expectedResult = ["liabilities"];
 
-		const result = sidesAfterPress([], ["total", "liabilities"]);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should keep no side open when Total is pressed while no side is open", () => {
-		const expectedResult: FundingSide[] = [];
-
-		const result = sidesAfterPress([], []);
+		const result = closeSide(["liabilities"], "equity");
 
 		expect(result).toEqual(expectedResult);
 	});

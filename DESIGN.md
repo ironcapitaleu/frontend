@@ -346,7 +346,12 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   legend is hollow. The pointer on a slice or a legend row reads that part:
   its slice moves 6 px out of the ring, the others fade to 40%, and the hole
   names the part, its value and its share. On a touch screen the first tap
-  reads a part. A second tap opens it, if the part opens.
+  reads a part. A second tap opens it, if the part opens. A click or a tap on
+  a part that does not open pins it, and a second click unpins it. Several
+  parts can be pinned at once, as the chips of Side by Side focus several
+  companies. The pinned parts stay lit and the others stay faded. The hole
+  names one pinned part, or the count, the sum and the share of several.
+  When several pins hold every part that does not open, no part is pinned.
   [ADR 0022](./docs/adr/0022-parts-of-one-date-as-a-ring.md) records why.
 
 **Marks.**
@@ -356,7 +361,7 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **A gap in the page color** separates the marks: 2 px between bars side by
   side, and 1 px between the parts of a stack, so a stack still reads as one
   bar. A mark never takes a stroke around it.
-- **Lines** are 2 px wide with round joins. Markers are 8 px dots with a 2 px
+- **Lines** are 2 px wide with round joins, and 3 px while lifted ("Focus"). Markers are 8 px dots with a 2 px
   ring in the page color. A line shows a marker at its latest value, at the
   period under the pointer, at each derived value, and at each value with no
   value next to it, which draws no segment. A derived value always
@@ -477,6 +482,17 @@ card then fades the other series in every card.
 - **A click on a line changes the focus**, as a click on its legend entry
   does. The click or the tap counts the nearest line within 12 px. The legend
   entries stay the keyboard path.
+- **A line lifts while it is previewed or focused.** It widens from 2 px to
+  3 px, and a 10 px halo in its own color, at an opacity of 0.2, shows under
+  it. The width and the halo change in 150 ms, and at once with
+  `prefers-reduced-motion`. A focused line stays lifted after the pointer
+  leaves. The pointer turns to a hand over a line that a click focuses. A
+  chart with one series lifts no line, because a click on it changes no focus.
+- **A press flattens a lifted line,** as `.btn-tactile` presses a button
+  down. While the main mouse button is down on a line, the line draws at 2 px
+  with no halo. On release, the click toggles the focus of the line, and the
+  line lifts again while the pointer rests on it. The line never moves,
+  because its place on the plot is its value. A touch shows no press.
 - **"Show all" clears the focus.** The button follows the last legend entry
   while a focus holds. `Escape` on a legend entry clears the focus too, so a
   keyboard user leaves a focus without a pointer.
@@ -664,7 +680,10 @@ generates each new piece with its full file set.
 - **Presets and filter chips.** Outlined in `muted-foreground` at the
   `rounded-lg` radius, with no fill. The active preset and a pressed `FilterChipToggle`
   are inverted (`bg-foreground text-background`). A removable
-  chip carries its swatch when it names a series.
+  chip carries its swatch when it names a series. When its × removes a chip,
+  focus moves to the × of the chip that takes its place, else to the last
+  chip of the row, else to the first control after the row
+  ([ADR 0036](./docs/adr/0036-focus-after-a-chip-closes.md)).
 - **Selection and the primary action are both ink.** A control that picks
   one of a set shows the picked item inverted (`bg-foreground text-background`):
   presets, a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
@@ -683,10 +702,10 @@ generates each new piece with its full file set.
   `card` surface. Focus draws a solid 1 px `ring` around the frame, with no
   glow. The `SearchBar` ring (§5) is the one glow.
 - **Company names.** Every page shows the readable name of a company. The
-  readers of `companies.json`, of a company file, and of `screener.json` turn
-  a name filed in capitals to title case and drop its state tag, such as
-  ` /DE/`, so the search, the masthead, the chips, and the screener show one
-  name ([ADR 0031](./docs/adr/0031-company-names-in-title-case.md)).
+  readers of `companies.json`, of a company file, and of `screener.json` write
+  the filed name in capitals and drop its state tag, such as ` /DE/`, so the
+  search, the masthead, the chips, and the screener show one name, such as
+  `JPMORGAN CHASE & CO` ([ADR 0034](./docs/adr/0034-company-names-in-capitals.md)).
 - **Company search.** The home search and the search of Side by Side share
   one listbox. The matches sit in two groups under small `muted-foreground`
   labels: "Identifiers" (a ticker or the CIK) and then "Names". A hairline
@@ -1135,7 +1154,10 @@ Every tab shares these regions, from top to bottom:
 1. **Masthead.** A mono line with the tickers, the CIK, the SIC code, the
    currency, and the month in which the fiscal year ends. Under it, the
    company name in `font-classic`. At the right, a mono line names the date
-   of the data, `as_of`, and says that it comes from SEC filings.
+   of the data, `as_of`, and says that it comes from SEC filings. On a phone
+   the name takes its size from its longest word, so a word such as
+   `PHARMACEUTICALS` stays on one line
+   ([ADR 0035](./docs/adr/0035-masthead-name-size-on-phones.md)).
 2. **Tab strip.** The six tabs in one row below the masthead, above a
    hairline.
 3. **Controls.** The switches of the tab, such as the Annual / Quarterly
@@ -1396,9 +1418,12 @@ header.
   assets and the liabilities and equity as two columns of the same scale,
   each part as tall as its amount. The assets take `chart-1`, the
   liabilities `chart-4`, equity `chart-2`, and the other liabilities and
-  equity `chart-5` (see "Balance sheet sides keep one color" in §3). The
-  current parts take the full hue, and the others a tint of it mixed into
-  the card. A band between the columns, ruled above and below in
+  equity `chart-5` (see "Balance sheet sides keep one color" in §3). Each
+  part takes a tint of its hue mixed into the card: 65% for the current
+  parts and 45% for the others. Every label in the card takes the text
+  color. Up to 65%, the text color holds 4.5:1 on each hue in both themes,
+  and the token checks in CI keep it so
+  ([ADR 0033](./docs/adr/0033-balance-sheet-side-colors.md), Amendment 2). A band between the columns, ruled above and below in
   `foreground`, spans the current assets and the current liabilities. Its
   label names the chip that is on and states its figure. By default that is
   the working capital (`CurrentAssets` minus `CurrentLiabilities`). A
@@ -1422,16 +1447,15 @@ header.
   amount as well, and the table keeps the exact amounts.
 - **The pointer previews a part.** The pointer on a part or its table row
   fills the row of its line in card 2.1 and fades every other part. A faded
-  part draws at 40% and gray, so its full hue never reads as the tint of
-  the lit part. The pointer between the columns, or off the columns and the
+  part draws at 40% and gray, so its hue never reads as the tint of the
+  lit part. The pointer between the columns, or off the columns and the
   table, clears it.
 - **A click opens a part into its parts.** A click on a part puts its rows
   of the balance sheet table of card 2.1 in its place, and a click on one of
   them folds it back. The last row, "Other …", holds the rest of the part, so
   the rows add up to it. A part opens only when the file holds one of its
-  named rows and no row is below zero. Its rows take the hue of the part,
-  each 15 points less than the row above it, down to 20%. Only a fill of
-  the full hue takes the primary foreground as its text. The pointer on one
+  named rows and no row is below zero. Its rows take the tint of the part,
+  each 15 points less than the row above it, down to 20%. The pointer on one
   of the rows lights its row in card 2.1, or the nearest row above it that
   card 2.1 shows. A click ends the preview, since the part under the
   pointer leaves the column. Each open part
@@ -1645,7 +1669,8 @@ year end, and the debt due later. Its values are instants at that fiscal year
 end, so the caption names the fiscal year and its end date. The buckets run
 nearest first in the chart and in the "Data" table, labeled by the fiscal year
 in which they fall due, such as `FY2027`, and `Later`. The axis writes the
-short form, such as `FY27`, so all six labels fit on a phone. A fiscal year
+short form, such as `FY27`, so all six labels fit on a phone. The tooltip of
+`Later` names the month after which it falls due, such as `After Sep 2031`. A fiscal year
 label without a year keeps `Y1` to `Y5`. A bucket that the company
 did not tag draws no bar and reads as a dimmed `—`. Above the chart, four
 figures give the debt due within one, three and five years, each with its
@@ -1656,9 +1681,10 @@ amount and the date, on the scale of the bars. A "?" after the title opens
 what the ladder counts and what the line is. When the chosen fiscal
 year has no bucket, card 5.1 shows one line that names that fiscal year and
 draws no chart.
-Cards 5.2 and 5.3 open on the total: the liabilities and the equity. A
-switch above the chart, or a click on a bar, a slice or a legend entry of a
-side, shows the parts of that side. The parts of the liabilities are the
+Cards 5.2 and 5.3 open on the total: the liabilities and the equity. On
+card 5.2 a switch above the chart, or a click on a bar of a side, shows the
+parts of that side. Card 5.3 has no switch: a click on the slice or the
+legend entry of a side shows its parts. The parts of the liabilities are the
 accounts payable, the debt due within a year, the other current liabilities,
 the long-term debt, and the other non-current liabilities. The parts of the
 equity are the paid-in capital and other, the retained earnings, and the
@@ -1670,9 +1696,11 @@ below zero, from a tagging mismatch, draws below the zero line. The total
 and the equity draw side by side, since equity and its parts can be
 negative. Card 5.3 shows the fiscal year of the switch, and its caption names
 that year and its end. The ring reaches only the five years of the switch. Card
-5.2 and the "Data" table of card 5.3 hold the older years. On card 5.3 each side opens on its own, so
-the parts of the liabilities can stand next to the equity, and both sides
-can be open at once. "Total" closes both. The whole in the hole stays the
+5.2 and the "Data" table of card 5.3 hold the older years. On card 5.3 each
+side opens on its own, so the parts of the liabilities can stand next to the
+equity, and both sides can be open at once. Each open side shows a chip
+above the ring, such as "Liabilities ×", and its × closes that side, as the
+chips of card 2.3 fold a part back. The whole in the hole stays the
 liabilities and the equity. The liabilities keep `chart-4` and the equity
 `chart-2`, in card 5.2 at the total too. The parts of an open side step from the full color to a tint
 of 45% color and 55% card, so each side still reads as one arc, and each
@@ -1778,6 +1806,11 @@ shows Apple in `chart-1` and NVIDIA in `chart-3`, with slot 2 free.
 - **`scale=log` with `operating-margin`** draws a linear axis, because a margin
   can be 0 or less. The URL keeps the parameter, so the next amount metric
   opens on the log scale again.
+- **A value of 0 or less turns "Log" off.** The chart draws a linear axis,
+  and a muted line under it says why: "The log scale is off, because the chart
+  holds a value of 0 or less." The button names that line as its description.
+  With `scale=log` the URL keeps the parameter, as it does for
+  `operating-margin`.
 
 ### Data
 
@@ -1827,7 +1860,13 @@ The page has these regions, from top to bottom:
    carries the swatch of its slot, the ticker in mono, and the name. "+ Add a
    company" shows the count of held slots, such as "3 of 5", and opens a search over the
    names, tickers, and CIKs of `companies.json`. The search leaves out the companies
-   already chosen. When no slot is free, the button turns off. A chip is the
+   already chosen. The field opens on its own row under the chips, full width
+   on a phone and at most `28rem` wide from 768 px up. Its panel of matches
+   sits in the flow of the page, so it moves the metric strip and the charts
+   down and covers no text. The search of the empty state does the same. A
+   click outside the field closes it only once the click has landed, so the
+   content that moves up does not take the click. When no slot is free, the
+   button turns off. A chip is the
    legend of every chart of the page. A chip is two buttons side by side: its
    body, a toggle with `aria-pressed`, and its ×. A hover on the body previews
    the focus, and a click sets it, as on a legend entry (§3 "Focus"). The ×
@@ -1853,8 +1892,13 @@ The page has these regions, from top to bottom:
    company in slot order. The columns are the end of the fiscal year, revenue,
    revenue growth, operating income, operating margin, net income, free cash
    flow, and capital expenditures. Each row shows the latest annual period of
-   its own company. The company name links to its company page (§8). A
-   company in another currency takes no row, as it draws no line. Below 768 px
+   its own company. Each header but "Company" sorts its column, as in card
+   3.3: the first press sorts descending, the second ascending, and the third
+   returns to the slot order. The fiscal year end sorts by date. A missing
+   value goes last. The header and the cells of the sorted column take a 40%
+   `accent` tint, and the header carries `aria-sort`. The company name links
+   to its company page (§8). A company in another currency takes no row, as
+   it draws no line. Below 768 px
    the table scrolls sideways and the company column stays in place. A row
    fades with the focus, as a line does.
 
@@ -1887,14 +1931,16 @@ the three small charts by these rules, and `comparisonTable` in
   pointer, such as "Nearest fiscal year ends to July 2024". Its columns are
   the name, the end date in mono, and the value in mono. A dashed hairline in
   `muted-foreground` follows the pointer and does not snap, because the
-  companies share no period. Below 768 px the tooltip sits under the plot at
-  full width, so it never covers the points it names. Its slot keeps the
-  height of a tooltip with a row per company, so the page under the chart
-  never moves. While no date is picked, a muted hint in the slot reads
-  "Tap the chart to read a year", or "a quarter". The keyboard moves through the
-  period ends of every company, oldest first.
+  companies share no period. Below 768 px, and on the three small charts at
+  every width, the tooltip sits under the plot at full width, so it never
+  covers the points it names. Its slot keeps the height of a tooltip with a
+  row per company, so the page under the chart never moves. While no date is
+  picked, a muted hint in the slot reads "Tap the chart to read a year", or "a
+  quarter". With a mouse, the hint under a small chart reads "Point at the
+  chart to read a year", or "a quarter". The keyboard moves through the period
+  ends of every company, oldest first.
   [ADR 0013](./docs/adr/0013-line-tooltip-shows-the-whole-period.md),
-  Amendment 1, records why.
+  Amendments 1 and 2, record why.
 - **The "Data" table has one column per calendar year** in which a fiscal year
   ends, or per calendar quarter in which a quarter ends. A quarter of a
   52/53-week calendar can end up to 7 days after the month end it stands for,
@@ -1904,9 +1950,17 @@ the three small charts by these rules, and `comparisonTable` in
   year ends, such as "NVIDIA, ends January".
 - **The log scale shows amounts above 0 only.** Its ticks are 1, 2, and 5
   times a power of ten. When that gives more than seven ticks, the axis keeps
-  the powers of ten alone. A value of 0 or less breaks the line as a missing
-  value does. One muted line under the plot names each company and period that
-  the scale leaves out.
+  the powers of ten alone. The page offers it only while every value of the
+  chart lies above 0. `ComparisonLineChart` itself still takes `scale="log"`
+  with such a value: the value breaks the line as a missing value does, and
+  one muted line under the plot names each company and period left out.
+- **A zero, a loss, and a missing value read apart.** A value of 0 draws a
+  point at 0. A loss draws below 0, and the value axis runs below 0 to hold
+  it. A missing value breaks the line. One muted line under the main plot
+  names each break by company and by its first and last period, such as "The
+  company files hold no value for NVIDIA, Q3 2022 to Q1 2023." A missing value
+  before the first value or after the last one breaks no line, so the line
+  names none. The small charts carry no such line.
 - **Colors follow the slot.** Slot 1 draws in `chart-1`, slot 5 in `chart-5`.
   A removed company frees its slot, and the other companies keep their colors.
   A new company takes the lowest free slot.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sortByNullable } from "./sortByNullable";
+import { nextColumnSort, sortByNullable } from "./sortByNullable";
 
 interface Row {
 	readonly name: string;
@@ -60,5 +60,40 @@ describe("sortByNullable", () => {
 		sortByNullable(rows, readValue, "desc");
 
 		expect(names(rows)).toEqual(expectedResult);
+	});
+});
+
+describe("nextColumnSort", () => {
+	it("should sort descending when the reader presses a new column", () => {
+		const expectedResult = { field: "margin", direction: "desc" };
+
+		const result = nextColumnSort(
+			{ field: "revenue", direction: "desc" },
+			"margin",
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should sort ascending when the reader presses the descending column again", () => {
+		const expectedResult = { field: "margin", direction: "asc" };
+
+		const result = nextColumnSort(
+			{ field: "margin", direction: "desc" },
+			"margin",
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should remove the sort when the reader presses the ascending column again", () => {
+		const expectedResult = null;
+
+		const result = nextColumnSort(
+			{ field: "margin", direction: "asc" },
+			"margin",
+		);
+
+		expect(result).toBe(expectedResult);
 	});
 });

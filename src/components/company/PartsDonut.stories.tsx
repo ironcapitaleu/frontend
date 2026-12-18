@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as React from "react";
-import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
+import {
+	expect,
+	fireEvent,
+	fn,
+	userEvent,
+	waitFor,
+	within,
+} from "storybook/test";
 
 import { PartsDonut } from "./PartsDonut";
 
@@ -68,6 +75,28 @@ const EQUITY_PARTS = [
 		color: "var(--chart-2)",
 	},
 ];
+
+/**
+ * Play test: the ring takes its name from `label`, and carries no SVG title,
+ * so the browser shows no tooltip of its own over it.
+ */
+export const NamedByLabel: Story = {
+	play: async ({ args, canvasElement }) => {
+		const expectedResult = { name: args.label, title: "" };
+
+		const surface = await waitFor(() => {
+			const element = canvasElement.querySelector(".recharts-surface");
+			if (!element) throw new Error("The ring has not drawn");
+			return element;
+		});
+		const result = {
+			name: surface.getAttribute("aria-label"),
+			title: surface.querySelector("title")?.textContent ?? "",
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
 
 /** Play test: a click on the "Equity" entry of the legend calls `onPartClick` with its index. */
 export const Sides: Story = {
@@ -223,6 +252,25 @@ export const TapReadsARowThatDoesNotOpen: Story = {
 		const expectedResult = "Retained earnings$13.7B11.6%";
 
 		tap(within(canvasElement).getByText("Retained earnings"));
+		const result = hole(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a click on a part that does not open keeps it in the hole after the pointer leaves. */
+export const ClickPinsAPart: Story = {
+	args: { total: "$118.5B", parts: EQUITY_PARTS },
+	play: async ({ canvasElement }) => {
+		const row = within(canvasElement).getByRole("button", {
+			name: /^Retained earnings/,
+		});
+
+		const expectedResult = "Retained earnings$13.7B11.6%";
+
+		await userEvent.click(row);
+		await userEvent.unhover(row);
+		row.blur();
 		const result = hole(canvasElement);
 
 		await expect(result).toBe(expectedResult);
@@ -458,7 +506,7 @@ export const MissingPart: Story = {
 	},
 };
 
-/** The sides at 390 px, in the dark theme. */
+/** The sides at 320 px, in the dark theme. */
 export const SidesOnPhoneDark: Story = {
 	globals: {
 		theme: "dark",

@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { CapitalStructurePanel } from "./CapitalStructurePanel";
 import { capitalRatios } from "./capitalRatios";
@@ -282,6 +283,41 @@ export const AppleOnPhone: Story = {
 	},
 };
 
+/** Moves a mouse pointer to the middle of the bar of `card` that `selector` finds, once the bar draws. */
+async function hoverBar(card: HTMLElement, selector: string): Promise<void> {
+	const bar = await waitFor(() => {
+		const mark = card.querySelector(selector);
+		if (!mark)
+			throw new Error(
+				`[MissingBar] The bar has not drawn, Reason: '${selector}'`,
+			);
+		return mark;
+	});
+	pointerAtMiddle(bar);
+}
+
+/** Play test: Apple at 1280 px. The tooltip of the "Later" bar names the debt due after the five years, from Sep 2031. */
+export const AppleLaterTooltip: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.1 Debt Maturity Ladder",
+		});
+		const expectedResult = "Later · After Sep 2031";
+
+		await hoverBar(card, '[data-period="5"][data-series="0"]');
+		const result = await waitFor(() => {
+			const footer = card.querySelector(
+				"[data-slot=period-tooltip] > div:last-child",
+			);
+			if (!footer?.textContent) throw new Error("The tooltip has not shown");
+			return footer.textContent;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /**
  * Play test: Apple at 1280 px. Above the ladder, the four figures sum the debt
  * due within one, three and five years, and name the cash.
@@ -365,15 +401,8 @@ export const AppleLiabilityParts: Story = {
 			"Other non-current liabilities",
 		];
 
-		const { left, top, width, height } = bar.getBoundingClientRect();
 		// A click from `userEvent` carries no coordinates, and the chart picks a bar by them.
-		bar.dispatchEvent(
-			new MouseEvent("click", {
-				bubbles: true,
-				clientX: left + width / 2,
-				clientY: top + height / 2,
-			}),
-		);
+		pointerAtMiddle(bar, "click");
 		const result = await waitFor(() => {
 			const names = legendNames(card);
 			if (names.length !== 5) throw new Error("The parts have not drawn");
@@ -403,21 +432,9 @@ async function showsHandCursorOnBar(
 	if (!button) throw new Error(`Card 5.2 has no ${level} switch`);
 	await userEvent.click(button);
 	const latest = apple.financials.annual.periods.length - 1;
-	const bar = await waitFor(() => {
-		const mark = card.querySelector(
-			`[data-period="${latest}"][data-series="${series}"][data-mark="positive"]`,
-		);
-		if (!mark) throw new Error("The bar has not drawn");
-		return mark;
-	});
-	const { left, top, width, height } = bar.getBoundingClientRect();
-	bar.dispatchEvent(
-		new PointerEvent("pointermove", {
-			bubbles: true,
-			clientX: left + width / 2,
-			clientY: top + height / 2,
-			pointerType: "mouse",
-		}),
+	await hoverBar(
+		card,
+		`[data-period="${latest}"][data-series="${series}"][data-mark="positive"]`,
 	);
 	return waitFor(() => {
 		// The tooltip shows that the chart picked the bar before the cursor is read.
@@ -425,7 +442,9 @@ async function showsHandCursorOnBar(
 			"[data-slot=period-tooltip]",
 		)?.parentElement;
 		if (!plot) throw new Error("The chart has not picked the bar");
-		return plot.classList.contains("cursor-pointer");
+		// The cursor that shows, not the class, so a style inside the chart that overrides the class fails the test.
+		const wrapper = plot.querySelector(".recharts-wrapper");
+		return wrapper !== null && getComputedStyle(wrapper).cursor === "pointer";
 	});
 }
 
@@ -448,15 +467,15 @@ export const AppleTotalChartName: Story = {
 		const card = within(canvasElement).getByRole("region", {
 			name: "5.2 Liabilities and Equity",
 		});
-		const title = await waitFor(() => {
-			const element = card.querySelector(".recharts-surface > title");
+		const surface = await waitFor(() => {
+			const element = card.querySelector(".recharts-surface");
 			if (!element) throw new Error("The chart of card 5.2 has not drawn");
 			return element;
 		});
 
 		const expectedResult = "Liabilities and Equity";
 
-		const result = title.textContent;
+		const result = surface.getAttribute("aria-label");
 
 		await expect(result).toBe(expectedResult);
 	},
@@ -570,14 +589,32 @@ function ringNames(card: HTMLElement): (string | null)[] {
 	].map((name) => name.textContent);
 }
 
-/** Play test: Apple at 1280 px. "Liabilities" and then "Equity" in the switch of card 5.3 open both sides at once. */
+/** The ring of card 5.3. */
+function ringCard(canvasElement: HTMLElement): HTMLElement {
+	const card = within(canvasElement).getByRole("region", {
+		name: "5.3 Liabilities and Equity in One Year",
+	});
+	const ring = card.querySelector<HTMLElement>("[data-slot=parts-donut]");
+	if (!ring) throw new Error("Card 5.3 draws no ring");
+	return ring;
+}
+
+/** Clicks the legend entry of card 5.3 whose name starts with `name`. */
+async function clickEntry(canvasElement: HTMLElement, name: string) {
+	await userEvent.click(
+		within(ringCard(canvasElement)).getByRole("button", {
+			name: new RegExp(`^${name}`),
+		}),
+	);
+}
+
+/** Play test: Apple at 1280 px. The "Liabilities" and then the "Equity" entry of card 5.3 open both sides at once. */
 export const AppleRingBothSides: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
 			name: "5.3 Liabilities and Equity in One Year",
 		});
-		const level = within(within(card).getByRole("group", { name: "Level" }));
 
 		const expectedResult = [
 			"Accounts payable",
@@ -590,34 +627,33 @@ export const AppleRingBothSides: Story = {
 			"Other comprehensive income",
 		];
 
-		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
-		await userEvent.click(level.getByRole("button", { name: "Equity" }));
+		await clickEntry(canvasElement, "Liabilities");
+		await clickEntry(canvasElement, "Equity");
 		const result = ringNames(card);
 
 		await expect(result).toEqual(expectedResult);
 	},
 };
 
-/** Play test: Apple at 1280 px. The "Equity" entry of card 5.3 opens the equity and keeps the parts of the liabilities open. */
-export const AppleRingEntryKeepsOtherSide: Story = {
+/** Play test: Apple at 1280 px. Card 5.3 shows a chip for each open side, in the order of the ring. */
+export const AppleRingChips: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
 			name: "5.3 Liabilities and Equity in One Year",
 		});
-		const level = within(within(card).getByRole("group", { name: "Level" }));
-		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
-		const ring = card.querySelector<HTMLElement>("[data-slot=parts-donut]");
-		if (!ring) throw new Error("Card 5.3 draws no ring");
 
-		const expectedResult = 8;
+		const expectedResult = ["Close Liabilities", "Close Equity"];
 
-		await userEvent.click(
-			within(ring).getByRole("button", { name: /^Equity/ }),
-		);
-		const result = ringNames(card).length;
+		await clickEntry(canvasElement, "Equity");
+		await clickEntry(canvasElement, "Liabilities");
+		const result = within(
+			within(card).getByRole("list", { name: "Open sides" }),
+		)
+			.getAllByRole("button")
+			.map((button) => button.getAttribute("aria-label"));
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
@@ -628,14 +664,13 @@ export const AppleRingShareStays: Story = {
 		const card = within(canvasElement).getByRole("region", {
 			name: "5.3 Liabilities and Equity in One Year",
 		});
-		const level = within(within(card).getByRole("group", { name: "Level" }));
-		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
+		await clickEntry(canvasElement, "Liabilities");
 
 		const expectedResult = ringShare(card, "Accounts payable");
 		if (!expectedResult?.endsWith("%"))
 			throw new Error("Card 5.3 shows no share of Accounts payable");
 
-		await userEvent.click(level.getByRole("button", { name: "Equity" }));
+		await clickEntry(canvasElement, "Equity");
 		const result = ringShare(card, "Accounts payable");
 
 		await expect(result).toBe(expectedResult);
@@ -650,23 +685,98 @@ function ringShare(card: HTMLElement, name: string): string | null | undefined {
 	return row?.querySelector("[data-part=share]")?.textContent;
 }
 
-/** Play test: Apple at 1280 px. "Total" in the switch of card 5.3 closes both open sides. */
-export const AppleRingTotalClosesBoth: Story = {
+/** Play test: Apple at 1280 px. The × of the "Liabilities" chip of card 5.3 closes the liabilities and keeps the equity open. */
+export const AppleRingChipCloses: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
 			name: "5.3 Liabilities and Equity in One Year",
 		});
-		const level = within(within(card).getByRole("group", { name: "Level" }));
 
-		const expectedResult = ["Liabilities", "Equity"];
+		const expectedResult = [
+			"Liabilities",
+			"Paid-in capital and other",
+			"Retained earnings",
+			"Other comprehensive income",
+		];
 
-		await userEvent.click(level.getByRole("button", { name: "Liabilities" }));
-		await userEvent.click(level.getByRole("button", { name: "Equity" }));
-		await userEvent.click(level.getByRole("button", { name: "Total" }));
+		await clickEntry(canvasElement, "Liabilities");
+		await clickEntry(canvasElement, "Equity");
+		await userEvent.click(
+			within(card).getByRole("button", { name: "Close Liabilities" }),
+		);
 		const result = ringNames(card);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple at 1280 px. Enter on the × of the "Liabilities" chip of
+ * card 5.3 moves focus to the × of the "Equity" chip, so the keyboard keeps
+ * its place.
+ */
+export const AppleRingChipKeepsFocus: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.3 Liabilities and Equity in One Year",
+		});
+		await clickEntry(canvasElement, "Liabilities");
+		await clickEntry(canvasElement, "Equity");
+		within(card).getByRole("button", { name: "Close Liabilities" }).focus();
+
+		const expectedResult = "Close Equity";
+
+		await userEvent.keyboard("{Enter}");
+		const result = document.activeElement?.getAttribute("aria-label");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px. A click on "Long-term debt" in card 5.3 keeps it in the hole after the pointer leaves the ring. */
+export const AppleRingPin: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		await clickEntry(canvasElement, "Liabilities");
+		const row = within(ringCard(canvasElement)).getByRole("button", {
+			name: /^Long-term debt/,
+		});
+
+		const expectedResult = "Long-term debt";
+
+		await userEvent.click(row);
+		await userEvent.unhover(row);
+		row.blur();
+		const result = ringCard(canvasElement).querySelector(
+			"[data-slot=donut-hole] span",
+		)?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px. "Accounts payable" in the liabilities and "Retained earnings" in the equity stay pinned together, and the hole names their count. */
+export const AppleRingTwoPins: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "2 parts";
+
+		await clickEntry(canvasElement, "Liabilities");
+		await clickEntry(canvasElement, "Accounts payable");
+		await clickEntry(canvasElement, "Equity");
+		const retained = within(ringCard(canvasElement)).getByRole("button", {
+			name: /^Retained earnings/,
+		});
+		await userEvent.click(retained);
+		await userEvent.unhover(retained);
+		retained.blur();
+		const result = ringCard(canvasElement).querySelector(
+			"[data-slot=donut-hole] span",
+		)?.textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

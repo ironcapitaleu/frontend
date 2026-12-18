@@ -10,6 +10,7 @@ import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
 } from "../../test/fixtures/company/always-loaded";
+import { clickOnLine, waitForLines } from "../../test/lineTargets";
 import SideBySidePage from "./SideBySidePage";
 
 const loadedSource = alwaysLoadedCompanySource();
@@ -146,7 +147,7 @@ export const RemoveCompany: Story = {
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(
-			await canvas.findByRole("button", { name: "Remove Microsoft Corp" }),
+			await canvas.findByRole("button", { name: "Remove MICROSOFT CORP" }),
 		);
 
 		await step("the URL keeps the free slot", async () => {
@@ -165,7 +166,7 @@ export const RemoveCompany: Story = {
 			const expectedResult = "var(--chart-3)";
 
 			const chip = canvas
-				.getByRole("button", { name: "Remove Nvidia Corp" })
+				.getByRole("button", { name: "Remove NVIDIA CORP" })
 				.closest('[data-slot="company-chip"]');
 			const result = chip?.querySelector<HTMLElement>('[aria-hidden="true"]')
 				?.style.backgroundColor;
@@ -182,7 +183,7 @@ export const SharedFocus: Story = {
 		const expectedResult = "true";
 
 		const chip = await within(canvasElement).findByRole("button", {
-			name: "Nvidia Corp",
+			name: "NVIDIA CORP",
 		});
 		const result = chip.getAttribute("aria-pressed");
 
@@ -198,7 +199,7 @@ export const ChipClick: Story = {
 		const expectedResult = "?companies=AAPL,MSFT,NVDA&focus=MSFT";
 
 		await userEvent.click(
-			await canvas.findByRole("button", { name: "Microsoft Corp" }),
+			await canvas.findByRole("button", { name: "MICROSOFT CORP" }),
 		);
 		const probe = canvas.getByRole("status", { name: "Query" });
 		await waitFor(() => {
@@ -218,10 +219,27 @@ export const LegendClick: Story = {
 		const expectedResult = "true";
 
 		await userEvent.click(
-			await canvas.findByRole("button", { name: /^Nvidia Corp .*ended/ }),
+			await canvas.findByRole("button", { name: /^NVIDIA CORP .*ended/ }),
 		);
 		const result = canvas
-			.getByRole("button", { name: "Nvidia Corp" })
+			.getByRole("button", { name: "NVIDIA CORP" })
+			.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a click on the line of Apple in the main chart presses its chip. */
+export const LineClick: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT,NVDA" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const expectedResult = "true";
+
+		await waitForLines(canvasElement);
+		await clickOnLine(canvasElement, 0);
+		const result = canvas
+			.getByRole("button", { name: "APPLE INC." })
 			.getAttribute("aria-pressed");
 
 		await expect(result).toBe(expectedResult);
@@ -265,6 +283,106 @@ export const SearchOpenPhone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "light" },
 };
 
+/** The open search on a phone in the dark theme. */
+export const SearchOpenPhoneDark: Story = {
+	...SearchOpen,
+	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "dark" },
+};
+
+/**
+ * Play test: the open search sits in the flow of the page, so its panel ends
+ * above the metric strip and covers none of it.
+ */
+export const SearchCoversNothing: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT,NVDA" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const expectedResult = true;
+
+		await openSearch(canvasElement, "m");
+		const panelBottom =
+			canvas
+				.getByRole("listbox", { name: "Companies to add" })
+				.parentElement?.getBoundingClientRect().bottom ??
+			Number.POSITIVE_INFINITY;
+		const tabsTop = canvas
+			.getByRole("tablist", { name: "Metric" })
+			.getBoundingClientRect().top;
+		const result = panelBottom <= tabsTop;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: the open search of the empty state sits in the flow of the page,
+ * so its panel ends above the link to the example companies.
+ */
+export const EmptySearchCoversNothing: Story = {
+	parameters: { path: "/side-by-side" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const expectedResult = true;
+
+		await userEvent.type(
+			await canvas.findByRole("combobox", {
+				name: "Add a company by name or ticker",
+			}),
+			"m",
+		);
+		const panelBottom =
+			canvas
+				.getByRole("listbox", { name: "Companies to add" })
+				.parentElement?.getBoundingClientRect().bottom ??
+			Number.POSITIVE_INFINITY;
+		const linkTop = canvas
+			.getByRole("link", { name: "Apple, Microsoft, and Alphabet" })
+			.getBoundingClientRect().top;
+		const result = panelBottom <= linkTop;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The same check on a phone. */
+export const SearchCoversNothingPhone: Story = {
+	...SearchCoversNothing,
+	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "light" },
+};
+
+/** Play test: a query that matches no company shows the no-match line. */
+export const SearchNoMatch: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT,NVDA" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "No company to add matches “zzzz”.";
+
+		await openSearch(canvasElement, "zzzz");
+		const result = within(canvasElement).getByText(
+			/^No company to add matches/,
+		).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** No match in the dark theme. */
+export const SearchNoMatchDark: Story = {
+	...SearchNoMatch,
+	globals: { ...desktop, theme: "dark" },
+};
+
+/** No match on a phone. */
+export const SearchNoMatchPhone: Story = {
+	...SearchNoMatch,
+	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "light" },
+};
+
+/** No match on a phone in the dark theme. */
+export const SearchNoMatchPhoneDark: Story = {
+	...SearchNoMatch,
+	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "dark" },
+};
+
 /**
  * Play test: removing Microsoft frees slot 2. Meta then takes slot 2, draws in
  * `chart-2`, and the URL lists it second.
@@ -273,7 +391,7 @@ export const AddToFreeSlot: Story = {
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(
-			await canvas.findByRole("button", { name: "Remove Microsoft Corp" }),
+			await canvas.findByRole("button", { name: "Remove MICROSOFT CORP" }),
 		);
 		await openSearch(canvasElement, "meta{Enter}");
 
@@ -293,7 +411,7 @@ export const AddToFreeSlot: Story = {
 			const expectedResult = "var(--chart-2)";
 
 			const chip = canvas
-				.getByRole("button", { name: "Remove Meta Platforms, Inc." })
+				.getByRole("button", { name: "Remove META PLATFORMS, INC." })
 				.closest('[data-slot="company-chip"]');
 			const result = chip?.querySelector<HTMLElement>('[aria-hidden="true"]')
 				?.style.backgroundColor;
@@ -326,7 +444,7 @@ export const AddLimits: Story = {
 			const expectedResult = "No company to add matches “AAPL”.";
 
 			await userEvent.click(
-				canvas.getByRole("button", { name: "Remove Microsoft Corp" }),
+				canvas.getByRole("button", { name: "Remove MICROSOFT CORP" }),
 			);
 			await openSearch(canvasElement, "AAPL");
 			const result = canvas.getByText(/^No company to add/).textContent;

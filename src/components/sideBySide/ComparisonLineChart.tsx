@@ -15,8 +15,15 @@ import {
 	FADE_TRANSITION,
 	FADED_CLASS,
 	FADED_OPACITY,
+	HALO_CLASS,
+	HALO_OPACITY,
+	HALO_WIDTH,
+	LIFTED_LINE_CLASS,
+	LINE_LIFT_TRANSITION,
+	LINE_WIDTH,
 	previewsOnHover,
 	type SeriesFocus,
+	useLinePress,
 	useSeriesFocus,
 } from "@/components/ui/chart";
 import type { SideBySidePeriod, SideBySideScale } from "@/lib/sideBySide/url";
@@ -24,6 +31,9 @@ import { cn } from "@/lib/utils";
 import {
 	type ComparisonLine,
 	drawnPoints,
+	gapsInLines,
+	HIT_LINE,
+	HIT_LINE_SELECTOR,
 	leftOutOnLog,
 	lonePoints,
 	nearestHitLine,
@@ -36,19 +46,19 @@ import {
 	yearTicks,
 } from "./comparisonChart";
 
-/** The width of a line, in px (DESIGN.md §3 "Marks"). */
-const LINE_WIDTH = 2;
 /**
  * The width of the hit area around a line, in px: 12 px on each side
  * (DESIGN.md §3 "Focus"). A hover on it previews the company, and a click or
  * a tap toggles its focus, as its chip does.
  */
 const HIT_WIDTH = 24;
-/** The class of the hit area of a line, followed by `-` and the index of its line. */
-const HIT_LINE = "hit-line";
 
 /** The step between the points of a line that a click measures, in px. */
 const HIT_STEP = 2;
+
+/** The classes of the hint that fills the slot under the plot while no date is picked. */
+const HINT_CLASS =
+	"col-start-1 row-start-1 self-center text-center text-sm text-muted-foreground";
 
 /** The room between the tooltip and the edge of the plot, in px. */
 const TOOLTIP_INSET = 8;
@@ -68,7 +78,7 @@ function hitLineAt(clientX: number, clientY: number): number | null {
 		.filter((element) => element instanceof SVGPathElement)
 		.flatMap((path) => {
 			const className =
-				path.closest(`[class*="${HIT_LINE}-"]`)?.getAttribute("class") ?? null;
+				path.closest(HIT_LINE_SELECTOR)?.getAttribute("class") ?? null;
 			return className === null
 				? []
 				: [{ className, distance: distanceToPath(path, clientX, clientY) }];
@@ -137,9 +147,10 @@ export interface ComparisonLineChartProps
 /**
  * The main chart of Side by Side (DESIGN.md §9): one line per company on a
  * date axis. Each point sits on the day its period ends, and the ticks sit
- * on 1 January. A company draws in the color of its slot. A missing value
- * breaks the line. On the log scale a value of 0 or less breaks it too, and
- * a muted line under the plot names each point left out. A readout strip
+ * on 1 January. A company draws in the color of its slot. A value of 0 draws
+ * at 0, and a loss draws below it. A missing value breaks the line, and a
+ * muted line under a main plot names each gap. On the log scale a value of 0
+ * or less breaks the line too, and a muted line names each point left out. A readout strip
  * above the plot names each company with its latest value, and serves as the
  * legend. A small chart has no strip, and its tooltip names each company.
  * Each entry of the strip toggles the focus of its company, as a legend
@@ -165,6 +176,7 @@ export function ComparisonLineChart({
 }: ComparisonLineChartProps) {
 	const drawn = React.useMemo(() => drawnPoints(lines, scale), [lines, scale]);
 	const focus = useSeriesFocus(lines.map(({ ticker }) => ticker));
+	const linePress = useLinePress(focus);
 	// A focused line draws above the faded ones, so the faded lines come first.
 	const drawOrder = lines
 		.map((_, index) => index)
@@ -180,6 +192,10 @@ export function ComparisonLineChart({
 		[drawn, scale],
 	);
 	const leftOut = scale === "log" ? leftOutOnLog(lines) : [];
+	const gaps = size === "main" ? gapsInLines(lines, period) : [];
+	// A small plot has no half that a tooltip fits in, so its tooltip sits under the plot at every width.
+	const under = size === "small";
+	const periodWord = period === "annual" ? "year" : "quarter";
 
 	const plot = React.useRef<HTMLDivElement>(null);
 	const span = React.useRef<PlotSpan | null>(null);
@@ -249,6 +265,10 @@ export function ComparisonLineChart({
 	const plotMiddle =
 		span.current === null ? 0 : span.current.left + span.current.width / 2;
 	const tooltipLeft = at !== null && xOf(at) > plotMiddle;
+	const plotSide: React.CSSProperties = tooltipLeft
+		? { left: (span.current?.left ?? 0) + TOOLTIP_INSET }
+		: { right: TOOLTIP_INSET };
+	const tooltipPlace = under ? {} : plotSide;
 
 	if (
 		lines.every(({ points }) => points.every(({ value }) => value === null))
@@ -283,7 +303,19 @@ export function ComparisonLineChart({
 				tabIndex={0}
 				className="relative rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				onPointerMove={pointAt}
-				onPointerDown={pointAt}
+				onPointerDown={(event) => {
+					pointAt(event);
+					if (
+						lines.length > 1 &&
+						event.pointerType === "mouse" &&
+						event.button === 0
+					) {
+						const index = hitLineAt(event.clientX, event.clientY);
+						linePress.press(index === null ? null : lines[index].ticker);
+					}
+				}}
+				onPointerUp={() => linePress.press(null)}
+				onPointerCancel={() => linePress.press(null)}
 				onClick={(event) => {
 					// The tooltip takes no pointer events and sits on the half away from
 					// the pointer, so a click never lands on it.
@@ -292,6 +324,7 @@ export function ComparisonLineChart({
 				}}
 				onPointerLeave={(event) => {
 					if (event.pointerType !== "touch") setAt(null);
+					linePress.press(null);
 				}}
 				// A click with the mouse keeps the focus off the plot, so it never starts the keyboard path.
 				onMouseDown={(event) => event.preventDefault()}
@@ -365,6 +398,30 @@ export function ComparisonLineChart({
 								strokeDasharray="3 3"
 							/>
 						)}
+						{lines.length > 1 &&
+							lines.map((line, index) => (
+								<Line
+									key={`${line.ticker}-halo`}
+									data={drawn[index]}
+									dataKey="value"
+									type="linear"
+									stroke={slotColor(line.slot)}
+									strokeWidth={HALO_WIDTH}
+									strokeOpacity={HALO_OPACITY}
+									strokeLinejoin="round"
+									strokeLinecap="round"
+									connectNulls={false}
+									dot={false}
+									activeDot={false}
+									legendType="none"
+									isAnimationActive={false}
+									className={cn(
+										HALO_CLASS,
+										FADE_TRANSITION,
+										!linePress.isLifted(line.ticker) && "opacity-0",
+									)}
+								/>
+							))}
 						{drawOrder.map((index) => {
 							const line = lines[index];
 							return (
@@ -384,7 +441,9 @@ export function ComparisonLineChart({
 									isAnimationActive={false}
 									className={cn(
 										FADE_TRANSITION,
+										LINE_LIFT_TRANSITION,
 										focus.isFaded(line.ticker) && FADED_CLASS,
+										linePress.isLifted(line.ticker) && LIFTED_LINE_CLASS,
 									)}
 								/>
 							);
@@ -406,7 +465,10 @@ export function ComparisonLineChart({
 									if (previewsOnHover()) focus.setPreview(line.ticker);
 								}}
 								onMouseLeave={() => focus.setPreview(null)}
-								className={`${HIT_LINE}-${index}`}
+								className={cn(
+									`${HIT_LINE}-${index}`,
+									lines.length > 1 && "cursor-pointer",
+								)}
 							/>
 						))}
 						{markers.map(({ line, point }) => (
@@ -437,12 +499,13 @@ export function ComparisonLineChart({
 							].join(". ")
 						: ""}
 				</p>
-				<div className="mt-2 grid md:contents">
-					{/* Below 768 px this hidden copy keeps the slot as tall as a tooltip with a row per company, so the page under the chart never moves. A hint fills the slot while no date is picked. */}
+				<div className={cn("mt-2 grid", !under && "md:contents")}>
+					{/* Under the plot, this hidden copy keeps the slot as tall as a tooltip with a row per company, so the page under the chart never moves. A hint fills the slot while no date is picked. */}
 					<ComparisonTooltip
 						aria-hidden="true"
 						data-slot="comparison-tooltip-reserve"
-						className="invisible md:hidden"
+						under={under}
+						className={cn("invisible", !under && "md:hidden")}
 						title={tooltipTitle(period, LONGEST_MONTH)}
 						rows={lines.flatMap((line) => {
 							const point = line.points.at(-1);
@@ -450,28 +513,51 @@ export function ComparisonLineChart({
 						})}
 					/>
 					{at === null ? (
-						<p
-							aria-hidden="true"
-							data-slot="comparison-tooltip-hint"
-							className="col-start-1 row-start-1 self-center text-center text-sm text-muted-foreground md:hidden"
-						>
-							Tap the chart to read a {period === "annual" ? "year" : "quarter"}
-						</p>
+						<>
+							<p
+								aria-hidden="true"
+								data-slot="comparison-tooltip-hint"
+								className={cn(
+									HINT_CLASS,
+									under ? "pointer-fine:hidden" : "md:hidden",
+								)}
+							>
+								Tap the chart to read a {periodWord}
+							</p>
+							{under && (
+								<p
+									aria-hidden="true"
+									data-slot="comparison-tooltip-hint"
+									className={cn(HINT_CLASS, "hidden pointer-fine:block")}
+								>
+									Point at the chart to read a {periodWord}
+								</p>
+							)}
+						</>
 					) : (
 						picked.length > 0 && (
 							<ComparisonTooltip
 								title={tooltipTitle(period, at)}
 								rows={picked.map(({ line, point }) => ({ line, point }))}
-								style={
-									tooltipLeft
-										? { left: (span.current?.left ?? 0) + TOOLTIP_INSET }
-										: { right: TOOLTIP_INSET }
-								}
+								under={under}
+								style={tooltipPlace}
 							/>
 						)
 					)}
 				</div>
 			</div>
+			{gaps.length > 0 && (
+				<p className="text-xs text-muted-foreground">
+					The company files hold no value for{" "}
+					{gaps
+						.map(
+							({ name, from, to }) =>
+								`${name}, ${from === to ? from : `${from} to ${to}`}`,
+						)
+						.join("; ")}
+					.
+				</p>
+			)}
 			{leftOut.length > 0 && (
 				<p className="text-xs text-muted-foreground">
 					The log scale leaves out values of 0 or less:{" "}
@@ -588,18 +674,22 @@ function ReadoutStrip({
 
 /**
  * The tooltip: a grid of rows pinned to the top of the plot, under a title that
- * names the month of the pointer. Below 768 px it sits under the plot at full
- * width, so it never covers the points it names. A row shows a short line in the slot color, the
+ * names the month of the pointer. Below 768 px, and with `under` at every
+ * width, it sits under the plot at full width, so it never covers the points
+ * it names. A row shows a short line in the slot color, the
  * name, the end date of the period, and the value in mono. A missing value
  * reads "no value".
  */
 function ComparisonTooltip({
 	title,
 	rows,
+	under = false,
 	className,
 	...props
 }: React.ComponentProps<"div"> & {
 	title: string;
+	/** `true` keeps the tooltip under the plot at every width. */
+	under?: boolean;
 	rows: readonly {
 		line: ComparisonLine;
 		point: ComparisonLine["points"][number];
@@ -609,7 +699,8 @@ function ComparisonTooltip({
 		<div
 			data-slot="comparison-tooltip"
 			className={cn(
-				"pointer-events-none z-10 col-start-1 row-start-1 grid w-full self-start gap-2 rounded-lg bg-popover px-3 py-2.5 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/10 md:absolute md:top-2 md:w-max md:min-w-64",
+				"pointer-events-none z-10 col-start-1 row-start-1 grid w-full self-start gap-2 rounded-lg bg-popover px-3 py-2.5 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/10",
+				!under && "md:absolute md:top-2 md:w-max md:min-w-64",
 				className,
 			)}
 			{...props}

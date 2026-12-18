@@ -6,6 +6,7 @@ import type { FinancialsBlock, FiscalPeriod } from "@/lib/company/companyFile";
 import type { Nullable } from "@/lib/company/types";
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
+import { DRAWN_LINE } from "@/test/lineTargets";
 import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
 import { formatInUnit } from "./format";
 import { PeriodLineChart } from "./PeriodLineChart";
@@ -400,7 +401,9 @@ export const GapBreaksLine: Story = {
 		const expectedResult = { parts: 2, markedPeriods: ["0", "12"] };
 
 		const path = await waitFor(() => {
-			const found = canvasElement.querySelector(".recharts-line-curve");
+			const found = canvasElement.querySelector(
+				`${DRAWN_LINE} .recharts-line-curve`,
+			);
 			if (!found) throw new Error();
 			return found.getAttribute("d") ?? "";
 		});
@@ -659,7 +662,7 @@ export const Desktop: Story = {
 
 /** Returns the opacity of each line, in the order of the series. */
 function lineOpacities(canvasElement: HTMLElement): string[] {
-	return [...canvasElement.querySelectorAll(".recharts-line")]
+	return [...canvasElement.querySelectorAll(DRAWN_LINE)]
 		.map((line) => ({
 			name: line.querySelector("path")?.getAttribute("name") ?? "",
 			opacity: getComputedStyle(line).opacity,
@@ -676,7 +679,10 @@ function lineOpacities(canvasElement: HTMLElement): string[] {
 function settledOpacities(canvasElement: HTMLElement, expected: string[]) {
 	return waitFor(() => {
 		const opacities = lineOpacities(canvasElement);
-		if (opacities.join() !== expected.join()) throw new Error();
+		if (opacities.join() !== expected.join())
+			throw new Error(
+				`[UnexpectedLineOpacities] The lines did not settle, Reason: 'Opacities ${opacities.join()}, expected ${expected.join()}'`,
+			);
 		return opacities;
 	});
 }
@@ -749,6 +755,58 @@ export const HoverPreview: Story = {
 	},
 };
 
+/** Returns the widths of the lines now, in the order of the series. */
+function lineWidths(canvasElement: HTMLElement) {
+	return APPLE_MARGINS.series.map(({ name }) => {
+		const path = canvasElement.querySelector(
+			`${DRAWN_LINE} path[name="${name}"]`,
+		);
+		return path ? getComputedStyle(path).strokeWidth : "none";
+	});
+}
+
+/** Returns the settled widths of the lines, in the order of the series, once they equal `expected`. */
+function settledWidths(canvasElement: HTMLElement, expected: string[]) {
+	return waitFor(() => {
+		const widths = lineWidths(canvasElement);
+		if (widths.join() !== expected.join())
+			throw new Error(
+				`[UnexpectedLineWidths] The lines did not settle, Reason: 'Widths ${widths.join()}, expected ${expected.join()}'`,
+			);
+		return widths;
+	});
+}
+
+/** Play test: a hover on "Operating margin" lifts its line to 3 px. */
+export const HoverLifts: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "3px", "2px"];
+
+		await userEvent.hover(
+			within(canvasElement).getByRole("button", { name: "Operating margin" }),
+		);
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a focused line stays lifted after the pointer leaves. */
+export const FocusLifts: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "2px", "3px"];
+
+		const entry = within(canvasElement).getByRole("button", {
+			name: "Net margin",
+		});
+		await userEvent.click(entry);
+		await userEvent.unhover(entry);
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** The hover preview in the light theme. */
 export const HoverPreviewLight: Story = {
 	...HoverPreview,
@@ -760,36 +818,32 @@ export const MarkHoverPreview: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = ["0.25", "0.25", "1"];
 
-		const marker = await waitFor(() => {
-			const found = canvasElement.querySelector(
-				'[data-series="2"][data-marker]',
-			);
-			if (!found) throw new Error();
-			return found;
-		});
-		const { left, top, width, height } = marker.getBoundingClientRect();
-		await userEvent.pointer({
-			coords: { clientX: left + width / 2 - 20, clientY: top + height / 2 },
-			target: canvasElement.querySelector(".recharts-surface") as Element,
-		});
+		await userEvent.pointer(await nearNetMargin(canvasElement));
 		const result = await settledOpacities(canvasElement, expectedResult);
 
 		await expect(result).toEqual(expectedResult);
 	},
 };
 
-/** Clicks 20 px left of the marker of the net margin, within 12 px of its line. */
-async function clickNearNetMargin(canvasElement: HTMLElement) {
+/** Returns the point 20 px left of the marker of the net margin, within 12 px of its line, and the plot under it. */
+async function nearNetMargin(canvasElement: HTMLElement) {
 	const marker = await waitFor(() => {
 		const found = canvasElement.querySelector('[data-series="2"][data-marker]');
 		if (!found) throw new Error();
 		return found;
 	});
 	const { left, top, width, height } = marker.getBoundingClientRect();
-	await userEvent.pointer({
-		keys: "[MouseLeft]",
+	return {
 		coords: { clientX: left + width / 2 - 20, clientY: top + height / 2 },
 		target: canvasElement.querySelector(".recharts-surface") as Element,
+	};
+}
+
+/** Clicks 20 px left of the marker of the net margin, within 12 px of its line. */
+async function clickNearNetMargin(canvasElement: HTMLElement) {
+	await userEvent.pointer({
+		keys: "[MouseLeft]",
+		...(await nearNetMargin(canvasElement)),
 	});
 }
 
@@ -820,6 +874,96 @@ export const MarkClickTwice: Story = {
 		const result = within(canvasElement)
 			.getByRole("button", { name: "Net margin" })
 			.getAttribute("aria-pressed");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the mouse within 12 px of a line that a click focuses shows a hand. */
+export const MarkHoverShowsHand: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "pointer";
+
+		await userEvent.pointer(await nearNetMargin(canvasElement));
+		const result = await waitFor(() => {
+			const wrapper = canvasElement.querySelector(".recharts-wrapper");
+			const cursor = wrapper ? getComputedStyle(wrapper).cursor : "none";
+			if (cursor !== expectedResult) throw new Error(cursor);
+			return cursor;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: the mouse button held down near the lifted net margin line
+ * presses it back to 2 px, as a button presses down.
+ */
+export const MarkPressFlattens: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "2px", "2px"];
+
+		const near = await nearNetMargin(canvasElement);
+		await userEvent.pointer(near);
+		await settledWidths(canvasElement, ["2px", "2px", "3px"]);
+		await userEvent.pointer({ keys: "[MouseLeft>]", ...near });
+		const result = await settledWidths(canvasElement, expectedResult);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A wait past the width transition of a line, in ms: twice the `duration-150` of `LINE_LIFT_TRANSITION`. */
+const AFTER_LINE_LIFT_MS = 300;
+
+/** Play test: a right press near the lifted net margin line leaves it lifted, as a button ignores it. */
+export const MarkRightPressKeepsLift: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["2px", "2px", "3px"];
+
+		const near = await nearNetMargin(canvasElement);
+		await userEvent.pointer(near);
+		await settledWidths(canvasElement, expectedResult);
+		await userEvent.pointer({ keys: "[MouseRight>]", ...near });
+		// A wrong press starts the width transition, so the widths are read once, after it ends.
+		await new Promise((done) => setTimeout(done, AFTER_LINE_LIFT_MS));
+		const result = lineWidths(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the chart names itself to a screen reader and carries no SVG
+ * title, so the browser shows no tooltip of its own over the chart.
+ */
+export const NoBrowserTooltip: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "";
+
+		const surface = await waitFor(() => {
+			const element = canvasElement.querySelector(".recharts-surface");
+			if (!element) throw new Error("The chart has not drawn");
+			return element;
+		});
+		const result = surface.querySelector("title")?.textContent ?? "";
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the chart takes its name from `label`. */
+export const NamedByLabel: Story = {
+	play: async ({ canvasElement, args }) => {
+		const expectedResult = args.label;
+
+		const surface = await waitFor(() => {
+			const element = canvasElement.querySelector(".recharts-surface");
+			if (!element) throw new Error("The chart has not drawn");
+			return element;
+		});
+		const result = surface.getAttribute("aria-label");
 
 		await expect(result).toBe(expectedResult);
 	},

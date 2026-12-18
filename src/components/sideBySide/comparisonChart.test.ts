@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import type { IsoDate } from "@/lib/company/types";
 import {
+	HIT_LINE,
 	type ComparisonLine,
 	comparisonTable,
 	dayOf,
 	drawnPoints,
+	gapsInLines,
 	leftOutOnLog,
 	logTicks,
 	lonePoints,
@@ -291,6 +293,101 @@ describe("drawnPoints", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should keep a zero as a value when the scale is linear", () => {
+		const expectedResult = [0];
+
+		const result = drawnPoints(
+			[lineOf("Apple", 9, [["2025-09-27", 0]])],
+			"linear",
+		)[0].map(({ value }) => value);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("gapsInLines", () => {
+	it("should name a run of quarters by its first and last quarter when a line misses them between two values", () => {
+		const expectedResult = [{ name: "NVIDIA", from: "Q3 2022", to: "Q1 2023" }];
+
+		const result = gapsInLines(
+			[
+				lineOf("NVIDIA", 1, [
+					["2022-05-01", 1.4],
+					["2022-07-31", null],
+					["2022-10-30", null],
+					["2023-01-29", null],
+					["2023-04-30", 2.6],
+				]),
+			],
+			"quarterly",
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name one year twice when a line misses one fiscal year", () => {
+		const expectedResult = [{ name: "Apple", from: "2023", to: "2023" }];
+
+		const result = gapsInLines(
+			[
+				lineOf("Apple", 9, [
+					["2022-09-24", 1],
+					["2023-09-30", null],
+					["2024-09-28", 2],
+				]),
+			],
+			"annual",
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name no gap when the missing values come before the first value and after the last one", () => {
+		const expectedResult: unknown[] = [];
+
+		const result = gapsInLines(
+			[
+				lineOf("Meta", 12, [
+					["2021-12-31", null],
+					["2022-12-31", 1],
+					["2023-12-31", null],
+				]),
+			],
+			"annual",
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name no gap when a line holds a zero and a loss", () => {
+		const expectedResult: unknown[] = [];
+
+		const result = gapsInLines(
+			[
+				lineOf("Amazon", 12, [
+					["2021-12-31", 33e9],
+					["2022-12-31", -2.7e9],
+					["2023-12-31", 0],
+					["2024-12-31", 38e9],
+				]),
+			],
+			"annual",
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name no gap when a line has no value", () => {
+		const expectedResult: unknown[] = [];
+
+		const result = gapsInLines(
+			[lineOf("Meta", 12, [["2021-12-31", null]])],
+			"annual",
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
 });
 
 describe("periodStops", () => {
@@ -441,8 +538,8 @@ describe("nearestHitLine", () => {
 		const expectedResult = 0;
 
 		const result = nearestHitLine([
-			{ className: "recharts-line hit-line-1", distance: 5 },
-			{ className: "recharts-line hit-line-0", distance: 1 },
+			{ className: `recharts-line ${HIT_LINE}-1`, distance: 5 },
+			{ className: `recharts-line ${HIT_LINE}-0`, distance: 1 },
 		]);
 
 		expect(result).toBe(expectedResult);
@@ -453,7 +550,7 @@ describe("nearestHitLine", () => {
 
 		const result = nearestHitLine([
 			{ className: null, distance: 0 },
-			{ className: "recharts-line hit-line-3", distance: 4 },
+			{ className: `recharts-line ${HIT_LINE}-3`, distance: 4 },
 		]);
 
 		expect(result).toBe(expectedResult);
@@ -463,7 +560,7 @@ describe("nearestHitLine", () => {
 		const expectedResult = null;
 
 		const result = nearestHitLine([
-			{ className: "my-hit-line-3", distance: 0 },
+			{ className: `my-${HIT_LINE}-3`, distance: 0 },
 		]);
 
 		expect(result).toBe(expectedResult);

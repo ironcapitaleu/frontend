@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 
 import {
 	fadedKeys,
+	liftedKeys,
 	type SeriesFocus,
 	SeriesFocusProvider,
 	toggleFocus,
+	useLinePress,
 	useSeriesFocus,
 } from "./series-focus";
 
@@ -103,6 +105,64 @@ describe("fadedKeys", () => {
 	});
 });
 
+describe("liftedKeys", () => {
+	it("should lift nothing when no focus and no preview hold", () => {
+		const expectedResult: string[] = [];
+
+		const result = [...liftedKeys(KEYS, [], null)];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift the focus and the previewed series when both hold", () => {
+		const expectedResult = ["apple", "nvidia"];
+
+		const result = [...liftedKeys(KEYS, ["apple"], "nvidia")];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift nothing when the focus names every series", () => {
+		const expectedResult: string[] = [];
+
+		const result = [...liftedKeys(KEYS, KEYS, null)];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift the preview alone when the focus names every series", () => {
+		const expectedResult = ["nvidia"];
+
+		const result = [...liftedKeys(KEYS, KEYS, "nvidia")];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift only the known series when the focus names one outside the chart", () => {
+		const expectedResult = ["apple"];
+
+		const result = [...liftedKeys(KEYS, ["apple", "meta"], null)];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift nothing when the chart has one series", () => {
+		const expectedResult: string[] = [];
+
+		const result = [...liftedKeys(["apple"], [], "apple")];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lift nothing when the preview names no series of the chart", () => {
+		const expectedResult: string[] = [];
+
+		const result = [...liftedKeys(KEYS, [], "meta")];
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
 describe("useSeriesFocus", () => {
 	it("should keep its own focus when no provider holds one", () => {
 		const expectedResult = ["nvidia"];
@@ -177,6 +237,49 @@ describe("useSeriesFocus", () => {
 		const result = hook.current.focus;
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("useLinePress", () => {
+	/** Renders the focus of `KEYS` with the press of its lines, and previews `nvidia`. */
+	function renderPreviewedPress() {
+		const { result: hook } = renderHook(() => {
+			const focus = useSeriesFocus(KEYS);
+			return { focus, linePress: useLinePress(focus) };
+		});
+		act(() => hook.current.focus.setPreview("nvidia"));
+		return hook;
+	}
+
+	it("should draw a lifted line flat when the mouse presses it", () => {
+		const expectedResult = false;
+
+		const hook = renderPreviewedPress();
+		act(() => hook.current.linePress.press("nvidia"));
+		const result = hook.current.linePress.isLifted("nvidia");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should lift the line again when the press ends", () => {
+		const expectedResult = true;
+
+		const hook = renderPreviewedPress();
+		act(() => hook.current.linePress.press("nvidia"));
+		act(() => hook.current.linePress.press(null));
+		const result = hook.current.linePress.isLifted("nvidia");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a lifted line lifted when the mouse presses another line", () => {
+		const expectedResult = true;
+
+		const hook = renderPreviewedPress();
+		act(() => hook.current.linePress.press("apple"));
+		const result = hook.current.linePress.isLifted("nvidia");
+
+		expect(result).toBe(expectedResult);
 	});
 });
 

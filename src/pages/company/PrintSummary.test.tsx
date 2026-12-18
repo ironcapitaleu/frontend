@@ -167,7 +167,7 @@ describe("PrintSummary regions 4 to 6", () => {
 		);
 
 		const expectedResult =
-			"Filings: 10-K for FY2016 to FY2025 (10 filings) · 8-K for 12 Feb 2026, Quillvane Instruments, Inc. · 13F-HR for Q3 2025, Quillvane Instruments, Inc. · 10-Q for Q1 FY2025 to Q3 FY2025 (3 filings)";
+			"Filings: 10-K for FY2016 to FY2025 (10 filings) · 8-K for 12 Feb 2026, QUILLVANE INSTRUMENTS, INC. · 13F-HR for Q3 2025, QUILLVANE INSTRUMENTS, INC. · 10-Q for Q1 FY2025 to Q3 FY2025 (3 filings)";
 
 		const result = screen.getByText(/^Filings:/);
 

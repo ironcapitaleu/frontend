@@ -4,10 +4,16 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ChartCard } from "../../../components/company/ChartCard";
 import { PartsDonut } from "../../../components/company/PartsDonut";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
+import {
+	FilterChip,
+	useFocusAfterRemove,
+} from "../../../components/ui/filter-chip";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { yearCaption } from "./capitalStructureCards";
 import {
+	closeSide,
 	FUNDING_LEVELS,
+	LEVEL_NAMES,
 	levelColors,
 	type FundingLevel,
 	type FundingSide,
@@ -17,7 +23,6 @@ import {
 	openSide,
 	ringName,
 	shadeColor,
-	sidesAfterPress,
 } from "./fundingView";
 
 /**
@@ -70,9 +75,10 @@ export function FundingBarsCard({
 
 /**
  * Card 5.3: the parts of liabilities and equity at one fiscal year end, as a
- * ring, at the fiscal year at `year`. The switch, a slice or a legend entry
- * opens the parts of a side, and both sides can be open at once, so the
- * parts of the liabilities stand next to the equity.
+ * ring, at the fiscal year at `year`. A slice or a legend entry of a side
+ * opens its parts, and both sides can be open at once, so the parts of the
+ * liabilities stand next to the equity. Each open side shows a chip above
+ * the ring whose × closes it.
  */
 export function FundingDonutCard({
 	file,
@@ -83,6 +89,7 @@ export function FundingDonutCard({
 	year: number;
 }) {
 	const [opened, setOpened] = React.useState<readonly FundingSide[]>([]);
+	const { scopeRef, removing } = useFocusAfterRemove<HTMLDivElement>();
 	const view = React.useMemo(() => fundingRing(file, opened), [file, opened]);
 	const period = view.periods[year];
 	return (
@@ -93,8 +100,23 @@ export function FundingDonutCard({
 			data={view}
 			className="min-w-0"
 			chart={
-				<div className="grid gap-4">
-					<SidesSwitch value={opened} onChange={setOpened} />
+				<div ref={scopeRef} className="grid gap-4">
+					{opened.length > 0 && (
+						<ul aria-label="Open sides" className="flex flex-wrap gap-2 py-2">
+							{opened.map((side, index) => (
+								<li key={side}>
+									<FilterChip
+										label={LEVEL_NAMES[side]}
+										removeLabel={`Close ${LEVEL_NAMES[side]}`}
+										onRemove={() => {
+											removing(index);
+											setOpened((sides) => closeSide(sides, side));
+										}}
+									/>
+								</li>
+							))}
+						</ul>
+					)}
 					{period && (
 						<PartsDonut
 							label={`${ringName(opened)} at the end of ${period.label}`}
@@ -117,38 +139,6 @@ export function FundingDonutCard({
 				</div>
 			}
 		/>
-	);
-}
-
-/**
- * The switch of card 5.3. "Liabilities" and "Equity" open or close their
- * side on their own, and "Total" closes both. "Total" is pressed when no
- * side is open.
- */
-function SidesSwitch({
-	value,
-	onChange,
-}: {
-	value: readonly FundingSide[];
-	onChange: (sides: readonly FundingSide[]) => void;
-}) {
-	return (
-		<ToggleGroup
-			aria-label="Level"
-			variant="outline"
-			size="sm"
-			multiple
-			value={value.length === 0 ? ["total"] : [...value]}
-			onValueChange={(next) => {
-				onChange(sidesAfterPress(value, next));
-			}}
-		>
-			{FUNDING_LEVELS.map(({ level, name }) => (
-				<ToggleGroupItem key={level} value={level} className="btn-tactile">
-					{name}
-				</ToggleGroupItem>
-			))}
-		</ToggleGroup>
 	);
 }
 

@@ -57,7 +57,7 @@ describe("parseScreenerFile", () => {
 		const expectedResult: ScreenerRow = {
 			cik: "0000320193",
 			ticker: "AAPL",
-			name: "Apple Inc.",
+			name: "APPLE INC.",
 			currency: "USD",
 			latestQuarterEnd: "2026-09-26",
 			active: true,
@@ -110,12 +110,12 @@ describe("parseScreenerFile", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should write the name in title case when the file holds it in capitals", () => {
+	it("should write the name in capitals without its state tag when the file holds it in mixed case", () => {
 		const file = fixtureWith((columns) => {
-			(columns.name as unknown[])[0] = "MICROSOFT CORP /WA/";
+			(columns.name as unknown[])[0] = "Microsoft Corp /WA/";
 		});
 
-		const expectedResult = "Microsoft Corp";
+		const expectedResult = "MICROSOFT CORP";
 
 		const result = parseScreenerFile(file).rows[0].name;
 

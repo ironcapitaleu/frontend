@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/text";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { nextColumnSort } from "@/lib/sort/sortByNullable";
 import { cn } from "@/lib/utils";
 import {
 	CardHeading,
@@ -36,7 +37,6 @@ import type {
 } from "../../../lib/company/companyFile";
 import type { TabPanelProps } from "./index";
 import {
-	nextSegmentSort,
 	type SegmentChartCard,
 	type SegmentSort,
 	type SegmentSortField,
@@ -289,7 +289,7 @@ function SegmentTable({
 										key={field}
 										label={label}
 										direction={sort?.field === field ? sort.direction : null}
-										onSort={() => setSort(nextSegmentSort(sort, field))}
+										onSort={() => setSort(nextColumnSort(sort, field))}
 									/>
 								))}
 							</TableRow>

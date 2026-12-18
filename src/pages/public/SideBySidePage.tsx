@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { ChartCard } from "@/components/company/ChartCard";
@@ -14,6 +14,7 @@ import {
 	type ComparisonLine,
 	comparisonTable,
 	formatAmount,
+	leftOutOnLog,
 } from "@/components/sideBySide/comparisonChart";
 import { LatestYearTable } from "@/components/sideBySide/LatestYearTable";
 import { BrandLoader } from "@/components/ui/brand-loader";
@@ -56,6 +57,10 @@ const METRIC_LABELS: Readonly<Record<SideBySideMetric, string>> = {
 
 /** The grid lines of the chart while the company files load. */
 const GRID_LINES = ["1", "2", "3", "4", "5", "6", "7"] as const;
+
+/** Why the Log button is off. */
+const LOG_OFF_REASON =
+	"The log scale is off, because the chart holds a value of 0 or less.";
 
 /** The link of the empty state. */
 const EXAMPLE_QUERY = "?companies=AAPL,MSFT,GOOGL";
@@ -171,6 +176,7 @@ function ComparisonRegions({
 	drawing: readonly string[];
 }) {
 	const focus = useSeriesFocus(drawing);
+	const logOffReasonId = useId();
 	const [adding, setAdding] = useState(false);
 	const [added, setAdded] = useState<string | null>(null);
 	const addButton = useRef<HTMLButtonElement>(null);
@@ -188,6 +194,67 @@ function ComparisonRegions({
 		show({ ...view, companies });
 		setAdding(false);
 		setAdded(ticker);
+	};
+	// The field sits in the flow of the page, so closing it moves the content
+	// below it up. A pointer press moves the focus before its click lands, so
+	// the field waits for that click before it closes, and the click keeps its
+	// target. A blur from the keyboard closes the field at once.
+	const pointerIsDown = useRef(false);
+	const pendingClose = useRef<(() => void) | null>(null);
+	useEffect(() => {
+		// Only a primary press ends in a click. A right or middle press
+		// makes none, so it needs no guard.
+		const press = (event: PointerEvent) => {
+			pointerIsDown.current = event.button === 0;
+		};
+		const release = () => {
+			pointerIsDown.current = false;
+		};
+		// A mouse or pen press ends with its click in the task of its
+		// pointerup. A press with no click, such as one released outside the
+		// window, ends one task later and closes a field that waits for its
+		// click.
+		const releaseAfterPointerUp = (event: PointerEvent) => {
+			// A tap moves the focus after its pointer is up, so the press ends
+			// with its click, or with a cancel when the tap turns into a scroll.
+			if (event.pointerType === "touch") return;
+			setTimeout(() => {
+				release();
+				pendingClose.current?.();
+			}, 0);
+		};
+		document.addEventListener("pointerdown", press, true);
+		document.addEventListener("pointerup", releaseAfterPointerUp, true);
+		document.addEventListener("click", release, true);
+		document.addEventListener("pointercancel", release, true);
+		// Ctrl plus a primary press on macOS opens the menu and makes no click.
+		document.addEventListener("contextmenu", release, true);
+		return () => {
+			document.removeEventListener("pointerdown", press, true);
+			document.removeEventListener("pointerup", releaseAfterPointerUp, true);
+			document.removeEventListener("click", release, true);
+			document.removeEventListener("pointercancel", release, true);
+			document.removeEventListener("contextmenu", release, true);
+		};
+	}, []);
+	const closeOnBlur = () => {
+		if (!pointerIsDown.current) {
+			setAdding(false);
+			return;
+		}
+		// One press arms one close. A second blur during the same press arms
+		// no second close.
+		if (pendingClose.current) return;
+		const close = () => {
+			pendingClose.current = null;
+			document.removeEventListener("click", close);
+			document.removeEventListener("contextmenu", close);
+			setAdding(false);
+		};
+		pendingClose.current = close;
+		document.addEventListener("click", close);
+		// A press that opens the context menu makes no click, so it closes too.
+		document.addEventListener("contextmenu", close);
 	};
 	const closeSearch = () => {
 		setAdding(false);
@@ -247,7 +314,7 @@ function ComparisonRegions({
 				</li>
 			))}
 			{withAdd && (
-				<li className="relative">
+				<li>
 					<Button
 						ref={addButton}
 						variant="outline"
@@ -263,17 +330,6 @@ function ComparisonRegions({
 							{held.length} of {SIDE_BY_SIDE_SLOT_COUNT}
 						</span>
 					</Button>
-					{adding && freeSlot !== -1 && (
-						<CompanySearch
-							listings={listings}
-							chosen={chosen}
-							onPick={add}
-							onEscape={closeSearch}
-							onBlur={() => setAdding(false)}
-							autoFocus
-							className="absolute top-full left-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-md bg-background"
-						/>
-					)}
 				</li>
 			)}
 		</ul>
@@ -317,6 +373,14 @@ function ComparisonRegions({
 		);
 	}
 
+	const lines = comparisonLines(series, view.period, view.metric);
+	// The log scale cannot draw a value of 0 or less, so such a value turns it off.
+	const logFits = leftOutOnLog(lines).length === 0;
+	const scale = logFits ? view.scale : "linear";
+	// The line that says why Log is off shows once every file has loaded, so
+	// the button names it only from then on.
+	const logOffReason = series.settled && !logFits ? logOffReasonId : null;
+
 	return (
 		<div className="flex flex-col gap-5">
 			<div className="flex flex-wrap items-center justify-between gap-4">
@@ -328,12 +392,25 @@ function ComparisonRegions({
 					/>
 					{view.metric !== "operating-margin" && (
 						<ScaleSwitch
-							value={view.scale}
-							onChange={(scale) => show({ ...view, scale })}
+							value={scale}
+							logFits={logFits}
+							logOffReasonId={logOffReason}
+							onChange={(next) => show({ ...view, scale: next })}
 						/>
 					)}
 				</div>
 			</div>
+			{adding && freeSlot !== -1 && (
+				<CompanySearch
+					listings={listings}
+					chosen={chosen}
+					onPick={add}
+					onEscape={closeSearch}
+					onBlur={closeOnBlur}
+					autoFocus
+					className="md:max-w-md"
+				/>
+			)}
 			<Tabs
 				value={view.metric}
 				onValueChange={(metric) =>
@@ -349,7 +426,13 @@ function ComparisonRegions({
 					))}
 				</TabsList>
 			</Tabs>
-			<MainChart view={view} series={series} />
+			<MainChart
+				view={view}
+				series={series}
+				lines={lines}
+				scale={scale}
+				logOffReasonId={logOffReason}
+			/>
 			<SmallCharts view={view} series={series} />
 			<LatestYear series={series} />
 		</div>
@@ -424,12 +507,23 @@ function chipStatus(
 	return { kind: "failed", onRetry: () => series.retry(entry.ticker) };
 }
 
-/** The Linear / Log switch. One scale is always pressed. */
+/**
+ * The Linear / Log switch. One scale is always pressed. Log is off while a
+ * loaded value is 0 or less, even before every file has loaded. Once every
+ * file has loaded, it names the line that says why.
+ *
+ * @param logFits - Whether every value of the chart lies above 0.
+ * @param logOffReasonId - The id of the line that says why Log is off, or `null` while Log is on or the files load.
+ */
 function ScaleSwitch({
 	value,
+	logFits,
+	logOffReasonId,
 	onChange,
 }: {
 	value: SideBySideScale;
+	logFits: boolean;
+	logOffReasonId: string | null;
 	onChange: (value: SideBySideScale) => void;
 }) {
 	return (
@@ -443,22 +537,39 @@ function ScaleSwitch({
 			}}
 		>
 			<ToggleGroupItem value="linear">Linear</ToggleGroupItem>
-			<ToggleGroupItem value="log">Log</ToggleGroupItem>
+			<ToggleGroupItem
+				value="log"
+				disabled={!logFits}
+				aria-describedby={logOffReasonId ?? undefined}
+			>
+				Log
+			</ToggleGroupItem>
 		</ToggleGroup>
 	);
 }
 
-/** The main chart: one line per company that draws, with its caption and source line. */
+/**
+ * The main chart: one line per company that draws, with its caption and
+ * source line. While the chart cannot draw the log scale, a line under the
+ * chart says why "Log" is off.
+ *
+ * @param logOffReasonId - The id of the line that says why Log is off, or `null` while Log is on or the files load.
+ */
 function MainChart({
 	view,
 	series,
+	lines,
+	scale,
+	logOffReasonId,
 }: {
 	view: SideBySideView;
 	series: ComparisonSeries;
+	lines: readonly ComparisonLine[];
+	scale: SideBySideScale;
+	logOffReasonId: string | null;
 }) {
 	const margin = view.metric === "operating-margin";
 	const loaded = loadedSlots(series);
-	const lines = comparisonLines(series, view.period, view.metric);
 	const range = rangeOf(
 		lines,
 		view.period === "annual" ? "fiscal years" : "quarters",
@@ -487,7 +598,7 @@ function MainChart({
 							label={[title, range].filter(Boolean).join(", ")}
 							lines={lines}
 							period={view.period}
-							scale={margin ? "linear" : view.scale}
+							scale={margin ? "linear" : scale}
 							formatTick={margin ? formatPercentTick : undefined}
 						/>
 					) : (
@@ -495,6 +606,11 @@ function MainChart({
 					)
 				}
 			/>
+			{logOffReasonId !== null && !margin && (
+				<p id={logOffReasonId} className="text-xs text-muted-foreground">
+					{LOG_OFF_REASON}
+				</p>
+			)}
 			{series.settled && asOf && (
 				<p className="text-xs text-muted-foreground">
 					Source: the 10-K and 10-Q filings of each company, through the gold
