@@ -343,8 +343,8 @@ A UI change is complete when:
 
 ## 5. Shared test infrastructure (`src/test/`)
 
-`src/test/` holds shared test setup, which keeps the Arrange phase uniform and short, and the guards
-of that setup:
+`src/test/` holds the shared test setup, which keeps the Arrange phase uniform and short. It also
+holds the guard stories of the Storybook preview. The folder contains:
 
 - **A custom `render()`** that wraps the subject in the app's real providers —
   `AuthProvider` and a router (`MemoryRouter` for unit tests). Prefer it over
