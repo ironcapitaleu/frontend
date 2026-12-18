@@ -8,11 +8,19 @@ import { type GapPiece, gapPieces, PeriodLineChart } from "./PeriodLineChart";
 
 /** The size that every element reports, so Recharts draws in jsdom. jsdom lays out nothing. */
 let chartWidth = 800;
+const CHART_HEIGHT = 256;
 
 beforeEach(() => {
 	chartWidth = 800;
 	vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-		() => new DOMRect(0, 0, chartWidth, 256),
+		() => new DOMRect(0, 0, chartWidth, CHART_HEIGHT),
+	);
+	// Recharts sizes its chart from the layout size, which it reads from clientWidth and clientHeight.
+	vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
+		() => chartWidth,
+	);
+	vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(
+		() => CHART_HEIGHT,
 	);
 });
 
