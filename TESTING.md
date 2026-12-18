@@ -350,6 +350,8 @@ To keep the Arrange phase uniform and short, common setup lives in `src/test/`:
   bare `@testing-library/react` `render` for anything that consumes auth or
   routing, so tests exercise the real provider tree.
 - **Fakes** for external systems, in `src/test/fixtures/` — see below.
+- **Guard stories** for `.storybook/preview.ts`, in `previewAnnotations.stories.tsx`.
+  They fail when the preview does not reach the Vitest story run.
 
 ### Fakes behind interfaces, not mocks
 
