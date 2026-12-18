@@ -11,8 +11,9 @@
 
 The app compiles with TypeScript 7. Storybook 11 reads the props of a component through the
 compiler API of the `typescript` package. TypeScript 7 does not ship that API. With TypeScript 7
-installed as `typescript`, Storybook 11.0.7 warns on every run that Controls and the Docs args table
-show no props until the `typescript` package is TypeScript 6.
+installed as `typescript`, Storybook 11.0.7 prints a warning on every run. It says: "TypeScript 7
+does not include the compiler API that Storybook uses to read your component types for Controls and
+the Docs args table." It ends: "Until then, Controls and the Docs args table show no props."
 
 95 story files in `src/` set `autodocs` on 2026-12-18, so the props table of each of those Docs
 pages depends on the API.

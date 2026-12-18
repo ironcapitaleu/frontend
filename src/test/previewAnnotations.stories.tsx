@@ -3,11 +3,13 @@ import { expect } from "storybook/test";
 
 /**
  * Guards for `.storybook/preview.ts` in the Vitest story run. The Storybook Vitest addon applies the
- * preview on its own. If it stopped, every other story would still pass: the a11y checks run as
- * `todo`, and no other play test reads the parameters, the theme class or the base styles.
+ * preview on its own. The a11y checks run as `todo`, so they fail no story when the preview is gone.
+ * These play tests read the parameters, the default theme class and the base styles of the preview.
+ * The `!dev` tag keeps them out of the Storybook sidebar.
  */
 const meta: Meta = {
 	title: "Test/Preview Annotations",
+	tags: ["!dev", "!autodocs"],
 	render: () => <p>[PREVIEW]</p>,
 };
 
