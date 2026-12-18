@@ -30,23 +30,21 @@ export const AppliesPreviewParameters: Story = {
 /** The theme decorator of the preview sets its default theme, dark, on the root element. */
 export const AppliesThemeDecorator: Story = {
 	play: async () => {
-		const expectedResult = true;
+		const expectedResult = "dark";
 
-		const result = document.documentElement.classList.contains("dark");
+		const result = [...document.documentElement.classList];
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toContain(expectedResult);
 	},
 };
 
 /** The preview imports `src/index.css`, so the body takes the sans-serif font of the app. */
 export const AppliesAppStyles: Story = {
 	play: async () => {
-		const expectedResult = true;
+		const expectedResult = "Inter Variable";
 
-		const result = getComputedStyle(document.body).fontFamily.includes(
-			"Inter Variable",
-		);
+		const result = getComputedStyle(document.body).fontFamily;
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toContain(expectedResult);
 	},
 };
