@@ -11,8 +11,8 @@
 
 The app compiles with TypeScript 7. Storybook 11 reads the props of a component through the
 compiler API of the `typescript` package. TypeScript 7 does not ship that API. With TypeScript 7
-installed as `typescript`, Storybook 11.0.7 prints on every run: "Until then, Controls and the Docs
-args table show no props."
+installed as `typescript`, Storybook 11.0.7 warns on every run that Controls and the Docs args table
+show no props until the `typescript` package is TypeScript 6.
 
 95 story files in `src/` set `autodocs` on 2026-12-18, so the props table of each of those Docs
 pages depends on the API.
@@ -40,7 +40,7 @@ Measured on 2026-12-18 on the branch of ironcapitaleu/frontend#536, with npm 11 
 | ------ | ----------------- | -------------------------- |
 | **A (chosen): TS 6 as `typescript`, TS 7 as `@typescript/native`, TS 7 by path** | Filled. The build wrote prop data for all 97 story files | TS 7.0.2 |
 | B: TS 7 as `typescript` only | Empty, by Storybook's warning | TS 7.0.2 |
-| C: Pair of A, with the bare `tsc` command | Filled | TS 7 or TS 6, by the link order of npm |
+| C: The packages of A, with the bare `tsc` command | Filled | TS 7 or TS 6, by the link order of npm |
 | D: Stay on Storybook 10 | Filled | TS 7.0.2 |
 
 - A keeps the props tables and pins the compiler.
