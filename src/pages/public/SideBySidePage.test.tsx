@@ -64,7 +64,7 @@ async function queryOnceItReads(expected: string): Promise<string> {
 	await waitFor(() => {
 		if (probe.textContent !== expected) throw new Error();
 	}).catch(() => {});
-	// One more flush, so the result shows an effect that changes the URL again.
+	// Flush once more, so the result shows any effect that changes the URL after the match.
 	await act(async () => {});
 	return probe.textContent ?? "";
 }
@@ -921,6 +921,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=AAPL";
 
+		// The helper waits for the chips, which show only after the list loads.
 		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
