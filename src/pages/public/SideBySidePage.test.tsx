@@ -52,18 +52,20 @@ function renderPage(
 }
 
 /**
- * Waits until the query string of the URL reads `expected`, and returns it.
- * The page cleans the URL in an effect, so the URL can take more than one
- * render to settle. If the URL never reads `expected`, the wait ends at the
- * `waitFor` timeout, and the test compares the last value it read.
+ * Waits until the page shows the chips and the query string of the URL reads
+ * `expected`, and returns the query string. The page cleans the URL in an
+ * effect, so the URL can take more than one render to settle. If the URL never
+ * reads `expected`, the wait ends at the `waitFor` timeout, and the test
+ * compares the last value it read.
  */
 async function queryOnceItReads(expected: string): Promise<string> {
+	await screen.findByRole("list", { name: "Companies" });
 	const probe = screen.getByRole("status", { name: "Query" });
 	await waitFor(() => {
-		if (probe.textContent !== expected) {
-			throw new Error(`The URL reads "${probe.textContent}"`);
-		}
+		if (probe.textContent !== expected) throw new Error();
 	}).catch(() => {});
+	// One more flush, so the result shows an effect that changes the URL again.
+	await act(async () => {});
 	return probe.textContent ?? "";
 }
 
