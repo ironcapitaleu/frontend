@@ -13,7 +13,14 @@ import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
 } from "../../test/fixtures/company/always-loaded";
-import { act, fireEvent, render, screen, within } from "../../test/render";
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "../../test/render";
 import SideBySidePage from "./SideBySidePage";
 
 /** Prints the query string of the URL, so a test reads what the page wrote. */
@@ -44,12 +51,20 @@ function renderPage(
 	);
 }
 
-/** Waits until the page shows the chips, and returns the query string of the URL. */
-async function queryAfterLoad(): Promise<string> {
-	await screen.findByRole("list", { name: "Companies" });
-	// The page cleans the URL in an effect after the chips render.
-	await act(async () => {});
-	return screen.getByRole("status", { name: "Query" }).textContent ?? "";
+/**
+ * Waits until the query string of the URL reads `expected`, and returns it.
+ * The page cleans the URL in an effect, so the URL can take more than one
+ * render to settle. If the URL never reads `expected`, the wait ends at the
+ * `waitFor` timeout, and the test compares the last value it read.
+ */
+async function queryOnceItReads(expected: string): Promise<string> {
+	const probe = screen.getByRole("status", { name: "Query" });
+	await waitFor(() => {
+		if (probe.textContent !== expected) {
+			throw new Error(`The URL reads "${probe.textContent}"`);
+		}
+	}).catch(() => {});
+	return probe.textContent ?? "";
 }
 
 /** A source that fails for Meta and serves the other fixtures. */
@@ -84,7 +99,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=GOOGL,AAPL,,MSFT";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -97,7 +112,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=AAPL,,NVDA";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -110,14 +125,14 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=AAPL&metric=net-income";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
 
 	it("should hide the scale switch when the metric is operating margin", async () => {
 		renderPage("?companies=AAPL&metric=operating-margin");
-		await queryAfterLoad();
+		await screen.findByText(/^Source:/);
 
 		const expectedResult = null;
 
@@ -264,7 +279,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=AAPL,MSFT,NVDA&focus=MSFT";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -277,7 +292,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=AAPL,,NVDA&focus=NVDA";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -292,7 +307,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=AAPL,META,NVDA&focus=AAPL,META";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -316,7 +331,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=AAPL,MSFT,NVDA&focus=AAPL,MSFT";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -331,7 +346,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=AAPL,META,NVDA";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -346,7 +361,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=AAPL,META,NVDA";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -364,7 +379,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=AAPL,META,NVDA";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -382,7 +397,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=AAPL,MSFT";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -399,7 +414,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=NVDA";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -695,7 +710,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=AAPL,META";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -706,7 +721,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=AAPL,MSFT&focus=MSFT";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -904,7 +919,7 @@ describe("SideBySidePage", () => {
 
 		const expectedResult = "?companies=AAPL";
 
-		const result = await queryAfterLoad();
+		const result = await queryOnceItReads(expectedResult);
 
 		expect(result).toBe(expectedResult);
 	});
