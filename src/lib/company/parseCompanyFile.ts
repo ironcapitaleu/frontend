@@ -10,7 +10,7 @@ import type {
 	ReportPeriod,
 	SegmentAxis,
 	SegmentsHistory,
-	ShareCount,
+	ShareClass,
 } from "./companyFile";
 import {
 	InvalidCompanyFile,
@@ -78,7 +78,8 @@ type Labeler = (endsOn: IsoDate) => string;
 
 /**
  * Parses a company file, `companies/{cik}.json` of schema version 2 or 3, into
- * its five sections. It keeps every `null` as `null`. A file of version 3 can
+ * its five sections. It keeps every `null` as `null`. A file without
+ * `shares.classes` holds no share class. A file of version 3 can
  * also hold the segment axes `product` and `subsegment`, and each of its
  * segments holds a `parent_member`.
  *
@@ -115,7 +116,7 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 				quarterLabel,
 			),
 		},
-		shares: readShares(file.shares, quarterLabel),
+		...readShares(file.shares, quarterLabel),
 		segments: readSegments(file.segments, version),
 		filings,
 	};
@@ -250,7 +251,11 @@ function readBlock(
 	};
 }
 
-function readShares(value: unknown, label: Labeler): readonly ShareCount[] {
+/** Reads the share counts and the share classes. */
+function readShares(
+	value: unknown,
+	label: Labeler,
+): Pick<CompanyFile, "shares" | "shareClasses"> {
 	const shares = readObject(value, "shares");
 	const periods = readPeriods(shares.period_ends, "shares.period_ends", label);
 	const count = periods.length;
@@ -266,11 +271,37 @@ function readShares(value: unknown, label: Labeler): readonly ShareCount[] {
 		count,
 		readNumber,
 	);
-	return periods.map((period, index) => ({
-		period,
-		sharesOutstanding: outstanding[index],
-		splitFactor: splitFactor[index],
-	}));
+	return {
+		shares: periods.map((period, index) => ({
+			period,
+			sharesOutstanding: outstanding[index],
+			splitFactor: splitFactor[index],
+		})),
+		shareClasses:
+			shares.classes === undefined
+				? []
+				: readShareClasses(shares.classes, count),
+	};
+}
+
+/** Reads `shares.classes`, each with one count per entry of `shares.period_ends`. */
+function readShareClasses(
+	value: unknown,
+	count: number,
+): readonly ShareClass[] {
+	return readArray(value, "shares.classes", (entry, path) => {
+		const shareClass = readObject(entry, path);
+		return {
+			member: readString(shareClass.member, `${path}.member`),
+			name: readString(shareClass.name, `${path}.name`),
+			sharesOutstanding: readColumn(
+				shareClass.shares_outstanding,
+				`${path}.shares_outstanding`,
+				count,
+				readNullableNumber,
+			),
+		};
+	});
 }
 
 /** Returns `true` when `value` is a schema version that this parser reads. */

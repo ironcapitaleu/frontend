@@ -149,6 +149,8 @@ export interface CapitalCard {
 	readonly formatTick?: (value: number) => string;
 	/** The rows that the "Data" table adds under the series of the chart, such as the amounts of a ratio. */
 	readonly tableSeries?: ChartSeriesProps["series"];
+	/** `stacked` stacks the series as parts of a whole. Leave it out to draw them side by side. */
+	readonly layout?: "grouped" | "stacked";
 }
 
 /**
