@@ -705,4 +705,4 @@ not a bag of booleans that hides what actually failed.
 - [ ] The change reads correctly against [DESIGN.md](./DESIGN.md) — tokens, font roles, motion conventions.
 - [ ] An appearance change passed the visual gate (§3): the full matrix was read in both themes at a mobile and a desktop width, and the Cloudflare Pages preview is green.
 - [ ] `npm run test:ci` and `npm run test:storybook` pass; coverage stays at or above the floor.
-- [ ] The local run (`npm run check:full`) passed once, and the Test Plan names the command and its result line.
+- [ ] The local run (`npm run check:full`) passed once, and the Test Plan names the command and the `Tests` summary line of `test:ci`.

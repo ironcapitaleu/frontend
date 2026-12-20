@@ -30,8 +30,17 @@ npm run check:full
 
 If it fails, fix the issue before pushing. This avoids the cycle of: push → CI fails → iterate → force-push → re-run CI.
 
-This is the local run. Run it once before you open a PR, and copy its result line into the Test
-Plan, next to the command. The `pr-iterate` skill, "Before the PR Opens", holds the steps.
+This is the local run. For a change that "When to run" below says needs the suite, run it once
+before you open the PR:
+
+1. If a test fails, run only that test on `dev`. If it fails there too, name it in the Test Plan,
+   and fix it in its own PR. If it passes there, fix it here and run the command again.
+2. If a step other than a test fails, such as lint or typing, fix it here and run the command
+   again.
+3. Copy the `Tests` summary line of `test:ci` into the Test Plan, next to the command.
+
+A review round needs no new local run unless it changes logic, dependencies, or configuration. CI
+runs the PR lane on every push.
 
 **When to run:** After completing a logical unit of work (a feature, a refactor, a bug fix) — not after every single file save. Use judgement: a one-line typo fix doesn't need the full suite, but any change touching logic, dependencies, or configuration does.
 
