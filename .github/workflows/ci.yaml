@@ -23,7 +23,8 @@ env:
   DEPLOYMENT_ENVIRONMENT: ${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}
 
 # Three jobs run side by side: the static checks, the unit tests, and the story
-# tests in three shards. The `ci` job waits for all of them. Its check name,
+# tests in three shards of about the same number of stories
+# (scripts/test-shards). The `ci` job waits for all of them. Its check name,
 # `ci (ubuntu-22.04)`, is the one the branch rulesets require.
 jobs:
   static:
