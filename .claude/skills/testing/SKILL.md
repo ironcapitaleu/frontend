@@ -6,7 +6,7 @@ description: >
   components", "review testing strategy", "fix a bug", "address a review finding", or reports a
   bug/regression that needs a test so it can't recur. Covers writing, reviewing, or improving unit
   tests, Storybook play tests, and visual/responsive coverage for a component, page, hook, or utility.
-version: 0.2.0
+version: 0.3.0
 argument-hint: "[target-path or 'recent' or 'review']"
 allowed-tools: [Read, Write, Edit, Bash, AskUserQuestion]
 ---
@@ -88,8 +88,16 @@ Authoritative source: `TESTING.md`. Summary:
 
 A unit test stays under the time limit of `npm run check:test-time`: it lists a test of 100 ms or
 longer and fails one of 1000 ms or longer. Before you add a unit test that renders a page, give
-the page a small fixture, and paste long text instead of typing it. TESTING.md §3, "Speed
-tiers", holds the tiers and the rules.
+the page a small fixture, and paste long text instead of typing it. TESTING.md §3, "F.I.R.S.T."
+and "Speed tiers", holds the rules and the tiers.
+
+In review:
+
+- A new unit test that calls the network, reads a large data set from disk, or depends on the
+  order of the tests is a 🟡 finding. The fix builds the input in memory with a fake, or moves the
+  test to the end-to-end tier.
+- A critical rule that only an end-to-end test guards is a 🔴 finding. The fix adds unit tests on
+  the PR lane.
 
 There is no third, pixel-level layer. Nothing compares rendered pixels, so no automated check
 catches a spacing jump, a broken gradient, or a serif falling back to a sans. Two things carry
