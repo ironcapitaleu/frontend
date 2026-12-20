@@ -151,6 +151,24 @@ describe("Ticker validity", () => {
 	);
 });
 
+describe("Ticker.tryParse", () => {
+	it("should return the normalised ticker when the input is valid", () => {
+		const expectedResult = "MRDN";
+
+		const result = Ticker.tryParse(" mrdn ")?.value;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the input is not a valid ticker", () => {
+		const expectedResult = null;
+
+		const result = Ticker.tryParse("MR DN");
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
 // Table-driven rejection reasons: one row per example input of STA-223, each
 // showing which rule it breaks first.
 describe("Ticker rejection reasons", () => {

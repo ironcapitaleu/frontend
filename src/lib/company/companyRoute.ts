@@ -39,7 +39,7 @@ export function companyRoute(
 	segment: string | undefined,
 	search: URLSearchParams,
 ): CompanyRoute {
-	const ticker = parseTicker(symbol);
+	const ticker = Ticker.tryParse(symbol);
 	if (ticker === null) {
 		return { kind: "missingCompany" };
 	}
@@ -52,12 +52,4 @@ export function companyRoute(
 		return { kind: "redirect", to: tabPath(symbol, tab, period) };
 	}
 	return { kind: "show", ticker, tab, period };
-}
-
-function parseTicker(symbol: string): Ticker | null {
-	try {
-		return Ticker.parse(symbol);
-	} catch {
-		return null;
-	}
 }
