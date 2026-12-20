@@ -1000,7 +1000,7 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
 > Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
-> 3.1 to 3.4. Capital structure draws cards 5.1 to 5.5. Filings draws card
+> 3.1 to 3.4. Capital structure draws cards 5.1 to 5.6. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
 > in the "Company page" milestone of the MVP Integration epic draws its cards.
 
@@ -1024,6 +1024,10 @@ segment that holds the entry, or `null`
 ([STA-824](https://linear.app/state-machine/issue/STA-824), accessed 2026-12-09). Segments shows the business segments, and a
 switch above the cards shows the geographic segments and the products. The
 subsegment entries show in the view of the parts of their segment.
+The object `shares` can hold `classes`: one entry per class of common shares,
+sorted by `member`, with its `name` and one count per date of
+`shares.period_ends`, or `null` where that date has no count of the class. A
+file without `classes` holds no class.
 
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). The company page reads it. The file adapter, `fileCompanySource`,
@@ -1037,7 +1041,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | ------- | ---------- | ------- |
 | Company | `company`, `as_of` | The masthead |
 | Financials | `financials.annual`, `financials.quarterly` | Overview, Financials, Shareholder returns, Capital structure |
-| Shares | `shares` | Overview, Shareholder returns |
+| Shares | `shares`, with `shares.classes` | Overview, Shareholder returns, Capital structure |
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
 
@@ -1620,7 +1624,7 @@ share. The tooltip of cash returned adds the share of that year.
 
 ### Capital Structure
 
-Capital structure reads `financials.annual` and is annual only.
+Capital structure reads `financials.annual` and `shares`, and is annual only.
 [ADR 0021](./docs/adr/0021-capital-structure-tab.md) records why the tab
 holds the ladder and why it sits before Filings.
 
@@ -1631,12 +1635,14 @@ holds the ladder and why it sits before Filings.
 | 5.3 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.2 |
 | 5.4 Cost of Debt | Bars, one series, a percent per fiscal year | `lines.InterestExpense` over the average of `lines.LongTermDebtIncludingCurrentMaturities` at the start and the end of the year |
 | 5.5 Interest Coverage | Bars, two series side by side, a multiple per fiscal year | `lines.OperatingIncome` and `metrics.free_cash_flow`, each over `lines.InterestExpense` |
+| 5.6 Share Classes | Bars per quarter end, the classes stacked. Only for a company with two or more classes | `shares.classes`, and `shares.shares_outstanding` in the "Data" table |
 
 A fiscal year switch opens the tab, across both columns. It offers the
 latest five fiscal years in `font-monospace`, oldest first, and opens on the
 latest. A press on a year moves the strip, card 5.1 and the ring of card 5.3
 to that year. Cards 5.2, 5.4 and 5.5 keep every year and draw a `bg-stripe`
-band behind the bars of the chosen year. The switch does not wrap, and all five years fit one row on a 390 px phone.
+band behind the bars of the chosen year. Card 5.6 keeps every date and draws
+the band behind the date that ends the chosen fiscal year. The switch does not wrap, and all five years fit one row on a 390 px phone.
 
 A strip of six ratios at the chosen fiscal year follows the switch, above the
 cards and across both columns. It has no card number, because it is not a
@@ -1719,7 +1725,19 @@ Card 5.5 draws the operating income and the free cash flow over the interest
 expense side by side. A multiple reads a dimmed `—` when an input is
 missing, or when the interest expense is not above zero. Its "Data" table
 adds the three amounts under the multiples.
-The tab shows no share classes until the company file holds them.
+Card 5.6 stacks the shares outstanding of each class at each balance sheet
+date of `shares`, adjusted for splits, as card 4.1 counts them. Each class
+takes its name in the file, such as "Class A". The classes take `chart-1`,
+`chart-2` and on, in the order of the file. Past five classes, the fifth and later fold into
+"Other classes" in `chart-5`. A company with no class or with one class shows
+no card 5.6, and neither does a file with no count of any class. The dates run
+from the first to the last date with a count of any class. On a date where
+some classes have a count and others have none, the classes with a count
+stack and a class with none draws no part. So the bar of that date is lower
+than all the shares, and the "Data" table reads a dimmed `—` for that class.
+The chart draws no estimate in the gap, because the file holds none. A "?"
+after the title says so. The "Data" table adds all the shares outstanding
+under the classes, so a reader can compare the stack with the whole.
 
 ### Filings
 

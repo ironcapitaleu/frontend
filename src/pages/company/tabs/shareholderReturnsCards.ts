@@ -209,7 +209,7 @@ export function returnsToFreeCashFlow(
 }
 
 /** Writes a share count in full, such as `14,532,259,000`. */
-const FULL_COUNT = new Intl.NumberFormat("en-US");
+export const FULL_COUNT = new Intl.NumberFormat("en-US");
 
 /** Adds a `+` before a figure that has no minus, such as `+120M`. */
 export function signed(text: string): string {

@@ -5,6 +5,10 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import {
+	exampleShareClasses,
+	shareClassesCompanyFile,
+} from "../../../test/fixtures/company/share-classes-company-file";
 import { CapitalStructurePanel } from "./CapitalStructurePanel";
 import { capitalRatios } from "./capitalRatios";
 import { COST_OF_DEBT_TEXT, noLadderLine } from "./capitalStructureCards";
@@ -21,6 +25,12 @@ const LADDER_LABELS = [
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+/** A made-up company with three share classes, one of them without a count on one date. */
+const threeClasses = parseCompanyFile(shareClassesCompanyFile());
+/** The same company with Class A only. */
+const oneClass = parseCompanyFile(
+	shareClassesCompanyFile(exampleShareClasses().slice(0, 1)),
+);
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
 const VIEWPORTS = {
@@ -42,7 +52,8 @@ const phone = { viewport: { value: "phone", isRotated: false } };
 /**
  * Capital structure on the gold company files. A strip of six ratios opens
  * the tab. Apple tags every bucket of the ladder. NVIDIA tags none, so card
- * 5.1 shows one line. Each company shows in both themes at 1280 px and at
+ * 5.1 shows one line. A made-up company with three share classes shows card
+ * 5.6. Each company shows in both themes at 1280 px and at
  * 390 px. Cards 5.2 and 5.3 open the parts of a side on a click.
  */
 const meta: Meta<typeof CapitalStructurePanel> = {
@@ -860,4 +871,71 @@ export const NoLadderOnPhone: Story = {
 export const NoLadderOnPhoneDark: Story = {
 	args: { file: nvidia },
 	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: a made-up company with three share classes at 1280 px. Card 5.6 stacks the classes under their names in the file. */
+export const ShareClasses: Story = {
+	args: { file: threeClasses },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.6 Share Classes",
+		});
+
+		const expectedResult = ["Class A", "Class B", "Common Class C"];
+
+		const result = legendNames(card);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the company with three share classes at 1280 px. Card 5.6 draws a band behind the date that ends the chosen fiscal year. */
+export const ShareClassesBand: Story = {
+	args: { file: threeClasses },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.6 Share Classes",
+		});
+
+		const expectedResult = ["2026-01-25"];
+
+		const result = await waitFor(() => {
+			const bands = [
+				...card.querySelectorAll<HTMLElement>("[data-part=pinned]"),
+			].map((band) => band.dataset.end);
+			if (bands.length === 0) throw new Error("no band yet");
+			return bands;
+		});
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The company with three share classes at 390 px, in the light theme. */
+export const ShareClassesOnPhone: Story = {
+	args: { file: threeClasses },
+	globals: { ...phone, theme: "light" },
+};
+
+/** The company with three share classes at 390 px, in the dark theme. */
+export const ShareClassesOnPhoneDark: Story = {
+	args: { file: threeClasses },
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: a made-up company with one share class at 1280 px. The tab shows no card 5.6. */
+export const OneShareClass: Story = {
+	args: { file: oneClass },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = null;
+
+		const result = within(canvasElement).queryByRole("region", {
+			name: "5.6 Share Classes",
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
 };

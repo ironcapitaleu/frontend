@@ -3,12 +3,15 @@ import type { IsoDate, Nullable } from "./types";
 /**
  * The five sections of a company file, `companies/{cik}.json` of schema
  * version 2 or 3, in the app's own types. `parseCompanyFile` builds it. DESIGN.md
- * §8 "Data" names the tabs that read each section.
+ * §8 "Data" names the tabs that read each section. The shares section fills
+ * `shares` and `shareClasses`.
  */
 export interface CompanyFile {
 	readonly company: CompanyProfile;
 	readonly financials: FinancialsHistory;
 	readonly shares: readonly ShareCount[];
+	/** The classes of the common shares, by `member`. Empty when the file holds no class. */
+	readonly shareClasses: readonly ShareClass[];
 	readonly segments: SegmentsHistory;
 	readonly filings: readonly FiledReport[];
 }
@@ -91,6 +94,19 @@ export interface ShareCount {
 	readonly sharesOutstanding: number;
 	/** The product of the splits after the first filing for the date. `1` if none. */
 	readonly splitFactor: number;
+}
+
+/**
+ * One class of the common shares, such as Class A. `sharesOutstanding` has
+ * one entry per entry of `CompanyFile.shares`, adjusted for splits. An entry
+ * is `null` where the file holds no count of the class on that date.
+ */
+export interface ShareClass {
+	/** The member as filed, such as `CommonClassA`. */
+	readonly member: string;
+	/** The name that the page prints, such as `Class A`. */
+	readonly name: string;
+	readonly sharesOutstanding: readonly Nullable<number>[];
 }
 
 /** The revenue and the operating income of each segment, by fiscal year. */
