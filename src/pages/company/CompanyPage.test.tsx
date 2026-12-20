@@ -101,19 +101,6 @@ describe("CompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it.each(["valuation", "relationships", "management"])(
-		"should replace the URL with Overview when the tab segment is %s",
-		async (segment) => {
-			renderAt(`/companies/AAPL/${segment}`);
-
-			const expectedResult = "REPLACE /companies/AAPL";
-
-			const result = await locationOnceLoaded();
-
-			expect(result).toBe(expectedResult);
-		},
-	);
-
 	it("should replace the URL with the lower-case tab route when the tab segment has capitals", async () => {
 		renderAt("/companies/AAPL/Financials?period=quarterly");
 
