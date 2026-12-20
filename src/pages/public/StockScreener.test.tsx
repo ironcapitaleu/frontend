@@ -33,21 +33,32 @@ function failingOnceSource(): ScreenerSource {
 	};
 }
 
-/** A screener source that serves 150 made-up companies, more than one step of the list. */
-const manyCompaniesSource: ScreenerSource = {
-	load: async () => ({
-		asOf: "2026-12-04",
-		rows: Array.from({ length: 150 }, (_, index) =>
-			makeScreenerRow({
-				cik: String(index + 1).padStart(10, "0"),
-				ticker: `C${index + 1}`,
-				name: `Company ${index + 1}`,
-			}),
-		),
-	}),
-};
+/**
+ * The page size the tests pass to the screener. A small page keeps each test
+ * at a few rendered rows.
+ */
+const PAGE = 10;
 
-/** The 150 made-up companies and one that stopped filing, so the page offers the switch. */
+/** A screener source that serves `count` made-up companies. */
+function madeUpCompaniesSource(count: number): ScreenerSource {
+	return {
+		load: async () => ({
+			asOf: "2026-12-04",
+			rows: Array.from({ length: count }, (_, index) =>
+				makeScreenerRow({
+					cik: String(index + 1).padStart(10, "0"),
+					ticker: `C${index + 1}`,
+					name: `Company ${index + 1}`,
+				}),
+			),
+		}),
+	};
+}
+
+/** 15 made-up companies: one page of 10 and 5 more. */
+const manyCompaniesSource = madeUpCompaniesSource(15);
+
+/** The 15 made-up companies and one that stopped filing, so the page offers the switch. */
 const manyCompaniesAndStoppedFilerSource: ScreenerSource = {
 	load: async () => {
 		const snapshot = await manyCompaniesSource.load();
@@ -158,7 +169,9 @@ describe("StockScreener", () => {
 	});
 
 	it("should offer no switch when every company of the file files now", async () => {
-		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+		render(<StockScreener pageSize={PAGE} />, {
+			screenerSource: manyCompaniesSource,
+		});
 		await screen.findByText(/of \d+ companies/);
 
 		const expectedResult = null;
@@ -265,16 +278,16 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show 100 rows again when the switch changes after Show more", async () => {
+	it("should show one page of rows again when the switch changes after Show more", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener />, {
+		render(<StockScreener pageSize={PAGE} />, {
 			screenerSource: manyCompaniesAndStoppedFilerSource,
 		});
 
-		const expectedResult = 100;
+		const expectedResult = PAGE;
 
 		await user.click(
-			await screen.findByRole("button", { name: "Show 50 more" }),
+			await screen.findByRole("button", { name: "Show 5 more" }),
 		);
 		await user.click(stoppedFilerSwitch());
 		const result = tableRowCount();
@@ -547,10 +560,12 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show the first 100 rows of the results when the file holds more", async () => {
-		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+	it("should show the first page of rows when the file holds more", async () => {
+		render(<StockScreener pageSize={PAGE} />, {
+			screenerSource: manyCompaniesSource,
+		});
 
-		const expectedResult = 100;
+		const expectedResult = PAGE;
 
 		await screen.findByText(/of \d+ companies/);
 		const result = tableRowCount();
@@ -560,12 +575,14 @@ describe("StockScreener", () => {
 
 	it("should show the remaining rows when the reader presses Show more", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+		render(<StockScreener pageSize={PAGE} />, {
+			screenerSource: manyCompaniesSource,
+		});
 
-		const expectedResult = 150;
+		const expectedResult = 15;
 
 		await user.click(
-			await screen.findByRole("button", { name: "Show 50 more" }),
+			await screen.findByRole("button", { name: "Show 5 more" }),
 		);
 		const result = tableRowCount();
 
@@ -661,43 +678,49 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show the first 100 cards of the results when the file holds more", async () => {
-		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+	it("should show the first page of cards when the file holds more", async () => {
+		render(<StockScreener pageSize={PAGE} />, {
+			screenerSource: manyCompaniesSource,
+		});
 
-		const expectedResult = 100;
+		const expectedResult = PAGE;
 
 		const result = await cardCount();
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show 100 rows again when the search changes after Show more", async () => {
+	it("should show one page of rows again when the search changes after Show more", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+		render(<StockScreener pageSize={PAGE} />, {
+			screenerSource: manyCompaniesSource,
+		});
 
-		// Every made-up name holds "Company", so the search keeps all 150 rows.
-		const expectedResult = 100;
+		// Every made-up name holds "Company", so the search keeps all 15 rows.
+		const expectedResult = PAGE;
 
 		await user.click(
-			await screen.findByRole("button", { name: "Show 50 more" }),
+			await screen.findByRole("button", { name: "Show 5 more" }),
 		);
-		await user.type(
+		await user.click(
 			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"Company",
 		);
+		await user.paste("Company");
 		const result = tableRowCount();
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show 100 rows again when the sort changes after Show more", async () => {
+	it("should show one page of rows again when the sort changes after Show more", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+		render(<StockScreener pageSize={PAGE} />, {
+			screenerSource: manyCompaniesSource,
+		});
 
-		const expectedResult = 100;
+		const expectedResult = PAGE;
 
 		await user.click(
-			await screen.findByRole("button", { name: "Show 50 more" }),
+			await screen.findByRole("button", { name: "Show 5 more" }),
 		);
 		await user.click(
 			within(screen.getByRole("table")).getByRole("button", {
@@ -709,14 +732,16 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show 100 rows again when the sort returns to no sort after Show more", async () => {
+	it("should show one page of rows again when the sort returns to no sort after Show more", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+		render(<StockScreener pageSize={PAGE} />, {
+			screenerSource: manyCompaniesSource,
+		});
 
-		const expectedResult = 100;
+		const expectedResult = PAGE;
 
 		await user.click(
-			await screen.findByRole("button", { name: "Show 50 more" }),
+			await screen.findByRole("button", { name: "Show 5 more" }),
 		);
 		const revenue = within(screen.getByRole("table")).getByRole("button", {
 			name: "Revenue",
@@ -731,12 +756,14 @@ describe("StockScreener", () => {
 
 	it("should move focus to the first new row when the reader presses Show more", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener />, { screenerSource: manyCompaniesSource });
+		render(<StockScreener pageSize={PAGE} />, {
+			screenerSource: manyCompaniesSource,
+		});
 
-		const expectedResult = "Company 101";
+		const expectedResult = "Company 11";
 
 		await user.click(
-			await screen.findByRole("button", { name: "Show 50 more" }),
+			await screen.findByRole("button", { name: "Show 5 more" }),
 		);
 		const result = document.activeElement?.firstElementChild?.textContent;
 

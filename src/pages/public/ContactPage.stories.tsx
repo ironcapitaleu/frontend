@@ -2,16 +2,18 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { MemoryRouter } from "react-router";
 
+import { alwaysBlockingCaptcha } from "../../test/fixtures/captcha/always-blocking";
+import { alwaysPassingCaptcha } from "../../test/fixtures/captcha/always-passing";
 import ContactPage from "./ContactPage";
 
 /**
  * The contact page: a two-column band with the get-in-touch heading, the
  * address and email column, and the message form built from the form-control
- * primitives. The form reads a Turnstile token before it enables the submit
- * button. The default story leaves the token unset (the production state), so
- * the button stays disabled the way it does before the widget resolves. The
- * decorator mirrors `Layout` (a full-height flex column) so the band fills the
- * viewport, and a router backs the Privacy Policy link in the consent row.
+ * primitives. The form waits for a captcha token before it enables the submit
+ * button. Each story injects a fake captcha, so no story loads the Turnstile
+ * script from the network. The decorator mirrors `Layout` (a full-height
+ * flex column) so the band fills the viewport, and a router backs the
+ * Privacy Policy link in the consent row.
  */
 const meta: Meta<typeof ContactPage> = {
 	title: "Pages/ContactPage",
@@ -34,20 +36,16 @@ const meta: Meta<typeof ContactPage> = {
 export default meta;
 type Story = StoryObj<typeof ContactPage>;
 
-/**
- * The contact form before a Turnstile token lands, so the submit button is
- * disabled. The always-block test key holds that state in a real browser too,
- * where the hidden widget otherwise resolves and enables the button.
- */
+/** The contact form before the captcha passes, so the submit button is disabled. */
 export const Default: Story = {
 	args: {
-		turnstileSiteKey: "2x00000000000000000000AB",
+		captcha: alwaysBlockingCaptcha,
 	},
 };
 
-/** The ready-to-send state, with a Turnstile token seeded so the button is live. */
+/** The ready-to-send state: the captcha has passed, so the button is live. */
 export const ReadyToSend: Story = {
 	args: {
-		initialTurnstileToken: "storybook-token",
+		captcha: alwaysPassingCaptcha,
 	},
 };

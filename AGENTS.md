@@ -22,20 +22,13 @@
 
 Before pushing a completed section of work (and especially before creating a PR), **run the full CI check suite locally** to catch failures early. Do not push code and rely on CI to find issues — verify locally first.
 
-Run, at minimum:
+Run the full suite with one command:
 
 ```bash
-npm run format:check
-npm run security:check
-npm run lint:check
-npm run typing:check
-npm run build
-npm run check:stories
-npm run check:coverage-doc
-npm run test:ci
+npm run check:full
 ```
 
-If any of these fail, fix the issue before pushing. This avoids the cycle of: push → CI fails → iterate → force-push → re-run CI.
+If it fails, fix the issue before pushing. This avoids the cycle of: push → CI fails → iterate → force-push → re-run CI.
 
 **When to run:** After completing a logical unit of work (a feature, a refactor, a bug fix) — not after every single file save. Use judgement: a one-line typo fix doesn't need the full suite, but any change touching logic, dependencies, or configuration does.
 
@@ -172,6 +165,12 @@ shape with exactly one `expect` per test and `should … when …` names (see
 [TESTING.md](./TESTING.md) §1). Write a component `.test.tsx` file only when the
 component owns logic worth asserting apart from its render. A purely
 presentational component gets a story, not a unit test.
+
+A unit test runs in milliseconds, offline. `npm run check:test-time` lists every
+unit test of 100 ms or longer and fails CI on one of 1000 ms or longer. A test
+that reads a large data set from disk, decompresses files, or calls a real service
+is an end-to-end test and never runs on the PR lane. [TESTING.md](./TESTING.md) §3, "Speed tiers", holds the
+tiers and how to make a slow test fast.
 
 Unit-test coverage has a floor. `npm run test:ci` runs with `--coverage` against
 the thresholds in `vite.config.ts`, so coverage that falls below any floor fails

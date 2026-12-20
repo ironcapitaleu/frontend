@@ -1,11 +1,10 @@
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
+import { alwaysBlockingCaptcha } from "../../test/fixtures/captcha/always-blocking";
+import { alwaysPassingCaptcha } from "../../test/fixtures/captcha/always-passing";
 import { render, screen } from "../../test/render";
 import ContactPage from "./ContactPage";
-
-/** A token that stands in for a passed Turnstile challenge (never fires in jsdom). */
-const VERIFIED = "verified-token";
 
 /** Selects a subject from the Radix combobox. */
 async function selectSubject(
@@ -16,14 +15,25 @@ async function selectSubject(
 	await user.click(await screen.findByRole("option", { name }));
 }
 
+/** Puts `text` into the field labelled `label`, the way a paste does. */
+async function pasteInto(
+	user: ReturnType<typeof userEvent.setup>,
+	label: string,
+	text: string,
+) {
+	await user.click(screen.getByLabelText(label));
+	await user.paste(text);
+}
+
 /** Fills name, email, message, and subject — but not the privacy-consent box. */
 async function fillFormWithoutConsent(
 	user: ReturnType<typeof userEvent.setup>,
 ) {
-	await user.type(screen.getByLabelText("Full Name"), "Ada Lovelace");
-	await user.type(screen.getByLabelText("Email"), "ada@example.com");
-	await user.type(
-		screen.getByLabelText("Message"),
+	await pasteInto(user, "Full Name", "Ada Lovelace");
+	await pasteInto(user, "Email", "ada@example.com");
+	await pasteInto(
+		user,
+		"Message",
 		"I would like to learn more about your tools.",
 	);
 	await selectSubject(user);
@@ -44,7 +54,7 @@ function submitButton(): HTMLButtonElement {
 
 describe("ContactPage", () => {
 	it("should show the get-in-touch heading when the page is opened", () => {
-		render(<ContactPage />);
+		render(<ContactPage captcha={alwaysBlockingCaptcha} />);
 
 		const expectedResult = "Get in touch";
 
@@ -55,8 +65,8 @@ describe("ContactPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep the submit button disabled when no Turnstile token is present", () => {
-		render(<ContactPage />);
+	it("should keep the submit button disabled when the captcha has not passed", () => {
+		render(<ContactPage captcha={alwaysBlockingCaptcha} />);
 
 		const expectedResult = true;
 
@@ -65,8 +75,8 @@ describe("ContactPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should enable the submit button when a Turnstile token is present", () => {
-		render(<ContactPage initialTurnstileToken={VERIFIED} />);
+	it("should enable the submit button when the captcha has passed", () => {
+		render(<ContactPage captcha={alwaysPassingCaptcha} />);
 
 		const expectedResult = false;
 
@@ -77,7 +87,7 @@ describe("ContactPage", () => {
 
 	it("should show a full-name error when submitting with an empty full name", async () => {
 		const user = userEvent.setup();
-		render(<ContactPage initialTurnstileToken={VERIFIED} />);
+		render(<ContactPage captcha={alwaysPassingCaptcha} />);
 
 		const expectedResult = "Please enter your full name.";
 
@@ -90,7 +100,7 @@ describe("ContactPage", () => {
 
 	it("should show an email error when submitting with an empty email", async () => {
 		const user = userEvent.setup();
-		render(<ContactPage initialTurnstileToken={VERIFIED} />);
+		render(<ContactPage captcha={alwaysPassingCaptcha} />);
 
 		const expectedResult = "Please enter your email.";
 
@@ -103,7 +113,7 @@ describe("ContactPage", () => {
 
 	it("should show a format error when the email is not a valid address", async () => {
 		const user = userEvent.setup();
-		render(<ContactPage initialTurnstileToken={VERIFIED} />);
+		render(<ContactPage captcha={alwaysPassingCaptcha} />);
 
 		const expectedResult = "Please enter a valid email address.";
 
@@ -118,7 +128,7 @@ describe("ContactPage", () => {
 
 	it("should show a subject error when no subject is selected", async () => {
 		const user = userEvent.setup();
-		render(<ContactPage initialTurnstileToken={VERIFIED} />);
+		render(<ContactPage captcha={alwaysPassingCaptcha} />);
 
 		const expectedResult = "Please select a subject.";
 
@@ -131,7 +141,7 @@ describe("ContactPage", () => {
 
 	it("should show a message error when the message is empty", async () => {
 		const user = userEvent.setup();
-		render(<ContactPage initialTurnstileToken={VERIFIED} />);
+		render(<ContactPage captcha={alwaysPassingCaptcha} />);
 
 		const expectedResult = "Please enter a message.";
 
@@ -144,7 +154,7 @@ describe("ContactPage", () => {
 
 	it("should show a length error when the message is shorter than ten characters", async () => {
 		const user = userEvent.setup();
-		render(<ContactPage initialTurnstileToken={VERIFIED} />);
+		render(<ContactPage captcha={alwaysPassingCaptcha} />);
 
 		const expectedResult = "Message must be at least 10 characters.";
 
@@ -159,7 +169,7 @@ describe("ContactPage", () => {
 
 	it("should require privacy consent when the box is left unchecked", async () => {
 		const user = userEvent.setup();
-		render(<ContactPage initialTurnstileToken={VERIFIED} />);
+		render(<ContactPage captcha={alwaysPassingCaptcha} />);
 
 		const expectedResult = "Please accept the Privacy Policy to continue.";
 
@@ -176,7 +186,7 @@ describe("ContactPage", () => {
 		const user = userEvent.setup();
 		render(
 			<ContactPage
-				initialTurnstileToken={VERIFIED}
+				captcha={alwaysPassingCaptcha}
 				sendMessage={async () => {}}
 			/>,
 		);
@@ -190,8 +200,27 @@ describe("ContactPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should enable the submit button again when the success dialog is closed", async () => {
+		const user = userEvent.setup();
+		render(
+			<ContactPage
+				captcha={alwaysPassingCaptcha}
+				sendMessage={async () => {}}
+			/>,
+		);
+
+		const expectedResult = false;
+
+		await fillValidForm(user);
+		await user.click(submitButton());
+		await user.click(await screen.findByRole("button", { name: "Close" }));
+		const result = submitButton().disabled;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should point the privacy-policy link at the privacy page", () => {
-		render(<ContactPage />);
+		render(<ContactPage captcha={alwaysBlockingCaptcha} />);
 
 		const expectedResult = "/privacy";
 
@@ -206,7 +235,7 @@ describe("ContactPage", () => {
 		const user = userEvent.setup();
 		render(
 			<ContactPage
-				initialTurnstileToken={VERIFIED}
+				captcha={alwaysPassingCaptcha}
 				sendMessage={async () => {
 					throw new Error("delivery failed");
 				}}

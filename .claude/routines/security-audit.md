@@ -121,7 +121,7 @@ Any other failing step or required check, any new advisory, or any pending requi
    - `git diff --name-only origin/dev` lists only `package-lock.json`.
    - `rm -rf node_modules && npm ci` (no flags) succeeds.
    - Re-run `npm audit --json` and compare with step 2. The fixed advisories are gone, and no new advisory appears.
-   - Run every `run` command of every job of `.github/workflows/ci.yaml`, with its flags. Skip "Install Dependencies", "Display Execution Context", and "Security Check". Read the commands from the file, not from this prompt. If the command is `npm run test:storybook`, run it only if Playwright works in the session.
+   - Run every `run` command of every job of `.github/workflows/ci.yaml`, with its flags. Skip "Install Dependencies", "Display Execution Context", "Security Check", the Playwright steps, and the `ci` job. Read the commands from the file, not from this prompt. Run the story tests once, without `--shard`, and only if Playwright works in the session.
    - If a check fails that passes on `origin/dev`, drop the bump that caused it and treat that advisory as unfixable.
    - A local `build` does not prove the Cloudflare build. Only the `Cloudflare Pages` check on the PR proves it (step 11).
 9. Commit: `build(deps): bump <pkg> to <version> for <GHSA-id>` (list several in the body if the PR covers several). State in the body that the lockfile install flags are unchanged. End the commit with:
