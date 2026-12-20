@@ -669,6 +669,28 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should show one page of rows again when the sort returns to no sort after Show more", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener pageSize={PAGE} />, {
+			screenerSource: manyCompaniesSource,
+		});
+
+		const expectedResult = PAGE;
+
+		await user.click(
+			await screen.findByRole("button", { name: "Show 5 more" }),
+		);
+		const revenue = within(screen.getByRole("table")).getByRole("button", {
+			name: "Revenue",
+		});
+		await user.click(revenue);
+		await user.click(revenue);
+		await user.click(revenue);
+		const result = tableRowCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should move focus to the first new row when the reader presses Show more", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener pageSize={PAGE} />, {
