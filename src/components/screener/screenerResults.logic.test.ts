@@ -77,8 +77,8 @@ describe("pageStepFor", () => {
 
 	it("should store the new view when the view changes", () => {
 		const view: ResultsView = {
-			rows: ROWS,
-			filters: EMPTY_FILTERS,
+			rows: [makeScreenerRow({ cik: "0000000002" })],
+			filters: { ...EMPTY_FILTERS, search: "Acme" },
 			sortConfig: { field: "revenueTtm", direction: "asc" },
 		};
 
