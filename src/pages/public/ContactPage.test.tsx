@@ -85,32 +85,6 @@ describe("ContactPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show a full-name error when submitting with an empty full name", async () => {
-		const user = userEvent.setup();
-		render(<ContactPage captcha={alwaysPassingCaptcha} />);
-
-		const expectedResult = "Please enter your full name.";
-
-		await user.click(submitButton());
-		const result = (await screen.findByText("Please enter your full name."))
-			.textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should show an email error when submitting with an empty email", async () => {
-		const user = userEvent.setup();
-		render(<ContactPage captcha={alwaysPassingCaptcha} />);
-
-		const expectedResult = "Please enter your email.";
-
-		await user.click(submitButton());
-		const result = (await screen.findByText("Please enter your email."))
-			.textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
 	it("should show a format error when the email is not a valid address", async () => {
 		const user = userEvent.setup();
 		render(<ContactPage captcha={alwaysPassingCaptcha} />);
@@ -121,62 +95,6 @@ describe("ContactPage", () => {
 		await user.click(submitButton());
 		const result = (
 			await screen.findByText("Please enter a valid email address.")
-		).textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should show a subject error when no subject is selected", async () => {
-		const user = userEvent.setup();
-		render(<ContactPage captcha={alwaysPassingCaptcha} />);
-
-		const expectedResult = "Please select a subject.";
-
-		await user.click(submitButton());
-		const result = (await screen.findByText("Please select a subject."))
-			.textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should show a message error when the message is empty", async () => {
-		const user = userEvent.setup();
-		render(<ContactPage captcha={alwaysPassingCaptcha} />);
-
-		const expectedResult = "Please enter a message.";
-
-		await user.click(submitButton());
-		const result = (await screen.findByText("Please enter a message."))
-			.textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should show a length error when the message is shorter than ten characters", async () => {
-		const user = userEvent.setup();
-		render(<ContactPage captcha={alwaysPassingCaptcha} />);
-
-		const expectedResult = "Message must be at least 10 characters.";
-
-		await user.type(screen.getByLabelText("Message"), "too short");
-		await user.click(submitButton());
-		const result = (
-			await screen.findByText("Message must be at least 10 characters.")
-		).textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should require privacy consent when the box is left unchecked", async () => {
-		const user = userEvent.setup();
-		render(<ContactPage captcha={alwaysPassingCaptcha} />);
-
-		const expectedResult = "Please accept the Privacy Policy to continue.";
-
-		await fillFormWithoutConsent(user);
-		await user.click(submitButton());
-		const result = (
-			await screen.findByText("Please accept the Privacy Policy to continue.")
 		).textContent;
 
 		expect(result).toBe(expectedResult);

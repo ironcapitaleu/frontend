@@ -11,6 +11,7 @@ import { Text, TextLink } from "@/components/ui/text";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { useAuthAction } from "../../hooks/useAuthAction";
 import type { OAuthProvider } from "../../lib/auth/gateway";
+import { parseSignInCode } from "../../lib/auth/signInCode";
 import { Email } from "../../lib/domain/email";
 
 const PROVIDERS: { id: OAuthProvider; label: string }[] = [
@@ -51,11 +52,11 @@ function EmailStep({ onSent }: { onSent: (email: Email) => void }) {
 
 	const submit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		if (!Email.isValid(input)) {
+		const email = Email.tryParse(input);
+		if (email === null) {
 			showError("Enter a valid email address.");
 			return;
 		}
-		const email = Email.parse(input);
 		if (await run(() => sendSignInCode(email))) {
 			onSent(email);
 		}
@@ -120,8 +121,8 @@ function CodeStep({ email, onExit }: { email: Email; onExit: () => void }) {
 
 	const submit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		const digits = code.replace(/\s/g, "");
-		if (!/^\d{6}$/.test(digits)) {
+		const digits = parseSignInCode(code);
+		if (digits === null) {
 			showError("Enter the 6-digit code from the mail.");
 			return;
 		}
