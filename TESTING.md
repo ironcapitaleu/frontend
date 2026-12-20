@@ -236,6 +236,9 @@ To make a slow unit test fast:
 
 - **Render a few rows.** Give the component a small page or a small fixture,
   such as the `pageSize` prop of `StockScreener`.
+- **Render the part under test.** A test about one region renders that
+  region's component, not the whole page, such as `ShareholderReturns` of
+  `PrintSummary`.
 - **Paste long text.** `user.type` fires every keystroke and renders after
   each one. Use `user.click` on the field, then `user.paste`, unless the test
   is about the keystrokes.

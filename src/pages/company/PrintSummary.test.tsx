@@ -63,7 +63,7 @@ describe("PrintSummary", () => {
 	});
 });
 
-describe("PrintSummary regions 4 to 6", () => {
+describe("print regions 4 to 6", () => {
 	it("should show a dimmed dash for each shareholder return when shareholder returns have not loaded", () => {
 		const { container } = render(
 			<ShareholderReturns
