@@ -127,7 +127,10 @@ describe("Email rejection reasons", () => {
 		{ input: "investor.arkadic.test", reason: "missing-at" },
 		{ input: "investor@corp@arkadic.test", reason: "multiple-at" },
 		{ input: "@arkadic.test", reason: "empty-local-part" },
+		{ input: ".investor@arkadic.test", reason: "invalid-local-part" },
+		{ input: "investor.@arkadic.test", reason: "invalid-local-part" },
 		{ input: "investor@arkadic", reason: "invalid-domain" },
+		{ input: "investor@arkadic.t", reason: "invalid-domain" },
 	];
 
 	it.each(cases)(

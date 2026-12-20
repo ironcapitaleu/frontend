@@ -56,6 +56,17 @@ describe("contactFieldError", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should return null when the email has spaces at its ends", () => {
+		const expectedResult = null;
+
+		const result = contactFieldError("email", {
+			...VALID,
+			email: " ada@example.com ",
+		});
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should return the length error when the message is one character short", () => {
 		const expectedResult = `Message must be at least ${MIN_MESSAGE_LENGTH} characters.`;
 

@@ -1,3 +1,5 @@
+import { Email } from "../domain/email";
+
 /** What the visitor has typed into the contact form. */
 export interface ContactFormValues {
 	readonly fullName: string;
@@ -42,15 +44,8 @@ const EMPTY_MESSAGES: Record<ContactField, string> = {
 };
 
 /**
- * The address shape the contact form accepts: no spaces, one `@`, a local
- * part that neither starts nor ends with a dot, and a top-level domain of two
- * or more letters.
- */
-const EMAIL_PATTERN = /^[^\s@.]([^\s@]*[^\s@.])?@[^\s@]+\.[a-zA-Z]{2,}$/;
-
-/**
  * The error of one field, or `null` when the field passes. A blank field gets
- * its empty message. A filled email needs the address shape, and a filled
+ * its empty message. A filled email needs to parse as an {@link Email}, and a filled
  * message needs {@link MIN_MESSAGE_LENGTH} characters.
  */
 export function contactFieldError(
@@ -64,7 +59,7 @@ export function contactFieldError(
 	if (value === "") {
 		return EMPTY_MESSAGES[field];
 	}
-	if (field === "email" && !EMAIL_PATTERN.test(values.email)) {
+	if (field === "email" && Email.tryParse(value) === null) {
 		return "Please enter a valid email address.";
 	}
 	if (field === "message" && value.length < MIN_MESSAGE_LENGTH) {

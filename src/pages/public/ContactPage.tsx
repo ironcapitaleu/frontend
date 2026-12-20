@@ -168,7 +168,7 @@ function ContactForm({
 			//   secret key — client-side token presence alone is NOT sufficient.
 			await sendMessage({
 				fullName: form.fullName,
-				email: form.email,
+				email: form.email.trim(),
 				subject: form.subject,
 				message: form.message,
 				captchaToken,

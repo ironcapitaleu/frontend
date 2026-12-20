@@ -18,6 +18,7 @@ export type InvalidEmailReason =
 	| "missing-at"
 	| "multiple-at"
 	| "empty-local-part"
+	| "invalid-local-part"
 	| "invalid-domain";
 
 /**
@@ -58,7 +59,8 @@ export class Email {
 	 * The only way to construct one.
 	 *
 	 * @throws InvalidEmail when the input is empty, contains whitespace, lacks a
-	 * single `@`, or has an empty local part or an implausible domain.
+	 * single `@`, has an empty local part or one that starts or ends with a dot,
+	 * or has a domain without a top-level domain of two or more letters.
 	 */
 	static parse(raw: string): Email {
 		const value = raw.trim().toLowerCase();
@@ -82,11 +84,10 @@ export class Email {
 		if (localPart.length === 0) {
 			throw new InvalidEmail("empty-local-part", raw);
 		}
-		if (
-			!domain.includes(".") ||
-			domain.startsWith(".") ||
-			domain.endsWith(".")
-		) {
+		if (localPart.startsWith(".") || localPart.endsWith(".")) {
+			throw new InvalidEmail("invalid-local-part", raw);
+		}
+		if (domain.startsWith(".") || !/\.[a-z]{2,}$/.test(domain)) {
 			throw new InvalidEmail("invalid-domain", raw);
 		}
 
