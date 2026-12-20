@@ -18,7 +18,7 @@ export function findSlowTests(report, root) {
 			? fileResult.name.slice(root.length + 1)
 			: fileResult.name;
 		for (const test of fileResult.assertionResults) {
-			const ms = Math.round(test.duration ?? 0);
+			const ms = Math.round(test.duration);
 			if (ms >= LIST_MS) {
 				slow.push({ file, name: test.fullName, ms });
 			}
@@ -30,4 +30,13 @@ export function findSlowTests(report, root) {
 /** Returns the tests of `slow` that fail the gate. */
 export function failingTests(slow) {
 	return slow.filter((test) => test.ms >= FAIL_MS);
+}
+
+/**
+ * Returns the GitHub Actions annotation for a slow test: an error when it
+ * fails the gate, a warning when it is only listed.
+ */
+export function formatAnnotation(test) {
+	const level = test.ms >= FAIL_MS ? "error" : "warning";
+	return `::${level} file=${test.file},title=Slow unit test (${test.ms} ms)::${test.name}`;
 }

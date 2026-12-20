@@ -16,7 +16,7 @@ async function selectSubject(
 }
 
 /** Puts `text` into the field labelled `label`, the way a paste does. */
-async function enter(
+async function pasteInto(
 	user: ReturnType<typeof userEvent.setup>,
 	label: string,
 	text: string,
@@ -29,9 +29,13 @@ async function enter(
 async function fillFormWithoutConsent(
 	user: ReturnType<typeof userEvent.setup>,
 ) {
-	await enter(user, "Full Name", "Ada Lovelace");
-	await enter(user, "Email", "ada@example.com");
-	await enter(user, "Message", "I would like to learn more about your tools.");
+	await pasteInto(user, "Full Name", "Ada Lovelace");
+	await pasteInto(user, "Email", "ada@example.com");
+	await pasteInto(
+		user,
+		"Message",
+		"I would like to learn more about your tools.",
+	);
 	await selectSubject(user);
 }
 

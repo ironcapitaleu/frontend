@@ -40,11 +40,7 @@ const NO_ROWS: readonly ScreenerRow[] = [];
 const PAGE_SIZE = 100;
 
 export interface StockScreenerProps {
-	/**
-	 * How many results the page shows at first, and adds per "Show more".
-	 * Defaults to 100. Unit tests pass a small page, so they render a few rows
-	 * and stay fast.
-	 */
+	/** How many results the page shows at first, and adds per "Show more". */
 	pageSize?: number;
 }
 

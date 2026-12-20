@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { formatInput } from "../../components/company/format";
 import { MISSING, MISSING_INK } from "../../components/screener/format";
 import { completeSections } from "../../lib/company/metrics";
-import type { CompletedSections } from "../../lib/company/types";
 import { Ticker } from "../../lib/domain/ticker";
 import { alwaysFailingCompanyGateway } from "../../test/fixtures/companies/always-failing";
 import {
@@ -12,8 +11,10 @@ import {
 } from "../../test/fixtures/companies/fake-company-report";
 import { render, screen } from "../../test/render";
 import {
-	type PrintSections,
 	PrintSummary,
+	Results,
+	ShareholderReturns,
+	SourcesFooter,
 	usePrintSections,
 } from "./PrintSummary";
 
@@ -63,18 +64,13 @@ describe("PrintSummary", () => {
 });
 
 describe("PrintSummary regions 4 to 6", () => {
-	const loaded = (sections: CompletedSections): PrintSections => ({
-		status: "loaded",
-		sections,
-	});
-
 	it("should show a dimmed dash for each shareholder return when shareholder returns have not loaded", () => {
-		render(
-			<PrintSummary
-				masthead={masthead}
-				summary={loaded(
-					completeSections({ ...fakeCompanyReport, shareholderReturns: null }),
-				)}
+		const { container } = render(
+			<ShareholderReturns
+				sections={completeSections({
+					...fakeCompanyReport,
+					shareholderReturns: null,
+				})}
 			/>,
 		);
 
@@ -83,11 +79,7 @@ describe("PrintSummary regions 4 to 6", () => {
 			{ text: MISSING, dimmed: true },
 		];
 
-		// The block of region 5 follows the area of the same name in "Checks by area".
-		const block = screen
-			.getAllByRole("region", { name: "Shareholder returns", hidden: true })
-			.at(-1);
-		const result = [...(block?.querySelectorAll("dd") ?? [])].map((value) => ({
+		const result = [...container.querySelectorAll("dd")].map((value) => ({
 			text: value.textContent,
 			dimmed: value.querySelector(`span.${CSS.escape(MISSING_INK)}`) !== null,
 		}));
@@ -106,24 +98,18 @@ describe("PrintSummary regions 4 to 6", () => {
 				lines: annual.lines.map((line) => ({ ...line, points: [] })),
 			},
 		};
-		render(
-			<PrintSummary
-				masthead={masthead}
-				summary={loaded(
-					completeSections({
-						...fakeCompanyReport,
-						financials: { ...financials, income },
-					}),
-				)}
+		const { container } = render(
+			<Results
+				sections={completeSections({
+					...fakeCompanyReport,
+					financials: { ...financials, income },
+				})}
 			/>,
 		);
 
 		const expectedResult = MISSING;
 
-		const result = screen.getByRole("region", {
-			name: "Ten years of results",
-			hidden: true,
-		}).textContent;
+		const result = container.textContent;
 
 		expect(result).toContain(expectedResult);
 	});
@@ -136,33 +122,27 @@ describe("PrintSummary regions 4 to 6", () => {
 			unit: "usd" as const,
 			value: 2.5e9,
 		};
-		render(
-			<PrintSummary
-				masthead={masthead}
-				summary={loaded(
-					completeSections({
-						...fakeCompanyReport,
-						shareholderReturns: { ...returns, latestDividendDeclared: total },
-					}),
-				)}
+		const { container } = render(
+			<ShareholderReturns
+				sections={completeSections({
+					...fakeCompanyReport,
+					shareholderReturns: { ...returns, latestDividendDeclared: total },
+				})}
 			/>,
 		);
-		const block = screen
-			.getAllByRole("region", { name: "Shareholder returns", hidden: true })
-			.at(-1);
 
 		const expectedResult = formatInput({ value: 2.5e9, unit: "usd" });
 
-		const result = block?.querySelectorAll("dd")[1]?.textContent;
+		const result = container.querySelectorAll("dd")[1]?.textContent;
 
 		expect(result).toBe(expectedResult);
 	});
 
 	it("should name the filings by form in the sources footer when the summary is loaded", () => {
 		render(
-			<PrintSummary
-				masthead={masthead}
-				summary={loaded(completeSections(fakeCompanyReport))}
+			<SourcesFooter
+				sections={completeSections(fakeCompanyReport)}
+				generatedOn={new Date(2026, 2, 12, 12, 0)}
 			/>,
 		);
 
@@ -176,9 +156,8 @@ describe("PrintSummary regions 4 to 6", () => {
 
 	it("should give the sample-data notice and the date generated in the sources footer when the summary is loaded", () => {
 		render(
-			<PrintSummary
-				masthead={masthead}
-				summary={loaded(completeSections(fakeCompanyReport))}
+			<SourcesFooter
+				sections={completeSections(fakeCompanyReport)}
 				generatedOn={new Date(2026, 2, 12, 12, 0)}
 			/>,
 		);

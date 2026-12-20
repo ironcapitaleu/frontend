@@ -6,7 +6,13 @@
 
 import { readFileSync } from "node:fs";
 
-import { FAIL_MS, LIST_MS, failingTests, findSlowTests } from "./slowTests.mjs";
+import {
+	FAIL_MS,
+	LIST_MS,
+	failingTests,
+	findSlowTests,
+	formatAnnotation,
+} from "./slowTests.mjs";
 
 const reportPath = process.argv[2];
 let report;
@@ -23,10 +29,7 @@ const slow = findSlowTests(report, process.cwd());
 const failing = failingTests(slow);
 
 for (const test of slow) {
-	const level = test.ms >= FAIL_MS ? "error" : "warning";
-	console.log(
-		`::${level} file=${test.file},title=Slow unit test (${test.ms} ms)::${test.name}`,
-	);
+	console.log(formatAnnotation(test));
 }
 
 if (failing.length > 0) {

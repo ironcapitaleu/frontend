@@ -220,7 +220,7 @@ stop running. Each test sits in one of three tiers:
 | --- | --- | --- |
 | **Unit** (the `unit` project, jsdom) | Tests logic, or renders UI with fakes, in memory. It touches no network, service or other process. It reads at most a small file checked into the repo. | PR lane, under the time limit below |
 | **Component** (the `storybook` project) | Renders a story in a real browser, with fakes injected through ports (§5). | PR lane |
-| **End-to-end** | Reads a fixture set, decompresses files, or calls a real service. | On a schedule, never on the PR lane |
+| **End-to-end** | Reads a large data set from disk, decompresses files, or calls a real service. | On a schedule, never on the PR lane |
 
 A critical rule has unit tests on the PR lane. An end-to-end test can add
 coverage, but it never guards a rule alone. The repo holds no end-to-end test

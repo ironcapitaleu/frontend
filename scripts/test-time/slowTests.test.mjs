@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { failingTests, findSlowTests } from "./slowTests.mjs";
+import { failingTests, findSlowTests, formatAnnotation } from "./slowTests.mjs";
 
 /** A Vitest JSON report with one file and the given test durations. */
 function reportOf(...durations) {
@@ -38,7 +38,7 @@ describe("findSlowTests", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should count a test as 0 ms when the report gives no duration", () => {
+	it("should leave a test off the list when the report gives no duration", () => {
 		const report = reportOf(undefined);
 
 		const expectedResult = [];
@@ -62,5 +62,29 @@ describe("failingTests", () => {
 		const result = failingTests(slow).map((test) => test.name);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("formatAnnotation", () => {
+	it("should give an error annotation when the test takes 500 ms or longer", () => {
+		const test = { file: "src/a.test.ts", name: "slow test", ms: 500 };
+
+		const expectedResult =
+			"::error file=src/a.test.ts,title=Slow unit test (500 ms)::slow test";
+
+		const result = formatAnnotation(test);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give a warning annotation when the test takes less than 500 ms", () => {
+		const test = { file: "src/a.test.ts", name: "listed test", ms: 499 };
+
+		const expectedResult =
+			"::warning file=src/a.test.ts,title=Slow unit test (499 ms)::listed test";
+
+		const result = formatAnnotation(test);
+
+		expect(result).toBe(expectedResult);
 	});
 });
