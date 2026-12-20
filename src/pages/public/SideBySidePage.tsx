@@ -29,6 +29,12 @@ import {
 	useComparisonSeries,
 } from "@/hooks/useComparisonSeries";
 import type { CompanyListing } from "@/lib/company/source";
+import {
+	addCompany,
+	lowestFreeSlot,
+	nextFocus,
+	removeCompany,
+} from "@/lib/sideBySide/edits";
 import { smallChartMetrics } from "@/lib/sideBySide/smallCharts";
 import {
 	cleanFocus,
@@ -123,26 +129,13 @@ function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
 	const series = useComparisonSeries(
 		view.companies.map((entry) => (entry?.known ? entry.ticker : null)),
 	);
-	// The companies that draw a line take the focus. While a company that draws
-	// stays in the focus, a toggle keeps the ticker of a failed file or another
-	// currency, so the focus returns when it draws. A toggle that leaves no
-	// company that draws in the focus, or names every one, clears it, as
-	// "Show all" and `Escape` do.
+	// The companies that draw a line take the focus.
 	const drawing = drawnSlots(series).flatMap(({ index }) => {
 		const entry = view.companies[index];
 		return entry ? [entry.ticker] : [];
 	});
 	const changeFocus = (next: string[]) =>
-		show({
-			...view,
-			focus:
-				next.length === 0
-					? []
-					: [
-							...next,
-							...view.focus.filter((ticker) => !drawing.includes(ticker)),
-						],
-		});
+		show({ ...view, focus: nextFocus(view.focus, next, drawing) });
 
 	return (
 		<SeriesFocusProvider
@@ -189,9 +182,7 @@ function ComparisonRegions({
 	const chosen = held.map(({ entry }) => entry.ticker);
 	const freeSlot = lowestFreeSlot(view.companies);
 	const add = (ticker: string) => {
-		const companies = [...view.companies];
-		companies[freeSlot] = { ticker, known: true };
-		show({ ...view, companies });
+		show(addCompany(view, ticker));
 		setAdding(false);
 		setAdded(ticker);
 	};
@@ -276,13 +267,7 @@ function ComparisonRegions({
 					);
 		target?.focus();
 	}, [added, addedHeld]);
-	const remove = (index: number) =>
-		show({
-			...view,
-			companies: view.companies.map((entry, slot) =>
-				slot === index ? null : entry,
-			),
-		});
+	const remove = (index: number) => show(removeCompany(view, index));
 
 	const chips = (withAdd: boolean) => (
 		<ul
@@ -440,20 +425,10 @@ function ComparisonRegions({
 }
 
 /**
- * The index of the lowest free slot of `companies` (ADR 0007), or `-1` when
- * every slot is held.
- */
-function lowestFreeSlot(companies: SideBySideView["companies"]): number {
-	const free = companies.indexOf(null);
-	if (free !== -1) return free;
-	return companies.length < SIDE_BY_SIDE_SLOT_COUNT ? companies.length : -1;
-}
-
-/**
  * Reads the view from the URL, and replaces a URL that is not clean with the
  * clean one. Returns the view and a function that writes a new view with
- * `replace`. The function cleans the focus of the new view, so removing a
- * focused company takes it out of the focus.
+ * `replace`. The function cleans the focus of the new view, so the URL holds
+ * it in slot order and without a company that left the view.
  */
 function useSideBySideView(
 	listings: readonly CompanyListing[],

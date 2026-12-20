@@ -38,5 +38,20 @@ export function failingTests(slow) {
  */
 export function formatAnnotation(test) {
 	const level = test.ms >= FAIL_MS ? "error" : "warning";
-	return `::${level} file=${test.file},title=Slow unit test (${test.ms} ms)::${test.name} (${test.ms} ms)`;
+	const file = escapeProperty(test.file);
+	const message = escapeMessage(`${test.name} (${test.ms} ms)`);
+	return `::${level} file=${file},title=Slow unit test (${test.ms} ms)::${message}`;
+}
+
+/** Escapes the characters a workflow command reads in its message. */
+function escapeMessage(text) {
+	return text
+		.replaceAll("%", "%25")
+		.replaceAll("\r", "%0D")
+		.replaceAll("\n", "%0A");
+}
+
+/** Escapes the characters a workflow command reads in a property value. */
+function escapeProperty(text) {
+	return escapeMessage(text).replaceAll(":", "%3A").replaceAll(",", "%2C");
 }

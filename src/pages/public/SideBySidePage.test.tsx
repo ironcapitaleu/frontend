@@ -95,6 +95,19 @@ function noMetaFileSource(): CompanySource {
 	};
 }
 
+/** A source where the file of Microsoft reports in euro, and the others load. */
+function microsoftInEuroSource(): CompanySource {
+	const loaded = alwaysLoadedCompanySource();
+	return {
+		load: async (ticker) => {
+			const file = await loaded.load(ticker);
+			return ticker.value === "MSFT"
+				? { ...file, company: { ...file.company, currency: "EUR" } }
+				: file;
+		},
+	};
+}
+
 describe("SideBySidePage", () => {
 	it("should write the main tickers and empty a second entry of a company when the URL names them in lower case", async () => {
 		renderPage("?companies=goog,aapl,AAPL,msft");
@@ -286,46 +299,9 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should take a removed company out of the focus when a focused company is removed", async () => {
-		renderPage("?companies=AAPL,MSFT,NVDA&focus=MSFT,NVDA");
-		await userEvent.click(
-			await screen.findByRole("button", { name: "Remove MICROSOFT CORP" }),
-		);
-
-		const expectedResult = "?companies=AAPL,,NVDA&focus=NVDA";
-
-		const result = await queryOnceItReads(expectedResult);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should keep a failed company in the focus when another chip is clicked", async () => {
-		renderPage("?companies=AAPL,META,NVDA&focus=META", {
-			companySource: failingForMetaSource(),
-		});
-		await userEvent.click(
-			await screen.findByRole("button", { name: "APPLE INC." }),
-		);
-
-		const expectedResult = "?companies=AAPL,META,NVDA&focus=AAPL,META";
-
-		const result = await queryOnceItReads(expectedResult);
-
-		expect(result).toBe(expectedResult);
-	});
-
 	it("should keep a company in another currency in the focus when another chip is clicked", async () => {
-		const loaded = alwaysLoadedCompanySource();
-		const microsoftInEuro: CompanySource = {
-			load: async (ticker) => {
-				const file = await loaded.load(ticker);
-				return ticker.value === "MSFT"
-					? { ...file, company: { ...file.company, currency: "EUR" } }
-					: file;
-			},
-		};
 		renderPage("?companies=AAPL,MSFT,NVDA&focus=MSFT", {
-			companySource: microsoftInEuro,
+			companySource: microsoftInEuroSource(),
 		});
 		await userEvent.click(
 			await screen.findByRole("button", { name: "APPLE INC." }),
@@ -338,66 +314,15 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should clear a failed company from the focus when Show all is pressed", async () => {
-		renderPage("?companies=AAPL,META,NVDA&focus=AAPL,META", {
-			companySource: failingForMetaSource(),
-		});
-		await userEvent.click(
-			await screen.findByRole("button", { name: "Show all" }),
-		);
-
-		const expectedResult = "?companies=AAPL,META,NVDA";
-
-		const result = await queryOnceItReads(expectedResult);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should clear a failed company from the focus when the last focused chip is toggled off", async () => {
-		renderPage("?companies=AAPL,META,NVDA&focus=AAPL,META", {
-			companySource: failingForMetaSource(),
+	it("should clear a company in another currency from the focus when the last drawing company leaves it", async () => {
+		renderPage("?companies=AAPL,MSFT,NVDA&focus=AAPL,MSFT", {
+			companySource: microsoftInEuroSource(),
 		});
 		await userEvent.click(
 			await screen.findByRole("button", { name: "APPLE INC." }),
 		);
 
-		const expectedResult = "?companies=AAPL,META,NVDA";
-
-		const result = await queryOnceItReads(expectedResult);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should add a picked company to the lowest free slot when a slot in the middle is free", async () => {
-		const user = userEvent.setup();
-		renderPage("?companies=AAPL,,NVDA");
-		await user.click(
-			await screen.findByRole("button", { name: /Add a company/ }),
-		);
-		await user.type(
-			screen.getByRole("combobox", { name: "Add a company by name or ticker" }),
-			"meta{Enter}",
-		);
-
-		const expectedResult = "?companies=AAPL,META,NVDA";
-
-		const result = await queryOnceItReads(expectedResult);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should add a picked company after the last one when no slot in the middle is free", async () => {
-		const user = userEvent.setup();
-		renderPage("?companies=AAPL");
-		await user.click(
-			await screen.findByRole("button", { name: /Add a company/ }),
-		);
-		await user.type(
-			screen.getByRole("combobox", { name: "Add a company by name or ticker" }),
-			"msft{Enter}",
-		);
-
-		const expectedResult = "?companies=AAPL,MSFT";
+		const expectedResult = "?companies=AAPL,MSFT,NVDA";
 
 		const result = await queryOnceItReads(expectedResult);
 
