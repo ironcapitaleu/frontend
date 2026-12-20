@@ -97,6 +97,10 @@ describe("Email validity", () => {
 		// Subdomains (and both together)
 		{ input: "analyst@research.arkadic.test", valid: true },
 		{ input: "first.last+tag@sub.domain.co.uk", valid: true },
+		// Top-level domains in another script, and their ASCII form
+		{ input: "ivan@пример.рф", valid: true },
+		{ input: "ivan@example.xn--p1ai", valid: true },
+		{ input: "ravi@example.भारत", valid: true },
 		// Rejected
 		{ input: "   ", valid: false },
 		{ input: "investor.arkadic.test", valid: false },
@@ -108,7 +112,7 @@ describe("Email validity", () => {
 	];
 
 	it.each(cases)(
-		"should return an Email=$valid when the input is '$input'",
+		"should report valid=$valid when the input is '$input'",
 		({ input, valid }) => {
 			const expectedResult = valid;
 
@@ -127,7 +131,10 @@ describe("Email rejection reasons", () => {
 		{ input: "investor.arkadic.test", reason: "missing-at" },
 		{ input: "investor@corp@arkadic.test", reason: "multiple-at" },
 		{ input: "@arkadic.test", reason: "empty-local-part" },
+		{ input: ".investor@arkadic.test", reason: "invalid-local-part" },
+		{ input: "investor.@arkadic.test", reason: "invalid-local-part" },
 		{ input: "investor@arkadic", reason: "invalid-domain" },
+		{ input: "investor@arkadic.t", reason: "invalid-domain" },
 	];
 
 	it.each(cases)(
