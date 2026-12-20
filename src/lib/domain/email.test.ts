@@ -108,11 +108,11 @@ describe("Email validity", () => {
 	];
 
 	it.each(cases)(
-		"should report isValid=$valid when the input is '$input'",
+		"should return an Email=$valid when the input is '$input'",
 		({ input, valid }) => {
 			const expectedResult = valid;
 
-			const result = Email.isValid(input);
+			const result = Email.tryParse(input) !== null;
 
 			expect(result).toBe(expectedResult);
 		},
@@ -140,4 +140,22 @@ describe("Email rejection reasons", () => {
 			expect(result).toBe(expectedResult);
 		},
 	);
+});
+
+describe("Email.tryParse", () => {
+	it("should return the normalised email when the input is valid", () => {
+		const expectedResult = "ada@example.com";
+
+		const result = Email.tryParse(" Ada@Example.com ")?.value;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the input is not a valid email", () => {
+		const expectedResult = null;
+
+		const result = Email.tryParse("not-an-email");
+
+		expect(result).toBe(expectedResult);
+	});
 });

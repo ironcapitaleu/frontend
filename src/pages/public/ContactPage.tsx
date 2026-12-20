@@ -29,6 +29,14 @@ import { Text, TextLink } from "@/components/ui/text";
 import { Textarea } from "@/components/ui/textarea";
 import type { CaptchaHandle, CaptchaWidget } from "@/lib/captcha/captcha";
 import { turnstileCaptcha } from "@/lib/captcha/turnstileCaptcha";
+import {
+	type ContactField,
+	type ContactFormErrors,
+	type ContactFormValues,
+	contactFieldError,
+	contactFormErrors,
+	EMPTY_CONTACT_FORM,
+} from "@/lib/contact/contactForm";
 
 interface ContactInfoItemProps {
 	icon: React.ReactNode;
@@ -64,14 +72,6 @@ function ContactLinkItem({ icon, value, href }: ContactLinkItemProps) {
 			</Text>
 		</a>
 	);
-}
-
-interface ContactFormState {
-	fullName: string;
-	email: string;
-	subject: string;
-	message: string;
-	privacyConsent: boolean;
 }
 
 /** The validated message handed to {@link ContactFormProps.sendMessage}. */
@@ -112,24 +112,12 @@ function ContactForm({
 	sendMessage = stubSendMessage,
 	captcha: Captcha = turnstileCaptcha,
 }: ContactFormProps) {
-	const [form, setForm] = useState<ContactFormState>({
-		fullName: "",
-		email: "",
-		subject: "",
-		message: "",
-		privacyConsent: false,
-	});
+	const [form, setForm] = useState<ContactFormValues>(EMPTY_CONTACT_FORM);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [isSubmitted, setIsSubmitted] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
-	const [errors, setErrors] = useState<{
-		fullName?: string;
-		email?: string;
-		subject?: string;
-		message?: string;
-		privacyConsent?: string;
-	}>({});
+	const [errors, setErrors] = useState<ContactFormErrors>({});
 	const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 	const captchaRef = useRef<CaptchaHandle>(null);
 	const [isShaking, setIsShaking] = useState(false);
@@ -139,75 +127,29 @@ function ContactForm({
 		setTimeout(() => setIsShaking(false), 400); // 400ms matches the CSS animation duration
 	};
 
-	const isValidEmail = (value: string) =>
-		/^[^\s@.]([^\s@]*[^\s@.])?@[^\s@]+\.[a-zA-Z]{2,}$/.test(value);
-
 	const handleChange = (
 		e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
 	) => {
 		const { name, value } = e.target;
 		setForm((prev) => ({ ...prev, [name]: value }));
-		if (errors[name as keyof typeof errors]) {
+		if (errors[name as ContactField]) {
 			setErrors((prev) => ({ ...prev, [name]: undefined }));
 		}
 	};
 
-	const handleBlur = (
-		field: Exclude<keyof ContactFormState, "privacyConsent">,
-	) => {
+	const handleBlur = (field: Exclude<ContactField, "privacyConsent">) => {
 		if (!hasAttemptedSubmit) return;
-
-		if (!form[field]?.trim()) {
-			const emptyMessages: Record<
-				Exclude<keyof ContactFormState, "privacyConsent">,
-				string
-			> = {
-				fullName: "Please enter your full name.",
-				email: "Please enter your email.",
-				subject: "Please select a subject.",
-				message: "Please enter a message.",
-			};
-			setErrors((prev) => ({
-				...prev,
-				[field]: emptyMessages[field],
-			}));
-		} else if (field === "email" && !isValidEmail(form.email)) {
-			setErrors((prev) => ({
-				...prev,
-				email: "Please enter a valid email address.",
-			}));
-		} else if (field === "message" && form.message.trim().length < 10) {
-			setErrors((prev) => ({
-				...prev,
-				message: "Message must be at least 10 characters.",
-			}));
-		} else {
-			setErrors((prev) => ({ ...prev, [field]: undefined }));
-		}
+		setErrors((prev) => ({
+			...prev,
+			[field]: contactFieldError(field, form) ?? undefined,
+		}));
 	};
 
 	const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		setHasAttemptedSubmit(true);
 
-		const newErrors: typeof errors = {};
-
-		if (!form.fullName.trim())
-			newErrors.fullName = "Please enter your full name.";
-
-		if (!form.email.trim()) newErrors.email = "Please enter your email.";
-		else if (!isValidEmail(form.email))
-			newErrors.email = "Please enter a valid email address.";
-
-		if (!form.subject?.trim()) newErrors.subject = "Please select a subject.";
-
-		if (!form.message.trim()) newErrors.message = "Please enter a message.";
-		else if (form.message.trim().length < 10)
-			newErrors.message = "Message must be at least 10 characters.";
-
-		if (!form.privacyConsent)
-			newErrors.privacyConsent =
-				"Please accept the Privacy Policy to continue.";
+		const newErrors = contactFormErrors(form);
 
 		if (Object.keys(newErrors).length > 0) {
 			setErrors(newErrors);
@@ -241,13 +183,7 @@ function ContactForm({
 
 	const handleReset = () => {
 		setIsSubmitted(false);
-		setForm({
-			fullName: "",
-			email: "",
-			subject: "",
-			message: "",
-			privacyConsent: false,
-		});
+		setForm(EMPTY_CONTACT_FORM);
 		setErrors({});
 		setSubmitError(null);
 		setHasAttemptedSubmit(false);
