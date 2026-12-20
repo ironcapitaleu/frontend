@@ -87,4 +87,26 @@ describe("formatAnnotation", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should escape a colon and a comma when the file path holds them", () => {
+		const test = { file: "src/a:b,c.test.ts", name: "test", ms: 100 };
+
+		const expectedResult =
+			"::warning file=src/a%3Ab%2Cc.test.ts,title=Slow unit test (100 ms)::test (100 ms)";
+
+		const result = formatAnnotation(test);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should escape a percent sign and a line break when the test name holds them", () => {
+		const test = { file: "src/a.test.ts", name: "50%\nof rows", ms: 100 };
+
+		const expectedResult =
+			"::warning file=src/a.test.ts,title=Slow unit test (100 ms)::50%25%0Aof rows (100 ms)";
+
+		const result = formatAnnotation(test);
+
+		expect(result).toBe(expectedResult);
+	});
 });
