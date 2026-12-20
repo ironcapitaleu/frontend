@@ -5,6 +5,7 @@ import type { ScreenerRow } from "@/lib/screener/source";
 import {
 	type BoundField,
 	boundRowField,
+	clearFilter,
 	companiesShown,
 	describeActiveFilters,
 	EMPTY_FILTERS,
@@ -532,5 +533,31 @@ describe("boundRowField", () => {
 		const result = boundRowField(field);
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("clearFilter", () => {
+	it("should set the field back to its empty value when the filter is cleared", () => {
+		const filters: FilterState = { ...EMPTY_FILTERS, search: "msft" };
+
+		const expectedResult = EMPTY_FILTERS;
+
+		const result = clearFilter(filters, "search");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the other filters when one filter is cleared", () => {
+		const filters: FilterState = {
+			...EMPTY_FILTERS,
+			search: "msft",
+			netMarginMin: 0.2,
+		};
+
+		const expectedResult: FilterState = { ...EMPTY_FILTERS, search: "msft" };
+
+		const result = clearFilter(filters, "netMarginMin");
+
+		expect(result).toEqual(expectedResult);
 	});
 });

@@ -30,8 +30,8 @@ npm run check:full
 
 If it fails, fix the issue before pushing. This avoids the cycle of: push → CI fails → iterate → force-push → re-run CI.
 
-This is the local run. For a change that "When to run" below says needs the suite, run it once
-before you open the PR:
+This command is the local run. For a change that "When to run" below says needs the suite, run it
+once before you open the PR:
 
 1. If a test fails, run only that test on `dev`. If it fails there too, name it in the Test Plan,
    and fix it in its own PR. If it passes there, fix it here and run the command again.

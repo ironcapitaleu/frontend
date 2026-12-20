@@ -4,11 +4,11 @@ import { CompanyPreview } from "@/components/screener/CompanyPreview";
 import { ScreenerResultCard } from "@/components/screener/ScreenerResultCard";
 import { ScreenerSummary } from "@/components/screener/ScreenerSummary";
 import { NO_MATCHES, ScreenerTable } from "@/components/screener/ScreenerTable";
-import { NUMBER_COLUMNS } from "@/components/screener/ScreenerTable.logic";
 import {
 	EMPTY_FILTERS,
 	type FilterState,
 	type SortConfig,
+	clearFilter,
 	companiesShown,
 	hasStoppedFilers,
 	describeActiveFilters,
@@ -16,6 +16,12 @@ import {
 	nextSortConfig,
 	sortRows,
 } from "@/components/screener/screener.logic";
+import {
+	type PageStep,
+	pageStepFor,
+	sortId,
+	sortMenuOptions,
+} from "@/components/screener/screenerResults.logic";
 import SearchBar from "@/components/SearchBar";
 import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
@@ -43,31 +49,6 @@ export interface StockScreenerProps {
 	/** How many results the page shows at first, and adds per "Show more". */
 	pageSize?: number;
 }
-
-/** The sort choices on a phone, where the table headers are not visible. */
-const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
-	{ label: "Default order", sort: null },
-	{
-		label: "Revenue, highest first",
-		sort: { field: "revenueTtm", direction: "desc" },
-	},
-	{
-		label: "Revenue growth, highest first",
-		sort: { field: "revenueGrowthTtm", direction: "desc" },
-	},
-	{
-		label: "Operating margin, highest first",
-		sort: { field: "operatingMarginTtm", direction: "desc" },
-	},
-	{
-		label: "Free cash flow, highest first",
-		sort: { field: "freeCashFlowTtm", direction: "desc" },
-	},
-	{
-		label: "Net debt, lowest first",
-		sort: { field: "netDebt", direction: "asc" },
-	},
-];
 
 /**
  * The screener page. A serif masthead with the date of the data sits above
@@ -208,24 +189,23 @@ function ScreenerResults({
 	const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
 	const [selectedCik, setSelectedCik] = useState<string | null>(null);
 	const [previewOpen, setPreviewOpen] = useState(false);
-	// The step belongs to one set of rows, one search, and one sort. A change
-	// of any stores the first `pageSize` results again, so a sort that returns
-	// to an earlier value cannot bring an old step back, and a keystroke never
-	// redraws more.
-	const [step, setStep] = useState({
+	// A keystroke never redraws more than one page, because a new search
+	// starts a new step.
+	const [step, setStep] = useState<PageStep>({
 		count: pageSize,
 		rows,
 		filters,
 		sortConfig,
 	});
-	const stepMatches =
-		step.rows === rows &&
-		step.filters === filters &&
-		step.sortConfig === sortConfig;
-	if (!stepMatches) {
-		setStep({ count: pageSize, rows, filters, sortConfig });
+	const currentStep = pageStepFor(
+		step,
+		{ rows, filters, sortConfig },
+		pageSize,
+	);
+	if (currentStep !== step) {
+		setStep(currentStep);
 	}
-	const shownCount = stepMatches ? step.count : pageSize;
+	const shownCount = currentStep.count;
 	const lists = useRef<HTMLDivElement>(null);
 	const { scopeRef, removing } = useFocusAfterRemove<HTMLDivElement>();
 	// A new object per press, so each press focuses even at the same index.
@@ -305,10 +285,7 @@ function ScreenerResults({
 						value={chip.value}
 						onRemove={() => {
 							removing(index);
-							onFiltersChange((previous) => ({
-								...previous,
-								[chip.field]: EMPTY_FILTERS[chip.field],
-							}));
+							onFiltersChange((previous) => clearFilter(previous, chip.field));
 						}}
 					/>
 				))}
@@ -383,22 +360,8 @@ function ScreenerResults({
 	);
 }
 
-/** A stable id for a sort, used as the menu value. */
-function sortId(sort: SortConfig | null): string {
-	return sort ? `${sort.field}:${sort.direction}` : "default";
-}
-
-/** Names a sort that the menu does not list, such as one set from a header. */
-function describeSort({ field, direction }: SortConfig): string {
-	const column = NUMBER_COLUMNS.find((candidate) => candidate.field === field);
-	const name = column?.label ?? field;
-	return `${name}, ${direction === "asc" ? "lowest first" : "highest first"}`;
-}
-
 /**
  * The sort menu for the card list. The table headers sort on wider screens.
- * A sort set from a header that the menu does not list shows as its own
- * option, so the menu never claims the default order for a sorted list.
  */
 function MobileSortSelect({
 	sortConfig,
@@ -407,16 +370,7 @@ function MobileSortSelect({
 	sortConfig: SortConfig | null;
 	onSortChange: (sort: SortConfig | null) => void;
 }) {
-	const listed = MOBILE_SORTS.some(
-		(option) => sortId(option.sort) === sortId(sortConfig),
-	);
-	const options =
-		listed || !sortConfig
-			? MOBILE_SORTS
-			: [
-					...MOBILE_SORTS,
-					{ label: describeSort(sortConfig), sort: sortConfig },
-				];
+	const options = sortMenuOptions(sortConfig);
 
 	return (
 		<Select

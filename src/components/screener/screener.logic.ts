@@ -304,3 +304,11 @@ function formatBound(bound: number, unit: BoundFilter["unit"]): string {
 	const roundsToZero = size === "0" || size === "0%";
 	return bound < 0 && !roundsToZero ? `−${size}` : size;
 }
+
+/** The filters with the filter of `field` back at its empty value, as when the reader removes its chip. */
+export function clearFilter(
+	filters: FilterState,
+	field: keyof FilterState,
+): FilterState {
+	return { ...filters, [field]: EMPTY_FILTERS[field] };
+}
