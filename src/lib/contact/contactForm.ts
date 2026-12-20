@@ -44,8 +44,8 @@ const EMPTY_MESSAGES: Record<ContactField, string> = {
 };
 
 /**
- * The text fields the contact form sends, with the email trimmed so it
- * matches the address {@link Email} accepted.
+ * The text fields the contact form sends, with the spaces at the ends of the
+ * email removed.
  */
 export function contactMessageFields(
 	values: ContactFormValues,

@@ -13,9 +13,10 @@
 
 /**
  * The end of a domain: a dot and a top-level domain of two or more letters
- * in any script, or its ASCII form that starts with `xn--`.
+ * in any script, with the marks some scripts need, or its ASCII form that
+ * starts with `xn--`.
  */
-const TOP_LEVEL_DOMAIN = /\.(?:\p{L}{2,}|xn--[a-z0-9-]+)$/u;
+const TOP_LEVEL_DOMAIN = /\.(?:\p{L}[\p{L}\p{M}]+|xn--[a-z0-9-]+)$/u;
 
 /** Why an email string was rejected — one variant per invariant. */
 export type InvalidEmailReason =

@@ -100,6 +100,7 @@ describe("Email validity", () => {
 		// Top-level domains in another script, and their ASCII form
 		{ input: "ivan@пример.рф", valid: true },
 		{ input: "ivan@example.xn--p1ai", valid: true },
+		{ input: "ravi@example.भारत", valid: true },
 		// Rejected
 		{ input: "   ", valid: false },
 		{ input: "investor.arkadic.test", valid: false },
