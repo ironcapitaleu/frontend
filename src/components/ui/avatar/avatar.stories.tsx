@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 
+import { AVATAR_IMAGES } from "../../../test/fixtures/avatar/images";
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar";
 
 type AvatarSize = "sm" | "md" | "lg" | "xl";
@@ -54,7 +55,7 @@ const meta: Meta<AvatarStoryArgs> = {
 	tags: ["autodocs"],
 	args: {
 		size: "md",
-		src: "https://picsum.photos/seed/DDog97/128",
+		src: AVATAR_IMAGES.first,
 		alt: "DDog97 avatar",
 		fallback: "D",
 	},
@@ -91,25 +92,25 @@ export const Sizes: Story = {
 		<div className="flex items-center gap-6">
 			<AvatarStory
 				size="sm"
-				src="https://picsum.photos/seed/DDog97/128"
+				src={AVATAR_IMAGES.first}
 				alt="DDog97 avatar"
 				fallback="D"
 			/>
 			<AvatarStory
 				size="md"
-				src="https://picsum.photos/seed/Elecdashi/128"
+				src={AVATAR_IMAGES.second}
 				alt="Elecdashi avatar"
 				fallback="E"
 			/>
 			<AvatarStory
 				size="lg"
-				src="https://picsum.photos/seed/deca09/128"
+				src={AVATAR_IMAGES.third}
 				alt="deca09 avatar"
 				fallback="D"
 			/>
 			<AvatarStory
 				size="xl"
-				src="https://picsum.photos/seed/UserXL/128"
+				src={AVATAR_IMAGES.fourth}
 				alt="Extra Large avatar"
 				fallback="XL"
 			/>
@@ -184,19 +185,19 @@ export const Group: Story = {
 		<div className="flex items-center -space-x-2 *:ring-2 *:ring-background">
 			<AvatarStory
 				size="md"
-				src="https://picsum.photos/seed/DDog97/128"
+				src={AVATAR_IMAGES.first}
 				alt="DDog97"
 				fallback="D"
 			/>
 			<AvatarStory
 				size="md"
-				src="https://picsum.photos/seed/Elecdashi/128"
+				src={AVATAR_IMAGES.second}
 				alt="Elecdashi"
 				fallback="E"
 			/>
 			<AvatarStory
 				size="md"
-				src="https://picsum.photos/seed/deca09/128"
+				src={AVATAR_IMAGES.third}
 				alt="deca09"
 				fallback="D"
 			/>

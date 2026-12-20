@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: "0 6 * * 0"
 
+# A new push to a PR cancels the run of the push before it.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   id-token: write
@@ -17,14 +22,14 @@ env:
   # If it's main branch, use 'production', else 'development'
   DEPLOYMENT_ENVIRONMENT: ${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}
 
+# Three jobs run side by side: the static checks, the unit tests, and the story
+# tests in three shards. The `ci` job waits for all of them. Its check name,
+# `ci (ubuntu-22.04)`, is the one the branch rulesets require.
 jobs:
-  ci:
+  static:
+    name: Static checks
     environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-22.04]
-
+    runs-on: ubuntu-22.04
     steps:
     - uses: actions/checkout@v7
 
@@ -35,9 +40,7 @@ jobs:
         cache: 'npm'
 
     - name: Install Dependencies
-      run: |
-        npm ci
-        npm run install:playwright
+      run: npm ci
 
     - name: Display Execution Context
       run: |
@@ -54,7 +57,7 @@ jobs:
 
     - name: Code Formatting Check
       run: npm run format:check
-    
+
     - name: Security Check
       run: npm run security:check
 
@@ -63,7 +66,7 @@ jobs:
 
     - name: Type Checking
       run: npm run typing:check
-    
+
     - name: Build Check
       run: npm run build
 
@@ -73,8 +76,68 @@ jobs:
     - name: Coverage Doc Check
       run: npm run check:coverage-doc
 
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-22.04
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: '.nvmrc'
+        cache: 'npm'
+
+    - name: Install Dependencies
+      run: npm ci
+
     - name: Unit Tests
       run: npm run test:ci
 
-    - name: UI Component Testing
-      run: npm run test:storybook
+  stories:
+    name: Story tests (${{ matrix.shard }}/3)
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: '.nvmrc'
+        cache: 'npm'
+
+    - name: Install Dependencies
+      run: npm ci
+
+    - name: Read Playwright Version
+      id: playwright
+      run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Playwright Browser
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+    - name: Install Playwright Browser
+      run: npm run install:playwright
+
+    - name: Story Tests
+      run: npx vitest --run --project storybook --shard=${{ matrix.shard }}/3
+
+  ci:
+    name: ci (ubuntu-22.04)
+    needs: [static, unit, stories]
+    if: always()
+    runs-on: ubuntu-22.04
+    steps:
+    - name: Require every job to pass
+      run: |
+        echo "static=${{ needs.static.result }} unit=${{ needs.unit.result }} stories=${{ needs.stories.result }}"
+        test "${{ needs.static.result }}" = success
+        test "${{ needs.unit.result }}" = success
+        test "${{ needs.stories.result }}" = success

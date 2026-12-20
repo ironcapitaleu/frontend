@@ -1,8 +1,6 @@
 import type React from "react";
 import { useRef, useState } from "react";
 
-import { Turnstile } from "@marsidev/react-turnstile";
-import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { Mail, MapPin, Send } from "lucide-react";
 import { Link } from "react-router";
 
@@ -29,6 +27,8 @@ import {
 } from "@/components/ui/select";
 import { Text, TextLink } from "@/components/ui/text";
 import { Textarea } from "@/components/ui/textarea";
+import type { CaptchaHandle, CaptchaWidget } from "@/lib/captcha/captcha";
+import { turnstileCaptcha } from "@/lib/captcha/turnstileCaptcha";
 
 interface ContactInfoItemProps {
 	icon: React.ReactNode;
@@ -80,7 +80,7 @@ export interface ContactMessage {
 	email: string;
 	subject: string;
 	message: string;
-	turnstileToken: string | null;
+	captchaToken: string | null;
 }
 
 export interface ContactFormProps {
@@ -92,18 +92,13 @@ export interface ContactFormProps {
 	 */
 	sendMessage?: (message: ContactMessage) => Promise<void>;
 	/**
-	 * Seeds the Turnstile token so the submit button can be enabled without the
-	 * Cloudflare widget, whose `onSuccess` never fires in jsdom. Production
-	 * leaves this `null`; the real widget sets the token at runtime.
+	 * The captcha widget that gates the submit button. Defaults to Cloudflare
+	 * Turnstile. A test or a story injects a fake from
+	 * `src/test/fixtures/captcha/`, so it needs no network. The port arrives as
+	 * a prop, like `sendMessage`, because this form is its only consumer, so a
+	 * context provider adds nothing.
 	 */
-	initialTurnstileToken?: string | null;
-	/**
-	 * The Cloudflare Turnstile site key. Defaults to `VITE_TURNSTILE_SITE_KEY`,
-	 * or Cloudflare's always-pass test key when that is unset (the production
-	 * path). A story passes the always-block test key so the submit button holds
-	 * its disabled state in a real browser, where the widget resolves.
-	 */
-	turnstileSiteKey?: string;
+	captcha?: CaptchaWidget;
 }
 
 const SUBJECTS = ["General", "Technical"] as const;
@@ -115,9 +110,7 @@ const stubSendMessage = async (): Promise<void> => {
 
 function ContactForm({
 	sendMessage = stubSendMessage,
-	initialTurnstileToken = null,
-	turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY ??
-		"1x00000000000000000000AA",
+	captcha: Captcha = turnstileCaptcha,
 }: ContactFormProps) {
 	const [form, setForm] = useState<ContactFormState>({
 		fullName: "",
@@ -137,10 +130,8 @@ function ContactForm({
 		message?: string;
 		privacyConsent?: string;
 	}>({});
-	const [turnstileToken, setTurnstileToken] = useState<string | null>(
-		initialTurnstileToken,
-	);
-	const turnstileRef = useRef<TurnstileInstance>(null);
+	const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+	const captchaRef = useRef<CaptchaHandle>(null);
 	const [isShaking, setIsShaking] = useState(false);
 
 	const triggerShake = () => {
@@ -229,7 +220,7 @@ function ContactForm({
 
 		try {
 			// TODO: [SECURITY] The default `sendMessage` stub does nothing with the
-			//   token. A real gateway must send `turnstileToken` in the payload and
+			//   token. A real gateway must send `captchaToken` in the payload and
 			//   verify it server-side via POST
 			//   https://challenges.cloudflare.com/turnstile/v0/siteverify with the
 			//   secret key — client-side token presence alone is NOT sufficient.
@@ -238,7 +229,7 @@ function ContactForm({
 				email: form.email,
 				subject: form.subject,
 				message: form.message,
-				turnstileToken,
+				captchaToken,
 			});
 			setIsSubmitted(true);
 		} catch {
@@ -260,8 +251,8 @@ function ContactForm({
 		setErrors({});
 		setSubmitError(null);
 		setHasAttemptedSubmit(false);
-		setTurnstileToken(null);
-		turnstileRef.current?.reset();
+		setCaptchaToken(null);
+		captchaRef.current?.reset();
 	};
 
 	return (
@@ -363,12 +354,10 @@ function ContactForm({
 				</div>
 
 				<div className="hidden">
-					<Turnstile
-						ref={turnstileRef}
-						siteKey={turnstileSiteKey}
-						onSuccess={(token) => setTurnstileToken(token)}
-						onExpire={() => setTurnstileToken(null)}
-						onError={() => setTurnstileToken(null)}
+					<Captcha
+						ref={captchaRef}
+						onToken={setCaptchaToken}
+						onTokenLost={() => setCaptchaToken(null)}
 					/>
 				</div>
 
@@ -422,7 +411,7 @@ function ContactForm({
 				<div className="mt-2 w-full">
 					<Button
 						type="submit"
-						disabled={isSubmitting || turnstileToken === null}
+						disabled={isSubmitting || captchaToken === null}
 						className="w-full h-11 px-6 gap-2 text-base font-medium btn-tactile"
 					>
 						<Send size={18} />
@@ -460,11 +449,7 @@ function ContactForm({
 	);
 }
 
-function ContactPage({
-	sendMessage,
-	initialTurnstileToken,
-	turnstileSiteKey,
-}: ContactFormProps) {
+function ContactPage({ sendMessage, captcha }: ContactFormProps) {
 	return (
 		<Section className="flex-1 bg-background">
 			<Container
@@ -495,11 +480,7 @@ function ContactPage({
 					</div>
 				</div>
 
-				<ContactForm
-					sendMessage={sendMessage}
-					initialTurnstileToken={initialTurnstileToken}
-					turnstileSiteKey={turnstileSiteKey}
-				/>
+				<ContactForm sendMessage={sendMessage} captcha={captcha} />
 			</Container>
 		</Section>
 	);
