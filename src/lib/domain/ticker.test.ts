@@ -140,7 +140,7 @@ describe("Ticker validity", () => {
 	];
 
 	it.each(cases)(
-		"should return a Ticker=$valid when the input is '$input'",
+		"should report valid=$valid when the input is '$input'",
 		({ input, valid }) => {
 			const expectedResult = valid;
 

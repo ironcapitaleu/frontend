@@ -35,6 +35,7 @@ import {
 	type ContactFormValues,
 	contactFieldError,
 	contactFormErrors,
+	contactMessageFields,
 	EMPTY_CONTACT_FORM,
 } from "@/lib/contact/contactForm";
 
@@ -167,10 +168,7 @@ function ContactForm({
 			//   https://challenges.cloudflare.com/turnstile/v0/siteverify with the
 			//   secret key — client-side token presence alone is NOT sufficient.
 			await sendMessage({
-				fullName: form.fullName,
-				email: form.email.trim(),
-				subject: form.subject,
-				message: form.message,
+				...contactMessageFields(form),
 				captchaToken,
 			});
 			setIsSubmitted(true);

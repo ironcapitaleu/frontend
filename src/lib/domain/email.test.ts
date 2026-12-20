@@ -97,6 +97,9 @@ describe("Email validity", () => {
 		// Subdomains (and both together)
 		{ input: "analyst@research.arkadic.test", valid: true },
 		{ input: "first.last+tag@sub.domain.co.uk", valid: true },
+		// Top-level domains in another script, and their ASCII form
+		{ input: "ivan@пример.рф", valid: true },
+		{ input: "ivan@example.xn--p1ai", valid: true },
 		// Rejected
 		{ input: "   ", valid: false },
 		{ input: "investor.arkadic.test", valid: false },
@@ -108,7 +111,7 @@ describe("Email validity", () => {
 	];
 
 	it.each(cases)(
-		"should return an Email=$valid when the input is '$input'",
+		"should report valid=$valid when the input is '$input'",
 		({ input, valid }) => {
 			const expectedResult = valid;
 

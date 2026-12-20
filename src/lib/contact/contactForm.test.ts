@@ -4,6 +4,7 @@ import {
 	type ContactFormValues,
 	contactFieldError,
 	contactFormErrors,
+	contactMessageFields,
 	EMPTY_CONTACT_FORM,
 	MIN_MESSAGE_LENGTH,
 } from "./contactForm";
@@ -121,5 +122,18 @@ describe("contactFormErrors", () => {
 		const result = Object.keys(contactFormErrors(EMPTY_CONTACT_FORM));
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("contactMessageFields", () => {
+	it("should trim the email when the visitor typed spaces at its ends", () => {
+		const expectedResult = "ada@example.com";
+
+		const result = contactMessageFields({
+			...VALID,
+			email: " ada@example.com ",
+		}).email;
+
+		expect(result).toBe(expectedResult);
 	});
 });

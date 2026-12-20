@@ -44,6 +44,21 @@ const EMPTY_MESSAGES: Record<ContactField, string> = {
 };
 
 /**
+ * The text fields the contact form sends, with the email trimmed so it
+ * matches the address {@link Email} accepted.
+ */
+export function contactMessageFields(
+	values: ContactFormValues,
+): Omit<ContactFormValues, "privacyConsent"> {
+	return {
+		fullName: values.fullName,
+		email: values.email.trim(),
+		subject: values.subject,
+		message: values.message,
+	};
+}
+
+/**
  * The error of one field, or `null` when the field passes. A blank field gets
  * its empty message. A filled email needs to parse as an {@link Email}, and a filled
  * message needs {@link MIN_MESSAGE_LENGTH} characters.
