@@ -33,7 +33,7 @@ for (const test of slow) {
 }
 
 if (failing.length > 0) {
-	console.error(
+	console.log(
 		`Unit-test time gate failed: ${failing.length} test(s) took ${FAIL_MS} ms or longer. Make each one test logic in memory, or move it to a story play test.`,
 	);
 	process.exit(1);

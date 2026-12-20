@@ -70,7 +70,7 @@ describe("formatAnnotation", () => {
 		const test = { file: "src/a.test.ts", name: "slow test", ms: 1000 };
 
 		const expectedResult =
-			"::error file=src/a.test.ts,title=Slow unit test (1000 ms)::slow test";
+			"::error file=src/a.test.ts,title=Slow unit test (1000 ms)::slow test (1000 ms)";
 
 		const result = formatAnnotation(test);
 
@@ -81,7 +81,7 @@ describe("formatAnnotation", () => {
 		const test = { file: "src/a.test.ts", name: "listed test", ms: 999 };
 
 		const expectedResult =
-			"::warning file=src/a.test.ts,title=Slow unit test (999 ms)::listed test";
+			"::warning file=src/a.test.ts,title=Slow unit test (999 ms)::listed test (999 ms)";
 
 		const result = formatAnnotation(test);
 

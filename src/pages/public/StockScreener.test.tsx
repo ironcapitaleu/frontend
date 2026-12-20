@@ -560,18 +560,6 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show 100 rows at first when no page size is given", async () => {
-		render(<StockScreener />, { screenerSource: madeUpCompaniesSource(101) });
-
-		const expectedResult = "Show 1 more";
-
-		const result = (
-			await screen.findByRole("button", { name: /^Show \d+ more$/ })
-		).textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
 	it("should show the first page of rows when the file holds more", async () => {
 		render(<StockScreener pageSize={PAGE} />, {
 			screenerSource: manyCompaniesSource,

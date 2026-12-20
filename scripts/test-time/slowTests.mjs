@@ -38,5 +38,5 @@ export function failingTests(slow) {
  */
 export function formatAnnotation(test) {
 	const level = test.ms >= FAIL_MS ? "error" : "warning";
-	return `::${level} file=${test.file},title=Slow unit test (${test.ms} ms)::${test.name}`;
+	return `::${level} file=${test.file},title=Slow unit test (${test.ms} ms)::${test.name} (${test.ms} ms)`;
 }
