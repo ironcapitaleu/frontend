@@ -211,6 +211,22 @@ cover it.
 | **1. Unit / integration** | jsdom (`unit` Vitest project) | *Does the logic and DOM behaviour work?* | colocated `*.test.ts(x)` |
 | **2. Interaction & visual behaviour** | Real browser via Storybook + Playwright (`storybook` Vitest project) | *Does it actually work — and hold up — as rendered, interacted with, across themes and viewports?* | `play` functions in `*.stories.tsx` |
 
+### F.I.R.S.T.
+
+Every test follows the F.I.R.S.T. rules of *Clean Code*, chapter 9:
+
+- **Fast.** A unit test runs in milliseconds. "Speed tiers" below holds the
+  limits.
+- **Independent.** A test sets up its own state and leaves none behind. It
+  passes alone, in any order, and in parallel with the others.
+- **Repeatable.** A test gives the same result on every machine and every
+  run. It calls no network and reads no clock or random value that a fake
+  does not fix.
+- **Self-validating.** A test passes or fails on its own, through one
+  `expect` (§1.2). Nobody reads a log to tell.
+- **Timely.** A test lands in the PR of the code it tests. A bug fix lands
+  with the regression test that fails on the old code.
+
 ### Speed tiers
 
 Every test on the PR lane runs offline and fast. A slow test is a test people
@@ -689,3 +705,4 @@ not a bag of booleans that hides what actually failed.
 - [ ] The change reads correctly against [DESIGN.md](./DESIGN.md) — tokens, font roles, motion conventions.
 - [ ] An appearance change passed the visual gate (§3): the full matrix was read in both themes at a mobile and a desktop width, and the Cloudflare Pages preview is green.
 - [ ] `npm run test:ci` and `npm run test:storybook` pass; coverage stays at or above the floor.
+- [ ] If "When to run" (AGENTS.md) asks for it, the local run (`npm run check:full`) passed once, and the Test Plan names the command and the `Tests` summary line of `test:ci`. If not, the Test Plan says why.

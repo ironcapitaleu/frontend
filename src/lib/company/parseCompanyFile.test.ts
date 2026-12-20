@@ -5,6 +5,8 @@ import {
 	minimalCompanyFile,
 	minimalMetrics,
 } from "../../test/fixtures/company/minimal-company-file";
+import { shareClassesCompanyFile } from "../../test/fixtures/company/share-classes-company-file";
+import type { ShareClass } from "./companyFile";
 import {
 	InvalidCompanyFile,
 	UnequalColumnLengths,
@@ -177,6 +179,52 @@ describe("parseCompanyFile on a made-up file", () => {
 		];
 
 		const result = parseCompanyFile(minimalCompanyFile()).shares;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read each share class with a null where it has no count when the file holds shares.classes", () => {
+		const file = shareClassesCompanyFile();
+
+		const expectedResult = [
+			{
+				member: "CommonClassA",
+				name: "Class A",
+				sharesOutstanding: [null, 600, 605, 610, 615, 620],
+			},
+			{
+				member: "CommonClassB",
+				name: "Class B",
+				sharesOutstanding: [null, 300, 298, 296, null, 290],
+			},
+			{
+				member: "CommonClassC",
+				name: "Common Class C",
+				sharesOutstanding: [null, 100, 100, 101, 102, 103],
+			},
+		];
+
+		const result = parseCompanyFile(file).shareClasses;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return no share class when the file has no shares.classes", () => {
+		const file = minimalCompanyFile();
+
+		const expectedResult: ShareClass[] = [];
+
+		const result = parseCompanyFile(file).shareClasses;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return no share class when shares.classes is empty", () => {
+		const file = shareClassesCompanyFile([]);
+
+		const expectedResult: ShareClass[] = [];
+
+		const result = parseCompanyFile(file).shareClasses;
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -606,6 +654,30 @@ describe("parseCompanyFile errors", () => {
 		file.shares.split_factor = [1];
 
 		const expectedResult = UnequalColumnLengths;
+
+		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw UnequalColumnLengths when a share class has fewer counts than dates", () => {
+		const file = shareClassesCompanyFile([
+			{ member: "CommonClassA", name: "Class A", shares_outstanding: [1] },
+		]);
+
+		const expectedResult = UnequalColumnLengths;
+
+		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw InvalidCompanyFile when a share class has no name", () => {
+		const file = shareClassesCompanyFile();
+		const { name: _name, ...nameless } = file.shares.classes[0];
+		file.shares.classes[0] = nameless as (typeof file.shares.classes)[0];
+
+		const expectedResult = InvalidCompanyFile;
 
 		const result = () => parseCompanyFile(file);
 
