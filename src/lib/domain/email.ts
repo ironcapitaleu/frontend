@@ -102,11 +102,6 @@ export class Email {
 		}
 	}
 
-	/** Whether `raw` is a valid email, without throwing. */
-	static isValid(raw: string): boolean {
-		return Email.tryParse(raw) !== null;
-	}
-
 	/** The normalised email string. */
 	get value(): string {
 		return this._value;

@@ -5,6 +5,7 @@ import {
 	contactFieldError,
 	contactFormErrors,
 	EMPTY_CONTACT_FORM,
+	MIN_MESSAGE_LENGTH,
 } from "./contactForm";
 
 const VALID: ContactFormValues = {
@@ -41,34 +42,37 @@ describe("contactFieldError", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it.each(["not-an-email", "ada@example", ".ada@example.com", "ada@example.c"])(
-		"should return the format error when the email is '%s'",
-		(email) => {
-			const expectedResult = "Please enter a valid email address.";
+	it.each([
+		"not-an-email",
+		"ada@example",
+		".ada@example.com",
+		"ada.@example.com",
+		"ada@example.c",
+	])("should return the format error when the email is '%s'", (email) => {
+		const expectedResult = "Please enter a valid email address.";
 
-			const result = contactFieldError("email", { ...VALID, email });
+		const result = contactFieldError("email", { ...VALID, email });
 
-			expect(result).toBe(expectedResult);
-		},
-	);
+		expect(result).toBe(expectedResult);
+	});
 
-	it("should return the length error when the message is shorter than ten characters", () => {
-		const expectedResult = "Message must be at least 10 characters.";
+	it("should return the length error when the message is one character short", () => {
+		const expectedResult = `Message must be at least ${MIN_MESSAGE_LENGTH} characters.`;
 
 		const result = contactFieldError("message", {
 			...VALID,
-			message: " too short ",
+			message: ` ${"x".repeat(MIN_MESSAGE_LENGTH - 1)} `,
 		});
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should return null when the message holds exactly ten characters", () => {
+	it("should return null when the message holds exactly the fewest characters", () => {
 		const expectedResult = null;
 
 		const result = contactFieldError("message", {
 			...VALID,
-			message: "ten chars!",
+			message: "x".repeat(MIN_MESSAGE_LENGTH),
 		});
 
 		expect(result).toBe(expectedResult);

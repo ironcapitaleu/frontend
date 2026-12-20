@@ -85,19 +85,26 @@ describe("ContactPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show a format error when the email is not a valid address", async () => {
+	it("should show the error of every field when an empty form is submitted", async () => {
 		const user = userEvent.setup();
 		render(<ContactPage captcha={alwaysPassingCaptcha} />);
 
-		const expectedResult = "Please enter a valid email address.";
+		const expectedResult = [
+			"Please enter your full name.",
+			"Please enter your email.",
+			"Please select a subject.",
+			"Please enter a message.",
+			"Please accept the Privacy Policy to continue.",
+		];
 
-		await user.type(screen.getByLabelText("Email"), "not-an-email");
 		await user.click(submitButton());
-		const result = (
-			await screen.findByText("Please enter a valid email address.")
-		).textContent;
+		const result = await Promise.all(
+			expectedResult.map(
+				async (text) => (await screen.findByText(text)).textContent,
+			),
+		);
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should open the success dialog when a valid form is submitted", async () => {

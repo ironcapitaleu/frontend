@@ -108,11 +108,11 @@ describe("Email validity", () => {
 	];
 
 	it.each(cases)(
-		"should report isValid=$valid when the input is '$input'",
+		"should parse=$valid when the input is '$input'",
 		({ input, valid }) => {
 			const expectedResult = valid;
 
-			const result = Email.isValid(input);
+			const result = Email.tryParse(input) !== null;
 
 			expect(result).toBe(expectedResult);
 		},
