@@ -22,18 +22,14 @@
 
 Before pushing a completed section of work (and especially before creating a PR), **run the full CI check suite locally** to catch failures early. Do not push code and rely on CI to find issues — verify locally first.
 
-Run, at minimum:
+Run the full suite with one command:
 
 ```bash
-npm run format:check
-npm run security:check
-npm run lint:check
-npm run typing:check
-npm run build
-npm run check:stories
-npm run check:coverage-doc
-npm run test:ci
+npm run check:full
 ```
+
+It runs, in order: `format:check`, `security:check`, `lint:check`, `typing:check`, `build`,
+`check:stories`, `check:coverage-doc`, `test:ci`, and `test:storybook`.
 
 If any of these fail, fix the issue before pushing. This avoids the cycle of: push → CI fails → iterate → force-push → re-run CI.
 
