@@ -4,6 +4,7 @@
 export interface WeightedFile {
 	/** The path of the file. Ties of weight go by path, so each run splits the same way. */
 	readonly path: string;
+	/** The stand-in for the run time, here the story count. 0 counts as 1. */
 	readonly weight: number;
 }
 

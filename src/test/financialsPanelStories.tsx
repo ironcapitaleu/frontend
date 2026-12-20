@@ -66,7 +66,6 @@ export const WIDTHS = {
 /** The args, viewports, render, and frame that every story file of the Financials panel shares. */
 export const FINANCIALS_PANEL_META: Meta<typeof FinancialsPanel> = {
 	component: FinancialsPanel,
-	tags: ["autodocs"],
 	args: { tab: COMPANY_TABS[1], file: apple, period: "annual" },
 	parameters: { viewport: { options: VIEWPORTS } },
 	render: (args) => (

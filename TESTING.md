@@ -245,9 +245,11 @@ today.
 **The story shards.** CI runs the story files in three shards side by side.
 `scripts/test-shards` gives each shard about the same number of stories, and a
 file never splits across shards. So one large story file holds its shard back.
-Split a story file of more than about 30 stories by topic, such as
-`FinancialsPanel.table.stories.tsx`, and keep the fixtures and helpers that the
-files share in `src/test/`.
+When a shard job runs much longer than the other two, split its largest story
+file by topic, such as `FinancialsPanel.table.stories.tsx`, and keep the
+fixtures and helpers that the files share in `src/test/`. No script enforces a
+story limit per file. Story count is a rough stand-in for run time, so the CI
+job times decide, not a count.
 
 **The unit-test time limit.** `npm run check:test-time` reads the report that
 `npm run test:ci` writes. It lists every unit test that takes 100 ms or longer

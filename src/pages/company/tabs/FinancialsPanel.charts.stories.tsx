@@ -28,6 +28,7 @@ const meta: Meta<typeof FinancialsPanel> = {
 	...FINANCIALS_PANEL_META,
 	title: "Pages/CompanyPage/FinancialsPanel/Charts",
 	component: FinancialsPanel,
+	tags: ["autodocs"],
 };
 
 export default meta;
