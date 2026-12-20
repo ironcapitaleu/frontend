@@ -170,8 +170,13 @@ export function companyPath(listing: CompanyListing): string {
 
 /** The ticker that names the company on its page, or `null` for a company without a valid ticker. */
 export function pageTicker(listing: CompanyListing): string | null {
-	const ticker = listing.tickers.find((candidate) => Ticker.isValid(candidate));
-	return ticker === undefined ? null : Ticker.parse(ticker).value;
+	for (const candidate of listing.tickers) {
+		const ticker = Ticker.tryParse(candidate);
+		if (ticker !== null) {
+			return ticker.value;
+		}
+	}
+	return null;
 }
 
 function pageSymbol(listing: CompanyListing): string {

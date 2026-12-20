@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { COMPANY_TABS, findTab, parsePeriodView, tabPath } from "./tabs";
+import {
+	COMPANY_TABS,
+	findTab,
+	parsePeriodView,
+	periodQuery,
+	tabPath,
+} from "./tabs";
 
 describe("findTab", () => {
 	it("should return Overview when the URL has no tab segment", () => {
@@ -137,5 +143,23 @@ describe("parsePeriodView", () => {
 		const result = parsePeriodView(search);
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("periodQuery", () => {
+	it("should hold period=quarterly when the view is quarterly", () => {
+		const expectedResult = { period: "quarterly" };
+
+		const result = periodQuery("quarterly");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should be empty when the view is annual", () => {
+		const expectedResult = {};
+
+		const result = periodQuery("annual");
+
+		expect(result).toEqual(expectedResult);
 	});
 });

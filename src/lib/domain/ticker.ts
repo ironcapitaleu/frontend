@@ -102,14 +102,18 @@ export class Ticker {
 		return new Ticker(value);
 	}
 
-	/** Whether `raw` is a valid ticker, without constructing or throwing. */
-	static isValid(raw: string): boolean {
+	/** Parses `raw` like {@link Ticker.parse}, or returns `null` when it is not a valid ticker. */
+	static tryParse(raw: string): Ticker | null {
 		try {
-			Ticker.parse(raw);
-			return true;
+			return Ticker.parse(raw);
 		} catch {
-			return false;
+			return null;
 		}
+	}
+
+	/** Whether `raw` is a valid ticker, without throwing. */
+	static isValid(raw: string): boolean {
+		return Ticker.tryParse(raw) !== null;
 	}
 
 	/** The normalised ticker string. */
