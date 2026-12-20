@@ -10,8 +10,12 @@ import { Heading } from "@/components/ui/heading";
 import { Text } from "@/components/ui/text";
 import { useCompanyFile } from "../../hooks/useCompanyFile";
 import type { CompanyFile } from "../../lib/company/companyFile";
-import { companyRoute, periodQuery } from "../../lib/company/companyRoute";
-import type { CompanyTab, PeriodView } from "../../lib/company/tabs";
+import { companyRoute } from "../../lib/company/companyRoute";
+import {
+	type CompanyTab,
+	type PeriodView,
+	periodQuery,
+} from "../../lib/company/tabs";
 import type { Ticker } from "../../lib/domain/ticker";
 import { TAB_PANELS } from "./tabs";
 

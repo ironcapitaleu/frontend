@@ -98,6 +98,15 @@ export function parsePeriodView(search: URLSearchParams): PeriodView {
 }
 
 /**
+ * The query of a company page URL for a view of the period switch, the
+ * reverse of {@link parsePeriodView}. The annual view is the default, so it
+ * has an empty query.
+ */
+export function periodQuery(view: PeriodView): Record<string, string> {
+	return view === "quarterly" ? { [PERIOD_PARAM]: view } : {};
+}
+
+/**
  * Builds the URL of one tab of a company page, such as
  * `/companies/AAPL/returns`. Overview has no segment, so its URL is
  * `/companies/AAPL`. A tab with the period switch carries the quarterly view
@@ -111,7 +120,8 @@ export function tabPath(
 ): string {
 	const base = `/companies/${symbol}`;
 	const path = tab.segment === null ? base : `${base}/${tab.segment}`;
-	return tab.hasPeriodSwitch && period === "quarterly"
-		? `${path}?${PERIOD_PARAM}=quarterly`
-		: path;
+	const query = new URLSearchParams(
+		tab.hasPeriodSwitch ? periodQuery(period) : {},
+	).toString();
+	return query === "" ? path : `${path}?${query}`;
 }

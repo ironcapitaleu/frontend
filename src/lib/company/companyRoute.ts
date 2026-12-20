@@ -2,7 +2,6 @@ import { Ticker } from "../domain/ticker";
 import {
 	type CompanyTab,
 	findTab,
-	PERIOD_PARAM,
 	type PeriodView,
 	parsePeriodView,
 	tabPath,
@@ -31,15 +30,17 @@ export type CompanyRoute =
 
 /**
  * Reads the `:symbol` and `:tab` parts and the query of a company page URL
- * into the {@link CompanyRoute} the page shows. A redirect keeps the
- * quarterly view when the tab has the period switch.
+ * into the {@link CompanyRoute} the page shows. The symbol decides first,
+ * so an invalid symbol with an unknown tab is a missing company. A redirect
+ * keeps the quarterly view when the tab has the period switch.
  */
 export function companyRoute(
 	symbol: string,
 	segment: string | undefined,
 	search: URLSearchParams,
 ): CompanyRoute {
-	if (!Ticker.isValid(symbol)) {
+	const ticker = parseTicker(symbol);
+	if (ticker === null) {
 		return { kind: "missingCompany" };
 	}
 	const tab = findTab(segment);
@@ -50,13 +51,13 @@ export function companyRoute(
 	if ((segment ?? null) !== tab.segment) {
 		return { kind: "redirect", to: tabPath(symbol, tab, period) };
 	}
-	return { kind: "show", ticker: Ticker.parse(symbol), tab, period };
+	return { kind: "show", ticker, tab, period };
 }
 
-/**
- * The query of a company page URL for a view of the period switch. The
- * annual view is the default, so it has an empty query.
- */
-export function periodQuery(view: PeriodView): Record<string, string> {
-	return view === "quarterly" ? { [PERIOD_PARAM]: view } : {};
+function parseTicker(symbol: string): Ticker | null {
+	try {
+		return Ticker.parse(symbol);
+	} catch {
+		return null;
+	}
 }

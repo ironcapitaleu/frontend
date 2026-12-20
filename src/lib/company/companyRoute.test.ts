@@ -1,15 +1,35 @@
 import { describe, expect, it } from "vitest";
 
-import { companyRoute, periodQuery } from "./companyRoute";
+import { type CompanyRoute, companyRoute } from "./companyRoute";
 
 const NO_QUERY = new URLSearchParams();
 const QUARTERLY = new URLSearchParams("period=quarterly");
+
+/** The parts of a route a test compares: the ticker as its value, the tab as its key. */
+function shown(route: CompanyRoute) {
+	return route.kind === "show"
+		? {
+				kind: route.kind,
+				symbol: route.ticker.value,
+				tab: route.tab.key,
+				period: route.period,
+			}
+		: route;
+}
 
 describe("companyRoute", () => {
 	it("should return missingCompany when the symbol is not a valid ticker", () => {
 		const expectedResult = { kind: "missingCompany" };
 
 		const result = companyRoute("AA..PL", undefined, NO_QUERY);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return missingCompany when the symbol is not a valid ticker and no tab has the segment", () => {
+		const expectedResult = { kind: "missingCompany" };
+
+		const result = companyRoute("AA..PL", "news", NO_QUERY);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -32,6 +52,17 @@ describe("companyRoute", () => {
 			expect(result).toEqual(expectedResult);
 		},
 	);
+
+	it("should keep the quarterly view when a segment of a tab that waits for data redirects to Overview", () => {
+		const expectedResult = {
+			kind: "redirect",
+			to: "/companies/AAPL?period=quarterly",
+		};
+
+		const result = companyRoute("AAPL", "valuation", QUARTERLY);
+
+		expect(result).toEqual(expectedResult);
+	});
 
 	it("should redirect to the lower-case route with the quarterly view when the segment has capitals", () => {
 		const expectedResult = {
@@ -60,43 +91,20 @@ describe("companyRoute", () => {
 			period: "quarterly",
 		};
 
-		const route = companyRoute("AAPL", "financials", QUARTERLY);
-		const result =
-			route.kind === "show"
-				? {
-						kind: route.kind,
-						symbol: route.ticker.value,
-						tab: route.tab.key,
-						period: route.period,
-					}
-				: route;
+		const result = shown(companyRoute("AAPL", "financials", QUARTERLY));
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should show Overview when the URL has no tab segment", () => {
-		const expectedResult = "overview";
+	it("should show Overview with the annual view when the URL has no tab segment", () => {
+		const expectedResult = {
+			kind: "show",
+			symbol: "AAPL",
+			tab: "overview",
+			period: "annual",
+		};
 
-		const route = companyRoute("AAPL", undefined, NO_QUERY);
-		const result = route.kind === "show" ? route.tab.key : route.kind;
-
-		expect(result).toBe(expectedResult);
-	});
-});
-
-describe("periodQuery", () => {
-	it("should hold period=quarterly when the view is quarterly", () => {
-		const expectedResult = { period: "quarterly" };
-
-		const result = periodQuery("quarterly");
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should be empty when the view is annual", () => {
-		const expectedResult = {};
-
-		const result = periodQuery("annual");
+		const result = shown(companyRoute("AAPL", undefined, NO_QUERY));
 
 		expect(result).toEqual(expectedResult);
 	});
