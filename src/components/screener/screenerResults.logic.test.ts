@@ -75,6 +75,20 @@ describe("pageStepFor", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should store the new view when the view changes", () => {
+		const view: ResultsView = {
+			rows: [makeScreenerRow({ cik: "0000000002" })],
+			filters: { ...EMPTY_FILTERS, search: "Acme" },
+			sortConfig: { field: "revenueTtm", direction: "asc" },
+		};
+
+		const expectedResult: PageStep = { ...view, count: PAGE };
+
+		const result = pageStepFor(SHOWN_MORE, view, PAGE);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should show one page again when the rows change", () => {
 		const expectedResult = PAGE;
 
