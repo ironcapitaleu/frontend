@@ -130,12 +130,10 @@ jobs:
       run: npx vitest --run --project storybook --shard=${{ matrix.shard }}/3
 
   ci:
+    name: ci (ubuntu-22.04)
     needs: [static, unit, stories]
     if: always()
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-22.04]
+    runs-on: ubuntu-22.04
     steps:
     - name: Require every job to pass
       run: |

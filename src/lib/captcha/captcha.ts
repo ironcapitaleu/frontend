@@ -20,7 +20,7 @@ export interface CaptchaWidgetProps {
  * The app's port for a captcha: a widget that proves a visitor is human and
  * hands the form a token. No vendor or vendor type appears here.
  *
- * The real adapter ({@link turnstileCaptcha}) loads the Cloudflare Turnstile
+ * The real adapter (`turnstileCaptcha`) loads the Cloudflare Turnstile
  * script from the network. Tests and stories inject a fake from
  * `src/test/fixtures/captcha/` instead, so they run offline.
  */

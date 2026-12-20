@@ -43,7 +43,7 @@ function submitButton(): HTMLButtonElement {
 
 describe("ContactPage", () => {
 	it("should show the get-in-touch heading when the page is opened", () => {
-		render(<ContactPage />);
+		render(<ContactPage captcha={alwaysBlockingCaptcha} />);
 
 		const expectedResult = "Get in touch";
 
@@ -189,8 +189,27 @@ describe("ContactPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should enable the submit button again when the success dialog is closed", async () => {
+		const user = userEvent.setup();
+		render(
+			<ContactPage
+				captcha={alwaysPassingCaptcha}
+				sendMessage={async () => {}}
+			/>,
+		);
+
+		const expectedResult = false;
+
+		await fillValidForm(user);
+		await user.click(submitButton());
+		await user.click(await screen.findByRole("button", { name: "Close" }));
+		const result = submitButton().disabled;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should point the privacy-policy link at the privacy page", () => {
-		render(<ContactPage />);
+		render(<ContactPage captcha={alwaysBlockingCaptcha} />);
 
 		const expectedResult = "/privacy";
 

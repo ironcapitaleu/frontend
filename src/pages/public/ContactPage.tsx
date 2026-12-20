@@ -94,7 +94,9 @@ export interface ContactFormProps {
 	/**
 	 * The captcha widget that gates the submit button. Defaults to Cloudflare
 	 * Turnstile. A test or a story injects a fake from
-	 * `src/test/fixtures/captcha/`, so it needs no network.
+	 * `src/test/fixtures/captcha/`, so it needs no network. The port arrives as
+	 * a prop, like `sendMessage`, because this form is its only consumer, so a
+	 * context provider adds nothing.
 	 */
 	captcha?: CaptchaWidget;
 }

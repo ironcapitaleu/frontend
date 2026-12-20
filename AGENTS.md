@@ -28,10 +28,7 @@ Run the full suite with one command:
 npm run check:full
 ```
 
-It runs, in order: `format:check`, `security:check`, `lint:check`, `typing:check`, `build`,
-`check:stories`, `check:coverage-doc`, `test:ci`, and `test:storybook`.
-
-If any of these fail, fix the issue before pushing. This avoids the cycle of: push → CI fails → iterate → force-push → re-run CI.
+If it fails, fix the issue before pushing. This avoids the cycle of: push → CI fails → iterate → force-push → re-run CI.
 
 **When to run:** After completing a logical unit of work (a feature, a refactor, a bug fix) — not after every single file save. Use judgement: a one-line typo fix doesn't need the full suite, but any change touching logic, dependencies, or configuration does.
 

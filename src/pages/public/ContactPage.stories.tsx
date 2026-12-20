@@ -11,8 +11,7 @@ import ContactPage from "./ContactPage";
  * address and email column, and the message form built from the form-control
  * primitives. The form waits for a captcha token before it enables the submit
  * button. Each story injects a fake captcha, so no story loads the Turnstile
- * script from the network. The
- * decorator mirrors `Layout` (a full-height flex column) so the band fills the
+ * script from the network. The decorator mirrors `Layout` (a full-height flex column) so the band fills the
  * viewport, and a router backs the Privacy Policy link in the consent row.
  */
 const meta: Meta<typeof ContactPage> = {
