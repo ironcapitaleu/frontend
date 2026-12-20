@@ -166,6 +166,12 @@ shape with exactly one `expect` per test and `should … when …` names (see
 component owns logic worth asserting apart from its render. A purely
 presentational component gets a story, not a unit test.
 
+A unit test runs in milliseconds, offline. `npm run check:test-time` lists every
+unit test of 100 ms or longer and fails CI on one of 500 ms or longer. A test
+that reads a fixture set or calls a real service is an end-to-end test and never
+runs on the PR lane. [TESTING.md](./TESTING.md) §3, "Speed tiers", holds the
+tiers and how to make a slow test fast.
+
 Unit-test coverage has a floor. `npm run test:ci` runs with `--coverage` against
 the thresholds in `vite.config.ts`, so coverage that falls below any floor fails
 CI. When the gate fails, add the missing unit tests. Never lower a floor to turn

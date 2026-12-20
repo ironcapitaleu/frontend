@@ -211,6 +211,37 @@ cover it.
 | **1. Unit / integration** | jsdom (`unit` Vitest project) | *Does the logic and DOM behaviour work?* | colocated `*.test.ts(x)` |
 | **2. Interaction & visual behaviour** | Real browser via Storybook + Playwright (`storybook` Vitest project) | *Does it actually work — and hold up — as rendered, interacted with, across themes and viewports?* | `play` functions in `*.stories.tsx` |
 
+### Speed tiers
+
+Every test on the PR lane runs offline and fast. A slow test is a test people
+stop running. Each test sits in one of three tiers:
+
+| Tier | What the test does | Where it runs |
+| --- | --- | --- |
+| **Unit** (the `unit` project, jsdom) | Tests logic, or renders UI with fakes, in memory. It touches no network, service or other process. It reads at most a small file checked into the repo. | PR lane, under the time limit below |
+| **Component** (the `storybook` project) | Renders a story in a real browser, with fakes injected through ports (§5). | PR lane |
+| **End-to-end** | Reads a fixture set, decompresses files, or calls a real service. | On a schedule, never on the PR lane |
+
+A critical rule has unit tests on the PR lane. An end-to-end test can add
+coverage, but it never guards a rule alone. The repo holds no end-to-end test
+today.
+
+**The unit-test time limit.** `npm run check:test-time` reads the report that
+`npm run test:ci` writes. It lists every unit test that takes 100 ms or longer
+and fails on one that takes 500 ms or longer. The limits live in
+`scripts/test-time/slowTests.mjs`. Like the coverage floors (§7), they move one
+way: down, as the listed tests get faster.
+
+To make a slow unit test fast:
+
+- **Render a few rows.** Give the component a small page or a small fixture,
+  such as the `pageSize` prop of `StockScreener`.
+- **Paste long text.** `user.type` fires every keystroke and renders after
+  each one. Use `user.click` on the field, then `user.paste`, unless the test
+  is about the keystrokes.
+- **Move a rendered-appearance check to a story.** A test that needs real
+  layout or many real events belongs in the component tier.
+
 ### Layer 1 — unit / integration (jsdom)
 
 Hooks, contexts, `lib/` utilities, pure functions, presentational components,

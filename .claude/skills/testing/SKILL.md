@@ -86,6 +86,11 @@ Authoritative source: `TESTING.md`. Summary:
    play tests in real browsers: interactions, all themes (the class-based theming decorator),
    viewport variants, axe checks via `addon-a11y`.
 
+A unit test stays under the time limit of `npm run check:test-time`: it lists a test of 100 ms or
+longer and fails one of 500 ms or longer. Before you add a unit test that renders a page, give
+the page a small fixture, and paste long text instead of typing it. TESTING.md §3, "Speed
+tiers", holds the tiers and the rules.
+
 There is no third, pixel-level layer. Nothing compares rendered pixels, so no automated check
 catches a spacing jump, a broken gradient, or a serif falling back to a sans. Two things carry
 that instead, and both need a person:
