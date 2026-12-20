@@ -5,7 +5,7 @@ import {
 } from "./url";
 
 /**
- * The index of the lowest free slot of `companies` (ADR 0007), or `-1` when
+ * The index of the lowest free slot of `companies`, or `-1` when
  * every slot is held.
  */
 export function lowestFreeSlot(companies: SideBySideView["companies"]): number {

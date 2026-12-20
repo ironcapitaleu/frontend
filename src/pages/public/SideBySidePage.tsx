@@ -37,6 +37,7 @@ import {
 } from "@/lib/sideBySide/edits";
 import { smallChartMetrics } from "@/lib/sideBySide/smallCharts";
 import {
+	cleanFocus,
 	mainTickerLookup,
 	parseSideBySideQuery,
 	SIDE_BY_SIDE_METRICS,
@@ -128,8 +129,7 @@ function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
 	const series = useComparisonSeries(
 		view.companies.map((entry) => (entry?.known ? entry.ticker : null)),
 	);
-	// The companies that draw a line take the focus. `nextFocus` keeps a
-	// focused company that draws no line, and an empty focus clears it.
+	// The companies that draw a line take the focus.
 	const drawing = drawnSlots(series).flatMap(({ index }) => {
 		const entry = view.companies[index];
 		return entry ? [entry.ticker] : [];
@@ -427,7 +427,8 @@ function ComparisonRegions({
 /**
  * Reads the view from the URL, and replaces a URL that is not clean with the
  * clean one. Returns the view and a function that writes a new view with
- * `replace`.
+ * `replace`. The function cleans the focus of the new view, so the URL holds
+ * it in slot order and without a company that left the view.
  */
 function useSideBySideView(
 	listings: readonly CompanyListing[],
@@ -450,7 +451,15 @@ function useSideBySideView(
 	return [
 		view,
 		(next) =>
-			navigate({ search: writeSideBySideQuery(next) }, { replace: true }),
+			navigate(
+				{
+					search: writeSideBySideQuery({
+						...next,
+						focus: cleanFocus(next.focus, next.companies),
+					}),
+				},
+				{ replace: true },
+			),
 	];
 }
 
