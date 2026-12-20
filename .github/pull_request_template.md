@@ -17,7 +17,7 @@
 
 <!-- How was this tested? How can a reviewer verify? -->
 
-- Local run (`AGENTS.md`, "Pre-Push Verification"): `npm run check:full`, result: `<Tests summary line of test:ci>`
+- Local run (`AGENTS.md`, "Pre-Push Verification"): `npm run check:full`, result: `<Tests summary line of test:ci>`, or why "When to run" skips it
 
 ## Checklist
 
