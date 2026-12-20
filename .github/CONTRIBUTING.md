@@ -45,13 +45,11 @@ Make sure the [development guidelines](../AGENTS.md) are followed at all times.
 Before pushing, run the full check suite locally:
 
 ```bash
-npm run format:check
-npm run security:check
-npm run lint:check
-npm run typing:check
-npm run build
-npm run test:ci
+npm run check:full
 ```
+
+[AGENTS.md, "Pre-Push Verification"](../AGENTS.md#pre-push-verification) says when to run it and
+what to do when a step fails.
 
 ### Submitting a Pull Request
 
