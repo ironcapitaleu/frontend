@@ -80,17 +80,52 @@ describe("shareClassesCard", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should start at the first date with a count and keep a gap when a class lacks a count", () => {
+	it("should start at the first date with a count when no class has a count on the earlier dates", () => {
 		const file = parseCompanyFile(shareClassesCompanyFile());
 
 		const expectedResult = [
-			[600, 605, 610, 615, 620],
-			[300, 298, 296, null, 290],
-			[100, 100, 101, 102, 103],
+			"2025-01-26",
+			"2025-04-27",
+			"2025-07-27",
+			"2025-10-26",
+			"2026-01-25",
 		];
 
-		const result = shareClassesCard(file)?.data.series.map(({ points }) =>
-			points.map(({ value }) => value),
+		const result = shareClassesCard(file)?.data.periods.map(({ end }) => end);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should end at the last date with a count when no class has a count on the later dates", () => {
+		const file = parseCompanyFile(
+			shareClassesCompanyFile([
+				{
+					member: "CommonClassA",
+					name: "Class A",
+					shares_outstanding: [null, 600, 605, 610, null, null],
+				},
+				{
+					member: "CommonClassB",
+					name: "Class B",
+					shares_outstanding: [null, 300, 298, 296, null, null],
+				},
+			]),
+		);
+
+		const expectedResult = ["2025-01-26", "2025-04-27", "2025-07-27"];
+
+		const result = shareClassesCard(file)?.data.periods.map(({ end }) => end);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep a gap when a class has no count on a date", () => {
+		const file = parseCompanyFile(shareClassesCompanyFile());
+
+		const expectedResult = [300, 298, 296, null, 290];
+
+		const result = shareClassesCard(file)?.data.series[1].points.map(
+			({ value }) => value,
 		);
 
 		expect(result).toEqual(expectedResult);
@@ -146,8 +181,8 @@ describe("foldClasses", () => {
 			shareClass("B", [2, 2]),
 			shareClass("C", [3, 3]),
 			shareClass("D", [4, 4]),
-			shareClass("E", [5, null]),
-			shareClass("F", [6, null]),
+			shareClass("E", [5, 7]),
+			shareClass("F", [6, 8]),
 		];
 
 		const expectedResult = [
@@ -155,13 +190,30 @@ describe("foldClasses", () => {
 			{ name: "B", counts: [2, 2] },
 			{ name: "C", counts: [3, 3] },
 			{ name: "D", counts: [4, 4] },
-			{ name: "Other classes", counts: [11, null] },
+			{ name: "Other classes", counts: [11, 15] },
 		];
 
 		const result = foldClasses(classes).map(({ name, sharesOutstanding }) => ({
 			name,
 			counts: sharesOutstanding,
 		}));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give Other classes no count on a date when a folded class has no count there", () => {
+		const classes = [
+			shareClass("A", [1, 1]),
+			shareClass("B", [2, 2]),
+			shareClass("C", [3, 3]),
+			shareClass("D", [4, 4]),
+			shareClass("E", [5, null]),
+			shareClass("F", [6, 8]),
+		];
+
+		const expectedResult = [11, null];
+
+		const result = foldClasses(classes)[4].sharesOutstanding;
 
 		expect(result).toEqual(expectedResult);
 	});

@@ -33,6 +33,50 @@ export function exampleShareClasses(): ShareClassEntry[] {
 }
 
 /**
+ * Six made-up classes over the six dates of {@link shareClassesCompanyFile},
+ * so card 5.6 folds Class E and Class F into "Other classes". Class F has no
+ * count on the fifth date.
+ */
+export function sixShareClasses(): ShareClassEntry[] {
+	const counts = (base: number) => [
+		null,
+		base,
+		base,
+		base + 1,
+		base + 1,
+		base + 2,
+	];
+	return [
+		{
+			member: "CommonClassA",
+			name: "Class A",
+			shares_outstanding: counts(400),
+		},
+		{
+			member: "CommonClassB",
+			name: "Class B",
+			shares_outstanding: counts(250),
+		},
+		{
+			member: "CommonClassC",
+			name: "Class C",
+			shares_outstanding: counts(150),
+		},
+		{
+			member: "CommonClassD",
+			name: "Class D",
+			shares_outstanding: counts(100),
+		},
+		{ member: "CommonClassE", name: "Class E", shares_outstanding: counts(60) },
+		{
+			member: "CommonClassF",
+			name: "Class F",
+			shares_outstanding: [null, 40, 40, 41, null, 42],
+		},
+	];
+}
+
+/**
  * The made-up company file of `minimalCompanyFile` with six quarter ends in
  * `shares`, the last on its latest fiscal year end, and `classes` in
  * `shares.classes`. A test or a story arranges the classes of a company with

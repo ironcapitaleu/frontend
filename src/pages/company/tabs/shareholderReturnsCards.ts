@@ -13,6 +13,7 @@ import type { Nullable } from "../../../lib/company/types";
 import {
 	amountFormat,
 	cardText,
+	FULL_COUNT,
 	periodSpan,
 	toChartPeriod,
 } from "./chartSeries";
@@ -207,9 +208,6 @@ export function returnsToFreeCashFlow(
 			: returns / cash;
 	});
 }
-
-/** Writes a share count in full, such as `14,532,259,000`. */
-export const FULL_COUNT = new Intl.NumberFormat("en-US");
 
 /** Adds a `+` before a figure that has no minus, such as `+120M`. */
 export function signed(text: string): string {

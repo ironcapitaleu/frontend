@@ -1729,7 +1729,9 @@ Card 5.6 stacks the shares outstanding of each class at each balance sheet
 date of `shares`, adjusted for splits, as card 4.1 counts them. Each class
 takes its name in the file, such as "Class A". The classes take `chart-1`,
 `chart-2` and on, in the order of the file. Past five classes, the fifth and later fold into
-"Other classes" in `chart-5`. A company with no class or with one class shows
+"Other classes" in `chart-5`. "Other classes" adds the counts of the folded
+classes on a date. On a date where any folded class has no count, it draws no
+part, as a shown class does. A company with no class or with one class shows
 no card 5.6, and neither does a file with no count of any class. The dates run
 from the first to the last date with a count of any class. On a date where
 some classes have a count and others have none, the classes with a count

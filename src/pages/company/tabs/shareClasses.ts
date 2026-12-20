@@ -2,8 +2,7 @@ import type { ChartSeries } from "../../../components/company/ChartCard";
 import type { CompanyFile, ShareClass } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
 import type { CapitalCard } from "./capitalStructureCards";
-import { cardText, periodSpan, toChartPeriod } from "./chartSeries";
-import { FULL_COUNT } from "./shareholderReturnsCards";
+import { cardText, FULL_COUNT, periodSpan, toChartPeriod } from "./chartSeries";
 
 /** What card 5.6 counts, under its "?". */
 export const SHARE_CLASSES_TEXT =
@@ -25,7 +24,7 @@ export function shareClassesCard(file: CompanyFile): CapitalCard | null {
 	if (file.shareClasses.length < 2) return null;
 	const counted = file.shares.map((_, index) =>
 		file.shareClasses.some(
-			({ sharesOutstanding }) => (sharesOutstanding[index] ?? null) !== null,
+			({ sharesOutstanding }) => sharesOutstanding[index] !== null,
 		),
 	);
 	const first = counted.indexOf(true);
@@ -72,7 +71,8 @@ export function shareClassesCard(file: CompanyFile): CapitalCard | null {
 /**
  * Returns `classes` with the fifth and later folded into one class named
  * "Other classes" when there are more than {@link MAX_CLASSES}. The fold
- * counts the classes with a count on a date, and is `null` where none has one.
+ * adds the counts of the folded classes on a date. It is `null` where any
+ * folded class has no count, so it draws no part, as a shown class does.
  */
 export function foldClasses(
 	classes: readonly ShareClass[],
@@ -80,7 +80,7 @@ export function foldClasses(
 	if (classes.length <= MAX_CLASSES) return classes;
 	const kept = classes.slice(0, MAX_CLASSES - 1);
 	const folded = classes.slice(MAX_CLASSES - 1);
-	const dates = folded[0]?.sharesOutstanding.length ?? 0;
+	const dates = folded[0].sharesOutstanding.length;
 	return [
 		...kept,
 		{
@@ -88,9 +88,9 @@ export function foldClasses(
 			name: "Other classes",
 			sharesOutstanding: Array.from({ length: dates }, (_, index) =>
 				folded.reduce<Nullable<number>>((sum, { sharesOutstanding }) => {
-					const count = sharesOutstanding[index] ?? null;
-					return count === null ? sum : (sum ?? 0) + count;
-				}, null),
+					const count = sharesOutstanding[index];
+					return sum === null || count === null ? null : sum + count;
+				}, 0),
 			),
 		},
 	];

@@ -8,6 +8,7 @@ import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-fi
 import {
 	exampleShareClasses,
 	shareClassesCompanyFile,
+	sixShareClasses,
 } from "../../../test/fixtures/company/share-classes-company-file";
 import { CapitalStructurePanel } from "./CapitalStructurePanel";
 import { capitalRatios } from "./capitalRatios";
@@ -27,6 +28,8 @@ const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 /** A made-up company with three share classes, one of them without a count on one date. */
 const threeClasses = parseCompanyFile(shareClassesCompanyFile());
+/** The same company with six classes, so card 5.6 folds the fifth and the sixth. */
+const sixClasses = parseCompanyFile(shareClassesCompanyFile(sixShareClasses()));
 /** The same company with Class A only. */
 const oneClass = parseCompanyFile(
 	shareClassesCompanyFile(exampleShareClasses().slice(0, 1)),
@@ -922,6 +925,35 @@ export const ShareClassesOnPhone: Story = {
 /** The company with three share classes at 390 px, in the dark theme. */
 export const ShareClassesOnPhoneDark: Story = {
 	args: { file: threeClasses },
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: a made-up company with six share classes at 1280 px. Card 5.6 folds the fifth and later classes into "Other classes". */
+export const ShareClassesFolded: Story = {
+	args: { file: sixClasses },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.6 Share Classes",
+		});
+
+		const expectedResult = [
+			"Class A",
+			"Class B",
+			"Class C",
+			"Class D",
+			"Other classes",
+		];
+
+		const result = legendNames(card);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The company with six share classes at 390 px, in the dark theme. */
+export const ShareClassesFoldedOnPhoneDark: Story = {
+	args: { file: sixClasses },
 	globals: { ...phone, theme: "dark" },
 };
 

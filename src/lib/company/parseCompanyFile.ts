@@ -251,10 +251,7 @@ function readBlock(
 	};
 }
 
-/**
- * Reads the share counts and the share classes. A file without
- * `shares.classes` holds no class.
- */
+/** Reads the share counts and the share classes. */
 function readShares(
 	value: unknown,
 	label: Labeler,

@@ -96,6 +96,9 @@ export function periodSpan(periods: readonly FiscalPeriod[]): string {
 	return first === last ? first.label : `${first.label} to ${last.label}`;
 }
 
+/** Writes a share count in full, such as `14,532,259,000`. */
+export const FULL_COUNT = new Intl.NumberFormat("en-US");
+
 /** The caption of a card and the label that names its chart for a screen reader. */
 export interface CardText {
 	readonly caption: string;
