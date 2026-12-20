@@ -93,13 +93,12 @@ export class Email {
 		return new Email(value);
 	}
 
-	/** Whether `raw` is a valid email, without constructing or throwing. */
-	static isValid(raw: string): boolean {
+	/** Parses `raw` like {@link Email.parse}, or returns `null` when it is not a valid email. */
+	static tryParse(raw: string): Email | null {
 		try {
-			Email.parse(raw);
-			return true;
+			return Email.parse(raw);
 		} catch {
-			return false;
+			return null;
 		}
 	}
 

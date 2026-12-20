@@ -53,6 +53,25 @@ describe("companyRoute", () => {
 		},
 	);
 
+	it("should redirect to the upper-case ticker when the symbol is in lower case", () => {
+		const expectedResult = {
+			kind: "redirect",
+			to: "/companies/AAPL/financials",
+		};
+
+		const result = companyRoute("aapl", "financials", NO_QUERY);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return missingTab with the upper-case ticker when the symbol is in lower case", () => {
+		const expectedResult = { kind: "missingTab", symbol: "AAPL" };
+
+		const result = companyRoute("aapl", "news", NO_QUERY);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should keep the quarterly view when a segment of a tab that waits for data redirects to Overview", () => {
 		const expectedResult = {
 			kind: "redirect",
