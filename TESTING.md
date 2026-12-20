@@ -242,6 +242,15 @@ A critical rule has unit tests on the PR lane. An end-to-end test can add
 coverage, but it never guards a rule alone. The repo holds no end-to-end test
 today.
 
+**The story shards.** CI runs the story files in three shards side by side.
+`scripts/test-shards` gives each shard about the same number of stories, and a
+file never splits across shards. So one large story file holds its shard back.
+When a shard job runs much longer than the other two, split its largest story
+file by topic, such as `FinancialsPanel.table.stories.tsx`, and keep the
+fixtures and helpers that the files share in `src/test/`. No script enforces a
+story limit per file. Story count is a rough stand-in for run time, so the CI
+job times decide, not a count.
+
 **The unit-test time limit.** `npm run check:test-time` reads the report that
 `npm run test:ci` writes. It lists every unit test that takes 100 ms or longer
 and fails on one that takes 1000 ms or longer. The limits live in

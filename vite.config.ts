@@ -8,6 +8,8 @@ import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vite";
 
+import { StoryCountSequencer } from "./scripts/test-shards/StoryCountSequencer";
+
 const dirname =
 	typeof __dirname !== "undefined"
 		? __dirname
@@ -23,6 +25,8 @@ export default defineConfig({
 		},
 	},
 	test: {
+		// `--shard` splits the story files by their number of stories.
+		sequence: { sequencer: StoryCountSequencer },
 		coverage: {
 			provider: "v8",
 			reporter: ["text", "json", "html"],
@@ -52,7 +56,7 @@ export default defineConfig({
 				extends: true,
 				test: {
 					name: "unit",
-					include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs"],
+					include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.{mjs,ts}"],
 					environment: "jsdom",
 					setupFiles: ["./src/test/setup.ts"],
 					globals: true,
