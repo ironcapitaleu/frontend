@@ -76,7 +76,7 @@ Measured on 2026-12-20 on CI runs 50676718548 (commit `ce02127`) and 50677298205
 
 ## Sources
 
-- CI run 50676718548, job 156372832333, step "Unit Test Time Check", read on 2026-12-20.
-- CI run 50677298205, job 156374724160, step "Unit Test Time Check", read on 2026-12-20.
+- CI run 50676718548, job 156372832333, annotations of step "Unit Test Time Check", read on 2026-12-20.
+- CI run 50677298205, job 156374724160, annotations of step "Unit Test Time Check", read on 2026-12-20.
 - `npm run test:ci` and `node scripts/test-time/check.mjs reports/unit-tests.json` on commit
   `c741e0c`, run on 2026-12-20.
