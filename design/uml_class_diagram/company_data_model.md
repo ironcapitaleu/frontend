@@ -66,7 +66,7 @@ classDiagram
         <<value object>>
         +value: string
         +parse(raw: string) Ticker$
-        +isValid(raw: string) boolean$
+        +tryParse(raw: string) Ticker | null$
         +equals(other: Ticker) boolean
         +toString() string
         +toJSON() string

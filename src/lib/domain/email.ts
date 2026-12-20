@@ -11,6 +11,13 @@
  * on malformed input.
  */
 
+/**
+ * The end of a domain: a dot and a top-level domain of a letter in any script
+ * followed by one or more letters or marks, or its ASCII form that starts with
+ * `xn--`.
+ */
+const TOP_LEVEL_DOMAIN = /\.(?:\p{L}[\p{L}\p{M}]+|xn--[a-z0-9-]+)$/u;
+
 /** Why an email string was rejected — one variant per invariant. */
 export type InvalidEmailReason =
 	| "empty"
@@ -18,6 +25,7 @@ export type InvalidEmailReason =
 	| "missing-at"
 	| "multiple-at"
 	| "empty-local-part"
+	| "invalid-local-part"
 	| "invalid-domain";
 
 /**
@@ -58,7 +66,8 @@ export class Email {
 	 * The only way to construct one.
 	 *
 	 * @throws InvalidEmail when the input is empty, contains whitespace, lacks a
-	 * single `@`, or has an empty local part or an implausible domain.
+	 * single `@`, has an empty local part or one that starts or ends with a dot,
+	 * or has a domain that starts with a dot or lacks a top-level domain.
 	 */
 	static parse(raw: string): Email {
 		const value = raw.trim().toLowerCase();
@@ -82,11 +91,10 @@ export class Email {
 		if (localPart.length === 0) {
 			throw new InvalidEmail("empty-local-part", raw);
 		}
-		if (
-			!domain.includes(".") ||
-			domain.startsWith(".") ||
-			domain.endsWith(".")
-		) {
+		if (localPart.startsWith(".") || localPart.endsWith(".")) {
+			throw new InvalidEmail("invalid-local-part", raw);
+		}
+		if (domain.startsWith(".") || !TOP_LEVEL_DOMAIN.test(domain)) {
 			throw new InvalidEmail("invalid-domain", raw);
 		}
 

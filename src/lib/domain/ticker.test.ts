@@ -140,11 +140,11 @@ describe("Ticker validity", () => {
 	];
 
 	it.each(cases)(
-		"should report isValid=$valid when the input is '$input'",
+		"should report valid=$valid when the input is '$input'",
 		({ input, valid }) => {
 			const expectedResult = valid;
 
-			const result = Ticker.isValid(input);
+			const result = Ticker.tryParse(input) !== null;
 
 			expect(result).toBe(expectedResult);
 		},

@@ -57,7 +57,7 @@ export function CompanySearch({
 			listings.filter(
 				({ tickers }) =>
 					tickers.length > 0 &&
-					Ticker.isValid(tickers[0]) &&
+					Ticker.tryParse(tickers[0]) !== null &&
 					!chosen.includes(mainTicker(tickers)),
 			),
 		[listings, chosen],

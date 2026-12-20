@@ -31,7 +31,7 @@ interface Answer {
 export function useHasCompanyPage(symbol: string | null): boolean | null {
 	const source = useCompanySource();
 	const [answer, setAnswer] = useState<Answer | null>(null);
-	const valid = symbol !== null && Ticker.isValid(symbol);
+	const valid = symbol !== null && Ticker.tryParse(symbol) !== null;
 
 	useEffect(() => {
 		if (symbol === null || !valid) {

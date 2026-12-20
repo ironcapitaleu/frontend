@@ -111,11 +111,6 @@ export class Ticker {
 		}
 	}
 
-	/** Whether `raw` is a valid ticker, without throwing. */
-	static isValid(raw: string): boolean {
-		return Ticker.tryParse(raw) !== null;
-	}
-
 	/** The normalised ticker string. */
 	get value(): string {
 		return this._value;
