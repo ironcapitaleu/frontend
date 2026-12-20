@@ -267,7 +267,7 @@ function Business({ sections }: { sections: CompletedSections }) {
  * Region 4: a table of the main income, cash flow and share lines, one
  * column per fiscal year. Before Financials loads it is a dimmed dash.
  */
-function Results({ sections }: { sections: CompletedSections }) {
+export function Results({ sections }: { sections: CompletedSections }) {
 	const series = React.useMemo(() => resultsSeries(sections), [sections]);
 	const years = (series[0]?.periods ?? []).map(({ fiscalYear }) => fiscalYear);
 	if (years.length === 0) return <Missing />;
@@ -341,7 +341,11 @@ function BalanceSheet({ sections }: { sections: CompletedSections }) {
  * Region 5, second block: the latest dividend per share and the latest
  * dividend declared. Each is a dimmed dash until `shareholderReturns` loads.
  */
-function ShareholderReturns({ sections }: { sections: CompletedSections }) {
+export function ShareholderReturns({
+	sections,
+}: {
+	sections: CompletedSections;
+}) {
 	const returns = sections.shareholderReturns;
 	const latest = returns?.dividendPerShare.points.at(-1) ?? null;
 	const declared = returns?.latestDividendDeclared ?? null;
@@ -389,7 +393,7 @@ function Ownership({ sections }: { sections: CompletedSections }) {
  * and the date generated. The print stylesheet puts the page number at the
  * foot of each page.
  */
-function SourcesFooter({
+export function SourcesFooter({
 	sections,
 	generatedOn,
 }: {

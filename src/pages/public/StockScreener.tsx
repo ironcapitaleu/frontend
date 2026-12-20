@@ -39,6 +39,11 @@ const NO_ROWS: readonly ScreenerRow[] = [];
 /** How many results the table and the card list show at first, and add per "Show more". */
 const PAGE_SIZE = 100;
 
+export interface StockScreenerProps {
+	/** How many results the page shows at first, and adds per "Show more". */
+	pageSize?: number;
+}
+
 /** The sort choices on a phone, where the table headers are not visible. */
 const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
 	{ label: "Default order", sort: null },
@@ -84,7 +89,9 @@ const MOBILE_SORTS: readonly { label: string; sort: SortConfig | null }[] = [
  * Below 768 px, the table turns into a list of result cards with a sort menu.
  * The layout is recorded in DESIGN.md §7.
  */
-export default function StockScreener() {
+export default function StockScreener({
+	pageSize = PAGE_SIZE,
+}: StockScreenerProps) {
 	const { state, retry } = useScreenerSnapshot();
 	const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
 	const [includeStoppedFilers, setIncludeStoppedFilers] = useState(false);
@@ -169,6 +176,7 @@ export default function StockScreener() {
 							)}
 							<ScreenerResults
 								rows={shownRows}
+								pageSize={pageSize}
 								filters={filters}
 								onFiltersChange={setFilters}
 							/>
@@ -190,8 +198,10 @@ function ScreenerResults({
 	rows,
 	filters,
 	onFiltersChange,
+	pageSize,
 }: {
 	rows: readonly ScreenerRow[] | null;
+	pageSize: number;
 	filters: FilterState;
 	onFiltersChange: (update: (previous: FilterState) => FilterState) => void;
 }) {
@@ -199,11 +209,11 @@ function ScreenerResults({
 	const [selectedCik, setSelectedCik] = useState<string | null>(null);
 	const [previewOpen, setPreviewOpen] = useState(false);
 	// The step belongs to one set of rows, one search, and one sort. A change
-	// of any stores the first `PAGE_SIZE` results again, so a sort that returns
+	// of any stores the first `pageSize` results again, so a sort that returns
 	// to an earlier value cannot bring an old step back, and a keystroke never
 	// redraws more.
 	const [step, setStep] = useState({
-		count: PAGE_SIZE,
+		count: pageSize,
 		rows,
 		filters,
 		sortConfig,
@@ -213,9 +223,9 @@ function ScreenerResults({
 		step.filters === filters &&
 		step.sortConfig === sortConfig;
 	if (!stepMatches) {
-		setStep({ count: PAGE_SIZE, rows, filters, sortConfig });
+		setStep({ count: pageSize, rows, filters, sortConfig });
 	}
-	const shownCount = stepMatches ? step.count : PAGE_SIZE;
+	const shownCount = stepMatches ? step.count : pageSize;
 	const lists = useRef<HTMLDivElement>(null);
 	const { scopeRef, removing } = useFocusAfterRemove<HTMLDivElement>();
 	// A new object per press, so each press focuses even at the same index.
@@ -244,7 +254,7 @@ function ScreenerResults({
 
 	const showMore = () => {
 		setFocusRequest({ index: shownCount });
-		setStep({ count: shownCount + PAGE_SIZE, rows, filters, sortConfig });
+		setStep({ count: shownCount + pageSize, rows, filters, sortConfig });
 	};
 
 	// After "Show more", focus moves to the first new row, because the button
@@ -354,7 +364,7 @@ function ScreenerResults({
 					className="btn-tactile h-11 self-center px-4 text-lg"
 					onClick={showMore}
 				>
-					Show {Math.min(PAGE_SIZE, hiddenCount)} more
+					Show {Math.min(pageSize, hiddenCount)} more
 				</Button>
 			) : null}
 

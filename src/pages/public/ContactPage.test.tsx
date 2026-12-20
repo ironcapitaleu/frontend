@@ -15,14 +15,25 @@ async function selectSubject(
 	await user.click(await screen.findByRole("option", { name }));
 }
 
+/** Puts `text` into the field labelled `label`, the way a paste does. */
+async function pasteInto(
+	user: ReturnType<typeof userEvent.setup>,
+	label: string,
+	text: string,
+) {
+	await user.click(screen.getByLabelText(label));
+	await user.paste(text);
+}
+
 /** Fills name, email, message, and subject — but not the privacy-consent box. */
 async function fillFormWithoutConsent(
 	user: ReturnType<typeof userEvent.setup>,
 ) {
-	await user.type(screen.getByLabelText("Full Name"), "Ada Lovelace");
-	await user.type(screen.getByLabelText("Email"), "ada@example.com");
-	await user.type(
-		screen.getByLabelText("Message"),
+	await pasteInto(user, "Full Name", "Ada Lovelace");
+	await pasteInto(user, "Email", "ada@example.com");
+	await pasteInto(
+		user,
+		"Message",
 		"I would like to learn more about your tools.",
 	);
 	await selectSubject(user);

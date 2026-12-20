@@ -94,6 +94,9 @@ jobs:
     - name: Unit Tests
       run: npm run test:ci
 
+    - name: Unit Test Time Check
+      run: npm run check:test-time
+
   stories:
     name: Story tests (${{ matrix.shard }}/3)
     runs-on: ubuntu-22.04
