@@ -95,6 +95,19 @@ function noMetaFileSource(): CompanySource {
 	};
 }
 
+/** A source where the file of Microsoft reports in euro, and the others load. */
+function microsoftInEuroSource(): CompanySource {
+	const loaded = alwaysLoadedCompanySource();
+	return {
+		load: async (ticker) => {
+			const file = await loaded.load(ticker);
+			return ticker.value === "MSFT"
+				? { ...file, company: { ...file.company, currency: "EUR" } }
+				: file;
+		},
+	};
+}
+
 describe("SideBySidePage", () => {
 	it("should write the main tickers and empty a second entry of a company when the URL names them in lower case", async () => {
 		renderPage("?companies=goog,aapl,AAPL,msft");
@@ -287,23 +300,29 @@ describe("SideBySidePage", () => {
 	});
 
 	it("should keep a company in another currency in the focus when another chip is clicked", async () => {
-		const loaded = alwaysLoadedCompanySource();
-		const microsoftInEuro: CompanySource = {
-			load: async (ticker) => {
-				const file = await loaded.load(ticker);
-				return ticker.value === "MSFT"
-					? { ...file, company: { ...file.company, currency: "EUR" } }
-					: file;
-			},
-		};
 		renderPage("?companies=AAPL,MSFT,NVDA&focus=MSFT", {
-			companySource: microsoftInEuro,
+			companySource: microsoftInEuroSource(),
 		});
 		await userEvent.click(
 			await screen.findByRole("button", { name: "APPLE INC." }),
 		);
 
 		const expectedResult = "?companies=AAPL,MSFT,NVDA&focus=AAPL,MSFT";
+
+		const result = await queryOnceItReads(expectedResult);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should clear a company in another currency from the focus when the last drawing company leaves it", async () => {
+		renderPage("?companies=AAPL,MSFT,NVDA&focus=AAPL,MSFT", {
+			companySource: microsoftInEuroSource(),
+		});
+		await userEvent.click(
+			await screen.findByRole("button", { name: "APPLE INC." }),
+		);
+
+		const expectedResult = "?companies=AAPL,MSFT,NVDA";
 
 		const result = await queryOnceItReads(expectedResult);
 
