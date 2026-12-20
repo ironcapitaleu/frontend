@@ -12,9 +12,9 @@
  */
 
 /**
- * The end of a domain: a dot and a top-level domain of two or more letters
- * in any script, with the marks some scripts need, or its ASCII form that
- * starts with `xn--`.
+ * The end of a domain: a dot and a top-level domain of a letter in any script
+ * followed by one or more letters or marks, or its ASCII form that starts with
+ * `xn--`.
  */
 const TOP_LEVEL_DOMAIN = /\.(?:\p{L}[\p{L}\p{M}]+|xn--[a-z0-9-]+)$/u;
 
