@@ -412,6 +412,25 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should drop the search when its filter chip is removed", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = "6 of 6 companies";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
+			"msft",
+		);
+		await user.click(
+			screen.getByRole("button", { name: "Remove Search filter" }),
+		);
+		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep focus on the page when the last filter chip is removed from the keyboard", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
@@ -516,6 +535,27 @@ describe("StockScreener", () => {
 			await screen.findByRole("link", { name: "Open company page" }),
 		);
 		const result = screen.queryByText("Company detail page") !== null;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name a header sort in the sort menu when the menu does not list it", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = "Gross margin, lowest first";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.click(
+			within(screen.getByRole("table")).getByRole("button", {
+				name: "Gross margin",
+			}),
+		);
+		// Deviation from TESTING.md §2.2: the trigger also holds the arrow icon,
+		// so the value slot is read on its own.
+		const result = screen
+			.getByRole("combobox", { name: "Sort" })
+			.querySelector('[data-slot="select-value"]')?.textContent;
 
 		expect(result).toBe(expectedResult);
 	});
