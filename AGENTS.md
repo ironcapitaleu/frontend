@@ -30,6 +30,9 @@ npm run check:full
 
 If it fails, fix the issue before pushing. This avoids the cycle of: push → CI fails → iterate → force-push → re-run CI.
 
+This is the local run. Run it once before you open a PR, and copy its result line into the Test
+Plan, next to the command. The `pr-iterate` skill, "Before the PR Opens", holds the steps.
+
 **When to run:** After completing a logical unit of work (a feature, a refactor, a bug fix) — not after every single file save. Use judgement: a one-line typo fix doesn't need the full suite, but any change touching logic, dependencies, or configuration does.
 
 ### Codebase-Wide Propagation
@@ -165,6 +168,10 @@ shape with exactly one `expect` per test and `should … when …` names (see
 [TESTING.md](./TESTING.md) §1). Write a component `.test.tsx` file only when the
 component owns logic worth asserting apart from its render. A purely
 presentational component gets a story, not a unit test.
+
+Tests follow the F.I.R.S.T. rules of *Clean Code*, chapter 9: fast, independent,
+repeatable, self-validating, and timely. [TESTING.md](./TESTING.md) §3, "F.I.R.S.T.",
+says what each rule means here.
 
 A unit test runs in milliseconds, offline. `npm run check:test-time` lists every
 unit test of 100 ms or longer and fails CI on one of 1000 ms or longer. A test

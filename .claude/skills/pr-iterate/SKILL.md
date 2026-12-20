@@ -6,7 +6,7 @@ description: >
   to enter a tight iterate-on-PR-feedback workflow. It drives the cycle of: request a review on
   the current head → implement valid feedback → request a fresh review → repeat until nothing new
   → then notify the human.
-version: 0.4.0
+version: 0.5.0
 argument-hint: "[PR number or URL]"
 allowed-tools: [Read, Write, Edit, Bash, AskUserQuestion, Agent]
 ---
@@ -103,6 +103,17 @@ When creating PRs, always target `dev` unless explicitly told otherwise.
 - **Proactive re-review:** After implementing a batch of changes, comment `@claude review the
   latest changes, applying the PR Review Guidelines in AGENTS.md` on the PR to trigger a new review
   cycle. The `claude` job has no review prompt of its own, so the comment carries the contract.
+
+## Before the PR Opens
+
+Run the local run of `AGENTS.md`, "Pre-Push Verification", once, before you open the PR.
+
+1. Run `npm run check:full`. If a test fails, run only that test on `dev`. If it fails there too,
+   name it in the Test Plan, and fix it in its own PR. If it passes there, fix it here and run the
+   command again.
+2. Copy the result line of the unit tests into the Test Plan of the PR, next to the command.
+
+Do not run it again in each review round. CI runs the PR lane on every push.
 
 ## Workflow
 

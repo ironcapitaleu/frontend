@@ -17,6 +17,8 @@
 
 <!-- How was this tested? How can a reviewer verify? -->
 
+- Local run (`AGENTS.md`, "Pre-Push Verification"): `npm run check:full`, result: `<result line>`
+
 ## Checklist
 
 - [ ] The [Software Development Guidelines](../AGENTS.md) are followed
