@@ -44,12 +44,12 @@ later render takes about 50 ms. The same rule tested as a plain function takes a
 
 ## Options Considered
 
-Measured on 2026-12-20 on CI runs 50676718542 (commit `ce02127`) and 50677298205 (commit
+Measured on 2026-12-20 on CI runs 50676718548 (commit `ce02127`) and 50677298205 (commit
 `c741e0c`) of this repository.
 
 | Option | Slowest CI time | Fails on a run with no test change |
 | ------ | --------------- | ---------------------------------- |
-| **Fail at 1000 ms (chosen)** | 590 ms | No: the slowest test fails only at 1.7 times its highest CI time |
+| **Fail at 1000 ms (chosen)** | 590 ms | Not in the two runs: the slowest test fails only at 1.7 times its highest CI time, the top of the measured spread |
 | Fail at 500 ms | 590 ms | Yes: the second run failed three tests that the first passed |
 | Fail at 500 ms on the local run only | 364 ms locally | No, but CI checks no time |
 
@@ -63,6 +63,8 @@ Measured on 2026-12-20 on CI runs 50676718542 (commit `ce02127`) and 50677298205
 
 - CI fails a unit test only when it is far slower than the rest.
 - A test between 500 and 1000 ms on CI passes. The list still shows it as a warning.
+- A run more than 1.7 times as slow as the slowest measured run can fail a test with no change.
+  That test then gets faster, as part 3 of the decision says.
 - The gate measures the time of each test under parallel load with coverage on. It does not
   measure the time of the whole suite.
 
@@ -74,7 +76,7 @@ Measured on 2026-12-20 on CI runs 50676718542 (commit `ce02127`) and 50677298205
 
 ## Sources
 
-- CI run 50676718542, job 156372832333, step "Unit Test Time Check", read on 2026-12-20.
+- CI run 50676718548, job 156372832333, step "Unit Test Time Check", read on 2026-12-20.
 - CI run 50677298205, job 156374724160, step "Unit Test Time Check", read on 2026-12-20.
 - `npm run test:ci` and `node scripts/test-time/check.mjs reports/unit-tests.json` on commit
   `c741e0c`, run on 2026-12-20.
