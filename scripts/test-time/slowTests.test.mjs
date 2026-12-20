@@ -50,11 +50,11 @@ describe("findSlowTests", () => {
 });
 
 describe("failingTests", () => {
-	it("should keep only the tests of 500 ms or longer when the list holds slower and faster ones", () => {
+	it("should keep only the tests of 1000 ms or longer when the list holds slower and faster ones", () => {
 		const slow = [
-			{ file: "a", name: "slowest", ms: 900 },
-			{ file: "a", name: "at the limit", ms: 500 },
-			{ file: "a", name: "listed only", ms: 499 },
+			{ file: "a", name: "slowest", ms: 1500 },
+			{ file: "a", name: "at the limit", ms: 1000 },
+			{ file: "a", name: "listed only", ms: 999 },
 		];
 
 		const expectedResult = ["slowest", "at the limit"];
@@ -66,22 +66,22 @@ describe("failingTests", () => {
 });
 
 describe("formatAnnotation", () => {
-	it("should give an error annotation when the test takes 500 ms or longer", () => {
-		const test = { file: "src/a.test.ts", name: "slow test", ms: 500 };
+	it("should give an error annotation when the test takes 1000 ms or longer", () => {
+		const test = { file: "src/a.test.ts", name: "slow test", ms: 1000 };
 
 		const expectedResult =
-			"::error file=src/a.test.ts,title=Slow unit test (500 ms)::slow test";
+			"::error file=src/a.test.ts,title=Slow unit test (1000 ms)::slow test";
 
 		const result = formatAnnotation(test);
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should give a warning annotation when the test takes less than 500 ms", () => {
-		const test = { file: "src/a.test.ts", name: "listed test", ms: 499 };
+	it("should give a warning annotation when the test takes less than 1000 ms", () => {
+		const test = { file: "src/a.test.ts", name: "listed test", ms: 999 };
 
 		const expectedResult =
-			"::warning file=src/a.test.ts,title=Slow unit test (499 ms)::listed test";
+			"::warning file=src/a.test.ts,title=Slow unit test (999 ms)::listed test";
 
 		const result = formatAnnotation(test);
 

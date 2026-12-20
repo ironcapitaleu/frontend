@@ -87,7 +87,7 @@ Authoritative source: `TESTING.md`. Summary:
    viewport variants, axe checks via `addon-a11y`.
 
 A unit test stays under the time limit of `npm run check:test-time`: it lists a test of 100 ms or
-longer and fails one of 500 ms or longer. Before you add a unit test that renders a page, give
+longer and fails one of 1000 ms or longer. Before you add a unit test that renders a page, give
 the page a small fixture, and paste long text instead of typing it. TESTING.md §3, "Speed
 tiers", holds the tiers and the rules.
 

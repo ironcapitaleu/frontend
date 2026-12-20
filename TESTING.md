@@ -228,9 +228,13 @@ today.
 
 **The unit-test time limit.** `npm run check:test-time` reads the report that
 `npm run test:ci` writes. It lists every unit test that takes 100 ms or longer
-and fails on one that takes 500 ms or longer. The limits live in
+and fails on one that takes 1000 ms or longer. The limits live in
 `scripts/test-time/slowTests.mjs`. Like the coverage floors (§7), they move one
-way: down, as the listed tests get faster.
+way: down, as the listed tests get faster. The CI runner takes up to about 2.7
+times as long as a local run, and the factor changes from run to run, so the
+fail limit sits well above the slowest local time. Why the limit is 1000 ms,
+and what lowers it, is in
+[ADR 0038](./docs/adr/0038-unit-test-time-limit.md).
 
 To make a slow unit test fast:
 

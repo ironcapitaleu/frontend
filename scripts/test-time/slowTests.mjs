@@ -5,7 +5,7 @@
 export const LIST_MS = 100;
 
 /** A test that takes this long or longer fails the gate. */
-export const FAIL_MS = 500;
+export const FAIL_MS = 1000;
 
 /**
  * Returns every test of `report` that took `LIST_MS` or longer, slowest
