@@ -3,9 +3,9 @@ import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { type DraftMark, markName } from "@/lib/feedback/marks";
-import { alwaysShootingCamera } from "@/test/fixtures/feedback/mark-camera";
+import { alwaysRecordingCamera } from "@/test/fixtures/feedback/mark-camera";
 
-import { FeedbackMode } from "./FeedbackMode";
+import { FeedbackMode, OUTLINE_INSET } from "./FeedbackMode";
 
 /** A small statement table, so the stories have values to mark. */
 function DemoPage() {
@@ -50,6 +50,9 @@ function DemoPage() {
 	);
 }
 
+/** The camera of the demo, which keeps the area of each screenshot. */
+const recorded = alwaysRecordingCamera();
+
 /** Holds the marks, as the feedback panel does. */
 function FeedbackModeDemo({ onDone }: { onDone: () => void }) {
 	const [marks, setMarks] = useState<readonly DraftMark[]>([]);
@@ -61,7 +64,7 @@ function FeedbackModeDemo({ onDone }: { onDone: () => void }) {
 				onChange={setMarks}
 				onDone={onDone}
 				onCapture={() => {}}
-				camera={alwaysShootingCamera}
+				camera={recorded.camera}
 			/>
 		</>
 	);
@@ -203,11 +206,9 @@ export const DragAcrossAnArea: Story = {
 			OUTLINE_INSET,
 			0,
 		);
+		await expect(recorded.areas.at(-1)?.left).toBeCloseTo(first.left, 0);
 	},
 };
-
-/** How far an outline sits inside its area, in CSS pixels, for an area taller than 20 px. */
-const OUTLINE_INSET = 5;
 
 /** The left edge of the last outline with the given line style. */
 function outlineLeft(body: HTMLElement, style: string): number {

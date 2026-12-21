@@ -64,6 +64,8 @@ const DOCKED_BELOW = 640;
 const COMPOSER_WIDTH = 340;
 /** The gap between the page edge, a mark and the composer, in pixels. */
 const GAP = 12;
+/** How far an outline sits inside its area, in CSS pixels, at most. */
+export const OUTLINE_INSET = 5;
 
 /**
  * Feedback mode: the visitor clicks a value on the page to mark it, or drags across an area with
@@ -171,8 +173,11 @@ export function FeedbackMode({
 		// The snap can grow the area past the element that held the drag, so the mark keeps the
 		// element that holds the snapped area.
 		const snapDrag = (start: Element, dragged: Area) => {
-			const snapped = snappedArea(cropRoot(start, dragged), dragged);
-			return { element: cropRoot(start, snapped), area: snapped };
+			const element = cropRoot(
+				start,
+				snappedArea(cropRoot(start, dragged), dragged),
+			);
+			return { element, area: snappedArea(element, dragged) };
 		};
 		const cancel = () => {
 			drag = null;
@@ -499,7 +504,7 @@ function Outline({
 		height: area.bottom - area.top,
 	};
 	// The outline sits inside its element, so two marks in rows next to each other keep a gap.
-	const inset = Math.min(5, rect.height / 4);
+	const inset = Math.min(OUTLINE_INSET, rect.height / 4);
 	return (
 		<div
 			className={`fixed z-40 rounded-sm ${dashed ? "outline-1 outline-dashed outline-muted-foreground" : "outline-2 outline-solid outline-foreground"}`}
