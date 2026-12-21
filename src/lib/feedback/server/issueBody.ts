@@ -92,11 +92,10 @@ export function feedbackIssue(
 function issuePriority(kinds: readonly FeedbackKind[]): IssuePriority {
 	return kinds
 		.map((kind) => KIND_PRIORITY[kind])
+		.filter((priority): priority is Exclude<IssuePriority, 0> => priority !== 0)
 		.reduce<IssuePriority>(
 			(highest, priority) =>
-				priority !== 0 && (highest === 0 || priority < highest)
-					? priority
-					: highest,
+				highest === 0 || priority < highest ? priority : highest,
 			0,
 		);
 }
