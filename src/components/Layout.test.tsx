@@ -128,7 +128,7 @@ describe("Layout", () => {
 
 		await user.click(screen.getByRole("button", { name: "Feedback" }));
 		await screen.findByRole("region", { name: "Feedback mode" });
-		// The open panel makes the rest of the page inert, which hides it from role queries.
+		// Queries by title, as the panel test does.
 		const result = screen.queryByTitle("Feedback");
 
 		expect(result).toBe(expectedResult);
@@ -157,6 +157,26 @@ describe("Layout", () => {
 		screen.getByRole("button", { name: "Feedback" }).focus();
 		await user.keyboard("{Enter}");
 		await screen.findByRole("region", { name: expectedResult });
+		const result = document.activeElement
+			?.closest("section")
+			?.getAttribute("aria-label");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should move focus into the feedback bar when the visitor starts feedback mode from the feedback panel", async () => {
+		renderPage();
+		const user = userEvent.setup();
+
+		const expectedResult = "Feedback mode";
+
+		await user.click(screen.getByRole("button", { name: "Send feedback" }));
+		await user.click(
+			await screen.findByRole("button", { name: "Mark on the page" }),
+		);
+		await screen.findByRole("region", { name: expectedResult });
+		// The closing sheet returns focus to its trigger once its exit ends.
+		await new Promise((settle) => setTimeout(settle, 300));
 		const result = document.activeElement
 			?.closest("section")
 			?.getAttribute("aria-label");
