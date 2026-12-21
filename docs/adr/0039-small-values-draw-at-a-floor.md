@@ -46,6 +46,29 @@ Terms:
    parts write the true value and share.
 6. **A chart never uses a log scale or a second value axis** to fit a small value.
 
+## Amendment 1: Parts Without the Room Rise Together
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-21 |
+| Decided by | The agent that built the floor in `PeriodBarChart` |
+
+**Reason.** Rule 3 shares the total of a side without the room. A lone part on a side, such as
+one loss part, then keeps its own height, under the floor, and breaks rule 1. If rule 3 holds
+for two or more parts and a lone part takes the floor, a larger side can draw shorter: with a
+floor of 30, `[1000, -1]` draws the loss at 30, but `[1000, -1, -1]` draws the loss side at 2.
+
+**Decision.** This replaces rule 3. When the larger parts of a side lack the room for the floors,
+the parts of that side draw as one bar of one floor for each part, within the room on that side
+of the zero line, and share its height equally. A lone part on a side is such a bar, so it draws
+as a single bar does.
+
+**Consequences.**
+
+- Every side with a value other than zero draws at least one floor, within its room.
+- A side without the room draws taller than its total, so the total of that side does not read
+  from the axis. The note and the text say so, as for any raised mark.
+
 ## Options Considered
 
 Measured on 2026-12-21 on the data of Berkshire Hathaway and Alphabet in dev release `61923c10`.

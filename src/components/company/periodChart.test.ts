@@ -803,9 +803,9 @@ describe("flooredValues", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should share the total equally when the stack lacks the room for every floor", () => {
+	it("should raise the parts together to a floor each when the stack lacks the room for every floor", () => {
 		const values = [1, 2, 3];
-		const expectedResult = { values: [2, 2, 2], raised: true };
+		const expectedResult = { values: [20, 20, 20], raised: true };
 
 		const result = flooredValues(values, 20, true, room);
 
@@ -817,6 +817,24 @@ describe("flooredValues", () => {
 		const expectedResult = { values: [1000, -20], raised: true };
 
 		const result = flooredValues(values, 20, true, { low: 500, high: 1000 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw the larger side of small parts no shorter than a lone part when the stack lacks the room", () => {
+		const values = [1000, -1, -1];
+		const expectedResult = { values: [1000, -20, -20], raised: true };
+
+		const result = flooredValues(values, 20, true, { low: 500, high: 1000 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should cap the raised parts at the room on their side when the room is under the floors", () => {
+		const values = [1000, -1, -1];
+		const expectedResult = { values: [1000, -15, -15], raised: true };
+
+		const result = flooredValues(values, 20, true, { low: 30, high: 1000 });
 
 		expect(result).toEqual(expectedResult);
 	});

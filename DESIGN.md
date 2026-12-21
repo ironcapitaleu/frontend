@@ -422,9 +422,10 @@ chart raises such a value to a floor rather than changing its form.
   stays true for the total. A part below the zero line takes its floor from
   the room below the line in the same way. The balance sheet of Financials
   card 2.3 raises its parts by the same method, with floors set by its labels.
-- **Parts without the room share the total equally.** When the total of a
-  bar is under 2% of the plot for each of its parts, its parts share the
-  height of the total equally. The note still shows.
+- **Parts without the room rise together.** When the larger parts of a side
+  lack the room for the floors, the parts of that side draw as one bar of 2%
+  of the plot for each part, within the room on that side, and share its
+  height equally. A lone part on a side is such a bar. The note still shows.
 - **A raised mark says so.** When a mark draws taller than its value, a line
   under the chart says "Small parts draw taller than their value". A raised
   mark takes no hatch, since the hatch means a derived value. The balance

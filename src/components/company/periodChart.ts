@@ -110,9 +110,9 @@ export interface FlooredValues {
  * value axis (DESIGN.md §3 "Values of very different sizes"). In a stack, the
  * larger parts on the same side of the zero line give the room, each in
  * proportion to its excess over the floor, so each side keeps its total.
- * When a side lacks the room, its parts share its total equally. A single
- * bar, and a lone part on a side of a stack, rises to the floor within
- * `room`, the extent of the axis on its side.
+ * When a side lacks the room, its parts rise together to a floor each,
+ * within `room`, and share that height equally. A single bar rises to the
+ * floor within `room`, the extent of the axis on its side.
  */
 export function flooredValues(
 	values: readonly (number | null)[],
@@ -162,21 +162,15 @@ function stackedFloors(
 /**
  * Raises each size above zero to `floor` and takes the room from the sizes
  * above the floor, each in proportion to its excess, so the sizes keep their
- * sum. When the sizes lack the room, each size above zero takes an equal
- * share of the sum. A lone size above zero rises as a single bar does, to
- * the floor within `extent`.
+ * sum. When the sizes lack the room, they rise together as a single bar
+ * does, to a floor for each size within `extent`, and share that height
+ * equally.
  */
 function raiseToFloor(
 	sizes: readonly number[],
 	floor: number,
 	extent: number,
 ): number[] {
-	const count = sizes.filter((size) => size > 0).length;
-	if (count === 1) {
-		return sizes.map((size) =>
-			size > 0 ? Math.max(size, Math.min(floor, extent)) : 0,
-		);
-	}
 	const sum = sizes.reduce((total, size) => total + size, 0);
 	const raised = sizes.map((size) => (size > 0 ? Math.max(size, floor) : 0));
 	const added = raised.reduce((total, size) => total + size, 0) - sum;
@@ -184,7 +178,8 @@ function raiseToFloor(
 	const excess = raised.map((size) => Math.max(size - floor, 0));
 	const spare = excess.reduce((total, size) => total + size, 0);
 	if (spare < added) {
-		const share = sum / count;
+		const count = sizes.filter((size) => size > 0).length;
+		const share = Math.max(sum, Math.min(floor * count, extent)) / count;
 		return sizes.map((size) => (size > 0 ? share : 0));
 	}
 	return raised.map((size, index) => size - (excess[index] / spare) * added);
