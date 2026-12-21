@@ -23,6 +23,7 @@ const MARKS: readonly DraftMark[] = [
 		label: "Cost of revenue, FY2025",
 		note: "The 10-K lists 210.4 for this year.",
 		image: CROP,
+		area: null,
 	},
 	{
 		id: "mark-2",
@@ -32,6 +33,7 @@ const MARKS: readonly DraftMark[] = [
 		label: "2.2 Total revenue",
 		note: "The 2023 bar shows twice.",
 		image: null,
+		area: null,
 	},
 ];
 

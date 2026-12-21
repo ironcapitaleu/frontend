@@ -10,11 +10,21 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { SUBMIT_KEYS } from "@/lib/feedback/keys";
-import { captureMark, type MarkCamera } from "@/lib/feedback/markCapture";
 import {
+	type Area,
+	captureMark,
+	cropRoot,
+	type MarkCamera,
+} from "@/lib/feedback/markCapture";
+import {
+	areaValue,
 	type DraftMark,
+	dragArea,
+	MIN_DRAG,
+	markPlace,
 	markTarget,
 	markValue,
+	readAreaMark,
 	readMark,
 } from "@/lib/feedback/marks";
 import { MAX_MARK_TEXT_LENGTH, MAX_MARKS } from "@/lib/feedback/report";
@@ -55,9 +65,9 @@ const COMPOSER_WIDTH = 340;
 const GAP = 12;
 
 /**
- * Feedback mode: the visitor clicks a value on the page to mark it, and says in a composer next
- * to it what they expected. While the mode is on, a click on the page marks and does nothing
- * else, so a link or a tab does not take the visitor away. A bar at the bottom counts the marks
+ * Feedback mode: the visitor clicks a value on the page to mark it, or drags across an area with
+ * a mouse, and says in a composer next to it what they expected. While the mode is on, a click on
+ * the page marks and does nothing else, so a link or a tab does not take the visitor away. A bar at the bottom counts the marks
  * and leads back to the report. Escape closes the composer, and a second Escape leaves the mode.
  */
 export function FeedbackMode({
@@ -69,6 +79,7 @@ export function FeedbackMode({
 }: FeedbackModeProps) {
 	const [hovered, setHovered] = useState<Element | null>(null);
 	const [editing, setEditing] = useState<Editing | null>(null);
+	const [dragged, setDragged] = useState<Area | null>(null);
 	const [note, setNote] = useState("");
 	const [, setLayoutTick] = useState(0);
 	// The page elements of the saved marks, by ID. They stay out of the draft, which a report sends.
@@ -119,22 +130,99 @@ export function FeedbackMode({
 			event.preventDefault();
 			event.stopPropagation();
 		};
+		// A drag with a mouse or a pen marks an area. A finger drag scrolls the page, as always.
+		let drag: { from: { x: number; y: number }; start: Element } | null = null;
+		let area: Area | null = null;
+		let afterPress = false;
+		const press = (event: PointerEvent) => {
+			const target = pageElement(event.target);
+			block(event);
+			afterPress = false;
+			drag =
+				target === null || event.pointerType === "touch"
+					? null
+					: { from: { x: event.clientX, y: event.clientY }, start: target };
+		};
+		const move = (event: PointerEvent) => {
+			hover(event);
+			if (drag === null) {
+				return;
+			}
+			const next = dragArea(drag.from, { x: event.clientX, y: event.clientY });
+			if (
+				area !== null ||
+				next.right - next.left >= MIN_DRAG ||
+				next.bottom - next.top >= MIN_DRAG
+			) {
+				area = next;
+				setDragged(next);
+			}
+		};
+		const release = () => {
+			const done = drag === null ? null : { ...drag, area };
+			drag = null;
+			area = null;
+			setDragged(null);
+			if (done === null) {
+				return;
+			}
+			// A chart can draw its bar again between the press and the release, and the browser
+			// then sends no click. So a press with a mouse or a pen marks at its release, and the
+			// click after it marks nothing.
+			afterPress = true;
+			if (done.area === null) {
+				markValueAt(done.start);
+				return;
+			}
+			if (cannotMark()) {
+				return;
+			}
+			const element = cropRoot(done.start, done.area);
+			markCount += 1;
+			setEditing({
+				mark: readAreaMark(
+					element,
+					done.area,
+					`mark-${Date.now()}-${markCount}`,
+				),
+				element,
+				isNew: true,
+				image: latest.current.camera(element, done.area),
+			});
+			setNote("");
+		};
+		const keepsNote = () => {
+			const { editing: open, note: typed } = latest.current;
+			if (open !== null && typed.trim() !== open.mark.note) {
+				// A changed note is not lost to a second mark: the visitor saves or cancels it first.
+				noteField.current?.focus();
+				return true;
+			}
+			return false;
+		};
+		const cannotMark = () =>
+			keepsNote() || latest.current.marks.length >= MAX_MARKS;
 		const mark = (event: MouseEvent) => {
 			const target = pageElement(event.target);
 			if (target === null) {
 				return;
 			}
 			block(event);
-			const { editing: open, note: typed } = latest.current;
-			if (open !== null && typed.trim() !== open.mark.note) {
-				// A changed note is not lost to a second click: the visitor saves or cancels it first.
-				noteField.current?.focus();
+			if (afterPress) {
+				afterPress = false;
+				return;
+			}
+			markValueAt(target);
+		};
+		const markValueAt = (target: Element) => {
+			if (keepsNote()) {
 				return;
 			}
 			const element = markTarget(target);
 			const { marks: current } = latest.current;
 			const saved = current.find(
-				(other) => latest.current.elementOf(other) === element,
+				(other) =>
+					other.area === null && latest.current.elementOf(other) === element,
 			);
 			if (saved !== undefined) {
 				setEditing({ mark: saved, element, isNew: false, image: null });
@@ -164,15 +252,17 @@ export function FeedbackMode({
 				setEditing(null);
 			}
 		};
-		window.addEventListener("pointermove", hover, true);
-		window.addEventListener("pointerdown", block, true);
+		window.addEventListener("pointermove", move, true);
+		window.addEventListener("pointerdown", press, true);
+		window.addEventListener("pointerup", release, true);
 		window.addEventListener("mousedown", block, true);
 		window.addEventListener("auxclick", block, true);
 		window.addEventListener("click", mark, true);
 		window.addEventListener("keydown", closeOnEscape, true);
 		return () => {
-			window.removeEventListener("pointermove", hover, true);
-			window.removeEventListener("pointerdown", block, true);
+			window.removeEventListener("pointermove", move, true);
+			window.removeEventListener("pointerdown", press, true);
+			window.removeEventListener("pointerup", release, true);
 			window.removeEventListener("mousedown", block, true);
 			window.removeEventListener("auxclick", block, true);
 			window.removeEventListener("click", mark, true);
@@ -218,7 +308,7 @@ export function FeedbackMode({
 				? document.querySelector(mark.selector)
 				: null;
 		const found =
-			candidate !== null && markValue(candidate) === mark.value
+			candidate !== null && valueAt(mark, candidate) === mark.value
 				? candidate
 				: null;
 		if (found !== null) {
@@ -238,7 +328,9 @@ export function FeedbackMode({
 				? marks.length + 1
 				: marks.findIndex((other) => other.id === editing.mark.id) + 1;
 	const isDocked = window.innerWidth < DOCKED_BELOW;
-	const markedElements = new Set(marks.map(elementOf));
+	const markedElements = new Set(
+		marks.filter((mark) => mark.area === null).map(elementOf),
+	);
 
 	return createPortal(
 		<>
@@ -247,19 +339,28 @@ export function FeedbackMode({
 				aria-hidden="true"
 				className="pointer-events-none"
 			>
-				{hovered !== null &&
-				!markedElements.has(hovered) &&
-				hovered !== editing?.element ? (
-					<Outline element={hovered} dashed />
+				{dragged !== null ? (
+					<Outline area={dragged} dashed />
+				) : hovered !== null &&
+					!markedElements.has(hovered) &&
+					hovered !== editing?.element ? (
+					<Outline area={hovered.getBoundingClientRect()} dashed />
 				) : null}
 				{marks.map((mark, index) => {
 					const element = elementOf(mark);
 					return element !== null ? (
-						<Outline key={mark.id} element={element} number={index + 1} />
+						<Outline
+							key={mark.id}
+							area={markPlace(mark, element)}
+							number={index + 1}
+						/>
 					) : null;
 				})}
 				{editing?.isNew ? (
-					<Outline element={editing.element} number={editingNumber} />
+					<Outline
+						area={markPlace(editing.mark, editing.element)}
+						number={editingNumber}
+					/>
 				) : null}
 			</div>
 
@@ -269,7 +370,10 @@ export function FeedbackMode({
 					role="dialog"
 					aria-label={`Mark ${editingNumber}`}
 					className="fixed z-50 flex flex-col gap-2.5 rounded-lg border border-border bg-popover p-3.5 text-popover-foreground shadow-lg"
-					style={composerPlace(editing.element, isDocked)}
+					style={composerPlace(
+						markPlace(editing.mark, editing.element),
+						isDocked,
+					)}
 				>
 					<div className="flex items-baseline justify-between gap-3">
 						<span className="truncate text-xs text-muted-foreground">
@@ -337,7 +441,7 @@ export function FeedbackMode({
 						? `A report holds ${MAX_MARKS} marks.`
 						: isDocked
 							? "Tap a value"
-							: "Click a value to mark it"}
+							: "Click a value, or drag across an area"}
 				</span>
 				{marks.length === 0 ? null : (
 					<span className="font-monospace text-xs whitespace-nowrap text-muted-foreground">
@@ -353,17 +457,22 @@ export function FeedbackMode({
 	);
 }
 
-/** The outline of a mark, or of the element under the pointer when `dashed`. */
+/** The outline of a mark, or of the element under the pointer or a drag when `dashed`. */
 function Outline({
-	element,
+	area,
 	number,
 	dashed = false,
 }: {
-	element: Element;
+	area: Area;
 	number?: number;
 	dashed?: boolean;
 }) {
-	const rect = element.getBoundingClientRect();
+	const rect = {
+		left: area.left,
+		top: area.top,
+		width: area.right - area.left,
+		height: area.bottom - area.top,
+	};
 	// The outline sits inside its element, so two marks in rows next to each other keep a gap.
 	const inset = Math.min(5, rect.height / 4);
 	return (
@@ -387,11 +496,10 @@ function Outline({
 }
 
 /** Where the composer sits: under its mark, or docked above the bar on a narrow screen. */
-function composerPlace(element: Element, isDocked: boolean): CSSProperties {
+function composerPlace(rect: Area, isDocked: boolean): CSSProperties {
 	if (isDocked) {
 		return { left: GAP, right: GAP, bottom: 76 };
 	}
-	const rect = element.getBoundingClientRect();
 	const left = Math.min(
 		Math.max(rect.right - COMPOSER_WIDTH, GAP),
 		window.innerWidth - COMPOSER_WIDTH - GAP,
@@ -405,6 +513,13 @@ function composerPlace(element: Element, isDocked: boolean): CSSProperties {
 				bottom: window.innerHeight - rect.top + GAP / 2,
 			}
 		: { left, width: COMPOSER_WIDTH, top: rect.bottom + GAP / 2 };
+}
+
+/** The value a mark holds when its element is the given one. */
+function valueAt(mark: DraftMark, element: Element): string {
+	return mark.area === null
+		? markValue(element)
+		: areaValue(element, markPlace(mark, element));
 }
 
 /** The page element an event lands on, or `null` when it lands on the feedback controls. */

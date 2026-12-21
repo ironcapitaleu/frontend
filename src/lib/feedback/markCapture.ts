@@ -4,7 +4,10 @@ import { MAX_MARK_CAPTURE_BYTES } from "./report";
  * Takes the screenshot of a marked element, or gives `null` when it cannot. The panel uses
  * {@link captureMark}. A test passes a fake, as a test browser cannot draw the page.
  */
-export type MarkCamera = (element: Element) => Promise<Blob | null>;
+export type MarkCamera = (
+	element: Element,
+	area?: Area,
+) => Promise<Blob | null>;
 
 /** A rectangle in CSS pixels of the viewport, as `getBoundingClientRect` gives one. */
 export interface Area {
@@ -34,12 +37,14 @@ export const MARK_CAPTURE_TIMEOUT_MS = 10_000;
  * first call.
  *
  * @param element - The marked element.
+ * @param area - The area the visitor dragged across, in CSS pixels of the viewport. Left out, the
+ * screenshot shows the element.
  * @returns The screenshot, or `null` when the browser cannot draw it or it is larger than
  * `MAX_MARK_CAPTURE_BYTES`.
  */
-export const captureMark: MarkCamera = async (element) => {
+export const captureMark: MarkCamera = async (element, area) => {
 	try {
-		const markArea = element.getBoundingClientRect();
+		const markArea = area ?? element.getBoundingClientRect();
 		const viewport = {
 			left: 0,
 			top: 0,

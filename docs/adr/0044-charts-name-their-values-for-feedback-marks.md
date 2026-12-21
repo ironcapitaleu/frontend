@@ -1,0 +1,72 @@
+# ADR 0044: Charts Name Their Values for Feedback Marks
+
+| Field | Value |
+| ----- | ----- |
+| Status | Accepted by the owner on 2026-12-21 ([STA-871 comment `e69a838e`](https://linear.app/state-machine/issue/STA-871#comment-e69a838e), accessed 2026-12-21) |
+| Date | 2026-12-21 |
+| Deciders | The owner, in the chat: a visitor drags across an area, and a mark on a chart names its value. Claude, within its task: how a chart names a value, and how an area mark is kept |
+| Ticket | STA-871 |
+
+## Context
+
+In feedback mode a visitor clicks a value and says what they expected. A mark holds the text of
+the clicked element and a label, such as "Cost of revenue, FY2025". A bar, a slice or a point of
+a chart is an SVG shape with no text. So a mark on it held an empty value and the nearest heading.
+The owner asked for two things: name the values of charts, and let a visitor drag across an area.
+
+Recharts draws a bar again when the pointer presses it. The pointer then lifts on a new element,
+and the browser sends no `click`. Measured on 2026-12-21 on the AAPL financials page of the dev
+server: `pointerdown` on the bar of FY2026, `pointerup` on a shape that was no longer in the page,
+and no `click`.
+
+## Decision
+
+1. **A chart names each value it draws with two attributes: `data-feedback-value` holds the value
+   as the chart writes it, and `data-feedback-label` holds where it sits.** `markName(value,
+   label)` in `src/lib/feedback/marks.ts` gives both. A mark reads them before the text of the
+   element. Every chart that draws a value as a shape follows this rule: `PeriodBarChart` (each
+   bar), `PartsDonut` (each slice) and `PeriodLineChart` (each point it draws).
+2. **A press of a mouse or a pen marks at its release, not at the click.** The release marks the
+   element of the press. The click after it marks nothing. A finger still marks at the click.
+3. **A drag of 8 CSS pixels or more with a mouse or a pen marks an area.** A finger drag scrolls
+   the page, as on any page.
+4. **An area mark keeps the element that holds the area and the area from its top left corner.**
+   Its outline follows the element as the page scrolls. Its value lists the named values and the
+   table cells whose middle lies inside the area, in the order of the page. Its screenshot shows
+   the area. The report format does not change: an area mark sends its value list, the selector of
+   the element and the screenshot.
+
+## Options Considered
+
+| Option | Chart change | A mark on a chart holds |
+| ------ | ------------ | ----------------------- |
+| **A (chosen): named attributes on each shape** | Two attributes on each shape | The value and its place, as the tooltip writes them |
+| B: read the tooltip at the click | None | The tooltip text, which only shows while the pointer is on the plot, and not at all on a phone |
+| C: `aria-label` on each shape | One attribute | The same, but a screen reader then reads every bar of a chart one by one |
+
+- A keeps the words of the chart and needs no screen reader change.
+- B depends on the hover, which feedback mode changes, and on the layout of the tooltip.
+- C changes what a screen reader reads on every chart.
+
+## Consequences
+
+- A new chart that draws a value as a shape adds `markName` to it. Without it, a mark holds the
+  nearest heading and no value. The screenshot still shows the shape.
+- `ComparisonLineChart` draws no points, so a click on a line names no value. A drag across it
+  marks the area with its screenshot.
+- An area mark with no value inside it holds the text of its element, which can be long. It is cut
+  to `MAX_MARK_TEXT_LENGTH`.
+- A saved area mark opens again only from the mark list of the panel. A click inside its area
+  marks a new value.
+
+## Open Questions
+
+- A drag on a phone: a long press, or a second finger, can mark an area. Reopen this when reports
+  from phones ask for areas.
+
+## Sources
+
+- Debug run of 2026-12-21 on the dev server, `feat/feedback-area-drag`: the event log of a click on
+  a bar of the 2.2 chart of the AAPL financials page (`pointerdown path true`, `pointerup path
+  false`, no `click`).
+- ADR 0043, accepted: the screenshot of a mark.

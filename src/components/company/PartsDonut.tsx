@@ -12,6 +12,7 @@ import {
 	FADE_TRANSITION,
 	FADED_PART_OPACITY,
 } from "@/components/ui/chart";
+import { markName } from "@/lib/feedback/marks";
 import { cn } from "@/lib/utils";
 import { formatPercent } from "../screener/format";
 
@@ -201,6 +202,7 @@ export function PartsDonut({
 							{slices.map((slice) => (
 								<Cell
 									key={slice.key}
+									{...markName(format(slice.value ?? 0), slice.name)}
 									data-part={slice.key}
 									fill={slice.color}
 									opacity={

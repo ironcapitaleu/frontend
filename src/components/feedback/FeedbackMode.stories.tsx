@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import type { DraftMark } from "@/lib/feedback/marks";
+import { type DraftMark, markName } from "@/lib/feedback/marks";
 import { alwaysShootingCamera } from "@/test/fixtures/feedback/mark-camera";
 
 import { FeedbackMode } from "./FeedbackMode";
@@ -36,6 +36,16 @@ function DemoPage() {
 					</tr>
 				</tbody>
 			</table>
+			<svg width="120" height="64" aria-label="Total revenue">
+				<rect
+					{...markName("$416.2B", "Total revenue, FY2025")}
+					x="10"
+					y="4"
+					width="32"
+					height="60"
+					className="fill-chart-1"
+				/>
+			</svg>
 		</section>
 	);
 }
@@ -58,7 +68,8 @@ function FeedbackModeDemo({ onDone }: { onDone: () => void }) {
 }
 
 /**
- * Feedback mode: the visitor clicks a value to mark it and says what they expected. A click on
+ * Feedback mode: the visitor clicks a value to mark it, or drags across an area with a mouse, and
+ * says what they expected. A click on
  * the page marks and does nothing else. The bar at the bottom counts the marks and leads back to
  * the report.
  */
@@ -88,6 +99,60 @@ export const MarkAValue: Story = {
 		await expect(page.getByText("1 mark")).toBeVisible();
 	},
 };
+
+/** A press with a mouse marks at its release, so a chart that draws its bar again at the press still gets the mark. */
+export const MarkARedrawnBar: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const bar = canvasElement.ownerDocument.querySelector("rect");
+		bar?.dispatchEvent(press("pointerdown", bar));
+		bar?.replaceWith(bar.cloneNode());
+		canvasElement.ownerDocument.body.dispatchEvent(
+			press("pointerup", canvasElement.ownerDocument.body),
+		);
+		await expect(
+			await page.findByText("Mark 1 · Total revenue, FY2025"),
+		).toBeVisible();
+	},
+};
+
+/** A drag across cells marks the area, and the mark lists the values inside it. */
+export const DragAcrossAnArea: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const first = page.getByText("391.0").getBoundingClientRect();
+		const last = page.getByText("221.0").getBoundingClientRect();
+		const body = canvasElement.ownerDocument.body;
+		body.dispatchEvent(
+			press("pointerdown", body, first.left - 4, first.top - 4),
+		);
+		body.dispatchEvent(
+			press("pointermove", body, last.right + 4, last.bottom + 4),
+		);
+		body.dispatchEvent(
+			press("pointerup", body, last.right + 4, last.bottom + 4),
+		);
+		await expect(
+			await page.findByText("391.0, 416.2, 210.4, 221.0"),
+		).toBeVisible();
+	},
+};
+
+/** A pointer event of a mouse at a place on the screen. */
+function press(
+	type: string,
+	target: Element,
+	clientX = target.getBoundingClientRect().left + 1,
+	clientY = target.getBoundingClientRect().top + 1,
+): PointerEvent {
+	return new PointerEvent(type, {
+		bubbles: true,
+		cancelable: true,
+		pointerType: "mouse",
+		clientX,
+		clientY,
+	});
+}
 
 /** A click on a second value keeps the note the visitor typed for the first. */
 export const KeepTypedNote: Story = {

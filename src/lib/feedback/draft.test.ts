@@ -22,6 +22,7 @@ const MARK = {
 	label: "Cost of revenue, FY2025",
 	note: "The 10-K says 210.4.",
 	image: null,
+	area: null,
 };
 
 const ANSWERED = {

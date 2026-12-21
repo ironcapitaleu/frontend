@@ -1,6 +1,17 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { cssSelector, markLabel, markTarget, readMark } from "./marks";
+import {
+	cssSelector,
+	markLabel,
+	areaValue,
+	dragArea,
+	markName,
+	markPlace,
+	markTarget,
+	markValue,
+	readAreaMark,
+	readMark,
+} from "./marks";
 import { MAX_MARK_TEXT_LENGTH } from "./report";
 
 const TABLE = `
@@ -186,5 +197,142 @@ describe("readMark", () => {
 		const result = readMark(find("b"), "m1").page;
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+const CHART = `
+	<h2>2.1 Revenue</h2>
+	<svg><g><rect data-feedback-value="$416.2B" data-feedback-label="Revenue, FY2025"></rect></g></svg>
+`;
+
+describe("markName", () => {
+	it("should give the attributes that a mark reads when a chart names a value", () => {
+		const expectedResult = {
+			"data-feedback-value": "$416.2B",
+			"data-feedback-label": "Revenue, FY2025",
+		};
+
+		const result = markName("$416.2B", "Revenue, FY2025");
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("marks on a named value", () => {
+	it("should mark the named value when the click lands on it", () => {
+		render(CHART);
+		const expectedResult = find("rect");
+
+		const result = markTarget(find("rect"));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold the named value when the element has no text", () => {
+		render(CHART);
+		const expectedResult = "$416.2B";
+
+		const result = markValue(find("rect"));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take the named label over the heading when the value names its place", () => {
+		render(CHART);
+		const expectedResult = "Revenue, FY2025";
+
+		const result = markLabel(find("rect"));
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+function placed(element: Element, area: DOMRectInit): void {
+	element.getBoundingClientRect = () => DOMRect.fromRect(area);
+}
+
+const ROW = `
+	<h2>2.1 Revenue</h2>
+	<table><tbody><tr><td>$391.0B</td><td>$416.2B</td><td>$430.1B</td></tr></tbody></table>
+`;
+
+function placeRow(): void {
+	render(ROW);
+	placed(find("table"), { x: 0, y: 0, width: 300, height: 20 });
+	for (const [index, cell] of [...document.querySelectorAll("td")].entries()) {
+		placed(cell, { x: index * 100, y: 0, width: 100, height: 20 });
+	}
+}
+
+describe("dragArea", () => {
+	it("should give the area between the corners when the drag goes up and left", () => {
+		const expectedResult = { left: 10, top: 20, right: 50, bottom: 80 };
+
+		const result = dragArea({ x: 50, y: 80 }, { x: 10, y: 20 });
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("areaValue", () => {
+	it("should list the cells whose middle lies inside the area when the area covers part of a row", () => {
+		placeRow();
+		const expectedResult = "$391.0B, $416.2B";
+
+		const result = areaValue(find("table"), {
+			left: 0,
+			top: 0,
+			right: 160,
+			bottom: 20,
+		});
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold the text of the element when the area holds no value", () => {
+		render("<p>A note</p>");
+		placed(find("p"), { x: 0, y: 0, width: 100, height: 20 });
+		const expectedResult = "A note";
+
+		const result = areaValue(find("p"), {
+			left: 0,
+			top: 0,
+			right: 50,
+			bottom: 20,
+		});
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("readAreaMark", () => {
+	it("should keep the area from the corner of its element when the visitor drags across it", () => {
+		placeRow();
+		const expectedResult = { left: 90, top: 0, right: 220, bottom: 20 };
+
+		const result = readAreaMark(
+			find("table"),
+			{ left: 90, top: 0, right: 220, bottom: 20 },
+			"mark-1",
+		).area;
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("markPlace", () => {
+	it("should move the area with its element when the page scrolls", () => {
+		placeRow();
+		const mark = readAreaMark(
+			find("table"),
+			{ left: 90, top: 0, right: 220, bottom: 20 },
+			"mark-1",
+		);
+		placed(find("table"), { x: 0, y: -100, width: 300, height: 20 });
+		const expectedResult = { left: 90, top: -100, right: 220, bottom: -80 };
+
+		const result = markPlace(mark, find("table"));
+
+		expect(result).toEqual(expectedResult);
 	});
 });
