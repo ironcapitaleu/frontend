@@ -435,7 +435,7 @@ chart raises such a value to a floor rather than changing its form.
   "Form" says. A chart never uses a log scale or a second value axis to fit a
   small value.
 
-`PeriodBarChart` and the stacks of `StatementChart` do not draw these floors yet.
+The stacks of `StatementChart` do not draw these floors yet.
 
 **Legend and labels.**
 
