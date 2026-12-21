@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rawReport } from "../../test/fixtures/feedback/report";
+import { answer, rawReport } from "../../test/fixtures/feedback/report";
 import {
 	InvalidFeedbackReport,
 	MAX_CAPTURES,
@@ -47,18 +47,84 @@ describe("parseFeedbackReport", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should refuse the report when the kind is unknown", () => {
-		const expectedResult = "unknown-kind";
+	it("should keep an empty note when the visitor wrote nothing else", () => {
+		const expectedResult = "";
 
-		const result = reasonOf(rawReport({ kind: "complaint" }));
+		const result = parseFeedbackReport(rawReport({ note: "   " })).note;
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should refuse the report when the note holds only spaces", () => {
-		const expectedResult = "empty-note";
+	it("should refuse the report when it has no answer", () => {
+		const expectedResult = "bad-answers";
 
-		const result = reasonOf(rawReport({ note: "   " }));
+		const result = reasonOf(rawReport({ answers: [] }));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when the kind is unknown", () => {
+		const expectedResult = "bad-answers";
+
+		const result = reasonOf(
+			rawReport({ answers: [answer({ kind: "complaint" })] }),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when it answers a kind twice", () => {
+		const expectedResult = "bad-answers";
+
+		const result = reasonOf(rawReport({ answers: [answer(), answer()] }));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when a choice belongs to no question of the kind", () => {
+		const expectedResult = "bad-answers";
+
+		const result = reasonOf(
+			rawReport({ answers: [answer({ choices: ["new-chart"] })] }),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when Other is picked without its text", () => {
+		const expectedResult = "bad-answers";
+
+		const result = reasonOf(
+			rawReport({ answers: [answer({ choices: ["other"], other: " " })] }),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when it holds the text of Other without the choice", () => {
+		const expectedResult = "bad-answers";
+
+		const result = reasonOf(rawReport({ answers: [answer({ other: "Odd" })] }));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when an answer has no choice and no written answer", () => {
+		const expectedResult = "empty-answer";
+
+		const result = reasonOf(
+			rawReport({ answers: [answer({ choices: [], detail: "  " })] }),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should trim the written answer when it has spaces at its ends", () => {
+		const expectedResult = "Twice";
+
+		const result = parseFeedbackReport(
+			rawReport({ answers: [answer({ detail: " Twice " })] }),
+		).answers[0]?.detail;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -131,9 +197,9 @@ describe("parseFeedbackReport", () => {
 
 	it("should name the reason in the message when the report breaks a rule", () => {
 		const expectedResult =
-			"[InvalidFeedbackReport] The feedback report breaks a rule, Reason: 'empty-note'";
+			"[InvalidFeedbackReport] The feedback report breaks a rule, Reason: 'empty-answer'";
 
-		const result = new InvalidFeedbackReport("empty-note").message;
+		const result = new InvalidFeedbackReport("empty-answer").message;
 
 		expect(result).toBe(expectedResult);
 	});

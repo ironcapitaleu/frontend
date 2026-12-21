@@ -1,8 +1,9 @@
 import { type SubmitEvent, useEffect, useRef, useState } from "react";
 
+import { ChevronDown } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
 	Sheet,
 	SheetBody,
@@ -12,19 +13,31 @@ import {
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/sonner";
 import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useThemeContext } from "@/contexts/ThemeContext";
 import type { CaptchaHandle, CaptchaWidget } from "@/lib/captcha/captcha";
 import { turnstileCaptcha } from "@/lib/captcha/turnstileCaptcha";
+import {
+	type DraftProblems,
+	draftAnswers,
+	draftProblems,
+	EMPTY_DRAFT,
+	type FeedbackDraft,
+} from "@/lib/feedback/draft";
 import {
 	type FeedbackSender,
 	fetchFeedbackSender,
 } from "@/lib/feedback/feedbackSender";
 import { feedbackContext, readPageFacts } from "@/lib/feedback/pageContext";
 import {
+	FEEDBACK_KINDS,
+	FEEDBACK_QUESTIONS,
 	type FeedbackKind,
-	type FeedbackOutcome,
-	MAX_NOTE_LENGTH,
-} from "@/lib/feedback/report";
+} from "@/lib/feedback/questionnaire";
+import { type FeedbackOutcome, MAX_NOTE_LENGTH } from "@/lib/feedback/report";
+import { cn } from "@/lib/utils";
+
+import { KindQuestions, Reveal } from "./KindQuestions";
 
 /** The props of {@link FeedbackPanel}. */
 export interface FeedbackPanelProps {
@@ -44,24 +57,6 @@ export interface FeedbackPanelProps {
 	captcha?: CaptchaWidget;
 }
 
-const KINDS: readonly {
-	kind: FeedbackKind;
-	label: string;
-	question: string;
-}[] = [
-	{
-		kind: "looks-wrong",
-		label: "Something looks wrong",
-		question: "What did you expect to see?",
-	},
-	{
-		kind: "broke",
-		label: "Something broke",
-		question: "What were you doing when it broke?",
-	},
-	{ kind: "idea", label: "An idea", question: "What would you like to see?" },
-];
-
 /** The toast of each outcome other than `filed`. */
 const FAILURE_TOASTS: Record<Exclude<FeedbackOutcome, "filed">, string> = {
 	invalid: "Your report did not send. Try again.",
@@ -73,9 +68,10 @@ const FAILURE_TOASTS: Record<Exclude<FeedbackOutcome, "filed">, string> = {
 const defaultSender = fetchFeedbackSender();
 
 /**
- * The feedback panel: a side sheet where a visitor reports what looks wrong, what broke, or an
- * idea. It lists every fact it sends under "Also sent", so the visitor sees all that leaves the
- * page. A toast reports the outcome. The draft stays when the panel closes or a send fails, and
+ * The feedback panel: a side sheet that guides a visitor through a report. The visitor picks one
+ * kind or more, and each kind asks its questions with chips first and one written answer. The
+ * panel fills in the facts of the page and lists them under "Also sent". ⌘Enter or Ctrl+Enter
+ * sends. A toast reports the outcome. The draft stays when the panel closes or a send fails, and
  * clears once the report is filed.
  */
 export function FeedbackPanel({
@@ -85,14 +81,12 @@ export function FeedbackPanel({
 	captcha: Captcha = turnstileCaptcha,
 }: FeedbackPanelProps) {
 	const { resolvedTheme } = useThemeContext();
-	const [kind, setKind] = useState<FeedbackKind>("looks-wrong");
-	const [note, setNote] = useState("");
-	const [noteMissing, setNoteMissing] = useState(false);
+	const [draft, setDraft] = useState<FeedbackDraft>(EMPTY_DRAFT);
+	const [problems, setProblems] = useState<DraftProblems>({});
 	const [context, setContext] = useState<Record<string, string>>({});
 	const [humanToken, setHumanToken] = useState<string | null>(null);
 	const [isSending, setIsSending] = useState(false);
 	const captchaRef = useRef<CaptchaHandle>(null);
-	const question = KINDS.find((entry) => entry.kind === kind)?.question;
 
 	useEffect(() => {
 		// The facts are read once per opening, so the list shows what the report sends.
@@ -101,19 +95,25 @@ export function FeedbackPanel({
 		}
 	}, [open, resolvedTheme]);
 
+	const changeDraft = (next: FeedbackDraft) => {
+		setDraft(next);
+		setProblems({});
+	};
+
 	const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		if (note.trim() === "") {
-			setNoteMissing(true);
+		const found = draftProblems(draft);
+		if (Object.keys(found).length > 0) {
+			setProblems(found);
 			return;
 		}
-		if (humanToken === null) {
+		if (humanToken === null || isSending) {
 			return;
 		}
 		setIsSending(true);
 		const outcome = await sender.send({
-			kind,
-			note,
+			answers: draftAnswers(draft),
+			note: draft.note,
 			captures: [],
 			context,
 			consoleErrors: [],
@@ -125,9 +125,8 @@ export function FeedbackPanel({
 		setHumanToken(null);
 		captchaRef.current?.reset();
 		if (outcome === "filed") {
-			toast.success("Thank you. Our team reads every report.");
-			setKind("looks-wrong");
-			setNote("");
+			toast.success("Thank you for your feedback.");
+			setDraft(EMPTY_DRAFT);
 			onOpenChange(false);
 			return;
 		}
@@ -139,6 +138,11 @@ export function FeedbackPanel({
 			<SheetContent side="right">
 				<form
 					onSubmit={handleSubmit}
+					onKeyDown={(event) => {
+						if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+							event.currentTarget.requestSubmit();
+						}
+					}}
 					noValidate
 					className="flex min-h-0 flex-1 flex-col"
 				>
@@ -148,77 +152,78 @@ export function FeedbackPanel({
 								Send feedback
 							</SheetTitle>
 							<SheetDescription className="text-sm">
-								Tell us what you saw on this page. We send no reply.
+								Tell us what you saw on this page.
 							</SheetDescription>
 						</div>
 
-						<fieldset className="flex flex-col gap-3">
-							<legend className="mb-3 text-sm font-medium">
-								What is this about?
-							</legend>
-							<RadioGroup
-								value={kind}
-								onValueChange={(value) => setKind(value as FeedbackKind)}
-							>
-								{KINDS.map((entry) => (
-									<div key={entry.kind} className="flex items-center gap-3">
-										<RadioGroupItem
-											id={`feedback-kind-${entry.kind}`}
-											value={entry.kind}
-										/>
-										<Label htmlFor={`feedback-kind-${entry.kind}`}>
-											{entry.label}
-										</Label>
-									</div>
-								))}
-							</RadioGroup>
-						</fieldset>
-
 						<div className="flex flex-col gap-2">
-							<Label htmlFor="feedback-note">{question}</Label>
-							<Textarea
-								id="feedback-note"
-								rows={5}
-								maxLength={MAX_NOTE_LENGTH}
-								value={note}
-								aria-invalid={noteMissing}
-								{...(noteMissing && {
-									"aria-describedby": "feedback-note-error",
-								})}
-								onChange={(event) => {
-									setNote(event.target.value);
-									setNoteMissing(false);
-								}}
-							/>
-							{noteMissing ? (
-								<p
-									id="feedback-note-error"
-									className="text-xs text-destructive"
-								>
-									Write a note first.
-								</p>
-							) : null}
+							<p id="feedback-kinds" className="text-sm font-medium">
+								What is this about?
+							</p>
+							<ToggleGroup
+								multiple
+								variant="outline"
+								spacing={2}
+								aria-labelledby="feedback-kinds"
+								value={[...draft.kinds]}
+								onValueChange={(kinds) =>
+									changeDraft({ ...draft, kinds: kinds as FeedbackKind[] })
+								}
+								className="w-full flex-wrap"
+							>
+								{FEEDBACK_KINDS.map((kind) => (
+									<ToggleGroupItem
+										key={kind}
+										value={kind}
+										className="rounded-full px-4"
+									>
+										{FEEDBACK_QUESTIONS[kind].title}
+									</ToggleGroupItem>
+								))}
+							</ToggleGroup>
+							{problems.kinds === undefined ? null : (
+								<p className="text-xs text-destructive">{problems.kinds}</p>
+							)}
 						</div>
 
-						<section
-							aria-labelledby="feedback-also-sent"
-							className="flex flex-col gap-2"
-						>
-							<h3
-								id="feedback-also-sent"
-								className="font-sans text-sm font-medium"
-							>
-								Also sent
-							</h3>
-							<dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
-								{Object.entries(context).map(([label, value]) => (
-									<div key={label} className="contents">
-										<dt className="text-muted-foreground">{label}</dt>
-										<dd className="font-monospace break-all">{value}</dd>
-									</div>
-								))}
-							</dl>
-						</section>
+						{/* One wrapper, so a folded kind adds no gap. */}
+						<div className="flex flex-col">
+							{FEEDBACK_KINDS.map((kind) => (
+								<KindQuestions
+									key={kind}
+									kind={kind}
+									shown={draft.kinds.includes(kind)}
+									draft={draft.answers[kind]}
+									onChange={(answer) =>
+										changeDraft({
+											...draft,
+											answers: { ...draft.answers, [kind]: answer },
+										})
+									}
+									problem={problems[kind] ?? null}
+								/>
+							))}
+						</div>
+
+						<div className="-mt-6 flex flex-col gap-2 border-t border-border pt-6">
+							<Label htmlFor="feedback-note">
+								Anything else?{" "}
+								<span className="font-normal text-muted-foreground">
+									(optional)
+								</span>
+							</Label>
+							<Textarea
+								id="feedback-note"
+								rows={2}
+								maxLength={MAX_NOTE_LENGTH}
+								value={draft.note}
+								onChange={(event) =>
+									changeDraft({ ...draft, note: event.target.value })
+								}
+							/>
+						</div>
+
+						<AlsoSent context={context} />
 
 						<Captcha
 							ref={captchaRef}
@@ -227,10 +232,13 @@ export function FeedbackPanel({
 						/>
 					</SheetBody>
 
-					<div className="flex justify-end border-t border-border p-6">
+					<div className="flex items-center justify-between gap-4 border-t border-border p-6">
+						<span className="hidden text-xs text-muted-foreground sm:inline">
+							⌘Enter to send
+						</span>
 						<Button
 							type="submit"
-							className="btn-tactile"
+							className="btn-tactile ml-auto"
 							disabled={isSending || humanToken === null}
 						>
 							{isSending ? "Sending…" : "Send report"}
@@ -239,5 +247,45 @@ export function FeedbackPanel({
 				</form>
 			</SheetContent>
 		</Sheet>
+	);
+}
+
+/** The facts the report sends besides the answers, folded under one line until opened. */
+function AlsoSent({ context }: { context: Record<string, string> }) {
+	const [isOpen, setIsOpen] = useState(false);
+	const labels = Object.keys(context).join(", ").toLowerCase();
+
+	return (
+		<section className="flex flex-col gap-2">
+			<button
+				type="button"
+				aria-expanded={isOpen}
+				aria-controls="feedback-also-sent"
+				onClick={() => setIsOpen((open) => !open)}
+				className="flex cursor-pointer items-center gap-2 text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
+			>
+				<ChevronDown
+					aria-hidden="true"
+					className={cn(
+						"size-3.5 shrink-0 transition-transform",
+						isOpen ? "rotate-0" : "-rotate-90",
+					)}
+				/>
+				Also sent: {labels}
+			</button>
+			<Reveal shown={isOpen}>
+				<dl
+					id="feedback-also-sent"
+					className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 pt-1 text-xs"
+				>
+					{Object.entries(context).map(([label, value]) => (
+						<div key={label} className="contents">
+							<dt className="text-muted-foreground">{label}</dt>
+							<dd className="font-monospace break-all">{value}</dd>
+						</div>
+					))}
+				</dl>
+			</Reveal>
+		</section>
 	);
 }

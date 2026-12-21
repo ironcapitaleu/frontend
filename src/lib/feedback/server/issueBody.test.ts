@@ -2,13 +2,15 @@
 // The function runs on Workers, so its tests use the Request, File and crypto of Node, not jsdom.
 import { describe, expect, it } from "vitest";
 
-import { rawReport } from "../../../test/fixtures/feedback/report";
+import { answer, rawReport } from "../../../test/fixtures/feedback/report";
 import { parseFeedbackReport } from "../report";
 import { feedbackIssue, TITLE_NOTE_LENGTH } from "./issueBody";
 
 describe("feedbackIssue", () => {
 	it("should name the environment and the kind in the title when it builds an issue", () => {
-		const report = parseFeedbackReport(rawReport({ note: "Empty chart" }));
+		const report = parseFeedbackReport(
+			rawReport({ answers: [answer({ detail: "Empty chart" })] }),
+		);
 
 		const expectedResult = "[production] Something looks wrong: Empty chart";
 
@@ -17,8 +19,10 @@ describe("feedbackIssue", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should cut the note in the title when the note is long", () => {
-		const report = parseFeedbackReport(rawReport({ note: "x".repeat(100) }));
+	it("should cut the summary in the title when the written answer is long", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [answer({ detail: "x".repeat(100) })] }),
+		);
 
 		const expectedResult = `[development] Something looks wrong: ${"x".repeat(TITLE_NOTE_LENGTH)}…`;
 
@@ -106,8 +110,78 @@ describe("feedbackIssue", () => {
 
 		const expectedResult = String.raw`> !\[\](https://a.example/p.png) \[Docs\](https://a.example)`;
 
-		const result = feedbackIssue(report, "development", []).body.split("\n")[3];
+		const result = feedbackIssue(report, "development", [])
+			.body.split("\n")
+			.find((line) => line.startsWith("> !"));
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should name every picked kind in the title when the report answers two kinds", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [
+					answer({ detail: "Empty chart" }),
+					answer({ kind: "idea", choices: ["new-chart"], detail: "" }),
+				],
+			}),
+		);
+
+		const expectedResult =
+			"[development] Something looks wrong, An idea: Empty chart";
+
+		const result = feedbackIssue(report, "development", []).title;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the first choice in the title when the visitor wrote nothing", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [answer({ detail: "" })] }),
+		);
+
+		const expectedResult =
+			"[development] Something looks wrong: A number is wrong";
+
+		const result = feedbackIssue(report, "development", []).title;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should list each question with its answers when it builds the body", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [
+					answer({ choices: ["wrong-number", "other"], other: "Odd [axis]" }),
+				],
+			}),
+		);
+
+		const expectedResult = [
+			"### Something looks wrong",
+			"",
+			"**What looks wrong?**",
+			"",
+			"- A number is wrong",
+			String.raw`- Other: Odd \[axis\]`,
+			"",
+			"**What did you expect to see?**",
+			"",
+			"> The revenue of 2023 shows twice.",
+		].join("\n");
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should leave out Anything else when the note is empty", () => {
+		const report = parseFeedbackReport(rawReport());
+
+		const expectedResult = "### Anything else";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).not.toContain(expectedResult);
 	});
 });

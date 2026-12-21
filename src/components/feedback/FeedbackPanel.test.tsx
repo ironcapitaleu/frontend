@@ -44,22 +44,49 @@ describe("FeedbackPanel", () => {
 		act(() => toast.dismiss());
 	});
 
-	it("should send the kind and the note when the visitor sends a report", async () => {
+	it("should send the answers of each picked kind when the visitor sends a report", async () => {
 		const sender = alwaysFilingSender();
 		const user = renderPanel(sender);
 
-		const expectedResult = { kind: "broke", note: "The chart is empty." };
+		const expectedResult = [
+			{
+				kind: "looks-wrong",
+				choices: ["wrong-number"],
+				other: "",
+				detail: "",
+			},
+			{ kind: "broke", choices: [], other: "", detail: "The chart is empty." },
+		];
 
-		await user.click(screen.getByRole("radio", { name: "Something broke" }));
+		await user.click(screen.getByRole("button", { name: "A number is wrong" }));
+		await user.click(screen.getByRole("button", { name: "Something broke" }));
 		await user.type(
 			screen.getByLabelText("What were you doing when it broke?"),
 			"The chart is empty.",
 		);
 		await user.click(screen.getByRole("button", { name: "Send report" }));
-		const [report] = sender.sent;
-		const result = { kind: report?.kind, note: report?.note };
+		const result = sender.sent[0]?.answers;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should send the text of Other when the visitor picks Other", async () => {
+		const sender = alwaysFilingSender();
+		const user = renderPanel(sender);
+
+		const expectedResult = "The axis starts at 5";
+
+		await user.click(
+			screen.getAllByRole("button", { name: "Other" })[0] as HTMLElement,
+		);
+		await user.type(
+			screen.getByLabelText("Other: What looks wrong?"),
+			"The axis starts at 5",
+		);
+		await user.click(screen.getByRole("button", { name: "Send report" }));
+		const result = sender.sent[0]?.answers[0]?.other;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should send the facts it lists under Also sent when the visitor sends a report", async () => {
@@ -67,7 +94,7 @@ describe("FeedbackPanel", () => {
 		const user = renderPanel(sender);
 
 		const expectedResult = screen
-			.getAllByRole("definition")
+			.getAllByRole("definition", { hidden: true })
 			.map((value) => value.textContent);
 
 		await sendNote(user, "The total is wrong.");
@@ -76,7 +103,7 @@ describe("FeedbackPanel", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should send nothing when the note is blank", async () => {
+	it("should send nothing when the picked kind has no answer", async () => {
 		const sender = alwaysFilingSender();
 		const user = renderPanel(sender);
 
@@ -88,10 +115,10 @@ describe("FeedbackPanel", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should ask for a note when the visitor sends a blank note", async () => {
+	it("should ask for an answer when the picked kind has no answer", async () => {
 		const user = renderPanel(alwaysFilingSender());
 
-		const expectedResult = "Write a note first.";
+		const expectedResult = "Pick an answer or write one.";
 
 		await user.click(screen.getByRole("button", { name: "Send report" }));
 		const result = screen.getByText(expectedResult);
@@ -102,7 +129,7 @@ describe("FeedbackPanel", () => {
 	it("should thank the visitor when the report is filed", async () => {
 		const user = renderPanel(alwaysFilingSender());
 
-		const expectedResult = "Thank you. Our team reads every report.";
+		const expectedResult = "Thank you for your feedback.";
 
 		await sendNote(user, "The total is wrong.");
 		const result = await screen.findByText(expectedResult);
