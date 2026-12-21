@@ -238,10 +238,15 @@ describe("handleFeedback", () => {
 	});
 
 	it("should answer invalid when the body breaks off during the read", async () => {
+		let pulls = 0;
 		const body = new ReadableStream<Uint8Array>({
-			start(controller) {
-				controller.enqueue(new Uint8Array([1, 2, 3]));
-				controller.error(new Error("connection reset"));
+			pull(controller) {
+				pulls += 1;
+				if (pulls === 1) {
+					controller.enqueue(new Uint8Array([1, 2, 3]));
+				} else {
+					controller.error(new Error("connection reset"));
+				}
 			},
 		});
 		const request = new Request("https://arkadic.dev/api/feedback", {
