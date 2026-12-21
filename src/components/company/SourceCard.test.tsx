@@ -1,10 +1,11 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { priceChangeOneMonth } from "@/lib/company/metrics";
 import type { Claim, ReportedSource } from "@/lib/company/types";
 import { fakeCompanyReport } from "@/test/fixtures/companies/fake-company-report";
+import { hoverAtOnce, unhoverAtOnce } from "@/test/hover";
 import { SourceCard, SourceTrigger } from "./SourceCard";
 
 const { masthead, overview, financials } = fakeCompanyReport;
@@ -150,31 +151,8 @@ function renderTrigger() {
 	);
 }
 
-/**
- * Moves a mouse onto or off `element` with no wait. `userEvent.hover` waits on
- * real timers, so a test that skips the hover delay with fake timers sends
- * the events itself.
- */
-function moveMouse(element: HTMLElement, onto: boolean): void {
-	act(() => {
-		if (onto) {
-			fireEvent.pointerOver(element, { pointerType: "mouse" });
-			fireEvent.pointerEnter(element, { pointerType: "mouse" });
-			fireEvent.mouseOver(element);
-			fireEvent.mouseEnter(element);
-			fireEvent.pointerMove(element, { pointerType: "mouse" });
-			fireEvent.mouseMove(element);
-		} else {
-			fireEvent.pointerOut(element, { pointerType: "mouse" });
-			fireEvent.pointerLeave(element, { pointerType: "mouse" });
-			fireEvent.mouseOut(element);
-			fireEvent.mouseLeave(element);
-		}
-	});
-}
-
 /** Lets `ms` of fake time pass and runs what it starts. */
-function wait(ms: number): void {
+function passFakeTime(ms: number): void {
 	act(() => {
 		vi.advanceTimersByTime(ms);
 	});
@@ -346,14 +324,14 @@ describe("SourceTrigger", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("should preview the card when the pointer rests on the figure", async () => {
+	it("should preview the card when the pointer rests on the figure", () => {
 		vi.useFakeTimers();
 		renderTrigger();
 
 		const expectedResult = "Sources of Price";
 
-		moveMouse(screen.getByRole("button", { name: "$84.20" }), true);
-		wait(200);
+		hoverAtOnce(screen.getByRole("button", { name: "$84.20" }));
+		passFakeTime(200);
 		const result = screen.getByRole("dialog");
 
 		expect(result).toHaveAccessibleName(expectedResult);
@@ -368,9 +346,9 @@ describe("SourceTrigger", () => {
 
 		await user.tab();
 		vi.useFakeTimers();
-		moveMouse(figure, true);
-		moveMouse(figure, false);
-		wait(300);
+		hoverAtOnce(figure);
+		unhoverAtOnce(figure);
+		passFakeTime(300);
 		const result = cardOpen();
 
 		expect(result).toBe(expectedResult);

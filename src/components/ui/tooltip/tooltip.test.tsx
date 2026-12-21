@@ -1,14 +1,9 @@
-import {
-	act,
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-} from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { hoverAtOnce } from "@/test/hover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from ".";
 
 function renderTooltip(content?: ReactNode) {
@@ -117,16 +112,7 @@ describe("Tooltip", () => {
 			</TooltipProvider>,
 		);
 		const trigger = screen.getByRole("button");
-		// userEvent.hover deadlocks under fake timers, so dispatch the hover
-		// sequence base-ui listens for directly.
-		act(() => {
-			fireEvent.pointerOver(trigger, { pointerType: "mouse" });
-			fireEvent.pointerEnter(trigger, { pointerType: "mouse" });
-			fireEvent.mouseOver(trigger);
-			fireEvent.mouseEnter(trigger);
-			fireEvent.pointerMove(trigger, { pointerType: "mouse" });
-			fireEvent.mouseMove(trigger);
-		});
+		hoverAtOnce(trigger);
 
 		const expectedResult = {
 			at299: null,
