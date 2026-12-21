@@ -346,6 +346,28 @@ export const SmallPartNote: Story = {
 	},
 };
 
+/** Play test: a chart with no raised part draws no line about raised parts. */
+export const NoRaisedNote: Story = {
+	args: {
+		...SMALL_PART,
+		series: SMALL_PART.series.map((entry) => ({
+			...entry,
+			points: [1.3e9, 1.32e9, 1.35e9, 1.38e9].map((value) => ({ value })),
+		})),
+		label: "Shares outstanding by class, FY2022 to FY2025",
+		layout: "stacked",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = null;
+
+		const result = within(canvasElement).queryByText(
+			"Small parts draw taller than their value.",
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** The raised part in the light theme. */
 export const SmallPartAtFloorLight: Story = {
 	...SmallPartAtFloor,

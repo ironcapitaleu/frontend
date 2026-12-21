@@ -812,6 +812,24 @@ describe("flooredValues", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should raise a lone part below the zero line to the floor when the chart is stacked", () => {
+		const values = [1000, -1];
+		const expectedResult = { values: [1000, -20], raised: true };
+
+		const result = flooredValues(values, 20, true, { low: 500, high: 1000 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should raise the only part of a stack to the floor when the other parts are missing", () => {
+		const values = [null, 1];
+		const expectedResult = { values: [null, 20], raised: true };
+
+		const result = flooredValues(values, 20, true, room);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should floor the parts below the zero line from the room below the line", () => {
 		const values = [100, -1, -99];
 		const expectedResult = { values: [100, -20, -80], raised: true };

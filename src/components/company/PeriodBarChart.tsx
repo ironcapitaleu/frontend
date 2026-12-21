@@ -86,7 +86,7 @@ interface BarRow {
 }
 
 /** The line under a chart in which a mark draws taller than its value. */
-export const RAISED_NOTE = "Small parts draw taller than their value.";
+const RAISED_NOTE = "Small parts draw taller than their value.";
 
 /** Props for {@link PeriodBarChart}. */
 export interface PeriodBarChartProps
@@ -623,7 +623,10 @@ export function PeriodBarChart({
 				)}
 			</div>
 			{raised && (
-				<p data-slot="chart-note" className="text-xs text-muted-foreground">
+				<p
+					data-slot="chart-raised-note"
+					className="text-xs text-muted-foreground"
+				>
 					{RAISED_NOTE}
 				</p>
 			)}

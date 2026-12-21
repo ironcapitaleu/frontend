@@ -4,6 +4,7 @@ import { useId } from "react";
 import type { Series } from "@/lib/company/types";
 import { cn } from "@/lib/utils";
 import { MISSING, MISSING_INK } from "../screener/format";
+import { MIN_MARK_SHARE } from "./periodChart";
 import { SourceTrigger } from "./SourceCard";
 
 /** The chart draws at most this many years, the latest ones. */
@@ -13,7 +14,7 @@ const MAX_YEARS = 10;
  * The least height of a known non-zero bar, in percent of the plot. About one
  * pixel of the 64 px plot, so a small value never reads as a missing year.
  */
-const MIN_HEIGHT = 2;
+const MIN_HEIGHT = MIN_MARK_SHARE * 100;
 
 /** Props for {@link MiniBarChart}. */
 interface MiniBarChartProps

@@ -412,9 +412,10 @@ chart raises such a value to a floor rather than changing its form.
 - **No value that is not zero vanishes.** A bar or a part of a stack that
   holds a value other than zero always draws a mark the reader sees.
 - **A bar draws at least 2% of the plot height**, within the room on its side
-  of the zero line. This is the floor of `MIN_BAR_HEIGHT` in `StatementChart`
-  and of `MiniBarChart`: about 4.5 px on the 224 px plot of `StatementChart`,
-  and about 1.3 px on the 64 px plot of `MiniBarChart`.
+  of the zero line. `MIN_MARK_SHARE` in `periodChart.ts` holds the floor for
+  `PeriodBarChart`, `StatementChart` and `MiniBarChart`: about 5 px on the
+  256 px chart of `PeriodBarChart`, about 4.5 px on the 224 px plot of
+  `StatementChart`, and about 1.3 px on the 64 px plot of `MiniBarChart`.
 - **A part of a stack draws at least 2% of the plot height.** The larger
   parts of the same bar give the room, each in proportion to its excess over
   the floor, so the bar keeps the height of its total and the value axis

@@ -1,3 +1,4 @@
+import { MIN_MARK_SHARE } from "@/components/company/periodChart";
 import { toFixedWithMinus } from "@/components/screener/format";
 import {
 	evaluateMetric,
@@ -210,7 +211,7 @@ function metricRow(
  * a small value visible, so it never reads as a missing year. `MiniBarChart`
  * holds the same floor for the same reason.
  */
-export const MIN_BAR_HEIGHT = 2;
+export const MIN_BAR_HEIGHT = MIN_MARK_SHARE * 100;
 
 /** Where a bar sits, in percent of the plot height from the top. */
 export interface BarBox {
