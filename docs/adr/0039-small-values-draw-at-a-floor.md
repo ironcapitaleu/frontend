@@ -24,7 +24,8 @@ Terms:
 
 ## Assumptions
 
-- A plot is about 256 px tall, so a floor of 2% draws about 5 px, a mark a reader sees.
+- The plot of `PeriodBarChart` is 256 px tall and the plot of `StatementChart` 224 px, so a floor
+  of 2% draws about 5 px, a mark a reader sees.
 - A stack holds few parts. Card 5.6 folds the fifth class and later into one part, so the floors
   of all parts take at most 10% of a bar.
 
@@ -34,11 +35,12 @@ Terms:
    least 2% of the plot height, the floor of `MIN_BAR_HEIGHT`.
 2. **The larger parts give the room** for a raised part, each in proportion to its excess over the
    floor. The bar keeps the height of its total, so the value axis stays true for the total.
-3. **A bar without the room shares it equally.** When the total of a bar is under the floor for
-   each of its parts, the parts share the height of the total equally. A part below the zero line
-   takes its floor from the room below the line.
-4. **A raised mark says so.** A line under the chart names the floor. The mark takes no hatch,
-   since the hatch means a derived value.
+3. **Parts without the room share the total equally.** When the total of a bar is under the floor
+   for each of its parts, the parts share the height of the total equally. A part below the zero
+   line, which ADR 0010 allows only as a fallback, takes its floor from the room below the line. A
+   single bar takes its floor within the room on its side of the zero line.
+4. **A raised mark says so.** A line under the chart says "Small parts draw taller than their
+   value". The mark takes no hatch, since the hatch means a derived value.
 5. **The text keeps the true value.** The tooltip, the "Data" table, and a legend that lists the
    parts write the true value and share.
 6. **A chart never uses a log scale or a second value axis** to fit a small value.
@@ -72,18 +74,19 @@ Measured on 2026-12-21 on the data of Berkshire Hathaway and Alphabet in dev rel
   chart change against it.
 - `MiniBarChart` and the bars of `StatementChart` cap the floor at the room on one side of the zero
   line, so a small bar next to a large bar on the other side stays under 2%.
+- On the 64 px plot of `MiniBarChart`, the floor of 2% draws about 1.3 px, and on the short plot of
+  `PeriodBarChart` (128 px) about 2.6 px. Those marks are faint.
 
 ## Open Questions
 
 - A stack of more than 50 parts lacks the room for a floor of 2% for each part. No chart draws one
   today. The first such chart reopens the floor.
-- A plot much shorter than 256 px, such as a sparkline, draws a floor of 2% under 2 px. Such a
-  chart reopens the size of the floor.
+- Does a short plot need a floor in px rather than in percent? The first review of a raised mark
+  on `MiniBarChart` or on a short `PeriodBarChart` answers it.
 
 ## Sources
 
 - The gold company file of Berkshire Hathaway, `companies/0001067983.json`, in the dev release
   `releases/2026-12-21-61923c10-55a2-4bd2-a33f-fa58622423a1/gold.tar.gz`
 - The gold company file of Alphabet, `companies/0001652044.json`, in the same release
-- [ADR 0017](./0017-bound-the-axis-of-segment-margins.md): the bounded axis of segment margins
 - [ADR 0010](./0010-stack-only-parts-that-cannot-be-negative.md): parts that stack
