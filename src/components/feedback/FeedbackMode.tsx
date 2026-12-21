@@ -129,7 +129,6 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 			}
 			markCount += 1;
 			setEditing({
-				// The marks outlive the mode, so a count inside it would repeat an ID.
 				mark: readMark(element, `mark-${Date.now()}-${markCount}`),
 				element,
 				isNew: true,

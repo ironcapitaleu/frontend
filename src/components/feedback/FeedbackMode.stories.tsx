@@ -95,6 +95,18 @@ export const KeepTypedNote: Story = {
 	},
 };
 
+/** A click held back by a typed note moves the focus to the note, so the visitor sees what waits. */
+export const FocusTypedNote: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		await userEvent.type(page.getByLabelText("What did you expect?"), "210.4");
+		page.getByLabelText("What did you expect?").blur();
+		await userEvent.click(page.getByText("416.2"));
+		await expect(page.getByLabelText("What did you expect?")).toHaveFocus();
+	},
+};
+
 /** A saved mark that the visitor only opened does not hold the page: the next click marks. */
 export const ReadThenMarkAnother: Story = {
 	play: async ({ canvasElement }) => {
