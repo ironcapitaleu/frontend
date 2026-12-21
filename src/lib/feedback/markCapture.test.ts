@@ -162,6 +162,14 @@ describe("imageWithin", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should give null when the camera fails", async () => {
+		const expectedResult = null;
+
+		const result = await imageWithin(Promise.reject(new Error("blank")), 1000);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should give null when the screenshot takes longer than the limit", async () => {
 		vi.useFakeTimers();
 		const never = new Promise<Blob | null>(() => {});

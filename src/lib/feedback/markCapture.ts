@@ -149,10 +149,11 @@ export function imageWithin(
 ): Promise<Blob | null> {
 	return new Promise((resolve) => {
 		const timer = setTimeout(() => resolve(null), timeoutMs);
-		void image.then((taken) => {
+		const settle = (taken: Blob | null) => {
 			clearTimeout(timer);
 			resolve(taken);
-		});
+		};
+		image.then(settle, () => settle(null));
 	});
 }
 

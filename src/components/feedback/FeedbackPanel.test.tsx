@@ -681,4 +681,22 @@ describe("FeedbackPanel", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should turn the send button on when the screenshot of a mark arrives", async () => {
+		const held = alwaysHoldingCamera();
+		render(
+			<PanelWithPage sender={alwaysFilingSender()} camera={held.camera} />,
+		);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByText("Revenue 416.2"));
+		await user.type(screen.getByLabelText("What did you expect?"), "410.0");
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await act(async () => held.release(FAKE_MARK_IMAGE));
+
+		const result = await screen.findByRole("button", { name: "Send report" });
+
+		expect(result).toBeEnabled();
+	});
 });
