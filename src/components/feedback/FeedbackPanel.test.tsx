@@ -1,4 +1,5 @@
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { alwaysBlockingCaptcha } from "../../test/fixtures/captcha/always-blocking";
@@ -31,6 +32,8 @@ function renderPanel(
 			<FeedbackPanel
 				open
 				onOpenChange={onOpenChange}
+				marking={false}
+				onMarkingChange={() => {}}
 				sender={sender}
 				captcha={alwaysPassingCaptcha}
 			/>
@@ -38,6 +41,24 @@ function renderPanel(
 		</>,
 	);
 	return userEvent.setup();
+}
+
+function PanelWithPage({ sender }: { sender: RecordingFeedbackSender }) {
+	const [open, setOpen] = useState(true);
+	const [marking, setMarking] = useState(false);
+	return (
+		<>
+			<p>Revenue 416.2</p>
+			<FeedbackPanel
+				open={open}
+				onOpenChange={setOpen}
+				marking={marking}
+				onMarkingChange={setMarking}
+				sender={sender}
+				captcha={alwaysPassingCaptcha}
+			/>
+		</>
+	);
 }
 
 async function sendNote(
@@ -201,6 +222,8 @@ describe("FeedbackPanel", () => {
 			<FeedbackPanel
 				open
 				onOpenChange={() => {}}
+				marking={false}
+				onMarkingChange={() => {}}
 				sender={alwaysFilingSender()}
 				captcha={alwaysBlockingCaptcha}
 			/>,
@@ -217,6 +240,8 @@ describe("FeedbackPanel", () => {
 			<FeedbackPanel
 				open={open}
 				onOpenChange={() => {}}
+				marking={false}
+				onMarkingChange={() => {}}
 				sender={sender}
 				captcha={alwaysPassingCaptcha}
 			/>
@@ -241,6 +266,8 @@ describe("FeedbackPanel", () => {
 			<FeedbackPanel
 				open={open}
 				onOpenChange={() => {}}
+				marking={false}
+				onMarkingChange={() => {}}
 				sender={sender}
 				captcha={alwaysPassingCaptcha}
 			/>
@@ -277,6 +304,8 @@ describe("FeedbackPanel", () => {
 			<FeedbackPanel
 				open={open}
 				onOpenChange={() => {}}
+				marking={false}
+				onMarkingChange={() => {}}
 				sender={alwaysFilingSender()}
 				captcha={passingOnceCaptcha}
 			/>
@@ -295,6 +324,8 @@ describe("FeedbackPanel", () => {
 			<FeedbackPanel
 				open={open}
 				onOpenChange={() => {}}
+				marking={false}
+				onMarkingChange={() => {}}
 				sender={alwaysFilingSender()}
 				captcha={recordingCaptcha}
 			/>
@@ -497,6 +528,8 @@ describe("FeedbackPanel", () => {
 			<FeedbackPanel
 				open={open}
 				onOpenChange={() => {}}
+				marking={false}
+				onMarkingChange={() => {}}
 				sender={sender}
 				captcha={alwaysPassingCaptcha}
 			/>
@@ -516,5 +549,33 @@ describe("FeedbackPanel", () => {
 		const result = screen.queryByLabelText("Note for screenshot 1");
 
 		expect(result).toBeNull();
+	});
+
+	it("should send the marks when the visitor marks a value on the page and sends the report", async () => {
+		const sender = alwaysFilingSender();
+		render(<PanelWithPage sender={sender} />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByText("Revenue 416.2"));
+		await user.type(screen.getByLabelText("What did you expect?"), "410.0");
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(
+			await screen.findByRole("button", { name: "Send report" }),
+		);
+
+		const expectedResult = [
+			{
+				page: "/",
+				value: "Revenue 416.2",
+				selector: "body > div:nth-of-type(1) > p",
+				note: "410.0",
+				capture: null,
+			},
+		];
+
+		const result = sender.sent[0]?.marks;
+
+		expect(result).toEqual(expectedResult);
 	});
 });

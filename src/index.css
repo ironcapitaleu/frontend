@@ -685,3 +685,15 @@
 		transform: none;
 	}
 }
+
+/* Feedback mode: the page shows a crosshair, as a click marks a value and does nothing else. The
+   feedback controls keep their own cursors. */
+[data-feedback-mode] body * {
+	cursor: crosshair;
+}
+[data-feedback-mode] [data-feedback-ui] * {
+	cursor: auto;
+}
+[data-feedback-mode] [data-feedback-ui] button {
+	cursor: pointer;
+}

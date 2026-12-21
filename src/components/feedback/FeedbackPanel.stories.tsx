@@ -37,6 +37,8 @@ const meta: Meta<typeof FeedbackPanel> = {
 	args: {
 		open: true,
 		onOpenChange: () => {},
+		marking: false,
+		onMarkingChange: () => {},
 		sender: alwaysFilingSender(),
 		captcha: alwaysPassingCaptcha,
 	},

@@ -16,22 +16,34 @@ export interface LayoutProps {
 /**
  * The frame of every page: the header, the page, the footer, the feedback panel, and the toasts.
  * A page that throws while it renders gives way to `errorFallback`, and the header and footer
- * stay. The footer button opens the feedback panel.
+ * stay. The footer link opens the feedback panel. The header button starts feedback mode, where
+ * the visitor marks values on the page.
  */
 const Layout = ({ errorFallback }: LayoutProps) => {
 	const { pathname } = useLocation();
 	const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+	const [isMarking, setIsMarking] = useState(false);
 
 	return (
 		<div className="min-h-screen flex flex-col">
-			<Header />
+			<Header
+				onFeedback={() => {
+					setIsFeedbackOpen(false);
+					setIsMarking(true);
+				}}
+			/>
 			<main className="flex-1 flex flex-col">
 				<RouteErrorBoundary path={pathname} fallback={errorFallback}>
 					<Outlet />
 				</RouteErrorBoundary>
 			</main>
 			<Footer onSendFeedback={() => setIsFeedbackOpen(true)} />
-			<FeedbackPanel open={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} />
+			<FeedbackPanel
+				open={isFeedbackOpen}
+				onOpenChange={setIsFeedbackOpen}
+				marking={isMarking}
+				onMarkingChange={setIsMarking}
+			/>
 			<Toaster />
 		</div>
 	);

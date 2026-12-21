@@ -1,0 +1,372 @@
+import {
+	type CSSProperties,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
+import { createPortal } from "react-dom";
+
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { type DraftMark, markTarget, readMark } from "@/lib/feedback/marks";
+import { MAX_MARK_TEXT_LENGTH, MAX_MARKS } from "@/lib/feedback/report";
+
+/** The props of {@link FeedbackMode}. */
+export interface FeedbackModeProps {
+	/** The marks of the draft, in the order the visitor made them. */
+	marks: readonly DraftMark[];
+	/** Called with the new list when the visitor saves or removes a mark. */
+	onChange: (marks: readonly DraftMark[]) => void;
+	/** Called when the visitor asks to go back to the report, with the button or with Escape. */
+	onDone: () => void;
+}
+
+/** The mark that the composer edits. A new mark joins the draft once its note is saved. */
+interface Editing {
+	readonly mark: DraftMark;
+	readonly element: Element;
+	readonly isNew: boolean;
+}
+
+/** The width below which the composer docks above the bar, as on a phone. */
+const DOCKED_BELOW = 640;
+const COMPOSER_WIDTH = 340;
+/** The gap between the page edge, a mark and the composer, in pixels. */
+const GAP = 12;
+
+/** The keys that save a mark: ⌘Enter on Apple devices, Ctrl+Enter elsewhere. */
+const SAVE_KEYS =
+	typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
+		? "⌘Enter"
+		: "Ctrl+Enter";
+
+/**
+ * Feedback mode: the visitor clicks a value on the page to mark it, and says in a composer next
+ * to it what they expected. While the mode is on, a click on the page marks and does nothing
+ * else, so a link or a tab does not take the visitor away. A bar at the bottom counts the marks
+ * and leads back to the report. Escape closes the composer, and a second Escape leaves the mode.
+ */
+export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
+	const [hovered, setHovered] = useState<Element | null>(null);
+	const [editing, setEditing] = useState<Editing | null>(null);
+	const [note, setNote] = useState("");
+	const [, setLayoutTick] = useState(0);
+	// The page elements of the saved marks, by ID. They stay out of the draft, which a report sends.
+	const elements = useRef(new Map<string, Element>());
+	const nextId = useRef(0);
+	const latest = useRef({
+		marks,
+		editing,
+		onDone,
+		elementOf: (_mark: DraftMark): Element | null => null,
+	});
+
+	useEffect(() => {
+		document.documentElement.dataset.feedbackMode = "";
+		return () => {
+			delete document.documentElement.dataset.feedbackMode;
+		};
+	}, []);
+
+	useEffect(() => {
+		// The outlines follow their elements while the page scrolls or resizes.
+		let frame = 0;
+		const relayout = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => setLayoutTick((tick) => tick + 1));
+		};
+		window.addEventListener("scroll", relayout, true);
+		window.addEventListener("resize", relayout);
+		return () => {
+			cancelAnimationFrame(frame);
+			window.removeEventListener("scroll", relayout, true);
+			window.removeEventListener("resize", relayout);
+		};
+	}, []);
+
+	useEffect(() => {
+		const hover = (event: PointerEvent) => {
+			const target = pageElement(event.target);
+			setHovered(target === null ? null : markTarget(target));
+		};
+		// The page gets no press while the mode is on: a press marks, and opens nothing.
+		const block = (event: Event) => {
+			if (pageElement(event.target) === null) {
+				return;
+			}
+			event.preventDefault();
+			event.stopPropagation();
+		};
+		const mark = (event: MouseEvent) => {
+			const target = pageElement(event.target);
+			if (target === null) {
+				return;
+			}
+			block(event);
+			const element = markTarget(target);
+			const { marks: current } = latest.current;
+			const saved = current.find(
+				(other) => latest.current.elementOf(other) === element,
+			);
+			if (saved !== undefined) {
+				setEditing({ mark: saved, element, isNew: false });
+				setNote(saved.note);
+				return;
+			}
+			if (current.length >= MAX_MARKS) {
+				return;
+			}
+			nextId.current += 1;
+			setEditing({
+				mark: readMark(element, `mark-${nextId.current}`),
+				element,
+				isNew: true,
+			});
+			setNote("");
+		};
+		const closeOnEscape = (event: KeyboardEvent) => {
+			if (event.key !== "Escape") {
+				return;
+			}
+			event.stopPropagation();
+			if (latest.current.editing === null) {
+				latest.current.onDone();
+			} else {
+				setEditing(null);
+			}
+		};
+		window.addEventListener("pointermove", hover, true);
+		window.addEventListener("pointerdown", block, true);
+		window.addEventListener("mousedown", block, true);
+		window.addEventListener("click", mark, true);
+		window.addEventListener("keydown", closeOnEscape, true);
+		return () => {
+			window.removeEventListener("pointermove", hover, true);
+			window.removeEventListener("pointerdown", block, true);
+			window.removeEventListener("mousedown", block, true);
+			window.removeEventListener("click", mark, true);
+			window.removeEventListener("keydown", closeOnEscape, true);
+		};
+	}, []);
+
+	const save = () => {
+		if (editing === null || note.trim() === "") {
+			return;
+		}
+		const saved = { ...editing.mark, note: note.trim() };
+		elements.current.set(saved.id, editing.element);
+		onChange(
+			editing.isNew
+				? [...marks, saved]
+				: marks.map((other) => (other.id === saved.id ? saved : other)),
+		);
+		setEditing(null);
+	};
+
+	const remove = () => {
+		if (editing !== null && !editing.isNew) {
+			elements.current.delete(editing.mark.id);
+			onChange(marks.filter((other) => other.id !== editing.mark.id));
+		}
+		setEditing(null);
+	};
+
+	// A mark made before the mode last closed is found again by its selector, on its own page.
+	const elementOf = (mark: DraftMark): Element | null => {
+		const known = elements.current.get(mark.id);
+		if (known?.isConnected) {
+			return known;
+		}
+		const found =
+			mark.page === window.location.pathname
+				? document.querySelector(mark.selector)
+				: null;
+		if (found !== null) {
+			elements.current.set(mark.id, found);
+		}
+		return found;
+	};
+
+	useLayoutEffect(() => {
+		latest.current = { marks, editing, onDone, elementOf };
+	});
+
+	const editingNumber =
+		editing === null
+			? 0
+			: editing.isNew
+				? marks.length + 1
+				: marks.findIndex((other) => other.id === editing.mark.id) + 1;
+	const isDocked = window.innerWidth < DOCKED_BELOW;
+	const markedElements = new Set(marks.map(elementOf));
+
+	return createPortal(
+		<>
+			<div aria-hidden="true" className="pointer-events-none">
+				{hovered !== null &&
+				!markedElements.has(hovered) &&
+				hovered !== editing?.element ? (
+					<Outline element={hovered} dashed />
+				) : null}
+				{marks.map((mark, index) => {
+					const element = elementOf(mark);
+					return element !== null ? (
+						<Outline key={mark.id} element={element} number={index + 1} />
+					) : null;
+				})}
+				{editing?.isNew ? (
+					<Outline element={editing.element} number={editingNumber} />
+				) : null}
+			</div>
+
+			{editing === null ? null : (
+				<div
+					data-feedback-ui=""
+					role="dialog"
+					aria-label={`Mark ${editingNumber}`}
+					className="fixed z-50 flex flex-col gap-2.5 rounded-lg border border-border bg-popover p-3.5 text-popover-foreground shadow-lg"
+					style={composerPlace(editing.element, isDocked)}
+				>
+					<div className="flex items-baseline justify-between gap-3">
+						<span className="truncate text-xs text-muted-foreground">
+							{[`Mark ${editingNumber}`, editing.mark.label]
+								.filter((part) => part !== "")
+								.join(" · ")}
+						</span>
+						<span className="max-w-[40%] truncate font-monospace text-sm">
+							{editing.mark.value}
+						</span>
+					</div>
+					<Textarea
+						// The composer opens on a click, so the visitor can type at once.
+						autoFocus
+						rows={3}
+						aria-label="What did you expect?"
+						placeholder="What did you expect?"
+						maxLength={MAX_MARK_TEXT_LENGTH}
+						value={note}
+						onChange={(event) => setNote(event.target.value)}
+						onKeyDown={(event) => {
+							if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+								event.preventDefault();
+								save();
+							}
+						}}
+						className="resize-none"
+					/>
+					<div className="flex items-center gap-2">
+						<Button
+							type="button"
+							variant="ghost"
+							className="text-muted-foreground"
+							onClick={remove}
+						>
+							{editing.isNew ? "Cancel" : "Remove"}
+						</Button>
+						<span className="ml-auto hidden font-monospace text-xs text-muted-foreground sm:inline">
+							{SAVE_KEYS}
+						</span>
+						<Button
+							type="button"
+							className="btn-tactile max-sm:ml-auto"
+							disabled={note.trim() === ""}
+							onClick={save}
+						>
+							Save
+						</Button>
+					</div>
+				</div>
+			)}
+
+			<section
+				data-feedback-ui=""
+				aria-label="Feedback mode"
+				className="fixed inset-x-3 bottom-4 z-50 flex items-center gap-3 rounded-lg border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-lg sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:gap-4"
+			>
+				<span
+					aria-hidden="true"
+					className="size-2 flex-none rounded-full bg-foreground"
+				/>
+				<span className="min-w-0 flex-1 text-sm" aria-live="polite">
+					{marks.length >= MAX_MARKS
+						? `A report holds ${MAX_MARKS} marks.`
+						: isDocked
+							? "Tap a value"
+							: "Click a value to mark it"}
+				</span>
+				{marks.length === 0 ? null : (
+					<span className="font-monospace text-xs whitespace-nowrap text-muted-foreground">
+						{marks.length === 1 ? "1 mark" : `${marks.length} marks`}
+					</span>
+				)}
+				<Button type="button" className="btn-tactile" onClick={onDone}>
+					Back to report
+				</Button>
+			</section>
+		</>,
+		document.body,
+	);
+}
+
+/** The outline of a mark, or of the element under the pointer when `dashed`. */
+function Outline({
+	element,
+	number,
+	dashed = false,
+}: {
+	element: Element;
+	number?: number;
+	dashed?: boolean;
+}) {
+	const rect = element.getBoundingClientRect();
+	// The outline sits inside its element, so two marks in rows next to each other keep a gap.
+	const inset = Math.min(5, rect.height / 4);
+	return (
+		<div
+			className={`fixed z-40 rounded-sm ${dashed ? "outline-1 outline-dashed outline-muted-foreground" : "outline-2 outline-solid outline-foreground"}`}
+			style={{
+				left: rect.left + inset,
+				top: rect.top + inset,
+				width: Math.max(rect.width - 2 * inset, 0),
+				height: Math.max(rect.height - 2 * inset, 0),
+			}}
+		>
+			{number === undefined ? null : (
+				// The number sits on the left edge, where a right-aligned value leaves room.
+				<span className="absolute top-1/2 left-0 grid h-[18px] min-w-[18px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-sm bg-foreground px-1 font-monospace text-[11px] leading-none text-background ring-2 ring-background">
+					{number}
+				</span>
+			)}
+		</div>
+	);
+}
+
+/** Where the composer sits: under its mark, or docked above the bar on a narrow screen. */
+function composerPlace(element: Element, isDocked: boolean): CSSProperties {
+	if (isDocked) {
+		return { left: GAP, right: GAP, bottom: 76 };
+	}
+	const rect = element.getBoundingClientRect();
+	const left = Math.min(
+		Math.max(rect.right - COMPOSER_WIDTH, GAP),
+		window.innerWidth - COMPOSER_WIDTH - GAP,
+	);
+	// The composer opens above a mark that sits low on the screen, so the bar does not cover it.
+	const opensAbove = rect.bottom > window.innerHeight * 0.6;
+	return opensAbove
+		? {
+				left,
+				width: COMPOSER_WIDTH,
+				bottom: window.innerHeight - rect.top + GAP / 2,
+			}
+		: { left, width: COMPOSER_WIDTH, top: rect.bottom + GAP / 2 };
+}
+
+/** The page element an event lands on, or `null` when it lands on the feedback controls. */
+function pageElement(target: EventTarget | null): Element | null {
+	if (!(target instanceof Element)) {
+		return null;
+	}
+	return target.closest("[data-feedback-ui]") === null ? target : null;
+}

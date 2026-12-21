@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
 	draftAnswers,
 	draftCaptures,
+	draftMarks,
 	draftProblems,
 	EMPTY_DRAFT,
 	type FeedbackDraft,
@@ -11,6 +12,15 @@ import {
 function draftWith(overrides: Partial<FeedbackDraft>): FeedbackDraft {
 	return { ...EMPTY_DRAFT, ...overrides };
 }
+
+const MARK = {
+	id: "m1",
+	page: "/companies/AAPL/financials",
+	value: "221.0",
+	selector: "tbody > tr:nth-of-type(2) > td:nth-of-type(5)",
+	label: "Cost of revenue, FY2025",
+	note: "The 10-K says 210.4.",
+};
 
 const ANSWERED = {
 	choices: ["wrong-number"],
@@ -52,6 +62,22 @@ describe("draftProblems", () => {
 		const expectedResult = { "looks-wrong": "Describe the other answer." };
 
 		const result = draftProblems(draft);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should find no problem when the draft has marks and no kind", () => {
+		const expectedResult = {};
+
+		const result = draftProblems(draftWith({ kinds: [], marks: [MARK] }));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should find no problem when the draft has marks and a picked kind is empty", () => {
+		const expectedResult = {};
+
+		const result = draftProblems(draftWith({ marks: [MARK] }));
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -101,6 +127,37 @@ describe("draftAnswers", () => {
 		const result = draftAnswers(draft)[0]?.other;
 
 		expect(result).toBe(expectedResult);
+	});
+	it("should leave out a picked kind when the visitor filled in nothing", () => {
+		const draft = draftWith({
+			kinds: ["looks-wrong", "idea"],
+			answers: { ...EMPTY_DRAFT.answers, idea: ANSWERED },
+			marks: [MARK],
+		});
+
+		const expectedResult = ["idea"];
+
+		const result = draftAnswers(draft).map((answer) => answer.kind);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("draftMarks", () => {
+	it("should send each mark without its ID and label, and with no capture", () => {
+		const expectedResult = [
+			{
+				page: MARK.page,
+				value: MARK.value,
+				selector: MARK.selector,
+				note: MARK.note,
+				capture: null,
+			},
+		];
+
+		const result = draftMarks(draftWith({ marks: [MARK] }));
+
+		expect(result).toEqual(expectedResult);
 	});
 });
 

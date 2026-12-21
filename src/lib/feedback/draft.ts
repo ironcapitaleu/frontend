@@ -3,7 +3,8 @@ import {
 	type FeedbackKind,
 	OTHER_CHOICE,
 } from "./questionnaire";
-import type { FeedbackAnswer, FeedbackCapture } from "./report";
+import type { DraftMark } from "./marks";
+import type { FeedbackAnswer, FeedbackCapture, FeedbackMark } from "./report";
 import type { DraftScreenshot } from "./screenshots";
 
 /** What the visitor has filled in for one kind. */
@@ -20,6 +21,7 @@ export interface FeedbackDraft {
 	readonly answers: Readonly<Record<FeedbackKind, KindDraft>>;
 	readonly note: string;
 	readonly screenshots: readonly DraftScreenshot[];
+	readonly marks: readonly DraftMark[];
 }
 
 const EMPTY_KIND: KindDraft = {
@@ -35,6 +37,7 @@ export const EMPTY_DRAFT: FeedbackDraft = {
 	answers: { "looks-wrong": EMPTY_KIND, broke: EMPTY_KIND, idea: EMPTY_KIND },
 	note: "",
 	screenshots: [],
+	marks: [],
 };
 
 /** The problems of a draft, by kind, and under `kinds` when no kind is picked. */
@@ -42,21 +45,23 @@ export type DraftProblems = Partial<Record<FeedbackKind | "kinds", string>>;
 
 /**
  * The problems that keep a draft from being sent. A draft needs a kind, and each picked kind
- * needs a choice or a written answer. A picked "Other" needs its text.
+ * needs a choice or a written answer. A picked "Other" needs its text. A draft with marks has
+ * said what is wrong, so it needs no kind, and a picked kind may stay empty.
  *
  * @param draft - The draft of the panel.
  */
 export function draftProblems(draft: FeedbackDraft): DraftProblems {
 	const problems: DraftProblems = {};
-	if (draft.kinds.length === 0) {
+	const hasMarks = draft.marks.length > 0;
+	if (draft.kinds.length === 0 && !hasMarks) {
 		problems.kinds = "Pick what this is about.";
 	}
 	for (const kind of draft.kinds) {
 		const answer = draft.answers[kind];
-		const wroteNothing =
-			answer.detail.trim() === "" && answer.reason.trim() === "";
-		if (answer.choices.length === 0 && wroteNothing) {
-			problems[kind] = "Pick an answer or write one.";
+		if (isEmpty(answer)) {
+			if (!hasMarks) {
+				problems[kind] = "Pick an answer or write one.";
+			}
 		} else if (
 			answer.choices.includes(OTHER_CHOICE.id) &&
 			answer.other.trim() === ""
@@ -69,23 +74,24 @@ export function draftProblems(draft: FeedbackDraft): DraftProblems {
 
 /**
  * The answers of a draft as a report sends them, in the order of the panel. The text of "Other"
- * is left out when the visitor took the choice back.
+ * is left out when the visitor took the choice back. A picked kind with nothing filled in is left
+ * out, as a draft with marks allows it.
  *
  * @param draft - A draft with no {@link draftProblems}.
  */
 export function draftAnswers(draft: FeedbackDraft): FeedbackAnswer[] {
-	return FEEDBACK_KINDS.filter((kind) => draft.kinds.includes(kind)).map(
-		(kind) => {
-			const answer = draft.answers[kind];
-			return {
-				kind,
-				choices: answer.choices,
-				other: answer.choices.includes(OTHER_CHOICE.id) ? answer.other : "",
-				detail: answer.detail,
-				reason: answer.reason,
-			};
-		},
-	);
+	return FEEDBACK_KINDS.filter(
+		(kind) => draft.kinds.includes(kind) && !isEmpty(draft.answers[kind]),
+	).map((kind) => {
+		const answer = draft.answers[kind];
+		return {
+			kind,
+			choices: answer.choices,
+			other: answer.choices.includes(OTHER_CHOICE.id) ? answer.other : "",
+			detail: answer.detail,
+			reason: answer.reason,
+		};
+	});
 }
 
 /**
@@ -96,4 +102,28 @@ export function draftAnswers(draft: FeedbackDraft): FeedbackAnswer[] {
  */
 export function draftCaptures(draft: FeedbackDraft): FeedbackCapture[] {
 	return draft.screenshots.map((screenshot) => ({ note: screenshot.note }));
+}
+
+/**
+ * The marks of a draft as a report sends them, in the order the visitor made them. A mark has no
+ * screenshot of its own yet.
+ *
+ * @param draft - The draft of the panel.
+ */
+export function draftMarks(draft: FeedbackDraft): FeedbackMark[] {
+	return draft.marks.map((mark) => ({
+		page: mark.page,
+		value: mark.value,
+		selector: mark.selector,
+		note: mark.note,
+		capture: null,
+	}));
+}
+
+function isEmpty(answer: KindDraft): boolean {
+	return (
+		answer.choices.length === 0 &&
+		answer.detail.trim() === "" &&
+		answer.reason.trim() === ""
+	);
 }
