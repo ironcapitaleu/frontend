@@ -412,12 +412,17 @@ chart raises such a value to a floor rather than changing its form.
 - **No value that is not zero vanishes.** A bar or a part of a stack that
   holds a value other than zero always draws a mark the reader sees.
 - **A bar draws at least 2% of the plot height.** This is the floor of
-  `MIN_BAR_HEIGHT` in the "Data" table and of `MiniBarChart`, about 5 px on
+  `MIN_BAR_HEIGHT` in `StatementChart` and of `MiniBarChart`, about 5 px on
   a plot 256 px tall.
 - **A part of a stack draws at least 2% of the plot height.** The larger
   parts of the same bar give the room, each in proportion to its excess over
   the floor, so the bar keeps the height of its total and the value axis
-  stays true for the total. Financials card 2.3 raises its parts the same way.
+  stays true for the total. The balance sheet of Financials card 2.3 raises
+  its parts by the same method, with floors set by its labels.
+- **A bar without the room shares it equally.** When the total of a bar is
+  under 2% of the plot for each of its parts, its parts share the height of
+  the total equally. A part below the zero line takes its floor from the room
+  below the line in the same way. The note still shows.
 - **A raised mark says so.** When a mark draws taller than its value, a line
   under the chart says "Parts under 2% draw at 2% of the plot". A raised mark
   takes no hatch, since the hatch means a derived value.
@@ -428,7 +433,7 @@ chart raises such a value to a floor rather than changing its form.
   "Form" says. A chart never uses a log scale or a second value axis to fit a
   small value.
 
-`PeriodBarChart` does not draw these floors yet.
+`PeriodBarChart` and the stacks of `StatementChart` do not draw these floors yet.
 
 **Legend and labels.**
 
