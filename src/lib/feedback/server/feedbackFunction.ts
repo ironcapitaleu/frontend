@@ -18,14 +18,19 @@ export interface FeedbackEnv {
 	readonly LINEAR_API_KEY?: string;
 }
 
-/** The team, the Backlog state, and the labels of the reports in Linear. */
+/** The team, the Triage state, and the labels of the reports in Linear. */
 export const LINEAR_DESTINATION: LinearDestination = {
 	teamId: "2f641ff7-6c29-4aa7-9bc5-659ff838e4ad",
-	stateId: "6e72c36e-8ea7-4b07-846d-1014397e7058",
+	stateId: "72157e33-8437-434f-87fb-523c99b060e2",
 	labelIds: ["06bfa9b9-4cf1-434b-a3b1-ae1054ff758d"],
 	environmentLabelIds: {
 		development: "7ed286b3-0386-40ca-b120-f45a9909cbd5",
 		production: "73b17a63-1c9d-41d4-824d-d93516c3edbb",
+	},
+	kindLabelIds: {
+		broke: "011b174f-cd9a-404c-8e07-d04eb52a304b",
+		"looks-wrong": "93361539-8601-4862-a8bd-3b062ab58ee6",
+		idea: "1f768ecf-4c11-4a60-9978-b458e0a4b4d8",
 	},
 };
 

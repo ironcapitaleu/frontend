@@ -8,15 +8,22 @@ import { FailedIssueFiling } from "./ports";
 
 const DESTINATION = {
 	teamId: "team",
-	stateId: "backlog",
+	stateId: "triage",
 	labelIds: ["reported"],
 	environmentLabelIds: { development: "env-dev", production: "env-prod" },
+	kindLabelIds: {
+		broke: "kind-bug",
+		"looks-wrong": "kind-data",
+		idea: "kind-idea",
+	},
 };
 
 const ISSUE: FeedbackIssue = {
-	title: "[development] An idea: Dark charts",
+	title: "[Feedback] An idea: Dark charts",
 	body: "Note\n\n{{screenshot-0}}",
 	environment: "development",
+	kinds: ["idea", "broke"],
+	priority: 2,
 	screenshots: [
 		{
 			fileName: "capture-1.png",
@@ -99,15 +106,26 @@ describe("linearIssueTracker", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should add the label of the environment when it files an issue", async () => {
+	it("should add the labels of the environment and each kind when it files an issue", async () => {
 		const { sent, send } = fakeLinear();
 
-		const expectedResult = ["reported", "env-dev"];
+		const expectedResult = ["reported", "env-dev", "kind-idea", "kind-bug"];
 
 		await linearIssueTracker("key", DESTINATION, send).fileIssue(ISSUE);
 		const result = createInput(sent).labelIds;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should file the issue with its priority when it files an issue", async () => {
+		const { sent, send } = fakeLinear();
+
+		const expectedResult = 2;
+
+		await linearIssueTracker("key", DESTINATION, send).fileIssue(ISSUE);
+		const result = createInput(sent).priority;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should throw a failed filing when Linear refuses the issue", async () => {

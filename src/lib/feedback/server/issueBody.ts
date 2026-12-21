@@ -1,8 +1,13 @@
-import { FEEDBACK_QUESTIONS, OTHER_CHOICE } from "../questionnaire";
+import {
+	FEEDBACK_QUESTIONS,
+	type FeedbackKind,
+	OTHER_CHOICE,
+} from "../questionnaire";
 import type { FeedbackAnswer, FeedbackReport } from "../report";
 import type {
 	FeedbackEnvironment,
 	FeedbackIssue,
+	IssuePriority,
 	IssueScreenshot,
 } from "./ports";
 
@@ -10,10 +15,32 @@ import type {
 export const TITLE_NOTE_LENGTH = 60;
 
 /**
- * Turns a checked report into the issue that the tracker files: a title with the environment, the
- * kinds and a summary, and a Markdown body laid out like a ticket template. The body holds one
- * section per kind with its questions and answers, then the note, the captures, the context and
- * the logs.
+ * The priority a report of each kind starts with, in the scale of Linear: 2 is high, 3 is medium,
+ * and 0 is none. Triage changes it.
+ */
+const KIND_PRIORITY: Readonly<Record<FeedbackKind, IssuePriority>> = {
+	broke: 2,
+	"looks-wrong": 3,
+	idea: 0,
+};
+
+/**
+ * The steps of triage, for the routine or the person who takes the report. The visitor picks the
+ * kinds, so triage checks them before it acts on the labels.
+ */
+const TRIAGE_STEPS = [
+	"- [ ] Reproduce it on the page that Agent notes names",
+	"- [ ] Check the kinds the visitor picked, and change the `feedback:` labels when they are wrong",
+	"- [ ] Classify it: bug, data, improvement, or won't do",
+	"- [ ] Set the priority",
+	"- [ ] Write a recommendation in a comment. A change that needs judgment goes to a person",
+];
+
+/**
+ * Turns a checked report into the issue that the tracker files, laid out like a ticket template.
+ * The title names the kinds and a summary. The body holds the report, one section per kind with
+ * each answered question, then the screenshots, a triage checklist, and the agent notes folded
+ * away: the environment, the facts of the page and the logs.
  *
  * @param report - The checked report.
  * @param environment - The environment that received the report.
@@ -24,28 +51,25 @@ export function feedbackIssue(
 	environment: FeedbackEnvironment,
 	screenshots: readonly IssueScreenshot[],
 ): FeedbackIssue {
-	const kinds = report.answers
-		.map((answer) => FEEDBACK_QUESTIONS[answer.kind].title)
-		.join(", ");
+	const kinds = report.answers.map((answer) => answer.kind);
+	const titles = kinds.map((kind) => FEEDBACK_QUESTIONS[kind].title).join(", ");
 	return {
-		title: `[${environment}] ${kinds}: ${shorten(summary(report))}`,
+		title: `[Feedback] ${titles}: ${shorten(summary(report))}`,
 		body: [
-			`**Environment:** ${environment}`,
-			`**Kinds:** ${kinds}`,
+			"## Report",
 			...report.answers.flatMap(answerSection),
 			...(report.note === ""
 				? []
 				: ["", "### Anything else", "", quote(report.note)]),
-			...report.captures.flatMap((capture, index) => [
-				"",
-				`### Capture ${index + 1}`,
-				"",
-				capture.note === "" ? "_No note._" : quote(capture.note),
-				"",
-				`{{screenshot-${index}}}`,
-			]),
+			...screenshotSection(report),
 			"",
-			"### Context",
+			"## Triage",
+			"",
+			...TRIAGE_STEPS,
+			"",
+			">>> Agent notes",
+			"",
+			`**Environment:** ${environment}`,
 			"",
 			"| Field | Value |",
 			"| ----- | ----- |",
@@ -54,10 +78,42 @@ export function feedbackIssue(
 			),
 			...logSection("Console errors", report.consoleErrors),
 			...logSection("Failed requests", report.failedRequests),
+			"",
+			">>>",
 		].join("\n"),
 		environment,
+		kinds,
+		priority: issuePriority(kinds),
 		screenshots,
 	};
+}
+
+/** The highest starting priority of the kinds, or none when no kind has one. */
+function issuePriority(kinds: readonly FeedbackKind[]): IssuePriority {
+	const priorities = kinds
+		.map((kind) => KIND_PRIORITY[kind])
+		.filter((priority) => priority !== 0);
+	return priorities.length === 0
+		? 0
+		: (Math.min(...priorities) as IssuePriority);
+}
+
+function screenshotSection(report: FeedbackReport): string[] {
+	if (report.captures.length === 0) {
+		return [];
+	}
+	return [
+		"",
+		"## Screenshots",
+		...report.captures.flatMap((capture, index) => [
+			"",
+			capture.note === ""
+				? `**Screenshot ${index + 1}**`
+				: `**Screenshot ${index + 1}:** ${inert(capture.note).replaceAll("\n", " ")}`,
+			"",
+			`{{screenshot-${index}}}`,
+		]),
+	];
 }
 
 /** The first written text of the report, or the first picked choice when the visitor wrote none. */
@@ -86,23 +142,19 @@ function answerSection(answer: FeedbackAnswer): string[] {
 	return [
 		"",
 		`### ${questions.title}`,
-		"",
-		`**${questions.choiceQuestion}**`,
-		"",
-		...(picked.length === 0 ? ["_No answer._"] : picked),
-		"",
-		`**${questions.detailQuestion}**`,
-		"",
-		answer.detail === "" ? "_No answer._" : quote(answer.detail),
+		...(picked.length === 0
+			? []
+			: ["", `**${questions.choiceQuestion}**`, "", ...picked]),
+		...writtenAnswer(questions.detailQuestion, answer.detail),
 		...(questions.reasonQuestion === null
 			? []
-			: [
-					"",
-					`**${questions.reasonQuestion}**`,
-					"",
-					answer.reason === "" ? "_No answer._" : quote(answer.reason),
-				]),
+			: writtenAnswer(questions.reasonQuestion, answer.reason)),
 	];
+}
+
+/** A question with its written answer, or nothing when the visitor left it empty. */
+function writtenAnswer(question: string, text: string): string[] {
+	return text === "" ? [] : ["", `**${question}**`, "", quote(text)];
 }
 
 /** The label of a choice. "Other" carries the text of the visitor, on one line. */
