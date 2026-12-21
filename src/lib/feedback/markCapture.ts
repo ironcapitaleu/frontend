@@ -137,8 +137,8 @@ export function drawScale(
 }
 
 /**
- * A screenshot, or `null` when it takes longer than a time limit. A page the browser draws
- * slowly then leaves the mark without a screenshot, and the visitor can still send.
+ * A screenshot, or `null` when it fails or takes longer than a time limit. A page the browser
+ * draws slowly then leaves the mark without a screenshot, and the visitor can still send.
  *
  * @param image - The screenshot on the way.
  * @param timeoutMs - The longest time to wait, in milliseconds.
