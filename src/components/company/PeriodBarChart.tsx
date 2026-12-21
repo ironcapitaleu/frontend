@@ -22,6 +22,7 @@ import {
 	SeriesLegend,
 	useSeriesFocus,
 } from "@/components/ui/chart";
+import { type MarkName, markName } from "@/lib/feedback/marks";
 import { cn } from "@/lib/utils";
 import type { ChartSeriesProps } from "./ChartCard";
 import { PeriodTooltip } from "./PeriodTooltip";
@@ -592,6 +593,14 @@ export function PeriodBarChart({
 											opacity={opacityOf(seriesIndex, periodIndex)}
 											periodIndex={periodIndex}
 											seriesIndex={seriesIndex}
+											name={
+												value === null
+													? null
+													: markName(
+															series[seriesIndex].format(value),
+															`${series[seriesIndex].name}, ${rows[periodIndex].label}`,
+														)
+											}
 										/>
 									);
 								}}
@@ -838,6 +847,7 @@ function BarMark({
 	opacity,
 	periodIndex,
 	seriesIndex,
+	name,
 }: {
 	shape: BarShapeProps;
 	value: number | null;
@@ -848,8 +858,11 @@ function BarMark({
 	opacity: number;
 	periodIndex: number;
 	seriesIndex: number;
+	/** The value and its place for a mark of feedback mode. */
+	name: MarkName | null;
 }) {
 	const place = {
+		...name,
 		"data-period": periodIndex,
 		"data-series": seriesIndex,
 		opacity,

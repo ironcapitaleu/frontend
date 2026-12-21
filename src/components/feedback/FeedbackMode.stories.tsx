@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import type { DraftMark } from "@/lib/feedback/marks";
-import { alwaysShootingCamera } from "@/test/fixtures/feedback/mark-camera";
+import { type DraftMark, markName } from "@/lib/feedback/marks";
+import { alwaysRecordingCamera } from "@/test/fixtures/feedback/mark-camera";
 
-import { FeedbackMode } from "./FeedbackMode";
+import { FeedbackMode, OUTLINE_INSET } from "./FeedbackMode";
 
 /** A small statement table, so the stories have values to mark. */
 function DemoPage() {
@@ -36,9 +36,22 @@ function DemoPage() {
 					</tr>
 				</tbody>
 			</table>
+			<svg width="120" height="64" aria-label="Total revenue">
+				<rect
+					{...markName("$416.2B", "Total revenue, FY2025")}
+					x="10"
+					y="4"
+					width="32"
+					height="60"
+					className="fill-chart-1"
+				/>
+			</svg>
 		</section>
 	);
 }
+
+/** The camera of the demo, which keeps the area of each screenshot. */
+const recorded = alwaysRecordingCamera();
 
 /** Holds the marks, as the feedback panel does. */
 function FeedbackModeDemo({ onDone }: { onDone: () => void }) {
@@ -51,14 +64,15 @@ function FeedbackModeDemo({ onDone }: { onDone: () => void }) {
 				onChange={setMarks}
 				onDone={onDone}
 				onCapture={() => {}}
-				camera={alwaysShootingCamera}
+				camera={recorded.camera}
 			/>
 		</>
 	);
 }
 
 /**
- * Feedback mode: the visitor clicks a value to mark it and says what they expected. A click on
+ * Feedback mode: the visitor clicks a value to mark it, or drags across an area with a mouse, and
+ * says what they expected. A click on
  * the page marks and does nothing else. The bar at the bottom counts the marks and leads back to
  * the report.
  */
@@ -88,6 +102,149 @@ export const MarkAValue: Story = {
 		await expect(page.getByText("1 mark")).toBeVisible();
 	},
 };
+
+/** A press with a mouse marks at its release, so a chart that draws its bar again at the press still gets the mark. */
+export const MarkARedrawnBar: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const bar = canvasElement.ownerDocument.querySelector("rect");
+		if (bar === null) {
+			throw new Error("The demo page has no bar");
+		}
+		const drawn = bar.cloneNode() as Element;
+		bar.dispatchEvent(press("pointerdown", bar));
+		bar.replaceWith(drawn);
+		drawn.dispatchEvent(press("pointerup", drawn));
+		const composer = await page.findByRole("dialog", { name: "Mark 1" });
+		// The composer opens under the bar that is in the page, not at the corner of the window.
+		await expect(composer.getBoundingClientRect().top).toBeGreaterThan(
+			drawn.getBoundingClientRect().bottom,
+		);
+	},
+};
+
+/** A right click marks nothing and opens no menu. */
+export const RightClickMarksNothing: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const cell = page.getByText("221.0");
+		cell.dispatchEvent(press("pointerdown", cell, { button: 2 }));
+		cell.dispatchEvent(press("pointerup", cell, { button: 2 }));
+		const menu = new MouseEvent("contextmenu", {
+			bubbles: true,
+			cancelable: true,
+		});
+		cell.dispatchEvent(menu);
+		await expect(menu.defaultPrevented).toBe(true);
+		await nextRender();
+		await expect(page.queryByRole("dialog")).toBeNull();
+	},
+};
+
+/** A pointer that moves less than 8 px marks the value under it, not an area. */
+export const SmallMoveMarksValue: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const cell = page.getByText("221.0");
+		const { left, top } = cell.getBoundingClientRect();
+		cell.dispatchEvent(press("pointerdown", cell));
+		cell.dispatchEvent(press("pointermove", cell, { x: left + 5, y: top + 4 }));
+		cell.dispatchEvent(press("pointerup", cell, { x: left + 5, y: top + 4 }));
+		await expect(await page.findByRole("dialog")).toHaveTextContent("221.0");
+	},
+};
+
+/** A finger drag scrolls the page and marks no area. A tap marks the value at the click. */
+export const TouchMarksAtClick: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const cell = page.getByText("221.0");
+		const { left, top } = cell.getBoundingClientRect();
+		const touch = { pointerType: "touch" };
+		cell.dispatchEvent(press("pointerdown", cell, touch));
+		cell.dispatchEvent(
+			press("pointermove", cell, { ...touch, x: left - 50, y: top - 50 }),
+		);
+		cell.dispatchEvent(press("pointerup", cell, touch));
+		await nextRender();
+		await expect(page.queryByRole("dialog")).toBeNull();
+		cell.dispatchEvent(press("pointerdown", cell, touch));
+		cell.dispatchEvent(press("pointerup", cell, touch));
+		await nextRender();
+		await expect(page.queryByRole("dialog")).toBeNull();
+		cell.dispatchEvent(
+			new MouseEvent("click", { bubbles: true, cancelable: true }),
+		);
+		await expect(await page.findByRole("dialog")).toHaveTextContent("221.0");
+	},
+};
+
+/**
+ * A drag across cells marks the area, and the mark lists the values inside it. The outline wraps
+ * the whole cells, while dragging and once saved.
+ */
+export const DragAcrossAnArea: Story = {
+	play: async ({ canvasElement }) => {
+		recorded.clear();
+		const page = within(canvasElement.ownerDocument.body);
+		const first = page.getByText("391.0").getBoundingClientRect();
+		const last = page.getByText("221.0").getBoundingClientRect();
+		const body = canvasElement.ownerDocument.body;
+		const from = { x: first.left - 20, y: first.top - 4 };
+		const to = { x: last.right + 4, y: last.bottom + 4 };
+		body.dispatchEvent(press("pointerdown", body, from));
+		body.dispatchEvent(press("pointermove", body, to));
+		await nextRender();
+		await expect(outlineLeft(body, "outline-dashed") - first.left).toBeCloseTo(
+			OUTLINE_INSET,
+			0,
+		);
+		body.dispatchEvent(press("pointerup", body, to));
+		await expect(
+			await page.findByText("391.0, 416.2, 210.4, 221.0"),
+		).toBeVisible();
+		await expect(outlineLeft(body, "outline-solid") - first.left).toBeCloseTo(
+			OUTLINE_INSET,
+			0,
+		);
+		await expect(recorded.areas.at(-1)?.left).toBeCloseTo(first.left, 0);
+	},
+};
+
+/** The left edge of the last outline with the given line style. */
+function outlineLeft(body: HTMLElement, style: string): number {
+	const outlines = body.querySelectorAll(`.${style}`);
+	return outlines[outlines.length - 1]?.getBoundingClientRect().left ?? -1;
+}
+
+/** Waits for React to draw what the last events changed, so a check for nothing is not too early. */
+function nextRender(): Promise<void> {
+	return new Promise((resolve) => setTimeout(resolve, 100));
+}
+
+/**
+ * A pointer event at a place on the screen: by default the primary button of a mouse, just
+ * inside the top left corner of the target.
+ */
+function press(
+	type: string,
+	target: Element,
+	{
+		x = target.getBoundingClientRect().left + 1,
+		y = target.getBoundingClientRect().top + 1,
+		button = 0,
+		pointerType = "mouse",
+	}: { x?: number; y?: number; button?: number; pointerType?: string } = {},
+): PointerEvent {
+	return new PointerEvent(type, {
+		bubbles: true,
+		cancelable: true,
+		pointerType,
+		button,
+		clientX: x,
+		clientY: y,
+	});
+}
 
 /** A click on a second value keeps the note the visitor typed for the first. */
 export const KeepTypedNote: Story = {
