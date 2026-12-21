@@ -20,8 +20,8 @@ the most common screenshot.
 
 1. **The browser shrinks a screenshot over 2 MB before it joins the draft.** It scales the image
    so that its longer side is at most 2560 pixels, and saves it as a WebP image of quality 0.85.
-2. **Where the browser cannot encode WebP, it saves a JPEG image of quality 0.85.** Safari hands
-   back a PNG for a WebP request, and a PNG of that size can stay over the limit.
+2. **Where the browser does not return WebP, it saves a JPEG image of quality 0.85.** The code
+   checks the type that `toBlob` returns. A PNG of that size can stay over the limit.
 3. **A screenshot that fits stays as the visitor gave it.** A screenshot that still does not fit
    after the shrink is refused, and the panel asks the visitor to crop it.
 4. **The limit of the function stays at 2 MB.** The function does no image work.
@@ -36,7 +36,7 @@ the most common screenshot.
 
 - A keeps the function small and the request short, and the visitor does nothing.
 - B moves the cost to every request and to the storage of Linear, for detail the team does not need.
-- C turns the most common screenshot into an error.
+- C makes the most common screenshot an error.
 
 ## Consequences
 
@@ -44,11 +44,12 @@ the most common screenshot.
 - The shrink runs on the canvas of the browser, which jsdom lacks, so no unit test runs it. A
   check on the preview in Chrome and in Safari covers it.
 - The send waits until every image has shrunk, so no image misses its report.
+- Transparent areas of a shrunk screenshot, such as the shadow of a window capture, turn white.
 
 ## Assumptions
 
-- Safari's `canvas.toBlob` hands back a PNG for a WebP request. This is not checked here. The code
-  checks the type it gets back, so a browser that encodes WebP keeps the WebP image.
+- Safari's `canvas.toBlob` returns a PNG for a WebP request. Nobody has checked this. The code
+  checks the type it gets, so a browser that encodes WebP keeps the WebP image.
 - A screenshot scaled to 2560 pixels on its longer side fits in 2 MB as WebP or JPEG at quality
   0.85. "Open Questions" says how this gets checked.
 - Cloudflare accepts a request body of up to 100 MB on the Free plan.

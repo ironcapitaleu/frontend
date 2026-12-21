@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { MAX_CAPTURES, MAX_SCREENSHOT_BYTES } from "./report";
 import {
+	carriesFiles,
 	addScreenshots,
 	type DraftScreenshot,
 	fittedSize,
@@ -117,5 +118,27 @@ describe("fittedSize", () => {
 		const result = fittedSize(800, 600, 2560);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("carriesFiles", () => {
+	it("should return true when the drag holds files", () => {
+		const dataTransfer = { types: ["Files"] } as unknown as DataTransfer;
+
+		const expectedResult = true;
+
+		const result = carriesFiles(dataTransfer);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return false when the drag holds only text", () => {
+		const dataTransfer = { types: ["text/plain"] } as unknown as DataTransfer;
+
+		const expectedResult = false;
+
+		const result = carriesFiles(dataTransfer);
+
+		expect(result).toBe(expectedResult);
 	});
 });

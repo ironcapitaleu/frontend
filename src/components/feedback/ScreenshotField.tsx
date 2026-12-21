@@ -8,7 +8,7 @@ import {
 	MAX_CAPTURES,
 	SCREENSHOT_TYPES,
 } from "@/lib/feedback/report";
-import type { DraftScreenshot } from "@/lib/feedback/screenshots";
+import { carriesFiles, type DraftScreenshot } from "@/lib/feedback/screenshots";
 import { cn } from "@/lib/utils";
 
 /** The props of {@link ScreenshotField}. */
@@ -57,8 +57,9 @@ export function ScreenshotField({
 					)}
 					onClick={() => inputRef.current?.click()}
 					onDragOver={(event) => {
-						event.preventDefault();
-						setIsDragging(true);
+						if (carriesFiles(event.dataTransfer)) {
+							setIsDragging(true);
+						}
 					}}
 					onDragLeave={() => setIsDragging(false)}
 					onDrop={() => setIsDragging(false)}

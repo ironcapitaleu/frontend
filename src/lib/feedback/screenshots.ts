@@ -96,7 +96,7 @@ export async function shrinkScreenshot(image: Blob): Promise<Blob> {
 			context.drawImage(bitmap, 0, 0, size.width, size.height);
 		}
 		bitmap.close();
-		// Safari cannot encode WebP and hands back a PNG, so it gets a JPEG instead.
+		// Safari is expected to return a PNG for a WebP request, so a result that is not WebP becomes a JPEG.
 		const webp = await canvasBlob(canvas, "image/webp");
 		const shrunk =
 			webp?.type === "image/webp"
@@ -114,4 +114,14 @@ function canvasBlob(
 	type: string,
 ): Promise<Blob | null> {
 	return new Promise((resolve) => canvas.toBlob(resolve, type, 0.85));
+}
+
+/**
+ * Whether a drag holds files, as opposed to text or a link.
+ *
+ * @param dataTransfer - The data of the drag.
+ * @returns `true` when the drag carries at least one file.
+ */
+export function carriesFiles(dataTransfer: DataTransfer): boolean {
+	return [...dataTransfer.types].includes("Files");
 }

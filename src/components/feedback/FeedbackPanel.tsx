@@ -43,7 +43,11 @@ import {
 	type FeedbackKind,
 } from "@/lib/feedback/questionnaire";
 import { type FeedbackOutcome, MAX_NOTE_LENGTH } from "@/lib/feedback/report";
-import { addScreenshots, shrinkScreenshot } from "@/lib/feedback/screenshots";
+import {
+	addScreenshots,
+	carriesFiles,
+	shrinkScreenshot,
+} from "@/lib/feedback/screenshots";
 
 import { KindQuestions } from "./KindQuestions";
 import { ScreenshotField } from "./ScreenshotField";
@@ -141,9 +145,17 @@ export function FeedbackPanel({
 		}
 		// A file dropped on the dimmed page beside the sheet would replace the page and lose the draft.
 		const keepPage = (event: globalThis.DragEvent) => {
-			if (event.dataTransfer !== null && carriesFiles(event.dataTransfer)) {
-				event.preventDefault();
+			// The form already took a drop inside the sheet.
+			if (
+				event.defaultPrevented ||
+				event.dataTransfer === null ||
+				!carriesFiles(event.dataTransfer)
+			) {
+				return;
 			}
+			event.preventDefault();
+			// The cursor says "no", since a drop here adds nothing.
+			event.dataTransfer.dropEffect = "none";
 		};
 		window.addEventListener("dragover", keepPage);
 		window.addEventListener("drop", keepPage);
@@ -363,9 +375,4 @@ export function FeedbackPanel({
 			</SheetContent>
 		</Sheet>
 	);
-}
-
-/** Whether a drag holds files, as opposed to text or a link. */
-function carriesFiles(dataTransfer: DataTransfer): boolean {
-	return [...dataTransfer.types].includes("Files");
 }

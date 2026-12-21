@@ -447,6 +447,18 @@ describe("FeedbackPanel", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should show a no-drop cursor when a file is dragged over the page beside the panel", () => {
+		renderPanel(alwaysFilingSender());
+		const dataTransfer = { types: ["Files"], files: [], dropEffect: "copy" };
+
+		const expectedResult = "none";
+
+		fireEvent.dragOver(document.body, { dataTransfer });
+		const result = dataTransfer.dropEffect;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should say that a screenshot is being added when an image still shrinks", async () => {
 		renderPanel(alwaysFilingSender());
 		const form = screen
