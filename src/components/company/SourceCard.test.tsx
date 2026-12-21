@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -148,6 +148,36 @@ function renderTrigger() {
 			<button type="button">Next</button>
 		</>,
 	);
+}
+
+/**
+ * Moves a mouse onto or off `element` with no wait. `userEvent.hover` waits on
+ * real timers, so a test that skips the hover delay with fake timers sends
+ * the events itself.
+ */
+function moveMouse(element: HTMLElement, onto: boolean): void {
+	act(() => {
+		if (onto) {
+			fireEvent.pointerOver(element, { pointerType: "mouse" });
+			fireEvent.pointerEnter(element, { pointerType: "mouse" });
+			fireEvent.mouseOver(element);
+			fireEvent.mouseEnter(element);
+			fireEvent.pointerMove(element, { pointerType: "mouse" });
+			fireEvent.mouseMove(element);
+		} else {
+			fireEvent.pointerOut(element, { pointerType: "mouse" });
+			fireEvent.pointerLeave(element, { pointerType: "mouse" });
+			fireEvent.mouseOut(element);
+			fireEvent.mouseLeave(element);
+		}
+	});
+}
+
+/** Lets `ms` of fake time pass and runs what it starts. */
+function wait(ms: number): void {
+	act(() => {
+		vi.advanceTimersByTime(ms);
+	});
 }
 
 /** Whether the source card of the price is open. */
@@ -312,17 +342,19 @@ describe("SourceCard", () => {
 
 describe("SourceTrigger", () => {
 	afterEach(() => {
+		vi.useRealTimers();
 		vi.restoreAllMocks();
 	});
 
 	it("should preview the card when the pointer rests on the figure", async () => {
-		const user = userEvent.setup();
+		vi.useFakeTimers();
 		renderTrigger();
 
 		const expectedResult = "Sources of Price";
 
-		await user.hover(screen.getByRole("button", { name: "$84.20" }));
-		const result = await screen.findByRole("dialog");
+		moveMouse(screen.getByRole("button", { name: "$84.20" }), true);
+		wait(200);
+		const result = screen.getByRole("dialog");
 
 		expect(result).toHaveAccessibleName(expectedResult);
 	});
@@ -335,9 +367,10 @@ describe("SourceTrigger", () => {
 		const expectedResult = true;
 
 		await user.tab();
-		await user.hover(figure);
-		await user.unhover(figure);
-		await new Promise((resolve) => setTimeout(resolve, 300));
+		vi.useFakeTimers();
+		moveMouse(figure, true);
+		moveMouse(figure, false);
+		wait(300);
 		const result = cardOpen();
 
 		expect(result).toBe(expectedResult);
