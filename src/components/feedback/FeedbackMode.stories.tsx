@@ -211,6 +211,33 @@ export const DragAcrossAnArea: Story = {
 	},
 };
 
+/** A chart under a drag sees no pointer move, so it draws no hover band or tooltip over the box. */
+export const DragKeepsMovesFromThePage: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const chart = page.getByText("221.0");
+		const seen: string[] = [];
+		for (const type of [
+			"pointermove",
+			"mousemove",
+			"pointerover",
+			"mouseover",
+		]) {
+			chart.addEventListener(type, () => seen.push(type));
+		}
+		const { left, top } = chart.getBoundingClientRect();
+		const over = { x: left + 2, y: top + 2 };
+		start.dispatchEvent(press("pointerdown", start));
+		chart.dispatchEvent(press("pointermove", chart, over));
+		chart.dispatchEvent(press("pointerover", chart, over));
+		chart.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+		chart.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+		chart.dispatchEvent(press("pointerup", chart, over));
+		await expect(seen).toEqual([]);
+	},
+};
+
 /** The left edge of the last outline with the given line style. */
 function outlineLeft(body: HTMLElement, style: string): number {
 	const outlines = body.querySelectorAll(`.${style}`);

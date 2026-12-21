@@ -64,6 +64,14 @@ const DOCKED_BELOW = 640;
 const COMPOSER_WIDTH = 340;
 /** The gap between the page edge, a mark and the composer, in pixels. */
 const GAP = 12;
+/** The events of a moving pointer that the page does not see while a press lasts. */
+const KEPT_FROM_PAGE = [
+	"mousemove",
+	"pointerover",
+	"pointerout",
+	"mouseover",
+	"mouseout",
+] as const;
 /** How far an outline sits inside its area, in CSS pixels, at most. */
 export const OUTLINE_INSET = 5;
 
@@ -147,19 +155,39 @@ export function FeedbackMode({
 					: { from: { x: event.clientX, y: event.clientY }, start: target };
 		};
 		const move = (event: PointerEvent) => {
-			hover(event);
 			if (drag === null) {
+				hover(event);
 				return;
 			}
+			keepFromPage(event);
 			const next = dragArea(drag.from, { x: event.clientX, y: event.clientY });
 			if (
 				area !== null ||
 				next.right - next.left >= MIN_DRAG ||
 				next.bottom - next.top >= MIN_DRAG
 			) {
+				if (area === null) {
+					holdPointer(event);
+				}
 				area = next;
 				// The dashed box shows the area as the mark keeps it.
 				setDragged(snapDrag(liveStart(drag.start, event), next).area);
+			}
+		};
+		// While a press lasts, the page sees no pointer move. A chart would otherwise draw its
+		// hover band, its tooltip and its bars again under the drag.
+		const keepFromPage = (event: Event) => {
+			if (drag !== null) {
+				event.stopPropagation();
+			}
+		};
+		// An area drag holds the pointer, so no element of the page takes the hover style.
+		const holdPointer = (event: PointerEvent) => {
+			setHovered(null);
+			try {
+				document.documentElement.setPointerCapture(event.pointerId);
+			} catch {
+				// A pointer the browser no longer tracks cannot be held. The drag goes on.
 			}
 		};
 		// A chart that drew its bar again took the pressed shape out of the page. The shape under
@@ -279,6 +307,9 @@ export function FeedbackMode({
 			}
 		};
 		window.addEventListener("pointermove", move, true);
+		for (const type of KEPT_FROM_PAGE) {
+			window.addEventListener(type, keepFromPage, true);
+		}
 		window.addEventListener("pointerdown", press, true);
 		window.addEventListener("pointerup", release, true);
 		window.addEventListener("pointercancel", cancel, true);
@@ -289,6 +320,9 @@ export function FeedbackMode({
 		window.addEventListener("keydown", closeOnEscape, true);
 		return () => {
 			window.removeEventListener("pointermove", move, true);
+			for (const type of KEPT_FROM_PAGE) {
+				window.removeEventListener(type, keepFromPage, true);
+			}
 			window.removeEventListener("pointerdown", press, true);
 			window.removeEventListener("pointerup", release, true);
 			window.removeEventListener("pointercancel", cancel, true);
