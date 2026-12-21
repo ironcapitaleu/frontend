@@ -413,20 +413,21 @@ chart raises such a value to a floor rather than changing its form.
   holds a value other than zero always draws a mark the reader sees.
 - **A bar draws at least 2% of the plot height**, within the room on its side
   of the zero line. This is the floor of `MIN_BAR_HEIGHT` in `StatementChart`
-  and of `MiniBarChart`, about 5 px on a plot 256 px tall.
+  and of `MiniBarChart`: about 4.5 px on the 224 px plot of `StatementChart`,
+  and about 1.3 px on the 64 px plot of `MiniBarChart`.
 - **A part of a stack draws at least 2% of the plot height.** The larger
   parts of the same bar give the room, each in proportion to its excess over
   the floor, so the bar keeps the height of its total and the value axis
-  stays true for the total. The balance sheet of Financials card 2.3 raises
-  its parts by the same method, with floors set by its labels.
+  stays true for the total. A part below the zero line takes its floor from
+  the room below the line in the same way. The balance sheet of Financials
+  card 2.3 raises its parts by the same method, with floors set by its labels.
 - **Parts without the room share the total equally.** When the total of a
   bar is under 2% of the plot for each of its parts, its parts share the
-  height of the total equally. A part below the zero line takes its floor from the room
-  below the line in the same way. The note still shows.
+  height of the total equally. The note still shows.
 - **A raised mark says so.** When a mark draws taller than its value, a line
   under the chart says "Small parts draw taller than their value". A raised
   mark takes no hatch, since the hatch means a derived value. The balance
-  sheet of card 2.3 needs no note, since its table states every share.
+  sheet of card 2.3 needs no note, since its table states every amount.
 - **The text keeps the true value.** The tooltip, the "Data" table, and a
   legend that lists the parts of the latest period write the true value and
   share of each part, such as "Class A 481,584 · 0.03%".

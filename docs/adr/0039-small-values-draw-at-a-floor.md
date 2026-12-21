@@ -34,11 +34,11 @@ Terms:
 1. **A value other than zero always draws a visible mark.** A bar, or a part of a stack, draws at
    least 2% of the plot height, the floor of `MIN_BAR_HEIGHT`.
 2. **The larger parts give the room** for a raised part, each in proportion to its excess over the
-   floor. The bar keeps the height of its total, so the value axis stays true for the total.
+   floor. The bar keeps the height of its total, so the value axis stays true for the total. A
+   part below the zero line, which ADR 0010 allows only as a fallback, takes its floor from the
+   room below the line. A single bar takes its floor within the room on its side of the zero line.
 3. **Parts without the room share the total equally.** When the total of a bar is under the floor
-   for each of its parts, the parts share the height of the total equally. A part below the zero
-   line, which ADR 0010 allows only as a fallback, takes its floor from the room below the line. A
-   single bar takes its floor within the room on its side of the zero line.
+   for each of its parts, the parts share the height of the total equally.
 4. **A raised mark says so.** A line under the chart says "Small parts draw taller than their
    value". The mark takes no hatch, since the hatch means a derived value.
 5. **The text keeps the true value.** The tooltip, the "Data" table, and a legend that lists the
