@@ -7,12 +7,12 @@ import { parseFeedbackReport } from "../report";
 import { feedbackIssue, TITLE_NOTE_LENGTH } from "./issueBody";
 
 describe("feedbackIssue", () => {
-	it("should name the environment and the kind in the title when it builds an issue", () => {
+	it("should name the kind and the summary in the title when it builds an issue", () => {
 		const report = parseFeedbackReport(
 			rawReport({ answers: [answer({ detail: "Empty chart" })] }),
 		);
 
-		const expectedResult = "[production] Something looks wrong: Empty chart";
+		const expectedResult = "[FEEDBACK] Something looks wrong: Empty chart";
 
 		const result = feedbackIssue(report, "production", []).title;
 
@@ -24,7 +24,7 @@ describe("feedbackIssue", () => {
 			rawReport({ answers: [answer({ detail: "x".repeat(100) })] }),
 		);
 
-		const expectedResult = `[development] Something looks wrong: ${"x".repeat(TITLE_NOTE_LENGTH)}…`;
+		const expectedResult = `[FEEDBACK] Something looks wrong: ${"x".repeat(TITLE_NOTE_LENGTH)}…`;
 
 		const result = feedbackIssue(report, "development", []).title;
 
@@ -52,11 +52,9 @@ describe("feedbackIssue", () => {
 
 		const expectedResult = "| filter | a\\|b |";
 
-		const result = feedbackIssue(report, "development", [])
-			.body.split("\n")
-			.at(-1);
+		const result = feedbackIssue(report, "development", []).body;
 
-		expect(result).toBe(expectedResult);
+		expect(result).toContain(expectedResult);
 	});
 
 	it("should list the console errors in a code block when there are some", () => {
@@ -128,7 +126,7 @@ describe("feedbackIssue", () => {
 		);
 
 		const expectedResult =
-			"[development] Something looks wrong, An idea: Empty chart";
+			"[FEEDBACK] Something looks wrong, An idea: Empty chart";
 
 		const result = feedbackIssue(report, "development", []).title;
 
@@ -141,7 +139,7 @@ describe("feedbackIssue", () => {
 		);
 
 		const expectedResult =
-			"[development] Something looks wrong: A number is wrong";
+			"[FEEDBACK] Something looks wrong: A number is wrong";
 
 		const result = feedbackIssue(report, "development", []).title;
 
@@ -204,6 +202,88 @@ describe("feedbackIssue", () => {
 			"",
 			"> I compare them every week",
 		].join("\n");
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should start with the highest priority of the kinds when the report answers two kinds", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [
+					answer(),
+					answer({ kind: "broke", choices: ["no-load"], detail: "" }),
+				],
+			}),
+		);
+
+		const expectedResult = 2;
+
+		const result = feedbackIssue(report, "development", []).priority;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should start with no priority when the report is an idea alone", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [answer({ kind: "idea", choices: ["new-chart"] })],
+			}),
+		);
+
+		const expectedResult = 0;
+
+		const result = feedbackIssue(report, "development", []).priority;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should start with the priority of the other kind when the report is an idea and data", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [
+					answer(),
+					answer({ kind: "idea", choices: ["new-chart"], detail: "" }),
+				],
+			}),
+		);
+
+		const expectedResult = 3;
+
+		const result = feedbackIssue(report, "development", []).priority;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave out a question when the visitor left it empty", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [answer({ detail: "" })] }),
+		);
+
+		const expectedResult = "What did you expect to see?";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).not.toContain(expectedResult);
+	});
+
+	it("should fold the environment into the agent notes when it builds the body", () => {
+		const report = parseFeedbackReport(rawReport());
+
+		const expectedResult = "+++ Agent notes\n\n**Environment:** production";
+
+		const result = feedbackIssue(report, "production", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should name each screenshot with its note when the report has captures", () => {
+		const report = parseFeedbackReport(
+			rawReport({ captures: [{ note: "The red bar" }] }),
+		);
+
+		const expectedResult = "**Screenshot 1:** The red bar\n\n{{screenshot-0}}";
 
 		const result = feedbackIssue(report, "development", []).body;
 

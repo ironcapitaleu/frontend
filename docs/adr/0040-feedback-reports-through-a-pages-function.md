@@ -5,6 +5,7 @@
 | Date | 2026-12-21 |
 | Decided by | The owner, in the chat: a Cloudflare function on the free tier, Linear as the inbox, reports from any visitor, a per-IP limit, the frontend declaring its bindings in `wrangler.toml`. Claude, within its task: the ports, the checks and their order, the answers, and the environment variable |
 | Ticket | None |
+| Amendments | Amendment 1 (2026-12-21): reports land in Triage with a label per kind. Decided by the owner in the chat |
 
 ## Context
 
@@ -43,6 +44,35 @@ Terms:
    widget, and the frontend names their IDs.
 6. **The environment comes from `FEEDBACK_ENVIRONMENT`, never from the client.** Any value but
    `production` counts as development, so a preview deployment never files a production report.
+
+## Amendment 1: Reports Land in Triage, Labelled by Kind
+
+Date: 2026-12-21. Decided by the owner in the chat ("yes, for sure", in answer to the proposal of
+Triage, kind labels and a new issue template).
+
+**Reason.** The first test report landed in the Backlog with only `Reported` and its environment.
+Nothing marked it as unchecked, and a broken page and an idea looked the same. The kinds take
+different work: a data report is checked against the filings, a bug against the code, and an idea
+needs a decision of a person.
+
+**Decision.** This amendment replaces the Backlog of part 2.
+
+1. **The function files each report in the Triage state** of the State-machine team. A person or
+   the triage routine accepts, merges or declines it there.
+2. **Each kind of the report adds its label:** `feedback:bug` for "Something broke",
+   `feedback:data` for "Something looks wrong", and `feedback:idea` for "An idea", next to
+   `Reported` and the environment label. The three labels belong to no label group, so Linear
+   takes two of them on one issue.
+3. **The kind sets the starting priority:** high for a bug, medium for data, none for an idea. A
+   report with two kinds takes the higher one.
+4. **The visitor's kinds are a first guess.** Triage checks them, changes the labels when they are
+   wrong, and then acts by the labels.
+
+**Consequences.**
+
+- A view filtered by one `feedback:` label lists the reports of one kind.
+- Triage can change a label and a priority, so neither is final when the issue is filed.
+- A new kind in the questionnaire needs a new label in Linear and its ID in the function.
 
 ## Options Considered
 
