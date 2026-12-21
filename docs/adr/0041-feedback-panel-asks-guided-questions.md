@@ -5,6 +5,7 @@
 | Date | 2026-12-21 |
 | Decided by | The owner, in the chat: kinds a visitor can pick together, guided questions like the ticket templates, an example and a "why" for ideas, a short form, no promise of a reply, and no list of the page facts in the panel. Claude, within its task: the questions and choices, the rules of an answer, and the shape of the report |
 | Ticket | None |
+| Amendments | Amendment 1 (2026-12-21): a report carries the values and areas a visitor marks on the pages. Decided by the owner in the chat, with the format by Claude |
 
 ## Context
 
@@ -36,6 +37,38 @@ Terms:
 6. **The draft stays until the report is filed.** A visitor can close the panel, look at the page,
    take a screenshot, or move to another page. The report names the page where the draft began,
    as "Started on", when it differs from the page it is sent from.
+
+## Amendment 1: A Report Carries Marks
+
+Date: 2026-12-21. The owner asked for a feedback mode in the chat: the panel shrinks, the visitor
+points at a wrong value on the page and writes what they expected, like "Reply to Claude" in the
+Claude apps, and the marks go as one report
+([STA-871](https://linear.app/state-machine/issue/STA-871/frontend-feedback-mode-mark-values-on-the-page-and-note-what-you),
+accessed 2026-12-21). Claude set the format below.
+
+**Reason.** A note such as "the revenue is wrong" leaves the team to find the value. A mark names
+the page, the text of the element and a selector that finds it again, so triage starts at the
+value.
+
+**Decision.** This amendment adds to "the shape of the report" of this ADR.
+
+1. **A report holds up to 10 marks.** Each mark has the path of its page, the text of the marked
+   element (empty for an area), a CSS selector, a note of up to 500 characters that answers "What
+   did you expect?", and the index of its own screenshot in the captures of the report, or none.
+2. **A report with marks needs no answer.** The visitor who marks values has said what is wrong.
+   A report without marks still needs an answer.
+3. **A mark counts as "Something looks wrong".** The issue of a report with marks carries that kind,
+   its label and its priority, even when the visitor did not pick it. Triage checks the kind, as
+   for any report.
+4. **The function accepts a report without the field `marks`** and reads it as no marks, so a panel
+   from before this amendment still sends.
+
+**Consequences.**
+
+- The issue shows one section per mark, and the selectors sit in the agent notes.
+- A mark on a broken button also arrives as "Something looks wrong". Triage changes the label.
+- The function rejects a mark with no note, a page that is not a path, or two marks with one
+  screenshot.
 
 ## Options Considered
 

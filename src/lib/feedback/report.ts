@@ -24,16 +24,35 @@ export interface FeedbackCapture {
 }
 
 /**
+ * One mark of a report: a value or an area the visitor pointed at on a page, with what they
+ * expected to see there.
+ */
+export interface FeedbackMark {
+	/** The path of the page, such as `/companies/AAPL`. */
+	readonly page: string;
+	/** The text of the marked element, or empty when the visitor marked an area. */
+	readonly value: string;
+	/** A CSS selector that finds the marked element again. */
+	readonly selector: string;
+	/** The answer to "What did you expect?". */
+	readonly note: string;
+	/** The index in `captures` of the screenshot of the mark, or `null` when it has none. */
+	readonly capture: number | null;
+}
+
+/**
  * A feedback report as the panel sends it, checked once where it enters the
  * function. The screenshots travel as files next to it, in the order of
  * `captures`.
  */
 export interface FeedbackReport {
-	/** One answer per picked kind, in the order of the panel. */
+	/** One answer per picked kind, in the order of the panel. Empty only when the report has marks. */
 	readonly answers: readonly FeedbackAnswer[];
 	/** The answer to "Anything else?". It can be empty. */
 	readonly note: string;
 	readonly captures: readonly FeedbackCapture[];
+	/** The values and areas the visitor marked on the pages, in the order they marked them. */
+	readonly marks: readonly FeedbackMark[];
 	/** The facts of the page, such as the theme and the URL. The panel sends them without showing them. */
 	readonly context: Readonly<Record<string, string>>;
 	readonly consoleErrors: readonly string[];
@@ -71,6 +90,8 @@ export const SCREENSHOT_TYPES: readonly string[] = [
 	"image/jpeg",
 	"image/webp",
 ];
+/** The most marks of one report. */
+export const MAX_MARKS = 10;
 /** The most characters of the note of one capture, and of the text of "Other". */
 export const MAX_CAPTURE_NOTE_LENGTH = 500;
 /** The most entries of the context, and the most lines of each log list. */
@@ -86,6 +107,7 @@ export type InvalidFeedbackReportReason =
 	| "bad-note"
 	| "note-too-long"
 	| "bad-captures"
+	| "bad-marks"
 	| "bad-context"
 	| "bad-log"
 	| "missing-human-token";
@@ -106,7 +128,9 @@ export class InvalidFeedbackReport extends Error {
 /**
  * Checks the JSON part of a request against the rules of a report, and returns
  * the report with the spaces at the ends of its texts removed. A report answers
- * each kind once, and each answer picks a choice or holds a written answer.
+ * each kind once, and each answer picks a choice or holds a written answer. A
+ * report with marks can leave out the answers. Each mark has a note, and points
+ * at its own screenshot or at none. A report without the `marks` field has none.
  *
  * @param input - The value that `JSON.parse` returned.
  * @throws {InvalidFeedbackReport} When the input breaks a rule.
@@ -115,7 +139,9 @@ export function parseFeedbackReport(input: unknown): FeedbackReport {
 	if (!isRecord(input)) {
 		throw new InvalidFeedbackReport("not-an-object");
 	}
-	const answers = parseAnswers(input.answers);
+	const captures = parseCaptures(input.captures);
+	const marks = parseMarks(input.marks, captures.length);
+	const answers = parseAnswers(input.answers, marks.length > 0);
 	if (typeof input.note !== "string") {
 		throw new InvalidFeedbackReport("bad-note");
 	}
@@ -129,7 +155,8 @@ export function parseFeedbackReport(input: unknown): FeedbackReport {
 	return {
 		answers,
 		note,
-		captures: parseCaptures(input.captures),
+		captures,
+		marks,
 		context: parseContext(input.context),
 		consoleErrors: parseLog(input.consoleErrors),
 		failedRequests: parseLog(input.failedRequests),
@@ -137,8 +164,8 @@ export function parseFeedbackReport(input: unknown): FeedbackReport {
 	};
 }
 
-function parseAnswers(input: unknown): FeedbackAnswer[] {
-	if (!Array.isArray(input) || input.length === 0) {
+function parseAnswers(input: unknown, hasMarks: boolean): FeedbackAnswer[] {
+	if (!Array.isArray(input) || (input.length === 0 && !hasMarks)) {
 		throw new InvalidFeedbackReport("bad-answers");
 	}
 	const answers = input.map(parseAnswer);
@@ -203,6 +230,54 @@ function parseCaptures(input: unknown): FeedbackCapture[] {
 		}
 		return { note: note.trim() };
 	});
+}
+
+function parseMarks(input: unknown, captureCount: number): FeedbackMark[] {
+	// The panel sends marks since feedback mode. An older panel leaves the field out.
+	if (input === undefined) {
+		return [];
+	}
+	if (!Array.isArray(input) || input.length > MAX_MARKS) {
+		throw new InvalidFeedbackReport("bad-marks");
+	}
+	const marks = input.map((mark) => parseMark(mark, captureCount));
+	const captures = marks.flatMap((mark) =>
+		mark.capture === null ? [] : [mark.capture],
+	);
+	if (new Set(captures).size !== captures.length) {
+		throw new InvalidFeedbackReport("bad-marks");
+	}
+	return marks;
+}
+
+function parseMark(input: unknown, captureCount: number): FeedbackMark {
+	const fits =
+		isRecord(input) &&
+		isShortText(input.page) &&
+		input.page.startsWith("/") &&
+		isShortText(input.value) &&
+		isShortText(input.selector) &&
+		input.selector.trim() !== "" &&
+		isShortText(input.note) &&
+		input.note.trim() !== "" &&
+		(input.capture === null ||
+			(Number.isInteger(input.capture) &&
+				(input.capture as number) >= 0 &&
+				(input.capture as number) < captureCount));
+	if (!fits) {
+		throw new InvalidFeedbackReport("bad-marks");
+	}
+	return {
+		page: (input.page as string).trim(),
+		value: (input.value as string).trim(),
+		selector: (input.selector as string).trim(),
+		note: (input.note as string).trim(),
+		capture: input.capture as number | null,
+	};
+}
+
+function isShortText(input: unknown): input is string {
+	return typeof input === "string" && input.length <= MAX_CAPTURE_NOTE_LENGTH;
 }
 
 function parseContext(input: unknown): Record<string, string> {

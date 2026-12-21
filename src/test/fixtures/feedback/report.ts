@@ -27,3 +27,17 @@ export function answer(
 		...overrides,
 	};
 }
+
+/** One mark of a report, before `parseFeedbackReport` checks it. */
+export function mark(
+	overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+	return {
+		page: "/companies/AAPL",
+		value: "$394.3B",
+		selector: "[data-feedback-id='revenue-2023']",
+		note: "The filing says $383.3B.",
+		capture: null,
+		...overrides,
+	};
+}

@@ -3,7 +3,7 @@ import {
 	type FeedbackKind,
 	OTHER_CHOICE,
 } from "../questionnaire";
-import type { FeedbackAnswer, FeedbackReport } from "../report";
+import type { FeedbackAnswer, FeedbackMark, FeedbackReport } from "../report";
 import type {
 	FeedbackEnvironment,
 	FeedbackIssue,
@@ -39,8 +39,10 @@ const TRIAGE_STEPS = [
 /**
  * Turns a checked report into the issue that the tracker files, laid out like a ticket template.
  * The title names the kinds and a summary. The body holds the report, one section per kind with
- * each answered question, then the screenshots, a triage checklist, and the agent notes folded
- * away: the environment, the facts of the page and the logs.
+ * each answered question, then one section per mark, the screenshots, a triage checklist, and the
+ * agent notes folded away: the environment, the facts of the page, the selectors of the marks and
+ * the logs. A mark points at a value the visitor found wrong, so a report with marks counts as
+ * "Something looks wrong" even when the visitor did not pick it.
  *
  * @param report - The checked report.
  * @param environment - The environment that received the report.
@@ -51,16 +53,13 @@ export function feedbackIssue(
 	environment: FeedbackEnvironment,
 	screenshots: readonly IssueScreenshot[],
 ): FeedbackIssue {
-	const kinds = report.answers.map((answer) => answer.kind);
+	const kinds = reportKinds(report);
 	const titles = kinds.map((kind) => FEEDBACK_QUESTIONS[kind].title).join(", ");
 	return {
 		title: `[FEEDBACK] ${titles}: ${shorten(summary(report))}`,
 		body: [
-			"## Report",
-			...report.answers.flatMap(answerSection),
-			...(report.note === ""
-				? []
-				: ["", "### Anything else", "", quote(report.note)]),
+			...reportSection(report),
+			...markSection(report.marks),
 			...screenshotSection(report),
 			"",
 			"## Triage",
@@ -76,16 +75,80 @@ export function feedbackIssue(
 			...Object.entries(report.context).map(
 				([field, value]) => `| ${cell(field)} | ${cell(value)} |`,
 			),
+			...markSelectors(report.marks),
 			...logSection("Console errors", report.consoleErrors),
 			...logSection("Failed requests", report.failedRequests),
 			"",
 			"+++",
-		].join("\n"),
+		]
+			// Each section opens with a blank line, and the body starts at the first heading.
+			.join("\n")
+			.trimStart(),
 		environment,
 		kinds,
 		priority: issuePriority(kinds),
 		screenshots,
 	};
+}
+
+/** The kinds of the answers, and "Something looks wrong" for marks when no answer names it. */
+function reportKinds(report: FeedbackReport): FeedbackKind[] {
+	const kinds = report.answers.map((answer) => answer.kind);
+	return report.marks.length > 0 && !kinds.includes("looks-wrong")
+		? [...kinds, "looks-wrong"]
+		: kinds;
+}
+
+/** The answers and the note, or nothing when the visitor only marked values. */
+function reportSection(report: FeedbackReport): string[] {
+	const note =
+		report.note === "" ? [] : ["", "### Anything else", "", quote(report.note)];
+	const answers = report.answers.flatMap(answerSection);
+	if (answers.length === 0 && note.length === 0) {
+		return [];
+	}
+	return ["", "## Report", ...answers, ...note];
+}
+
+function markSection(marks: readonly FeedbackMark[]): string[] {
+	if (marks.length === 0) {
+		return [];
+	}
+	return [
+		"",
+		"## Marks",
+		...marks.flatMap((mark, index) => [
+			"",
+			`### Mark ${index + 1} on ${inert(mark.page)}`,
+			...(mark.value === ""
+				? ["", "**Marked:** an area of the page"]
+				: ["", "**Marked:**", "", quote(mark.value)]),
+			"",
+			"**What did you expect?**",
+			"",
+			quote(mark.note),
+			...(mark.capture === null
+				? []
+				: ["", `**Screenshot:** Screenshot ${mark.capture + 1}`]),
+		]),
+	];
+}
+
+function markSelectors(marks: readonly FeedbackMark[]): string[] {
+	if (marks.length === 0) {
+		return [];
+	}
+	return [
+		"",
+		"### Mark selectors",
+		"",
+		"| Mark | Page | Selector |",
+		"| ---- | ---- | -------- |",
+		...marks.map(
+			(mark, index) =>
+				`| ${index + 1} | ${cell(mark.page)} | ${cell(mark.selector)} |`,
+		),
+	];
 }
 
 /** The highest starting priority of the kinds, or none when no kind has one. */
@@ -127,6 +190,7 @@ function summary(report: FeedbackReport): string {
 			answer.reason,
 		]),
 		report.note,
+		...report.marks.map((mark) => mark.note),
 	].find((text) => text !== "");
 	if (written !== undefined) {
 		return written;
