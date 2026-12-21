@@ -182,7 +182,9 @@ export function FeedbackPanel({
 								maxLength={MAX_NOTE_LENGTH}
 								value={note}
 								aria-invalid={noteMissing}
-								aria-describedby={noteMissing ? "feedback-note-error" : null}
+								{...(noteMissing && {
+									"aria-describedby": "feedback-note-error",
+								})}
 								onChange={(event) => {
 									setNote(event.target.value);
 									setNoteMissing(false);
