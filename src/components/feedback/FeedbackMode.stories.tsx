@@ -230,6 +230,11 @@ export const DragKeepsMovesFromThePage: Story = {
 		const over = { x: left + 2, y: top + 2 };
 		const at = { bubbles: true, clientX: over.x, clientY: over.y };
 		start.dispatchEvent(press("pointerdown", start));
+		// A move well past the drag size makes the press an area drag, wherever the cells sit.
+		const from = start.getBoundingClientRect();
+		start.dispatchEvent(
+			press("pointermove", start, { x: from.left + 40, y: from.top + 40 }),
+		);
 		other.dispatchEvent(press("pointermove", other, over));
 		other.dispatchEvent(press("pointerover", other, over));
 		other.dispatchEvent(new MouseEvent("mousemove", at));
