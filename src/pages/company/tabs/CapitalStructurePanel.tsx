@@ -48,10 +48,9 @@ import { useChosenYear } from "./useChosenYear";
  * and the free cash flow over the interest expense. Card 5.6, the shares of
  * each class per quarter end with the figures of each class at the chosen
  * fiscal year end above it, shows only for a company with two or more
- * classes.
- * Cards 5.2, 5.4, 5.5 and 5.6 draw a band behind the chosen year. The tab has
- * no Annual / Quarterly switch. On a desktop the cards fill two columns, and below
- * 1024 px they stack in the order of their numbers. A company with no ladder
+ * classes. Cards 5.2, 5.4, 5.5 and 5.6 draw a band behind the chosen year.
+ * The tab has no Annual / Quarterly switch. On a desktop the cards fill two
+ * columns, and below 1024 px they stack in the order of their numbers. A company with no ladder
  * at the chosen fiscal year shows one line in card 5.1 that says so.
  */
 export function CapitalStructurePanel({ file }: TabPanelProps) {

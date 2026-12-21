@@ -255,6 +255,34 @@ describe("classFigures", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should write the share as under 0.1% when a class is too small to round above zero", () => {
+		const file = parseCompanyFile(
+			shareClassesCompanyFile([
+				{
+					member: "CommonClassA",
+					name: "Class A",
+					shares_outstanding: [null, 515e3, 515e3, 515e3, 515e3, 515e3],
+				},
+				{
+					member: "CommonClassB",
+					name: "Class B",
+					shares_outstanding: [null, 1.38e9, 1.38e9, 1.38e9, 1.38e9, 1.38e9],
+				},
+			]),
+		);
+		const year = 1;
+
+		const expectedResult = {
+			label: "Class A",
+			value: "515K",
+			note: "<0.1% at FY2026",
+		};
+
+		const result = classFigures(file, year)?.[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should return null when the file holds one share class", () => {
 		const file = parseCompanyFile(
 			shareClassesCompanyFile(exampleShareClasses().slice(0, 1)),

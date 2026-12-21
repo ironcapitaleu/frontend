@@ -7,7 +7,7 @@ import { cardText, FULL_COUNT, periodSpan, toChartPeriod } from "./chartSeries";
 
 /** What card 5.6 counts, under its "?". */
 export const SHARE_CLASSES_TEXT =
-	'The shares outstanding of each class of common shares on each date, adjusted for splits. A class with no count on a date draws no part, so the bar of that date is lower than all the shares. The "Data" table adds all the shares outstanding.';
+	'The shares outstanding of each class of common shares at each quarter end, adjusted for splits. A class with no count on a date draws no part, so the bar of that date is lower than all the shares. The figures above the chart give each class at the end of the chosen fiscal year, with its share of all the classes when every class has a count. The "Data" table adds all the shares outstanding.';
 
 /** The most classes that card 5.6 draws, the last of them the fold of the rest (DESIGN.md §3 "Chart colors"). */
 const MAX_CLASSES = 5;
@@ -82,6 +82,16 @@ const CLASS_SHARE = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 1,
 });
 
+/** The least share that {@link CLASS_SHARE} writes as a number, 0.1%. */
+const LEAST_SHOWN_SHARE = 0.001;
+
+/** Writes a share, such as `13.6%`, or `<0.1%` for a share above zero that rounds to zero. */
+function classShareText(share: number): string {
+	return share > 0 && share < LEAST_SHOWN_SHARE
+		? `<${CLASS_SHARE.format(LEAST_SHOWN_SHARE)}`
+		: CLASS_SHARE.format(share);
+}
+
 /**
  * Returns the figures above card 5.6 at the end of the fiscal year at
  * `year`: the shares outstanding of each class, folded as the chart folds
@@ -121,7 +131,7 @@ export function classFigures(
 			label: name,
 			value: SHORT_COUNT.format(count),
 			note: complete
-				? `${CLASS_SHARE.format(count / sum)} at ${period.label}`
+				? `${classShareText(count / sum)} at ${period.label}`
 				: `At ${period.label}`,
 		};
 	});
