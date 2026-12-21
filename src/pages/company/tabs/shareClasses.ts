@@ -1,12 +1,8 @@
 import type { ChartSeries } from "../../../components/company/ChartCard";
-import type {
-	CompanyFile,
-	FiscalPeriod,
-	ShareClass,
-} from "../../../lib/company/companyFile";
-import type { PeriodView } from "../../../lib/company/tabs";
+import { MISSING } from "../../../components/screener/format";
+import type { CompanyFile, ShareClass } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
-import type { CapitalCard } from "./capitalStructureCards";
+import type { CapitalCard, LadderFigure } from "./capitalStructureCards";
 import { cardText, FULL_COUNT, periodSpan, toChartPeriod } from "./chartSeries";
 
 /** What card 5.6 counts, under its "?". */
@@ -17,31 +13,26 @@ export const SHARE_CLASSES_TEXT =
 const MAX_CLASSES = 5;
 
 /**
- * Returns card 5.6, the shares outstanding of each class, as stacked bars.
- * In the `quarterly` view the card draws every date of `shares`. In the
- * `annual` view it draws only the dates that end a fiscal year, named by
- * the fiscal year, such as `FY2025`. The dates run from the first to the
- * last date of the view with a count of any class. A class with no count on
- * a date is `null` there and draws no part. Past five classes, the fifth and
- * later fold into "Other classes". The "Data" table adds all the shares
- * outstanding. Returns `null` when the file holds fewer than two classes, or
- * no count of any class on a date of the view.
+ * Returns card 5.6, the shares outstanding of each class at each date of
+ * `shares`, as stacked bars. The dates run from the first to the last date
+ * with a count of any class. A class with no count on a date is `null`
+ * there and draws no part. Past five classes, the fifth and later fold into
+ * "Other classes". The "Data" table adds all the shares outstanding.
+ * Returns `null` when the file holds fewer than two classes, or no count of
+ * any class.
  */
-export function shareClassesCard(
-	file: CompanyFile,
-	view: PeriodView,
-): CapitalCard | null {
+export function shareClassesCard(file: CompanyFile): CapitalCard | null {
 	if (file.shareClasses.length < 2) return null;
-	const dates = viewDates(file, view);
-	const counted = dates.map(({ index }) =>
+	const counted = file.shares.map((_, index) =>
 		file.shareClasses.some(
 			({ sharesOutstanding }) => sharesOutstanding[index] !== null,
 		),
 	);
 	const first = counted.indexOf(true);
 	if (first === -1) return null;
-	const shown = dates.slice(first, counted.lastIndexOf(true) + 1);
-	const span = periodSpan(shown.map(({ period }) => period));
+	const end = counted.lastIndexOf(true) + 1;
+	const dates = file.shares.slice(first, end);
+	const span = periodSpan(dates.map(({ period }) => period));
 	const series = (
 		key: string,
 		name: string,
@@ -49,7 +40,7 @@ export function shareClassesCard(
 	): ChartSeries => ({
 		key,
 		name,
-		points: shown.map(({ index }) => ({ value: values[index] ?? null })),
+		points: values.slice(first, end).map((value) => ({ value })),
 		format: (value) => FULL_COUNT.format(value),
 	});
 	return {
@@ -58,11 +49,11 @@ export function shareClassesCard(
 		...cardText(
 			span,
 			"Shares outstanding by class",
-			`${view === "annual" ? "fiscal year ends" : "quarter ends"} · adjusted for splits`,
+			"quarter ends · adjusted for splits",
 		),
 		layout: "stacked",
 		data: {
-			periods: shown.map(({ period }) => toChartPeriod(period)),
+			periods: dates.map(({ period }) => toChartPeriod(period)),
 			series: foldClasses(file.shareClasses).map(
 				({ member, name, sharesOutstanding }) =>
 					series(member, name, sharesOutstanding),
@@ -78,23 +69,51 @@ export function shareClassesCard(
 	};
 }
 
+/** Writes a share count in short form, such as `2.19B`. */
+const SHORT_COUNT = new Intl.NumberFormat("en-US", {
+	notation: "compact",
+	maximumFractionDigits: 2,
+});
+
+/** Writes the share of a class in all the classes, such as `86.6%`. */
+const CLASS_SHARE = new Intl.NumberFormat("en-US", {
+	style: "percent",
+	minimumFractionDigits: 1,
+	maximumFractionDigits: 1,
+});
+
 /**
- * The dates of `shares` that `view` draws, each with its position in
- * `shares`. An annual date takes the period of its fiscal year.
+ * Returns the figures above card 5.6 at the end of the fiscal year at
+ * `year`: the shares outstanding of each class, folded as the chart folds
+ * them, and its share of the sum of the classes, such as `61.2% at FY2026`. A class with no count on
+ * that date reads `—`. Returns `null` when card 5.6 does not show, or when
+ * `shares` holds no date at the end of the fiscal year.
  */
-function viewDates(
+export function classFigures(
 	file: CompanyFile,
-	view: PeriodView,
-): readonly { index: number; period: FiscalPeriod }[] {
-	if (view === "quarterly") {
-		return file.shares.map(({ period }, index) => ({ index, period }));
-	}
-	const years = new Map(
-		file.financials.annual.periods.map((year) => [year.endsOn, year]),
+	year: number,
+): readonly LadderFigure[] | null {
+	if (shareClassesCard(file) === null) return null;
+	const period = file.financials.annual.periods[year];
+	if (period === undefined) return null;
+	const index = file.shares.findIndex(
+		(count) => count.period.endsOn === period.endsOn,
 	);
-	return file.shares.flatMap(({ period }, index) => {
-		const year = years.get(period.endsOn);
-		return year === undefined ? [] : [{ index, period: year }];
+	if (index === -1) return null;
+	const classes = foldClasses(file.shareClasses);
+	const counts = classes.map(
+		({ sharesOutstanding }) => sharesOutstanding[index],
+	);
+	const sum = counts.reduce<number>((total, count) => total + (count ?? 0), 0);
+	return classes.map(({ name }, position) => {
+		const count = counts[position];
+		return count === null || sum <= 0
+			? { label: name, value: MISSING, note: `No count at ${period.label}` }
+			: {
+					label: name,
+					value: SHORT_COUNT.format(count),
+					note: `${CLASS_SHARE.format(count / sum)} at ${period.label}`,
+				};
 	});
 }
 

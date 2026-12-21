@@ -11,8 +11,7 @@ import {
 	type ChartReference,
 	PeriodBarChart,
 } from "../../../components/company/PeriodBarChart";
-import { PeriodSwitch } from "../../../components/company/PeriodSwitch";
-import type { PeriodView } from "../../../lib/company/tabs";
+import { MISSING, MISSING_INK } from "../../../components/screener/format";
 import { capitalRatios } from "./capitalRatios";
 import { CapitalRatioStrip } from "./CapitalRatioStrip";
 import type { TabPanelProps } from "./index";
@@ -22,7 +21,7 @@ import {
 	costOfDebtCard,
 	interestCoverageCard,
 	LADDER_HEADING,
-	type LadderLead,
+	type LadderFigure,
 	ladderLead,
 	maturityLadderCard,
 	noLadderLine,
@@ -31,7 +30,11 @@ import {
 } from "./capitalStructureCards";
 import { FiscalYearSwitch } from "./FiscalYearSwitch";
 import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
-import { SHARE_CLASSES_TEXT, shareClassesCard } from "./shareClasses";
+import {
+	classFigures,
+	SHARE_CLASSES_TEXT,
+	shareClassesCard,
+} from "./shareClasses";
 import { useChosenYear } from "./useChosenYear";
 
 /**
@@ -67,15 +70,8 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 	);
 	const cost = React.useMemo(() => costOfDebtCard(file), [file]);
 	const coverage = React.useMemo(() => interestCoverageCard(file), [file]);
-	const [classView, setClassView] = React.useState<PeriodView>("annual");
-	const classCards = React.useMemo(
-		() => ({
-			annual: shareClassesCard(file, "annual"),
-			quarterly: shareClassesCard(file, "quarterly"),
-		}),
-		[file],
-	);
-	const classes = classCards[classView] ?? classCards.quarterly;
+	const classes = React.useMemo(() => shareClassesCard(file), [file]);
+	const classLead = React.useMemo(() => classFigures(file, year), [file, year]);
 	const pins = React.useMemo(() => pinnedYear(file, year), [file, year]);
 	return (
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
@@ -92,7 +88,7 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 					explainer={
 						cashLine === null ? LADDER_TEXT : `${LADDER_TEXT} ${CASH_LINE_TEXT}`
 					}
-					lead={lead && <LadderFigures lead={lead} />}
+					lead={lead && <LeadFigures figures={lead.figures} />}
 					reference={cashLine}
 				/>
 			)}
@@ -104,12 +100,8 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 				<CapitalChart
 					card={classes}
 					explainer={SHARE_CLASSES_TEXT}
+					lead={classLead && <LeadFigures figures={classLead} />}
 					pinned={pins}
-					actions={
-						classCards.annual !== null && (
-							<PeriodSwitch value={classView} onChange={setClassView} />
-						)
-					}
 				/>
 			)}
 		</div>
@@ -123,7 +115,6 @@ function CapitalChart({
 	lead,
 	reference,
 	pinned,
-	actions,
 }: {
 	card: CapitalCard;
 	tableOrder?: TableOrder;
@@ -132,8 +123,6 @@ function CapitalChart({
 	reference?: ChartReference | null;
 	/** The end dates of the periods that draw a band, such as the chosen fiscal year. */
 	pinned?: readonly string[];
-	/** Controls after the "Data" button, such as a period switch. */
-	actions?: React.ReactNode;
 }) {
 	return (
 		<ChartCard
@@ -146,7 +135,6 @@ function CapitalChart({
 			}}
 			tableOrder={tableOrder}
 			explainer={explainer}
-			actions={actions}
 			lead={lead}
 			className="min-w-0"
 			chart={
@@ -172,20 +160,33 @@ const LADDER_TEXT =
 const CASH_LINE_TEXT =
 	"The dashed line is the cash, cash equivalents and short-term investments on the same balance sheet date.";
 
+/** The columns of {@link LeadFigures} from 640 px, by the count of figures. */
+const WIDE_COLUMNS: Readonly<Record<number, string>> = {
+	3: "sm:grid-cols-3",
+	4: "sm:grid-cols-4",
+};
+
 /**
- * The four figures above the ladder: the debt due within one, three and five
- * years, and the cash. Two columns on a phone, four from 640 px.
+ * The figures above a chart, such as the debt due within one, three and five
+ * years above the ladder, or the classes above card 5.6. Two columns on a
+ * phone, and from 640 px one column per figure, four at most.
  */
-function LadderFigures({ lead }: { lead: LadderLead }) {
+function LeadFigures({ figures }: { figures: readonly LadderFigure[] }) {
 	return (
-		<dl className="mb-6 grid grid-cols-2 border-y border-border sm:grid-cols-4">
-			{lead.figures.map((figure) => (
+		<dl
+			className={`mb-6 grid grid-cols-2 border-y border-border ${WIDE_COLUMNS[Math.min(figures.length, 4)] ?? ""}`}
+		>
+			{figures.map((figure) => (
 				<div
 					key={figure.label}
 					className="flex flex-col gap-1 border-border py-3 pr-3 [&:nth-child(even)]:border-l [&:nth-child(even)]:pl-3 sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:pl-4"
 				>
 					<dt className="text-sm text-muted-foreground">{figure.label}</dt>
-					<dd className="font-monospace text-xl font-medium">{figure.value}</dd>
+					<dd
+						className={`font-monospace text-xl font-medium ${figure.value === MISSING ? MISSING_INK : ""}`}
+					>
+						{figure.value}
+					</dd>
 					<dd className="text-sm">{figure.note}</dd>
 				</div>
 			))}

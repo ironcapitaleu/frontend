@@ -8,7 +8,7 @@ import {
 	exampleShareClasses,
 	shareClassesCompanyFile,
 } from "../../../test/fixtures/company/share-classes-company-file";
-import { foldClasses, shareClassesCard } from "./shareClasses";
+import { classFigures, foldClasses, shareClassesCard } from "./shareClasses";
 
 /** A class named `name` with the counts `counts`. */
 function shareClass(name: string, counts: (number | null)[]): ShareClass {
@@ -21,7 +21,7 @@ describe("shareClassesCard", () => {
 
 		const expectedResult = null;
 
-		const result = shareClassesCard(file, "quarterly");
+		const result = shareClassesCard(file);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -33,7 +33,7 @@ describe("shareClassesCard", () => {
 
 		const expectedResult = null;
 
-		const result = shareClassesCard(file, "quarterly");
+		const result = shareClassesCard(file);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -51,7 +51,7 @@ describe("shareClassesCard", () => {
 
 		const expectedResult = null;
 
-		const result = shareClassesCard(file, "quarterly");
+		const result = shareClassesCard(file);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -68,7 +68,7 @@ describe("shareClassesCard", () => {
 			names: ["Class A", "Class B", "Common Class C"],
 		};
 
-		const card = shareClassesCard(file, "quarterly");
+		const card = shareClassesCard(file);
 		const result = card && {
 			number: card.number,
 			title: card.title,
@@ -92,9 +92,7 @@ describe("shareClassesCard", () => {
 			"2026-01-25",
 		];
 
-		const result = shareClassesCard(file, "quarterly")?.data.periods.map(
-			({ end }) => end,
-		);
+		const result = shareClassesCard(file)?.data.periods.map(({ end }) => end);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -117,9 +115,7 @@ describe("shareClassesCard", () => {
 
 		const expectedResult = ["2025-01-26", "2025-04-27", "2025-07-27"];
 
-		const result = shareClassesCard(file, "quarterly")?.data.periods.map(
-			({ end }) => end,
-		);
+		const result = shareClassesCard(file)?.data.periods.map(({ end }) => end);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -129,10 +125,9 @@ describe("shareClassesCard", () => {
 
 		const expectedResult = [300, 298, 296, null, 290];
 
-		const result = shareClassesCard(
-			file,
-			"quarterly",
-		)?.data.series[1].points.map(({ value }) => value);
+		const result = shareClassesCard(file)?.data.series[1].points.map(
+			({ value }) => value,
+		);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -147,7 +142,7 @@ describe("shareClassesCard", () => {
 			},
 		];
 
-		const result = shareClassesCard(file, "quarterly")?.tableSeries?.map(
+		const result = shareClassesCard(file)?.tableSeries?.map(
 			({ name, points }) => ({
 				name,
 				values: points.map(({ value }) => value),
@@ -162,63 +157,83 @@ describe("shareClassesCard", () => {
 
 		const expectedResult = "1,234,567";
 
-		const result = shareClassesCard(file, "quarterly")?.data.series[0].format(
-			1234567,
-		);
+		const result = shareClassesCard(file)?.data.series[0].format(1234567);
 
 		expect(result).toBe(expectedResult);
 	});
+});
 
-	it("should draw only the fiscal year ends under the names of the fiscal years when the view is annual", () => {
+describe("classFigures", () => {
+	it("should give the count and the share of each class when the fiscal year end has counts", () => {
 		const file = parseCompanyFile(shareClassesCompanyFile());
+		const year = 1;
 
 		const expectedResult = [
-			{ label: "FY2025", end: "2025-01-26" },
-			{ label: "FY2026", end: "2026-01-25" },
+			{
+				label: "Class A",
+				value: "620",
+				note: "61.2% at FY2026",
+			},
+			{
+				label: "Class B",
+				value: "290",
+				note: "28.6% at FY2026",
+			},
+			{
+				label: "Common Class C",
+				value: "103",
+				note: "10.2% at FY2026",
+			},
 		];
 
-		const result = shareClassesCard(file, "annual")?.data.periods;
+		const result = classFigures(file, year);
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should name the fiscal year ends in the caption when the view is annual", () => {
-		const file = parseCompanyFile(shareClassesCompanyFile());
-
-		const expectedResult =
-			"FY2025 to FY2026 · fiscal year ends · adjusted for splits";
-
-		const result = shareClassesCard(file, "annual")?.caption;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should add all the shares outstanding of the fiscal year ends when the view is annual", () => {
-		const file = parseCompanyFile(shareClassesCompanyFile());
-
-		const expectedResult = [1000, 1013];
-
-		const result = shareClassesCard(
-			file,
-			"annual",
-		)?.tableSeries?.[0].points.map(({ value }) => value);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should return null when the view is annual and no class has a count on a fiscal year end", () => {
+	it("should write a dimmed dash when a class has no count at the fiscal year end", () => {
 		const file = parseCompanyFile(
 			shareClassesCompanyFile(
-				exampleShareClasses().map((entry) => ({
-					...entry,
-					shares_outstanding: [null, null, 605, 610, 615, null],
-				})),
+				exampleShareClasses().map((entry) =>
+					entry.member === "CommonClassB"
+						? { ...entry, shares_outstanding: [null, 300, 298, 296, 294, null] }
+						: entry,
+				),
 			),
 		);
+		const year = 1;
+
+		const expectedResult = {
+			label: "Class B",
+			value: "—",
+			note: "No count at FY2026",
+		};
+
+		const result = classFigures(file, year)?.[1];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return null when the file holds one share class", () => {
+		const file = parseCompanyFile(
+			shareClassesCompanyFile(exampleShareClasses().slice(0, 1)),
+		);
+		const year = 1;
 
 		const expectedResult = null;
 
-		const result = shareClassesCard(file, "annual");
+		const result = classFigures(file, year);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the file holds no fiscal year at the index", () => {
+		const file = parseCompanyFile(shareClassesCompanyFile());
+		const year = 5;
+
+		const expectedResult = null;
+
+		const result = classFigures(file, year);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -230,9 +245,7 @@ describe("shareClassesCard on the gold company files", () => {
 
 		const expectedResult = ["Common Class A", "Common Class B"];
 
-		const result = shareClassesCard(file, "quarterly")?.data.series.map(
-			({ name }) => name,
-		);
+		const result = shareClassesCard(file)?.data.series.map(({ name }) => name);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -248,9 +261,7 @@ describe("shareClassesCard on the gold company files", () => {
 			"Class C Common Stock",
 		];
 
-		const result = shareClassesCard(file, "quarterly")?.data.series.map(
-			({ name }) => name,
-		);
+		const result = shareClassesCard(file)?.data.series.map(({ name }) => name);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -260,7 +271,7 @@ describe("shareClassesCard on the gold company files", () => {
 
 		const expectedResult = null;
 
-		const result = shareClassesCard(file, "quarterly");
+		const result = shareClassesCard(file);
 
 		expect(result).toBe(expectedResult);
 	});

@@ -916,8 +916,8 @@ export const ShareClassesBand: Story = {
 	},
 };
 
-/** Play test: the company with three share classes at 1280 px. Card 5.6 opens on the fiscal year ends. */
-export const ShareClassesAnnual: Story = {
+/** Play test: the company with three share classes at 1280 px. Card 5.6 gives the share of each class at the chosen fiscal year end. */
+export const ShareClassesFigures: Story = {
 	args: { file: threeClasses },
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
@@ -925,40 +925,17 @@ export const ShareClassesAnnual: Story = {
 			name: "5.6 Share Classes",
 		});
 
-		const expectedResult = true;
+		const expectedResult = [
+			"61.2% at FY2026",
+			"28.6% at FY2026",
+			"10.2% at FY2026",
+		];
 
-		const result = card.textContent?.includes(
-			"FY2025 to FY2026 · fiscal year ends",
-		);
+		const result = within(card)
+			.getAllByText(/% at FY/)
+			.map((note) => note.textContent);
 
-		await expect(result).toBe(expectedResult);
-	},
-};
-
-/** Play test: the company with three share classes at 1280 px. "Quarterly" on card 5.6 draws every quarter end. */
-export const ShareClassesQuarterly: Story = {
-	args: { file: threeClasses },
-	globals: { ...desktop, theme: "light" },
-	play: async ({ canvasElement }) => {
-		const card = within(canvasElement).getByRole("region", {
-			name: "5.6 Share Classes",
-		});
-		await userEvent.click(
-			within(card).getByRole("button", { name: "Quarterly" }),
-		);
-
-		const expectedResult = true;
-
-		const result = await waitFor(() => {
-			if (
-				!card.textContent?.includes("Q4 FY2025 to Q4 FY2026 · quarter ends")
-			) {
-				throw new Error("no quarterly caption yet");
-			}
-			return true;
-		});
-
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
