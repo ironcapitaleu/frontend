@@ -2,6 +2,7 @@ import {
 	type SubmitEvent,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
@@ -100,7 +101,9 @@ export function FeedbackPanel({
 	// a screenshot, and open it again on another page. The report names both pages.
 	const startUrl = useRef<string | null>(null);
 	const isOpen = useRef(open);
-	isOpen.current = open;
+	useLayoutEffect(() => {
+		isOpen.current = open;
+	}, [open]);
 	// The sheet keeps the bot check mounted while it slides out, so a token can still arrive then.
 	const acceptToken = useCallback((token: string) => {
 		if (isOpen.current) {

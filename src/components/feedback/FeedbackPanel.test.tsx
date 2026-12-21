@@ -2,8 +2,15 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { alwaysBlockingCaptcha } from "../../test/fixtures/captcha/always-blocking";
-import { alwaysPassingCaptcha } from "../../test/fixtures/captcha/always-passing";
+import {
+	alwaysPassingCaptcha,
+	FAKE_CAPTCHA_TOKEN,
+} from "../../test/fixtures/captcha/always-passing";
 import { passingOnceCaptcha } from "../../test/fixtures/captcha/passing-once";
+import {
+	handRecordedToken,
+	recordingCaptcha,
+} from "../../test/fixtures/captcha/recording";
 import {
 	alwaysFailingSender,
 	alwaysFilingSender,
@@ -275,6 +282,25 @@ describe("FeedbackPanel", () => {
 		);
 		const { rerender } = render(panel(true));
 		rerender(panel(false));
+		rerender(panel(true));
+
+		const result = await screen.findByRole("button", { name: "Send report" });
+
+		expect(result).toBeDisabled();
+	});
+
+	it("should keep the send button off when a token arrives after the panel closed", async () => {
+		const panel = (open: boolean) => (
+			<FeedbackPanel
+				open={open}
+				onOpenChange={() => {}}
+				sender={alwaysFilingSender()}
+				captcha={recordingCaptcha}
+			/>
+		);
+		const { rerender } = render(panel(true));
+		rerender(panel(false));
+		act(() => handRecordedToken(FAKE_CAPTCHA_TOKEN));
 		rerender(panel(true));
 
 		const result = await screen.findByRole("button", { name: "Send report" });
