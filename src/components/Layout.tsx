@@ -44,7 +44,8 @@ const Layout = ({ errorFallback }: LayoutProps) => {
 			{isMarking || isFeedbackOpen ? null : (
 				<FeedbackLauncher onPress={() => setIsMarking(true)} />
 			)}
-			<Toaster />
+			{/* Toasts sit at the bottom center, so they keep clear of the Feedback button. */}
+			<Toaster position="bottom-center" />
 		</div>
 	);
 };

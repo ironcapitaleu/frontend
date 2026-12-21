@@ -100,6 +100,11 @@ export function FeedbackMode({
 	const [dragged, setDragged] = useState<Area | null>(null);
 	const [note, setNote] = useState("");
 	const [paused, setPaused] = useState(false);
+	// The mode starts with focus on its bar, so a keyboard visitor reaches its buttons at once.
+	const pauseButton = useRef<HTMLButtonElement>(null);
+	useEffect(() => {
+		pauseButton.current?.focus();
+	}, []);
 	const pause = useCallback(() => {
 		setPaused(true);
 		setHovered(null);
@@ -603,6 +608,7 @@ export function FeedbackMode({
 					</Button>
 				) : (
 					<Button
+						ref={pauseButton}
 						type="button"
 						variant="outline"
 						className="btn-tactile"

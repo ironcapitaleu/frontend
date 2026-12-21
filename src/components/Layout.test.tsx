@@ -128,7 +128,8 @@ describe("Layout", () => {
 
 		await user.click(screen.getByRole("button", { name: "Feedback" }));
 		await screen.findByRole("region", { name: "Feedback mode" });
-		const result = screen.queryByRole("button", { name: "Feedback" });
+		// The open panel makes the rest of the page inert, which hides it from role queries.
+		const result = screen.queryByTitle("Feedback");
 
 		expect(result).toBe(expectedResult);
 	});
@@ -141,7 +142,24 @@ describe("Layout", () => {
 
 		await user.click(screen.getByRole("button", { name: "Send feedback" }));
 		await screen.findByRole("dialog", { name: "Send feedback" });
-		const result = screen.queryByRole("button", { name: "Feedback" });
+		// The open panel makes the rest of the page inert, which hides it from role queries.
+		const result = screen.queryByTitle("Feedback");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should move focus into the feedback bar when the visitor starts feedback mode with the keyboard", async () => {
+		renderPage();
+		const user = userEvent.setup();
+
+		const expectedResult = "Feedback mode";
+
+		screen.getByRole("button", { name: "Feedback" }).focus();
+		await user.keyboard("{Enter}");
+		await screen.findByRole("region", { name: expectedResult });
+		const result = document.activeElement
+			?.closest("section")
+			?.getAttribute("aria-label");
 
 		expect(result).toBe(expectedResult);
 	});
