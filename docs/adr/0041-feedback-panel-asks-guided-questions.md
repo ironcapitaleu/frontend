@@ -18,7 +18,7 @@ report holds enough detail that an agent routine or a person acts on it without 
 Terms:
 
 - **Kind:** what a report is about: "Something looks wrong", "Something broke" or "An idea".
-- **Page facts:** the URL, title, environment, theme, window size, language, browser and time of
+- **Page facts:** the URL, title, theme, window size, language, browser and time of
   the report.
 
 ## Decision
@@ -32,7 +32,7 @@ Terms:
    and its answer. The panel and the issue take their words from one questionnaire.
 4. **The panel does not show the page facts.** The report carries them for the team. A list of
    them confused a visitor and added nothing for the visitor to act on.
-5. **The panel promises nothing back.** A filed report shows "Thank you for your feedback.".
+5. **The panel promises nothing back.** A filed report shows the toast "Thank you for your feedback."
 6. **The draft stays until the report is filed.** A visitor can close the panel, look at the page,
    take a screenshot, or move to another page. The report names the page where the draft began,
    as "Started on", when it differs from the page it is sent from.
@@ -61,6 +61,7 @@ Terms:
 ## Open Questions
 
 - The Privacy Policy does not name the page facts yet. The owner decides whether it does, before
-  the panel ships to production.
+  the panel ships to production. [STA-870](https://linear.app/state-machine/issue/STA-870/frontend-name-the-page-facts-of-feedback-reports-in-the-privacy-policy)
+  (accessed 2026-12-21) holds the decision and blocks the release of the panel.
 - The choices of each kind rest on the owner's guess of common reports. The reports in Linear
   will show which choices go unused, and which "Other" answers repeat.

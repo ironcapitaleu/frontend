@@ -8,7 +8,6 @@ export interface PageFacts {
 	readonly title: string;
 	/** The page where the visitor began the draft. It differs from `url` after a visit to another page. */
 	readonly startUrl: string;
-	readonly host: string;
 	readonly theme: ResolvedTheme;
 	readonly windowWidth: number;
 	readonly windowHeight: number;
@@ -16,9 +15,6 @@ export interface PageFacts {
 	readonly browser: string;
 	readonly time: Date;
 }
-
-/** The hosts of the production site. Every other host counts as development. */
-const PRODUCTION_HOSTS = ["arkadic.com", "www.arkadic.com"];
 
 /**
  * The context of a report: one labelled value per fact, in the order the issue lists them.
@@ -34,10 +30,6 @@ export function feedbackContext(facts: PageFacts): Record<string, string> {
 		...(facts.startUrl === facts.url
 			? []
 			: [["Started on", facts.startUrl] as [string, string]]),
-		[
-			"Environment",
-			PRODUCTION_HOSTS.includes(facts.host) ? "production" : "development",
-		],
 		["Theme", facts.theme],
 		["Window", `${facts.windowWidth} × ${facts.windowHeight}`],
 		["Language", facts.language],
@@ -63,7 +55,6 @@ export function readPageFacts(
 		url: window.location.href,
 		title: document.title,
 		startUrl,
-		host: window.location.host,
 		theme,
 		windowWidth: window.innerWidth,
 		windowHeight: window.innerHeight,

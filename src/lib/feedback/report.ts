@@ -75,6 +75,7 @@ export type InvalidFeedbackReportReason =
 	| "not-an-object"
 	| "bad-answers"
 	| "empty-answer"
+	| "bad-note"
 	| "note-too-long"
 	| "bad-captures"
 	| "bad-context"
@@ -107,8 +108,11 @@ export function parseFeedbackReport(input: unknown): FeedbackReport {
 		throw new InvalidFeedbackReport("not-an-object");
 	}
 	const answers = parseAnswers(input.answers);
-	const note = typeof input.note === "string" ? input.note.trim() : null;
-	if (note === null || note.length > MAX_NOTE_LENGTH) {
+	if (typeof input.note !== "string") {
+		throw new InvalidFeedbackReport("bad-note");
+	}
+	const note = input.note.trim();
+	if (note.length > MAX_NOTE_LENGTH) {
 		throw new InvalidFeedbackReport("note-too-long");
 	}
 	if (typeof input.humanToken !== "string" || input.humanToken === "") {

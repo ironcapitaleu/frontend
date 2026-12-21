@@ -168,6 +168,14 @@ describe("parseFeedbackReport", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should refuse the report when the note is not a text", () => {
+		const expectedResult = "bad-note";
+
+		const result = reasonOf(rawReport({ note: null }));
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should refuse the report when it has more captures than the limit", () => {
 		const captures = Array.from({ length: MAX_CAPTURES + 1 }, () => ({
 			note: "",

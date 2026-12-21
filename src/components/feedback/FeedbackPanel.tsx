@@ -56,13 +56,19 @@ export interface FeedbackPanelProps {
 
 /** The toast of each outcome other than `filed`. */
 const FAILURE_TOASTS: Record<Exclude<FeedbackOutcome, "filed">, string> = {
-	invalid: "Your report did not send. Try again.",
+	invalid: "Your report did not send.",
 	"not-human": "Your report did not send. Try again.",
 	failed: "Your report did not send. Try again.",
 	limited: "You've sent a lot of reports today. Try again tomorrow.",
 };
 
 const defaultSender = fetchFeedbackSender();
+
+/** The keys that send the report: ⌘Enter on Apple devices, Ctrl+Enter elsewhere. */
+const SEND_KEYS =
+	typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
+		? "⌘Enter"
+		: "Ctrl+Enter";
 
 /**
  * The feedback panel: a side sheet that guides a visitor through a report. The visitor picks one
@@ -89,13 +95,14 @@ export function FeedbackPanel({
 	const startUrl = useRef<string | null>(null);
 
 	useEffect(() => {
-		// The facts are read once per opening, on the page the visitor looks at.
-		if (open) {
-			startUrl.current ??= window.location.href;
-			setContext(
-				feedbackContext(readPageFacts(resolvedTheme, startUrl.current)),
-			);
+		if (!open) {
+			// The bot check unmounts with the sheet, so its token can expire unseen.
+			setHumanToken(null);
+			return;
 		}
+		// The facts are read once per opening, on the page the visitor looks at.
+		startUrl.current ??= window.location.href;
+		setContext(feedbackContext(readPageFacts(resolvedTheme, startUrl.current)));
 	}, [open, resolvedTheme]);
 
 	const changeDraft = (next: FeedbackDraft) => {
@@ -236,7 +243,7 @@ export function FeedbackPanel({
 
 					<div className="flex items-center justify-between gap-4 border-t border-border p-6">
 						<span className="hidden text-xs text-muted-foreground sm:inline">
-							⌘Enter to send
+							{SEND_KEYS} to send
 						</span>
 						<Button
 							type="submit"

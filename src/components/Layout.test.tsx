@@ -81,7 +81,7 @@ describe("Layout", () => {
 		});
 	});
 
-	it("should open the feedback panel when the visitor presses Ctrl+Shift+K", async () => {
+	it("should open the feedback panel when the visitor clicks the footer button", async () => {
 		render(
 			<Routes>
 				<Route element={<Layout errorFallback={() => null} />}>
@@ -93,7 +93,7 @@ describe("Layout", () => {
 
 		const expectedResult = "Send feedback";
 
-		await user.keyboard("{Control>}{Shift>}K{/Shift}{/Control}");
+		await user.click(screen.getByRole("button", { name: "Send feedback" }));
 		const result = await screen.findByRole("dialog", { name: expectedResult });
 
 		expect(result).toBeInTheDocument();

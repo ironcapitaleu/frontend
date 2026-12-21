@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { alwaysBlockingCaptcha } from "../../test/fixtures/captcha/always-blocking";
 import { alwaysPassingCaptcha } from "../../test/fixtures/captcha/always-passing";
+import { passingOnceCaptcha } from "../../test/fixtures/captcha/passing-once";
 import {
 	alwaysFailingSender,
 	alwaysFilingSender,
@@ -224,5 +225,60 @@ describe("FeedbackPanel", () => {
 		const result = await screen.findByLabelText("What did you expect to see?");
 
 		expect(result).toHaveValue(expectedResult);
+	});
+
+	it("should clear the answers when the report is filed", async () => {
+		const sender = alwaysFilingSender();
+		const panel = (open: boolean) => (
+			<FeedbackPanel
+				open={open}
+				onOpenChange={() => {}}
+				sender={sender}
+				captcha={alwaysPassingCaptcha}
+			/>
+		);
+		const { rerender } = render(panel(true));
+		const user = userEvent.setup();
+		await sendNote(user, "The total is wrong.");
+		rerender(panel(false));
+		rerender(panel(true));
+
+		const expectedResult = "";
+
+		const result = await screen.findByLabelText("What did you expect to see?");
+
+		expect(result).toHaveValue(expectedResult);
+	});
+
+	it("should send the report when the visitor presses Ctrl+Enter", async () => {
+		const sender = alwaysFilingSender();
+		const user = renderPanel(sender);
+		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.paste("The total is wrong.");
+
+		const expectedResult = 1;
+
+		await user.keyboard("{Control>}{Enter}{/Control}");
+		const result = sender.sent.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the send button off when the panel opens again after the bot check unmounted", async () => {
+		const panel = (open: boolean) => (
+			<FeedbackPanel
+				open={open}
+				onOpenChange={() => {}}
+				sender={alwaysFilingSender()}
+				captcha={passingOnceCaptcha}
+			/>
+		);
+		const { rerender } = render(panel(true));
+		rerender(panel(false));
+		rerender(panel(true));
+
+		const result = await screen.findByRole("button", { name: "Send report" });
+
+		expect(result).toBeDisabled();
 	});
 });

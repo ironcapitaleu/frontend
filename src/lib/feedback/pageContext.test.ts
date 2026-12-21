@@ -7,7 +7,6 @@ const FACTS: PageFacts = {
 	url: "https://arkadic.dev/companies/AAPL",
 	title: "Apple Inc. | Arkadic",
 	startUrl: "https://arkadic.dev/companies/AAPL",
-	host: "arkadic.dev",
 	theme: "dark",
 	windowWidth: 1440,
 	windowHeight: 900,
@@ -21,7 +20,6 @@ describe("feedbackContext", () => {
 		const expectedResult = {
 			Page: "https://arkadic.dev/companies/AAPL",
 			Title: "Apple Inc. | Arkadic",
-			Environment: "development",
 			Theme: "dark",
 			Window: "1440 × 900",
 			Language: "en-US",
@@ -32,17 +30,6 @@ describe("feedbackContext", () => {
 		const result = feedbackContext(FACTS);
 
 		expect(result).toEqual(expectedResult);
-	});
-
-	it("should name production when the host is the production site", () => {
-		const expectedResult = "production";
-
-		const result = feedbackContext({
-			...FACTS,
-			host: "arkadic.com",
-		}).Environment;
-
-		expect(result).toBe(expectedResult);
 	});
 
 	it("should cut a value to the limit of the function when the value is longer", () => {
