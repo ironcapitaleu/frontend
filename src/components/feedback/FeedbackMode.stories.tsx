@@ -127,6 +127,12 @@ export const RightClickMarksNothing: Story = {
 		const cell = page.getByText("221.0");
 		cell.dispatchEvent(press("pointerdown", cell, { button: 2 }));
 		cell.dispatchEvent(press("pointerup", cell, { button: 2 }));
+		const menu = new MouseEvent("contextmenu", {
+			bubbles: true,
+			cancelable: true,
+		});
+		cell.dispatchEvent(menu);
+		await expect(menu.defaultPrevented).toBe(true);
 		await nextRender();
 		await expect(page.queryByRole("dialog")).toBeNull();
 	},
@@ -159,7 +165,13 @@ export const TouchMarksAtClick: Story = {
 		cell.dispatchEvent(press("pointerup", cell, touch));
 		await nextRender();
 		await expect(page.queryByRole("dialog")).toBeNull();
-		await userEvent.click(cell);
+		cell.dispatchEvent(press("pointerdown", cell, touch));
+		cell.dispatchEvent(press("pointerup", cell, touch));
+		await nextRender();
+		await expect(page.queryByRole("dialog")).toBeNull();
+		cell.dispatchEvent(
+			new MouseEvent("click", { bubbles: true, cancelable: true }),
+		);
 		await expect(await page.findByRole("dialog")).toHaveTextContent("221.0");
 	},
 };
