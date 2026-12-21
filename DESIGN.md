@@ -1677,8 +1677,8 @@ holds the ladder and why it sits before Filings.
 
 A fiscal year switch opens the tab, across both columns. It offers the
 latest five fiscal years in `font-monospace`, oldest first, and opens on the
-latest. A press on a year moves the strip, card 5.1 and the ring of card 5.3
-to that year. Cards 5.2, 5.4 and 5.5 keep every year and draw a `bg-stripe`
+latest. A press on a year moves the strip, card 5.1, the ring of card 5.3 and
+the figures of card 5.6 to that year. Cards 5.2, 5.4 and 5.5 keep every year and draw a `bg-stripe`
 band behind the bars of the chosen year. Card 5.6 keeps every date and draws
 the band behind the date that ends the chosen fiscal year. The switch does not wrap, and all five years fit one row on a 390 px phone.
 
@@ -1778,6 +1778,17 @@ than all the shares, and the "Data" table reads a dimmed `—` for that class.
 The chart draws no estimate in the gap, because the file holds none. A "?"
 after the title says so. The "Data" table adds all the shares outstanding
 under the classes, so a reader can compare the stack with the whole.
+
+Figures above the chart of card 5.6 give each class at the end of the chosen
+fiscal year: its shares outstanding in short form, such as `2.19B`, and its
+share of the sum of the classes, such as `86.4% at FY2025`. A share shows
+only when every class has a count on that date. A share above zero that
+rounds to `0.0%` reads `<0.1%`, and a share below one that rounds to
+`100.0%` reads `>99.9%`, so no class reads as empty and no class reads as
+all the shares. The figures fold the classes as the chart does. A class with
+no count on that date reads a dimmed `—`. If `shares` holds no date at the
+end of the chosen year, the card shows no figures. The chart keeps every
+quarter end, so the bars sit close.
 
 ### Filings
 

@@ -8,7 +8,7 @@ import {
 	exampleShareClasses,
 	shareClassesCompanyFile,
 } from "../../../test/fixtures/company/share-classes-company-file";
-import { foldClasses, shareClassesCard } from "./shareClasses";
+import { classFigures, foldClasses, shareClassesCard } from "./shareClasses";
 
 /** A class named `name` with the counts `counts`. */
 function shareClass(name: string, counts: (number | null)[]): ShareClass {
@@ -158,6 +158,179 @@ describe("shareClassesCard", () => {
 		const expectedResult = "1,234,567";
 
 		const result = shareClassesCard(file)?.data.series[0].format(1234567);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("classFigures", () => {
+	it("should give the count and the share of each class when the fiscal year end has counts", () => {
+		const file = parseCompanyFile(shareClassesCompanyFile());
+		const year = 1;
+
+		const expectedResult = [
+			{
+				label: "Class A",
+				value: "620",
+				note: "61.2% at FY2026",
+			},
+			{
+				label: "Class B",
+				value: "290",
+				note: "28.6% at FY2026",
+			},
+			{
+				label: "Common Class C",
+				value: "103",
+				note: "10.2% at FY2026",
+			},
+		];
+
+		const result = classFigures(file, year);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should write a dash when a class has no count at the fiscal year end", () => {
+		const file = parseCompanyFile(
+			shareClassesCompanyFile(
+				exampleShareClasses().map((entry) =>
+					entry.member === "CommonClassB"
+						? { ...entry, shares_outstanding: [null, 300, 298, 296, 294, null] }
+						: entry,
+				),
+			),
+		);
+		const year = 1;
+
+		const expectedResult = {
+			label: "Class B",
+			value: "—",
+			note: "No count at FY2026",
+		};
+
+		const result = classFigures(file, year)?.[1];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no share of the other classes when a class has no count at the fiscal year end", () => {
+		const file = parseCompanyFile(
+			shareClassesCompanyFile(
+				exampleShareClasses().map((entry) =>
+					entry.member === "CommonClassB"
+						? { ...entry, shares_outstanding: [null, 300, 298, 296, 294, null] }
+						: entry,
+				),
+			),
+		);
+		const year = 1;
+
+		const expectedResult = {
+			label: "Class A",
+			value: "620",
+			note: "At FY2026",
+		};
+
+		const result = classFigures(file, year)?.[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no share when every class has a count of zero at the fiscal year end", () => {
+		const file = parseCompanyFile(
+			shareClassesCompanyFile(
+				exampleShareClasses().map((entry) => ({
+					...entry,
+					shares_outstanding: [null, 0, 0, 0, 0, 0],
+				})),
+			),
+		);
+		const year = 1;
+
+		const expectedResult = { label: "Class A", value: "0", note: "At FY2026" };
+
+		const result = classFigures(file, year)?.[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should write the share as under 0.1% when a class is too small to round above zero", () => {
+		const file = parseCompanyFile(
+			shareClassesCompanyFile([
+				{
+					member: "CommonClassA",
+					name: "Class A",
+					shares_outstanding: [null, 515e3, 515e3, 515e3, 515e3, 515e3],
+				},
+				{
+					member: "CommonClassB",
+					name: "Class B",
+					shares_outstanding: [null, 1.38e9, 1.38e9, 1.38e9, 1.38e9, 1.38e9],
+				},
+			]),
+		);
+		const year = 1;
+
+		const expectedResult = {
+			label: "Class A",
+			value: "515K",
+			note: "<0.1% at FY2026",
+		};
+
+		const result = classFigures(file, year)?.[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should write the share as over 99.9% when the other class is too small to round above zero", () => {
+		const file = parseCompanyFile(
+			shareClassesCompanyFile([
+				{
+					member: "CommonClassA",
+					name: "Class A",
+					shares_outstanding: [null, 515e3, 515e3, 515e3, 515e3, 515e3],
+				},
+				{
+					member: "CommonClassB",
+					name: "Class B",
+					shares_outstanding: [null, 1.38e9, 1.38e9, 1.38e9, 1.38e9, 1.38e9],
+				},
+			]),
+		);
+		const year = 1;
+
+		const expectedResult = {
+			label: "Class B",
+			value: "1.38B",
+			note: ">99.9% at FY2026",
+		};
+
+		const result = classFigures(file, year)?.[1];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return null when the file holds one share class", () => {
+		const file = parseCompanyFile(
+			shareClassesCompanyFile(exampleShareClasses().slice(0, 1)),
+		);
+		const year = 1;
+
+		const expectedResult = null;
+
+		const result = classFigures(file, year);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when the file holds no fiscal year at the index", () => {
+		const file = parseCompanyFile(shareClassesCompanyFile());
+		const year = 5;
+
+		const expectedResult = null;
+
+		const result = classFigures(file, year);
 
 		expect(result).toBe(expectedResult);
 	});
