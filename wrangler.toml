@@ -1,0 +1,32 @@
+# The configuration of the Pages project `arkad-frontend`. Once this file exists, Pages reads its
+# variables and bindings from here on every build, and the dashboard shows them read-only. Secrets
+# stay in the dashboard: VITE_SUPABASE_ANON_KEY, TURNSTILE_SECRET_KEY, FEEDBACK_HASH_KEY and
+# LINEAR_API_KEY.
+#
+# The top level serves preview deployments, which are development. `[env.production]` serves the
+# production branch. An environment that overrides `vars` lists its `kv_namespaces` too, because
+# Pages inherits neither key alone.
+name = "arkad-frontend"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-11-11"
+
+[vars]
+VITE_SUPABASE_URL = "https://fsdkhkkddthbjiakzrgz.supabase.co"
+VITE_TURNSTILE_SITE_KEY = "0x4AAAAAAGf0i_Gm29k67f8S"
+FEEDBACK_ENVIRONMENT = "development"
+
+# The ID comes from the output `feedback_limits_namespace_id` of `deploy/tofu/cloudflare/` in the
+# arkad repository. The summary of its CD apply lists it.
+[[kv_namespaces]]
+binding = "FEEDBACK_LIMITS"
+id = "57e774cac02d4146b26decb8b6264301"
+
+[env.production]
+# Production has no namespace yet. Without the binding, the function files reports without a
+# per-visitor limit.
+kv_namespaces = []
+
+[env.production.vars]
+VITE_SUPABASE_URL = "https://tvyzemsqdhsuownbctps.supabase.co"
+VITE_TURNSTILE_SITE_KEY = "0x4AAAAAAGf0kzQE4KQ1JtAq"
+FEEDBACK_ENVIRONMENT = "production"

@@ -1,0 +1,214 @@
+// @vitest-environment node
+// The function runs on Workers, so its tests use the Request, File and crypto of Node, not jsdom.
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+	alwaysBotCheck,
+	alwaysHumanCheck,
+} from "../../../test/fixtures/feedback/human-check";
+import {
+	alwaysFailingIssueTracker,
+	recordingIssueTracker,
+} from "../../../test/fixtures/feedback/issue-tracker";
+import { rawReport } from "../../../test/fixtures/feedback/report";
+import {
+	alwaysAllowingLimiter,
+	alwaysRefusingLimiter,
+} from "../../../test/fixtures/feedback/report-limiter";
+import type { FeedbackDependencies } from "./handleFeedback";
+import { handleFeedback, MAX_SCREENSHOT_BYTES } from "./handleFeedback";
+
+function dependencies(
+	overrides: Partial<FeedbackDependencies> = {},
+): FeedbackDependencies {
+	return {
+		issueTracker: recordingIssueTracker(),
+		humanCheck: alwaysHumanCheck,
+		limiter: alwaysAllowingLimiter,
+		environment: "development",
+		hashKey: "key",
+		nowSeconds: () => 1_797_854_400,
+		...overrides,
+	};
+}
+
+function feedbackRequest(
+	report: Record<string, unknown>,
+	files: readonly File[] = [],
+): Request {
+	const form = new FormData();
+	form.append("report", JSON.stringify(report));
+	for (const [index, file] of files.entries()) {
+		form.append(`capture-${index}`, file);
+	}
+	return new Request("https://arkadic.dev/api/feedback", {
+		method: "POST",
+		body: form,
+		headers: { "CF-Connecting-IP": "203.0.113.7" },
+	});
+}
+
+async function outcomeOf(response: Response): Promise<string> {
+	return ((await response.json()) as { outcome: string }).outcome;
+}
+
+const ONE_CAPTURE = rawReport({ captures: [{ note: "Here" }] });
+
+describe("handleFeedback", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it("should answer 201 when the report is filed", async () => {
+		const expectedResult = 201;
+
+		const result = (
+			await handleFeedback(feedbackRequest(rawReport()), dependencies())
+		).status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should file the screenshot with the issue when the report has a capture", async () => {
+		const tracker = recordingIssueTracker();
+		const png = new File([new Uint8Array(8)], "shot.png", {
+			type: "image/png",
+		});
+
+		const expectedResult = "capture-1.png";
+
+		await handleFeedback(
+			feedbackRequest(ONE_CAPTURE, [png]),
+			dependencies({ issueTracker: tracker }),
+		);
+		const result = tracker.issues[0]?.screenshots[0]?.fileName;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should answer invalid when the report breaks a rule", async () => {
+		const expectedResult = "invalid";
+
+		const result = await outcomeOf(
+			await handleFeedback(
+				feedbackRequest(rawReport({ note: "" })),
+				dependencies(),
+			),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should answer invalid when a capture has no file", async () => {
+		const expectedResult = "invalid";
+
+		const result = await outcomeOf(
+			await handleFeedback(feedbackRequest(ONE_CAPTURE), dependencies()),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should answer invalid when a screenshot is not an image", async () => {
+		const text = new File(["<svg/>"], "shot.svg", { type: "image/svg+xml" });
+
+		const expectedResult = "invalid";
+
+		const result = await outcomeOf(
+			await handleFeedback(
+				feedbackRequest(ONE_CAPTURE, [text]),
+				dependencies(),
+			),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should answer invalid when a screenshot is larger than the limit", async () => {
+		const large = new File(
+			[new Uint8Array(MAX_SCREENSHOT_BYTES + 1)],
+			"shot.png",
+			{
+				type: "image/png",
+			},
+		);
+
+		const expectedResult = "invalid";
+
+		const result = await outcomeOf(
+			await handleFeedback(
+				feedbackRequest(ONE_CAPTURE, [large]),
+				dependencies(),
+			),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should answer 403 when the human check fails", async () => {
+		const expectedResult = 403;
+
+		const result = (
+			await handleFeedback(
+				feedbackRequest(rawReport()),
+				dependencies({ humanCheck: alwaysBotCheck }),
+			)
+		).status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should answer 429 when the limiter refuses the visitor", async () => {
+		const expectedResult = 429;
+
+		const result = (
+			await handleFeedback(
+				feedbackRequest(rawReport()),
+				dependencies({ limiter: alwaysRefusingLimiter }),
+			)
+		).status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should answer 502 when the issue tracker fails", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+
+		const expectedResult = 502;
+
+		const result = (
+			await handleFeedback(
+				feedbackRequest(rawReport()),
+				dependencies({ issueTracker: alwaysFailingIssueTracker }),
+			)
+		).status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should log the failure when the issue tracker fails", async () => {
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+		const expectedResult = "feedback_filing_failure";
+
+		await handleFeedback(
+			feedbackRequest(rawReport()),
+			dependencies({ issueTracker: alwaysFailingIssueTracker }),
+		);
+		const result = JSON.parse(String(error.mock.calls[0]?.[0])).event;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should answer invalid when the method is not POST", async () => {
+		const request = new Request("https://arkadic.dev/api/feedback");
+
+		const expectedResult = "invalid";
+
+		const result = await outcomeOf(
+			await handleFeedback(request, dependencies()),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+});
