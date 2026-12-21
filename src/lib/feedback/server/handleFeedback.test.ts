@@ -39,28 +39,16 @@ function dependencies(
 async function feedbackRequest(
 	report: Record<string, unknown>,
 	files: readonly File[] = [],
-	headers: Readonly<Record<string, string>> = {},
 ): Promise<Request> {
 	const form = new FormData();
 	form.append("report", JSON.stringify(report));
 	for (const [index, file] of files.entries()) {
 		form.append(`capture-${index}`, file);
 	}
-	// Node leaves out the Content-Length of a form body, which a browser sends.
-	const encoded = new Request("https://arkadic.dev/api/feedback", {
-		method: "POST",
-		body: form,
-	});
-	const body = await encoded.arrayBuffer();
 	return new Request("https://arkadic.dev/api/feedback", {
 		method: "POST",
-		body,
-		headers: {
-			"Content-Type": encoded.headers.get("Content-Type") ?? "",
-			"Content-Length": String(body.byteLength),
-			"CF-Connecting-IP": "203.0.113.7",
-			...headers,
-		},
+		body: form,
+		headers: { "CF-Connecting-IP": "203.0.113.7" },
 	});
 }
 
@@ -224,23 +212,6 @@ describe("handleFeedback", () => {
 		const result = await outcomeOf(
 			await handleFeedback(request, dependencies()),
 		);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should file the report when the request has no Content-Length", async () => {
-		const valid = await feedbackRequest(rawReport());
-		const headers = new Headers(valid.headers);
-		headers.delete("Content-Length");
-		const request = new Request(valid.url, {
-			method: "POST",
-			body: await valid.arrayBuffer(),
-			headers,
-		});
-
-		const expectedResult = 201;
-
-		const result = (await handleFeedback(request, dependencies())).status;
 
 		expect(result).toBe(expectedResult);
 	});

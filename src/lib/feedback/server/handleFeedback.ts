@@ -103,31 +103,34 @@ async function outcomeOf(
 }
 
 /**
- * The bytes of the body, or `null` when it holds more than `MAX_REQUEST_BYTES`. It counts the
+ * The body, or `null` when it holds more than `MAX_REQUEST_BYTES` or breaks off. It counts the
  * bytes as they arrive, because a client can send a body with no `Content-Length`.
  */
-async function cappedBody(request: Request): Promise<ArrayBuffer | null> {
+async function cappedBody(request: Request): Promise<Blob | null> {
 	const reader = request.body?.getReader();
 	if (reader === undefined) {
 		return null;
 	}
-	const chunks: Uint8Array[] = [];
+	const chunks: Uint8Array<ArrayBuffer>[] = [];
 	let size = 0;
-	for (let part = await reader.read(); !part.done; part = await reader.read()) {
-		size += part.value.byteLength;
-		if (size > MAX_REQUEST_BYTES) {
-			await reader.cancel();
-			return null;
+	try {
+		for (
+			let part = await reader.read();
+			!part.done;
+			part = await reader.read()
+		) {
+			size += part.value.byteLength;
+			if (size > MAX_REQUEST_BYTES) {
+				await reader.cancel();
+				return null;
+			}
+			chunks.push(part.value as Uint8Array<ArrayBuffer>);
 		}
-		chunks.push(part.value);
+	} catch {
+		// The client dropped the connection during the upload.
+		return null;
 	}
-	const body = new Uint8Array(new ArrayBuffer(size));
-	let offset = 0;
-	for (const chunk of chunks) {
-		body.set(chunk, offset);
-		offset += chunk.byteLength;
-	}
-	return body.buffer;
+	return new Blob(chunks);
 }
 
 async function readForm(body: Response) {
