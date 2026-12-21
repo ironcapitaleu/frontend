@@ -220,9 +220,12 @@ describe("handleFeedback", () => {
 		const form = new FormData();
 		form.append("report", JSON.stringify(rawReport()));
 		form.append("padding", "x".repeat(MAX_REQUEST_BYTES));
+		// Encoded up front: Node's stream of a FormData body throws after a cancel.
+		const encoded = new Response(form);
 		const request = new Request("https://arkadic.dev/api/feedback", {
 			method: "POST",
-			body: form,
+			body: await encoded.arrayBuffer(),
+			headers: { "Content-Type": encoded.headers.get("Content-Type") ?? "" },
 		});
 
 		const expectedResult = "invalid";
