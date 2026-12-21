@@ -1781,12 +1781,14 @@ under the classes, so a reader can compare the stack with the whole.
 
 Figures above the chart of card 5.6 give each class at the end of the chosen
 fiscal year: its shares outstanding in short form, such as `2.19B`, and its
-share of the sum of the classes, such as `86.6% at FY2025`. A share shows
+share of the sum of the classes, such as `86.4% at FY2025`. A share shows
 only when every class has a count on that date. A share above zero that
-rounds to `0.0%` reads `<0.1%`, so a small class never reads as empty. The figures fold
-the classes as the chart does. A class with no count on that date reads a
-dimmed `—`. If `shares` holds no date at the end of the chosen year, the card
-shows no figures. The chart keeps every quarter end, so the bars sit close.
+rounds to `0.0%` reads `<0.1%`, and a share below one that rounds to
+`100.0%` reads `>99.9%`, so a small class never reads as empty. The figures
+fold the classes as the chart does. A class with no count on that date reads
+a dimmed `—`. If `shares` holds no date at the end of the chosen year, the
+card shows no figures. The chart keeps every quarter end, so the bars sit
+close.
 
 ### Filings
 

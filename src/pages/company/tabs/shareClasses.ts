@@ -85,11 +85,18 @@ const CLASS_SHARE = new Intl.NumberFormat("en-US", {
 /** The least share that {@link CLASS_SHARE} writes as a number, 0.1%. */
 const LEAST_SHOWN_SHARE = 0.001;
 
-/** Writes a share, such as `13.6%`, or `<0.1%` for a share above zero that rounds to zero. */
+/**
+ * Writes a share, such as `13.6%`. A share above zero that rounds to zero
+ * reads `<0.1%`, and a share below one that rounds to one reads `>99.9%`.
+ */
 function classShareText(share: number): string {
-	return share > 0 && share < LEAST_SHOWN_SHARE
-		? `<${CLASS_SHARE.format(LEAST_SHOWN_SHARE)}`
-		: CLASS_SHARE.format(share);
+	if (share > 0 && share < LEAST_SHOWN_SHARE) {
+		return `<${CLASS_SHARE.format(LEAST_SHOWN_SHARE)}`;
+	}
+	if (share < 1 && share > 1 - LEAST_SHOWN_SHARE) {
+		return `>${CLASS_SHARE.format(1 - LEAST_SHOWN_SHARE)}`;
+	}
+	return CLASS_SHARE.format(share);
 }
 
 /**
