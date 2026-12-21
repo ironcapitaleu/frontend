@@ -124,6 +124,8 @@ async function cappedBody(request: Request): Promise<Blob | null> {
 				await reader.cancel();
 				return null;
 			}
+			// A body chunk holds an ArrayBuffer. The lib types also allow a SharedArrayBuffer, which a
+			// Blob refuses.
 			chunks.push(part.value as Uint8Array<ArrayBuffer>);
 		}
 	} catch {

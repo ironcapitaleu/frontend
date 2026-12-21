@@ -237,6 +237,28 @@ describe("handleFeedback", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should answer invalid when the body breaks off during the read", async () => {
+		const body = new ReadableStream<Uint8Array>({
+			start(controller) {
+				controller.enqueue(new Uint8Array([1, 2, 3]));
+				controller.error(new Error("connection reset"));
+			},
+		});
+		const request = new Request("https://arkadic.dev/api/feedback", {
+			method: "POST",
+			body,
+			duplex: "half",
+		} as RequestInit);
+
+		const expectedResult = "invalid";
+
+		const result = await outcomeOf(
+			await handleFeedback(request, dependencies()),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should answer 403 when the human check fails and the limiter refuses", async () => {
 		const expectedResult = 403;
 
