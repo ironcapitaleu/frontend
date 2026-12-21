@@ -26,11 +26,11 @@ const KIND_PRIORITY: Readonly<Record<FeedbackKind, IssuePriority>> = {
 
 /**
  * The steps of triage, for the routine or the person who takes the report. The visitor picks the
- * kinds, so triage checks them before it acts on the labels.
+ * kinds and a mark adds one, so triage checks them before it acts on the labels.
  */
 const TRIAGE_STEPS = [
 	"- [ ] Reproduce it on the page that Agent notes names",
-	"- [ ] Check the kinds the visitor picked, and change the `feedback:` labels when they are wrong",
+	"- [ ] Check the kinds, and change the `feedback:` labels when they are wrong",
 	"- [ ] Classify it: bug, data, improvement, or won't do",
 	"- [ ] Set the priority",
 	"- [ ] Write a recommendation in a comment. A change that needs judgment goes to a person",

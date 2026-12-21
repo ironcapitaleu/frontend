@@ -53,8 +53,9 @@ value.
 **Decision.** This amendment adds to "the shape of the report" of this ADR.
 
 1. **A report holds up to 10 marks.** Each mark has the path of its page, the text of the marked
-   element (empty for an area), a CSS selector, a note of up to 500 characters that answers "What
-   did you expect?", and the index of its own screenshot in the captures of the report, or none.
+   element (empty for an area), a CSS selector, a note that answers "What did you expect?", and the
+   index of its own screenshot in the captures of the report, or none. Each of the four texts holds
+   up to 500 characters. The panel cuts the text of a long element to that length.
 2. **A report with marks needs no answer.** The visitor who marks values has said what is wrong.
    A report without marks still needs an answer.
 3. **A mark counts as "Something looks wrong".** The issue of a report with marks carries that kind,
@@ -67,8 +68,9 @@ value.
 
 - The issue shows one section per mark, and the selectors sit in the agent notes.
 - A mark on a broken button also arrives as "Something looks wrong". Triage changes the label.
-- The function rejects a mark with no note, a page that is not a path, or two marks with one
-  screenshot.
+- The function rejects a mark with no note, no selector, a page that is not a path on this site,
+  a text over 500 characters, or two marks with one screenshot. A page path holds no whitespace,
+  so a visitor cannot add Markdown structure to the issue through it.
 
 ## Options Considered
 

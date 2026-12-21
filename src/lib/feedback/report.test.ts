@@ -5,6 +5,7 @@ import {
 	InvalidFeedbackReport,
 	MAX_CAPTURES,
 	MAX_ENTRY_LENGTH,
+	MAX_MARK_TEXT_LENGTH,
 	MAX_MARKS,
 	MAX_NOTE_LENGTH,
 	parseFeedbackReport,
@@ -345,8 +346,97 @@ describe("parseFeedbackReport", () => {
 		const expectedResult = "bad-marks";
 
 		const result = reasonOf(
-			rawReport({ marks: [mark({ note: "x".repeat(501) })] }),
+			rawReport({
+				marks: [mark({ note: "x".repeat(MAX_MARK_TEXT_LENGTH + 1) })],
+			}),
 		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when the page of a mark holds a line break", () => {
+		const expectedResult = "bad-marks";
+
+		const result = reasonOf(
+			rawReport({ marks: [mark({ page: "/x\n## Triage" })] }),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when the page of a mark names another host", () => {
+		const expectedResult = "bad-marks";
+
+		const result = reasonOf(
+			rawReport({ marks: [mark({ page: "//evil.example/" })] }),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when the value of a mark is too long", () => {
+		const expectedResult = "bad-marks";
+
+		const result = reasonOf(
+			rawReport({
+				marks: [mark({ value: "x".repeat(MAX_MARK_TEXT_LENGTH + 1) })],
+			}),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when the selector of a mark is too long", () => {
+		const expectedResult = "bad-marks";
+
+		const result = reasonOf(
+			rawReport({
+				marks: [mark({ selector: "x".repeat(MAX_MARK_TEXT_LENGTH + 1) })],
+			}),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when a mark points at a negative screenshot", () => {
+		const expectedResult = "bad-marks";
+
+		const result = reasonOf(
+			rawReport({ captures: [{ note: "" }], marks: [mark({ capture: -1 })] }),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when a mark points at a screenshot that is not a whole number", () => {
+		const expectedResult = "bad-marks";
+
+		const result = reasonOf(
+			rawReport({
+				captures: [{ note: "" }, { note: "" }],
+				marks: [mark({ capture: 0.5 })],
+			}),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when a mark leaves out its screenshot", () => {
+		const expectedResult = "bad-marks";
+
+		const result = reasonOf(
+			rawReport({
+				marks: [{ page: "/", value: "", selector: "main", note: "A chart." }],
+			}),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when its marks are not a list", () => {
+		const expectedResult = "bad-marks";
+
+		const result = reasonOf(rawReport({ marks: null }));
 
 		expect(result).toBe(expectedResult);
 	});

@@ -28,13 +28,16 @@ export interface FeedbackCapture {
  * expected to see there.
  */
 export interface FeedbackMark {
-	/** The path of the page, such as `/companies/AAPL`. */
+	/** The path of the page, such as `/companies/AAPL`, with no space and no host. */
 	readonly page: string;
-	/** The text of the marked element, or empty when the visitor marked an area. */
+	/**
+	 * The text of the marked element, or empty when the visitor marked an area. The panel cuts it
+	 * to `MAX_MARK_TEXT_LENGTH` characters, as the function refuses a longer one.
+	 */
 	readonly value: string;
-	/** A CSS selector that finds the marked element again. */
+	/** A CSS selector that finds the marked element again, of at most `MAX_MARK_TEXT_LENGTH` characters. */
 	readonly selector: string;
-	/** The answer to "What did you expect?". */
+	/** The answer to "What did you expect?", of at most `MAX_MARK_TEXT_LENGTH` characters. */
 	readonly note: string;
 	/** The index in `captures` of the screenshot of the mark, or `null` when it has none. */
 	readonly capture: number | null;
@@ -92,6 +95,8 @@ export const SCREENSHOT_TYPES: readonly string[] = [
 ];
 /** The most marks of one report. */
 export const MAX_MARKS = 10;
+/** The most characters of each text of one mark: its page, value, selector and note. */
+export const MAX_MARK_TEXT_LENGTH = 500;
 /** The most characters of the note of one capture, and of the text of "Other". */
 export const MAX_CAPTURE_NOTE_LENGTH = 500;
 /** The most entries of the context, and the most lines of each log list. */
@@ -233,7 +238,7 @@ function parseCaptures(input: unknown): FeedbackCapture[] {
 }
 
 function parseMarks(input: unknown, captureCount: number): FeedbackMark[] {
-	// The panel sends marks since feedback mode. An older panel leaves the field out.
+	// A panel from an older bundle, still open in a tab, leaves out the field.
 	if (input === undefined) {
 		return [];
 	}
@@ -254,7 +259,7 @@ function parseMark(input: unknown, captureCount: number): FeedbackMark {
 	const fits =
 		isRecord(input) &&
 		isShortText(input.page) &&
-		input.page.startsWith("/") &&
+		PAGE_PATH.test(input.page) &&
 		isShortText(input.value) &&
 		isShortText(input.selector) &&
 		input.selector.trim() !== "" &&
@@ -276,8 +281,11 @@ function parseMark(input: unknown, captureCount: number): FeedbackMark {
 	};
 }
 
+/** A path on this site: one leading slash, no second slash after it, and no whitespace. */
+const PAGE_PATH = /^\/(?!\/)\S*$/;
+
 function isShortText(input: unknown): input is string {
-	return typeof input === "string" && input.length <= MAX_CAPTURE_NOTE_LENGTH;
+	return typeof input === "string" && input.length <= MAX_MARK_TEXT_LENGTH;
 }
 
 function parseContext(input: unknown): Record<string, string> {

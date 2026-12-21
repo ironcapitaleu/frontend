@@ -229,6 +229,18 @@ describe("feedbackIssue", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should start with the priority of a wrong look when the report has only marks", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [], marks: [mark()] }),
+		);
+
+		const expectedResult = 3;
+
+		const result = feedbackIssue(report, "development", []).priority;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should start with no priority when the report is an idea alone", () => {
 		const report = parseFeedbackReport(
 			rawReport({
