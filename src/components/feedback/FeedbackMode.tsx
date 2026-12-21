@@ -102,6 +102,11 @@ export function FeedbackMode({
 	const [dragged, setDragged] = useState<Area | null>(null);
 	const [note, setNote] = useState("");
 	const [paused, setPaused] = useState(false);
+	// The mode starts with focus on its bar, so a keyboard visitor reaches its buttons at once.
+	const pauseButton = useRef<HTMLButtonElement>(null);
+	useEffect(() => {
+		pauseButton.current?.focus();
+	}, []);
 	// Counts the clicks that found the report full, so the bar shakes again at each one.
 	const [refusals, setRefusals] = useState(0);
 	const pause = useCallback(() => {
@@ -647,6 +652,7 @@ export function FeedbackMode({
 					</Button>
 				) : (
 					<Button
+						ref={pauseButton}
 						type="button"
 						variant="outline"
 						className="btn-tactile"
