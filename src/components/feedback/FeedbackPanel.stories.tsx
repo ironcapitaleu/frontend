@@ -96,6 +96,21 @@ export const WithScreenshot: Story = {
 	},
 };
 
+/** A file that is not a PNG, JPEG or WebP image stays out, and the line under the zone says why. */
+export const RefusedScreenshot: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const svg = new File(["<svg/>"], "chart.svg", { type: "image/svg+xml" });
+		// The file picker offers images only, so the check turns that filter off.
+		await userEvent
+			.setup({ applyAccept: false })
+			.upload(await page.findByTestId("screenshot-input"), svg);
+		await waitFor(() =>
+			expect(page.getByText("Add a PNG, JPEG or WebP image.")).toBeVisible(),
+		);
+	},
+};
+
 /** A send with no answer names what is missing, and sends nothing. */
 export const MissingAnswer: Story = {
 	play: async ({ canvasElement }) => {

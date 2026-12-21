@@ -17,8 +17,9 @@ import {
 	alwaysLimitedSender,
 	type RecordingFeedbackSender,
 } from "../../test/fixtures/feedback/feedback-sender";
-import { act, render, screen } from "../../test/render";
+import { act, fireEvent, render, screen } from "../../test/render";
 import { Toaster, toast } from "../ui/sonner";
+import { MAX_CAPTURE_NOTE_LENGTH } from "../../lib/feedback/report";
 import { FeedbackPanel } from "./FeedbackPanel";
 
 function renderPanel(
@@ -361,5 +362,89 @@ describe("FeedbackPanel", () => {
 		const result = sender.sentScreenshots[0];
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should cut a screenshot note to the limit when the visitor writes a longer one", async () => {
+		const sender = alwaysFilingSender();
+		const user = renderPanel(sender);
+		await user.upload(
+			screen.getByTestId("screenshot-input"),
+			new File(["png"], "shot.png", { type: "image/png" }),
+		);
+		await user.click(await screen.findByLabelText("Note for screenshot 1"));
+		await user.paste("x".repeat(MAX_CAPTURE_NOTE_LENGTH + 1));
+
+		const expectedResult = MAX_CAPTURE_NOTE_LENGTH;
+
+		await sendNote(user, "The total is wrong.");
+		const result = sender.sent[0]?.captures[0]?.note.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should send nothing when a pasted screenshot is still being added", async () => {
+		const sender = alwaysFilingSender();
+		const user = renderPanel(sender);
+		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.paste("The total is wrong.");
+		const form = screen
+			.getByRole("button", { name: "Send report" })
+			.closest("form");
+		const image = new File(["png"], "shot.png", { type: "image/png" });
+
+		const expectedResult = 0;
+
+		fireEvent.paste(form as HTMLFormElement, {
+			clipboardData: { files: [image] },
+		});
+		fireEvent.submit(form as HTMLFormElement);
+		await screen.findByLabelText("Note for screenshot 1");
+		const result = sender.sent.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should add the image when the visitor drops it beside the zone", async () => {
+		renderPanel(alwaysFilingSender());
+		const form = screen
+			.getByRole("button", { name: "Send report" })
+			.closest("form");
+		const image = new File(["png"], "shot.png", { type: "image/png" });
+
+		const expectedResult = "Note for screenshot 1";
+
+		fireEvent.drop(form as HTMLFormElement, {
+			dataTransfer: { files: [image] },
+		});
+		const result = await screen.findByLabelText(expectedResult);
+
+		expect(result).toBeInTheDocument();
+	});
+
+	it("should clear the screenshots when the report is filed", async () => {
+		const sender = alwaysFilingSender();
+		const panel = (open: boolean) => (
+			<FeedbackPanel
+				open={open}
+				onOpenChange={() => {}}
+				sender={sender}
+				captcha={alwaysPassingCaptcha}
+			/>
+		);
+		const { rerender } = render(panel(true));
+		const user = userEvent.setup();
+		await user.upload(
+			screen.getByTestId("screenshot-input"),
+			new File(["png"], "shot.png", { type: "image/png" }),
+		);
+		await screen.findByLabelText("Note for screenshot 1");
+		await sendNote(user, "The total is wrong.");
+		rerender(panel(false));
+		rerender(panel(true));
+
+		await screen.findByLabelText("What did you expect to see?");
+		const result = screen.queryByLabelText("Note for screenshot 1");
+
+		expect(result).toBeNull();
 	});
 });

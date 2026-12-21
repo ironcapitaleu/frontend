@@ -1,5 +1,6 @@
 import {
 	type ClipboardEvent,
+	type DragEvent,
 	type SubmitEvent,
 	useCallback,
 	useEffect,
@@ -101,6 +102,9 @@ export function FeedbackPanel({
 		null,
 	);
 	const draftRef = useRef(draft);
+	// The images that are still shrinking. The send waits for them, so none misses its report.
+	const [pendingImages, setPendingImages] = useState(0);
+	const pendingImagesRef = useRef(0);
 	const nextScreenshotId = useRef(0);
 	const [context, setContext] = useState<Record<string, string>>({});
 	const [humanToken, setHumanToken] = useState<string | null>(null);
@@ -138,7 +142,11 @@ export function FeedbackPanel({
 	};
 
 	const addImages = async (images: readonly Blob[]) => {
+		pendingImagesRef.current += 1;
+		setPendingImages(pendingImagesRef.current);
 		const shrunk = await Promise.all(images.map(shrinkScreenshot));
+		pendingImagesRef.current -= 1;
+		setPendingImages(pendingImagesRef.current);
 		// The visitor can type while the images shrink, so this reads the latest draft.
 		const added = addScreenshots(draftRef.current.screenshots, shrunk, () => {
 			nextScreenshotId.current += 1;
@@ -146,6 +154,12 @@ export function FeedbackPanel({
 		});
 		changeDraft({ ...draftRef.current, screenshots: added.screenshots });
 		setScreenshotProblem(added.problem);
+	};
+
+	const dropImages = (event: DragEvent<HTMLFormElement>) => {
+		// Without this, the browser opens a dropped file in the tab and the draft is gone.
+		event.preventDefault();
+		void addImages([...event.dataTransfer.files]);
 	};
 
 	const pasteImages = (event: ClipboardEvent<HTMLFormElement>) => {
@@ -165,7 +179,7 @@ export function FeedbackPanel({
 			setProblems(found);
 			return;
 		}
-		if (humanToken === null || isSending) {
+		if (humanToken === null || isSending || pendingImagesRef.current > 0) {
 			return;
 		}
 		setIsSending(true);
@@ -202,6 +216,8 @@ export function FeedbackPanel({
 				<form
 					onSubmit={handleSubmit}
 					onPaste={pasteImages}
+					onDragOver={(event) => event.preventDefault()}
+					onDrop={dropImages}
 					onKeyDown={(event) => {
 						if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
 							event.currentTarget.requestSubmit();
@@ -311,7 +327,7 @@ export function FeedbackPanel({
 						<Button
 							type="submit"
 							className="btn-tactile ml-auto"
-							disabled={isSending || humanToken === null}
+							disabled={isSending || humanToken === null || pendingImages > 0}
 						>
 							{isSending ? "Sending…" : "Send report"}
 						</Button>

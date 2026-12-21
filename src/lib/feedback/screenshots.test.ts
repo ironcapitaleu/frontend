@@ -55,6 +55,19 @@ describe("addScreenshots", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should ask for a crop when an image is larger than the limit", () => {
+		const expectedResult =
+			"This screenshot is too large. Crop it and add it again.";
+
+		const result = addScreenshots(
+			[],
+			[png(MAX_SCREENSHOT_BYTES + 1)],
+			counter(),
+		).problem;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should stop at the limit when the visitor adds more screenshots than a report holds", () => {
 		const full: DraftScreenshot[] = Array.from(
 			{ length: MAX_CAPTURES - 1 },

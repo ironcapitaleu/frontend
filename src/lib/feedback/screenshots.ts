@@ -10,7 +10,7 @@ export interface DraftScreenshot {
 /** The screenshots of a draft after an addition, and why a file stayed out. */
 export interface AddedScreenshots {
 	readonly screenshots: readonly DraftScreenshot[];
-	/** Why one file or more stayed out, or `null` when every file went in. */
+	/** The problem of the last file that stayed out, or `null` when every file went in. */
 	readonly problem: string | null;
 }
 
@@ -67,10 +67,10 @@ export function fittedSize(
 }
 
 /**
- * Makes a screenshot fit `MAX_SCREENSHOT_BYTES`. A screenshot that fits stays as it is. A larger
- * one is scaled to {@link SHRUNK_LONG_SIDE} and saved as a WebP image, as a screenshot of a
- * high-density screen often is several megabytes. The browser does the work, so this runs in the
- * browser only.
+ * Makes a screenshot fit `MAX_SCREENSHOT_BYTES`, as a screenshot of a high-density screen often is
+ * several megabytes. A screenshot that fits stays as it is. A larger one is scaled to
+ * {@link SHRUNK_LONG_SIDE} and saved as a WebP image, or as a JPEG image where the browser cannot
+ * encode WebP. The browser does the work, so this runs in the browser only.
  *
  * @param image - The screenshot as the visitor pasted, dropped or chose it.
  * @returns The screenshot that fits, or the image as it was when the browser cannot read it.
@@ -90,12 +90,22 @@ export async function shrinkScreenshot(image: Blob): Promise<Blob> {
 		canvas.height = size.height;
 		canvas.getContext("2d")?.drawImage(bitmap, 0, 0, size.width, size.height);
 		bitmap.close();
-		const shrunk = await new Promise<Blob | null>((resolve) =>
-			canvas.toBlob(resolve, "image/webp", 0.85),
-		);
+		// Safari cannot encode WebP and hands back a PNG, so it gets a JPEG instead.
+		const webp = await canvasBlob(canvas, "image/webp");
+		const shrunk =
+			webp?.type === "image/webp"
+				? webp
+				: await canvasBlob(canvas, "image/jpeg");
 		return shrunk ?? image;
 	} catch {
 		// The browser could not read the image. `addScreenshots` names the problem.
 		return image;
 	}
+}
+
+function canvasBlob(
+	canvas: HTMLCanvasElement,
+	type: string,
+): Promise<Blob | null> {
+	return new Promise((resolve) => canvas.toBlob(resolve, type, 0.85));
 }

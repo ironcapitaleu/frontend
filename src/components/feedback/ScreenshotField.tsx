@@ -1,16 +1,20 @@
 import { ImagePlusIcon, XIcon } from "lucide-react";
-import { type DragEvent, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MAX_CAPTURES, SCREENSHOT_TYPES } from "@/lib/feedback/report";
+import {
+	MAX_CAPTURE_NOTE_LENGTH,
+	MAX_CAPTURES,
+	SCREENSHOT_TYPES,
+} from "@/lib/feedback/report";
 import type { DraftScreenshot } from "@/lib/feedback/screenshots";
 import { cn } from "@/lib/utils";
 
 /** The props of {@link ScreenshotField}. */
 export interface ScreenshotFieldProps {
 	readonly screenshots: readonly DraftScreenshot[];
-	/** Takes the images the visitor dropped or chose, in their order. */
+	/** Takes the images the visitor chose, in their order. */
 	readonly onAdd: (images: readonly Blob[]) => void;
 	/** Takes the screenshots after a note changed or a screenshot was removed. */
 	readonly onChange: (screenshots: readonly DraftScreenshot[]) => void;
@@ -19,10 +23,10 @@ export interface ScreenshotFieldProps {
 }
 
 /**
- * The screenshots of a report: a drop zone that also opens the file picker, and one row per
- * screenshot with a thumbnail, a note and a remove button. The zone hides once the report holds
- * `MAX_CAPTURES` screenshots. A paste anywhere in the panel adds a screenshot too, and the panel
- * handles it.
+ * The screenshots of a report: a zone that opens the file picker and lights up while a file is
+ * dragged over it, and one row per screenshot with a thumbnail, a note and a remove button. The
+ * zone hides once the report holds `MAX_CAPTURES` screenshots. The panel handles a paste or a
+ * drop anywhere in it, so a drop beside the zone does not open the image in the tab.
  */
 export function ScreenshotField({
 	screenshots,
@@ -33,12 +37,6 @@ export function ScreenshotField({
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [isDragging, setIsDragging] = useState(false);
 	const problemId = useId();
-
-	const drop = (event: DragEvent<HTMLButtonElement>) => {
-		event.preventDefault();
-		setIsDragging(false);
-		onAdd([...event.dataTransfer.files]);
-	};
 
 	return (
 		<div className="flex flex-col gap-2">
@@ -60,7 +58,7 @@ export function ScreenshotField({
 						setIsDragging(true);
 					}}
 					onDragLeave={() => setIsDragging(false)}
-					onDrop={drop}
+					onDrop={() => setIsDragging(false)}
 					{...(problem === null ? {} : { "aria-describedby": problemId })}
 				>
 					<span className="flex items-center gap-2 text-foreground">
@@ -96,6 +94,7 @@ export function ScreenshotField({
 							<Thumbnail image={screenshot.image} />
 							<Input
 								aria-label={`Note for screenshot ${index + 1}`}
+								maxLength={MAX_CAPTURE_NOTE_LENGTH}
 								placeholder="What should we look at?"
 								value={screenshot.note}
 								onChange={(event) =>
@@ -112,6 +111,7 @@ export function ScreenshotField({
 								type="button"
 								variant="ghost"
 								size="icon"
+								className="btn-tactile size-11"
 								aria-label={`Remove screenshot ${index + 1}`}
 								onClick={() =>
 									onChange(
