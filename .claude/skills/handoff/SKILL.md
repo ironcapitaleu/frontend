@@ -192,13 +192,13 @@ alone, or a Linear note or both that the user resumes. The user runs this sessio
 the work that the session hands off. Assign the ticket through the `linear` skill
 (`assignee: "me"`). Name the change in the list "Fixed on this ticket" of the comment, so the
 comment holds that list even if the user confirms no change. If the ticket has another assignee,
-leave it, and offer the change in the list below. If the user hands the ticket to another person,
+leave it, and name the open assignee in the comment and the chat reply. If the user hands the ticket to another person,
 leave it, and name the open assignee in the chat reply. A ticket that stays unassigned shows no
 owner, and two sessions can take it.
 
 **Change the ticket when the table names a proof for the change, without asking.** A change to
-the ticket is a checked box, a new status, a new assignee in place of another, a relation, or a
-link. If the comment names an open box or a wrong status and the proof holds, make the change.
+the ticket is a checked box, a new status, a relation, or a link. If the comment names an open box
+or a wrong status and the proof holds, make the change.
 Name each change and its proof in the list "Fixed on this ticket" of the comment. Move each change
 from "Blocked / undecided" to "Done" in the handoff document.
 
@@ -206,7 +206,6 @@ from "Blocked / undecided" to "Done" in the handoff document.
 | ------ | --------------------------- |
 | Check the box of a Definition of Done item | A merged PR or a commit on the default branch that does this item |
 | Set the status | Work started, a PR is open, or a PR merged. Set Done only when merged PRs do every Definition of Done item |
-| Assign the user in place of another assignee | The user owns this session, and work started |
 | Add a blocker relation | The ticket text, a design doc, or the user names the dependency |
 | Link a PR or a branch | The PR or the branch exists |
 
@@ -233,7 +232,8 @@ If Linear fails after a change, list the changes already made in the chat reply.
 ## Procedure
 
 1. **Read the argument.** If the user gave no focus, take the next step of the In Progress ticket
-   of this session. For work that changes the repository, the default end is a merged PR whose
+   of this session. If the session has no In Progress ticket, hand off the last open task of the
+   conversation. For work that changes the repository, the default end is a merged PR whose
    latest review found nothing new. For work whose output lives outside the repository, such as a SPIKE that ends
    in a Linear document, the end is that document and a report, with no PR. Use this end unless the
    user names a different one.
