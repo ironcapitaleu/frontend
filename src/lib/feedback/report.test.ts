@@ -101,6 +101,16 @@ describe("parseFeedbackReport", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should refuse the report when a context field name is longer than the limit", () => {
+		const expectedResult = "bad-context";
+
+		const result = reasonOf(
+			rawReport({ context: { ["x".repeat(MAX_ENTRY_LENGTH + 1)]: "1" } }),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should refuse the report when a log line is longer than the limit", () => {
 		const consoleErrors = ["e".repeat(MAX_ENTRY_LENGTH + 1)];
 

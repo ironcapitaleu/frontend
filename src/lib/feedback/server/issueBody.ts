@@ -66,22 +66,33 @@ function shorten(note: string): string {
 }
 
 function quote(text: string): string {
-	return text
+	return inert(text)
 		.split("\n")
 		.map((line) => `> ${line}`)
 		.join("\n");
 }
 
-/** A table cell: a pipe or a line break of the value would end the cell. */
+/** A table cell: a pipe or a line break of the value ends the cell. */
 function cell(value: string): string {
-	return value.replaceAll("|", "\\|").replaceAll("\n", " ");
+	return inert(value).replaceAll("|", "\\|").replaceAll("\n", " ");
+}
+
+/**
+ * Text from the visitor as plain text: a backslash before each character that starts a link, an
+ * image, an HTML tag or a screenshot mark. Without it a note can show an image from any server to
+ * the team, dress a link in false text, or take the place of a screenshot.
+ */
+function inert(text: string): string {
+	return text.replaceAll(/[\\[\]<{]/g, (character) => `\\${character}`);
 }
 
 function logSection(title: string, lines: readonly string[]): string[] {
 	if (lines.length === 0) {
 		return [];
 	}
-	// A backtick in a line could close the code block early.
-	const safeLines = lines.map((line) => line.replaceAll("`", "'"));
+	// A backtick in a line closes the code block early. A brace pair forms a screenshot mark.
+	const safeLines = lines.map((line) =>
+		line.replaceAll("`", "'").replaceAll("{{", "{ {"),
+	);
 	return ["", `### ${title}`, "", "```", ...safeLines, "```"];
 }

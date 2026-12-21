@@ -26,7 +26,8 @@ export interface FeedbackIssue {
  */
 export interface IssueTracker {
 	/**
-	 * Files the issue with its screenshots.
+	 * Files the issue with its screenshots. The screenshots upload first, so a refused issue leaves
+	 * them in the tracker's storage with no issue.
 	 *
 	 * @throws {FailedIssueFiling} When the tracker refuses the issue or a screenshot.
 	 */

@@ -114,8 +114,10 @@ function parseContext(input: unknown): Record<string, string> {
 	}
 	const entries = Object.entries(input);
 	const fits = entries.every(
-		([, value]) =>
-			typeof value === "string" && value.length <= MAX_ENTRY_LENGTH,
+		([field, value]) =>
+			field.length <= MAX_ENTRY_LENGTH &&
+			typeof value === "string" &&
+			value.length <= MAX_ENTRY_LENGTH,
 	);
 	if (entries.length > MAX_ENTRIES || !fits) {
 		throw new InvalidFeedbackReport("bad-context");

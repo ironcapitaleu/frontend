@@ -64,8 +64,15 @@ async function outcomeOf(
 	request: Request,
 	dependencies: FeedbackDependencies,
 ): Promise<FeedbackOutcome> {
-	const length = Number(request.headers.get("Content-Length") ?? "0");
-	if (request.method !== "POST" || length > MAX_REQUEST_BYTES) {
+	// A missing header gives 0 and a malformed one NaN. Both answer invalid, so the form is never
+	// read without a known size.
+	const length = Number(request.headers.get("Content-Length"));
+	if (
+		request.method !== "POST" ||
+		!Number.isFinite(length) ||
+		length <= 0 ||
+		length > MAX_REQUEST_BYTES
+	) {
 		return "invalid";
 	}
 	const parsed = await readForm(request);

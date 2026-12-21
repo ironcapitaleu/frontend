@@ -77,4 +77,37 @@ describe("feedbackIssue", () => {
 
 		expect(result).not.toContain(expectedResult);
 	});
+
+	it("should keep a single screenshot mark when the note holds the mark", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				note: "Broken, see {{screenshot-0}}",
+				captures: [{ note: "{{screenshot-0}}" }],
+				context: { "{{screenshot-0}}": "{{screenshot-0}}" },
+				consoleErrors: ["{{screenshot-0}}"],
+			}),
+		);
+
+		const expectedResult = 1;
+
+		const result =
+			feedbackIssue(report, "development", []).body.split("{{screenshot-0}}")
+				.length - 1;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should escape the link and image syntax when the note holds Markdown", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				note: "![](https://a.example/p.png) [Docs](https://a.example)",
+			}),
+		);
+
+		const expectedResult = String.raw`> !\[\](https://a.example/p.png) \[Docs\](https://a.example)`;
+
+		const result = feedbackIssue(report, "development", []).body.split("\n")[3];
+
+		expect(result).toBe(expectedResult);
+	});
 });

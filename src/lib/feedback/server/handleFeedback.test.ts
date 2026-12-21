@@ -16,7 +16,11 @@ import {
 	alwaysRefusingLimiter,
 } from "../../../test/fixtures/feedback/report-limiter";
 import type { FeedbackDependencies } from "./handleFeedback";
-import { handleFeedback, MAX_SCREENSHOT_BYTES } from "./handleFeedback";
+import {
+	handleFeedback,
+	MAX_REQUEST_BYTES,
+	MAX_SCREENSHOT_BYTES,
+} from "./handleFeedback";
 
 function dependencies(
 	overrides: Partial<FeedbackDependencies> = {},
@@ -32,19 +36,31 @@ function dependencies(
 	};
 }
 
-function feedbackRequest(
+async function feedbackRequest(
 	report: Record<string, unknown>,
 	files: readonly File[] = [],
-): Request {
+	headers: Readonly<Record<string, string>> = {},
+): Promise<Request> {
 	const form = new FormData();
 	form.append("report", JSON.stringify(report));
 	for (const [index, file] of files.entries()) {
 		form.append(`capture-${index}`, file);
 	}
-	return new Request("https://arkadic.dev/api/feedback", {
+	// Node leaves out the Content-Length of a form body, which a browser always sends.
+	const encoded = new Request("https://arkadic.dev/api/feedback", {
 		method: "POST",
 		body: form,
-		headers: { "CF-Connecting-IP": "203.0.113.7" },
+	});
+	const body = await encoded.arrayBuffer();
+	return new Request("https://arkadic.dev/api/feedback", {
+		method: "POST",
+		body,
+		headers: {
+			"Content-Type": encoded.headers.get("Content-Type") ?? "",
+			"Content-Length": String(body.byteLength),
+			"CF-Connecting-IP": "203.0.113.7",
+			...headers,
+		},
 	});
 }
 
@@ -63,7 +79,7 @@ describe("handleFeedback", () => {
 		const expectedResult = 201;
 
 		const result = (
-			await handleFeedback(feedbackRequest(rawReport()), dependencies())
+			await handleFeedback(await feedbackRequest(rawReport()), dependencies())
 		).status;
 
 		expect(result).toBe(expectedResult);
@@ -78,7 +94,7 @@ describe("handleFeedback", () => {
 		const expectedResult = "capture-1.png";
 
 		await handleFeedback(
-			feedbackRequest(ONE_CAPTURE, [png]),
+			await feedbackRequest(ONE_CAPTURE, [png]),
 			dependencies({ issueTracker: tracker }),
 		);
 		const result = tracker.issues[0]?.screenshots[0]?.fileName;
@@ -91,7 +107,7 @@ describe("handleFeedback", () => {
 
 		const result = await outcomeOf(
 			await handleFeedback(
-				feedbackRequest(rawReport({ note: "" })),
+				await feedbackRequest(rawReport({ note: "" })),
 				dependencies(),
 			),
 		);
@@ -103,7 +119,7 @@ describe("handleFeedback", () => {
 		const expectedResult = "invalid";
 
 		const result = await outcomeOf(
-			await handleFeedback(feedbackRequest(ONE_CAPTURE), dependencies()),
+			await handleFeedback(await feedbackRequest(ONE_CAPTURE), dependencies()),
 		);
 
 		expect(result).toBe(expectedResult);
@@ -116,7 +132,7 @@ describe("handleFeedback", () => {
 
 		const result = await outcomeOf(
 			await handleFeedback(
-				feedbackRequest(ONE_CAPTURE, [text]),
+				await feedbackRequest(ONE_CAPTURE, [text]),
 				dependencies(),
 			),
 		);
@@ -137,7 +153,7 @@ describe("handleFeedback", () => {
 
 		const result = await outcomeOf(
 			await handleFeedback(
-				feedbackRequest(ONE_CAPTURE, [large]),
+				await feedbackRequest(ONE_CAPTURE, [large]),
 				dependencies(),
 			),
 		);
@@ -150,7 +166,7 @@ describe("handleFeedback", () => {
 
 		const result = (
 			await handleFeedback(
-				feedbackRequest(rawReport()),
+				await feedbackRequest(rawReport()),
 				dependencies({ humanCheck: alwaysBotCheck }),
 			)
 		).status;
@@ -163,7 +179,7 @@ describe("handleFeedback", () => {
 
 		const result = (
 			await handleFeedback(
-				feedbackRequest(rawReport()),
+				await feedbackRequest(rawReport()),
 				dependencies({ limiter: alwaysRefusingLimiter }),
 			)
 		).status;
@@ -178,7 +194,7 @@ describe("handleFeedback", () => {
 
 		const result = (
 			await handleFeedback(
-				feedbackRequest(rawReport()),
+				await feedbackRequest(rawReport()),
 				dependencies({ issueTracker: alwaysFailingIssueTracker }),
 			)
 		).status;
@@ -192,7 +208,7 @@ describe("handleFeedback", () => {
 		const expectedResult = "feedback_filing_failure";
 
 		await handleFeedback(
-			feedbackRequest(rawReport()),
+			await feedbackRequest(rawReport()),
 			dependencies({ issueTracker: alwaysFailingIssueTracker }),
 		);
 		const result = JSON.parse(String(error.mock.calls[0]?.[0])).event;
@@ -208,6 +224,52 @@ describe("handleFeedback", () => {
 		const result = await outcomeOf(
 			await handleFeedback(request, dependencies()),
 		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should answer invalid when the Content-Length is larger than the limit", async () => {
+		const request = await feedbackRequest(rawReport(), [], {
+			"Content-Length": String(MAX_REQUEST_BYTES + 1),
+		});
+
+		const expectedResult = "invalid";
+
+		const result = await outcomeOf(
+			await handleFeedback(request, dependencies()),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should answer invalid when the request has no Content-Length", async () => {
+		const request = new Request("https://arkadic.dev/api/feedback", {
+			method: "POST",
+			body: new ReadableStream(),
+			duplex: "half",
+		} as RequestInit);
+
+		const expectedResult = "invalid";
+
+		const result = await outcomeOf(
+			await handleFeedback(request, dependencies()),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should answer 403 when the human check fails and the limiter refuses", async () => {
+		const expectedResult = 403;
+
+		const result = (
+			await handleFeedback(
+				await feedbackRequest(rawReport()),
+				dependencies({
+					humanCheck: alwaysBotCheck,
+					limiter: alwaysRefusingLimiter,
+				}),
+			)
+		).status;
 
 		expect(result).toBe(expectedResult);
 	});
