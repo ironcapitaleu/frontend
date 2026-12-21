@@ -8,11 +8,11 @@
 			"Bash(npm run typing:check)",
 			"Bash(npm run format:check)",
 			"Bash(npm run security:check)",
-			"mcp__linear__get_issue",
-			"mcp__linear__list_issues",
-			"mcp__linear__list_teams",
-			"mcp__linear__list_projects",
-			"mcp__linear__search_issues",
+			"mcp__Linear__get_issue",
+			"mcp__Linear__list_issues",
+			"mcp__Linear__list_teams",
+			"mcp__Linear__list_projects",
+			"mcp__Linear__list_comments",
 			"Bash(git push:*)",
 			"mcp__Linear__save_issue",
 			"mcp__Linear__save_comment",
@@ -39,7 +39,15 @@
 			"Bash(git push -d:*)",
 			"Bash(git push origin -d:*)",
 			"Bash(git push origin --force:*)",
-			"Bash(git push origin -f:*)"
+			"Bash(git push origin -f:*)",
+			"Bash(git push --force-with-lease:*)",
+			"Bash(git push origin --force-with-lease:*)",
+			"Bash(git push origin +*)",
+			"Bash(git push origin :*)",
+			"Bash(git push origin HEAD:main:*)",
+			"Bash(git push origin HEAD:dev:*)",
+			"Bash(git push -u origin main:*)",
+			"Bash(git push -u origin dev:*)"
 		]
 	}
 }

@@ -9,7 +9,7 @@ description: >
   question. Also use when you remove history or a past decision from a document, to check whether
   the decision needs an ADR first.
 version: 0.4.0
-allowed-tools: [Read, Write, Edit, Bash, mcp__github__list_pull_requests, mcp__github__pull_request_read]
+allowed-tools: [Read, Write, Edit, Bash, mcp__github__list_pull_requests, mcp__github__pull_request_read, mcp__Linear__get_issue, mcp__Linear__list_comments]
 ---
 
 # ADR Skill
@@ -151,8 +151,10 @@ add sections.
   it. Before the merge, fix the ADR in the PR that adds it.
 - An ADR has no approval step. Never ask a person to accept an ADR.
 - ADRs up to 0038 have a `Status` row. Read the row as history. Each of them binds later work, as
-  an ADR with a `Decided by` row does, unless it is superseded. Do not change the row, and do not
-  add one to a new ADR.
+  an ADR with a `Decided by` row does, unless it is superseded. This holds for a row that still
+  says "Proposed", such as the rows of ADRs 0016 and 0018 and of ADR 0038 Amendment 1: the code acts
+  on them. To reverse one, write a new ADR that supersedes it. Do not change the row, and do not add
+  one to a new ADR.
 - Every count, size, and time has a date and a source. Every link to a page or an item outside the
   repository names the date you read it.
 - If an ADR links a Linear item, the link text names the item: a ticket by its ID, a comment by its
@@ -178,5 +180,5 @@ add sections.
 
 After a person corrects the shape or the content of an ADR:
 
-1. Ask whether the correction belongs in this skill.
+1. Ask the person who corrected it whether the correction belongs in this skill.
 2. Add the confirmed pattern to the template, the procedure, or the invariants.
