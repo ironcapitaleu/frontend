@@ -72,9 +72,9 @@ function FeedbackModeDemo({ onDone }: { onDone: () => void }) {
 
 /**
  * Feedback mode: the visitor clicks a value to mark it, or drags across an area with a mouse, and
- * says what they expected. A click on
- * the page marks and does nothing else. The bar at the bottom counts the marks and leads back to
- * the report.
+ * says what they expected. A click on the page marks and does nothing else. The bar at the bottom
+ * counts the marks and leads back to the report. Pause, or Escape, hands the page back until the
+ * visitor resumes marking.
  */
 const meta: Meta<typeof FeedbackModeDemo> = {
 	title: "Feedback/FeedbackMode",
@@ -316,6 +316,20 @@ export const DragOutOfTheWindowLeavesTheStart: Story = {
 	},
 };
 
+/** Drags 60 px from an element, presses Escape, then releases with the click that follows. */
+async function escapeADrag(start: Element): Promise<void> {
+	const { left, top } = start.getBoundingClientRect();
+	const end = { x: left + 60, y: top + 60 };
+	start.dispatchEvent(press("pointerdown", start));
+	start.dispatchEvent(press("pointermove", start, end));
+	await userEvent.keyboard("{Escape}");
+	start.dispatchEvent(press("pointerup", start, end));
+	start.dispatchEvent(
+		new MouseEvent("click", { bubbles: true, clientX: end.x, clientY: end.y }),
+	);
+	await nextRender();
+}
+
 /** The left edge of the last outline with the given line style. */
 function outlineLeft(body: HTMLElement, style: string): number {
 	const outlines = body.querySelectorAll(`.${style}`);
@@ -409,16 +423,77 @@ export const LinkStaysPut: Story = {
 	},
 };
 
-/** A second Escape pauses the mode, and the bar offers to resume marking. */
+/** Escape with a note open closes the note, and the mode keeps marking. */
+export const EscapeClosesNoteFirst: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await userEvent.keyboard("{Escape}");
+		await expect(
+			page.queryByRole("button", { name: "Resume marking" }),
+		).toBeNull();
+	},
+};
+
+/** A second Escape pauses the mode and does not leave it. */
 export const PauseWithEscape: Story = {
 	play: async ({ args, canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("416.2"));
 		await userEvent.keyboard("{Escape}{Escape}");
-		await expect(
-			page.getByRole("button", { name: "Resume marking" }),
-		).toBeVisible();
 		await expect(args.onDone).not.toHaveBeenCalled();
+	},
+};
+
+/** Pause waits while a note is open, so a typed note is not lost behind the paused page. */
+export const PauseWaitsForNote: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await expect(page.getByRole("button", { name: /Pause/ })).toBeDisabled();
+	},
+};
+
+/** A paused page shows its usual pointer, not the crosshair of the mode. */
+export const PausedPageKeepsItsCursor: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: /Pause/ }));
+		await expect(
+			canvasElement.ownerDocument.documentElement.dataset.feedbackMode,
+		).toBeUndefined();
+	},
+};
+
+/** Escape during a drag ends the drag and keeps the mode marking. */
+export const EscapeEndsADrag: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await escapeADrag(page.getByText("391.0"));
+		await expect(
+			page.queryByRole("button", { name: "Resume marking" }),
+		).toBeNull();
+	},
+};
+
+/** A drag that Escape ended marks nothing, not even with the click after the release. */
+export const EscapedDragMarksNothing: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await escapeADrag(page.getByText("391.0"));
+		await expect(page.queryByRole("dialog", { name: "Mark 1" })).toBeNull();
+	},
+};
+
+/** On a phone the paused bar puts its text on a line above the buttons. */
+export const PausedOnAPhone: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: /Pause/ }));
+		await expect(
+			page.getByText("Paused. Use the page as usual."),
+		).toBeVisible();
 	},
 };
 

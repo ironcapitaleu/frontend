@@ -1,0 +1,56 @@
+# ADR 0045: Feedback Mode Pauses to Hand the Page Back
+
+| Field | Value |
+| ----- | ----- |
+| Status | Proposed. The owner confirms |
+| Date | 2026-12-21 |
+| Deciders | The owner, in the chat: how a visitor uses the page in feedback mode. Claude, within its task: the keys and the layout of the bar |
+| Ticket | STA-871 |
+
+## Context
+
+In feedback mode a click on the page marks a value and does nothing else, so a link or a tab does
+not take the visitor away. The owner found no clear way to change a tab, such as Financials to
+Segments, while marking. A visitor left the mode with "Back to report" or with Escape, changed the
+tab, and opened the mode again from the panel. The bar did not name Escape.
+
+The choice binds every page that feedback mode covers, and the keys of the mode.
+
+## Decision
+
+1. **The bar of feedback mode has a Pause button. A paused mode hands the page back.** While the
+   mode is paused, the page takes clicks, moves and keys as usual, and shows its usual pointer.
+   The marks keep their outlines. The bar offers "Resume marking" and "Back to report".
+2. **Escape pauses the mode.** Escape with a note open closes the note first. Escape does not leave
+   the mode. "Back to report" does.
+3. **Pause waits for an open note.** The button is disabled while a note is open, so a typed note
+   is not lost behind the paused page.
+
+## Options Considered
+
+The owner chose on 2026-12-21, in the chat, from three options.
+
+| Option | Finds it | Works with a finger | Marks a tab or a button |
+| ------ | -------- | ------------------- | ----------------------- |
+| **A (chosen): a Pause button, and Escape** | A button on the bar | Yes | Yes |
+| B: hold a key, such as Option, to use the page | Only from a hint | No | Yes |
+| C: links, tabs and buttons always work | Needs nothing | Yes | No |
+
+- A shows the way out on the bar and works on a phone.
+- B has no key on a phone, and a visitor finds it only by reading the hint.
+- C leaves no way to mark a tab or a button that looks wrong.
+
+## Consequences
+
+- A visitor changes a tab or a page in two clicks and keeps the marks.
+- Escape no longer leaves the mode. A visitor who expects that sees the paused bar instead.
+- The bar holds one more button, so on a phone its text takes a line of its own.
+
+## Open Questions
+
+- A mark made on another page shows no outline on the current page. A visitor sees it again in
+  the list of the panel. A report of visitors who lose track of such marks reopens this.
+
+## Sources
+
+- The owner's answer in the chat of 2026-12-21: "Pause button (Recommended)".

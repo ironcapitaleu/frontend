@@ -1,5 +1,6 @@
 import {
 	type CSSProperties,
+	useCallback,
 	useEffect,
 	useLayoutEffect,
 	useRef,
@@ -37,7 +38,7 @@ export interface FeedbackModeProps {
 	marks: readonly DraftMark[];
 	/** Called with the new list when the visitor saves or removes a mark. */
 	onChange: (marks: readonly DraftMark[]) => void;
-	/** Called when the visitor asks to go back to the report with its button. */
+	/** Called when the visitor presses "Back to report". */
 	onDone: () => void;
 	/**
 	 * Called when a new mark joins the draft, with its screenshot still on the way. The screenshot
@@ -99,6 +100,11 @@ export function FeedbackMode({
 	const [dragged, setDragged] = useState<Area | null>(null);
 	const [note, setNote] = useState("");
 	const [paused, setPaused] = useState(false);
+	const pause = useCallback(() => {
+		setPaused(true);
+		setHovered(null);
+		setDragged(null);
+	}, []);
 	const [, setLayoutTick] = useState(0);
 	// The page elements of the saved marks, by ID. They stay out of the draft, which a report sends.
 	const elements = useRef(new Map<string, Element>());
@@ -353,10 +359,12 @@ export function FeedbackMode({
 				return;
 			}
 			event.stopPropagation();
-			if (latest.current.editing === null) {
-				setPaused(true);
-				setHovered(null);
-				setDragged(null);
+			if (drag !== null) {
+				// Escape ends a drag and marks nothing, not even with the click after the release.
+				cancel();
+				afterPress = true;
+			} else if (latest.current.editing === null) {
+				pause();
 			} else {
 				setEditing(null);
 			}
@@ -387,13 +395,7 @@ export function FeedbackMode({
 			window.removeEventListener("click", mark, true);
 			window.removeEventListener("keydown", closeOnEscape, true);
 		};
-	}, [paused]);
-
-	const pause = () => {
-		setPaused(true);
-		setHovered(null);
-		setDragged(null);
-	};
+	}, [paused, pause]);
 
 	const save = () => {
 		if (editing === null || note.trim() === "") {
@@ -555,7 +557,7 @@ export function FeedbackMode({
 			<section
 				data-feedback-ui=""
 				aria-label="Feedback mode"
-				className="fixed inset-x-3 bottom-4 z-50 flex items-center gap-3 rounded-lg border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-lg sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:gap-4"
+				className="fixed inset-x-3 bottom-4 z-50 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-lg sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:gap-4"
 			>
 				<span
 					aria-hidden="true"
@@ -564,7 +566,10 @@ export function FeedbackMode({
 						!paused && "bg-foreground",
 					)}
 				/>
-				<span className="min-w-0 flex-1 text-sm" aria-live="polite">
+				<span
+					className="min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-1.25rem)]"
+					aria-live="polite"
+				>
 					{paused
 						? "Paused. Use the page as usual."
 						: marks.length >= MAX_MARKS
