@@ -414,9 +414,52 @@ describe("FeedbackPanel", () => {
 		const expectedResult = "Note for screenshot 1";
 
 		fireEvent.drop(form as HTMLFormElement, {
-			dataTransfer: { files: [image] },
+			dataTransfer: { types: ["Files"], files: [image] },
 		});
 		const result = await screen.findByLabelText(expectedResult);
+
+		expect(result).toBeInTheDocument();
+	});
+
+	it("should leave a text drop to the browser when the drag carries no files", () => {
+		renderPanel(alwaysFilingSender());
+		const field = screen.getByLabelText("What did you expect to see?");
+
+		const expectedResult = true;
+
+		const result = fireEvent.drop(field, {
+			dataTransfer: { types: ["text/plain"], files: [] },
+		});
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the page when the visitor drops a file beside the open panel", () => {
+		renderPanel(alwaysFilingSender());
+		const image = new File(["png"], "shot.png", { type: "image/png" });
+
+		const expectedResult = false;
+
+		const result = fireEvent.drop(document.body, {
+			dataTransfer: { types: ["Files"], files: [image] },
+		});
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say that a screenshot is being added when an image still shrinks", async () => {
+		renderPanel(alwaysFilingSender());
+		const form = screen
+			.getByRole("button", { name: "Send report" })
+			.closest("form");
+		const image = new File(["png"], "shot.png", { type: "image/png" });
+
+		const expectedResult = "Adding the screenshot…";
+
+		fireEvent.paste(form as HTMLFormElement, {
+			clipboardData: { files: [image] },
+		});
+		const result = screen.getByText(expectedResult);
 
 		expect(result).toBeInTheDocument();
 	});

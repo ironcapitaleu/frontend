@@ -20,6 +20,8 @@ export interface ScreenshotFieldProps {
 	readonly onChange: (screenshots: readonly DraftScreenshot[]) => void;
 	/** Why the last images stayed out, or `null`. */
 	readonly problem: string | null;
+	/** Whether images are still being added. The send waits for them. */
+	readonly isAdding: boolean;
 }
 
 /**
@@ -33,6 +35,7 @@ export function ScreenshotField({
 	onAdd,
 	onChange,
 	problem,
+	isAdding,
 }: ScreenshotFieldProps) {
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [isDragging, setIsDragging] = useState(false);
@@ -82,6 +85,11 @@ export function ScreenshotField({
 					event.target.value = "";
 				}}
 			/>
+			{isAdding ? (
+				<p className="text-xs text-muted-foreground" role="status">
+					Adding the screenshot…
+				</p>
+			) : null}
 			{problem === null ? null : (
 				<p id={problemId} className="text-xs text-destructive" role="status">
 					{problem}

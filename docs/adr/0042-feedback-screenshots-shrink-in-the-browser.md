@@ -9,8 +9,9 @@
 ## Context
 
 The feedback panel takes up to 6 screenshots per report. The `/api/feedback` function refuses a
-screenshot over 2 MB (`MAX_SCREENSHOT_BYTES`), and a request over 6 × 2 MB plus 256 KB, so one
-request stays within the body limit of a Pages Function. A screenshot of a high-density screen,
+screenshot over 2 MB (`MAX_SCREENSHOT_BYTES`), and a request over 6 × 2 MB plus 256 KB. These caps
+keep each report small for the function and for the storage of Linear. Cloudflare accepts a
+request body of up to 100 MB on the Free plan, so its body limit does not set the cap. A screenshot of a high-density screen,
 such as the full window of a Mac with a Retina display, is a PNG of 2880 × 1800 pixels or more.
 A PNG of a busy page at that size is often several megabytes. Without a change, the panel refuses
 the most common screenshot.
@@ -30,7 +31,7 @@ the most common screenshot.
 | Option | Retina screenshots | Cost on the server | Detail kept |
 | ------ | ------------------ | ------------------ | ----------- |
 | **A (chosen): shrink in the browser** | Fit after the shrink | None | 2560 px, enough to read a number in a table |
-| B: raise the limit of the function | Fit as they are | 6 × 6 MB or more per request, near the body limit of a Function | Full |
+| B: raise the limit of the function | Fit as they are | 6 × 6 MB or more per request, within the 100 MB body limit | Full |
 | C: refuse and ask the visitor to crop | Refused | None | Full, after a crop |
 
 - A keeps the function small and the request short, and the visitor does nothing.
@@ -39,10 +40,18 @@ the most common screenshot.
 
 ## Consequences
 
-- A shrunk screenshot loses detail above 2560 pixels and gains the artefacts of a lossy format.
+- A shrunk screenshot loses detail above 2560 pixels and gains the artifacts of a lossy format.
 - The shrink runs on the canvas of the browser, which jsdom lacks, so no unit test runs it. A
   check on the preview in Chrome and in Safari covers it.
 - The send waits until every image has shrunk, so no image misses its report.
+
+## Assumptions
+
+- Safari's `canvas.toBlob` hands back a PNG for a WebP request. This is not checked here. The code
+  checks the type it gets back, so a browser that encodes WebP keeps the WebP image.
+- A screenshot scaled to 2560 pixels on its longer side fits in 2 MB as WebP or JPEG at quality
+  0.85. "Open Questions" says how this gets checked.
+- Cloudflare accepts a request body of up to 100 MB on the Free plan.
 
 ## Open Questions
 
@@ -52,5 +61,7 @@ the most common screenshot.
 
 ## Sources
 
-- `src/lib/feedback/server/handleFeedback.ts` and `src/lib/feedback/report.ts` at the commit of
-  this ADR: the limits of the function.
+- `src/lib/feedback/server/handleFeedback.ts` and `src/lib/feedback/report.ts` at commit
+  `c1d628c`: the limits of the function.
+- ([Workers limits, "Request body size"](https://developers.cloudflare.com/workers/platform/limits/),
+  accessed 2026-12-21): 100 MB on the Free and Pro plans.

@@ -135,6 +135,24 @@ export function FeedbackPanel({
 		setContext(feedbackContext(readPageFacts(resolvedTheme, startUrl.current)));
 	}, [open, resolvedTheme]);
 
+	useEffect(() => {
+		if (!open) {
+			return;
+		}
+		// A file dropped on the dimmed page beside the sheet would replace the page and lose the draft.
+		const keepPage = (event: globalThis.DragEvent) => {
+			if (event.dataTransfer !== null && carriesFiles(event.dataTransfer)) {
+				event.preventDefault();
+			}
+		};
+		window.addEventListener("dragover", keepPage);
+		window.addEventListener("drop", keepPage);
+		return () => {
+			window.removeEventListener("dragover", keepPage);
+			window.removeEventListener("drop", keepPage);
+		};
+	}, [open]);
+
 	const changeDraft = (next: FeedbackDraft) => {
 		draftRef.current = next;
 		setDraft(next);
@@ -157,6 +175,10 @@ export function FeedbackPanel({
 	};
 
 	const dropImages = (event: DragEvent<HTMLFormElement>) => {
+		// A drop of text into a field stays with the browser.
+		if (!carriesFiles(event.dataTransfer)) {
+			return;
+		}
 		// Without this, the browser opens a dropped file in the tab and the draft is gone.
 		event.preventDefault();
 		void addImages([...event.dataTransfer.files]);
@@ -216,7 +238,11 @@ export function FeedbackPanel({
 				<form
 					onSubmit={handleSubmit}
 					onPaste={pasteImages}
-					onDragOver={(event) => event.preventDefault()}
+					onDragOver={(event) => {
+						if (carriesFiles(event.dataTransfer)) {
+							event.preventDefault();
+						}
+					}}
 					onDrop={dropImages}
 					onKeyDown={(event) => {
 						if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
@@ -311,6 +337,7 @@ export function FeedbackPanel({
 								setScreenshotProblem(null);
 							}}
 							problem={screenshotProblem}
+							isAdding={pendingImages > 0}
 						/>
 
 						<Captcha
@@ -336,4 +363,9 @@ export function FeedbackPanel({
 			</SheetContent>
 		</Sheet>
 	);
+}
+
+/** Whether a drag holds files, as opposed to text or a link. */
+function carriesFiles(dataTransfer: DataTransfer): boolean {
+	return [...dataTransfer.types].includes("Files");
 }

@@ -88,7 +88,13 @@ export async function shrinkScreenshot(image: Blob): Promise<Blob> {
 		const canvas = document.createElement("canvas");
 		canvas.width = size.width;
 		canvas.height = size.height;
-		canvas.getContext("2d")?.drawImage(bitmap, 0, 0, size.width, size.height);
+		const context = canvas.getContext("2d");
+		if (context !== null) {
+			// JPEG has no transparency, so the shadow of a window capture turns white, not black.
+			context.fillStyle = "#fff";
+			context.fillRect(0, 0, size.width, size.height);
+			context.drawImage(bitmap, 0, 0, size.width, size.height);
+		}
 		bitmap.close();
 		// Safari cannot encode WebP and hands back a PNG, so it gets a JPEG instead.
 		const webp = await canvasBlob(canvas, "image/webp");
