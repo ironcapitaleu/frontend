@@ -211,12 +211,12 @@ export const DragAcrossAnArea: Story = {
 	},
 };
 
-/** A chart under a drag sees no pointer move, so it draws no hover band or tooltip over the box. */
+/** A value under a drag sees no pointer move, so a chart draws no hover band or tooltip over the box. */
 export const DragKeepsMovesFromThePage: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		const start = page.getByText("391.0");
-		const chart = page.getByText("221.0");
+		const other = page.getByText("221.0");
 		const seen: string[] = [];
 		for (const type of [
 			"pointermove",
@@ -224,17 +224,51 @@ export const DragKeepsMovesFromThePage: Story = {
 			"pointerover",
 			"mouseover",
 		]) {
-			chart.addEventListener(type, () => seen.push(type));
+			other.addEventListener(type, () => seen.push(type));
 		}
-		const { left, top } = chart.getBoundingClientRect();
+		const { left, top } = other.getBoundingClientRect();
 		const over = { x: left + 2, y: top + 2 };
+		const at = { bubbles: true, clientX: over.x, clientY: over.y };
 		start.dispatchEvent(press("pointerdown", start));
-		chart.dispatchEvent(press("pointermove", chart, over));
-		chart.dispatchEvent(press("pointerover", chart, over));
-		chart.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
-		chart.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
-		chart.dispatchEvent(press("pointerup", chart, over));
+		other.dispatchEvent(press("pointermove", other, over));
+		other.dispatchEvent(press("pointerover", other, over));
+		other.dispatchEvent(new MouseEvent("mousemove", at));
+		other.dispatchEvent(new MouseEvent("mouseover", at));
 		await expect(seen).toEqual([]);
+		start.dispatchEvent(press("pointercancel", start));
+	},
+};
+
+/** After the release, the page sees pointer moves again. */
+export const MovesReachThePageAfterADrag: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const other = page.getByText("221.0");
+		const seen: string[] = [];
+		other.addEventListener("mousemove", () => seen.push("mousemove"));
+		start.dispatchEvent(press("pointerdown", start));
+		other.dispatchEvent(press("pointerup", other));
+		other.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+		await expect(seen).toEqual(["mousemove"]);
+	},
+};
+
+/** A drag that ends away from where it began tells the page the pointer left, so no hover sticks. */
+export const DragEndLeavesTheStart: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const other = page.getByText("221.0");
+		const seen: string[] = [];
+		start.addEventListener("mouseout", () => seen.push("mouseout"));
+		start.dispatchEvent(press("pointerover", start));
+		start.dispatchEvent(press("pointerdown", start));
+		const { left, top } = other.getBoundingClientRect();
+		const end = { x: left + 2, y: top + 2 };
+		other.dispatchEvent(press("pointermove", other, end));
+		other.dispatchEvent(press("pointerup", other, end));
+		await expect(seen).toEqual(["mouseout"]);
 	},
 };
 

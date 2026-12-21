@@ -64,7 +64,10 @@ const DOCKED_BELOW = 640;
 const COMPOSER_WIDTH = 340;
 /** The gap between the page edge, a mark and the composer, in pixels. */
 const GAP = 12;
-/** The events of a moving pointer that the page does not see while a press lasts. */
+/**
+ * The events, other than pointermove, that the page does not see while a press lasts. `move`
+ * keeps pointermove from the page.
+ */
 const KEPT_FROM_PAGE = [
 	"mousemove",
 	"pointerover",
@@ -145,6 +148,7 @@ export function FeedbackMode({
 		let drag: { from: { x: number; y: number }; start: Element } | null = null;
 		let area: Area | null = null;
 		let afterPress = false;
+		let lastOver: Element | null = null;
 		const press = (event: PointerEvent) => {
 			const target = pageElement(event.target);
 			block(event);
@@ -179,7 +183,44 @@ export function FeedbackMode({
 		const keepFromPage = (event: Event) => {
 			if (drag !== null) {
 				event.stopPropagation();
+			} else if (
+				event.type === "pointerover" &&
+				event.target instanceof Element
+			) {
+				lastOver = event.target;
 			}
+		};
+		// The page missed the pointer leaving and entering during the press. At the release it
+		// gets them, so a chart the pointer left drops its hover state.
+		const showPointer = (event: PointerEvent) => {
+			const now = document.elementFromPoint(event.clientX, event.clientY);
+			const before = lastOver;
+			lastOver = now;
+			if (
+				before === null ||
+				now === null ||
+				before === now ||
+				!before.isConnected
+			) {
+				return;
+			}
+			const at = {
+				bubbles: true,
+				clientX: event.clientX,
+				clientY: event.clientY,
+			};
+			before.dispatchEvent(
+				new PointerEvent("pointerout", { ...at, relatedTarget: now }),
+			);
+			before.dispatchEvent(
+				new MouseEvent("mouseout", { ...at, relatedTarget: now }),
+			);
+			now.dispatchEvent(
+				new PointerEvent("pointerover", { ...at, relatedTarget: before }),
+			);
+			now.dispatchEvent(
+				new MouseEvent("mouseover", { ...at, relatedTarget: before }),
+			);
 		};
 		// An area drag holds the pointer, so no element of the page takes the hover style.
 		const holdPointer = (event: PointerEvent) => {
@@ -218,6 +259,7 @@ export function FeedbackMode({
 			if (done === null) {
 				return;
 			}
+			showPointer(event);
 			// A chart can draw its bar again between the press and the release, and the browser
 			// then sends no click. So a press with a mouse or a pen marks at its release, and the
 			// click after it marks nothing.
