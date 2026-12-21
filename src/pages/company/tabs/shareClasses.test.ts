@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ShareClass } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import {
 	exampleShareClasses,
@@ -157,6 +158,43 @@ describe("shareClassesCard", () => {
 		const expectedResult = "1,234,567";
 
 		const result = shareClassesCard(file)?.data.series[0].format(1234567);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("shareClassesCard on the gold company files", () => {
+	it("should name the classes of Meta for the gold file of Meta", () => {
+		const file = parseCompanyFile(goldCompanyFiles.META);
+
+		const expectedResult = ["Common Class A", "Common Class B"];
+
+		const result = shareClassesCard(file)?.data.series.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the classes of Alphabet for the gold file of Alphabet", () => {
+		const file = parseCompanyFile(goldCompanyFiles.GOOGL);
+
+		const expectedResult = [
+			"Capital Class C",
+			"Class A Common Stock",
+			"Class B Common Stock",
+			"Class C Common Stock",
+		];
+
+		const result = shareClassesCard(file)?.data.series.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return null for the gold file of Apple", () => {
+		const file = parseCompanyFile(goldCompanyFiles.AAPL);
+
+		const expectedResult = null;
+
+		const result = shareClassesCard(file);
 
 		expect(result).toBe(expectedResult);
 	});
