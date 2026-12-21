@@ -98,8 +98,9 @@ function FeedbackReportData() {
 				</li>
 				<li>
 					<strong className="text-foreground font-medium">Marks</strong> — for
-					each mark, the path of the page, the text you marked, where on the
-					page it sits, and what you expected to see.
+					each mark, the address of the page, the text you marked, where on the
+					page it sits, what you expected to see, and the theme, the size of the
+					window, and the time when you marked it.
 				</li>
 				<li>
 					<strong className="text-foreground font-medium">
