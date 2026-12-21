@@ -3,7 +3,7 @@ import { MAX_MARK_TEXT_LENGTH } from "./report";
 
 /** The elements that make a part of the page, so an element that holds one is no single value. */
 const PARTS =
-	"[data-feedback-value], td, th, h1, h2, h3, h4, h5, h6, header, footer, nav, main, section, article, table, ul, ol, svg";
+	"[data-feedback-value], td, th, h1, h2, h3, h4, h5, h6, header, footer, nav, main, section, article, table, ul, ol, svg:not([aria-hidden=true])";
 
 /** The least width or height of a drag, in CSS pixels, that marks an area and not a value. */
 export const MIN_DRAG = 8;
@@ -224,7 +224,10 @@ export function markValue(element: Element): string {
 	return holdsParts(element) ? "" : clip(flatText(element));
 }
 
-/** Whether an element is a chart, or holds a value, a heading, a list or a region of the page. */
+/**
+ * Whether an element is a chart, or holds a value, a cell, a heading, a table, a list, a chart or
+ * a region of the page. An icon hidden from screen readers is no part.
+ */
 function holdsParts(element: Element): boolean {
 	return element.matches("svg") || element.querySelector(PARTS) !== null;
 }

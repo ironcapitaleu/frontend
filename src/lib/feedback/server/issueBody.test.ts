@@ -348,6 +348,20 @@ describe("feedbackIssue", () => {
 		expect(result).toContain(expectedResult);
 	});
 
+	it("should keep a link in code when the marked value holds a carriage return", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				marks: [mark({ value: "x\r\r![](https://evil.example/x.png)" })],
+			}),
+		);
+
+		const expectedResult = "**Marked:** `x ![](https://evil.example/x.png)`";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
 	it("should keep the code whole when the marked value holds a backtick", () => {
 		const report = parseFeedbackReport(
 			rawReport({ marks: [mark({ value: "a`b" })] }),

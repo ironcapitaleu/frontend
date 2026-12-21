@@ -249,6 +249,17 @@ describe("marks on a named value", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should hold the text of a header cell when it holds a hidden icon", () => {
+		render(
+			`<table><tr><th><button>FY2025<svg aria-hidden="true"></svg></button></th></tr></table>`,
+		);
+		const expectedResult = "FY2025";
+
+		const result = markValue(find("th"));
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should hold the text of a paragraph when it holds no part of the page", () => {
 		render(TABLE);
 		const expectedResult = "A bold note";

@@ -250,13 +250,14 @@ function quote(text: string): string {
 
 /**
  * Text from the page as inline code, so the tracker makes no link of a word such as "INC.Data".
- * A backtick would close the code early, and two braces in a row start a screenshot mark.
+ * A backtick would close the code early, a line ending of any kind would end it, and two braces in
+ * a row start a screenshot mark.
  */
 function code(text: string): string {
 	const safe = text
 		.replaceAll("`", "'")
 		.replaceAll(/\{(?=\{)/g, "{ ")
-		.replaceAll("\n", " ");
+		.replaceAll(/\s+/g, " ");
 	return `\`${safe}\``;
 }
 
