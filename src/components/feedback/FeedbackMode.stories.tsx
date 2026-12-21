@@ -3,12 +3,13 @@ import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { type DraftMark, markName } from "@/lib/feedback/marks";
+import { MAX_MARKS } from "@/lib/feedback/report";
 import { alwaysRecordingCamera } from "@/test/fixtures/feedback/mark-camera";
 
 import { FeedbackMode, OUTLINE_INSET } from "./FeedbackMode";
 
 /** A small statement table, so the stories have values to mark. */
-function DemoPage() {
+function DemoPage({ isTall }: { isTall: boolean }) {
 	return (
 		<section className="flex flex-col gap-4 p-8">
 			<h2 className="font-classic text-xl">2.1 Income Statement</h2>
@@ -46,6 +47,11 @@ function DemoPage() {
 					className="fill-chart-1"
 				/>
 			</svg>
+			{isTall ? (
+				<p className="h-[300vh] max-w-xl text-sm">
+					A long note that runs far past the bottom of the screen.
+				</p>
+			) : null}
 		</section>
 	);
 }
@@ -53,12 +59,23 @@ function DemoPage() {
 /** The camera of the demo, which keeps the area of each screenshot. */
 const recorded = alwaysRecordingCamera();
 
+/** The props of the demo: the marks it starts with, and whether the page runs past the screen. */
+interface FeedbackModeDemoProps {
+	readonly onDone: () => void;
+	readonly startMarks?: readonly DraftMark[];
+	readonly isTall?: boolean;
+}
+
 /** Holds the marks, as the feedback panel does. */
-function FeedbackModeDemo({ onDone }: { onDone: () => void }) {
-	const [marks, setMarks] = useState<readonly DraftMark[]>([]);
+function FeedbackModeDemo({
+	onDone,
+	startMarks = [],
+	isTall = false,
+}: FeedbackModeDemoProps) {
+	const [marks, setMarks] = useState<readonly DraftMark[]>(startMarks);
 	return (
 		<>
-			<DemoPage />
+			<DemoPage isTall={isTall} />
 			<FeedbackMode
 				marks={marks}
 				onChange={setMarks}
@@ -91,6 +108,138 @@ type Story = StoryObj<typeof meta>;
 
 /** The mode as it starts: no marks yet, and the bar asks for a click. */
 export const Default: Story = {};
+
+/** Ten marks from another page, so the report is full. */
+const FULL_REPORT: readonly DraftMark[] = Array.from(
+	{ length: MAX_MARKS },
+	(_, index) => ({
+		id: `mark-${index}`,
+		page: "/elsewhere",
+		value: `${index}`,
+		selector: "td",
+		label: "",
+		note: "",
+		image: null,
+		area: null,
+	}),
+);
+
+/** A full report says so, and a click on a new value marks nothing. */
+export const FullReportMarksNothing: Story = {
+	args: { startMarks: FULL_REPORT },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		await expect(page.queryByRole("dialog")).toBeNull();
+	},
+};
+
+/** The bar's message on a full report. */
+const FULL_MESSAGE = "The report is full. Choose Back to report to send it.";
+
+/** A click on a full report shakes the bar's message, so the visitor sees why nothing opened. */
+export const FullReportShakes: Story = {
+	args: { startMarks: FULL_REPORT },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		await expect(page.getByText(FULL_MESSAGE)).toHaveClass(
+			"animate-shake-invalid",
+		);
+	},
+};
+
+/** A second click on a full report shakes the message again, as a new element. */
+export const FullReportShakesAgain: Story = {
+	args: { startMarks: FULL_REPORT },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		const first = page.getByText(FULL_MESSAGE);
+		await userEvent.click(page.getByText("210.4"));
+		await expect(page.getByText(FULL_MESSAGE)).not.toBe(first);
+	},
+};
+
+/** A drag across an area of a full report also shakes the message. */
+export const FullReportRefusesADrag: Story = {
+	args: { startMarks: FULL_REPORT },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const { left, top } = start.getBoundingClientRect();
+		const end = { x: left + 60, y: top + 60 };
+		start.dispatchEvent(press("pointerdown", start));
+		start.dispatchEvent(press("pointermove", start, end));
+		start.dispatchEvent(press("pointerup", start, end));
+		await nextRender();
+		await expect(page.getByText(FULL_MESSAGE)).toHaveClass(
+			"animate-shake-invalid",
+		);
+	},
+};
+
+/** A mark on an element taller than the screen keeps its composer on the screen. */
+export const TallMarkKeepsNoteOnScreen: Story = {
+	args: { isTall: true },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const view = canvasElement.ownerDocument.defaultView;
+		if (view === null) {
+			throw new Error("The story has no window");
+		}
+		const note = page.getByText(/A long note/);
+		view.scrollTo(0, note.getBoundingClientRect().top + view.innerHeight);
+		const { left, top } = note.getBoundingClientRect();
+		await userEvent.pointer({
+			keys: "[MouseLeft]",
+			target: note,
+			coords: { clientX: left + 20, clientY: Math.max(top, 0) + 200 },
+		});
+		const composer = (
+			await page.findByRole("dialog", { name: "Mark 1" })
+		).getBoundingClientRect();
+
+		const expectedResult = { onScreen: true };
+
+		const result = {
+			onScreen: composer.top >= 0 && composer.bottom <= view.innerHeight,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A long note grows the field, and the composer keeps its place under the mark while the visitor types. */
+export const LongNoteKeepsComposerInPlace: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const bar = canvasElement.ownerDocument.querySelector("rect");
+		if (bar === null) {
+			throw new Error("The demo page has no bar");
+		}
+		// A spacer moves the bar down to just above the line where the composer opens above a
+		// mark instead, so a growing composer runs out of room under it.
+		const { top: barTop, height: barHeight } = bar.getBoundingClientRect();
+		const spacer = canvasElement.ownerDocument.createElement("div");
+		spacer.style.height = `${window.innerHeight * 0.6 - barHeight - 4 - barTop}px`;
+		canvasElement.prepend(spacer);
+		await userEvent.click(bar);
+		const composer = await page.findByRole("dialog", { name: "Mark 1" });
+		const { top } = composer.getBoundingClientRect();
+		const field = page.getByLabelText("What did you expect?");
+		await userEvent.click(field);
+		await userEvent.paste("A long note. ".repeat(38));
+		await nextRender();
+		const after = composer.getBoundingClientRect();
+
+		const expectedResult = { sameTop: true };
+
+		const result = { sameTop: Math.abs(after.top - top) < 1 };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
 
 /** A click on a cell opens the composer, and Save adds the mark to the bar's count. */
 export const MarkAValue: Story = {
