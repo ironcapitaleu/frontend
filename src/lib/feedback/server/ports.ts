@@ -1,3 +1,5 @@
+import type { FeedbackKind } from "../questionnaire";
+
 /** The environment that received a report. */
 export type FeedbackEnvironment = "development" | "production";
 
@@ -8,7 +10,10 @@ export interface IssueScreenshot {
 	readonly bytes: ArrayBuffer;
 }
 
-/** A report in the form of an issue: a title, a Markdown body, and its screenshots. */
+/** The priority of an issue in the scale of Linear: 0 is none, 1 is urgent, 4 is low. */
+export type IssuePriority = 0 | 1 | 2 | 3 | 4;
+
+/** A report in the form of an issue: a title, a Markdown body, its kinds and priority, and its screenshots. */
 export interface FeedbackIssue {
 	readonly title: string;
 	/**
@@ -17,6 +22,10 @@ export interface FeedbackIssue {
 	 */
 	readonly body: string;
 	readonly environment: FeedbackEnvironment;
+	/** The kinds the report answers, in the order of the panel. */
+	readonly kinds: readonly FeedbackKind[];
+	/** The priority the issue starts with. */
+	readonly priority: IssuePriority;
 	readonly screenshots: readonly IssueScreenshot[];
 }
 
