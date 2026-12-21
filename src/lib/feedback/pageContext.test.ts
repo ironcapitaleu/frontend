@@ -18,7 +18,7 @@ const FACTS: PageFacts = {
 describe("feedbackContext", () => {
 	it("should list every fact with its label when it reads the page", () => {
 		const expectedResult = {
-			Page: "https://arkadic.dev/companies/AAPL",
+			"Sent from": "https://arkadic.dev/companies/AAPL",
 			Title: "Apple Inc. | Arkadic",
 			Theme: "dark",
 			Window: "1440 × 900",

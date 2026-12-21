@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { type DraftMark, markName } from "@/lib/feedback/marks";
 import { MAX_MARKS } from "@/lib/feedback/report";
@@ -115,6 +115,7 @@ const FULL_REPORT: readonly DraftMark[] = Array.from(
 	(_, index) => ({
 		id: `mark-${index}`,
 		page: "/elsewhere",
+		seen: "dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
 		value: `${index}`,
 		selector: "td",
 		label: "",
@@ -249,6 +250,33 @@ export const MarkAValue: Story = {
 		await userEvent.type(page.getByLabelText("What did you expect?"), "210.4");
 		await userEvent.click(page.getByRole("button", { name: "Save" }));
 		await expect(page.getByText("1 mark")).toBeVisible();
+	},
+};
+
+/** A mark outlines only on its own page. On another page, the bar still counts it. */
+export const MarkStaysOnItsPage: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const { history, location } =
+			canvasElement.ownerDocument.defaultView ?? window;
+		const home = location.href;
+		await userEvent.click(page.getByText("221.0"));
+		await userEvent.type(page.getByLabelText("What did you expect?"), "210.4");
+		await userEvent.click(page.getByRole("button", { name: "Save" }));
+		await expect(page.getByText("1", { exact: true })).toBeVisible();
+		try {
+			history.pushState(
+				null,
+				"",
+				`${location.pathname}-elsewhere${location.search}`,
+			);
+			window.dispatchEvent(new Event("resize"));
+			await waitFor(() =>
+				expect(page.queryByText("1", { exact: true })).toBeNull(),
+			);
+		} finally {
+			history.replaceState(null, "", home);
+		}
 	},
 };
 

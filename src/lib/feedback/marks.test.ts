@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
 	areaValue,
 	cssSelector,
+	currentPage,
 	dragArea,
 	markLabel,
 	markName,
 	markPlace,
+	markSeen,
 	markTarget,
 	markValue,
 	readAreaMark,
@@ -420,5 +422,37 @@ describe("snappedArea", () => {
 		const result = snappedArea(find("p"), area);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("currentPage", () => {
+	afterEach(() => {
+		window.history.replaceState(null, "", "/");
+	});
+
+	it("should keep the query when the address has one", () => {
+		window.history.replaceState(null, "", "/companies/AAPL?view=quarterly");
+
+		const expectedResult = "/companies/AAPL?view=quarterly";
+
+		const result = currentPage();
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("markSeen", () => {
+	it("should name the theme, the window and the time when it describes a mark", () => {
+		const expectedResult =
+			"dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z";
+
+		const result = markSeen(
+			"dark",
+			1280,
+			800,
+			new Date("2026-12-21T22:45:00.000Z"),
+		);
+
+		expect(result).toBe(expectedResult);
 	});
 });

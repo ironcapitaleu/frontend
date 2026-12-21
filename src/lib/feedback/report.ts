@@ -31,8 +31,10 @@ export interface FeedbackCapture {
  * expected to see there.
  */
 export interface FeedbackMark {
-	/** The path of the page, such as `/companies/AAPL`, with no space and no host. */
+	/** The path and query of the page, such as `/companies/AAPL?view=quarterly`, with no space and no host. */
 	readonly page: string;
+	/** How the page looked when the visitor marked it: the theme, the window size and the time. */
+	readonly seen: string;
 	/**
 	 * The text of the marked element, of at most `MAX_MARK_TEXT_LENGTH` characters, or empty when
 	 * the mark holds whole parts of the page, such as a card or a chart.
@@ -273,6 +275,7 @@ function parseMark(input: unknown, captureCount: number): FeedbackMark {
 		isRecord(input) &&
 		isShortText(input.page) &&
 		PAGE_PATH.test(input.page) &&
+		isShortText(input.seen) &&
 		isShortText(input.value) &&
 		isShortText(input.selector) &&
 		input.selector.trim() !== "" &&
@@ -287,6 +290,7 @@ function parseMark(input: unknown, captureCount: number): FeedbackMark {
 	}
 	return {
 		page: input.page as string,
+		seen: (input.seen as string).trim(),
 		value: (input.value as string).trim(),
 		selector: (input.selector as string).trim(),
 		note: (input.note as string).trim(),

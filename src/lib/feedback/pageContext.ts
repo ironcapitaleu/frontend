@@ -25,7 +25,7 @@ export interface PageFacts {
  */
 export function feedbackContext(facts: PageFacts): Record<string, string> {
 	const entries: [string, string][] = [
-		["Page", facts.url],
+		["Sent from", facts.url],
 		["Title", facts.title],
 		...(facts.startUrl === facts.url
 			? []

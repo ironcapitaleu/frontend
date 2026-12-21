@@ -18,6 +18,7 @@ import {
 } from "@/lib/feedback/markCapture";
 import {
 	areaValue,
+	currentPage,
 	type DraftMark,
 	dragArea,
 	MIN_DRAG,
@@ -448,14 +449,16 @@ export function FeedbackMode({
 	// element must still show the value of the mark, so a selector that matches another element
 	// draws no outline.
 	const elementOf = (mark: DraftMark): Element | null => {
+		// An element that stays across pages, such as the frame of the page, must not carry the
+		// outline of a mark to another page.
+		if (mark.page !== currentPage()) {
+			return null;
+		}
 		const known = elements.current.get(mark.id);
 		if (known?.isConnected) {
 			return known;
 		}
-		const candidate =
-			mark.page === window.location.pathname
-				? document.querySelector(mark.selector)
-				: null;
+		const candidate = document.querySelector(mark.selector);
 		const found =
 			candidate !== null && valueAt(mark, candidate) === mark.value
 				? candidate

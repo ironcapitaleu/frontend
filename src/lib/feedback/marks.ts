@@ -11,8 +11,10 @@ export const MIN_DRAG = 8;
 /** One mark of a draft: a value the visitor pointed at in feedback mode, and what they expected. */
 export interface DraftMark {
 	readonly id: string;
-	/** The path of the page of the mark, such as `/companies/AAPL/financials`. */
+	/** The page of the mark, as {@link currentPage} reads it. */
 	readonly page: string;
+	/** How the page looked when the visitor marked it, as {@link markSeen} writes it. */
+	readonly seen: string;
 	/**
 	 * The text of the marked element, cut to `MAX_MARK_TEXT_LENGTH` characters, or empty when the
 	 * element holds whole parts of the page, such as a card or a chart.
@@ -62,6 +64,40 @@ export function markTarget(clicked: Element): Element {
 }
 
 /**
+ * The page the visitor sees now: its path and query, such as
+ * `/companies/AAPL/financials?view=quarterly`. A mark belongs to this page and outlines only on it.
+ */
+export function currentPage(): string {
+	return `${window.location.pathname}${window.location.search}`;
+}
+
+/**
+ * How the page looked when the visitor marked it: the theme, the window size and the time, such
+ * as `dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z`.
+ *
+ * @param theme - The theme the page shows.
+ * @param width - The width of the window, in CSS pixels.
+ * @param height - The height of the window, in CSS pixels.
+ * @param time - When the visitor marked.
+ */
+export function markSeen(
+	theme: string,
+	width: number,
+	height: number,
+	time: Date,
+): string {
+	return `${theme} theme, ${width} × ${height} window, ${time.toISOString()}`;
+}
+
+/** How the page looks now, as {@link markSeen} writes it. The theme comes from the class of the root element. */
+function seenNow(): string {
+	const theme = document.documentElement.classList.contains("dark")
+		? "dark"
+		: "light";
+	return markSeen(theme, window.innerWidth, window.innerHeight, new Date());
+}
+
+/**
  * Reads a new mark from an element of the page.
  *
  * @param element - The element that the visitor marked.
@@ -70,7 +106,8 @@ export function markTarget(clicked: Element): Element {
 export function readMark(element: Element, id: string): DraftMark {
 	return {
 		id,
-		page: window.location.pathname,
+		page: currentPage(),
+		seen: seenNow(),
 		value: markValue(element),
 		selector: cssSelector(element),
 		label: markLabel(element),
@@ -98,7 +135,8 @@ export function readAreaMark(
 	const area = snappedArea(element, dragged);
 	return {
 		id,
-		page: window.location.pathname,
+		page: currentPage(),
+		seen: seenNow(),
 		value: areaValue(element, dragged),
 		selector: cssSelector(element),
 		label: sectionHeading(element),

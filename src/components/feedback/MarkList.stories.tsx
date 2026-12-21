@@ -18,6 +18,7 @@ const MARKS: readonly DraftMark[] = [
 	{
 		id: "mark-1",
 		page: "/companies/AAPL/financials",
+		seen: "dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
 		value: "221.0",
 		selector: "tbody > tr:nth-of-type(2) > td:nth-of-type(5)",
 		label: "Cost of revenue, FY2025",
@@ -28,6 +29,7 @@ const MARKS: readonly DraftMark[] = [
 	{
 		id: "mark-2",
 		page: "/companies/AAPL/financials",
+		seen: "dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
 		value: "",
 		selector: "section:nth-of-type(2) svg",
 		label: "2.2 Total revenue",
