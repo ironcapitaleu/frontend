@@ -225,8 +225,8 @@ export function markValue(element: Element): string {
 }
 
 /**
- * Whether an element is a chart, or holds a value, a cell, a heading, a table, a list, a chart or
- * a region of the page. An icon hidden from screen readers is no part.
+ * Whether an element is a chart, or holds a value, a cell, a heading, a table, a list, another
+ * chart or a region of the page. An icon hidden from screen readers counts as no chart.
  */
 function holdsParts(element: Element): boolean {
 	return element.matches("svg") || element.querySelector(PARTS) !== null;
