@@ -164,7 +164,7 @@ describe("shareClassesCard", () => {
 });
 
 describe("shareClassesCard on the gold company files", () => {
-	it("should name the classes of Meta for the gold file of Meta", () => {
+	it("should name the classes of Meta when it reads the gold file of Meta", () => {
 		const file = parseCompanyFile(goldCompanyFiles.META);
 
 		const expectedResult = ["Common Class A", "Common Class B"];
@@ -174,9 +174,10 @@ describe("shareClassesCard on the gold company files", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should name the classes of Alphabet for the gold file of Alphabet", () => {
+	it("should name the classes of Alphabet when it reads the gold file of Alphabet", () => {
 		const file = parseCompanyFile(goldCompanyFiles.GOOGL);
 
+		// Alphabet files class C under two members in the gold data.
 		const expectedResult = [
 			"Capital Class C",
 			"Class A Common Stock",
@@ -189,7 +190,7 @@ describe("shareClassesCard on the gold company files", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should return null for the gold file of Apple", () => {
+	it("should return null when it reads the gold file of Apple", () => {
 		const file = parseCompanyFile(goldCompanyFiles.AAPL);
 
 		const expectedResult = null;
