@@ -3,6 +3,8 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { DraftMark } from "@/lib/feedback/marks";
 
+import { ScreenshotThumbnail } from "./ScreenshotField";
+
 /** The props of {@link MarkList}. */
 export interface MarkListProps {
 	/** The marks of the draft, in the order the visitor made them. */
@@ -45,6 +47,9 @@ export function MarkList({ marks, onMark, onChange }: MarkListProps) {
 							<span className="mt-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-sm bg-foreground px-1 font-monospace text-[11px] leading-none text-background">
 								{index + 1}
 							</span>
+							{mark.image === null ? null : (
+								<ScreenshotThumbnail image={mark.image} />
+							)}
 							<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 								<span className="truncate text-xs text-muted-foreground">
 									{[mark.label, mark.value]

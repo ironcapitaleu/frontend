@@ -18,7 +18,10 @@ export interface FeedbackAnswer {
 	readonly reason: string;
 }
 
-/** One capture of a report: the note the visitor wrote for one screenshot. */
+/**
+ * One capture of a report: the note the visitor wrote for one screenshot. The screenshot of a mark
+ * is a capture with an empty note.
+ */
 export interface FeedbackCapture {
 	readonly note: string;
 }
@@ -83,7 +86,7 @@ export const FEEDBACK_OUTCOMES: readonly FeedbackOutcome[] = [
 
 /** The most characters of the note of a report, and of one written answer. */
 export const MAX_NOTE_LENGTH = 2000;
-/** The most captures of one report. */
+/** The most screenshots that a visitor adds to one report, apart from the screenshots of marks. */
 export const MAX_CAPTURES = 6;
 /** The most bytes of one screenshot. */
 export const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
@@ -95,6 +98,8 @@ export const SCREENSHOT_TYPES: readonly string[] = [
 ];
 /** The most marks of one report. */
 export const MAX_MARKS = 10;
+/** The most bytes of the screenshot of one mark, a small crop around the marked element. */
+export const MAX_MARK_CAPTURE_BYTES = 512 * 1024;
 /** The most characters of each text of one mark: its page, value, selector and note. */
 export const MAX_MARK_TEXT_LENGTH = 500;
 /** The most characters of the note of one capture, and of the text of "Other". */
@@ -135,7 +140,8 @@ export class InvalidFeedbackReport extends Error {
  * the report with the spaces at the ends of its texts removed. A report answers
  * each kind once, and each answer picks a choice or holds a written answer. A
  * report with marks can leave out the answers. Each mark has a note, and points
- * at its own screenshot or at none. A report without the `marks` field has none.
+ * at its own screenshot or at none. A report holds up to `MAX_CAPTURES`
+ * screenshots that no mark points at. A report without the `marks` field has none.
  *
  * @param input - The value that `JSON.parse` returned.
  * @throws {InvalidFeedbackReport} When the input breaks a rule.
@@ -146,6 +152,9 @@ export function parseFeedbackReport(input: unknown): FeedbackReport {
 	}
 	const captures = parseCaptures(input.captures);
 	const marks = parseMarks(input.marks, captures.length);
+	if (captures.length - marks.filter(hasCapture).length > MAX_CAPTURES) {
+		throw new InvalidFeedbackReport("bad-captures");
+	}
 	const answers = parseAnswers(input.answers, marks.length > 0);
 	if (typeof input.note !== "string") {
 		throw new InvalidFeedbackReport("bad-note");
@@ -225,7 +234,7 @@ function isTextList(input: unknown): input is string[] {
 }
 
 function parseCaptures(input: unknown): FeedbackCapture[] {
-	if (!Array.isArray(input) || input.length > MAX_CAPTURES) {
+	if (!Array.isArray(input) || input.length > MAX_CAPTURES + MAX_MARKS) {
 		throw new InvalidFeedbackReport("bad-captures");
 	}
 	return input.map((capture) => {
@@ -235,6 +244,10 @@ function parseCaptures(input: unknown): FeedbackCapture[] {
 		}
 		return { note: note.trim() };
 	});
+}
+
+function hasCapture(mark: FeedbackMark): boolean {
+	return mark.capture !== null;
 }
 
 function parseMarks(input: unknown, captureCount: number): FeedbackMark[] {

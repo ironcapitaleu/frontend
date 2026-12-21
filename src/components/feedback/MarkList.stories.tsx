@@ -6,6 +6,14 @@ import type { DraftMark } from "@/lib/feedback/marks";
 
 import { MarkList } from "./MarkList";
 
+/** A stand-in for the screenshot of a mark: a value with an outline, as the crop draws it. */
+const CROP = new Blob(
+	[
+		'<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160" viewBox="0 0 320 160"><rect width="320" height="160" fill="#111"/><text x="210" y="88" fill="#eee" font-family="monospace" font-size="22" text-anchor="end">221.0</text><rect x="110" y="60" width="120" height="40" fill="none" stroke="#eee" stroke-width="3"/></svg>',
+	],
+	{ type: "image/svg+xml" },
+);
+
 const MARKS: readonly DraftMark[] = [
 	{
 		id: "mark-1",
@@ -14,6 +22,7 @@ const MARKS: readonly DraftMark[] = [
 		selector: "tbody > tr:nth-of-type(2) > td:nth-of-type(5)",
 		label: "Cost of revenue, FY2025",
 		note: "The 10-K lists 210.4 for this year.",
+		image: CROP,
 	},
 	{
 		id: "mark-2",
@@ -22,6 +31,7 @@ const MARKS: readonly DraftMark[] = [
 		selector: "section:nth-of-type(2) svg",
 		label: "2.2 Total revenue",
 		note: "The 2023 bar shows twice.",
+		image: null,
 	},
 ];
 
@@ -65,7 +75,10 @@ export const Empty: Story = {
 	},
 };
 
-/** Two marks: one on a table cell, one on a chart with no text of its own. */
+/**
+ * Two marks: one on a table cell with the screenshot of its crop, and one on a chart with no text
+ * and no screenshot of its own.
+ */
 export const WithMarks: Story = {
 	args: { initial: MARKS },
 };

@@ -28,6 +28,7 @@ import {
 	type DraftProblems,
 	draftAnswers,
 	draftCaptures,
+	draftImages,
 	draftMarks,
 	draftProblems,
 	EMPTY_DRAFT,
@@ -38,6 +39,7 @@ import {
 	fetchFeedbackSender,
 } from "@/lib/feedback/feedbackSender";
 import { SUBMIT_KEYS } from "@/lib/feedback/keys";
+import { captureMark, type MarkCamera } from "@/lib/feedback/markCapture";
 import { feedbackContext, readPageFacts } from "@/lib/feedback/pageContext";
 import {
 	FEEDBACK_KINDS,
@@ -76,6 +78,11 @@ export interface FeedbackPanelProps {
 	 * `src/test/fixtures/captcha/`.
 	 */
 	captcha?: CaptchaWidget;
+	/**
+	 * Takes the screenshot of a mark. Defaults to {@link captureMark}. A test injects a fake from
+	 * `src/test/fixtures/feedback/`, as a test browser cannot draw the page.
+	 */
+	camera?: MarkCamera;
 }
 
 /** The toast of each outcome other than `filed`. */
@@ -104,6 +111,7 @@ export function FeedbackPanel({
 	onMarkingChange,
 	sender = defaultSender,
 	captcha: Captcha = turnstileCaptcha,
+	camera = captureMark,
 }: FeedbackPanelProps) {
 	const { resolvedTheme } = useThemeContext();
 	const [draft, setDraft] = useState<FeedbackDraft>(EMPTY_DRAFT);
@@ -199,6 +207,22 @@ export function FeedbackPanel({
 		setScreenshotProblem(added.problem);
 	};
 
+	const addMarkImage = async (id: string, image: Promise<Blob | null>) => {
+		pendingImagesRef.current += 1;
+		setPendingImages(pendingImagesRef.current);
+		const taken = await image;
+		pendingImagesRef.current -= 1;
+		setPendingImages(pendingImagesRef.current);
+		// The visitor can remove the mark while its screenshot is taken, so this reads the latest
+		// draft and adds the image only to a mark that is still there.
+		changeDraft({
+			...draftRef.current,
+			marks: draftRef.current.marks.map((mark) =>
+				mark.id === id ? { ...mark, image: taken } : mark,
+			),
+		});
+	};
+
 	const dropImages = (event: DragEvent<HTMLFormElement>) => {
 		// A drop of text into a field stays with the browser.
 		if (!carriesFiles(event.dataTransfer)) {
@@ -241,7 +265,7 @@ export function FeedbackPanel({
 				failedRequests: [],
 				humanToken,
 			},
-			draft.screenshots.map((screenshot) => screenshot.image),
+			draftImages(draft),
 		);
 		setIsSending(false);
 		// A Turnstile token counts once, so the next send needs a new one.
@@ -273,6 +297,8 @@ export function FeedbackPanel({
 						onMarkingChange(false);
 						onOpenChange(true);
 					}}
+					onCapture={(id, image) => void addMarkImage(id, image)}
+					camera={camera}
 				/>
 			) : null}
 			<Sheet open={open && !marking} onOpenChange={onOpenChange}>

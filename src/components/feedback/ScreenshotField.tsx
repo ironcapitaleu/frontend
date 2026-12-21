@@ -100,7 +100,7 @@ export function ScreenshotField({
 				<ul className="flex flex-col gap-2">
 					{screenshots.map((screenshot, index) => (
 						<li key={screenshot.id} className="flex items-center gap-3">
-							<Thumbnail image={screenshot.image} />
+							<ScreenshotThumbnail image={screenshot.image} />
 							<Input
 								aria-label={`Note for screenshot ${index + 1}`}
 								maxLength={MAX_CAPTURE_NOTE_LENGTH}
@@ -139,7 +139,7 @@ export function ScreenshotField({
 }
 
 /** A small preview of one screenshot. Its object URL lives as long as the preview. */
-function Thumbnail({ image }: { readonly image: Blob }) {
+export function ScreenshotThumbnail({ image }: { readonly image: Blob }) {
 	const [url, setUrl] = useState<string | null>(null);
 
 	useEffect(() => {

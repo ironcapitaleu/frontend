@@ -10,13 +10,13 @@ import {
 	alwaysFailingIssueTracker,
 	recordingIssueTracker,
 } from "../../../test/fixtures/feedback/issue-tracker";
-import { rawReport } from "../../../test/fixtures/feedback/report";
+import { mark, rawReport } from "../../../test/fixtures/feedback/report";
 import {
 	alwaysAllowingLimiter,
 	alwaysRefusingLimiter,
 } from "../../../test/fixtures/feedback/report-limiter";
 import type { FeedbackDependencies } from "./handleFeedback";
-import { MAX_SCREENSHOT_BYTES } from "../report";
+import { MAX_MARK_CAPTURE_BYTES, MAX_SCREENSHOT_BYTES } from "../report";
 import { handleFeedback, MAX_REQUEST_BYTES } from "./handleFeedback";
 
 function dependencies(
@@ -139,6 +139,29 @@ describe("handleFeedback", () => {
 		const result = await outcomeOf(
 			await handleFeedback(
 				await feedbackRequest(ONE_CAPTURE, [large]),
+				dependencies(),
+			),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should answer invalid when the screenshot of a mark is larger than its limit", async () => {
+		const large = new File(
+			[new Uint8Array(MAX_MARK_CAPTURE_BYTES + 1)],
+			"mark.webp",
+			{ type: "image/webp" },
+		);
+		const report = rawReport({
+			captures: [{ note: "" }],
+			marks: [mark({ capture: 0 })],
+		});
+
+		const expectedResult = "invalid";
+
+		const result = await outcomeOf(
+			await handleFeedback(
+				await feedbackRequest(report, [large]),
 				dependencies(),
 			),
 		);

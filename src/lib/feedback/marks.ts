@@ -13,6 +13,8 @@ export interface DraftMark {
 	readonly label: string;
 	/** The answer to "What did you expect?". */
 	readonly note: string;
+	/** The screenshot of the marked element and the room around it, or `null` until one is taken. */
+	readonly image: Blob | null;
 }
 
 /**
@@ -39,6 +41,7 @@ export function readMark(element: Element, id: string): DraftMark {
 		selector: cssSelector(element),
 		label: markLabel(element),
 		note: "",
+		image: null,
 	};
 }
 

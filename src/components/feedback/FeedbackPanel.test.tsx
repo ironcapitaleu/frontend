@@ -18,6 +18,12 @@ import {
 	alwaysLimitedSender,
 	type RecordingFeedbackSender,
 } from "../../test/fixtures/feedback/feedback-sender";
+import {
+	alwaysFailingCamera,
+	alwaysShootingCamera,
+	FAKE_MARK_IMAGE,
+} from "../../test/fixtures/feedback/mark-camera";
+import type { MarkCamera } from "../../lib/feedback/markCapture";
 import { act, fireEvent, render, screen } from "../../test/render";
 import { Toaster, toast } from "../ui/sonner";
 import { MAX_CAPTURE_NOTE_LENGTH } from "../../lib/feedback/report";
@@ -43,7 +49,13 @@ function renderPanel(
 	return userEvent.setup();
 }
 
-function PanelWithPage({ sender }: { sender: RecordingFeedbackSender }) {
+function PanelWithPage({
+	sender,
+	camera = alwaysFailingCamera,
+}: {
+	sender: RecordingFeedbackSender;
+	camera?: MarkCamera;
+}) {
 	const [open, setOpen] = useState(true);
 	const [marking, setMarking] = useState(false);
 	return (
@@ -57,6 +69,7 @@ function PanelWithPage({ sender }: { sender: RecordingFeedbackSender }) {
 				onMarkingChange={setMarking}
 				sender={sender}
 				captcha={alwaysPassingCaptcha}
+				camera={camera}
 			/>
 		</>
 	);
@@ -604,5 +617,25 @@ describe("FeedbackPanel", () => {
 		}).length;
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should send the screenshot of a mark with the report when the camera takes one", async () => {
+		const sender = alwaysFilingSender();
+		render(<PanelWithPage sender={sender} camera={alwaysShootingCamera} />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByText("Revenue 416.2"));
+		await user.type(screen.getByLabelText("What did you expect?"), "410.0");
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(
+			await screen.findByRole("button", { name: "Send report" }),
+		);
+
+		const expectedResult = [FAKE_MARK_IMAGE];
+
+		const result = sender.sentScreenshots[0];
+
+		expect(result).toEqual(expectedResult);
 	});
 });
