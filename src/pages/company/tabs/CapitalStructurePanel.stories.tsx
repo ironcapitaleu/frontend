@@ -916,6 +916,52 @@ export const ShareClassesBand: Story = {
 	},
 };
 
+/** Play test: the company with three share classes at 1280 px. Card 5.6 opens on the fiscal year ends. */
+export const ShareClassesAnnual: Story = {
+	args: { file: threeClasses },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.6 Share Classes",
+		});
+
+		const expectedResult = true;
+
+		const result = card.textContent?.includes(
+			"FY2025 to FY2026 · fiscal year ends",
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the company with three share classes at 1280 px. "Quarterly" on card 5.6 draws every quarter end. */
+export const ShareClassesQuarterly: Story = {
+	args: { file: threeClasses },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.6 Share Classes",
+		});
+		await userEvent.click(
+			within(card).getByRole("button", { name: "Quarterly" }),
+		);
+
+		const expectedResult = true;
+
+		const result = await waitFor(() => {
+			if (
+				!card.textContent?.includes("Q4 FY2025 to Q4 FY2026 · quarter ends")
+			) {
+				throw new Error("no quarterly caption yet");
+			}
+			return true;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** The company with three share classes at 390 px, in the light theme. */
 export const ShareClassesOnPhone: Story = {
 	args: { file: threeClasses },

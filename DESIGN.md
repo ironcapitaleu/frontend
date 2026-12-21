@@ -1127,7 +1127,7 @@ list them.
   Quarterly adds `?period=quarterly` to the URL, so a link keeps the choice,
   and the choice holds when the reader moves between the two tabs. Segments,
   Shareholder returns, and Capital structure show no switch and are annual
-  only. The file holds segments by fiscal year only. Most quarterly repurchases and dividends are
+  only. Card 5.6 is the one exception. It holds its own switch, below. The file holds segments by fiscal year only. Most quarterly repurchases and dividends are
   derived quarters, such as 38 of Apple's 51.
 - **The period window.** An annual chart shows every fiscal year of the file,
   from 2014. A quarterly chart shows the latest 20 quarters, five fiscal
@@ -1671,13 +1671,13 @@ holds the ladder and why it sits before Filings.
 | 5.3 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.2 |
 | 5.4 Cost of Debt | Bars, one series, a percent per fiscal year | `lines.InterestExpense` over the average of `lines.LongTermDebtIncludingCurrentMaturities` at the start and the end of the year |
 | 5.5 Interest Coverage | Bars, two series side by side, a multiple per fiscal year | `lines.OperatingIncome` and `metrics.free_cash_flow`, each over `lines.InterestExpense` |
-| 5.6 Share Classes | Bars per quarter end, the classes stacked. Only for a company with two or more classes | `shares.classes`, and `shares.shares_outstanding` in the "Data" table |
+| 5.6 Share Classes | Bars per fiscal year end or per quarter end, the classes stacked. Only for a company with two or more classes | `shares.classes`, and `shares.shares_outstanding` in the "Data" table |
 
 A fiscal year switch opens the tab, across both columns. It offers the
 latest five fiscal years in `font-monospace`, oldest first, and opens on the
 latest. A press on a year moves the strip, card 5.1 and the ring of card 5.3
 to that year. Cards 5.2, 5.4 and 5.5 keep every year and draw a `bg-stripe`
-band behind the bars of the chosen year. Card 5.6 keeps every date and draws
+band behind the bars of the chosen year. Card 5.6 keeps every date of its view and draws
 the band behind the date that ends the chosen fiscal year. The switch does not wrap, and all five years fit one row on a 390 px phone.
 
 A strip of six ratios at the chosen fiscal year follows the switch, above the
@@ -1776,6 +1776,13 @@ than all the shares, and the "Data" table reads a dimmed `—` for that class.
 The chart draws no estimate in the gap, because the file holds none. A "?"
 after the title says so. The "Data" table adds all the shares outstanding
 under the classes, so a reader can compare the stack with the whole.
+
+An Annual / Quarterly switch sits in the toolbar of card 5.6, after "Data",
+and sets only that card. Annual is the default, as on the rest of the tab. It
+draws the dates of `shares` that end a fiscal year, named by the fiscal year,
+such as `FY2025`. Quarterly draws every date of `shares`. The choice does not
+enter the URL, because it holds for one card. A file with no count of any
+class on a fiscal year end shows the quarterly view and no switch.
 
 ### Filings
 

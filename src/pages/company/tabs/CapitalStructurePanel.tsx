@@ -11,6 +11,8 @@ import {
 	type ChartReference,
 	PeriodBarChart,
 } from "../../../components/company/PeriodBarChart";
+import { PeriodSwitch } from "../../../components/company/PeriodSwitch";
+import type { PeriodView } from "../../../lib/company/tabs";
 import { capitalRatios } from "./capitalRatios";
 import { CapitalRatioStrip } from "./CapitalRatioStrip";
 import type { TabPanelProps } from "./index";
@@ -65,7 +67,15 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 	);
 	const cost = React.useMemo(() => costOfDebtCard(file), [file]);
 	const coverage = React.useMemo(() => interestCoverageCard(file), [file]);
-	const classes = React.useMemo(() => shareClassesCard(file), [file]);
+	const [classView, setClassView] = React.useState<PeriodView>("annual");
+	const classCards = React.useMemo(
+		() => ({
+			annual: shareClassesCard(file, "annual"),
+			quarterly: shareClassesCard(file, "quarterly"),
+		}),
+		[file],
+	);
+	const classes = classCards[classView] ?? classCards.quarterly;
 	const pins = React.useMemo(() => pinnedYear(file, year), [file, year]);
 	return (
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
@@ -95,6 +105,11 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 					card={classes}
 					explainer={SHARE_CLASSES_TEXT}
 					pinned={pins}
+					actions={
+						classCards.annual !== null && (
+							<PeriodSwitch value={classView} onChange={setClassView} />
+						)
+					}
 				/>
 			)}
 		</div>
@@ -108,6 +123,7 @@ function CapitalChart({
 	lead,
 	reference,
 	pinned,
+	actions,
 }: {
 	card: CapitalCard;
 	tableOrder?: TableOrder;
@@ -116,6 +132,8 @@ function CapitalChart({
 	reference?: ChartReference | null;
 	/** The end dates of the periods that draw a band, such as the chosen fiscal year. */
 	pinned?: readonly string[];
+	/** Controls after the "Data" button, such as a period switch. */
+	actions?: React.ReactNode;
 }) {
 	return (
 		<ChartCard
@@ -128,6 +146,7 @@ function CapitalChart({
 			}}
 			tableOrder={tableOrder}
 			explainer={explainer}
+			actions={actions}
 			lead={lead}
 			className="min-w-0"
 			chart={
