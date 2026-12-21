@@ -72,9 +72,9 @@ function FeedbackModeDemo({ onDone }: { onDone: () => void }) {
 
 /**
  * Feedback mode: the visitor clicks a value to mark it, or drags across an area with a mouse, and
- * says what they expected. A click on
- * the page marks and does nothing else. The bar at the bottom counts the marks and leads back to
- * the report.
+ * says what they expected. A click on the page marks and does nothing else. The bar at the bottom
+ * counts the marks and leads back to the report. Pause, or Escape, hands the page back until the
+ * visitor resumes marking.
  */
 const meta: Meta<typeof FeedbackModeDemo> = {
 	title: "Feedback/FeedbackMode",
@@ -316,6 +316,35 @@ export const DragOutOfTheWindowLeavesTheStart: Story = {
 	},
 };
 
+/** An area drag that Escape ended still tells the page the pointer left the element it started on. */
+export const EscapedDragShowsThePointerLeft: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		let pointerLeft = false;
+		start.addEventListener("pointerout", () => {
+			pointerLeft = true;
+		});
+		start.dispatchEvent(press("pointerover", start));
+		await escapeADrag(start);
+		await expect(pointerLeft).toBe(true);
+	},
+};
+
+/** Drags 60 px from an element, presses Escape, then releases with the click that follows. */
+async function escapeADrag(start: Element): Promise<void> {
+	const { left, top } = start.getBoundingClientRect();
+	const end = { x: left + 60, y: top + 60 };
+	start.dispatchEvent(press("pointerdown", start));
+	start.dispatchEvent(press("pointermove", start, end));
+	await userEvent.keyboard("{Escape}");
+	start.dispatchEvent(press("pointerup", start, end));
+	start.dispatchEvent(
+		new MouseEvent("click", { bubbles: true, clientX: end.x, clientY: end.y }),
+	);
+	await nextRender();
+}
+
 /** The left edge of the last outline with the given line style. */
 function outlineLeft(body: HTMLElement, style: string): number {
 	const outlines = body.querySelectorAll(`.${style}`);
@@ -406,6 +435,121 @@ export const LinkStaysPut: Story = {
 		const { hash } = canvasElement.ownerDocument.location;
 		await userEvent.click(page.getByRole("link", { name: "Balance sheet" }));
 		await expect(canvasElement.ownerDocument.location.hash).toBe(hash);
+	},
+};
+
+/** Escape with a note open closes the note, and the mode keeps marking. */
+export const EscapeClosesNoteFirst: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await userEvent.keyboard("{Escape}");
+		await expect(
+			page.queryByRole("button", { name: "Resume marking" }),
+		).toBeNull();
+	},
+};
+
+/** A second Escape pauses the mode and does not leave it. */
+export const PauseWithEscape: Story = {
+	play: async ({ args, canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await userEvent.keyboard("{Escape}{Escape}");
+		await expect(args.onDone).not.toHaveBeenCalled();
+	},
+};
+
+/** Pause waits while a note is open, so a typed note is not lost behind the paused page. */
+export const PauseWaitsForNote: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await expect(page.getByRole("button", { name: /Pause/ })).toBeDisabled();
+	},
+};
+
+/** A paused page shows its usual pointer, not the crosshair of the mode. */
+export const PausedPageKeepsItsCursor: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: /Pause/ }));
+		await expect(
+			canvasElement.ownerDocument.documentElement.dataset.feedbackMode,
+		).toBeUndefined();
+	},
+};
+
+/** Escape during a drag ends the drag and keeps the mode marking. */
+export const EscapeEndsADrag: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await escapeADrag(page.getByText("391.0"));
+		await expect(
+			page.queryByRole("button", { name: "Resume marking" }),
+		).toBeNull();
+	},
+};
+
+/** A drag that Escape ended marks nothing, not even with the click after the release. */
+export const EscapedDragMarksNothing: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await escapeADrag(page.getByText("391.0"));
+		await expect(page.queryByRole("dialog", { name: "Mark 1" })).toBeNull();
+	},
+};
+
+/** On a phone the paused bar puts its text on a line above the buttons. */
+export const PausedOnAPhone: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: /Pause/ }));
+		const text = page
+			.getByText("Paused. Use the page as usual.")
+			.getBoundingClientRect();
+		const back = page
+			.getByRole("button", { name: "Back to report" })
+			.getBoundingClientRect();
+		const width = canvasElement.ownerDocument.documentElement.clientWidth;
+
+		const expectedResult = { textAbove: true, insideScreen: true };
+
+		const result = {
+			textAbove: text.bottom <= back.top,
+			insideScreen: Math.round(back.right) <= width,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A paused mode lets a link work, so the visitor can open another tab of the page. */
+export const PausedLinkWorks: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const link = page.getByRole("link", { name: "Balance sheet" });
+		const seen: boolean[] = [];
+		link.addEventListener("click", (event) => {
+			seen.push(event.defaultPrevented);
+			// The story stays on its page. The click reached the link unblocked.
+			event.preventDefault();
+		});
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.click(link);
+		await expect(seen).toEqual([false]);
+	},
+};
+
+/** "Resume marking" makes a click mark a value again. */
+export const ResumeMarking: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.click(page.getByRole("button", { name: "Resume marking" }));
+		await userEvent.click(page.getByText("416.2"));
+		await expect(page.getByRole("dialog", { name: "Mark 1" })).toBeVisible();
 	},
 };
 
