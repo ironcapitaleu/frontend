@@ -5,9 +5,9 @@
  * gold build of `ironcapitaleu/arkad` defines.
  *
  * - Source: `gold/fixtures/companies/` in `ironcapitaleu/arkad`, branch
- *   `main`, commit `e8132816473509a9f5f9fc4ce3d0eb987832d710`, the last commit
+ *   `main`, commit `36fdecbbf27764d174c8ea18db4f7c18827ac6dd`, the last commit
  *   of `main` that changed the fixtures.
- * - Copied on 2026-12-09. Biome formatted the files. The JSON values are
+ * - Copied on 2026-12-21. Biome formatted the files. The JSON values are
  *   the same as at the source commit, and the same as in
  *   `scripts/gold-files/fixtures/companies/`.
  *

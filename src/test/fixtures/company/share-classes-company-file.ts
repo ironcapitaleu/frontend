@@ -79,8 +79,7 @@ export function sixShareClasses(): ShareClassEntry[] {
 /**
  * The made-up company file of `minimalCompanyFile` with six quarter ends in
  * `shares`, the last on its latest fiscal year end, and `classes` in
- * `shares.classes`. A test or a story arranges the classes of a company with
- * it until the gold fixtures hold classes.
+ * `shares.classes`.
  */
 export function shareClassesCompanyFile(
 	classes: ShareClassEntry[] = exampleShareClasses(),
