@@ -46,7 +46,7 @@ async function feedbackRequest(
 	for (const [index, file] of files.entries()) {
 		form.append(`capture-${index}`, file);
 	}
-	// Node leaves out the Content-Length of a form body, which a browser always sends.
+	// Node leaves out the Content-Length of a form body, which a browser sends.
 	const encoded = new Request("https://arkadic.dev/api/feedback", {
 		method: "POST",
 		body: form,
@@ -228,26 +228,31 @@ describe("handleFeedback", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should answer invalid when the Content-Length is larger than the limit", async () => {
-		const request = await feedbackRequest(rawReport(), [], {
-			"Content-Length": String(MAX_REQUEST_BYTES + 1),
+	it("should file the report when the request has no Content-Length", async () => {
+		const valid = await feedbackRequest(rawReport());
+		const headers = new Headers(valid.headers);
+		headers.delete("Content-Length");
+		const request = new Request(valid.url, {
+			method: "POST",
+			body: await valid.arrayBuffer(),
+			headers,
 		});
 
-		const expectedResult = "invalid";
+		const expectedResult = 201;
 
-		const result = await outcomeOf(
-			await handleFeedback(request, dependencies()),
-		);
+		const result = (await handleFeedback(request, dependencies())).status;
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should answer invalid when the request has no Content-Length", async () => {
+	it("should answer invalid when the body is larger than the limit", async () => {
+		const form = new FormData();
+		form.append("report", JSON.stringify(rawReport()));
+		form.append("padding", "x".repeat(MAX_REQUEST_BYTES));
 		const request = new Request("https://arkadic.dev/api/feedback", {
 			method: "POST",
-			body: new ReadableStream(),
-			duplex: "half",
-		} as RequestInit);
+			body: form,
+		});
 
 		const expectedResult = "invalid";
 

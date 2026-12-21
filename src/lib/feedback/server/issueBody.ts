@@ -90,9 +90,9 @@ function logSection(title: string, lines: readonly string[]): string[] {
 	if (lines.length === 0) {
 		return [];
 	}
-	// A backtick in a line closes the code block early. A brace pair forms a screenshot mark.
+	// A backtick in a line closes the code block early. Two braces in a row start a screenshot mark.
 	const safeLines = lines.map((line) =>
-		line.replaceAll("`", "'").replaceAll("{{", "{ {"),
+		line.replaceAll("`", "'").replaceAll(/\{(?=\{)/g, "{ "),
 	);
 	return ["", `### ${title}`, "", "```", ...safeLines, "```"];
 }

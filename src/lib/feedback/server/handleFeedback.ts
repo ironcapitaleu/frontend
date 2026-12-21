@@ -64,18 +64,18 @@ async function outcomeOf(
 	request: Request,
 	dependencies: FeedbackDependencies,
 ): Promise<FeedbackOutcome> {
-	// A missing header gives 0 and a malformed one NaN. Both answer invalid, so the form is never
-	// read without a known size.
-	const length = Number(request.headers.get("Content-Length"));
-	if (
-		request.method !== "POST" ||
-		!Number.isFinite(length) ||
-		length <= 0 ||
-		length > MAX_REQUEST_BYTES
-	) {
+	if (request.method !== "POST") {
 		return "invalid";
 	}
-	const parsed = await readForm(request);
+	const body = await cappedBody(request);
+	if (body === null) {
+		return "invalid";
+	}
+	const parsed = await readForm(
+		new Response(body, {
+			headers: { "Content-Type": request.headers.get("Content-Type") ?? "" },
+		}),
+	);
 	if (parsed === null) {
 		return "invalid";
 	}
@@ -102,9 +102,37 @@ async function outcomeOf(
 	}
 }
 
-async function readForm(request: Request) {
+/**
+ * The bytes of the body, or `null` when it holds more than `MAX_REQUEST_BYTES`. It counts the
+ * bytes as they arrive, because a client can send a body with no `Content-Length`.
+ */
+async function cappedBody(request: Request): Promise<ArrayBuffer | null> {
+	const reader = request.body?.getReader();
+	if (reader === undefined) {
+		return null;
+	}
+	const chunks: Uint8Array[] = [];
+	let size = 0;
+	for (let part = await reader.read(); !part.done; part = await reader.read()) {
+		size += part.value.byteLength;
+		if (size > MAX_REQUEST_BYTES) {
+			await reader.cancel();
+			return null;
+		}
+		chunks.push(part.value);
+	}
+	const body = new Uint8Array(new ArrayBuffer(size));
+	let offset = 0;
+	for (const chunk of chunks) {
+		body.set(chunk, offset);
+		offset += chunk.byteLength;
+	}
+	return body.buffer;
+}
+
+async function readForm(body: Response) {
 	try {
-		const form = await request.formData();
+		const form = await body.formData();
 		const report = parseFeedbackReport(JSON.parse(String(form.get("report"))));
 		const files = report.captures.map((_, index) =>
 			form.get(`capture-${index}`),
