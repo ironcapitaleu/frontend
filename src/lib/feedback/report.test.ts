@@ -374,6 +374,16 @@ describe("parseFeedbackReport", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should refuse the report when the page of a mark names another host after a backslash", () => {
+		const expectedResult = "bad-marks";
+
+		const result = reasonOf(
+			rawReport({ marks: [mark({ page: "/\\evil.example/" })] }),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should refuse the report when the value of a mark is too long", () => {
 		const expectedResult = "bad-marks";
 

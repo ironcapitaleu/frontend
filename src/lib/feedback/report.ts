@@ -31,8 +31,8 @@ export interface FeedbackMark {
 	/** The path of the page, such as `/companies/AAPL`, with no space and no host. */
 	readonly page: string;
 	/**
-	 * The text of the marked element, or empty when the visitor marked an area. The panel cuts it
-	 * to `MAX_MARK_TEXT_LENGTH` characters, as the function refuses a longer one.
+	 * The text of the marked element, of at most `MAX_MARK_TEXT_LENGTH` characters, or empty when
+	 * the visitor marked an area.
 	 */
 	readonly value: string;
 	/** A CSS selector that finds the marked element again, of at most `MAX_MARK_TEXT_LENGTH` characters. */
@@ -273,7 +273,7 @@ function parseMark(input: unknown, captureCount: number): FeedbackMark {
 		throw new InvalidFeedbackReport("bad-marks");
 	}
 	return {
-		page: (input.page as string).trim(),
+		page: input.page as string,
 		value: (input.value as string).trim(),
 		selector: (input.selector as string).trim(),
 		note: (input.note as string).trim(),
@@ -281,8 +281,11 @@ function parseMark(input: unknown, captureCount: number): FeedbackMark {
 	};
 }
 
-/** A path on this site: one leading slash, no second slash after it, and no whitespace. */
-const PAGE_PATH = /^\/(?!\/)\S*$/;
+/**
+ * A path on this site: one leading slash, no slash or backslash after it, and no whitespace. A
+ * browser reads `//host` and `/\host` as another host.
+ */
+const PAGE_PATH = /^\/(?![/\\])\S*$/;
 
 function isShortText(input: unknown): input is string {
 	return typeof input === "string" && input.length <= MAX_MARK_TEXT_LENGTH;
