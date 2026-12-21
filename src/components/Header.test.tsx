@@ -1,12 +1,12 @@
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { render, screen, within } from "../test/render";
 import Header from "./Header";
 
 describe("Header", () => {
 	it("should link the brand mark to the home route", () => {
-		render(<Header />);
+		render(<Header onFeedback={() => {}} />);
 
 		const expectedResult = "/";
 
@@ -15,8 +15,21 @@ describe("Header", () => {
 		expect(result).toHaveAttribute("href", expectedResult);
 	});
 
+	it("should start feedback mode when the visitor clicks the Feedback button", async () => {
+		const onFeedback = vi.fn();
+		render(<Header onFeedback={onFeedback} />);
+		const user = userEvent.setup();
+
+		const expectedResult = 1;
+
+		await user.click(screen.getByRole("button", { name: "Feedback" }));
+		const result = onFeedback.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should point the About item to the about route within the main navigation", () => {
-		render(<Header />);
+		render(<Header onFeedback={() => {}} />);
 
 		const expectedResult = "/about";
 
@@ -27,7 +40,7 @@ describe("Header", () => {
 	});
 
 	it("should render no API item after the dead route was removed", () => {
-		render(<Header />);
+		render(<Header onFeedback={() => {}} />);
 
 		const expectedResult = null;
 
@@ -37,7 +50,7 @@ describe("Header", () => {
 	});
 
 	it("should label the hamburger control 'Open menu' when the mobile menu is closed", () => {
-		render(<Header />);
+		render(<Header onFeedback={() => {}} />);
 
 		const expectedResult = "Open menu";
 
@@ -47,7 +60,7 @@ describe("Header", () => {
 	});
 
 	it("should relabel the hamburger control 'Close menu' when it is opened", async () => {
-		render(<Header />);
+		render(<Header onFeedback={() => {}} />);
 		const user = userEvent.setup();
 
 		const expectedResult = "Close menu";
@@ -61,7 +74,7 @@ describe("Header", () => {
 	it("should close the mobile menu when the reader taps outside it", async () => {
 		render(
 			<>
-				<Header />
+				<Header onFeedback={() => {}} />
 				<p>Page</p>
 			</>,
 		);
@@ -79,7 +92,7 @@ describe("Header", () => {
 	});
 
 	it("should keep the mobile menu open when a tap inside it removes its own target", async () => {
-		render(<Header />);
+		render(<Header onFeedback={() => {}} />);
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("button", { name: "Open menu" }));
 		// The hamburger icon swaps from the menu glyph to the X during the tap
@@ -101,7 +114,7 @@ describe("Header", () => {
 	});
 
 	it("should keep the mobile menu open when the reader taps inside it", async () => {
-		render(<Header />);
+		render(<Header onFeedback={() => {}} />);
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("button", { name: "Open menu" }));
 
@@ -116,7 +129,7 @@ describe("Header", () => {
 	});
 
 	it("should keep the mobile menu open when the reader picks a theme", async () => {
-		render(<Header />);
+		render(<Header onFeedback={() => {}} />);
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("button", { name: "Open menu" }));
 		const mobileMenu = screen.getByRole("navigation", {
@@ -141,7 +154,7 @@ describe("Header", () => {
 	it("should keep the mobile menu open when a tap outside closes the theme menu", async () => {
 		render(
 			<>
-				<Header />
+				<Header onFeedback={() => {}} />
 				<p>Page</p>
 			</>,
 		);

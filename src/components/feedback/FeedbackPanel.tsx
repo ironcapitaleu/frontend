@@ -28,6 +28,7 @@ import {
 	type DraftProblems,
 	draftAnswers,
 	draftCaptures,
+	draftMarks,
 	draftProblems,
 	EMPTY_DRAFT,
 	type FeedbackDraft,
@@ -36,6 +37,7 @@ import {
 	type FeedbackSender,
 	fetchFeedbackSender,
 } from "@/lib/feedback/feedbackSender";
+import { SUBMIT_KEYS } from "@/lib/feedback/keys";
 import { feedbackContext, readPageFacts } from "@/lib/feedback/pageContext";
 import {
 	FEEDBACK_KINDS,
@@ -49,7 +51,9 @@ import {
 	shrinkScreenshot,
 } from "@/lib/feedback/screenshots";
 
+import { FeedbackMode } from "./FeedbackMode";
 import { KindQuestions } from "./KindQuestions";
+import { MarkList } from "./MarkList";
 import { ScreenshotField } from "./ScreenshotField";
 
 /** The props of {@link FeedbackPanel}. */
@@ -58,6 +62,10 @@ export interface FeedbackPanelProps {
 	open: boolean;
 	/** Called when the panel asks to open or close, as on Escape or after a report is filed. */
 	onOpenChange: (open: boolean) => void;
+	/** Whether feedback mode is on. The panel stays closed while the visitor marks the page. */
+	marking: boolean;
+	/** Called when the panel asks to start or end feedback mode. */
+	onMarkingChange: (marking: boolean) => void;
 	/**
 	 * The port that sends the report. Defaults to the `/api/feedback` function. A test or a story
 	 * injects a fake from `src/test/fixtures/feedback/`.
@@ -80,22 +88,20 @@ const FAILURE_TOASTS: Record<Exclude<FeedbackOutcome, "filed">, string> = {
 
 const defaultSender = fetchFeedbackSender();
 
-/** The keys that send the report: ⌘Enter on Apple devices, Ctrl+Enter elsewhere. */
-const SEND_KEYS =
-	typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
-		? "⌘Enter"
-		: "Ctrl+Enter";
-
 /**
  * The feedback panel: a side sheet that guides a visitor through a report. The visitor picks one
  * kind or more, and each kind asks its questions with chips first and one written answer. The
  * report also carries the facts of the page, such as its URL and theme, for the team. The panel
- * does not show them. ⌘Enter or Ctrl+Enter sends. A toast reports the outcome. The draft stays when the panel closes, the visitor moves to
- * another page, or a send fails, and clears once the report is filed.
+ * does not show them. "Mark on the page" hides the panel and starts feedback mode, where the
+ * visitor clicks the values that look wrong and says what they expected. The marks join the
+ * draft. ⌘Enter or Ctrl+Enter sends. A toast reports the outcome. The draft stays when the panel
+ * closes, the visitor moves to another page, or a send fails, and clears once the report is filed.
  */
 export function FeedbackPanel({
 	open,
 	onOpenChange,
+	marking,
+	onMarkingChange,
 	sender = defaultSender,
 	captcha: Captcha = turnstileCaptcha,
 }: FeedbackPanelProps) {
@@ -127,6 +133,13 @@ export function FeedbackPanel({
 			setHumanToken(token);
 		}
 	}, []);
+
+	useEffect(() => {
+		// Feedback mode can start a draft before the panel first opens.
+		if (marking) {
+			startUrl.current ??= window.location.href;
+		}
+	}, [marking]);
 
 	useEffect(() => {
 		if (!open) {
@@ -222,7 +235,7 @@ export function FeedbackPanel({
 				answers: draftAnswers(draft),
 				note: draft.note,
 				captures: draftCaptures(draft),
-				marks: [],
+				marks: draftMarks(draft),
 				context,
 				consoleErrors: [],
 				failedRequests: [],
@@ -245,135 +258,158 @@ export function FeedbackPanel({
 		toast.error(FAILURE_TOASTS[outcome]);
 	};
 
+	const startMarking = () => {
+		onOpenChange(false);
+		onMarkingChange(true);
+	};
+
 	return (
-		<Sheet open={open} onOpenChange={onOpenChange}>
-			<SheetContent side="right">
-				<form
-					onSubmit={handleSubmit}
-					onPaste={pasteImages}
-					onDragOver={(event) => {
-						if (carriesFiles(event.dataTransfer)) {
-							event.preventDefault();
-						}
+		<>
+			{marking ? (
+				<FeedbackMode
+					marks={draft.marks}
+					onChange={(marks) => changeDraft({ ...draftRef.current, marks })}
+					onDone={() => {
+						onMarkingChange(false);
+						onOpenChange(true);
 					}}
-					onDrop={dropImages}
-					onKeyDown={(event) => {
-						if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-							event.currentTarget.requestSubmit();
-						}
-					}}
-					noValidate
-					className="flex min-h-0 flex-1 flex-col"
-				>
-					<SheetBody className="flex flex-col gap-6">
-						<div className="flex flex-col gap-2 pr-12">
-							<SheetTitle className="font-classic text-3xl">
-								Send feedback
-							</SheetTitle>
-							<SheetDescription className="text-left text-sm">
-								Tell us what you saw. Close the panel to look again, and your
-								answers stay.
-							</SheetDescription>
-						</div>
+				/>
+			) : null}
+			<Sheet open={open && !marking} onOpenChange={onOpenChange}>
+				<SheetContent side="right">
+					<form
+						onSubmit={handleSubmit}
+						onPaste={pasteImages}
+						onDragOver={(event) => {
+							if (carriesFiles(event.dataTransfer)) {
+								event.preventDefault();
+							}
+						}}
+						onDrop={dropImages}
+						onKeyDown={(event) => {
+							if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+								event.currentTarget.requestSubmit();
+							}
+						}}
+						noValidate
+						className="flex min-h-0 flex-1 flex-col"
+					>
+						<SheetBody className="flex flex-col gap-6">
+							<div className="flex flex-col gap-2 pr-12">
+								<SheetTitle className="font-classic text-3xl">
+									Send feedback
+								</SheetTitle>
+								<SheetDescription className="text-left text-sm">
+									Tell us what you saw. Mark a value on the page to show us
+									where. Your answers stay when you close the panel.
+								</SheetDescription>
+							</div>
 
-						<div className="flex flex-col gap-2">
-							<p id="feedback-kinds" className="text-sm font-medium">
-								What is this about?
-							</p>
-							<ToggleGroup
-								multiple
-								variant="outline"
-								spacing={2}
-								aria-labelledby="feedback-kinds"
-								value={[...draft.kinds]}
-								onValueChange={(kinds) =>
-									changeDraft({ ...draft, kinds: kinds as FeedbackKind[] })
-								}
-								className="w-full flex-wrap"
-							>
-								{FEEDBACK_KINDS.map((kind) => (
-									<ToggleGroupItem
-										key={kind}
-										value={kind}
-										className="rounded-full px-4"
-									>
-										{FEEDBACK_QUESTIONS[kind].title}
-									</ToggleGroupItem>
-								))}
-							</ToggleGroup>
-							{problems.kinds === undefined ? null : (
-								<p className="text-xs text-destructive">{problems.kinds}</p>
-							)}
-						</div>
-
-						{/* One wrapper, so a folded kind adds no gap. */}
-						<div className="flex flex-col">
-							{FEEDBACK_KINDS.map((kind) => (
-								<KindQuestions
-									key={kind}
-									kind={kind}
-									shown={draft.kinds.includes(kind)}
-									draft={draft.answers[kind]}
-									onChange={(answer) =>
-										changeDraft({
-											...draft,
-											answers: { ...draft.answers, [kind]: answer },
-										})
+							<div className="flex flex-col gap-2">
+								<p id="feedback-kinds" className="text-sm font-medium">
+									What is this about?
+								</p>
+								<ToggleGroup
+									multiple
+									variant="outline"
+									spacing={2}
+									aria-labelledby="feedback-kinds"
+									value={[...draft.kinds]}
+									onValueChange={(kinds) =>
+										changeDraft({ ...draft, kinds: kinds as FeedbackKind[] })
 									}
-									problem={problems[kind] ?? null}
+									className="w-full flex-wrap"
+								>
+									{FEEDBACK_KINDS.map((kind) => (
+										<ToggleGroupItem
+											key={kind}
+											value={kind}
+											className="rounded-full px-4"
+										>
+											{FEEDBACK_QUESTIONS[kind].title}
+										</ToggleGroupItem>
+									))}
+								</ToggleGroup>
+								{problems.kinds === undefined ? null : (
+									<p className="text-xs text-destructive">{problems.kinds}</p>
+								)}
+							</div>
+
+							{/* One wrapper, so a folded kind adds no gap. */}
+							<div className="flex flex-col">
+								{FEEDBACK_KINDS.map((kind) => (
+									<KindQuestions
+										key={kind}
+										kind={kind}
+										shown={draft.kinds.includes(kind)}
+										draft={draft.answers[kind]}
+										onChange={(answer) =>
+											changeDraft({
+												...draft,
+												answers: { ...draft.answers, [kind]: answer },
+											})
+										}
+										problem={problems[kind] ?? null}
+									/>
+								))}
+							</div>
+
+							<div className="-mt-6 flex flex-col gap-2 border-t border-border pt-6">
+								<Label htmlFor="feedback-note">
+									Anything else?{" "}
+									<span className="font-normal text-muted-foreground">
+										(optional)
+									</span>
+								</Label>
+								<Input
+									id="feedback-note"
+									maxLength={MAX_NOTE_LENGTH}
+									value={draft.note}
+									onChange={(event) =>
+										changeDraft({ ...draft, note: event.target.value })
+									}
 								/>
-							))}
-						</div>
+							</div>
 
-						<div className="-mt-6 flex flex-col gap-2 border-t border-border pt-6">
-							<Label htmlFor="feedback-note">
-								Anything else?{" "}
-								<span className="font-normal text-muted-foreground">
-									(optional)
-								</span>
-							</Label>
-							<Input
-								id="feedback-note"
-								maxLength={MAX_NOTE_LENGTH}
-								value={draft.note}
-								onChange={(event) =>
-									changeDraft({ ...draft, note: event.target.value })
-								}
+							<MarkList
+								marks={draft.marks}
+								onMark={startMarking}
+								onChange={(marks) => changeDraft({ ...draft, marks })}
 							/>
+
+							<ScreenshotField
+								screenshots={draft.screenshots}
+								onAdd={(images) => void addImages(images)}
+								onChange={(screenshots) => {
+									changeDraft({ ...draft, screenshots });
+									setScreenshotProblem(null);
+								}}
+								problem={screenshotProblem}
+								isAdding={pendingImages > 0}
+							/>
+
+							<Captcha
+								ref={captchaRef}
+								onToken={acceptToken}
+								onTokenLost={() => setHumanToken(null)}
+							/>
+						</SheetBody>
+
+						<div className="flex items-center justify-between gap-4 border-t border-border p-6">
+							<span className="hidden text-xs text-muted-foreground sm:inline">
+								{SUBMIT_KEYS} to send
+							</span>
+							<Button
+								type="submit"
+								className="btn-tactile ml-auto"
+								disabled={isSending || humanToken === null || pendingImages > 0}
+							>
+								{isSending ? "Sending…" : "Send report"}
+							</Button>
 						</div>
-
-						<ScreenshotField
-							screenshots={draft.screenshots}
-							onAdd={(images) => void addImages(images)}
-							onChange={(screenshots) => {
-								changeDraft({ ...draft, screenshots });
-								setScreenshotProblem(null);
-							}}
-							problem={screenshotProblem}
-							isAdding={pendingImages > 0}
-						/>
-
-						<Captcha
-							ref={captchaRef}
-							onToken={acceptToken}
-							onTokenLost={() => setHumanToken(null)}
-						/>
-					</SheetBody>
-
-					<div className="flex items-center justify-between gap-4 border-t border-border p-6">
-						<span className="hidden text-xs text-muted-foreground sm:inline">
-							{SEND_KEYS} to send
-						</span>
-						<Button
-							type="submit"
-							className="btn-tactile ml-auto"
-							disabled={isSending || humanToken === null || pendingImages > 0}
-						>
-							{isSending ? "Sending…" : "Send report"}
-						</Button>
-					</div>
-				</form>
-			</SheetContent>
-		</Sheet>
+					</form>
+				</SheetContent>
+			</Sheet>
+		</>
 	);
 }

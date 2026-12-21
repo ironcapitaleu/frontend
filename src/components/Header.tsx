@@ -1,4 +1,4 @@
-import { Menu, X } from "lucide-react";
+import { Menu, MessageSquare, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router";
 
@@ -15,12 +15,19 @@ const NAV_LINKS = [
 	{ label: "Sign in", to: "/login" },
 ] as const;
 
+/** The props of {@link Header}. */
+export interface HeaderProps {
+	/** Called when the visitor presses the Feedback button. */
+	onFeedback: () => void;
+}
+
 /**
- * The site header: the brand mark, the links, and the theme picker. Below
- * 768 px the links and the theme picker fold into a menu under the header.
- * The "Close menu" button, a link, or a tap outside the header closes it.
+ * The site header: the brand mark, the links, the Feedback button, and the theme picker. Below
+ * 768 px the links and the theme picker fold into a menu under the header, and the Feedback
+ * button shrinks to its icon. The "Close menu" button, a link, or a tap outside the header closes
+ * the menu.
  */
-function Header() {
+function Header({ onFeedback }: HeaderProps) {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 	const { choice, setChoice } = useThemeContext();
 	const header = useRef<HTMLElement>(null);
@@ -92,6 +99,16 @@ function Header() {
 								</li>
 							))}
 						</ul>
+
+						<button
+							type="button"
+							aria-label="Feedback"
+							onClick={onFeedback}
+							className="btn-tactile flex h-9 items-center gap-1.5 rounded-lg border border-border px-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground max-md:w-9 max-md:justify-center max-md:px-0"
+						>
+							<MessageSquare size={16} aria-hidden="true" />
+							<span className="max-md:hidden">Feedback</span>
+						</button>
 
 						{/* Desktop theme toggle */}
 						<ThemeToggle
