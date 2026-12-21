@@ -68,8 +68,8 @@ function DataWeCollectSection() {
 				</Text>
 				<FeedbackReportData />
 				<Text>
-					We do not collect any personal data through other sections of this
-					website unless you explicitly provide it.
+					We collect no other personal data through this website unless you
+					explicitly provide it.
 				</Text>
 			</Container>
 		</Section>
@@ -98,8 +98,8 @@ function FeedbackReportData() {
 				</li>
 				<li>
 					<strong className="text-foreground font-medium">Marks</strong> — for
-					each mark, the path of the page, the text you marked, and what you
-					expected to see.
+					each mark, the path of the page, the text you marked, where on the
+					page it sits, and what you expected to see.
 				</li>
 				<li>
 					<strong className="text-foreground font-medium">
@@ -114,8 +114,8 @@ function FeedbackReportData() {
 			<Text>
 				A report asks for no name and no email address. To limit how many
 				reports one visitor sends, we keep a counter under a keyed hash of your
-				IP address. The counter does not hold the address, and it expires within
-				one day.
+				IP address. The counter does not hold the address, and it expires one
+				day after your last report.
 			</Text>
 		</>
 	);
@@ -226,7 +226,7 @@ function ThirdPartyProcessorsSection() {
 								Cloudflare Turnstile
 							</TextLink>{" "}
 							to protect the contact form and the feedback reports from
-							automated submissions. Turnstile may process your IP address and
+							automated submissions. Turnstile processes your IP address and
 							browser signals (user agent, interaction patterns) for bot
 							detection purposes. No CAPTCHA image is shown. Turnstile does not
 							have access to your name, email, message content, or report.
@@ -264,8 +264,8 @@ function RetentionSection() {
 				<Text>
 					We retain a feedback report, with its screenshots, for a maximum of{" "}
 					<strong className="text-foreground font-medium">12 months</strong>{" "}
-					from the date you send it. After this period, we permanently delete
-					it.
+					from the date you send it. After this period, we delete it. Linear
+					removes a deleted report for good within 30 days.
 				</Text>
 			</Container>
 		</Section>

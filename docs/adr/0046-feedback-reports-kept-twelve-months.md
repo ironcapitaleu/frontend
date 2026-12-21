@@ -2,9 +2,8 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the owner on 2026-12-21 ([STA-870 comment `93fdd3b2`](https://linear.app/state-machine/issue/STA-870#comment-93fdd3b2), accessed 2026-12-21) |
 | Date | 2026-12-21 |
-| Deciders | The owner, in the chat |
+| Decided by | The owner, in the chat |
 | Ticket | [STA-870](https://linear.app/state-machine/issue/STA-870), accessed 2026-12-21: the Privacy Policy names what a feedback report carries |
 
 ## Context
@@ -22,12 +21,19 @@ report: a Linear issue stays until a person deletes it. The contact form keeps i
 The choice binds the Privacy Policy page and the work that triages feedback reports, which has to
 delete a report when its time ends.
 
+## Assumptions
+
+- Linear keeps a deleted issue for 30 days, then removes it for good
+  ([Delete and archive issues](https://linear.app/docs/delete-archive-issues), accessed 2026-12-21).
+- A report is a Linear issue, and its screenshots are files of that issue.
+
 ## Decision
 
 1. **Arkadic keeps a feedback report, with its screenshots, for at most 12 months from the day it
    arrives, then deletes it.** The Privacy Policy states this period.
 2. **Deletion removes the Linear issue of the report, with its files.** Closing or archiving the
-   issue does not count as deletion.
+   issue does not count as deletion. Linear removes a deleted issue for good within 30 days, and
+   the Privacy Policy says so.
 
 ## Options Considered
 
@@ -46,12 +52,13 @@ fixed date.
 - A report older than 12 months has to be deleted. Until a routine or a person deletes such
   reports, the policy states a promise that nothing keeps.
 - The rate-limit counters of the function are not covered. They hold a keyed hash of the visitor's
-  IP address, not the address, and expire within one day by themselves.
+  IP address, not the address, and expire one day after the visitor's last report.
 
 ## Open Questions
 
-- Who deletes reports older than 12 months, and how often. The triage routine of feedback reports
-  is the planned owner. The first report can reach 12 months no earlier than December 2027.
+- Who deletes reports older than 12 months, and how often.
+  [STA-889](https://linear.app/state-machine/issue/STA-889) (accessed 2026-12-21) holds this work,
+  due 2027-11-30. The first report can reach 12 months no earlier than December 2027.
 
 ## Sources
 
