@@ -447,6 +447,21 @@ describe("FeedbackPanel", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should keep the drop cursor when a file is dragged over the panel", () => {
+		renderPanel(alwaysFilingSender());
+		const form = screen
+			.getByRole("button", { name: "Send report" })
+			.closest("form");
+		const dataTransfer = { types: ["Files"], files: [], dropEffect: "copy" };
+
+		const expectedResult = "copy";
+
+		fireEvent.dragOver(form as HTMLFormElement, { dataTransfer });
+		const result = dataTransfer.dropEffect;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should show a no-drop cursor when a file is dragged over the page beside the panel", () => {
 		renderPanel(alwaysFilingSender());
 		const dataTransfer = { types: ["Files"], files: [], dropEffect: "copy" };

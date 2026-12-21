@@ -96,7 +96,7 @@ export async function shrinkScreenshot(image: Blob): Promise<Blob> {
 			context.drawImage(bitmap, 0, 0, size.width, size.height);
 		}
 		bitmap.close();
-		// Safari is expected to return a PNG for a WebP request, so a result that is not WebP becomes a JPEG.
+		// Safari is said to return a PNG for a WebP request. Any result that is not WebP becomes a JPEG.
 		const webp = await canvasBlob(canvas, "image/webp");
 		const shrunk =
 			webp?.type === "image/webp"
