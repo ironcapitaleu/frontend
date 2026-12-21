@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-20 ([ironcapitaleu/frontend#612](https://github.com/ironcapitaleu/frontend/pull/612), accessed 2026-12-20) |
+| Status | Accepted by the project lead on 2026-12-20 ([ironcapitaleu/frontend#612](https://github.com/ironcapitaleu/frontend/pull/612), accessed 2026-12-20). Amendment 1 accepted by the project lead on 2026-12-21 ([ironcapitaleu/frontend#633](https://github.com/ironcapitaleu/frontend/pull/633), accessed 2026-12-21) |
 | Date | 2026-12-20 |
 | Deciders | The project lead |
 | Ticket | None |
@@ -42,6 +42,39 @@ later render takes about 50 ms. The same rule tested as a plain function takes a
    500 ms, then 200 ms.
 3. **A test over the fail limit gets faster, and the limit stays.**
 
+## Amendment 1: The Fail Limit Stays at 1000 ms
+
+Date: 2026-12-21.
+
+**Reason.** The page rules of SideBySide, StockScreener, CompanyPage, and the contact page now
+have function tests, and the slowest CI time is still 360 to 567 ms. Measured on 2026-12-21 on
+commit `ce59142`:
+
+| Cost | Size | Source |
+| ---- | ---- | ------ |
+| Slowest test per CI run | 360, 411, 511, 514, 521, 567 ms | Six CI runs of `npm run test:ci` from 2026-12-20 to 2026-12-21 |
+| Slowest test, local run with coverage | 394 ms | `npm run test:ci` |
+| Slowest test, local run without coverage | 298 ms | `npx vitest run --project unit` |
+| First test of a file, against a later test of the same file | 205 ms against 110 ms | `SideBySidePage.test.tsx`, three local runs |
+| jsdom start-up on the first style lookup | about 50 ms | A CPU profile of the first test of `SideBySidePage.test.tsx` |
+| The same first test with that start-up paid in the setup file | 190 ms against 205 ms | Three local runs each |
+
+- Most of the cost of a first test is the JavaScript engine compiling React and the page code on
+  first use. A setup file cannot remove that cost, only move it.
+- Coverage adds 30 to 90 % to the time of a test, and the gate measures under coverage.
+- So a fail limit of 500 ms still fails tests on CI with no change, as it did on 2026-12-20.
+
+**Decision.** The fail limit stays at 1000 ms. Part 2 of the decision no longer plans the steps to
+500 ms and 200 ms. The list limit stays at 100 ms. A test over 100 ms stays on the list, so a
+slower test still shows.
+
+**Consequences.**
+
+- The fail limit is no reason to rewrite a page test.
+- A slow test still gets faster when the list shows it, as part 3 of the decision says.
+- The limit opens again on a move to another CI runner, or if the gate times tests without
+  coverage.
+
 ## Options Considered
 
 Measured on 2026-12-20 on CI runs 50676718548 (commit `ce02127`) and 50677298205 (commit
@@ -80,3 +113,5 @@ Measured on 2026-12-20 on CI runs 50676718548 (commit `ce02127`) and 50677298205
 - CI run 50677298205, job 156374724160, annotations of step "Unit Test Time Check", read on 2026-12-20.
 - `npm run test:ci` and `node scripts/test-time/check.mjs reports/unit-tests.json` on commit
   `c741e0c`, run on 2026-12-20.
+- `npm run test:ci`, `npx vitest run --project unit`, and a CPU profile of
+  `src/pages/public/SideBySidePage.test.tsx` on commit `ce59142`, run on 2026-12-21.
