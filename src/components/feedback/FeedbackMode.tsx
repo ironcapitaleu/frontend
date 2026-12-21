@@ -157,9 +157,17 @@ export function FeedbackMode({
 			) {
 				area = next;
 				// The dashed box shows the area as the mark keeps it.
-				setDragged(snapDrag(drag.start, next).area);
+				setDragged(snapDrag(liveStart(drag.start, event), next).area);
 			}
 		};
+		// A chart that drew its bar again took the pressed shape out of the page. The shape under
+		// the pointer is the bar as it is now.
+		const liveStart = (start: Element, event: PointerEvent) =>
+			start.isConnected
+				? start
+				: (pageElement(
+						document.elementFromPoint(event.clientX, event.clientY),
+					) ?? start);
 		// The snap can grow the area past the element that held the drag, so the mark keeps the
 		// element that holds the snapped area.
 		const snapDrag = (start: Element, dragged: Area) => {
@@ -181,13 +189,7 @@ export function FeedbackMode({
 			// then sends no click. So a press with a mouse or a pen marks at its release, and the
 			// click after it marks nothing.
 			afterPress = true;
-			// A chart that drew its bar again took the pressed shape out of the page. The shape at
-			// the release point is the bar as it is now.
-			const start = done.start.isConnected
-				? done.start
-				: (pageElement(
-						document.elementFromPoint(event.clientX, event.clientY),
-					) ?? done.start);
+			const start = liveStart(done.start, event);
 			if (done.area === null) {
 				markValueAt(start);
 				return;
@@ -198,7 +200,11 @@ export function FeedbackMode({
 			const { element, area: snapped } = snapDrag(start, done.area);
 			markCount += 1;
 			setEditing({
-				mark: readAreaMark(element, snapped, `mark-${Date.now()}-${markCount}`),
+				mark: readAreaMark(
+					element,
+					done.area,
+					`mark-${Date.now()}-${markCount}`,
+				),
 				element,
 				isNew: true,
 				image: latest.current.camera(element, snapped),

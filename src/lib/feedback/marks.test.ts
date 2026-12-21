@@ -309,9 +309,9 @@ describe("areaValue", () => {
 });
 
 describe("readAreaMark", () => {
-	it("should keep the area from the corner of its element when the visitor drags across it", () => {
+	it("should keep the snapped area from the corner of its element when the visitor drags across it", () => {
 		placeRow();
-		const expectedResult = { left: 90, top: 0, right: 220, bottom: 20 };
+		const expectedResult = { left: 100, top: 0, right: 200, bottom: 20 };
 
 		const result = readAreaMark(
 			find("table"),
@@ -332,7 +332,7 @@ describe("markPlace", () => {
 			"mark-1",
 		);
 		placed(find("table"), { x: 0, y: -100, width: 300, height: 20 });
-		const expectedResult = { left: 90, top: -100, right: 220, bottom: -80 };
+		const expectedResult = { left: 100, top: -100, right: 200, bottom: -80 };
 
 		const result = markPlace(mark, find("table"));
 

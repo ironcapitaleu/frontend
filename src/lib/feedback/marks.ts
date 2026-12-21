@@ -74,23 +74,25 @@ export function readMark(element: Element, id: string): DraftMark {
 }
 
 /**
- * Reads a new mark of an area from the element that holds it. The value lists the values inside
- * the area, and the label names the nearest heading.
+ * Reads a new mark of an area from the element that holds it. The value lists the values whose
+ * middle lies inside the drag, the area wraps those values whole, and the label names the nearest
+ * heading.
  *
- * @param element - The element that holds the area.
- * @param area - The area, in CSS pixels of the viewport.
+ * @param element - The element that holds the snapped area.
+ * @param dragged - The area the visitor dragged, in CSS pixels of the viewport.
  * @param id - The ID of the new mark.
  */
 export function readAreaMark(
 	element: Element,
-	area: Area,
+	dragged: Area,
 	id: string,
 ): DraftMark {
 	const bound = element.getBoundingClientRect();
+	const area = snappedArea(element, dragged);
 	return {
 		id,
 		page: window.location.pathname,
-		value: areaValue(element, area),
+		value: areaValue(element, dragged),
 		selector: cssSelector(element),
 		label: sectionHeading(element),
 		note: "",
