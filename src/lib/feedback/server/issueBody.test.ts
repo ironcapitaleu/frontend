@@ -12,7 +12,7 @@ describe("feedbackIssue", () => {
 			rawReport({ answers: [answer({ detail: "Empty chart" })] }),
 		);
 
-		const expectedResult = "[Feedback] Something looks wrong: Empty chart";
+		const expectedResult = "[FEEDBACK] Something looks wrong: Empty chart";
 
 		const result = feedbackIssue(report, "production", []).title;
 
@@ -24,7 +24,7 @@ describe("feedbackIssue", () => {
 			rawReport({ answers: [answer({ detail: "x".repeat(100) })] }),
 		);
 
-		const expectedResult = `[Feedback] Something looks wrong: ${"x".repeat(TITLE_NOTE_LENGTH)}…`;
+		const expectedResult = `[FEEDBACK] Something looks wrong: ${"x".repeat(TITLE_NOTE_LENGTH)}…`;
 
 		const result = feedbackIssue(report, "development", []).title;
 
@@ -126,7 +126,7 @@ describe("feedbackIssue", () => {
 		);
 
 		const expectedResult =
-			"[Feedback] Something looks wrong, An idea: Empty chart";
+			"[FEEDBACK] Something looks wrong, An idea: Empty chart";
 
 		const result = feedbackIssue(report, "development", []).title;
 
@@ -139,7 +139,7 @@ describe("feedbackIssue", () => {
 		);
 
 		const expectedResult =
-			"[Feedback] Something looks wrong: A number is wrong";
+			"[FEEDBACK] Something looks wrong: A number is wrong";
 
 		const result = feedbackIssue(report, "development", []).title;
 

@@ -54,7 +54,7 @@ export function feedbackIssue(
 	const kinds = report.answers.map((answer) => answer.kind);
 	const titles = kinds.map((kind) => FEEDBACK_QUESTIONS[kind].title).join(", ");
 	return {
-		title: `[Feedback] ${titles}: ${shorten(summary(report))}`,
+		title: `[FEEDBACK] ${titles}: ${shorten(summary(report))}`,
 		body: [
 			"## Report",
 			...report.answers.flatMap(answerSection),
