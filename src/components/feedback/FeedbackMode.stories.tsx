@@ -409,6 +409,47 @@ export const LinkStaysPut: Story = {
 	},
 };
 
+/** A second Escape pauses the mode, and the bar offers to resume marking. */
+export const PauseWithEscape: Story = {
+	play: async ({ args, canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await userEvent.keyboard("{Escape}{Escape}");
+		await expect(
+			page.getByRole("button", { name: "Resume marking" }),
+		).toBeVisible();
+		await expect(args.onDone).not.toHaveBeenCalled();
+	},
+};
+
+/** A paused mode lets a link work, so the visitor can open another tab of the page. */
+export const PausedLinkWorks: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const link = page.getByRole("link", { name: "Balance sheet" });
+		const seen: boolean[] = [];
+		link.addEventListener("click", (event) => {
+			seen.push(event.defaultPrevented);
+			// The story stays on its page. The click reached the link unblocked.
+			event.preventDefault();
+		});
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.click(link);
+		await expect(seen).toEqual([false]);
+	},
+};
+
+/** "Resume marking" makes a click mark a value again. */
+export const ResumeMarking: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.click(page.getByRole("button", { name: "Resume marking" }));
+		await userEvent.click(page.getByText("416.2"));
+		await expect(page.getByRole("dialog", { name: "Mark 1" })).toBeVisible();
+	},
+};
+
 /** "Back to report" leaves the mode. */
 export const BackToReport: Story = {
 	play: async ({ args, canvasElement }) => {
