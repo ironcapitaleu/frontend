@@ -229,7 +229,10 @@ export function markValue(element: Element): string {
  * chart or a region of the page. An icon hidden from screen readers counts as no chart.
  */
 function holdsParts(element: Element): boolean {
-	return element.matches("svg") || element.querySelector(PARTS) !== null;
+	return (
+		element.matches("svg:not([aria-hidden=true])") ||
+		element.querySelector(PARTS) !== null
+	);
 }
 
 /**
