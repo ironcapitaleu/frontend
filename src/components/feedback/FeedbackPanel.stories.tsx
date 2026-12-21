@@ -55,9 +55,12 @@ export const TwoKinds: Story = {
 		await userEvent.click(
 			await page.findByRole("button", { name: "Something broke" }),
 		);
-		await expect(
-			page.getByLabelText("What were you doing when it broke?"),
-		).toBeVisible();
+		// The questions of the kind unfold, so the check waits for the fold to end.
+		await waitFor(() =>
+			expect(
+				page.getByLabelText("What were you doing when it broke?"),
+			).toBeVisible(),
+		);
 	},
 };
 
