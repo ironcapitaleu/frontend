@@ -1,0 +1,93 @@
+# ADR 0039: Small Values Draw at a Floor
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-21 |
+| Decided by | The project lead |
+| Ticket | None |
+
+## Context
+
+A chart can hold values that differ by a factor of a thousand or more. On Capital Structure card
+5.6, Berkshire Hathaway has 481,584 class A shares and 1,405,974,025 class B shares at
+2026-09-30. Class A is 0.03% of the count. On a plot 256 px tall, its part of the stack is 0.09 px,
+so the card shows class B alone. Segments, the balance sheet, and other stacks meet the same
+problem with a small part.
+
+The decision binds every bar chart and every stack of the product: `PeriodBarChart`,
+`StatementChart`, and `MiniBarChart`.
+
+Terms:
+
+- **Floor**: the least height that a bar or a part of a stack draws, as a share of the plot height.
+- **Raised mark**: a bar or a part that draws taller than its value because of the floor.
+
+## Assumptions
+
+- The plot of `PeriodBarChart` is 256 px tall and the plot of `StatementChart` 224 px, so a floor
+  of 2% draws about 5 px, a mark a reader sees.
+- A stack holds few parts. Card 5.6 folds the fifth class and later into one part, so the floors
+  of all parts take at most 10% of a bar.
+
+## Decision
+
+1. **A value other than zero always draws a visible mark.** A bar, or a part of a stack, draws at
+   least 2% of the plot height, the floor of `MIN_BAR_HEIGHT`. A single bar takes its floor within the
+   room on its side of the zero line.
+2. **The larger parts give the room** for a raised part, each in proportion to its excess over the
+   floor. The bar keeps the height of its total, so the value axis stays true for the total. A
+   part below the zero line, which ADR 0010 allows only as a fallback, takes its floor from the
+   room below the line.
+3. **Parts without the room share the total equally.** When the total of a bar is under the floor
+   for each of its parts, the parts share the height of the total equally.
+4. **A raised mark says so.** A line under the chart says "Small parts draw taller than their
+   value". The mark takes no hatch, since the hatch means a derived value.
+5. **The text keeps the true value.** The tooltip, the "Data" table, and a legend that lists the
+   parts write the true value and share.
+6. **A chart never uses a log scale or a second value axis** to fit a small value.
+
+## Options Considered
+
+Measured on 2026-12-21 on the data of Berkshire Hathaway and Alphabet in dev release `61923c10`.
+
+| Option | Every series visible | Proportions | Level of each series | Fits every chart |
+| ------ | -------------------- | ----------- | -------------------- | ---------------- |
+| **Stacked bars with a floor (chosen)** | Yes | Yes, in the text | Partly | Yes |
+| Stacked bars to scale | No | Yes | No | Yes |
+| Small multiples, one axis per series | Yes | No | Yes | Yes |
+| Lines indexed to 100 | Yes | No | No | Yes |
+| Lines on a log scale | Yes | No | Yes, but hard to read | No: bars need a zero |
+| Bars stacked to 100% | No | Yes | No | Partly |
+
+- The floor keeps one chart with every part and its proportions, and it fits every bar chart.
+- Stacked bars to scale and bars stacked to 100% draw class A at 0.03% of the bar.
+- Small multiples lose the proportions and need one chart per series.
+- Lines indexed to 100 draw a series of 481,584 and one of 1.4 billion the same.
+- A log scale misleads readers on distances, and a bar needs a zero.
+
+## Consequences
+
+- One chart shows every part and the proportions of the parts, in the bars and in the text.
+- The height of a raised part overstates its value. The note and the text say so.
+- The level of a raised part over time does not read from the bars. The tooltip and the "Data"
+  table give it.
+- `PeriodBarChart` and the stacks of `StatementChart` must draw the floor, and a review checks a
+  chart change against it.
+- `MiniBarChart` and the bars of `StatementChart` cap the floor at the room on one side of the zero
+  line, so a small bar next to a large bar on the other side stays under 2%.
+- On the 64 px plot of `MiniBarChart`, the floor of 2% draws about 1.3 px, and on the short plot of
+  `PeriodBarChart` (128 px) about 2.6 px. Those marks are faint.
+
+## Open Questions
+
+- A stack of more than 50 parts lacks the room for a floor of 2% for each part. No chart draws one
+  today. The first such chart reopens the floor.
+- Does a short plot need a floor in px rather than in percent? The first review of a raised mark
+  on `MiniBarChart` or on a short `PeriodBarChart` answers it.
+
+## Sources
+
+- The gold company file of Berkshire Hathaway, `companies/0001067983.json`, in the dev release
+  `releases/2026-12-21-61923c10-55a2-4bd2-a33f-fa58622423a1/gold.tar.gz`
+- The gold company file of Alphabet, `companies/0001652044.json`, in the same release
+- [ADR 0010](./0010-stack-only-parts-that-cannot-be-negative.md): parts that stack
