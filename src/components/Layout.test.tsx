@@ -2,7 +2,7 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { render, screen } from "../test/render";
+import { render, screen, waitFor } from "../test/render";
 import Layout from "./Layout";
 
 function BrokenPage(): never {
@@ -175,8 +175,11 @@ describe("Layout", () => {
 			await screen.findByRole("button", { name: "Mark on the page" }),
 		);
 		await screen.findByRole("region", { name: expectedResult });
-		// The closing sheet returns focus to its trigger once its exit ends.
-		await new Promise((settle) => setTimeout(settle, 300));
+		await waitFor(() => {
+			if (screen.queryByRole("dialog") !== null) {
+				throw new Error("The feedback panel is still open");
+			}
+		});
 		const result = document.activeElement
 			?.closest("section")
 			?.getAttribute("aria-label");
