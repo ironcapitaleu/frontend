@@ -10,6 +10,7 @@ export interface KindDraft {
 	readonly choices: readonly string[];
 	readonly other: string;
 	readonly detail: string;
+	readonly reason: string;
 }
 
 /** What the visitor has filled in so far. The panel keeps it until the report is filed. */
@@ -19,7 +20,12 @@ export interface FeedbackDraft {
 	readonly note: string;
 }
 
-const EMPTY_KIND: KindDraft = { choices: [], other: "", detail: "" };
+const EMPTY_KIND: KindDraft = {
+	choices: [],
+	other: "",
+	detail: "",
+	reason: "",
+};
 
 /** The draft of a panel that opens for the first time: "Something looks wrong" is picked. */
 export const EMPTY_DRAFT: FeedbackDraft = {
@@ -44,7 +50,9 @@ export function draftProblems(draft: FeedbackDraft): DraftProblems {
 	}
 	for (const kind of draft.kinds) {
 		const answer = draft.answers[kind];
-		if (answer.choices.length === 0 && answer.detail.trim() === "") {
+		const wroteNothing =
+			answer.detail.trim() === "" && answer.reason.trim() === "";
+		if (answer.choices.length === 0 && wroteNothing) {
 			problems[kind] = "Pick an answer or write one.";
 		} else if (
 			answer.choices.includes(OTHER_CHOICE.id) &&
@@ -71,6 +79,7 @@ export function draftAnswers(draft: FeedbackDraft): FeedbackAnswer[] {
 				choices: answer.choices,
 				other: answer.choices.includes(OTHER_CHOICE.id) ? answer.other : "",
 				detail: answer.detail,
+				reason: answer.reason,
 			};
 		},
 	);

@@ -29,7 +29,8 @@ export interface KindQuestionsProps {
 
 /**
  * The guided questions of one kind: chips to pick answers, a text field when "Other" is picked,
- * and a written answer. The chips come first, so a visitor can answer with taps alone.
+ * a written answer with an example, and for an idea the question why. The chips come first, so a
+ * visitor can answer with taps alone.
  */
 export function KindQuestions({
 	kind,
@@ -96,12 +97,30 @@ export function KindQuestions({
 						id={`feedback-${kind}-detail`}
 						rows={3}
 						maxLength={MAX_NOTE_LENGTH}
+						placeholder={questions.detailHint}
 						value={draft.detail}
 						onChange={(event) =>
 							onChange({ ...draft, detail: event.target.value })
 						}
 					/>
 				</div>
+				{questions.reasonQuestion === null ? null : (
+					<div className="flex flex-col gap-2">
+						<Label htmlFor={`feedback-${kind}-reason`}>
+							{questions.reasonQuestion}
+						</Label>
+						<Textarea
+							id={`feedback-${kind}-reason`}
+							rows={2}
+							maxLength={MAX_NOTE_LENGTH}
+							placeholder={questions.reasonHint ?? ""}
+							value={draft.reason}
+							onChange={(event) =>
+								onChange({ ...draft, reason: event.target.value })
+							}
+						/>
+					</div>
+				)}
 				{problem === null ? null : (
 					<p id={problemId} className="text-xs text-destructive">
 						{problem}

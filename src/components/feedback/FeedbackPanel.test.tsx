@@ -35,7 +35,8 @@ async function sendNote(
 	user: ReturnType<typeof userEvent.setup>,
 	note: string,
 ) {
-	await user.type(screen.getByLabelText("What did you expect to see?"), note);
+	await user.click(screen.getByLabelText("What did you expect to see?"));
+	await user.paste(note);
 	await user.click(screen.getByRole("button", { name: "Send report" }));
 }
 
@@ -54,16 +55,23 @@ describe("FeedbackPanel", () => {
 				choices: ["wrong-number"],
 				other: "",
 				detail: "",
+				reason: "",
 			},
-			{ kind: "broke", choices: [], other: "", detail: "The chart is empty." },
+			{
+				kind: "broke",
+				choices: [],
+				other: "",
+				detail: "The chart is empty.",
+				reason: "",
+			},
 		];
 
 		await user.click(screen.getByRole("button", { name: "A number is wrong" }));
 		await user.click(screen.getByRole("button", { name: "Something broke" }));
-		await user.type(
+		await user.click(
 			screen.getByLabelText("What were you doing when it broke?"),
-			"The chart is empty.",
 		);
+		await user.paste("The chart is empty.");
 		await user.click(screen.getByRole("button", { name: "Send report" }));
 		const result = sender.sent[0]?.answers;
 
@@ -79,10 +87,8 @@ describe("FeedbackPanel", () => {
 		await user.click(
 			screen.getAllByRole("button", { name: "Other" })[0] as HTMLElement,
 		);
-		await user.type(
-			screen.getByLabelText("Other: What looks wrong?"),
-			"The axis starts at 5",
-		);
+		await user.click(screen.getByLabelText("Other: What looks wrong?"));
+		await user.paste("The axis starts at 5");
 		await user.click(screen.getByRole("button", { name: "Send report" }));
 		const result = sender.sent[0]?.answers[0]?.other;
 
@@ -196,5 +202,29 @@ describe("FeedbackPanel", () => {
 		const result = screen.getByRole("button", { name: "Send report" });
 
 		expect(result).toBeDisabled();
+	});
+
+	it("should keep the answers when the visitor closes and opens the panel again", async () => {
+		const sender = alwaysFilingSender();
+		const panel = (open: boolean) => (
+			<FeedbackPanel
+				open={open}
+				onOpenChange={() => {}}
+				sender={sender}
+				captcha={alwaysPassingCaptcha}
+			/>
+		);
+		const { rerender } = render(panel(true));
+		const user = userEvent.setup();
+		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.paste("Revenue once");
+
+		const expectedResult = "Revenue once";
+
+		rerender(panel(false));
+		rerender(panel(true));
+		const result = await screen.findByLabelText("What did you expect to see?");
+
+		expect(result).toHaveValue(expectedResult);
 	});
 });

@@ -23,6 +23,7 @@ export function answer(
 		choices: ["wrong-number"],
 		other: "",
 		detail: "The revenue of 2023 shows twice.",
+		reason: "",
 		...overrides,
 	};
 }

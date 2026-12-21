@@ -14,6 +14,8 @@ export interface FeedbackAnswer {
 	readonly other: string;
 	/** The written answer to the detail question of the kind. */
 	readonly detail: string;
+	/** The answer to the second question of the kind, or empty when the kind asks none. */
+	readonly reason: string;
 }
 
 /** One capture of a report: the note the visitor wrote for one screenshot. */
@@ -143,7 +145,9 @@ function parseAnswer(input: unknown): FeedbackAnswer {
 		typeof input.other === "string" &&
 		input.other.length <= MAX_CAPTURE_NOTE_LENGTH &&
 		typeof input.detail === "string" &&
-		input.detail.length <= MAX_NOTE_LENGTH;
+		input.detail.length <= MAX_NOTE_LENGTH &&
+		typeof input.reason === "string" &&
+		input.reason.length <= MAX_NOTE_LENGTH;
 	if (!fits) {
 		throw new InvalidFeedbackReport("bad-answers");
 	}
@@ -159,11 +163,15 @@ function parseAnswer(input: unknown): FeedbackAnswer {
 	) {
 		throw new InvalidFeedbackReport("bad-answers");
 	}
+	const reason = (input.reason as string).trim();
+	if (FEEDBACK_QUESTIONS[kind].reasonQuestion === null && reason !== "") {
+		throw new InvalidFeedbackReport("bad-answers");
+	}
 	const detail = (input.detail as string).trim();
-	if (choices.length === 0 && detail === "") {
+	if (choices.length === 0 && detail === "" && reason === "") {
 		throw new InvalidFeedbackReport("empty-answer");
 	}
-	return { kind, choices, other, detail };
+	return { kind, choices, other, detail, reason };
 }
 
 function isTextList(input: unknown): input is string[] {

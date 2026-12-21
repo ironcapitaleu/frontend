@@ -184,4 +184,29 @@ describe("feedbackIssue", () => {
 
 		expect(result).not.toContain(expectedResult);
 	});
+
+	it("should ask why under an idea when it builds the body", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [
+					answer({
+						kind: "idea",
+						choices: ["new-chart"],
+						detail: "Margins of five companies on one chart",
+						reason: "I compare them every week",
+					}),
+				],
+			}),
+		);
+
+		const expectedResult = [
+			"**Why would it help you?**",
+			"",
+			"> I compare them every week",
+		].join("\n");
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
 });

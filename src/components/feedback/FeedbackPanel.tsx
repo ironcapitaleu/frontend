@@ -3,6 +3,7 @@ import { type SubmitEvent, useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
 	Sheet,
@@ -12,7 +13,6 @@ import {
 	SheetTitle,
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/sonner";
-import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useThemeContext } from "@/contexts/ThemeContext";
 import type { CaptchaHandle, CaptchaWidget } from "@/lib/captcha/captcha";
@@ -71,8 +71,8 @@ const defaultSender = fetchFeedbackSender();
  * The feedback panel: a side sheet that guides a visitor through a report. The visitor picks one
  * kind or more, and each kind asks its questions with chips first and one written answer. The
  * panel fills in the facts of the page and lists them under "Also sent". ⌘Enter or Ctrl+Enter
- * sends. A toast reports the outcome. The draft stays when the panel closes or a send fails, and
- * clears once the report is filed.
+ * sends. A toast reports the outcome. The draft stays when the panel closes, the visitor moves to
+ * another page, or a send fails, and clears once the report is filed.
  */
 export function FeedbackPanel({
 	open,
@@ -87,11 +87,17 @@ export function FeedbackPanel({
 	const [humanToken, setHumanToken] = useState<string | null>(null);
 	const [isSending, setIsSending] = useState(false);
 	const captchaRef = useRef<CaptchaHandle>(null);
+	// The page of the first opening of a draft. A visitor can close the panel, look around or take
+	// a screenshot, and open it again on another page. The report names both pages.
+	const startUrl = useRef<string | null>(null);
 
 	useEffect(() => {
 		// The facts are read once per opening, so the list shows what the report sends.
 		if (open) {
-			setContext(feedbackContext(readPageFacts(resolvedTheme)));
+			startUrl.current ??= window.location.href;
+			setContext(
+				feedbackContext(readPageFacts(resolvedTheme, startUrl.current)),
+			);
 		}
 	}, [open, resolvedTheme]);
 
@@ -127,6 +133,7 @@ export function FeedbackPanel({
 		if (outcome === "filed") {
 			toast.success("Thank you for your feedback.");
 			setDraft(EMPTY_DRAFT);
+			startUrl.current = null;
 			onOpenChange(false);
 			return;
 		}
@@ -151,8 +158,9 @@ export function FeedbackPanel({
 							<SheetTitle className="font-classic text-3xl">
 								Send feedback
 							</SheetTitle>
-							<SheetDescription className="text-sm">
-								Tell us what you saw on this page.
+							<SheetDescription className="text-left text-sm">
+								Tell us what you saw. Close the panel to look again, and your
+								answers stay.
 							</SheetDescription>
 						</div>
 
@@ -212,9 +220,8 @@ export function FeedbackPanel({
 									(optional)
 								</span>
 							</Label>
-							<Textarea
+							<Input
 								id="feedback-note"
-								rows={2}
 								maxLength={MAX_NOTE_LENGTH}
 								value={draft.note}
 								onChange={(event) =>

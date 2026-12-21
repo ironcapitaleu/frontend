@@ -63,7 +63,11 @@ export function feedbackIssue(
 /** The first written text of the report, or the first picked choice when the visitor wrote none. */
 function summary(report: FeedbackReport): string {
 	const written = [
-		...report.answers.flatMap((answer) => [answer.detail, answer.other]),
+		...report.answers.flatMap((answer) => [
+			answer.detail,
+			answer.other,
+			answer.reason,
+		]),
 		report.note,
 	].find((text) => text !== "");
 	if (written !== undefined) {
@@ -90,6 +94,14 @@ function answerSection(answer: FeedbackAnswer): string[] {
 		`**${questions.detailQuestion}**`,
 		"",
 		answer.detail === "" ? "_No answer._" : quote(answer.detail),
+		...(questions.reasonQuestion === null
+			? []
+			: [
+					"",
+					`**${questions.reasonQuestion}**`,
+					"",
+					answer.reason === "" ? "_No answer._" : quote(answer.reason),
+				]),
 	];
 }
 

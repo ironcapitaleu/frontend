@@ -17,6 +17,12 @@ export interface FeedbackQuestions {
 	readonly choices: readonly FeedbackChoice[];
 	/** The question the written answer answers. */
 	readonly detailQuestion: string;
+	/** The example under the written answer, which shows the detail that helps the team. */
+	readonly detailHint: string;
+	/** A second question that asks why, or `null` when the kind asks no second question. */
+	readonly reasonQuestion: string | null;
+	/** The example under the second question, or `null` with no second question. */
+	readonly reasonHint: string | null;
 }
 
 /** The choice that asks the visitor to write the answer. */
@@ -48,6 +54,10 @@ export const FEEDBACK_QUESTIONS: Readonly<
 			OTHER_CHOICE,
 		],
 		detailQuestion: "What did you expect to see?",
+		detailHint:
+			"For example: the revenue of 2023 shows twice, and I expected it once.",
+		reasonQuestion: null,
+		reasonHint: null,
 	},
 	broke: {
 		title: "Something broke",
@@ -60,6 +70,10 @@ export const FEEDBACK_QUESTIONS: Readonly<
 			OTHER_CHOICE,
 		],
 		detailQuestion: "What were you doing when it broke?",
+		detailHint:
+			"For example: I clicked Compare on the balance sheet, and nothing happened.",
+		reasonQuestion: null,
+		reasonHint: null,
 	},
 	idea: {
 		title: "An idea",
@@ -71,6 +85,11 @@ export const FEEDBACK_QUESTIONS: Readonly<
 			{ id: "new-feature", label: "A new feature" },
 			OTHER_CHOICE,
 		],
-		detailQuestion: "What is your idea?",
+		detailQuestion: "What would you like to see?",
+		detailHint:
+			"Describe it in detail. Name a chart, a site or a tool that does it well.",
+		reasonQuestion: "Why would it help you?",
+		reasonHint:
+			"For example: I compare the margins of five companies every week.",
 	},
 };

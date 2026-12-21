@@ -11,7 +11,12 @@ function draftWith(overrides: Partial<FeedbackDraft>): FeedbackDraft {
 	return { ...EMPTY_DRAFT, ...overrides };
 }
 
-const ANSWERED = { choices: ["wrong-number"], other: "", detail: "" };
+const ANSWERED = {
+	choices: ["wrong-number"],
+	other: "",
+	detail: "",
+	reason: "",
+};
 
 describe("draftProblems", () => {
 	it("should ask for a kind when no kind is picked", () => {
@@ -34,7 +39,12 @@ describe("draftProblems", () => {
 		const draft = draftWith({
 			answers: {
 				...EMPTY_DRAFT.answers,
-				"looks-wrong": { choices: ["other"], other: " ", detail: "" },
+				"looks-wrong": {
+					choices: ["other"],
+					other: " ",
+					detail: "",
+					reason: "",
+				},
 			},
 		});
 
@@ -76,7 +86,12 @@ describe("draftAnswers", () => {
 		const draft = draftWith({
 			answers: {
 				...EMPTY_DRAFT.answers,
-				"looks-wrong": { choices: ["wrong-number"], other: "Odd", detail: "" },
+				"looks-wrong": {
+					choices: ["wrong-number"],
+					other: "Odd",
+					detail: "",
+					reason: "",
+				},
 			},
 		});
 

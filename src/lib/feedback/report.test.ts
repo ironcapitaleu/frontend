@@ -119,6 +119,35 @@ describe("parseFeedbackReport", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should refuse the report when a kind with no second question holds a reason", () => {
+		const expectedResult = "bad-answers";
+
+		const result = reasonOf(
+			rawReport({ answers: [answer({ reason: "Why" })] }),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take an idea with only a reason when the visitor wrote only why", () => {
+		const expectedResult = "Faster checks";
+
+		const result = parseFeedbackReport(
+			rawReport({
+				answers: [
+					answer({
+						kind: "idea",
+						choices: [],
+						detail: "",
+						reason: "Faster checks",
+					}),
+				],
+			}),
+		).answers[0]?.reason;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should trim the written answer when it has spaces at its ends", () => {
 		const expectedResult = "Twice";
 

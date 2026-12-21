@@ -5,6 +5,8 @@ import { MAX_ENTRY_LENGTH } from "./report";
 
 const FACTS: PageFacts = {
 	url: "https://arkadic.dev/companies/AAPL",
+	title: "Apple Inc. | Arkadic",
+	startUrl: "https://arkadic.dev/companies/AAPL",
 	host: "arkadic.dev",
 	theme: "dark",
 	windowWidth: 1440,
@@ -18,6 +20,7 @@ describe("feedbackContext", () => {
 	it("should list every fact with its label when it reads the page", () => {
 		const expectedResult = {
 			Page: "https://arkadic.dev/companies/AAPL",
+			Title: "Apple Inc. | Arkadic",
 			Environment: "development",
 			Theme: "dark",
 			Window: "1440 × 900",
@@ -47,6 +50,17 @@ describe("feedbackContext", () => {
 
 		const result = feedbackContext({ ...FACTS, browser: "x".repeat(900) })
 			.Browser?.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the first page when the visitor began the draft on another page", () => {
+		const expectedResult = "https://arkadic.dev/screener";
+
+		const result = feedbackContext({
+			...FACTS,
+			startUrl: "https://arkadic.dev/screener",
+		})["Started on"];
 
 		expect(result).toBe(expectedResult);
 	});
