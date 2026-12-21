@@ -974,6 +974,27 @@ export const ShareClassesFolded: Story = {
 	},
 };
 
+/** Play test: the company with six share classes at 1280 px. The five figures of card 5.6 sit in one row. */
+export const ShareClassesFoldedFigures: Story = {
+	args: { file: sixClasses },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.6 Share Classes",
+		});
+		const figures = card.querySelector("dl");
+		if (!figures) throw new Error("Card 5.6 draws no figures");
+
+		const expectedResult = 5;
+
+		const result = getComputedStyle(figures)
+			.gridTemplateColumns.split(" ")
+			.filter(Boolean).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** The company with six share classes at 390 px, in the dark theme. */
 export const ShareClassesFoldedOnPhoneDark: Story = {
 	args: { file: sixClasses },

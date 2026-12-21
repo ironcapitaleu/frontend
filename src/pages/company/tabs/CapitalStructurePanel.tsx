@@ -21,7 +21,7 @@ import {
 	costOfDebtCard,
 	interestCoverageCard,
 	LADDER_HEADING,
-	type LadderFigure,
+	type LeadFigure,
 	ladderLead,
 	maturityLadderCard,
 	noLadderLine,
@@ -46,7 +46,9 @@ import { useChosenYear } from "./useChosenYear";
  * 5.3, the liabilities and the equity over the years and in the chosen year,
  * card 5.4, the cost of debt with a "?", and card 5.5, the operating income
  * and the free cash flow over the interest expense. Card 5.6, the shares of
- * each class per date, shows only for a company with two or more classes.
+ * each class per quarter end with the figures of each class at the chosen
+ * fiscal year end above it, shows only for a company with two or more
+ * classes.
  * Cards 5.2, 5.4, 5.5 and 5.6 draw a band behind the chosen year. The tab is annual only. On a desktop the cards fill two columns, and below
  * 1024 px they stack in the order of their numbers. A company with no ladder
  * at the chosen fiscal year shows one line in card 5.1 that says so.
@@ -164,17 +166,18 @@ const CASH_LINE_TEXT =
 const WIDE_COLUMNS: Readonly<Record<number, string>> = {
 	3: "sm:grid-cols-3",
 	4: "sm:grid-cols-4",
+	5: "sm:grid-cols-5",
 };
 
 /**
  * The figures above a chart, such as the debt due within one, three and five
  * years above the ladder, or the classes above card 5.6. Two columns on a
- * phone, and from 640 px one column per figure, four at most.
+ * phone, and from 640 px one column per figure, five at most.
  */
-function LeadFigures({ figures }: { figures: readonly LadderFigure[] }) {
+function LeadFigures({ figures }: { figures: readonly LeadFigure[] }) {
 	return (
 		<dl
-			className={`mb-6 grid grid-cols-2 border-y border-border ${WIDE_COLUMNS[Math.min(figures.length, 4)] ?? ""}`}
+			className={`mb-6 grid grid-cols-2 border-y border-border ${WIDE_COLUMNS[figures.length] ?? ""}`}
 		>
 			{figures.map((figure) => (
 				<div

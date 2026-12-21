@@ -191,7 +191,7 @@ describe("classFigures", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should write a dimmed dash when a class has no count at the fiscal year end", () => {
+	it("should write a dash when a class has no count at the fiscal year end", () => {
 		const file = parseCompanyFile(
 			shareClassesCompanyFile(
 				exampleShareClasses().map((entry) =>
@@ -236,6 +236,31 @@ describe("classFigures", () => {
 		const result = classFigures(file, year);
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("classFigures when a class lacks a count", () => {
+	it("should give no share of the other classes when a class has no count at the fiscal year end", () => {
+		const file = parseCompanyFile(
+			shareClassesCompanyFile(
+				exampleShareClasses().map((entry) =>
+					entry.member === "CommonClassB"
+						? { ...entry, shares_outstanding: [null, 300, 298, 296, 294, null] }
+						: entry,
+				),
+			),
+		);
+		const year = 1;
+
+		const expectedResult = {
+			label: "Class A",
+			value: "620",
+			note: "At FY2026",
+		};
+
+		const result = classFigures(file, year)?.[0];
+
+		expect(result).toEqual(expectedResult);
 	});
 });
 

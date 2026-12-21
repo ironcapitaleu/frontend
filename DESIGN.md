@@ -1779,7 +1779,8 @@ under the classes, so a reader can compare the stack with the whole.
 
 Figures above the chart of card 5.6 give each class at the end of the chosen
 fiscal year: its shares outstanding in short form, such as `2.19B`, and its
-share of the sum of the classes, such as `86.6% at FY2025`. The figures fold
+share of the sum of the classes, such as `86.6% at FY2025`. A share shows
+only when every class has a count on that date. The figures fold
 the classes as the chart does. A class with no count on that date reads a
 dimmed `—`. If `shares` holds no date at the end of the chosen year, the card
 shows no figures. The chart keeps every quarter end, so the bars sit close.

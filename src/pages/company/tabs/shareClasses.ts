@@ -2,7 +2,7 @@ import type { ChartSeries } from "../../../components/company/ChartCard";
 import { MISSING } from "../../../components/screener/format";
 import type { CompanyFile, ShareClass } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
-import type { CapitalCard, LadderFigure } from "./capitalStructureCards";
+import type { CapitalCard, LeadFigure } from "./capitalStructureCards";
 import { cardText, FULL_COUNT, periodSpan, toChartPeriod } from "./chartSeries";
 
 /** What card 5.6 counts, under its "?". */
@@ -85,15 +85,17 @@ const CLASS_SHARE = new Intl.NumberFormat("en-US", {
 /**
  * Returns the figures above card 5.6 at the end of the fiscal year at
  * `year`: the shares outstanding of each class, folded as the chart folds
- * them, and its share of the sum of the classes, such as `61.2% at FY2026`. A class with no count on
- * that date reads `—`. Returns `null` when card 5.6 does not show, or when
- * `shares` holds no date at the end of the fiscal year.
+ * them, and its share of the sum of the classes, such as `61.2% at FY2026`.
+ * A class gives a share only when every class has a count on that date. A
+ * class with no count reads `—`. Returns `null` when the file holds fewer
+ * than two classes, or when `shares` holds no date at the end of the fiscal
+ * year.
  */
 export function classFigures(
 	file: CompanyFile,
 	year: number,
-): readonly LadderFigure[] | null {
-	if (shareClassesCard(file) === null) return null;
+): readonly LeadFigure[] | null {
+	if (file.shareClasses.length < 2) return null;
 	const period = file.financials.annual.periods[year];
 	if (period === undefined) return null;
 	const index = file.shares.findIndex(
@@ -105,15 +107,23 @@ export function classFigures(
 		({ sharesOutstanding }) => sharesOutstanding[index],
 	);
 	const sum = counts.reduce<number>((total, count) => total + (count ?? 0), 0);
+	const complete = sum > 0 && counts.every((count) => count !== null);
 	return classes.map(({ name }, position) => {
 		const count = counts[position];
-		return count === null || sum <= 0
-			? { label: name, value: MISSING, note: `No count at ${period.label}` }
-			: {
-					label: name,
-					value: SHORT_COUNT.format(count),
-					note: `${CLASS_SHARE.format(count / sum)} at ${period.label}`,
-				};
+		if (count === null) {
+			return {
+				label: name,
+				value: MISSING,
+				note: `No count at ${period.label}`,
+			};
+		}
+		return {
+			label: name,
+			value: SHORT_COUNT.format(count),
+			note: complete
+				? `${CLASS_SHARE.format(count / sum)} at ${period.label}`
+				: `At ${period.label}`,
+		};
 	});
 }
 
