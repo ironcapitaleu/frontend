@@ -1,7 +1,7 @@
 import type { ResolvedTheme } from "../theme/theme";
 import { MAX_ENTRY_LENGTH } from "./report";
 
-/** The facts of the page that a report carries. The panel reads them when it opens. */
+/** The facts of the page that a report carries for the team. The panel reads them when it opens. */
 export interface PageFacts {
 	readonly url: string;
 	/** The title of the page, such as "Apple Inc. | Arkadic". */
@@ -21,8 +21,9 @@ export interface PageFacts {
 const PRODUCTION_HOSTS = ["arkadic.com", "www.arkadic.com"];
 
 /**
- * The context of a report: one labelled value per fact, in the order the panel lists them under
- * "Also sent". "Started on" shows only when the visitor began the draft on another page. Each value is cut to `MAX_ENTRY_LENGTH`, the limit of the function.
+ * The context of a report: one labelled value per fact, in the order the issue lists them.
+ * "Started on" shows only when the visitor began the draft on another page. Each value is cut to
+ * `MAX_ENTRY_LENGTH`, the limit of the function.
  *
  * @param facts - The facts of the page.
  */

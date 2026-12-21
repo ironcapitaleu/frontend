@@ -55,7 +55,7 @@ export const FEEDBACK_QUESTIONS: Readonly<
 		],
 		detailQuestion: "What did you expect to see?",
 		detailHint:
-			"For example: the revenue of 2023 shows twice, and I expected it once.",
+			"For example: Apple's revenue for 2023 shows twice in the chart, and the annual report lists it once.",
 		reasonQuestion: null,
 		reasonHint: null,
 	},
@@ -71,7 +71,7 @@ export const FEEDBACK_QUESTIONS: Readonly<
 		],
 		detailQuestion: "What were you doing when it broke?",
 		detailHint:
-			"For example: I clicked Compare on the balance sheet, and nothing happened.",
+			"For example: I switched to Quarterly on the balance sheet, and the chart stayed empty.",
 		reasonQuestion: null,
 		reasonHint: null,
 	},

@@ -23,7 +23,7 @@ const withTheme: Decorator = (Story) => (
 /**
  * The feedback panel guides a visitor through a report. The visitor picks one kind or more, and
  * each kind asks its questions: chips first, then one written answer. "Other" opens a text
- * field. The facts of the page fold under "Also sent". The stories inject a fake sender and a
+ * field. The report carries the facts of the page without showing them. The stories inject a fake sender and a
  * fake bot check, so they need no network.
  */
 const meta: Meta<typeof FeedbackPanel> = {

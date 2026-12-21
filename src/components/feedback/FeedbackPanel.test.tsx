@@ -95,16 +95,14 @@ describe("FeedbackPanel", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should send the facts it lists under Also sent when the visitor sends a report", async () => {
+	it("should send the page the visitor reports from when the visitor sends a report", async () => {
 		const sender = alwaysFilingSender();
 		const user = renderPanel(sender);
 
-		const expectedResult = screen
-			.getAllByRole("definition", { hidden: true })
-			.map((value) => value.textContent);
+		const expectedResult = window.location.href;
 
 		await sendNote(user, "The total is wrong.");
-		const result = Object.values(sender.sent[0]?.context ?? {});
+		const result = sender.sent[0]?.context.Page;
 
 		expect(result).toEqual(expectedResult);
 	});

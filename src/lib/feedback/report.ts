@@ -34,7 +34,7 @@ export interface FeedbackReport {
 	/** The answer to "Anything else?". It can be empty. */
 	readonly note: string;
 	readonly captures: readonly FeedbackCapture[];
-	/** The facts the panel shows under "Also sent", such as the theme and the URL. */
+	/** The facts of the page, such as the theme and the URL. The panel sends them without showing them. */
 	readonly context: Readonly<Record<string, string>>;
 	readonly consoleErrors: readonly string[];
 	readonly failedRequests: readonly string[];

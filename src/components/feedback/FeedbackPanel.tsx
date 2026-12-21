@@ -1,7 +1,5 @@
 import { type SubmitEvent, useEffect, useRef, useState } from "react";
 
-import { ChevronDown } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,9 +33,8 @@ import {
 	type FeedbackKind,
 } from "@/lib/feedback/questionnaire";
 import { type FeedbackOutcome, MAX_NOTE_LENGTH } from "@/lib/feedback/report";
-import { cn } from "@/lib/utils";
 
-import { KindQuestions, Reveal } from "./KindQuestions";
+import { KindQuestions } from "./KindQuestions";
 
 /** The props of {@link FeedbackPanel}. */
 export interface FeedbackPanelProps {
@@ -70,8 +67,8 @@ const defaultSender = fetchFeedbackSender();
 /**
  * The feedback panel: a side sheet that guides a visitor through a report. The visitor picks one
  * kind or more, and each kind asks its questions with chips first and one written answer. The
- * panel fills in the facts of the page and lists them under "Also sent". ⌘Enter or Ctrl+Enter
- * sends. A toast reports the outcome. The draft stays when the panel closes, the visitor moves to
+ * report also carries the facts of the page, such as its URL and theme, for the team. The panel
+ * does not show them. ⌘Enter or Ctrl+Enter sends. A toast reports the outcome. The draft stays when the panel closes, the visitor moves to
  * another page, or a send fails, and clears once the report is filed.
  */
 export function FeedbackPanel({
@@ -92,7 +89,7 @@ export function FeedbackPanel({
 	const startUrl = useRef<string | null>(null);
 
 	useEffect(() => {
-		// The facts are read once per opening, so the list shows what the report sends.
+		// The facts are read once per opening, on the page the visitor looks at.
 		if (open) {
 			startUrl.current ??= window.location.href;
 			setContext(
@@ -230,8 +227,6 @@ export function FeedbackPanel({
 							/>
 						</div>
 
-						<AlsoSent context={context} />
-
 						<Captcha
 							ref={captchaRef}
 							onToken={setHumanToken}
@@ -254,45 +249,5 @@ export function FeedbackPanel({
 				</form>
 			</SheetContent>
 		</Sheet>
-	);
-}
-
-/** The facts the report sends besides the answers, folded under one line until opened. */
-function AlsoSent({ context }: { context: Record<string, string> }) {
-	const [isOpen, setIsOpen] = useState(false);
-	const labels = Object.keys(context).join(", ").toLowerCase();
-
-	return (
-		<section className="flex flex-col gap-2">
-			<button
-				type="button"
-				aria-expanded={isOpen}
-				aria-controls="feedback-also-sent"
-				onClick={() => setIsOpen((open) => !open)}
-				className="flex cursor-pointer items-center gap-2 text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
-			>
-				<ChevronDown
-					aria-hidden="true"
-					className={cn(
-						"size-3.5 shrink-0 transition-transform",
-						isOpen ? "rotate-0" : "-rotate-90",
-					)}
-				/>
-				Also sent: {labels}
-			</button>
-			<Reveal shown={isOpen}>
-				<dl
-					id="feedback-also-sent"
-					className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 pt-1 text-xs"
-				>
-					{Object.entries(context).map(([label, value]) => (
-						<div key={label} className="contents">
-							<dt className="text-muted-foreground">{label}</dt>
-							<dd className="font-monospace break-all">{value}</dd>
-						</div>
-					))}
-				</dl>
-			</Reveal>
-		</section>
 	);
 }
