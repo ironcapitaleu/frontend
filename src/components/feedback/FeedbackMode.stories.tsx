@@ -61,9 +61,9 @@ const recorded = alwaysRecordingCamera();
 
 /** The props of the demo: the marks it starts with, and whether the page runs past the screen. */
 interface FeedbackModeDemoProps {
-	onDone: () => void;
-	startMarks?: readonly DraftMark[];
-	isTall?: boolean;
+	readonly onDone: () => void;
+	readonly startMarks?: readonly DraftMark[];
+	readonly isTall?: boolean;
 }
 
 /** Holds the marks, as the feedback panel does. */
@@ -134,15 +134,48 @@ export const FullReportMarksNothing: Story = {
 	},
 };
 
+/** The bar's message on a full report. */
+const FULL_MESSAGE = "The report is full. Choose Back to report to send it.";
+
 /** A click on a full report shakes the bar's message, so the visitor sees why nothing opened. */
 export const FullReportShakes: Story = {
 	args: { startMarks: FULL_REPORT },
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("221.0"));
-		await expect(
-			page.getByText("The report is full. Go back to send it."),
-		).toHaveClass("animate-shake-invalid");
+		await expect(page.getByText(FULL_MESSAGE)).toHaveClass(
+			"animate-shake-invalid",
+		);
+	},
+};
+
+/** A second click on a full report shakes the message again, as a new element. */
+export const FullReportShakesAgain: Story = {
+	args: { startMarks: FULL_REPORT },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		const first = page.getByText(FULL_MESSAGE);
+		await userEvent.click(page.getByText("210.4"));
+		await expect(page.getByText(FULL_MESSAGE)).not.toBe(first);
+	},
+};
+
+/** A drag across an area of a full report also shakes the message. */
+export const FullReportRefusesADrag: Story = {
+	args: { startMarks: FULL_REPORT },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const { left, top } = start.getBoundingClientRect();
+		const end = { x: left + 60, y: top + 60 };
+		start.dispatchEvent(press("pointerdown", start));
+		start.dispatchEvent(press("pointermove", start, end));
+		start.dispatchEvent(press("pointerup", start, end));
+		await nextRender();
+		await expect(page.getByText(FULL_MESSAGE)).toHaveClass(
+			"animate-shake-invalid",
+		);
 	},
 };
 

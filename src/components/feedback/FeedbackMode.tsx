@@ -1,5 +1,4 @@
 import {
-	type CSSProperties,
 	useCallback,
 	useEffect,
 	useLayoutEffect,
@@ -32,6 +31,8 @@ import {
 import { MAX_MARK_TEXT_LENGTH, MAX_MARKS } from "@/lib/feedback/report";
 import { cn } from "@/lib/utils";
 
+import { composerPlace, GAP } from "./composerPlace";
+
 /** The props of {@link FeedbackMode}. */
 export interface FeedbackModeProps {
 	/** The marks of the draft, in the order the visitor made them. */
@@ -63,12 +64,9 @@ interface Editing {
 
 /** The width below which the composer docks above the bar, as on a phone. */
 const DOCKED_BELOW = 640;
-const COMPOSER_WIDTH = 340;
-/** The gap between the page edge, a mark and the composer, in pixels. */
-const GAP = 12;
-/** The height the composer takes with its buttons, in pixels. */
+/** The height of the composer before it is measured, in pixels. */
 const COMPOSER_HEIGHT = 200;
-/** The room the bar takes at the bottom of the screen, in pixels. */
+/** The room the bar takes at the bottom of the screen before it is measured, in pixels. */
 const BAR_ROOM = 76;
 /**
  * The events, other than pointermove, that the page does not see during an area drag. `move`
@@ -300,8 +298,11 @@ export function FeedbackMode({
 				return;
 			}
 			showPointer(event);
-			if (cannotMark()) {
-				refuseWhenFull();
+			if (keepsNote()) {
+				return;
+			}
+			if (latest.current.marks.length >= MAX_MARKS) {
+				refuse();
 				return;
 			}
 			const { element } = snapDrag(start, done.area);
@@ -328,13 +329,7 @@ export function FeedbackMode({
 			}
 			return false;
 		};
-		const cannotMark = () =>
-			keepsNote() || latest.current.marks.length >= MAX_MARKS;
-		const refuseWhenFull = () => {
-			if (!keepsNote() && latest.current.marks.length >= MAX_MARKS) {
-				setRefusals((count) => count + 1);
-			}
-		};
+		const refuse = () => setRefusals((count) => count + 1);
 		const mark = (event: MouseEvent) => {
 			const target = pageElement(event.target);
 			if (target === null) {
@@ -363,7 +358,7 @@ export function FeedbackMode({
 				return;
 			}
 			if (current.length >= MAX_MARKS) {
-				refuseWhenFull();
+				refuse();
 				return;
 			}
 			markCount += 1;
@@ -477,6 +472,24 @@ export function FeedbackMode({
 				? marks.length + 1
 				: marks.findIndex((other) => other.id === editing.mark.id) + 1;
 	const isDocked = window.innerWidth < DOCKED_BELOW;
+	// The composer and the bar grow with the font size and the bar wraps on a phone, so the
+	// composer is placed by their measured sizes.
+	const composer = useRef<HTMLDivElement>(null);
+	const bar = useRef<HTMLElement>(null);
+	const [sizes, setSizes] = useState({
+		composerHeight: COMPOSER_HEIGHT,
+		barRoom: BAR_ROOM,
+	});
+	useLayoutEffect(() => {
+		const composerHeight =
+			composer.current?.offsetHeight ?? sizes.composerHeight;
+		const barTop = bar.current?.getBoundingClientRect().top;
+		const barRoom =
+			barTop === undefined ? sizes.barRoom : window.innerHeight - barTop + GAP;
+		if (composerHeight !== sizes.composerHeight || barRoom !== sizes.barRoom) {
+			setSizes({ composerHeight, barRoom });
+		}
+	});
 	const markedElements = new Set(
 		marks.filter((mark) => mark.area === null).map(elementOf),
 	);
@@ -519,10 +532,12 @@ export function FeedbackMode({
 					role="dialog"
 					aria-label={`Mark ${editingNumber}`}
 					className="fixed z-50 flex flex-col gap-2.5 rounded-lg border border-border bg-popover p-3.5 text-popover-foreground shadow-lg"
-					style={composerPlace(
-						markPlace(editing.mark, editing.element),
+					ref={composer}
+					style={composerPlace(markPlace(editing.mark, editing.element), {
+						screen: { width: window.innerWidth, height: window.innerHeight },
+						...sizes,
 						isDocked,
-					)}
+					})}
 				>
 					<div className="flex items-baseline justify-between gap-3">
 						<span className="truncate text-xs text-muted-foreground">
@@ -577,6 +592,7 @@ export function FeedbackMode({
 			)}
 
 			<section
+				ref={bar}
 				data-feedback-ui=""
 				aria-label="Feedback mode"
 				className="fixed inset-x-3 bottom-4 z-50 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-lg sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:gap-4"
@@ -589,21 +605,25 @@ export function FeedbackMode({
 					)}
 				/>
 				<span
-					// A new key starts the shake again at each click on a full report.
-					key={refusals}
-					className={cn(
-						"min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-1.25rem)]",
-						refusals > 0 && "animate-shake-invalid motion-reduce:animate-none",
-					)}
+					className="min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-1.25rem)]"
 					aria-live="polite"
 				>
-					{paused
-						? "Paused. Use the page as usual."
-						: marks.length >= MAX_MARKS
-							? `The report is full. Go back to send it.`
-							: isDocked
-								? "Tap a value"
-								: "Click a value, or drag across an area"}
+					<span
+						// A new key starts the shake again at each click on a full report.
+						key={refusals}
+						className={cn(
+							"inline-block",
+							refusals > 0 && "animate-shake-invalid",
+						)}
+					>
+						{paused
+							? "Paused. Use the page as usual."
+							: marks.length >= MAX_MARKS
+								? "The report is full. Choose Back to report to send it."
+								: isDocked
+									? "Tap a value"
+									: "Click a value, or drag across an area"}
+					</span>
 				</span>
 				{marks.length === 0 ? null : (
 					<span className="font-monospace text-xs whitespace-nowrap text-muted-foreground">
@@ -686,33 +706,6 @@ function Outline({
 			)}
 		</div>
 	);
-}
-
-/**
- * Where the composer sits: under its mark, above a mark that sits low on the screen, or docked
- * above the bar on a narrow screen. A mark taller than the screen leaves no room on either side,
- * so the composer then sits over the mark, above the bar. The composer always stays on the screen.
- */
-function composerPlace(rect: Area, isDocked: boolean): CSSProperties {
-	if (isDocked) {
-		return { left: GAP, right: GAP, bottom: BAR_ROOM };
-	}
-	const left = Math.min(
-		Math.max(rect.right - COMPOSER_WIDTH, GAP),
-		window.innerWidth - COMPOSER_WIDTH - GAP,
-	);
-	const below = Math.max(rect.bottom + GAP / 2, GAP);
-	const fitsBelow = below + COMPOSER_HEIGHT <= window.innerHeight - BAR_ROOM;
-	const above = Math.max(window.innerHeight - rect.top + GAP / 2, BAR_ROOM);
-	const fitsAbove = above + COMPOSER_HEIGHT <= window.innerHeight - GAP;
-	const sitsLow = rect.bottom > window.innerHeight * 0.6;
-	if (fitsBelow && !(sitsLow && fitsAbove)) {
-		return { left, width: COMPOSER_WIDTH, top: below };
-	}
-	if (fitsAbove) {
-		return { left, width: COMPOSER_WIDTH, bottom: above };
-	}
-	return { left, width: COMPOSER_WIDTH, bottom: BAR_ROOM };
 }
 
 /** The value a mark holds when its element is the given one. */

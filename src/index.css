@@ -275,7 +275,7 @@
 	@apply hover:-translate-y-0.5 hover:shadow-md hover:shadow-primary/30 active:translate-y-0.5 active:scale-[0.98] active:shadow-none transition-all duration-200 cursor-pointer;
 }
 
-/* Add a shake animation when providing invalid input field data (e.g., when filling out forms). Used as a kind of visual feedback to users when filling out forms. */
+/* A short horizontal shake that marks invalid form input or a refused action, such as a click on a full feedback report. It runs only when the visitor allows motion. */
 @keyframes shake-invalid {
 	0%,
 	100% {
@@ -291,8 +291,10 @@
 		transform: translateX(4px);
 	}
 }
-.animate-shake-invalid {
-	animation: shake-invalid 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+@media (prefers-reduced-motion: no-preference) {
+	.animate-shake-invalid {
+		animation: shake-invalid 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+	}
 }
 
 /* Sonner toast close button: kept out of sight until the reader hovers or
