@@ -2,7 +2,9 @@ import { log } from "../../log/log";
 import {
 	type FeedbackOutcome,
 	MAX_CAPTURES,
+	MAX_SCREENSHOT_BYTES,
 	parseFeedbackReport,
+	SCREENSHOT_TYPES,
 } from "../report";
 import { feedbackIssue } from "./issueBody";
 import type {
@@ -14,13 +16,9 @@ import type {
 } from "./ports";
 import { visitorId } from "./visitorId";
 
-/** The most bytes of one screenshot. */
-export const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
 /** The most bytes of one request: the screenshots, and room for the report. */
 export const MAX_REQUEST_BYTES =
 	MAX_CAPTURES * MAX_SCREENSHOT_BYTES + 256 * 1024;
-
-const SCREENSHOT_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 const STATUS: Record<FeedbackOutcome, number> = {
 	filed: 201,

@@ -1,4 +1,6 @@
 import {
+	type ClipboardEvent,
+	type DragEvent,
 	type SubmitEvent,
 	useCallback,
 	useEffect,
@@ -25,6 +27,7 @@ import { turnstileCaptcha } from "@/lib/captcha/turnstileCaptcha";
 import {
 	type DraftProblems,
 	draftAnswers,
+	draftCaptures,
 	draftProblems,
 	EMPTY_DRAFT,
 	type FeedbackDraft,
@@ -40,8 +43,14 @@ import {
 	type FeedbackKind,
 } from "@/lib/feedback/questionnaire";
 import { type FeedbackOutcome, MAX_NOTE_LENGTH } from "@/lib/feedback/report";
+import {
+	addScreenshots,
+	carriesFiles,
+	shrinkScreenshot,
+} from "@/lib/feedback/screenshots";
 
 import { KindQuestions } from "./KindQuestions";
+import { ScreenshotField } from "./ScreenshotField";
 
 /** The props of {@link FeedbackPanel}. */
 export interface FeedbackPanelProps {
@@ -93,6 +102,14 @@ export function FeedbackPanel({
 	const { resolvedTheme } = useThemeContext();
 	const [draft, setDraft] = useState<FeedbackDraft>(EMPTY_DRAFT);
 	const [problems, setProblems] = useState<DraftProblems>({});
+	const [screenshotProblem, setScreenshotProblem] = useState<string | null>(
+		null,
+	);
+	const draftRef = useRef(draft);
+	// The images that are still shrinking. The send waits for them, so none misses its report.
+	const [pendingImages, setPendingImages] = useState(0);
+	const pendingImagesRef = useRef(0);
+	const nextScreenshotId = useRef(0);
 	const [context, setContext] = useState<Record<string, string>>({});
 	const [humanToken, setHumanToken] = useState<string | null>(null);
 	const [isSending, setIsSending] = useState(false);
@@ -122,9 +139,71 @@ export function FeedbackPanel({
 		setContext(feedbackContext(readPageFacts(resolvedTheme, startUrl.current)));
 	}, [open, resolvedTheme]);
 
+	useEffect(() => {
+		if (!open) {
+			return;
+		}
+		// A file dropped on the dimmed page beside the sheet would replace the page and lose the draft.
+		const keepPage = (event: globalThis.DragEvent) => {
+			// The form already took a drop inside the sheet.
+			if (
+				event.defaultPrevented ||
+				event.dataTransfer === null ||
+				!carriesFiles(event.dataTransfer)
+			) {
+				return;
+			}
+			event.preventDefault();
+			// The cursor says "no", since a drop here adds nothing.
+			event.dataTransfer.dropEffect = "none";
+		};
+		window.addEventListener("dragover", keepPage);
+		window.addEventListener("drop", keepPage);
+		return () => {
+			window.removeEventListener("dragover", keepPage);
+			window.removeEventListener("drop", keepPage);
+		};
+	}, [open]);
+
 	const changeDraft = (next: FeedbackDraft) => {
+		draftRef.current = next;
 		setDraft(next);
 		setProblems({});
+	};
+
+	const addImages = async (images: readonly Blob[]) => {
+		pendingImagesRef.current += 1;
+		setPendingImages(pendingImagesRef.current);
+		const shrunk = await Promise.all(images.map(shrinkScreenshot));
+		pendingImagesRef.current -= 1;
+		setPendingImages(pendingImagesRef.current);
+		// The visitor can type while the images shrink, so this reads the latest draft.
+		const added = addScreenshots(draftRef.current.screenshots, shrunk, () => {
+			nextScreenshotId.current += 1;
+			return `screenshot-${nextScreenshotId.current}`;
+		});
+		changeDraft({ ...draftRef.current, screenshots: added.screenshots });
+		setScreenshotProblem(added.problem);
+	};
+
+	const dropImages = (event: DragEvent<HTMLFormElement>) => {
+		// A drop of text into a field stays with the browser.
+		if (!carriesFiles(event.dataTransfer)) {
+			return;
+		}
+		// Without this, the browser opens a dropped file in the tab and the draft is gone.
+		event.preventDefault();
+		void addImages([...event.dataTransfer.files]);
+	};
+
+	const pasteImages = (event: ClipboardEvent<HTMLFormElement>) => {
+		const images = [...event.clipboardData.files].filter((file) =>
+			file.type.startsWith("image/"),
+		);
+		if (images.length > 0) {
+			event.preventDefault();
+			void addImages(images);
+		}
 	};
 
 	const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -134,26 +213,30 @@ export function FeedbackPanel({
 			setProblems(found);
 			return;
 		}
-		if (humanToken === null || isSending) {
+		if (humanToken === null || isSending || pendingImagesRef.current > 0) {
 			return;
 		}
 		setIsSending(true);
-		const outcome = await sender.send({
-			answers: draftAnswers(draft),
-			note: draft.note,
-			captures: [],
-			context,
-			consoleErrors: [],
-			failedRequests: [],
-			humanToken,
-		});
+		const outcome = await sender.send(
+			{
+				answers: draftAnswers(draft),
+				note: draft.note,
+				captures: draftCaptures(draft),
+				context,
+				consoleErrors: [],
+				failedRequests: [],
+				humanToken,
+			},
+			draft.screenshots.map((screenshot) => screenshot.image),
+		);
 		setIsSending(false);
 		// A Turnstile token counts once, so the next send needs a new one.
 		setHumanToken(null);
 		captchaRef.current?.reset();
 		if (outcome === "filed") {
 			toast.success("Thank you for your feedback.");
-			setDraft(EMPTY_DRAFT);
+			changeDraft(EMPTY_DRAFT);
+			setScreenshotProblem(null);
 			startUrl.current = null;
 			onOpenChange(false);
 			return;
@@ -166,6 +249,13 @@ export function FeedbackPanel({
 			<SheetContent side="right">
 				<form
 					onSubmit={handleSubmit}
+					onPaste={pasteImages}
+					onDragOver={(event) => {
+						if (carriesFiles(event.dataTransfer)) {
+							event.preventDefault();
+						}
+					}}
+					onDrop={dropImages}
 					onKeyDown={(event) => {
 						if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
 							event.currentTarget.requestSubmit();
@@ -251,6 +341,17 @@ export function FeedbackPanel({
 							/>
 						</div>
 
+						<ScreenshotField
+							screenshots={draft.screenshots}
+							onAdd={(images) => void addImages(images)}
+							onChange={(screenshots) => {
+								changeDraft({ ...draft, screenshots });
+								setScreenshotProblem(null);
+							}}
+							problem={screenshotProblem}
+							isAdding={pendingImages > 0}
+						/>
+
 						<Captcha
 							ref={captchaRef}
 							onToken={acceptToken}
@@ -265,7 +366,7 @@ export function FeedbackPanel({
 						<Button
 							type="submit"
 							className="btn-tactile ml-auto"
-							disabled={isSending || humanToken === null}
+							disabled={isSending || humanToken === null || pendingImages > 0}
 						>
 							{isSending ? "Sending…" : "Send report"}
 						</Button>

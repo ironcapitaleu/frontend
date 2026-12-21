@@ -63,6 +63,14 @@ export const FEEDBACK_OUTCOMES: readonly FeedbackOutcome[] = [
 export const MAX_NOTE_LENGTH = 2000;
 /** The most captures of one report. */
 export const MAX_CAPTURES = 6;
+/** The most bytes of one screenshot. */
+export const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
+/** The image types a screenshot can have. */
+export const SCREENSHOT_TYPES: readonly string[] = [
+	"image/png",
+	"image/jpeg",
+	"image/webp",
+];
 /** The most characters of the note of one capture, and of the text of "Other". */
 export const MAX_CAPTURE_NOTE_LENGTH = 500;
 /** The most entries of the context, and the most lines of each log list. */
