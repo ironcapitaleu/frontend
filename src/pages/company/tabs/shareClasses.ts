@@ -75,7 +75,7 @@ const SHORT_COUNT = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 2,
 });
 
-/** Writes the share of a class in all the classes, such as `86.6%`. */
+/** Writes the share of a class in all the classes, such as `86.4%`. */
 const CLASS_SHARE = new Intl.NumberFormat("en-US", {
 	style: "percent",
 	minimumFractionDigits: 1,
