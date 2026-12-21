@@ -239,6 +239,23 @@ describe("feedbackIssue", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should start with the priority of the other kind when the report is an idea and data", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [
+					answer(),
+					answer({ kind: "idea", choices: ["new-chart"], detail: "" }),
+				],
+			}),
+		);
+
+		const expectedResult = 3;
+
+		const result = feedbackIssue(report, "development", []).priority;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should leave out a question when the visitor left it empty", () => {
 		const report = parseFeedbackReport(
 			rawReport({ answers: [answer({ detail: "" })] }),
@@ -254,7 +271,7 @@ describe("feedbackIssue", () => {
 	it("should fold the environment into the agent notes when it builds the body", () => {
 		const report = parseFeedbackReport(rawReport());
 
-		const expectedResult = ">>> Agent notes\n\n**Environment:** production";
+		const expectedResult = "+++ Agent notes\n\n**Environment:** production";
 
 		const result = feedbackIssue(report, "production", []).body;
 

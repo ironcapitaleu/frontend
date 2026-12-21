@@ -86,7 +86,7 @@ describe("linearIssueTracker", () => {
 		const { sent, send } = fakeLinear();
 
 		const expectedResult =
-			"Note\n\n![Capture 1](https://uploads.example/asset.png)";
+			"Note\n\n![Screenshot 1](https://uploads.example/asset.png)";
 
 		await linearIssueTracker("key", DESTINATION, send).fileIssue(ISSUE);
 		const result = createInput(sent).description;
@@ -98,7 +98,7 @@ describe("linearIssueTracker", () => {
 		const { sent, send } = fakeLinear(true, "https://uploads.example/$&.png");
 
 		const expectedResult =
-			"Note\n\n![Capture 1](https://uploads.example/$&.png)";
+			"Note\n\n![Screenshot 1](https://uploads.example/$&.png)";
 
 		await linearIssueTracker("key", DESTINATION, send).fileIssue(ISSUE);
 		const result = createInput(sent).description;
@@ -117,7 +117,7 @@ describe("linearIssueTracker", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should file the issue with its priority when it files an issue", async () => {
+	it("should send the priority of the issue when it files an issue", async () => {
 		const { sent, send } = fakeLinear();
 
 		const expectedResult = 2;

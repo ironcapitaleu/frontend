@@ -98,7 +98,7 @@ export function linearIssueTracker(
 				// A function as the replacement keeps a `$&` or `$1` in the URL as it is.
 				body = body.replace(
 					`{{screenshot-${index}}}`,
-					() => `![Capture ${index + 1}](${upload.assetUrl})`,
+					() => `![Screenshot ${index + 1}](${upload.assetUrl})`,
 				);
 			}
 			const { issueCreate } = await query<{

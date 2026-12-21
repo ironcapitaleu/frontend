@@ -61,7 +61,8 @@ needs a decision of a person.
    the triage routine accepts, merges or declines it there.
 2. **Each kind of the report adds its label:** `feedback:bug` for "Something broke",
    `feedback:data` for "Something looks wrong", and `feedback:idea` for "An idea", next to
-   `Reported` and the environment label.
+   `Reported` and the environment label. The three labels belong to no label group, so Linear
+   takes two of them on one issue.
 3. **The kind sets the starting priority:** high for a bug, medium for data, none for an idea. A
    report with two kinds takes the higher one.
 4. **The visitor's kinds are a first guess.** Triage checks them, changes the labels when they are

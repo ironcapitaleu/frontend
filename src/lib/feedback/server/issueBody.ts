@@ -67,7 +67,7 @@ export function feedbackIssue(
 			"",
 			...TRIAGE_STEPS,
 			"",
-			">>> Agent notes",
+			"+++ Agent notes",
 			"",
 			`**Environment:** ${environment}`,
 			"",
@@ -79,7 +79,7 @@ export function feedbackIssue(
 			...logSection("Console errors", report.consoleErrors),
 			...logSection("Failed requests", report.failedRequests),
 			"",
-			">>>",
+			"+++",
 		].join("\n"),
 		environment,
 		kinds,
@@ -90,12 +90,15 @@ export function feedbackIssue(
 
 /** The highest starting priority of the kinds, or none when no kind has one. */
 function issuePriority(kinds: readonly FeedbackKind[]): IssuePriority {
-	const priorities = kinds
+	return kinds
 		.map((kind) => KIND_PRIORITY[kind])
-		.filter((priority) => priority !== 0);
-	return priorities.length === 0
-		? 0
-		: (Math.min(...priorities) as IssuePriority);
+		.reduce<IssuePriority>(
+			(highest, priority) =>
+				priority !== 0 && (highest === 0 || priority < highest)
+					? priority
+					: highest,
+			0,
+		);
 }
 
 function screenshotSection(report: FeedbackReport): string[] {
