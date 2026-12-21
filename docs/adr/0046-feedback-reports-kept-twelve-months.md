@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Proposed. The owner confirms |
+| Status | Accepted by the owner on 2026-12-21 ([STA-870 comment `93fdd3b2`](https://linear.app/state-machine/issue/STA-870#comment-93fdd3b2), accessed 2026-12-21) |
 | Date | 2026-12-21 |
 | Deciders | The owner, in the chat |
 | Ticket | [STA-870](https://linear.app/state-machine/issue/STA-870), accessed 2026-12-21: the Privacy Policy names what a feedback report carries |
