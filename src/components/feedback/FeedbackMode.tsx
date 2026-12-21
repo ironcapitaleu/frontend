@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { SUBMIT_KEYS } from "@/lib/feedback/keys";
+import { captureMark, type MarkCamera } from "@/lib/feedback/markCapture";
 import {
 	type DraftMark,
 	markTarget,
@@ -26,6 +27,13 @@ export interface FeedbackModeProps {
 	onChange: (marks: readonly DraftMark[]) => void;
 	/** Called when the visitor asks to go back to the report, with the button or with Escape. */
 	onDone: () => void;
+	/**
+	 * Called when a new mark joins the draft, with its screenshot still on the way. The screenshot
+	 * starts with the click, so it shows the page as the visitor saw it.
+	 */
+	onCapture: (id: string, image: Promise<Blob | null>) => void;
+	/** Takes the screenshot of a new mark. Defaults to {@link captureMark}. */
+	camera?: MarkCamera;
 }
 
 /** Counts the marks of the page visit, so each mark gets its own ID across sessions of the mode. */
@@ -36,6 +44,8 @@ interface Editing {
 	readonly mark: DraftMark;
 	readonly element: Element;
 	readonly isNew: boolean;
+	/** The screenshot of a new mark, taken at the click, or `null` for a saved mark. */
+	readonly image: Promise<Blob | null> | null;
 }
 
 /** The width below which the composer docks above the bar, as on a phone. */
@@ -50,7 +60,13 @@ const GAP = 12;
  * else, so a link or a tab does not take the visitor away. A bar at the bottom counts the marks
  * and leads back to the report. Escape closes the composer, and a second Escape leaves the mode.
  */
-export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
+export function FeedbackMode({
+	marks,
+	onChange,
+	onDone,
+	onCapture,
+	camera = captureMark,
+}: FeedbackModeProps) {
 	const [hovered, setHovered] = useState<Element | null>(null);
 	const [editing, setEditing] = useState<Editing | null>(null);
 	const [note, setNote] = useState("");
@@ -64,6 +80,7 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 		note,
 		onDone,
 		elementOf: (_mark: DraftMark): Element | null => null,
+		camera,
 	});
 
 	useEffect(() => {
@@ -120,7 +137,7 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 				(other) => latest.current.elementOf(other) === element,
 			);
 			if (saved !== undefined) {
-				setEditing({ mark: saved, element, isNew: false });
+				setEditing({ mark: saved, element, isNew: false, image: null });
 				setNote(saved.note);
 				return;
 			}
@@ -132,6 +149,7 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 				mark: readMark(element, `mark-${Date.now()}-${markCount}`),
 				element,
 				isNew: true,
+				image: latest.current.camera(element),
 			});
 			setNote("");
 		};
@@ -173,6 +191,9 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 				? [...marks, saved]
 				: marks.map((other) => (other.id === saved.id ? saved : other)),
 		);
+		if (editing.image !== null) {
+			onCapture(saved.id, editing.image);
+		}
 		setEditing(null);
 	};
 
@@ -207,7 +228,7 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 	};
 
 	useLayoutEffect(() => {
-		latest.current = { marks, editing, note, onDone, elementOf };
+		latest.current = { marks, editing, note, onDone, elementOf, camera };
 	});
 
 	const editingNumber =
@@ -221,7 +242,11 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 
 	return createPortal(
 		<>
-			<div aria-hidden="true" className="pointer-events-none">
+			<div
+				data-feedback-ui=""
+				aria-hidden="true"
+				className="pointer-events-none"
+			>
 				{hovered !== null &&
 				!markedElements.has(hovered) &&
 				hovered !== editing?.element ? (

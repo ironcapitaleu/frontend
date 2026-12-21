@@ -190,6 +190,35 @@ describe("parseFeedbackReport", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should accept more captures than the limit when marks point at the extra ones", () => {
+		const captures = Array.from({ length: MAX_CAPTURES + 1 }, () => ({
+			note: "",
+		}));
+		const marks = [mark({ capture: MAX_CAPTURES })];
+
+		const expectedResult = MAX_CAPTURES + 1;
+
+		const result = parseFeedbackReport(rawReport({ captures, marks })).captures
+			.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when it has more captures than the screenshots and marks can hold", () => {
+		const captures = Array.from(
+			{ length: MAX_CAPTURES + MAX_MARKS + 1 },
+			() => ({
+				note: "",
+			}),
+		);
+
+		const expectedResult = "bad-captures";
+
+		const result = reasonOf(rawReport({ captures }));
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should refuse the report when a capture has no note", () => {
 		const expectedResult = "bad-captures";
 

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import type { DraftMark } from "@/lib/feedback/marks";
+import { alwaysShootingCamera } from "@/test/fixtures/feedback/mark-camera";
 
 import { FeedbackMode } from "./FeedbackMode";
 
@@ -45,7 +46,13 @@ function FeedbackModeDemo({ onDone }: { onDone: () => void }) {
 	return (
 		<>
 			<DemoPage />
-			<FeedbackMode marks={marks} onChange={setMarks} onDone={onDone} />
+			<FeedbackMode
+				marks={marks}
+				onChange={setMarks}
+				onDone={onDone}
+				onCapture={() => {}}
+				camera={alwaysShootingCamera}
+			/>
 		</>
 	);
 }

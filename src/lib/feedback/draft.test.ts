@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
 	draftAnswers,
 	draftCaptures,
+	draftImages,
 	draftMarks,
 	draftProblems,
 	EMPTY_DRAFT,
@@ -20,6 +21,7 @@ const MARK = {
 	selector: "tbody > tr:nth-of-type(2) > td:nth-of-type(5)",
 	label: "Cost of revenue, FY2025",
 	note: "The 10-K says 210.4.",
+	image: null,
 };
 
 const ANSWERED = {
@@ -156,6 +158,54 @@ describe("draftMarks", () => {
 		];
 
 		const result = draftMarks(draftWith({ marks: [MARK] }));
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("draftMarks with screenshots", () => {
+	it("should point each mark with an image at its place after the screenshots", () => {
+		const image = new Blob([], { type: "image/webp" });
+		const draft = draftWith({
+			screenshots: [{ id: "s1", image, note: "" }],
+			marks: [
+				{ ...MARK, id: "a", image: null },
+				{ ...MARK, id: "b", image },
+			],
+		});
+
+		const expectedResult = [null, 1];
+
+		const result = draftMarks(draft).map((mark) => mark.capture);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add an empty capture for each mark with an image", () => {
+		const image = new Blob([], { type: "image/webp" });
+		const draft = draftWith({
+			screenshots: [{ id: "s1", image, note: "The chart" }],
+			marks: [{ ...MARK, image }],
+		});
+
+		const expectedResult = [{ note: "The chart" }, { note: "" }];
+
+		const result = draftCaptures(draft);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should send the screenshots first and the images of the marks after them", () => {
+		const shot = new Blob(["shot"], { type: "image/png" });
+		const crop = new Blob(["crop"], { type: "image/webp" });
+		const draft = draftWith({
+			screenshots: [{ id: "s1", image: shot, note: "" }],
+			marks: [{ ...MARK, image: crop }],
+		});
+
+		const expectedResult = [shot, crop];
+
+		const result = draftImages(draft);
 
 		expect(result).toEqual(expectedResult);
 	});

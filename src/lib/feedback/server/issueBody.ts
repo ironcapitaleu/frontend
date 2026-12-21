@@ -39,9 +39,9 @@ const TRIAGE_STEPS = [
 /**
  * Turns a checked report into the issue that the tracker files, laid out like a ticket template.
  * The title names the kinds and a summary. The body holds the report, one section per kind with
- * each answered question, then one section per mark, the screenshots, a triage checklist, and the
- * agent notes folded away: the environment, the facts of the page, the selectors of the marks and
- * the logs. A mark points at a value the visitor found wrong, so a report with marks counts as
+ * each answered question, then one section per mark with its screenshot, the other screenshots, a
+ * triage checklist, and the agent notes folded away: the environment, the facts of the page, the
+ * selectors of the marks and the logs. A mark points at a value the visitor found wrong, so a report with marks counts as
  * "Something looks wrong" even when the visitor did not pick it.
  *
  * @param report - The checked report.
@@ -127,9 +127,7 @@ function markSection(marks: readonly FeedbackMark[]): string[] {
 			"**What did you expect?**",
 			"",
 			quote(mark.note),
-			...(mark.capture === null
-				? []
-				: ["", `**Screenshot:** Screenshot ${mark.capture + 1}`]),
+			...(mark.capture === null ? [] : ["", `{{screenshot-${mark.capture}}}`]),
 		]),
 	];
 }
@@ -164,13 +162,17 @@ function issuePriority(kinds: readonly FeedbackKind[]): IssuePriority {
 }
 
 function screenshotSection(report: FeedbackReport): string[] {
-	if (report.captures.length === 0) {
+	const markCaptures = new Set(report.marks.map((mark) => mark.capture));
+	const own = report.captures
+		.map((capture, index) => ({ capture, index }))
+		.filter(({ index }) => !markCaptures.has(index));
+	if (own.length === 0) {
 		return [];
 	}
 	return [
 		"",
 		"## Screenshots",
-		...report.captures.flatMap((capture, index) => [
+		...own.flatMap(({ capture, index }) => [
 			"",
 			capture.note === ""
 				? `**Screenshot ${index + 1}**`

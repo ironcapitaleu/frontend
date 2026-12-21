@@ -96,28 +96,57 @@ export function draftAnswers(draft: FeedbackDraft): FeedbackAnswer[] {
 
 /**
  * The captures of a draft as a report sends them: the note of each screenshot, in the order of
- * the panel.
+ * the panel, then an empty note for the screenshot of each mark that has one.
  *
  * @param draft - The draft of the panel.
  */
 export function draftCaptures(draft: FeedbackDraft): FeedbackCapture[] {
-	return draft.screenshots.map((screenshot) => ({ note: screenshot.note }));
+	return [
+		...draft.screenshots.map((screenshot) => ({ note: screenshot.note })),
+		...markImages(draft).map(() => ({ note: "" })),
+	];
 }
 
 /**
- * The marks of a draft as a report sends them, in the order the visitor made them. A mark has no
- * screenshot of its own yet.
+ * The images of a draft in the order of {@link draftCaptures}: the screenshots, then the
+ * screenshots of the marks.
+ *
+ * @param draft - The draft of the panel.
+ */
+export function draftImages(draft: FeedbackDraft): Blob[] {
+	return [
+		...draft.screenshots.map((screenshot) => screenshot.image),
+		...markImages(draft),
+	];
+}
+
+/**
+ * The marks of a draft as a report sends them, in the order the visitor made them. A mark with a
+ * screenshot points at its place in {@link draftCaptures}.
  *
  * @param draft - The draft of the panel.
  */
 export function draftMarks(draft: FeedbackDraft): FeedbackMark[] {
-	return draft.marks.map((mark) => ({
-		page: mark.page,
-		value: mark.value,
-		selector: mark.selector,
-		note: mark.note,
-		capture: null,
-	}));
+	const withImage = draft.marks.filter((mark) => mark.image !== null);
+	return draft.marks.map((mark) => {
+		const capture =
+			mark.image === null
+				? null
+				: draft.screenshots.length + withImage.indexOf(mark);
+		return {
+			page: mark.page,
+			value: mark.value,
+			selector: mark.selector,
+			note: mark.note,
+			capture,
+		};
+	});
+}
+
+function markImages(draft: FeedbackDraft): Blob[] {
+	return draft.marks.flatMap((mark) =>
+		mark.image === null ? [] : [mark.image],
+	);
 }
 
 function isEmpty(answer: KindDraft): boolean {

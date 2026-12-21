@@ -338,7 +338,7 @@ describe("feedbackIssue", () => {
 		expect(result).toContain(expectedResult);
 	});
 
-	it("should name the screenshot of a mark when the mark has one", () => {
+	it("should show the screenshot of a mark inside its section when the mark has one", () => {
 		const report = parseFeedbackReport(
 			rawReport({
 				captures: [{ note: "" }, { note: "" }],
@@ -346,11 +346,27 @@ describe("feedbackIssue", () => {
 			}),
 		);
 
-		const expectedResult = "**Screenshot:** Screenshot 2";
+		const expectedResult = "> The filing says $383.3B.\n\n{{screenshot-1}}";
 
 		const result = feedbackIssue(report, "development", []).body;
 
 		expect(result).toContain(expectedResult);
+	});
+
+	it("should leave the screenshot of a mark out of the Screenshots section", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				captures: [{ note: "The chart" }, { note: "" }],
+				marks: [mark({ capture: 1 })],
+			}),
+		);
+
+		const expectedResult = 1;
+
+		const body = feedbackIssue(report, "development", []).body;
+		const result = body.split("{{screenshot-1}}").length - 1;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should list the selectors of the marks in the agent notes", () => {
