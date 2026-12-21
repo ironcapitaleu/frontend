@@ -1,5 +1,9 @@
 import { log } from "../../log/log";
-import { MAX_CAPTURES, parseFeedbackReport } from "../report";
+import {
+	type FeedbackOutcome,
+	MAX_CAPTURES,
+	parseFeedbackReport,
+} from "../report";
 import { feedbackIssue } from "./issueBody";
 import type {
 	FeedbackEnvironment,
@@ -9,14 +13,6 @@ import type {
 	ReportLimiter,
 } from "./ports";
 import { visitorId } from "./visitorId";
-
-/** The answer of the function. The panel picks its toast from it. */
-export type FeedbackOutcome =
-	| "filed"
-	| "invalid"
-	| "not-human"
-	| "limited"
-	| "failed";
 
 /** The most bytes of one screenshot. */
 export const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;

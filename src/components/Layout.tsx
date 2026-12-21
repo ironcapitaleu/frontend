@@ -1,9 +1,12 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 
+import { useFeedbackShortcut } from "../hooks/useFeedbackShortcut.ts";
+import { FeedbackPanel } from "./feedback/FeedbackPanel.tsx";
 import Footer from "./Footer.tsx";
 import Header from "./Header.tsx";
 import { RouteErrorBoundary } from "./status/RouteErrorBoundary.tsx";
+import { Toaster } from "./ui/sonner";
 
 /** The props of {@link Layout}. */
 export interface LayoutProps {
@@ -12,12 +15,15 @@ export interface LayoutProps {
 }
 
 /**
- * The frame of every page: the header, the page, and the footer. A page that
- * throws while it renders gives way to `errorFallback`, and the header and
- * footer stay.
+ * The frame of every page: the header, the page, the footer, the feedback panel, and the toasts.
+ * A page that throws while it renders gives way to `errorFallback`, and the header and footer
+ * stay. The footer button and ⌘⇧K or Ctrl+Shift+K open the feedback panel.
  */
 const Layout = ({ errorFallback }: LayoutProps) => {
 	const { pathname } = useLocation();
+	const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+	const openFeedback = useCallback(() => setIsFeedbackOpen(true), []);
+	useFeedbackShortcut(openFeedback);
 
 	return (
 		<div className="min-h-screen flex flex-col">
@@ -27,7 +33,9 @@ const Layout = ({ errorFallback }: LayoutProps) => {
 					<Outlet />
 				</RouteErrorBoundary>
 			</main>
-			<Footer />
+			<Footer onSendFeedback={openFeedback} />
+			<FeedbackPanel open={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} />
+			<Toaster />
 		</div>
 	);
 };

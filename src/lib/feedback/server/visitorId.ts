@@ -1,11 +1,15 @@
 /**
  * The part of an address that names one visitor: an IPv4 address whole, or the first 64 bits of
  * an IPv6 address. A home line gets one IPv6 /64, so the whole address would let one visitor count
- * as many.
+ * as many. An IPv4-mapped address, such as `::ffff:203.0.113.7`, counts as its IPv4 address.
  *
  * @param address - The value of the `CF-Connecting-IP` header.
  */
 export function visitorPrefix(address: string): string {
+	const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
+	if (mapped !== null) {
+		return mapped[1];
+	}
 	if (!address.includes(":")) {
 		return address;
 	}

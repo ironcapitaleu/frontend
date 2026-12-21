@@ -23,6 +23,23 @@ export interface FeedbackReport {
 	readonly humanToken: string;
 }
 
+/** The answer of the function. The panel picks its toast from it. */
+export type FeedbackOutcome =
+	| "filed"
+	| "invalid"
+	| "not-human"
+	| "limited"
+	| "failed";
+
+/** Every {@link FeedbackOutcome}, for a check of an answer that comes over the network. */
+export const FEEDBACK_OUTCOMES: readonly FeedbackOutcome[] = [
+	"filed",
+	"invalid",
+	"not-human",
+	"limited",
+	"failed",
+];
+
 /** The most characters of the note of a report. */
 export const MAX_NOTE_LENGTH = 2000;
 /** The most captures of one report. */

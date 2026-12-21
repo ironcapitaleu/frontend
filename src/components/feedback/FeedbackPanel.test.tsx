@@ -1,0 +1,173 @@
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { alwaysBlockingCaptcha } from "../../test/fixtures/captcha/always-blocking";
+import { alwaysPassingCaptcha } from "../../test/fixtures/captcha/always-passing";
+import {
+	alwaysFailingSender,
+	alwaysFilingSender,
+	alwaysLimitedSender,
+	type RecordingFeedbackSender,
+} from "../../test/fixtures/feedback/feedback-sender";
+import { act, render, screen } from "../../test/render";
+import { Toaster, toast } from "../ui/sonner";
+import { FeedbackPanel } from "./FeedbackPanel";
+
+function renderPanel(
+	sender: RecordingFeedbackSender,
+	onOpenChange: (open: boolean) => void = () => {},
+) {
+	render(
+		<>
+			<FeedbackPanel
+				open
+				onOpenChange={onOpenChange}
+				sender={sender}
+				captcha={alwaysPassingCaptcha}
+			/>
+			<Toaster />
+		</>,
+	);
+	return userEvent.setup();
+}
+
+async function sendNote(
+	user: ReturnType<typeof userEvent.setup>,
+	note: string,
+) {
+	await user.type(screen.getByLabelText("What did you expect to see?"), note);
+	await user.click(screen.getByRole("button", { name: "Send report" }));
+}
+
+describe("FeedbackPanel", () => {
+	afterEach(() => {
+		act(() => toast.dismiss());
+	});
+
+	it("should send the kind and the note when the visitor sends a report", async () => {
+		const sender = alwaysFilingSender();
+		const user = renderPanel(sender);
+
+		const expectedResult = { kind: "broke", note: "The chart is empty." };
+
+		await user.click(screen.getByRole("radio", { name: "Something broke" }));
+		await user.type(
+			screen.getByLabelText("What were you doing when it broke?"),
+			"The chart is empty.",
+		);
+		await user.click(screen.getByRole("button", { name: "Send report" }));
+		const [report] = sender.sent;
+		const result = { kind: report?.kind, note: report?.note };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should send the facts it lists under Also sent when the visitor sends a report", async () => {
+		const sender = alwaysFilingSender();
+		const user = renderPanel(sender);
+
+		const expectedResult = screen
+			.getAllByRole("definition")
+			.map((value) => value.textContent);
+
+		await sendNote(user, "The total is wrong.");
+		const result = Object.values(sender.sent[0]?.context ?? {});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should send nothing when the note is blank", async () => {
+		const sender = alwaysFilingSender();
+		const user = renderPanel(sender);
+
+		const expectedResult = 0;
+
+		await user.click(screen.getByRole("button", { name: "Send report" }));
+		const result = sender.sent.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should ask for a note when the visitor sends a blank note", async () => {
+		const user = renderPanel(alwaysFilingSender());
+
+		const expectedResult = "Write a note first.";
+
+		await user.click(screen.getByRole("button", { name: "Send report" }));
+		const result = screen.getByText(expectedResult);
+
+		expect(result).toBeInTheDocument();
+	});
+
+	it("should thank the visitor when the report is filed", async () => {
+		const user = renderPanel(alwaysFilingSender());
+
+		const expectedResult = "Thank you. Our team reads every report.";
+
+		await sendNote(user, "The total is wrong.");
+		const result = await screen.findByText(expectedResult);
+
+		expect(result).toBeInTheDocument();
+	});
+
+	it("should close the panel when the report is filed", async () => {
+		const onOpenChange = vi.fn();
+		const user = renderPanel(alwaysFilingSender(), onOpenChange);
+
+		const expectedResult = false;
+
+		await sendNote(user, "The total is wrong.");
+		const result = onOpenChange.mock.lastCall?.[0];
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the note when the report fails", async () => {
+		const user = renderPanel(alwaysFailingSender());
+
+		const expectedResult = "The total is wrong.";
+
+		await sendNote(user, "The total is wrong.");
+		const result = screen.getByLabelText("What did you expect to see?");
+
+		expect(result).toHaveValue(expectedResult);
+	});
+
+	it("should ask the visitor to try again when the report fails", async () => {
+		const user = renderPanel(alwaysFailingSender());
+
+		const expectedResult = "Your report did not send. Try again.";
+
+		await sendNote(user, "The total is wrong.");
+		const result = await screen.findByText(expectedResult);
+
+		expect(result).toBeInTheDocument();
+	});
+
+	it("should name the daily limit when the visitor sent too many reports", async () => {
+		const user = renderPanel(alwaysLimitedSender());
+
+		const expectedResult =
+			"You've sent a lot of reports today. Try again tomorrow.";
+
+		await sendNote(user, "The total is wrong.");
+		const result = await screen.findByText(expectedResult);
+
+		expect(result).toBeInTheDocument();
+	});
+
+	it("should keep the send button off when the bot check has not passed", () => {
+		render(
+			<FeedbackPanel
+				open
+				onOpenChange={() => {}}
+				sender={alwaysFilingSender()}
+				captcha={alwaysBlockingCaptcha}
+			/>,
+		);
+
+		const result = screen.getByRole("button", { name: "Send report" });
+
+		expect(result).toBeDisabled();
+	});
+});
