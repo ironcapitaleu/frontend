@@ -202,7 +202,8 @@ export function PartsDonut({
 							{slices.map((slice) => (
 								<Cell
 									key={slice.key}
-									{...markName(format(slice.value ?? 0), slice.name)}
+									// `slices` keeps parts with a value above zero only.
+									{...markName(format(slice.value as number), slice.name)}
 									data-part={slice.key}
 									fill={slice.color}
 									opacity={

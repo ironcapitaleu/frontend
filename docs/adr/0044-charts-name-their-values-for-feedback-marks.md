@@ -66,7 +66,7 @@ and no `click`.
 
 ## Sources
 
-- Debug run of 2026-12-21 on the dev server, `feat/feedback-area-drag`: the event log of a click on
+- Debug run of 2026-12-21 on the dev server, on the first commit of PR D: the event log of a click on
   a bar of the 2.2 chart of the AAPL financials page (`pointerdown path true`, `pointerup path
   false`, no `click`).
 - ADR 0043, accepted: the screenshot of a mark.

@@ -139,7 +139,7 @@ export function FeedbackMode({
 			block(event);
 			afterPress = false;
 			drag =
-				target === null || event.pointerType === "touch"
+				target === null || event.pointerType === "touch" || event.button !== 0
 					? null
 					: { from: { x: event.clientX, y: event.clientY }, start: target };
 		};
@@ -158,11 +158,14 @@ export function FeedbackMode({
 				setDragged(next);
 			}
 		};
-		const release = () => {
-			const done = drag === null ? null : { ...drag, area };
+		const cancel = () => {
 			drag = null;
 			area = null;
 			setDragged(null);
+		};
+		const release = (event: PointerEvent) => {
+			const done = drag === null ? null : { ...drag, area };
+			cancel();
 			if (done === null) {
 				return;
 			}
@@ -170,14 +173,21 @@ export function FeedbackMode({
 			// then sends no click. So a press with a mouse or a pen marks at its release, and the
 			// click after it marks nothing.
 			afterPress = true;
+			// A chart that drew its bar again took the pressed shape out of the page. The shape at
+			// the release point is the bar as it is now.
+			const start = done.start.isConnected
+				? done.start
+				: (pageElement(
+						document.elementFromPoint(event.clientX, event.clientY),
+					) ?? done.start);
 			if (done.area === null) {
-				markValueAt(done.start);
+				markValueAt(start);
 				return;
 			}
 			if (cannotMark()) {
 				return;
 			}
-			const element = cropRoot(done.start, done.area);
+			const element = cropRoot(start, done.area);
 			markCount += 1;
 			setEditing({
 				mark: readAreaMark(
@@ -255,6 +265,8 @@ export function FeedbackMode({
 		window.addEventListener("pointermove", move, true);
 		window.addEventListener("pointerdown", press, true);
 		window.addEventListener("pointerup", release, true);
+		window.addEventListener("pointercancel", cancel, true);
+		window.addEventListener("contextmenu", block, true);
 		window.addEventListener("mousedown", block, true);
 		window.addEventListener("auxclick", block, true);
 		window.addEventListener("click", mark, true);
@@ -263,6 +275,8 @@ export function FeedbackMode({
 			window.removeEventListener("pointermove", move, true);
 			window.removeEventListener("pointerdown", press, true);
 			window.removeEventListener("pointerup", release, true);
+			window.removeEventListener("pointercancel", cancel, true);
+			window.removeEventListener("contextmenu", block, true);
 			window.removeEventListener("mousedown", block, true);
 			window.removeEventListener("auxclick", block, true);
 			window.removeEventListener("click", mark, true);

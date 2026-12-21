@@ -453,7 +453,8 @@ export function PeriodLineChart({
 											series={seriesIndex}
 											faded={focus.isFaded(key)}
 											name={markName(
-												format(points[index].value ?? 0),
+												// The guard above draws a marker for a value only.
+												format(points[index].value as number),
 												`${name}, ${rows[index]?.label ?? ""}`,
 											)}
 										/>

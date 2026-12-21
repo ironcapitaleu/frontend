@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-	cssSelector,
-	markLabel,
 	areaValue,
+	cssSelector,
 	dragArea,
+	markLabel,
 	markName,
 	markPlace,
 	markTarget,
@@ -202,7 +202,9 @@ describe("readMark", () => {
 
 const CHART = `
 	<h2>2.1 Revenue</h2>
-	<svg><g><rect data-feedback-value="$416.2B" data-feedback-label="Revenue, FY2025"></rect></g></svg>
+	<table><tbody><tr><td>
+		<svg><g data-feedback-value="$416.2B" data-feedback-label="Revenue, FY2025"><rect></rect></g></svg>
+	</td></tr></tbody></table>
 `;
 
 describe("markName", () => {
@@ -219,9 +221,9 @@ describe("markName", () => {
 });
 
 describe("marks on a named value", () => {
-	it("should mark the named value when the click lands on it", () => {
+	it("should mark the named value and not its cell when the click lands inside it", () => {
 		render(CHART);
-		const expectedResult = find("rect");
+		const expectedResult = find("g");
 
 		const result = markTarget(find("rect"));
 
@@ -232,7 +234,7 @@ describe("marks on a named value", () => {
 		render(CHART);
 		const expectedResult = "$416.2B";
 
-		const result = markValue(find("rect"));
+		const result = markValue(find("g"));
 
 		expect(result).toBe(expectedResult);
 	});
@@ -241,7 +243,7 @@ describe("marks on a named value", () => {
 		render(CHART);
 		const expectedResult = "Revenue, FY2025";
 
-		const result = markLabel(find("rect"));
+		const result = markLabel(find("g"));
 
 		expect(result).toBe(expectedResult);
 	});

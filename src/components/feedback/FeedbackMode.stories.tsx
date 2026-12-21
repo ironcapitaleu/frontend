@@ -105,14 +105,62 @@ export const MarkARedrawnBar: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		const bar = canvasElement.ownerDocument.querySelector("rect");
-		bar?.dispatchEvent(press("pointerdown", bar));
-		bar?.replaceWith(bar.cloneNode());
-		canvasElement.ownerDocument.body.dispatchEvent(
-			press("pointerup", canvasElement.ownerDocument.body),
+		if (bar === null) {
+			throw new Error("The demo page has no bar");
+		}
+		const drawn = bar.cloneNode() as Element;
+		bar.dispatchEvent(press("pointerdown", bar));
+		bar.replaceWith(drawn);
+		drawn.dispatchEvent(press("pointerup", drawn));
+		const composer = await page.findByRole("dialog", { name: "Mark 1" });
+		// The composer opens under the bar that is in the page, not at the corner of the window.
+		await expect(composer.getBoundingClientRect().top).toBeGreaterThan(
+			drawn.getBoundingClientRect().bottom,
 		);
-		await expect(
-			await page.findByText("Mark 1 · Total revenue, FY2025"),
-		).toBeVisible();
+	},
+};
+
+/** A right click marks nothing and opens no menu. */
+export const RightClickMarksNothing: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const cell = page.getByText("221.0");
+		cell.dispatchEvent(press("pointerdown", cell, { button: 2 }));
+		cell.dispatchEvent(press("pointerup", cell, { button: 2 }));
+		await nextRender();
+		await expect(page.queryByRole("dialog")).toBeNull();
+	},
+};
+
+/** A pointer that moves less than 8 px marks the value under it, not an area. */
+export const SmallMoveMarksValue: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const cell = page.getByText("221.0");
+		const { left, top } = cell.getBoundingClientRect();
+		cell.dispatchEvent(press("pointerdown", cell));
+		cell.dispatchEvent(press("pointermove", cell, { x: left + 5, y: top + 4 }));
+		cell.dispatchEvent(press("pointerup", cell, { x: left + 5, y: top + 4 }));
+		await expect(await page.findByRole("dialog")).toHaveTextContent("221.0");
+	},
+};
+
+/** A finger drag scrolls the page and marks no area. A tap marks the value at the click. */
+export const TouchMarksAtClick: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const cell = page.getByText("221.0");
+		const { left, top } = cell.getBoundingClientRect();
+		const touch = { pointerType: "touch" };
+		cell.dispatchEvent(press("pointerdown", cell, touch));
+		cell.dispatchEvent(
+			press("pointermove", cell, { ...touch, x: left - 50, y: top - 50 }),
+		);
+		cell.dispatchEvent(press("pointerup", cell, touch));
+		await nextRender();
+		await expect(page.queryByRole("dialog")).toBeNull();
+		await userEvent.click(cell);
+		await expect(await page.findByRole("dialog")).toHaveTextContent("221.0");
 	},
 };
 
@@ -123,34 +171,43 @@ export const DragAcrossAnArea: Story = {
 		const first = page.getByText("391.0").getBoundingClientRect();
 		const last = page.getByText("221.0").getBoundingClientRect();
 		const body = canvasElement.ownerDocument.body;
-		body.dispatchEvent(
-			press("pointerdown", body, first.left - 4, first.top - 4),
-		);
-		body.dispatchEvent(
-			press("pointermove", body, last.right + 4, last.bottom + 4),
-		);
-		body.dispatchEvent(
-			press("pointerup", body, last.right + 4, last.bottom + 4),
-		);
+		const from = { x: first.left - 4, y: first.top - 4 };
+		const to = { x: last.right + 4, y: last.bottom + 4 };
+		body.dispatchEvent(press("pointerdown", body, from));
+		body.dispatchEvent(press("pointermove", body, to));
+		body.dispatchEvent(press("pointerup", body, to));
 		await expect(
 			await page.findByText("391.0, 416.2, 210.4, 221.0"),
 		).toBeVisible();
 	},
 };
 
-/** A pointer event of a mouse at a place on the screen. */
+/** Waits for React to draw what the last events changed, so a check for nothing is not too early. */
+function nextRender(): Promise<void> {
+	return new Promise((resolve) => setTimeout(resolve, 100));
+}
+
+/**
+ * A pointer event at a place on the screen: by default the primary button of a mouse, just
+ * inside the top left corner of the target.
+ */
 function press(
 	type: string,
 	target: Element,
-	clientX = target.getBoundingClientRect().left + 1,
-	clientY = target.getBoundingClientRect().top + 1,
+	{
+		x = target.getBoundingClientRect().left + 1,
+		y = target.getBoundingClientRect().top + 1,
+		button = 0,
+		pointerType = "mouse",
+	}: { x?: number; y?: number; button?: number; pointerType?: string } = {},
 ): PointerEvent {
 	return new PointerEvent(type, {
 		bubbles: true,
 		cancelable: true,
-		pointerType: "mouse",
-		clientX,
-		clientY,
+		pointerType,
+		button,
+		clientX: x,
+		clientY: y,
 	});
 }
 
