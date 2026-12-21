@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Proposed. The owner confirms |
+| Status | Accepted by the owner on 2026-12-21 ([STA-871 comment `08a6f445`](https://linear.app/state-machine/issue/STA-871#comment-08a6f445), accessed 2026-12-21) |
 | Date | 2026-12-21 |
 | Deciders | The owner, in the chat: each mark carries a cropped screenshot of the marked area. Claude, within its task: how the browser takes it, its size, and the limits of the function |
 | Ticket | STA-871 |
