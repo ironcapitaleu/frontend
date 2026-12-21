@@ -1,11 +1,14 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
 	CROP_LONG_SIDE,
 	clippedArea,
 	cropRoot,
 	cropScale,
+	drawScale,
 	grownArea,
+	imageWithin,
+	MAX_DRAWN_PIXELS,
 } from "./markCapture";
 
 function placed(element: Element, area: DOMRectInit): void {
@@ -14,6 +17,7 @@ function placed(element: Element, area: DOMRectInit): void {
 
 afterEach(() => {
 	document.body.innerHTML = "";
+	vi.useRealTimers();
 });
 
 describe("grownArea", () => {
@@ -121,6 +125,51 @@ describe("cropRoot", () => {
 			right: 50,
 			bottom: 10,
 		});
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("drawScale", () => {
+	it("should draw at the scale of the crop when the root is small", () => {
+		const crop = { left: 0, top: 0, right: 400, bottom: 200 };
+		const expectedResult = 2;
+
+		const result = drawScale(crop, crop, 2);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the drawn pixels at the limit when the root is a long page", () => {
+		const crop = { left: 0, top: 0, right: 375, bottom: 300 };
+		const page = { left: 0, top: -4000, right: 375, bottom: 5000 };
+		const expectedResult = MAX_DRAWN_PIXELS;
+
+		const scale = drawScale(crop, page, 2);
+		const result = Math.round(375 * scale * 9000 * scale);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("imageWithin", () => {
+	it("should give the screenshot when it arrives in time", async () => {
+		const image = new Blob(["mark"]);
+		const expectedResult = image;
+
+		const result = await imageWithin(Promise.resolve(image), 1000);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give null when the screenshot takes longer than the limit", async () => {
+		vi.useFakeTimers();
+		const never = new Promise<Blob | null>(() => {});
+		const expectedResult = null;
+
+		const waiting = imageWithin(never, 1000);
+		await vi.advanceTimersByTimeAsync(1000);
+		const result = await waiting;
 
 		expect(result).toBe(expectedResult);
 	});

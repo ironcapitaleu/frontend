@@ -39,7 +39,12 @@ import {
 	fetchFeedbackSender,
 } from "@/lib/feedback/feedbackSender";
 import { SUBMIT_KEYS } from "@/lib/feedback/keys";
-import { captureMark, type MarkCamera } from "@/lib/feedback/markCapture";
+import {
+	captureMark,
+	imageWithin,
+	MARK_CAPTURE_TIMEOUT_MS,
+	type MarkCamera,
+} from "@/lib/feedback/markCapture";
 import { feedbackContext, readPageFacts } from "@/lib/feedback/pageContext";
 import {
 	FEEDBACK_KINDS,
@@ -120,8 +125,10 @@ export function FeedbackPanel({
 		null,
 	);
 	const draftRef = useRef(draft);
-	// The images that are still shrinking. The send waits for them, so none misses its report.
+	// The images that are still shrinking or being taken. The send waits for them, so none misses
+	// its report. Only the screenshots the visitor adds show in the Screenshots field.
 	const [pendingImages, setPendingImages] = useState(0);
+	const [pendingScreenshots, setPendingScreenshots] = useState(0);
 	const pendingImagesRef = useRef(0);
 	const nextScreenshotId = useRef(0);
 	const [context, setContext] = useState<Record<string, string>>({});
@@ -195,9 +202,11 @@ export function FeedbackPanel({
 	const addImages = async (images: readonly Blob[]) => {
 		pendingImagesRef.current += 1;
 		setPendingImages(pendingImagesRef.current);
+		setPendingScreenshots((count) => count + 1);
 		const shrunk = await Promise.all(images.map(shrinkScreenshot));
 		pendingImagesRef.current -= 1;
 		setPendingImages(pendingImagesRef.current);
+		setPendingScreenshots((count) => count - 1);
 		// The visitor can type while the images shrink, so this reads the latest draft.
 		const added = addScreenshots(draftRef.current.screenshots, shrunk, () => {
 			nextScreenshotId.current += 1;
@@ -210,7 +219,7 @@ export function FeedbackPanel({
 	const addMarkImage = async (id: string, image: Promise<Blob | null>) => {
 		pendingImagesRef.current += 1;
 		setPendingImages(pendingImagesRef.current);
-		const taken = await image;
+		const taken = await imageWithin(image, MARK_CAPTURE_TIMEOUT_MS);
 		pendingImagesRef.current -= 1;
 		setPendingImages(pendingImagesRef.current);
 		// The visitor can remove the mark while its screenshot is taken, so this reads the latest
@@ -411,7 +420,7 @@ export function FeedbackPanel({
 									setScreenshotProblem(null);
 								}}
 								problem={screenshotProblem}
-								isAdding={pendingImages > 0}
+								isAdding={pendingScreenshots > 0}
 							/>
 
 							<Captcha

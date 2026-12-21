@@ -20,6 +20,7 @@ import {
 } from "../../test/fixtures/feedback/feedback-sender";
 import {
 	alwaysFailingCamera,
+	alwaysHoldingCamera,
 	alwaysShootingCamera,
 	FAKE_MARK_IMAGE,
 } from "../../test/fixtures/feedback/mark-camera";
@@ -633,6 +634,48 @@ describe("FeedbackPanel", () => {
 		);
 
 		const expectedResult = [FAKE_MARK_IMAGE];
+
+		const result = sender.sentScreenshots[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the send button off when the screenshot of a mark is still on the way", async () => {
+		const held = alwaysHoldingCamera();
+		render(
+			<PanelWithPage sender={alwaysFilingSender()} camera={held.camera} />,
+		);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByText("Revenue 416.2"));
+		await user.type(screen.getByLabelText("What did you expect?"), "410.0");
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		await user.click(screen.getByRole("button", { name: "Back to report" }));
+
+		const result = await screen.findByRole("button", { name: "Send report" });
+
+		expect(result).toBeDisabled();
+	});
+
+	it("should send no screenshot when the visitor removes the mark while its screenshot is taken", async () => {
+		const held = alwaysHoldingCamera();
+		const sender = alwaysFilingSender();
+		render(<PanelWithPage sender={sender} camera={held.camera} />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByText("Revenue 416.2"));
+		await user.type(screen.getByLabelText("What did you expect?"), "410.0");
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(
+			await screen.findByRole("button", { name: "Remove mark 1" }),
+		);
+		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.paste("The total is wrong.");
+		await act(async () => held.release(FAKE_MARK_IMAGE));
+		await user.click(screen.getByRole("button", { name: "Send report" }));
+
+		const expectedResult: Blob[] = [];
 
 		const result = sender.sentScreenshots[0];
 

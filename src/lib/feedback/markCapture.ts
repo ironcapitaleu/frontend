@@ -18,6 +18,13 @@ export interface Area {
 export const CROP_MARGIN = { x: 160, y: 90 } as const;
 /** The most pixels of the longer side of the screenshot of a mark. */
 export const CROP_LONG_SIDE = 1600;
+/**
+ * The most pixels the browser draws for one mark. Phone browsers give a blank canvas above about
+ * 16.7 million pixels, so a large root draws at a smaller scale.
+ */
+export const MAX_DRAWN_PIXELS = 8_000_000;
+/** The longest time a panel waits for the screenshot of a mark, in milliseconds. */
+export const MARK_CAPTURE_TIMEOUT_MS = 10_000;
 
 /**
  * Takes a screenshot of a mark: the marked element with room around it, and an outline on the
@@ -33,11 +40,17 @@ export const CROP_LONG_SIDE = 1600;
 export const captureMark: MarkCamera = async (element) => {
 	try {
 		const markArea = element.getBoundingClientRect();
-		const wanted = grownArea(markArea, CROP_MARGIN);
+		const viewport = {
+			left: 0,
+			top: 0,
+			right: window.innerWidth,
+			bottom: window.innerHeight,
+		};
+		const wanted = clippedArea(grownArea(markArea, CROP_MARGIN), viewport);
 		const root = cropRoot(element, wanted);
 		const rootArea = root.getBoundingClientRect();
 		const crop = clippedArea(wanted, rootArea);
-		const scale = cropScale(crop, window.devicePixelRatio);
+		const scale = drawScale(crop, rootArea, window.devicePixelRatio);
 		const { domToCanvas } = await import("modern-screenshot");
 		const page = getComputedStyle(document.body);
 		const drawn = await domToCanvas(root, {
@@ -100,6 +113,47 @@ export function clippedArea(area: Area, bound: Area): Area {
 export function cropScale(crop: Area, pixelRatio: number): number {
 	const longSide = Math.max(crop.right - crop.left, crop.bottom - crop.top);
 	return Math.min(Math.max(pixelRatio, 1), 2, CROP_LONG_SIDE / longSide);
+}
+
+/**
+ * The scale to draw a root at: the scale of its crop, and less when the root would pass
+ * `MAX_DRAWN_PIXELS`.
+ *
+ * @param crop - The area of the crop.
+ * @param rootArea - The area of the element the browser draws.
+ * @param pixelRatio - The pixel density of the screen.
+ */
+export function drawScale(
+	crop: Area,
+	rootArea: Area,
+	pixelRatio: number,
+): number {
+	const rootPixels =
+		(rootArea.right - rootArea.left) * (rootArea.bottom - rootArea.top);
+	return Math.min(
+		cropScale(crop, pixelRatio),
+		Math.sqrt(MAX_DRAWN_PIXELS / rootPixels),
+	);
+}
+
+/**
+ * A screenshot, or `null` when it takes longer than a time limit. A page the browser draws
+ * slowly then leaves the mark without a screenshot, and the visitor can still send.
+ *
+ * @param image - The screenshot on the way.
+ * @param timeoutMs - The longest time to wait, in milliseconds.
+ */
+export function imageWithin(
+	image: Promise<Blob | null>,
+	timeoutMs: number,
+): Promise<Blob | null> {
+	return new Promise((resolve) => {
+		const timer = setTimeout(() => resolve(null), timeoutMs);
+		void image.then((taken) => {
+			clearTimeout(timer);
+			resolve(taken);
+		});
+	});
 }
 
 /**

@@ -127,9 +127,12 @@ export function draftImages(draft: FeedbackDraft): Blob[] {
  * @param draft - The draft of the panel.
  */
 export function draftMarks(draft: FeedbackDraft): FeedbackMark[] {
-	let next = draft.screenshots.length;
+	const withImage = draft.marks.filter((mark) => mark.image !== null);
 	return draft.marks.map((mark) => {
-		const capture = mark.image === null ? null : next++;
+		const capture =
+			mark.image === null
+				? null
+				: draft.screenshots.length + withImage.indexOf(mark);
 		return {
 			page: mark.page,
 			value: mark.value,

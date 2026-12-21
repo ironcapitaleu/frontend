@@ -29,11 +29,14 @@ up to 10 marks (`MAX_MARKS`).
    library copies the elements into an SVG `foreignObject` and draws it on a canvas. It needs no
    permission and no prompt.
 2. **The crop shows the mark and 160 × 90 CSS pixels of room around it, with an outline on the
-   mark.** It draws the nearest ancestor that holds the whole crop, at the pixel density of the
-   screen, at most 2, and with a longer side of at most 1600 pixels. It saves a WebP image, or a
-   PNG image where the browser cannot encode WebP.
+   mark.** The crop stays inside the viewport. It draws the nearest ancestor that holds the whole
+   crop, at the pixel density of the screen, at most 2, and with a longer side of at most 1600
+   pixels. The drawn ancestor stays under 8 million pixels, as phone browsers give a blank canvas
+   above about 16.7 million. It saves a WebP image, or a PNG image where the browser cannot
+   encode WebP.
 3. **The screenshot starts with the click and joins the draft in the background.** The visitor
-   types the note while the browser draws. A send waits for a screenshot that is still on the way.
+   types the note while the browser draws. A send waits for a screenshot that is still on the way,
+   for at most 10 seconds. After that the mark has no screenshot.
 4. **The library loads on the first mark only.** It stays out of the main bundle.
 5. **A mark screenshot is a capture of the report with an empty note.** A report holds up to
    `MAX_CAPTURES` screenshots that no mark points at, and one screenshot per mark. The function
