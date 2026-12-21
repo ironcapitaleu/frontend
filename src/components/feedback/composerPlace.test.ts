@@ -18,8 +18,6 @@ const room: ComposerRoom = {
 const markAt = (top: number, height: number) => ({
 	left: 100,
 	top,
-	width: 100,
-	height,
 	right: 200,
 	bottom: top + height,
 });
@@ -65,6 +63,22 @@ describe("composerPlace", () => {
 			barRoom: 120,
 			isDocked: true,
 		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the composer inside the right edge when the mark ends near it", () => {
+		const expectedResult = { left: 928, width: COMPOSER_WIDTH, top: 126 };
+
+		const result = composerPlace(
+			{
+				left: 1170,
+				top: 100,
+				right: 1270,
+				bottom: 120,
+			},
+			room,
+		);
 
 		expect(result).toEqual(expectedResult);
 	});

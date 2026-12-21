@@ -23,7 +23,8 @@ export interface ComposerRoom {
  * Where the composer sits for a mark at `rect`. It opens under the mark, or above a mark that
  * sits low on the screen, when it fits there. A mark that leaves no room on either side, such as
  * one taller than the screen, gets the composer over the mark, above the bar. On a phone it docks
- * above the bar. In each case the composer stays on the screen.
+ * above the bar. The composer stays on the screen whenever the screen is taller than the
+ * composer, the bar, and a gap together.
  */
 export function composerPlace(rect: Area, room: ComposerRoom): CSSProperties {
 	const { screen, composerHeight, barRoom } = room;

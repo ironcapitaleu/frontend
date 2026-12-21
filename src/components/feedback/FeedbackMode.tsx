@@ -481,8 +481,10 @@ export function FeedbackMode({
 		barRoom: BAR_ROOM,
 	});
 	useLayoutEffect(() => {
+		// The composer is placed by its height with the note field at its tallest, so a note
+		// that grows while the visitor types does not move the box.
 		const composerHeight =
-			composer.current?.offsetHeight ?? sizes.composerHeight;
+			fullHeight(composer.current, noteField.current) ?? sizes.composerHeight;
 		const barTop = bar.current?.getBoundingClientRect().top;
 		const barRoom =
 			barTop === undefined ? sizes.barRoom : window.innerHeight - barTop + GAP;
@@ -565,7 +567,7 @@ export function FeedbackMode({
 								save();
 							}
 						}}
-						className="resize-none"
+						className="max-h-32 resize-none overflow-y-auto"
 					/>
 					<div className="flex items-center gap-2">
 						<Button
@@ -706,6 +708,19 @@ function Outline({
 			)}
 		</div>
 	);
+}
+
+/** The height of the composer with its note field at the field's largest height, or `null` before it renders. */
+function fullHeight(
+	composer: HTMLElement | null,
+	field: HTMLTextAreaElement | null,
+): number | null {
+	if (composer === null || field === null) {
+		return null;
+	}
+	const fieldMax = Number.parseFloat(getComputedStyle(field).maxHeight);
+	const growth = Number.isNaN(fieldMax) ? 0 : fieldMax - field.offsetHeight;
+	return composer.offsetHeight + Math.max(growth, 0);
 }
 
 /** The value a mark holds when its element is the given one. */

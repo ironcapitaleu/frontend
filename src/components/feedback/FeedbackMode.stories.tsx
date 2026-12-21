@@ -210,6 +210,37 @@ export const TallMarkKeepsNoteOnScreen: Story = {
 	},
 };
 
+/** A long note grows the field, and the composer keeps its place under the mark while the visitor types. */
+export const LongNoteKeepsComposerInPlace: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const bar = canvasElement.ownerDocument.querySelector("rect");
+		if (bar === null) {
+			throw new Error("The demo page has no bar");
+		}
+		// A spacer moves the bar down to just above the line where the composer opens above a
+		// mark instead, so a growing composer runs out of room under it.
+		const { top: barTop, height: barHeight } = bar.getBoundingClientRect();
+		const spacer = canvasElement.ownerDocument.createElement("div");
+		spacer.style.height = `${window.innerHeight * 0.6 - barHeight - 4 - barTop}px`;
+		canvasElement.prepend(spacer);
+		await userEvent.click(bar);
+		const composer = await page.findByRole("dialog", { name: "Mark 1" });
+		const { top } = composer.getBoundingClientRect();
+		const field = page.getByLabelText("What did you expect?");
+		await userEvent.click(field);
+		await userEvent.paste("A long note. ".repeat(38));
+		await nextRender();
+		const after = composer.getBoundingClientRect();
+
+		const expectedResult = { sameTop: true };
+
+		const result = { sameTop: Math.abs(after.top - top) < 1 };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** A click on a cell opens the composer, and Save adds the mark to the bar's count. */
 export const MarkAValue: Story = {
 	play: async ({ canvasElement }) => {
