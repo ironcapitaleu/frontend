@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { priceChangeOneMonth } from "@/lib/company/metrics";
 import type { Claim, ReportedSource } from "@/lib/company/types";
 import { fakeCompanyReport } from "@/test/fixtures/companies/fake-company-report";
+import { hoverAtOnce, unhoverAtOnce } from "@/test/hover";
 import { SourceCard, SourceTrigger } from "./SourceCard";
 
 const { masthead, overview, financials } = fakeCompanyReport;
@@ -148,6 +149,13 @@ function renderTrigger() {
 			<button type="button">Next</button>
 		</>,
 	);
+}
+
+/** Lets `ms` of fake time pass and runs what it starts. */
+function passFakeTime(ms: number): void {
+	act(() => {
+		vi.advanceTimersByTime(ms);
+	});
 }
 
 /** Whether the source card of the price is open. */
@@ -312,17 +320,19 @@ describe("SourceCard", () => {
 
 describe("SourceTrigger", () => {
 	afterEach(() => {
+		vi.useRealTimers();
 		vi.restoreAllMocks();
 	});
 
-	it("should preview the card when the pointer rests on the figure", async () => {
-		const user = userEvent.setup();
+	it("should preview the card when the pointer rests on the figure", () => {
+		vi.useFakeTimers();
 		renderTrigger();
 
 		const expectedResult = "Sources of Price";
 
-		await user.hover(screen.getByRole("button", { name: "$84.20" }));
-		const result = await screen.findByRole("dialog");
+		hoverAtOnce(screen.getByRole("button", { name: "$84.20" }));
+		passFakeTime(200);
+		const result = screen.getByRole("dialog");
 
 		expect(result).toHaveAccessibleName(expectedResult);
 	});
@@ -335,9 +345,10 @@ describe("SourceTrigger", () => {
 		const expectedResult = true;
 
 		await user.tab();
-		await user.hover(figure);
-		await user.unhover(figure);
-		await new Promise((resolve) => setTimeout(resolve, 300));
+		vi.useFakeTimers();
+		hoverAtOnce(figure);
+		unhoverAtOnce(figure);
+		passFakeTime(300);
 		const result = cardOpen();
 
 		expect(result).toBe(expectedResult);

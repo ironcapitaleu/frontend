@@ -86,7 +86,7 @@ describe("ContactPage", () => {
 	});
 
 	it("should show the error of every field when an empty form is submitted", async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup({ delay: null });
 		render(<ContactPage captcha={alwaysPassingCaptcha} />);
 
 		const expectedResult = [
@@ -108,7 +108,7 @@ describe("ContactPage", () => {
 	});
 
 	it("should open the success dialog when a valid form is submitted", async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup({ delay: null });
 		render(
 			<ContactPage
 				captcha={alwaysPassingCaptcha}
@@ -126,7 +126,7 @@ describe("ContactPage", () => {
 	});
 
 	it("should enable the submit button again when the success dialog is closed", async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup({ delay: null });
 		render(
 			<ContactPage
 				captcha={alwaysPassingCaptcha}
@@ -157,7 +157,7 @@ describe("ContactPage", () => {
 	});
 
 	it("should surface an error when the submit action fails", async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup({ delay: null });
 		render(
 			<ContactPage
 				captcha={alwaysPassingCaptcha}
