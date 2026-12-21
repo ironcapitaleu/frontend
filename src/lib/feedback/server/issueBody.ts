@@ -120,9 +120,8 @@ function markSection(marks: readonly FeedbackMark[]): string[] {
 		...marks.flatMap((mark, index) => [
 			"",
 			`### Mark ${index + 1} on ${inert(mark.page)}`,
-			...(mark.value === ""
-				? ["", "**Marked:** an area of the page"]
-				: ["", "**Marked:**", "", quote(mark.value)]),
+			"",
+			`**Marked:** ${mark.value === "" ? "a part of the page" : code(mark.value)}`,
 			"",
 			"**What did you expect?**",
 			"",
@@ -247,6 +246,18 @@ function quote(text: string): string {
 		.split("\n")
 		.map((line) => `> ${line}`)
 		.join("\n");
+}
+
+/**
+ * Text from the page as inline code, so the tracker makes no link of a word such as "INC.Data".
+ * A backtick would close the code early, and two braces in a row start a screenshot mark.
+ */
+function code(text: string): string {
+	const safe = text
+		.replaceAll("`", "'")
+		.replaceAll(/\{(?=\{)/g, "{ ")
+		.replaceAll("\n", " ");
+	return `\`${safe}\``;
 }
 
 /** A table cell: a pipe or a line break of the value ends the cell. */

@@ -231,6 +231,33 @@ describe("marks on a named value", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should hold no value when the element holds a heading and a table", () => {
+		render(TABLE);
+		const expectedResult = "";
+
+		const result = markValue(find("section"));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold no value when the element is a chart", () => {
+		render(`<svg><text>FY24</text><text>FY25</text></svg>`);
+		const expectedResult = "";
+
+		const result = markValue(find("svg"));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold the text of a paragraph when it holds no part of the page", () => {
+		render(TABLE);
+		const expectedResult = "A bold note";
+
+		const result = markValue(find("#note"));
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should hold the named value when the element has no text", () => {
 		render(CHART);
 		const expectedResult = "$416.2B";
