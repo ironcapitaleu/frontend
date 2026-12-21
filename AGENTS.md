@@ -590,7 +590,7 @@ When merging `dev` into `main`, **`dev` always takes precedence**. This is a str
 
 - `dev` is the integration branch where all work lands first and is tested.
 - `main` is the release branch that receives proven code from `dev`.
-- If a conflict arises during a dev→main merge, resolve it by accepting dev's version (`-X theirs` from main's perspective).
+- If a conflict arises during a dev→main merge, resolve it by keeping dev's version, as the steps below show.
 
 The rulesets of `main` and `dev` block a direct push, so resolve a conflict through a PR. Merge
 `main` into a branch from `dev`, keep the version of `dev`, and open a PR into `dev`. After it
@@ -602,7 +602,7 @@ git merge origin/main -X ours
 git push -u origin chore/merge-main-into-dev
 ```
 
-**Root cause prevention:** Conflicts only arise when `main` has commits that `dev` doesn't. Since the merge policy enforces that only `dev` can merge into `main`, this should not happen in normal flow. If it does, it means something was committed directly to `main` or a hotfix landed there — always merge `main` back into `dev` immediately after.
+**Root cause prevention:** Conflicts only arise when `main` has commits that `dev` doesn't. Since the merge policy enforces that only `dev` can merge into `main`, this should not happen in normal flow. If it does, something was committed directly to `main`, or a hotfix landed there. Merge `main` back into `dev` right away, through the PR above.
 
 **Local merge driver setup:** The `.gitattributes` file declares `merge=ours` for `package-lock.json` so that dev's version always wins automatically during merges. For this to work, each developer must register the `ours` merge driver in their local git config:
 
