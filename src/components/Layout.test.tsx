@@ -18,6 +18,15 @@ const renderBrokenPage = () =>
 		</Routes>,
 	);
 
+const renderPage = () =>
+	render(
+		<Routes>
+			<Route element={<Layout errorFallback={() => null} />}>
+				<Route index element={<p>Routed page body</p>} />
+			</Route>
+		</Routes>,
+	);
+
 describe("Layout", () => {
 	it("should render the routed page inside the outlet", () => {
 		render(
@@ -97,5 +106,43 @@ describe("Layout", () => {
 		const result = await screen.findByRole("dialog", { name: expectedResult });
 
 		expect(result).toBeInTheDocument();
+	});
+
+	it("should start feedback mode when the visitor presses the Feedback button", async () => {
+		renderPage();
+		const user = userEvent.setup();
+
+		const expectedResult = "Feedback mode";
+
+		await user.click(screen.getByRole("button", { name: "Feedback" }));
+		const result = await screen.findByRole("region", { name: expectedResult });
+
+		expect(result).toBeInTheDocument();
+	});
+
+	it("should hide the Feedback button when feedback mode is on", async () => {
+		renderPage();
+		const user = userEvent.setup();
+
+		const expectedResult = null;
+
+		await user.click(screen.getByRole("button", { name: "Feedback" }));
+		await screen.findByRole("region", { name: "Feedback mode" });
+		const result = screen.queryByRole("button", { name: "Feedback" });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hide the Feedback button when the feedback panel is open", async () => {
+		renderPage();
+		const user = userEvent.setup();
+
+		const expectedResult = null;
+
+		await user.click(screen.getByRole("button", { name: "Send feedback" }));
+		await screen.findByRole("dialog", { name: "Send feedback" });
+		const result = screen.queryByRole("button", { name: "Feedback" });
+
+		expect(result).toBe(expectedResult);
 	});
 });
