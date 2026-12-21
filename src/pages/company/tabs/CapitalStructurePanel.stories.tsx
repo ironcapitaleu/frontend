@@ -26,6 +26,7 @@ const LADDER_LABELS = [
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 /** A made-up company with three share classes, one of them without a count on one date. */
 const threeClasses = parseCompanyFile(shareClassesCompanyFile());
 /** The same company with six classes, so card 5.6 folds the fifth and the sixth. */
@@ -936,6 +937,23 @@ export const ShareClassesFigures: Story = {
 			.map((note) => note.textContent);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Meta at 1280 px. Card 5.6 gives a figure for class A and class B at the latest fiscal year end. */
+export const MetaShareClasses: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.6 Share Classes",
+		});
+
+		const expectedResult = 2;
+
+		const result = card.querySelectorAll("dl > div").length;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
