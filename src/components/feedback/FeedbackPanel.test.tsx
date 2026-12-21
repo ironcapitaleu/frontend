@@ -49,6 +49,7 @@ function PanelWithPage({ sender }: { sender: RecordingFeedbackSender }) {
 	return (
 		<>
 			<p>Revenue 416.2</p>
+			<p>Cost 221.0</p>
 			<FeedbackPanel
 				open={open}
 				onOpenChange={setOpen}
@@ -568,7 +569,7 @@ describe("FeedbackPanel", () => {
 			{
 				page: "/",
 				value: "Revenue 416.2",
-				selector: "body > div:nth-of-type(1) > p",
+				selector: "body > div:nth-of-type(1) > p:nth-of-type(1)",
 				note: "410.0",
 				capture: null,
 			},
@@ -577,5 +578,31 @@ describe("FeedbackPanel", () => {
 		const result = sender.sent[0]?.marks;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the first mark when the visitor removes a mark made in a second session", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+		const user = userEvent.setup();
+		const markValue = async (text: string) => {
+			await user.click(screen.getByText(text));
+			await user.type(screen.getByLabelText("What did you expect?"), "Less");
+			await user.click(screen.getByRole("button", { name: "Save" }));
+			await user.click(screen.getByRole("button", { name: "Back to report" }));
+		};
+		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await markValue("Revenue 416.2");
+		await user.click(await screen.findByRole("button", { name: "Add a mark" }));
+		await markValue("Cost 221.0");
+		await user.click(
+			await screen.findByRole("button", { name: "Remove mark 2" }),
+		);
+
+		const expectedResult = 1;
+
+		const result = screen.getAllByRole("button", {
+			name: /^Remove mark/,
+		}).length;
+
+		expect(result).toBe(expectedResult);
 	});
 });

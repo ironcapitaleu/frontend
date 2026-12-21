@@ -9,7 +9,13 @@ import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { type DraftMark, markTarget, readMark } from "@/lib/feedback/marks";
+import { SUBMIT_KEYS } from "@/lib/feedback/keys";
+import {
+	type DraftMark,
+	markTarget,
+	markValue,
+	readMark,
+} from "@/lib/feedback/marks";
 import { MAX_MARK_TEXT_LENGTH, MAX_MARKS } from "@/lib/feedback/report";
 
 /** The props of {@link FeedbackMode}. */
@@ -35,12 +41,6 @@ const COMPOSER_WIDTH = 340;
 /** The gap between the page edge, a mark and the composer, in pixels. */
 const GAP = 12;
 
-/** The keys that save a mark: ⌘Enter on Apple devices, Ctrl+Enter elsewhere. */
-const SAVE_KEYS =
-	typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
-		? "⌘Enter"
-		: "Ctrl+Enter";
-
 /**
  * Feedback mode: the visitor clicks a value on the page to mark it, and says in a composer next
  * to it what they expected. While the mode is on, a click on the page marks and does nothing
@@ -54,10 +54,10 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 	const [, setLayoutTick] = useState(0);
 	// The page elements of the saved marks, by ID. They stay out of the draft, which a report sends.
 	const elements = useRef(new Map<string, Element>());
-	const nextId = useRef(0);
 	const latest = useRef({
 		marks,
 		editing,
+		note,
 		onDone,
 		elementOf: (_mark: DraftMark): Element | null => null,
 	});
@@ -104,6 +104,11 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 				return;
 			}
 			block(event);
+			const { editing: open, note: typed } = latest.current;
+			if (open !== null && typed.trim() !== "") {
+				// A typed note is not lost to a second click: the visitor saves or cancels it first.
+				return;
+			}
 			const element = markTarget(target);
 			const { marks: current } = latest.current;
 			const saved = current.find(
@@ -117,9 +122,9 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 			if (current.length >= MAX_MARKS) {
 				return;
 			}
-			nextId.current += 1;
 			setEditing({
-				mark: readMark(element, `mark-${nextId.current}`),
+				// The marks outlive the mode, so a count inside it would repeat an ID.
+				mark: readMark(element, crypto.randomUUID()),
 				element,
 				isNew: true,
 			});
@@ -139,12 +144,14 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 		window.addEventListener("pointermove", hover, true);
 		window.addEventListener("pointerdown", block, true);
 		window.addEventListener("mousedown", block, true);
+		window.addEventListener("auxclick", block, true);
 		window.addEventListener("click", mark, true);
 		window.addEventListener("keydown", closeOnEscape, true);
 		return () => {
 			window.removeEventListener("pointermove", hover, true);
 			window.removeEventListener("pointerdown", block, true);
 			window.removeEventListener("mousedown", block, true);
+			window.removeEventListener("auxclick", block, true);
 			window.removeEventListener("click", mark, true);
 			window.removeEventListener("keydown", closeOnEscape, true);
 		};
@@ -172,15 +179,21 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 		setEditing(null);
 	};
 
-	// A mark made before the mode last closed is found again by its selector, on its own page.
+	// A mark made before the mode last closed is found again by its selector, on its own page. The
+	// element must still show the value of the mark, so a selector that matches another element
+	// draws no outline.
 	const elementOf = (mark: DraftMark): Element | null => {
 		const known = elements.current.get(mark.id);
 		if (known?.isConnected) {
 			return known;
 		}
-		const found =
+		const candidate =
 			mark.page === window.location.pathname
 				? document.querySelector(mark.selector)
+				: null;
+		const found =
+			candidate !== null && markValue(candidate) === mark.value
+				? candidate
 				: null;
 		if (found !== null) {
 			elements.current.set(mark.id, found);
@@ -189,7 +202,7 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 	};
 
 	useLayoutEffect(() => {
-		latest.current = { marks, editing, onDone, elementOf };
+		latest.current = { marks, editing, note, onDone, elementOf };
 	});
 
 	const editingNumber =
@@ -265,7 +278,7 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 							{editing.isNew ? "Cancel" : "Remove"}
 						</Button>
 						<span className="ml-auto hidden font-monospace text-xs text-muted-foreground sm:inline">
-							{SAVE_KEYS}
+							{SUBMIT_KEYS}
 						</span>
 						<Button
 							type="button"

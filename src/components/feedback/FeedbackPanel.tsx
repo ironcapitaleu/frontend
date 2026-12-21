@@ -37,6 +37,7 @@ import {
 	type FeedbackSender,
 	fetchFeedbackSender,
 } from "@/lib/feedback/feedbackSender";
+import { SUBMIT_KEYS } from "@/lib/feedback/keys";
 import { feedbackContext, readPageFacts } from "@/lib/feedback/pageContext";
 import {
 	FEEDBACK_KINDS,
@@ -86,12 +87,6 @@ const FAILURE_TOASTS: Record<Exclude<FeedbackOutcome, "filed">, string> = {
 };
 
 const defaultSender = fetchFeedbackSender();
-
-/** The keys that send the report: ⌘Enter on Apple devices, Ctrl+Enter elsewhere. */
-const SEND_KEYS =
-	typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
-		? "⌘Enter"
-		: "Ctrl+Enter";
 
 /**
  * The feedback panel: a side sheet that guides a visitor through a report. The visitor picks one
@@ -402,7 +397,7 @@ export function FeedbackPanel({
 
 						<div className="flex items-center justify-between gap-4 border-t border-border p-6">
 							<span className="hidden text-xs text-muted-foreground sm:inline">
-								{SEND_KEYS} to send
+								{SUBMIT_KEYS} to send
 							</span>
 							<Button
 								type="submit"

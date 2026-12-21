@@ -11,8 +11,9 @@ const TABLE = `
 				<tr><th>USD billions</th><th><div>FY2024</div><div>Sep 2024</div></th><th><div>FY2025</div><div>Sep 2025</div></th></tr>
 			</thead>
 			<tbody>
-				<tr><td>Total revenue</td><td>391.0</td><td>416.2</td></tr>
+				<tr><td>Total revenue</td><td>$391.0B</td><td>$416.2B</td></tr>
 				<tr><td><input type="checkbox" /></td><td>Cost of revenue</td><td><span>221.0</span></td></tr>
+				<tr><td>+$12.0B</td><th scope="row">Gross profit</th><td>195.2</td></tr>
 			</tbody>
 		</table>
 		<p id="note">A <b>bold</b> note</p>
@@ -70,6 +71,26 @@ describe("markLabel", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should name the row header when the row has one", () => {
+		render(TABLE);
+
+		const expectedResult = "Gross profit, FY2025";
+
+		const result = markLabel(find("tbody tr:nth-of-type(3) td:nth-of-type(2)"));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name no value as the row when the visitor marks the row name itself", () => {
+		render(TABLE);
+
+		const expectedResult = "USD billions";
+
+		const result = markLabel(find("tbody tr:nth-of-type(1) td:nth-of-type(1)"));
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should skip a row cell without letters when it looks for the row name", () => {
 		render(TABLE);
 
@@ -84,6 +105,18 @@ describe("markLabel", () => {
 		render(TABLE);
 
 		const expectedResult = "2.1 Income Statement";
+
+		const result = markLabel(find("b"));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should skip a heading that comes after the element", () => {
+		render(
+			"<main><section><p><b>Bar</b></p></section><section><h2>Later card</h2></section></main>",
+		);
+
+		const expectedResult = "";
 
 		const result = markLabel(find("b"));
 

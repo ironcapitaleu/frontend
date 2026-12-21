@@ -46,7 +46,7 @@ export type DraftProblems = Partial<Record<FeedbackKind | "kinds", string>>;
 /**
  * The problems that keep a draft from being sent. A draft needs a kind, and each picked kind
  * needs a choice or a written answer. A picked "Other" needs its text. A draft with marks has
- * said what is wrong, so it needs no kind, and a picked kind may stay empty.
+ * said what is wrong, so it needs no kind, and it accepts a picked kind with no answer.
  *
  * @param draft - The draft of the panel.
  */

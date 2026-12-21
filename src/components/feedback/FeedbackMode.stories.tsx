@@ -82,6 +82,19 @@ export const MarkAValue: Story = {
 	},
 };
 
+/** A click on a second value keeps the note the visitor typed for the first. */
+export const KeepTypedNote: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		await userEvent.type(page.getByLabelText("What did you expect?"), "210.4");
+		await userEvent.click(page.getByText("416.2"));
+		await expect(page.getByLabelText("What did you expect?")).toHaveValue(
+			"210.4",
+		);
+	},
+};
+
 /** Escape closes the composer of a new mark, and the mark does not join the draft. */
 export const CancelWithEscape: Story = {
 	play: async ({ canvasElement }) => {

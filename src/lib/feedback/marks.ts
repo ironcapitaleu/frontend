@@ -35,7 +35,7 @@ export function readMark(element: Element, id: string): DraftMark {
 	return {
 		id,
 		page: window.location.pathname,
-		value: clip(flatText(element)),
+		value: markValue(element),
 		selector: cssSelector(element),
 		label: markLabel(element),
 		note: "",
@@ -43,8 +43,19 @@ export function readMark(element: Element, id: string): DraftMark {
 }
 
 /**
+ * The value of a marked element as a mark holds it: its text, cut to `MAX_MARK_TEXT_LENGTH`
+ * characters.
+ *
+ * @param element - The marked element.
+ */
+export function markValue(element: Element): string {
+	return clip(flatText(element));
+}
+
+/**
  * Where a marked element sits, in the words of the page. A table cell names its row and its
- * column, such as "Cost of revenue, FY2025". Any other element names the heading of its section.
+ * column, such as "Cost of revenue, FY2025". Any other element names the nearest heading before
+ * it.
  *
  * @param element - The marked element.
  */
@@ -97,27 +108,43 @@ function step(element: Element): string {
 }
 
 function cellLabel(cell: HTMLTableCellElement): string {
-	const row = cell.parentElement;
-	const rowName =
-		row === null
-			? ""
-			: ([...row.children]
-					.filter((other) => other !== cell)
-					.map(flatText)
-					.find((text) => /[A-Za-z]/.test(text)) ?? "");
 	const header = cell.closest("table")?.tHead?.rows[0]?.cells[cell.cellIndex];
 	// A header cell can hold a second line, such as the month the period ends. Its first text
 	// names the column.
 	const columnName =
 		header === undefined || header === cell ? "" : firstText(header);
-	return [rowName, columnName].filter((part) => part !== "").join(", ");
+	return [rowName(cell), columnName].filter((part) => part !== "").join(", ");
+}
+
+/**
+ * The name of the row of a cell: its row header, or else the first other cell with words and no
+ * digits. A value such as "$383.3B" holds letters too, so a cell with digits names no row.
+ */
+function rowName(cell: HTMLTableCellElement): string {
+	const others = [...(cell.parentElement?.children ?? [])].filter(
+		(other) => other !== cell,
+	);
+	const rowHeader = others.find((other) => other.tagName === "TH");
+	if (rowHeader !== undefined) {
+		return flatText(rowHeader);
+	}
+	return (
+		others
+			.map(flatText)
+			.find((text) => /[A-Za-z]/.test(text) && !/\d/.test(text)) ?? ""
+	);
 }
 
 function sectionHeading(element: Element): string {
-	let current: Element | null = element;
+	let current: Element | null = element.parentElement;
 	while (current !== null) {
-		const heading = current.querySelector("h1, h2, h3");
-		if (heading !== null) {
+		const before = [...current.querySelectorAll("h1, h2, h3")].filter(
+			(heading) =>
+				heading.compareDocumentPosition(element) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		);
+		const heading = before.at(-1);
+		if (heading !== undefined) {
 			return flatText(heading);
 		}
 		current = current.parentElement;
