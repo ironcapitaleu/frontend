@@ -66,6 +66,10 @@ const DOCKED_BELOW = 640;
 const COMPOSER_WIDTH = 340;
 /** The gap between the page edge, a mark and the composer, in pixels. */
 const GAP = 12;
+/** The height the composer takes with its buttons, in pixels. */
+const COMPOSER_HEIGHT = 200;
+/** The room the bar takes at the bottom of the screen, in pixels. */
+const BAR_ROOM = 76;
 /**
  * The events, other than pointermove, that the page does not see during an area drag. `move`
  * keeps pointermove from the page.
@@ -100,6 +104,8 @@ export function FeedbackMode({
 	const [dragged, setDragged] = useState<Area | null>(null);
 	const [note, setNote] = useState("");
 	const [paused, setPaused] = useState(false);
+	// Counts the clicks that found the report full, so the bar shakes again at each one.
+	const [refusals, setRefusals] = useState(0);
 	const pause = useCallback(() => {
 		setPaused(true);
 		setHovered(null);
@@ -295,6 +301,7 @@ export function FeedbackMode({
 			}
 			showPointer(event);
 			if (cannotMark()) {
+				refuseWhenFull();
 				return;
 			}
 			const { element } = snapDrag(start, done.area);
@@ -323,6 +330,11 @@ export function FeedbackMode({
 		};
 		const cannotMark = () =>
 			keepsNote() || latest.current.marks.length >= MAX_MARKS;
+		const refuseWhenFull = () => {
+			if (!keepsNote() && latest.current.marks.length >= MAX_MARKS) {
+				setRefusals((count) => count + 1);
+			}
+		};
 		const mark = (event: MouseEvent) => {
 			const target = pageElement(event.target);
 			if (target === null) {
@@ -351,6 +363,7 @@ export function FeedbackMode({
 				return;
 			}
 			if (current.length >= MAX_MARKS) {
+				refuseWhenFull();
 				return;
 			}
 			markCount += 1;
@@ -576,20 +589,29 @@ export function FeedbackMode({
 					)}
 				/>
 				<span
-					className="min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-1.25rem)]"
+					// A new key starts the shake again at each click on a full report.
+					key={refusals}
+					className={cn(
+						"min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-1.25rem)]",
+						refusals > 0 && "animate-shake-invalid motion-reduce:animate-none",
+					)}
 					aria-live="polite"
 				>
 					{paused
 						? "Paused. Use the page as usual."
 						: marks.length >= MAX_MARKS
-							? `A report holds ${MAX_MARKS} marks.`
+							? `The report is full. Go back to send it.`
 							: isDocked
 								? "Tap a value"
 								: "Click a value, or drag across an area"}
 				</span>
 				{marks.length === 0 ? null : (
 					<span className="font-monospace text-xs whitespace-nowrap text-muted-foreground">
-						{marks.length === 1 ? "1 mark" : `${marks.length} marks`}
+						{marks.length >= MAX_MARKS
+							? `${marks.length} of ${MAX_MARKS} marks`
+							: marks.length === 1
+								? "1 mark"
+								: `${marks.length} marks`}
 					</span>
 				)}
 				{paused ? (
@@ -666,24 +688,31 @@ function Outline({
 	);
 }
 
-/** Where the composer sits: under its mark, or docked above the bar on a narrow screen. */
+/**
+ * Where the composer sits: under its mark, above a mark that sits low on the screen, or docked
+ * above the bar on a narrow screen. A mark taller than the screen leaves no room on either side,
+ * so the composer then sits over the mark, above the bar. The composer always stays on the screen.
+ */
 function composerPlace(rect: Area, isDocked: boolean): CSSProperties {
 	if (isDocked) {
-		return { left: GAP, right: GAP, bottom: 76 };
+		return { left: GAP, right: GAP, bottom: BAR_ROOM };
 	}
 	const left = Math.min(
 		Math.max(rect.right - COMPOSER_WIDTH, GAP),
 		window.innerWidth - COMPOSER_WIDTH - GAP,
 	);
-	// The composer opens above a mark that sits low on the screen, so the bar does not cover it.
-	const opensAbove = rect.bottom > window.innerHeight * 0.6;
-	return opensAbove
-		? {
-				left,
-				width: COMPOSER_WIDTH,
-				bottom: window.innerHeight - rect.top + GAP / 2,
-			}
-		: { left, width: COMPOSER_WIDTH, top: rect.bottom + GAP / 2 };
+	const below = Math.max(rect.bottom + GAP / 2, GAP);
+	const fitsBelow = below + COMPOSER_HEIGHT <= window.innerHeight - BAR_ROOM;
+	const above = Math.max(window.innerHeight - rect.top + GAP / 2, BAR_ROOM);
+	const fitsAbove = above + COMPOSER_HEIGHT <= window.innerHeight - GAP;
+	const sitsLow = rect.bottom > window.innerHeight * 0.6;
+	if (fitsBelow && !(sitsLow && fitsAbove)) {
+		return { left, width: COMPOSER_WIDTH, top: below };
+	}
+	if (fitsAbove) {
+		return { left, width: COMPOSER_WIDTH, bottom: above };
+	}
+	return { left, width: COMPOSER_WIDTH, bottom: BAR_ROOM };
 }
 
 /** The value a mark holds when its element is the given one. */
