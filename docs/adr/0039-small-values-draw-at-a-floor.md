@@ -51,7 +51,7 @@ Terms:
 | Field | Value |
 | ----- | ----- |
 | Date | 2026-12-21 |
-| Decided by | The agent that built the floor in `PeriodBarChart` |
+| Decided by | The agent of [frontend#649](https://github.com/ironcapitaleu/frontend/pull/649) (accessed 2026-12-21) |
 
 **Reason.** Rule 3 shares the total of a side without the room. A lone part on a side, such as
 one loss part, then keeps its own height, under the floor, and breaks rule 1. If rule 3 holds
