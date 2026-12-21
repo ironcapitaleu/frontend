@@ -272,6 +272,29 @@ export const DragEndLeavesTheStart: Story = {
 	},
 };
 
+/** A press that moves less than a drag lets the page see the pointer leave the value. */
+export const ShortPressLeavesTheStart: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const seen: string[] = [];
+		start.addEventListener("mouseout", () => seen.push("mouseout"));
+		start.dispatchEvent(press("pointerdown", start));
+		const { left, top } = start.getBoundingClientRect();
+		const near = { x: left - 2, y: top + 1 };
+		start.dispatchEvent(press("pointermove", start, near));
+		start.dispatchEvent(
+			new MouseEvent("mouseout", {
+				bubbles: true,
+				clientX: near.x,
+				clientY: near.y,
+			}),
+		);
+		start.dispatchEvent(press("pointercancel", start, near));
+		await expect(seen).toEqual(["mouseout"]);
+	},
+};
+
 /** An area drag that ends outside the window still tells the pressed value the pointer left. */
 export const DragOutOfTheWindowLeavesTheStart: Story = {
 	play: async ({ canvasElement }) => {

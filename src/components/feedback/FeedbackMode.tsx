@@ -65,7 +65,7 @@ const COMPOSER_WIDTH = 340;
 /** The gap between the page edge, a mark and the composer, in pixels. */
 const GAP = 12;
 /**
- * The events, other than pointermove, that the page does not see while a press lasts. `move`
+ * The events, other than pointermove, that the page does not see during an area drag. `move`
  * keeps pointermove from the page.
  */
 const KEPT_FROM_PAGE = [
@@ -163,7 +163,6 @@ export function FeedbackMode({
 				hover(event);
 				return;
 			}
-			keepFromPage(event);
 			const next = dragArea(drag.from, { x: event.clientX, y: event.clientY });
 			if (
 				area !== null ||
@@ -177,12 +176,13 @@ export function FeedbackMode({
 				// The dashed box shows the area as the mark keeps it.
 				setDragged(snapDrag(liveStart(drag.start, event), next).area);
 			}
+			keepFromPage(event);
 		};
-		// While a press lasts, the page sees no pointer move. A chart would otherwise draw its
-		// hover band, its tooltip and its bars again under the drag. Outside a press, it notes the
-		// element under the pointer, so the release can tell that element the pointer left.
+		// While an area drag lasts, the page sees no pointer move. A chart would otherwise draw
+		// its hover band, its tooltip and its bars again under the drag. Outside a drag, it notes
+		// the element under the pointer, so the release can tell that element the pointer left.
 		const keepFromPage = (event: Event) => {
-			if (drag !== null) {
+			if (area !== null) {
 				event.stopPropagation();
 			} else if (
 				event.type === "pointerover" &&
