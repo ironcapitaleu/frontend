@@ -1,6 +1,10 @@
 import type { Area } from "./markCapture";
 import { MAX_MARK_TEXT_LENGTH } from "./report";
 
+/** The elements that make a part of the page, so an element that holds one is no single value. */
+const PARTS =
+	"[data-feedback-value], td, th, h1, h2, h3, h4, h5, h6, header, footer, nav, main, section, article, table, ul, ol, svg:not([aria-hidden=true])";
+
 /** The least width or height of a drag, in CSS pixels, that marks an area and not a value. */
 export const MIN_DRAG = 8;
 
@@ -9,7 +13,10 @@ export interface DraftMark {
 	readonly id: string;
 	/** The path of the page of the mark, such as `/companies/AAPL/financials`. */
 	readonly page: string;
-	/** The text of the marked element, cut to `MAX_MARK_TEXT_LENGTH` characters. */
+	/**
+	 * The text of the marked element, cut to `MAX_MARK_TEXT_LENGTH` characters, or empty when the
+	 * element holds whole parts of the page, such as a card or a chart.
+	 */
 	readonly value: string;
 	/** A CSS selector that finds the marked element again. */
 	readonly selector: string;
@@ -203,12 +210,29 @@ function valuesInside(element: Element, area: Area): Element[] {
 
 /**
  * The value of a marked element as a mark holds it: the value its name gives, or else its text,
- * cut to `MAX_MARK_TEXT_LENGTH` characters.
+ * cut to `MAX_MARK_TEXT_LENGTH` characters. An element that holds whole parts of the page, such
+ * as a card, a chart or the page itself, has no value. Its text runs the words of its parts
+ * together, and the screenshot of the mark shows what it holds.
  *
  * @param element - The marked element.
  */
 export function markValue(element: Element): string {
-	return clip(element.getAttribute("data-feedback-value") ?? flatText(element));
+	const named = element.getAttribute("data-feedback-value");
+	if (named !== null) {
+		return clip(named);
+	}
+	return holdsParts(element) ? "" : clip(flatText(element));
+}
+
+/**
+ * Whether an element is a chart, or holds a value, a cell, a heading, a table, a list, another
+ * chart or a region of the page. An icon hidden from screen readers counts as no chart.
+ */
+function holdsParts(element: Element): boolean {
+	return (
+		element.matches("svg:not([aria-hidden=true])") ||
+		element.querySelector(PARTS) !== null
+	);
 }
 
 /**

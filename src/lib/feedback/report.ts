@@ -35,7 +35,7 @@ export interface FeedbackMark {
 	readonly page: string;
 	/**
 	 * The text of the marked element, of at most `MAX_MARK_TEXT_LENGTH` characters, or empty when
-	 * the visitor marked an area.
+	 * the mark holds whole parts of the page, such as a card or a chart.
 	 */
 	readonly value: string;
 	/** A CSS selector that finds the marked element again, of at most `MAX_MARK_TEXT_LENGTH` characters. */
