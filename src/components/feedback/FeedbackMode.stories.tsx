@@ -316,6 +316,21 @@ export const DragOutOfTheWindowLeavesTheStart: Story = {
 	},
 };
 
+/** An area drag that Escape ended still tells the page the pointer left the element it started on. */
+export const EscapedDragShowsThePointerLeft: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		let left = false;
+		start.addEventListener("pointerout", () => {
+			left = true;
+		});
+		start.dispatchEvent(press("pointerover", start));
+		await escapeADrag(start);
+		await expect(left).toBe(true);
+	},
+};
+
 /** Drags 60 px from an element, presses Escape, then releases with the click that follows. */
 async function escapeADrag(start: Element): Promise<void> {
 	const { left, top } = start.getBoundingClientRect();
@@ -491,9 +506,22 @@ export const PausedOnAPhone: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: /Pause/ }));
-		await expect(
-			page.getByText("Paused. Use the page as usual."),
-		).toBeVisible();
+		const text = page
+			.getByText("Paused. Use the page as usual.")
+			.getBoundingClientRect();
+		const back = page
+			.getByRole("button", { name: "Back to report" })
+			.getBoundingClientRect();
+		const width = canvasElement.ownerDocument.documentElement.clientWidth;
+
+		const expectedResult = { textAbove: true, insideScreen: true };
+
+		const result = {
+			textAbove: text.bottom <= back.top,
+			insideScreen: Math.round(back.right) <= width,
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

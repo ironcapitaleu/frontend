@@ -165,6 +165,9 @@ export function FeedbackMode({
 		let drag: { from: { x: number; y: number }; start: Element } | null = null;
 		let area: Area | null = null;
 		let afterPress = false;
+		// Escape during an area drag leaves the page without the pointer moves it missed, so the
+		// release after it sends them.
+		let missedPointer = false;
 		let lastOver: Element | null = null;
 		const press = (event: PointerEvent) => {
 			const target = pageElement(event.target);
@@ -274,6 +277,10 @@ export function FeedbackMode({
 			const done = drag === null ? null : { ...drag, area };
 			cancel();
 			if (done === null) {
+				if (missedPointer) {
+					missedPointer = false;
+					showPointer(event);
+				}
 				return;
 			}
 			// A chart can draw its bar again between the press and the release, and the browser
@@ -361,6 +368,7 @@ export function FeedbackMode({
 			event.stopPropagation();
 			if (drag !== null) {
 				// Escape ends a drag and marks nothing, not even with the click after the release.
+				missedPointer = area !== null;
 				cancel();
 				afterPress = true;
 			} else if (latest.current.editing === null) {

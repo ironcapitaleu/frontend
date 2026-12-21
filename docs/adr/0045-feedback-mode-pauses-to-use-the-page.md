@@ -5,7 +5,7 @@
 | Status | Accepted by the owner on 2026-12-21 ([STA-871 comment `a0e16bc1`](https://linear.app/state-machine/issue/STA-871#comment-a0e16bc1), accessed 2026-12-21) |
 | Date | 2026-12-21 |
 | Deciders | The owner, in the chat: how a visitor uses the page in feedback mode. Claude, within its task: the keys and the layout of the bar |
-| Ticket | [STA-871](https://linear.app/state-machine/issue/STA-871): feedback mode |
+| Ticket | [STA-871](https://linear.app/state-machine/issue/STA-871), accessed 2026-12-21: feedback mode |
 
 ## Context
 
@@ -21,8 +21,9 @@ The choice binds every page that feedback mode covers, and the keys of the mode.
 1. **The bar of feedback mode has a Pause button. A paused mode hands the page back.** While the
    mode is paused, the page takes clicks, moves and keys as usual, and shows its usual pointer.
    The marks keep their outlines. The bar offers "Resume marking" and "Back to report".
-2. **Escape pauses the mode.** Escape with a note open closes the note first. Escape does not leave
-   the mode. "Back to report" does.
+2. **Escape pauses the mode.** Escape during a drag ends the drag, and Escape with a note open
+   closes the note. Each keeps the mode marking. Escape does not leave the mode. "Back to report"
+   does.
 3. **Pause waits for an open note.** The button is disabled while a note is open, so a typed note
    is not lost behind the paused page.
 
