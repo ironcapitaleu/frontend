@@ -5,8 +5,8 @@ description: >
   "address review comments", "drive the PR loop", "implement PR review feedback", or wants
   to enter a tight iterate-on-PR-feedback workflow. It drives the cycle of: request a review on
   the current head → implement valid feedback → request a fresh review → repeat until nothing new
-  → then notify the human.
-version: 0.4.0
+  → merge the PR → report to the human.
+version: 0.5.0
 argument-hint: "[PR number or URL]"
 allowed-tools: [Read, Write, Edit, Bash, AskUserQuestion, Agent]
 ---
@@ -15,11 +15,13 @@ allowed-tools: [Read, Write, Edit, Bash, AskUserQuestion, Agent]
 
 ## Purpose
 
-Drive a tight feedback loop on a PR until a fresh review returns nothing new, then notify the human.
+Drive a tight feedback loop on a PR until a fresh review returns nothing new, then merge the PR
+and report to the human.
 
 **What "iterate" means.** To iterate on a PR is to request a review on the current head, address
-every new finding, and request another review. Repeat until a review returns nothing new. Only then
-notify the human. Escalate an ambiguous finding to the human as it arises. Do not wait on the
+every new finding, and request another review. Repeat until a review returns nothing new. Then
+merge the PR and report to the human (`AGENTS.md`, "Pull Request Creation"). Decide an ambiguous
+finding yourself, and state the reason in your reply to it. Do not wait on the
 human to trigger each re-review — a fresh review after every push is part of the loop, not a
 checkpoint.
 
@@ -96,10 +98,12 @@ When creating PRs, always target `dev` unless explicitly told otherwise.
 
 - **Autonomous on the obvious:** Implement feedback that is clearly correct (bugs, security
   issues, naming violations, missing error handling, style convention violations per AGENTS.md).
-- **Escalate the ambiguous:** Anything subjective, architectural, or strategic goes to the human.
-  Taste-based choices, scope decisions, and tradeoffs that could affect project direction.
-- **Keep the human in the loop:** Always summarize what feedback was received, what was
-  implemented (and why), and what needs human input — even for changes you made autonomously.
+- **Decide the ambiguous:** For a subjective, architectural, or strategic finding, pick the option
+  that fits the ticket and the guidelines. Reply to the finding with the choice and the reason. If
+  the choice passes the ADR test, write the ADR. Ask the human only for an action that
+  `AGENTS.md`, "Working on Your Own", lists.
+- **Keep the human informed:** The final report names what feedback came in, what you changed and
+  why, and each choice you made alone.
 - **Proactive re-review:** After implementing a batch of changes, comment `@claude review the
   latest changes, applying the PR Review Guidelines in AGENTS.md` on the PR to trigger a new review
   cycle. The `claude` job has no review prompt of its own, so the comment carries the contract.
@@ -110,7 +114,7 @@ When creating PRs, always target `dev` unless explicitly told otherwise.
 
 If no PR number is provided, determine it from:
 1. The current branch: `gh pr view --json number,url`
-2. Ask the user if ambiguous
+2. If several PRs match, pick the one whose head is the current branch, and name it in the report
 
 ### Step 2: Fetch Review Comments
 
@@ -128,7 +132,7 @@ Categorize each comment:
 | Category | Action | Examples |
 | --- | --- | --- |
 | **Clearly valid** | Implement immediately | Bug fix, security issue, naming rule violation, missing test, style per AGENTS.md |
-| **Ambiguous / subjective** | Escalate to human | Architecture choice, scope question, "maybe we should...", taste-based |
+| **Ambiguous / subjective** | Decide, reply with the reason, and name it in the report | Architecture choice, scope question, "maybe we should...", taste-based |
 | **Already resolved** | Skip | Marked as resolved, outdated by subsequent commits |
 | **Nitpick / trivial** | If it is correct, fix it in this PR. This holds when it is the only finding, when it is on a line the PR did not change, and when the review calls it a follow-up. It starts a push on its own. If the fix pushes the PR past its size budget, escalate it to the human. If it is wrong, reply on the PR with the reason and do not change the code | Typo, minor formatting, a 🟣 finding |
 
@@ -153,9 +157,9 @@ each open nit that `dev` still has, and name the fixes in the PR description. Fo
 that `dev` no longer has, reply on that release PR with "Fixed on `dev`" and the nit, with the PR
 that fixed it if you know it.
 
-### Step 4: Report to Human
+### Step 4: Record the Round
 
-Present a summary to the user:
+Keep a summary of the round for the final report:
 
 ```
 ## PR Feedback Summary
@@ -164,17 +168,16 @@ Present a summary to the user:
 - [file:line] Fixed X because reviewer flagged Y
 - [file:line] Added error handling for Z
 
-### Needs Your Input (N items):
-- [file:line] Reviewer suggests refactoring to X pattern — this is an architectural choice.
-  Options: (a) do it, (b) push back with reason, (c) defer to separate ticket
-- [file:line] "Should we add caching here?" — scope decision
+### Decided Alone (N items):
+- [file:line] Reviewer suggests refactoring to X pattern. Kept the current pattern, because Y.
+- [file:line] "Should we add caching here?" Moved to ticket STA-xxx, because it is out of scope.
 
 ### Skipped (N items):
 - [file:line] Already resolved in previous commit
 ```
 
-Use `AskUserQuestion` for ambiguous items if there are 1-3 of them. If more, present
-the list and ask the human to respond.
+Do not stop to ask. Ask the human only before an action that `AGENTS.md`, "Working on Your Own",
+lists.
 
 ### Step 5: Commit and Push
 
@@ -213,9 +216,26 @@ Then:
 
 1. If new findings exist, and item 3 does not apply, return to Step 2.
 2. If a review returns nothing new, only approvals, or only 🟣 findings that you answered as wrong,
-   notify the human: "The review is clean, the PR is ready to merge."
+   go to Step 8.
 3. If 2 rounds in a row had only 🟣 findings, fix the correct nits of the second round and push,
-   but request no review. Notify the human that the PR is ready, and list the fixes no review saw.
+   but request no review. Go to Step 8, and list in the report the fixes no review saw.
+
+### Step 8: Merge and Report
+
+1. Check that the required checks `ci (ubuntu-22.04)` and `Enforce Merge Policy (ubuntu-22.04)`
+   are green on the head, and that no 🔴 or 🟡 finding is open. A 🟡 finding that you declined with
+   a reason, and that the next review did not raise again, is closed. A 🔴 finding closes only
+   with a fix. Note the head SHA. If CI still runs, wait for its event. If a check is red, fix it
+   and return to Step 5.
+2. If the brief says "report, do not merge", skip to item 4. If the PR carries the label
+   `needs-human`, skip to item 4: only the owner removes the label. If the PR targets `main`, it
+   is a release: merge it as the `release` skill says, with a merge commit, and skip to item 4.
+3. Squash-merge the head you checked into `dev`:
+   `gh api -X PUT repos/{owner}/{repo}/pulls/{pr_number}/merge -f merge_method=squash -f sha=<head SHA>`.
+   If GitHub answers 409, the head moved: return to Step 2. If GitHub refuses the merge for
+   another reason, report the PR and the reason.
+4. Report to the human: the PR link, whether you merged it, the summary of each round, and each
+   choice you made alone. Set the ticket as the `linear` skill says.
 
 If the session is interrupted, re-invoke `/pr-iterate` to resume. The skill fetches the latest
 findings and continues.
@@ -227,12 +247,12 @@ Stop iterating when:
   correct ones, push, and request a review. Assume the owner does not watch the loop. Assume nobody
   else fixes the nit. If no 🟣 finding is correct, reply to each with the reason. The round then
   counts as clean
-- All remaining comments are ambiguous/human-decision items (escalated)
+- All remaining comments need an action that `AGENTS.md`, "Working on Your Own", lists (asked)
 - The human says to stop
 - 3 iterations have passed without convergence (flag to human). A round with only 🟣 findings
   does not count toward this limit
 - 2 rounds in a row had only 🟣 findings. Fix the correct nits of the second round and push, but
-  request no review. Report the PR as ready, and list the fixes no review saw
+  request no review. Merge the PR as Step 8 says, and list the fixes no review saw
 
 ## Replying to Addressed Comments
 
@@ -246,15 +266,15 @@ gh api repos/{owner}/{repo}/pulls/{pr_number}/comments/{comment_id}/replies \
 Note: GitHub's REST API does not support resolving threads — only the GraphQL
 `resolvePullRequestReviewThread` mutation does. Posting a reply confirms the fix
 but does not auto-resolve. Only reply to comments YOU addressed — never reply to
-human-escalated items.
+items you did not address.
 
 ## Guardrails
 
 - **Never force-push** during iteration
 - **Never resolve a comment without implementing it** (or explicitly explaining why it was skipped)
-- **Max 3 autonomous iterations** before consulting the human. A round with only 🟣 findings does
+- **Max 3 iterations**, then stop and report to the human without a merge. A round with only 🟣 findings does
   not count. After 2 such rounds in a row, fix the correct nits and push, request no review, and
-  report the PR as ready with the fixes no review saw
+  merge as Step 8 says. List the fixes no review saw
 - **Never change the PR scope** — if feedback suggests new features or large refactors, flag
   to the human as a potential follow-up ticket
 - **Follow AGENTS.md** — all code changes must follow the project's development guidelines
@@ -265,7 +285,7 @@ human-escalated items.
 
 After a PR is merged, **proactively propagate** through the full chain:
 
-1. **Feature branch → `dev`**: Once CI is green and review is clean, merge (or inform the human it's ready).
+1. **Feature branch → `dev`**: Once CI is green and review is clean, merge the PR as Step 8 says.
 2. **`dev` → `main`**: Immediately after the feature PR merges into `dev` and `dev` is green, invoke the **`release`** skill (the `dev → main` promotion) rather than hand-rolling the release PR — it applies the merge-commit rule and the diverged-config guard. Do not squash a `dev → main` release.
 
 Do not wait to be asked — the goal is to get changes from feature branch → dev → main as fast and cleanly as possible. If there are reasons NOT to propagate (e.g., dev has untested changes from other PRs, a release freeze is in effect), flag it to the human instead of silently stopping.
@@ -288,8 +308,9 @@ The skill works alongside the `claude.yaml` workflow:
 User: "iterate on the PR"
 → Skill fetches the PR's review comments
 → Implements 3 clearly valid fixes
-→ Asks human about 1 architectural question
+→ Decides 1 architectural question and replies with the reason
 → Commits, pushes, comments `@claude review the latest changes, applying the PR Review Guidelines in AGENTS.md`
 → Waits for new review
-→ Reports: "New review is clean. PR ready to merge into dev."
+→ Review is clean and CI is green: merges the PR into dev
+→ Reports: "Merged #N. One choice made alone: …"
 → After merge to dev, creates PR from dev → main
