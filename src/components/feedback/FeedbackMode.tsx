@@ -190,7 +190,7 @@ export function FeedbackMode({
 				lastOver = event.target;
 			}
 		};
-		// The page missed the pointer leaving and entering during the press. At the release it
+		// The page missed the pointer leaving and entering during an area drag. At the release it
 		// gets them, so a chart the pointer left drops its hover state.
 		const showPointer = (event: PointerEvent) => {
 			const now = document.elementFromPoint(event.clientX, event.clientY);
@@ -259,7 +259,6 @@ export function FeedbackMode({
 			if (done === null) {
 				return;
 			}
-			showPointer(event);
 			// A chart can draw its bar again between the press and the release, and the browser
 			// then sends no click. So a press with a mouse or a pen marks at its release, and the
 			// click after it marks nothing.
@@ -269,6 +268,7 @@ export function FeedbackMode({
 				markValueAt(start);
 				return;
 			}
+			showPointer(event);
 			if (cannotMark()) {
 				return;
 			}
