@@ -21,6 +21,14 @@ describe("visitorPrefix", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should keep the IPv4 address when the address is IPv4-mapped", () => {
+		const expectedResult = "203.0.113.7";
+
+		const result = visitorPrefix("::FFFF:203.0.113.7");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should expand the double colon when it sits inside the first 64 bits", () => {
 		const expectedResult = "2001:db8:0:0";
 

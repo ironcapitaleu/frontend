@@ -1,22 +1,19 @@
-import type { FeedbackKind, FeedbackReport } from "../report";
+import { FEEDBACK_QUESTIONS, OTHER_CHOICE } from "../questionnaire";
+import type { FeedbackAnswer, FeedbackReport } from "../report";
 import type {
 	FeedbackEnvironment,
 	FeedbackIssue,
 	IssueScreenshot,
 } from "./ports";
 
-const KIND_TITLES: Record<FeedbackKind, string> = {
-	"looks-wrong": "Something looks wrong",
-	broke: "Something broke",
-	idea: "An idea",
-};
-
-/** The most characters of the note that the title of an issue repeats. */
+/** The most characters of the summary that the title of an issue repeats. */
 export const TITLE_NOTE_LENGTH = 60;
 
 /**
- * Turns a checked report into the issue that the tracker files: a title with the environment and
- * the kind, and a Markdown body with the note, the captures, the context and the logs.
+ * Turns a checked report into the issue that the tracker files: a title with the environment, the
+ * kinds and a summary, and a Markdown body laid out like a ticket template. The body holds one
+ * section per kind with its questions and answers, then the note, the captures, the context and
+ * the logs.
  *
  * @param report - The checked report.
  * @param environment - The environment that received the report.
@@ -27,13 +24,18 @@ export function feedbackIssue(
 	environment: FeedbackEnvironment,
 	screenshots: readonly IssueScreenshot[],
 ): FeedbackIssue {
+	const kinds = report.answers
+		.map((answer) => FEEDBACK_QUESTIONS[answer.kind].title)
+		.join(", ");
 	return {
-		title: `[${environment}] ${KIND_TITLES[report.kind]}: ${shorten(report.note)}`,
+		title: `[${environment}] ${kinds}: ${shorten(summary(report))}`,
 		body: [
 			`**Environment:** ${environment}`,
-			`**Kind:** ${KIND_TITLES[report.kind]}`,
-			"",
-			quote(report.note),
+			`**Kinds:** ${kinds}`,
+			...report.answers.flatMap(answerSection),
+			...(report.note === ""
+				? []
+				: ["", "### Anything else", "", quote(report.note)]),
 			...report.captures.flatMap((capture, index) => [
 				"",
 				`### Capture ${index + 1}`,
@@ -56,6 +58,61 @@ export function feedbackIssue(
 		environment,
 		screenshots,
 	};
+}
+
+/** The first written text of the report, or the first picked choice when the visitor wrote none. */
+function summary(report: FeedbackReport): string {
+	const written = [
+		...report.answers.flatMap((answer) => [
+			answer.detail,
+			answer.other,
+			answer.reason,
+		]),
+		report.note,
+	].find((text) => text !== "");
+	if (written !== undefined) {
+		return written;
+	}
+	// A checked report has an answer, and an answer with no written text has a choice.
+	const [first] = report.answers;
+	return first === undefined ? "" : choiceLabel(first, first.choices[0] ?? "");
+}
+
+function answerSection(answer: FeedbackAnswer): string[] {
+	const questions = FEEDBACK_QUESTIONS[answer.kind];
+	const picked = answer.choices.map(
+		(choice) => `- ${choiceLabel(answer, choice)}`,
+	);
+	return [
+		"",
+		`### ${questions.title}`,
+		"",
+		`**${questions.choiceQuestion}**`,
+		"",
+		...(picked.length === 0 ? ["_No answer._"] : picked),
+		"",
+		`**${questions.detailQuestion}**`,
+		"",
+		answer.detail === "" ? "_No answer._" : quote(answer.detail),
+		...(questions.reasonQuestion === null
+			? []
+			: [
+					"",
+					`**${questions.reasonQuestion}**`,
+					"",
+					answer.reason === "" ? "_No answer._" : quote(answer.reason),
+				]),
+	];
+}
+
+/** The label of a choice. "Other" carries the text of the visitor, on one line. */
+function choiceLabel(answer: FeedbackAnswer, choice: string): string {
+	const label =
+		FEEDBACK_QUESTIONS[answer.kind].choices.find((known) => known.id === choice)
+			?.label ?? choice;
+	return choice === OTHER_CHOICE.id
+		? `${label}: ${inert(answer.other).replaceAll("\n", " ")}`
+		: label;
 }
 
 function shorten(note: string): string {

@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -78,5 +79,23 @@ describe("Layout", () => {
 
 			expect(result).toHaveTextContent(expectedResult);
 		});
+	});
+
+	it("should open the feedback panel when the visitor clicks the footer button", async () => {
+		render(
+			<Routes>
+				<Route element={<Layout errorFallback={() => null} />}>
+					<Route index element={<p>Routed page body</p>} />
+				</Route>
+			</Routes>,
+		);
+		const user = userEvent.setup();
+
+		const expectedResult = "Send feedback";
+
+		await user.click(screen.getByRole("button", { name: "Send feedback" }));
+		const result = await screen.findByRole("dialog", { name: expectedResult });
+
+		expect(result).toBeInTheDocument();
 	});
 });

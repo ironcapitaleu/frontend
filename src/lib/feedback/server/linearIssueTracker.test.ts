@@ -32,7 +32,10 @@ interface SentRequest {
 }
 
 /** A fake Linear: it grants every upload and records each request. */
-function fakeLinear(createSucceeds = true) {
+function fakeLinear(
+	createSucceeds = true,
+	assetUrl = "https://uploads.example/asset.png",
+) {
 	const sent: SentRequest[] = [];
 	const send: typeof fetch = async (url, init) => {
 		const body = typeof init?.body === "string" ? init.body : "";
@@ -48,7 +51,7 @@ function fakeLinear(createSucceeds = true) {
 						success: true,
 						uploadFile: {
 							uploadUrl: "https://uploads.example/put",
-							assetUrl: "https://uploads.example/asset.png",
+							assetUrl,
 							headers: [],
 						},
 					},
@@ -77,6 +80,18 @@ describe("linearIssueTracker", () => {
 
 		const expectedResult =
 			"Note\n\n![Capture 1](https://uploads.example/asset.png)";
+
+		await linearIssueTracker("key", DESTINATION, send).fileIssue(ISSUE);
+		const result = createInput(sent).description;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a dollar pattern of the URL when it puts the image in place", async () => {
+		const { sent, send } = fakeLinear(true, "https://uploads.example/$&.png");
+
+		const expectedResult =
+			"Note\n\n![Capture 1](https://uploads.example/$&.png)";
 
 		await linearIssueTracker("key", DESTINATION, send).fileIssue(ISSUE);
 		const result = createInput(sent).description;

@@ -95,7 +95,7 @@ describe("handleFeedback", () => {
 
 		const result = await outcomeOf(
 			await handleFeedback(
-				await feedbackRequest(rawReport({ note: "" })),
+				await feedbackRequest(rawReport({ answers: [] })),
 				dependencies(),
 			),
 		);
