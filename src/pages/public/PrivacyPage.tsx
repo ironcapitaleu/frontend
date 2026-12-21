@@ -12,7 +12,7 @@ function HeroSection() {
 					Privacy Policy
 				</Heading>
 				<Text font="sans" size="sm">
-					Last updated: 18 March 2026
+					Last updated: 21 December 2026
 				</Text>
 			</Container>
 		</Section>
@@ -66,6 +66,7 @@ function DataWeCollectSection() {
 						— the subject and body of your inquiry.
 					</li>
 				</Text>
+				<FeedbackReportData />
 				<Text>
 					We do not collect any personal data through other sections of this
 					website unless you explicitly provide it.
@@ -75,16 +76,61 @@ function DataWeCollectSection() {
 	);
 }
 
+/** What a feedback report carries. The panel sends the facts of the page without showing them. */
+function FeedbackReportData() {
+	return (
+		<>
+			<Text>
+				When you send a report through the Feedback button, the report carries
+				the following data:
+			</Text>
+			<Text render={<ul />} className="list-disc pl-5 flex flex-col gap-2">
+				<li>
+					<strong className="text-foreground font-medium">
+						Your answers and notes
+					</strong>{" "}
+					— what you chose and wrote in the panel.
+				</li>
+				<li>
+					<strong className="text-foreground font-medium">Screenshots</strong> —
+					the screenshots you add, and a screenshot of each value or area you
+					mark on a page. A screenshot shows what the page showed you.
+				</li>
+				<li>
+					<strong className="text-foreground font-medium">Marks</strong> — for
+					each mark, the path of the page, the text you marked, and what you
+					expected to see.
+				</li>
+				<li>
+					<strong className="text-foreground font-medium">
+						Facts of the page
+					</strong>{" "}
+					— the address and title of the page, the page where you began the
+					report, the theme, the size of the window, the language and the
+					browser (user agent) you use, and the time you sent the report. They
+					tell us where a problem appeared and how to show it again.
+				</li>
+			</Text>
+			<Text>
+				A report asks for no name and no email address. To limit how many
+				reports one visitor sends, we keep a counter under a keyed hash of your
+				IP address. The counter does not hold the address, and it expires within
+				one day.
+			</Text>
+		</>
+	);
+}
+
 function PurposeSection() {
 	return (
 		<Section divider="top">
 			<Container className="flex flex-col gap-6">
 				<Heading variant="section">Purpose & Legal Basis</Heading>
 				<Text>
-					We process your data solely to respond to your inquiry. The legal
-					basis for this processing is your explicit consent, given when you
-					check the consent checkbox on the contact form (Art. 6(1)(a) GDPR and
-					nDSG Art. 31).
+					We process the data of the contact form solely to respond to your
+					inquiry. The legal basis for this processing is your explicit consent,
+					given when you check the consent checkbox on the contact form (Art.
+					6(1)(a) GDPR and nDSG Art. 31).
 				</Text>
 				<Text>
 					You may withdraw your consent at any time by contacting us at{" "}
@@ -93,6 +139,11 @@ function PurposeSection() {
 					</TextLink>
 					. Withdrawal does not affect the lawfulness of any processing carried
 					out before the withdrawal.
+				</Text>
+				<Text>
+					We process feedback reports to find and fix problems on this website.
+					The legal basis is our legitimate interest in a website that works
+					(Art. 6(1)(f) GDPR and nDSG Art. 31).
 				</Text>
 			</Container>
 		</Section>
@@ -105,7 +156,8 @@ function ThirdPartyProcessorsSection() {
 			<Container className="flex flex-col gap-6">
 				<Heading variant="section">Third-Party Processors</Heading>
 				<Text>
-					We use the following third-party services to operate the contact form:
+					We use the following third-party services to operate the contact form
+					and the feedback reports:
 				</Text>
 				<div className="flex flex-col gap-5">
 					<div className="flex flex-col gap-2">
@@ -137,6 +189,31 @@ function ThirdPartyProcessorsSection() {
 					</div>
 					<div className="flex flex-col gap-2">
 						<Heading level={3} variant="subsection">
+							Linear
+						</Heading>
+						<Text size="sm">
+							We use{" "}
+							<TextLink
+								href="https://linear.app"
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								Linear
+							</TextLink>{" "}
+							to store each feedback report as a ticket for our team, with its
+							screenshots. See the{" "}
+							<TextLink
+								href="https://linear.app/privacy"
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								Linear Privacy Policy
+							</TextLink>{" "}
+							for full details.
+						</Text>
+					</div>
+					<div className="flex flex-col gap-2">
+						<Heading level={3} variant="subsection">
 							Cloudflare Turnstile
 						</Heading>
 						<Text size="sm">
@@ -148,12 +225,12 @@ function ThirdPartyProcessorsSection() {
 							>
 								Cloudflare Turnstile
 							</TextLink>{" "}
-							to protect the contact form from automated submissions. Turnstile
-							may process your IP address and browser signals (user agent,
-							interaction patterns) for bot detection purposes. No CAPTCHA image
-							is shown. Turnstile does not have access to your name, email, or
-							message content. Cloudflare's own retention practices are governed
-							by the{" "}
+							to protect the contact form and the feedback reports from
+							automated submissions. Turnstile may process your IP address and
+							browser signals (user agent, interaction patterns) for bot
+							detection purposes. No CAPTCHA image is shown. Turnstile does not
+							have access to your name, email, message content, or report.
+							Cloudflare's own retention practices are governed by the{" "}
 							<TextLink
 								href="https://www.cloudflare.com/privacypolicy/"
 								target="_blank"
@@ -183,6 +260,12 @@ function RetentionSection() {
 					data from our systems (inbox and any copies). This period covers the
 					data that Arkadic directly holds. Third-party processors listed above
 					retain data according to their own policies, which we do not control.
+				</Text>
+				<Text>
+					We retain a feedback report, with its screenshots, for a maximum of{" "}
+					<strong className="text-foreground font-medium">12 months</strong>{" "}
+					from the date you send it. After this period, we permanently delete
+					it.
 				</Text>
 			</Container>
 		</Section>
