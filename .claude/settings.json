@@ -66,7 +66,12 @@
 			"Bash(git push * --prune*)",
 			"Bash(git push --prune*)",
 			"Bash(git push * refs/heads/main)",
-			"Bash(git push * refs/heads/dev)"
+			"Bash(git push * refs/heads/dev)",
+			"Bash(git push * main *)",
+			"Bash(git push * dev *)",
+			"Bash(git push *:main *)",
+			"Bash(git push *:dev *)",
+			"Bash(git push * :*/*)"
 		]
 	}
 }
