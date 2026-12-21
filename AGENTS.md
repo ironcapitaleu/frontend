@@ -792,6 +792,11 @@ Every user-facing change is measured against [DESIGN.md](./DESIGN.md):
 - **All themes and the component's breakpoints hold** — check the Storybook theme toggle and
   viewport variants for layout-bearing changes (today that's dark and light; hold in every
   theme the app ships, not just the one it was built in)
+- **Values of very different sizes** — for a change to a chart, check it with data whose largest
+  and smallest values differ by a factor of a thousand, such as the share classes of Berkshire
+  Hathaway. Every value other than zero draws a visible mark, a raised mark carries its note, and
+  the text keeps the true value (DESIGN.md §3 "Values of very different sizes",
+  [ADR 0039](docs/adr/0039-small-values-draw-at-a-floor.md))
 - New reusable components ship **Storybook stories** for their meaningful states
 
 ### Testing Review

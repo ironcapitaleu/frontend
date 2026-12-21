@@ -401,6 +401,44 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   legend adds an entry named "Derived quarter": a hatched swatch on a bar
   chart, or a hollow marker on a line chart.
 
+**Values of very different sizes.**
+
+A chart can hold values that differ by a factor of a thousand or more, such
+as the 481,584 class A shares and the 1.4 billion class B shares of
+Berkshire Hathaway. Drawn to scale, the small value is a fraction of a pixel.
+[ADR 0039](./docs/adr/0039-small-values-draw-at-a-floor.md) records why the
+chart raises such a value to a floor rather than changing its form.
+
+- **No value that is not zero vanishes.** A bar or a part of a stack that
+  holds a value other than zero always draws a mark the reader sees.
+- **A bar draws at least 2% of the plot height**, within the room on its side
+  of the zero line. `MIN_MARK_SHARE` in `periodChart.ts` holds the floor for
+  `PeriodBarChart`, `StatementChart` and `MiniBarChart`: about 5 px on the
+  256 px chart of `PeriodBarChart`, about 4.5 px on the 224 px plot of
+  `StatementChart`, and about 1.3 px on the 64 px plot of `MiniBarChart`.
+- **A part of a stack draws at least 2% of the plot height.** The larger
+  parts of the same bar give the room, each in proportion to its excess over
+  the floor, so the bar keeps the height of its total and the value axis
+  stays true for the total. A part below the zero line takes its floor from
+  the room below the line in the same way. The balance sheet of Financials
+  card 2.3 raises its parts by the same method, with floors set by its labels.
+- **Parts without the room rise together.** When the larger parts of a side
+  lack the room for the floors, the parts of that side draw as one bar of 2%
+  of the plot for each part, within the room on that side, and share its
+  height equally. A lone part on a side is such a bar. The note still shows.
+- **A raised mark says so.** When a mark draws taller than its value, a line
+  under the chart says "Small parts draw taller than their value". A raised
+  mark takes no hatch, since the hatch means a derived value. The balance
+  sheet of card 2.3 needs no note, since its table states every amount.
+- **The text keeps the true value.** The tooltip, the "Data" table, and a
+  legend that lists the parts of the latest period write the true value and
+  share of each part, such as "Class A 481,584 · 0.03%".
+- **A line chart bounds its axis** for a value far from the others, as
+  "Form" says. A chart never uses a log scale or a second value axis to fit a
+  small value.
+
+The stacks of `StatementChart` do not draw these floors yet.
+
 **Legend and labels.**
 
 - **A legend sits above the plot** when a chart has two or more series. It is
@@ -1639,8 +1677,8 @@ holds the ladder and why it sits before Filings.
 
 A fiscal year switch opens the tab, across both columns. It offers the
 latest five fiscal years in `font-monospace`, oldest first, and opens on the
-latest. A press on a year moves the strip, card 5.1 and the ring of card 5.3
-to that year. Cards 5.2, 5.4 and 5.5 keep every year and draw a `bg-stripe`
+latest. A press on a year moves the strip, card 5.1, the ring of card 5.3 and
+the figures of card 5.6 to that year. Cards 5.2, 5.4 and 5.5 keep every year and draw a `bg-stripe`
 band behind the bars of the chosen year. Card 5.6 keeps every date and draws
 the band behind the date that ends the chosen fiscal year. The switch does not wrap, and all five years fit one row on a 390 px phone.
 
@@ -1740,6 +1778,17 @@ than all the shares, and the "Data" table reads a dimmed `—` for that class.
 The chart draws no estimate in the gap, because the file holds none. A "?"
 after the title says so. The "Data" table adds all the shares outstanding
 under the classes, so a reader can compare the stack with the whole.
+
+Figures above the chart of card 5.6 give each class at the end of the chosen
+fiscal year: its shares outstanding in short form, such as `2.19B`, and its
+share of the sum of the classes, such as `86.4% at FY2025`. A share shows
+only when every class has a count on that date. A share above zero that
+rounds to `0.0%` reads `<0.1%`, and a share below one that rounds to
+`100.0%` reads `>99.9%`, so no class reads as empty and no class reads as
+all the shares. The figures fold the classes as the chart does. A class with
+no count on that date reads a dimmed `—`. If `shares` holds no date at the
+end of the chosen year, the card shows no figures. The chart keeps every
+quarter end, so the bars sit close.
 
 ### Filings
 

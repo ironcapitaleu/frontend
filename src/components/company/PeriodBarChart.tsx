@@ -30,6 +30,8 @@ import {
 	axisLabelText,
 	type BarBox,
 	type PickedBar,
+	flooredValues,
+	MIN_MARK_SHARE,
 	markSpan,
 	pickBar,
 	hasDerived,
@@ -79,7 +81,12 @@ interface BarRow {
 	readonly index: number;
 	readonly label: string;
 	readonly values: readonly (number | null)[];
+	/** The values that draw the bars, each mark at least its floor (DESIGN.md §3 "Values of very different sizes"). */
+	readonly drawn: readonly (number | null)[];
 }
+
+/** The line under a chart in which a mark draws taller than its value. */
+const RAISED_NOTE = "Small parts draw taller than their value.";
 
 /** Props for {@link PeriodBarChart}. */
 export interface PeriodBarChartProps
@@ -198,30 +205,49 @@ export function PeriodBarChart({
 		() => oldestFirst({ periods: givenPeriods, series: givenSeries }),
 		[givenPeriods, givenSeries],
 	);
+	const values = React.useMemo(
+		() =>
+			periods.map((_, index) =>
+				series.map(({ points }) => points[index].value),
+			),
+		[periods, series],
+	);
+	const ticks = React.useMemo(() => {
+		const { low, high } = valueExtent(values, layout === "stacked");
+		const level = reference?.value ?? 0;
+		return valueTicks(Math.min(low, level), Math.max(high, level));
+	}, [values, layout, reference]);
+	const floored = React.useMemo(() => {
+		const low = ticks[0];
+		const high = ticks[ticks.length - 1];
+		return values.map((period) =>
+			flooredValues(
+				period,
+				MIN_MARK_SHARE * (high - low),
+				layout === "stacked",
+				{
+					low: -low,
+					high,
+				},
+			),
+		);
+	}, [values, ticks, layout]);
 	const rows = React.useMemo(
 		(): BarRow[] =>
 			periods.map((period, index) => ({
 				index,
 				label: period.label,
-				values: series.map(({ points }) => points[index].value),
+				values: values[index],
+				drawn: floored[index].values,
 			})),
-		[periods, series],
+		[periods, values, floored],
 	);
+	const raised = floored.some((period) => period.raised);
 	const stacks = React.useMemo(
 		() =>
-			layout === "stacked"
-				? rows.map(({ values }) => stackParts(values))
-				: null,
+			layout === "stacked" ? rows.map(({ drawn }) => stackParts(drawn)) : null,
 		[layout, rows],
 	);
-	const ticks = React.useMemo(() => {
-		const { low, high } = valueExtent(
-			rows.map(({ values }) => values),
-			layout === "stacked",
-		);
-		const level = reference?.value ?? 0;
-		return valueTicks(Math.min(low, level), Math.max(high, level));
-	}, [rows, layout, reference]);
 	const latest = periods.length - 1;
 	const colorOf = (seriesIndex: number) =>
 		colors?.[seriesIndex] ?? seriesColor(seriesIndex);
@@ -541,8 +567,8 @@ export function PeriodBarChart({
 								name={name}
 								dataKey={(row: BarRow) =>
 									layout === "stacked"
-										? (row.values[seriesIndex] ?? 0)
-										: row.values[seriesIndex]
+										? (row.drawn[seriesIndex] ?? 0)
+										: row.drawn[seriesIndex]
 								}
 								stackId={layout === "stacked" ? "parts" : undefined}
 								isAnimationActive={false}
@@ -596,6 +622,14 @@ export function PeriodBarChart({
 					<BarTooltip hovered={hovered} periods={periods} rowsOf={rowsOf} />
 				)}
 			</div>
+			{raised && (
+				<p
+					data-slot="chart-raised-note"
+					className="text-xs text-muted-foreground"
+				>
+					{RAISED_NOTE}
+				</p>
+			)}
 		</div>
 	);
 }

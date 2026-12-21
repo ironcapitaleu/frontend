@@ -218,18 +218,18 @@ function yearsAfter(date: string, years: number): IsoDate {
 	return shifted.toISOString().slice(0, 10) as IsoDate;
 }
 
-/** One figure above the ladder, such as the debt due within three years. */
-export interface LadderFigure {
+/** One figure above a chart, such as the debt due within three years above the ladder. */
+export interface LeadFigure {
 	readonly label: string;
-	/** The amount, such as `$11.3B`, or `—` when the file holds none. */
+	/** The figure, such as `$11.3B` or `2.19B`, or `—` when the file holds none. */
 	readonly value: string;
-	/** The line under the amount, such as `24.4% of the debt` or `At 2026-06-30`. */
+	/** The line under the figure, such as `24.4% of the debt` or `At 2026-06-30`. */
 	readonly note: string;
 }
 
 /** The figures above the ladder and the cash that its chart draws a line at. */
 export interface LadderLead {
-	readonly figures: readonly LadderFigure[];
+	readonly figures: readonly LeadFigure[];
 	/** Cash and short-term investments at the fiscal year end, or `null` when the file holds neither. */
 	readonly cash: number | null;
 	/** The label of the cash line, such as `Cash $76.8B at 2026-06-30`. */

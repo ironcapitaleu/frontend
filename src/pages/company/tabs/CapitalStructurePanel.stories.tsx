@@ -26,6 +26,7 @@ const LADDER_LABELS = [
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 /** A made-up company with three share classes, one of them without a count on one date. */
 const threeClasses = parseCompanyFile(shareClassesCompanyFile());
 /** The same company with six classes, so card 5.6 folds the fifth and the sixth. */
@@ -916,6 +917,46 @@ export const ShareClassesBand: Story = {
 	},
 };
 
+/** Play test: the company with three share classes at 1280 px. Card 5.6 gives the share of each class at the chosen fiscal year end. */
+export const ShareClassesFigures: Story = {
+	args: { file: threeClasses },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.6 Share Classes",
+		});
+
+		const expectedResult = [
+			"61.2% at FY2026",
+			"28.6% at FY2026",
+			"10.2% at FY2026",
+		];
+
+		const result = within(card)
+			.getAllByText(/% at FY/)
+			.map((note) => note.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Meta at 1280 px. Card 5.6 gives a figure for class A and class B at the latest fiscal year end. */
+export const MetaShareClasses: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.6 Share Classes",
+		});
+
+		const expectedResult = 2;
+
+		const result = card.querySelectorAll("dl > div").length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** The company with three share classes at 390 px, in the light theme. */
 export const ShareClassesOnPhone: Story = {
 	args: { file: threeClasses },
@@ -948,6 +989,27 @@ export const ShareClassesFolded: Story = {
 		const result = legendNames(card);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the company with six share classes at 1280 px. The five figures of card 5.6 sit in one row. */
+export const ShareClassesFoldedFigures: Story = {
+	args: { file: sixClasses },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.6 Share Classes",
+		});
+		const figures = card.querySelector("dl");
+		if (!figures) throw new Error("Card 5.6 draws no figures");
+
+		const expectedResult = 5;
+
+		const result = getComputedStyle(figures)
+			.gridTemplateColumns.split(" ")
+			.filter(Boolean).length;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
