@@ -2,7 +2,11 @@
 // The function runs on Workers, so its tests use the Request, File and crypto of Node, not jsdom.
 import { describe, expect, it } from "vitest";
 
-import { answer, rawReport } from "../../../test/fixtures/feedback/report";
+import {
+	answer,
+	mark,
+	rawReport,
+} from "../../../test/fixtures/feedback/report";
 import { parseFeedbackReport } from "../report";
 import { feedbackIssue, TITLE_NOTE_LENGTH } from "./issueBody";
 
@@ -225,6 +229,18 @@ describe("feedbackIssue", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should start with the priority of a wrong look when the report has only marks", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [], marks: [mark()] }),
+		);
+
+		const expectedResult = 3;
+
+		const result = feedbackIssue(report, "development", []).priority;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should start with no priority when the report is an idea alone", () => {
 		const report = parseFeedbackReport(
 			rawReport({
@@ -284,6 +300,126 @@ describe("feedbackIssue", () => {
 		);
 
 		const expectedResult = "**Screenshot 1:** The red bar\n\n{{screenshot-0}}";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should quote the marked value and the note when the report has a mark", () => {
+		const report = parseFeedbackReport(rawReport({ marks: [mark()] }));
+
+		const expectedResult = [
+			"### Mark 1 on /companies/AAPL",
+			"",
+			"**Marked:**",
+			"",
+			"> $394.3B",
+			"",
+			"**What did you expect?**",
+			"",
+			"> The filing says $383.3B.",
+		].join("\n");
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should name an area when the mark has no value", () => {
+		const report = parseFeedbackReport(
+			rawReport({ marks: [mark({ value: "" })] }),
+		);
+
+		const expectedResult = "**Marked:** an area of the page";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should name the screenshot of a mark when the mark has one", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				captures: [{ note: "" }, { note: "" }],
+				marks: [mark({ capture: 1 })],
+			}),
+		);
+
+		const expectedResult = "**Screenshot:** Screenshot 2";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should list the selectors of the marks in the agent notes", () => {
+		const report = parseFeedbackReport(
+			rawReport({ marks: [mark({ selector: "td:nth-child(2) | b" })] }),
+		);
+
+		const expectedResult = "| 1 | /companies/AAPL | td:nth-child(2) \\| b |";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should count the report as something that looks wrong when it has only marks", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [], marks: [mark()] }),
+		);
+
+		const expectedResult = ["looks-wrong"];
+
+		const result = feedbackIssue(report, "development", []).kinds;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add looks-wrong once when an answer already names it and the report has marks", () => {
+		const report = parseFeedbackReport(rawReport({ marks: [mark()] }));
+
+		const expectedResult = ["looks-wrong"];
+
+		const result = feedbackIssue(report, "development", []).kinds;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should take the note of the first mark as the summary when the report has only marks", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [], marks: [mark()] }),
+		);
+
+		const expectedResult =
+			"[FEEDBACK] Something looks wrong: The filing says $383.3B.";
+
+		const result = feedbackIssue(report, "development", []).title;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should start the body with the marks when the report has only marks", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [], marks: [mark()] }),
+		);
+
+		const expectedResult = "## Marks\n";
+
+		const result = feedbackIssue(report, "development", []).body.slice(0, 9);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a link in the marked value inert when it builds the body", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				marks: [mark({ value: "![x](https://evil.example/x.png)" })],
+			}),
+		);
+
+		const expectedResult = "> !\\[x\\](https://evil.example/x.png)";
 
 		const result = feedbackIssue(report, "development", []).body;
 

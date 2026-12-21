@@ -222,6 +222,7 @@ export function FeedbackPanel({
 				answers: draftAnswers(draft),
 				note: draft.note,
 				captures: draftCaptures(draft),
+				marks: [],
 				context,
 				consoleErrors: [],
 				failedRequests: [],
