@@ -43,7 +43,6 @@
 			"Bash(git push --force-with-lease:*)",
 			"Bash(git push origin --force-with-lease:*)",
 			"Bash(git push origin +*)",
-			"Bash(git push origin :*)",
 			"Bash(git push origin HEAD:main:*)",
 			"Bash(git push origin HEAD:dev:*)",
 			"Bash(git push -u origin main:*)",
