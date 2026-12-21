@@ -211,6 +211,111 @@ export const DragAcrossAnArea: Story = {
 	},
 };
 
+/** A value under a drag sees no pointer move, so a chart draws no hover band or tooltip over the box. */
+export const DragKeepsMovesFromThePage: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const other = page.getByText("221.0");
+		const seen: string[] = [];
+		for (const type of [
+			"pointermove",
+			"mousemove",
+			"pointerover",
+			"mouseover",
+		]) {
+			other.addEventListener(type, () => seen.push(type));
+		}
+		const { left, top } = other.getBoundingClientRect();
+		const over = { x: left + 2, y: top + 2 };
+		const at = { bubbles: true, clientX: over.x, clientY: over.y };
+		start.dispatchEvent(press("pointerdown", start));
+		// A move well past the drag size makes the press an area drag, wherever the cells sit.
+		const from = start.getBoundingClientRect();
+		start.dispatchEvent(
+			press("pointermove", start, { x: from.left + 40, y: from.top + 40 }),
+		);
+		other.dispatchEvent(press("pointermove", other, over));
+		other.dispatchEvent(press("pointerover", other, over));
+		other.dispatchEvent(new MouseEvent("mousemove", at));
+		other.dispatchEvent(new MouseEvent("mouseover", at));
+		await expect(seen).toEqual([]);
+		start.dispatchEvent(press("pointercancel", start));
+	},
+};
+
+/** After the release, the page sees pointer moves again. */
+export const MovesReachThePageAfterADrag: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const other = page.getByText("221.0");
+		const seen: string[] = [];
+		other.addEventListener("mousemove", () => seen.push("mousemove"));
+		start.dispatchEvent(press("pointerdown", start));
+		other.dispatchEvent(press("pointerup", other));
+		other.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+		await expect(seen).toEqual(["mousemove"]);
+	},
+};
+
+/** A drag that ends away from where it began tells the page the pointer left, so no hover sticks. */
+export const DragEndLeavesTheStart: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const other = page.getByText("221.0");
+		const seen: string[] = [];
+		start.addEventListener("mouseout", () => seen.push("mouseout"));
+		start.dispatchEvent(press("pointerover", start));
+		start.dispatchEvent(press("pointerdown", start));
+		const { left, top } = other.getBoundingClientRect();
+		const end = { x: left + 2, y: top + 2 };
+		other.dispatchEvent(press("pointermove", other, end));
+		other.dispatchEvent(press("pointerup", other, end));
+		await expect(seen).toEqual(["mouseout"]);
+	},
+};
+
+/** A press that moves less than a drag lets the page see the pointer leave the value. */
+export const ShortPressLeavesTheStart: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const seen: string[] = [];
+		start.addEventListener("mouseout", () => seen.push("mouseout"));
+		start.dispatchEvent(press("pointerdown", start));
+		const { left, top } = start.getBoundingClientRect();
+		const near = { x: left - 2, y: top + 1 };
+		start.dispatchEvent(press("pointermove", start, near));
+		start.dispatchEvent(
+			new MouseEvent("mouseout", {
+				bubbles: true,
+				clientX: near.x,
+				clientY: near.y,
+			}),
+		);
+		start.dispatchEvent(press("pointercancel", start, near));
+		await expect(seen).toEqual(["mouseout"]);
+	},
+};
+
+/** An area drag that ends outside the window still tells the pressed value the pointer left. */
+export const DragOutOfTheWindowLeavesTheStart: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const seen: string[] = [];
+		start.addEventListener("mouseout", () => seen.push("mouseout"));
+		start.dispatchEvent(press("pointerover", start));
+		start.dispatchEvent(press("pointerdown", start));
+		const outside = { x: -10, y: -10 };
+		start.dispatchEvent(press("pointermove", start, outside));
+		start.dispatchEvent(press("pointerup", start, outside));
+		await expect(seen).toEqual(["mouseout"]);
+	},
+};
+
 /** The left edge of the last outline with the given line style. */
 function outlineLeft(body: HTMLElement, style: string): number {
 	const outlines = body.querySelectorAll(`.${style}`);
