@@ -145,6 +145,34 @@ const STACKED_LOSS: ChartSeriesProps = {
 	],
 };
 
+/** A count of shares, written in full. */
+const shares = (value: number) => value.toLocaleString("en-US");
+
+/**
+ * Share classes in the proportions of Berkshire Hathaway, rounded: class A
+ * is under 0.05% of the count, so to scale it draws under 1 px.
+ */
+const SMALL_PART: ChartSeriesProps = {
+	periods: [2022, 2023, 2024, 2025].map((year) => ({
+		label: `FY${year}`,
+		end: `${year}-12-31`,
+	})),
+	series: [
+		{
+			key: "classA",
+			name: "Class A",
+			points: [590e3, 565e3, 540e3, 515e3].map((value) => ({ value })),
+			format: shares,
+		},
+		{
+			key: "classB",
+			name: "Class B",
+			points: [1.3e9, 1.32e9, 1.35e9, 1.38e9].map((value) => ({ value })),
+			format: shares,
+		},
+	],
+};
+
 /** Made-up values: FY2023 of the first series is missing, and FY2024 is a reported zero. */
 const MISSING_AND_ZERO: ChartSeriesProps = {
 	periods: [2021, 2022, 2023, 2024, 2025].map((year) => ({
@@ -281,6 +309,69 @@ export const StackedLoss: Story = {
 
 		await expect(result).toBe(expectedResult);
 	},
+};
+
+/**
+ * Play test: a part under 2% of the plot draws at the floor of 2%, so class
+ * A shows (DESIGN.md §3 "Values of very different sizes").
+ */
+export const SmallPartAtFloor: Story = {
+	args: {
+		...SMALL_PART,
+		label: "Shares outstanding by class, FY2022 to FY2025",
+		layout: "stacked",
+	},
+	play: async ({ canvasElement }) => {
+		const plot = canvasElement.querySelector(".recharts-cartesian-grid");
+		const mark = canvasElement.querySelector('[data-series="0"]');
+		if (!plot || !mark)
+			throw new Error("The chart draws no plot or no class A mark");
+		const floor = 0.02 * plot.getBoundingClientRect().height;
+
+		const result = mark.getBoundingClientRect().height;
+
+		await expect(result).toBeGreaterThanOrEqual(floor - 1.5);
+	},
+};
+
+/** Play test: a chart with a raised part says so in a line under the chart. */
+export const SmallPartNote: Story = {
+	args: SmallPartAtFloor.args,
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Small parts draw taller than their value.";
+
+		const result = within(canvasElement).getByText(expectedResult).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a chart with no raised part draws no line about raised parts. */
+export const NoRaisedNote: Story = {
+	args: {
+		...SMALL_PART,
+		series: SMALL_PART.series.map((entry) => ({
+			...entry,
+			points: [1.3e9, 1.32e9, 1.35e9, 1.38e9].map((value) => ({ value })),
+		})),
+		label: "Shares outstanding by class, FY2022 to FY2025",
+		layout: "stacked",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = null;
+
+		const result = within(canvasElement).queryByText(
+			"Small parts draw taller than their value.",
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The raised part in the light theme. */
+export const SmallPartAtFloorLight: Story = {
+	...SmallPartAtFloor,
+	globals: { theme: "light" },
 };
 
 /**

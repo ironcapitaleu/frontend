@@ -5,6 +5,7 @@ import {
 	axisLabels,
 	axisLabelText,
 	endLabelsFit,
+	flooredValues,
 	hasDerived,
 	lineRuns,
 	markSpan,
@@ -778,5 +779,108 @@ describe("withinBounds", () => {
 		const result = withinBounds(-8.7, null);
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("flooredValues", () => {
+	const room = { low: 0, high: 1000 };
+
+	it("should raise a small part and take the room from the larger part when the chart is stacked", () => {
+		const values = [1, 999];
+		const expectedResult = { values: [20, 980], raised: true };
+
+		const result = flooredValues(values, 20, true, room);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the values when every part is above the floor", () => {
+		const values = [400, 600];
+		const expectedResult = { values: [400, 600], raised: false };
+
+		const result = flooredValues(values, 20, true, room);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should raise the parts together to a floor each when the stack lacks the room for every floor", () => {
+		const values = [1, 2, 3];
+		const expectedResult = { values: [20, 20, 20], raised: true };
+
+		const result = flooredValues(values, 20, true, room);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should raise a lone part below the zero line to the floor when the chart is stacked", () => {
+		const values = [1000, -1];
+		const expectedResult = { values: [1000, -20], raised: true };
+
+		const result = flooredValues(values, 20, true, { low: 500, high: 1000 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw the larger side of small parts no shorter than a lone part when the stack lacks the room", () => {
+		const values = [1000, -1, -1];
+		const expectedResult = { values: [1000, -20, -20], raised: true };
+
+		const result = flooredValues(values, 20, true, { low: 500, high: 1000 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should cap the raised parts at the room on their side when the room is under the floors", () => {
+		const values = [1000, -1, -1];
+		const expectedResult = { values: [1000, -15, -15], raised: true };
+
+		const result = flooredValues(values, 20, true, { low: 30, high: 1000 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should raise the only part of a stack to the floor when the other parts are missing", () => {
+		const values = [null, 1];
+		const expectedResult = { values: [null, 20], raised: true };
+
+		const result = flooredValues(values, 20, true, room);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should floor the parts below the zero line from the room below the line", () => {
+		const values = [100, -1, -99];
+		const expectedResult = { values: [100, -20, -80], raised: true };
+
+		const result = flooredValues(values, 20, true, room);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep a missing value and a zero when the chart is stacked", () => {
+		const values = [null, 0, 1000];
+		const expectedResult = { values: [null, 0, 1000], raised: false };
+
+		const result = flooredValues(values, 20, true, room);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should raise a small bar to the floor when the bars sit side by side", () => {
+		const values = [1, 500];
+		const expectedResult = { values: [20, 500], raised: true };
+
+		const result = flooredValues(values, 20, false, room);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should raise a small bar only to the room on its side when that room is under the floor", () => {
+		const values = [1, -1000];
+		const expectedResult = { values: [10, -1000], raised: true };
+
+		const result = flooredValues(values, 20, false, { low: 1000, high: 10 });
+
+		expect(result).toEqual(expectedResult);
 	});
 });
