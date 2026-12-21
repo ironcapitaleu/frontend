@@ -602,7 +602,7 @@ git merge origin/main -X ours
 git push -u origin chore/merge-main-into-dev
 ```
 
-**Root cause prevention:** Conflicts only arise when `main` has commits that `dev` doesn't. Since the merge policy enforces that only `dev` can merge into `main`, this should not happen in normal flow. If it does, something was committed directly to `main`, or a hotfix landed there. Merge `main` back into `dev` right away, through the PR above.
+**Root cause prevention:** Conflicts only arise when `main` has commits that `dev` doesn't. Since the merge policy enforces that only `dev` can merge into `main`, this does not happen in normal flow. If it does, something was committed directly to `main`, or a hotfix landed there. Merge `main` back into `dev` right away, through the PR above.
 
 **Local merge driver setup:** The `.gitattributes` file declares `merge=ours` for `package-lock.json` so that dev's version always wins automatically during merges. For this to work, each developer must register the `ours` merge driver in their local git config:
 
