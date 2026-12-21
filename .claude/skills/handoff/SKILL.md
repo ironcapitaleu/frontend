@@ -190,10 +190,9 @@ points of that comment are out of date.
 question either.** The next session works for the user if the user resumes it: an agent session
 alone, or a Linear note or both that the user resumes. The user runs this session, so the user owns
 the work that the session hands off. Assign the ticket through the `linear` skill
-(`assignee: "me"`). Name the change in the list "Fixed on this ticket" of the comment, so the
-comment holds that list even if the user confirms no change. If the ticket has another assignee,
-leave it, and name the open assignee in the comment and the chat reply. If the user hands the ticket to another person,
-leave it, and name the open assignee in the chat reply. A ticket that stays unassigned shows no
+(`assignee: "me"`). Name the change in the list "Fixed on this ticket" of the comment. If the
+ticket has another assignee, or the user hands it to another person, leave it, and name the open
+assignee in the comment and the chat reply. A ticket that stays unassigned shows no
 owner, and two sessions can take it.
 
 **Change the ticket when the table names a proof for the change, without asking.** A change to
