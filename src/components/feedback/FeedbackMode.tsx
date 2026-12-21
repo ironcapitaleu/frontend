@@ -1,5 +1,4 @@
 import {
-	type CSSProperties,
 	useCallback,
 	useEffect,
 	useLayoutEffect,
@@ -32,6 +31,8 @@ import {
 import { MAX_MARK_TEXT_LENGTH, MAX_MARKS } from "@/lib/feedback/report";
 import { cn } from "@/lib/utils";
 
+import { composerPlace, GAP } from "./composerPlace";
+
 /** The props of {@link FeedbackMode}. */
 export interface FeedbackModeProps {
 	/** The marks of the draft, in the order the visitor made them. */
@@ -63,9 +64,10 @@ interface Editing {
 
 /** The width below which the composer docks above the bar, as on a phone. */
 const DOCKED_BELOW = 640;
-const COMPOSER_WIDTH = 340;
-/** The gap between the page edge, a mark and the composer, in pixels. */
-const GAP = 12;
+/** The height of the composer before it is measured, in pixels. */
+const COMPOSER_HEIGHT = 200;
+/** The room the bar takes at the bottom of the screen before it is measured, in pixels. */
+const BAR_ROOM = 76;
 /**
  * The events, other than pointermove, that the page does not see during an area drag. `move`
  * keeps pointermove from the page.
@@ -105,6 +107,8 @@ export function FeedbackMode({
 	useEffect(() => {
 		pauseButton.current?.focus();
 	}, []);
+	// Counts the clicks that found the report full, so the bar shakes again at each one.
+	const [refusals, setRefusals] = useState(0);
 	const pause = useCallback(() => {
 		setPaused(true);
 		setHovered(null);
@@ -299,7 +303,11 @@ export function FeedbackMode({
 				return;
 			}
 			showPointer(event);
-			if (cannotMark()) {
+			if (keepsNote()) {
+				return;
+			}
+			if (latest.current.marks.length >= MAX_MARKS) {
+				refuse();
 				return;
 			}
 			const { element } = snapDrag(start, done.area);
@@ -326,8 +334,7 @@ export function FeedbackMode({
 			}
 			return false;
 		};
-		const cannotMark = () =>
-			keepsNote() || latest.current.marks.length >= MAX_MARKS;
+		const refuse = () => setRefusals((count) => count + 1);
 		const mark = (event: MouseEvent) => {
 			const target = pageElement(event.target);
 			if (target === null) {
@@ -356,6 +363,7 @@ export function FeedbackMode({
 				return;
 			}
 			if (current.length >= MAX_MARKS) {
+				refuse();
 				return;
 			}
 			markCount += 1;
@@ -469,6 +477,26 @@ export function FeedbackMode({
 				? marks.length + 1
 				: marks.findIndex((other) => other.id === editing.mark.id) + 1;
 	const isDocked = window.innerWidth < DOCKED_BELOW;
+	// The composer and the bar grow with the font size and the bar wraps on a phone, so the
+	// composer is placed by their measured sizes.
+	const composer = useRef<HTMLDivElement>(null);
+	const bar = useRef<HTMLElement>(null);
+	const [sizes, setSizes] = useState({
+		composerHeight: COMPOSER_HEIGHT,
+		barRoom: BAR_ROOM,
+	});
+	useLayoutEffect(() => {
+		// The composer is placed by its height with the note field at its tallest, so a note
+		// that grows while the visitor types does not move the box.
+		const composerHeight =
+			fullHeight(composer.current, noteField.current) ?? sizes.composerHeight;
+		const barTop = bar.current?.getBoundingClientRect().top;
+		const barRoom =
+			barTop === undefined ? sizes.barRoom : window.innerHeight - barTop + GAP;
+		if (composerHeight !== sizes.composerHeight || barRoom !== sizes.barRoom) {
+			setSizes({ composerHeight, barRoom });
+		}
+	});
 	const markedElements = new Set(
 		marks.filter((mark) => mark.area === null).map(elementOf),
 	);
@@ -511,10 +539,12 @@ export function FeedbackMode({
 					role="dialog"
 					aria-label={`Mark ${editingNumber}`}
 					className="fixed z-50 flex flex-col gap-2.5 rounded-lg border border-border bg-popover p-3.5 text-popover-foreground shadow-lg"
-					style={composerPlace(
-						markPlace(editing.mark, editing.element),
+					ref={composer}
+					style={composerPlace(markPlace(editing.mark, editing.element), {
+						screen: { width: window.innerWidth, height: window.innerHeight },
+						...sizes,
 						isDocked,
-					)}
+					})}
 				>
 					<div className="flex items-baseline justify-between gap-3">
 						<span className="truncate text-xs text-muted-foreground">
@@ -542,7 +572,7 @@ export function FeedbackMode({
 								save();
 							}
 						}}
-						className="resize-none"
+						className="max-h-32 resize-none overflow-y-auto"
 					/>
 					<div className="flex items-center gap-2">
 						<Button
@@ -569,6 +599,7 @@ export function FeedbackMode({
 			)}
 
 			<section
+				ref={bar}
 				data-feedback-ui=""
 				aria-label="Feedback mode"
 				className="fixed inset-x-3 bottom-4 z-50 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-lg sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:gap-4"
@@ -584,17 +615,30 @@ export function FeedbackMode({
 					className="min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-1.25rem)]"
 					aria-live="polite"
 				>
-					{paused
-						? "Paused. Use the page as usual."
-						: marks.length >= MAX_MARKS
-							? `A report holds ${MAX_MARKS} marks.`
-							: isDocked
-								? "Tap a value"
-								: "Click a value, or drag across an area"}
+					<span
+						// A new key starts the shake again at each click on a full report.
+						key={refusals}
+						className={cn(
+							"inline-block",
+							refusals > 0 && "animate-shake-invalid",
+						)}
+					>
+						{paused
+							? "Paused. Use the page as usual."
+							: marks.length >= MAX_MARKS
+								? "The report is full. Choose Back to report to send it."
+								: isDocked
+									? "Tap a value"
+									: "Click a value, or drag across an area"}
+					</span>
 				</span>
 				{marks.length === 0 ? null : (
 					<span className="font-monospace text-xs whitespace-nowrap text-muted-foreground">
-						{marks.length === 1 ? "1 mark" : `${marks.length} marks`}
+						{marks.length >= MAX_MARKS
+							? `${marks.length} of ${MAX_MARKS} marks`
+							: marks.length === 1
+								? "1 mark"
+								: `${marks.length} marks`}
 					</span>
 				)}
 				{paused ? (
@@ -672,24 +716,17 @@ function Outline({
 	);
 }
 
-/** Where the composer sits: under its mark, or docked above the bar on a narrow screen. */
-function composerPlace(rect: Area, isDocked: boolean): CSSProperties {
-	if (isDocked) {
-		return { left: GAP, right: GAP, bottom: 76 };
+/** The height of the composer with its note field at the field's largest height, or `null` before it renders. */
+function fullHeight(
+	composer: HTMLElement | null,
+	field: HTMLTextAreaElement | null,
+): number | null {
+	if (composer === null || field === null) {
+		return null;
 	}
-	const left = Math.min(
-		Math.max(rect.right - COMPOSER_WIDTH, GAP),
-		window.innerWidth - COMPOSER_WIDTH - GAP,
-	);
-	// The composer opens above a mark that sits low on the screen, so the bar does not cover it.
-	const opensAbove = rect.bottom > window.innerHeight * 0.6;
-	return opensAbove
-		? {
-				left,
-				width: COMPOSER_WIDTH,
-				bottom: window.innerHeight - rect.top + GAP / 2,
-			}
-		: { left, width: COMPOSER_WIDTH, top: rect.bottom + GAP / 2 };
+	const fieldMax = Number.parseFloat(getComputedStyle(field).maxHeight);
+	const growth = Number.isNaN(fieldMax) ? 0 : fieldMax - field.offsetHeight;
+	return composer.offsetHeight + Math.max(growth, 0);
 }
 
 /** The value a mark holds when its element is the given one. */
