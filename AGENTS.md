@@ -592,21 +592,14 @@ When merging `dev` into `main`, **`dev` always takes precedence**. This is a str
 - `main` is the release branch that receives proven code from `dev`.
 - If a conflict arises during a dev→main merge, resolve it by accepting dev's version (`-X theirs` from main's perspective).
 
-To merge dev→main locally when the GitHub PR has conflicts:
+The rulesets of `main` and `dev` block a direct push, so resolve a conflict through a PR. Merge
+`main` into a branch from `dev`, keep the version of `dev`, and open a PR into `dev`. After it
+merges, `dev` holds all of `main`, and the release PR merges with no conflict:
 
 ```bash
-git checkout main
-git pull origin main
-git merge dev -X theirs
-git push origin main
-```
-
-Or to pre-resolve by merging main into dev (making dev a superset):
-
-```bash
-git checkout dev
+git checkout -b chore/merge-main-into-dev origin/dev
 git merge origin/main -X ours
-git push origin dev
+git push -u origin chore/merge-main-into-dev
 ```
 
 **Root cause prevention:** Conflicts only arise when `main` has commits that `dev` doesn't. Since the merge policy enforces that only `dev` can merge into `main`, this should not happen in normal flow. If it does, it means something was committed directly to `main` or a hotfix landed there — always merge `main` back into `dev` immediately after.
