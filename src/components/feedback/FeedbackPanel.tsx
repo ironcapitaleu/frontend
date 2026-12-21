@@ -1,4 +1,5 @@
 import {
+	type ClipboardEvent,
 	type SubmitEvent,
 	useCallback,
 	useEffect,
@@ -25,6 +26,7 @@ import { turnstileCaptcha } from "@/lib/captcha/turnstileCaptcha";
 import {
 	type DraftProblems,
 	draftAnswers,
+	draftCaptures,
 	draftProblems,
 	EMPTY_DRAFT,
 	type FeedbackDraft,
@@ -40,8 +42,10 @@ import {
 	type FeedbackKind,
 } from "@/lib/feedback/questionnaire";
 import { type FeedbackOutcome, MAX_NOTE_LENGTH } from "@/lib/feedback/report";
+import { addScreenshots, shrinkScreenshot } from "@/lib/feedback/screenshots";
 
 import { KindQuestions } from "./KindQuestions";
+import { ScreenshotField } from "./ScreenshotField";
 
 /** The props of {@link FeedbackPanel}. */
 export interface FeedbackPanelProps {
@@ -93,6 +97,11 @@ export function FeedbackPanel({
 	const { resolvedTheme } = useThemeContext();
 	const [draft, setDraft] = useState<FeedbackDraft>(EMPTY_DRAFT);
 	const [problems, setProblems] = useState<DraftProblems>({});
+	const [screenshotProblem, setScreenshotProblem] = useState<string | null>(
+		null,
+	);
+	const draftRef = useRef(draft);
+	const nextScreenshotId = useRef(0);
 	const [context, setContext] = useState<Record<string, string>>({});
 	const [humanToken, setHumanToken] = useState<string | null>(null);
 	const [isSending, setIsSending] = useState(false);
@@ -123,8 +132,30 @@ export function FeedbackPanel({
 	}, [open, resolvedTheme]);
 
 	const changeDraft = (next: FeedbackDraft) => {
+		draftRef.current = next;
 		setDraft(next);
 		setProblems({});
+	};
+
+	const addImages = async (images: readonly Blob[]) => {
+		const shrunk = await Promise.all(images.map(shrinkScreenshot));
+		// The visitor can type while the images shrink, so this reads the latest draft.
+		const added = addScreenshots(draftRef.current.screenshots, shrunk, () => {
+			nextScreenshotId.current += 1;
+			return `screenshot-${nextScreenshotId.current}`;
+		});
+		changeDraft({ ...draftRef.current, screenshots: added.screenshots });
+		setScreenshotProblem(added.problem);
+	};
+
+	const pasteImages = (event: ClipboardEvent<HTMLFormElement>) => {
+		const images = [...event.clipboardData.files].filter((file) =>
+			file.type.startsWith("image/"),
+		);
+		if (images.length > 0) {
+			event.preventDefault();
+			void addImages(images);
+		}
 	};
 
 	const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -138,22 +169,26 @@ export function FeedbackPanel({
 			return;
 		}
 		setIsSending(true);
-		const outcome = await sender.send({
-			answers: draftAnswers(draft),
-			note: draft.note,
-			captures: [],
-			context,
-			consoleErrors: [],
-			failedRequests: [],
-			humanToken,
-		});
+		const outcome = await sender.send(
+			{
+				answers: draftAnswers(draft),
+				note: draft.note,
+				captures: draftCaptures(draft),
+				context,
+				consoleErrors: [],
+				failedRequests: [],
+				humanToken,
+			},
+			draft.screenshots.map((screenshot) => screenshot.image),
+		);
 		setIsSending(false);
 		// A Turnstile token counts once, so the next send needs a new one.
 		setHumanToken(null);
 		captchaRef.current?.reset();
 		if (outcome === "filed") {
 			toast.success("Thank you for your feedback.");
-			setDraft(EMPTY_DRAFT);
+			changeDraft(EMPTY_DRAFT);
+			setScreenshotProblem(null);
 			startUrl.current = null;
 			onOpenChange(false);
 			return;
@@ -166,6 +201,7 @@ export function FeedbackPanel({
 			<SheetContent side="right">
 				<form
 					onSubmit={handleSubmit}
+					onPaste={pasteImages}
 					onKeyDown={(event) => {
 						if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
 							event.currentTarget.requestSubmit();
@@ -250,6 +286,16 @@ export function FeedbackPanel({
 								}
 							/>
 						</div>
+
+						<ScreenshotField
+							screenshots={draft.screenshots}
+							onAdd={(images) => void addImages(images)}
+							onChange={(screenshots) => {
+								changeDraft({ ...draft, screenshots });
+								setScreenshotProblem(null);
+							}}
+							problem={screenshotProblem}
+						/>
 
 						<Captcha
 							ref={captchaRef}

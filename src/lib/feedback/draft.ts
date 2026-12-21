@@ -3,7 +3,8 @@ import {
 	type FeedbackKind,
 	OTHER_CHOICE,
 } from "./questionnaire";
-import type { FeedbackAnswer } from "./report";
+import type { FeedbackAnswer, FeedbackCapture } from "./report";
+import type { DraftScreenshot } from "./screenshots";
 
 /** What the visitor has filled in for one kind. */
 export interface KindDraft {
@@ -18,6 +19,7 @@ export interface FeedbackDraft {
 	readonly kinds: readonly FeedbackKind[];
 	readonly answers: Readonly<Record<FeedbackKind, KindDraft>>;
 	readonly note: string;
+	readonly screenshots: readonly DraftScreenshot[];
 }
 
 const EMPTY_KIND: KindDraft = {
@@ -32,6 +34,7 @@ export const EMPTY_DRAFT: FeedbackDraft = {
 	kinds: ["looks-wrong"],
 	answers: { "looks-wrong": EMPTY_KIND, broke: EMPTY_KIND, idea: EMPTY_KIND },
 	note: "",
+	screenshots: [],
 };
 
 /** The problems of a draft, by kind, and under `kinds` when no kind is picked. */
@@ -83,4 +86,14 @@ export function draftAnswers(draft: FeedbackDraft): FeedbackAnswer[] {
 			};
 		},
 	);
+}
+
+/**
+ * The captures of a draft as a report sends them: the note of each screenshot, in the order of
+ * the panel.
+ *
+ * @param draft - The draft of the panel.
+ */
+export function draftCaptures(draft: FeedbackDraft): FeedbackCapture[] {
+	return draft.screenshots.map((screenshot) => ({ note: screenshot.note }));
 }

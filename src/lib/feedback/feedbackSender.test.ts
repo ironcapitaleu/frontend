@@ -24,7 +24,7 @@ describe("fetchFeedbackSender", () => {
 
 		const expectedResult = "filed";
 
-		const result = await fetchFeedbackSender(send).send(REPORT);
+		const result = await fetchFeedbackSender(send).send(REPORT, []);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -36,7 +36,7 @@ describe("fetchFeedbackSender", () => {
 
 		const expectedResult = "limited";
 
-		const result = await fetchFeedbackSender(send).send(REPORT);
+		const result = await fetchFeedbackSender(send).send(REPORT, []);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -48,7 +48,7 @@ describe("fetchFeedbackSender", () => {
 
 		const expectedResult = "failed";
 
-		const result = await fetchFeedbackSender(send).send(REPORT);
+		const result = await fetchFeedbackSender(send).send(REPORT, []);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -60,7 +60,7 @@ describe("fetchFeedbackSender", () => {
 
 		const expectedResult = "failed";
 
-		const result = await fetchFeedbackSender(send).send(REPORT);
+		const result = await fetchFeedbackSender(send).send(REPORT, []);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -70,7 +70,7 @@ describe("fetchFeedbackSender", () => {
 
 		const expectedResult = "failed";
 
-		const result = await fetchFeedbackSender(send).send(REPORT);
+		const result = await fetchFeedbackSender(send).send(REPORT, []);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -86,7 +86,7 @@ describe("fetchFeedbackSender", () => {
 			report: REPORT,
 		};
 
-		await fetchFeedbackSender(send).send(REPORT);
+		await fetchFeedbackSender(send).send(REPORT, []);
 		const [request] = requests;
 		const form = request?.init?.body as FormData;
 		const result = {
@@ -94,6 +94,24 @@ describe("fetchFeedbackSender", () => {
 			method: request?.init?.method,
 			report: JSON.parse(String(form.get("report"))),
 		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should post each screenshot as a capture part when the report has screenshots", async () => {
+		const { requests, send } = fakeFetch(() =>
+			Response.json({ outcome: "filed" }),
+		);
+		const first = new Blob(["first"], { type: "image/png" });
+		const second = new Blob(["second"], { type: "image/webp" });
+
+		const expectedResult = ["image/png", "image/webp"];
+
+		await fetchFeedbackSender(send).send(REPORT, [first, second]);
+		const form = requests[0]?.init?.body as FormData;
+		const result = ["capture-0", "capture-1"].map(
+			(name) => (form.get(name) as Blob | null)?.type,
+		);
 
 		expect(result).toEqual(expectedResult);
 	});

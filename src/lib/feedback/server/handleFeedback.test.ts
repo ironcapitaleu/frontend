@@ -16,11 +16,8 @@ import {
 	alwaysRefusingLimiter,
 } from "../../../test/fixtures/feedback/report-limiter";
 import type { FeedbackDependencies } from "./handleFeedback";
-import {
-	handleFeedback,
-	MAX_REQUEST_BYTES,
-	MAX_SCREENSHOT_BYTES,
-} from "./handleFeedback";
+import { MAX_SCREENSHOT_BYTES } from "../report";
+import { handleFeedback, MAX_REQUEST_BYTES } from "./handleFeedback";
 
 function dependencies(
 	overrides: Partial<FeedbackDependencies> = {},

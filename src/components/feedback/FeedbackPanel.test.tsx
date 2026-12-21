@@ -307,4 +307,59 @@ describe("FeedbackPanel", () => {
 
 		expect(result).toBeDisabled();
 	});
+
+	it("should send the screenshot the visitor chose with its note", async () => {
+		const sender = alwaysFilingSender();
+		const user = renderPanel(sender);
+		const image = new File(["png"], "shot.png", { type: "image/png" });
+		await user.upload(screen.getByTestId("screenshot-input"), image);
+		await user.click(await screen.findByLabelText("Note for screenshot 1"));
+		await user.paste("The red bar");
+
+		const expectedResult = {
+			captures: [{ note: "The red bar" }],
+			images: [image],
+		};
+
+		await sendNote(user, "The total is wrong.");
+		const result = {
+			captures: sender.sent[0]?.captures,
+			images: sender.sentScreenshots[0],
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add the image when the visitor pastes one into the panel", async () => {
+		const sender = alwaysFilingSender();
+		const user = renderPanel(sender);
+		const image = new File(["png"], "shot.png", { type: "image/png" });
+		await user.click(screen.getByLabelText("What did you expect to see?"));
+
+		const expectedResult = 1;
+
+		await user.paste({ files: [image] } as unknown as DataTransfer);
+		const result = (
+			await screen.findAllByRole("button", { name: /^Remove screenshot/ })
+		).length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should send no screenshot when the visitor removed it", async () => {
+		const sender = alwaysFilingSender();
+		const user = renderPanel(sender);
+		const image = new File(["png"], "shot.png", { type: "image/png" });
+		await user.upload(screen.getByTestId("screenshot-input"), image);
+		await user.click(
+			await screen.findByRole("button", { name: "Remove screenshot 1" }),
+		);
+
+		const expectedResult: Blob[] = [];
+
+		await sendNote(user, "The total is wrong.");
+		const result = sender.sentScreenshots[0];
+
+		expect(result).toEqual(expectedResult);
+	});
 });

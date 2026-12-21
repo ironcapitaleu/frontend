@@ -8,14 +8,19 @@ import type {
 export interface RecordingFeedbackSender extends FeedbackSender {
 	/** The reports sent so far, oldest first. */
 	readonly sent: FeedbackReport[];
+	/** The screenshots of each report sent so far, oldest first. */
+	readonly sentScreenshots: (readonly Blob[])[];
 }
 
 function alwaysAnswering(outcome: FeedbackOutcome): RecordingFeedbackSender {
 	const sent: FeedbackReport[] = [];
+	const sentScreenshots: (readonly Blob[])[] = [];
 	return {
 		sent,
-		send: async (report) => {
+		sentScreenshots,
+		send: async (report, screenshots) => {
 			sent.push(report);
+			sentScreenshots.push(screenshots);
 			return outcome;
 		},
 	};

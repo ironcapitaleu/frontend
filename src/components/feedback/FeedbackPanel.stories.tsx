@@ -64,6 +64,38 @@ export const TwoKinds: Story = {
 	},
 };
 
+/** A drawn image that stands in for a screenshot of a page. */
+async function sampleScreenshot(): Promise<File> {
+	const canvas = document.createElement("canvas");
+	canvas.width = 640;
+	canvas.height = 400;
+	const context = canvas.getContext("2d");
+	if (context !== null) {
+		context.fillStyle = "#e5e7eb";
+		context.fillRect(0, 0, 640, 400);
+		context.fillStyle = "#b91c1c";
+		context.fillRect(80, 120, 160, 200);
+	}
+	const blob = await new Promise<Blob | null>((resolve) =>
+		canvas.toBlob(resolve, "image/png"),
+	);
+	return new File([blob ?? ""], "screenshot.png", { type: "image/png" });
+}
+
+/** A screenshot shows as a thumbnail with its own note and a remove button. */
+export const WithScreenshot: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.upload(
+			await page.findByTestId("screenshot-input"),
+			await sampleScreenshot(),
+		);
+		await waitFor(() =>
+			expect(page.getByLabelText("Note for screenshot 1")).toBeVisible(),
+		);
+	},
+};
+
 /** A send with no answer names what is missing, and sends nothing. */
 export const MissingAnswer: Story = {
 	play: async ({ canvasElement }) => {

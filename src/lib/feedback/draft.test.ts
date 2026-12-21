@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
 	draftAnswers,
+	draftCaptures,
 	draftProblems,
 	EMPTY_DRAFT,
 	type FeedbackDraft,
@@ -100,5 +101,24 @@ describe("draftAnswers", () => {
 		const result = draftAnswers(draft)[0]?.other;
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("draftCaptures", () => {
+	it("should send the note of each screenshot in the order of the panel", () => {
+		const image = new Blob([], { type: "image/png" });
+
+		const expectedResult = [{ note: "The red bar" }, { note: "" }];
+
+		const result = draftCaptures(
+			draftWith({
+				screenshots: [
+					{ id: "a", image, note: "The red bar" },
+					{ id: "b", image, note: "" },
+				],
+			}),
+		);
+
+		expect(result).toEqual(expectedResult);
 	});
 });
