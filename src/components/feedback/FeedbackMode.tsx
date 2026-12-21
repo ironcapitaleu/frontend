@@ -173,6 +173,7 @@ export function FeedbackMode({
 			const target = pageElement(event.target);
 			block(event);
 			afterPress = false;
+			missedPointer = false;
 			drag =
 				target === null || event.pointerType === "touch" || event.button !== 0
 					? null

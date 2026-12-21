@@ -321,13 +321,13 @@ export const EscapedDragShowsThePointerLeft: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		const start = page.getByText("391.0");
-		let left = false;
+		let pointerLeft = false;
 		start.addEventListener("pointerout", () => {
-			left = true;
+			pointerLeft = true;
 		});
 		start.dispatchEvent(press("pointerover", start));
 		await escapeADrag(start);
-		await expect(left).toBe(true);
+		await expect(pointerLeft).toBe(true);
 	},
 };
 
