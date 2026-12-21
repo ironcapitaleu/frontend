@@ -52,7 +52,7 @@ local runs used commit `ce59142`:
 
 | Cost | Size | Source |
 | ---- | ---- | ------ |
-| Slowest test per CI run | 545, 284, 444, 511, 411, 567, 521, 360 ms | The eight CI runs in Sources, step "Unit Test Time Check" |
+| Slowest test per CI run | 360, 521, 567, 411, 511, 444, 284, 545 ms | The eight CI runs in Sources, in their order there, step "Unit Test Time Check" |
 | Slowest test, local run with coverage | 394 ms | `npm run test:ci` |
 | Slowest test, local run without coverage | 298 ms | `npx vitest run --project unit` |
 | The same four tests without and with coverage, local runs | 298 → 394, 231 → 394, 293 → 371, 224 → 327 ms (+32, +71, +27, +46 %) | `ContactPage` success dialog, first `SideBySidePage` test, `App` screener link, `CompanyPage` quarterly view, in the two runs above |
@@ -62,7 +62,7 @@ local runs used commit `ce59142`:
 
 - Most of the cost of a first test is the JavaScript engine compiling React and the page code on
   first use. A setup file cannot remove that cost, only move it.
-- Coverage adds 25 to 70 % to the time of a test, and the gate measures under coverage.
+- Coverage adds 27 to 71 % to the time of a test, and the gate measures under coverage.
 - 4 of the 8 CI runs had a test over 500 ms. A fail limit of 500 ms fails CI runs with no test
   change, as it did on 2026-12-20.
 
