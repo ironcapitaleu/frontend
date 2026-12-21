@@ -151,16 +151,7 @@ export function dragArea(
  * @param area - The area, in CSS pixels of the viewport.
  */
 export function areaValue(element: Element, area: Area): string {
-	const inside = [
-		...element.querySelectorAll("[data-feedback-value], td, th"),
-	].filter((candidate) => {
-		const bound = candidate.getBoundingClientRect();
-		const x = (bound.left + bound.right) / 2;
-		const y = (bound.top + bound.bottom) / 2;
-		return (
-			x >= area.left && x <= area.right && y >= area.top && y <= area.bottom
-		);
-	});
+	const inside = valuesInside(element, area);
 	if (inside.length === 0) {
 		return markValue(element);
 	}
@@ -169,6 +160,42 @@ export function areaValue(element: Element, area: Area): string {
 			.map(markValue)
 			.filter((value) => value !== "")
 			.join(", "),
+	);
+}
+
+/**
+ * An area grown or shrunk to the edges of the values inside it, so its outline wraps whole cells
+ * and bars and cuts through no number. An area with no value inside stays as it is.
+ *
+ * @param element - The element that holds the area.
+ * @param area - The area, in CSS pixels of the viewport.
+ */
+export function snappedArea(element: Element, area: Area): Area {
+	const bounds = valuesInside(element, area).map((value) =>
+		value.getBoundingClientRect(),
+	);
+	if (bounds.length === 0) {
+		return area;
+	}
+	return {
+		left: Math.min(...bounds.map((bound) => bound.left)),
+		top: Math.min(...bounds.map((bound) => bound.top)),
+		right: Math.max(...bounds.map((bound) => bound.right)),
+		bottom: Math.max(...bounds.map((bound) => bound.bottom)),
+	};
+}
+
+/** The named values and table cells of an element whose middle lies inside an area. */
+function valuesInside(element: Element, area: Area): Element[] {
+	return [...element.querySelectorAll("[data-feedback-value], td, th")].filter(
+		(candidate) => {
+			const bound = candidate.getBoundingClientRect();
+			const x = (bound.left + bound.right) / 2;
+			const y = (bound.top + bound.bottom) / 2;
+			return (
+				x >= area.left && x <= area.right && y >= area.top && y <= area.bottom
+			);
+		},
 	);
 }
 

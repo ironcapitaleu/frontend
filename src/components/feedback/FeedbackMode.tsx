@@ -26,6 +26,7 @@ import {
 	markValue,
 	readAreaMark,
 	readMark,
+	snappedArea,
 } from "@/lib/feedback/marks";
 import { MAX_MARK_TEXT_LENGTH, MAX_MARKS } from "@/lib/feedback/report";
 
@@ -155,7 +156,8 @@ export function FeedbackMode({
 				next.bottom - next.top >= MIN_DRAG
 			) {
 				area = next;
-				setDragged(next);
+				// The dashed box shows the area as the mark keeps it.
+				setDragged(snappedArea(cropRoot(drag.start, next), next));
 			}
 		};
 		const cancel = () => {
@@ -188,16 +190,13 @@ export function FeedbackMode({
 				return;
 			}
 			const element = cropRoot(start, done.area);
+			const snapped = snappedArea(element, done.area);
 			markCount += 1;
 			setEditing({
-				mark: readAreaMark(
-					element,
-					done.area,
-					`mark-${Date.now()}-${markCount}`,
-				),
+				mark: readAreaMark(element, snapped, `mark-${Date.now()}-${markCount}`),
 				element,
 				isNew: true,
-				image: latest.current.camera(element, done.area),
+				image: latest.current.camera(element, snapped),
 			});
 			setNote("");
 		};

@@ -11,6 +11,7 @@ import {
 	markValue,
 	readAreaMark,
 	readMark,
+	snappedArea,
 } from "./marks";
 import { MAX_MARK_TEXT_LENGTH } from "./report";
 
@@ -334,6 +335,33 @@ describe("markPlace", () => {
 		const expectedResult = { left: 90, top: -100, right: 220, bottom: -80 };
 
 		const result = markPlace(mark, find("table"));
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("snappedArea", () => {
+	it("should wrap the whole cells when the drag cuts through them", () => {
+		placeRow();
+		const expectedResult = { left: 0, top: 0, right: 200, bottom: 20 };
+
+		const result = snappedArea(find("table"), {
+			left: 30,
+			top: 5,
+			right: 160,
+			bottom: 15,
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the drag when the area holds no value", () => {
+		render("<p>A note</p>");
+		placed(find("p"), { x: 0, y: 0, width: 100, height: 20 });
+		const area = { left: 0, top: 0, right: 50, bottom: 20 };
+		const expectedResult = area;
+
+		const result = snappedArea(find("p"), area);
 
 		expect(result).toEqual(expectedResult);
 	});

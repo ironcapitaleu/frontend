@@ -31,7 +31,9 @@ and no `click`.
 3. **A drag of 8 CSS pixels or more with a mouse or a pen marks an area.** A finger drag scrolls
    the page, as on any page.
 4. **An area mark keeps the element that holds the area and the area from its top left corner.**
-   Its outline follows the element as the page scrolls. Its value lists the named values and the
+   The area grows or shrinks to the edges of the named values and table cells whose middle lies
+   inside the drag, so its outline wraps whole values. The outline shows this area while the
+   visitor drags. It follows the element as the page scrolls. Its value lists the named values and the
    table cells whose middle lies inside the area, in the order of the page. Its screenshot shows
    the area. The report format does not change: an area mark sends its value list, the selector of
    the element and the screenshot.
