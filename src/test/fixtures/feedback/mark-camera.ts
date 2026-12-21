@@ -37,6 +37,8 @@ export interface RecordingCamera {
 	readonly camera: MarkCamera;
 	/** The areas, oldest first. */
 	readonly areas: readonly Area[];
+	/** Forgets the areas, so a test sees only its own. */
+	readonly clear: () => void;
 }
 
 /** A camera fake that gives {@link FAKE_MARK_IMAGE} and keeps the area of each screenshot. */
@@ -44,6 +46,9 @@ export function alwaysRecordingCamera(): RecordingCamera {
 	const areas: Area[] = [];
 	return {
 		areas,
+		clear: () => {
+			areas.length = 0;
+		},
 		camera: async (_element, area) => {
 			if (area !== undefined) {
 				areas.push(area);

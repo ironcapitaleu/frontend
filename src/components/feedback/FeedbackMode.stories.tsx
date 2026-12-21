@@ -185,6 +185,7 @@ export const TouchMarksAtClick: Story = {
  */
 export const DragAcrossAnArea: Story = {
 	play: async ({ canvasElement }) => {
+		recorded.clear();
 		const page = within(canvasElement.ownerDocument.body);
 		const first = page.getByText("391.0").getBoundingClientRect();
 		const last = page.getByText("221.0").getBoundingClientRect();
