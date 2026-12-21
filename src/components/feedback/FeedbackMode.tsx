@@ -197,17 +197,18 @@ export function FeedbackMode({
 			if (cannotMark()) {
 				return;
 			}
-			const { element, area: snapped } = snapDrag(start, done.area);
+			const { element } = snapDrag(start, done.area);
 			markCount += 1;
+			const mark = readAreaMark(
+				element,
+				done.area,
+				`mark-${Date.now()}-${markCount}`,
+			);
 			setEditing({
-				mark: readAreaMark(
-					element,
-					done.area,
-					`mark-${Date.now()}-${markCount}`,
-				),
+				mark,
 				element,
 				isNew: true,
-				image: latest.current.camera(element, snapped),
+				image: latest.current.camera(element, markPlace(mark, element)),
 			});
 			setNote("");
 		};

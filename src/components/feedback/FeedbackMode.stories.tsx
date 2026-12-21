@@ -191,18 +191,23 @@ export const DragAcrossAnArea: Story = {
 		body.dispatchEvent(press("pointerdown", body, from));
 		body.dispatchEvent(press("pointermove", body, to));
 		await nextRender();
-		await expect(outlineLeft(body, "outline-dashed")).toBeGreaterThanOrEqual(
-			first.left,
+		await expect(outlineLeft(body, "outline-dashed") - first.left).toBeCloseTo(
+			OUTLINE_INSET,
+			0,
 		);
 		body.dispatchEvent(press("pointerup", body, to));
 		await expect(
 			await page.findByText("391.0, 416.2, 210.4, 221.0"),
 		).toBeVisible();
-		await expect(outlineLeft(body, "outline-solid")).toBeGreaterThanOrEqual(
-			first.left,
+		await expect(outlineLeft(body, "outline-solid") - first.left).toBeCloseTo(
+			OUTLINE_INSET,
+			0,
 		);
 	},
 };
+
+/** How far an outline sits inside its area, in CSS pixels, for an area taller than 20 px. */
+const OUTLINE_INSET = 5;
 
 /** The left edge of the last outline with the given line style. */
 function outlineLeft(body: HTMLElement, style: string): number {

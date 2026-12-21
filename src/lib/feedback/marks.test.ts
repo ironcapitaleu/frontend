@@ -309,6 +309,24 @@ describe("areaValue", () => {
 });
 
 describe("readAreaMark", () => {
+	it("should list only the values whose middle lies inside the drag when the snap grows over another value", () => {
+		render(ROW);
+		placed(find("table"), { x: 0, y: 0, width: 300, height: 100 });
+		const [tall, short, otherTall] = document.querySelectorAll("td");
+		placed(tall, { x: 0, y: 0, width: 100, height: 100 });
+		placed(short, { x: 100, y: 80, width: 100, height: 20 });
+		placed(otherTall, { x: 200, y: 0, width: 100, height: 100 });
+		const expectedResult = "$391.0B, $430.1B";
+
+		const result = readAreaMark(
+			find("table"),
+			{ left: 40, top: 10, right: 260, bottom: 60 },
+			"mark-1",
+		).value;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep the snapped area from the corner of its element when the visitor drags across it", () => {
 		placeRow();
 		const expectedResult = { left: 100, top: 0, right: 200, bottom: 20 };
