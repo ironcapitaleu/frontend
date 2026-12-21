@@ -176,23 +176,39 @@ export const TouchMarksAtClick: Story = {
 	},
 };
 
-/** A drag across cells marks the area, and the mark lists the values inside it. */
+/**
+ * A drag across cells marks the area, and the mark lists the values inside it. The outline wraps
+ * the whole cells, while dragging and once saved.
+ */
 export const DragAcrossAnArea: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		const first = page.getByText("391.0").getBoundingClientRect();
 		const last = page.getByText("221.0").getBoundingClientRect();
 		const body = canvasElement.ownerDocument.body;
-		const from = { x: first.left - 4, y: first.top - 4 };
+		const from = { x: first.left - 20, y: first.top - 4 };
 		const to = { x: last.right + 4, y: last.bottom + 4 };
 		body.dispatchEvent(press("pointerdown", body, from));
 		body.dispatchEvent(press("pointermove", body, to));
+		await nextRender();
+		await expect(outlineLeft(body, "outline-dashed")).toBeGreaterThanOrEqual(
+			first.left,
+		);
 		body.dispatchEvent(press("pointerup", body, to));
 		await expect(
 			await page.findByText("391.0, 416.2, 210.4, 221.0"),
 		).toBeVisible();
+		await expect(outlineLeft(body, "outline-solid")).toBeGreaterThanOrEqual(
+			first.left,
+		);
 	},
 };
+
+/** The left edge of the last outline with the given line style. */
+function outlineLeft(body: HTMLElement, style: string): number {
+	const outlines = body.querySelectorAll(`.${style}`);
+	return outlines[outlines.length - 1]?.getBoundingClientRect().left ?? -1;
+}
 
 /** Waits for React to draw what the last events changed, so a check for nothing is not too early. */
 function nextRender(): Promise<void> {

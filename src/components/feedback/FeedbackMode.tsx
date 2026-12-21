@@ -157,8 +157,14 @@ export function FeedbackMode({
 			) {
 				area = next;
 				// The dashed box shows the area as the mark keeps it.
-				setDragged(snappedArea(cropRoot(drag.start, next), next));
+				setDragged(snapDrag(drag.start, next).area);
 			}
+		};
+		// The snap can grow the area past the element that held the drag, so the mark keeps the
+		// element that holds the snapped area.
+		const snapDrag = (start: Element, dragged: Area) => {
+			const snapped = snappedArea(cropRoot(start, dragged), dragged);
+			return { element: cropRoot(start, snapped), area: snapped };
 		};
 		const cancel = () => {
 			drag = null;
@@ -189,8 +195,7 @@ export function FeedbackMode({
 			if (cannotMark()) {
 				return;
 			}
-			const element = cropRoot(start, done.area);
-			const snapped = snappedArea(element, done.area);
+			const { element, area: snapped } = snapDrag(start, done.area);
 			markCount += 1;
 			setEditing({
 				mark: readAreaMark(element, snapped, `mark-${Date.now()}-${markCount}`),
