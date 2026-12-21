@@ -1,4 +1,10 @@
-import { type SubmitEvent, useEffect, useRef, useState } from "react";
+import {
+	type SubmitEvent,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -93,6 +99,14 @@ export function FeedbackPanel({
 	// The page of the first opening of a draft. A visitor can close the panel, look around or take
 	// a screenshot, and open it again on another page. The report names both pages.
 	const startUrl = useRef<string | null>(null);
+	const isOpen = useRef(open);
+	isOpen.current = open;
+	// The sheet keeps the bot check mounted while it slides out, so a token can still arrive then.
+	const acceptToken = useCallback((token: string) => {
+		if (isOpen.current) {
+			setHumanToken(token);
+		}
+	}, []);
 
 	useEffect(() => {
 		if (!open) {
@@ -236,7 +250,7 @@ export function FeedbackPanel({
 
 						<Captcha
 							ref={captchaRef}
-							onToken={setHumanToken}
+							onToken={acceptToken}
 							onTokenLost={() => setHumanToken(null)}
 						/>
 					</SheetBody>
