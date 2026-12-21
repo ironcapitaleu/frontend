@@ -46,7 +46,15 @@
 			"Bash(git push origin HEAD:main:*)",
 			"Bash(git push origin HEAD:dev:*)",
 			"Bash(git push -u origin main:*)",
-			"Bash(git push -u origin dev:*)"
+			"Bash(git push -u origin dev:*)",
+			"Bash(git push * --force*)",
+			"Bash(git push * -f)",
+			"Bash(git push * -f *)",
+			"Bash(git push * --delete *)",
+			"Bash(git push * HEAD:refs/heads/main*)",
+			"Bash(git push * HEAD:refs/heads/dev*)",
+			"Bash(git push --set-upstream origin main*)",
+			"Bash(git push --set-upstream origin dev*)"
 		]
 	}
 }
