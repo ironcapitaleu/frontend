@@ -28,6 +28,9 @@ export interface FeedbackModeProps {
 	onDone: () => void;
 }
 
+/** Counts the marks of the page visit, so each mark gets its own ID across sessions of the mode. */
+let markCount = 0;
+
 /** The mark that the composer edits. A new mark joins the draft once its note is saved. */
 interface Editing {
 	readonly mark: DraftMark;
@@ -54,6 +57,7 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 	const [, setLayoutTick] = useState(0);
 	// The page elements of the saved marks, by ID. They stay out of the draft, which a report sends.
 	const elements = useRef(new Map<string, Element>());
+	const noteField = useRef<HTMLTextAreaElement>(null);
 	const latest = useRef({
 		marks,
 		editing,
@@ -105,8 +109,9 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 			}
 			block(event);
 			const { editing: open, note: typed } = latest.current;
-			if (open !== null && typed.trim() !== "") {
-				// A typed note is not lost to a second click: the visitor saves or cancels it first.
+			if (open !== null && typed.trim() !== open.mark.note) {
+				// A changed note is not lost to a second click: the visitor saves or cancels it first.
+				noteField.current?.focus();
 				return;
 			}
 			const element = markTarget(target);
@@ -122,9 +127,10 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 			if (current.length >= MAX_MARKS) {
 				return;
 			}
+			markCount += 1;
 			setEditing({
 				// The marks outlive the mode, so a count inside it would repeat an ID.
-				mark: readMark(element, crypto.randomUUID()),
+				mark: readMark(element, `mark-${Date.now()}-${markCount}`),
 				element,
 				isNew: true,
 			});
@@ -254,6 +260,7 @@ export function FeedbackMode({ marks, onChange, onDone }: FeedbackModeProps) {
 					<Textarea
 						// The composer opens on a click, so the visitor can type at once.
 						autoFocus
+						ref={noteField}
 						rows={3}
 						aria-label="What did you expect?"
 						placeholder="What did you expect?"

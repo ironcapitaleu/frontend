@@ -13,7 +13,7 @@ const TABLE = `
 			<tbody>
 				<tr><td>Total revenue</td><td>$391.0B</td><td>$416.2B</td></tr>
 				<tr><td><input type="checkbox" /></td><td>Cost of revenue</td><td><span>221.0</span></td></tr>
-				<tr><td>+$12.0B</td><th scope="row">Gross profit</th><td>195.2</td></tr>
+				<tr><td>Note</td><th scope="row">Gross profit</th><td>195.2</td></tr>
 			</tbody>
 		</table>
 		<p id="note">A <b>bold</b> note</p>
