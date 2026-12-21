@@ -102,7 +102,7 @@ When creating PRs, always target `dev` unless explicitly told otherwise.
   that fits the ticket and the guidelines. Reply to the finding with the choice and the reason. If
   the choice passes the ADR test, write the ADR. Ask the human only for an action that
   `AGENTS.md`, "Working on Your Own", lists.
-- **Keep the human informed:** The final report names what feedback came in, what you changed and
+- **Keep the human informed:** The final report names the feedback of each review, what you changed and
   why, and each choice you made alone.
 - **Proactive re-review:** After implementing a batch of changes, comment `@claude review the
   latest changes, applying the PR Review Guidelines in AGENTS.md` on the PR to trigger a new review
@@ -134,7 +134,7 @@ Categorize each comment:
 | **Clearly valid** | Implement immediately | Bug fix, security issue, naming rule violation, missing test, style per AGENTS.md |
 | **Ambiguous / subjective** | Decide, reply with the reason, and name it in the report | Architecture choice, scope question, "maybe we should...", taste-based |
 | **Already resolved** | Skip | Marked as resolved, outdated by subsequent commits |
-| **Nitpick / trivial** | If it is correct, fix it in this PR. This holds when it is the only finding, when it is on a line the PR did not change, and when the review calls it a follow-up. It starts a push on its own. If the fix pushes the PR past its size budget, escalate it to the human. If it is wrong, reply on the PR with the reason and do not change the code | Typo, minor formatting, a 🟣 finding |
+| **Nitpick / trivial** | If it is correct, fix it in this PR. This holds when it is the only finding, when it is on a line the PR did not change, and when the review calls it a follow-up. It starts a push on its own. If the fix pushes the PR past its size budget, declare the exception in the PR description (`AGENTS.md`, "Exceeding the Ceiling") and name it in the report. If it is wrong, reply on the PR with the reason and do not change the code | Typo, minor formatting, a 🟣 finding |
 
 ### Step 3: Implement Valid Feedback
 
@@ -147,8 +147,8 @@ Group related changes into a single commit where possible.
 **Fix nits in the PR, never in a follow-up.** A follow-up PR for a nit costs a review loop and a
 merge. Fix each correct nit in the PR that is open. Also fix a nit you notice yourself in a file the
 PR changes, such as unclear wording in a comment. Never report a nit as a follow-up while its PR is
-open. If a fix pushes the PR past its size budget, escalate it to the human, as the table in Step 2
-says.
+open. If a fix pushes the PR past its size budget, declare the exception in the PR description, as the
+table in Step 2 says.
 
 On a PR into `dev`, also look for open release nits. Search the open and merged release PRs (`dev` into
 `main`) for comments headed "Nits for the next PR". A nit is open while no later reply on the same
