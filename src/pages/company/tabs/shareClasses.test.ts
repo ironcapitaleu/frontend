@@ -214,6 +214,47 @@ describe("classFigures", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should give no share of the other classes when a class has no count at the fiscal year end", () => {
+		const file = parseCompanyFile(
+			shareClassesCompanyFile(
+				exampleShareClasses().map((entry) =>
+					entry.member === "CommonClassB"
+						? { ...entry, shares_outstanding: [null, 300, 298, 296, 294, null] }
+						: entry,
+				),
+			),
+		);
+		const year = 1;
+
+		const expectedResult = {
+			label: "Class A",
+			value: "620",
+			note: "At FY2026",
+		};
+
+		const result = classFigures(file, year)?.[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no share when every class has a count of zero at the fiscal year end", () => {
+		const file = parseCompanyFile(
+			shareClassesCompanyFile(
+				exampleShareClasses().map((entry) => ({
+					...entry,
+					shares_outstanding: [null, 0, 0, 0, 0, 0],
+				})),
+			),
+		);
+		const year = 1;
+
+		const expectedResult = { label: "Class A", value: "0", note: "At FY2026" };
+
+		const result = classFigures(file, year)?.[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should return null when the file holds one share class", () => {
 		const file = parseCompanyFile(
 			shareClassesCompanyFile(exampleShareClasses().slice(0, 1)),
@@ -236,31 +277,6 @@ describe("classFigures", () => {
 		const result = classFigures(file, year);
 
 		expect(result).toBe(expectedResult);
-	});
-});
-
-describe("classFigures when a class lacks a count", () => {
-	it("should give no share of the other classes when a class has no count at the fiscal year end", () => {
-		const file = parseCompanyFile(
-			shareClassesCompanyFile(
-				exampleShareClasses().map((entry) =>
-					entry.member === "CommonClassB"
-						? { ...entry, shares_outstanding: [null, 300, 298, 296, 294, null] }
-						: entry,
-				),
-			),
-		);
-		const year = 1;
-
-		const expectedResult = {
-			label: "Class A",
-			value: "620",
-			note: "At FY2026",
-		};
-
-		const result = classFigures(file, year)?.[0];
-
-		expect(result).toEqual(expectedResult);
 	});
 });
 
