@@ -11,8 +11,8 @@ import { SourceTrigger } from "./SourceCard";
 const MAX_YEARS = 10;
 
 /**
- * The least height of a known non-zero bar, in percent of the plot. About one
- * pixel of the 64 px plot, so a small value never reads as a missing year.
+ * The least height of a known non-zero bar, in percent of the plot. About
+ * 1.3 px of the 64 px plot, so a small value never reads as a missing year.
  */
 const MIN_HEIGHT = MIN_MARK_SHARE * 100;
 
