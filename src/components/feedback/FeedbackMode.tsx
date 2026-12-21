@@ -179,7 +179,8 @@ export function FeedbackMode({
 			}
 		};
 		// While a press lasts, the page sees no pointer move. A chart would otherwise draw its
-		// hover band, its tooltip and its bars again under the drag.
+		// hover band, its tooltip and its bars again under the drag. Outside a press, it notes the
+		// element under the pointer, so the release can tell that element the pointer left.
 		const keepFromPage = (event: Event) => {
 			if (drag !== null) {
 				event.stopPropagation();
@@ -196,12 +197,7 @@ export function FeedbackMode({
 			const now = document.elementFromPoint(event.clientX, event.clientY);
 			const before = lastOver;
 			lastOver = now;
-			if (
-				before === null ||
-				now === null ||
-				before === now ||
-				!before.isConnected
-			) {
+			if (before === null || before === now || !before.isConnected) {
 				return;
 			}
 			const at = {
@@ -215,6 +211,10 @@ export function FeedbackMode({
 			before.dispatchEvent(
 				new MouseEvent("mouseout", { ...at, relatedTarget: now }),
 			);
+			// A release outside the window has no element under it.
+			if (now === null) {
+				return;
+			}
 			now.dispatchEvent(
 				new PointerEvent("pointerover", { ...at, relatedTarget: before }),
 			);

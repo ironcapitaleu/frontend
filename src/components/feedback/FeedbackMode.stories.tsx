@@ -272,6 +272,22 @@ export const DragEndLeavesTheStart: Story = {
 	},
 };
 
+/** An area drag that ends outside the window still tells the pressed value the pointer left. */
+export const DragOutOfTheWindowLeavesTheStart: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const seen: string[] = [];
+		start.addEventListener("mouseout", () => seen.push("mouseout"));
+		start.dispatchEvent(press("pointerover", start));
+		start.dispatchEvent(press("pointerdown", start));
+		const outside = { x: -10, y: -10 };
+		start.dispatchEvent(press("pointermove", start, outside));
+		start.dispatchEvent(press("pointerup", start, outside));
+		await expect(seen).toEqual(["mouseout"]);
+	},
+};
+
 /** The left edge of the last outline with the given line style. */
 function outlineLeft(body: HTMLElement, style: string): number {
 	const outlines = body.querySelectorAll(`.${style}`);
