@@ -9,6 +9,7 @@ import {
 } from "../../../test/fixtures/company/alphabet-with-parts";
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { unbalancedNodes, writtenLinks } from "../../../test/flowText";
 import { segmentAxes, segmentsWithParts } from "./segmentCards";
 import {
 	BALANCE_NAME,
@@ -36,30 +37,6 @@ function total(over: Partial<FlowTotal> = {}): FlowTotal {
 		netIncome: null,
 		...over,
 	};
-}
-
-/** The links of a flow as `from → to: value`, by the names of their nodes. */
-function written({ nodes, links }: Flow): string[] {
-	const names = new Map(nodes.map(({ key, name }) => [key, name]));
-	return links.map(
-		({ from, to, value }) =>
-			`${names.get(from)} → ${names.get(to)}: ${Math.round(value * 100) / 100}`,
-	);
-}
-
-/** The nodes between two links whose inflow differs from their outflow by more than a rounding error. */
-function unbalanced({ nodes, links }: Flow): string[] {
-	const sum = (values: Flow["links"]) =>
-		values.reduce((all, { value }) => all + value, 0);
-	return nodes.flatMap(({ key, name }) => {
-		const inflow = links.filter(({ to }) => to === key);
-		const outflow = links.filter(({ from }) => from === key);
-		const isBetween = inflow.length > 0 && outflow.length > 0;
-		return isBetween &&
-			Math.abs(sum(inflow) - sum(outflow)) > sum(inflow) * 1e-9
-			? [name]
-			: [];
-	});
 }
 
 const files: Record<string, CompanyFile> = {
@@ -126,7 +103,7 @@ describe("segmentFlow", () => {
 			"Other income → Net income: 3",
 		];
 
-		const result = written(
+		const result = writtenLinks(
 			segmentFlow(
 				[part("Cloud", 70), part("Ads", 30)],
 				total({ incomeTax: 5, netIncome: 23 }),
@@ -145,7 +122,7 @@ describe("segmentFlow", () => {
 			"Total revenue → Cost of revenue: 40",
 		];
 
-		const result = written(
+		const result = writtenLinks(
 			segmentFlow([part("Cloud", 70), part("Ads", 30)], total(), true),
 		);
 
@@ -155,7 +132,7 @@ describe("segmentFlow", () => {
 	it("should add a source for the unassigned revenue when the parts add up to less than the revenue", () => {
 		const expectedResult = `${UNASSIGNED_NAME} → Total revenue: 10`;
 
-		const result = written(
+		const result = writtenLinks(
 			segmentFlow([part("Cloud", 60), part("Ads", 30)], total()),
 		);
 
@@ -170,7 +147,7 @@ describe("segmentFlow", () => {
 			`Ads → ${BALANCE_NAME}: 5`,
 		];
 
-		const result = written(
+		const result = writtenLinks(
 			segmentFlow([part("Cloud", 90), part("Ads", 30)], total()),
 		).slice(0, 4);
 
@@ -204,7 +181,7 @@ describe("segmentFlow", () => {
 			"Operating loss → Operating expenses: 15",
 		];
 
-		const result = written(
+		const result = writtenLinks(
 			segmentFlow([part("Cloud", 100)], total({ operatingIncome: -15 })),
 		);
 
@@ -218,7 +195,7 @@ describe("segmentFlow", () => {
 			"Other operating income → Operating income: 5",
 		];
 
-		const result = written(
+		const result = writtenLinks(
 			segmentFlow([part("Cloud", 100)], total({ operatingIncome: 65 })),
 		).slice(-3);
 
@@ -232,7 +209,7 @@ describe("segmentFlow", () => {
 			"Gross profit → Operating income: 60",
 		];
 
-		const result = written(
+		const result = writtenLinks(
 			segmentFlow([part("Cloud", 100)], total({ operatingIncome: 60 })),
 		).slice(-3);
 
@@ -269,7 +246,7 @@ describe("segmentFlow", () => {
 				"Total revenue → Costs and expenses: 75",
 			];
 
-			const result = written(
+			const result = writtenLinks(
 				segmentFlow([part("Cloud", 100)], total({ costOfRevenue })),
 			).slice(-2);
 
@@ -284,7 +261,7 @@ describe("segmentFlow", () => {
 			"Total revenue → Cost of revenue: 40",
 		];
 
-		const result = written(
+		const result = writtenLinks(
 			segmentFlow([part("Cloud", 100)], total({ operatingIncome: null })),
 		);
 
@@ -294,7 +271,7 @@ describe("segmentFlow", () => {
 	it("should end at the revenue when the cost of revenue and the operating income are missing", () => {
 		const expectedResult = ["Cloud → Total revenue: 100"];
 
-		const result = written(
+		const result = writtenLinks(
 			segmentFlow(
 				[part("Cloud", 100)],
 				total({ costOfRevenue: null, operatingIncome: null }),
@@ -325,7 +302,7 @@ describe("segmentFlow", () => {
 		(name, pretaxIncome, netIncome) => {
 			const expectedResult = `${name} → Net income: ${netIncome - 20}`;
 
-			const result = written(
+			const result = writtenLinks(
 				segmentFlow(
 					[part("Cloud", 100)],
 					total({ incomeTax: 5, pretaxIncome, netIncome }),
@@ -344,7 +321,7 @@ describe("segmentFlow", () => {
 		(line, incomeTax, pretaxIncome, netIncome) => {
 			const expectedResult = line;
 
-			const result = written(
+			const result = writtenLinks(
 				segmentFlow(
 					[part("Cloud", 100)],
 					total({ incomeTax, pretaxIncome, netIncome }),
@@ -417,7 +394,7 @@ describe("segmentFlow", () => {
 		(_, lines, expected) => {
 			const expectedResult = expected;
 
-			const result = written(
+			const result = writtenLinks(
 				segmentFlow([part("Cloud", 100)], total(lines)),
 			).slice(-expected.length);
 
@@ -441,7 +418,7 @@ describe("segmentFlow", () => {
 		const expectedResult: string[] = [];
 
 		const result = [false, true].flatMap((compact) =>
-			unbalanced(
+			unbalancedNodes(
 				segmentFlow([part("Cloud", 90), part("Ads", 30)], year, compact),
 			),
 		);
@@ -478,7 +455,7 @@ describe("segmentFlowCard", () => {
 			const expectedResult: string[] = [];
 
 			const result = everyFlow(files[name]).flatMap(({ at, flow }) =>
-				unbalanced(flow).map((node) => `${at}: ${node}`),
+				unbalancedNodes(flow).map((node) => `${at}: ${node}`),
 			);
 
 			expect(result).toEqual(expectedResult);

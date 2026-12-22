@@ -439,8 +439,9 @@ chart raises such a value to a floor rather than changing its form.
 
 The stacks of `StatementChart` do not draw these floors yet.
 
-**Flows.** [ADR 0048](./docs/adr/0048-segment-flow-ends-at-net-income.md)
-records the reasons.
+**Flows.** [ADR 0048](./docs/adr/0048-segment-flow-ends-at-net-income.md) and
+[ADR 0050](./docs/adr/0050-operating-income-flow-by-segment.md) record the
+reasons.
 
 - **Amounts that split and join in one period are a Sankey chart,**
   `FlowChart`. It reads left to right. A node is a bar as tall as its amount,
@@ -1605,7 +1606,7 @@ Segments reads `segments` and is annual only.
 | 3.2 Operating Income by Segment | Bars side by side, one per segment, losses below the zero line | `segments[].operating_income` |
 | 3.3 Latest Fiscal Year by Segment | A table: revenue, operating income, operating margin | `segments[].revenue`, `segments[].operating_income` |
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
-| 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the net income | `segments[].revenue`, `financials.annual` |
+| 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the net income. A switch shows "Operating Income Flow by Segment" in its place | `segments[].revenue`, `segments[].operating_income`, `financials.annual` |
 
 A segment takes its `name`. A segment that a company renamed or stopped
 leaves a gap, as §3 "Charts" says. The charts order the segments by their
@@ -1682,6 +1683,26 @@ the operating income at once.
   net income of a segment.
 - **A year with fewer than two parts** shows the reason in place of the chart
   and names the views that have a flow. It has no "Data" button.
+
+A switch above the chart, "Revenue" and "Operating income", shows who earns the
+profit. It shows only when two segments hold an operating income in one fiscal
+year. The chosen flow stays when the reader comes back from a view without one.
+The segments that earn flow into "Segment profit", which flows into the
+operating income and on to the net income
+([ADR 0050](./docs/adr/0050-operating-income-flow-by-segment.md)). A segment
+keeps the color that it has in card 3.1. A segment that card 3.1 folds into
+"Other" takes a color that no other segment of this flow holds. When no segment
+holds a revenue, the card shows this flow with no switch.
+
+- **A segment with a loss** is a red outflow of the segment profit, such as
+  "Reality Labs loss".
+- **"Costs outside the segments"** takes what the segments earn above the
+  operating income of the company. When they earn less, a source "Income outside
+  the segments" adds the rest. A note names the difference in both cases.
+- **An operating loss** is a red source that pays for the losses and costs that
+  the segment profit does not cover.
+- **A share** is a share of the segment profit.
+- **A year in which no segment earns** shows the reason in place of the chart.
 
 ### Shareholder Returns
 
