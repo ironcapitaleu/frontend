@@ -3,7 +3,7 @@ import { expect, within } from "storybook/test";
 
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
-import { CompanyMasthead, identityLine } from "./CompanyMasthead";
+import { asOfLine, CompanyMasthead, identityLine } from "./CompanyMasthead";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL).company;
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA).company;
@@ -125,22 +125,36 @@ function spaceWidths(text: Text): number[] {
 
 /**
  * Play test: an identity line longer than the masthead wraps inside it, and no
- * row is stretched, so every space has the same width.
+ * row is stretched, so every space has the same width. The date line moves to
+ * its own row and stays at the right.
  */
 export const LongIdentityLineWraps: Story = {
 	args: { company: manyTickers },
 	globals: { ...desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
-		const line = within(canvasElement).getByText(identityLine(manyTickers));
+		const canvas = within(canvasElement);
+		const line = canvas.getByText(identityLine(manyTickers));
+		const dateLine = canvas.getByText(asOfLine(manyTickers));
+		const masthead = canvas.getByRole("banner");
 		await document.fonts.ready;
 
-		const expectedResult = { wraps: true, stretched: false, overflows: false };
+		const expectedResult = {
+			wraps: true,
+			stretched: false,
+			overflows: false,
+			dateAtRight: true,
+		};
 
 		const widths = spaceWidths(line.firstChild as Text);
 		const result = {
 			wraps: rowCount(line) > 1,
 			stretched: Math.max(...widths) - Math.min(...widths) > 0.5,
 			overflows: document.documentElement.scrollWidth > window.innerWidth,
+			dateAtRight:
+				Math.abs(
+					dateLine.getBoundingClientRect().right -
+						masthead.getBoundingClientRect().right,
+				) < 1,
 		};
 
 		await expect(result).toEqual(expectedResult);

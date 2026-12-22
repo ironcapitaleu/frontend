@@ -81,7 +81,7 @@ function CompanyMasthead({
 					{company.name}
 				</h1>
 			</div>
-			<p className={MONO_LINE}>{asOfLine(company)}</p>
+			<p className={cn(MONO_LINE, "md:ml-auto")}>{asOfLine(company)}</p>
 		</header>
 	);
 }
