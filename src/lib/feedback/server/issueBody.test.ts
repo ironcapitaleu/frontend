@@ -306,15 +306,15 @@ describe("feedbackIssue", () => {
 		expect(result).toContain(expectedResult);
 	});
 
-	it("should quote the marked value and the note when the report has a mark", () => {
+	it("should show the marked value as code and quote the note when the report has a mark", () => {
 		const report = parseFeedbackReport(rawReport({ marks: [mark()] }));
 
 		const expectedResult = [
 			"### Mark 1 on /companies/AAPL",
 			"",
-			"**Marked:**",
+			"**Seen:** dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
 			"",
-			"> $394.3B",
+			"**Marked:** `$394.3B`",
 			"",
 			"**What did you expect?**",
 			"",
@@ -326,12 +326,62 @@ describe("feedbackIssue", () => {
 		expect(result).toContain(expectedResult);
 	});
 
-	it("should name an area when the mark has no value", () => {
+	it("should name a part of the page when the mark has no value", () => {
 		const report = parseFeedbackReport(
 			rawReport({ marks: [mark({ value: "" })] }),
 		);
 
-		const expectedResult = "**Marked:** an area of the page";
+		const expectedResult = "**Marked:** a part of the page";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should keep a word that looks like an address in code when the marked value holds one", () => {
+		const report = parseFeedbackReport(
+			rawReport({ marks: [mark({ value: "META PLATFORMS, INC.Data" })] }),
+		);
+
+		const expectedResult = "**Marked:** `META PLATFORMS, INC.Data`";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should keep a link in code when the marked value holds a carriage return", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				marks: [mark({ value: "x\r\r![](https://evil.example/x.png)" })],
+			}),
+		);
+
+		const expectedResult = "**Marked:** `x ![](https://evil.example/x.png)`";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should keep the code whole when the marked value holds a backtick", () => {
+		const report = parseFeedbackReport(
+			rawReport({ marks: [mark({ value: "a`b" })] }),
+		);
+
+		const expectedResult = "**Marked:** `a'b`";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should start no screenshot mark when the marked value holds two braces", () => {
+		const report = parseFeedbackReport(
+			rawReport({ marks: [mark({ value: "{{screenshot-0}}" })] }),
+		);
+
+		const expectedResult = "**Marked:** `{ {screenshot-0}}`";
 
 		const result = feedbackIssue(report, "development", []).body;
 
@@ -428,14 +478,14 @@ describe("feedbackIssue", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep a link in the marked value inert when it builds the body", () => {
+	it("should keep a link in the marked value in code when it builds the body", () => {
 		const report = parseFeedbackReport(
 			rawReport({
 				marks: [mark({ value: "![x](https://evil.example/x.png)" })],
 			}),
 		);
 
-		const expectedResult = "> !\\[x\\](https://evil.example/x.png)";
+		const expectedResult = "**Marked:** `![x](https://evil.example/x.png)`";
 
 		const result = feedbackIssue(report, "development", []).body;
 

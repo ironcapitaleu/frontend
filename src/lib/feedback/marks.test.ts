@@ -1,7 +1,23 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { cssSelector, markLabel, markTarget, readMark } from "./marks";
+import {
+	areaValue,
+	cssSelector,
+	currentPage,
+	dragArea,
+	markLabel,
+	markName,
+	markPlace,
+	markSeen,
+	markTarget,
+	markValue,
+	readAreaMark,
+	readMark,
+	snappedArea,
+} from "./marks";
 import { MAX_MARK_TEXT_LENGTH } from "./report";
+
+const SEEN = "dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z";
 
 const TABLE = `
 	<section>
@@ -173,7 +189,7 @@ describe("readMark", () => {
 
 		const expectedResult = `${"9".repeat(MAX_MARK_TEXT_LENGTH - 1)}…`;
 
-		const result = readMark(find("p"), "m1").value;
+		const result = readMark(find("p"), "m1", SEEN).value;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -183,7 +199,284 @@ describe("readMark", () => {
 
 		const expectedResult = window.location.pathname;
 
-		const result = readMark(find("b"), "m1").page;
+		const result = readMark(find("b"), "m1", SEEN).page;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+const CHART = `
+	<h2>2.1 Revenue</h2>
+	<table><tbody><tr><td>
+		<svg><g data-feedback-value="$416.2B" data-feedback-label="Revenue, FY2025"><rect></rect></g></svg>
+	</td></tr></tbody></table>
+`;
+
+describe("markName", () => {
+	it("should give the attributes that a mark reads when a chart names a value", () => {
+		const expectedResult = {
+			"data-feedback-value": "$416.2B",
+			"data-feedback-label": "Revenue, FY2025",
+		};
+
+		const result = markName("$416.2B", "Revenue, FY2025");
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("marks on a named value", () => {
+	it("should mark the named value and not its cell when the click lands inside it", () => {
+		render(CHART);
+		const expectedResult = find("g");
+
+		const result = markTarget(find("rect"));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold no value when the element holds a heading and a table", () => {
+		render(TABLE);
+		const expectedResult = "";
+
+		const result = markValue(find("section"));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold no value when the element is a chart", () => {
+		render(`<svg><text>FY24</text><text>FY25</text></svg>`);
+		const expectedResult = "";
+
+		const result = markValue(find("svg"));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold the text of a header cell when it holds a hidden icon", () => {
+		render(
+			`<table><tr><th><button>FY2025<svg aria-hidden="true"></svg></button></th></tr></table>`,
+		);
+		const expectedResult = "FY2025";
+
+		const result = markValue(find("th"));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold the text of a paragraph when it holds no part of the page", () => {
+		render(TABLE);
+		const expectedResult = "A bold note";
+
+		const result = markValue(find("#note"));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold the named value when the element has no text", () => {
+		render(CHART);
+		const expectedResult = "$416.2B";
+
+		const result = markValue(find("g"));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take the named label over the heading when the value names its place", () => {
+		render(CHART);
+		const expectedResult = "Revenue, FY2025";
+
+		const result = markLabel(find("g"));
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+function placed(element: Element, area: DOMRectInit): void {
+	element.getBoundingClientRect = () => DOMRect.fromRect(area);
+}
+
+const ROW = `
+	<h2>2.1 Revenue</h2>
+	<table><tbody><tr><td>$391.0B</td><td>$416.2B</td><td>$430.1B</td></tr></tbody></table>
+`;
+
+function placeRow(): void {
+	render(ROW);
+	placed(find("table"), { x: 0, y: 0, width: 300, height: 20 });
+	for (const [index, cell] of [...document.querySelectorAll("td")].entries()) {
+		placed(cell, { x: index * 100, y: 0, width: 100, height: 20 });
+	}
+}
+
+describe("dragArea", () => {
+	it("should give the area between the corners when the drag goes up and left", () => {
+		const expectedResult = { left: 10, top: 20, right: 50, bottom: 80 };
+
+		const result = dragArea({ x: 50, y: 80 }, { x: 10, y: 20 });
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("areaValue", () => {
+	it("should list the cells whose middle lies inside the area when the area covers part of a row", () => {
+		placeRow();
+		const expectedResult = "$391.0B, $416.2B";
+
+		const result = areaValue(find("table"), {
+			left: 0,
+			top: 0,
+			right: 160,
+			bottom: 20,
+		});
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold the text of the element when the area holds no value", () => {
+		render("<p>A note</p>");
+		placed(find("p"), { x: 0, y: 0, width: 100, height: 20 });
+		const expectedResult = "A note";
+
+		const result = areaValue(find("p"), {
+			left: 0,
+			top: 0,
+			right: 50,
+			bottom: 20,
+		});
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("readAreaMark", () => {
+	it("should list only the values whose middle lies inside the drag when the snap grows over another value", () => {
+		render(ROW);
+		placed(find("table"), { x: 0, y: 0, width: 300, height: 100 });
+		const [tall, short, otherTall] = document.querySelectorAll("td");
+		placed(tall, { x: 0, y: 0, width: 100, height: 100 });
+		placed(short, { x: 100, y: 80, width: 100, height: 20 });
+		placed(otherTall, { x: 200, y: 0, width: 100, height: 100 });
+		const expectedResult = "$391.0B, $430.1B";
+
+		const result = readAreaMark(
+			find("table"),
+			{ left: 40, top: 10, right: 260, bottom: 60 },
+			"mark-1",
+			SEEN,
+		).value;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the snapped area from the corner of its element when the visitor drags across it", () => {
+		placeRow();
+		const expectedResult = { left: 100, top: 0, right: 200, bottom: 20 };
+
+		const result = readAreaMark(
+			find("table"),
+			{ left: 90, top: 0, right: 220, bottom: 20 },
+			"mark-1",
+			SEEN,
+		).area;
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("markPlace", () => {
+	it("should move the area with its element when the page scrolls", () => {
+		placeRow();
+		const mark = readAreaMark(
+			find("table"),
+			{ left: 90, top: 0, right: 220, bottom: 20 },
+			"mark-1",
+			SEEN,
+		);
+		placed(find("table"), { x: 0, y: -100, width: 300, height: 20 });
+		const expectedResult = { left: 100, top: -100, right: 200, bottom: -80 };
+
+		const result = markPlace(mark, find("table"));
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("snappedArea", () => {
+	it("should wrap the whole cells when the drag cuts through them", () => {
+		placeRow();
+		const expectedResult = { left: 0, top: 0, right: 200, bottom: 20 };
+
+		const result = snappedArea(find("table"), {
+			left: 30,
+			top: 5,
+			right: 160,
+			bottom: 15,
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the drag when the area holds no value", () => {
+		render("<p>A note</p>");
+		placed(find("p"), { x: 0, y: 0, width: 100, height: 20 });
+		const area = { left: 0, top: 0, right: 50, bottom: 20 };
+		const expectedResult = area;
+
+		const result = snappedArea(find("p"), area);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("currentPage", () => {
+	afterEach(() => {
+		window.history.replaceState(null, "", "/");
+	});
+
+	it("should keep the query when the address has one", () => {
+		window.history.replaceState(null, "", "/companies/AAPL?view=quarterly");
+
+		const expectedResult = "/companies/AAPL?view=quarterly";
+
+		const result = currentPage();
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("markSeen", () => {
+	it("should name the theme, the window and the time when it describes a mark", () => {
+		const expectedResult =
+			"dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z";
+
+		const result = markSeen(
+			"dark",
+			1280,
+			800,
+			new Date("2026-12-21T22:45:00.000Z"),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("currentPage without secrets", () => {
+	afterEach(() => {
+		window.history.replaceState(null, "", "/");
+	});
+
+	it("should drop the token when the page is a sign-in link", () => {
+		window.history.replaceState(
+			null,
+			"",
+			"/auth/confirm?token_hash=abc&type=email",
+		);
+
+		const expectedResult = "/auth/confirm?type=email";
+
+		const result = currentPage();
 
 		expect(result).toBe(expectedResult);
 	});

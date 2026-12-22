@@ -34,6 +34,7 @@ export function mark(
 ): Record<string, unknown> {
 	return {
 		page: "/companies/AAPL",
+		seen: "dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
 		value: "$394.3B",
 		selector: "[data-feedback-id='revenue-2023']",
 		note: "The filing says $383.3B.",

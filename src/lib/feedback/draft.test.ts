@@ -8,6 +8,7 @@ import {
 	draftProblems,
 	EMPTY_DRAFT,
 	type FeedbackDraft,
+	isDraftStarted,
 } from "./draft";
 
 function draftWith(overrides: Partial<FeedbackDraft>): FeedbackDraft {
@@ -17,11 +18,13 @@ function draftWith(overrides: Partial<FeedbackDraft>): FeedbackDraft {
 const MARK = {
 	id: "m1",
 	page: "/companies/AAPL/financials",
+	seen: "dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
 	value: "221.0",
 	selector: "tbody > tr:nth-of-type(2) > td:nth-of-type(5)",
 	label: "Cost of revenue, FY2025",
 	note: "The 10-K says 210.4.",
 	image: null,
+	area: null,
 };
 
 const ANSWERED = {
@@ -150,6 +153,7 @@ describe("draftMarks", () => {
 		const expectedResult = [
 			{
 				page: MARK.page,
+				seen: MARK.seen,
 				value: MARK.value,
 				selector: MARK.selector,
 				note: MARK.note,
@@ -227,5 +231,71 @@ describe("draftCaptures", () => {
 		);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("isDraftStarted", () => {
+	it("should return false when the draft is the empty draft", () => {
+		const draft = EMPTY_DRAFT;
+
+		const expectedResult = false;
+
+		const result = isDraftStarted(draft);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return true when the draft holds a mark", () => {
+		const draft = draftWith({ marks: [MARK] });
+
+		const expectedResult = true;
+
+		const result = isDraftStarted(draft);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return true when a kind has an answer", () => {
+		const draft = draftWith({
+			answers: { ...EMPTY_DRAFT.answers, idea: ANSWERED },
+		});
+
+		const expectedResult = true;
+
+		const result = isDraftStarted(draft);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return true when the visitor picked other kinds", () => {
+		const draft = draftWith({ kinds: ["broke"] });
+
+		const expectedResult = true;
+
+		const result = isDraftStarted(draft);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return true when the draft holds a screenshot", () => {
+		const draft = draftWith({
+			screenshots: [{ id: "s1", image: new Blob(["png"]), note: "" }],
+		});
+
+		const expectedResult = true;
+
+		const result = isDraftStarted(draft);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return false when the note holds only spaces", () => {
+		const draft = draftWith({ note: "   " });
+
+		const expectedResult = false;
+
+		const result = isDraftStarted(draft);
+
+		expect(result).toBe(expectedResult);
 	});
 });
