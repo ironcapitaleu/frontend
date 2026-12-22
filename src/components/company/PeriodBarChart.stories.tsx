@@ -546,9 +546,16 @@ export const Keyboard: Story = {
 			await expect(result.textContent).toBe(expectedResult);
 		});
 
-		await step("Escape hides the tooltip", async () => {
+		await step("Escape hides the tooltip and does nothing else", async () => {
+			const { defaultView } = canvasElement.ownerDocument;
+			const claimed: boolean[] = [];
+			defaultView?.addEventListener(
+				"keydown",
+				(event) => claimed.push(event.defaultPrevented),
+				{ once: true },
+			);
 			await userEvent.keyboard("{Escape}");
-			const expectedResult = "hidden";
+			const expectedResult = { visibility: "hidden", claimed: [true] };
 
 			const result = await waitFor(() => {
 				const wrapper = canvasElement.querySelector(
@@ -557,10 +564,10 @@ export const Keyboard: Story = {
 				if (!(wrapper instanceof HTMLElement)) throw new Error();
 				const { visibility } = getComputedStyle(wrapper);
 				if (visibility !== "hidden") throw new Error();
-				return visibility;
+				return { visibility, claimed };
 			});
 
-			await expect(result).toBe(expectedResult);
+			await expect(result).toEqual(expectedResult);
 		});
 	},
 };

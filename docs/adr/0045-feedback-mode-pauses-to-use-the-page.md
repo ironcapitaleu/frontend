@@ -112,8 +112,8 @@ nothing, although it marks the page everywhere else.
 1. A paused mode has an "Exit" button, and Escape presses it. Exit keeps the marks and asks nothing.
    The Feedback button then opens the summary, or the mode if there is no feedback yet. An Escape
    that is held only pauses the mode. An Escape in a dialog of the page stays with the dialog,
-   and an Escape that clears a pin, a range or a focus of a chart stays with the chart. This replaces
-   "Escape does not leave the mode" of part 2 of the Decision for a paused mode.
+   and an Escape that clears a pin, a range, a focus or a tooltip of a chart stays with the chart.
+   This replaces "Escape does not leave the mode" of part 2 of the Decision for a paused mode.
 2. M in the open panel presses "Mark the page" or "Add a mark". In a field, M types the letter. This
    is the exception to "It does nothing while a dialog is open" of part 2 of Amendment 2.
 

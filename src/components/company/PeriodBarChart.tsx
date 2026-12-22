@@ -322,7 +322,10 @@ export function PeriodBarChart({
 	React.useEffect(() => {
 		if (!hovered) return;
 		const clearOnEscape = (event: KeyboardEvent) => {
-			if (event.key === "Escape") setHovered(null);
+			if (event.key !== "Escape") return;
+			// The tooltip uses the key, so it does not also leave a paused feedback mode.
+			event.preventDefault();
+			setHovered(null);
 		};
 		const clearOnTapOutside = (event: PointerEvent) => {
 			if (!plot.current?.contains(event.target as Node)) setHovered(null);
