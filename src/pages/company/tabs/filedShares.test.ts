@@ -139,6 +139,52 @@ describe("filedSharesCard", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should read none when the first shares come after the chosen year", () => {
+		const counted: Counted = [
+			["PreferredSharesIssued", "Series A", [5, 5, 5, 5, 5, 5]],
+			["PreferredSharesIssued", "Series B", [null, 0, 9, 9, 9, 9]],
+		];
+
+		const expectedResult = [
+			["Series A", "no change"],
+			["Series B", "none"],
+		];
+
+		const result = firstRows(counted, 1);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put the count of the company first when a class is larger", () => {
+		const counted: Counted = [
+			["SharesOutstanding", "Class A and Class B", [9, 9, 9, 9, 9, 9]],
+			["SharesOutstanding", null, [6, 6, 6, 6, 6, 6]],
+		];
+
+		const expectedResult = [
+			["All common shares", "no change"],
+			["Class A and Class B", "no change"],
+		];
+
+		const result = firstRows(counted);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show the sixth row when it is the only one left", () => {
+		const counted: Counted = ["A", "B", "C", "D", "E", "F"].map((series) => [
+			"PreferredSharesIssued",
+			`Series ${series}`,
+			[1, 1, 1, 1, 1, 1],
+		]);
+
+		const expectedResult = 6;
+
+		const result = cardOf(counted)?.groups[0].rows.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should read not filed when the first count comes after the chosen year", () => {
 		const counted: Counted = [
 			["SharesOutstanding", "Class A", [1, 2, 3, 4, 5, 6]],
@@ -171,10 +217,36 @@ describe("filedSharesCard", () => {
 		const counted: Counted = [["SharesOutstanding", null, [1, 1, 1, 1, 1, 10]]];
 
 		const expectedResult =
-			"Counts filed before the 10-for-1 split of 2025 are on the old basis.";
+			"Counts filed before 2025-08-01 are on the basis before the 10-for-1 split.";
 
 		const result = cardOf(counted, LATEST, [
 			{ filed: "2025-08-01", ratio: 10 },
+		])?.note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no percent when the filing of the chosen year is the first to show the split", () => {
+		const counted: Counted = [["SharesOutstanding", null, [1, 1, 1, 1, 1, 10]]];
+
+		const expectedResult = [["All common shares", "split since FY2024"]];
+
+		const result = firstRows(counted, LATEST, [
+			{ filed: "2026-02-20", ratio: 10 },
+		]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name each split when two splits lie between the counts", () => {
+		const counted: Counted = [["SharesOutstanding", null, [1, 1, 4, 4, 4, 8]]];
+
+		const expectedResult =
+			"Counts filed before 2022-08-01 are on the basis before the 4-for-1 split. Counts filed before 2025-08-01 are on the basis before the 2-for-1 split.";
+
+		const result = cardOf(counted, LATEST, [
+			{ filed: "2022-08-01", ratio: 4 },
+			{ filed: "2025-08-01", ratio: 2 },
 		])?.note;
 
 		expect(result).toBe(expectedResult);
@@ -201,6 +273,46 @@ describe("filedSharesCard", () => {
 		const expectedResult = ["issued"];
 
 		const result = cardOf(counted)?.groups.map(({ detail }) => detail);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show the shares issued when the last count outstanding is old", () => {
+		const counted: Counted = [
+			["PreferredSharesOutstanding", null, [5, null, null, null, null, null]],
+			["PreferredSharesIssued", null, [5, 5, 5, 5, 5, 6]],
+		];
+
+		const expectedResult = [["All preferred shares", "+20.0% on FY2024"]];
+
+		const result = firstRows(counted);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show a component when the last count on the company is old", () => {
+		const counted: Counted = [
+			["TreasurySharesHeld", null, [5, null, null, null, null, null]],
+			["TreasurySharesHeld", "component:Treasury Stock", [5, 5, 5, 5, 5, 6]],
+		];
+
+		const expectedResult = [
+			["Treasury Stock, from the equity statement", "+20.0% on FY2024"],
+		];
+
+		const result = firstRows(counted);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show the redeemable shares apart when the company files them", () => {
+		const counted: Counted = [
+			["RedeemableSharesOutstanding", null, [5, 5, 5, 5, 5, 5]],
+		];
+
+		const expectedResult = ["Redeemable shares"];
+
+		const result = cardOf(counted)?.groups.map(({ title }) => title);
 
 		expect(result).toEqual(expectedResult);
 	});

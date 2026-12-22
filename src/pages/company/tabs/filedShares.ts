@@ -1,6 +1,5 @@
 import type { ChartSeriesProps } from "../../../components/company/ChartCard";
 import { formatSignedRatio } from "../../../components/screener/format";
-import { daysBetween } from "../../../lib/company/periodLabels";
 import type {
 	CompanyFile,
 	FiledShareCount,
@@ -8,9 +7,10 @@ import type {
 	FiscalPeriod,
 	ShareSplit,
 } from "../../../lib/company/companyFile";
+import { daysBetween } from "../../../lib/company/periodLabels";
 import type { Nullable } from "../../../lib/company/types";
 import { FULL_COUNT, toChartPeriod } from "./chartSeries";
-import { joinAnd, splitRatio } from "./overviewCards";
+import { splitRatio } from "./overviewCards";
 
 /** The fiscal years that card 5.6 draws, the latest ones. */
 const SHOWN_YEARS = 6;
@@ -123,7 +123,11 @@ export interface FiledShareRow {
 	readonly values: readonly Nullable<number>[];
 	/** The value at the chosen fiscal year. */
 	readonly value: Nullable<number>;
-	/** How the value compares with the year before, such as `−3.0% on FY2025`, or why it is missing. */
+	/**
+	 * The change on the year before, such as `−3.0% on FY2025`, or why there is
+	 * none, such as `none left` or `last filed for FY2024`. `""` for shares
+	 * bought back, and when the year before has no count above zero.
+	 */
 	readonly note: string;
 }
 
@@ -160,13 +164,14 @@ interface Counted {
 }
 
 /**
- * Returns card 5.6: every common, preferred, redeemable and treasury share
- * count of the filings at the latest six fiscal year ends, and the shares
- * bought back in each year. `year` is the index of the chosen fiscal year in
- * the annual periods. A row holds one filed count, and no row adds counts up,
- * because two counts can hold the same share. The card starts at the first year with
- * a count. A group with no count above or below zero stays out. Returns
- * `null` when no group is left.
+ * Returns card 5.6: the share counts of the filings at the latest six fiscal
+ * year ends, by kind, and the shares bought back in each year. A kind shows
+ * its shares outstanding, or its shares issued when it has none outstanding.
+ * `year` is the index of the chosen fiscal year in the annual periods. A row
+ * holds one filed count, and the card calculates no sum, because two counts
+ * can hold the same share. The card starts at the first year with a count. A
+ * group with no count above or below zero stays out. Returns `null` when no
+ * group is left.
  */
 export function filedSharesCard(
 	file: CompanyFile,
@@ -224,27 +229,44 @@ export function filedSharesCard(
 	};
 }
 
-/** Returns the counts of `group` with a value in `years`, from the first choice that has any. */
+/**
+ * Returns the counts of `group` from the first choice with a count at the
+ * latest year, or else from the first choice with any count. So an old count
+ * hides no later one.
+ */
 function countsOf(
 	file: CompanyFile,
 	group: GroupKind,
 	years: readonly FiscalPeriod[],
 ): { readonly detail: string; readonly counted: readonly Counted[] } {
-	for (const { detail, concepts } of group.choices) {
-		const counted = Object.entries(concepts).flatMap(([concept, words]) =>
-			rowsOfConcept(file.filedShareCounts, concept, words, years, group),
-		);
-		if (counted.length > 0) {
-			return { detail, counted: nameByConcept(counted, concepts) };
-		}
-	}
-	return { detail: "", counted: [] };
+	const options = group.choices
+		.map(({ detail, concepts }) => ({
+			detail,
+			concepts,
+			counted: Object.entries(concepts).flatMap(([concept, words]) =>
+				rowsOfConcept(file.filedShareCounts, concept, words, years, group),
+			),
+		}))
+		.filter(({ counted }) => counted.length > 0);
+	const best =
+		options.find(({ counted }) => reachesLatest(counted)) ?? options[0];
+	if (best === undefined) return { detail: "", counted: [] };
+	return {
+		detail: best.detail,
+		counted: nameByConcept(best.counted, best.concepts),
+	};
+}
+
+/** Returns `true` when any of `counted` has a value at the latest year. */
+function reachesLatest(counted: readonly Counted[]): boolean {
+	return counted.some(({ found }) => found[found.length - 1] !== null);
 }
 
 /**
  * Returns the counts of one concept that are not zero in every year. A count
  * on a component of equity repeats the counts on the company and the classes,
- * so it shows only when the concept has no other. A component stays out when
+ * so it shows only when the concept has no other, or when only the components
+ * reach the latest year. A component stays out when
  * another component holds all its values.
  */
 function rowsOfConcept(
@@ -267,8 +289,14 @@ function rowsOfConcept(
 			found.some((one) => one !== null && one.value !== 0),
 		);
 	const direct = counted.filter(({ count }) => count.place !== "component");
-	if (direct.length > 0) return direct;
-	const longestFirst = [...counted].sort((a, b) => known(b) - known(a));
+	const components = counted.filter(({ count }) => count.place === "component");
+	if (
+		direct.length > 0 &&
+		(reachesLatest(direct) || !reachesLatest(components))
+	) {
+		return direct;
+	}
+	const longestFirst = [...components].sort((a, b) => known(b) - known(a));
 	return longestFirst
 		.filter(
 			(one, index) =>
@@ -356,7 +384,12 @@ function rowNote(
 		return last === -1 ? "not filed" : `last filed for ${periods[last].label}`;
 	}
 	if (overYear) return "";
-	if (now.value === 0) return "none left";
+	if (now.value === 0) {
+		const held = found
+			.slice(0, chosen)
+			.some((one) => one !== null && one.value > 0);
+		return held ? "none left" : "none";
+	}
 	const before = found[chosen - 1] ?? null;
 	if (before === null || before.value <= 0 || now.value < 0) return "";
 	const label = periods[chosen - 1].label;
@@ -379,25 +412,30 @@ function splitsBetween(
 	);
 }
 
-/** Names the splits between the first and the last value of any row. */
+/**
+ * Names the splits between the first and the last value of any row, each by
+ * the date of the first filing that shows it. The file holds no date of the
+ * split itself.
+ */
 function splitsNote(
 	rows: readonly Counted[],
 	splits: readonly ShareSplit[],
 ): string | null {
 	const crossed = splits.filter((split) =>
 		rows.some(({ found }) => {
-			const known = found.filter((one) => one !== null);
+			const filed = found.filter((one) => one !== null);
 			return (
-				splitsBetween(known[0], known[known.length - 1], [split]).length > 0
+				splitsBetween(filed[0], filed[filed.length - 1], [split]).length > 0
 			);
 		}),
 	);
 	if (crossed.length === 0) return null;
-	const names = crossed.map(
-		({ filedOn, ratio }) =>
-			`the ${splitRatio(ratio)} split of ${filedOn.slice(0, 4)}`,
-	);
-	return `Counts filed before ${joinAnd(names)} are on the old basis.`;
+	return crossed
+		.map(
+			({ filedOn, ratio }) =>
+				`Counts filed before ${filedOn} are on the basis before the ${splitRatio(ratio)} split.`,
+		)
+		.join(" ");
 }
 
 /**

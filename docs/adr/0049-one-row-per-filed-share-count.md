@@ -4,7 +4,7 @@
 | ----- | ----- |
 | Date | 2026-12-22 |
 | Decided by | The owner, who approved the mockup in the chat. The agent of STA-899 chose the details |
-| Ticket | [STA-899](https://linear.app/state-machine/issue/STA-899) |
+| Ticket | [STA-899](https://linear.app/state-machine/issue/STA-899) (accessed 2026-12-22) |
 
 ## Context
 
@@ -21,26 +21,30 @@ Terms:
 
 ## Assumptions
 
-- Gold gives each count as filed and adds up none. If gold gives a total that it computes, the
+- Gold gives each count as filed and calculates no sum. If gold gives a total that it computes, the
   decision is open again.
 - A company files its counts at its fiscal year ends in the 10-K.
 
 ## Decision
 
-1. **The page draws one row per filed count, and adds up no counts.** No chart stacks filed counts,
+1. **The page draws one row per filed count, and calculates no sum.** No chart stacks filed counts,
    and no text gives the sum or the share of one.
 2. **Each row has its own scale.** The value in text at the end of the row gives the size, so a
    reader compares two rows by their text and not by their bars.
 3. **The rows group by the kind of shares:** common, preferred, redeemable, held by the company, and
    bought back in the year. A group with no count above or below zero does not show.
 4. **A count on a component shows only when its concept has no count on the company or a class.** It
-   names the equity statement. If another component holds all its values, it does not show.
+   also shows when only the components reach the latest year. It names the equity statement. If
+   another component holds all its values, it does not show.
 5. **The values stay as filed.** The card applies no split. It gives no percent across a split, and a
    note names the split.
+6. **A kind shows its shares outstanding, or its shares issued when the company files none
+   outstanding for the latest year.** The two never show together.
 
 ## Options Considered
 
-Measured on 2026-12-22 on the counts of four companies in the silver facts of `ironcapitaleu/arkad`.
+Measured on 2026-12-22 on the filed counts of Berkshire Hathaway, JPMorgan Chase, Brown-Forman, and
+Visa. The table shows two of them.
 
 | Option | Berkshire Hathaway, FY2025 | Brown-Forman, FY2026 | Class A of Berkshire Hathaway |
 | ------ | -------------------------- | -------------------- | ----------------------------- |
@@ -57,7 +61,7 @@ Measured on 2026-12-22 on the counts of four companies in the silver facts of `i
 
 - Each count that the card reads shows as the company files it, and a reader can check it.
 - The card gives no share of a class in all the shares.
-- Bars of two rows do not compare. The caption says that each row has its own scale.
+- Bars of two rows do not compare. The caption must say that each row has its own scale.
 - A company that changes its element from one year to the next shows two rows, each with a gap.
   JPMorgan Chase did so for its treasury shares in FY2021.
 - The card leaves out authorized shares and the counts whose element does not name the stock. The
@@ -70,6 +74,12 @@ Measured on 2026-12-22 on the counts of four companies in the silver facts of `i
 
 ## Sources
 
-- `gold/DESIGN.md`, "`share_counts`", and `docs/adr/0144-one-concept-per-filed-share-count.md` in
-  `ironcapitaleu/arkad`, read on 2026-12-22
-- [ADR 0039](./0039-small-values-draw-at-a-floor.md): the floor of a small bar
+- ([`company.schema.json`](https://github.com/ironcapitaleu/arkad/blob/96a39615e81211f1f709b380d578a1080a00e7d8/gold/contract/company.schema.json), accessed 2026-12-22): the fields
+  of `share_counts`. Its text says that two entries can count the same share.
+- ([ADR 0144 of `arkad`](https://github.com/ironcapitaleu/arkad/blob/96a39615e81211f1f709b380d578a1080a00e7d8/docs/adr/0144-one-concept-per-filed-share-count.md), accessed
+  2026-12-22): one concept per filed share count.
+- A query of the table `as_is_facts` of the dev project of `arkad`, run on 2026-12-22, at the fiscal
+  year ends of Berkshire Hathaway (CIK 1067983), JPMorgan Chase (19617), Brown-Forman (14693), and
+  Visa (1403161). The counts of the first two are in
+  `src/test/fixtures/company/filed-shares-company-file.ts`.
+- [ADR 0039](./0039-small-values-draw-at-a-floor.md): the floor of a small bar.

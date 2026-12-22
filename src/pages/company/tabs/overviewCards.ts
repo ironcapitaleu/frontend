@@ -327,7 +327,7 @@ export function splitRatio(ratio: number): string {
 }
 
 /** Joins phrases as a list in prose: `a`, `a and b`, or `a, b, and c`. */
-export function joinAnd(parts: readonly string[]): string {
+function joinAnd(parts: readonly string[]): string {
 	if (parts.length <= 2) return parts.join(" and ");
 	return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
 }

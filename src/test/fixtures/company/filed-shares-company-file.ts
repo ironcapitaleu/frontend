@@ -151,12 +151,13 @@ export const jpmorganShares: readonly Counted[] = [
 	],
 ];
 
-/** The places and the kinds of the concepts in the data above. */
+/** The kind and the measure of each concept in the data above. */
 const KINDS: Readonly<Record<string, readonly [string | null, string]>> = {
 	SharesOutstanding: ["common", "outstanding"],
 	CommonSharesIssued: ["common", "issued"],
 	PreferredSharesOutstanding: ["preferred", "outstanding"],
 	PreferredSharesIssued: ["preferred", "issued"],
+	RedeemableSharesOutstanding: ["redeemable", "outstanding"],
 	TreasurySharesHeld: ["treasury", "held"],
 	CommonTreasurySharesHeld: ["treasury", "held"],
 	SharesBoughtBack: [null, "bought_back"],
