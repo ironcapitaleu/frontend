@@ -82,8 +82,8 @@ export const FEEDBACK_QUESTIONS: Readonly<
 	},
 	idea: {
 		title: "An idea",
-		shortTitle: "Idea",
-		noteHint: "What is your idea?",
+		shortTitle: "Improve",
+		noteHint: "What would make this better?",
 		choiceQuestion: "What is it about?",
 		choices: [
 			{ id: "new-data", label: "New data or a new metric" },

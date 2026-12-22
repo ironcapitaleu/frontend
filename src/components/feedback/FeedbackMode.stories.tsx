@@ -267,9 +267,9 @@ export const PickedKindKeepsTheNoteOpen: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("221.0"));
-		await userEvent.click(page.getByRole("button", { name: "Idea" }));
+		await userEvent.click(page.getByRole("button", { name: "Improve" }));
 		await userEvent.click(page.getByText("416.2"));
-		await expect(page.getByRole("button", { name: "Idea" })).toHaveAttribute(
+		await expect(page.getByRole("button", { name: "Improve" })).toHaveAttribute(
 			"aria-pressed",
 			"true",
 		);
@@ -1060,18 +1060,18 @@ export const ComposerOnAPhone: Story = {
 		await userEvent.click(page.getByText("221.0"));
 		const composer = await page.findByRole("dialog", { name: "Mark 1" });
 		const { left, right } = composer.getBoundingClientRect();
-		const idea = page
-			.getByRole("button", { name: "Idea" })
+		const improve = page
+			.getByRole("button", { name: "Improve" })
 			.getBoundingClientRect();
 
-		const expectedResult = { fits: true, onScreen: true, ideaInside: true };
+		const expectedResult = { fits: true, onScreen: true, improveInside: true };
 
 		const result = {
 			fits: composer.scrollWidth <= composer.clientWidth,
 			onScreen:
 				left >= 0 &&
 				right <= canvasElement.ownerDocument.documentElement.clientWidth,
-			ideaInside: idea.right <= right,
+			improveInside: improve.right <= right,
 		};
 
 		await expect(result).toEqual(expectedResult);

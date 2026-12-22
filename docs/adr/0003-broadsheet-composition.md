@@ -136,7 +136,7 @@ Date: 2026-12-22. Decided by the owner, in the chat
 2026-12-22).
 
 **Context.** Decision 1 of Amendment 2 inverts the picked item of a selection control in ink. The
-buttons "Wrong data", "Bug" and "Idea" each carry an icon in the color of the kind, and the same
+buttons "Wrong data", "Bug" and "Improve" each carry an icon in the color of the kind, and the same
 icon stands next to the mark in the panel. The owner compared pictures of several versions, and
 chose the one where the picked item has a tint of its own color.
 
