@@ -47,11 +47,29 @@ export const NvidiaDesktop: Story = {
 	globals: { ...desktop, theme: "dark" },
 };
 
-/** Apple at tablet width. The date line takes its own row, at the right. */
+/** Play test: at tablet width the date line of Apple takes its own row, at the right. */
 export const AppleTablet: Story = {
 	globals: {
 		viewport: { value: "tablet", isRotated: false },
 		theme: "light",
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await document.fonts.ready;
+		const name = canvas.getByRole("heading", { level: 1 });
+		const dateLine = canvas.getByText(asOfLine(apple));
+		const masthead = canvas.getByRole("banner");
+
+		const expectedResult = { ownRow: true, dateAtRight: true };
+
+		const dateBox = dateLine.getBoundingClientRect();
+		const result = {
+			ownRow: dateBox.top >= name.getBoundingClientRect().bottom,
+			dateAtRight:
+				Math.abs(dateBox.right - masthead.getBoundingClientRect().right) < 1,
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
