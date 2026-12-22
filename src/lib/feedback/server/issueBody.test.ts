@@ -150,7 +150,7 @@ describe("feedbackIssue", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should list each question with its answers when it builds the body", () => {
+	it("should list each question of a kind with its answer in one table when it builds the body", () => {
 		const report = parseFeedbackReport(
 			rawReport({
 				answers: [
@@ -160,16 +160,14 @@ describe("feedbackIssue", () => {
 		);
 
 		const expectedResult = [
+			"## Report",
+			"",
 			"### Something looks wrong",
 			"",
-			"**What looks wrong?**",
-			"",
-			"- A number is wrong",
-			String.raw`- Other: Odd \[axis\]`,
-			"",
-			"**What did you expect to see?**",
-			"",
-			"> The revenue of 2023 shows twice.",
+			"| Question | Answer |",
+			"| -------- | ------ |",
+			String.raw`| **What looks wrong?** | A number is wrong · Other: Odd \[axis\] |`,
+			"| **What did you expect to see?** | The revenue of 2023 shows twice. |",
 		].join("\n");
 
 		const result = feedbackIssue(report, "development", []).body;
@@ -187,6 +185,87 @@ describe("feedbackIssue", () => {
 		expect(result).not.toContain(expectedResult);
 	});
 
+	it("should keep the table whole when the text of Other holds a pipe and a line break", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [answer({ choices: ["other"], other: "a|b\nc" })],
+			}),
+		);
+
+		const expectedResult = String.raw`| **What looks wrong?** | Other: a\|b c |`;
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should leave out the choices question when the visitor picked no choice", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [answer({ choices: [] })] }),
+		);
+
+		const expectedResult = "What looks wrong?";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).not.toContain(expectedResult);
+	});
+
+	it("should quote a written answer under the table when it holds a line break", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [answer({ detail: "First\nSecond" })] }),
+		);
+
+		const expectedResult = [
+			"| **What looks wrong?** | A number is wrong |",
+			"",
+			"**What did you expect to see?**",
+			"",
+			"> First",
+			"> Second",
+		].join("\n");
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should draw no table when the only answer holds a line break", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [answer({ choices: [], detail: "First\nSecond" })],
+			}),
+		);
+
+		const expectedResult = "| Question | Answer |";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).not.toContain(expectedResult);
+	});
+
+	it("should keep the order of the questions when an earlier answer holds a line break", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [
+					answer({
+						kind: "idea",
+						choices: ["new-chart"],
+						detail: "First\nSecond",
+						reason: "I compare them",
+					}),
+				],
+			}),
+		);
+
+		const expectedResult =
+			"> Second\n\n**Why would it help you?**\n\n> I compare them";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
 	it("should ask why under an idea when it builds the body", () => {
 		const report = parseFeedbackReport(
 			rawReport({
@@ -201,11 +280,8 @@ describe("feedbackIssue", () => {
 			}),
 		);
 
-		const expectedResult = [
-			"**Why would it help you?**",
-			"",
-			"> I compare them every week",
-		].join("\n");
+		const expectedResult =
+			"| **Why would it help you?** | I compare them every week |";
 
 		const result = feedbackIssue(report, "development", []).body;
 
@@ -417,6 +493,18 @@ describe("feedbackIssue", () => {
 		const result = body.split("{{screenshot-1}}").length - 1;
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a selector in its table row when it holds a carriage return", () => {
+		const report = parseFeedbackReport(
+			rawReport({ marks: [mark({ selector: "td\r\rth" })] }),
+		);
+
+		const expectedResult = "| 1 | /companies/AAPL | td  th |";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
 	});
 
 	it("should list the selectors of the marks in the agent notes", () => {
