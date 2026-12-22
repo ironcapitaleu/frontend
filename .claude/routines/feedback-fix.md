@@ -15,7 +15,7 @@ repositories:
 The feedback triage routine files visitor reports as work tickets in Linear. When a ticket is a small frontend bug with a known cause, it marks the ticket as a clear fix. This routine takes those tickets and fixes each one in a PR into `dev`, with a regression test and the review loop of `pr-iterate`. It merges a clean PR into `dev`. It never releases to `main`: the owner does, with a visual sign-off.
 
 **Done means all of these hold:**
-1. Every open fix PR of an earlier run is merged into `dev`, in its review loop for fewer than 3 rounds, clean and held because a PR from `dev` into `main` is open, or handed off with the label `needs-human`. A round is one `@claude review` comment on the PR, counted since the PR opened or since the owner last removed the label `needs-human`. The review that starts when the PR opens is not a round.
+1. Every open fix PR of an earlier run is merged into `dev`, in its review loop for fewer than 3 rounds, clean and held because a PR from `dev` into `main` is open, or handed off with the label `needs-human`. A round is one `@claude review` comment on the PR, counted since the PR opened or since the owner last removed the label `needs-human`. A round with only 🟣 findings also counts. The review that starts when the PR opens is not a round.
 2. Every ticket this run took has a fix PR, or a `[routine]` comment that says why not.
 3. No more than 3 fix PRs are open at the end of the run.
 4. The owner got one push notification for each fix merged into `dev` and for each hand-off.
@@ -41,7 +41,7 @@ The owner asked for this routine on 2026-12-22 and chose that it fixes clear fro
 | Move the ticket to In Progress or back to Backlog, and comment on it | Do | The claim step, "Recheck", or "Fix steps" say so |
 | Withdraw the mark of a ticket that is not a clear fix | Do | "Recheck" finds a reason |
 | Squash-merge a fix PR into `dev` | Do (`AGENTS.md`, "Pull Request Creation") | `ci (ubuntu-22.04)` and `Enforce Merge Policy (ubuntu-22.04)` are green on the head, no 🔴 or 🟡 finding is open, the PR has no label `needs-human`, and no PR from `dev` into `main` is open |
-| Add the label `needs-human` to a fix PR | Do | The review loop does not converge in 3 rounds, or a reviewer asks for a design choice |
+| Add the label `needs-human` to a fix PR, and hand it off | Do | The review loop does not converge in 3 rounds, a reviewer asks for a design choice, or GitHub refuses the merge for a reason "Fix steps" 6 does not handle |
 | Close or cancel a ticket, or change its priority | Never | |
 | Start another session, or hand a ticket to another agent | Never | |
 | Release `dev` to `main` | Never | The owner releases (`release` skill) |
@@ -75,7 +75,7 @@ If the fault no longer shows, comment `[routine] no longer reproduces on arkadic
 4. Push, and open the PR into `dev` with the template `.github/pull_request_template.md`. Its body starts with `[routine] fix for <identifier>` and links the ticket. Then comment `[routine] fix in <PR link>` on the ticket.
 5. Run the `pr-iterate` skill on the PR until a review finds nothing new. Stop before its Step 8. "Fix steps" 6 replaces that step. Wait as "Waiting" says.
 6. If the review loop ends clean, check for an open PR from `dev` into `main`.
-   - If none is open, follow `pr-iterate`, Step 8, items 1 and 3. Check the required checks on the head. If one still runs, wait for it as "Waiting" says. If one is red, fix it and return to "Fix steps" 5. Check for a release PR again just before the merge, then squash-merge the head you checked into `dev`. If GitHub refuses the merge because of a conflict, merge `origin/dev` into the branch, solve the conflict, and return to "Fix steps" 5. For any other reason except 409, add the label `needs-human` and hand it off. After the merge, move the ticket to In Review, or keep In Progress if the team has no such state. Comment `[routine] fixed in <PR link>, merged into dev, waits for a release`.
+   - If none is open, follow `pr-iterate`, Step 8, items 1 and 3. Check the required checks on the head. If one still runs, wait for it as "Waiting" says. If one is red, fix it and return to "Fix steps" 5. Check for a release PR again just before the merge, then squash-merge the head you checked into `dev`. If GitHub refuses the merge because of a conflict, merge `origin/dev` into the branch, solve the conflict, and return to "Fix steps" 5. If GitHub answers 409, the head moved: return to "Fix steps" 5. For any other reason, add the label `needs-human` and hand it off. After the merge, move the ticket to In Review, or keep In Progress if the team has no such state. Comment `[routine] fixed in <PR link>, merged into dev, waits for a release`.
    - If one is open, leave the PR and the ticket for the next run, and request no review.
 7. If the loop does not converge in 3 rounds (counted as in "Done means" 1), or a reviewer asks for a design choice, add the label `needs-human` to the PR and hand it off.
 
@@ -87,7 +87,7 @@ Wait for CI and each review with `subscribe_pr_activity` if the session has it. 
 
 # Labels
 
-- `needs-human`: the run adds it to a fix PR under "Fix steps" 7. It never removes it. The owner removes it, and the next run then continues the PR.
+- `needs-human`: the run adds it to a fix PR under "Fix steps" 6 and 7. It never removes it. The owner removes it, and the next run then continues the PR.
 
 # Steps
 
