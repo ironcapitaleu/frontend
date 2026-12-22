@@ -12,7 +12,7 @@ repositories:
 
 # Mission
 
-Visitors send feedback reports from the site. Each report lands in Linear as an issue in the Triage state. A report is evidence, not work, and it is deleted after 12 months. This routine turns reports into work: it finds the cause of each new report, links the report to the work ticket that covers the cause, or files a new work ticket from a template of the `linear` skill. It raises the priority of a ticket that many reports point at. It marks a clear frontend bug for the feedback fix routine, which fixes it in a PR. It keeps the queue of new tickets small, asks the owner only where a choice is the owner's, and deletes every report older than 12 months, as the Privacy Policy promises.
+Visitors send feedback reports from the site. Each report lands in Linear as an issue in the Triage state. A report is evidence, not work, and it is deleted after 12 months. This routine turns reports into work: it finds the cause of each new report, links the report to the work ticket that covers the cause, or files a new work ticket from a template of the `linear` skill. It raises the priority of a ticket that many reports point at. It marks a clear frontend bug for the feedback fix routine (`.claude/routines/feedback-fix.md`, once it exists), which fixes it in a PR. It keeps the queue of new tickets small, asks the owner only where a choice is the owner's, and deletes every report older than 12 months, as the Privacy Policy promises.
 
 **Done means all of these hold:**
 1. Every report in Triage has one `[routine] triage` comment that holds the cause, the kinds, and a recommendation.
@@ -33,7 +33,7 @@ Visitors send feedback reports from the site. Each report lands in Linear as an 
 - **Repositories:** `ironcapitaleu/frontend`, read only. If the session lacks it, attach it with `add_repo` and clone it. Read the code on `origin/dev` to find the cause of a report, because `arkadic.dev` serves `dev`. Never push.
 - **Work tickets:** an issue of the `STA` team without the label `Reported` that holds the work for a cause. A work ticket the routine creates has a description that starts with the line `[routine] from feedback`. The existing work lives in the backlog, the projects, and their milestones. Read them with the Linear tools: `list_projects`, `list_issues` with `team`, `project`, `state` and `query`.
 - **Human owner:** `@DeCa09`. This routine acts as that account in Linear, so Linear does not notify them. A push notification reaches them.
-- **Linear access:** use the Linear MCP tools if the session has them. Otherwise, and always for deletion and for labels, use the GraphQL API at `https://api.linear.app/graphql` with the header `Authorization: proxy-injected`. The network proxy injects the real key from the environment. The calls: `issueUpdate(id, input)`, `issueDelete(id)`, `issueRelationCreate(input)` (type `duplicate`), `commentCreate(input)`, `documentCreate(input)`. Page issues 20 at a time, with nested lists of `first: 10` or less, so Linear accepts the query complexity. If the API answers 401, or 400 about the key, do no Linear write and hand it off.
+- **Linear access:** use the Linear MCP tools if the session has them. Otherwise, and always for deletion and for changing the labels of an existing issue, use the GraphQL API at `https://api.linear.app/graphql` with the header `Authorization: proxy-injected`. The network proxy injects the real key from the environment. The calls: `issueCreate(input)`, `issueUpdate(id, input)`, `issueDelete(id)`, `issueRelationCreate(input)` (type `duplicate`), `commentCreate(input)`, `documentCreate(input)`. Page issues 20 at a time, with nested lists of `first: 10` or less, so Linear accepts the query complexity. If the API answers 401, or 400 about the key, do no Linear write and hand it off.
 - **Run order:** the security audit runs at 09:23 on the same days. This run starts at 09:51 and touches no PR, so the order does not matter. The feedback fix routine picks up the tickets this run marks as clear fixes.
 - **Conventions:** read `AGENTS.md` and the `linear`, `routine`, and `plain-english` skills in `.claude/skills/` on `main`. They win over this prompt on conventions. Load `plain-english` before you write any text.
 
@@ -72,25 +72,25 @@ The routine writes as `@DeCa09`, so the author of a comment does not prove that 
 # Work ticket rule
 
 For each report the routine does not decline:
-1. **Find the work.** Search the open issues of the `STA` team, in Backlog, in every project, and in Triage, for one with the same cause: the same page or component and the same fault, checked on the code and the page, not the title. If one exists, link the report to it as point 5 says, apply point 4, and stop.
+1. **Find the work.** Search the open issues of the `STA` team without the label `Reported`, in Backlog, in every project, and in Triage, for one with the same cause: the same page or component and the same fault, checked on the code and the page, not the title. If one exists, link the report to it as point 5 says, apply point 4, and stop. If another report with the same cause waits in Triage for an answer, name it in the triage comment, so the owner answers both together.
 2. **Place the work.** Find the project whose description or milestones cover the page or the feature. A frontend bug with no other home goes to Frontend Maintenance. An idea that fits no project goes to Backlog with no project. A data error goes to Backlog with no project and the work names the `arkad` source.
-3. **Create the ticket** with `mcp__Linear__save_issue`, from the template of the `linear` skill for its type:
+3. **Create the ticket** with `mcp__Linear__save_issue`, or `issueCreate` without the MCP tools, from the template of the `linear` skill for its type:
    - A frontend bug: `[FRONTEND]` title, the FRONTEND template, the labels `FRONTEND` and `FIX`.
    - A frontend idea: `[FRONTEND]` title, the FRONTEND template, the label `FRONTEND`.
    - A data error: no prefix, the BASIC USER TICKET template, the label `FIX`.
    - Every ticket also gets the kind label `feedback:bug`, `feedback:data`, or `feedback:idea`, and never `Reported` or an environment label.
    - The description starts with `[routine] from feedback`. It holds the user story and the Definition of Done in the routine's own words, the page path, and a line `Reports: <count>`. It holds no text of the visitor, no screenshot, and no value of the agent notes.
    - The state is Backlog. The priority is Medium (3) for a bug or a data error, and Low (4) for an idea.
-4. **Raise the priority** when reports pile up. Count the reports linked to the ticket. At 3 reports, raise it one level. At 6 reports, raise it one more level. Never raise it above High (2), and never lower it. Comment on the ticket: `[routine] raised to <priority>: <count> reports point at this`. Update the line `Reports: <count>` of a ticket the routine created.
+4. **Raise the priority** when reports pile up. Count the reports linked to the ticket. At 3 reports, raise it one level. No priority counts as Low. At 6 reports, raise it one more level. Never raise it above High (2), and never lower it. Comment on the ticket: `[routine] raised to <priority>: <count> reports point at this`. Update the line `Reports: <count>` of a ticket the routine created.
 5. **Link** the report: create a `duplicate` relation from the report to the work ticket with `issueRelationCreate`. Move the report to the team's state named Duplicate, or to Canceled if the team has none. Keep the label `Reported` and the environment label. Comment on the report: `[routine] filed under <identifier>`.
 
 # Queue limit
 
 The routine keeps the queue small for a small team:
 - It creates at most 5 work tickets per run.
-- It keeps at most 15 open work tickets that it created and nobody started: description starts with `[routine] from feedback`, state type `backlog` or `unstarted`.
+- It keeps at most 15 open work tickets that it created and nobody started: description starts with `[routine] from feedback` and holds no line `[routine] kept from`, state type `backlog` or `unstarted`.
 
-Linking a report to an existing ticket and raising a priority never count. Past a limit, the routine creates no ticket. It recommends `accept` in the triage comment and asks the owner. The triage report names the count and the limit.
+Linking a report to an existing ticket and raising a priority never count. Past a limit, the routine creates no ticket. It adds the line `[routine] waits: queue limit <count>/<limit>` to the triage comment and asks the owner, with `accept` recommended. The triage report names the count and the limit.
 
 # Retention rule
 
@@ -135,7 +135,7 @@ For each report in Triage with no `[routine] triage` comment. A report that has 
 2. **Reproduce.** Open the page address of the agent notes in Chromium with Playwright, at the window size and theme of the notes. For a production report, open the same path on `https://arkadic.dev`, because the environment blocks `arkadic.com`. Find each mark by its selector and read the value it shows. If a host is blocked, say so and work from the code.
 3. **Find the cause** in the code of `frontend` on `origin/dev`: the component that renders the marked value, and the data it loads. For a data report, compare the value with the data that the page loads. Name the file and line, or the data field.
 4. **Check the kinds.** Name the kinds the report really is: bug, data, idea, or more than one.
-5. **Recommend** one of: file (a new or an existing work ticket, with "clear fix" when "Clear fix" holds), or decline (with the reason). A test report gets decline. An idea that the design rules out gets decline.
+5. **Recommend** one of: accept (file under an existing ticket or a new one, with "clear fix" when "Clear fix" holds), or decline (with the reason). A test report gets decline. An idea that the design rules out gets decline.
 6. **Comment** on the report:
 
 ```
@@ -143,7 +143,7 @@ For each report in Triage with no `[routine] triage` comment. A report that has 
 **Cause:** <one or two lines, with the file and line or the data field>
 **Reproduced:** <yes on <host>, no on <host>, or not tried: <why>>
 **Kinds:** <the kinds>
-**Recommendation:** <file under <identifier or "a new ticket">, clear fix or not | decline: <reason>>
+**Recommendation:** <accept: file under <identifier or "a new ticket">, clear fix or not | decline: <reason>>
 ```
 
 Quote no text of the visitor in the comment, and copy no value of the agent notes. Describe the report in your own words.
@@ -159,7 +159,7 @@ Quote no text of the visitor in the comment, and copy no value of the agent note
    Post the done line of each.
 3. Apply "Retention rule". List the reports created more than 12 months ago, archived ones included. Delete one, check that its `trashed` is true, then delete the rest. Count successes and failures.
 4. Apply "Triage rule" to each report in Triage.
-5. Apply "Work ticket rule" and "Clear fix" to each report of this run whose triage comment recommends `file`, inside "Queue limit".
+5. Apply "Work ticket rule" and "Clear fix" to each report of this run whose triage comment recommends `accept`, inside "Queue limit".
 6. Build the list of questions: each report in Triage that has a triage comment, no work ticket, no answer, and no `rejected` note that still holds.
 7. Write the report: one document "Feedback Triage Report <YYYY-MM-DD>" on Frontend Maintenance. It holds the answers carried out, the tickets created, linked, raised and marked as clear fixes, the queue count against "Queue limit", the deletion count, and the questions as one numbered list. Each question starts with its key in backticks, then the link, one line on the cause, and the recommendation.
 8. If the list has questions, ask the owner with `AskUserQuestion`, one question per item, four per call, until every item is asked. Each question names the item number, the key, the cause in one line, and the recommendation. The options are accept, decline, and reject, with the recommended one first and "(Recommended)" after its label. Carry out each answer as step 2 does, and post its done line. If the session ends first, the next run asks again.
