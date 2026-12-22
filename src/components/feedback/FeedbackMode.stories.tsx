@@ -918,11 +918,39 @@ export const DiscardConfirmed: Story = {
 /** Enter right after Discard keeps the report, because "Keep report" takes the focus. */
 export const EnterKeepsTheReport: Story = {
 	args: { startMarks: FULL_REPORT.slice(0, 1) },
-	play: async ({ args, canvasElement }) => {
+	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
 		await userEvent.keyboard("{Enter}");
-		await expect(args.onDiscard).not.toHaveBeenCalled();
+		await expect(
+			page.getByRole("button", { name: "Back to report" }),
+		).toBeVisible();
+	},
+};
+
+/** A kept report gives the focus back to Discard, so a keyboard visitor stays in the bar. */
+export const KeptReportFocusesDiscard: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.click(page.getByRole("button", { name: "Keep report" }));
+		await expect(page.getByRole("button", { name: "Discard" })).toHaveFocus();
+	},
+};
+
+/** M while Discard asks keeps the pause, so the mode stays paused once the visitor keeps the report. */
+export const MWhileAskingKeepsThePause: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.keyboard("m");
+		await userEvent.click(page.getByRole("button", { name: "Keep report" }));
+		await expect(
+			page.getByRole("button", { name: "Resume marking" }),
+		).toBeVisible();
 	},
 };
 

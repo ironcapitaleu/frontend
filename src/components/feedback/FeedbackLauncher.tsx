@@ -5,7 +5,7 @@ export interface FeedbackLauncherProps {
 	/** Whether the visitor has started a report that is not sent yet. */
 	isReportStarted: boolean;
 	/** The number of marks of the started report. */
-	marks: number;
+	markCount: number;
 	/** Called when the visitor presses the button. */
 	onPress: () => void;
 }
@@ -19,12 +19,12 @@ export interface FeedbackLauncherProps {
  */
 export function FeedbackLauncher({
 	isReportStarted,
-	marks,
+	markCount,
 	onPress,
 }: FeedbackLauncherProps) {
 	const label = !isReportStarted
 		? "Feedback"
-		: `Resume your report${marks === 0 ? "" : marks === 1 ? ", 1 mark" : `, ${marks} marks`}`;
+		: `Resume your report${markCount === 0 ? "" : markCount === 1 ? ", 1 mark" : `, ${markCount} marks`}`;
 	return (
 		<button
 			type="button"
@@ -38,12 +38,12 @@ export function FeedbackLauncher({
 				<span
 					aria-hidden="true"
 					className={
-						marks === 0
+						markCount === 0
 							? "absolute top-0.5 right-0.5 size-2.5 rounded-full bg-foreground"
 							: "absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1 font-monospace text-xs text-background"
 					}
 				>
-					{marks === 0 ? null : marks}
+					{markCount === 0 ? null : markCount}
 				</span>
 			) : null}
 		</button>

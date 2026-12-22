@@ -277,6 +277,18 @@ describe("isDraftStarted", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should return true when the draft holds a screenshot", () => {
+		const draft = draftWith({
+			screenshots: [{ id: "s1", image: new Blob(["png"]), note: "" }],
+		});
+
+		const expectedResult = true;
+
+		const result = isDraftStarted(draft);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should return false when the note holds only spaces", () => {
 		const draft = draftWith({ note: "   " });
 

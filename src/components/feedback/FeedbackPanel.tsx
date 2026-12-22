@@ -61,7 +61,8 @@ import {
 } from "@/lib/feedback/screenshots";
 
 import { FeedbackLauncher } from "./FeedbackLauncher";
-import { DISCARD_QUESTION, FeedbackMode } from "./FeedbackMode";
+import { DiscardQuestion } from "./DiscardQuestion";
+import { FeedbackMode } from "./FeedbackMode";
 import { KindQuestions } from "./KindQuestions";
 import { MarkList } from "./MarkList";
 import { ScreenshotField } from "./ScreenshotField";
@@ -131,6 +132,9 @@ export function FeedbackPanel({
 		null,
 	);
 	const draftRef = useRef(draft);
+	// Counts the drafts that were filed or discarded. An image that finishes shrinking after
+	// that belongs to the old draft, so it is dropped.
+	const draftGeneration = useRef(0);
 	// The images that are still shrinking or being taken. The send waits for them, so none misses
 	// its report. Only the screenshots the visitor adds show in the Screenshots field.
 	const [pendingImages, setPendingImages] = useState(0);
@@ -141,12 +145,14 @@ export function FeedbackPanel({
 	const [humanToken, setHumanToken] = useState<string | null>(null);
 	const [isSending, setIsSending] = useState(false);
 	const [isDiscarding, setIsDiscarding] = useState(false);
-	// The safe answer takes the focus, so Enter right after Discard keeps the report.
-	const keepButton = useRef<HTMLButtonElement>(null);
+	// A kept report gives the focus back to Discard, so a keyboard visitor stays where they were.
+	const discardButton = useRef<HTMLButtonElement>(null);
+	const wasDiscarding = useRef(false);
 	useEffect(() => {
-		if (isDiscarding) {
-			keepButton.current?.focus();
+		if (wasDiscarding.current && !isDiscarding) {
+			discardButton.current?.focus();
 		}
+		wasDiscarding.current = isDiscarding;
 	}, [isDiscarding]);
 	const captchaRef = useRef<CaptchaHandle>(null);
 	// The page of the first opening of a draft. A visitor can close the panel, look around or take
@@ -214,6 +220,7 @@ export function FeedbackPanel({
 	};
 
 	const addImages = async (images: readonly Blob[]) => {
+		const generation = draftGeneration.current;
 		pendingImagesRef.current += 1;
 		setPendingImages(pendingImagesRef.current);
 		setPendingScreenshots((count) => count + 1);
@@ -221,6 +228,9 @@ export function FeedbackPanel({
 		pendingImagesRef.current -= 1;
 		setPendingImages(pendingImagesRef.current);
 		setPendingScreenshots((count) => count - 1);
+		if (generation !== draftGeneration.current) {
+			return;
+		}
 		// The visitor can type while the images shrink, so this reads the latest draft.
 		const added = addScreenshots(draftRef.current.screenshots, shrunk, () => {
 			nextScreenshotId.current += 1;
@@ -304,6 +314,7 @@ export function FeedbackPanel({
 	};
 
 	const clearDraft = () => {
+		draftGeneration.current += 1;
 		changeDraft(EMPTY_DRAFT);
 		setScreenshotProblem(null);
 		setIsDiscarding(false);
@@ -316,6 +327,8 @@ export function FeedbackPanel({
 		onMarkingChange(false);
 		toast("Report discarded.");
 	};
+
+	const isStarted = isDraftStarted(draft);
 
 	const startMarking = () => {
 		onOpenChange(false);
@@ -333,7 +346,7 @@ export function FeedbackPanel({
 						onOpenChange(true);
 					}}
 					onCapture={(id, image) => void addMarkImage(id, image)}
-					isReportStarted={isDraftStarted(draft)}
+					isReportStarted={isStarted}
 					onDiscard={discard}
 					camera={camera}
 					theme={resolvedTheme}
@@ -341,10 +354,10 @@ export function FeedbackPanel({
 			) : null}
 			{open || marking ? null : (
 				<FeedbackLauncher
-					isReportStarted={isDraftStarted(draft)}
-					marks={draft.marks.length}
+					isReportStarted={isStarted}
+					markCount={draft.marks.length}
 					onPress={() =>
-						isDraftStarted(draft) ? onOpenChange(true) : onMarkingChange(true)
+						isStarted ? onOpenChange(true) : onMarkingChange(true)
 					}
 				/>
 			)}
@@ -366,7 +379,12 @@ export function FeedbackPanel({
 						}}
 						onDrop={dropImages}
 						onKeyDown={(event) => {
-							if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+							// While the footer asks about a discard, the report does not send.
+							if (
+								event.key === "Enter" &&
+								(event.metaKey || event.ctrlKey) &&
+								!isDiscarding
+							) {
 								event.currentTarget.requestSubmit();
 							}
 						}}
@@ -476,31 +494,17 @@ export function FeedbackPanel({
 
 						{isDiscarding ? (
 							<div className="flex flex-wrap items-center gap-3 border-t border-border p-6">
-								<p className="mr-auto text-sm" role="alert">
-									{DISCARD_QUESTION}
-								</p>
-								<Button
-									ref={keepButton}
-									type="button"
-									variant="outline"
-									className="btn-tactile"
-									onClick={() => setIsDiscarding(false)}
-								>
-									Keep report
-								</Button>
-								<Button
-									type="button"
-									variant="destructive"
-									className="btn-tactile"
-									onClick={discard}
-								>
-									Discard
-								</Button>
+								<DiscardQuestion
+									onKeep={() => setIsDiscarding(false)}
+									onDiscard={discard}
+									className="mr-auto"
+								/>
 							</div>
 						) : (
 							<div className="flex items-center gap-4 border-t border-border p-6">
-								{isDraftStarted(draft) ? (
+								{isStarted ? (
 									<Button
+										ref={discardButton}
 										type="button"
 										variant="ghost"
 										className="btn-tactile -ml-3"

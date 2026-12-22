@@ -12,7 +12,7 @@ const meta: Meta<typeof FeedbackLauncher> = {
 	title: "Feedback/FeedbackLauncher",
 	component: FeedbackLauncher,
 	parameters: { layout: "fullscreen" },
-	args: { isReportStarted: false, marks: 0, onPress: fn() },
+	args: { isReportStarted: false, markCount: 0, onPress: fn() },
 };
 
 export default meta;
@@ -32,7 +32,7 @@ export const PressStartsFeedback: Story = {
 
 /** A started report with marks: the badge counts them, and the name says what a press does. */
 export const StartedReportWithMarks: Story = {
-	args: { isReportStarted: true, marks: 3 },
+	args: { isReportStarted: true, markCount: 3 },
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement);
 		await expect(
@@ -43,7 +43,7 @@ export const StartedReportWithMarks: Story = {
 
 /** A started report with no marks, such as one with answers only: a dot marks the button. */
 export const StartedReportWithoutMarks: Story = {
-	args: { isReportStarted: true, marks: 0 },
+	args: { isReportStarted: true, markCount: 0 },
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement);
 		await expect(

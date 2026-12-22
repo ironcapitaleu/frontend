@@ -596,6 +596,42 @@ describe("FeedbackPanel", () => {
 		expect(result).toHaveValue(expectedResult);
 	});
 
+	it("should drop a screenshot that finishes after the visitor discards the report", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+		fireEvent.change(screen.getByLabelText("What did you expect to see?"), {
+			target: { value: "Revenue once" },
+		});
+		const form = screen
+			.getByRole("button", { name: "Send report" })
+			.closest("form") as HTMLFormElement;
+		const image = new File(["png"], "shot.png", { type: "image/png" });
+		fireEvent.paste(form, { clipboardData: { files: [image] } });
+		fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+		fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+		await act(async () => {});
+
+		const expectedResult = "Feedback";
+
+		const result = (await screen.findByTitle(/Feedback|Resume/)).title;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should send nothing when the visitor presses Ctrl+Enter while Discard asks", async () => {
+		const sender = alwaysFilingSender();
+		const user = renderPanel(sender);
+		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.paste("The total is wrong.");
+		await user.click(screen.getByRole("button", { name: "Discard" }));
+		await user.keyboard("{Control>}{Enter}{/Control}");
+
+		const expectedResult = 0;
+
+		const result = sender.sent.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should show no Discard when the report is not started", () => {
 		render(<PanelWithPage sender={alwaysFilingSender()} />);
 

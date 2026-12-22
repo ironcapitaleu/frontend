@@ -35,6 +35,7 @@ import type { ResolvedTheme } from "@/lib/theme/theme";
 import { cn } from "@/lib/utils";
 
 import { composerPlace, GAP } from "./composerPlace";
+import { DiscardQuestion } from "./DiscardQuestion";
 
 /** The props of {@link FeedbackMode}. */
 export interface FeedbackModeProps {
@@ -88,8 +89,6 @@ const KEPT_FROM_PAGE = [
 	"mouseover",
 	"mouseout",
 ] as const;
-/** The question that asks the visitor to confirm a discard, in the bar and in the panel. */
-export const DISCARD_QUESTION = "Discard this report? You cannot get it back.";
 /** How far an outline sits inside its area, in CSS pixels, at most. */
 export const OUTLINE_INSET = 5;
 
@@ -122,12 +121,14 @@ export function FeedbackMode({
 	const [isDiscarding, setIsDiscarding] = useState(false);
 	// While paused or asking about a discard, the page works as usual and takes no marks.
 	const isIdle = paused || isDiscarding;
-	// The safe answer takes the focus, so Enter right after Discard keeps the report.
-	const keepButton = useRef<HTMLButtonElement>(null);
+	// A kept report gives the focus back to Discard, so a keyboard visitor stays where they were.
+	const discardButton = useRef<HTMLButtonElement>(null);
+	const wasDiscarding = useRef(false);
 	useEffect(() => {
-		if (isDiscarding) {
-			keepButton.current?.focus();
+		if (wasDiscarding.current && !isDiscarding) {
+			discardButton.current?.focus();
 		}
+		wasDiscarding.current = isDiscarding;
 	}, [isDiscarding]);
 	// The mode starts with focus on its bar, so a keyboard visitor reaches its buttons at once.
 	const pauseButton = useRef<HTMLButtonElement>(null);
@@ -166,7 +167,7 @@ export function FeedbackMode({
 	}, [isIdle]);
 
 	useEffect(() => {
-		if (!paused) {
+		if (!paused || isDiscarding) {
 			return;
 		}
 		// M resumes marking, the reverse of Escape. A key typed into a field stays with the field.
@@ -186,7 +187,7 @@ export function FeedbackMode({
 		};
 		window.addEventListener("keydown", resumeOnM);
 		return () => window.removeEventListener("keydown", resumeOnM);
-	}, [paused]);
+	}, [paused, isDiscarding]);
 
 	useEffect(() => {
 		if (!isDiscarding) {
@@ -717,29 +718,11 @@ export function FeedbackMode({
 							aria-hidden="true"
 							className="size-2 flex-none rounded-full border border-foreground"
 						/>
-						<p
-							role="alert"
-							className="min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-1.25rem)]"
-						>
-							{DISCARD_QUESTION}
-						</p>
-						<Button
-							ref={keepButton}
-							type="button"
-							variant="outline"
-							className="btn-tactile max-sm:ml-auto"
-							onClick={() => setIsDiscarding(false)}
-						>
-							Keep report
-						</Button>
-						<Button
-							type="button"
-							variant="destructive"
-							className="btn-tactile"
-							onClick={onDiscard}
-						>
-							Discard
-						</Button>
+						<DiscardQuestion
+							onKeep={() => setIsDiscarding(false)}
+							onDiscard={onDiscard}
+							className="min-w-0 flex-1 max-sm:basis-[calc(100%-1.25rem)]"
+						/>
 					</>
 				) : (
 					<>
@@ -783,6 +766,7 @@ export function FeedbackMode({
 						{isReportStarted ? (
 							<Button
 								type="button"
+								ref={discardButton}
 								variant="ghost"
 								className="btn-tactile"
 								disabled={editing !== null}
