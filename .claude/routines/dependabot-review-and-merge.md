@@ -15,7 +15,7 @@ repositories:
 Review every open Dependabot PR in `ironcapitaleu/frontend`. Review, approve, and squash-merge each safe PR into `dev`. Then release `dev` to `main` with the repo's `release` skill. Leave unsafe PRs open and hand them to the human in a short note. Do the work yourself. Do not wait for permission.
 
 **Done means both of these hold:**
-1. Every open Dependabot PR is merged or held by a named blocker from "Blockers", and the human has a note for each held PR, except one that only `needs-human` holds ("Labels").
+1. Every open Dependabot PR is merged or held by a named blocker from "Blockers", and the human has a note for each held PR, except one that only `needs-human` holds and whose label events the run read ("Labels").
 2. The release PR is merged and `main` has every `dev` commit (`git rev-list --count origin/main..origin/dev` is `0`), or the release itself is held by a named blocker and the human has a note.
 
 A held Dependabot PR never holds the release. Release whatever reached `dev`.
@@ -115,7 +115,7 @@ Start Part 2 right after Part 1 ends. Do not wait for another run. Run it even w
 - The PR changes files beyond dependency metadata or workflow pins.
 - A real defect in the release notes or in a review finding.
 - A tripped diverged-config guard, or a UI change that needs sign-off.
-- The label `needs-human`, if "Labels" does not let the run remove it. This blocker gets no hand-off note.
+- The label `needs-human`, if "Labels" does not let the run remove it. This blocker gets no hand-off note, unless the run cannot read the events of the label ("Labels").
 - A check missing or pending past the wait limit.
 - A merge refused for a reason the bypass does not cover.
 - GitHub access denied.
