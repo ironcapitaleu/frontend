@@ -25,7 +25,7 @@ Keep `ironcapitaleu/frontend` in line with `ironcapitaleu/arkad`, the gold-stand
 - Human owner: `@DeCa09`. This routine acts as that account, so GitHub does not notify them of its comments. A push notification is what reaches them.
 - Run order: this runs Mondays at 11:13 Zurich, after the daily Dependabot routine (02:47) and the daily security routine (09:23). If a `chore/security-*` PR or a Dependabot PR is open, do not touch it. If a `dev` → `main` release PR from another routine is still open, work it as the release section says.
 - Branch flow: feature PRs go into `dev`, then `dev` is released to `main`. The `Enforce Merge Policy` check rejects any PR into `main` whose head is not `dev`.
-- GitHub access: `mcp__github__*` tools only. No `gh` CLI. Load tools with ToolSearch. Where a skill shows a `gh` command, use the matching MCP tool.
+- GitHub access: `mcp__github__*` tools only. No `gh` CLI, with one exception: to read the events of a PR, use the read-only `gh api "repos/ironcapitaleu/frontend/issues/<n>/events?per_page=100&page=<N>"`. Load tools with ToolSearch. Where a skill shows a `gh` command, use the matching MCP tool.
 - npm: CI uses Node from `.nvmrc` (24.x, npm 11). If `npm --version` is below 11, run every npm command as `npx -y npm@11 ...`.
 - Required checks: `ci` and `Enforce Merge Policy`. Confirm the names on the PR head. If branch protection lists others, those win.
 - Claude review (`claude-auto-review`) is advisory. It runs once, when a PR is opened. This PR changes process files (skills, settings, AGENTS.md, the Claude workflow), so read any findings carefully. Fix real defects before merging. If the job fails, times out, or never runs, note it in the report and go on.
@@ -116,7 +116,7 @@ For each item that needs the human (an ambiguous upstream change, a change that 
 
 - `routine-merged`: add it right before you merge the sync PR or the release PR.
 - `bypass-merge`: add it right before you merge a PR that does not meet branch protection on its own. Your sync PR and the release PR always get it.
-- `needs-human`: add it when you hand off a PR and leave it open. End that hand-off note with the line "Label: `needs-human` added by this routine". Never merge a PR that carries the label, the release PR included, unless you remove it right before the merge. Remove it only if a note with that line was posted within 10 minutes of the newest `labeled` event of `needs-human` on the PR. Otherwise a person added it: do not merge. Never remove it from a `chore/upstream-port-*` PR: only the owner removes it there.
+- `needs-human`: add it when you hand off a PR and leave it open. End that hand-off note with the line "Label: `needs-human` added by this routine". Never merge a PR that carries the label, the release PR included, unless you remove it right before the merge. Remove it only if a note with that line was posted within 10 minutes of the newest `labeled` event of `needs-human` on the PR. Otherwise a person added it: do not merge. Read all pages of the events (see Context). If you cannot read them, keep the label, do not merge, and say so in the hand-off note. Never remove it from a `chore/upstream-port-*` PR: only the owner removes it there.
 
 Set labels with `issue_write` (`method: update`, `labels`). `labels` replaces the whole set, so read the current labels first and send them plus the new one. Never remove any other label. If a label call fails, note it in the report and go on.
 

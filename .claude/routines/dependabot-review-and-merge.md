@@ -29,7 +29,7 @@ Never end the run on "waiting for CI", "waiting for a rebase", or "follow-up nee
 - npm: CI uses Node from `.nvmrc` (24.x, npm 11). If `npm --version` is below 11, run every npm command as `npx -y npm@11 ...`. npm 10 fails with ERESOLVE on this lockfile.
 - Dependabot PRs target `dev`. The flow is feature → `dev` → `main`. The `Merge Policy` check rejects any PR into `main` whose source is not `dev`. Never retarget a Dependabot PR to `main`.
 - Dependabot groups updates (`github-actions`, `dev-dependencies`, `production-dependencies`). One grouped PR can carry many packages. Check the bump type of every package. Dependabot truncates long PR bodies, so read the `package.json` diff, not only the body.
-- GitHub access: `mcp__github__*` tools only. No `gh` CLI. Load tools with ToolSearch.
+- GitHub access: `mcp__github__*` tools only. No `gh` CLI, with one exception: to read the events of a PR, use the read-only `gh api "repos/ironcapitaleu/frontend/issues/<n>/events?per_page=100&page=<N>"`. Load tools with ToolSearch.
 - Required checks: `ci (ubuntu-22.04)`, `Enforce Merge Policy (ubuntu-22.04)`. Confirm the names on the PR head. If branch protection lists others, those win.
 - Reviews: branch protection requires an approving review of the latest push. This account has a ruleset bypass. Use it only as the guardrails allow. The release PR is your own, so it merges through the bypass.
 - Major-bump policy: FLAG ONLY. Never merge a PR with a major bump. At 0.x, a bump of the first non-zero number counts as major.
@@ -139,7 +139,7 @@ This routine acts as `@DeCa09`, so its merges look like the human's. Labels mark
 
 - `routine-merged`: add it right before you merge any PR, Dependabot or release.
 - `bypass-merge`: add it right before you merge a PR that does not meet branch protection on its own: a red required check (for example `Security Check` under the red rule), or no approval that counts. The release PR always gets it.
-- `needs-human`: add it when you hand off a PR and leave it open. End that hand-off note with the line "Label: `needs-human` added by this routine". Never merge a PR that carries the label, the release PR included, unless you remove it right before the merge. Remove it only if a note with that line was posted within 10 minutes of the newest `labeled` event of `needs-human` on the PR. Otherwise a person added it: do not merge.
+- `needs-human`: add it when you hand off a PR and leave it open. End that hand-off note with the line "Label: `needs-human` added by this routine". Never merge a PR that carries the label, the release PR included, unless you remove it right before the merge. Remove it only if a note with that line was posted within 10 minutes of the newest `labeled` event of `needs-human` on the PR. Otherwise a person added it: do not merge. Read all pages of the events (see Context). If you cannot read them, keep the label, do not merge, and say so in the hand-off note.
 
 How to set them:
 - Use `issue_write` with `method: update` and `labels`. `labels` replaces the whole set, so read the PR's current labels first and send them plus the new one.
