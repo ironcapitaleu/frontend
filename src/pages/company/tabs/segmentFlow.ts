@@ -84,7 +84,9 @@ export interface SegmentFlowCard {
  *   zero, it is one more source. Below zero, it takes flow from each part in
  *   proportion to the revenue of the part. A part whose revenue is not above
  *   zero draws no link, so its revenue counts in this node.
- * - An operating loss is a source that pays for the expenses.
+ * - An operating loss is a source that pays for the expenses. Its band runs
+ *   along the bottom of the chart, so a loss year draws as `compact`, with the
+ *   cost of revenue on top, and the band crosses no node.
  * - An operating income above the gross profit takes the rest from a source
  *   "Other operating income".
  * - Without a cost of revenue, or with one that is not below the revenue,
@@ -100,19 +102,28 @@ export function segmentFlow(
 	total: FlowTotal,
 	compact = false,
 ): Flow {
+	const cost = node(
+		"cost",
+		hasGrossProfit(total) ? "Cost of revenue" : COSTS_NAME,
+	);
+	const isLoss = (total.operatingIncome ?? 0) < 0;
 	return buildFlow(
 		[
 			...parts,
 			node("revenue", total.name),
+			...(isLoss ? [cost] : []),
 			node("grossProfit", "Gross profit"),
 			node("operatingIncome", "Operating income"),
 			node("expenses", "Operating expenses"),
-			node("cost", hasGrossProfit(total) ? "Cost of revenue" : COSTS_NAME),
+			...(isLoss ? [] : [cost]),
 			node("balance", BALANCE_NAME),
 			node("otherOperatingIncome", "Other operating income"),
 			node("operatingLoss", "Operating loss"),
 		],
-		[...partLinks(parts, total.revenue), ...incomeLinks(total, compact)],
+		[
+			...partLinks(parts, total.revenue),
+			...incomeLinks(total, compact || isLoss),
+		],
 	);
 }
 
@@ -359,6 +370,6 @@ function otherViews(
 			).length > 1,
 	);
 	if (views.length === 0) return [];
-	const names = views.map((view) => `"${AXIS_LABELS[view]}"`).join(" and ");
+	const names = views.map((view) => `"${AXIS_LABELS[view]}"`).join(" or ");
 	return [`Press ${names} above to see the revenue split.`];
 }

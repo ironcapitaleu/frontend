@@ -1638,7 +1638,9 @@ operating income. On a phone, the revenue splits into the three at once.
   the revenue. If the segments add up to less, it flows into the revenue. If
   they add up to more, it takes flow from each segment in proportion, and a
   note names both sums.
-- **An operating loss** is a red source that pays for the expenses.
+- **An operating loss** is a red source that pays for the expenses. The flow
+  then leaves out the gross profit and puts the cost of revenue on top, so
+  the band of the loss crosses no node.
 - **A missing line** shortens the flow. With no cost of revenue, one node
   "Costs and expenses" holds every cost.
 - **The parts of a segment** flow into the revenue of that segment, and on into
