@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
@@ -1132,6 +1132,26 @@ export const FiledSharesTooltip: Story = {
 		);
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the counts of Berkshire Hathaway at 1280 px. The Escape that hides the tooltip does nothing else on the page, such as leave feedback mode. */
+export const FiledSharesEscape: Story = {
+	args: { file: berkshire },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const [year] =
+			filedSharesRegion(canvasElement).getAllByText("FY2025: 515,835");
+		await userEvent.hover(year.closest("li") ?? year);
+
+		const expectedResult = { hides: true, hidesAgain: false };
+
+		const result = {
+			hides: !fireEvent.keyDown(year, { key: "Escape" }),
+			hidesAgain: !fireEvent.keyDown(year, { key: "Escape" }),
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
