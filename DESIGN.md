@@ -439,6 +439,36 @@ chart raises such a value to a floor rather than changing its form.
 
 The stacks of `StatementChart` do not draw these floors yet.
 
+**Flows.** [ADR 0048](./docs/adr/0048-segment-flow-ends-at-net-income.md)
+records the reasons.
+
+- **Amounts that split and join in one period are a Sankey chart,**
+  `FlowChart`. It reads left to right. A node is a bar as tall as its amount,
+  and a link is a band as wide as its amount. Flow in equals flow out at each
+  node between two links, and no link is negative.
+- **A node carries its name and its amount,** so the chart has no legend. The
+  labels of the first and the last column sit beside their nodes. Between them,
+  a label sits above its node, or below the last node of a column. On a phone,
+  the labels of the first column sit above their nodes. A label on a link takes
+  a halo in the ink of the card.
+- **A late source sits just before its target,** such as other income before the
+  net income. `layoutFlow` sets the places, because Recharts puts each source in
+  the first column.
+- **A link takes the color of its part,** at 35% opacity. The
+  revenue is `foreground`, costs are `muted-foreground`, each profit and other
+  income are `positive`, and a loss is `negative`.
+- **Two labels of a column never overlap.** The gap between two nodes fits the
+  labels in it, and the plot grows with the gaps.
+- **A node or a link under 3 px draws 3 px,** and a note says "Small flows
+  draw thicker than their value." The label, the tooltip, and the table keep
+  the value.
+- **The pointer, a tap, or the keyboard reads one node or link.** The tooltip
+  names it, its amount, its share of the whole, and the period. The items that
+  it does not touch fade to 40%. The plot is one tab stop, the arrow keys step
+  through the nodes and their links, and `Escape` hides the tooltip.
+- **The "Data" table lists each node,** and under a node that several links
+  leave, one indented row per link.
+
 **Legend and labels.**
 
 - **A legend sits above the plot** when a chart has two or more series. It is
@@ -1040,7 +1070,7 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
 > Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
-> 3.1 to 3.4. Capital structure draws cards 5.1 to 5.6. Filings draws card
+> 3.1 to 3.5. Capital structure draws cards 5.1 to 5.6. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
 > in the "Company page" milestone of the MVP Integration epic draws its cards.
 
@@ -1575,6 +1605,7 @@ Segments reads `segments` and is annual only.
 | 3.2 Operating Income by Segment | Bars side by side, one per segment, losses below the zero line | `segments[].operating_income` |
 | 3.3 Latest Fiscal Year by Segment | A table: revenue, operating income, operating margin | `segments[].revenue`, `segments[].operating_income` |
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
+| 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the net income | `segments[].revenue`, `financials.annual` |
 
 A segment takes its `name`. A segment that a company renamed or stopped
 leaves a gap, as §3 "Charts" says. The charts order the segments by their
@@ -1604,7 +1635,7 @@ each of the three says "Companies report no operating income per product."
 On the Business axis, a segment with parts (the `subsegment` entries whose
 `parent_member` names it) carries a "Parts ›" link in its row of card 3.3. The
 link opens the parts of that segment: a button "‹ Business segments" and the
-title "Parts of <segment>" replace the switch, and cards 3.1 to 3.4 show the
+title "Parts of <segment>" replace the switch, and cards 3.1 to 3.5 show the
 parts, titled by part, such as "3.1 Revenue by Part". If no part holds an
 operating income, a muted note under cards 3.2, 3.3, and 3.4 says "The company
 reports no operating income for these parts." No card adds a part to its
@@ -1614,8 +1645,43 @@ business segments. A segment shows the link only if card 3.3 lists it: a
 segment folded into "Other", or one with no value in the latest fiscal year,
 offers no parts
 ([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
-[STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
-of the income statement and the segments, and decides where they sit.
+
+Card 3.5 spans both columns. It follows the switch and the parts view, and its
+parts and colors are those of card 3.1, with two exceptions. A segment with no
+revenue in any year takes no part in the fold into "Other", and "Other" sums
+the folded segments that hold a revenue in the year. A year that this fold
+leaves with fewer than two parts folds on its own, and its parts take the
+colors in their own order
+([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)). A picker
+lists the fiscal years, newest first, and the chosen year stays on another axis
+that holds it. The segments flow into the total revenue, which splits into the
+cost of revenue and the gross profit. The gross profit splits into the
+operating expenses and the operating income. The operating income pays the
+income tax, other income joins it, and the flow ends at the net income. "Other
+income and items" and "Other expenses and items" also hold what card 2.3 calls
+"Other items". On a phone, the revenue splits into the costs, the expenses, and
+the operating income at once.
+
+- **"Unassigned revenue"** is a source that holds the revenue that no segment
+  names, for example when the file misses a product in one year.
+- **"Other and eliminations"** takes flow from each segment in proportion when
+  the segments add up to more than the revenue. A note names the difference in
+  both cases.
+- **A loss** is a red source. An operating loss pays for the expenses, and a
+  net loss pays for the operating loss, the tax, and the other expenses. An
+  operating income above the gross profit takes the rest from a green source
+  "Other operating income". When such a source feeds the operating result, the
+  cost of revenue draws on top, so its band does not cross the source.
+- **A missing line** shortens the flow. With no cost of revenue, one node
+  "Costs and expenses" holds every cost. The same node holds every cost when
+  the reported cost and gross profit do not add up to the revenue. With no
+  income tax, one node "Tax and other expenses" holds the tax and the other
+  expenses.
+- **The parts of a segment** flow into the revenue of that segment, and on into
+  its costs and its operating income when the file holds one. No file holds the
+  net income of a segment.
+- **A year with fewer than two parts** shows the reason in place of the chart
+  and names the views that have a flow. It has no "Data" button.
 
 ### Shareholder Returns
 

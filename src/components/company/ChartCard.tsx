@@ -85,11 +85,29 @@ export interface DataTable {
 	readonly rows: readonly DataRow[];
 }
 
+/** The data of a card that brings its own `table`. */
+const NO_DATA: ChartSeriesProps = { periods: [], series: [] };
+
 /** The order of the periods in the "Data" table, by their end date. */
 export type TableOrder = "newestFirst" | "oldestFirst";
 
+/** What the "Data" button shows: the table of the periods and series, or a table that the card brings. */
+type ChartCardTable =
+	| {
+			/** The periods and the series that the chart draws. The "Data" table lists them. */
+			data: ChartSeriesProps;
+			table?: undefined;
+	  }
+	| {
+			data?: undefined;
+			/** The table of a chart with no periods, such as a flow. `null` hides the "Data" button. */
+			table: React.ReactElement | null;
+	  };
+
 /** Props for {@link ChartCard}. */
-export interface ChartCardProps
+export type ChartCardProps = ChartCardBaseProps & ChartCardTable;
+
+interface ChartCardBaseProps
 	extends Omit<React.ComponentProps<"div">, "title"> {
 	/** The number of the card, such as `1.7`. A card off the company page leaves it out. */
 	number?: string;
@@ -101,8 +119,6 @@ export interface ChartCardProps
 	note?: React.ReactNode;
 	/** The chart that the card shows until the reader presses "Data". */
 	chart: React.ReactNode;
-	/** The periods and the series that the chart draws. The "Data" table lists them. */
-	data: ChartSeriesProps;
 	/**
 	 * The order of the periods in the "Data" table. `newestFirst` is the
 	 * default. `oldestFirst` lists them in the order of the chart, such as the
@@ -147,7 +163,8 @@ export interface ChartCardProps
  * stays mounted. A page that unmounts its cards, such as on a tab switch, holds
  * the choice in `showsTable` so that it lasts until the page reloads. A card
  * with an `explainer` puts a "?" after its title, and the "?" opens the text
- * under the caption. A `lead` sits above the chart and the table alike.
+ * under the caption. A chart with no periods brings its own `table`. A `lead`
+ * sits above the chart and the table alike.
  */
 export function ChartCard({
 	number,
@@ -155,7 +172,8 @@ export function ChartCard({
 	caption,
 	note,
 	chart,
-	data,
+	data = NO_DATA,
+	table,
 	tableOrder = "newestFirst",
 	actions,
 	explainer,
@@ -172,7 +190,7 @@ export function ChartCard({
 	const explainerId = React.useId();
 	const [explains, setExplains] = React.useState(false);
 	const [ownShowsTable, setOwnShowsTable] = React.useState(false);
-	const showsTable = controlledShowsTable ?? ownShowsTable;
+	const showsTable = table !== null && (controlledShowsTable ?? ownShowsTable);
 	const toggle = () => {
 		setOwnShowsTable(!showsTable);
 		onShowsTableChange?.(!showsTable);
@@ -217,16 +235,18 @@ export function ChartCard({
 					</div>
 				)}
 				<CardAction className="flex items-center gap-2">
-					<Button
-						variant={showsTable ? "inverted" : "outline"}
-						size="sm"
-						className="btn-tactile print:hidden"
-						aria-pressed={showsTable}
-						aria-controls={contentId}
-						onClick={toggle}
-					>
-						{showsTable ? "Chart" : "Data"}
-					</Button>
+					{table !== null && (
+						<Button
+							variant={showsTable ? "inverted" : "outline"}
+							size="sm"
+							className="btn-tactile print:hidden"
+							aria-pressed={showsTable}
+							aria-controls={contentId}
+							onClick={toggle}
+						>
+							{showsTable ? "Chart" : "Data"}
+						</Button>
+					)}
 					{actions}
 				</CardAction>
 			</CardHeader>
@@ -237,14 +257,14 @@ export function ChartCard({
 					focus={focus}
 					onFocusChange={onFocusChange}
 				>
-					{showsTable ? (
-						<ChartDataTable
-							table={toDataTable(data, tableOrder)}
-							labelledBy={titleId}
-						/>
-					) : (
-						chart
-					)}
+					{!showsTable
+						? chart
+						: (table ?? (
+								<ChartDataTable
+									table={toDataTable(data, tableOrder)}
+									labelledBy={titleId}
+								/>
+							))}
 				</SeriesFocusProvider>
 			</CardContent>
 			<CardNote note={note} />
