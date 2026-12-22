@@ -774,7 +774,7 @@ export const NetLossWithSplitExpensesOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
-/** Play test: Apple at 1280 px, in the light theme. The operating expenses split into R&D and SG&A, and no two labels overlap. */
+/** Play test: Apple at 1280 px, in the light theme. The operating expenses split into R&D and SG&A. No two labels overlap, and none runs past the plot. */
 export const SplitExpenses: Story = {
 	...LossYearWithSplitExpenses,
 	args: { file: apple },
