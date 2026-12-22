@@ -39,7 +39,7 @@ Two goals pull against each other: a small queue, and no lost feedback. Keep the
 - **The lead:** `@DeCa09`, also the owner. This routine acts as that account in Linear, so Linear does not notify them. A push notification reaches them.
 - **Linear access:** use the Linear MCP tools if the session has them. Otherwise, and always for deletion and for changing the labels of an existing issue, use the GraphQL API at `https://api.linear.app/graphql` with the header `Authorization: proxy-injected`. The network proxy injects the real key from the environment. The calls: `issueCreate(input)`, `issueUpdate(id, input)`, `issueDelete(id)`, `issueRelationCreate(input)` (type `duplicate`), `commentCreate(input)`, `documentCreate(input)`, `documentUpdate(id, input)`. Page issues 20 at a time, with nested lists of `first: 10` or less, so Linear accepts the query complexity. If the API answers 401, or 400 about the key, do no Linear write and hand it off.
 - **Run order:** the security audit runs at 09:23 on the same days. This run starts at 09:51 and touches no PR, so the order does not matter. The feedback fix routine takes the tickets this run marks as clear fixes.
-- **Conventions:** read `AGENTS.md` and the `feedback`, `linear`, `routine`, and `plain-english` skills in `.claude/skills/` on `main`. They win over this prompt on conventions. Load `plain-english` before you write any text.
+- **Conventions:** read `AGENTS.md` and the `visitor-feedback`, `linear`, `routine`, and `plain-english` skills in `.claude/skills/` on `main`. They win over this prompt on conventions. Load `plain-english` before you write any text.
 
 # Autonomy
 
@@ -93,13 +93,13 @@ Rude or short text can still hold a useful point. Move a discarded report to Can
 
 # Feedback Log
 
-The `feedback` skill (`.claude/skills/feedback/SKILL.md`), "Feedback Log", holds the layout of the document, the statuses, and the rules for a write. Follow it. Read the log at the start of each run.
+The `visitor-feedback` skill (`.claude/skills/visitor-feedback/SKILL.md`), "Feedback Log", holds the layout of the document, the statuses, and the rules for a write. Follow it. Read the log at the start of each run.
 
 # Ideas for the lead
 
 On the first run of a week, present the topics with the status `open`. A run is the first of the week if no triage report since Monday holds an "Ideas" section. Take at most 8, the strongest first, and name the number that waits.
 
-- Judge and present each idea as the `feedback` skill, "Judge and Present an Idea", says.
+- Judge and present each idea as the `visitor-feedback` skill, "Judge and Present an Idea", says.
 - The lead has three answers: `now` (the run files a ticket), `later` (the log keeps it), `no` (the log keeps it, and the run does not ask again).
 - Ask again about a `later` topic only when something changed: a new report, a project that now fits, or data that now exists. Then set it to `open` and say what changed. Ask at most once in 30 days. A `no` topic with new reports only gets a higher count.
 
@@ -227,6 +227,7 @@ For a report that needs the human (an API error, a failed deletion, or new ideas
 
 # Guardrails
 
+- Never use the built-in Claude Code command `/feedback`. It sends a report to Anthropic. The skill of this routine is `visitor-feedback`.
 - Never remove the label `Reported` from an issue. Without it, "Retention rule" no longer finds the report.
 - Never delete an issue that "Retention rule" does not cover. Never archive a report in place of a deletion.
 - Never discard a report when in doubt. Hold it.
