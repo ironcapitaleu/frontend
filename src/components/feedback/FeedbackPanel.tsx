@@ -24,6 +24,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useThemeContext } from "@/contexts/ThemeContext";
 import type { CaptchaHandle, CaptchaWidget } from "@/lib/captcha/captcha";
 import { turnstileCaptcha } from "@/lib/captcha/turnstileCaptcha";
+import { shareableAddress } from "@/lib/feedback/address";
 import {
 	type DraftProblems,
 	draftAnswers,
@@ -33,6 +34,7 @@ import {
 	draftProblems,
 	EMPTY_DRAFT,
 	type FeedbackDraft,
+	isDraftStarted,
 } from "@/lib/feedback/draft";
 import {
 	type FeedbackSender,
@@ -58,6 +60,8 @@ import {
 	shrinkScreenshot,
 } from "@/lib/feedback/screenshots";
 
+import { FeedbackLauncher } from "./FeedbackLauncher";
+import { DiscardQuestion } from "./DiscardQuestion";
 import { FeedbackMode } from "./FeedbackMode";
 import { KindQuestions } from "./KindQuestions";
 import { MarkList } from "./MarkList";
@@ -107,7 +111,10 @@ const defaultSender = fetchFeedbackSender();
  * does not show them. "Mark on the page" hides the panel and starts feedback mode, where the
  * visitor clicks the values that look wrong and says what they expected. The marks join the
  * draft. ⌘Enter or Ctrl+Enter sends. A toast reports the outcome. The draft stays when the panel
- * closes, the visitor moves to another page, or a send fails, and clears once the report is filed.
+ * closes, the visitor moves to another page, or a send fails, and clears once the report is filed
+ * or the visitor discards it, in the panel or in the bar of feedback mode. Each discard asks first.
+ * While the panel and the mode are closed, the round Feedback button shows: it starts feedback
+ * mode, and once a report is started it counts the marks and opens the panel again.
  */
 export function FeedbackPanel({
 	open,
@@ -125,6 +132,9 @@ export function FeedbackPanel({
 		null,
 	);
 	const draftRef = useRef(draft);
+	// Counts the drafts that were filed or discarded. An image that finishes shrinking after
+	// that belongs to the old draft, so it is dropped.
+	const draftGeneration = useRef(0);
 	// The images that are still shrinking or being taken. The send waits for them, so none misses
 	// its report. Only the screenshots the visitor adds show in the Screenshots field.
 	const [pendingImages, setPendingImages] = useState(0);
@@ -134,6 +144,16 @@ export function FeedbackPanel({
 	const [context, setContext] = useState<Record<string, string>>({});
 	const [humanToken, setHumanToken] = useState<string | null>(null);
 	const [isSending, setIsSending] = useState(false);
+	const [isDiscarding, setIsDiscarding] = useState(false);
+	// A kept report gives the focus back to Discard, so a keyboard visitor stays where they were.
+	const discardButton = useRef<HTMLButtonElement>(null);
+	const wasDiscarding = useRef(false);
+	useEffect(() => {
+		if (wasDiscarding.current && !isDiscarding) {
+			discardButton.current?.focus();
+		}
+		wasDiscarding.current = isDiscarding;
+	}, [isDiscarding]);
 	const captchaRef = useRef<CaptchaHandle>(null);
 	// The page of the first opening of a draft. A visitor can close the panel, look around or take
 	// a screenshot, and open it again on another page. The report names both pages.
@@ -152,7 +172,7 @@ export function FeedbackPanel({
 	useEffect(() => {
 		// Feedback mode can start a draft before the panel first opens.
 		if (marking) {
-			startUrl.current ??= window.location.href;
+			startUrl.current ??= shareableAddress(window.location.href).href;
 		}
 	}, [marking]);
 
@@ -163,7 +183,7 @@ export function FeedbackPanel({
 			return;
 		}
 		// The facts are read once per opening, on the page the visitor looks at.
-		startUrl.current ??= window.location.href;
+		startUrl.current ??= shareableAddress(window.location.href).href;
 		setContext(feedbackContext(readPageFacts(resolvedTheme, startUrl.current)));
 	}, [open, resolvedTheme]);
 
@@ -200,6 +220,7 @@ export function FeedbackPanel({
 	};
 
 	const addImages = async (images: readonly Blob[]) => {
+		const generation = draftGeneration.current;
 		pendingImagesRef.current += 1;
 		setPendingImages(pendingImagesRef.current);
 		setPendingScreenshots((count) => count + 1);
@@ -207,6 +228,9 @@ export function FeedbackPanel({
 		pendingImagesRef.current -= 1;
 		setPendingImages(pendingImagesRef.current);
 		setPendingScreenshots((count) => count - 1);
+		if (generation !== draftGeneration.current) {
+			return;
+		}
 		// The visitor can type while the images shrink, so this reads the latest draft.
 		const added = addScreenshots(draftRef.current.screenshots, shrunk, () => {
 			nextScreenshotId.current += 1;
@@ -282,14 +306,29 @@ export function FeedbackPanel({
 		captchaRef.current?.reset();
 		if (outcome === "filed") {
 			toast.success("Thank you for your feedback.");
-			changeDraft(EMPTY_DRAFT);
-			setScreenshotProblem(null);
-			startUrl.current = null;
+			clearDraft();
 			onOpenChange(false);
 			return;
 		}
 		toast.error(FAILURE_TOASTS[outcome]);
 	};
+
+	const clearDraft = () => {
+		draftGeneration.current += 1;
+		changeDraft(EMPTY_DRAFT);
+		setScreenshotProblem(null);
+		setIsDiscarding(false);
+		startUrl.current = null;
+	};
+
+	const discard = () => {
+		clearDraft();
+		onOpenChange(false);
+		onMarkingChange(false);
+		toast("Report discarded.");
+	};
+
+	const isStarted = isDraftStarted(draft);
 
 	const startMarking = () => {
 		onOpenChange(false);
@@ -307,10 +346,28 @@ export function FeedbackPanel({
 						onOpenChange(true);
 					}}
 					onCapture={(id, image) => void addMarkImage(id, image)}
+					isReportStarted={isStarted}
+					onDiscard={discard}
 					camera={camera}
+					theme={resolvedTheme}
 				/>
 			) : null}
-			<Sheet open={open && !marking} onOpenChange={onOpenChange}>
+			{open || marking ? null : (
+				<FeedbackLauncher
+					isReportStarted={isStarted}
+					markCount={draft.marks.length}
+					onPress={() =>
+						isStarted ? onOpenChange(true) : onMarkingChange(true)
+					}
+				/>
+			)}
+			<Sheet
+				open={open && !marking}
+				onOpenChange={(next) => {
+					setIsDiscarding(false);
+					onOpenChange(next);
+				}}
+			>
 				<SheetContent side="right">
 					<form
 						onSubmit={handleSubmit}
@@ -322,7 +379,12 @@ export function FeedbackPanel({
 						}}
 						onDrop={dropImages}
 						onKeyDown={(event) => {
-							if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+							// While the footer asks about a discard, the report does not send.
+							if (
+								event.key === "Enter" &&
+								(event.metaKey || event.ctrlKey) &&
+								!isDiscarding
+							) {
 								event.currentTarget.requestSubmit();
 							}
 						}}
@@ -430,18 +492,41 @@ export function FeedbackPanel({
 							/>
 						</SheetBody>
 
-						<div className="flex items-center justify-between gap-4 border-t border-border p-6">
-							<span className="hidden text-xs text-muted-foreground sm:inline">
-								{SUBMIT_KEYS} to send
-							</span>
-							<Button
-								type="submit"
-								className="btn-tactile ml-auto"
-								disabled={isSending || humanToken === null || pendingImages > 0}
-							>
-								{isSending ? "Sending…" : "Send report"}
-							</Button>
-						</div>
+						{isDiscarding ? (
+							<div className="flex flex-wrap items-center gap-3 border-t border-border p-6">
+								<DiscardQuestion
+									onKeep={() => setIsDiscarding(false)}
+									onDiscard={discard}
+									className="mr-auto"
+								/>
+							</div>
+						) : (
+							<div className="flex items-center gap-4 border-t border-border p-6">
+								{isStarted ? (
+									<Button
+										ref={discardButton}
+										type="button"
+										variant="ghost"
+										className="btn-tactile -ml-3"
+										onClick={() => setIsDiscarding(true)}
+									>
+										Discard
+									</Button>
+								) : null}
+								<span className="ml-auto hidden text-xs text-muted-foreground sm:inline">
+									{SUBMIT_KEYS} to send
+								</span>
+								<Button
+									type="submit"
+									className="btn-tactile max-sm:ml-auto"
+									disabled={
+										isSending || humanToken === null || pendingImages > 0
+									}
+								>
+									{isSending ? "Sending…" : "Send report"}
+								</Button>
+							</div>
+						)}
 					</form>
 				</SheetContent>
 			</Sheet>

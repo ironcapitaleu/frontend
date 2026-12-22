@@ -30,6 +30,7 @@ import {
 	useLinePress,
 	useSeriesFocus,
 } from "@/components/ui/chart";
+import { type MarkName, markName } from "@/lib/feedback/marks";
 import { cn } from "@/lib/utils";
 import type { ChartSeries, ChartSeriesProps } from "./ChartCard";
 import { PeriodTooltip } from "./PeriodTooltip";
@@ -433,7 +434,7 @@ export function PeriodLineChart({
 								/>
 							))}
 						{drawOrder.map((seriesIndex) => {
-							const { key, name, points } = series[seriesIndex];
+							const { key, name, points, format } = series[seriesIndex];
 							const resting = new Set(restingMarkers(points));
 							const color = colorOf(seriesIndex);
 							const sideOf = (index: number) =>
@@ -451,6 +452,11 @@ export function PeriodLineChart({
 											offScale={sideOf(index)}
 											series={seriesIndex}
 											faded={focus.isFaded(key)}
+											name={markName(
+												// The guard above draws a marker for a value only.
+												format(points[index].value as number),
+												`${name}, ${rows[index]?.label ?? ""}`,
+											)}
 										/>
 									) : null;
 							return (
@@ -630,6 +636,7 @@ function Marker({
 	offScale: side,
 	series,
 	faded,
+	name,
 }: {
 	place: MarkerPlace;
 	color: string;
@@ -639,11 +646,14 @@ function Marker({
 	series: number;
 	/** `true` when the legend focus fades the series. */
 	faded: boolean;
+	/** The value and its place for a mark of feedback mode. */
+	name: MarkName;
 }) {
 	if (!Number.isFinite(cx) || !Number.isFinite(cy)) return null;
 	if (side !== null) {
 		return (
 			<path
+				{...name}
 				data-marker={side}
 				data-period={index}
 				data-series={series}
@@ -658,6 +668,7 @@ function Marker({
 	}
 	return (
 		<circle
+			{...name}
 			data-marker={hollow ? "hollow" : "solid"}
 			data-period={index}
 			data-series={series}
