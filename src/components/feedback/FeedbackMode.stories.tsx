@@ -363,8 +363,8 @@ export const TouchMarksAtClick: Story = {
 };
 
 /**
- * A drag across cells marks the area, and the mark lists the values inside it. The outline wraps
- * the whole cells, while dragging and once saved.
+ * A drag across cells marks the area, and the mark lists the values inside it. The outline keeps
+ * the area the visitor dragged, while dragging and once saved.
  */
 export const DragAcrossAnArea: Story = {
 	play: async ({ canvasElement }) => {
@@ -378,7 +378,7 @@ export const DragAcrossAnArea: Story = {
 		body.dispatchEvent(press("pointerdown", body, from));
 		body.dispatchEvent(press("pointermove", body, to));
 		await nextRender();
-		await expect(outlineLeft(body, "outline-dashed") - first.left).toBeCloseTo(
+		await expect(outlineLeft(body, "outline-dashed") - from.x).toBeCloseTo(
 			OUTLINE_INSET,
 			0,
 		);
@@ -386,11 +386,29 @@ export const DragAcrossAnArea: Story = {
 		await expect(
 			await page.findByText("391.0, 416.2, 210.4, 221.0"),
 		).toBeVisible();
-		await expect(outlineLeft(body, "outline-solid") - first.left).toBeCloseTo(
+		await expect(outlineLeft(body, "outline-solid") - from.x).toBeCloseTo(
 			OUTLINE_INSET,
 			0,
 		);
-		await expect(recorded.areas.at(-1)?.left).toBeCloseTo(first.left, 0);
+		await expect(recorded.areas.at(-1)?.left).toBeCloseTo(from.x, 0);
+	},
+};
+
+/** The dashed box follows the pointer when a drag goes past a value, and does not stop at its edge. */
+export const DragBoxFollowsThePointer: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const body = canvasElement.ownerDocument.body;
+		const value = page.getByText("391.0").getBoundingClientRect();
+		const to = { x: value.right + 10, y: value.bottom + 60 };
+		body.dispatchEvent(
+			press("pointerdown", body, { x: value.left - 20, y: value.top - 4 }),
+		);
+		body.dispatchEvent(press("pointermove", body, to));
+		await nextRender();
+		const box = body.querySelector(".outline-dashed")?.getBoundingClientRect();
+		await expect((box?.bottom ?? 0) - to.y).toBeCloseTo(-OUTLINE_INSET, 0);
+		body.dispatchEvent(press("pointercancel", body));
 	},
 };
 

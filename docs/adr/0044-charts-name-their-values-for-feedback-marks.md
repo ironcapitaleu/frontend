@@ -4,6 +4,7 @@
 | ----- | ----- |
 | Status | Accepted by the owner on 2026-12-21 ([STA-871 comment `e69a838e`](https://linear.app/state-machine/issue/STA-871#comment-e69a838e), accessed 2026-12-21) |
 | Date | 2026-12-21 |
+| Amendments | Amendment 1 (2026-12-22): the outline of a drag follows the pointer, and the area never shrinks. The owner reported the fault in the chat. Claude decided the change, within its task |
 | Deciders | The owner, in the chat: a visitor drags across an area, and a mark on a chart names its value. Claude, within its task: how a chart names a value, and how an area mark is kept |
 | Ticket | STA-871 |
 
@@ -37,6 +38,31 @@ and no `click`.
    whose middle lies inside the drag, in the order of the page. Its screenshot shows the area. The
    report format does not change: an area mark sends its value list, the selector of the element and
    the screenshot.
+
+## Amendment 1: The Outline of a Drag Follows the Pointer
+
+Date: 2026-12-22. Decided by Claude, within its task, after the owner reported in the chat that a
+drag across a chart "will stop and get stuck at the edge of the chart".
+
+**Reason.** Decision 4 draws the snapped area while the visitor drags. Inside a chart, that area ends
+at the last bar or point whose middle lies inside the drag, so the outline stands still and then
+jumps. Measured on 2026-12-22 with Playwright on the SNOW company page of `https://arkadic.dev`, in
+a window of 1280 × 900 pixels: the corner of the outline was up to 221 pixels from the pointer. The
+saved area also shrank to the bars, so its screenshot lost a title or an axis that the visitor had
+dragged across.
+
+**Decision.** This replaces "grows or shrinks" and "The outline shows this area while the visitor
+drags" in Decision 4.
+
+1. While the visitor drags, the outline shows the dragged area and follows the pointer.
+2. At the release, the area grows to hold each named value and table cell whose middle lies inside
+   the drag. It never shrinks.
+
+**Consequences.**
+
+- The outline can cut through a bar or a cell during a drag, and through one at the edge of a saved
+  mark whose middle lies outside the drag.
+- The value list of the mark, the element it keeps, and the report format stay as they are.
 
 ## Options Considered
 

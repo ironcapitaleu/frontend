@@ -21,6 +21,7 @@ import {
 	currentPage,
 	type DraftMark,
 	dragArea,
+	grownArea,
 	MIN_DRAG,
 	markPlace,
 	markSeen,
@@ -28,7 +29,6 @@ import {
 	markValue,
 	readAreaMark,
 	readMark,
-	snappedArea,
 } from "@/lib/feedback/marks";
 import { MAX_MARK_TEXT_LENGTH, MAX_MARKS } from "@/lib/feedback/report";
 import type { ResolvedTheme } from "@/lib/theme/theme";
@@ -287,8 +287,8 @@ export function FeedbackMode({
 					holdPointer(event);
 				}
 				area = next;
-				// The dashed box shows the area as the mark keeps it.
-				setDragged(snapDrag(liveStart(drag.start, event), next).area);
+				// The dashed box follows the pointer. The area grows over whole values at the release.
+				setDragged(next);
 			}
 			keepFromPage(event);
 		};
@@ -353,15 +353,10 @@ export function FeedbackMode({
 				: (pageElement(
 						document.elementFromPoint(event.clientX, event.clientY),
 					) ?? start);
-		// The snap can grow the area past the element that held the drag, so the mark keeps the
-		// element that holds the snapped area.
-		const snapDrag = (start: Element, dragged: Area) => {
-			const element = cropRoot(
-				start,
-				snappedArea(cropRoot(start, dragged), dragged),
-			);
-			return { element, area: snappedArea(element, dragged) };
-		};
+		// The area can grow past the element that held the drag, so the mark keeps the element that
+		// holds the grown area.
+		const grownRoot = (start: Element, dragged: Area) =>
+			cropRoot(start, grownArea(cropRoot(start, dragged), dragged));
 		const cancel = () => {
 			drag = null;
 			area = null;
@@ -394,7 +389,7 @@ export function FeedbackMode({
 				refuse();
 				return;
 			}
-			const { element } = snapDrag(start, done.area);
+			const element = grownRoot(start, done.area);
 			markCount += 1;
 			const mark = readAreaMark(
 				element,

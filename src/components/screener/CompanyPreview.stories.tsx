@@ -205,9 +205,15 @@ export const LongName: Story = {
 	},
 };
 
-/** At a phone width the sheet fills the screen. */
+/** At a phone width the sheet fills the screen, and the wrapped identity line keeps even word gaps. */
 export const Mobile: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await expect(await page.findByText(/CIK/)).toHaveStyle({
+			textAlign: "left",
+		});
+	},
 };
 
 /**

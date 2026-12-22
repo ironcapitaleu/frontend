@@ -13,7 +13,7 @@ import {
 	markValue,
 	readAreaMark,
 	readMark,
-	snappedArea,
+	grownArea,
 } from "./marks";
 import { MAX_MARK_TEXT_LENGTH } from "./report";
 
@@ -351,7 +351,7 @@ describe("areaValue", () => {
 });
 
 describe("readAreaMark", () => {
-	it("should list only the values whose middle lies inside the drag when the snap grows over another value", () => {
+	it("should list only the values whose middle lies inside the drag when the area grows over another value", () => {
 		render(ROW);
 		placed(find("table"), { x: 0, y: 0, width: 300, height: 100 });
 		const [tall, short, otherTall] = document.querySelectorAll("td");
@@ -370,9 +370,9 @@ describe("readAreaMark", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep the snapped area from the corner of its element when the visitor drags across it", () => {
+	it("should keep the dragged area from the corner of its element when it reaches past the values", () => {
 		placeRow();
-		const expectedResult = { left: 100, top: 0, right: 200, bottom: 20 };
+		const expectedResult = { left: 90, top: 0, right: 220, bottom: 20 };
 
 		const result = readAreaMark(
 			find("table"),
@@ -395,7 +395,7 @@ describe("markPlace", () => {
 			SEEN,
 		);
 		placed(find("table"), { x: 0, y: -100, width: 300, height: 20 });
-		const expectedResult = { left: 100, top: -100, right: 200, bottom: -80 };
+		const expectedResult = { left: 90, top: -100, right: 220, bottom: -80 };
 
 		const result = markPlace(mark, find("table"));
 
@@ -403,17 +403,27 @@ describe("markPlace", () => {
 	});
 });
 
-describe("snappedArea", () => {
+describe("grownArea", () => {
 	it("should wrap the whole cells when the drag cuts through them", () => {
 		placeRow();
 		const expectedResult = { left: 0, top: 0, right: 200, bottom: 20 };
 
-		const result = snappedArea(find("table"), {
+		const result = grownArea(find("table"), {
 			left: 30,
 			top: 5,
 			right: 160,
 			bottom: 15,
 		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the drag when it reaches past the values inside it", () => {
+		placeRow();
+		const area = { left: 0, top: -40, right: 220, bottom: 60 };
+		const expectedResult = area;
+
+		const result = grownArea(find("table"), area);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -424,7 +434,7 @@ describe("snappedArea", () => {
 		const area = { left: 0, top: 0, right: 50, bottom: 20 };
 		const expectedResult = area;
 
-		const result = snappedArea(find("p"), area);
+		const result = grownArea(find("p"), area);
 
 		expect(result).toEqual(expectedResult);
 	});
