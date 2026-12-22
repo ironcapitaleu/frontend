@@ -1,4 +1,5 @@
 import type { Flow } from "../components/company/flow";
+import { flowColumns } from "../components/company/flowLayout";
 
 /** The links of a flow as `from → to: value`, by the names of their nodes. */
 export function writtenLinks({ nodes, links }: Flow): string[] {
@@ -22,4 +23,26 @@ export function unbalancedNodes({ nodes, links }: Flow): string[] {
 			? [name]
 			: [];
 	});
+}
+
+/** The pairs of links between the same two columns whose ends sit in opposite orders, so their bands cross. */
+export function crossingLinks(flow: Flow): string[] {
+	const columns = flowColumns(flow);
+	const names = writtenLinks(flow);
+	const placed = flow.links.map(({ from, to }, index) => ({
+		name: names[index],
+		span: `${columns.get(from)}-${columns.get(to)}`,
+		from: flow.nodes.findIndex(({ key }) => key === from),
+		to: flow.nodes.findIndex(({ key }) => key === to),
+	}));
+	return placed.flatMap((one, index) =>
+		placed
+			.slice(index + 1)
+			.filter(
+				(other) =>
+					other.span === one.span &&
+					(one.from - other.from) * (one.to - other.to) < 0,
+			)
+			.map((other) => `${one.name} × ${other.name}`),
+	);
 }

@@ -63,7 +63,7 @@ const PHONE: Omit<FlowFrame, "width"> = {
 	wholeHeight: 192,
 	minHeight: 400,
 	minGap: 24,
-	labelWidth: 12,
+	labelWidth: 11,
 };
 
 /** The line under a flow in which a node or a link draws thicker than its amount. */

@@ -150,7 +150,10 @@ export function segmentFlow(
 		hasGrossProfit(total) ? "Cost of revenue" : COSTS_NAME,
 	);
 	const isFed = isFedFromBelow(total);
-	const [taxBenefit, otherIncome, ...netEnds] = netNodes(total);
+	const [taxBenefit, otherIncome, netIncome, tax, otherExpenses, netLoss] =
+		netNodes(total);
+	// Under an operating income, the net loss pays for ends that draw above those of the expenses.
+	const isLossAbove = (total.operatingIncome ?? 0) >= 0;
 	return buildFlow(
 		// Within a column, the nodes draw in this order. No two links cross.
 		[
@@ -166,10 +169,14 @@ export function segmentFlow(
 			otherIncome,
 			node("operatingIncome", "Operating income"),
 			node("otherOperatingIncome", "Other operating income"),
+			...(isLossAbove ? [netLoss] : []),
 			node("expenses", "Operating expenses"),
 			...(isFed ? [] : [cost]),
 			node("operatingLoss", "Operating loss"),
-			...netEnds,
+			netIncome,
+			tax,
+			otherExpenses,
+			...(isLossAbove ? [] : [netLoss]),
 			node("research", "R&D"),
 			node("admin", "SG&A"),
 			node(
@@ -344,8 +351,8 @@ function resultLinks(
 /**
  * Splits the operating expenses into R&D, SG&A, and the rest. Without an SG&A,
  * the rest holds it, and its name says so. The expenses stay whole when the
- * file holds neither line, or when a line is negative or both lines hold more
- * than the expenses, because no split then adds up.
+ * file holds neither line. They also stay whole when a line is negative, or
+ * when both lines hold more than the expenses, because no split then adds up.
  */
 function expenseLinks(total: FlowTotal): FlowLink[] {
 	const { revenue, operatingIncome } = total;

@@ -9,7 +9,11 @@ import {
 } from "../../../test/fixtures/company/alphabet-with-parts";
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
-import { unbalancedNodes, writtenLinks } from "../../../test/flowText";
+import {
+	crossingLinks,
+	unbalancedNodes,
+	writtenLinks,
+} from "../../../test/flowText";
 import { segmentAxes, segmentsWithParts } from "./segmentCards";
 import {
 	BALANCE_NAME,
@@ -224,6 +228,48 @@ describe("segmentFlow", () => {
 		},
 	);
 
+	it.each([
+		["a net income", { operatingIncome: 25, incomeTax: 5, netIncome: 23 }],
+		[
+			"a net loss under an operating income",
+			{ operatingIncome: 25, incomeTax: 5, netIncome: -10 },
+		],
+		[
+			"a net loss with a tax benefit",
+			{ operatingIncome: 25, incomeTax: -5, netIncome: -10 },
+		],
+		[
+			"a net loss with no operating income",
+			{ operatingIncome: 0, incomeTax: 5, netIncome: -10 },
+		],
+		["an operating loss", { operatingIncome: -15, netIncome: -18 }],
+		[
+			"an operating loss and a net income",
+			{ operatingIncome: -15, incomeTax: 2, netIncome: 5 },
+		],
+	])(
+		"should cross no two links when the expenses split and the year holds %s",
+		(_, lines) => {
+			const expectedResult: string[] = [];
+
+			const result = [false, true].flatMap((compact) =>
+				crossingLinks(
+					segmentFlow(
+						[part("Cloud", 70), part("Ads", 30)],
+						total({
+							...lines,
+							researchDevelopment: 20,
+							sellingGeneralAdmin: 10,
+						}),
+						compact,
+					),
+				),
+			);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
 	it("should balance every node when an operating loss pays for the split expenses", () => {
 		const expectedResult: string[] = [];
 
@@ -336,14 +382,14 @@ describe("segmentFlow", () => {
 	});
 
 	it("should put the income tax above the other expenses when a net loss pays for them", () => {
-		const expectedResult = ["Income tax", "Other expenses", "Net loss"];
+		const expectedResult = ["Income tax", "Other expenses"];
 
 		const result = segmentFlow(
 			[part("Cloud", 100)],
 			total({ operatingIncome: 25, incomeTax: 5, netIncome: -10 }),
 		)
 			.nodes.map(({ name }) => name)
-			.slice(-3);
+			.slice(-2);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -574,18 +620,22 @@ describe("segmentFlowCard", () => {
 		expect(result).toBeCloseTo(expectedResult ?? Number.NaN, 0);
 	});
 
-	it("should draw the R&D of the file when the company reports one", () => {
-		const expectedResult = files.AAPL.financials.annual
-			.line("ResearchDevelopment")
-			.at(-1);
+	it.each([
+		["R&D", "ResearchDevelopment"],
+		["SG&A", "SellingGeneralAdmin"],
+	])(
+		"should draw the %s of the file when the company reports one",
+		(name, concept) => {
+			const expectedResult = files.AAPL.financials.annual.line(concept).at(-1);
 
-		const result = amountOf(
-			segmentFlowCard(files.AAPL, "business", null, null),
-			"R&D",
-		);
+			const result = amountOf(
+				segmentFlowCard(files.AAPL, "business", null, null),
+				name,
+			);
 
-		expect(result).toBe(expectedResult);
-	});
+			expect(result).toBe(expectedResult);
+		},
+	);
 
 	it("should end at the operating income of the segment when the view shows its parts", () => {
 		const file = files["GOOGL with parts"];

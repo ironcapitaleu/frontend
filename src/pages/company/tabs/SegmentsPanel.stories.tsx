@@ -760,6 +760,38 @@ export const LossYearWithSplitExpensesOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
+/** The two lines of a made-up year in which other expenses turn an operating income into a net loss. */
+const NET_LOSS_LINES: Readonly<Record<string, number>> = {
+	PretaxIncome: -40e9,
+	NetIncome: -60e9,
+};
+
+/** Play test: Apple with a net loss under an operating income at 1280 px. The net loss draws above the operating expenses. */
+export const NetLossWithSplitExpenses: Story = {
+	...LossYearWithSplitExpenses,
+	args: {
+		file: {
+			...apple,
+			financials: {
+				...apple.financials,
+				annual: {
+					...apple.financials.annual,
+					line: (concept) =>
+						apple.financials.annual
+							.line(concept)
+							.map((value) => NET_LOSS_LINES[concept] ?? value),
+				},
+			},
+		},
+	},
+};
+
+/** Play test: the same net loss at 390 px, in the dark theme. */
+export const NetLossWithSplitExpensesOnPhoneDark: Story = {
+	...NetLossWithSplitExpenses,
+	globals: { ...phone, theme: "dark" },
+};
+
 /** Play test: Apple at 1280 px, in the light theme. The operating expenses split into R&D and SG&A, and no two labels overlap. */
 export const SplitExpenses: Story = {
 	...LossYearWithSplitExpenses,

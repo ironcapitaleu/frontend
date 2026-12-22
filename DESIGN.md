@@ -1678,7 +1678,8 @@ the costs, the expenses, and the operating income at once.
 - **The split of the operating expenses** follows the lines of the file. With no
   SG&A, "SG&A and other" holds the rest after R&D, as on card 2.3. With an SG&A,
   "Other operating expenses" holds a rest. The expenses stay one node when the
-  file holds neither line, or when the lines hold more than the expenses.
+  file holds neither line, when a line is negative, or when the lines hold more
+  than the expenses.
 - **A missing line** shortens the flow. With no cost of revenue, one node
   "Costs and expenses" holds every cost. The same node holds every cost when
   the reported cost and gross profit do not add up to the revenue. With no
