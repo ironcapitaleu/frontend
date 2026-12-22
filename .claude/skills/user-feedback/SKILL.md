@@ -38,8 +38,9 @@ routine.
      `filed <identifier>`. Use the Linear MCP tools. If a step needs the GraphQL API, tell the person
      which step is left. Start the work only if the person asks for it.
    - **Later** or **no:** set the status.
-   - **A discarded report the person wants back:** move the report to Triage in Linear. The next run
-     of the routine triages it again and never discards it.
+   - **A discarded report the person wants back:** restore the report from the archive in
+     Linear, then move it to Triage. The next run of the routine triages it again and never
+     discards it.
 
 Answer a plain question, such as "how many ideas wait", from the log, and change nothing.
 
