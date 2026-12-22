@@ -147,7 +147,7 @@ describe("FeedbackPanel", () => {
 		const expectedResult = window.location.href;
 
 		await sendNote(user, "The total is wrong.");
-		const result = sender.sent[0]?.context.Page;
+		const result = sender.sent[0]?.context["Sent from"];
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -582,6 +582,9 @@ describe("FeedbackPanel", () => {
 		const expectedResult = [
 			{
 				page: "/",
+				seen: expect.stringMatching(
+					/^(dark|light) theme, \d+ × \d+ window, \d{4}-/,
+				),
 				value: "Revenue 416.2",
 				selector: "body > div:nth-of-type(1) > p:nth-of-type(1)",
 				note: "410.0",

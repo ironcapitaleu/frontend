@@ -312,6 +312,8 @@ describe("feedbackIssue", () => {
 		const expectedResult = [
 			"### Mark 1 on /companies/AAPL",
 			"",
+			"**Seen:** dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
+			"",
 			"**Marked:** `$394.3B`",
 			"",
 			"**What did you expect?**",

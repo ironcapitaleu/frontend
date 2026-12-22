@@ -121,6 +121,8 @@ function markSection(marks: readonly FeedbackMark[]): string[] {
 			"",
 			`### Mark ${index + 1} on ${inert(mark.page)}`,
 			"",
+			`**Seen:** ${inert(mark.seen)}`,
+			"",
 			`**Marked:** ${mark.value === "" ? "a part of the page" : code(mark.value)}`,
 			"",
 			"**What did you expect?**",

@@ -135,6 +135,7 @@ export function draftMarks(draft: FeedbackDraft): FeedbackMark[] {
 				: draft.screenshots.length + withImage.indexOf(mark);
 		return {
 			page: mark.page,
+			seen: mark.seen,
 			value: mark.value,
 			selector: mark.selector,
 			note: mark.note,

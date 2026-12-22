@@ -24,6 +24,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useThemeContext } from "@/contexts/ThemeContext";
 import type { CaptchaHandle, CaptchaWidget } from "@/lib/captcha/captcha";
 import { turnstileCaptcha } from "@/lib/captcha/turnstileCaptcha";
+import { shareableAddress } from "@/lib/feedback/address";
 import {
 	type DraftProblems,
 	draftAnswers,
@@ -152,7 +153,7 @@ export function FeedbackPanel({
 	useEffect(() => {
 		// Feedback mode can start a draft before the panel first opens.
 		if (marking) {
-			startUrl.current ??= window.location.href;
+			startUrl.current ??= shareableAddress(window.location.href).href;
 		}
 	}, [marking]);
 
@@ -163,7 +164,7 @@ export function FeedbackPanel({
 			return;
 		}
 		// The facts are read once per opening, on the page the visitor looks at.
-		startUrl.current ??= window.location.href;
+		startUrl.current ??= shareableAddress(window.location.href).href;
 		setContext(feedbackContext(readPageFacts(resolvedTheme, startUrl.current)));
 	}, [open, resolvedTheme]);
 
@@ -308,6 +309,7 @@ export function FeedbackPanel({
 					}}
 					onCapture={(id, image) => void addMarkImage(id, image)}
 					camera={camera}
+					theme={resolvedTheme}
 				/>
 			) : null}
 			<Sheet open={open && !marking} onOpenChange={onOpenChange}>

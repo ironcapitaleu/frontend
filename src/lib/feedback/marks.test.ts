@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
 	areaValue,
 	cssSelector,
+	currentPage,
 	dragArea,
 	markLabel,
 	markName,
 	markPlace,
+	markSeen,
 	markTarget,
 	markValue,
 	readAreaMark,
@@ -14,6 +16,8 @@ import {
 	snappedArea,
 } from "./marks";
 import { MAX_MARK_TEXT_LENGTH } from "./report";
+
+const SEEN = "dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z";
 
 const TABLE = `
 	<section>
@@ -185,7 +189,7 @@ describe("readMark", () => {
 
 		const expectedResult = `${"9".repeat(MAX_MARK_TEXT_LENGTH - 1)}…`;
 
-		const result = readMark(find("p"), "m1").value;
+		const result = readMark(find("p"), "m1", SEEN).value;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -195,7 +199,7 @@ describe("readMark", () => {
 
 		const expectedResult = window.location.pathname;
 
-		const result = readMark(find("b"), "m1").page;
+		const result = readMark(find("b"), "m1", SEEN).page;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -360,6 +364,7 @@ describe("readAreaMark", () => {
 			find("table"),
 			{ left: 40, top: 10, right: 260, bottom: 60 },
 			"mark-1",
+			SEEN,
 		).value;
 
 		expect(result).toBe(expectedResult);
@@ -373,6 +378,7 @@ describe("readAreaMark", () => {
 			find("table"),
 			{ left: 90, top: 0, right: 220, bottom: 20 },
 			"mark-1",
+			SEEN,
 		).area;
 
 		expect(result).toEqual(expectedResult);
@@ -386,6 +392,7 @@ describe("markPlace", () => {
 			find("table"),
 			{ left: 90, top: 0, right: 220, bottom: 20 },
 			"mark-1",
+			SEEN,
 		);
 		placed(find("table"), { x: 0, y: -100, width: 300, height: 20 });
 		const expectedResult = { left: 100, top: -100, right: 200, bottom: -80 };
@@ -420,5 +427,57 @@ describe("snappedArea", () => {
 		const result = snappedArea(find("p"), area);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("currentPage", () => {
+	afterEach(() => {
+		window.history.replaceState(null, "", "/");
+	});
+
+	it("should keep the query when the address has one", () => {
+		window.history.replaceState(null, "", "/companies/AAPL?view=quarterly");
+
+		const expectedResult = "/companies/AAPL?view=quarterly";
+
+		const result = currentPage();
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("markSeen", () => {
+	it("should name the theme, the window and the time when it describes a mark", () => {
+		const expectedResult =
+			"dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z";
+
+		const result = markSeen(
+			"dark",
+			1280,
+			800,
+			new Date("2026-12-21T22:45:00.000Z"),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("currentPage without secrets", () => {
+	afterEach(() => {
+		window.history.replaceState(null, "", "/");
+	});
+
+	it("should drop the token when the page is a sign-in link", () => {
+		window.history.replaceState(
+			null,
+			"",
+			"/auth/confirm?token_hash=abc&type=email",
+		);
+
+		const expectedResult = "/auth/confirm?type=email";
+
+		const result = currentPage();
+
+		expect(result).toBe(expectedResult);
 	});
 });

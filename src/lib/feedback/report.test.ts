@@ -276,6 +276,7 @@ describe("parseFeedbackReport", () => {
 		const expectedResult = [
 			{
 				page: "/companies/AAPL",
+				seen: "dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
 				value: "$394.3B",
 				selector: "[data-feedback-id='revenue-2023']",
 				note: "The filing says $383.3B.",
@@ -383,6 +384,26 @@ describe("parseFeedbackReport", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should refuse the report when a mark has no seen state", () => {
+		const expectedResult = "bad-marks";
+
+		const result = reasonOf(rawReport({ marks: [mark({ seen: undefined })] }));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when the seen state of a mark holds a line break", () => {
+		const expectedResult = "bad-marks";
+
+		const result = reasonOf(
+			rawReport({
+				marks: [mark({ seen: "dark theme\n\n## Report" })],
+			}),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should refuse the report when the page of a mark holds a line break", () => {
 		const expectedResult = "bad-marks";
 
@@ -465,7 +486,15 @@ describe("parseFeedbackReport", () => {
 
 		const result = reasonOf(
 			rawReport({
-				marks: [{ page: "/", value: "", selector: "main", note: "A chart." }],
+				marks: [
+					{
+						page: "/",
+						seen: "dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
+						value: "",
+						selector: "main",
+						note: "A chart.",
+					},
+				],
 			}),
 		);
 

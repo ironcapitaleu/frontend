@@ -1,4 +1,7 @@
+import type { ResolvedTheme } from "../theme/theme";
+import { shareableAddress } from "./address";
 import type { Area } from "./markCapture";
+import { windowSize } from "./pageContext";
 import { MAX_MARK_TEXT_LENGTH } from "./report";
 
 /** The elements that make a part of the page, so an element that holds one is no single value. */
@@ -11,8 +14,10 @@ export const MIN_DRAG = 8;
 /** One mark of a draft: a value the visitor pointed at in feedback mode, and what they expected. */
 export interface DraftMark {
 	readonly id: string;
-	/** The path of the page of the mark, such as `/companies/AAPL/financials`. */
+	/** The page of the mark, as {@link currentPage} reads it. */
 	readonly page: string;
+	/** How the page looked when the visitor marked it, as {@link markSeen} writes it. */
+	readonly seen: string;
 	/**
 	 * The text of the marked element, cut to `MAX_MARK_TEXT_LENGTH` characters, or empty when the
 	 * element holds whole parts of the page, such as a card or a chart.
@@ -62,15 +67,50 @@ export function markTarget(clicked: Element): Element {
 }
 
 /**
+ * The page the visitor sees now: its path and query, such as
+ * `/companies/AAPL/financials?view=quarterly`, as {@link shareableAddress} keeps them, cut to
+ * `MAX_MARK_TEXT_LENGTH` characters. A mark belongs to this page and outlines only on it.
+ */
+export function currentPage(): string {
+	const { pathname, search } = shareableAddress(window.location.href);
+	return `${pathname}${search}`.slice(0, MAX_MARK_TEXT_LENGTH);
+}
+
+/**
+ * How the page looked when the visitor marked it: the theme, the window size and the time, such
+ * as `dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z`. A report refuses a mark whose
+ * `seen` has any other form.
+ *
+ * @param theme - The theme the page shows, from the theme context.
+ * @param width - The width of the window, in CSS pixels.
+ * @param height - The height of the window, in CSS pixels.
+ * @param time - When the visitor marked.
+ */
+export function markSeen(
+	theme: ResolvedTheme,
+	width: number,
+	height: number,
+	time: Date,
+): string {
+	return `${theme} theme, ${windowSize(width, height)} window, ${time.toISOString()}`;
+}
+
+/**
  * Reads a new mark from an element of the page.
  *
  * @param element - The element that the visitor marked.
  * @param id - The ID of the new mark.
+ * @param seen - How the page looks, as {@link markSeen} writes it.
  */
-export function readMark(element: Element, id: string): DraftMark {
+export function readMark(
+	element: Element,
+	id: string,
+	seen: string,
+): DraftMark {
 	return {
 		id,
-		page: window.location.pathname,
+		page: currentPage(),
+		seen,
 		value: markValue(element),
 		selector: cssSelector(element),
 		label: markLabel(element),
@@ -88,17 +128,20 @@ export function readMark(element: Element, id: string): DraftMark {
  * @param element - The element that holds the snapped area.
  * @param dragged - The area the visitor dragged, in CSS pixels of the viewport.
  * @param id - The ID of the new mark.
+ * @param seen - How the page looks, as {@link markSeen} writes it.
  */
 export function readAreaMark(
 	element: Element,
 	dragged: Area,
 	id: string,
+	seen: string,
 ): DraftMark {
 	const bound = element.getBoundingClientRect();
 	const area = snappedArea(element, dragged);
 	return {
 		id,
-		page: window.location.pathname,
+		page: currentPage(),
+		seen,
 		value: areaValue(element, dragged),
 		selector: cssSelector(element),
 		label: sectionHeading(element),
