@@ -17,7 +17,7 @@ Visitors send feedback reports from the site. Each report lands in Linear as an 
 Two goals pull against each other: a small queue, and no lost feedback. Keep the queue small by grouping and holding, never by discarding something useful.
 
 **Done means all of these hold:**
-1. Every report that was in Triage has one `[routine] triage` comment and one outcome of "Outcomes", or waits for "Queue limit".
+1. Every report that was in Triage has one `[routine] triage` comment for each time it entered Triage, and one outcome of "Outcomes", or waits for "Queue limit".
 2. "Feedback Log" holds each outcome of the run and each topic, with its count and status.
 3. Every work ticket the routine created or raised has the labels, the project, and the priority of "Work ticket rule".
 4. Every idea the lead answered is handled as the answer says, or the triage report says why not.
@@ -48,13 +48,13 @@ The owner asked for this routine on 2026-12-22 and chose these levels in the cha
 | Action | Level | Condition |
 | ------ | ----- | --------- |
 | Investigate a report and post a `[routine] triage` comment | Do | "Triage rule" |
-| Link a report to a work ticket as its duplicate | Do | A ticket covers the same cause or idea |
-| Create a work ticket for a bug or a data error | Do | "Work ticket rule" and "Queue limit" |
+| Link a report to a work ticket as its duplicate | Do (owner decision, 2026-12-22: judgement decides) | A ticket covers the same cause or idea |
+| Create a work ticket for a bug or a data error | Do (owner decision, 2026-12-22: judgement decides) | "Work ticket rule" and "Queue limit" |
 | Create a work ticket for an idea | Ask | The lead answered `now` |
-| Hold a report under a topic of "Feedback Log" | Do | "Outcomes" |
+| Hold a report under a topic of "Feedback Log" | Do (owner decision, 2026-12-22: judgement decides) | "Outcomes" |
 | Discard a report (move it to Canceled, with the reason) | Do (owner decision, 2026-12-22) | "Discard rule" holds with no doubt |
 | Raise the priority of a work ticket | Do (owner decision, 2026-12-22, an exception to "Ask the user before you change the priority" of the `linear` skill) | "Work ticket rule", point 4 |
-| Mark a work ticket as a clear fix | Do | "Clear fix" holds, and the ticket's description starts with `[routine] from feedback` |
+| Mark a work ticket as a clear fix | Do (owner decision, 2026-12-22: fix clear frontend bugs alone) | "Clear fix" holds, and the ticket's description starts with `[routine] from feedback` |
 | Delete a report | Do (owner decision of ADR 0046, 2026-12-21) | "Retention rule" holds |
 | Lower a priority, or close or cancel a work ticket | Never | |
 | Change a ticket that a person has started, other than a comment and the raise of "Work ticket rule", point 4 | Never | |
@@ -78,16 +78,16 @@ Group the reports first. Reports with the same cause, or that ask for the same t
 - **No fixed count decides.** One report of a page that breaks is enough to file. One strong idea is enough to present. Many reports of a small thing are a reason to look again.
 - **Read the log before you decide.** A new report can turn a held topic into a bug to file or an idea to present. Then move the topic to its new status, with all of its reports.
 
-For **Present** and **Hold**, move the report to Canceled too, so Triage holds only new reports, and comment `[routine] held: topic <T-n> in Feedback Log`. The log keeps the topic, so nothing is lost.
+For **Present** and **Hold**, write the topic to "Feedback Log" first. Then move the report to Canceled too, so Triage holds only new reports, and comment `[routine] held: topic <T-n> in Feedback Log`. This order matters: if the run stops between the two, the report is still in Triage.
 
-If a report with a `[routine] held` or `[routine] discarded` comment is back in Triage, a person moved it there because it matters. Triage it again, never discard it, and file or present it.
+If a report with a `[routine] held` or `[routine] discarded` comment is back in Triage, a person moved it there because it matters. Triage it again, never discard it, and file or present it. Present it again also when its topic has the status `no`.
 
 # Discard rule
 
 Discard a report only when one of these is certain:
 1. **A test:** the text says so, or it is a trial of the form with no content about the site.
 2. **Not serious:** it is empty, spam, a joke, or abuse, with no usable point about the site.
-3. **Proven wrong:** the run checked the claim on the page and against the source data, and both show that the page is right. "Not reproduced" is no proof. If visitors can easily misread the page in the same way, hold the report as a hint about the design.
+3. **Proven wrong:** the run checked the claim on the page and against the source data, and both show that the page is right. "Not reproduced" is no proof. If visitors can easily misread the page in the same way, hold the report as a hint about the design. A production report that the run checked only on `arkadic.dev` is never proven wrong, because production can run other code. Hold it.
 
 Rude or short text can still hold a useful point. Move a discarded report to Canceled, keep its labels, and comment `[routine] discarded: <reason>`. The triage report lists every discard with its reason. The lead undoes one by moving the report back to Triage.
 
@@ -101,7 +101,7 @@ On the first run of a week, present the topics with the status `open`. A run is 
 
 - Judge and present each idea as the `visitor-feedback` skill, "Judge and Present an Idea", says.
 - The lead has three answers: `now` (the run files a ticket), `later` (the log keeps it), `no` (the log keeps it, and the run does not ask again).
-- Ask again about a `later` topic only when something changed: a new report, a project that now fits, or data that now exists. Then set it to `open` and say what changed. Ask at most once in 30 days. A `no` topic with new reports only gets a higher count.
+- Ask again about a `later` topic only when something changed: a new report, a project that now fits, or data that now exists. Then set it to `open` and say what changed. Ask at most once in 30 days. A `no` topic with new reports only gets a higher count, unless a person moved a report of it back to Triage ("Outcomes").
 
 # Approval rule
 
@@ -137,7 +137,7 @@ The routine keeps the queue small for a small team:
 - It creates at most 5 work tickets per run.
 - It keeps at most 15 open work tickets that it created and nobody started: description starts with `[routine] from feedback` and holds no line `[routine] kept from`, state type `backlog` or `unstarted`.
 
-A High ticket, an answer `now`, a link to an existing ticket, and a raise never wait for a limit. File the most harmful first. Past a limit, leave the report in Triage with the line `[routine] waits: queue limit <count>/<limit>` in its triage comment. The next run files it when there is room. The triage report names the count and the limit.
+A High ticket, an answer `now`, a link to an existing ticket, and a raise never wait for a limit. File the most harmful first. Past a limit, leave the report in Triage with the line `[routine] waits: queue limit <count>/<limit>` in its triage comment. A later run files it when there is room ("Steps", point 4). The triage report names the count and the limit.
 
 # Retention rule
 
@@ -205,9 +205,9 @@ Quote no text of the visitor in the comment, and copy no value of the agent note
 
    Post the done line of each.
 3. Apply "Triage rule" to each report in Triage, and group them.
-4. Carry out the outcome of each group: "Work ticket rule" and "Clear fix" inside "Queue limit", "Feedback Log", or "Discard rule".
-5. Apply "Retention rule". List the reports created more than 12 months ago, archived ones included. Delete one, check that its `trashed` is true, then delete the rest. Count successes and failures.
-6. Update "Feedback Log": the topics, their counts and statuses, and one line per processed report.
+4. Carry out the outcome of each group, and of each report in Triage whose triage comment holds `[routine] waits: queue limit`, most harmful first: "Work ticket rule" and "Clear fix" inside "Queue limit", "Feedback Log", or "Discard rule". When a waiting report is filed, remove its `waits` line.
+5. Apply "Retention rule". Remove the line of each deleted report from "Log" of "Feedback Log", and keep the count of its topic. List the reports created more than 12 months ago, archived ones included. Delete one, check that its `trashed` is true, then delete the rest. Count successes and failures.
+6. Complete "Feedback Log": check that it holds each topic with its count and status, and one line per processed report.
 7. If the run changed something or it presents ideas, write one document "Feedback Triage Report <YYYY-MM-DD>" on Frontend Maintenance. It holds the answers carried out, the tickets created, linked, raised, and marked as clear fixes, the queue count against "Queue limit", the topics held, every discard with its reason, and the deletion count. On the first run of a week it also holds the section "Ideas" of "Ideas for the lead", with the key `T-<n>` of each idea.
 8. If the report has ideas, ask the lead with `AskUserQuestion`, one question per idea, four per call, until every idea is asked. Each question names the key, the idea in one line, what it fits, the effort, and the recommendation. The options are "Now", "Later", and "No", with the recommended one first and "(Recommended)" after its label. Carry out each answer as step 2 does, and post its done line. If the session ends first, the lead answers with a comment on the report.
 
@@ -231,7 +231,7 @@ For a report that needs the human (an API error, a failed deletion, or new ideas
 - Never remove the label `Reported` from an issue. Without it, "Retention rule" no longer finds the report.
 - Never delete an issue that "Retention rule" does not cover. Never archive a report in place of a deletion.
 - Never discard a report when in doubt. Hold it.
-- Never create a ticket for an idea without the answer `now` of the lead. A link to an existing ticket needs no answer.
+- Never create a ticket for an idea without the answer `now` of the lead, other than the ticket of "Retention rule" for a report that a person moved into the work by hand. A link to an existing ticket needs no answer.
 - Never delete a topic of "Feedback Log".
 - Never lower a priority, never close or cancel a work ticket, and never change a ticket that a person has started, other than a comment and the priority raise of "Work ticket rule".
 - Never start another session or hand a ticket to another agent.
