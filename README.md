@@ -129,11 +129,13 @@ Cloudflare Pages. To build with the latest release of development, run
 `CF_PAGES_BRANCH=dev npm run build`.
 
 The daily run of `arkad` starts a build of `dev` only. A build of `main` takes
-the gold release that is the latest at that time, and the site keeps this data
-until the next build of `main`. A build fails if the gold files have a schema
-version that its commit does not read. Before gold writes a new version, release
-the parsers for it to `main`. ADR 0109 of `arkad`, Amendment 2, records why
-`main` reads the bucket of development.
+the latest gold release at that time. The site keeps this data until the next
+build of `main`.
+
+If the gold files have a schema version that the commit does not read, a build
+of `main` or `dev` fails. A preview copies the fixtures instead. Before gold
+writes a new version, release the parsers for it to `main`. ADR 0109 of `arkad`,
+Amendment 2, records why `main` reads the bucket of development.
 
 `fileScreenerSource` in `src/lib/screener/` reads `/data/screener.json` behind
 the `ScreenerSource` port and turns its columns into one `ScreenerRow` per
