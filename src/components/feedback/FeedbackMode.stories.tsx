@@ -1092,8 +1092,16 @@ export const EscapeWhilePausedExits: Story = {
 
 /** An Escape that is held pauses the mode and does not leave it. */
 export const HeldEscapeOnlyPauses: Story = {
-	play: async ({ args }) => {
-		await userEvent.keyboard("{Escape>3/}");
+	play: async ({ args, canvasElement }) => {
+		await userEvent.keyboard("{Escape}");
+		canvasElement.ownerDocument.body.dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key: "Escape",
+				repeat: true,
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
 		await expect(args.onExit).not.toHaveBeenCalled();
 	},
 };
@@ -1103,6 +1111,19 @@ export const EscapeOnThePausedQuestionStays: Story = {
 	args: { startMarks: FULL_REPORT.slice(0, 1) },
 	play: async ({ args }) => {
 		await userEvent.keyboard("{Escape}x{Escape}");
+		await expect(args.onExit).not.toHaveBeenCalled();
+	},
+};
+
+/** An Escape that the page uses, such as to clear a pinned bar of a chart, stays with the page. */
+export const EscapeOfThePageStays: Story = {
+	play: async ({ args, canvasElement }) => {
+		const { body } = canvasElement.ownerDocument;
+		await userEvent.keyboard("{Escape}");
+		const claim = (event: KeyboardEvent) => event.preventDefault();
+		body.addEventListener("keydown", claim);
+		await userEvent.keyboard("{Escape}");
+		body.removeEventListener("keydown", claim);
 		await expect(args.onExit).not.toHaveBeenCalled();
 	},
 };

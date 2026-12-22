@@ -854,7 +854,13 @@ export function FeedbackMode({
 							)}
 						/>
 						<span
-							className="min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-1.25rem)]"
+							className={cn(
+								"min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-1.25rem)]",
+								// Four buttons leave no room for the text beside them on a tablet.
+								paused &&
+									isReportStarted &&
+									"max-lg:basis-[calc(100%-1.75rem)]",
+							)}
 							aria-live="polite"
 						>
 							<span

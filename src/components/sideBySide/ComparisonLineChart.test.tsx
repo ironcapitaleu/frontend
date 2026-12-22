@@ -245,6 +245,26 @@ describe("ComparisonLineChart", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it.each([
+		["claim Escape when it clears the focus", true],
+		["leave Escape to the page when no company has the focus", false],
+	])("should %s", async (_name, expectedResult) => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		const amazon = screen.getByRole("button", { name: /^Amazon/ });
+		if (expectedResult) await user.click(amazon);
+
+		const result = !fireEvent.keyDown(amazon, { key: "Escape" });
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should hide the tooltip when the focus leaves the plot", async () => {
 		const user = userEvent.setup();
 		render(

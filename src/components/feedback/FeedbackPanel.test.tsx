@@ -774,6 +774,17 @@ describe("FeedbackPanel", () => {
 		await user.keyboard("{Escape}{Escape}");
 		const result = screen.getByRole("button", { name: expectedResult });
 
+		expect(result).toBeInTheDocument();
+	});
+
+	it("should focus the Feedback button when the visitor leaves the paused mode", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Mark the page" }));
+
+		await user.keyboard("{Escape}{Escape}");
+		const result = screen.getByRole("button", { name: /feedback/i });
+
 		expect(result).toHaveFocus();
 	});
 
