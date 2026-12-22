@@ -116,7 +116,7 @@ For each item that needs the human (an ambiguous upstream change, a change that 
 
 - `routine-merged`: add it right before you merge the sync PR or the release PR.
 - `bypass-merge`: add it right before you merge a PR that does not meet branch protection on its own. Your sync PR and the release PR always get it.
-- `needs-human`: add it when you hand off a PR and leave it open. If a later run merges the sync PR or the release PR, remove it right before the merge. Remove it only if the PR has a `[routine]` hand-off note. Otherwise a person added it: do not merge. Never remove it from a `chore/upstream-port-*` PR: only the owner removes it there.
+- `needs-human`: add it when you hand off a PR and leave it open. If a later run merges the sync PR or the release PR, remove it right before the merge. Remove it only if a `[routine]` hand-off note was posted within 10 minutes of the newest `labeled` event of `needs-human` on the PR. Otherwise a person added it: do not merge. Never remove it from a `chore/upstream-port-*` PR: only the owner removes it there.
 
 Set labels with `issue_write` (`method: update`, `labels`). `labels` replaces the whole set, so read the current labels first and send them plus the new one. Never remove any other label. If a label call fails, note it in the report and go on.
 

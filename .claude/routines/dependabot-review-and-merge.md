@@ -139,7 +139,7 @@ This routine acts as `@DeCa09`, so its merges look like the human's. Labels mark
 
 - `routine-merged`: add it right before you merge any PR, Dependabot or release.
 - `bypass-merge`: add it right before you merge a PR that does not meet branch protection on its own: a red required check (for example `Security Check` under the red rule), or no approval that counts. The release PR always gets it.
-- `needs-human`: add it when you hand off a PR. If a later run merges that PR, remove it right before the merge. Remove it only if the PR has a `[routine]` hand-off note. Otherwise a person added it: do not merge.
+- `needs-human`: add it when you hand off a PR. If a later run merges that PR, remove it right before the merge. Remove it only if a `[routine]` hand-off note was posted within 10 minutes of the newest `labeled` event of `needs-human` on the PR. Otherwise a person added it: do not merge.
 
 How to set them:
 - Use `issue_write` with `method: update` and `labels`. `labels` replaces the whole set, so read the PR's current labels first and send them plus the new one.
