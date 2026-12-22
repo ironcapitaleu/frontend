@@ -830,9 +830,10 @@ sheet speaks about one company as a whole. The reference mockup is the
 
 ### Data
 
-The screener reads `screener.json` of the gold files, schema versions 2 and 3
-([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `arkad`, accessed 2026-12-14). The file holds one entry per company: the latest fundamentals and
+The screener reads `screener.json` of the gold files, schema versions 2, 3, and 4.
+[`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
+in `arkad` (accessed 2026-12-22) defines the columns of version 3. Version 4 adds the
+columns `template` and `pretax_margin_ttm`, and the page does not show them. The file holds one entry per company: the latest fundamentals and
 the metrics over the trailing twelve months (TTM). It holds no prices. The
 company preview also reads `companies/{cik}.json` of the selected row, and only
 when the preview opens.
@@ -854,7 +855,7 @@ page has four states:
 - **Loading.** The table keeps its headers over the `BrandLoader`. On a phone,
   the `BrandLoader` stands in for the result cards.
 - **Failed.** The file did not load, or it holds a `schema_version` other than
-  2 or 3. One line of `muted-foreground` text and a "Try again" button replace the
+  2, 3, or 4. One line of `muted-foreground` text and a "Try again" button replace the
   results. The page shows no table.
 - **Empty.** No row is left to show: the file lists no company, or the switch
   is off and no company is active. One line of `muted-foreground` text says
@@ -886,11 +887,11 @@ minus 15 months. The rule and the counts live in `arkad`
 - **The search box of the home page and the company page keep every
   company.** The rule applies to the screener only.
 
-`screener.json` schema version 3 holds the columns `active` and
+`screener.json` of schema version 3 or 4 holds the columns `active` and
 `latest_filed`
 ([STA-842](https://linear.app/state-machine/issue/STA-842), accessed
 2026-12-14). A version-2 file has no `active`, and the page counts every row
-of it as active. Gold and the page then ship version 3 in either order.
+of it as active.
 
 ### Layout
 
@@ -1090,9 +1091,10 @@ top to bottom and then left to right.
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
 in `ironcapitaleu/arkad` (accessed 2026-12-22) defines every field of schema version 3.
-The page reads schema versions 2 and 3. A file with another `schema_version`
+The page reads schema versions 2, 3, and 4. Version 4 adds the industry template,
+and the page does not show it. A file with another `schema_version`
 renders the failed state with no data. Each segment carries an `axis`:
-`business` or `geographic`. A file of version 3 can also hold the axes `product`
+`business` or `geographic`. A file of version 3 or 4 can also hold the axes `product`
 and `subsegment`, and each of its segments holds a `parent_member`: the business
 segment that holds the entry, or `null`
 ([STA-824](https://linear.app/state-machine/issue/STA-824), accessed 2026-12-09). Segments shows the business segments, and a
@@ -1103,7 +1105,7 @@ sorted by `member`, with its `name` and one count per date of
 `shares.period_ends`, or `null` where that date has no count of the class. A
 file without `classes` holds no class.
 
-A file of version 3 can hold the section `share_counts`. Its list `counts`
+A file of version 3 or 4 can hold the section `share_counts`. Its list `counts`
 has one entry per concept, place, and member. An entry covers common,
 preferred, redeemable, or treasury shares, or the shares bought back over a
 period. The values are as filed, not adjusted for splits. Its list `splits`
