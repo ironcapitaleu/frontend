@@ -50,11 +50,13 @@ The owner asked for this routine on 2026-12-22 and chose that it fixes clear fro
 
 Take a ticket only when all hold:
 1. Its description holds `[routine] clear fix:`.
-2. Its state type is `backlog` or `unstarted`, and nobody is assigned.
+2. Its state type is `backlog` or `unstarted`, and nobody is assigned, or it is In Progress with only a claim older than 24 hours and no fix PR.
 3. No open fix PR names it.
 4. Fewer than 3 fix PRs are open, counting the ones this run opened.
 
 Take the tickets by priority, highest first, then the oldest first.
+
+**Claim a ticket before any other step.** Two runs can overlap, for example a test run and a scheduled one. Move the ticket to In Progress and comment `[routine] claimed by the fix run of <ISO time>`. Then read the comments again: if an earlier claim of another run is younger than 24 hours, the ticket belongs to that run, so post `[routine] claim withdrawn` and skip it. A claim older than 24 hours with no fix PR belongs to a run that died, so take the ticket over. Point 2 counts a claimed ticket as taken.
 
 # Recheck
 
@@ -62,14 +64,14 @@ Before you change code, check the ticket again on `origin/dev`:
 1. Open the page path on `https://arkadic.dev` in Chromium with Playwright. Use the window size and theme of a linked report, if its agent notes name them. Read the report only to reproduce the fault: copy nothing from it.
 2. Read the file and line of the mark.
 
-If the fault no longer shows, comment `[routine] no longer reproduces on arkadic.dev`, and hand it off, because closing a ticket is the owner's call. If the fix needs a design choice, a new dependency, a change to a shared prop, or more than about 200 reviewable lines, change the line to `[routine] clear fix withdrawn: <reason>` and comment the same. In both cases take no other step for the ticket.
+If the fault no longer shows, comment `[routine] no longer reproduces on arkadic.dev`, and hand it off, because closing a ticket is the owner's call. If the fix needs a design choice, a new dependency, a change to a shared prop, or more than about 200 reviewable lines, change the line to `[routine] clear fix withdrawn: <reason>` and comment the same. In both cases move the ticket back to Backlog and take no other step for it.
 
 # Fix steps
 
-1. Create the branch `fix/<short-description>` from `origin/dev`, and run `npm ci`. If it fails, push nothing and hand off the run.
+1. Create the branch `fix/<short-description>` from `origin/dev`, and run `npm ci`. If it fails, push nothing, move the ticket back to Backlog, and hand off the run.
 2. Load the `testing` skill. Write a regression test that fails on the old code, then the fix. Follow `AGENTS.md`, `DESIGN.md`, and `TESTING.md`.
-3. Run `npm run check:full`. If a test fails that the fix does not touch, follow `AGENTS.md`, "Pre-Push Verification". If the check cannot pass, push nothing, comment `[routine] fix stopped: <reason>` on the ticket, and hand it off.
-4. Push, and open the PR into `dev` with the template `.github/pull_request_template.md`. Its body starts with `[routine] fix for <identifier>` and links the ticket. Then move the ticket to In Progress and comment `[routine] fix in <PR link>`.
+3. Run `npm run check:full`. If a test fails that the fix does not touch, follow `AGENTS.md`, "Pre-Push Verification". If the check cannot pass, push nothing, move the ticket back to Backlog, comment `[routine] fix stopped: <reason>`, and hand it off.
+4. Push, and open the PR into `dev` with the template `.github/pull_request_template.md`. Its body starts with `[routine] fix for <identifier>` and links the ticket. Then comment `[routine] fix in <PR link>` on the ticket.
 5. Subscribe to the PR's activity, and run the `pr-iterate` skill on it until a review finds nothing new. If the session ends first, the next run carries on.
 6. If the review loop ends clean and the checks are green, squash-merge the PR into `dev`. Move the ticket to In Review, or keep In Progress if the team has no such state. Comment `[routine] fixed in <PR link>, merged into dev, waits for a release`.
 7. If the loop does not converge in 3 rounds, or a reviewer asks for a design choice, add the label `needs-human` to the PR and hand it off.
