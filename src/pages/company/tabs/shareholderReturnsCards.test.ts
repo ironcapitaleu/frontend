@@ -27,7 +27,7 @@ function cardsWithShares(counts: number[]) {
 describe("shareholderReturnsCards", () => {
 	it("should number and title the four cards as DESIGN.md §8 does when the file is Apple's", () => {
 		const expectedResult = [
-			"4.1 Shares Outstanding",
+			"4.1 Common Shares Outstanding",
 			"4.2 Share Count Bridge",
 			"4.3 Repurchases vs Stock-Based Compensation",
 			"4.4 Free Cash Flow vs Cash Returned",

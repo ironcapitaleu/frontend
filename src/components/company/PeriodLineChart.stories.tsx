@@ -88,7 +88,7 @@ const NVIDIA_SHARES: ChartSeriesProps = {
 	series: [
 		{
 			key: "sharesOutstanding",
-			name: "Shares outstanding",
+			name: "Common shares outstanding",
 			points: nvidia.shares.map(({ sharesOutstanding }) => ({
 				value: sharesOutstanding,
 			})),
@@ -331,7 +331,7 @@ export const EvenPeriodLabels: Story = {
 export const SharesOutstanding: Story = {
 	args: {
 		...NVIDIA_SHARES,
-		label: "Shares outstanding, Q4 FY2014 to Q2 FY2027",
+		label: "Common shares outstanding, Q4 FY2014 to Q2 FY2027",
 		holdsZero: false,
 		formatTick: undefined,
 	},

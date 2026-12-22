@@ -60,7 +60,7 @@ describe("overviewCards", () => {
 			"1.3 Revenue Growth",
 			"1.4 Free Cash Flow Against Shareholder Returns",
 			"1.5 Cash and Investments Against Long-Term Debt",
-			"1.6 Shares Outstanding",
+			"1.6 Common Shares Outstanding",
 			"1.7 Research and Development",
 		];
 
@@ -248,7 +248,7 @@ describe("overviewCards", () => {
 
 		const expectedResult = {
 			caption: "Every balance sheet date · shares, adjusted for stock splits",
-			label: "Shares outstanding",
+			label: "Common shares outstanding",
 		};
 
 		const card = cardOf(file, "annual", "1.6");

@@ -216,7 +216,7 @@ export const MissingValueDark: Story = {
 export const WithNote: Story = {
 	args: {
 		number: "1.6",
-		title: "Shares Outstanding",
+		title: "Common Shares Outstanding",
 		caption:
 			"Every balance sheet date, Q3 FY2014 to Q4 FY2026 · shares, adjusted for stock splits",
 		note: "Values before the 4-for-1 split of 2020 are restated on the new basis.",

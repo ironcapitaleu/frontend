@@ -262,10 +262,10 @@ function periodCard(
  */
 function sharesCard(shares: readonly ShareCount[]): OverviewCard {
 	const span = periodSpan(shares.map(({ period }) => period));
-	const name = "Shares outstanding";
+	const name = "Common shares outstanding";
 	return {
 		number: "1.6",
-		title: "Shares Outstanding",
+		title: "Common Shares Outstanding",
 		caption: [
 			span === ""
 				? "Every balance sheet date"

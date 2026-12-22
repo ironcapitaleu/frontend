@@ -26,7 +26,7 @@ interface CardHead {
 	readonly title: string;
 	/** Names the periods and the unit, such as `FY2014 to FY2026 · USD`. */
 	readonly caption: string;
-	/** Names the chart for a screen reader, such as `Shares outstanding, Q3 FY2014 to Q4 FY2026`. */
+	/** Names the chart for a screen reader, such as `Common shares outstanding, Q3 FY2014 to Q4 FY2026`. */
 	readonly label: string;
 }
 
@@ -115,7 +115,7 @@ function shareCountCard(file: CompanyFile): ShareCountCard {
 	const changes = quarterChanges(file.shares);
 	const levels: ChartSeries = {
 		key: "sharesOutstanding",
-		name: "Shares outstanding",
+		name: "Common shares outstanding",
 		points: file.shares.map(({ sharesOutstanding }) => ({
 			value: sharesOutstanding,
 		})),
@@ -136,10 +136,10 @@ function shareCountCard(file: CompanyFile): ShareCountCard {
 	};
 	return {
 		number: "4.1",
-		title: "Shares Outstanding",
+		title: "Common Shares Outstanding",
 		...cardText(
 			periodSpan(file.shares.map(({ period }) => period)),
-			"Shares outstanding",
+			"Common shares outstanding",
 			"quarter ends · adjusted for splits",
 		),
 		levels: { periods, series: [levels] },

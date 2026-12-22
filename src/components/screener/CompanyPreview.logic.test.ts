@@ -51,8 +51,8 @@ describe("keyFigures", () => {
 			"Long-term debt",
 			"Net debt",
 			"Equity",
-			"Shares outstanding",
-			"Shares, 1Y change",
+			"Common shares outstanding",
+			"Common shares, 1Y change",
 		];
 
 		const result = keyFigures(row).map((figure) => figure.label);
@@ -207,7 +207,7 @@ describe("whyItMatched", () => {
 			search: "aap",
 		});
 
-		const expectedResult = ["Ticker", "Revenue", "Shares, 1Y change"];
+		const expectedResult = ["Ticker", "Revenue", "Common shares, 1Y change"];
 
 		const result = whyItMatched(apple, filters).map((line) => line.label);
 

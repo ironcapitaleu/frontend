@@ -953,7 +953,7 @@ const APPLE_SHARES: ChartSeriesProps = latest(
 		series: [
 			{
 				key: "sharesOutstanding",
-				name: "Shares outstanding",
+				name: "Common shares outstanding",
 				points: apple.shares.map(({ sharesOutstanding }) => ({
 					value: sharesOutstanding,
 				})),
@@ -970,7 +970,7 @@ function ChartWithRange() {
 	return (
 		<PeriodBarChart
 			{...APPLE_SHARES}
-			label="Shares outstanding, the latest 20 quarters"
+			label="Common shares outstanding, the latest 20 quarters"
 			emphasizeLatest
 			range={range}
 			rangeColor="var(--positive)"
