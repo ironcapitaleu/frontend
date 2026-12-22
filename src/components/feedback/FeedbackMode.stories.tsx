@@ -1149,7 +1149,7 @@ export const PausedWithMarks: Story = {
 	},
 };
 
-/** With a full summary the paused bar is one line on a tablet and on a desktop. */
+/** With a full summary the paused bar is one line on a tablet. */
 export const PausedBarIsOneLine: Story = {
 	args: { startMarks: FULL_REPORT },
 	globals: { viewport: { value: "tablet", isRotated: false } },

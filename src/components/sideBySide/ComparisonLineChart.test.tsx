@@ -265,6 +265,27 @@ describe("ComparisonLineChart", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it.each([
+		["claim Escape when it hides the tooltip", true],
+		["leave Escape to the page when no tooltip shows", false],
+	])("should %s", async (_name, expectedResult) => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		await tabToPlot(user);
+		if (!expectedResult) await user.keyboard("{Escape}");
+		const plot = document.activeElement ?? document.body;
+
+		const result = !fireEvent.keyDown(plot, { key: "Escape" });
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should hide the tooltip when the focus leaves the plot", async () => {
 		const user = userEvent.setup();
 		render(

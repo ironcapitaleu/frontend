@@ -87,6 +87,18 @@ export const OnAPhone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 };
 
+/** The name takes the whole row, so it is cut only when the row is full. */
+export const NameFillsTheRow: Story = {
+	play: async ({ canvasElement }) => {
+		const name = within(canvasElement).getByLabelText("Name of mark 2");
+		const row = name.closest("div");
+		await expect(name.getBoundingClientRect().right).toBeCloseTo(
+			row?.getBoundingClientRect().right ?? 0,
+			0,
+		);
+	},
+};
+
 /** The visitor clicks the name of a mark and types another. */
 export const RenameAMark: Story = {
 	play: async ({ canvasElement }) => {

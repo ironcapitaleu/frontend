@@ -25,7 +25,7 @@ export function NameField({
 	onBlur,
 }: NameFieldProps) {
 	return (
-		<label className="block border-b border-transparent text-base font-semibold focus-within:border-foreground not-focus-within:hover:border-border">
+		<label className="block w-full min-w-0 border-b border-transparent text-base font-semibold focus-within:border-foreground not-focus-within:hover:border-border">
 			<input
 				type="text"
 				aria-label={label}

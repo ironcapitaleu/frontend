@@ -50,6 +50,7 @@ import {
 } from "./periodChart";
 import { type PeriodRange, type RangeSlots, rangeSlots } from "./periodRange";
 import { usePeriodRange } from "./usePeriodRange";
+import { useTooltipEscape } from "./useTooltipEscape";
 
 /** No period is pinned. One array, so a chart without pins keeps a stable prop. */
 const NO_PINS: readonly string[] = [];
@@ -319,12 +320,11 @@ export function PeriodBarChart({
 		onLight?.(next ? (periods[next.period]?.end ?? null) : null);
 		setHovered((current) => (sameBar(current, next) ? current : next));
 	};
+	useTooltipEscape(plot);
 	React.useEffect(() => {
 		if (!hovered) return;
 		const clearOnEscape = (event: KeyboardEvent) => {
 			if (event.key !== "Escape") return;
-			// The tooltip uses the key, so it does not also leave a paused feedback mode.
-			event.preventDefault();
 			setHovered(null);
 		};
 		const clearOnTapOutside = (event: PointerEvent) => {
@@ -457,10 +457,6 @@ export function PeriodBarChart({
 				}}
 				onKeyDown={(event) => {
 					picking.key(event, keyboardPeriod.current);
-					// The tooltip of the keyboard uses the key too, as the one of the mouse does above.
-					if (event.key === "Escape" && keyboardPeriod.current !== null) {
-						event.preventDefault();
-					}
 					const end = periods[keyboardPeriod.current ?? -1]?.end;
 					if (!onPin || end === undefined) return;
 					if (event.key !== "Enter" && event.key !== " ") return;

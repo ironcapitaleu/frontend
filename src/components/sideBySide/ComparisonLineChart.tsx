@@ -339,7 +339,7 @@ export function ComparisonLineChart({
 				onKeyDown={(event) => {
 					if (event.key === "ArrowRight") setAt(stepStop(stops, at, 1));
 					else if (event.key === "ArrowLeft") setAt(stepStop(stops, at, -1));
-					else if (event.key === "Escape") setAt(null);
+					else if (event.key === "Escape" && at !== null) setAt(null);
 					else return;
 					setFromKeyboard(true);
 					event.preventDefault();
