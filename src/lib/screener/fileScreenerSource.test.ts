@@ -244,10 +244,31 @@ describe("parseScreenerFile", () => {
 		expect(result).toThrow(expectedResult);
 	});
 
-	it("should throw an UnexpectedSchemaVersion when the schema version is 4", () => {
-		const file = { ...screenerFile, schema_version: 4 };
+	it("should read the filing status when a version 4 file holds an industry template", () => {
+		const fileOfVersion3 = version3With((columns) => {
+			columns.template = [
+				"industrial",
+				"bank",
+				"insurer",
+				"real_estate",
+				"broker_dealer",
+				null,
+			];
+			columns.pretax_margin_ttm = [0.31, null, null, null, null, null];
+		});
+		const fileOfVersion4 = { ...(fileOfVersion3 as object), schema_version: 4 };
 
-		const expectedResult = new UnexpectedSchemaVersion(4).message;
+		const expectedResult = "2026-10-31";
+
+		const result = parseScreenerFile(fileOfVersion4).rows[0].latestFiled;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should throw an UnexpectedSchemaVersion when the schema version is 5", () => {
+		const file = { ...screenerFile, schema_version: 5 };
+
+		const expectedResult = new UnexpectedSchemaVersion(5).message;
 
 		const result = () => parseScreenerFile(file);
 

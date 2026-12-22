@@ -12,7 +12,7 @@ import type { ScreenerRow, ScreenerSnapshot, ScreenerSource } from "./source";
 export const SCREENER_FILE_URL = `${GOLD_FILES_URL}/screener.json`;
 
 /** The schema versions of `screener.json` that the adapter reads. */
-const SCHEMA_VERSIONS: readonly unknown[] = [2, 3];
+const SCHEMA_VERSIONS: readonly unknown[] = [2, 3, 4];
 
 /** The part of an HTTP response that the adapter reads. A `Response` of `fetch` is one. */
 export interface FileResponse {
@@ -46,12 +46,13 @@ export function fileScreenerSource({
 }
 
 /**
- * Turns the columns of a parsed `screener.json`, schema version 2 or 3, into
+ * Turns the columns of a parsed `screener.json`, schema version 2, 3, or 4, into
  * one {@link ScreenerRow} per company. A `null` entry stays `null`. A file of
  * version 2 has no `active` and no `latest_filed`, so each of its rows is
- * active and has no `latestFiled`.
+ * active and has no `latestFiled`. The adapter ignores the columns `template`
+ * and `pretax_margin_ttm` of version 4, because no page shows them.
  *
- * @throws UnexpectedSchemaVersion when `schema_version` is not 2 or 3.
+ * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when a column differs in length from `cik`.
  * @throws InvalidScreenerFile when the file does not match its schema.
  */
@@ -105,7 +106,7 @@ type ColumnsOf<R> = { readonly [K in keyof R]: Column<R[K]> };
 
 type Columns = ColumnsOf<ScreenerRow>;
 
-/** The fields of {@link ScreenerRow} that only a file of version 3 holds. */
+/** The fields of {@link ScreenerRow} that a file of version 2 does not hold. */
 type FilingStatus = Pick<ScreenerRow, "active" | "latestFiled">;
 
 type ColumnValues = {
@@ -114,7 +115,7 @@ type ColumnValues = {
 
 const AMOUNT = { accepts: isNumberOrNull, expected: "a number or null" };
 
-/** The columns of `screener.json` of versions 2 and 3, by field of {@link ScreenerRow}. `cik` leads. */
+/** The columns of `screener.json` of every version, by field of {@link ScreenerRow}. `cik` leads. */
 const SHARED_COLUMNS: ColumnsOf<Omit<ScreenerRow, keyof FilingStatus>> = {
 	cik: { name: "cik", accepts: isCik, expected: "a CIK of ten digits" },
 	ticker: { name: "ticker", accepts: isTextOrNull, expected: "a text or null" },
@@ -153,7 +154,7 @@ const SHARED_COLUMNS: ColumnsOf<Omit<ScreenerRow, keyof FilingStatus>> = {
 	sharesChange1y: { name: "shares_change_1y", ...AMOUNT },
 };
 
-/** The columns that only `screener.json` of version 3 holds. */
+/** The columns that `screener.json` of version 2 does not hold. */
 const FILING_STATUS_COLUMNS: ColumnsOf<FilingStatus> = {
 	active: { name: "active", accepts: isBoolean, expected: "true or false" },
 	latestFiled: { name: "latest_filed", accepts: isDate, expected: "a date" },

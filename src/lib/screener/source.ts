@@ -66,7 +66,7 @@ export interface ScreenerSource {
 	 * Resolves the screener data.
 	 *
 	 * @throws FailedScreenerRequest when the file did not load.
-	 * @throws UnexpectedSchemaVersion when the file has a schema version other than 2 or 3.
+	 * @throws UnexpectedSchemaVersion when the file has a schema version other than 2, 3, or 4.
 	 * @throws UnequalColumnLengths when two columns of the file differ in length.
 	 * @throws InvalidScreenerFile when the file does not match its schema.
 	 */

@@ -30,7 +30,7 @@ import {
 import type { IsoDate, Nullable } from "./types";
 
 /** The schema versions of the company file that this parser reads. */
-const SCHEMA_VERSIONS = [2, 3] as const;
+const SCHEMA_VERSIONS = [2, 3, 4] as const;
 
 type SchemaVersion = (typeof SCHEMA_VERSIONS)[number];
 
@@ -57,6 +57,7 @@ const REPORT_PERIODS: readonly ReportPeriod[] = ["FY", "Q1", "Q2", "Q3", "Q4"];
 const SEGMENT_AXES: Readonly<Record<SchemaVersion, readonly SegmentAxis[]>> = {
 	2: ["business", "geographic"],
 	3: ["business", "geographic", "product", "subsegment"],
+	4: ["business", "geographic", "product", "subsegment"],
 };
 
 const SHARE_KINDS: readonly ShareKind[] = [
@@ -100,14 +101,15 @@ const METRIC_FIELDS: Readonly<Record<keyof FinancialMetrics, string>> = {
 type Labeler = (endsOn: IsoDate) => string;
 
 /**
- * Parses a company file, `companies/{cik}.json` of schema version 2 or 3, into
+ * Parses a company file, `companies/{cik}.json` of schema version 2, 3, or 4, into
  * its sections. It keeps every `null` as `null`. A file without
  * `shares.classes` holds no share class, and a file without `share_counts`
- * holds no filed share count and no split. A file of version 3 can
+ * holds no filed share count and no split. A file of version 3 or 4 can
  * also hold the segment axes `product` and `subsegment`, and each of its
- * segments holds a `parent_member`.
+ * segments holds a `parent_member`. The parser ignores the industry template of
+ * version 4, because no page shows it.
  *
- * @throws UnexpectedSchemaVersion when `schema_version` is not 2 or 3.
+ * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when two columns of one table differ in length.
  * @throws InvalidCompanyFile when a field is missing or has the wrong type.
  */
@@ -393,7 +395,7 @@ function isSchemaVersion(value: unknown): value is SchemaVersion {
 
 /**
  * Reads the segments. Version 2 has no `parent_member`, so each entry gets
- * `null`. Version 3 requires the field on each entry.
+ * `null`. Versions 3 and 4 require the field on each entry.
  */
 function readSegments(value: unknown, version: SchemaVersion): SegmentsHistory {
 	const segments = readObject(value, "segments");

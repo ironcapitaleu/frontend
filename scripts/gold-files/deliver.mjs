@@ -26,8 +26,8 @@ export const DEV_BUCKET_URL =
 /** The schema versions that the frontend reads, by kind of gold file. */
 export const KNOWN_SCHEMA_VERSIONS = {
 	companies: [2],
-	company: [2, 3],
-	screener: [2, 3],
+	company: [2, 3, 4],
+	screener: [2, 3, 4],
 };
 
 const FILE_KINDS = ["companies", "company", "screener"];
