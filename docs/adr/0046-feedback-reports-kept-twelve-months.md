@@ -4,6 +4,7 @@
 | ----- | ----- |
 | Date | 2026-12-21 |
 | Decided by | The owner, in the chat |
+| Amendments | Amendment 1 (2026-12-22): the feedback triage routine deletes the reports. Decided by the owner in the chat |
 | Ticket | [STA-870](https://linear.app/state-machine/issue/STA-870), accessed 2026-12-21: the Privacy Policy names what a feedback report carries |
 
 ## Context
@@ -34,6 +35,28 @@ delete a report when its time ends.
 2. **Deletion removes the Linear issue of the report, with its files.** Closing or archiving the
    issue does not count as deletion. Linear removes a deleted issue for good within 30 days, and
    the Privacy Policy says so.
+
+## Amendment 1: The Triage Routine Deletes the Reports
+
+Date: 2026-12-22. Decided by the owner in the chat ("Start the triage routine for feedback
+reports"), with STA-889, which names the triage routine as the home of the deletion.
+
+**Reason.** The decision needs a job that deletes old reports, or the Privacy Policy states a
+promise that nothing keeps.
+
+**Decision.** The routine `.claude/routines/feedback-triage.md` runs each weekday. Each run deletes
+every issue with the label `Reported` that was created more than 12 months before, archived and
+closed ones included. It finds reports by the label, never by the title, and deletes the issue
+with `issueDelete`. Before it deletes an accepted report that holds the only record of open work,
+it copies the title, the answers and its own triage comment, with no screenshot and no facts of the
+browser, into a new issue.
+
+**Consequences.**
+
+- A report is gone from Linear at most one weekday plus 30 days after it turns 12 months old.
+- A run that fails leaves old reports until the next run. The routine sends a push notification for
+  a failed deletion.
+- A report filed without the label `Reported` falls outside the routine.
 
 ## Options Considered
 
