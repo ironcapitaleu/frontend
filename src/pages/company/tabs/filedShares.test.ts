@@ -217,7 +217,7 @@ describe("filedSharesCard", () => {
 		const counted: Counted = [["SharesOutstanding", null, [1, 1, 1, 1, 1, 10]]];
 
 		const expectedResult =
-			"Counts filed before 2025-08-01 are on the basis before the 10-for-1 split.";
+			"Counts filed before 1 Aug 2025 are on the basis before the 10-for-1 split.";
 
 		const result = cardOf(counted, LATEST, [
 			{ filed: "2025-08-01", ratio: 10 },
@@ -238,11 +238,25 @@ describe("filedSharesCard", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should give a percent when the filing of the year before already shows the split", () => {
+		const counted: Counted = [
+			["SharesOutstanding", null, [1, 1, 1, 1, 10, 11]],
+		];
+
+		const expectedResult = [["All common shares", "+10.0% on FY2024"]];
+
+		const result = firstRows(counted, LATEST, [
+			{ filed: "2025-02-20", ratio: 10 },
+		]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should name each split when two splits lie between the counts", () => {
 		const counted: Counted = [["SharesOutstanding", null, [1, 1, 4, 4, 4, 8]]];
 
 		const expectedResult =
-			"Counts filed before 2022-08-01 are on the basis before the 4-for-1 split. Counts filed before 2025-08-01 are on the basis before the 2-for-1 split.";
+			"Counts filed before 1 Aug 2022 are on the basis before the 4-for-1 split. Counts filed before 1 Aug 2025 are on the basis before the 2-for-1 split.";
 
 		const result = cardOf(counted, LATEST, [
 			{ filed: "2022-08-01", ratio: 4 },
@@ -290,13 +304,14 @@ describe("filedSharesCard", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should show a component when the last count on the company is old", () => {
+	it("should show a component after the older counts when only it reaches the latest year", () => {
 		const counted: Counted = [
-			["TreasurySharesHeld", null, [5, null, null, null, null, null]],
+			["TreasurySharesHeld", null, [5, 5, 5, 5, 5, null]],
 			["TreasurySharesHeld", "component:Treasury Stock", [5, 5, 5, 5, 5, 6]],
 		];
 
 		const expectedResult = [
+			["All treasury shares", "last filed for FY2024"],
 			["Treasury Stock, from the equity statement", "+20.0% on FY2024"],
 		];
 

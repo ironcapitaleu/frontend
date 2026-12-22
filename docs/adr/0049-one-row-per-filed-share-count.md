@@ -33,9 +33,9 @@ Terms:
    reader compares two rows by their text and not by their bars.
 3. **The rows group by the kind of shares:** common, preferred, redeemable, held by the company, and
    bought back in the year. A group with no count above or below zero does not show.
-4. **A count on a component shows only when its concept has no count on the company or a class.** It
-   also shows when only the components reach the latest year. It names the equity statement. If
-   another component holds all its values, it does not show.
+4. **A count on a component shows only when its concept has no other count, or when it reaches the
+   latest year and no other count does.** The other counts then stay. The row names the equity
+   statement. If another component holds all its values, it does not show.
 5. **The values stay as filed.** The card applies no split. It gives no percent across a split, and a
    note names the split.
 6. **A kind shows its shares outstanding, or its shares issued when the company files none
@@ -66,6 +66,8 @@ Visa. The table shows two of them.
   JPMorgan Chase did so for its treasury shares in FY2021.
 - The card leaves out authorized shares and the counts whose element does not name the stock. The
   company file holds them.
+- If a company files its shares outstanding up to the year before the latest, and its shares issued
+  for the latest year, the card hides the older counts of shares outstanding.
 - If a company amends the count of the year before after a split, the card can give a wrong percent.
   The company file holds one filing date per value, so the card cannot tell whether the amended
   value is restated.

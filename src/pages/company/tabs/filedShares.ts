@@ -7,6 +7,7 @@ import type {
 	FiscalPeriod,
 	ShareSplit,
 } from "../../../lib/company/companyFile";
+import { formatDate } from "../../../lib/company/dates";
 import { daysBetween } from "../../../lib/company/periodLabels";
 import type { Nullable } from "../../../lib/company/types";
 import { FULL_COUNT, toChartPeriod } from "./chartSeries";
@@ -30,7 +31,7 @@ interface GroupKind {
 	readonly title: string;
 	/** The chart color of the group. It follows the kind, never the order. */
 	readonly color: string;
-	/** What the group counts, best first. The first one with a value above or below zero shows. */
+	/** What the group counts, best first. The first one with a count at the latest year shows, or else the first one with any count. */
 	readonly choices: readonly {
 		readonly detail: string;
 		readonly concepts: Concepts;
@@ -125,8 +126,8 @@ export interface FiledShareRow {
 	readonly value: Nullable<number>;
 	/**
 	 * The change on the year before, such as `−3.0% on FY2025`, or why there is
-	 * none, such as `none left` or `last filed for FY2024`. `""` for shares
-	 * bought back, and when the year before has no count above zero.
+	 * none, such as `none left` or `last filed for FY2024`. `""` for a count of
+	 * shares bought back, and when the year before has no count above zero.
 	 */
 	readonly note: string;
 }
@@ -166,7 +167,8 @@ interface Counted {
 /**
  * Returns card 5.6: the share counts of the filings at the latest six fiscal
  * year ends, by kind, and the shares bought back in each year. A kind shows
- * its shares outstanding, or its shares issued when it has none outstanding.
+ * its shares outstanding, or its shares issued when it has none outstanding
+ * for the latest year.
  * `year` is the index of the chosen fiscal year in the annual periods. A row
  * holds one filed count, and the card calculates no sum, because two counts
  * can hold the same share. The card starts at the first year with a count. A
@@ -264,10 +266,10 @@ function reachesLatest(counted: readonly Counted[]): boolean {
 
 /**
  * Returns the counts of one concept that are not zero in every year. A count
- * on a component of equity repeats the counts on the company and the classes,
- * so it shows only when the concept has no other, or when only the components
- * reach the latest year. A component stays out when
- * another component holds all its values.
+ * on a component of equity repeats the counts on the company and the classes.
+ * So it shows only when the concept has no other, or when it reaches the
+ * latest year and no other does. The other counts then stay. A component stays
+ * out when another component holds all its values.
  */
 function rowsOfConcept(
 	counts: readonly FiledShareCount[],
@@ -289,20 +291,20 @@ function rowsOfConcept(
 			found.some((one) => one !== null && one.value !== 0),
 		);
 	const direct = counted.filter(({ count }) => count.place !== "component");
-	const components = counted.filter(({ count }) => count.place === "component");
-	if (
-		direct.length > 0 &&
-		(reachesLatest(direct) || !reachesLatest(components))
-	) {
-		return direct;
-	}
+	const components = counted.filter(
+		(one) =>
+			one.count.place === "component" &&
+			(direct.length === 0 || reachesLatest([one])),
+	);
+	if (reachesLatest(direct)) return direct;
 	const longestFirst = [...components].sort((a, b) => known(b) - known(a));
-	return longestFirst
+	const shown = longestFirst
 		.filter(
 			(one, index) =>
 				!longestFirst.slice(0, index).some((longer) => covers(longer, one)),
 		)
 		.map((one) => ({ ...one, name: `${one.name}, from the equity statement` }));
+	return [...direct, ...shown];
 }
 
 /** Counts the years with a value. */
@@ -433,7 +435,7 @@ function splitsNote(
 	return crossed
 		.map(
 			({ filedOn, ratio }) =>
-				`Counts filed before ${filedOn} are on the basis before the ${splitRatio(ratio)} split.`,
+				`Counts filed before ${formatDate(filedOn)} are on the basis before the ${splitRatio(ratio)} split.`,
 		)
 		.join(" ");
 }
