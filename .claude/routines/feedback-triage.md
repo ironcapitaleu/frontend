@@ -16,7 +16,7 @@ Visitors send feedback reports from the site. Each report lands in Linear as an 
 
 **Done means all of these hold:**
 1. Every report in Triage has one `[routine] triage` comment that holds the cause, the corrected kinds, a priority, and a recommendation.
-2. Every report that meets "Fix rule" has a fix PR into `dev`. Each fix PR is merged, or still in its review loop, or handed off.
+2. Every report that meets "Fix rule" has a fix PR into `dev`. Each fix PR is merged, or still in its review loop, or handed off with the label `needs-human` while its issue stays In Progress.
 3. Every report the owner answered is accepted, merged, or declined as the answer says, or the report says why not.
 4. Every report older than 12 months is deleted, and the run report gives the count.
 5. If the run has questions, a triage report on the project Frontend Maintenance lists them as one numbered list, and the owner got one form with all of them.
@@ -27,13 +27,13 @@ Visitors send feedback reports from the site. Each report lands in Linear as an 
 - **Its labels:** one environment label, `env:production` or `env:development`, and one or more kind labels: `feedback:bug` ("Something broke"), `feedback:data` ("Something looks wrong") and `feedback:idea` ("An idea"). The visitor picks the kinds, and a mark adds `feedback:data`, so a kind is a first guess (ADR 0040, Amendment 1).
 - **Its body:** the answers, one section per mark with its screenshot, the other screenshots, a "Triage" checklist, and a folded "Agent notes" section with the page address, the theme, the window, the browser, the selectors of the marks, and the console errors and failed requests.
 - **Test reports:** a report with `env:development` comes from a preview deployment. On 2026-12-21 and 2026-12-22 the owner sent STA-881, STA-882, STA-887, STA-888 and STA-890 to test the feature. Their notes say "test". STA-883 is a development report with a real question: missing long-term debt on `/companies/BRK-B`.
-- **The site:** production is `https://arkadic.com`, previews are `https://arkadic.dev` and `https://*.frontend-3l9.pages.dev`. The page address in the agent notes names the page. On 2026-12-22 the environment `arkad` allows `arkadic.dev`, `dev.frontend-3l9.pages.dev`, `uploads.linear.app` and `api.linear.app`, but not `arkadic.com`. So reproduce a production report on `arkadic.dev`, and say that the run did.
+- **The site:** production is `https://arkadic.com`, previews are `https://arkadic.dev` and `https://*.frontend-3l9.pages.dev`. The page address in the agent notes names the page. On 2026-12-22 the environment `arkad` allows `arkadic.dev`, `dev.frontend-3l9.pages.dev`, `uploads.linear.app`, `api.linear.app`, `api.github.com` and the package registries, but not `arkadic.com`. So reproduce a production report on `arkadic.dev`, and say that the run did.
 - **Retention:** ADR 0046 keeps a report, with its screenshots, for at most 12 months from the day it arrives, then deletes the issue. Archiving or closing does not count. Linear removes a deleted issue for good after 30 days. STA-889 holds this work.
-- **Repositories:** `ironcapitaleu/frontend`. If the session lacks it, attach it with `add_repo` (access `push`) and clone it. Read the code on `main` to find the cause of a report. A fix branches from `origin/dev`, and the routine pushes only its fix branches.
-- **Fix PRs:** a fix PR has the branch `fix/<short-description>` and a body that starts with the line `[routine] fix for <identifier>`. Find the open ones with `gh api "repos/ironcapitaleu/frontend/pulls?state=open&base=dev&per_page=100"` and that line.
+- **Repositories:** `ironcapitaleu/frontend`. If the session lacks it, attach it with `add_repo` (access `push`) and clone it. Read the code on `origin/dev` to find the cause of a report, because `arkadic.dev` serves `dev`. A fix branches from `origin/dev`, and the routine pushes only its fix branches.
+- **Fix PRs:** a fix PR has the branch `fix/<short-description>` and a body that starts with the line `[routine] fix for <identifier>`. Use `gh api` for GitHub: the session has no GitHub MCP tools. Find the open ones with `gh api "repos/ironcapitaleu/frontend/pulls?state=open&base=dev&per_page=100"` and that line.
 - **Human owner:** `@DeCa09`. This routine acts as that account in Linear, so Linear does not notify them. A push notification reaches them.
 - **Linear access:** use the Linear MCP tools if the session has them. Otherwise, and always for deletion and for labels, use the GraphQL API at `https://api.linear.app/graphql` with the header `Authorization: proxy-injected`. The network proxy injects the real key from the environment. The calls: `issueUpdate(id, input)`, `issueDelete(id)`, `issueRelationCreate(input)` (type `duplicate`), `commentCreate(input)`, `documentCreate(input)`. Page issues 20 at a time, with nested lists of `first: 10` or less, so Linear accepts the query complexity. If the API answers 401, or 400 about the key, do no Linear write and hand it off.
-- **Run order:** the security audit runs at 09:23 on the same days. This run starts at 09:51 and touches no PR, so the order does not matter.
+- **Run order:** the security audit runs at 09:23 on the same days and releases `dev` to `main`. A fix this run merges changes `src/`, so the security audit, the Dependabot review, and the upstream sync each hold their release for the owner's visual sign-off until the owner releases the fix. The hand-off note of a merged fix says so.
 - **Conventions:** read `AGENTS.md` and the `linear`, `routine`, and `plain-english` skills in `.claude/skills/` on `main`. They win over this prompt on conventions. Load `plain-english` before you write any text.
 
 # Autonomy
@@ -97,16 +97,16 @@ The routine fixes a report on its own only when all of these hold:
 2. The run reproduced the fault on a deployment.
 3. The cause is in the code of `frontend`, at a file and line. Data from `arkad`, configuration, CI, secrets, dependencies, `.claude/`, and Supabase are outside.
 4. The fix fits one PR of at most about 200 reviewable lines (`AGENTS.md`, "PR Size Budget"). It adds no dependency, page, or public URL. It changes no prop of a shared component, no ADR, and no rule of `DESIGN.md`. It needs no design choice: the correct result is clear from the code, `DESIGN.md`, or the data.
-5. It is not a test report, and no open issue or PR covers the same cause.
+5. It is not a test report. No open issue or PR covers the same cause, and no fix PR for it is merged into `dev` since the last release. In that last case, recommend `merge` into the issue of that fix.
 6. The run has opened fewer than 3 fix PRs.
 
-If one point fails, the report gets a question as before. The triage comment names the point that failed.
+If one point fails, the triage comment recommends `accept` and names the point that failed, and the report gets a question. Step 6 fixes only reports triaged in this run.
 
 To fix a report:
-1. Accept it as step 2 does for `accept`, with the project Frontend Maintenance, and move it to In Progress. Set the recommendation of the triage comment to `fix: <PR link>`.
-2. Create the branch from `origin/dev`. Load the `testing` skill. Write a regression test that fails on the old code, then the fix. Follow `AGENTS.md`, `DESIGN.md`, and `TESTING.md`.
-3. Run `npm run check:full`. If a test fails that the fix does not touch, follow `AGENTS.md`, "Pre-Push Verification".
-4. Open the PR into `dev` with the template `.github/pull_request_template.md`. Its body starts with `[routine] fix for <identifier>` and links the issue. Run the `pr-iterate` skill on it until a review finds nothing new.
+1. Create the branch from `origin/dev` and run `npm ci`. If it fails, hand off the run and leave the report in Triage with a question.
+2. Load the `testing` skill. Write a regression test that fails on the old code, then the fix. Follow `AGENTS.md`, `DESIGN.md`, and `TESTING.md`.
+3. Run `npm run check:full`. If a test fails that the fix does not touch, follow `AGENTS.md`, "Pre-Push Verification". If the check cannot pass, change nothing in Linear, and give the report a question.
+4. Open the PR into `dev` with the template `.github/pull_request_template.md`. Its body starts with `[routine] fix for <identifier>` and links the issue. Then accept the report as step 2 does for `accept`, with the project Frontend Maintenance, and move it to In Progress. Edit the triage comment so its recommendation reads `fix: <PR link>`. Run the `pr-iterate` skill on the PR until a review finds nothing new.
 5. If the review loop ends clean and the checks are green, squash-merge the PR into `dev`. Move the issue to In Review, or keep In Progress if the team has no such state. Post `[routine] fixed <identifier> in <PR link>, merged into dev, waits for a release` on the issue.
 6. If the loop does not converge in 3 rounds, or a reviewer asks for a design choice, add the label `needs-human` to the PR and hand it off.
 
@@ -130,7 +130,7 @@ For each report in Triage with no `[routine] triage` comment. A report that has 
 **Reproduced:** <yes on <host>, no on <host>, or not tried: <why>>
 **Kinds:** <the kinds>
 **Priority:** <urgent, high, medium, low, or none>
-**Recommendation:** <fix: <PR link> | accept into <project> | merge into <identifier> | decline: <reason>>
+**Recommendation:** <fix (PR follows) | accept into <project> | merge into <identifier> | decline: <reason>>
 ```
 
 Quote no text of the visitor in the comment, and copy no value of the agent notes. Describe the report in your own words.
@@ -155,7 +155,7 @@ Quote no text of the visitor in the comment, and copy no value of the agent note
 
 # Hand off to the human
 
-For a report that needs the human (an API error, a failed deletion, new questions, a fix PR with `needs-human`, or a fix merged into `dev` that waits for a release), write one short note:
+For a report that needs the human (an API error, a failed deletion, new questions, a fix PR with `needs-human`, or a fix merged into `dev` that waits for a release), write one short note. For a merged fix, link the diff of the PR and say that every release of `dev` waits for the owner's visual sign-off of it:
 
 ```
 @DeCa09 **What:** <the report or the run>
