@@ -244,8 +244,8 @@ today.
 
 **Text-only PRs.** A PR that changes only `.md` files, `docs/`, or `.claude/` runs the static
 checks alone. The job `changes` in `.github/workflows/ci.yaml` decides that. If a test reads such
-a file, take its path out of the filter of that job. No script checks this rule: a test can build
-the path of a file at run time, so a search of the code misses it.
+a file, take its path out of the filter of that job. No script checks this rule, because a
+test can build the path of a file at run time. A search of the code misses such a path.
 
 **The story shards.** CI runs the story files in three shards side by side.
 `scripts/test-shards` gives each shard about the same number of stories, and a

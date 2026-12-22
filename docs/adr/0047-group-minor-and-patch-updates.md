@@ -46,10 +46,15 @@ and the meaning of a major update.
 Date: 2026-12-23. The owner asked for the change in the chat. Claude chose the families.
 
 **Reason.** Some packages install only at the same major version. The package files of 2026-12-23
-name these peer dependencies: six `@storybook` packages need `storybook` `^11.0.7`,
-`@vitest/browser-playwright` and `@vitest/coverage-v8` need `vitest` `5.1.2`, and `react-dom` needs
-`react` `^19.3.1`. A PR that moves one of them alone to the next major version fails `npm ci`. The
-review of [ironcapitaleu/frontend#679](https://github.com/ironcapitaleu/frontend/pull/679), accessed
+name these peer dependencies:
+
+- The six direct `@storybook` packages need `storybook` `^11.0.7`.
+- `@vitest/browser-playwright` and `@vitest/coverage-v8` need `vitest` `5.1.2`, and
+  `@testing-library/jest-dom` needs `vitest` `>=5 <6`.
+- `react-dom` needs `react` `^19.3.1`, and `@types/react-dom` needs `@types/react` `^19.3.0`.
+
+A PR that moves one of them alone to the next major version can fail `npm ci`. `react-is` and the
+types follow the major version of `react`, so they move with it. The review of [ironcapitaleu/frontend#679](https://github.com/ironcapitaleu/frontend/pull/679), accessed
 2026-12-23, found this.
 
 **Decision.** A package family shares one PR for its major update. The groups are `storybook-major`,
@@ -60,13 +65,14 @@ other major update keeps a PR of its own, and a person still decides on each maj
 
 - The minor and patch updates of a family stay in `npm-minor-and-patch`.
 - A package outside a family can still block a major update. For example,
-  `@testing-library/jest-dom` needs `vitest` below 6.
+  `@vitejs/plugin-react` needs `vite` `^8.0.0`, so it can block the next one of Vite.
 - The three groups are not tested. The GitHub docs say that a dependency goes into the first group
   that it matches ([Dependabot options
   reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference),
   read through a web search on 2026-12-23). This amendment does not settle whether a major update
-  matches a group for minor and patch updates. If a family still splits, put its group first and leave it out of
-  `npm-minor-and-patch`.
+  matches a group for minor and patch updates. If a family still splits, put its group first,
+  remove its `update-types`, and leave the family out of `npm-minor-and-patch`. The group then takes
+  every update of the family, so a major update also holds back its small updates.
 
 **Two corrected facts of "Consequences".**
 
