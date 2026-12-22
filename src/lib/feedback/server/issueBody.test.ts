@@ -8,33 +8,9 @@ import {
 	rawReport,
 } from "../../../test/fixtures/feedback/report";
 import { parseFeedbackReport } from "../report";
-import { feedbackIssue, TITLE_NOTE_LENGTH } from "./issueBody";
+import { feedbackIssue } from "./issueBody";
 
 describe("feedbackIssue", () => {
-	it("should name the kind and the summary in the title when it builds an issue", () => {
-		const report = parseFeedbackReport(
-			rawReport({ answers: [answer({ detail: "Empty chart" })] }),
-		);
-
-		const expectedResult = "[FEEDBACK] Something looks wrong: Empty chart";
-
-		const result = feedbackIssue(report, "production", []).title;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should cut the summary in the title when the written answer is long", () => {
-		const report = parseFeedbackReport(
-			rawReport({ answers: [answer({ detail: "x".repeat(100) })] }),
-		);
-
-		const expectedResult = `[FEEDBACK] Something looks wrong: ${"x".repeat(TITLE_NOTE_LENGTH)}…`;
-
-		const result = feedbackIssue(report, "development", []).title;
-
-		expect(result).toBe(expectedResult);
-	});
-
 	it("should mark the place of each screenshot when the report has captures", () => {
 		const report = parseFeedbackReport(
 			rawReport({ captures: [{ note: "Here" }, { note: "" }] }),
@@ -119,37 +95,6 @@ describe("feedbackIssue", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should name every picked kind in the title when the report answers two kinds", () => {
-		const report = parseFeedbackReport(
-			rawReport({
-				answers: [
-					answer({ detail: "Empty chart" }),
-					answer({ kind: "idea", choices: ["new-chart"], detail: "" }),
-				],
-			}),
-		);
-
-		const expectedResult =
-			"[FEEDBACK] Something looks wrong, An improvement: Empty chart";
-
-		const result = feedbackIssue(report, "development", []).title;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should name the first choice in the title when the visitor wrote nothing", () => {
-		const report = parseFeedbackReport(
-			rawReport({ answers: [answer({ detail: "" })] }),
-		);
-
-		const expectedResult =
-			"[FEEDBACK] Something looks wrong: A number is wrong";
-
-		const result = feedbackIssue(report, "development", []).title;
-
-		expect(result).toBe(expectedResult);
-	});
-
 	it("should list each question of a kind with its answer in one table when it builds the body", () => {
 		const report = parseFeedbackReport(
 			rawReport({
@@ -191,18 +136,6 @@ describe("feedbackIssue", () => {
 		const result = feedbackIssue(report, "development", []).body;
 
 		expect(result).toContain(expectedResult);
-	});
-
-	it("should start the title with the kind of the note when the report has no mark", () => {
-		const report = parseFeedbackReport(
-			rawReport({ answers: [], kind: "broke", note: "The chart is empty." }),
-		);
-
-		const expectedResult = "[FEEDBACK] Something broke: The chart is empty.";
-
-		const result = feedbackIssue(report, "development", []).title;
-
-		expect(result).toBe(expectedResult);
 	});
 
 	it("should leave out Anything else when the note is empty", () => {
@@ -644,18 +577,6 @@ describe("feedbackIssue", () => {
 		const result = feedbackIssue(report, "development", []).kinds;
 
 		expect(result).toEqual(expectedResult);
-	});
-
-	it("should take the note of the first mark as the summary when the report has only marks", () => {
-		const report = parseFeedbackReport(
-			rawReport({ answers: [], marks: [mark()] }),
-		);
-
-		const expectedResult = "[FEEDBACK] The filing says $383.3B.";
-
-		const result = feedbackIssue(report, "development", []).title;
-
-		expect(result).toBe(expectedResult);
 	});
 
 	it("should start the body with the marks when the report has only marks", () => {

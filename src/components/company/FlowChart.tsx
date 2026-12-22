@@ -144,7 +144,10 @@ export function FlowChart({
 	React.useEffect(() => {
 		if (read === null) return;
 		const clearOnEscape = (event: KeyboardEvent) => {
-			if (event.key === "Escape") setRead(null);
+			if (event.key !== "Escape") return;
+			// The tooltip uses the key, so it does not also leave a paused feedback mode.
+			event.preventDefault();
+			setRead(null);
 		};
 		const clearOnTapOutside = (event: PointerEvent) => {
 			if (!plot.current?.contains(event.target as Node)) setRead(null);

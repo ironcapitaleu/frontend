@@ -60,6 +60,21 @@ describe("handleFeedback", () => {
 		vi.restoreAllMocks();
 	});
 
+	it("should title the issue with the day it arrives when the report is filed", async () => {
+		const tracker = recordingIssueTracker();
+
+		const expectedResult =
+			'[USER FEEDBACK] AAPL: "The filing says $383.3B." · 21 Dec';
+
+		await handleFeedback(
+			await feedbackRequest(rawReport({ marks: [mark()] })),
+			dependencies({ issueTracker: tracker }),
+		);
+		const result = tracker.issues[0]?.title;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should answer 201 when the report is filed", async () => {
 		const expectedResult = 201;
 

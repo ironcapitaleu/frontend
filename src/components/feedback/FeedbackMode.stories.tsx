@@ -1062,7 +1062,7 @@ export const KindsShareALine: Story = {
 	},
 };
 
-/** On a phone the composer docks above the bar, and its name and kinds fit inside it. */
+/** On a phone the composer docks above the bar. Its name and kinds fit inside it, and each kind is at least 44 px tall. */
 export const ComposerOnAPhone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	play: async ({ canvasElement }) => {
@@ -1073,11 +1073,15 @@ export const ComposerOnAPhone: Story = {
 		const improvement = page
 			.getByRole("button", { name: "Improvement" })
 			.getBoundingClientRect();
+		const kinds = within(
+			page.getByRole("group", { name: "Kind of feedback" }),
+		).getAllByRole("button");
 
 		const expectedResult = {
 			fits: true,
 			onScreen: true,
 			improvementInside: true,
+			tapTargets: true,
 		};
 
 		const result = {
@@ -1086,6 +1090,9 @@ export const ComposerOnAPhone: Story = {
 				left >= 0 &&
 				right <= canvasElement.ownerDocument.documentElement.clientWidth,
 			improvementInside: improvement.right <= right,
+			tapTargets: kinds.every(
+				(button) => button.getBoundingClientRect().height >= 44,
+			),
 		};
 
 		await expect(result).toEqual(expectedResult);

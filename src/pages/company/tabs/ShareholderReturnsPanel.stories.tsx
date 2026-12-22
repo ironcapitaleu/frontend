@@ -300,10 +300,23 @@ export const NamesTheOneClass: Story = {
 	},
 };
 
-/** The class picker at 390 px, in the dark theme. */
+/** Play test: the class picker at 390 px, in the dark theme. Each button is at least 44 px tall. */
 export const PicksAClassOnPhoneDark: Story = {
 	args: { file: classesOnly },
 	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const picker = within(canvasElement).getByRole("group", {
+			name: "Class of shares",
+		});
+
+		const expectedResult = true;
+
+		const result = within(picker)
+			.getAllByRole("button")
+			.every((button) => button.getBoundingClientRect().height >= 44);
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** Play test: a company with a long class name, at 390 px. The button wraps its text and stays inside the screen. */

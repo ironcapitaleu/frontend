@@ -246,9 +246,9 @@ describe("ComparisonLineChart", () => {
 	});
 
 	it.each([
-		["claim Escape when it clears the focus", true],
-		["leave Escape to the page when no company has the focus", false],
-	])("should %s", async (_name, expectedResult) => {
+		["claim Escape when it clears the focus", 1, true],
+		["leave Escape to the page when no company has the focus", 0, false],
+	])("should %s", async (_name, clicks, expectedResult) => {
 		const user = userEvent.setup();
 		render(
 			<ComparisonLineChart
@@ -258,7 +258,7 @@ describe("ComparisonLineChart", () => {
 			/>,
 		);
 		const amazon = screen.getByRole("button", { name: /^Amazon/ });
-		if (expectedResult) await user.click(amazon);
+		for (let click = 0; click < clicks; click++) await user.click(amazon);
 
 		const result = !fireEvent.keyDown(amazon, { key: "Escape" });
 
@@ -266,9 +266,9 @@ describe("ComparisonLineChart", () => {
 	});
 
 	it.each([
-		["claim Escape when it hides the tooltip", true],
-		["leave Escape to the page when no tooltip shows", false],
-	])("should %s", async (_name, expectedResult) => {
+		["claim Escape when it hides the tooltip", [], true],
+		["leave Escape to the page when no tooltip shows", ["{Escape}"], false],
+	])("should %s", async (_name, keys, expectedResult) => {
 		const user = userEvent.setup();
 		render(
 			<ComparisonLineChart
@@ -278,7 +278,7 @@ describe("ComparisonLineChart", () => {
 			/>,
 		);
 		await tabToPlot(user);
-		if (!expectedResult) await user.keyboard("{Escape}");
+		for (const key of keys) await user.keyboard(key);
 		const plot = document.activeElement ?? document.body;
 
 		const result = !fireEvent.keyDown(plot, { key: "Escape" });

@@ -9,6 +9,7 @@ import {
 	SCREENSHOT_TYPES,
 } from "../report";
 import { feedbackIssue } from "./issueBody";
+import { feedbackTitle } from "./issueTitle";
 import type {
 	FeedbackEnvironment,
 	HumanCheck,
@@ -83,13 +84,15 @@ async function outcomeOf(
 		return "not-human";
 	}
 	const visitor = await visitorId(address, dependencies.hashKey);
-	if (!(await dependencies.limiter.allow(visitor, dependencies.nowSeconds()))) {
+	const nowSeconds = dependencies.nowSeconds();
+	if (!(await dependencies.limiter.allow(visitor, nowSeconds))) {
 		return "limited";
 	}
 	try {
-		await dependencies.issueTracker.fileIssue(
-			feedbackIssue(report, dependencies.environment, screenshots),
-		);
+		await dependencies.issueTracker.fileIssue({
+			title: feedbackTitle(report, nowSeconds),
+			...feedbackIssue(report, dependencies.environment, screenshots),
+		});
 		return "filed";
 	} catch (error) {
 		log("error", "feedback_filing_failure", "A feedback report was not filed", {

@@ -221,7 +221,7 @@ function ClassPicker({
 					<ToggleGroupItem
 						key={key}
 						value={key}
-						className="btn-tactile h-auto min-h-7 max-w-full shrink py-1 text-left whitespace-normal wrap-anywhere"
+						className="btn-tactile h-auto min-h-7 max-w-full shrink py-1 text-left whitespace-normal wrap-anywhere max-md:min-h-11"
 					>
 						{name}
 					</ToggleGroupItem>

@@ -286,6 +286,23 @@ export const KeyboardReadsTheFlow: Story = {
 	},
 };
 
+/** Play test: the Escape that hides the tooltip does nothing else on the page, such as leave feedback mode. */
+export const EscapeStaysWithTheTooltip: Story = {
+	play: async ({ canvasElement }) => {
+		const cloud = await mark(canvasElement, "cloud");
+		await userEvent.hover(cloud);
+
+		const expectedResult = { hides: true, hidesAgain: false };
+
+		const result = {
+			hides: !fireEvent.keyDown(cloud, { key: "Escape" }),
+			hidesAgain: !fireEvent.keyDown(cloud, { key: "Escape" }),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** The same amounts as a table, which the "Data" button of the card shows. */
 export const AsTable: Story = {
 	render: (args) => <FlowTable {...args} />,

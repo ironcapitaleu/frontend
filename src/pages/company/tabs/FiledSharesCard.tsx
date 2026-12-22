@@ -176,7 +176,10 @@ function ShareRow({
 	React.useEffect(() => {
 		if (!isOpen) return;
 		const closeOnEscape = (event: KeyboardEvent) => {
-			if (event.key === "Escape") setHovered(null);
+			if (event.key !== "Escape") return;
+			// The tooltip uses the key, so it does not also leave a paused feedback mode.
+			event.preventDefault();
+			setHovered(null);
 		};
 		const closeOnTapOutside = (event: PointerEvent) => {
 			if (!plot.current?.contains(event.target as Node)) setHovered(null);
