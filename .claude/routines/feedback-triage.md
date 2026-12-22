@@ -54,7 +54,7 @@ The owner asked for this routine on 2026-12-22 and chose these levels in the cha
 | Investigate a report and post a `[routine] triage` comment | Do | "Triage rule" |
 | Link a report to a work ticket as its duplicate | Do (owner decision, 2026-12-22: judgement decides) | A ticket covers the same cause or idea |
 | Create a work ticket for a bug or a data error, or a SPIKE to find its cause | Do (owner decision, 2026-12-22: judgement decides) | "Work ticket rule" and "Queue limit" |
-| Create a work ticket for an idea, or for a topic with the status `held` | Ask | The lead answered `now` |
+| Create a work ticket for an idea, or for a topic with the status `held` that no new report proves | Ask | The lead answered `now` |
 | Hold a report under a topic of "Feedback Log", and ask the lead about it | Do (owner decision, 2026-12-22: ask when unsure) | "Outcomes" |
 | Set and remove the label `Processed` on a report | Do (owner decision, 2026-12-22) | "Archive rule" |
 | Correct the `feedback:` labels of a report | Do (owner decision of ADR 0040, Amendment 1, 2026-12-21) | "Triage rule", point 4 |
@@ -113,7 +113,7 @@ Each run asks about every topic that is new in the run with the status `open` or
 - For a `held` topic, say why the run is unsure, and quote no text of the user. The answers are the same three.
 - Judge and present each idea as the `user-feedback` skill, "Judge and Present an Idea", says.
 - The lead has three answers: `now` (the run files a ticket), `later` (the log keeps it), `no` (the log keeps it, and the run does not ask again).
-- Ask again about a `later` topic only when something changed: a new report, a project that now fits, or data that now exists. Then set it to `open` and say what changed. Ask at most once in 30 days. A `no` topic with new reports only gets a higher count, with two exceptions. If the new reports prove a real fault, file it. If a person moved a report of it back to Triage, follow "Outcomes".
+- Ask again about a `later` topic only when something changed: a new report, a project that now fits, or data that now exists. Then set it to `open` and say what changed. Ask at most once in 30 days. A `no` topic with new reports only gets a higher count, with two exceptions. If the new reports prove a fault that was not proven when the lead answered, file it. If a person moved a report of it back to Triage, follow "Outcomes".
 
 # Approval rule
 
@@ -134,10 +134,10 @@ For each group with the outcome **File**, and each topic with the answer `now`:
 3. **Create one ticket for the group** with `mcp__Linear__save_issue`, or `issueCreate` without the MCP tools. Where the cause lives decides the template of the `linear` skill, not the kind the user chose:
    - A fault in the code of `frontend`, also one that shows a wrong number: `[FRONTEND]` title, the FRONTEND template, the labels `FRONTEND` and `FIX`.
    - A fault in the data of `arkad`: no prefix, the BASIC USER TICKET template, the label `FIX`. The description names the file and line in `arkad` that cause it.
-   - A real fault whose cause the run cannot find, in the frontend or in `arkad`: `[SPIKE]` title, the SPIKE template, the label `SPIKE`. Its Definition of Done names what to find out, and ends with a ticket for the fix. No implementation ticket exists yet, so replace the template sentence about it with "The ticket for the fix follows from the findings." This needs no answer of the lead. If it is unclear whether the fault is real, hold the report. If the lead answered `now` on such a topic, create the SPIKE. Its first point is to find out whether the fault is real.
+   - A real fault whose cause the run cannot find, in the frontend or in `arkad`: `[SPIKE]` title, the SPIKE template, the label `SPIKE`. Its Definition of Done names what to find out, and ends with a ticket for the fix. No implementation ticket exists yet, so replace the template sentence about it with "The ticket for the fix follows from the findings." This needs no answer of the lead. If it is unclear whether the fault is real, hold the report. If the lead answered `now` on such a topic, create the SPIKE. The first point of its Definition of Done is to find out whether the fault is real. If it is not, the SPIKE ends there.
    - An idea for the frontend with clear requirements: `[FRONTEND]` title, the FRONTEND template, the label `FRONTEND`.
    - An idea for the backend with clear requirements, such as a new metric or data source in `arkad`: `[FEATURE]` title, the FEATURE template, the label `FEATURE`. If the frontend needs work too, create one ticket for each, and link the backend ticket as a blocker.
-   - An idea that needs research or a design choice first, in the frontend or in `arkad`: `[SPIKE]` title, the SPIKE template, the label `SPIKE`.
+   - An idea that needs research first, or a design choice that `DESIGN.md` does not settle, in the frontend or in `arkad`: `[SPIKE]` title, the SPIKE template, the label `SPIKE`. Pick a look inside `DESIGN.md` yourself.
    - No routine starts a backend ticket or a SPIKE. They wait for a person.
    - Every ticket also gets the label `user-feedback`, the label of "Agent label" if one fits, and the kind label `feedback:bug`, `feedback:data`, or `feedback:idea`, and never `Reported` or an environment label.
    - The description starts with `[routine] from feedback`. It holds the user story and the Definition of Done in the routine's own words, the page path, and a line `Reports: <count>`. It holds no text of the user, no screenshot, and no value of the agent notes other than the page path.
@@ -245,7 +245,7 @@ Quote no text of the user in the comment, and copy no value of the agent notes. 
 
 # Steps
 
-1. Load the conventions. Attach and clone `ironcapitaleu/frontend` if needed. Read "Feedback Log" and the roadmap.
+1. Load the conventions. Attach and clone `ironcapitaleu/frontend` and `ironcapitaleu/arkad` if needed. Read "Feedback Log" and the roadmap.
 2. Read the triage reports of the last 90 days on Frontend Maintenance and their comments. Carry out the answers that "Approval rule" accepts and that no newer done line covers:
    - `now`: apply "Work ticket rule" to the topic, and set its status to `filed <identifier>`.
    - `later` or `no`: set the status of the topic.
@@ -284,7 +284,7 @@ Write one short note for each of these: a new High ticket, a ticket raised to Hi
 - Never remove the label `Reported` from an issue. Without it, "Retention rule" no longer finds the report.
 - Never delete an issue that "Retention rule" does not cover. Never archive a report in place of a deletion, and never archive a report that "Archive rule" does not cover.
 - Never discard a report when in doubt. Hold it and ask the lead.
-- Never create a ticket for an idea or a held topic without the answer `now` of the lead, other than the ticket of "Retention rule" for a report that a person moved into the work by hand. A link to an existing ticket needs no answer.
+- Never create a ticket for an idea or a held topic without the answer `now` of the lead. Two exceptions: new reports prove that a held topic is a real fault, or "Retention rule" covers a report that a person moved into the work by hand. A link to an existing ticket needs no answer.
 - Never delete a topic of "Feedback Log".
 - Never lower a priority, never close or cancel a work ticket, and never change a ticket that a person has started, other than a comment and the priority raise of "Work ticket rule".
 - Never start another session or hand a ticket to another agent.
