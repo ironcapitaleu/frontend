@@ -78,9 +78,11 @@ Group the reports first. Reports with the same cause, or that ask for the same t
 - **No fixed count decides.** One report of a page that breaks is enough to file. One strong idea is enough to present. Many reports of a small thing are a reason to look again.
 - **Read the log before you decide.** A new report can turn a held topic into a bug to file or an idea to present. Then move the topic to its new status, with all of its reports.
 
-For **Present** and **Hold**, write the topic to "Feedback Log" first. Then move the report to Canceled too, so Triage holds only new reports, and comment `[routine] held: topic <T-n> in Feedback Log`. This order matters: if the run stops between the two, the report is still in Triage.
+For **Present** and **Hold**, write the topic to "Feedback Log" first. Then move the report to Canceled too, so Triage holds only new reports, and comment `[routine] held: topic <T-n> in Feedback Log`.
 
 If a report with a `[routine] held` or `[routine] discarded` comment is back in Triage, a person moved it there because it matters. Triage it again, never discard it, and file or present it. Present it again also when its topic has the status `no`.
+
+For every outcome, work in this order: the ticket or the log, then the move, then the `[routine] filed under`, `[routine] held`, or `[routine] discarded` comment. A report whose newest `[routine] triage` comment has no such later comment is **unfinished**. If a run stops halfway, "Steps", point 4, finishes the report in a later run. Before you write a log line, relation, or count for an unfinished report, check that it does not exist yet.
 
 # Discard rule
 
@@ -177,7 +179,7 @@ Mark it: add the line `[routine] clear fix: <file>:<line>` under `[routine] from
 
 # Triage rule
 
-For each report in Triage with no `[routine] triage` comment, or that a person moved back to Triage ("Outcomes"). A report that waits for "Queue limit" keeps its comment.
+For each report in Triage with no `[routine] triage` comment, or that a person moved back to Triage ("Outcomes"). An unfinished report keeps its comment and is not triaged again.
 
 1. **Read** the body and the screenshots. Read the screenshots with the Linear tools for files and images, if the session has them. The links in the body expire after a few minutes.
 2. **Reproduce.** Open the page address of the agent notes in Chromium with Playwright, at the window size and theme of the notes. For a production report, open the same path on `https://arkadic.dev`, because the environment blocks `arkadic.com`. Find each mark by its selector and read the value it shows. If a host is blocked, say so and work from the code.
@@ -205,8 +207,8 @@ Quote no text of the visitor in the comment, and copy no value of the agent note
 
    Post the done line of each.
 3. Apply "Triage rule" to each report in Triage, and group them.
-4. Carry out the outcome of each group, and of each report in Triage whose triage comment holds `[routine] waits: queue limit`, most harmful first: "Work ticket rule" and "Clear fix" inside "Queue limit", "Feedback Log", or "Discard rule". When a waiting report is filed, remove its `waits` line.
-5. Apply "Retention rule". Remove the line of each deleted report from "Log" of "Feedback Log", and keep the count of its topic. List the reports created more than 12 months ago, archived ones included. Delete one, check that its `trashed` is true, then delete the rest. Count successes and failures.
+4. Carry out the outcome of each group, and of each unfinished report in Triage ("Outcomes"), most harmful first. A report that waits for "Queue limit" is one of them. Take its outcome from the **Outcome:** line of its triage comment: "Work ticket rule" and "Clear fix" inside "Queue limit", "Feedback Log", or "Discard rule". When a waiting report is filed, remove its `waits` line.
+5. Apply "Retention rule". List the reports created more than 12 months ago, archived ones included. Delete one, check that its `trashed` is true, then delete the rest. After each checked deletion, remove the line of that report from "Log" of "Feedback Log", and keep the count of its topic. Count successes and failures.
 6. Complete "Feedback Log": check that it holds each topic with its count and status, and one line per processed report.
 7. If the run changed something or it presents ideas, write one document "Feedback Triage Report <YYYY-MM-DD>" on Frontend Maintenance. It holds the answers carried out, the tickets created, linked, raised, and marked as clear fixes, the queue count against "Queue limit", the topics held, every discard with its reason, and the deletion count. On the first run of a week it also holds the section "Ideas" of "Ideas for the lead", with the key `T-<n>` of each idea.
 8. If the report has ideas, ask the lead with `AskUserQuestion`, one question per idea, four per call, until every idea is asked. Each question names the key, the idea in one line, what it fits, the effort, and the recommendation. The options are "Now", "Later", and "No", with the recommended one first and "(Recommended)" after its label. Carry out each answer as step 2 does, and post its done line. If the session ends first, the lead answers with a comment on the report.

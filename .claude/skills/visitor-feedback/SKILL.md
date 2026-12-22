@@ -77,8 +77,9 @@ Rules:
 - Never delete a topic row, also when its reports are deleted. Give a new topic the next free number.
 - Write each topic and line in your own words. Copy no text of a visitor, no screenshot, and no value of the agent notes, other than the page path. The log outlives the reports, so such text breaks the 12-month promise.
 - When the triage routine deletes a report, remove its line under "Log" and keep the count of its topic.
-- A status that a person set by hand wins. The one exception is a `later` topic: the triage routine
-  sets it back to `open` when something changed, and asks again.
+- A status that a person set by hand wins. The exceptions: the triage routine asks again
+  about a `later` topic when something changed, and about a `no` topic when a person moves one of
+  its reports back to Triage.
 
 ## Critical Invariants
 
