@@ -8,7 +8,7 @@ description: >
   work should be promoted to `main`. It runs the `dev → main` release: assess divergence,
   guard against reverting main-only config, generate a changelog, open the release PR, wait
   for checks, merge with a MERGE COMMIT (never squash), and verify the deploy.
-version: 0.1.0
+version: 0.1.1
 argument-hint: "[check|release]"
 allowed-tools: [Read, Bash, AskUserQuestion]
 ---
@@ -208,10 +208,13 @@ gh api repos/ironcapitaleu/frontend/compare/dev...main --jq '"behind_by(main mis
 ```
 
 - Expect **`behind_by: 0`** — main now contains all of dev. If not, investigate before declaring done.
-- Confirm the `main` **Cloudflare Pages** deploy kicked off / succeeded:
+- Wait until the **Cloudflare Pages** check of the merge commit on `main` reads `success`:
   ```bash
-  gh run list --repo ironcapitaleu/frontend --branch main --limit 5 --json workflowName,status,conclusion
+  gh api "repos/ironcapitaleu/frontend/commits/main/check-runs?per_page=100" \
+    --jq '.check_runs[] | select(.name == "Cloudflare Pages") | .head_sha + " " + (.conclusion // .status)'
   ```
+  If the check fails, `arkadic.com` keeps the last good deployment. Read the build log, and do not
+  report the release as done.
 - **Back-merge check:** if `main` still has commits `dev` lacks (hotfixes committed straight to
   main, etc.), note it and offer a `main → dev` sync PR so the branches don't quietly re-diverge.
 
