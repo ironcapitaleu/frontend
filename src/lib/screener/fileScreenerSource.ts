@@ -50,7 +50,7 @@ export function fileScreenerSource({
  * one {@link ScreenerRow} per company. A `null` entry stays `null`. A file of
  * version 2 has no `active` and no `latest_filed`, so each of its rows is
  * active and has no `latestFiled`. The adapter ignores the columns `template`
- * and `pretax_margin_ttm` of version 4, because no page shows them.
+ * and `pretax_margin_ttm` of version 4.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when a column differs in length from `cik`.

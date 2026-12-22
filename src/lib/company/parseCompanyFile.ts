@@ -53,11 +53,19 @@ const REPORT_FORMS: readonly ReportForm[] = [
 
 const REPORT_PERIODS: readonly ReportPeriod[] = ["FY", "Q1", "Q2", "Q3", "Q4"];
 
+/** The segment axes of version 3 and later. */
+const ALL_SEGMENT_AXES: readonly SegmentAxis[] = [
+	"business",
+	"geographic",
+	"product",
+	"subsegment",
+];
+
 /** The segment axes of each schema version. */
 const SEGMENT_AXES: Readonly<Record<SchemaVersion, readonly SegmentAxis[]>> = {
 	2: ["business", "geographic"],
-	3: ["business", "geographic", "product", "subsegment"],
-	4: ["business", "geographic", "product", "subsegment"],
+	3: ALL_SEGMENT_AXES,
+	4: ALL_SEGMENT_AXES,
 };
 
 const SHARE_KINDS: readonly ShareKind[] = [
@@ -107,7 +115,7 @@ type Labeler = (endsOn: IsoDate) => string;
  * holds no filed share count and no split. A file of version 3 or 4 can
  * also hold the segment axes `product` and `subsegment`, and each of its
  * segments holds a `parent_member`. The parser ignores the industry template of
- * version 4, because no page shows it.
+ * version 4.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when two columns of one table differ in length.

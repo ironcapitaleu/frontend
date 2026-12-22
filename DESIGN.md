@@ -830,9 +830,10 @@ sheet speaks about one company as a whole. The reference mockup is the
 
 ### Data
 
-The screener reads `screener.json` of the gold files, schema versions 2, 3, and 4
-([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `arkad`, accessed 2026-12-14). The file holds one entry per company: the latest fundamentals and
+The screener reads `screener.json` of the gold files, schema versions 2, 3, and 4.
+[`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
+in `arkad` (accessed 2026-12-22) defines the columns of version 3. Version 4 adds the
+columns `template` and `pretax_margin_ttm`, and the page does not show them. The file holds one entry per company: the latest fundamentals and
 the metrics over the trailing twelve months (TTM). It holds no prices. The
 company preview also reads `companies/{cik}.json` of the selected row, and only
 when the preview opens.

@@ -2,6 +2,7 @@
  * One company of the screener: the latest fundamentals and the metrics over
  * the trailing twelve months (TTM). It holds one field for each column of
  * `screener.json` of the gold files, schema version 3.
+ * It has no field for the columns that version 4 adds.
  *
  * Amounts are in units of `currency`. Ratios are fractions: `0.25` means 25%.
  * Dates are ISO 8601 calendar dates, such as `2026-09-30`. `null` is a missing

@@ -336,7 +336,16 @@ describe("StockScreener", () => {
 	});
 
 	it("should show the error line and no table when the file holds an unknown schema version", async () => {
-		const file = { ...screenerFile, schema_version: 3 };
+		const { columns } = screenerFile;
+		const file = {
+			...screenerFile,
+			schema_version: 5,
+			columns: {
+				...columns,
+				active: columns.cik.map(() => true),
+				latest_filed: columns.cik.map(() => "2026-10-31"),
+			},
+		};
 		const screenerSource = fileScreenerSource({
 			fetchFile: async () => ({
 				ok: true,
