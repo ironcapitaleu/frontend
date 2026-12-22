@@ -2,7 +2,7 @@
 name: "[FRONTEND] Ticket autopilot: finish tickets labeled agent-ready or pr-only"
 trigger_id: trig_01SJwqFED3TmcdHQJKjob16N
 schedule: "CRON_TZ=Europe/Zurich 27 1 * * 1-5"
-environment: arkad
+environment: frontend
 session: new session on each run
 notifications: push
 model: claude-opus-5-6
@@ -26,7 +26,7 @@ This routine takes frontend tickets with the Linear label `agent-ready` or `pr-o
 - **The two `needs-human` labels:** the one in Linear stops all work on a ticket. The one on GitHub only blocks the merge of a PR.
 - **A ticket from triage:** its description can hold a line `[routine] cause: <file>:<line>`, written by the feedback triage routine (`.claude/routines/feedback-triage.md`, "Agent label"). It also holds the page path, and the reports it covers are linked to it as duplicates.
 - **An autopilot PR:** a PR into `dev` whose body starts with the line `[routine] autopilot for <identifier>`. Its branch is `<type>/<short-description>` (`AGENTS.md`, "Branch Naming"). Use the `mcp__github__*` tools for GitHub if the session has them, and load missing ones with ToolSearch. Otherwise use `gh api`. Find the open autopilot PRs with `list_pull_requests`, or without MCP tools with `gh api "repos/ironcapitaleu/frontend/pulls?state=open&base=dev&per_page=100"`, and that line. Use `state=closed` for the merged and closed ones. The `[routine] PR: <link>` comments of a ticket name all its autopilot PRs, closed ones included. The history of the issue in Linear says when a label was set. A label set when the ticket was created has no entry there, so it counts from the creation of the ticket. No routine sets `agent-ready` or `pr-only` on an existing ticket, so each later entry for them is from a person.
-- **The site:** the preview of `dev` is `https://arkadic.dev`, also at `https://dev.frontend-3l9.pages.dev`. On 2026-12-22 the environment `arkad` allows `arkadic.dev`, `dev.frontend-3l9.pages.dev`, `api.linear.app`, `uploads.linear.app`, `api.github.com`, and the package registries, but not `arkadic.com`.
+- **The site:** the preview of `dev` is `https://arkadic.dev`, also at `https://dev.frontend-3l9.pages.dev`. On 2026-12-22 the environment `frontend` allows `arkadic.dev`, `dev.frontend-3l9.pages.dev`, `api.linear.app`, `uploads.linear.app`, `api.github.com`, and the package registries, but not `arkadic.com`.
 - **Repositories:** `ironcapitaleu/frontend`. If the session lacks it, attach it with `add_repo` (access `push`) and clone it. A branch starts from `origin/dev`. Before you claim a ticket, check that the GitHub API answers and that `git push --dry-run` of a new branch works. If one fails and `add_repo` is missing or refused, take no ticket and hand off the run: the owner adds the repository to the scheduled task on claude.ai.
 - **Human owner:** `@DeCa09`. This routine acts as that account in Linear and GitHub, so neither notifies them. A push notification reaches them.
 - **Linear access:** use the Linear MCP tools if the session has them. Otherwise use the GraphQL API at `https://api.linear.app/graphql` with the header `Authorization: proxy-injected`. The network proxy injects the real key from the environment. If the API answers 401, or 400 about the key, do no Linear write and hand it off.

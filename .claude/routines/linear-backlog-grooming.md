@@ -2,7 +2,7 @@
 name: "[FRONTEND] Backlog grooming: archive, cut fog tickets & park old ideas"
 trigger_id: trig_01J5nvrhmGnzg2aqXUjKCHEN
 schedule: "CRON_TZ=Europe/Zurich 37 4 1,15 * *"
-environment: arkad
+environment: frontend
 session: new session on each run
 notifications: push
 model: claude-opus-5-6
