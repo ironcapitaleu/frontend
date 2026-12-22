@@ -15,12 +15,7 @@ type LineReader = (line: string) => Nullable<number>;
  * it divides, an amount per share, or free cash flow.
  */
 export type TreeRowKind =
-	| "line"
-	| "subtotal"
-	| "key"
-	| "margin"
-	| "perShare"
-	| "freeCashFlow";
+	"line" | "subtotal" | "key" | "margin" | "perShare" | "freeCashFlow";
 
 /** One row of a statement tree and the rows it rolls up. */
 export interface TreeNode {
