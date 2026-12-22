@@ -33,6 +33,25 @@ The choice binds every chart of one company that folds parts: cards 3.1, 3.2, an
    its operating income is missing when one of those parts misses it, so the margin of "Other"
    never divides the sums of different parts.
 
+## Amendment 1: Card 3.5 Folds the Revenue Alone
+
+Date: 2026-12-22. Decided by the agent of
+[STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-22).
+
+**Reason.** Card 3.5 draws the revenue of one fiscal year and no margin. Decision 3 protects the
+margin of "Other". On card 3.5 it only removes revenue that the file holds. The fold over all years
+can also leave "Other" as the only part of an early year, after a company renames its segments.
+
+**Decision.** On card 3.5, a segment with no revenue in any year takes no part in the fold, and
+"Other" sums the revenue of the folded segments that hold one in the year. A year that this fold
+leaves with fewer than two parts above zero folds on its own. Cards 3.1 to 3.4 keep decisions 1 to
+3.
+
+**Consequences.** In one year, "Other" can show a gap on card 3.1 and an amount on card 3.5. A year
+that folds on its own can show other parts and colors than card 3.1. On 2026-12-22, no fixture in
+`src/test/fixtures/company/` holds more than five segments on an axis, so only built test files
+show these cases.
+
 ## Options Considered
 
 Counted on 2026-12-05 from the six fixtures in `src/test/fixtures/company/` at commit `d76db9f`.

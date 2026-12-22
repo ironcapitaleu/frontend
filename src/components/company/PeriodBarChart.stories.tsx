@@ -914,7 +914,7 @@ export const LegendFocusLight: Story = {
  */
 export const SignColors: Story = {
 	args: {
-		label: "Change in shares outstanding",
+		label: "Change in common shares outstanding",
 		periods: toChartPeriods(meta.shares.map(({ period }) => period)).slice(-8),
 		series: [
 			{
@@ -953,14 +953,14 @@ export const SignColors: Story = {
 	},
 };
 
-/** Card 4.1: Apple shares outstanding at the latest 20 quarter ends, a chart of levels. */
+/** Card 4.1: Apple common shares outstanding at the latest 20 quarter ends, a chart of levels. */
 const APPLE_SHARES: ChartSeriesProps = latest(
 	{
 		periods: toChartPeriods(apple.shares.map(({ period }) => period)),
 		series: [
 			{
 				key: "sharesOutstanding",
-				name: "Shares outstanding",
+				name: "Common shares outstanding",
 				points: apple.shares.map(({ sharesOutstanding }) => ({
 					value: sharesOutstanding,
 				})),
@@ -971,13 +971,13 @@ const APPLE_SHARES: ChartSeriesProps = latest(
 	QUARTER_WINDOW,
 );
 
-/** Shows Apple shares outstanding with a range that the reader picks. Only a chart of levels takes a range. */
+/** Shows Apple common shares outstanding with a range that the reader picks. Only a chart of levels takes a range. */
 function ChartWithRange() {
 	const [range, setRange] = useState<PeriodRange | null>(null);
 	return (
 		<PeriodBarChart
 			{...APPLE_SHARES}
-			label="Shares outstanding, the latest 20 quarters"
+			label="Common shares outstanding, the latest 20 quarters"
 			emphasizeLatest
 			range={range}
 			rangeColor="var(--positive)"

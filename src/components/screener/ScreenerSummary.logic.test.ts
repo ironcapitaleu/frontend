@@ -55,7 +55,7 @@ describe("buildSummaryCells", () => {
 				tone: "neutral",
 			},
 			{
-				label: "Median shares, 1Y change",
+				label: "Median common shares, 1Y change",
 				value: "+0.5%",
 				universe: "+0.5%",
 				tone: "neutral",

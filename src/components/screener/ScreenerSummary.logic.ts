@@ -26,7 +26,7 @@ const SUMMARY_MEDIANS: readonly {
 	{ label: "Median operating margin", column: COLUMNS.operatingMarginTtm },
 	{ label: "Median FCF margin", column: COLUMNS.freeCashFlowMarginTtm },
 	{ label: "Median net debt", column: COLUMNS.netDebt },
-	{ label: "Median shares, 1Y change", column: COLUMNS.sharesChange1y },
+	{ label: "Median common shares, 1Y change", column: COLUMNS.sharesChange1y },
 ];
 
 /**

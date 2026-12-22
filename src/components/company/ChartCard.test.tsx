@@ -102,7 +102,9 @@ describe("toDataTable", () => {
 });
 
 describe("ChartCard", () => {
-	function renderCard(props: Partial<ComponentProps<typeof ChartCard>>) {
+	function renderCard(
+		props: Partial<Omit<ComponentProps<typeof ChartCard>, "data" | "table">>,
+	) {
 		render(
 			<ChartCard
 				number="1.7"

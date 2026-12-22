@@ -3,6 +3,7 @@ import type {
 	CompanyFile,
 	CompanyProfile,
 	FiledReport,
+	FiledShareCount,
 	FinancialMetrics,
 	FinancialsBlock,
 	FiscalPeriod,
@@ -11,6 +12,9 @@ import type {
 	SegmentAxis,
 	SegmentsHistory,
 	ShareClass,
+	ShareKind,
+	ShareMeasure,
+	SharePlace,
 } from "./companyFile";
 import {
 	InvalidCompanyFile,
@@ -55,6 +59,25 @@ const SEGMENT_AXES: Readonly<Record<SchemaVersion, readonly SegmentAxis[]>> = {
 	3: ["business", "geographic", "product", "subsegment"],
 };
 
+const SHARE_KINDS: readonly ShareKind[] = [
+	"common",
+	"preferred",
+	"redeemable",
+	"treasury",
+];
+
+const SHARE_MEASURES: readonly ShareMeasure[] = [
+	"outstanding",
+	"issued",
+	"authorized",
+	"held",
+	"bought_into_treasury",
+	"bought_back",
+	"bought_and_retired",
+];
+
+const SHARE_PLACES: readonly SharePlace[] = ["company", "class", "component"];
+
 /**
  * The days by which the period of report of an annual report can differ from
  * the end of its annual period. `gold/DESIGN.md` in `arkad` sets it.
@@ -78,8 +101,9 @@ type Labeler = (endsOn: IsoDate) => string;
 
 /**
  * Parses a company file, `companies/{cik}.json` of schema version 2 or 3, into
- * its five sections. It keeps every `null` as `null`. A file without
- * `shares.classes` holds no share class. A file of version 3 can
+ * its sections. It keeps every `null` as `null`. A file without
+ * `shares.classes` holds no share class, and a file without `share_counts`
+ * holds no filed share count and no split. A file of version 3 can
  * also hold the segment axes `product` and `subsegment`, and each of its
  * segments holds a `parent_member`.
  *
@@ -117,6 +141,7 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 			),
 		},
 		...readShares(file.shares, quarterLabel),
+		...readShareCounts(file.share_counts),
 		segments: readSegments(file.segments, version),
 		filings,
 	};
@@ -302,6 +327,63 @@ function readShareClasses(
 			),
 		};
 	});
+}
+
+/** Reads the share counts as filed and the splits. A file can leave the section out. */
+function readShareCounts(
+	value: unknown,
+): Pick<CompanyFile, "filedShareCounts" | "shareSplits"> {
+	if (value === undefined) return { filedShareCounts: [], shareSplits: [] };
+	const section = readObject(value, "share_counts");
+	return {
+		filedShareCounts: readArray(
+			section.counts,
+			"share_counts.counts",
+			readFiledShareCount,
+		),
+		shareSplits: readArray(
+			section.splits,
+			"share_counts.splits",
+			(entry, path) => {
+				const split = readObject(entry, path);
+				return {
+					filedOn: readDate(split.filed, `${path}.filed`),
+					ratio: readNumber(split.ratio, `${path}.ratio`),
+				};
+			},
+		),
+	};
+}
+
+/** Reads one entry of `share_counts.counts`. Its `period_starts` is `null` for a balance. */
+function readFiledShareCount(value: unknown, path: string): FiledShareCount {
+	const entry = readObject(value, path);
+	const ends = readArray(entry.period_ends, `${path}.period_ends`, readDate);
+	const column = <T>(
+		key: string,
+		read: (entry: unknown, path: string) => T,
+	): readonly T[] =>
+		readColumn(entry[key], `${path}.${key}`, ends.length, read);
+	const starts =
+		entry.period_starts === null
+			? null
+			: column("period_starts", nullable(readDate));
+	const values = column("values", readNumber);
+	const filed = column("filed", readDate);
+	return {
+		concept: readString(entry.concept, `${path}.concept`),
+		kind: nullable(readOneOf(SHARE_KINDS))(entry.kind, `${path}.kind`),
+		measure: readOneOf(SHARE_MEASURES)(entry.measure, `${path}.measure`),
+		place: readOneOf(SHARE_PLACES)(entry.place, `${path}.place`),
+		member: nullable(readString)(entry.member, `${path}.member`),
+		name: nullable(readString)(entry.name, `${path}.name`),
+		values: ends.map((endsOn, index) => ({
+			startsOn: starts?.[index] ?? null,
+			endsOn,
+			value: values[index],
+			filedOn: filed[index],
+		})),
+	};
 }
 
 /** Returns `true` when `value` is a schema version that this parser reads. */
