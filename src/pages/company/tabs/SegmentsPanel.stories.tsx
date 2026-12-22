@@ -8,7 +8,7 @@ import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
-import { overlappingLabels } from "../../../test/flowLabels";
+import { clippedLabels, overlappingLabels } from "../../../test/flowLabels";
 import { NO_PRODUCT_INCOME } from "./segmentCards";
 import { BACK_TO_SEGMENTS, NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
 
@@ -677,19 +677,26 @@ const LOSS_LINES: Readonly<Record<string, number>> = {
 	NetIncome: -110e9,
 };
 
-const withLoss: CompanyFile = {
-	...amazon,
-	financials: {
-		...amazon.financials,
-		annual: {
-			...amazon.financials.annual,
-			line: (concept) =>
-				amazon.financials.annual
-					.line(concept)
-					.map((value) => LOSS_LINES[concept] ?? value),
+/** Returns `file` with the amounts of `lines` in every year of the annual lines they name. */
+function withLines(
+	file: CompanyFile,
+	lines: Readonly<Record<string, number>>,
+): CompanyFile {
+	const { annual } = file.financials;
+	return {
+		...file,
+		financials: {
+			...file.financials,
+			annual: {
+				...annual,
+				line: (concept) =>
+					annual.line(concept).map((value) => lines[concept] ?? value),
+			},
 		},
-	},
-};
+	};
+}
+
+const withLoss = withLines(amazon, LOSS_LINES);
 
 /** Play test: a year with an operating loss, a tax, and a net loss at 1280 px. No two labels overlap. */
 export const LossYear: Story = {
@@ -722,31 +729,20 @@ const SPLIT_LINES: Readonly<Record<string, number>> = {
 };
 
 /** The same loss year with an R&D and an SG&A. */
-const withLossAndSplit: CompanyFile = {
-	...withLoss,
-	financials: {
-		...withLoss.financials,
-		annual: {
-			...withLoss.financials.annual,
-			line: (concept) =>
-				withLoss.financials.annual
-					.line(concept)
-					.map((value) => SPLIT_LINES[concept] ?? value),
-		},
-	},
-};
+const withLossAndSplit = withLines(withLoss, SPLIT_LINES);
 
-/** Play test: a loss year with split operating expenses at 1280 px. No two labels overlap. */
+/** Play test: a loss year with split operating expenses at 1280 px. No two labels overlap, and none runs past the plot. */
 export const LossYearWithSplitExpenses: Story = {
 	args: { file: withLossAndSplit },
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = await flowCard(canvasElement);
 
-		const expectedResult = { overlaps: [], drawsResearch: true };
+		const expectedResult = { overlaps: [], clipped: [], drawsResearch: true };
 
 		const result = {
 			overlaps: overlappingLabels(card),
+			clipped: clippedLabels(card),
 			drawsResearch: within(card).queryByText("R&D") !== null,
 		};
 
@@ -766,24 +762,10 @@ const NET_LOSS_LINES: Readonly<Record<string, number>> = {
 	NetIncome: -60e9,
 };
 
-/** Play test: Apple with a net loss under an operating income at 1280 px. The net loss draws above the operating expenses. */
+/** Play test: Apple with a net loss under an operating income at 1280 px. No two labels overlap, and none runs past the plot. */
 export const NetLossWithSplitExpenses: Story = {
 	...LossYearWithSplitExpenses,
-	args: {
-		file: {
-			...apple,
-			financials: {
-				...apple.financials,
-				annual: {
-					...apple.financials.annual,
-					line: (concept) =>
-						apple.financials.annual
-							.line(concept)
-							.map((value) => NET_LOSS_LINES[concept] ?? value),
-				},
-			},
-		},
-	},
+	args: { file: withLines(apple, NET_LOSS_LINES) },
 };
 
 /** Play test: the same net loss at 390 px, in the dark theme. */
