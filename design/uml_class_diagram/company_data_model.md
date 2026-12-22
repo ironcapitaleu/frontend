@@ -152,7 +152,7 @@ STA-224 writes the errors in `src/lib/company/errors.ts`, on the model of
 
 ### The `CompanySource` port
 
-`CompanySource` is a second port. `load` returns the five sections of
+`CompanySource` is a second port. `load` returns the sections of
 `CompanyFile`
 ([ADR 0005](../../docs/adr/0005-company-page-on-the-company-file.md)).
 The `CompanyListSource` port has `list`, which returns one `CompanyListing`

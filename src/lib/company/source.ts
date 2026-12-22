@@ -11,14 +11,14 @@ import type { CompanyFile } from "./companyFile";
  */
 export interface CompanySource {
 	/**
-	 * Resolves the five sections of the company that `ticker` names. Any
+	 * Resolves the sections of the company that `ticker` names. Any
 	 * ticker of the company works, not only its main ticker. The CIK of ten
 	 * digits works too, so a company without a ticker has a page.
 	 *
 	 * @throws MissingCompany when no company has the ticker.
 	 * @throws FailedCompanyRequest when a file did not load.
 	 * @throws InvalidCompanyList when `companies.json` does not match its schema.
-	 * @throws UnexpectedSchemaVersion when the company file has a schema version other than 2.
+	 * @throws UnexpectedSchemaVersion when the company file has a schema version other than 2 or 3.
 	 * @throws UnequalColumnLengths when two columns of one table of the company file differ in length.
 	 * @throws InvalidCompanyFile when the company file does not match its schema.
 	 */

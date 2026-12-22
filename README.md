@@ -137,7 +137,7 @@ The screener page reads the port.
 `fileCompanySource` in `src/lib/company/` reads `/data/companies.json` and
 `/data/companies/<cik>.json` behind the `CompanySource` port. It resolves a
 ticker or a CIK to a CIK through `companies.json` and parses the company file
-into five sections. It reads schema versions 2 and 3 of the company file. The company page reads the
+into sections. It reads schema versions 2 and 3 of the company file. The company page reads the
 port, the screener preview asks it whether a company has a page, and the home
 search lists the companies of `companies.json` through it.
 

@@ -26,7 +26,7 @@ interface Settled {
  *
  * The state has one of four statuses:
  * - `loading` until the source answers.
- * - `loaded` with the five sections in `file`.
+ * - `loaded` with the sections in `file`.
  * - `missing` with the `MissingCompany` error, when no company has the ticker.
  * - `failed` with the error of the source, for every other error.
  *

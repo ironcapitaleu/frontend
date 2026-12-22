@@ -57,7 +57,7 @@ export default meta;
 type Story = StoryObj<typeof ShareholderReturnsPanel>;
 
 /** The title of card 4.1. */
-const SHARE_COUNT = "4.1 Shares Outstanding";
+const SHARE_COUNT = "4.1 Common Shares Outstanding";
 
 /** Returns the two bar charts of card 4.1: the shares, then their change. */
 async function shareCharts(canvasElement: HTMLElement) {
