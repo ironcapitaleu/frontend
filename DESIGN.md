@@ -1630,7 +1630,8 @@ offers no parts
 ([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
 
 Card 3.5 spans both columns. It follows the switch and the parts view, and its
-parts and colors are those of card 3.1. A picker lists the fiscal years, newest
+parts and colors are those of card 3.1. If card 3.1 folds every segment of an
+early year into "Other", that year folds on its own here. A picker lists the fiscal years, newest
 first, and the chosen year stays on another axis that holds it. The segments
 flow into the total revenue, which splits into the cost of revenue and the
 gross profit. The gross profit splits into the operating expenses and the

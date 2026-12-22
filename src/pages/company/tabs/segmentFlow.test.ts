@@ -474,6 +474,48 @@ describe("segmentFlowCard", () => {
 		},
 	);
 
+	it("should draw each segment of the year when card 3.1 folds all of them into Other", () => {
+		const { segments } = files.AAPL;
+		const last = segments.fiscalYears.length - 1;
+		const [first] = segments.segments;
+		const segment = (name: string, isActive: (year: number) => boolean) => ({
+			...first,
+			axis: "business" as const,
+			member: name,
+			name,
+			revenue: segments.fiscalYears.map((_, year) =>
+				isActive(year) ? 10e9 : null,
+			),
+			operatingIncome: segments.fiscalYears.map(() => null),
+		});
+		const file: CompanyFile = {
+			...files.AAPL,
+			segments: {
+				...segments,
+				segments: [
+					...["A", "B", "C", "D"].map((name) =>
+						segment(name, (year) => year === last),
+					),
+					...["X", "Y"].map((name) => segment(name, (year) => year < last)),
+				],
+			},
+		};
+		const expectedResult = ["X", "Y"];
+
+		const card = segmentFlowCard(
+			file,
+			"business",
+			null,
+			segments.fiscalYears[last - 1].endsOn,
+		);
+		const result =
+			card?.content.kind === "flow"
+				? card.content.flow.nodes.slice(0, 2).map(({ name }) => name)
+				: [];
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should name no other view when the file holds one segment and no total revenue", () => {
 		const apple = files["AAPL with products"];
 		const file: CompanyFile = {

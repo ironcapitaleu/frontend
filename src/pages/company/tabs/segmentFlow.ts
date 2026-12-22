@@ -18,6 +18,7 @@ import {
 	ENTRY_NOUN,
 	partsOf,
 	segmentAxes,
+	type SegmentPart,
 	segmentParts,
 	segmentWindow,
 } from "./segmentCards";
@@ -255,7 +256,9 @@ function drawnSum(parts: readonly FlowPart[]): number {
 /**
  * Returns card 3.5 for `axis` in the fiscal year that ends on `endsOn`, or in
  * the latest year with a revenue when `endsOn` is `null` or no such year. The
- * parts and their colors are those of card 3.1. On the `subsegment` axis,
+ * parts and their colors are those of card 3.1. That card folds over all its
+ * years, so "Other" can hold every segment of an early year. Such a year folds
+ * on its own here, and its parts take the colors in their own order. On the `subsegment` axis,
  * `parent` names the business segment, and the parts flow into its revenue. A
  * year with fewer than two parts, or without the revenue they add up to, gives
  * the reason in place of a flow. The result is `null` when no part holds a
@@ -281,12 +284,12 @@ export function segmentFlowCard(
 	const year = years.find(({ period }) => period.endsOn === endsOn) ?? years[0];
 	if (year === undefined) return null;
 	const { period, index } = year;
-	const flowParts = parts.map(({ key, name, revenue }, at) => ({
-		key,
-		name,
-		revenue: revenue[index] ?? null,
-		color: seriesColor(at),
-	}));
+	const folded = partsIn(parts, index);
+	const at = window.from + index;
+	const flowParts =
+		sourceCount(folded) < 2
+			? partsIn(segmentParts(history, axis, { from: at, to: at + 1 }), 0)
+			: folded;
 	const total = totalOf(file, parent, period);
 	const noun = ENTRY_NOUN[axis];
 	const currency = file.company.currency;
@@ -302,7 +305,7 @@ export function segmentFlowCard(
 	};
 
 	function contentOf(drawn: readonly FlowPart[]): SegmentFlowCard["content"] {
-		const count = drawn.filter(({ revenue }) => (revenue ?? 0) > 0).length;
+		const count = sourceCount(drawn);
 		if (count < 2) {
 			return {
 				kind: "empty",
@@ -330,6 +333,21 @@ export function segmentFlowCard(
 			}),
 		};
 	}
+}
+
+/** Returns the parts with their revenue at `index`, in the color of their position. */
+function partsIn(parts: readonly SegmentPart[], index: number): FlowPart[] {
+	return parts.map(({ key, name, revenue }, position) => ({
+		key,
+		name,
+		revenue: revenue[index] ?? null,
+		color: seriesColor(position),
+	}));
+}
+
+/** Counts the parts that draw a source, those with a revenue above zero. */
+function sourceCount(parts: readonly FlowPart[]): number {
+	return parts.filter(({ revenue }) => (revenue ?? 0) > 0).length;
 }
 
 /**

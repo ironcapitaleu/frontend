@@ -667,15 +667,19 @@ export const AmazonFlowOfAnEarlierYear: Story = {
 		});
 
 		await step("keep FY2023 on another axis", async () => {
-			const expectedResult = "Revenue flow by segment, FY2023";
+			const expectedResult = {
+				label: "Revenue flow by segment, FY2023",
+				isGeographic: true,
+			};
 
 			await userEvent.click(canvas.getByRole("button", { name: "Geographic" }));
 			const card = await flowCard(canvasElement);
-			const result = within(card)
-				.getByRole("application")
-				.getAttribute("aria-label");
+			const result = {
+				label: within(card).getByRole("application").getAttribute("aria-label"),
+				isGeographic: within(card).queryByText("AWS") === null,
+			};
 
-			await expect(result).toBe(expectedResult);
+			await expect(result).toEqual(expectedResult);
 		});
 	},
 };
