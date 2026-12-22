@@ -100,7 +100,8 @@ export const OUTLINE_INSET = 5;
  * nothing. While the visitor holds ⌘ or Ctrl, a dashed outline shows what a click marks. A key
  * held in the note shows nothing. While the mode is on, a click on
  * the page marks and does nothing else, so a link or a tab does not take the visitor away. A bar at the bottom counts the marks
- * and leads back to the report. Escape closes the composer, and a second Escape pauses the mode:
+ * and leads back to the report, but not while a changed note is open. Escape closes the composer,
+ * or first shows a changed note that is off the screen. A second Escape pauses the mode:
  * the page works as usual, for example to open another tab, and the marks keep their outlines
  * until the visitor resumes marking with the button or the M key. Discard in the bar asks first,
  * and the page takes no marks while it asks.
@@ -157,6 +158,18 @@ export function FeedbackMode({
 		camera,
 		theme,
 	});
+	/** Leads back to a changed note, so no other action loses it. Returns whether there is one. */
+	const keepsNote = useCallback(() => {
+		const { editing: open, note: typed } = latest.current;
+		if (open === null || typed.trim() === open.mark.note) {
+			return false;
+		}
+		if (isOffScreen(noteField.current)) {
+			noteField.current?.scrollIntoView({ block: "center" });
+		}
+		noteField.current?.focus();
+		return true;
+	}, []);
 
 	useEffect(() => {
 		if (isIdle) {
@@ -280,7 +293,7 @@ export function FeedbackMode({
 				hover(event);
 				return;
 			}
-			const next = dragArea(drag.from, { x: event.clientX, y: event.clientY });
+			const next = dragArea(drag.from, pointInWindow(event));
 			if (
 				area !== null ||
 				next.right - next.left >= MIN_DRAG ||
@@ -416,25 +429,6 @@ export function FeedbackMode({
 				window.innerHeight,
 				new Date(),
 			);
-		const keepsNote = () => {
-			const { editing: open, note: typed } = latest.current;
-			if (open !== null && typed.trim() !== open.mark.note) {
-				// A changed note is not lost to a second mark: the visitor saves or cancels it first.
-				noteField.current?.focus();
-				return true;
-			}
-			return false;
-		};
-		const isTypedNoteOffScreen = () => {
-			const { editing: open, note: typed } = latest.current;
-			const box = noteField.current?.getBoundingClientRect();
-			return (
-				open !== null &&
-				typed.trim() !== open.mark.note &&
-				box !== undefined &&
-				(box.bottom < 0 || box.top > window.innerHeight)
-			);
-		};
 		const refuse = () => setRefusals((count) => count + 1);
 		const mark = (event: MouseEvent) => {
 			const target = pageElement(event.target);
@@ -449,6 +443,7 @@ export function FeedbackMode({
 			markValueAt(target);
 		};
 		const markValueAt = (target: Element) => {
+			// A changed note is not lost to a second mark: the visitor saves or cancels it first.
 			if (keepsNote()) {
 				return;
 			}
@@ -495,11 +490,8 @@ export function FeedbackMode({
 				afterPress = true;
 			} else if (latest.current.editing === null) {
 				pause();
-			} else if (isTypedNoteOffScreen()) {
-				// The visitor does not see the note that Escape deletes, so the first Escape shows it.
-				noteField.current?.scrollIntoView({ block: "center" });
-				noteField.current?.focus();
-			} else {
+			} else if (!(isOffScreen(noteField.current) && keepsNote())) {
+				// The visitor does not see a note off the screen, so the first Escape shows it.
 				setEditing(null);
 			}
 		};
@@ -535,7 +527,7 @@ export function FeedbackMode({
 			window.removeEventListener("click", mark, true);
 			window.removeEventListener("keydown", closeOnEscape, true);
 		};
-	}, [isIdle, pause]);
+	}, [isIdle, pause, keepsNote]);
 
 	const save = () => {
 		if (editing === null || note.trim() === "") {
@@ -861,7 +853,15 @@ export function FeedbackMode({
 								</span>
 							</Button>
 						)}
-						<Button type="button" className="btn-tactile" onClick={onDone}>
+						<Button
+							type="button"
+							className="btn-tactile"
+							onClick={() => {
+								if (!keepsNote()) {
+									onDone();
+								}
+							}}
+						>
 							Back to report
 						</Button>
 					</>
@@ -870,6 +870,23 @@ export function FeedbackMode({
 		</>,
 		document.body,
 	);
+}
+
+/** Whether an element sits above or below the part of the page that the window shows. */
+function isOffScreen(element: Element | null): boolean {
+	if (element === null) {
+		return false;
+	}
+	const { top, bottom } = element.getBoundingClientRect();
+	return bottom < 0 || top > window.innerHeight;
+}
+
+/** The pointer, or the nearest point of the window when a drag leaves it. */
+function pointInWindow(event: PointerEvent): { x: number; y: number } {
+	return {
+		x: Math.min(Math.max(event.clientX, 0), window.innerWidth),
+		y: Math.min(Math.max(event.clientY, 0), window.innerHeight),
+	};
 }
 
 /** How far the page is scrolled, in CSS pixels. */

@@ -59,8 +59,8 @@ area while the visitor drags", and the rule that the value lists what lies insid
    the drag. It never shrinks.
 3. The value list names the values whose middle lies inside the grown area. So the list, the outline
    and the screenshot agree, and the mode finds the mark again when it reopens. The label is the
-   nearest heading before the first value of the drag. A drag with no named value takes the heading
-   before its element, which can be the title of the card before it.
+   nearest heading before the first value of the drag. A drag with no named value and no
+   table cell takes the heading before its element, which can be the title of the card before it.
 4. The outline of a mark and its note sit on the page and scroll away with the marked place. The
    owner asked for this in the chat on 2026-12-22, because a note that moves with the screen reads
    as detached from its mark. Escape brings back a typed note that is off the screen, and closes it
