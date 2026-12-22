@@ -1,14 +1,14 @@
 ---
-name: visitor-feedback
+name: user-feedback
 description: >
   Use when the user asks "what did visitors report", "any new feature ideas", "revisit old ideas",
   "what did we discard", "what can I work on with free time", "show the feedback log", or invokes
-  `/visitor-feedback`. Also use when a routine reads or writes the Linear document "Feedback Log". Reviews
+  `/user-feedback`. Also use when a routine reads or writes the Linear document "Feedback Log". Reviews
   the visitor feedback the team keeps, and turns a chosen idea into a ticket.
 version: 0.1.0
 ---
 
-# Visitor Feedback Skill
+# User Feedback Skill
 
 ## Purpose
 
@@ -62,7 +62,7 @@ Present each idea in a few lines:
 One Linear document, "Feedback Log", on Frontend Maintenance. Find it by its exact title on that project. Create it only when the search answers and finds none. Before each write, read it again and change only the rows you work on.
 
 It holds, in this order:
-1. **How to use it:** two lines that say what the document is, and that a person can run `/visitor-feedback` in any session to revisit it, or change a status in the table by hand.
+1. **How to use it:** two lines that say what the document is, and that a person can run `/user-feedback` in any session to revisit it, or change a status in the table by hand.
 2. **Topics:** a table with one row per topic: `T-<n>`, the topic in one line, the kind, the pages, the number of reports, the first and last date, the fit with the roadmap (the project, or "none"), the status, and the next step or the ticket.
 3. **Log:** one line per processed report, newest first: date, report ID, outcome, and the topic, ticket, or reason.
 
