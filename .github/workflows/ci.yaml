@@ -22,11 +22,42 @@ env:
   # If it's main branch, use 'production', else 'development'
   DEPLOYMENT_ENVIRONMENT: ${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}
 
-# Three jobs run side by side: the static checks, the unit tests, and the story
-# tests in three shards of about the same number of stories
-# (scripts/test-shards). The `ci` job waits for all of them. Its check name,
+# The static checks start at once. The unit tests, and the story tests in three
+# shards of about the same number of stories (scripts/test-shards), start after
+# the job `changes`. The `ci` job waits for all of them. Its check name,
 # `ci (ubuntu-22.04)`, is the one the branch rulesets require.
+#
+# A PR that changes only text runs the static checks alone. The job `changes` decides that. Text is a
+# `.md` file, or a file in `docs/` or `.claude/`. No unit test or story reads one of these.
 jobs:
+  changes:
+    name: Changed files
+    runs-on: ubuntu-22.04
+    outputs:
+      tests: ${{ steps.select.outputs.tests }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 2
+
+    - name: Choose the Tests
+      id: select
+      env:
+        EVENT: ${{ github.event_name }}
+      run: |
+        tests=true
+        if [ "$EVENT" = pull_request ]; then
+          # HEAD is the merge commit of the PR, and HEAD^1 is its base. A renamed file counts at
+          # its old path and at its new path.
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          echo "$files"
+          if [ -n "$files" ] && ! grep -qvE '\.md$|^docs/|^\.claude/' <<< "$files"; then
+            tests=false
+          fi
+        fi
+        echo "Run the unit and story tests: $tests"
+        echo "tests=$tests" >> "$GITHUB_OUTPUT"
+
   static:
     name: Static checks
     environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}
@@ -79,6 +110,8 @@ jobs:
 
   unit:
     name: Unit tests
+    needs: changes
+    if: needs.changes.outputs.tests == 'true'
     runs-on: ubuntu-22.04
     steps:
     - uses: actions/checkout@v7
@@ -100,6 +133,8 @@ jobs:
 
   stories:
     name: Story tests (${{ matrix.shard }}/3)
+    needs: changes
+    if: needs.changes.outputs.tests == 'true'
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -135,13 +170,23 @@ jobs:
 
   ci:
     name: ci (ubuntu-22.04)
-    needs: [static, unit, stories]
+    needs: [changes, static, unit, stories]
     if: always()
     runs-on: ubuntu-22.04
     steps:
     - name: Require every job to pass
+      env:
+        CHANGES: ${{ needs.changes.result }}
+        TESTS: ${{ needs.changes.outputs.tests }}
+        STATIC: ${{ needs.static.result }}
+        UNIT: ${{ needs.unit.result }}
+        STORIES: ${{ needs.stories.result }}
       run: |
-        echo "static=${{ needs.static.result }} unit=${{ needs.unit.result }} stories=${{ needs.stories.result }}"
-        test "${{ needs.static.result }}" = success
-        test "${{ needs.unit.result }}" = success
-        test "${{ needs.stories.result }}" = success
+        echo "changes=$CHANGES tests=$TESTS static=$STATIC unit=$UNIT stories=$STORIES"
+        # The unit and story tests are skipped only if the job `changes` says so.
+        expected=success
+        if [ "$TESTS" = false ]; then expected=skipped; fi
+        test "$CHANGES" = success
+        test "$STATIC" = success
+        test "$UNIT" = "$expected"
+        test "$STORIES" = "$expected"

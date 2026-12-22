@@ -40,7 +40,8 @@ once before you open the PR:
 3. Copy the `Tests` summary line of `test:ci` into the Test Plan, next to the command.
 
 A review round needs no new local run unless it changes logic, dependencies, or configuration. CI
-runs the PR lane on every push.
+runs on every push. It skips the unit and story tests if the PR changes only text
+([TESTING.md](./TESTING.md) §3, "Text-only PRs").
 
 **When to run:** After completing a logical unit of work (a feature, a refactor, a bug fix) — not after every single file save. Use judgement: a one-line typo fix doesn't need the full suite, but any change touching logic, dependencies, or configuration does.
 
