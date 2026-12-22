@@ -40,7 +40,7 @@ The owner asked for this routine on 2026-12-22. The levels below follow the `rou
 
 | Action | Level | Condition |
 | ------ | ----- | --------- |
-| Investigate a report and post a `[routine] triage` comment | Do | The report is in Triage and has no `[routine] triage` comment newer than its last edit |
+| Investigate a report and post a `[routine] triage` comment | Do | The report is in Triage and has no `[routine] triage` comment |
 | Delete a report | Do (owner decision of ADR 0046, 2026-12-21) | "Retention rule" holds |
 | Accept a report | Ask | The comment recommends a fix or a change |
 | Merge a report into another issue | Ask | Another open issue has the same cause, checked on the page and the mark, not the title |
@@ -68,11 +68,26 @@ Delete a report when all hold:
 2. It was created more than 12 months before today. Use `createdAt`, never `updatedAt`.
 3. Its status, archive state and project do not matter: an archived, closed or accepted report is deleted too.
 
-Delete it with `issueDelete(id)`, which removes the issue with its comments and files. Never delete by title. If an accepted report holds the only record of open work, first copy its title, the answers, and the routine's triage comment, with no screenshot and no agent notes, into a new issue in the same project, and link it in a comment on the deleted report's issue before the deletion. The copy holds no personal data of the visitor: no browser, no window, no language, no screenshot.
+Before the deletion, check the status type of the report. If it is not completed, canceled, or duplicate, the report holds open work. Then first create a new issue in the same project and state. It holds a title the routine writes, the routine's triage comment, and the path of the page, such as `/companies/BRK-B`. It holds no text of the visitor, no screenshot, and no agent notes. Then delete the report.
+
+Find the reports with this query, 20 at a time:
+
+```graphql
+issues(
+  first: 20
+  includeArchived: true
+  filter: {
+    labels: { id: { eq: "06bfa9b9-4cf1-434b-a3b1-ae1054ff758d" } }
+    createdAt: { lt: "<today minus 12 months, ISO 8601>" }
+  }
+) { nodes { id identifier createdAt trashed state { type } } pageInfo { hasNextPage endCursor } }
+```
+
+Skip each issue whose `trashed` is true: it is deleted already, and Linear removes it within 30 days. Delete the others with `issueDelete(id)`, which removes the issue with its comments and files. After each deletion, read `issue(id) { trashed }` and check that it is true. Never delete by title.
 
 # Triage rule
 
-For each report in Triage with no `[routine] triage` comment newer than its last edit:
+For each report in Triage with no `[routine] triage` comment. A report that has one is not triaged again.
 
 1. **Read** the body and the screenshots. Read the screenshots with the Linear tools for files and images, if the session has them. The links in the body expire after a few minutes.
 2. **Reproduce.** Open the page address of the agent notes in Chromium with Playwright, at the window size and theme of the notes. For a production report, open the same path on `https://arkadic.dev`, because the environment blocks `arkadic.com`. Find each mark by its selector and read the value it shows. If a host is blocked, say so and work from the code.
@@ -97,8 +112,8 @@ Quote no visitor text in the comment beyond a few words, and copy no value of th
 
 1. Load the conventions. Attach and clone `ironcapitaleu/frontend` if needed.
 2. Read the triage reports of the last 90 days on Frontend Maintenance and their comments. Carry out the answers that "Approval rule" accepts and that no newer done line covers:
-   - `accept`: move the issue to Backlog, set the kind labels, the priority, and the project of the triage comment, and tick the "Triage" checklist.
-   - `merge`: mark the issue as a duplicate of the named issue with `issueRelationCreate`, and comment on both with the reason.
+   - `accept`: move the issue to Backlog, and set the priority and the project of the triage comment. Change the kind labels with `addedLabelIds` and `removedLabelIds` of `issueUpdate`, never with `labelIds`, which replaces every label. Then read the labels and check that `Reported` and the environment label are still there. Tick the "Triage" checklist.
+   - `merge`: mark the issue as a duplicate of the issue that its triage comment names, with `issueRelationCreate`, and comment on both with the reason. If the triage comment names no issue, post `[routine] done <key> merge: no target named`, and ask again.
    - `decline`: move the issue to Canceled, with a comment that gives the reason.
    - `reject`: point 6 of "Approval rule".
 
@@ -125,6 +140,7 @@ For a report that needs the human (an API error, a failed deletion, or new quest
 
 # Guardrails
 
+- Never remove the label `Reported` from an issue. Without it, "Retention rule" no longer finds the report.
 - Never delete an issue that "Retention rule" does not cover. Never archive a report in place of a deletion.
 - Never accept, merge, or decline a report without an answer of the owner.
 - Never change code, push, open a branch, or open a PR.

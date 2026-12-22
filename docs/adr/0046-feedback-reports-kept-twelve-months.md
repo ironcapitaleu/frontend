@@ -47,13 +47,14 @@ promise that nothing keeps.
 **Decision.** The routine `.claude/routines/feedback-triage.md` runs each weekday. Each run deletes
 every issue with the label `Reported` that was created more than 12 months before, archived and
 closed ones included. It finds reports by the label, never by the title, and deletes the issue
-with `issueDelete`. Before it deletes an accepted report that holds the only record of open work,
-it copies the title, the answers and its own triage comment, with no screenshot and no facts of the
-browser, into a new issue.
+with `issueDelete`. Before it deletes a report that is not completed, canceled or a duplicate, it
+creates a new issue for the open work. That issue holds a title the routine writes, its triage
+comment and the path of the page, and no text of the visitor, no screenshot and no facts of the
+browser.
 
 **Consequences.**
 
-- A report is gone from Linear at most one weekday plus 30 days after it turns 12 months old.
+- A report is gone from Linear at most 3 days plus 30 days after it turns 12 months old.
 - A run that fails leaves old reports until the next run. The routine sends a push notification for
   a failed deletion.
 - A report filed without the label `Reported` falls outside the routine.
