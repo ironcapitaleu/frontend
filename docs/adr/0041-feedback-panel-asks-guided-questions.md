@@ -133,7 +133,8 @@ needs an answer.
    this amendment still sends.
 6. **The kind "Idea" of Amendment 3 is named "Improvement".** The name also covers a dislike, such
    as a chart that is hard to read. The owner chose it over "Idea" and over "Other". A note without
-   a kind already covers any other subject.
+   a kind already covers any other subject. The issue in Linear uses "An improvement", and the
+   label stays `feedback:idea`.
 
 **Consequences.**
 

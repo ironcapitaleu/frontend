@@ -84,7 +84,7 @@ export const FEEDBACK_QUESTIONS: Readonly<
 		reasonQuestion: null,
 	},
 	idea: {
-		title: "An idea",
+		title: "An improvement",
 		shortTitle: "Improvement",
 		noteHint: "What would make this better?",
 		choiceQuestion: "What is it about?",

@@ -130,7 +130,7 @@ describe("feedbackIssue", () => {
 		);
 
 		const expectedResult =
-			"[FEEDBACK] Something looks wrong, An idea: Empty chart";
+			"[FEEDBACK] Something looks wrong, An improvement: Empty chart";
 
 		const result = feedbackIssue(report, "development", []).title;
 
@@ -446,7 +446,7 @@ describe("feedbackIssue", () => {
 		const expectedResult = [
 			"### 1. Top line",
 			"",
-			"**Kind:** An idea",
+			"**Kind:** An improvement",
 			"",
 			"**Page:** /companies/AAPL",
 			"",
