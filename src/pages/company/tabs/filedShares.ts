@@ -233,8 +233,7 @@ export function filedSharesCard(
 
 /**
  * Returns the counts of `group` from the first choice with a count at the
- * latest year, or else from the first choice with any count. So an old count
- * hides no later one.
+ * latest year, or else from the first choice with any count.
  */
 function countsOf(
 	file: CompanyFile,
@@ -267,9 +266,9 @@ function reachesLatest(counted: readonly Counted[]): boolean {
 /**
  * Returns the counts of one concept that are not zero in every year. A count
  * on a component of equity repeats the counts on the company and the classes.
- * So it shows only when the concept has no other, or when it reaches the
- * latest year and no other does. The other counts then stay. A component stays
- * out when another component holds all its values.
+ * So it shows only when the concept has no count on those, or when it reaches
+ * the latest year and none of those does. Those counts then stay. A component
+ * stays out when another component holds all its values.
  */
 function rowsOfConcept(
 	counts: readonly FiledShareCount[],

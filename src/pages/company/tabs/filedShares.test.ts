@@ -320,6 +320,39 @@ describe("filedSharesCard", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should leave a component out when neither it nor the company reaches the latest year", () => {
+		const counted: Counted = [
+			["TreasurySharesHeld", null, [5, 5, null, null, null, null]],
+			[
+				"TreasurySharesHeld",
+				"component:Treasury Stock",
+				[5, 5, 5, null, null, null],
+			],
+		];
+
+		const expectedResult = [["All treasury shares", "last filed for FY2021"]];
+
+		const result = firstRows(counted);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show two components when their values differ", () => {
+		const counted: Counted = [
+			["SharesOutstanding", "component:Class A", [9, 9, 9, 9, 9, 9]],
+			["SharesOutstanding", "component:Class B", [4, 4, 4, 4, 4, 4]],
+		];
+
+		const expectedResult = [
+			["Class A, from the equity statement", "no change"],
+			["Class B, from the equity statement", "no change"],
+		];
+
+		const result = firstRows(counted);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should show the redeemable shares apart when the company files them", () => {
 		const counted: Counted = [
 			["RedeemableSharesOutstanding", null, [5, 5, 5, 5, 5, 5]],

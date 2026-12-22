@@ -33,9 +33,10 @@ Terms:
    reader compares two rows by their text and not by their bars.
 3. **The rows group by the kind of shares:** common, preferred, redeemable, held by the company, and
    bought back in the year. A group with no count above or below zero does not show.
-4. **A count on a component shows only when its concept has no other count, or when it reaches the
-   latest year and no other count does.** The other counts then stay. The row names the equity
-   statement. If another component holds all its values, it does not show.
+4. **A count on a component shows only when no count of its concept on the company or a class
+   reaches the latest year.** If the concept has such an older count, the component must reach the
+   latest year itself, and the older count stays. The row names the equity statement. If another
+   component holds all its values, it does not show.
 5. **The values stay as filed.** The card applies no split. It gives no percent across a split, and a
    note names the split.
 6. **A kind shows its shares outstanding, or its shares issued when the company files none
