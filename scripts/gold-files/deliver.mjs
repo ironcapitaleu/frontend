@@ -54,8 +54,8 @@ export function chooseSource(branch) {
 	if (branch === undefined || branch === "") {
 		return { source: "fixtures", fallBackToFixtures: false };
 	}
-	const isDeployedSite = branch === "main" || branch === "dev";
-	return { source: "bucket", fallBackToFixtures: !isDeployedSite };
+	const needsRealData = branch === "main" || branch === "dev";
+	return { source: "bucket", fallBackToFixtures: !needsRealData };
 }
 
 /**
