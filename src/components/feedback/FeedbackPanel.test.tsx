@@ -574,7 +574,7 @@ describe("FeedbackPanel", () => {
 		await user.click(screen.getByRole("button", { name: "Discard" }));
 		await user.click(screen.getByRole("button", { name: "Discard" }));
 
-		const expectedResult = "Feedback";
+		const expectedResult = "Feedback (M)";
 
 		const result = (await screen.findByTitle(/Feedback|Resume/)).title;
 
@@ -610,7 +610,7 @@ describe("FeedbackPanel", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Discard" }));
 		await act(async () => {});
 
-		const expectedResult = "Feedback";
+		const expectedResult = "Feedback (M)";
 
 		const result = (await screen.findByTitle(/Feedback|Resume/)).title;
 
@@ -664,9 +664,12 @@ describe("FeedbackPanel", () => {
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
-		await user.type(screen.getByLabelText("What did you expect?"), "410.0");
+		await user.type(
+			screen.getByLabelText("What's on your mind here?"),
+			"410.0",
+		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(screen.getByRole("button", { name: "Open report" }));
 		await screen.findByRole("button", { name: "Send report" });
 		await user.keyboard("{Escape}");
 
@@ -677,12 +680,60 @@ describe("FeedbackPanel", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should start feedback mode when the visitor presses M on the page", async () => {
+		const onMarkingChange = vi.fn();
+		render(
+			<FeedbackPanel
+				open={false}
+				onOpenChange={() => {}}
+				marking={false}
+				onMarkingChange={onMarkingChange}
+				sender={alwaysFilingSender()}
+				captcha={alwaysPassingCaptcha}
+			/>,
+		);
+
+		const expectedResult = [[true]];
+
+		await userEvent.setup().keyboard("m");
+		const result = onMarkingChange.mock.calls;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should stay off when the visitor presses M in an open dialog", async () => {
+		const onMarkingChange = vi.fn();
+		render(
+			<>
+				<div role="dialog" aria-label="Menu" />
+				<FeedbackPanel
+					open={false}
+					onOpenChange={() => {}}
+					marking={false}
+					onMarkingChange={onMarkingChange}
+					sender={alwaysFilingSender()}
+					captcha={alwaysPassingCaptcha}
+				/>
+			</>,
+		);
+
+		const expectedResult = 0;
+
+		await userEvent.setup().keyboard("m");
+		const result = onMarkingChange.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should end feedback mode when the visitor discards the report in the bar", async () => {
 		render(<PanelWithPage sender={alwaysFilingSender()} />);
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
-		await user.type(screen.getByLabelText("What did you expect?"), "410.0");
+		await user.type(
+			screen.getByLabelText("What's on your mind here?"),
+			"410.0",
+		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
 		await user.click(screen.getByRole("button", { name: "Discard" }));
 		await user.click(screen.getByRole("button", { name: "Discard" }));
@@ -694,15 +745,69 @@ describe("FeedbackPanel", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should focus the Feedback button when the visitor discards the report in the bar", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByText("Revenue 416.2"));
+		await user.type(
+			screen.getByLabelText("What's on your mind here?"),
+			"410.0",
+		);
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		await user.click(screen.getByRole("button", { name: "Discard" }));
+		await user.click(screen.getByRole("button", { name: "Discard" }));
+
+		const expectedResult = await screen.findByTitle("Feedback (M)");
+
+		const result = document.activeElement;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should ignore a held Enter on Discard when the visitor keeps the report in the panel", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+		const user = userEvent.setup();
+		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.paste("Revenue once");
+		await user.click(screen.getByRole("button", { name: "Discard" }));
+		await user.click(screen.getByRole("button", { name: "Keep report" }));
+
+		// `fireEvent` returns `false` when a handler prevented the default, which is the press.
+		const expectedResult = false;
+
+		const result = fireEvent.keyDown(
+			screen.getByRole("button", { name: "Discard" }),
+			{ key: "Enter", repeat: true },
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should focus the Feedback button when Escape closes the panel", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+		const user = userEvent.setup();
+		await user.keyboard("{Escape}");
+
+		const expectedResult = await screen.findByTitle("Feedback (M)");
+
+		const result = document.activeElement;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should send the marks when the visitor marks a value on the page and sends the report", async () => {
 		const sender = alwaysFilingSender();
 		render(<PanelWithPage sender={sender} />);
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
-		await user.type(screen.getByLabelText("What did you expect?"), "410.0");
+		await user.type(
+			screen.getByLabelText("What's on your mind here?"),
+			"410.0",
+		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(screen.getByRole("button", { name: "Open report" }));
 		await user.click(
 			await screen.findByRole("button", { name: "Send report" }),
 		);
@@ -730,9 +835,12 @@ describe("FeedbackPanel", () => {
 		const user = userEvent.setup();
 		const markValue = async (text: string) => {
 			await user.click(screen.getByText(text));
-			await user.type(screen.getByLabelText("What did you expect?"), "Less");
+			await user.type(
+				screen.getByLabelText("What's on your mind here?"),
+				"Less",
+			);
 			await user.click(screen.getByRole("button", { name: "Save" }));
-			await user.click(screen.getByRole("button", { name: "Back to report" }));
+			await user.click(screen.getByRole("button", { name: "Open report" }));
 		};
 		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
 		await markValue("Revenue 416.2");
@@ -757,9 +865,12 @@ describe("FeedbackPanel", () => {
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
-		await user.type(screen.getByLabelText("What did you expect?"), "410.0");
+		await user.type(
+			screen.getByLabelText("What's on your mind here?"),
+			"410.0",
+		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(screen.getByRole("button", { name: "Open report" }));
 		await user.click(
 			await screen.findByRole("button", { name: "Send report" }),
 		);
@@ -779,9 +890,12 @@ describe("FeedbackPanel", () => {
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
-		await user.type(screen.getByLabelText("What did you expect?"), "410.0");
+		await user.type(
+			screen.getByLabelText("What's on your mind here?"),
+			"410.0",
+		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(screen.getByRole("button", { name: "Open report" }));
 
 		const result = await screen.findByRole("button", { name: "Send report" });
 
@@ -795,9 +909,12 @@ describe("FeedbackPanel", () => {
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
-		await user.type(screen.getByLabelText("What did you expect?"), "410.0");
+		await user.type(
+			screen.getByLabelText("What's on your mind here?"),
+			"410.0",
+		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(screen.getByRole("button", { name: "Open report" }));
 		await user.click(
 			await screen.findByRole("button", { name: "Remove mark 1" }),
 		);
@@ -821,9 +938,12 @@ describe("FeedbackPanel", () => {
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
-		await user.type(screen.getByLabelText("What did you expect?"), "410.0");
+		await user.type(
+			screen.getByLabelText("What's on your mind here?"),
+			"410.0",
+		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(screen.getByRole("button", { name: "Open report" }));
 		await act(async () => held.release(FAKE_MARK_IMAGE));
 
 		const result = await screen.findByRole("button", { name: "Send report" });

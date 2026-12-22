@@ -103,9 +103,9 @@ export const COLUMNS = {
 	},
 	sharesChange1y: {
 		field: "sharesChange1y",
-		label: "Shares, 1Y change",
+		label: "Common shares, 1Y change",
 		short: "1Y change",
-		group: "Shares",
+		group: "Common shares",
 		width: 92,
 		format: formatSignedRatio,
 	},

@@ -85,7 +85,7 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 }
 
 /**
- * Card 4.1: the shares outstanding as bars from zero, the latest in
+ * Card 4.1: the common shares outstanding as bars from zero, the latest in
  * `primary`, over the change against the quarter before. A hover on a change
  * lights its quarter and the quarter before it in the bars above. A drag
  * across the shares picks a range: a readout above the bars states its
@@ -138,7 +138,7 @@ function ShareCount({
 					<PeriodBarChart
 						periods={card.changes.periods}
 						series={card.changes.series}
-						label={`Change in shares outstanding against the quarter before, ${card.caption}`}
+						label={`Change in common shares outstanding against the quarter before, ${card.caption}`}
 						formatTick={formatPercentTick}
 						signColors={CHANGE_COLORS}
 						onLight={light}
