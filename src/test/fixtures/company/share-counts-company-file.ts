@@ -54,10 +54,23 @@ export function exampleShareCounts(): ShareCountEntry[] {
 	];
 }
 
-/** The made-up company file of `minimalCompanyFile` with the section `share_counts`. */
+/**
+ * The made-up company file of `minimalCompanyFile` in schema version 3, with
+ * the section `share_counts`. Version 3 requires `parent_member` on each segment.
+ */
 export function shareCountsCompanyFile(
 	counts: ShareCountEntry[] = exampleShareCounts(),
 	splits: ShareSplitEntry[] = [],
 ) {
-	return { ...minimalCompanyFile(), share_counts: { counts, splits } };
+	const file = minimalCompanyFile();
+	const segments = file.segments.segments.map((segment) => ({
+		...segment,
+		parent_member: null,
+	}));
+	return {
+		...file,
+		schema_version: 3,
+		segments: { ...file.segments, segments },
+		share_counts: { counts, splits },
+	};
 }
