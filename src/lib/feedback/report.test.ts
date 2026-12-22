@@ -501,6 +501,16 @@ describe("parseFeedbackReport", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should turn each carriage return into a line feed when an answer holds one", () => {
+		const expectedResult = "First\nSecond\nThird";
+
+		const result = parseFeedbackReport(
+			rawReport({ answers: [answer({ detail: "First\r\nSecond\rThird" })] }),
+		).answers[0]?.detail;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should refuse the report when its marks are not a list", () => {
 		const expectedResult = "bad-marks";
 
