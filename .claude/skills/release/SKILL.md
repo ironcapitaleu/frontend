@@ -258,6 +258,6 @@ User: "I just merged the dependabot batch into dev — ship it."
 → Step 5: wait — ci + auto-review SUCCESS.
 → Step 5b: review — `claude-auto-review` clean (no findings); proceed.
 → Step 6: `gh pr merge --merge`.
-→ Step 7: `behind_by: 0` ✅, Cloudflare Pages the Cloudflare Pages check of `abc1234` reads `success`.
+→ Step 7: `behind_by: 0` ✅, the Cloudflare Pages check of `abc1234` reads `success`.
 → Step 8: "Released 3 dependency updates to main (merge `abc1234`), deploy succeeded."
 → Step 9: nothing to do. The daily workflow deletes `chore/deps-batch`.
