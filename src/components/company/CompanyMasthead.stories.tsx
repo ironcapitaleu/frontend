@@ -3,19 +3,21 @@ import { expect, within } from "storybook/test";
 
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
-import { CompanyMasthead } from "./CompanyMasthead";
+import { asOfLine, CompanyMasthead, identityLine } from "./CompanyMasthead";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL).company;
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA).company;
 const alphabet = parseCompanyFile(goldCompanyFiles.GOOGL).company;
+const metaPlatforms = parseCompanyFile(goldCompanyFiles.META).company;
 
 const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "mobile1", isRotated: false } };
 
 /**
  * The masthead of the company page on the gold fixtures. The stories cover
- * the desktop and the phone width in both themes, a company with four
- * tickers, and a long name in capitals.
+ * the desktop and the phone width in both themes, the tablet width, a company
+ * with four tickers, an identity line longer than the masthead, and a long
+ * name in capitals.
  */
 const meta: Meta<typeof CompanyMasthead> = {
 	title: "Company/CompanyMasthead",
@@ -45,10 +47,146 @@ export const NvidiaDesktop: Story = {
 	globals: { ...desktop, theme: "dark" },
 };
 
+/** Play test: at tablet width the date line of Apple takes its own row, at the right. */
+export const AppleTablet: Story = {
+	globals: {
+		viewport: { value: "tablet", isRotated: false },
+		theme: "light",
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await document.fonts.ready;
+		const name = canvas.getByRole("heading", { level: 1 });
+		const dateLine = canvas.getByText(asOfLine(apple));
+		const masthead = canvas.getByRole("banner");
+
+		const expectedResult = { ownRow: true, dateAtRight: true };
+
+		const dateBox = dateLine.getBoundingClientRect();
+		const result = {
+			ownRow: dateBox.top >= name.getBoundingClientRect().bottom,
+			dateAtRight:
+				Math.abs(dateBox.right - masthead.getBoundingClientRect().right) < 1,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Alphabet lists its four tickers, the main ticker first. */
 export const FourTickers: Story = {
 	args: { company: alphabet },
 	globals: desktop,
+};
+
+/** The identity of Snowflake, whose fiscal year ends in January. */
+const snowflake = {
+	...apple,
+	name: "Snowflake Inc.",
+	tickers: ["SNOW"],
+	cik: "0001640147",
+	sic: "7372",
+	fiscalYearEndMonth: 1,
+};
+
+/** The identity of Berkshire Hathaway, which has two tickers with a hyphen. */
+const berkshire = {
+	...apple,
+	name: "BERKSHIRE HATHAWAY INC",
+	tickers: ["BRK-B", "BRK-A"],
+	cik: "0001067983",
+	sic: "6331",
+	fiscalYearEndMonth: 12,
+};
+
+const identityCompanies = [snowflake, apple, metaPlatforms, berkshire];
+
+/** The number of text rows that an element draws. */
+function rowCount(element: HTMLElement): number {
+	const tops = [...element.getClientRects()].map((rect) => rect.top);
+	return new Set(tops).size;
+}
+
+/** Play test: at 1280 px the identity line of each company stays on one row. */
+export const IdentityLineOnOneRow: Story = {
+	globals: { ...desktop, theme: "light" },
+	render: (args) => (
+		<div className="flex flex-col gap-6">
+			{identityCompanies.map((company) => (
+				<CompanyMasthead key={company.cik} {...args} company={company} />
+			))}
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await document.fonts.ready;
+
+		const expectedResult = [1, 1, 1, 1];
+
+		const result = identityCompanies.map((company) =>
+			rowCount(canvas.getByText(identityLine(company))),
+		);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A company with 24 tickers, whose identity line is longer than the masthead. */
+const manyTickers = {
+	...apple,
+	tickers: Array.from({ length: 24 }, (_, index) => `ACME-${index + 10}`),
+};
+
+/** The width in px of each space in a text node. A space at a row end is 0 px wide. */
+function spaceWidths(text: Text): number[] {
+	return [...text.data.matchAll(/ /g)]
+		.map(({ index }) => {
+			const range = document.createRange();
+			range.setStart(text, index);
+			range.setEnd(text, index + 1);
+			return range.getBoundingClientRect().width;
+		})
+		.filter((width) => width > 0);
+}
+
+/**
+ * Play test: an identity line longer than the masthead wraps inside it, and no
+ * row is stretched, so every space has the same width. The date line moves to
+ * its own row and stays at the right.
+ */
+export const LongIdentityLineWraps: Story = {
+	args: { company: manyTickers },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const line = canvas.getByText(identityLine(manyTickers));
+		const dateLine = canvas.getByText(asOfLine(manyTickers));
+		const masthead = canvas.getByRole("banner");
+		await document.fonts.ready;
+
+		const expectedResult = {
+			wraps: true,
+			stretched: false,
+			overflows: false,
+			dateAtRight: true,
+		};
+
+		const widths = spaceWidths(line.firstChild as Text);
+		const result = {
+			wraps: rowCount(line) > 1,
+			stretched: Math.max(...widths) - Math.min(...widths) > 0.5,
+			overflows:
+				line.getBoundingClientRect().right >
+				masthead.getBoundingClientRect().right + 0.5,
+			dateAtRight:
+				Math.abs(
+					dateLine.getBoundingClientRect().right -
+						masthead.getBoundingClientRect().right,
+				) < 1,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /** Play test: at phone width the first line shows the first ticker and the currency only. */
