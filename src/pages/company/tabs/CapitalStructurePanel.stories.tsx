@@ -6,6 +6,11 @@ import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import {
+	berkshireShares,
+	filedSharesCompanyFile,
+	jpmorganShares,
+} from "../../../test/fixtures/company/filed-shares-company-file";
+import {
 	exampleShareClasses,
 	shareClassesCompanyFile,
 	sixShareClasses,
@@ -36,6 +41,26 @@ const oneClass = parseCompanyFile(
 	shareClassesCompanyFile(exampleShareClasses().slice(0, 1)),
 );
 
+/** A made-up company with the filed share counts of Berkshire Hathaway. */
+const berkshire = parseCompanyFile(filedSharesCompanyFile(berkshireShares));
+/** The same company, which also has three share classes in `shares`. */
+const countsAndClasses = parseCompanyFile({
+	...filedSharesCompanyFile(berkshireShares),
+	shares: shareClassesCompanyFile().shares,
+});
+/** A made-up company with the filed share counts of JPMorgan Chase. */
+const jpmorgan = parseCompanyFile(filedSharesCompanyFile(jpmorganShares));
+/** A made-up company with a zero and a small count in one row, and a split in 2025. */
+const smallCounts = parseCompanyFile(
+	filedSharesCompanyFile(
+		[
+			["SharesOutstanding", null, [900, 890, 880, 870, 860, 8500]],
+			["SharesBoughtBack", null, [90000, 80000, 70000, 0, 60000, 600]],
+		],
+		[{ filed: "2025-08-01", ratio: 10 }],
+	),
+);
+
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
 const VIEWPORTS = {
 	phone: {
@@ -57,8 +82,8 @@ const phone = { viewport: { value: "phone", isRotated: false } };
  * Capital structure on the gold company files. A strip of six ratios opens
  * the tab. Apple tags every bucket of the ladder. NVIDIA tags none, so card
  * 5.1 shows one line. A made-up company with three share classes shows card
- * 5.6. Each company shows in both themes at 1280 px and at
- * 390 px. Cards 5.2 and 5.3 open the parts of a side on a click.
+ * 5.6. These companies show in both themes at 1280 px and at
+ * 390 px. Berkshire Hathaway and JPMorgan Chase show the filed share counts. Cards 5.2 and 5.3 open the parts of a side on a click.
  */
 const meta: Meta<typeof CapitalStructurePanel> = {
 	title: "Pages/CompanyPage/CapitalStructurePanel",
@@ -1029,6 +1054,212 @@ export const OneShareClass: Story = {
 		const result = within(canvasElement).queryByRole("region", {
 			name: "5.6 Share Classes",
 		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Returns card 5.6 of the filed share counts. */
+function filedSharesRegion(canvasElement: HTMLElement) {
+	return within(
+		within(canvasElement).getByRole("region", {
+			name: "5.6 Shares by Kind and Class",
+		}),
+	);
+}
+
+/** Play test: the counts of Berkshire Hathaway at 1280 px. Card 5.6 groups them by kind, and no preferred group shows. */
+export const FiledSharesOfThreeClasses: Story = {
+	args: { file: berkshire },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"Common shares outstanding",
+			"Held by the company treasury shares",
+			"Bought back in the year ",
+		];
+
+		const result = filedSharesRegion(canvasElement)
+			.getAllByRole("heading", { level: 3 })
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The counts of Berkshire Hathaway at 390 px, in the dark theme. The bars take their own line. */
+export const FiledSharesOnPhoneDark: Story = {
+	args: { file: berkshire },
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: the counts of JPMorgan Chase at 1280 px. "Show 19 more" opens the other preferred series. */
+export const FiledSharesShowsMore: Story = {
+	args: { file: jpmorgan },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = filedSharesRegion(canvasElement);
+		const preferred = within(
+			card.getByRole("region", { name: /Preferred shares/ }),
+		);
+
+		const expectedResult = true;
+
+		await userEvent.click(
+			preferred.getByRole("button", { name: "Show 19 more" }),
+		);
+		const result = preferred.getByText("Series AA").checkVisibility();
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the counts of Berkshire Hathaway at 1280 px. The tooltip of the last Class A bar gives the exact count. */
+export const FiledSharesTooltip: Story = {
+	args: { file: berkshire },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = filedSharesRegion(canvasElement);
+		const [year] = card.getAllByText("FY2025: 515,835");
+
+		const expectedResult = "515,835";
+
+		await userEvent.hover(year.closest("li") ?? year);
+		const result = await waitFor(
+			() =>
+				canvasElement.querySelector("[data-slot=period-tooltip] dd")
+					?.textContent,
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the counts of Berkshire Hathaway at 1280 px. A press on "FY2022" moves the values of card 5.6 to that year. */
+export const FiledSharesYearSwitch: Story = {
+	args: { file: berkshire },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "FY2022" }),
+		);
+		const result = filedSharesRegion(canvasElement)
+			.getByText("+0.9% on FY2021")
+			.checkVisibility();
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a zero and a small count in one row at 1280 px. The small count draws taller than the zero. */
+export const FiledSharesOfSmallCounts: Story = {
+	args: { file: smallCounts },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const group = within(
+			filedSharesRegion(canvasElement).getByRole("region", {
+				name: /Bought back/,
+			}),
+		);
+		const heightAt = (text: string) =>
+			group
+				.getByText(text)
+				.closest("li")
+				?.querySelector<HTMLElement>("[data-slot=filed-share-bar]")
+				?.offsetHeight;
+
+		const expectedResult = [1, 3];
+
+		const result = [heightAt("FY2023: 0"), heightAt("FY2025: 600")];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a small count and a split at 1280 px. One line under card 5.6 names each. */
+export const FiledSharesNotes: Story = {
+	args: { file: smallCounts },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"Small parts draw taller than their value.",
+			"Counts filed before 1 Aug 2025 are on the basis before the 10-for-1 split.",
+		];
+
+		const result = Array.from(
+			within(canvasElement)
+				.getByRole("region", { name: "5.6 Shares by Kind and Class" })
+				.querySelectorAll("[data-slot=chart-note]"),
+			(note) => note.textContent,
+		);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: "Data" at 1280 px. The table has no bars, so only the note on the split stays. */
+export const FiledSharesNotesInData: Story = {
+	args: { file: smallCounts },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.6 Shares by Kind and Class",
+		});
+		const expectedResult = [
+			"Counts filed before 1 Aug 2025 are on the basis before the 10-for-1 split.",
+		];
+
+		await userEvent.click(within(card).getByRole("button", { name: "Data" }));
+		const result = Array.from(
+			card.querySelectorAll("[data-slot=chart-note]"),
+			(note) => note.textContent,
+		);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: filed counts and share classes in one file at 1280 px. Only the filed counts show as card 5.6. */
+export const FiledSharesReplaceTheStack: Story = {
+	args: { file: countsAndClasses },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["5.6 Shares by Kind and Class"];
+
+		const result = within(canvasElement)
+			.getAllByRole("region", { name: /^5\.6/ })
+			.map(
+				(card) => within(card).getByRole("heading", { level: 2 }).textContent,
+			);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a tap on a bar of JPMorgan Chase at 390 px. The tooltip stays after the finger lifts, and inside the page. */
+export const FiledSharesTapOnPhone: Story = {
+	args: { file: jpmorgan },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const group = within(
+			filedSharesRegion(canvasElement).getByRole("region", {
+				name: /Bought back/,
+			}),
+		);
+		const year = group.getByText(/^FY2022:/);
+
+		const expectedResult = true;
+
+		await userEvent.pointer({
+			keys: "[TouchA]",
+			target: year.closest("li") ?? year,
+		});
+		const tooltip = canvasElement.querySelector("[data-slot=period-tooltip]");
+		const box = tooltip?.getBoundingClientRect();
+		const result =
+			box !== undefined && box.left >= 0 && box.right <= window.innerWidth;
 
 		await expect(result).toBe(expectedResult);
 	},
