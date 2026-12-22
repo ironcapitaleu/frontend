@@ -584,7 +584,62 @@ export const HeldKeyShowsWhatAClickMarks: Story = {
 	},
 };
 
-/** Letting go of the key hides the outline, with no move of the pointer. */
+/** Pressing ⌘ or Ctrl shows the outline at once, with no move of the pointer. */
+export const PressedKeyShowsTheOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(new PointerEvent("pointermove", hoverAt(cell)));
+		window.dispatchEvent(
+			new KeyboardEvent("keydown", { key: "Meta", metaKey: true }),
+		);
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).not.toBeNull(),
+		);
+	},
+};
+
+/** Leaving the window hides the outline, because the browser sends no keyup there. */
+export const LeftWindowHidesTheOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(
+			new PointerEvent("pointermove", { ...hoverAt(cell), metaKey: true }),
+		);
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).not.toBeNull(),
+		);
+		window.dispatchEvent(new Event("blur"));
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).toBeNull(),
+		);
+	},
+};
+
+/** ⌘ held for a shortcut in the note, such as ⌘Enter, shows no outline. */
+export const ShortcutInNoteShowsNoOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const page = within(body);
+		const cell = page.getByText("221.0");
+		await userEvent.click(cell);
+		cell.dispatchEvent(
+			new PointerEvent("pointermove", hoverAt(page.getByText("416.2"))),
+		);
+		page.getByLabelText("What did you expect?").dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key: "Meta",
+				metaKey: true,
+				bubbles: true,
+			}),
+		);
+		await nextRender();
+		await expect(body.querySelector(".outline-dashed")).toBeNull();
+	},
+};
+
+/** Releasing the key hides the outline, with no move of the pointer. */
 export const ReleasedKeyHidesTheOutline: Story = {
 	play: async ({ canvasElement }) => {
 		const body = canvasElement.ownerDocument.body;
@@ -595,7 +650,9 @@ export const ReleasedKeyHidesTheOutline: Story = {
 		await waitFor(() =>
 			expect(body.querySelector(".outline-dashed")).not.toBeNull(),
 		);
-		window.dispatchEvent(new KeyboardEvent("keyup", { key: "Control" }));
+		window.dispatchEvent(
+			new KeyboardEvent("keyup", { key: "Control", ctrlKey: false }),
+		);
 		await waitFor(() =>
 			expect(body.querySelector(".outline-dashed")).toBeNull(),
 		);

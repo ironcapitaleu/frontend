@@ -166,8 +166,7 @@ export function FeedbackMode({
 		if (paused) {
 			return;
 		}
-		// The outline under the pointer shows only while the visitor holds ⌘ or Ctrl, so a move
-		// across the page draws nothing. A click marks with or without it.
+		// A click marks with or without the key.
 		let pointer: { x: number; y: number } | null = null;
 		const preview = (isOn: boolean) => {
 			const target =
@@ -181,9 +180,11 @@ export function FeedbackMode({
 			preview(event.metaKey || event.ctrlKey);
 		};
 		const previewKey = (event: KeyboardEvent) => {
-			if (event.key === "Meta" || event.key === "Control") {
-				preview(event.type === "keydown");
+			if (event.key !== "Meta" && event.key !== "Control") {
+				return;
 			}
+			// A key held for a shortcut in a field, such as ⌘Enter in the note, previews nothing.
+			preview((event.metaKey || event.ctrlKey) && !isField(event.target));
 		};
 		const endPreview = () => preview(false);
 		// The page gets no press while the mode is on: a press marks, and opens nothing.
@@ -650,7 +651,7 @@ export function FeedbackMode({
 				ref={bar}
 				data-feedback-ui=""
 				aria-label="Feedback mode"
-				className="fixed inset-x-3 bottom-4 z-50 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-lg sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:gap-4"
+				className="fixed inset-x-3 bottom-4 z-50 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-lg sm:inset-x-auto sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-1.5rem)] sm:-translate-x-1/2 sm:gap-4"
 			>
 				<span
 					aria-hidden="true"
@@ -782,6 +783,15 @@ function valueAt(mark: DraftMark, element: Element): string {
 	return mark.area === null
 		? markValue(element)
 		: areaValue(element, markPlace(mark, element));
+}
+
+/** Whether an event lands in a field the visitor types in. */
+function isField(target: EventTarget | null): boolean {
+	return (
+		target instanceof HTMLInputElement ||
+		target instanceof HTMLTextAreaElement ||
+		(target instanceof HTMLElement && target.isContentEditable)
+	);
 }
 
 /** The page element an event lands on, or `null` when it lands on the feedback controls. */
