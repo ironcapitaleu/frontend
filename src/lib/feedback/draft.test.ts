@@ -10,6 +10,7 @@ import {
 	type FeedbackDraft,
 	isDraftStarted,
 } from "./draft";
+import { MAX_MARK_TEXT_LENGTH } from "./report";
 
 function draftWith(overrides: Partial<FeedbackDraft>): FeedbackDraft {
 	return { ...EMPTY_DRAFT, ...overrides };
@@ -22,6 +23,8 @@ const MARK = {
 	value: "221.0",
 	selector: "tbody > tr:nth-of-type(2) > td:nth-of-type(5)",
 	label: "Cost of revenue, FY2025",
+	name: "",
+	kind: null,
 	note: "The 10-K says 210.4.",
 	image: null,
 	area: null,
@@ -149,19 +152,34 @@ describe("draftAnswers", () => {
 });
 
 describe("draftMarks", () => {
-	it("should send each mark without its ID and label, and with no capture", () => {
+	it("should send each mark without its ID, and with no capture", () => {
 		const expectedResult = [
 			{
 				page: MARK.page,
 				seen: MARK.seen,
 				value: MARK.value,
 				selector: MARK.selector,
+				label: MARK.label,
+				name: MARK.name,
+				kind: MARK.kind,
 				note: MARK.note,
 				capture: null,
 			},
 		];
 
 		const result = draftMarks(draftWith({ marks: [MARK] }));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should cut the label and the name of a mark when they are longer than the limit", () => {
+		const long = "x".repeat(MAX_MARK_TEXT_LENGTH + 1);
+
+		const expectedResult = [MAX_MARK_TEXT_LENGTH, MAX_MARK_TEXT_LENGTH];
+
+		const result = draftMarks(
+			draftWith({ marks: [{ ...MARK, label: long, name: long }] }),
+		).flatMap((mark) => [mark.label.length, mark.name.length]);
 
 		expect(result).toEqual(expectedResult);
 	});

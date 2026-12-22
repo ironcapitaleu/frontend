@@ -235,6 +235,7 @@ so that light and dark theming keeps working.
 | `accent` | a step darker than `stripe` | a step lighter than `muted` | Hover fills and the selected table row. |
 | `destructive` | red | red | Errors and dangerous actions. |
 | `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
+| `feedback-data` / `feedback-bug` / `feedback-idea` | navy / red / dark yellow | navy / red / yellow | The icon of each kind of feedback, and the tint and border of the picked kind. Each reaches 3:1 on `popover`. Never for other UI. |
 | `border` / `input` | warm hairline | dark hairline | Hairlines and field borders. |
 | `ring` | the ink of `foreground` | the ink of `foreground` | Focus rings. |
 | `chart-1` … `chart-5` | navy, teal, ochre, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
@@ -758,11 +759,13 @@ generates each new piece with its full file set.
   one of a set shows the picked item inverted (`bg-foreground text-background`):
   presets, a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
   group frames each item in the `input` hairline, and in ink when on.
+  The one exception is the kind of a mark in feedback mode. Its picked item takes the tint
+  and the border of its `feedback-*` color (§3).
   `primary` marks the primary action, the active tab, focus, the selected row
   mark, and an on switch. The role and the shape tell the two apart: a
   selection sits in a row of its peers, and the primary action stands alone.
-  [ADR 0003, Amendment 2](./docs/adr/0003-broadsheet-composition.md)
-  records why.
+  [ADR 0003, Amendments 2 and 4](./docs/adr/0003-broadsheet-composition.md)
+  record why.
 - **Switches.** On is `primary`, the off track is `input`. A switch takes
   the `rounded-lg` radius, its thumb the half step, and it casts no shadow.
 - **Badges.** At the `rounded-lg` radius. Only the `default` badge fills with

@@ -32,11 +32,16 @@ import {
 	markPlace,
 	markSeen,
 	markTarget,
+	markTitle,
 	markValue,
 	readAreaMark,
 	readMark,
 } from "@/lib/feedback/marks";
-import { MARK_QUESTION } from "@/lib/feedback/questionnaire";
+import {
+	FEEDBACK_QUESTIONS,
+	type FeedbackKind,
+	MARK_QUESTION,
+} from "@/lib/feedback/questionnaire";
 import { MAX_MARK_TEXT_LENGTH, MAX_MARKS } from "@/lib/feedback/report";
 import type { ResolvedTheme } from "@/lib/theme/theme";
 import { cn } from "@/lib/utils";
@@ -45,6 +50,7 @@ import { moveFocusByArrow } from "./arrowKeys";
 import { composerPlace, GAP } from "./composerPlace";
 import { DiscardQuestion } from "./DiscardQuestion";
 import { KeyHint } from "./KeyHint";
+import { MarkLabels } from "./MarkLabels";
 
 /** The props of {@link FeedbackMode}. */
 export interface FeedbackModeProps {
@@ -75,6 +81,8 @@ let markCount = 0;
 /** The mark that the composer edits. A new mark joins the draft once its note is saved. */
 interface Editing {
 	readonly mark: DraftMark;
+	/** The place of the mark in the report, from 1. */
+	readonly number: number;
 	readonly element: Element;
 	readonly isNew: boolean;
 	/** The screenshot of a new mark, taken at the click, or `null` for a saved mark. */
@@ -86,7 +94,7 @@ interface Editing {
 /** The width below which the composer docks above the bar, as on a phone. */
 const DOCKED_BELOW = 640;
 /** The height of the composer before it is measured, in pixels. */
-const COMPOSER_HEIGHT = 200;
+const COMPOSER_HEIGHT = 260;
 /** The room the bar takes at the bottom of the screen before it is measured, in pixels. */
 const BAR_ROOM = 76;
 /**
@@ -105,7 +113,8 @@ export const OUTLINE_INSET = 5;
 
 /**
  * Feedback mode: the visitor clicks a value on the page to mark it, or drags across an area with
- * a mouse, and writes a note about it in a composer next to it. A move of the pointer draws
+ * a mouse, and writes a note about it in a composer next to it. The composer also names the mark
+ * and takes its kind, and both are optional. A move of the pointer draws
  * nothing. While the visitor holds ⌘ or Ctrl, a dashed outline shows what a click marks. A key
  * held in the note shows nothing. While the mode is on, a click on
  * the page marks and does nothing else, so a link or a tab does not take the visitor away. A bar at the bottom counts the marks
@@ -131,6 +140,8 @@ export function FeedbackMode({
 	const [editing, setEditing] = useState<Editing | null>(null);
 	const [dragged, setDragged] = useState<Area | null>(null);
 	const [note, setNote] = useState("");
+	const [name, setName] = useState("");
+	const [kind, setKind] = useState<FeedbackKind | null>(null);
 	const [paused, setPaused] = useState(false);
 	const [isDiscarding, setIsDiscarding] = useState(false);
 	// Counts the clicks that found the report full, so the bar shakes again at each one.
@@ -167,6 +178,8 @@ export function FeedbackMode({
 		marks,
 		editing,
 		note,
+		name,
+		kind,
 		onDone,
 		elementOf: (_mark: DraftMark): Element | null => null,
 		camera,
@@ -174,8 +187,18 @@ export function FeedbackMode({
 	});
 	/** Leads back to a changed note, so no other action loses it. Returns whether there is one. */
 	const keepsNote = useCallback(() => {
-		const { editing: open, note: typed } = latest.current;
-		if (open === null || typed.trim() === open.mark.note) {
+		const {
+			editing: open,
+			note: typed,
+			name: named,
+			kind: picked,
+		} = latest.current;
+		if (
+			open === null ||
+			(typed.trim() === open.mark.note &&
+				givenName(named, open) === open.mark.name &&
+				picked === open.mark.kind)
+		) {
 			return false;
 		}
 		if (isOffScreen(noteField.current)) {
@@ -424,14 +447,20 @@ export function FeedbackMode({
 				`mark-${Date.now()}-${markCount}`,
 				seenNow(),
 			);
-			setEditing({
+			open({
 				mark,
+				number: latest.current.marks.length + 1,
 				element,
 				isNew: true,
 				image: latest.current.camera(element, markPlace(mark, element)),
 				openedAt: pageScroll(),
 			});
-			setNote("");
+		};
+		const open = (next: Editing) => {
+			setEditing(next);
+			setNote(next.mark.note);
+			setName(markTitle(next.mark, next.number));
+			setKind(next.mark.kind);
 		};
 		const seenNow = () =>
 			markSeen(
@@ -465,14 +494,14 @@ export function FeedbackMode({
 					other.area === null && latest.current.elementOf(other) === element,
 			);
 			if (saved !== undefined) {
-				setEditing({
+				open({
 					mark: saved,
+					number: current.indexOf(saved) + 1,
 					element,
 					isNew: false,
 					image: null,
 					openedAt: pageScroll(),
 				});
-				setNote(saved.note);
 				return;
 			}
 			if (current.length >= MAX_MARKS) {
@@ -480,14 +509,14 @@ export function FeedbackMode({
 				return;
 			}
 			markCount += 1;
-			setEditing({
+			open({
 				mark: readMark(element, `mark-${Date.now()}-${markCount}`, seenNow()),
+				number: current.length + 1,
 				element,
 				isNew: true,
 				image: latest.current.camera(element),
 				openedAt: pageScroll(),
 			});
-			setNote("");
 		};
 		const closeOnEscape = (event: KeyboardEvent) => {
 			if (event.key !== "Escape") {
@@ -544,7 +573,12 @@ export function FeedbackMode({
 		if (editing === null || note.trim() === "") {
 			return;
 		}
-		const saved = { ...editing.mark, note: note.trim() };
+		const saved = {
+			...editing.mark,
+			note: note.trim(),
+			name: givenName(name, editing),
+			kind,
+		};
 		elements.current.set(saved.id, editing.element);
 		onChange(
 			editing.isNew
@@ -594,6 +628,8 @@ export function FeedbackMode({
 			marks,
 			editing,
 			note,
+			name,
+			kind,
 			onDone,
 			elementOf,
 			camera,
@@ -601,12 +637,6 @@ export function FeedbackMode({
 		};
 	});
 
-	const editingNumber =
-		editing === null
-			? 0
-			: editing.isNew
-				? marks.length + 1
-				: marks.findIndex((other) => other.id === editing.mark.id) + 1;
 	const isDocked = window.innerWidth < DOCKED_BELOW;
 	// The composer and the bar grow with the font size and the bar wraps on a phone, so the
 	// composer is placed by their measured sizes.
@@ -661,7 +691,7 @@ export function FeedbackMode({
 				{editing?.isNew ? (
 					<Outline
 						area={markPlace(editing.mark, editing.element)}
-						number={editingNumber}
+						number={editing.number}
 					/>
 				) : null}
 			</div>
@@ -688,8 +718,14 @@ export function FeedbackMode({
 					<div
 						data-feedback-ui=""
 						role="dialog"
-						aria-label={`Mark ${editingNumber}`}
-						className="pointer-events-auto absolute flex flex-col gap-2.5 rounded-lg border border-border bg-popover p-3.5 text-popover-foreground shadow-lg"
+						aria-label={`Mark ${editing.number}`}
+						onKeyDown={(event) => {
+							if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+								event.preventDefault();
+								save();
+							}
+						}}
+						className="pointer-events-auto absolute flex flex-col gap-3.5 rounded-lg border border-border bg-popover p-4 text-popover-foreground shadow-lg"
 						ref={composer}
 						style={composerPlace(
 							areaAt(
@@ -707,32 +743,34 @@ export function FeedbackMode({
 							},
 						)}
 					>
-						<div className="flex items-baseline justify-between gap-3">
-							<span className="truncate text-xs text-muted-foreground">
-								{[`Mark ${editingNumber}`, editing.mark.label]
-									.filter((part) => part !== "")
-									.join(" · ")}
-							</span>
-							<span className="max-w-[40%] truncate font-monospace text-sm">
-								{editing.mark.value}
-							</span>
-						</div>
+						<MarkLabels
+							name={name}
+							defaultName={markTitle(
+								{ ...editing.mark, name: "" },
+								editing.number,
+							)}
+							kind={kind}
+							onNameChange={setName}
+							onKindChange={(picked) => {
+								setKind(picked);
+								noteField.current?.focus();
+							}}
+							onNameDone={() => noteField.current?.focus()}
+						/>
 						<Textarea
 							// The composer opens on a click, so the visitor can type at once.
 							autoFocus
 							ref={noteField}
 							rows={3}
 							aria-label={MARK_QUESTION}
-							placeholder={MARK_QUESTION}
+							placeholder={
+								kind === null
+									? MARK_QUESTION
+									: FEEDBACK_QUESTIONS[kind].noteHint
+							}
 							maxLength={MAX_MARK_TEXT_LENGTH}
 							value={note}
 							onChange={(event) => setNote(event.target.value)}
-							onKeyDown={(event) => {
-								if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-									event.preventDefault();
-									save();
-								}
-							}}
 							className="max-h-32 resize-none overflow-y-auto"
 						/>
 						{/* biome-ignore lint/a11y/noStaticElementInteractions: the row only moves the focus of its buttons. */}
@@ -897,6 +935,12 @@ export function FeedbackMode({
 		</>,
 		document.body,
 	);
+}
+
+/** The name a mark keeps: empty when the field is empty or holds the title the mark has without one. */
+function givenName(typed: string, { mark, number }: Editing): string {
+	const name = typed.trim();
+	return name === markTitle({ ...mark, name: "" }, number) ? "" : name;
 }
 
 /** Whether an element sits above or below the part of the page that the window shows. */

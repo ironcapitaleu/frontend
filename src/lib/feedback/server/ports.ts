@@ -22,7 +22,7 @@ export interface FeedbackIssue {
 	 */
 	readonly body: string;
 	readonly environment: FeedbackEnvironment;
-	/** The kinds the report answers, in the order of the panel. */
+	/** The kinds of the answers, then those of the marks, each once. Empty when the visitor picked none. */
 	readonly kinds: readonly FeedbackKind[];
 	/** The priority the issue starts with. */
 	readonly priority: IssuePriority;

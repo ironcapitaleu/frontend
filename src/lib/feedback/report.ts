@@ -42,6 +42,12 @@ export interface FeedbackMark {
 	readonly value: string;
 	/** A CSS selector that finds the marked element again, of at most `MAX_MARK_TEXT_LENGTH` characters. */
 	readonly selector: string;
+	/** Where the marked element sits, in the words of the page, or empty when the page names nothing. */
+	readonly label: string;
+	/** The name the visitor gave the mark, or empty when they gave none. */
+	readonly name: string;
+	/** What the mark is about, or `null` when the visitor picked no kind. */
+	readonly kind: FeedbackKind | null;
 	/** The answer to `MARK_QUESTION`, of at most `MAX_MARK_TEXT_LENGTH` characters. */
 	readonly note: string;
 	/** The index in `captures` of the screenshot of the mark, or `null` when it has none. */
@@ -98,7 +104,7 @@ export const SCREENSHOT_TYPES: readonly string[] = [
 export const MAX_MARKS = 10;
 /** The most bytes of the screenshot of one mark, a small crop around the marked element. */
 export const MAX_MARK_CAPTURE_BYTES = 512 * 1024;
-/** The most characters of each text of one mark: its page, value, selector and note. */
+/** The most characters of each text of one mark: its page, value, selector, label, name and note. */
 export const MAX_MARK_TEXT_LENGTH = 500;
 /** The most characters of the note of one capture, and of the text of "Other". */
 export const MAX_CAPTURE_NOTE_LENGTH = 500;
@@ -141,6 +147,8 @@ export class InvalidFeedbackReport extends Error {
  * report with marks can leave out the answers. Each mark has a note, and points
  * at its own screenshot or at none. A report holds up to `MAX_CAPTURES`
  * screenshots that no mark points at. A report without the `marks` field has none.
+ * A mark without a label or a name has an empty one, and a mark without a kind
+ * has `null`.
  *
  * @param input - The value that `JSON.parse` returned.
  * @throws {InvalidFeedbackReport} When the input breaks a rule.
@@ -268,6 +276,8 @@ function parseMarks(input: unknown, captureCount: number): FeedbackMark[] {
 }
 
 function parseMark(input: unknown, captureCount: number): FeedbackMark {
+	// A panel from an older bundle, still open in a tab, leaves out these three fields.
+	const { label = "", name = "", kind = null } = isRecord(input) ? input : {};
 	const fits =
 		isRecord(input) &&
 		isShortText(input.page) &&
@@ -279,6 +289,9 @@ function parseMark(input: unknown, captureCount: number): FeedbackMark {
 		input.selector.trim() !== "" &&
 		isShortText(input.note) &&
 		input.note.trim() !== "" &&
+		isShortText(label) &&
+		isShortText(name) &&
+		(kind === null || FEEDBACK_KINDS.includes(kind as FeedbackKind)) &&
 		(input.capture === null ||
 			(Number.isInteger(input.capture) &&
 				(input.capture as number) >= 0 &&
@@ -291,6 +304,9 @@ function parseMark(input: unknown, captureCount: number): FeedbackMark {
 		seen: input.seen as string,
 		value: (input.value as string).trim(),
 		selector: (input.selector as string).trim(),
+		label: oneLine(label as string),
+		name: oneLine(name as string),
+		kind: kind as FeedbackKind | null,
 		note: writtenText(input.note as string),
 		capture: input.capture as number | null,
 	};
@@ -342,6 +358,11 @@ function parseLog(input: unknown): string[] {
 
 function isRecord(input: unknown): input is Record<string, unknown> {
 	return typeof input === "object" && input !== null && !Array.isArray(input);
+}
+
+/** A text on one line, such as the title of a mark, which a heading of the issue repeats. */
+function oneLine(raw: string): string {
+	return raw.replaceAll(/\s+/g, " ").trim();
 }
 
 /**

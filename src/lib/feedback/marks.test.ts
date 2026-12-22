@@ -11,6 +11,7 @@ import {
 	markPlace,
 	markSeen,
 	markTarget,
+	markTitle,
 	markValue,
 	readAreaMark,
 	readMark,
@@ -526,6 +527,42 @@ describe("currentPage without secrets", () => {
 		const expectedResult = "/auth/confirm?type=email";
 
 		const result = currentPage();
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("markTitle", () => {
+	const mark = { name: "", label: "Revenue, FY2025", value: "416.2" };
+
+	it("should name the place and the value when the visitor gave no name", () => {
+		const expectedResult = "Revenue, FY2025 · 416.2";
+
+		const result = markTitle(mark, 1);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return the name of the visitor when there is one", () => {
+		const expectedResult = "Top line";
+
+		const result = markTitle({ ...mark, name: "Top line" }, 1);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave out the value when it is a long text", () => {
+		const expectedResult = "Revenue, FY2025";
+
+		const result = markTitle({ ...mark, value: "x".repeat(41) }, 1);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return the number of the mark when the page names nothing", () => {
+		const expectedResult = "Mark 3";
+
+		const result = markTitle({ name: "", label: "", value: "" }, 3);
 
 		expect(result).toBe(expectedResult);
 	});

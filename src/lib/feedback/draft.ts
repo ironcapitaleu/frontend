@@ -4,7 +4,12 @@ import {
 	OTHER_CHOICE,
 } from "./questionnaire";
 import type { DraftMark } from "./marks";
-import type { FeedbackAnswer, FeedbackCapture, FeedbackMark } from "./report";
+import {
+	type FeedbackAnswer,
+	type FeedbackCapture,
+	type FeedbackMark,
+	MAX_MARK_TEXT_LENGTH,
+} from "./report";
 import type { DraftScreenshot } from "./screenshots";
 
 /** What the visitor has filled in for one kind. */
@@ -154,6 +159,9 @@ export function draftMarks(draft: FeedbackDraft): FeedbackMark[] {
 			seen: mark.seen,
 			value: mark.value,
 			selector: mark.selector,
+			label: mark.label.slice(0, MAX_MARK_TEXT_LENGTH),
+			name: mark.name.slice(0, MAX_MARK_TEXT_LENGTH),
+			kind: mark.kind,
 			note: mark.note,
 			capture,
 		};

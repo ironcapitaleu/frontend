@@ -1,8 +1,10 @@
 import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import type { DraftMark } from "@/lib/feedback/marks";
+import { type DraftMark, markTitle } from "@/lib/feedback/marks";
+import { FEEDBACK_QUESTIONS } from "@/lib/feedback/questionnaire";
 
+import { KindIcon } from "./KindIcon";
 import { ScreenshotThumbnail } from "./ScreenshotField";
 
 /** The props of {@link MarkList}. */
@@ -17,7 +19,7 @@ export interface MarkListProps {
 
 /**
  * The marks of a report in the feedback panel: a button that starts feedback mode, and each
- * saved mark with its number, where it sits, and the note of the visitor.
+ * saved mark with its number, its kind, its title, and the note of the visitor.
  */
 export function MarkList({ marks, onMark, onChange }: MarkListProps) {
 	return (
@@ -51,12 +53,18 @@ export function MarkList({ marks, onMark, onChange }: MarkListProps) {
 								<ScreenshotThumbnail image={mark.image} />
 							)}
 							<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-								<span className="truncate text-xs text-muted-foreground">
-									{[mark.label, mark.value]
-										.filter((part) => part !== "")
-										.join(" · ") || mark.page}
+								<span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+									{mark.kind === null ? null : (
+										<KindIcon
+											kind={mark.kind}
+											label={FEEDBACK_QUESTIONS[mark.kind].title}
+										/>
+									)}
+									<span className="truncate">{markTitle(mark, index + 1)}</span>
 								</span>
-								<span className="text-sm break-words">{mark.note}</span>
+								<span className="text-sm break-words text-muted-foreground">
+									{mark.note}
+								</span>
 							</span>
 							<Button
 								type="button"

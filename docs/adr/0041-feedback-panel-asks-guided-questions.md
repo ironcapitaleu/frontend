@@ -5,7 +5,7 @@
 | Date | 2026-12-21 |
 | Decided by | The owner, in the chat: kinds a visitor can pick together, guided questions like the ticket templates, an example and a "why" for ideas, a short form, no promise of a reply, and no list of the page facts in the panel. Claude, within its task: the questions and choices, the rules of an answer, and the shape of the report |
 | Ticket | None |
-| Amendments | Amendment 1 (2026-12-21): a report carries the values and areas a visitor marks on the pages. Decided by the owner in the chat, with the format by Claude. Amendment 2 (2026-12-22): the note of a mark answers an open question. Asked for by the owner in the chat, with the words by Claude |
+| Amendments | Amendment 1 (2026-12-21): a report carries the values and areas a visitor marks on the pages. Decided by the owner in the chat, with the format by Claude. Amendment 2 (2026-12-22): the note of a mark answers an open question. Asked for by the owner in the chat, with the words by Claude. Amendment 3 (2026-12-22): each mark has a kind and a name. Decided by the owner in the chat, with the format by Claude |
 
 ## Context
 
@@ -82,6 +82,33 @@ such as a Sankey chart on the Segments tab (STA-885).
 
 **Decision.** The note of a mark answers "What's on your mind here?". This replaces the question in
 point 1 of Amendment 1. The questions of the panel stay as they are.
+
+## Amendment 3: Each Mark Has a Kind and a Name
+
+Date: 2026-12-22. The owner asked in the chat to label each mark in feedback mode, where the visitor
+makes it, and to let the visitor name it. Claude set the format below.
+
+**Reason.** One report holds marks from several pages. One mark is a wrong number, and the next one
+is an idea. A kind for the whole report does not say which mark it describes.
+
+**Decision.** This replaces point 3 of Amendment 1.
+
+1. **The note of a mark takes one kind or none**: "Wrong data", "Bug" or "Idea". They are the kinds of
+   the report, with short names.
+2. **A mark starts with a name from the page**, such as "Cost of revenue, FY2025 · 221.0", or with
+   its number. The visitor can change it. The report sends both names, so a new name hides nothing
+   from triage.
+3. **The kinds of a report are those of its answers and of its marks.** A report whose
+   marks have no kind gets no kind label and no priority. A guess such as "Something looks wrong"
+   reads like the choice of the visitor, so triage picks the kind from the note.
+4. **The function accepts a mark without a kind, a name or a place**, so a panel from before this
+   amendment still sends.
+
+**Consequences.**
+
+- The section of a mark in the issue opens with its name and its kind, so triage can file each mark
+  as its own ticket.
+- A mark with no kind in a report that has other kinds adds no label. Triage reads its note.
 
 ## Options Considered
 

@@ -2,6 +2,7 @@ import type { ResolvedTheme } from "../theme/theme";
 import { shareableAddress } from "./address";
 import type { Area } from "./markCapture";
 import { windowSize } from "./pageContext";
+import type { FeedbackKind } from "./questionnaire";
 import { MAX_MARK_TEXT_LENGTH } from "./report";
 
 /** The elements that make a part of the page, so an element that holds one is no single value. */
@@ -27,6 +28,10 @@ export interface DraftMark {
 	readonly selector: string;
 	/** Where the value sits, such as "Cost of revenue, FY2025", or empty when the page names nothing. */
 	readonly label: string;
+	/** The name the visitor gave the mark, or empty when they kept the one of {@link markTitle}. */
+	readonly name: string;
+	/** What the mark is about, or `null` when the visitor picked no kind. */
+	readonly kind: FeedbackKind | null;
 	/** The answer to `MARK_QUESTION`. */
 	readonly note: string;
 	/** The screenshot of the marked element and the room around it, or `null` until one is taken. */
@@ -36,6 +41,25 @@ export interface DraftMark {
 	 * `null` for a mark on one value.
 	 */
 	readonly area: Area | null;
+}
+
+/** The most characters of a value that the title of a mark repeats. A longer one is a text or a list. */
+const MAX_TITLE_VALUE_LENGTH = 40;
+
+/**
+ * The title of a mark: the name the visitor gave it, or else where it sits and its value, such as
+ * "Cost of revenue, FY2025 · 221.0", or else its number, such as "Mark 3".
+ *
+ * @param mark - The mark.
+ * @param number - The place of the mark in the report, from 1.
+ */
+export function markTitle(
+	mark: Pick<DraftMark, "name" | "label" | "value">,
+	number: number,
+): string {
+	const value = mark.value.length <= MAX_TITLE_VALUE_LENGTH ? mark.value : "";
+	const place = [mark.label, value].filter((part) => part !== "").join(" · ");
+	return mark.name || place || `Mark ${number}`;
 }
 
 /** The attributes that name a value with no text of its own, such as a bar of a chart. */
@@ -114,6 +138,8 @@ export function readMark(
 		value: markValue(element),
 		selector: cssSelector(element),
 		label: markLabel(element),
+		name: "",
+		kind: null,
 		note: "",
 		image: null,
 		area: null,
@@ -149,6 +175,8 @@ export function readAreaMark(
 		value: areaValue(element, area),
 		selector: cssSelector(element),
 		label: sectionHeading(firstValue),
+		name: "",
+		kind: null,
 		note: "",
 		image: null,
 		area: {

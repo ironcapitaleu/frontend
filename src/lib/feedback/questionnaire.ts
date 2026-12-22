@@ -11,6 +11,10 @@ export interface FeedbackChoice {
 export interface FeedbackQuestions {
 	/** The name of the kind, such as "Something looks wrong". */
 	readonly title: string;
+	/** The name of the kind on the note of a mark, such as "Wrong data". */
+	readonly shortTitle: string;
+	/** The hint in the note of a mark of this kind. */
+	readonly noteHint: string;
 	/** The question the choices answer. */
 	readonly choiceQuestion: string;
 	/** The answers to pick from. The last is {@link OTHER_CHOICE}. */
@@ -47,6 +51,8 @@ export const FEEDBACK_QUESTIONS: Readonly<
 > = {
 	"looks-wrong": {
 		title: "Something looks wrong",
+		shortTitle: "Wrong data",
+		noteHint: "What is wrong with it?",
 		choiceQuestion: "What looks wrong?",
 		choices: [
 			{ id: "wrong-number", label: "A number is wrong" },
@@ -64,6 +70,8 @@ export const FEEDBACK_QUESTIONS: Readonly<
 	},
 	broke: {
 		title: "Something broke",
+		shortTitle: "Bug",
+		noteHint: "What does not work?",
 		choiceQuestion: "What happened?",
 		choices: [
 			{ id: "no-load", label: "The page did not load" },
@@ -80,6 +88,8 @@ export const FEEDBACK_QUESTIONS: Readonly<
 	},
 	idea: {
 		title: "An idea",
+		shortTitle: "Idea",
+		noteHint: "What is your idea?",
 		choiceQuestion: "What is it about?",
 		choices: [
 			{ id: "new-data", label: "New data or a new metric" },

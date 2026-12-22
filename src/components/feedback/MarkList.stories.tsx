@@ -22,6 +22,8 @@ const MARKS: readonly DraftMark[] = [
 		value: "221.0",
 		selector: "tbody > tr:nth-of-type(2) > td:nth-of-type(5)",
 		label: "Cost of revenue, FY2025",
+		name: "",
+		kind: "looks-wrong",
 		note: "The 10-K lists 210.4 for this year.",
 		image: CROP,
 		area: null,
@@ -33,7 +35,22 @@ const MARKS: readonly DraftMark[] = [
 		value: "",
 		selector: "section:nth-of-type(2) svg",
 		label: "2.2 Total revenue",
+		name: "The bars",
+		kind: "broke",
 		note: "The 2023 bar shows twice.",
+		image: null,
+		area: null,
+	},
+	{
+		id: "mark-3",
+		page: "/companies/AAPL/financials",
+		seen: "dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
+		value: "",
+		selector: "section:nth-of-type(3)",
+		label: "3.1 Cash flow",
+		name: "",
+		kind: "idea",
+		note: "Show the free cash flow per share here.",
 		image: null,
 		area: null,
 	},
@@ -57,7 +74,7 @@ function MarkListDemo({
 
 /**
  * The marks of a report in the feedback panel. The button starts feedback mode. Each mark shows
- * its number, where it sits, its value, and the note of the visitor.
+ * its number, its kind, its title, and the note of the visitor.
  */
 const meta: Meta<typeof MarkListDemo> = {
 	title: "Feedback/MarkList",
@@ -80,7 +97,7 @@ export const Empty: Story = {
 };
 
 /**
- * Two marks: one on a table cell with the screenshot of its crop, and one on a chart with no text
+ * One mark of each kind: a table cell with the screenshot of its crop, and two charts with no text
  * and no screenshot of its own.
  */
 export const WithMarks: Story = {
