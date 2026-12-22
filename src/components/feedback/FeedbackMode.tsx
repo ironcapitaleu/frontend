@@ -17,6 +17,7 @@ import {
 	type MarkCamera,
 } from "@/lib/feedback/markCapture";
 import {
+	areaOfWholeValues,
 	areaValue,
 	currentPage,
 	type DraftMark,
@@ -28,7 +29,6 @@ import {
 	markValue,
 	readAreaMark,
 	readMark,
-	snappedArea,
 } from "@/lib/feedback/marks";
 import { MAX_MARK_TEXT_LENGTH, MAX_MARKS } from "@/lib/feedback/report";
 import type { ResolvedTheme } from "@/lib/theme/theme";
@@ -70,6 +70,8 @@ interface Editing {
 	readonly isNew: boolean;
 	/** The screenshot of a new mark, taken at the click, or `null` for a saved mark. */
 	readonly image: Promise<Blob | null> | null;
+	/** How far the page was scrolled when the composer opened. The composer stays at that place. */
+	readonly openedAt: { readonly x: number; readonly y: number };
 }
 
 /** The width below which the composer docks above the bar, as on a phone. */
@@ -98,7 +100,8 @@ export const OUTLINE_INSET = 5;
  * nothing. While the visitor holds ⌘ or Ctrl, a dashed outline shows what a click marks. A key
  * held in the note shows nothing. While the mode is on, a click on
  * the page marks and does nothing else, so a link or a tab does not take the visitor away. A bar at the bottom counts the marks
- * and leads back to the report. Escape closes the composer, and a second Escape pauses the mode:
+ * and leads back to the report, but not while a changed note is open. Escape closes the composer,
+ * or first shows a changed note that is off the screen. A second Escape pauses the mode:
  * the page works as usual, for example to open another tab, and the marks keep their outlines
  * until the visitor resumes marking with the button or the M key. Discard in the bar asks first,
  * and the page takes no marks while it asks.
@@ -155,6 +158,18 @@ export function FeedbackMode({
 		camera,
 		theme,
 	});
+	/** Leads back to a changed note, so no other action loses it. Returns whether there is one. */
+	const keepsNote = useCallback(() => {
+		const { editing: open, note: typed } = latest.current;
+		if (open === null || typed.trim() === open.mark.note) {
+			return false;
+		}
+		if (isOffScreen(noteField.current)) {
+			noteField.current?.scrollIntoView({ block: "center" });
+		}
+		noteField.current?.focus();
+		return true;
+	}, []);
 
 	useEffect(() => {
 		if (isIdle) {
@@ -205,7 +220,8 @@ export function FeedbackMode({
 	}, [isDiscarding]);
 
 	useEffect(() => {
-		// The outlines follow their elements while the page scrolls or resizes.
+		// The outlines sit on the page and scroll with it. This moves the outline of an element in a
+		// box that scrolls on its own, such as a wide table, and each outline after a resize.
 		let frame = 0;
 		const relayout = () => {
 			cancelAnimationFrame(frame);
@@ -277,7 +293,7 @@ export function FeedbackMode({
 				hover(event);
 				return;
 			}
-			const next = dragArea(drag.from, { x: event.clientX, y: event.clientY });
+			const next = dragArea(drag.from, pointInWindow(event));
 			if (
 				area !== null ||
 				next.right - next.left >= MIN_DRAG ||
@@ -287,8 +303,8 @@ export function FeedbackMode({
 					holdPointer(event);
 				}
 				area = next;
-				// The dashed box shows the area as the mark keeps it.
-				setDragged(snapDrag(liveStart(drag.start, event), next).area);
+				// The dashed box follows the pointer. The area grows over whole values at the release.
+				setDragged(next);
 			}
 			keepFromPage(event);
 		};
@@ -353,15 +369,10 @@ export function FeedbackMode({
 				: (pageElement(
 						document.elementFromPoint(event.clientX, event.clientY),
 					) ?? start);
-		// The snap can grow the area past the element that held the drag, so the mark keeps the
-		// element that holds the snapped area.
-		const snapDrag = (start: Element, dragged: Area) => {
-			const element = cropRoot(
-				start,
-				snappedArea(cropRoot(start, dragged), dragged),
-			);
-			return { element, area: snappedArea(element, dragged) };
-		};
+		// The area can grow past the element that held the drag, so the mark keeps the element that
+		// holds the grown area.
+		const grownRoot = (start: Element, dragged: Area) =>
+			cropRoot(start, areaOfWholeValues(cropRoot(start, dragged), dragged));
 		const cancel = () => {
 			drag = null;
 			area = null;
@@ -394,7 +405,7 @@ export function FeedbackMode({
 				refuse();
 				return;
 			}
-			const { element } = snapDrag(start, done.area);
+			const element = grownRoot(start, done.area);
 			markCount += 1;
 			const mark = readAreaMark(
 				element,
@@ -407,6 +418,7 @@ export function FeedbackMode({
 				element,
 				isNew: true,
 				image: latest.current.camera(element, markPlace(mark, element)),
+				openedAt: pageScroll(),
 			});
 			setNote("");
 		};
@@ -417,15 +429,6 @@ export function FeedbackMode({
 				window.innerHeight,
 				new Date(),
 			);
-		const keepsNote = () => {
-			const { editing: open, note: typed } = latest.current;
-			if (open !== null && typed.trim() !== open.mark.note) {
-				// A changed note is not lost to a second mark: the visitor saves or cancels it first.
-				noteField.current?.focus();
-				return true;
-			}
-			return false;
-		};
 		const refuse = () => setRefusals((count) => count + 1);
 		const mark = (event: MouseEvent) => {
 			const target = pageElement(event.target);
@@ -440,6 +443,7 @@ export function FeedbackMode({
 			markValueAt(target);
 		};
 		const markValueAt = (target: Element) => {
+			// A changed note is not lost to a second mark: the visitor saves or cancels it first.
 			if (keepsNote()) {
 				return;
 			}
@@ -450,7 +454,13 @@ export function FeedbackMode({
 					other.area === null && latest.current.elementOf(other) === element,
 			);
 			if (saved !== undefined) {
-				setEditing({ mark: saved, element, isNew: false, image: null });
+				setEditing({
+					mark: saved,
+					element,
+					isNew: false,
+					image: null,
+					openedAt: pageScroll(),
+				});
 				setNote(saved.note);
 				return;
 			}
@@ -464,6 +474,7 @@ export function FeedbackMode({
 				element,
 				isNew: true,
 				image: latest.current.camera(element),
+				openedAt: pageScroll(),
 			});
 			setNote("");
 		};
@@ -479,7 +490,8 @@ export function FeedbackMode({
 				afterPress = true;
 			} else if (latest.current.editing === null) {
 				pause();
-			} else {
+			} else if (!(isOffScreen(noteField.current) && keepsNote())) {
+				// The visitor does not see a note off the screen, so the first Escape shows it.
 				setEditing(null);
 			}
 		};
@@ -515,7 +527,7 @@ export function FeedbackMode({
 			window.removeEventListener("click", mark, true);
 			window.removeEventListener("keydown", closeOnEscape, true);
 		};
-	}, [isIdle, pause]);
+	}, [isIdle, pause, keepsNote]);
 
 	const save = () => {
 		if (editing === null || note.trim() === "") {
@@ -614,7 +626,9 @@ export function FeedbackMode({
 			<div
 				data-feedback-ui=""
 				aria-hidden="true"
-				className="pointer-events-none"
+				// An outline of a cell that a wide table scrolled away sits right of the screen. The clip
+				// keeps the page as wide as it is.
+				className="pointer-events-none absolute top-0 left-0 w-full overflow-x-clip"
 			>
 				{dragged !== null ? (
 					<Outline area={dragged} dashed />
@@ -642,66 +656,95 @@ export function FeedbackMode({
 			</div>
 
 			{editing === null ? null : (
+				// The part of the page that was on the screen when the composer opened. The composer sits
+				// in it and scrolls with the page. On a phone it docks above the bar and stays there.
 				<div
 					data-feedback-ui=""
-					role="dialog"
-					aria-label={`Mark ${editingNumber}`}
-					className="fixed z-50 flex flex-col gap-2.5 rounded-lg border border-border bg-popover p-3.5 text-popover-foreground shadow-lg"
-					ref={composer}
-					style={composerPlace(markPlace(editing.mark, editing.element), {
-						screen: { width: window.innerWidth, height: window.innerHeight },
-						...sizes,
-						isDocked,
-					})}
+					className={cn(
+						"pointer-events-none z-50",
+						isDocked ? "fixed inset-0" : "absolute w-0",
+					)}
+					style={
+						isDocked
+							? undefined
+							: {
+									left: editing.openedAt.x,
+									top: editing.openedAt.y,
+									height: window.innerHeight,
+								}
+					}
 				>
-					<div className="flex items-baseline justify-between gap-3">
-						<span className="truncate text-xs text-muted-foreground">
-							{[`Mark ${editingNumber}`, editing.mark.label]
-								.filter((part) => part !== "")
-								.join(" · ")}
-						</span>
-						<span className="max-w-[40%] truncate font-monospace text-sm">
-							{editing.mark.value}
-						</span>
-					</div>
-					<Textarea
-						// The composer opens on a click, so the visitor can type at once.
-						autoFocus
-						ref={noteField}
-						rows={3}
-						aria-label="What did you expect?"
-						placeholder="What did you expect?"
-						maxLength={MAX_MARK_TEXT_LENGTH}
-						value={note}
-						onChange={(event) => setNote(event.target.value)}
-						onKeyDown={(event) => {
-							if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-								event.preventDefault();
-								save();
-							}
-						}}
-						className="max-h-32 resize-none overflow-y-auto"
-					/>
-					<div className="flex items-center gap-2">
-						<Button
-							type="button"
-							variant="ghost"
-							className="text-muted-foreground"
-							onClick={remove}
-						>
-							{editing.isNew ? "Cancel" : "Remove"}
-						</Button>
-						<span className="ml-auto hidden font-monospace text-xs text-muted-foreground sm:inline">
-							{SUBMIT_KEYS}
-						</span>
-						<Button
-							type="button"
-							className="btn-tactile max-sm:ml-auto"
-							disabled={note.trim() === ""}
-							onClick={save}
-						>
-							Save
-						</Button>
+					<div
+						data-feedback-ui=""
+						role="dialog"
+						aria-label={`Mark ${editingNumber}`}
+						className="pointer-events-auto absolute flex flex-col gap-2.5 rounded-lg border border-border bg-popover p-3.5 text-popover-foreground shadow-lg"
+						ref={composer}
+						style={composerPlace(
+							areaAt(
+								markPlace(editing.mark, editing.element),
+								editing.openedAt,
+							),
+							{
+								screen: {
+									// Without the scrollbar, so the composer never makes the page wider.
+									width: document.documentElement.clientWidth,
+									height: window.innerHeight,
+								},
+								...sizes,
+								isDocked,
+							},
+						)}
+					>
+						<div className="flex items-baseline justify-between gap-3">
+							<span className="truncate text-xs text-muted-foreground">
+								{[`Mark ${editingNumber}`, editing.mark.label]
+									.filter((part) => part !== "")
+									.join(" · ")}
+							</span>
+							<span className="max-w-[40%] truncate font-monospace text-sm">
+								{editing.mark.value}
+							</span>
+						</div>
+						<Textarea
+							// The composer opens on a click, so the visitor can type at once.
+							autoFocus
+							ref={noteField}
+							rows={3}
+							aria-label="What did you expect?"
+							placeholder="What did you expect?"
+							maxLength={MAX_MARK_TEXT_LENGTH}
+							value={note}
+							onChange={(event) => setNote(event.target.value)}
+							onKeyDown={(event) => {
+								if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+									event.preventDefault();
+									save();
+								}
+							}}
+							className="max-h-32 resize-none overflow-y-auto"
+						/>
+						<div className="flex items-center gap-2">
+							<Button
+								type="button"
+								variant="ghost"
+								className="text-muted-foreground"
+								onClick={remove}
+							>
+								{editing.isNew ? "Cancel" : "Remove"}
+							</Button>
+							<span className="ml-auto hidden font-monospace text-xs text-muted-foreground sm:inline">
+								{SUBMIT_KEYS}
+							</span>
+							<Button
+								type="button"
+								className="btn-tactile max-sm:ml-auto"
+								disabled={note.trim() === ""}
+								onClick={save}
+							>
+								Save
+							</Button>
+						</div>
 					</div>
 				</div>
 			)}
@@ -810,7 +853,15 @@ export function FeedbackMode({
 								</span>
 							</Button>
 						)}
-						<Button type="button" className="btn-tactile" onClick={onDone}>
+						<Button
+							type="button"
+							className="btn-tactile"
+							onClick={() => {
+								if (!keepsNote()) {
+									onDone();
+								}
+							}}
+						>
 							Back to report
 						</Button>
 					</>
@@ -821,7 +872,43 @@ export function FeedbackMode({
 	);
 }
 
-/** The outline of a mark, or of the element under the pointer or a drag when `dashed`. */
+/** Whether an element sits above or below the part of the page that the window shows. */
+function isOffScreen(element: Element | null): boolean {
+	if (element === null) {
+		return false;
+	}
+	const { top, bottom } = element.getBoundingClientRect();
+	return bottom < 0 || top > window.innerHeight;
+}
+
+/** The pointer, or the nearest point of the window when a drag leaves it. */
+function pointInWindow(event: PointerEvent): { x: number; y: number } {
+	return {
+		x: Math.min(Math.max(event.clientX, 0), window.innerWidth),
+		y: Math.min(Math.max(event.clientY, 0), window.innerHeight),
+	};
+}
+
+/** How far the page is scrolled, in CSS pixels. */
+function pageScroll(): { x: number; y: number } {
+	return { x: window.scrollX, y: window.scrollY };
+}
+
+/** An area of the screen as it sat when the page was scrolled to `then`. */
+function areaAt(area: Area, then: { x: number; y: number }): Area {
+	const now = pageScroll();
+	return {
+		left: area.left + now.x - then.x,
+		top: area.top + now.y - then.y,
+		right: area.right + now.x - then.x,
+		bottom: area.bottom + now.y - then.y,
+	};
+}
+
+/**
+ * The outline of a mark, or of the element under the pointer or a drag when `dashed`. It sits on the
+ * page, so it scrolls with the element.
+ */
 function Outline({
 	area,
 	number,
@@ -839,12 +926,13 @@ function Outline({
 	};
 	// The outline sits inside its element, so two marks in rows next to each other keep a gap.
 	const inset = Math.min(OUTLINE_INSET, rect.height / 4);
+	const scroll = pageScroll();
 	return (
 		<div
-			className={`fixed z-40 rounded-sm ${dashed ? "outline-1 outline-dashed outline-muted-foreground" : "outline-2 outline-solid outline-foreground"}`}
+			className={`absolute z-40 rounded-sm ${dashed ? "outline-1 outline-dashed outline-muted-foreground" : "outline-2 outline-solid outline-foreground"}`}
 			style={{
-				left: rect.left + inset,
-				top: rect.top + inset,
+				left: rect.left + inset + scroll.x,
+				top: rect.top + inset + scroll.y,
 				width: Math.max(rect.width - 2 * inset, 0),
 				height: Math.max(rect.height - 2 * inset, 0),
 			}}

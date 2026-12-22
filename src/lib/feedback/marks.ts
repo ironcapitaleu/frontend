@@ -121,11 +121,12 @@ export function readMark(
 }
 
 /**
- * Reads a new mark of an area from the element that holds it. The value lists the values whose
- * middle lies inside the drag, the area wraps those values whole, and the label names the nearest
- * heading.
+ * Reads a new mark of an area from the element that holds it. The area grows to hold whole each
+ * value whose middle lies inside the drag. The value lists the values whose middle lies inside the
+ * grown area, so the list names what the outline and the screenshot show. The label names the
+ * nearest heading before the first value of the drag.
  *
- * @param element - The element that holds the snapped area.
+ * @param element - The element that holds the grown area.
  * @param dragged - The area the visitor dragged, in CSS pixels of the viewport.
  * @param id - The ID of the new mark.
  * @param seen - How the page looks, as {@link markSeen} writes it.
@@ -137,14 +138,17 @@ export function readAreaMark(
 	seen: string,
 ): DraftMark {
 	const bound = element.getBoundingClientRect();
-	const area = snappedArea(element, dragged);
+	const area = areaOfWholeValues(element, dragged);
+	// The element can hold the title of its card, and a heading inside it is not before it. So the
+	// label comes from the first value of the drag.
+	const [firstValue = element] = valuesInside(element, dragged);
 	return {
 		id,
 		page: currentPage(),
 		seen,
-		value: areaValue(element, dragged),
+		value: areaValue(element, area),
 		selector: cssSelector(element),
-		label: sectionHeading(element),
+		label: sectionHeading(firstValue),
 		note: "",
 		image: null,
 		area: {
@@ -216,24 +220,21 @@ export function areaValue(element: Element, area: Area): string {
 }
 
 /**
- * An area grown or shrunk to the edges of the values inside it, so its outline wraps whole cells
- * and bars and cuts through no number. An area with no value inside stays as it is.
+ * An area grown to hold each value inside it whole, so its outline cuts through none of their
+ * numbers. It never shrinks, so a title or an axis that the visitor dragged across stays inside.
  *
  * @param element - The element that holds the area.
  * @param area - The area, in CSS pixels of the viewport.
  */
-export function snappedArea(element: Element, area: Area): Area {
+export function areaOfWholeValues(element: Element, area: Area): Area {
 	const bounds = valuesInside(element, area).map((value) =>
 		value.getBoundingClientRect(),
 	);
-	if (bounds.length === 0) {
-		return area;
-	}
 	return {
-		left: Math.min(...bounds.map((bound) => bound.left)),
-		top: Math.min(...bounds.map((bound) => bound.top)),
-		right: Math.max(...bounds.map((bound) => bound.right)),
-		bottom: Math.max(...bounds.map((bound) => bound.bottom)),
+		left: Math.min(area.left, ...bounds.map((bound) => bound.left)),
+		top: Math.min(area.top, ...bounds.map((bound) => bound.top)),
+		right: Math.max(area.right, ...bounds.map((bound) => bound.right)),
+		bottom: Math.max(area.bottom, ...bounds.map((bound) => bound.bottom)),
 	};
 }
 

@@ -185,7 +185,7 @@ export const FullReportRefusesADrag: Story = {
 	},
 };
 
-/** A mark on an element taller than the screen keeps its composer on the screen. */
+/** A mark on an element taller than the screen opens its composer on the screen. */
 export const TallMarkKeepsNoteOnScreen: Story = {
 	args: { isTall: true },
 	play: async ({ canvasElement }) => {
@@ -337,6 +337,86 @@ export const SmallMoveMarksValue: Story = {
 	},
 };
 
+/** The outline and the note stay where they are on the page, so both scroll away with the value. */
+export const MarkAndNoteStayOnThePage: Story = {
+	args: { isTall: true },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const body = canvasElement.ownerDocument.body;
+		await userEvent.click(page.getByText("416.2"));
+		const tops = () =>
+			[
+				page.getByRole("dialog", { name: "Mark 1" }),
+				body.querySelector(".outline-solid"),
+			].map((box) => Math.round(box?.getBoundingClientRect().top ?? 0));
+		const before = tops();
+		const view = canvasElement.ownerDocument.defaultView ?? window;
+		view.scrollBy({ top: 120, behavior: "instant" });
+		// The read comes before the next frame, so a box that is moved after the scroll fails.
+		await expect(tops()).toEqual(before.map((top) => top - 120));
+	},
+};
+
+/** A mark in a table that scrolls on its own never makes the page wider than the screen. */
+export const ScrolledTableKeepsThePageWidth: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const box = canvasElement.ownerDocument.createElement("div");
+		box.style.cssText = "width: 200px; overflow-x: auto";
+		const wide = canvasElement.ownerDocument.createElement("div");
+		wide.style.cssText = `width: ${window.innerWidth * 2}px; text-align: right`;
+		wide.innerHTML = "<span>Newest value</span>";
+		box.append(wide);
+		canvasElement.prepend(box);
+		box.scrollLeft = box.scrollWidth;
+		await userEvent.click(within(body).getByText("Newest value"));
+		box.scrollLeft = 0;
+		await nextRender();
+		await expect(
+			canvasElement.ownerDocument.documentElement.scrollWidth,
+		).toBeLessThanOrEqual(window.innerWidth);
+	},
+};
+
+/** Escape with a typed note off the screen shows the note again and keeps its text. */
+export const EscapeShowsANoteOffTheScreen: Story = {
+	args: { isTall: true },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await userEvent.keyboard("Too low");
+		window.scrollTo({
+			top: document.documentElement.scrollHeight,
+			behavior: "instant",
+		});
+		await userEvent.keyboard("{Escape}");
+		const field = page.getByLabelText<HTMLTextAreaElement>(
+			"What did you expect?",
+		);
+		const { top, bottom } = field.getBoundingClientRect();
+		await expect({
+			text: field.value,
+			isOnScreen: top >= 0 && bottom <= window.innerHeight,
+		}).toEqual({ text: "Too low", isOnScreen: true });
+	},
+};
+
+/** "Back to report" with a typed note leads back to the note, so its text is not lost. */
+export const BackToReportKeepsATypedNote: Story = {
+	args: { isTall: true, onDone: fn() },
+	play: async ({ canvasElement, args }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await userEvent.keyboard("Too low");
+		window.scrollTo({
+			top: document.documentElement.scrollHeight,
+			behavior: "instant",
+		});
+		await userEvent.click(page.getByRole("button", { name: "Back to report" }));
+		await expect(args.onDone).not.toHaveBeenCalled();
+	},
+};
+
 /** A finger drag scrolls the page and marks no area. A tap marks the value at the click. */
 export const TouchMarksAtClick: Story = {
 	play: async ({ canvasElement }) => {
@@ -363,8 +443,8 @@ export const TouchMarksAtClick: Story = {
 };
 
 /**
- * A drag across cells marks the area, and the mark lists the values inside it. The outline wraps
- * the whole cells, while dragging and once saved.
+ * A drag across cells marks the area, and the mark lists the values inside it. The outline keeps
+ * the area the visitor dragged, while dragging and once saved.
  */
 export const DragAcrossAnArea: Story = {
 	play: async ({ canvasElement }) => {
@@ -378,7 +458,7 @@ export const DragAcrossAnArea: Story = {
 		body.dispatchEvent(press("pointerdown", body, from));
 		body.dispatchEvent(press("pointermove", body, to));
 		await nextRender();
-		await expect(outlineLeft(body, "outline-dashed") - first.left).toBeCloseTo(
+		await expect(outlineLeft(body, "outline-dashed") - from.x).toBeCloseTo(
 			OUTLINE_INSET,
 			0,
 		);
@@ -386,11 +466,29 @@ export const DragAcrossAnArea: Story = {
 		await expect(
 			await page.findByText("391.0, 416.2, 210.4, 221.0"),
 		).toBeVisible();
-		await expect(outlineLeft(body, "outline-solid") - first.left).toBeCloseTo(
+		await expect(outlineLeft(body, "outline-solid") - from.x).toBeCloseTo(
 			OUTLINE_INSET,
 			0,
 		);
-		await expect(recorded.areas.at(-1)?.left).toBeCloseTo(first.left, 0);
+		await expect(recorded.areas.at(-1)?.left).toBeCloseTo(from.x, 0);
+	},
+};
+
+/** The dashed box follows the pointer when a drag goes past a value, and does not stop at its edge. */
+export const DragBoxFollowsThePointer: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const body = canvasElement.ownerDocument.body;
+		const value = page.getByText("391.0").getBoundingClientRect();
+		const to = { x: value.right + 10, y: value.bottom + 60 };
+		body.dispatchEvent(
+			press("pointerdown", body, { x: value.left - 20, y: value.top - 4 }),
+		);
+		body.dispatchEvent(press("pointermove", body, to));
+		await nextRender();
+		const box = body.querySelector(".outline-dashed")?.getBoundingClientRect();
+		await expect((box?.bottom ?? 0) - to.y).toBeCloseTo(-OUTLINE_INSET, 0);
+		body.dispatchEvent(press("pointercancel", body));
 	},
 };
 

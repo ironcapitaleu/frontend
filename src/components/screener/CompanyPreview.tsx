@@ -67,7 +67,7 @@ function CompanyPreview({
 						<SheetTitle className="font-classic text-4xl font-medium">
 							{row.name}
 						</SheetTitle>
-						<SheetDescription className="font-monospace text-base">
+						<SheetDescription className="text-left font-monospace text-base">
 							{identityLine(row)}
 						</SheetDescription>
 					</header>
