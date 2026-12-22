@@ -227,12 +227,16 @@ Then:
    a reason, and that the next review did not raise again, is closed. A 🔴 finding closes only
    with a fix. Note the head SHA. If CI still runs, wait for its event. If a check is red, fix it
    and return to Step 5.
-2. If the PR implements a ticket, read the `AGENT` label of that ticket again. If it is `pr-only`
-   or `needs-human`, if the ticket has no label of the group `AGENT` but its history shows one, or
-   if you cannot read the ticket, skip to item 4. If the brief says "report, do not merge", skip to
-   item 4. If the PR carries the label `needs-human`, skip to item 4, unless the brief of a routine
-   lets the run remove the label. Only the owner removes it from a `chore/upstream-port-*` PR. If
-   the PR targets `main`, it is a release: merge it as the `release` skill says, with a merge
+2. Read the labels of the PR, and of the ticket that it implements, again. Skip to item 4 if one of
+   these holds:
+   - The brief says "report, do not merge".
+   - The PR carries the label `needs-human`, unless the brief of a routine lets the run remove it.
+     Only the owner removes it from a `chore/upstream-port-*` PR.
+   - The `AGENT` label of the ticket is `pr-only` or `needs-human`.
+   - The ticket has no label of the group `AGENT`, but its history shows one.
+   - The PR implements a ticket that you cannot read.
+
+   If the PR targets `main`, it is a release: merge it as the `release` skill says, with a merge
    commit, and skip to item 4.
 3. Squash-merge the head you checked into `dev`:
    `gh api -X PUT repos/{owner}/{repo}/pulls/{pr_number}/merge -f merge_method=squash -f sha=<head SHA>`.
