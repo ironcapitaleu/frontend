@@ -1654,13 +1654,13 @@ leaves with fewer than two parts folds on its own, and its parts take the
 colors in their own order
 ([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)). A picker
 lists the fiscal years, newest first, and the chosen year stays on another axis
-that holds it. The segments flow into the total revenue, which splits into the cost
-of revenue and the gross profit. The gross profit splits into the operating
-expenses and the operating income. The operating income pays the income tax,
-other income joins it, and the flow ends at the net income. "Other income and
-items" and "Other expenses and items" also hold what card 2.3 calls "Other
-items". On a phone, the revenue splits into the costs, the expenses, and the
-operating income at once.
+that holds it. The segments flow into the total revenue, which splits into the
+cost of revenue and the gross profit. The gross profit splits into the
+operating expenses and the operating income. The operating income pays the
+income tax, other income joins it, and the flow ends at the net income. "Other
+income and items" and "Other expenses and items" also hold what card 2.3 calls
+"Other items". On a phone, the revenue splits into the costs, the expenses, and
+the operating income at once.
 
 - **"Unassigned revenue"** is a source that holds the revenue that no segment
   names, for example when the file misses a product in one year.
@@ -1674,7 +1674,9 @@ operating income at once.
   cost of revenue draws on top, so its band does not cross the source.
 - **A missing line** shortens the flow. With no cost of revenue, one node
   "Costs and expenses" holds every cost. The same node holds every cost when
-  the reported cost and gross profit do not add up to the revenue.
+  the reported cost and gross profit do not add up to the revenue. With no
+  income tax, one node "Tax and other expenses" holds the tax and the other
+  expenses.
 - **The parts of a segment** flow into the revenue of that segment, and on into
   its costs and its operating income when the file holds one. No file holds the
   net income of a segment.

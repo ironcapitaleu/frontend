@@ -290,3 +290,23 @@ export const KeyboardReadsTheFlow: Story = {
 export const AsTable: Story = {
 	render: (args) => <FlowTable {...args} />,
 };
+
+/** Play test: the chart gets narrower with its container, as on a phone that turns upright. */
+export const NarrowsWithItsContainer: Story = {
+	play: async ({ canvasElement }) => {
+		await mark(canvasElement, "cloud");
+		const chart = canvasElement.querySelector<HTMLElement>(
+			'[data-slot="flow-chart"]',
+		);
+
+		const expectedResult = "320";
+
+		if (chart) chart.style.width = "320px";
+
+		await waitFor(() =>
+			expect(chart?.querySelector("svg")?.getAttribute("width")).toBe(
+				expectedResult,
+			),
+		);
+	},
+};

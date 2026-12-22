@@ -282,7 +282,8 @@ export function FlowChart({
 				aria-label={label}
 				// biome-ignore lint/a11y/noNoninteractiveTabindex: the plot is one tab stop, and the arrow keys step through its items.
 				tabIndex={0}
-				className="relative rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				// Without `min-w-0`, the fixed width of the svg holds the plot open, and the chart never shrinks.
+				className="relative min-w-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				onPointerDown={readPointer}
 				onPointerMove={(event) => {
 					if (event.pointerType !== "touch") readPointer(event);
