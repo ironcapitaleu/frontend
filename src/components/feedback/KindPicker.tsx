@@ -45,7 +45,7 @@ export function KindPicker({ kind, onChange }: KindPickerProps) {
 					key={known}
 					value={known}
 					className={cn(
-						"btn-tactile gap-1.5 px-1 sm:px-3 data-pressed:text-foreground",
+						"btn-tactile gap-1.5 px-1 max-md:h-11 sm:px-3 data-pressed:text-foreground",
 						PICKED[known],
 					)}
 				>
