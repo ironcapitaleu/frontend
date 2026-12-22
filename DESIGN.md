@@ -1090,7 +1090,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Company | `company`, `as_of` | The masthead |
 | Financials | `financials.annual`, `financials.quarterly` | Overview, Financials, Shareholder returns, Capital structure |
 | Shares | `shares`, with `shares.classes` | Overview, Shareholder returns, Capital structure |
-| Filed share counts | `share_counts` | No tab |
+| Filed share counts | `share_counts` | Capital structure |
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
 
@@ -1673,7 +1673,8 @@ share. The tooltip of cash returned adds the share of that year.
 
 ### Capital Structure
 
-Capital structure reads `financials.annual` and `shares`, and is annual only.
+Capital structure reads `financials.annual`, `share_counts` and `shares`, and
+is annual only.
 [ADR 0021](./docs/adr/0021-capital-structure-tab.md) records why the tab
 holds the ladder and why it sits before Filings.
 
@@ -1684,14 +1685,14 @@ holds the ladder and why it sits before Filings.
 | 5.3 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.2 |
 | 5.4 Cost of Debt | Bars, one series, a percent per fiscal year | `lines.InterestExpense` over the average of `lines.LongTermDebtIncludingCurrentMaturities` at the start and the end of the year |
 | 5.5 Interest Coverage | Bars, two series side by side, a multiple per fiscal year | `lines.OperatingIncome` and `metrics.free_cash_flow`, each over `lines.InterestExpense` |
-| 5.6 Share Classes | Bars per quarter end, the classes stacked. Only for a company with two or more classes | `shares.classes`, and `shares.shares_outstanding` in the "Data" table |
+| 5.6 Shares by Kind and Class | One row per filed share count, with small bars per fiscal year end on its own scale. It spans both columns | `share_counts` |
+| 5.6 Share Classes, for a file with no filed share counts | Bars per quarter end, the classes stacked. Only for a company with two or more classes | `shares.classes`, and `shares.shares_outstanding` in the "Data" table |
 
 A fiscal year switch opens the tab, across both columns. It offers the
 latest five fiscal years in `font-monospace`, oldest first, and opens on the
 latest. A press on a year moves the strip, card 5.1, the ring of card 5.3 and
 the figures of card 5.6 to that year. Cards 5.2, 5.4 and 5.5 keep every year and draw a `bg-stripe`
-band behind the bars of the chosen year. Card 5.6 keeps every date and draws
-the band behind the date that ends the chosen fiscal year. The switch does not wrap, and all five years fit one row on a 390 px phone.
+band behind the bars of the chosen year. The switch does not wrap, and all five years fit one row on a 390 px phone.
 
 A strip of six ratios at the chosen fiscal year follows the switch, above the
 cards and across both columns. It has no card number, because it is not a
@@ -1774,7 +1775,42 @@ Card 5.5 draws the operating income and the free cash flow over the interest
 expense side by side. A multiple reads a dimmed `—` when an input is
 missing, or when the interest expense is not above zero. Its "Data" table
 adds the three amounts under the multiples.
-Card 5.6 stacks the shares outstanding of each class at each balance sheet
+Card 5.6 gives one row to each share count that the company files, at the
+latest six fiscal year ends. It calculates no sum, because two counts can hold
+the same share, such as Class A and "Class A and Class B"
+([ADR 0049](./docs/adr/0049-one-row-per-filed-share-count.md)). A row holds
+the name, small bars on its own scale, the value at the chosen fiscal year in
+`font-monospace`, and a note. The bar of the chosen year is full and the others
+stand at 55%. The bars follow the floor of §3, a zero draws a 2 px mark, and a
+year with no count draws nothing. The tooltip and the "Data" table give the
+exact count.
+
+- **Groups.** The rows sit under their kind, in this order: common shares in
+  `chart-1`, preferred shares in `chart-2`, redeemable shares in `chart-5`,
+  treasury shares as "Held by the company" in `chart-3`, and "Bought back in
+  the year" in `chart-4`. The first three show the shares outstanding, or the
+  shares issued when the company files none outstanding for the latest year. A
+  group with no count above or below zero does not show.
+- **Order.** The count of the whole company comes first, then the larger value
+  at the chosen year. A group shows five rows at most. "Show N more" opens the
+  rest, where a row with no count or a zero at the chosen year also sits. A
+  single leftover row shows without the button.
+- **Note.** It gives the change on the year before, such as `−3.0% on FY2025`,
+  "no change", "none left", or "none" before the first issue. A row with no count at the chosen year reads a
+  dimmed `—` and names its last year with one. Shares bought back give no
+  change.
+- **Splits.** The counts stay as filed. When a split lies between two years,
+  the note says "split since FY2024" in place of a percent, and a line under
+  the card names the first filing that shows the split.
+- **Bought back.** A value shows only when its period covers the fiscal year,
+  350 to 380 days.
+- **The equity statement.** A count on a component of equity shows only when
+  no count of its concept on the company or a class reaches the latest year.
+  Its name ends in "from the equity statement". A component stays out when
+  another component holds all its values.
+
+For a file with no filed share counts, card 5.6 stacks the shares outstanding
+of each class at each balance sheet
 date of `shares`, adjusted for splits, as card 4.1 counts them. Each class
 takes its name in the file, such as "Class A". The classes take `chart-1`,
 `chart-2` and on, in the order of the file. Past five classes, the fifth and later fold into
@@ -1790,7 +1826,7 @@ The chart draws no estimate in the gap, because the file holds none. A "?"
 after the title says so. The "Data" table adds all the shares outstanding
 under the classes, so a reader can compare the stack with the whole.
 
-Figures above the chart of card 5.6 give each class at the end of the chosen
+Figures above this stack give each class at the end of the chosen
 fiscal year: its shares outstanding in short form, such as `2.19B`, and its
 share of the sum of the classes, such as `86.4% at FY2025`. A share shows
 only when every class has a count on that date. A share above zero that
@@ -1799,7 +1835,8 @@ rounds to `0.0%` reads `<0.1%`, and a share below one that rounds to
 all the shares. The figures fold the classes as the chart does. A class with
 no count on that date reads a dimmed `—`. If `shares` holds no date at the
 end of the chosen year, the card shows no figures. The chart keeps every
-quarter end, so the bars sit close.
+quarter end, so the bars sit close. A band marks the date that ends the chosen
+fiscal year.
 
 ### Filings
 

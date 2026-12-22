@@ -28,6 +28,8 @@ import {
 	pinnedYear,
 	switchYears,
 } from "./capitalStructureCards";
+import { FiledSharesCard } from "./FiledSharesCard";
+import { filedSharesCard } from "./filedShares";
 import { FiscalYearSwitch } from "./FiscalYearSwitch";
 import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
 import {
@@ -45,10 +47,11 @@ import { useChosenYear } from "./useChosenYear";
  * due within one, three and five years and a line at the cash, cards 5.2 and
  * 5.3, the liabilities and the equity over the years and in the chosen year,
  * card 5.4, the cost of debt with a "?", and card 5.5, the operating income
- * and the free cash flow over the interest expense. Card 5.6, the shares of
- * each class per quarter end with the figures of each class at the chosen
- * fiscal year end above it, shows only for a company with two or more
- * classes. Cards 5.2, 5.4, 5.5 and 5.6 draw a band behind the chosen year.
+ * and the free cash flow over the interest expense. Card 5.6 gives every
+ * filed share count by kind and class at the chosen fiscal year. For a file
+ * with no filed share counts, card 5.6 stacks the shares of each class per
+ * quarter end with the figures of each class above it, and shows only for a
+ * company with two or more classes. Cards 5.2, 5.4, 5.5 and 5.6 draw a band behind the chosen year.
  * The tab has no Annual / Quarterly switch. On a desktop the cards fill two
  * columns, and below 1024 px they stack in the order of their numbers. A
  * company with no ladder at the chosen fiscal year shows one line in card
@@ -73,6 +76,10 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 	);
 	const cost = React.useMemo(() => costOfDebtCard(file), [file]);
 	const coverage = React.useMemo(() => interestCoverageCard(file), [file]);
+	const filedShares = React.useMemo(
+		() => filedSharesCard(file, year),
+		[file, year],
+	);
 	const classes = React.useMemo(() => shareClassesCard(file), [file]);
 	const classLead = React.useMemo(() => classFigures(file, year), [file, year]);
 	const pins = React.useMemo(() => pinnedYear(file, year), [file, year]);
@@ -99,7 +106,8 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 			<FundingDonutCard file={file} year={year} />
 			<CapitalChart card={cost} explainer={COST_OF_DEBT_TEXT} pinned={pins} />
 			<CapitalChart card={coverage} pinned={pins} />
-			{classes && (
+			{filedShares && <FiledSharesCard card={filedShares} />}
+			{filedShares === null && classes && (
 				<CapitalChart
 					card={classes}
 					explainer={SHARE_CLASSES_TEXT}

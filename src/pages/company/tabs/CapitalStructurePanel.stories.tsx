@@ -6,6 +6,11 @@ import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import {
+	berkshireShares,
+	filedSharesCompanyFile,
+	jpmorganShares,
+} from "../../../test/fixtures/company/filed-shares-company-file";
+import {
 	exampleShareClasses,
 	shareClassesCompanyFile,
 	sixShareClasses,
@@ -35,6 +40,11 @@ const sixClasses = parseCompanyFile(shareClassesCompanyFile(sixShareClasses()));
 const oneClass = parseCompanyFile(
 	shareClassesCompanyFile(exampleShareClasses().slice(0, 1)),
 );
+
+/** A made-up company with the filed share counts of Berkshire Hathaway. */
+const berkshire = parseCompanyFile(filedSharesCompanyFile(berkshireShares));
+/** A made-up company with the filed share counts of JPMorgan Chase. */
+const jpmorgan = parseCompanyFile(filedSharesCompanyFile(jpmorganShares));
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
 const VIEWPORTS = {
@@ -1029,6 +1039,100 @@ export const OneShareClass: Story = {
 		const result = within(canvasElement).queryByRole("region", {
 			name: "5.6 Share Classes",
 		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Returns card 5.6 of the filed share counts. */
+function filedSharesRegion(canvasElement: HTMLElement) {
+	return within(
+		within(canvasElement).getByRole("region", {
+			name: "5.6 Shares by Kind and Class",
+		}),
+	);
+}
+
+/** Play test: the counts of Berkshire Hathaway at 1280 px. Card 5.6 groups them by kind, and no preferred group shows. */
+export const FiledSharesOfThreeClasses: Story = {
+	args: { file: berkshire },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"Common shares outstanding",
+			"Held by the company treasury shares",
+			"Bought back in the year ",
+		];
+
+		const result = filedSharesRegion(canvasElement)
+			.getAllByRole("heading", { level: 3 })
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The counts of Berkshire Hathaway at 390 px, in the dark theme. The bars take their own line. */
+export const FiledSharesOnPhoneDark: Story = {
+	args: { file: berkshire },
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: the counts of JPMorgan Chase at 1280 px. "Show 19 more" opens the other preferred series. */
+export const FiledSharesShowsMore: Story = {
+	args: { file: jpmorgan },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = filedSharesRegion(canvasElement);
+		const preferred = within(
+			card.getByRole("region", { name: /Preferred shares/ }),
+		);
+
+		const expectedResult = true;
+
+		await userEvent.click(
+			preferred.getByRole("button", { name: "Show 19 more" }),
+		);
+		const result = preferred.getByText("Series AA").checkVisibility();
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the counts of Berkshire Hathaway at 1280 px. The tooltip of the last Class A bar gives the exact count. */
+export const FiledSharesTooltip: Story = {
+	args: { file: berkshire },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = filedSharesRegion(canvasElement);
+		const [year] = card.getAllByText("FY2025: 515,835");
+
+		const expectedResult = "515,835";
+
+		await userEvent.hover(year.closest("li") ?? year);
+		const result = await waitFor(
+			() =>
+				canvasElement.querySelector("[data-slot=period-tooltip] dd")
+					?.textContent,
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the counts of Berkshire Hathaway at 1280 px. A press on "FY2022" moves the values of card 5.6 to that year. */
+export const FiledSharesYearSwitch: Story = {
+	args: { file: berkshire },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "FY2022" }),
+		);
+		const result = filedSharesRegion(canvasElement)
+			.getByText("+0.9% on FY2021")
+			.checkVisibility();
 
 		await expect(result).toBe(expectedResult);
 	},
