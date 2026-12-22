@@ -559,6 +559,60 @@ function press(
 	});
 }
 
+/** A move across the page draws no outline, so browsing in feedback mode stays quiet. */
+export const MoveDrawsNoOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(new PointerEvent("pointermove", hoverAt(cell)));
+		await nextRender();
+		await expect(body.querySelector(".outline-dashed")).toBeNull();
+	},
+};
+
+/** Holding ⌘ or Ctrl shows the outline of what a click marks. */
+export const HeldKeyShowsWhatAClickMarks: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(
+			new PointerEvent("pointermove", { ...hoverAt(cell), metaKey: true }),
+		);
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).not.toBeNull(),
+		);
+	},
+};
+
+/** Letting go of the key hides the outline, with no move of the pointer. */
+export const ReleasedKeyHidesTheOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(
+			new PointerEvent("pointermove", { ...hoverAt(cell), ctrlKey: true }),
+		);
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).not.toBeNull(),
+		);
+		window.dispatchEvent(new KeyboardEvent("keyup", { key: "Control" }));
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).toBeNull(),
+		);
+	},
+};
+
+/** A pointer move over the middle of an element. */
+function hoverAt(target: Element): PointerEventInit {
+	const box = target.getBoundingClientRect();
+	return {
+		bubbles: true,
+		pointerType: "mouse",
+		clientX: box.left + box.width / 2,
+		clientY: box.top + box.height / 2,
+	};
+}
+
 /** A click on a second value keeps the note the visitor typed for the first. */
 export const KeepTypedNote: Story = {
 	play: async ({ canvasElement }) => {
