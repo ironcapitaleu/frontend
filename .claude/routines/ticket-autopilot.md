@@ -67,7 +67,7 @@ Take the tickets by priority, highest first, then the oldest first. No priority 
 
 # Stop a ticket
 
-Stop a ticket when a person has to decide or act. Set its label to `needs-human`, and comment `[routine] stopped: <reason, and what the person has to decide>`. If it has an open autopilot PR, add the GitHub label `needs-human` to that PR and leave the ticket in its state. If it has none, push nothing and move the ticket back to Backlog. Then hand it off.
+Stop a ticket when a person has to decide or act. Set its label to `needs-human`, assign it to the owner, and comment `[routine] stopped: <reason, and what the person has to decide>`. If it has an open autopilot PR, add the GitHub label `needs-human` to that PR and leave the ticket in its state. If it has none, push nothing and move the ticket back to Backlog. Then hand it off.
 
 A person starts the ticket again: they set `agent-ready` or `pr-only`. For `agent-ready`, they also remove `needs-human` from an open PR of the ticket.
 
