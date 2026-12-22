@@ -18,8 +18,8 @@ update as a whole, so every small update in the same PR waits for a person. Both
 again.
 
 In this ADR, a major update changes the first number of a version, such as 1.4 to 2.0 or 0.9 to
-1.0. An update that stays below 1.0, such as 0.4 to 0.5, is a minor update. On 2026-12-21, the backend repository `arkad` started to group its `cargo` updates and
-counts 0.4 to 0.5 as minor too.
+1.0. An update that stays below 1.0, such as 0.4 to 0.5, is a minor update. On 2026-12-21, the
+backend repository `arkad` started to group its `cargo` updates and counts 0.4 to 0.5 as minor too.
 
 The choice binds `.github/dependabot.yaml` and the Dependabot routine, which reads the group names
 and the meaning of a major update.
@@ -38,8 +38,8 @@ and the meaning of a major update.
    groups.
 4. **An update that stays below 1.0 counts as minor.** Before this ADR, the Dependabot routine
    counted 0.4 to 0.5 as major and left it to a person. Now the routine can merge such an update
-   with its group, after it reads the release notes for breaking changes. An
-   update from 0.9 to 1.0 stays major.
+   with its group, after it reads the release notes for breaking changes. An update from 0.9 to 1.0
+   stays major.
 
 ## Options Considered
 
@@ -49,7 +49,7 @@ and the meaning of a major update.
 | B: a development and a production group for minor and patch updates | 2 | Only itself |
 | C: a development and a production group for all updates (the state before) | 2 | Every update of its group |
 
-- A gives the fewest PRs, and a major update holds back nothing.
+- A gives the fewest PRs, and a major update holds back no update of another package.
 - B shows at once whether an update reaches the user, but keeps the rebase.
 
 ## Consequences
