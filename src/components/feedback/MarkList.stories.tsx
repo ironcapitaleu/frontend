@@ -57,7 +57,7 @@ function MarkListDemo({
 
 /**
  * The marks of a report in the feedback panel. The button starts feedback mode. Each mark shows
- * its number, where it sits, its value, and what the visitor expected.
+ * its number, where it sits, its value, and the note of the visitor.
  */
 const meta: Meta<typeof MarkListDemo> = {
 	title: "Feedback/MarkList",

@@ -590,9 +590,10 @@ boxes do not.**
   (5 px) to three times it (30 px). Controls take `rounded-lg`, the base.
   Prefer the `rounded-*` utilities over pixel radii. Pills (`rounded-full`)
   stay for avatars and status dots only. A control 20 px tall, such as the
-  switch, reaches a pill shape at the base.
-  [ADR 0003, Amendment 1](./docs/adr/0003-broadsheet-composition.md) records
-  why.
+  switch, reaches a pill shape at the base. The centered toast is an
+  exception, a pill as wide as its text.
+  [ADR 0003, Amendments 1 and 3](./docs/adr/0003-broadsheet-composition.md)
+  record why.
 - **Rules, not boxes.** A section (`Card`) opens with a 2 px rule in
   `foreground` ink, with its serif title under the rule. A section has no fill
   and no side borders. A hairline in `border` divides lighter things, such as

@@ -17,7 +17,7 @@ export interface MarkListProps {
 
 /**
  * The marks of a report in the feedback panel: a button that starts feedback mode, and each
- * saved mark with its number, where it sits, and what the visitor expected.
+ * saved mark with its number, where it sits, and the note of the visitor.
  */
 export function MarkList({ marks, onMark, onChange }: MarkListProps) {
 	return (
@@ -38,7 +38,7 @@ export function MarkList({ marks, onMark, onChange }: MarkListProps) {
 			</div>
 			{marks.length === 0 ? (
 				<p className="text-xs text-muted-foreground">
-					Point at a value that looks wrong, and say what you expected.
+					Point at a value or an area, and write what is on your mind.
 				</p>
 			) : (
 				<ol className="flex flex-col divide-y divide-border">

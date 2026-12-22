@@ -27,8 +27,8 @@ export interface FeedbackCapture {
 }
 
 /**
- * One mark of a report: a value or an area the visitor pointed at on a page, with what they
- * expected to see there.
+ * One mark of a report: a value or an area the visitor pointed at on a page, with their note
+ * about it.
  */
 export interface FeedbackMark {
 	/** The path and query of the page, such as `/companies/AAPL?view=quarterly`, with no space and no host. */
@@ -42,7 +42,7 @@ export interface FeedbackMark {
 	readonly value: string;
 	/** A CSS selector that finds the marked element again, of at most `MAX_MARK_TEXT_LENGTH` characters. */
 	readonly selector: string;
-	/** The answer to "What did you expect?", of at most `MAX_MARK_TEXT_LENGTH` characters. */
+	/** The answer to `MARK_QUESTION`, of at most `MAX_MARK_TEXT_LENGTH` characters. */
 	readonly note: string;
 	/** The index in `captures` of the screenshot of the mark, or `null` when it has none. */
 	readonly capture: number | null;

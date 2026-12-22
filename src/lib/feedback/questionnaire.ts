@@ -35,6 +35,9 @@ export const FEEDBACK_KINDS: readonly FeedbackKind[] = [
 	"idea",
 ];
 
+/** The question that the note of a mark answers. It fits a fault, an idea and praise. */
+export const MARK_QUESTION = "What's on your mind here?";
+
 /**
  * The questionnaire of the panel. The function names the choices in the issue from it, so the
  * panel and the issue use the same words.

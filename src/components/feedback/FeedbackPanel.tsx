@@ -40,7 +40,7 @@ import {
 	type FeedbackSender,
 	fetchFeedbackSender,
 } from "@/lib/feedback/feedbackSender";
-import { SUBMIT_KEYS } from "@/lib/feedback/keys";
+import { isDialogOpen, isShortcut, SUBMIT_KEYS } from "@/lib/feedback/keys";
 import {
 	captureMark,
 	imageWithin,
@@ -60,9 +60,11 @@ import {
 	shrinkScreenshot,
 } from "@/lib/feedback/screenshots";
 
-import { FeedbackLauncher } from "./FeedbackLauncher";
+import { moveFocusByArrow } from "./arrowKeys";
 import { DiscardQuestion } from "./DiscardQuestion";
+import { FeedbackLauncher } from "./FeedbackLauncher";
 import { FeedbackMode } from "./FeedbackMode";
+import { KeyHint } from "./KeyHint";
 import { KindQuestions } from "./KindQuestions";
 import { MarkList } from "./MarkList";
 import { ScreenshotField } from "./ScreenshotField";
@@ -109,12 +111,13 @@ const defaultSender = fetchFeedbackSender();
  * kind or more, and each kind asks its questions with chips first and one written answer. The
  * report also carries the facts of the page, such as its URL and theme, for the team. The panel
  * does not show them. "Mark on the page" hides the panel and starts feedback mode, where the
- * visitor clicks the values that look wrong and says what they expected. The marks join the
+ * visitor clicks a value and writes a note about it. The marks join the
  * draft. ⌘Enter or Ctrl+Enter sends. A toast reports the outcome. The draft stays when the panel
  * closes, the visitor moves to another page, or a send fails, and clears once the report is filed
  * or the visitor discards it, in the panel or in the bar of feedback mode. Each discard asks first.
  * While the panel and the mode are closed, the round Feedback button shows: it starts feedback
- * mode, and once a report is started it counts the marks and opens the panel again.
+ * mode, and once a report is started it counts the marks and opens the panel again. The M key
+ * starts feedback mode from any page, with the marks of a started report in place.
  */
 export function FeedbackPanel({
 	open,
@@ -330,6 +333,46 @@ export function FeedbackPanel({
 
 	const isStarted = isDraftStarted(draft);
 
+	useEffect(() => {
+		if (open || marking) {
+			return;
+		}
+		const markOnM = (event: KeyboardEvent) => {
+			// An open dialog, such as the menu of a phone, keeps its keys.
+			if (isShortcut(event, "m") && !isDialogOpen()) {
+				event.preventDefault();
+				onMarkingChange(true);
+			}
+		};
+		window.addEventListener("keydown", markOnM);
+		return () => window.removeEventListener("keydown", markOnM);
+	}, [open, marking, onMarkingChange]);
+
+	useEffect(() => {
+		if (!open || marking || !isStarted || isDiscarding) {
+			return;
+		}
+		// X asks to discard, as it does in feedback mode.
+		const askOnX = (event: KeyboardEvent) => {
+			if (isShortcut(event, "x")) {
+				event.preventDefault();
+				setIsDiscarding(true);
+			}
+		};
+		window.addEventListener("keydown", askOnX);
+		return () => window.removeEventListener("keydown", askOnX);
+	}, [open, marking, isStarted, isDiscarding]);
+
+	// A mode that ends with a discard gives the focus to the Feedback button, as a closed panel does.
+	const launcher = useRef<HTMLButtonElement>(null);
+	const wasMarking = useRef(marking);
+	useEffect(() => {
+		if (wasMarking.current && !marking && !open) {
+			launcher.current?.focus();
+		}
+		wasMarking.current = marking;
+	}, [marking, open]);
+
 	const startMarking = () => {
 		onOpenChange(false);
 		onMarkingChange(true);
@@ -354,6 +397,7 @@ export function FeedbackPanel({
 			) : null}
 			{open || marking ? null : (
 				<FeedbackLauncher
+					ref={launcher}
 					isReportStarted={isStarted}
 					markCount={draft.marks.length}
 					onPress={() =>
@@ -368,7 +412,11 @@ export function FeedbackPanel({
 					onOpenChange(next);
 				}}
 			>
-				<SheetContent side="right">
+				<SheetContent
+					side="right"
+					// Feedback mode takes the focus itself, so a panel that opens it moves none.
+					finalFocus={() => launcher.current ?? false}
+				>
 					<form
 						onSubmit={handleSubmit}
 						onPaste={pasteImages}
@@ -379,6 +427,15 @@ export function FeedbackPanel({
 						}}
 						onDrop={dropImages}
 						onKeyDown={(event) => {
+							// An Enter held since the step before does not press the button that took the focus.
+							if (
+								event.key === "Enter" &&
+								event.repeat &&
+								event.target instanceof HTMLButtonElement
+							) {
+								event.preventDefault();
+								return;
+							}
 							// While the footer asks about a discard, the report does not send.
 							if (
 								event.key === "Enter" &&
@@ -493,37 +550,46 @@ export function FeedbackPanel({
 						</SheetBody>
 
 						{isDiscarding ? (
-							<div className="flex flex-wrap items-center gap-3 border-t border-border p-6">
+							// biome-ignore lint/a11y/noStaticElementInteractions: the row only moves the focus of its buttons.
+							<div
+								className="flex flex-wrap items-center justify-end gap-3 border-t border-border p-6"
+								onKeyDown={moveFocusByArrow}
+							>
 								<DiscardQuestion
 									onKeep={() => setIsDiscarding(false)}
 									onDiscard={discard}
-									className="mr-auto"
+									className="basis-full"
 								/>
 							</div>
 						) : (
-							<div className="flex items-center gap-4 border-t border-border p-6">
+							// biome-ignore lint/a11y/noStaticElementInteractions: the row only moves the focus of its buttons.
+							<div
+								className="flex items-center gap-4 border-t border-border p-6"
+								onKeyDown={moveFocusByArrow}
+							>
 								{isStarted ? (
 									<Button
 										ref={discardButton}
 										type="button"
 										variant="ghost"
 										className="btn-tactile -ml-3"
+										aria-keyshortcuts="X"
 										onClick={() => setIsDiscarding(true)}
 									>
 										Discard
+										<KeyHint>X</KeyHint>
 									</Button>
 								) : null}
-								<span className="ml-auto hidden text-xs text-muted-foreground sm:inline">
-									{SUBMIT_KEYS} to send
-								</span>
 								<Button
 									type="submit"
-									className="btn-tactile max-sm:ml-auto"
+									className="btn-tactile ml-auto"
+									aria-keyshortcuts="Meta+Enter Control+Enter"
 									disabled={
 										isSending || humanToken === null || pendingImages > 0
 									}
 								>
 									{isSending ? "Sending…" : "Send report"}
+									<KeyHint>{SUBMIT_KEYS}</KeyHint>
 								</Button>
 							</div>
 						)}

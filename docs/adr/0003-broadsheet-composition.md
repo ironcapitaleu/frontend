@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: Accepted by the project lead on 2026-12-05 ([STA-703 comment `ac8bf806`](https://linear.app/state-machine/issue/STA-703#comment-ac8bf806), accessed 2026-12-05). Amendment 2: Accepted by the project lead on 2026-12-05 ([STA-703 comment `69ecb76c`](https://linear.app/state-machine/issue/STA-703#comment-69ecb76c), accessed 2026-12-05) |
+| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: Accepted by the project lead on 2026-12-05 ([STA-703 comment `ac8bf806`](https://linear.app/state-machine/issue/STA-703#comment-ac8bf806), accessed 2026-12-05). Amendment 2: Accepted by the project lead on 2026-12-05 ([STA-703 comment `69ecb76c`](https://linear.app/state-machine/issue/STA-703#comment-69ecb76c), accessed 2026-12-05). Amendment 3: Decided by the owner in the chat on 2026-12-22 ([ironcapitaleu/frontend#686](https://github.com/ironcapitaleu/frontend/pull/686), accessed 2026-12-22) |
 | Date | 2026-12-04 |
 | Deciders | The project lead |
 | Ticket | [STA-701](https://linear.app/state-machine/issue/STA-701) |
@@ -110,6 +110,24 @@ every control that picks one of a set (session of 2026-12-05).
 change does not reach them." The conclusion holds, for the opposite reason: since 2026-12-05 every
 bar sets its own 2 px radius (`rounded-t-[2px]` / `rounded-b-[2px]`), so the base does not reach
 it.
+
+## Amendment 3: A Centered Toast Is a Pill
+
+Date: 2026-12-22. Decided by the owner, in the chat
+([ironcapitaleu/frontend#686](https://github.com/ironcapitaleu/frontend/pull/686), accessed
+2026-12-22).
+
+**Context.** The toast library gives each toast one fixed width of 356 px. The message "Report
+discarded." sat at the left of an empty box. The owner asked to center it "or make it look a bit
+better in general", tried the pill on the preview, and said: "I like the toast".
+
+**Decision.** A centered toast is as wide as its text, with a radius of 1.5rem, so one line of text
+gives a pill. The rule on pills for avatars and status dots holds for everything else.
+
+**Consequences.**
+
+- The shape sets a short message apart from the cards, bars, and dialogs of the page.
+- A toast in a corner keeps the width and the radius of the library.
 
 ## Options Considered
 

@@ -24,7 +24,8 @@ const TOKEN_STYLE: CSSProperties = {
  * The toaster follows the app's class-based theme: it reads the `.dark` class on
  * the document root and repaints when that class changes. Neutral toasts take
  * the design system's `popover` tokens. Each toast carries a close button that
- * stays hidden until the reader hovers or focuses the toast.
+ * stays hidden until the reader hovers or focuses the toast. A centered toast is a pill as wide as
+ * its text (`index.css`).
  *
  * Deviation (AGENTS.md "Deviations", DESIGN.md "semantic tokens only"): the
  * `success`, `error`, and `info` accents come from sonner's `richColors`
