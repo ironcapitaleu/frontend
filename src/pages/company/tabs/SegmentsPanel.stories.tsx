@@ -584,9 +584,14 @@ export const Amazon: Story = {
 			"Gross profit",
 			"to Operating income",
 			"to Operating expenses",
+			"Other income",
 			"Operating income",
+			"to Income tax",
+			"to Net income",
 			"Operating expenses",
 			"Cost of revenue",
+			"Net income",
+			"Income tax",
 		];
 
 		await userEvent.click(within(card).getByRole("button", { name: "Data" }));
@@ -615,9 +620,12 @@ export const AmazonOnPhone: Story = {
 			"International",
 			"AWS",
 			"Total revenue",
+			"Other income",
 			"Operating income",
 			"Operating expenses",
 			"Cost of revenue",
+			"Net income",
+			"Income tax",
 		];
 
 		await userEvent.click(within(card).getByRole("button", { name: "Data" }));

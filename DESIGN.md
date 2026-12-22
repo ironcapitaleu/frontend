@@ -439,20 +439,26 @@ chart raises such a value to a floor rather than changing its form.
 
 The stacks of `StatementChart` do not draw these floors yet.
 
-**Flows.** [ADR 0048](./docs/adr/0048-segment-flow-ends-at-operating-income.md)
+**Flows.** [ADR 0048](./docs/adr/0048-segment-flow-ends-at-net-income.md)
 records the reasons.
 
 - **Amounts that split and join in one period are a Sankey chart,**
   `FlowChart`. It reads left to right. A node is a bar as tall as its amount,
   and a link is a band as wide as its amount. Flow in equals flow out at each
   node between two links, and no link is negative.
-- **A node carries its name and its amount beside it,** so the chart has no
-  legend. A label on a link takes a halo in the ink of the card.
-- **A link takes the color of its part,** at 35% opacity. Totals are
-  `foreground`, costs are `muted-foreground`, an operating income is
-  `positive`, and an operating loss is `negative`.
-- **Two labels never overlap.** The gap between two nodes fits the tallest
-  label, and the plot grows when the gaps take too much of its height.
+- **A node carries its name and its amount,** so the chart has no legend. The
+  labels of the first and the last column sit beside their nodes. Between them,
+  a label sits above its node, or below the last node of a column. On a phone,
+  the labels of the first column sit above their nodes. A label on a link takes
+  a halo in the ink of the card.
+- **A late source sits just before its target,** such as other income before the
+  net income. `layoutFlow` sets the places, because Recharts puts each source in
+  the first column.
+- **A link takes the color of its part,** at 35% opacity. The
+  revenue is `foreground`, costs are `muted-foreground`, each profit and other
+  income are `positive`, and a loss is `negative`.
+- **Two labels of a column never overlap.** The gap between two nodes fits the
+  labels in it, and the plot grows with the gaps.
 - **A node or a link under 3 px draws 3 px,** and a note says "Small flows
   draw thicker than their value." The label, the tooltip, and the table keep
   the value.
@@ -1635,26 +1641,31 @@ revenue in any year takes no part in the fold into "Other", and "Other" sums
 the folded segments that hold a revenue in the year. A year that this fold
 leaves with fewer than two parts folds on its own, and its parts take the
 colors in their own order
-([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)). A picker lists the fiscal years, newest first, and the chosen
-year stays on another axis that holds it. The segments flow into the total
-revenue, which splits into the cost of revenue and the gross profit. The gross
-profit splits into the operating expenses and the operating income. On a phone,
-the revenue splits into the three at once.
+([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)). A
+picker lists the fiscal years, newest first, and the chosen year stays on
+another axis that holds it. The segments flow into the total revenue, which
+splits into the cost of revenue and the gross profit. The gross profit splits
+into the operating expenses and the operating income. The operating income pays
+the income tax, other income joins it, and the flow ends at the net income. On a
+phone, the revenue splits into the costs, the expenses, and the operating income
+at once.
 
-- **"Other and eliminations"** holds the difference between the segments and
-  the revenue. If the segments add up to less, it flows into the revenue. If
-  they add up to more, it takes flow from each segment in proportion, and a
-  note names the difference.
-- **An operating loss** is a red source that pays for the expenses. An
-  operating income above the gross profit takes the rest from a green source
-  "Other operating income". In both cases the flow leaves out the gross profit
-  and puts the cost of revenue on top, so the band of the source crosses
-  neither.
+- **"Unassigned revenue"** is a source that holds the revenue that no segment
+  names, for example when the file misses a product in one year.
+- **"Other and eliminations"** takes flow from each segment in proportion when
+  the segments add up to more than the revenue. A note names the difference in
+  both cases.
+- **A loss** is a red source. An operating loss pays for the expenses, and a net
+  loss pays for the operating loss and the tax. An operating income above the
+  gross profit takes the rest from a green source "Other operating income". When
+  such a source feeds the operating result, the cost of revenue draws on top, so
+  its band does not cross the source.
 - **A missing line** shortens the flow. With no cost of revenue, one node
   "Costs and expenses" holds every cost. The same node holds every cost when
   the reported cost and gross profit do not add up to the revenue.
 - **The parts of a segment** flow into the revenue of that segment, and on into
-  its costs and its operating income when the file holds one.
+  its costs and its operating income when the file holds one. No file holds the
+  net income of a segment.
 - **A year with fewer than two parts** shows the reason in place of the chart
   and names the views that have a flow. It has no "Data" button.
 

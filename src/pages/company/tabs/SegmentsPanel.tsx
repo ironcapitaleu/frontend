@@ -257,7 +257,7 @@ function SegmentChart({ card }: { card: SegmentChartCard }) {
 }
 
 /**
- * Card 3.5: the flow of the parts through the revenue to the operating income
+ * Card 3.5: the flow of the parts through the revenue to the net income
  * in one fiscal year. The picker lists the years newest first, and the chosen
  * year stays when the axis changes, while the axis holds that year. A year with
  * no flow shows the reason and keeps the picker, and has no "Data" button.

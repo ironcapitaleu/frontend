@@ -17,6 +17,7 @@ import {
 	type SegmentFlowCard,
 	segmentFlow,
 	segmentFlowCard,
+	UNASSIGNED_NAME,
 } from "./segmentFlow";
 
 function part(name: string, revenue: number | null): FlowPart {
@@ -29,6 +30,8 @@ function total(over: Partial<FlowTotal> = {}): FlowTotal {
 		revenue: 100,
 		costOfRevenue: 40,
 		operatingIncome: 25,
+		incomeTax: null,
+		netIncome: null,
 		...over,
 	};
 }
@@ -108,7 +111,7 @@ function amountOf(card: SegmentFlowCard | null, name: string): number | null {
 }
 
 describe("segmentFlow", () => {
-	it("should run from the parts to the operating income when every line is present", () => {
+	it("should run from the parts to the net income when every line is present", () => {
 		const expectedResult = [
 			"Cloud → Total revenue: 70",
 			"Ads → Total revenue: 30",
@@ -116,10 +119,16 @@ describe("segmentFlow", () => {
 			"Total revenue → Cost of revenue: 40",
 			"Gross profit → Operating income: 25",
 			"Gross profit → Operating expenses: 35",
+			"Operating income → Income tax: 5",
+			"Operating income → Net income: 20",
+			"Other income → Net income: 3",
 		];
 
 		const result = written(
-			segmentFlow([part("Cloud", 70), part("Ads", 30)], total()),
+			segmentFlow(
+				[part("Cloud", 70), part("Ads", 30)],
+				total({ incomeTax: 5, netIncome: 23 }),
+			),
 		);
 
 		expect(result).toEqual(expectedResult);
@@ -141,8 +150,8 @@ describe("segmentFlow", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should add a source for the balance when the parts add up to less than the revenue", () => {
-		const expectedResult = `${BALANCE_NAME} → Total revenue: 10`;
+	it("should add a source for the unassigned revenue when the parts add up to less than the revenue", () => {
+		const expectedResult = `${UNASSIGNED_NAME} → Total revenue: 10`;
 
 		const result = written(
 			segmentFlow([part("Cloud", 60), part("Ads", 30)], total()),
@@ -187,9 +196,10 @@ describe("segmentFlow", () => {
 	it("should pay for the expenses from an operating loss when the operating income is negative", () => {
 		const expectedResult = [
 			"Cloud → Total revenue: 100",
-			"Total revenue → Operating expenses: 60",
-			"Operating loss → Operating expenses: 15",
+			"Total revenue → Gross profit: 60",
 			"Total revenue → Cost of revenue: 40",
+			"Gross profit → Operating expenses: 60",
+			"Operating loss → Operating expenses: 15",
 		];
 
 		const result = written(
@@ -201,9 +211,9 @@ describe("segmentFlow", () => {
 
 	it("should add other operating income when the operating income exceeds the gross profit", () => {
 		const expectedResult = [
-			"Total revenue → Operating income: 60",
-			"Other operating income → Operating income: 5",
 			"Total revenue → Cost of revenue: 40",
+			"Gross profit → Operating income: 60",
+			"Other operating income → Operating income: 5",
 		];
 
 		const result = written(
@@ -293,7 +303,70 @@ describe("segmentFlow", () => {
 	});
 
 	it.each([
+		[
+			"other expenses",
+			{ operatingIncome: 25, incomeTax: 5, netIncome: 17 },
+			[
+				"Operating income → Income tax: 5",
+				"Operating income → Other expenses: 3",
+				"Operating income → Net income: 17",
+			],
+		],
+		[
+			"a tax benefit",
+			{ operatingIncome: 25, incomeTax: -5, netIncome: 30 },
+			["Operating income → Net income: 25", "Tax benefit → Net income: 5"],
+		],
+		[
+			"no tax line",
+			{ operatingIncome: 25, incomeTax: null, netIncome: 17 },
+			[
+				"Operating income → Tax and other expenses: 8",
+				"Operating income → Net income: 17",
+			],
+		],
+		[
+			"a net loss under an operating income",
+			{ operatingIncome: 25, incomeTax: 5, netIncome: -10 },
+			[
+				"Operating income → Income tax: 5",
+				"Operating income → Other expenses: 20",
+				"Net loss → Other expenses: 10",
+			],
+		],
+		[
+			"an operating loss and a net loss",
+			{ operatingIncome: -15, incomeTax: 2, netIncome: -13 },
+			[
+				"Other income → Operating loss: 4",
+				"Net loss → Operating loss: 11",
+				"Net loss → Income tax: 2",
+			],
+		],
+		[
+			"an operating loss and a net income",
+			{ operatingIncome: -15, incomeTax: 0, netIncome: 5 },
+			["Other income → Operating loss: 15", "Other income → Net income: 5"],
+		],
+	])(
+		"should lead the operating income to the net income when the year holds %s",
+		(_, lines, expected) => {
+			const expectedResult = expected;
+
+			const result = written(
+				segmentFlow([part("Cloud", 100)], total(lines)),
+			).slice(-expected.length);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each([
 		["a loss", total({ operatingIncome: -15 })],
+		[
+			"a loss and a net loss",
+			total({ operatingIncome: -15, incomeTax: 2, netIncome: -13 }),
+		],
 		["other operating income", total({ operatingIncome: 65 })],
 		["no cost of revenue", total({ costOfRevenue: null })],
 		[
@@ -392,6 +465,18 @@ describe("segmentFlowCard", () => {
 			.label;
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should end at the net income of the company when the view shows its segments", () => {
+		const file = files.AMZN;
+		const expectedResult = file.financials.annual.line("NetIncome").at(-1);
+
+		const result = amountOf(
+			segmentFlowCard(file, "business", null, null),
+			"Net income",
+		);
+
+		expect(result).toBeCloseTo(expectedResult ?? Number.NaN, 0);
 	});
 
 	it("should end at the operating income of the segment when the view shows its parts", () => {
@@ -599,6 +684,21 @@ describe("segmentFlowCard", () => {
 
 		const { content } = segmentFlowCard(file, "business", null, null) ?? {};
 		const result = content?.kind === "empty" ? content.reason : null;
+
+		expect(result).toMatch(expectedResult);
+	});
+
+	it("should say that a segment can be missing when the segments add up to less than the revenue", () => {
+		const file = withSegments(
+			files.AAPL.segments.segments.filter(
+				({ axis, name }) => axis === "business" && name !== "Americas",
+			),
+		);
+		const expectedResult =
+			/^The segments in the company file add up to \$280\.8B of the revenue of \$478\.8B\. "Unassigned revenue" holds the other \$198\.1B\./;
+
+		const card = segmentFlowCard(file, "business", null, null);
+		const result = card?.content.kind === "flow" ? card.content.note : null;
 
 		expect(result).toMatch(expectedResult);
 	});

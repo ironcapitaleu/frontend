@@ -24,8 +24,11 @@ import {
 	segmentWindow,
 } from "./segmentCards";
 
-/** The name of the node that makes the parts add up to the revenue they split. */
+/** The name of the node that takes what the parts hold above the revenue they split. */
 export const BALANCE_NAME = "Other and eliminations";
+
+/** The name of the node that holds the revenue that no part names. */
+export const UNASSIGNED_NAME = "Unassigned revenue";
 
 /** The keys of the nodes that are no part. A member of a filing never starts with `__`. */
 export const FLOW_KEYS = {
@@ -37,6 +40,12 @@ export const FLOW_KEYS = {
 	operatingIncome: "__operatingIncome",
 	operatingLoss: "__operatingLoss",
 	otherOperatingIncome: "__otherOperatingIncome",
+	otherIncome: "__otherIncome",
+	otherExpenses: "__otherExpenses",
+	tax: "__tax",
+	taxBenefit: "__taxBenefit",
+	netIncome: "__netIncome",
+	netLoss: "__netLoss",
 } as const;
 
 /** The least gap between the parts and the revenue that takes a node, as a share of the revenue. It leaves out the error of float sums. */
@@ -61,6 +70,10 @@ export interface FlowTotal {
 	readonly revenue: number;
 	readonly costOfRevenue: Nullable<number>;
 	readonly operatingIncome: Nullable<number>;
+	/** The income tax, below zero for a benefit. */
+	readonly incomeTax: Nullable<number>;
+	/** The net income, or `null` when the flow ends at the operating income. */
+	readonly netIncome: Nullable<number>;
 }
 
 /** Card 3.5 of one axis and one fiscal year. */
@@ -83,23 +96,27 @@ export interface SegmentFlowCard {
 }
 
 /**
- * Returns the flow from the parts through the revenue to the operating income.
+ * Returns the flow from the parts through the revenue to the net income.
  * Flow in equals flow out at each node between, and no link is negative:
  *
- * - {@link BALANCE_NAME} holds the revenue less the sum of the parts. Above
- *   zero, it is one more source. Below zero, it takes flow from each part in
- *   proportion to the revenue of the part. A part whose revenue is not above
- *   zero draws no link, so its revenue counts in this node.
+ * - When the parts add up to less than the revenue, {@link UNASSIGNED_NAME} is
+ *   one more source. When they add up to more, {@link BALANCE_NAME} takes flow
+ *   from each part in proportion to the revenue of the part. A part whose revenue is not above
+ *   zero draws no link, so its revenue counts in these nodes.
  * - An operating loss is a source that pays for the expenses.
  * - An operating income above the gross profit takes the rest from a source
  *   "Other operating income".
- * - The band of these two sources runs along the bottom of the chart. Such a
- *   year draws as `compact`, with the cost of revenue on top, so the band
- *   crosses neither the cost of revenue nor the gross profit.
+ * - In these two cases, the cost of revenue draws on top, so its band does not
+ *   cross the source.
  * - Without a cost of revenue, or with one that is not below the revenue,
  *   "Costs and expenses" holds everything between revenue and operating income.
  * - Without an operating income, the flow ends at the gross profit, or at the
  *   revenue when the cost of revenue is missing too.
+ * - The operating income pays the income tax and the other expenses, and the
+ *   rest is the net income. Other income, such as interest, and a tax benefit
+ *   are sources. A net loss is a source that pays for what is left.
+ * - Other income is the net income plus the tax less the operating income, so
+ *   it holds every line between them. Without a tax, one node holds both.
  *
  * With `compact`, the revenue flows into the operating expenses and the
  * operating income directly, and no node names the gross profit between them.
@@ -115,21 +132,35 @@ export function segmentFlow(
 	);
 	const isFed = isFedFromBelow(total);
 	return buildFlow(
+		// Within a column, the nodes draw in this order. No two links cross.
 		[
 			...parts,
 			node("revenue", total.name),
+			node(
+				"balance",
+				drawnSum(parts) < total.revenue ? UNASSIGNED_NAME : BALANCE_NAME,
+			),
 			...(isFed ? [cost] : []),
 			node("grossProfit", "Gross profit"),
+			node("taxBenefit", "Tax benefit"),
+			node("otherIncome", "Other income"),
 			node("operatingIncome", "Operating income"),
+			node("otherOperatingIncome", "Other operating income"),
 			node("expenses", "Operating expenses"),
 			...(isFed ? [] : [cost]),
-			node("balance", BALANCE_NAME),
-			node("otherOperatingIncome", "Other operating income"),
 			node("operatingLoss", "Operating loss"),
+			node("netIncome", "Net income"),
+			node(
+				"otherExpenses",
+				total.incomeTax === null ? "Tax and other expenses" : "Other expenses",
+			),
+			node("tax", "Income tax"),
+			node("netLoss", "Net loss"),
 		],
 		[
 			...partLinks(parts, total.revenue),
-			...incomeLinks(total, compact || isFed),
+			...incomeLinks(total, compact),
+			...netLinks(total),
 		],
 	);
 }
@@ -148,12 +179,18 @@ const COSTS_NAME = "Costs and expenses";
 const NODE_COLORS: Readonly<Record<keyof typeof FLOW_KEYS, string>> = {
 	balance: "var(--muted-foreground)",
 	revenue: "var(--foreground)",
-	grossProfit: "var(--foreground)",
+	grossProfit: "var(--positive)",
 	cost: "var(--muted-foreground)",
 	expenses: "var(--muted-foreground)",
 	operatingIncome: "var(--positive)",
 	operatingLoss: "var(--negative)",
 	otherOperatingIncome: "var(--positive)",
+	otherIncome: "var(--positive)",
+	otherExpenses: "var(--muted-foreground)",
+	tax: "var(--muted-foreground)",
+	taxBenefit: "var(--positive)",
+	netIncome: "var(--positive)",
+	netLoss: "var(--negative)",
 };
 
 function node(kind: keyof typeof FLOW_KEYS, name: string) {
@@ -236,6 +273,43 @@ function resultLinks(
 		link(from, costs, amount - Math.max(operatingIncome, 0)),
 		link("operatingLoss", costs, -operatingIncome, "operatingLoss"),
 	];
+}
+
+/**
+ * Returns the links from the operating income or loss to the net income or
+ * loss. What comes in equals what goes out, so each source in turn fills the
+ * next open amount, and the operating income pays the tax first.
+ */
+function netLinks(total: FlowTotal): FlowLink[] {
+	const { revenue, operatingIncome, netIncome } = total;
+	if (operatingIncome === null || netIncome === null) return [];
+	const tax = total.incomeTax ?? 0;
+	const rest = netIncome + tax - operatingIncome;
+	const other = isGap(Math.abs(rest), revenue) ? rest : 0;
+	const open: { to: keyof typeof FLOW_KEYS; amount: number }[] = [
+		{ to: "operatingLoss", amount: Math.max(-operatingIncome, 0) },
+		{ to: "tax", amount: Math.max(tax, 0) },
+		{ to: "otherExpenses", amount: Math.max(-other, 0) },
+		{ to: "netIncome", amount: Math.max(netIncome, 0) },
+	];
+	const sources: [keyof typeof FLOW_KEYS, number][] = [
+		["operatingIncome", operatingIncome],
+		["taxBenefit", -tax],
+		["otherIncome", other],
+		["netLoss", -netIncome],
+	];
+	return sources.flatMap(([from, amount]) => {
+		let left = Math.max(amount, 0);
+		return open.flatMap((sink) => {
+			const value = Math.min(left, sink.amount);
+			left -= value;
+			sink.amount -= value;
+			// A rest of a float sum is no flow.
+			return isGap(value, revenue)
+				? [link(from, sink.to, value, sink.to === "netIncome" ? from : sink.to)]
+				: [];
+		});
+	});
 }
 
 /** `true` when the file holds a cost of revenue that leaves a gross profit. */
@@ -334,9 +408,13 @@ export function segmentFlowCard(
 		}
 		const sum = drawnSum(drawn);
 		const format = amountFormat(currency);
+		const missing = total.revenue - sum;
 		return {
 			kind: "flow",
 			flow: segmentFlow(drawn, total, compact),
+			...(isGap(missing, total.revenue) && {
+				note: `The ${noun.toLowerCase()}s in the company file add up to ${format(sum)} of the revenue of ${format(total.revenue)}. "${UNASSIGNED_NAME}" holds the other ${format(missing)}. The file can miss a ${noun.toLowerCase()} in this year, or the company books this revenue outside its ${noun.toLowerCase()}s.`,
+			}),
 			...(isGap(sum - total.revenue, total.revenue) && {
 				note: `The ${noun.toLowerCase()}s add up to ${format(sum - total.revenue)} more than the revenue of ${format(total.revenue)}. "${BALANCE_NAME}" takes the difference from each in proportion to its revenue. The difference comes from ${noun.toLowerCase()}s that overlap, sales between them, amounts that the company books outside them, or rounding.`,
 			}),
@@ -409,6 +487,8 @@ function totalOf(
 			revenue,
 			costOfRevenue: null,
 			operatingIncome: segment?.operatingIncome[at] ?? null,
+			incomeTax: null,
+			netIncome: null,
 		};
 	}
 	const grossProfit = line("GrossProfit");
@@ -426,6 +506,8 @@ function totalOf(
 				? cost
 				: revenue - grossProfit,
 		operatingIncome: line("OperatingIncome"),
+		incomeTax: line("IncomeTaxExpense"),
+		netIncome: line("NetIncome"),
 	};
 }
 

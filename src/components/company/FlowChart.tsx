@@ -1,15 +1,6 @@
 import * as React from "react";
-import {
-	Sankey,
-	type SankeyLinkProps as LinkProps,
-	type SankeyNodeProps as NodeProps,
-} from "recharts";
 
-import {
-	ChartContainer,
-	FADE_TRANSITION,
-	FADED_PART_OPACITY,
-} from "@/components/ui/chart";
+import { FADE_TRANSITION, FADED_PART_OPACITY } from "@/components/ui/chart";
 import {
 	Table,
 	TableBody,
@@ -22,16 +13,13 @@ import { usePhone } from "@/hooks/usePhone";
 import { markName } from "@/lib/feedback/marks";
 import { cn } from "@/lib/utils";
 import { formatPercent } from "../screener/format";
+import { type Flow, type FlowItem, flowItems, flowRows } from "./flow";
 import {
-	type Flow,
-	type FlowItem,
-	fitLabels,
-	flowColumns,
-	flowItems,
-	flowRows,
-	flowScale,
-	wrapName,
-} from "./flow";
+	type FlowFrame,
+	layoutFlow,
+	type PlacedLink,
+	type PlacedNode,
+} from "./flowLayout";
 import { FIXED_ROW_FILL_COLUMN } from "./format";
 
 /** The width of a node, in px. */
@@ -53,16 +41,29 @@ const TOOLTIP_ROOM = 96;
 /** The room between the tooltip and its anchor, in px. */
 const TOOLTIP_CLEARANCE = 12;
 
-/** The plot on a desktop and on a phone, in px, before {@link fitLabels}. `labelWidth` counts characters. */
-const DESKTOP = {
-	least: { height: 416, gap: 34, margin: 12 },
-	labelWidth: 20,
-	sides: { right: 136, left: 144 },
+/** The sizes that a desktop and a phone share. */
+const SHARED = {
+	nodeWidth: NODE_WIDTH,
+	minMark: MIN_MARK,
+	lineHeight: LINE_HEIGHT,
+	labelGap: LABEL_GAP,
 };
-const PHONE = {
-	least: { height: 440, gap: 46, margin: 16 },
+const DESKTOP: Omit<FlowFrame, "width"> = {
+	...SHARED,
+	sides: { left: 144, right: 136 },
+	wholeHeight: 208,
+	minHeight: 384,
+	minGap: 28,
+	labelWidth: 20,
+};
+/** A phone has no room left of the nodes, so the labels of the sources sit above them. */
+const PHONE: Omit<FlowFrame, "width"> = {
+	...SHARED,
+	sides: { left: 0, right: 80 },
+	wholeHeight: 192,
+	minHeight: 400,
+	minGap: 24,
 	labelWidth: 12,
-	sides: { right: 88, left: 0 },
 };
 
 /** The line under a flow in which a node or a link draws thicker than its amount. */
@@ -94,9 +95,8 @@ export interface FlowChartProps
 
 /**
  * A Sankey chart of amounts that flow from left to right (DESIGN.md §3
- * "Flows"), on Recharts. Each node is a bar as tall as its amount, with its
- * name and its amount beside it, and each link is a band as wide as its
- * amount. A node or a link too small to see draws {@link MIN_MARK} px, and a
+ * "Flows"). Each node is a bar as tall as its amount, and each link is a band
+ * as wide as its amount. {@link layoutFlow} places them and their labels. A node or a link too small to see draws {@link MIN_MARK} px, and a
  * note says so.
  *
  * The pointer or a tap on a node or a link shows its amount and its share of
@@ -116,8 +116,8 @@ export function FlowChart({
 	...props
 }: FlowChartProps) {
 	const phone = usePhone();
-	const { least, labelWidth, sides } = phone ? PHONE : DESKTOP;
 	const plot = React.useRef<HTMLDivElement>(null);
+	const width = useWidth(plot);
 	const [read, setRead] = React.useState<ReadItem | null>(null);
 	const items = React.useMemo(() => flowItems(flow), [flow]);
 	const [readFlow, setReadFlow] = React.useState(flow);
@@ -127,32 +127,13 @@ export function FlowChart({
 		setRead(null);
 	}
 	const item = items.find(({ key }) => key === read?.key) ?? null;
-	const { columns, last, data, raised, size } = React.useMemo(() => {
-		const fitted = fitLabels(flow, least, labelWidth, LINE_HEIGHT);
-		const columnOf = flowColumns(flow);
-		const scale = flowScale(
-			flow,
-			fitted.height - 2 * fitted.margin,
-			fitted.gap,
-		);
-		const at = new Map(flow.nodes.map(({ key }, index) => [key, index]));
-		return {
-			size: fitted,
-			columns: columnOf,
-			last: Math.max(...columnOf.values()),
-			data: {
-				nodes: flow.nodes.map(({ key, name }) => ({ key, name })),
-				links: flow.links.map(({ from, to, value }) => ({
-					source: at.get(from) ?? 0,
-					target: at.get(to) ?? 0,
-					value,
-				})),
-			},
-			raised: [...flow.nodes, ...flow.links].some(
-				({ value }) => value * scale < MIN_MARK,
-			),
-		};
-	}, [flow, least, labelWidth]);
+	const layout = React.useMemo(
+		() =>
+			width === 0
+				? null
+				: layoutFlow(flow, whole, { ...(phone ? PHONE : DESKTOP), width }),
+		[flow, whole, phone, width],
+	);
 	const share = (value: number) => formatPercent((value / whole) * 100);
 	const opacityOf = (key: string) =>
 		item === null || item.key === key || item.touches.includes(key)
@@ -207,46 +188,46 @@ export function FlowChart({
 		readAt(index === -1 ? 0 : index + by);
 	};
 
-	const drawNode = ({ x, y, width, height: drawn, index }: NodeProps) => {
-		const node = flow.nodes[index];
-		// When the flow loses a node, Recharts draws one more frame with the old ones. A node that is gone draws nothing.
-		if (node === undefined) return <g />;
-		const tall = Math.max(drawn, MIN_MARK);
-		const column = columns.get(node.key) ?? 0;
-		const leftward = !phone && column === 0;
-		const lines = wrapName(node.name, labelWidth);
-		const labelX = leftward ? x - LABEL_GAP : x + width + LABEL_GAP;
+	const drawNode = ({
+		key,
+		x,
+		y,
+		height,
+		color,
+		name,
+		value,
+		label: text,
+	}: PlacedNode) => {
+		const tall = Math.max(height, MIN_MARK);
 		return (
 			<g
-				{...markName(format(node.value), `${node.name}, ${period}`)}
-				data-flow-item={node.key}
-				opacity={opacityOf(node.key)}
+				key={key}
+				{...markName(format(value), `${name}, ${period}`)}
+				data-flow-item={key}
+				opacity={opacityOf(key)}
 				className={FADE_TRANSITION}
 			>
 				<rect
 					x={x}
-					y={y + drawn / 2 - tall / 2}
-					width={width}
+					y={y + height / 2 - tall / 2}
+					width={NODE_WIDTH}
 					height={tall}
 					rx={2}
-					fill={node.color}
+					fill={color}
 				/>
 				<text
-					x={labelX}
-					y={y + drawn / 2 - (lines.length * LINE_HEIGHT) / 2}
-					textAnchor={leftward ? "end" : "start"}
+					x={text.x}
+					y={text.y}
+					textAnchor={text.anchor}
 					dominantBaseline="central"
 					// The halo in the ink of the card keeps the label legible on a link.
-					className={cn(
-						"stroke-card stroke-[3px] text-xs [paint-order:stroke]",
-						column === last && "stroke-none",
-					)}
+					className="stroke-card stroke-[3px] text-xs [paint-order:stroke]"
 				>
-					{lines.map((line, at) => (
+					{text.lines.map((line, at) => (
 						<tspan
 							// biome-ignore lint/suspicious/noArrayIndexKey: two lines of one name can be equal, and the lines never reorder.
 							key={at}
-							x={labelX}
+							x={text.x}
 							dy={at === 0 ? 0 : LINE_HEIGHT}
 							className="fill-foreground"
 						>
@@ -254,38 +235,35 @@ export function FlowChart({
 						</tspan>
 					))}
 					<tspan
-						x={labelX}
+						x={text.x}
 						dy={LINE_HEIGHT}
 						className="fill-muted-foreground font-monospace"
 					>
-						{format(node.value)}
+						{format(value)}
 					</tspan>
 				</text>
 			</g>
 		);
 	};
-	const drawLink = (shape: LinkProps) => {
-		const link = flow.links[shape.index];
-		if (link === undefined) return <g />;
-		const drawnItem = items.find(
-			({ key }) => key === `${link.from}>${link.to}`,
-		);
-		if (drawnItem === undefined) return <g />;
-		const width = Math.max(shape.linkWidth, MIN_MARK);
+	const drawLink = (link: PlacedLink) => {
+		const key = `${link.from}>${link.to}`;
+		const name = items.find((one) => one.key === key)?.name ?? "";
+		const band = Math.max(link.width, MIN_MARK);
 		return (
 			<g
-				{...markName(format(link.value), `${drawnItem.name}, ${period}`)}
-				data-flow-item={drawnItem.key}
-				opacity={opacityOf(drawnItem.key)}
+				key={key}
+				{...markName(format(link.value), `${name}, ${period}`)}
+				data-flow-item={key}
+				opacity={opacityOf(key)}
 				className={FADE_TRANSITION}
 			>
 				<path
-					d={bandPath(shape, width)}
+					d={bandPath(link, band)}
 					fill={link.color}
 					fillOpacity={LINK_OPACITY}
 				/>
-				{width < MIN_HIT && (
-					<path d={bandPath(shape, MIN_HIT)} fill="transparent" />
+				{band < MIN_HIT && (
+					<path d={bandPath(link, MIN_HIT)} fill="transparent" />
 				)}
 			</g>
 		);
@@ -317,28 +295,22 @@ export function FlowChart({
 				onBlur={() => setRead(null)}
 				onKeyDown={step}
 			>
-				<ChartContainer
-					config={{}}
-					className="aspect-auto w-full"
-					style={{ height: size.height }}
-				>
-					<Sankey
-						data={data}
-						accessibilityLayer={false}
-						nodeWidth={NODE_WIDTH}
-						nodePadding={size.gap}
-						margin={{ ...sides, top: size.margin, bottom: size.margin }}
-						align="left"
-						sort={false}
-						node={drawNode}
-						link={drawLink}
-					/>
-				</ChartContainer>
+				{layout && (
+					<svg
+						aria-hidden="true"
+						width={width}
+						height={layout.height}
+						className="block"
+					>
+						{layout.links.map(drawLink)}
+						{layout.nodes.map(drawNode)}
+					</svg>
+				)}
 				{item && read && (
 					<FlowTooltip
 						item={item}
 						at={read}
-						plotWidth={plot.current?.clientWidth ?? 0}
+						plotWidth={width}
 						amount={format(item.value)}
 						share={`${share(item.value)} of ${wholeName}`}
 						period={period}
@@ -350,7 +322,7 @@ export function FlowChart({
 						: ""}
 				</p>
 			</div>
-			{raised && (
+			{layout?.isRaised && (
 				<p
 					data-slot="chart-raised-note"
 					className="text-xs text-muted-foreground"
@@ -362,28 +334,37 @@ export function FlowChart({
 	);
 }
 
+/** Returns the width of the element in px, and follows it. It is `0` until the element is on the page. */
+function useWidth(element: React.RefObject<HTMLElement | null>): number {
+	const [width, setWidth] = React.useState(0);
+	React.useLayoutEffect(() => {
+		const target = element.current;
+		if (target === null) return;
+		const measure = () => setWidth(target.clientWidth);
+		measure();
+		const resize = new ResizeObserver(measure);
+		resize.observe(target);
+		return () => resize.disconnect();
+	}, [element]);
+	return width;
+}
+
 /**
  * Returns the outline of a link as a band `width` px tall at every x. A thick
  * stroke turns with the curve, so its ends overlap the nodes on a steep link.
  * An outline does not.
  */
 function bandPath(
-	{
-		sourceX,
-		sourceY,
-		sourceControlX,
-		targetX,
-		targetY,
-		targetControlX,
-	}: LinkProps,
+	{ fromX, fromY, toX, toY }: PlacedLink,
 	width: number,
 ): string {
 	const half = width / 2;
+	const middle = (fromX + toX) / 2;
 	return [
-		`M${sourceX},${sourceY - half}`,
-		`C${sourceControlX},${sourceY - half} ${targetControlX},${targetY - half} ${targetX},${targetY - half}`,
-		`L${targetX},${targetY + half}`,
-		`C${targetControlX},${targetY + half} ${sourceControlX},${sourceY + half} ${sourceX},${sourceY + half}`,
+		`M${fromX},${fromY - half}`,
+		`C${middle},${fromY - half} ${middle},${toY - half} ${toX},${toY - half}`,
+		`L${toX},${toY + half}`,
+		`C${middle},${toY + half} ${middle},${fromY + half} ${fromX},${fromY + half}`,
 		"Z",
 	].join(" ");
 }

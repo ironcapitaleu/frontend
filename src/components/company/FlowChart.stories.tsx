@@ -74,7 +74,7 @@ const lossFlow = buildFlow(
 
 /**
  * Amounts that flow from left to right (DESIGN.md §3 "Flows"). The company
- * page draws the revenue of the segments with it, down to the operating income.
+ * page draws the revenue of the segments with it, down to the net income.
  * The amounts here are made up.
  */
 const meta: Meta<typeof FlowChart> = {
