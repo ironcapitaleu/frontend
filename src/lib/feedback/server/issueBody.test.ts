@@ -175,6 +175,36 @@ describe("feedbackIssue", () => {
 		expect(result).toContain(expectedResult);
 	});
 
+	it("should head the note with its kind when the report has no mark and no answer", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [], kind: "broke", note: "The chart is empty." }),
+		);
+
+		const expectedResult = [
+			"## Report",
+			"",
+			"**Kind:** Something broke",
+			"",
+			"> The chart is empty.",
+		].join("\n");
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should start the title with the kind of the note when the report has no mark", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [], kind: "broke", note: "The chart is empty." }),
+		);
+
+		const expectedResult = "[FEEDBACK] Something broke: The chart is empty.";
+
+		const result = feedbackIssue(report, "development", []).title;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should leave out Anything else when the note is empty", () => {
 		const report = parseFeedbackReport(rawReport());
 

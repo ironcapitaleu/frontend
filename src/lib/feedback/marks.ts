@@ -62,6 +62,41 @@ export function markTitle(
 	return mark.name || place || `Mark ${number}`;
 }
 
+/**
+ * The name to keep for a mark: empty when the visitor cleared the field, or left the title that
+ * the mark has without a name.
+ *
+ * @param typed - The text of the field.
+ * @param mark - The mark.
+ * @param number - The place of the mark in the report, from 1.
+ */
+export function givenName(
+	typed: string,
+	mark: Pick<DraftMark, "label" | "value">,
+	number: number,
+): string {
+	const name = typed.trim();
+	return name === markTitle({ ...mark, name: "" }, number) ? "" : name;
+}
+
+/**
+ * The name of a page for a visitor: the ticker of a company page, or else the first part of its
+ * address, such as "Side by side".
+ *
+ * @param page - The address of the page, without the site.
+ */
+export function pageName(page: string): string {
+	const [section = "", symbol] = page
+		.replace(/[?#].*/, "")
+		.split("/")
+		.filter((part) => part !== "");
+	if (section === "companies" && symbol !== undefined) {
+		return symbol.toUpperCase();
+	}
+	const words = section.replaceAll("-", " ");
+	return words === "" ? "Home" : words[0]?.toUpperCase() + words.slice(1);
+}
+
 /** The attributes that name a value with no text of its own, such as a bar of a chart. */
 export interface MarkName {
 	readonly "data-feedback-value": string;

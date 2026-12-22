@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import type { DraftMark } from "@/lib/feedback/marks";
 
@@ -43,70 +43,72 @@ const MARKS: readonly DraftMark[] = [
 	},
 	{
 		id: "mark-3",
-		page: "/companies/AAPL/financials",
+		page: "/screener",
 		seen: "dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
 		value: "",
 		selector: "section:nth-of-type(3)",
-		label: "3.1 Cash flow",
+		label: "",
 		name: "",
 		kind: "idea",
-		note: "Show the free cash flow per share here.",
+		note: "Let me save these filters.",
 		image: null,
 		area: null,
 	},
 ];
 
 /** Holds the marks, as the feedback panel does. */
-function MarkListDemo({
-	initial,
-	onMark,
-}: {
-	initial: readonly DraftMark[];
-	onMark: () => void;
-}) {
+function MarkListDemo({ initial }: { initial: readonly DraftMark[] }) {
 	const [marks, setMarks] = useState(initial);
 	return (
 		<div className="max-w-md p-6">
-			<MarkList marks={marks} onMark={onMark} onChange={setMarks} />
+			<MarkList marks={marks} onChange={setMarks} />
 		</div>
 	);
 }
 
 /**
- * The marks of a report in the feedback panel. The button starts feedback mode. Each mark shows
- * its number, its kind, its title, and the note of the visitor.
+ * The marks of a report in the feedback panel, grouped by page. Each mark shows its screenshot, the
+ * icon of its kind, its name, and the note of the visitor. A click on the name renames the mark.
  */
 const meta: Meta<typeof MarkListDemo> = {
 	title: "Feedback/MarkList",
 	component: MarkListDemo,
-	args: { initial: [], onMark: fn() },
+	args: { initial: MARKS },
 };
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** No marks yet: a hint and the button "Mark on the page". */
-export const Empty: Story = {
-	play: async ({ args, canvasElement }) => {
-		const canvas = within(canvasElement);
-		await userEvent.click(
-			canvas.getByRole("button", { name: "Mark on the page" }),
-		);
-		await expect(args.onMark).toHaveBeenCalled();
+/** One mark of each kind on two pages. The first has a screenshot, and the last has no name. */
+export const WithMarks: Story = {};
+
+/** On a phone the notes wrap, and the name keeps its pencil. */
+export const OnAPhone: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** The visitor clicks the name of a mark and types another. */
+export const RenameAMark: Story = {
+	play: async ({ canvasElement }) => {
+		const name = within(canvasElement).getByLabelText("Name of mark 2");
+		await userEvent.clear(name);
+		await userEvent.type(name, "Double bar{Enter}");
+		await expect(name).toHaveValue("Double bar");
 	},
 };
 
-/**
- * One mark of each kind: a table cell with the screenshot of its crop, and two charts with no text
- * and no screenshot of its own.
- */
-export const WithMarks: Story = {
-	args: { initial: MARKS },
+/** An empty name gives the mark its first title back when the visitor leaves the field. */
+export const ClearAName: Story = {
+	play: async ({ canvasElement }) => {
+		const name = within(canvasElement).getByLabelText("Name of mark 2");
+		await userEvent.clear(name);
+		await userEvent.tab();
+		await expect(name).toHaveValue("2.2 Total revenue");
+	},
 };
 
 /** The remove button takes a mark out of the list. */
 export const RemoveAMark: Story = {
-	args: { initial: MARKS },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(

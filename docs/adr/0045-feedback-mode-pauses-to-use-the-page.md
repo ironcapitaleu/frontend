@@ -4,7 +4,7 @@
 | ----- | ----- |
 | Status | Accepted by the owner on 2026-12-21 ([STA-871 comment `a0e16bc1`](https://linear.app/state-machine/issue/STA-871#comment-a0e16bc1), accessed 2026-12-21) |
 | Date | 2026-12-21 |
-| Amendments | Amendment 1 (2026-12-22): M resumes marking. Decided by the owner in the chat. Amendment 2 (2026-12-22): X, Enter, and M from any page. Decided by the owner in the chat, with the details by Claude |
+| Amendments | Amendment 1 (2026-12-22): M resumes marking. Decided by the owner in the chat. Amendment 2 (2026-12-22): X, Enter, and M from any page. Decided by the owner in the chat, with the details by Claude. Amendment 3 (2026-12-22): "Open summary". Decided by the owner in the chat |
 | Deciders | The owner, in the chat: how a visitor uses the page in feedback mode. Claude, within its task: the keys and the layout of the bar |
 | Ticket | [STA-871](https://linear.app/state-machine/issue/STA-871), accessed 2026-12-21: feedback mode |
 
@@ -89,6 +89,15 @@ or when enter or canceling things".
   accident, and the site has no setting that turns a one-letter key off. WCAG 2.2, success criterion
   2.1.4 (Character Key Shortcuts), asks for such a setting, a way to change the key, or a key that
   works only with the focus on its control. This stays open.
+
+## Amendment 3: The Button Is Named "Open summary"
+
+Date: 2026-12-22. Decided by the owner, in the chat.
+
+**Reason.** The panel is named "Your feedback summary" (ADR 0041, Amendment 4).
+
+**Decision.** The button "Open report" of Amendment 2 is named "Open summary", and "Keep report" is
+named "Keep feedback". Their keys and their effect stay.
 
 ## Options Considered
 

@@ -11,7 +11,9 @@ import {
 	markPlace,
 	markSeen,
 	markTarget,
+	givenName,
 	markTitle,
+	pageName,
 	markValue,
 	readAreaMark,
 	readMark,
@@ -563,6 +565,52 @@ describe("markTitle", () => {
 		const expectedResult = "Mark 3";
 
 		const result = markTitle({ name: "", label: "", value: "" }, 3);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("givenName", () => {
+	const mark = { label: "Revenue, FY24", value: "3.6B" };
+
+	it("should be empty when the visitor left the title of the mark", () => {
+		const expectedResult = "";
+
+		const result = givenName("Revenue, FY24 · 3.6B", mark, 1);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should drop the spaces around the name when the visitor typed one", () => {
+		const expectedResult = "Too low";
+
+		const result = givenName(" Too low ", mark, 1);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("pageName", () => {
+	it("should name the ticker when the page is a tab of a company", () => {
+		const expectedResult = "SNOW";
+
+		const result = pageName("/companies/snow/financials?period=annual");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write the address as words when the page is another page", () => {
+		const expectedResult = "Side by side";
+
+		const result = pageName("/side-by-side?symbols=AAPL,MSFT#cash");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say Home when the page is the first page of the site", () => {
+		const expectedResult = "Home";
+
+		const result = pageName("/");
 
 		expect(result).toBe(expectedResult);
 	});

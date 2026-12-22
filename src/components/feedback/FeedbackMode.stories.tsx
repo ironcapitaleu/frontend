@@ -144,7 +144,7 @@ export const FullReportMarksNothing: Story = {
 };
 
 /** The bar's message on a full report. */
-const FULL_MESSAGE = "The report is full. Choose Open report to send it.";
+const FULL_MESSAGE = "Your summary is full. Choose Open summary to send it.";
 
 /** A click on a full report shakes the bar's message, so the visitor sees why nothing opened. */
 export const FullReportShakes: Story = {
@@ -476,7 +476,7 @@ export const EscapeShowsANoteOffTheScreen: Story = {
 	},
 };
 
-/** "Open report" with a typed note leads back to the note, so its text is not lost. */
+/** "Open summary" with a typed note leads back to the note, so its text is not lost. */
 export const OpenReportKeepsATypedNote: Story = {
 	args: { isTall: true, onDone: fn() },
 	play: async ({ canvasElement, args }) => {
@@ -487,7 +487,7 @@ export const OpenReportKeepsATypedNote: Story = {
 			top: document.documentElement.scrollHeight,
 			behavior: "instant",
 		});
-		await userEvent.click(page.getByRole("button", { name: "Open report" }));
+		await userEvent.click(page.getByRole("button", { name: "Open summary" }));
 		await expect(args.onDone).not.toHaveBeenCalled();
 	},
 };
@@ -516,13 +516,13 @@ export const OpenSavedNoteNamesTheNextStep: Story = {
 	},
 };
 
-/** A refused "Open report" shakes the text of the bar. */
+/** A refused "Open summary" shakes the text of the bar. */
 export const RefusedOpenReportShakes: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("416.2"));
 		await userEvent.keyboard("Too low");
-		await userEvent.click(page.getByRole("button", { name: "Open report" }));
+		await userEvent.click(page.getByRole("button", { name: "Open summary" }));
 		await expect(page.getByText("Save or cancel the note first.")).toHaveClass(
 			"animate-shake-invalid",
 		);
@@ -1088,7 +1088,7 @@ export const PausedOnAPhone: Story = {
 			.getByText("Paused. Use the page as usual.")
 			.getBoundingClientRect();
 		const back = page
-			.getByRole("button", { name: "Open report" })
+			.getByRole("button", { name: "Open summary" })
 			.getBoundingClientRect();
 		const width = canvasElement.ownerDocument.documentElement.clientWidth;
 
@@ -1168,7 +1168,7 @@ export const DiscardAsksFirst: Story = {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
 		await expect(page.getByRole("alert")).toHaveTextContent(
-			"Discard this report?",
+			"Discard your feedback?",
 		);
 		await expect(args.onDiscard).not.toHaveBeenCalled();
 	},
@@ -1185,7 +1185,7 @@ export const DiscardConfirmed: Story = {
 	},
 };
 
-/** Enter on "Keep report" keeps the report. */
+/** Enter on "Keep feedback" keeps the report. */
 export const EnterKeepsTheReport: Story = {
 	args: { startMarks: FULL_REPORT.slice(0, 1) },
 	play: async ({ canvasElement }) => {
@@ -1193,7 +1193,7 @@ export const EnterKeepsTheReport: Story = {
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
 		await userEvent.keyboard("{ArrowLeft}{Enter}");
 		await expect(
-			page.getByRole("button", { name: "Open report" }),
+			page.getByRole("button", { name: "Open summary" }),
 		).toBeVisible();
 	},
 };
@@ -1204,7 +1204,7 @@ export const KeptReportFocusesDiscard: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
-		await userEvent.click(page.getByRole("button", { name: "Keep report" }));
+		await userEvent.click(page.getByRole("button", { name: "Keep feedback" }));
 		await expect(page.getByRole("button", { name: "Discard" })).toHaveFocus();
 	},
 };
@@ -1217,7 +1217,7 @@ export const MWhileAskingKeepsThePause: Story = {
 		await userEvent.click(page.getByRole("button", { name: "Pause" }));
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
 		await userEvent.keyboard("m");
-		await userEvent.click(page.getByRole("button", { name: "Keep report" }));
+		await userEvent.click(page.getByRole("button", { name: "Keep feedback" }));
 		await expect(
 			page.getByRole("button", { name: "Resume marking" }),
 		).toBeVisible();
@@ -1231,7 +1231,7 @@ export const XAsksToDiscard: Story = {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.keyboard("x");
 		await expect(
-			page.getByRole("button", { name: "Keep report" }),
+			page.getByRole("button", { name: "Keep feedback" }),
 		).toBeVisible();
 	},
 };
@@ -1277,14 +1277,14 @@ export const EnterOpensTheReport: Story = {
 	},
 };
 
-/** A saved note gives the focus to "Open report", so the next Enter opens the report. */
+/** A saved note gives the focus to "Open summary", so the next Enter opens the report. */
 export const SavedNoteFocusesTheBar: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("416.2"));
 		await userEvent.keyboard("Too low{Control>}{Enter}{/Control}");
 		await expect(
-			page.getByRole("button", { name: "Open report" }),
+			page.getByRole("button", { name: "Open summary" }),
 		).toHaveFocus();
 	},
 };
@@ -1296,7 +1296,7 @@ export const CanceledNoteFocusesTheBar: Story = {
 		await userEvent.click(page.getByText("416.2"));
 		await userEvent.keyboard("{Escape}");
 		await expect(
-			page.getByRole("button", { name: "Open report" }),
+			page.getByRole("button", { name: "Open summary" }),
 		).toHaveFocus();
 	},
 };
@@ -1313,7 +1313,7 @@ export const HeldSaveKeyStaysInTheMode: Story = {
 			bubbles: true,
 			cancelable: true,
 		});
-		page.getByRole("button", { name: "Open report" }).dispatchEvent(repeated);
+		page.getByRole("button", { name: "Open summary" }).dispatchEvent(repeated);
 		await expect(repeated.defaultPrevented).toBe(true);
 	},
 };
@@ -1328,7 +1328,7 @@ export const ArrowsMoveInTheBar: Story = {
 	},
 };
 
-/** The arrow keys also move between "Keep report" and "Discard", so Enter confirms the discard again. */
+/** The arrow keys also move between "Keep feedback" and "Discard", so Enter confirms the discard again. */
 export const ArrowsMoveInTheQuestion: Story = {
 	args: { startMarks: FULL_REPORT.slice(0, 1) },
 	play: async ({ args }) => {
@@ -1345,7 +1345,7 @@ export const XWhilePausedAsks: Story = {
 		await userEvent.click(page.getByRole("button", { name: "Pause" }));
 		await userEvent.keyboard("x");
 		await expect(
-			page.getByRole("button", { name: "Keep report" }),
+			page.getByRole("button", { name: "Keep feedback" }),
 		).toBeVisible();
 	},
 };
@@ -1374,7 +1374,7 @@ export const DialogOnThePausedPageKeepsItsKeys: Story = {
 		await userEvent.keyboard("x");
 		dialog.remove();
 		await expect(
-			page.queryByRole("button", { name: "Keep report" }),
+			page.queryByRole("button", { name: "Keep feedback" }),
 		).toBeNull();
 	},
 };
@@ -1387,7 +1387,7 @@ export const EscapeKeepsTheReport: Story = {
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
 		await userEvent.keyboard("{Escape}");
 		await expect(
-			page.getByRole("button", { name: "Open report" }),
+			page.getByRole("button", { name: "Open summary" }),
 		).toBeVisible();
 	},
 };
@@ -1403,11 +1403,11 @@ export const DiscardQuestionTakesNoMarks: Story = {
 	},
 };
 
-/** "Open report" leaves the mode. */
+/** "Open summary" leaves the mode. */
 export const OpenReport: Story = {
 	play: async ({ args, canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
-		await userEvent.click(page.getByRole("button", { name: "Open report" }));
+		await userEvent.click(page.getByRole("button", { name: "Open summary" }));
 		await expect(args.onDone).toHaveBeenCalled();
 	},
 };

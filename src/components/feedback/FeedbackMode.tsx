@@ -27,6 +27,7 @@ import {
 	areaValue,
 	currentPage,
 	type DraftMark,
+	givenName,
 	dragArea,
 	MIN_DRAG,
 	markPlace,
@@ -50,7 +51,8 @@ import { moveFocusByArrow } from "./arrowKeys";
 import { composerPlace, GAP } from "./composerPlace";
 import { DiscardQuestion } from "./DiscardQuestion";
 import { KeyHint } from "./KeyHint";
-import { MarkLabels } from "./MarkLabels";
+import { KindPicker } from "./KindPicker";
+import { NameField } from "./NameField";
 
 /** The props of {@link FeedbackMode}. */
 export interface FeedbackModeProps {
@@ -58,7 +60,7 @@ export interface FeedbackModeProps {
 	marks: readonly DraftMark[];
 	/** Called with the new list when the visitor saves or removes a mark. */
 	onChange: (marks: readonly DraftMark[]) => void;
-	/** Called when the visitor presses "Open report". */
+	/** Called when the visitor presses "Open summary". */
 	onDone: () => void;
 	/** Whether the report holds anything to discard, such as a mark or an answer in the panel. */
 	isReportStarted: boolean;
@@ -123,7 +125,7 @@ export const OUTLINE_INSET = 5;
  * the page works as usual, for example to open another tab, and the marks keep their outlines
  * until the visitor resumes marking with the button or the M key. Discard in the bar asks first,
  * and the page takes no marks while it asks. While no note is open, X presses
- * Discard, Enter confirms it, and Enter without that question presses "Open report". The left and right arrow
+ * Discard, Enter confirms it, and Enter without that question presses "Open summary". The left and right arrow
  * keys move between the buttons of a row, and a closed note gives the focus back to the bar.
  */
 export function FeedbackMode({
@@ -160,7 +162,7 @@ export function FeedbackMode({
 		wasDiscarding.current = isDiscarding;
 	}, [isDiscarding]);
 	// The mode starts with focus on its bar, so a keyboard visitor reaches its buttons at once.
-	// The focus is on "Open report", the button that Enter presses from the page too.
+	// The focus is on "Open summary", the button that Enter presses from the page too.
 	const doneButton = useRef<HTMLButtonElement>(null);
 	useEffect(() => {
 		doneButton.current?.focus();
@@ -196,7 +198,7 @@ export function FeedbackMode({
 		if (
 			open === null ||
 			(typed.trim() === open.mark.note &&
-				givenName(named, open) === open.mark.name &&
+				givenName(named, open.mark, open.number) === open.mark.name &&
 				picked === open.mark.kind)
 		) {
 			return false;
@@ -576,7 +578,7 @@ export function FeedbackMode({
 		const saved = {
 			...editing.mark,
 			note: note.trim(),
-			name: givenName(name, editing),
+			name: givenName(name, editing.mark, editing.number),
 			kind,
 		};
 		elements.current.set(saved.id, editing.element);
@@ -743,19 +745,22 @@ export function FeedbackMode({
 							},
 						)}
 					>
-						<MarkLabels
+						<NameField
+							label="Name of the mark"
 							name={name}
 							defaultName={markTitle(
 								{ ...editing.mark, name: "" },
 								editing.number,
 							)}
+							onChange={setName}
+							onDone={() => noteField.current?.focus()}
+						/>
+						<KindPicker
 							kind={kind}
-							onNameChange={setName}
-							onKindChange={(picked) => {
+							onChange={(picked) => {
 								setKind(picked);
 								noteField.current?.focus();
 							}}
-							onNameDone={() => noteField.current?.focus()}
 						/>
 						<Textarea
 							// The composer opens on a click, so the visitor can type at once.
@@ -860,7 +865,7 @@ export function FeedbackMode({
 											? "Save or cancel the note first."
 											: "Save the note or remove the mark first."
 										: marks.length >= MAX_MARKS
-											? "The report is full. Choose Open report to send it."
+											? "Your summary is full. Choose Open summary to send it."
 											: isDocked
 												? "Tap a value"
 												: `Click a value or drag a box. Hold ${PREVIEW_KEY} to see what a click marks.`}
@@ -926,7 +931,7 @@ export function FeedbackMode({
 								onDone();
 							}}
 						>
-							Open report
+							Open summary
 							<KeyHint>Enter</KeyHint>
 						</Button>
 					</>
@@ -935,12 +940,6 @@ export function FeedbackMode({
 		</>,
 		document.body,
 	);
-}
-
-/** The name a mark keeps: empty when the field is empty or holds the title the mark has without one. */
-function givenName(typed: string, { mark, number }: Editing): string {
-	const name = typed.trim();
-	return name === markTitle({ ...mark, name: "" }, number) ? "" : name;
 }
 
 /** Whether an element sits above or below the part of the page that the window shows. */

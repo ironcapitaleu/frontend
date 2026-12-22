@@ -80,9 +80,9 @@ async function sendNote(
 	user: ReturnType<typeof userEvent.setup>,
 	note: string,
 ) {
-	await user.click(screen.getByLabelText("What did you expect to see?"));
+	await user.click(screen.getByLabelText("What's on your mind?"));
 	await user.paste(note);
-	await user.click(screen.getByRole("button", { name: "Send report" }));
+	await user.click(screen.getByRole("button", { name: "Send feedback" }));
 }
 
 describe("FeedbackPanel", () => {
@@ -90,52 +90,32 @@ describe("FeedbackPanel", () => {
 		act(() => toast.dismiss());
 	});
 
-	it("should send the answers of each picked kind when the visitor sends a report", async () => {
+	it("should send the note with its kind when the visitor picks one", async () => {
 		const sender = alwaysFilingSender();
 		const user = renderPanel(sender);
 
-		const expectedResult = [
-			{
-				kind: "looks-wrong",
-				choices: ["wrong-number"],
-				other: "",
-				detail: "",
-				reason: "",
-			},
-			{
-				kind: "broke",
-				choices: [],
-				other: "",
-				detail: "The chart is empty.",
-				reason: "",
-			},
-		];
+		const expectedResult = {
+			kind: "broke",
+			note: "The chart is empty.",
+			answers: [],
+		};
 
-		await user.click(screen.getByRole("button", { name: "A number is wrong" }));
-		await user.click(screen.getByRole("button", { name: "Something broke" }));
-		await user.click(
-			screen.getByLabelText("What were you doing when it broke?"),
-		);
-		await user.paste("The chart is empty.");
-		await user.click(screen.getByRole("button", { name: "Send report" }));
-		const result = sender.sent[0]?.answers;
+		await user.click(screen.getByRole("button", { name: "Bug" }));
+		await sendNote(user, "The chart is empty.");
+		const { kind, note, answers } = sender.sent[0] ?? {};
+		const result = { kind, note, answers };
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should send the text of Other when the visitor picks Other", async () => {
+	it("should send no kind when the visitor picks none", async () => {
 		const sender = alwaysFilingSender();
 		const user = renderPanel(sender);
 
-		const expectedResult = "The axis starts at 5";
+		const expectedResult = null;
 
-		await user.click(
-			screen.getAllByRole("button", { name: "Other" })[0] as HTMLElement,
-		);
-		await user.click(screen.getByLabelText("Other: What looks wrong?"));
-		await user.paste("The axis starts at 5");
-		await user.click(screen.getByRole("button", { name: "Send report" }));
-		const result = sender.sent[0]?.answers[0]?.other;
+		await sendNote(user, "The chart is empty.");
+		const result = sender.sent[0]?.kind;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -152,24 +132,24 @@ describe("FeedbackPanel", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should send nothing when the picked kind has no answer", async () => {
+	it("should send nothing when the summary has no note and no mark", async () => {
 		const sender = alwaysFilingSender();
 		const user = renderPanel(sender);
 
 		const expectedResult = 0;
 
-		await user.click(screen.getByRole("button", { name: "Send report" }));
+		await user.click(screen.getByRole("button", { name: "Send feedback" }));
 		const result = sender.sent.length;
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should ask for an answer when the picked kind has no answer", async () => {
+	it("should ask for a note or a mark when the summary has neither", async () => {
 		const user = renderPanel(alwaysFilingSender());
 
-		const expectedResult = "Pick an answer or write one.";
+		const expectedResult = "Write a note or mark the page first.";
 
-		await user.click(screen.getByRole("button", { name: "Send report" }));
+		await user.click(screen.getByRole("button", { name: "Send feedback" }));
 		const result = screen.getByText(expectedResult);
 
 		expect(result).toBeInTheDocument();
@@ -204,7 +184,7 @@ describe("FeedbackPanel", () => {
 		const expectedResult = "The total is wrong.";
 
 		await sendNote(user, "The total is wrong.");
-		const result = screen.getByLabelText("What did you expect to see?");
+		const result = screen.getByLabelText("What's on your mind?");
 
 		expect(result).toHaveValue(expectedResult);
 	});
@@ -212,7 +192,7 @@ describe("FeedbackPanel", () => {
 	it("should ask the visitor to try again when the report fails", async () => {
 		const user = renderPanel(alwaysFailingSender());
 
-		const expectedResult = "Your report did not send. Try again.";
+		const expectedResult = "Your feedback did not send. Try again.";
 
 		await sendNote(user, "The total is wrong.");
 		const result = await screen.findByText(expectedResult);
@@ -224,7 +204,7 @@ describe("FeedbackPanel", () => {
 		const user = renderPanel(alwaysLimitedSender());
 
 		const expectedResult =
-			"You've sent a lot of reports today. Try again tomorrow.";
+			"You've sent a lot of feedback today. Try again tomorrow.";
 
 		await sendNote(user, "The total is wrong.");
 		const result = await screen.findByText(expectedResult);
@@ -244,7 +224,7 @@ describe("FeedbackPanel", () => {
 			/>,
 		);
 
-		const result = screen.getByRole("button", { name: "Send report" });
+		const result = screen.getByRole("button", { name: "Send feedback" });
 
 		expect(result).toBeDisabled();
 	});
@@ -263,14 +243,14 @@ describe("FeedbackPanel", () => {
 		);
 		const { rerender } = render(panel(true));
 		const user = userEvent.setup();
-		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.click(screen.getByLabelText("What's on your mind?"));
 		await user.paste("Revenue once");
 
 		const expectedResult = "Revenue once";
 
 		rerender(panel(false));
 		rerender(panel(true));
-		const result = await screen.findByLabelText("What did you expect to see?");
+		const result = await screen.findByLabelText("What's on your mind?");
 
 		expect(result).toHaveValue(expectedResult);
 	});
@@ -295,7 +275,7 @@ describe("FeedbackPanel", () => {
 
 		const expectedResult = "";
 
-		const result = await screen.findByLabelText("What did you expect to see?");
+		const result = await screen.findByLabelText("What's on your mind?");
 
 		expect(result).toHaveValue(expectedResult);
 	});
@@ -303,7 +283,7 @@ describe("FeedbackPanel", () => {
 	it("should send the report when the visitor presses Ctrl+Enter", async () => {
 		const sender = alwaysFilingSender();
 		const user = renderPanel(sender);
-		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.click(screen.getByLabelText("What's on your mind?"));
 		await user.paste("The total is wrong.");
 
 		const expectedResult = 1;
@@ -329,7 +309,7 @@ describe("FeedbackPanel", () => {
 		rerender(panel(false));
 		rerender(panel(true));
 
-		const result = await screen.findByRole("button", { name: "Send report" });
+		const result = await screen.findByRole("button", { name: "Send feedback" });
 
 		expect(result).toBeDisabled();
 	});
@@ -350,7 +330,7 @@ describe("FeedbackPanel", () => {
 		act(() => handRecordedToken(FAKE_CAPTCHA_TOKEN));
 		rerender(panel(true));
 
-		const result = await screen.findByRole("button", { name: "Send report" });
+		const result = await screen.findByRole("button", { name: "Send feedback" });
 
 		expect(result).toBeDisabled();
 	});
@@ -381,7 +361,7 @@ describe("FeedbackPanel", () => {
 		const sender = alwaysFilingSender();
 		const user = renderPanel(sender);
 		const image = new File(["png"], "shot.png", { type: "image/png" });
-		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.click(screen.getByLabelText("What's on your mind?"));
 
 		const expectedResult = 1;
 
@@ -431,10 +411,10 @@ describe("FeedbackPanel", () => {
 	it("should send nothing when a pasted screenshot is still being added", async () => {
 		const sender = alwaysFilingSender();
 		const user = renderPanel(sender);
-		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.click(screen.getByLabelText("What's on your mind?"));
 		await user.paste("The total is wrong.");
 		const form = screen
-			.getByRole("button", { name: "Send report" })
+			.getByRole("button", { name: "Send feedback" })
 			.closest("form");
 		const image = new File(["png"], "shot.png", { type: "image/png" });
 
@@ -453,7 +433,7 @@ describe("FeedbackPanel", () => {
 	it("should add the image when the visitor drops it beside the zone", async () => {
 		renderPanel(alwaysFilingSender());
 		const form = screen
-			.getByRole("button", { name: "Send report" })
+			.getByRole("button", { name: "Send feedback" })
 			.closest("form");
 		const image = new File(["png"], "shot.png", { type: "image/png" });
 
@@ -469,7 +449,7 @@ describe("FeedbackPanel", () => {
 
 	it("should leave a text drop to the browser when the drag carries no files", () => {
 		renderPanel(alwaysFilingSender());
-		const field = screen.getByLabelText("What did you expect to see?");
+		const field = screen.getByLabelText("What's on your mind?");
 
 		const expectedResult = true;
 
@@ -496,7 +476,7 @@ describe("FeedbackPanel", () => {
 	it("should keep the drop cursor when a file is dragged over the panel", () => {
 		renderPanel(alwaysFilingSender());
 		const form = screen
-			.getByRole("button", { name: "Send report" })
+			.getByRole("button", { name: "Send feedback" })
 			.closest("form");
 		const dataTransfer = { types: ["Files"], files: [], dropEffect: "copy" };
 
@@ -523,7 +503,7 @@ describe("FeedbackPanel", () => {
 	it("should say that a screenshot is being added when an image still shrinks", async () => {
 		renderPanel(alwaysFilingSender());
 		const form = screen
-			.getByRole("button", { name: "Send report" })
+			.getByRole("button", { name: "Send feedback" })
 			.closest("form");
 		const image = new File(["png"], "shot.png", { type: "image/png" });
 
@@ -560,7 +540,7 @@ describe("FeedbackPanel", () => {
 		rerender(panel(false));
 		rerender(panel(true));
 
-		await screen.findByLabelText("What did you expect to see?");
+		await screen.findByLabelText("What's on your mind?");
 		const result = screen.queryByLabelText("Note for screenshot 1");
 
 		expect(result).toBeNull();
@@ -569,40 +549,40 @@ describe("FeedbackPanel", () => {
 	it("should clear the answers when the visitor discards the report and confirms", async () => {
 		render(<PanelWithPage sender={alwaysFilingSender()} />);
 		const user = userEvent.setup();
-		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.click(screen.getByLabelText("What's on your mind?"));
 		await user.paste("Revenue once");
 		await user.click(screen.getByRole("button", { name: "Discard" }));
 		await user.click(screen.getByRole("button", { name: "Discard" }));
 
 		const expectedResult = "Feedback (M)";
 
-		const result = (await screen.findByTitle(/Feedback|Resume/)).title;
+		const result = (await screen.findByTitle(/Feedback|summary/)).title;
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep the answers when the visitor chooses Keep report", async () => {
+	it("should keep the answers when the visitor chooses Keep feedback", async () => {
 		render(<PanelWithPage sender={alwaysFilingSender()} />);
 		const user = userEvent.setup();
-		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.click(screen.getByLabelText("What's on your mind?"));
 		await user.paste("Revenue once");
 		await user.click(screen.getByRole("button", { name: "Discard" }));
-		await user.click(screen.getByRole("button", { name: "Keep report" }));
+		await user.click(screen.getByRole("button", { name: "Keep feedback" }));
 
 		const expectedResult = "Revenue once";
 
-		const result = screen.getByLabelText("What did you expect to see?");
+		const result = screen.getByLabelText("What's on your mind?");
 
 		expect(result).toHaveValue(expectedResult);
 	});
 
 	it("should drop a screenshot that finishes after the visitor discards the report", async () => {
 		render(<PanelWithPage sender={alwaysFilingSender()} />);
-		fireEvent.change(screen.getByLabelText("What did you expect to see?"), {
+		fireEvent.change(screen.getByLabelText("What's on your mind?"), {
 			target: { value: "Revenue once" },
 		});
 		const form = screen
-			.getByRole("button", { name: "Send report" })
+			.getByRole("button", { name: "Send feedback" })
 			.closest("form") as HTMLFormElement;
 		const image = new File(["png"], "shot.png", { type: "image/png" });
 		fireEvent.paste(form, { clipboardData: { files: [image] } });
@@ -612,7 +592,7 @@ describe("FeedbackPanel", () => {
 
 		const expectedResult = "Feedback (M)";
 
-		const result = (await screen.findByTitle(/Feedback|Resume/)).title;
+		const result = (await screen.findByTitle(/Feedback|summary/)).title;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -620,7 +600,7 @@ describe("FeedbackPanel", () => {
 	it("should send nothing when the visitor presses Ctrl+Enter while Discard asks", async () => {
 		const sender = alwaysFilingSender();
 		const user = renderPanel(sender);
-		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.click(screen.getByLabelText("What's on your mind?"));
 		await user.paste("The total is wrong.");
 		await user.click(screen.getByRole("button", { name: "Discard" }));
 		await user.keyboard("{Control>}{Enter}{/Control}");
@@ -645,16 +625,16 @@ describe("FeedbackPanel", () => {
 	it("should open the panel when the visitor presses the button of a started report", async () => {
 		render(<PanelWithPage sender={alwaysFilingSender()} />);
 		const user = userEvent.setup();
-		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.click(screen.getByLabelText("What's on your mind?"));
 		await user.paste("Revenue once");
 		await user.keyboard("{Escape}");
 		await user.click(
-			await screen.findByRole("button", { name: "Resume your report" }),
+			await screen.findByRole("button", { name: "Open your summary" }),
 		);
 
 		const expectedResult = "Revenue once";
 
-		const result = await screen.findByLabelText("What did you expect to see?");
+		const result = await screen.findByLabelText("What's on your mind?");
 
 		expect(result).toHaveValue(expectedResult);
 	});
@@ -662,20 +642,39 @@ describe("FeedbackPanel", () => {
 	it("should count the marks on the button when a started report has marks", async () => {
 		render(<PanelWithPage sender={alwaysFilingSender()} />);
 		const user = userEvent.setup();
-		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByRole("button", { name: "Mark the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
 		await user.type(
 			screen.getByLabelText("What's on your mind here?"),
 			"410.0",
 		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Open report" }));
-		await screen.findByRole("button", { name: "Send report" });
+		await user.click(screen.getByRole("button", { name: "Open summary" }));
+		await screen.findByRole("button", { name: "Send feedback" });
 		await user.keyboard("{Escape}");
 
-		const expectedResult = "Resume your report, 1 mark";
+		const expectedResult = "Open your summary, 1 mark";
 
-		const result = (await screen.findByTitle(/Resume/)).title;
+		const result = (await screen.findByTitle(/summary/)).title;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should focus the panel and not the name of a mark when the summary opens with marks", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Mark the page" }));
+		await user.click(screen.getByText("Revenue 416.2"));
+		await user.type(
+			screen.getByLabelText("What's on your mind here?"),
+			"410.0",
+		);
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		await user.click(screen.getByRole("button", { name: "Open summary" }));
+
+		const expectedResult = await screen.findByRole("dialog");
+
+		const result = document.activeElement;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -728,7 +727,7 @@ describe("FeedbackPanel", () => {
 	it("should end feedback mode when the visitor discards the report in the bar", async () => {
 		render(<PanelWithPage sender={alwaysFilingSender()} />);
 		const user = userEvent.setup();
-		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByRole("button", { name: "Mark the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
 		await user.type(
 			screen.getByLabelText("What's on your mind here?"),
@@ -748,7 +747,7 @@ describe("FeedbackPanel", () => {
 	it("should focus the Feedback button when the visitor discards the report in the bar", async () => {
 		render(<PanelWithPage sender={alwaysFilingSender()} />);
 		const user = userEvent.setup();
-		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByRole("button", { name: "Mark the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
 		await user.type(
 			screen.getByLabelText("What's on your mind here?"),
@@ -768,10 +767,10 @@ describe("FeedbackPanel", () => {
 	it("should ignore a held Enter on Discard when the visitor keeps the report in the panel", async () => {
 		render(<PanelWithPage sender={alwaysFilingSender()} />);
 		const user = userEvent.setup();
-		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.click(screen.getByLabelText("What's on your mind?"));
 		await user.paste("Revenue once");
 		await user.click(screen.getByRole("button", { name: "Discard" }));
-		await user.click(screen.getByRole("button", { name: "Keep report" }));
+		await user.click(screen.getByRole("button", { name: "Keep feedback" }));
 
 		// `fireEvent` returns `false` when a handler prevented the default, which is the press.
 		const expectedResult = false;
@@ -800,16 +799,16 @@ describe("FeedbackPanel", () => {
 		const sender = alwaysFilingSender();
 		render(<PanelWithPage sender={sender} />);
 		const user = userEvent.setup();
-		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByRole("button", { name: "Mark the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
 		await user.type(
 			screen.getByLabelText("What's on your mind here?"),
 			"410.0",
 		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Open report" }));
+		await user.click(screen.getByRole("button", { name: "Open summary" }));
 		await user.click(
-			await screen.findByRole("button", { name: "Send report" }),
+			await screen.findByRole("button", { name: "Send feedback" }),
 		);
 
 		const expectedResult = [
@@ -843,9 +842,9 @@ describe("FeedbackPanel", () => {
 				"Less",
 			);
 			await user.click(screen.getByRole("button", { name: "Save" }));
-			await user.click(screen.getByRole("button", { name: "Open report" }));
+			await user.click(screen.getByRole("button", { name: "Open summary" }));
 		};
-		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByRole("button", { name: "Mark the page" }));
 		await markValue("Revenue 416.2");
 		await user.click(await screen.findByRole("button", { name: "Add a mark" }));
 		await markValue("Cost 221.0");
@@ -866,16 +865,16 @@ describe("FeedbackPanel", () => {
 		const sender = alwaysFilingSender();
 		render(<PanelWithPage sender={sender} camera={alwaysShootingCamera} />);
 		const user = userEvent.setup();
-		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByRole("button", { name: "Mark the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
 		await user.type(
 			screen.getByLabelText("What's on your mind here?"),
 			"410.0",
 		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Open report" }));
+		await user.click(screen.getByRole("button", { name: "Open summary" }));
 		await user.click(
-			await screen.findByRole("button", { name: "Send report" }),
+			await screen.findByRole("button", { name: "Send feedback" }),
 		);
 
 		const expectedResult = [FAKE_MARK_IMAGE];
@@ -891,16 +890,16 @@ describe("FeedbackPanel", () => {
 			<PanelWithPage sender={alwaysFilingSender()} camera={held.camera} />,
 		);
 		const user = userEvent.setup();
-		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByRole("button", { name: "Mark the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
 		await user.type(
 			screen.getByLabelText("What's on your mind here?"),
 			"410.0",
 		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Open report" }));
+		await user.click(screen.getByRole("button", { name: "Open summary" }));
 
-		const result = await screen.findByRole("button", { name: "Send report" });
+		const result = await screen.findByRole("button", { name: "Send feedback" });
 
 		expect(result).toBeDisabled();
 	});
@@ -910,21 +909,21 @@ describe("FeedbackPanel", () => {
 		const sender = alwaysFilingSender();
 		render(<PanelWithPage sender={sender} camera={held.camera} />);
 		const user = userEvent.setup();
-		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByRole("button", { name: "Mark the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
 		await user.type(
 			screen.getByLabelText("What's on your mind here?"),
 			"410.0",
 		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Open report" }));
+		await user.click(screen.getByRole("button", { name: "Open summary" }));
 		await user.click(
 			await screen.findByRole("button", { name: "Remove mark 1" }),
 		);
-		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.click(screen.getByLabelText("What's on your mind?"));
 		await user.paste("The total is wrong.");
 		await act(async () => held.release(FAKE_MARK_IMAGE));
-		await user.click(screen.getByRole("button", { name: "Send report" }));
+		await user.click(screen.getByRole("button", { name: "Send feedback" }));
 
 		const expectedResult: Blob[] = [];
 
@@ -939,17 +938,17 @@ describe("FeedbackPanel", () => {
 			<PanelWithPage sender={alwaysFilingSender()} camera={held.camera} />,
 		);
 		const user = userEvent.setup();
-		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByRole("button", { name: "Mark the page" }));
 		await user.click(screen.getByText("Revenue 416.2"));
 		await user.type(
 			screen.getByLabelText("What's on your mind here?"),
 			"410.0",
 		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Open report" }));
+		await user.click(screen.getByRole("button", { name: "Open summary" }));
 		await act(async () => held.release(FAKE_MARK_IMAGE));
 
-		const result = await screen.findByRole("button", { name: "Send report" });
+		const result = await screen.findByRole("button", { name: "Send feedback" });
 
 		expect(result).toBeEnabled();
 	});
