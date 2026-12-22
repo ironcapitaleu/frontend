@@ -15,7 +15,7 @@ repositories:
 Review every open Dependabot PR in `ironcapitaleu/frontend`. Review, approve, and squash-merge each safe PR into `dev`. Then release `dev` to `main` with the repo's `release` skill. Leave unsafe PRs open and hand them to the human in a short note. Do the work yourself. Do not wait for permission.
 
 **Done means both of these hold:**
-1. Every open Dependabot PR is merged or held by a named blocker from "Blockers", and the human has a note for each held PR.
+1. Every open Dependabot PR is merged or held by a named blocker from "Blockers", and the human has a note for each held PR, except one that only `needs-human` holds ("Labels").
 2. The release PR is merged and `main` has every `dev` commit (`git rev-list --count origin/main..origin/dev` is `0`), or the release itself is held by a named blocker and the human has a note.
 
 A held Dependabot PR never holds the release. Release whatever reached `dev`.
@@ -115,7 +115,7 @@ Start Part 2 right after Part 1 ends. Do not wait for another run. Run it even w
 - The PR changes files beyond dependency metadata or workflow pins.
 - A real defect in the release notes or in a review finding.
 - A tripped diverged-config guard, or a UI change that needs sign-off.
-- The label `needs-human`, if "Labels" does not let the run remove it.
+- The label `needs-human`, if "Labels" does not let the run remove it. This blocker gets no hand-off note.
 - A check missing or pending past the wait limit.
 - A merge refused for a reason the bypass does not cover.
 - GitHub access denied.
@@ -124,7 +124,7 @@ An advisory that already exists on `dev` is never a blocker.
 
 # Hand off to the human
 
-For each blocker, post one comment on the PR it concerns and send the same text as a push notification. Do not repeat a note if nothing changed.
+For each blocker that gets a note, post one comment on the PR it concerns and send the same text as a push notification. Do not repeat a note if nothing changed.
 
 ```
 [routine] @DeCa09 **What:** <PR #N, packages and versions>

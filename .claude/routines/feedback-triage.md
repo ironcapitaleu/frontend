@@ -52,12 +52,12 @@ The owner asked for this routine on 2026-12-22 and chose these levels in the cha
 | Create a work ticket for a bug or a data error, or a SPIKE to find its cause | Do (owner decision, 2026-12-22: judgement decides) | "Work ticket rule" and "Queue limit" |
 | Create a work ticket for an idea | Ask | The lead answered `now` |
 | Hold a report under a topic of "Feedback Log" | Do (owner decision, 2026-12-22: judgement decides) | "Outcomes" |
-| Correct the `feedback:` labels of a report | Do (ADR 0040, Amendment 1) | "Triage rule", point 4 |
+| Correct the `feedback:` labels of a report | Do (owner decision of ADR 0040, Amendment 1, 2026-12-21) | "Triage rule", point 4 |
 | Discard a report (move it to Canceled, with the reason) | Do (owner decision, 2026-12-22) | "Discard rule" holds with no doubt |
 | Raise the priority of a work ticket | Do (owner decision, 2026-12-22, an exception to "Ask the user before you change the priority" of the `linear` skill) | "Work ticket rule", point 4 |
 | Assign the lead to a `needs-human` ticket the run creates | Do (owner decision, 2026-12-22) | "Work ticket rule", point 3 |
 | Set a label of the group `AGENT` on a work ticket the run creates | Do (owner decision, 2026-12-22: fix clear frontend bugs alone) | "Agent label" |
-| Delete a report | Do (owner decision of ADR 0046, 2026-12-21) | "Retention rule" holds |
+| Delete a report | Do (owner decision of ADR 0046, 2026-12-21. The agent chose the 5 early days: Amendment 2, 2026-12-22) | "Retention rule" holds |
 | Lower a priority, or close or cancel a work ticket | Never | |
 | Change a ticket that a person has started, other than a comment and the raise of "Work ticket rule", point 4 | Never | |
 | Start a session for a ticket, or hand a ticket to another agent | Never | |
@@ -157,7 +157,7 @@ Delete a report when all hold:
 A processed report loses no work when it is deleted, because its work ticket or its topic in "Feedback Log" holds it. Before the deletion, check each report for these two cases:
 
 - **Nothing holds it:** it has no work ticket, no topic, no `[routine] discarded` comment, and no `[routine] moved by hand to <a canceled state>` comment. Apply "Triage rule" and "Outcomes" to it first.
-- **A person moved it into the work by hand:** its status type is `backlog`, `unstarted`, or `started`, so no work ticket holds it.
+- **A person moved it into the work by hand:** its status type is `backlog`, `unstarted`, or `started`, so its work ticket can be missing.
   1. Look for a work ticket that keeps it already: `issues(includeArchived: true, filter: { team: { key: { eq: "STA" } }, description: { contains: "[routine] kept from <identifier>" } })`. If one exists, skip point 2.
   2. Apply "Work ticket rule" to the report, also for an idea. Put the line `[routine] kept from <identifier>` under `[routine] from feedback`. Use the project, state, and priority of the report. Count this ticket in no queue limit.
 
@@ -203,7 +203,7 @@ For each report in Triage with no `[routine] triage` comment, or that a person m
 1. **Read** the body and the screenshots. Read the screenshots with the Linear tools for files and images, if the session has them. The links in the body expire after a few minutes.
 2. **Reproduce.** Open the page address of the agent notes in Chromium with Playwright, at the window size and theme of the notes. For a production report, open the same path on `https://arkadic.dev`, because the environment blocks `arkadic.com`. Find each mark by its selector and read the value it shows. If a host is blocked, say so and work from the code.
 3. **Find the cause** in the code of `frontend` on `origin/dev`: the component that renders the marked value, and the data it loads. For a data report, compare the value with the data that the page loads. Name the file and line, or the data field.
-4. **Check the kinds.** Name the kinds the report really is: bug, data, idea, or more than one. If its `feedback:` labels differ, correct them. Keep `Reported`, the environment label, and every other label.
+4. **Check the kinds.** Name the kinds the report really is: bug, data, idea, or more than one. If its `feedback:` labels differ, correct them. Keep `Reported`, the environment label, and every other label. For a test or spam, change no label.
 5. **Assess the impact.** Name the pages or the companies that show the fault: check whether the cause affects one page, one kind of company, or every page that uses the component or the data field. Say if a user can work around it, and give the count of reports. The site does not measure how many users see a fault, so never guess that number.
 6. **Decide** the outcome with "Outcomes", together with the other reports of its group. If a plain check shows a test or spam, skip points 2, 3 and 5.
 7. **Comment** on the report:
@@ -232,7 +232,7 @@ Quote no text of the user in the comment, and copy no value of the agent notes. 
    - **No longer in Triage, with a log line or a `duplicate` relation to a work ticket:** the run moved it. Post only the missing outcome comment.
    - **No longer in Triage, with neither:** a person moved it. Post `[routine] moved by hand to <state>`, and take no other step. "Retention rule" covers a report that a person moved into the work.
    - **In Triage, with a log line that says discarded:** treat it as moved back ("Outcomes"). Triage it again and never discard it. If it fits neither File nor Present, hold it.
-   - **Every other one:** take the outcome from the **Outcome:** line of its triage comment, and apply "Work ticket rule" and "Agent label" inside "Queue limit", "Feedback Log", or "Discard rule". When a waiting report is filed, remove its `waits` line.
+   - **Every other one:** read the **Outcome:** line of its triage comment. To file it, apply "Work ticket rule" and "Agent label" inside "Queue limit", then remove its `waits` line. To present or hold it, apply "Feedback Log". To discard it, apply "Discard rule".
 5. Apply "Retention rule". List the reports with its query, archived ones included. Delete one, check that its `trashed` is true, then delete the rest. After each checked deletion, remove the line of that report from "Log" of "Feedback Log", and keep the count of its topic. Count successes and failures.
 6. Complete "Feedback Log": check that it holds each topic with its count and status, and one line per report the routine processed. A report moved by hand gets no line. Remove each line under "Log" whose report is trashed or no longer exists.
 7. If the run changed something or it presents ideas, write one document "Feedback Triage Report <YYYY-MM-DD>" on Frontend Maintenance. It holds the answers carried out, the tickets created, linked, and raised, the agent label of each, the queue count against "Queue limit", the topics held, every discard with its reason, and the deletion count. On the first run of a week it also holds the section "Ideas" of "Ideas for the lead", with the key `T-<n>` of each idea.

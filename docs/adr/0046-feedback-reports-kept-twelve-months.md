@@ -90,8 +90,9 @@ and one failed run.
 - The routine deletes a report from Linear before it is older than 12 months. Linear then removes it
   for good within 30 days, as Decision 2 says. This replaces the first consequence of Amendment 1.
 - The routine can delete a report up to 5 days before it is 12 months old.
-- If more than one run in a row fails, a report can still stay longer than 12 months. The push
-  notification of Amendment 1 covers this case.
+- If more than one run in a row fails, a report can still stay longer than 12 months. The routine
+  sends a push notification for an API error or a failed deletion. A run that does not start, or
+  stops before the deletion, sends none, and nothing reports that case.
 
 ## Options Considered
 
