@@ -106,9 +106,11 @@ the card does not restate then shows as a large rise in the shares. The caption 
 The second assumption of this ADR is too narrow. Gold takes the counts of each filing that is not an
 amendment, so a class can have a count per quarter from the 10-Q filings. The source is the query
 of `share_counts`
-([share_counts.sql](https://github.com/ironcapitaleu/arkad/blob/main/gold/sql/share_counts.sql),
+([share_counts.sql](https://github.com/ironcapitaleu/arkad/blob/ff6091145fe746ce8553d120bbd34bfd36a5fdf8/gold/sql/share_counts.sql),
 accessed 2026-12-22). A class can also have one count per year. Card 4.1 then shows no change, and
-card 4.2 shows one year.
+card 4.2 shows one year. The same query gives, for each date, the count and the filing date of the
+latest such filing. So the count that a company "amends" in "Consequences" is a count that a later
+10-K or 10-Q files again, not a count of a 10-K/A.
 
 ### Decision
 
