@@ -559,6 +559,131 @@ function press(
 	});
 }
 
+/** A move across the page draws no outline, so browsing in feedback mode stays quiet. */
+export const MoveDrawsNoOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(new PointerEvent("pointermove", hoverAt(cell)));
+		await nextRender();
+		await expect(body.querySelector(".outline-dashed")).toBeNull();
+	},
+};
+
+/** Holding ⌘ or Ctrl shows the outline of what a click marks. */
+export const HeldKeyShowsWhatAClickMarks: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(
+			new PointerEvent("pointermove", { ...hoverAt(cell), metaKey: true }),
+		);
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).not.toBeNull(),
+		);
+	},
+};
+
+/** Pressing ⌘ or Ctrl shows the outline at once, with no move of the pointer. */
+export const PressedKeyShowsTheOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(new PointerEvent("pointermove", hoverAt(cell)));
+		window.dispatchEvent(
+			new KeyboardEvent("keydown", { key: "Meta", metaKey: true }),
+		);
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).not.toBeNull(),
+		);
+	},
+};
+
+/** Leaving the window hides the outline, because the browser sends no keyup there. */
+export const LeftWindowHidesTheOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(
+			new PointerEvent("pointermove", { ...hoverAt(cell), metaKey: true }),
+		);
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).not.toBeNull(),
+		);
+		window.dispatchEvent(new Event("blur"));
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).toBeNull(),
+		);
+	},
+};
+
+/** ⌘ held for a shortcut in the note, such as ⌘Enter, shows no outline. */
+export const ShortcutInNoteShowsNoOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const page = within(body);
+		const cell = page.getByText("221.0");
+		await userEvent.click(cell);
+		cell.dispatchEvent(
+			new PointerEvent("pointermove", hoverAt(page.getByText("416.2"))),
+		);
+		page.getByLabelText("What did you expect?").dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key: "Meta",
+				metaKey: true,
+				bubbles: true,
+			}),
+		);
+		await nextRender();
+		await expect(body.querySelector(".outline-dashed")).toBeNull();
+	},
+};
+
+/** Releasing the key hides the outline, with no move of the pointer. */
+export const ReleasedKeyHidesTheOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(
+			new PointerEvent("pointermove", { ...hoverAt(cell), ctrlKey: true }),
+		);
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).not.toBeNull(),
+		);
+		window.dispatchEvent(
+			new KeyboardEvent("keyup", { key: "Control", ctrlKey: false }),
+		);
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).toBeNull(),
+		);
+	},
+};
+
+/** On a tablet the bar holds its hint on one or two lines, not in a narrow column. */
+export const BarFitsItsHintOnATablet: Story = {
+	globals: { viewport: { value: "tablet", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const view = canvasElement.ownerDocument.defaultView ?? window;
+		const bar = within(canvasElement.ownerDocument.body).getByRole("region", {
+			name: "Feedback mode",
+		});
+		await expect(bar.getBoundingClientRect().width).toBeGreaterThan(
+			view.innerWidth / 2,
+		);
+	},
+};
+
+/** A pointer move over the middle of an element. */
+function hoverAt(target: Element): PointerEventInit {
+	const box = target.getBoundingClientRect();
+	return {
+		bubbles: true,
+		pointerType: "mouse",
+		clientX: box.left + box.width / 2,
+		clientY: box.top + box.height / 2,
+	};
+}
+
 /** A click on a second value keeps the note the visitor typed for the first. */
 export const KeepTypedNote: Story = {
 	play: async ({ canvasElement }) => {

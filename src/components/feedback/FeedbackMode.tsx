@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { SUBMIT_KEYS } from "@/lib/feedback/keys";
+import { PREVIEW_KEY, SUBMIT_KEYS } from "@/lib/feedback/keys";
 import {
 	type Area,
 	captureMark,
@@ -89,7 +89,9 @@ export const OUTLINE_INSET = 5;
 
 /**
  * Feedback mode: the visitor clicks a value on the page to mark it, or drags across an area with
- * a mouse, and says in a composer next to it what they expected. While the mode is on, a click on
+ * a mouse, and says in a composer next to it what they expected. A move of the pointer draws
+ * nothing. While the visitor holds ⌘ or Ctrl, a dashed outline shows what a click marks. A key
+ * held in the note shows nothing. While the mode is on, a click on
  * the page marks and does nothing else, so a link or a tab does not take the visitor away. A bar at the bottom counts the marks
  * and leads back to the report. Escape closes the composer, and a second Escape pauses the mode:
  * the page works as usual, for example to open another tab, and the marks keep their outlines
@@ -165,10 +167,27 @@ export function FeedbackMode({
 		if (paused) {
 			return;
 		}
-		const hover = (event: PointerEvent) => {
-			const target = pageElement(event.target);
+		// A click marks with or without the key.
+		let pointer: { x: number; y: number } | null = null;
+		const preview = (isOn: boolean) => {
+			const target =
+				isOn && pointer !== null
+					? pageElement(document.elementFromPoint(pointer.x, pointer.y))
+					: null;
 			setHovered(target === null ? null : markTarget(target));
 		};
+		const hover = (event: PointerEvent) => {
+			pointer = { x: event.clientX, y: event.clientY };
+			preview(event.metaKey || event.ctrlKey);
+		};
+		const previewKey = (event: KeyboardEvent) => {
+			if (event.key !== "Meta" && event.key !== "Control") {
+				return;
+			}
+			// A key held for a shortcut in a field, such as ⌘Enter in the note, previews nothing.
+			preview((event.metaKey || event.ctrlKey) && !isField(event.target));
+		};
+		const endPreview = () => preview(false);
 		// The page gets no press while the mode is on: a press marks, and opens nothing.
 		const block = (event: Event) => {
 			if (pageElement(event.target) === null) {
@@ -418,7 +437,13 @@ export function FeedbackMode({
 		window.addEventListener("auxclick", block, true);
 		window.addEventListener("click", mark, true);
 		window.addEventListener("keydown", closeOnEscape, true);
+		window.addEventListener("keydown", previewKey, true);
+		window.addEventListener("keyup", previewKey, true);
+		window.addEventListener("blur", endPreview);
 		return () => {
+			window.removeEventListener("keydown", previewKey, true);
+			window.removeEventListener("keyup", previewKey, true);
+			window.removeEventListener("blur", endPreview);
 			window.removeEventListener("pointermove", move, true);
 			for (const type of KEPT_FROM_PAGE) {
 				window.removeEventListener(type, keepFromPage, true);
@@ -627,7 +652,7 @@ export function FeedbackMode({
 				ref={bar}
 				data-feedback-ui=""
 				aria-label="Feedback mode"
-				className="fixed inset-x-3 bottom-4 z-50 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-lg sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:gap-4"
+				className="fixed inset-x-3 bottom-4 z-50 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-lg sm:inset-x-auto sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-1.5rem)] sm:-translate-x-1/2 sm:gap-4"
 			>
 				<span
 					aria-hidden="true"
@@ -654,7 +679,7 @@ export function FeedbackMode({
 								? "The report is full. Choose Back to report to send it."
 								: isDocked
 									? "Tap a value"
-									: "Click a value, or drag across an area"}
+									: `Click a value or drag a box. Hold ${PREVIEW_KEY} to see what a click marks.`}
 					</span>
 				</span>
 				{marks.length === 0 ? null : (
@@ -759,6 +784,15 @@ function valueAt(mark: DraftMark, element: Element): string {
 	return mark.area === null
 		? markValue(element)
 		: areaValue(element, markPlace(mark, element));
+}
+
+/** Whether an event lands in a field the visitor types in. */
+function isField(target: EventTarget | null): boolean {
+	return (
+		target instanceof HTMLInputElement ||
+		target instanceof HTMLTextAreaElement ||
+		(target instanceof HTMLElement && target.isContentEditable)
+	);
 }
 
 /** The page element an event lands on, or `null` when it lands on the feedback controls. */
