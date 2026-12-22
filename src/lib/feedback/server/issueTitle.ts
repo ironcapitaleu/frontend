@@ -81,7 +81,7 @@ function quoted(text: string): string {
 	return `"${shorten(text.split("\n")[0] ?? "")}"`;
 }
 
-/** Cuts between whole characters, so an emoji at the end stays whole or goes. */
+/** Cuts between code points, so the end is never half of a surrogate pair. */
 function shorten(text: string): string {
 	const characters = [...text];
 	return characters.length > MAX_TITLE_PART_LENGTH
