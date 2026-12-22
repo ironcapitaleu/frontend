@@ -22,7 +22,7 @@ function card(values: (number | null)[]): ShareCountCard {
 		series: [
 			{
 				key: "sharesOutstanding",
-				name: "Shares outstanding",
+				name: "Common shares outstanding",
 				points: values.map((value) => ({ value })),
 				format: String,
 			},
@@ -30,11 +30,12 @@ function card(values: (number | null)[]): ShareCountCard {
 	};
 	return {
 		number: "4.1",
-		title: "Shares Outstanding",
+		title: "Common Shares Outstanding",
 		caption: "",
 		label: "",
 		levels,
 		changes: levels,
+		changeLabel: "",
 		data: levels,
 	};
 }

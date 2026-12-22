@@ -99,6 +99,9 @@ export function stackParts(
  */
 export const MIN_MARK_SHARE = 0.02;
 
+/** The line under a chart in which a mark draws taller than its value. */
+export const RAISED_NOTE = "Small parts draw taller than their value.";
+
 /** The values that draw the marks of one period, and whether a mark draws taller than its value. */
 export interface FlooredValues {
 	readonly values: readonly (number | null)[];

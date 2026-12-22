@@ -235,6 +235,7 @@ so that light and dark theming keeps working.
 | `accent` | a step darker than `stripe` | a step lighter than `muted` | Hover fills and the selected table row. |
 | `destructive` | red | red | Errors and dangerous actions. |
 | `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
+| `feedback-data` / `feedback-bug` / `feedback-idea` | navy / red / dark yellow | navy / red / yellow | The icon of each kind of feedback, and the tint and border of the picked kind. Each reaches 3:1 on `popover`. Never for other UI. |
 | `border` / `input` | warm hairline | dark hairline | Hairlines and field borders. |
 | `ring` | the ink of `foreground` | the ink of `foreground` | Focus rings. |
 | `chart-1` … `chart-5` | navy, teal, ochre, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
@@ -297,8 +298,8 @@ charts and never breaks these. The charts use shadcn Chart on Recharts
 (`src/components/ui/chart`). Every bar chart of one company uses
 `PeriodBarChart`, every line chart of one company uses `PeriodLineChart`, and
 every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.7 draw with
-them. `StatementChart` and `MiniBarChart` do not follow these rules yet. A
-chart whose form
+them. `StatementChart`, `MiniBarChart` and card 5.6 of Capital structure do
+not follow these rules yet. A chart whose form
 Recharts cannot draw gets a ticket that compares other libraries first.
 
 **Form.**
@@ -438,6 +439,37 @@ chart raises such a value to a floor rather than changing its form.
   small value.
 
 The stacks of `StatementChart` do not draw these floors yet.
+
+**Flows.** [ADR 0048](./docs/adr/0048-segment-flow-ends-at-net-income.md) and
+[ADR 0050](./docs/adr/0050-operating-income-flow-by-segment.md) record the
+reasons.
+
+- **Amounts that split and join in one period are a Sankey chart,**
+  `FlowChart`. It reads left to right. A node is a bar as tall as its amount,
+  and a link is a band as wide as its amount. Flow in equals flow out at each
+  node between two links, and no link is negative.
+- **A node carries its name and its amount,** so the chart has no legend. The
+  labels of the first and the last column sit beside their nodes. Between them,
+  a label sits above its node, or below the last node of a column. On a phone,
+  the labels of the first column sit above their nodes. A label on a link takes
+  a halo in the ink of the card.
+- **A late source sits just before its target,** such as other income before the
+  net income. `layoutFlow` sets the places, because Recharts puts each source in
+  the first column.
+- **A link takes the color of its part,** at 35% opacity. The
+  revenue is `foreground`, costs are `muted-foreground`, each profit and other
+  income are `positive`, and a loss is `negative`.
+- **Two labels of a column never overlap.** The gap between two nodes fits the
+  labels in it, and the plot grows with the gaps.
+- **A node or a link under 3 px draws 3 px,** and a note says "Small flows
+  draw thicker than their value." The label, the tooltip, and the table keep
+  the value.
+- **The pointer, a tap, or the keyboard reads one node or link.** The tooltip
+  names it, its amount, its share of the whole, and the period. The items that
+  it does not touch fade to 40%. The plot is one tab stop, the arrow keys step
+  through the nodes and their links, and `Escape` hides the tooltip.
+- **The "Data" table lists each node,** and under a node that several links
+  leave, one indented row per link.
 
 **Legend and labels.**
 
@@ -590,9 +622,10 @@ boxes do not.**
   (5 px) to three times it (30 px). Controls take `rounded-lg`, the base.
   Prefer the `rounded-*` utilities over pixel radii. Pills (`rounded-full`)
   stay for avatars and status dots only. A control 20 px tall, such as the
-  switch, reaches a pill shape at the base.
-  [ADR 0003, Amendment 1](./docs/adr/0003-broadsheet-composition.md) records
-  why.
+  switch, reaches a pill shape at the base. The centered toast is an
+  exception, a pill as wide as its text.
+  [ADR 0003, Amendments 1 and 3](./docs/adr/0003-broadsheet-composition.md)
+  record why.
 - **Rules, not boxes.** A section (`Card`) opens with a 2 px rule in
   `foreground` ink, with its serif title under the rule. A section has no fill
   and no side borders. A hairline in `border` divides lighter things, such as
@@ -726,11 +759,13 @@ generates each new piece with its full file set.
   one of a set shows the picked item inverted (`bg-foreground text-background`):
   presets, a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
   group frames each item in the `input` hairline, and in ink when on.
+  The one exception is the kind of feedback, on a mark and in the panel. Its picked item takes the tint
+  and the border of its `feedback-*` color (§3).
   `primary` marks the primary action, the active tab, focus, the selected row
   mark, and an on switch. The role and the shape tell the two apart: a
   selection sits in a row of its peers, and the primary action stands alone.
-  [ADR 0003, Amendment 2](./docs/adr/0003-broadsheet-composition.md)
-  records why.
+  [ADR 0003, Amendments 2 and 4](./docs/adr/0003-broadsheet-composition.md)
+  record why.
 - **Switches.** On is `primary`, the off track is `input`. A switch takes
   the `rounded-lg` radius, its thumb the half step, and it casts no shadow.
 - **Badges.** At the `rounded-lg` radius. Only the `default` badge fills with
@@ -795,9 +830,10 @@ sheet speaks about one company as a whole. The reference mockup is the
 
 ### Data
 
-The screener reads `screener.json` of the gold files, schema versions 2 and 3
-([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `arkad`, accessed 2026-12-14). The file holds one entry per company: the latest fundamentals and
+The screener reads `screener.json` of the gold files, schema versions 2, 3, and 4.
+[`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
+in `arkad` (accessed 2026-12-22) defines the columns of version 3. Version 4 adds the
+columns `template` and `pretax_margin_ttm`, and the page does not show them. The file holds one entry per company: the latest fundamentals and
 the metrics over the trailing twelve months (TTM). It holds no prices. The
 company preview also reads `companies/{cik}.json` of the selected row, and only
 when the preview opens.
@@ -819,7 +855,7 @@ page has four states:
 - **Loading.** The table keeps its headers over the `BrandLoader`. On a phone,
   the `BrandLoader` stands in for the result cards.
 - **Failed.** The file did not load, or it holds a `schema_version` other than
-  2 or 3. One line of `muted-foreground` text and a "Try again" button replace the
+  2, 3, or 4. One line of `muted-foreground` text and a "Try again" button replace the
   results. The page shows no table.
 - **Empty.** No row is left to show: the file lists no company, or the switch
   is off and no company is active. One line of `muted-foreground` text says
@@ -851,11 +887,11 @@ minus 15 months. The rule and the counts live in `arkad`
 - **The search box of the home page and the company page keep every
   company.** The rule applies to the screener only.
 
-`screener.json` schema version 3 holds the columns `active` and
+`screener.json` of schema version 3 or 4 holds the columns `active` and
 `latest_filed`
 ([STA-842](https://linear.app/state-machine/issue/STA-842), accessed
 2026-12-14). A version-2 file has no `active`, and the page counts every row
-of it as active. Gold and the page then ship version 3 in either order.
+of it as active.
 
 ### Layout
 
@@ -901,8 +937,8 @@ is not active its latest filing, in mono.
 | Balance sheet | Long-term debt | `long_term_debt` | Picker |
 | Balance sheet | Net debt | `net_debt` | Default |
 | Balance sheet | Equity | `equity` | Picker |
-| Shares | Shares outstanding | `shares_outstanding` | Picker |
-| Shares | Shares, 1Y change | `shares_change_1y` | Default |
+| Common shares | Common shares outstanding | `shares_outstanding` | Picker |
+| Common shares | Common shares, 1Y change | `shares_change_1y` | Default |
 
 "Default" columns show until the reader changes the set in the column
 picker. "Picker" columns show once the reader turns them on.
@@ -941,7 +977,7 @@ The other sliders use a linear scale.
 | Net margin | `net_margin_ttm` | Minimum |
 | FCF margin | `free_cash_flow_margin_ttm` | Minimum |
 | Net debt | `net_debt` | Maximum |
-| Shares, 1Y change | `shares_change_1y` | Maximum |
+| Common shares, 1Y change | `shares_change_1y` | Maximum |
 
 A bound is in the unit of its field: a ratio is a fraction, and an amount is
 in the currency the company reports in. An amount bound compares the amount
@@ -949,7 +985,7 @@ as filed, whatever the currency.
 [ADR 0012](./docs/adr/0012-screener-filter-bounds.md) records why.
 
 The strip of medians shows the median growth, operating margin, FCF margin,
-net debt, and 1-year change in shares of the result set.
+net debt, and 1-year change in common shares of the result set.
 
 ### Presets
 
@@ -961,7 +997,7 @@ The product shows facts from filings and gives no investment advice.
 | Revenue growth ≥ 20% | `revenue_growth_ttm` ≥ 0.20 | Active |
 | Operating margin ≥ 30% | `operating_margin_ttm` ≥ 0.30 | Active |
 | FCF margin ≥ 15% | `free_cash_flow_margin_ttm` ≥ 0.15 | Active |
-| Shares, 1Y change ≤ 0% | `shares_change_1y` ≤ 0 | Active |
+| Common shares, 1Y change ≤ 0% | `shares_change_1y` ≤ 0 | Active |
 | P/E ≤ 12 and P/FCF ≤ 12 | P/E, P/FCF | Disabled, waits for prices |
 | P/E ≤ 20 and dividend yield ≥ 2% | P/E, dividend yield | Disabled, waits for prices |
 | Quick ratio ≥ 1 and current ratio ≥ 1.5 | Quick ratio, current ratio | Disabled, waits for data |
@@ -983,7 +1019,7 @@ The preview is a side sheet with these parts, from top to bottom:
    filter, the part does not show.
 3. **Key figures.** Every gold column of the table, in a three-column grid.
    A flow reads over the TTM period, and a balance at the latest quarter end.
-   The 1-year change in shares is `shares_change_1y` as `gold/DESIGN.md`
+   The 1-year change in common shares is `shares_change_1y` as `gold/DESIGN.md`
    defines it.
 4. **Charts.** Four charts of the last ten fiscal years, from
    `companies/{cik}.json`, in this order:
@@ -992,8 +1028,9 @@ The preview is a side sheet with these parts, from top to bottom:
      and `metrics.net_margin`.
    - **Free cash flow and shareholder returns**: bars of
      `metrics.free_cash_flow` and `metrics.shareholder_returns`, side by side.
-   - **Shares outstanding**: a line of `shares.shares_outstanding` at the
-     balance sheet date within 45 days of each fiscal year end. A muted note under the chart names each split that
+   - **Common shares outstanding**: a line of `shares.shares_outstanding` at
+     the balance sheet date within 45 days of each fiscal year end. A muted
+     note under the chart names each split that
      `shares.split_factor` shows, as card 1.6 of §8 does.
 5. **Footer.** "Open company page" as the inverted primary action, and
    "Close".
@@ -1038,7 +1075,7 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
 > Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
-> 3.1 to 3.4. Capital structure draws cards 5.1 to 5.6. Filings draws card
+> 3.1 to 3.5. Capital structure draws cards 5.1 to 5.6. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
 > in the "Company page" milestone of the MVP Integration epic draws its cards.
 
@@ -1053,10 +1090,11 @@ top to bottom and then left to right.
 
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `ironcapitaleu/arkad` (accessed 2026-12-09) defines every field of schema version 3.
-The page reads schema versions 2 and 3. A file with another `schema_version`
+in `ironcapitaleu/arkad` (accessed 2026-12-22) defines every field of schema version 3.
+The page reads schema versions 2, 3, and 4. Version 4 adds the industry template,
+and the page does not show it. A file with another `schema_version`
 renders the failed state with no data. Each segment carries an `axis`:
-`business` or `geographic`. A file of version 3 can also hold the axes `product`
+`business` or `geographic`. A file of version 3 or 4 can also hold the axes `product`
 and `subsegment`, and each of its segments holds a `parent_member`: the business
 segment that holds the entry, or `null`
 ([STA-824](https://linear.app/state-machine/issue/STA-824), accessed 2026-12-09). Segments shows the business segments, and a
@@ -1067,10 +1105,18 @@ sorted by `member`, with its `name` and one count per date of
 `shares.period_ends`, or `null` where that date has no count of the class. A
 file without `classes` holds no class.
 
+A file of version 3 or 4 can hold the section `share_counts`. Its list `counts`
+has one entry per concept, place, and member. An entry covers common,
+preferred, redeemable, or treasury shares, or the shares bought back over a
+period. The values are as filed, not adjusted for splits. Its list `splits`
+names each stock split. Two counts can hold the same share, such as Class A
+and "Class A and Class B", so a sum of counts can be wrong. A file without the section holds no
+filed count and no split.
+
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). The company page reads it. The file adapter, `fileCompanySource`,
 resolves the ticker of the URL to a CIK through `companies.json`, which it
-fetches once per page load. It fetches the company file once and returns five
+fetches once per page load. It fetches the company file once and returns its
 sections in app-owned types. `CompanySourceProvider` injects the adapter, and
 the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 `src/lib/company/` maps the file to these sections:
@@ -1080,6 +1126,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Company | `company`, `as_of` | The masthead |
 | Financials | `financials.annual`, `financials.quarterly` | Overview, Financials, Shareholder returns, Capital structure |
 | Shares | `shares`, with `shares.classes` | Overview, Shareholder returns, Capital structure |
+| Filed share counts | `share_counts` | Overview, Shareholder returns, Capital structure |
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
 
@@ -1239,7 +1286,7 @@ On a phone:
 | 1.3 Revenue Growth | Bars, one series, the latest period in `primary` | `metrics.revenue_growth` |
 | 1.4 Free Cash Flow Against Shareholder Returns | Bars, two series | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
 | 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` |
-| 1.6 Shares Outstanding | Line, one series, at every balance sheet date | `shares.shares_outstanding`, `shares.split_factor` |
+| 1.6 Common Shares Outstanding | Line, one series, at every balance sheet date | `shares.shares_outstanding`, `shares.split_factor` |
 | 1.7 Research and Development | Line, one series, as a share of revenue | `metrics.research_development_share` |
 
 The `metrics.*` and `lines.*` fields come from `financials.annual` or
@@ -1564,6 +1611,7 @@ Segments reads `segments` and is annual only.
 | 3.2 Operating Income by Segment | Bars side by side, one per segment, losses below the zero line | `segments[].operating_income` |
 | 3.3 Latest Fiscal Year by Segment | A table: revenue, operating income, operating margin | `segments[].revenue`, `segments[].operating_income` |
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
+| 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the net income. A switch shows "Operating Income Flow by Segment" in its place | `segments[].revenue`, `segments[].operating_income`, `financials.annual` |
 
 A segment takes its `name`. A segment that a company renamed or stopped
 leaves a gap, as §3 "Charts" says. The charts order the segments by their
@@ -1593,7 +1641,7 @@ each of the three says "Companies report no operating income per product."
 On the Business axis, a segment with parts (the `subsegment` entries whose
 `parent_member` names it) carries a "Parts ›" link in its row of card 3.3. The
 link opens the parts of that segment: a button "‹ Business segments" and the
-title "Parts of <segment>" replace the switch, and cards 3.1 to 3.4 show the
+title "Parts of <segment>" replace the switch, and cards 3.1 to 3.5 show the
 parts, titled by part, such as "3.1 Revenue by Part". If no part holds an
 operating income, a muted note under cards 3.2, 3.3, and 3.4 says "The company
 reports no operating income for these parts." No card adds a part to its
@@ -1603,19 +1651,81 @@ business segments. A segment shows the link only if card 3.3 lists it: a
 segment folded into "Other", or one with no value in the latest fiscal year,
 offers no parts
 ([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
-[STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
-of the income statement and the segments, and decides where they sit.
+
+Card 3.5 spans both columns. It follows the switch and the parts view, and its
+parts and colors are those of card 3.1, with two exceptions. A segment with no
+revenue in any year takes no part in the fold into "Other", and "Other" sums
+the folded segments that hold a revenue in the year. A year that this fold
+leaves with fewer than two parts folds on its own, and its parts take the
+colors in their own order
+([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)). A picker
+lists the fiscal years, newest first, and the chosen year stays on another axis
+that holds it. The segments flow into the total revenue, which splits into the
+cost of revenue and the gross profit. The gross profit splits into the
+operating expenses and the operating income. The operating expenses split into
+R&D and SG&A. The page has no separate flow of the income statement
+([ADR 0051](./docs/adr/0051-split-operating-expenses-in-the-segment-flow.md)).
+The operating income pays the income tax, other income joins it, and the flow
+ends at the net income. "Other income and items" and "Other expenses and items"
+also hold what card 2.3 calls "Other items". On a phone, the revenue splits into
+the costs, the expenses, and the operating income at once.
+
+- **"Unassigned revenue"** is a source that holds the revenue that no segment
+  names, for example when the file misses a product in one year.
+- **"Other and eliminations"** takes flow from each segment in proportion when
+  the segments add up to more than the revenue. A note names the difference in
+  both cases.
+- **A loss** is a red source. An operating loss pays for the expenses, and a
+  net loss pays for the operating loss, the tax, and the other expenses. An
+  operating income above the gross profit takes the rest from a green source
+  "Other operating income". When such a source feeds the operating result, the
+  cost of revenue draws on top, so its band does not cross the source.
+- **The split of the operating expenses** follows the lines of the file. With no
+  SG&A, "SG&A and other" holds the rest after R&D, as on card 2.3. With an SG&A,
+  "Other operating expenses" holds a rest. The expenses stay one node when the
+  file holds neither line, when a line is negative, or when the lines hold more
+  than the expenses.
+- **A missing line** shortens the flow. With no cost of revenue, one node
+  "Costs and expenses" holds every cost. The same node holds every cost when
+  the reported cost and gross profit do not add up to the revenue. With no
+  income tax, one node "Tax and other expenses" holds the tax and the other
+  expenses.
+- **The parts of a segment** flow into the revenue of that segment, and on into
+  its costs and its operating income when the file holds one. No file holds the
+  net income of a segment.
+- **A year with fewer than two parts** shows the reason in place of the chart
+  and names the views that have a flow. It has no "Data" button.
+
+A switch above the chart, "Revenue" and "Operating income", shows who earns the
+profit. It shows only when two segments hold an operating income in one fiscal
+year. The chosen flow stays when the reader comes back from a view without one.
+The segments that earn flow into "Segment profit", which flows into the
+operating income and on to the net income
+([ADR 0050](./docs/adr/0050-operating-income-flow-by-segment.md)). A segment
+keeps the color that it has in card 3.1. A segment that card 3.1 folds into
+"Other" takes a color that no other segment of this flow holds. When no segment
+holds a revenue, the card shows this flow with no switch.
+
+- **A segment with a loss** is a red outflow of the segment profit, such as
+  "Reality Labs loss".
+- **"Costs outside the segments"** takes what the segments earn above the
+  operating income of the company. When they earn less, a source "Income outside
+  the segments" adds the rest. A note names the difference in both cases.
+- **An operating loss** is a red source that pays for the losses and costs that
+  the segment profit does not cover.
+- **A share** is a share of the segment profit.
+- **A year in which no segment earns** shows the reason in place of the chart.
 
 ### Shareholder Returns
 
-Shareholder returns reads `financials.annual` and `shares`. It has no period
+Shareholder returns reads `financials.annual`, `shares`, and `share_counts`. It has no period
 switch. Cards 4.1 and 4.2 span the full width, and cards 4.3 and 4.4 share a
 row on a desktop.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
-| 4.1 Shares Outstanding | Bars per quarter end from zero, the latest in `primary`. Under them, a short bar chart of the change against the quarter before | `shares.shares_outstanding` |
-| 4.2 Share Count Bridge | A bridge from the first count of a range to the last, one step per quarter or per fiscal year | `shares.shares_outstanding` |
+| 4.1 Common Shares Outstanding | Bars per quarter end from zero, the latest in `primary`. Under them, a short bar chart of the change against the quarter before | `shares.shares_outstanding`, or `share_counts` for a class |
+| 4.2 Share Count Bridge | A bridge from the first count of a range to the last, one step per quarter or per fiscal year | `shares.shares_outstanding`, or `share_counts` for a class |
 | 4.3 Repurchases vs Stock-Based Compensation | Two lines, repurchases in `positive` and stock-based compensation in `negative` | `lines.ShareRepurchases`, `lines.ShareBasedCompensation` |
 | 4.4 Free Cash Flow vs Cash Returned | Two lines | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
 
@@ -1640,6 +1750,17 @@ latest count. A click on the plot, a click outside it, or `Escape` clears the
 range. Only a chart of levels takes a range, and a chart that pins periods
 takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
 
+When a company files its classes for a later quarter end than its total, card
+4.1 shows one class at a time. A line says "The company files no total for the
+latest quarter, so the card shows one class at a time", and a row of buttons
+picks the class. A company with one class and no total gets a line that names the
+class, and no button. The card opens on the class with the largest latest count, and an
+older total is the last button, "All common shares". The counts are adjusted
+for splits, and the card calculates no sum of the classes
+([ADR 0049](./docs/adr/0049-one-row-per-filed-share-count.md), Amendment 1). Card 4.2 counts
+the picked class too. Card 1.6 then reads "The company files no
+total for the latest quarter, only its classes." under its chart.
+
 **Card 4.2.** The bridge covers the range of card 4.1, or the latest four
 quarters without one. It starts at the first count, steps by each change, and
 ends at the last count. A range of up to eight quarters takes a step per
@@ -1662,7 +1783,8 @@ share. The tooltip of cash returned adds the share of that year.
 
 ### Capital Structure
 
-Capital structure reads `financials.annual` and `shares`, and is annual only.
+Capital structure reads `financials.annual`, `share_counts` and `shares`, and
+is annual only.
 [ADR 0021](./docs/adr/0021-capital-structure-tab.md) records why the tab
 holds the ladder and why it sits before Filings.
 
@@ -1673,14 +1795,14 @@ holds the ladder and why it sits before Filings.
 | 5.3 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.2 |
 | 5.4 Cost of Debt | Bars, one series, a percent per fiscal year | `lines.InterestExpense` over the average of `lines.LongTermDebtIncludingCurrentMaturities` at the start and the end of the year |
 | 5.5 Interest Coverage | Bars, two series side by side, a multiple per fiscal year | `lines.OperatingIncome` and `metrics.free_cash_flow`, each over `lines.InterestExpense` |
-| 5.6 Share Classes | Bars per quarter end, the classes stacked. Only for a company with two or more classes | `shares.classes`, and `shares.shares_outstanding` in the "Data" table |
+| 5.6 Shares by Kind and Class | One row per filed share count, with small bars per fiscal year end on its own scale. It spans both columns | `share_counts` |
+| 5.6 Share Classes, for a file with no filed share counts | Bars per quarter end, the classes stacked. Only for a company with two or more classes | `shares.classes`, and `shares.shares_outstanding` in the "Data" table |
 
 A fiscal year switch opens the tab, across both columns. It offers the
 latest five fiscal years in `font-monospace`, oldest first, and opens on the
 latest. A press on a year moves the strip, card 5.1, the ring of card 5.3 and
 the figures of card 5.6 to that year. Cards 5.2, 5.4 and 5.5 keep every year and draw a `bg-stripe`
-band behind the bars of the chosen year. Card 5.6 keeps every date and draws
-the band behind the date that ends the chosen fiscal year. The switch does not wrap, and all five years fit one row on a 390 px phone.
+band behind the bars of the chosen year. The switch does not wrap, and all five years fit one row on a 390 px phone.
 
 A strip of six ratios at the chosen fiscal year follows the switch, above the
 cards and across both columns. It has no card number, because it is not a
@@ -1763,8 +1885,44 @@ Card 5.5 draws the operating income and the free cash flow over the interest
 expense side by side. A multiple reads a dimmed `—` when an input is
 missing, or when the interest expense is not above zero. Its "Data" table
 adds the three amounts under the multiples.
-Card 5.6 stacks the shares outstanding of each class at each balance sheet
-date of `shares`, adjusted for splits, as card 4.1 counts them. Each class
+Card 5.6 gives one row to each share count that the company files, at the
+latest six fiscal year ends. It calculates no sum, because two counts can hold
+the same share, such as Class A and "Class A and Class B"
+([ADR 0049](./docs/adr/0049-one-row-per-filed-share-count.md)). A row holds
+the name, small bars on its own scale, the value at the chosen fiscal year in
+`font-monospace`, and a note. The bar of the chosen year is full and the others
+stand at 55%. A count that is not zero draws at least 3 px on the 44 px plot,
+and the line of §3 on raised marks then shows. A zero draws a 1 px mark, and a
+year with no count draws nothing. The tooltip and the "Data" table give the
+exact count.
+
+- **Groups.** The rows sit under their kind, in this order: common shares in
+  `chart-1`, preferred shares in `chart-2`, redeemable shares in `chart-5`,
+  treasury shares as "Held by the company" in `chart-3`, and "Bought back in
+  the year" in `chart-4`. The first three show the shares outstanding, or the
+  shares issued when the company files none outstanding for the latest year. A
+  group with no count above or below zero does not show.
+- **Order.** The count of the whole company comes first, then the larger value
+  at the chosen year. A group shows five rows at most. "Show N more" opens the
+  rest, where a row with no count or a zero at the chosen year also sits. A
+  single leftover row shows without the button.
+- **Note.** It gives the change on the year before, such as `−3.0% on FY2025`,
+  "no change", "none left", or "none" before the first issue. A row with no count at the chosen year reads a
+  dimmed `—` and names its last year with one. Shares bought back give no
+  change.
+- **Splits.** The counts stay as filed. When a split lies between two years,
+  the note says "split since FY2024" in place of a percent, and a line under
+  the card names the first filing that shows the split.
+- **Bought back.** A value shows only when its period covers the fiscal year,
+  350 to 380 days.
+- **The equity statement.** A count on a component of equity shows only when
+  no count of its concept on the company or a class reaches the latest year.
+  Its name ends in "from the equity statement". A component stays out when
+  another component holds all its values.
+
+For a file with no filed share counts, card 5.6 stacks the shares outstanding
+of each class at each balance sheet date of `shares`. The counts are adjusted
+for splits, as in card 4.1. Each class
 takes its name in the file, such as "Class A". The classes take `chart-1`,
 `chart-2` and on, in the order of the file. Past five classes, the fifth and later fold into
 "Other classes" in `chart-5`. "Other classes" adds the counts of the folded
@@ -1779,7 +1937,7 @@ The chart draws no estimate in the gap, because the file holds none. A "?"
 after the title says so. The "Data" table adds all the shares outstanding
 under the classes, so a reader can compare the stack with the whole.
 
-Figures above the chart of card 5.6 give each class at the end of the chosen
+Figures above this stack give each class at the end of the chosen
 fiscal year: its shares outstanding in short form, such as `2.19B`, and its
 share of the sum of the classes, such as `86.4% at FY2025`. A share shows
 only when every class has a count on that date. A share above zero that
@@ -1788,7 +1946,8 @@ rounds to `0.0%` reads `<0.1%`, and a share below one that rounds to
 all the shares. The figures fold the classes as the chart does. A class with
 no count on that date reads a dimmed `—`. If `shares` holds no date at the
 end of the chosen year, the card shows no figures. The chart keeps every
-quarter end, so the bars sit close.
+quarter end, so the bars sit close. A band marks the date that ends the chosen
+fiscal year.
 
 ### Filings
 

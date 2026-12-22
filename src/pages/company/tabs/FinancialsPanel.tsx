@@ -132,7 +132,11 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 		<div
 			className="flex flex-col gap-6"
 			onKeyDown={(event) => {
-				if (event.key === "Escape" && pins.length > 0) setPins([]);
+				if (event.key === "Escape" && pins.length > 0) {
+					// The pin uses the key, so it does not also leave a paused feedback mode.
+					event.preventDefault();
+					setPins([]);
+				}
 			}}
 		>
 			<StatementSwitch value={statement} onChange={setStatement} />

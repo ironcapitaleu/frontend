@@ -160,7 +160,10 @@ function FocusToggle({
 			)}
 			onClick={() => focus.toggle(seriesKey)}
 			onKeyDown={(event) => {
-				if (event.key === "Escape") focus.clear();
+				if (event.key !== "Escape") return;
+				// The focus uses the key, so it does not also leave a paused feedback mode.
+				if (focus.named.length > 0) event.preventDefault();
+				focus.clear();
 			}}
 			onPointerEnter={() => {
 				if (previewsOnHover()) focus.setPreview(seriesKey);

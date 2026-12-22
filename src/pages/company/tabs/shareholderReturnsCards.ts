@@ -17,6 +17,7 @@ import {
 	periodSpan,
 	toChartPeriod,
 } from "./chartSeries";
+import { type ShareChoice, TOTAL_KEY } from "./shareChoices";
 import { quarterChanges } from "./shareCounts";
 
 /** The texts that every card of Shareholder returns carries. */
@@ -26,17 +27,19 @@ interface CardHead {
 	readonly title: string;
 	/** Names the periods and the unit, such as `FY2014 to FY2026 · USD`. */
 	readonly caption: string;
-	/** Names the chart for a screen reader, such as `Shares outstanding, Q3 FY2014 to Q4 FY2026`. */
+	/** Names the chart for a screen reader, such as `Common shares outstanding, Q3 FY2014 to Q4 FY2026`. */
 	readonly label: string;
 }
 
 /**
- * Card 4.1: the shares outstanding at each quarter end, and below them the
- * change against the quarter before.
+ * Card 4.1: the common shares outstanding at each quarter end, and below them
+ * the change against the quarter before.
  */
 export interface ShareCountCard extends CardHead {
 	readonly levels: ChartSeriesProps;
 	readonly changes: ChartSeriesProps;
+	/** Names the chart of the changes for a screen reader. */
+	readonly changeLabel: string;
 	/** Both series, for the "Data" table. */
 	readonly data: ChartSeriesProps;
 }
@@ -45,7 +48,9 @@ export interface ShareCountCard extends CardHead {
 export interface ShareBridgeCard {
 	readonly number: string;
 	readonly title: string;
-	/** The share counts of the file, oldest first. */
+	/** What the bridge counts, such as `shares` or `shares of Class A`. */
+	readonly unit: string;
+	/** The share counts to bridge, oldest first. */
 	readonly counts: readonly ShareCount[];
 }
 
@@ -73,19 +78,29 @@ export interface ShareholderReturnsCards {
 /**
  * Returns cards 4.1 to 4.4 of Shareholder returns (DESIGN.md §8 "Shareholder
  * Returns"). Cards 4.1 and 4.2 read the quarterly shares of the file. Cards
- * 4.3 and 4.4 read every fiscal year of the annual block.
+ * 4.3 and 4.4 read every fiscal year of the annual block. With a `choice`,
+ * cards 4.1 and 4.2 count that class in place of all common shares.
  */
 export function shareholderReturnsCards(
 	file: CompanyFile,
+	choice?: ShareChoice,
 ): ShareholderReturnsCards {
 	const block = file.financials.annual;
 	const amount = amountFormat(file.company.currency);
+	const className =
+		choice === undefined || choice.key === TOTAL_KEY ? null : choice.name;
 	return {
-		shareCount: shareCountCard(file),
+		shareCount: shareCountCard(
+			choice?.counts ?? file.shares,
+			className === null
+				? "Common shares outstanding"
+				: `Shares outstanding of ${className}`,
+		),
 		shareBridge: {
 			number: "4.2",
 			title: "Share Count Bridge",
-			counts: file.shares,
+			unit: className === null ? "shares" : `shares of ${className}`,
+			counts: choice?.counts ?? file.shares,
 		},
 		repurchasesVsCompensation: {
 			number: "4.3",
@@ -110,13 +125,16 @@ export function shareholderReturnsCards(
 	};
 }
 
-function shareCountCard(file: CompanyFile): ShareCountCard {
-	const periods = file.shares.map(({ period }) => toChartPeriod(period));
-	const changes = quarterChanges(file.shares);
+function shareCountCard(
+	shares: readonly ShareCount[],
+	name: string,
+): ShareCountCard {
+	const periods = shares.map(({ period }) => toChartPeriod(period));
+	const changes = quarterChanges(shares);
 	const levels: ChartSeries = {
 		key: "sharesOutstanding",
-		name: "Shares outstanding",
-		points: file.shares.map(({ sharesOutstanding }) => ({
+		name,
+		points: shares.map(({ sharesOutstanding }) => ({
 			value: sharesOutstanding,
 		})),
 		format: (value) => FULL_COUNT.format(value),
@@ -134,16 +152,18 @@ function shareCountCard(file: CompanyFile): ShareCountCard {
 		),
 		format: formatSignedRatio,
 	};
+	const text = cardText(
+		periodSpan(shares.map(({ period }) => period)),
+		name,
+		"quarter ends · adjusted for splits",
+	);
 	return {
 		number: "4.1",
-		title: "Shares Outstanding",
-		...cardText(
-			periodSpan(file.shares.map(({ period }) => period)),
-			"Shares outstanding",
-			"quarter ends · adjusted for splits",
-		),
+		title: "Common Shares Outstanding",
+		...text,
 		levels: { periods, series: [levels] },
 		changes: { periods, series: [change] },
+		changeLabel: `Change against the quarter before. ${text.label}`,
 		data: { periods, series: [levels, change] },
 	};
 }

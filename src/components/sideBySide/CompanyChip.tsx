@@ -110,7 +110,10 @@ export function CompanyChip({
 					)}
 					onClick={focus.onToggle}
 					onKeyDown={(event) => {
-						if (event.key === "Escape") focus.onClear();
+						if (event.key !== "Escape") return;
+						// The focus uses the key, so it does not also leave a paused feedback mode.
+						if (focus.pressed || focus.faded) event.preventDefault();
+						focus.onClear();
 					}}
 					onPointerEnter={() => {
 						if (previewsOnHover()) focus.onPreview(true);

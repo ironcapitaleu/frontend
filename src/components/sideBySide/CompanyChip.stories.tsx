@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
 
 import { CompanyChip } from "./CompanyChip";
 
@@ -117,6 +117,21 @@ export const Faded: Story = {
 
 /** The focused chip in the dark theme. */
 export const FocusedDark: Story = { ...Focused, globals: { theme: "dark" } };
+
+/** The Escape that clears the focus does nothing else on the page, such as leave feedback mode. */
+export const EscapeStaysWithTheFocus: Story = {
+	...Focused,
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const result = !fireEvent.keyDown(
+			within(canvasElement).getByRole("button", { pressed: true }),
+			{ key: "Escape" },
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
 
 /** Play test: a click on the body of the chip toggles the focus. */
 export const Toggle: Story = {

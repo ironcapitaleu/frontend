@@ -41,6 +41,7 @@ import {
 	type StackPart,
 	PERIOD_GAP,
 	PERIOD_INTERVAL,
+	RAISED_NOTE,
 	seriesColor,
 	stackParts,
 	type TooltipRow,
@@ -50,6 +51,7 @@ import {
 } from "./periodChart";
 import { type PeriodRange, type RangeSlots, rangeSlots } from "./periodRange";
 import { usePeriodRange } from "./usePeriodRange";
+import { useTooltipEscape } from "./useTooltipEscape";
 
 /** No period is pinned. One array, so a chart without pins keeps a stable prop. */
 const NO_PINS: readonly string[] = [];
@@ -85,9 +87,6 @@ interface BarRow {
 	/** The values that draw the bars, each mark at least its floor (DESIGN.md §3 "Values of very different sizes"). */
 	readonly drawn: readonly (number | null)[];
 }
-
-/** The line under a chart in which a mark draws taller than its value. */
-const RAISED_NOTE = "Small parts draw taller than their value.";
 
 /** Props for {@link PeriodBarChart}. */
 export interface PeriodBarChartProps
@@ -319,6 +318,7 @@ export function PeriodBarChart({
 		onLight?.(next ? (periods[next.period]?.end ?? null) : null);
 		setHovered((current) => (sameBar(current, next) ? current : next));
 	};
+	useTooltipEscape(plot);
 	React.useEffect(() => {
 		if (!hovered) return;
 		const clearOnEscape = (event: KeyboardEvent) => {

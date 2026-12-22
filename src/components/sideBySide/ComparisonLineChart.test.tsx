@@ -245,6 +245,47 @@ describe("ComparisonLineChart", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it.each([
+		["claim Escape when it clears the focus", 1, true],
+		["leave Escape to the page when no company has the focus", 0, false],
+	])("should %s", async (_name, clicks, expectedResult) => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		const amazon = screen.getByRole("button", { name: /^Amazon/ });
+		for (let click = 0; click < clicks; click++) await user.click(amazon);
+
+		const result = !fireEvent.keyDown(amazon, { key: "Escape" });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each([
+		["claim Escape when it hides the tooltip", [], true],
+		["leave Escape to the page when no tooltip shows", ["{Escape}"], false],
+	])("should %s", async (_name, keys, expectedResult) => {
+		const user = userEvent.setup();
+		render(
+			<ComparisonLineChart
+				label="Revenue"
+				lines={[NVIDIA, AMAZON]}
+				period="annual"
+			/>,
+		);
+		await tabToPlot(user);
+		for (const key of keys) await user.keyboard(key);
+		const plot = document.activeElement ?? document.body;
+
+		const result = !fireEvent.keyDown(plot, { key: "Escape" });
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should hide the tooltip when the focus leaves the plot", async () => {
 		const user = userEvent.setup();
 		render(

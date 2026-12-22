@@ -79,7 +79,7 @@ function latest(
 /** Card 1.2: Apple margins by fiscal year. */
 const APPLE_MARGINS = margins(apple.financials.annual);
 
-/** Card 1.6: NVIDIA shares outstanding at every balance sheet date. */
+/** Card 1.6: NVIDIA common shares outstanding at every balance sheet date. */
 const NVIDIA_SHARES: ChartSeriesProps = {
 	periods: nvidia.shares.map(({ period }) => ({
 		label: period.label,
@@ -88,7 +88,7 @@ const NVIDIA_SHARES: ChartSeriesProps = {
 	series: [
 		{
 			key: "sharesOutstanding",
-			name: "Shares outstanding",
+			name: "Common shares outstanding",
 			points: nvidia.shares.map(({ sharesOutstanding }) => ({
 				value: sharesOutstanding,
 			})),
@@ -325,13 +325,13 @@ export const EvenPeriodLabels: Story = {
 };
 
 /**
- * Card 1.6: NVIDIA shares outstanding. The values lie far from zero, so the
+ * Card 1.6: NVIDIA common shares outstanding. The values lie far from zero, so the
  * value axis spans the values alone.
  */
 export const SharesOutstanding: Story = {
 	args: {
 		...NVIDIA_SHARES,
-		label: "Shares outstanding, Q4 FY2014 to Q2 FY2027",
+		label: "Common shares outstanding, Q4 FY2014 to Q2 FY2027",
 		holdsZero: false,
 		formatTick: undefined,
 	},
@@ -575,6 +575,68 @@ export const Keyboard: Story = {
 		const result = tooltip.querySelector("dl")?.textContent;
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The first Escape hides the tooltip and does nothing else. The second one belongs to the page. */
+export const EscapeHidesTheTooltip: Story = {
+	play: async ({ canvasElement }) => {
+		// The three legend entries come first in the tab order, then the plot.
+		for (let entry = 0; entry < 4; entry += 1) await userEvent.tab();
+		await tooltipOf(canvasElement, "FY2014");
+		const claimed: boolean[] = [];
+		const note = (event: KeyboardEvent) => claimed.push(event.defaultPrevented);
+		const { defaultView } = canvasElement.ownerDocument;
+		defaultView?.addEventListener("keydown", note);
+
+		const expectedResult = [true, false];
+
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => {
+			const tooltip = canvasElement.querySelector(
+				'[data-slot="period-tooltip"]',
+			);
+			if (tooltip && getComputedStyle(tooltip).visibility !== "hidden") {
+				throw new Error("The tooltip still shows");
+			}
+		});
+		await userEvent.keyboard("{Escape}");
+		defaultView?.removeEventListener("keydown", note);
+
+		await expect(claimed).toEqual(expectedResult);
+	},
+};
+
+/** The first Escape hides the tooltip of the mouse. The second one belongs to the page. */
+export const EscapeHidesTheTooltipOfTheMouse: Story = {
+	play: async ({ canvasElement }) => {
+		pointAtPeriod(canvasElement, "FY2018");
+		const tooltipShows = () => {
+			const tooltip = canvasElement.querySelector(
+				'[data-slot="period-tooltip"]',
+			);
+			return (
+				tooltip !== null && getComputedStyle(tooltip).visibility !== "hidden"
+			);
+		};
+		await waitFor(() => {
+			if (!tooltipShows()) throw new Error("The tooltip does not show yet");
+		});
+		const claimed: boolean[] = [];
+		const note = (event: KeyboardEvent) => claimed.push(event.defaultPrevented);
+		const { defaultView } = canvasElement.ownerDocument;
+		defaultView?.addEventListener("keydown", note);
+
+		const expectedResult = [true, false];
+
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => {
+			if (tooltipShows()) throw new Error("The tooltip still shows");
+		});
+		await userEvent.keyboard("{Escape}");
+		defaultView?.removeEventListener("keydown", note);
+
+		await expect(claimed).toEqual(expectedResult);
 	},
 };
 

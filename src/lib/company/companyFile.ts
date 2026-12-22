@@ -1,10 +1,11 @@
 import type { IsoDate, Nullable } from "./types";
 
 /**
- * The five sections of a company file, `companies/{cik}.json` of schema
- * version 2 or 3, in the app's own types. `parseCompanyFile` builds it. DESIGN.md
+ * The sections of a company file, `companies/{cik}.json` of schema
+ * version 2, 3, or 4, in the app's own types. `parseCompanyFile` builds it. DESIGN.md
  * §8 "Data" names the tabs that read each section. The shares section fills
- * `shares` and `shareClasses`.
+ * `shares` and `shareClasses`, and the section `share_counts` fills
+ * `filedShareCounts` and `shareSplits`.
  */
 export interface CompanyFile {
 	readonly company: CompanyProfile;
@@ -12,6 +13,13 @@ export interface CompanyFile {
 	readonly shares: readonly ShareCount[];
 	/** The classes of the common shares, by `member`. Empty when the file holds no class. */
 	readonly shareClasses: readonly ShareClass[];
+	/**
+	 * Every share count as the company files it, by concept, place, and member.
+	 * Empty when the file holds none.
+	 */
+	readonly filedShareCounts: readonly FiledShareCount[];
+	/** The stock splits, oldest filing first. Empty when the file holds none. */
+	readonly shareSplits: readonly ShareSplit[];
 	readonly segments: SegmentsHistory;
 	readonly filings: readonly FiledReport[];
 }
@@ -107,6 +115,66 @@ export interface ShareClass {
 	/** The name that the page prints, such as `Class A`. */
 	readonly name: string;
 	readonly sharesOutstanding: readonly Nullable<number>[];
+}
+
+/** The stock that a share count covers. */
+export type ShareKind = "common" | "preferred" | "redeemable" | "treasury";
+
+/**
+ * What a share count measures: a balance (`outstanding`, `issued`,
+ * `authorized`, `held`), or the shares bought back over a period.
+ */
+export type ShareMeasure =
+	| "outstanding"
+	| "issued"
+	| "authorized"
+	| "held"
+	| "bought_into_treasury"
+	| "bought_back"
+	| "bought_and_retired";
+
+/**
+ * Where the filing puts a share count: on the whole company, on a class of
+ * stock, or on a component of equity.
+ */
+export type SharePlace = "company" | "class" | "component";
+
+/**
+ * One share count of the company as filed, over its periods. Two counts can
+ * hold the same share, such as Class A and "Class A and Class B", so a sum of
+ * counts can be wrong.
+ */
+export interface FiledShareCount {
+	/** The standard concept, such as `CommonTreasurySharesHeld`. */
+	readonly concept: string;
+	/** `null` when the filed element does not name the stock. */
+	readonly kind: Nullable<ShareKind>;
+	readonly measure: ShareMeasure;
+	readonly place: SharePlace;
+	/** The member as filed, such as `CommonClassA`. `null` for the place `company`. */
+	readonly member: Nullable<string>;
+	/** The name that the page prints, such as `Class A`. `null` for the place `company`. */
+	readonly name: Nullable<string>;
+	/** The values, sorted by `endsOn` and then by `startsOn`. */
+	readonly values: readonly FiledShareValue[];
+}
+
+/** One value of a {@link FiledShareCount}, not adjusted for splits. */
+export interface FiledShareValue {
+	/** The first day of the period. `null` for a balance, and where the filing gives none. */
+	readonly startsOn: Nullable<IsoDate>;
+	/** The date of the balance, or the last day of the period. */
+	readonly endsOn: IsoDate;
+	readonly value: number;
+	readonly filedOn: IsoDate;
+}
+
+/** One stock split. */
+export interface ShareSplit {
+	/** The date of the first filing that shows the split. */
+	readonly filedOn: IsoDate;
+	/** The number of new shares per old share, such as `10`. */
+	readonly ratio: number;
 }
 
 /** The revenue and the operating income of each segment, by fiscal year. */

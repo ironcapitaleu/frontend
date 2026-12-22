@@ -152,7 +152,7 @@ STA-224 writes the errors in `src/lib/company/errors.ts`, on the model of
 
 ### The `CompanySource` port
 
-`CompanySource` is a second port. `load` returns the five sections of
+`CompanySource` is a second port. `load` returns the sections of
 `CompanyFile`
 ([ADR 0005](../../docs/adr/0005-company-page-on-the-company-file.md)).
 The `CompanyListSource` port has `list`, which returns one `CompanyListing`
@@ -206,8 +206,8 @@ classDiagram
 `fileCompanySource` resolves the ticker or the CIK to a CIK through
 `companies.json`
 ([ADR 0018](../../docs/adr/0018-company-page-by-cik.md)), then parses `companies/{cik}.json` with `parseCompanyFile`.
-`companies.json` is at schema version 2. The company file is at schema version 2
-or 3. The source rejects any other version.
+`companies.json` is at schema version 2. The company file is at schema version 2,
+3, or 4. The source rejects any other version.
 It requests `companies.json` once per source, for `load` and `list` alike.
 `useCompanyList` reads the list for `HomeSearch`, and
 `matchCompanies` in `src/lib/company/search.ts` picks the matches.

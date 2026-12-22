@@ -1,4 +1,4 @@
-/** What a report is about. A visitor picks one kind or more. */
+/** What a mark or a note is about. A visitor picks one kind or none. */
 export type FeedbackKind = "looks-wrong" | "broke" | "idea";
 
 /** One answer a visitor can pick, such as "A number is wrong". */
@@ -11,18 +11,18 @@ export interface FeedbackChoice {
 export interface FeedbackQuestions {
 	/** The name of the kind, such as "Something looks wrong". */
 	readonly title: string;
+	/** The name of the kind on its button, such as "Wrong data". */
+	readonly shortTitle: string;
+	/** The hint in a note of this kind. */
+	readonly noteHint: string;
 	/** The question the choices answer. */
 	readonly choiceQuestion: string;
 	/** The answers to pick from. The last is {@link OTHER_CHOICE}. */
 	readonly choices: readonly FeedbackChoice[];
 	/** The question the written answer answers. */
 	readonly detailQuestion: string;
-	/** The example under the written answer, which shows the detail that helps the team. */
-	readonly detailHint: string;
 	/** A second question that asks why, or `null` when the kind asks no second question. */
 	readonly reasonQuestion: string | null;
-	/** The example under the second question, or `null` with no second question. */
-	readonly reasonHint: string | null;
 }
 
 /** The choice that asks the visitor to write the answer. */
@@ -35,15 +35,27 @@ export const FEEDBACK_KINDS: readonly FeedbackKind[] = [
 	"idea",
 ];
 
+/** The question that the note of a mark answers. It fits a fault, an idea and praise. */
+export const MARK_QUESTION = "What's on your mind here?";
+
+/** The question that the note of a report without marks answers. */
+export const NOTE_QUESTION = "What's on your mind?";
+
+/** The hint in the empty note of a report, while no kind is picked. */
+export const NOTE_HINT = "Something you noticed, like or miss";
+
 /**
- * The questionnaire of the panel. The function names the choices in the issue from it, so the
- * panel and the issue use the same words.
+ * The words of each kind. The panel uses the short title and the hint. The function reads the
+ * questions and the choices, because a panel from an older bundle, still open in a tab, sends
+ * answers to them.
  */
 export const FEEDBACK_QUESTIONS: Readonly<
 	Record<FeedbackKind, FeedbackQuestions>
 > = {
 	"looks-wrong": {
 		title: "Something looks wrong",
+		shortTitle: "Wrong data",
+		noteHint: "What is wrong with it?",
 		choiceQuestion: "What looks wrong?",
 		choices: [
 			{ id: "wrong-number", label: "A number is wrong" },
@@ -54,13 +66,12 @@ export const FEEDBACK_QUESTIONS: Readonly<
 			OTHER_CHOICE,
 		],
 		detailQuestion: "What did you expect to see?",
-		detailHint:
-			"For example: Apple's revenue for 2023 shows twice in the chart, and the annual report lists it once.",
 		reasonQuestion: null,
-		reasonHint: null,
 	},
 	broke: {
 		title: "Something broke",
+		shortTitle: "Bug",
+		noteHint: "What does not work?",
 		choiceQuestion: "What happened?",
 		choices: [
 			{ id: "no-load", label: "The page did not load" },
@@ -70,13 +81,12 @@ export const FEEDBACK_QUESTIONS: Readonly<
 			OTHER_CHOICE,
 		],
 		detailQuestion: "What were you doing when it broke?",
-		detailHint:
-			"For example: I switched to Quarterly on the balance sheet, and the chart stayed empty.",
 		reasonQuestion: null,
-		reasonHint: null,
 	},
 	idea: {
-		title: "An idea",
+		title: "An improvement",
+		shortTitle: "Improvement",
+		noteHint: "What would make this better?",
 		choiceQuestion: "What is it about?",
 		choices: [
 			{ id: "new-data", label: "New data or a new metric" },
@@ -86,10 +96,6 @@ export const FEEDBACK_QUESTIONS: Readonly<
 			OTHER_CHOICE,
 		],
 		detailQuestion: "What would you like to see?",
-		detailHint:
-			"Describe it in detail. Name a chart, a site or a tool that does it well.",
 		reasonQuestion: "Why would it help you?",
-		reasonHint:
-			"For example: I compare the margins of five companies every week.",
 	},
 };

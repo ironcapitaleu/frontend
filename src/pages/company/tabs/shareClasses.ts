@@ -70,7 +70,7 @@ export function shareClassesCard(file: CompanyFile): CapitalCard | null {
 }
 
 /** Writes a share count in short form, such as `2.19B`. */
-const SHORT_COUNT = new Intl.NumberFormat("en-US", {
+export const SHORT_COUNT = new Intl.NumberFormat("en-US", {
 	notation: "compact",
 	maximumFractionDigits: 2,
 });

@@ -1,5 +1,6 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { useState } from "react";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/contexts/ThemeContext";
@@ -21,10 +22,10 @@ const withTheme: Decorator = (Story) => (
 );
 
 /**
- * The feedback panel guides a visitor through a report. The visitor picks one kind or more, and
- * each kind asks its questions: chips first, then one written answer. "Other" opens a text
- * field. The report carries the facts of the page without showing them. The stories inject a fake sender and a
- * fake bot check, so they need no network.
+ * The feedback panel sums up what a visitor wants to tell the team. It lists the marks by page and
+ * ends with one optional note. With no marks it asks for a kind and a note. The report carries the
+ * facts of the page without showing them. The stories inject a fake sender and a fake bot check, so
+ * they need no network.
  */
 const meta: Meta<typeof FeedbackPanel> = {
 	title: "Feedback/FeedbackPanel",
@@ -47,21 +48,73 @@ const meta: Meta<typeof FeedbackPanel> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The panel as it opens: "Something looks wrong" is picked. */
+/** The panel as it opens, with no marks: three kinds and one note. */
 export const Default: Story = {};
 
-/** A second kind adds its own questions below the first. */
-export const TwoKinds: Story = {
+/** A picked kind takes its color, and the hint of the note asks for that kind. */
+export const PickedKind: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(await page.findByRole("button", { name: "Bug" }));
+		await expect(page.getByPlaceholderText("What does not work?")).toBe(
+			page.getByLabelText("What's on your mind?"),
+		);
+	},
+};
+
+/** The summary of a visitor who marked a value: the mark under its page, and an optional last note. */
+export const WithAMark: Story = {
+	render: function Render(args) {
+		const [open, setOpen] = useState(true);
+		const [marking, setMarking] = useState(false);
+		return (
+			<>
+				<p className="p-8">Revenue 416.2</p>
+				<FeedbackPanel
+					{...args}
+					open={open}
+					onOpenChange={setOpen}
+					marking={marking}
+					onMarkingChange={setMarking}
+				/>
+			</>
+		);
+	},
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(
-			await page.findByRole("button", { name: "Something broke" }),
+			await page.findByRole("button", { name: "Mark the page" }),
 		);
-		// The questions of the kind unfold, so the check waits for the fold to end.
+		await userEvent.click(page.getByText("Revenue 416.2"));
+		await userEvent.click(
+			await page.findByRole("button", { name: "Wrong data" }),
+		);
+		await userEvent.type(
+			page.getByLabelText("What's on your mind here?"),
+			"The filing says 410.0",
+		);
+		await userEvent.click(page.getByRole("button", { name: "Save" }));
+		await userEvent.click(
+			await page.findByRole("button", { name: "Open summary" }),
+		);
 		await waitFor(() =>
 			expect(
-				page.getByLabelText("What were you doing when it broke?"),
+				page.getByLabelText(/Anything else you would like to let us know/),
 			).toBeVisible(),
+		);
+	},
+};
+
+/** A visitor who picked a kind before the first mark keeps the buttons for the last note. */
+export const WithAMarkAndAKind: Story = {
+	...WithAMark,
+	play: async (context) => {
+		const page = within(context.canvasElement.ownerDocument.body);
+		await userEvent.click(await page.findByRole("button", { name: "Bug" }));
+		await WithAMark.play?.(context);
+		await expect(page.getByRole("button", { name: "Bug" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
 		);
 	},
 };
@@ -113,31 +166,31 @@ export const RefusedScreenshot: Story = {
 	},
 };
 
-/** A send with no answer names what is missing, and sends nothing. */
-export const MissingAnswer: Story = {
+/** A send with no note and no mark names what is missing, and sends nothing. */
+export const MissingNote: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(
-			await page.findByRole("button", { name: "Send report" }),
+			await page.findByRole("button", { name: "Send feedback" }),
 		);
 		// The sheet fades in, so the check waits for the fade to end.
 		await waitFor(() =>
-			expect(page.getByText("Pick an answer or write one.")).toBeVisible(),
+			expect(
+				page.getByText("Write a note or mark the page first."),
+			).toBeVisible(),
 		);
 	},
 };
 
-/** Discard asks in the footer first, and "Keep report" takes the focus. */
+/** Discard asks in the footer first, and the red Discard takes the focus. */
 export const DiscardAsksFirst: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
-		await userEvent.click(
-			await page.findByLabelText("What did you expect to see?"),
-		);
+		await userEvent.click(await page.findByLabelText("What's on your mind?"));
 		await userEvent.paste("Revenue once");
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
 		await waitFor(() =>
-			expect(page.getByRole("button", { name: "Keep report" })).toHaveFocus(),
+			expect(page.getByRole("button", { name: "Discard" })).toHaveFocus(),
 		);
 	},
 };
@@ -146,14 +199,40 @@ export const DiscardAsksFirst: Story = {
 export const KeptReportFocusesDiscard: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
-		await userEvent.click(
-			await page.findByLabelText("What did you expect to see?"),
-		);
+		await userEvent.click(await page.findByLabelText("What's on your mind?"));
 		await userEvent.paste("Revenue once");
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
-		await userEvent.click(page.getByRole("button", { name: "Keep report" }));
+		await userEvent.click(page.getByRole("button", { name: "Keep feedback" }));
 		await waitFor(() =>
 			expect(page.getByRole("button", { name: "Discard" })).toHaveFocus(),
+		);
+	},
+};
+
+/** Escape answers the question with "Keep feedback". It does not close the panel. */
+export const EscapeKeepsTheReport: Story = {
+	args: { onOpenChange: fn() },
+	play: async ({ args, canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(await page.findByLabelText("What's on your mind?"));
+		await userEvent.paste("Revenue once");
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.keyboard("{Escape}");
+		await expect(args.onOpenChange).not.toHaveBeenCalled();
+	},
+};
+
+/** X asks to discard when no field has the focus, and Enter confirms. */
+export const XThenEnterDiscards: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(await page.findByLabelText("What's on your mind?"));
+		await userEvent.paste("Revenue once");
+		page.getByRole("button", { name: "Discard" }).focus();
+		await userEvent.keyboard("x{Enter}");
+		// The toast fades in, so the check waits for it.
+		await waitFor(() =>
+			expect(page.getByText("Feedback discarded.")).toBeVisible(),
 		);
 	},
 };
@@ -163,14 +242,15 @@ export const SendFails: Story = {
 	args: { sender: alwaysFailingSender() },
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
-		await userEvent.click(
-			await page.findByRole("button", { name: "A number is wrong" }),
+		await userEvent.type(
+			await page.findByLabelText("What's on your mind?"),
+			"The total is wrong.",
 		);
-		await userEvent.click(page.getByRole("button", { name: "Send report" }));
+		await userEvent.click(page.getByRole("button", { name: "Send feedback" }));
 		// The toast slides in, so the check waits for it to end.
 		await waitFor(() =>
 			expect(
-				page.getByText("Your report did not send. Try again."),
+				page.getByText("Your feedback did not send. Try again."),
 			).toBeVisible(),
 		);
 	},

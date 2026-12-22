@@ -16,6 +16,7 @@ import {
 	toChartSeries,
 	windowStart,
 } from "./chartSeries";
+import { CLASSES_ONLY_NOTE, shareChoices } from "./shareChoices";
 
 /** Writes a share count in a short form with two decimals. */
 const SHARE_COUNT = new Intl.NumberFormat("en-US", {
@@ -215,7 +216,7 @@ export function overviewCards(
 ): OverviewCard[] {
 	return [
 		...CARDS.map((card) => periodCard(file, view, card)),
-		sharesCard(file.shares),
+		sharesCard(file),
 	].sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true }));
 }
 
@@ -257,22 +258,27 @@ function periodCard(
 }
 
 /**
- * Draws card 1.6, the shares outstanding at every balance sheet date, on the
- * basis of the latest split. A note under the chart names each split.
+ * Draws card 1.6, the common shares outstanding at every balance sheet date, on the
+ * basis of the latest split. A note under the chart names each split. If the
+ * company files no total for the latest quarter, the note says so first.
  */
-function sharesCard(shares: readonly ShareCount[]): OverviewCard {
+function sharesCard(file: CompanyFile): OverviewCard {
+	const { shares } = file;
 	const span = periodSpan(shares.map(({ period }) => period));
-	const name = "Shares outstanding";
+	const name = "Common shares outstanding";
 	return {
 		number: "1.6",
-		title: "Shares Outstanding",
+		title: "Common Shares Outstanding",
 		caption: [
 			span === ""
 				? "Every balance sheet date"
 				: `Every balance sheet date, ${span}`,
 			"shares, adjusted for stock splits",
 		].join(" · "),
-		note: splitNote(shares),
+		note:
+			[shareChoices(file) && `${CLASSES_ONLY_NOTE}.`, splitNote(shares)]
+				.filter((part) => part !== null)
+				.join(" ") || null,
 		label: span === "" ? name : `${name}, ${span}`,
 		form: "lines",
 		span: 1,
@@ -283,7 +289,7 @@ function sharesCard(shares: readonly ShareCount[]): OverviewCard {
 			series: [
 				{
 					key: "sharesOutstanding",
-					name: "Shares",
+					name: "Common shares",
 					points: shares.map(({ sharesOutstanding }) => ({
 						value: sharesOutstanding,
 					})),
@@ -316,7 +322,7 @@ export function splitNote(shares: readonly ShareCount[]): string | null {
 }
 
 /** Writes the ratio of a split, such as `4-for-1`, `3-for-2`, or `1-for-10` for a reverse split. */
-function splitRatio(ratio: number): string {
+export function splitRatio(ratio: number): string {
 	for (let old = 1; old <= 10; old += 1) {
 		const shares = ratio * old;
 		const whole = Math.round(shares);

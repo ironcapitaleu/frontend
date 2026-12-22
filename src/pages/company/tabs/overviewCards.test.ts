@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ShareCount } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import type { IsoDate } from "../../../lib/company/types";
+import { classesOnlyCompanyFile } from "../../../test/fixtures/company/classes-only-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import {
 	minimalCompanyFile,
@@ -53,6 +54,17 @@ function derivedPoints(
 }
 
 describe("overviewCards", () => {
+	it("should say on card 1.6 that the company files classes only when it files no total for the latest quarter", () => {
+		const file = parseCompanyFile(classesOnlyCompanyFile());
+
+		const expectedResult =
+			"The company files no total for the latest quarter, only its classes.";
+
+		const result = cardOf(file, "annual", "1.6").note;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should number and title the seven cards as DESIGN.md §8 does when the view is annual", () => {
 		const expectedResult = [
 			"1.1 Revenue and Net Income",
@@ -60,7 +72,7 @@ describe("overviewCards", () => {
 			"1.3 Revenue Growth",
 			"1.4 Free Cash Flow Against Shareholder Returns",
 			"1.5 Cash and Investments Against Long-Term Debt",
-			"1.6 Shares Outstanding",
+			"1.6 Common Shares Outstanding",
 			"1.7 Research and Development",
 		];
 
@@ -78,7 +90,7 @@ describe("overviewCards", () => {
 			["Revenue growth"],
 			["Free cash flow", "Repurchases and dividends"],
 			["Cash and investments", "Long-term debt"],
-			["Shares"],
+			["Common shares"],
 			["R&D share of revenue"],
 		];
 
@@ -248,7 +260,7 @@ describe("overviewCards", () => {
 
 		const expectedResult = {
 			caption: "Every balance sheet date · shares, adjusted for stock splits",
-			label: "Shares outstanding",
+			label: "Common shares outstanding",
 		};
 
 		const card = cardOf(file, "annual", "1.6");

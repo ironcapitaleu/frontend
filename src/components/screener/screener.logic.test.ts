@@ -393,7 +393,7 @@ describe("describeActiveFilters", () => {
 			filters: { sharesChange1yMax: -0.0001 },
 			expected: {
 				field: "sharesChange1yMax",
-				label: "Shares, 1Y change",
+				label: "Common shares, 1Y change",
 				value: "≤ 0%",
 			},
 		},
@@ -423,7 +423,11 @@ describe("describeActiveFilters", () => {
 		const expectedResult: FilterDescription[] = [
 			{ field: "search", label: "Search", value: "a" },
 			{ field: "revenueMin", label: "Revenue", value: "≥ 1B" },
-			{ field: "sharesChange1yMax", label: "Shares, 1Y change", value: "≤ 0%" },
+			{
+				field: "sharesChange1yMax",
+				label: "Common shares, 1Y change",
+				value: "≤ 0%",
+			},
 		];
 
 		const result = describeActiveFilters(filters);

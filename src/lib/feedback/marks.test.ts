@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+	areaOfWholeValues,
 	areaValue,
 	cssSelector,
 	currentPage,
@@ -10,10 +11,12 @@ import {
 	markPlace,
 	markSeen,
 	markTarget,
+	givenName,
+	markTitle,
+	pageName,
 	markValue,
 	readAreaMark,
 	readMark,
-	snappedArea,
 } from "./marks";
 import { MAX_MARK_TEXT_LENGTH } from "./report";
 
@@ -351,14 +354,14 @@ describe("areaValue", () => {
 });
 
 describe("readAreaMark", () => {
-	it("should list only the values whose middle lies inside the drag when the snap grows over another value", () => {
+	it("should list each value that the grown area holds when the area grows over another value", () => {
 		render(ROW);
 		placed(find("table"), { x: 0, y: 0, width: 300, height: 100 });
 		const [tall, short, otherTall] = document.querySelectorAll("td");
 		placed(tall, { x: 0, y: 0, width: 100, height: 100 });
 		placed(short, { x: 100, y: 80, width: 100, height: 20 });
 		placed(otherTall, { x: 200, y: 0, width: 100, height: 100 });
-		const expectedResult = "$391.0B, $430.1B";
+		const expectedResult = "$391.0B, $416.2B, $430.1B";
 
 		const result = readAreaMark(
 			find("table"),
@@ -370,9 +373,48 @@ describe("readAreaMark", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep the snapped area from the corner of its element when the visitor drags across it", () => {
+	it("should read the same values again from the saved area when the area grew over another value", () => {
+		render(ROW);
+		placed(find("table"), { x: 0, y: 0, width: 300, height: 100 });
+		const [short, tall] = document.querySelectorAll("td");
+		placed(short, { x: 0, y: 80, width: 100, height: 20 });
+		placed(tall, { x: 100, y: 0, width: 100, height: 100 });
+		const mark = readAreaMark(
+			find("table"),
+			{ left: 0, top: 10, right: 200, bottom: 60 },
+			"mark-1",
+			SEEN,
+		);
+		const expectedResult = mark.value;
+
+		const result = areaValue(find("table"), markPlace(mark, find("table")));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the card of the values when the drag holds the title of the card", () => {
+		render(`<h2>2.1 Assets</h2><section>${ROW}</section>`);
+		placed(find("section"), { x: 0, y: -40, width: 300, height: 60 });
+		for (const [index, cell] of [
+			...document.querySelectorAll("td"),
+		].entries()) {
+			placed(cell, { x: index * 100, y: 0, width: 100, height: 20 });
+		}
+		const expectedResult = "2.1 Revenue";
+
+		const result = readAreaMark(
+			find("section"),
+			{ left: 0, top: -40, right: 200, bottom: 20 },
+			"mark-1",
+			SEEN,
+		).label;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the dragged area from the corner of its element when it reaches past the values", () => {
 		placeRow();
-		const expectedResult = { left: 100, top: 0, right: 200, bottom: 20 };
+		const expectedResult = { left: 90, top: 0, right: 220, bottom: 20 };
 
 		const result = readAreaMark(
 			find("table"),
@@ -395,7 +437,7 @@ describe("markPlace", () => {
 			SEEN,
 		);
 		placed(find("table"), { x: 0, y: -100, width: 300, height: 20 });
-		const expectedResult = { left: 100, top: -100, right: 200, bottom: -80 };
+		const expectedResult = { left: 90, top: -100, right: 220, bottom: -80 };
 
 		const result = markPlace(mark, find("table"));
 
@@ -403,17 +445,27 @@ describe("markPlace", () => {
 	});
 });
 
-describe("snappedArea", () => {
+describe("areaOfWholeValues", () => {
 	it("should wrap the whole cells when the drag cuts through them", () => {
 		placeRow();
 		const expectedResult = { left: 0, top: 0, right: 200, bottom: 20 };
 
-		const result = snappedArea(find("table"), {
+		const result = areaOfWholeValues(find("table"), {
 			left: 30,
 			top: 5,
 			right: 160,
 			bottom: 15,
 		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the drag when it reaches past the values inside it", () => {
+		placeRow();
+		const area = { left: 0, top: -40, right: 220, bottom: 60 };
+		const expectedResult = area;
+
+		const result = areaOfWholeValues(find("table"), area);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -424,7 +476,7 @@ describe("snappedArea", () => {
 		const area = { left: 0, top: 0, right: 50, bottom: 20 };
 		const expectedResult = area;
 
-		const result = snappedArea(find("p"), area);
+		const result = areaOfWholeValues(find("p"), area);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -477,6 +529,88 @@ describe("currentPage without secrets", () => {
 		const expectedResult = "/auth/confirm?type=email";
 
 		const result = currentPage();
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("markTitle", () => {
+	const mark = { name: "", label: "Revenue, FY2025", value: "416.2" };
+
+	it("should name the place and the value when the visitor gave no name", () => {
+		const expectedResult = "Revenue, FY2025 · 416.2";
+
+		const result = markTitle(mark, 1);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return the name of the visitor when there is one", () => {
+		const expectedResult = "Top line";
+
+		const result = markTitle({ ...mark, name: "Top line" }, 1);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave out the value when it is a long text", () => {
+		const expectedResult = "Revenue, FY2025";
+
+		const result = markTitle({ ...mark, value: "x".repeat(41) }, 1);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return the number of the mark when the page names nothing", () => {
+		const expectedResult = "Mark 3";
+
+		const result = markTitle({ name: "", label: "", value: "" }, 3);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("givenName", () => {
+	const mark = { label: "Revenue, FY24", value: "3.6B" };
+
+	it("should be empty when the visitor left the title of the mark", () => {
+		const expectedResult = "";
+
+		const result = givenName("Revenue, FY24 · 3.6B", mark, 1);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should drop the spaces around the name when the visitor typed one", () => {
+		const expectedResult = "Too low";
+
+		const result = givenName(" Too low ", mark, 1);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("pageName", () => {
+	it("should name the ticker when the page is a tab of a company", () => {
+		const expectedResult = "SNOW";
+
+		const result = pageName("/companies/snow/financials?period=annual");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write the address as words when the page is another page", () => {
+		const expectedResult = "Side by side";
+
+		const result = pageName("/side-by-side?symbols=AAPL,MSFT#cash");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say Home when the page is the first page of the site", () => {
+		const expectedResult = "Home";
+
+		const result = pageName("/");
 
 		expect(result).toBe(expectedResult);
 	});

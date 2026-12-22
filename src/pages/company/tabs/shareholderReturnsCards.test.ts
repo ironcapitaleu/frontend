@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { classesOnlyCompanyFile } from "../../../test/fixtures/company/classes-only-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import { shareChoices } from "./shareChoices";
 import {
 	returnsToFreeCashFlow,
 	shareholderReturnsCards,
@@ -25,9 +27,42 @@ function cardsWithShares(counts: number[]) {
 }
 
 describe("shareholderReturnsCards", () => {
+	it("should name no class in the texts of cards 4.1 and 4.2 when the older total is chosen", () => {
+		const file = parseCompanyFile(
+			classesOnlyCompanyFile(undefined, [1860, 1870]),
+		);
+		const choice = shareChoices(file)?.at(-1);
+
+		const expectedResult = [
+			"Common shares outstanding, Q4 FY2024 to Q1 FY2025",
+			"shares",
+		];
+
+		const { shareCount, shareBridge } = shareholderReturnsCards(file, choice);
+		const result = [shareCount.label, shareBridge.unit];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the class in the texts of cards 4.1 and 4.2 when a class is chosen", () => {
+		const file = parseCompanyFile(classesOnlyCompanyFile());
+		const choice = shareChoices(file)?.[0];
+
+		const expectedResult = [
+			"Shares outstanding of Class B, Q4 FY2024 to Q3 FY2025",
+			"Change against the quarter before. Shares outstanding of Class B, Q4 FY2024 to Q3 FY2025",
+			"shares of Class B",
+		];
+
+		const { shareCount, shareBridge } = shareholderReturnsCards(file, choice);
+		const result = [shareCount.label, shareCount.changeLabel, shareBridge.unit];
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should number and title the four cards as DESIGN.md §8 does when the file is Apple's", () => {
 		const expectedResult = [
-			"4.1 Shares Outstanding",
+			"4.1 Common Shares Outstanding",
 			"4.2 Share Count Bridge",
 			"4.3 Repurchases vs Stock-Based Compensation",
 			"4.4 Free Cash Flow vs Cash Returned",

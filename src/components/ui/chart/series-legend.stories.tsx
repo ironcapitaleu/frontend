@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fireEvent, userEvent, within } from "storybook/test";
 
 import { useSeriesFocus } from "./series-focus";
 import { SeriesLegend } from "./series-legend";
@@ -122,6 +122,26 @@ export const Keyboard: Story = {
 
 			await expect(result).toBe(expectedResult);
 		});
+	},
+};
+
+/** The Escape that clears the focus does nothing else on the page, such as leave feedback mode. */
+export const EscapeStaysWithTheFocus: Story = {
+	render: () => <FocusLegend />,
+	play: async ({ canvasElement }) => {
+		const entry = within(canvasElement).getByRole("button", {
+			name: "Revenue",
+		});
+		await userEvent.click(entry);
+
+		const expectedResult = { clears: true, clearsAgain: false };
+
+		const result = {
+			clears: !fireEvent.keyDown(entry, { key: "Escape" }),
+			clearsAgain: !fireEvent.keyDown(entry, { key: "Escape" }),
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

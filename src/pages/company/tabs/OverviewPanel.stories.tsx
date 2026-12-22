@@ -78,7 +78,7 @@ export const AppleAnnual: Story = {
 			"1.3 Revenue Growth",
 			"1.4 Free Cash Flow Against Shareholder Returns",
 			"1.5 Cash and Investments Against Long-Term Debt",
-			"1.6 Shares Outstanding",
+			"1.6 Common Shares Outstanding",
 			"1.7 Research and Development",
 		];
 
@@ -172,7 +172,7 @@ export const Nvidia: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", {
-			name: "1.6 Shares Outstanding",
+			name: "1.6 Common Shares Outstanding",
 		});
 
 		const expectedResult =

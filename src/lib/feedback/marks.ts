@@ -2,6 +2,7 @@ import type { ResolvedTheme } from "../theme/theme";
 import { shareableAddress } from "./address";
 import type { Area } from "./markCapture";
 import { windowSize } from "./pageContext";
+import type { FeedbackKind } from "./questionnaire";
 import { MAX_MARK_TEXT_LENGTH } from "./report";
 
 /** The elements that make a part of the page, so an element that holds one is no single value. */
@@ -11,7 +12,7 @@ const PARTS =
 /** The least width or height of a drag, in CSS pixels, that marks an area and not a value. */
 export const MIN_DRAG = 8;
 
-/** One mark of a draft: a value the visitor pointed at in feedback mode, and what they expected. */
+/** One mark of a draft: a value the visitor pointed at in feedback mode, and their note about it. */
 export interface DraftMark {
 	readonly id: string;
 	/** The page of the mark, as {@link currentPage} reads it. */
@@ -27,7 +28,11 @@ export interface DraftMark {
 	readonly selector: string;
 	/** Where the value sits, such as "Cost of revenue, FY2025", or empty when the page names nothing. */
 	readonly label: string;
-	/** The answer to "What did you expect?". */
+	/** The name the visitor gave the mark, or empty when they kept the one of {@link markTitle}. */
+	readonly name: string;
+	/** What the mark is about, or `null` when the visitor picked no kind. */
+	readonly kind: FeedbackKind | null;
+	/** The answer to `MARK_QUESTION`. */
 	readonly note: string;
 	/** The screenshot of the marked element and the room around it, or `null` until one is taken. */
 	readonly image: Blob | null;
@@ -36,6 +41,60 @@ export interface DraftMark {
 	 * `null` for a mark on one value.
 	 */
 	readonly area: Area | null;
+}
+
+/** The most characters of a value that the title of a mark repeats. A longer one is a text or a list. */
+const MAX_TITLE_VALUE_LENGTH = 40;
+
+/**
+ * The title of a mark: the name the visitor gave it, or else where it sits and its value, such as
+ * "Cost of revenue, FY2025 · 221.0", or else its number, such as "Mark 3".
+ *
+ * @param mark - The mark.
+ * @param number - The place of the mark in the report, from 1.
+ */
+export function markTitle(
+	mark: Pick<DraftMark, "name" | "label" | "value">,
+	number: number,
+): string {
+	const value = mark.value.length <= MAX_TITLE_VALUE_LENGTH ? mark.value : "";
+	const place = [mark.label, value].filter((part) => part !== "").join(" · ");
+	return mark.name || place || `Mark ${number}`;
+}
+
+/**
+ * The name to keep for a mark: empty when the visitor cleared the field, or left the title that
+ * the mark has without a name.
+ *
+ * @param typed - The text of the field.
+ * @param mark - The mark.
+ * @param number - The place of the mark in the report, from 1.
+ */
+export function givenName(
+	typed: string,
+	mark: Pick<DraftMark, "label" | "value">,
+	number: number,
+): string {
+	const name = typed.trim();
+	return name === markTitle({ ...mark, name: "" }, number) ? "" : name;
+}
+
+/**
+ * The name of a page for a visitor: the ticker of a company page, or else the first part of its
+ * address, such as "Side by side".
+ *
+ * @param page - The address of the page, without the site.
+ */
+export function pageName(page: string): string {
+	const [section = "", symbol] = page
+		.replace(/[?#].*/, "")
+		.split("/")
+		.filter((part) => part !== "");
+	if (section === "companies" && symbol !== undefined) {
+		return symbol.toUpperCase();
+	}
+	const words = section.replaceAll("-", " ");
+	return words === "" ? "Home" : words[0]?.toUpperCase() + words.slice(1);
 }
 
 /** The attributes that name a value with no text of its own, such as a bar of a chart. */
@@ -114,6 +173,8 @@ export function readMark(
 		value: markValue(element),
 		selector: cssSelector(element),
 		label: markLabel(element),
+		name: "",
+		kind: null,
 		note: "",
 		image: null,
 		area: null,
@@ -121,11 +182,12 @@ export function readMark(
 }
 
 /**
- * Reads a new mark of an area from the element that holds it. The value lists the values whose
- * middle lies inside the drag, the area wraps those values whole, and the label names the nearest
- * heading.
+ * Reads a new mark of an area from the element that holds it. The area grows to hold whole each
+ * value whose middle lies inside the drag. The value lists the values whose middle lies inside the
+ * grown area, so the list names what the outline and the screenshot show. The label names the
+ * nearest heading before the first value of the drag.
  *
- * @param element - The element that holds the snapped area.
+ * @param element - The element that holds the grown area.
  * @param dragged - The area the visitor dragged, in CSS pixels of the viewport.
  * @param id - The ID of the new mark.
  * @param seen - How the page looks, as {@link markSeen} writes it.
@@ -137,14 +199,19 @@ export function readAreaMark(
 	seen: string,
 ): DraftMark {
 	const bound = element.getBoundingClientRect();
-	const area = snappedArea(element, dragged);
+	const area = areaOfWholeValues(element, dragged);
+	// The element can hold the title of its card, and a heading inside it is not before it. So the
+	// label comes from the first value of the drag.
+	const [firstValue = element] = valuesInside(element, dragged);
 	return {
 		id,
 		page: currentPage(),
 		seen,
-		value: areaValue(element, dragged),
+		value: areaValue(element, area),
 		selector: cssSelector(element),
-		label: sectionHeading(element),
+		label: sectionHeading(firstValue),
+		name: "",
+		kind: null,
 		note: "",
 		image: null,
 		area: {
@@ -216,24 +283,21 @@ export function areaValue(element: Element, area: Area): string {
 }
 
 /**
- * An area grown or shrunk to the edges of the values inside it, so its outline wraps whole cells
- * and bars and cuts through no number. An area with no value inside stays as it is.
+ * An area grown to hold each value inside it whole, so its outline cuts through none of their
+ * numbers. It never shrinks, so a title or an axis that the visitor dragged across stays inside.
  *
  * @param element - The element that holds the area.
  * @param area - The area, in CSS pixels of the viewport.
  */
-export function snappedArea(element: Element, area: Area): Area {
+export function areaOfWholeValues(element: Element, area: Area): Area {
 	const bounds = valuesInside(element, area).map((value) =>
 		value.getBoundingClientRect(),
 	);
-	if (bounds.length === 0) {
-		return area;
-	}
 	return {
-		left: Math.min(...bounds.map((bound) => bound.left)),
-		top: Math.min(...bounds.map((bound) => bound.top)),
-		right: Math.max(...bounds.map((bound) => bound.right)),
-		bottom: Math.max(...bounds.map((bound) => bound.bottom)),
+		left: Math.min(area.left, ...bounds.map((bound) => bound.left)),
+		top: Math.min(area.top, ...bounds.map((bound) => bound.top)),
+		right: Math.max(area.right, ...bounds.map((bound) => bound.right)),
+		bottom: Math.max(area.bottom, ...bounds.map((bound) => bound.bottom)),
 	};
 }
 

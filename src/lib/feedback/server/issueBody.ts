@@ -1,6 +1,8 @@
+import { markTitle } from "../marks";
 import {
 	FEEDBACK_QUESTIONS,
 	type FeedbackKind,
+	MARK_QUESTION,
 	OTHER_CHOICE,
 } from "../questionnaire";
 import type { FeedbackAnswer, FeedbackMark, FeedbackReport } from "../report";
@@ -10,9 +12,6 @@ import type {
 	IssuePriority,
 	IssueScreenshot,
 } from "./ports";
-
-/** The most characters of the summary that the title of an issue repeats. */
-export const TITLE_NOTE_LENGTH = 60;
 
 /**
  * The priority a report of each kind starts with, in the scale of Linear: 2 is high, 3 is medium,
@@ -26,11 +25,11 @@ const KIND_PRIORITY: Readonly<Record<FeedbackKind, IssuePriority>> = {
 
 /**
  * The steps of triage, for the routine or the person who takes the report. The visitor picks the
- * kinds and a mark adds one, so triage checks them before it acts on the labels.
+ * kinds, so triage checks them before it acts on the labels.
  */
 const TRIAGE_STEPS = [
 	"- [ ] Reproduce it on the page that Agent notes names",
-	"- [ ] Check the kinds, and change the `feedback:` labels when they are wrong",
+	"- [ ] Check the kinds. Correct a wrong `feedback:` label, and add a missing one",
 	"- [ ] Classify it: bug, data, improvement, or won't do",
 	"- [ ] Set the priority",
 	"- [ ] Write a recommendation in a comment. A change that needs judgment goes to a person",
@@ -38,11 +37,12 @@ const TRIAGE_STEPS = [
 
 /**
  * Turns a checked report into the issue that the tracker files, laid out like a ticket template.
- * The title names the kinds and a summary. The body holds the report, one section per kind with
- * each answered question, then one section per mark with its screenshot, the other screenshots, a
- * triage checklist, and the agent notes folded away: the environment, the facts of the page, the
- * selectors of the marks and the logs. A mark points at a value the visitor found wrong, so a report with marks counts as
- * "Something looks wrong" even when the visitor did not pick it.
+ * `feedbackTitle` writes the title. The body opens with what the visitor wrote in the
+ * panel: one table per kind with answers, and the note with its kind. One section per mark and
+ * the other screenshots follow. A triage checklist and the folded agent notes end the body. The
+ * notes hold the environment, the facts of the page, the selectors of the marks, and the logs.
+ * The kinds are those of the note, of the answers and of the marks. A report where the visitor
+ * picked no kind has none.
  *
  * @param report - The checked report.
  * @param environment - The environment that received the report.
@@ -52,11 +52,9 @@ export function feedbackIssue(
 	report: FeedbackReport,
 	environment: FeedbackEnvironment,
 	screenshots: readonly IssueScreenshot[],
-): FeedbackIssue {
+): Omit<FeedbackIssue, "title"> {
 	const kinds = reportKinds(report);
-	const titles = kinds.map((kind) => FEEDBACK_QUESTIONS[kind].title).join(", ");
 	return {
-		title: `[FEEDBACK] ${titles}: ${shorten(summary(report))}`,
 		body: [
 			...reportSection(report),
 			...markSection(report.marks),
@@ -91,23 +89,84 @@ export function feedbackIssue(
 	};
 }
 
-/** The kinds of the answers, and "Something looks wrong" for marks when no answer names it. */
+/** The kinds of the note, of the answers and of the marks, or none when the visitor picked none. */
 function reportKinds(report: FeedbackReport): FeedbackKind[] {
-	const kinds = report.answers.map((answer) => answer.kind);
-	return report.marks.length > 0 && !kinds.includes("looks-wrong")
-		? [...kinds, "looks-wrong"]
-		: kinds;
+	const kinds = new Set([
+		...(report.kind === null ? [] : [report.kind]),
+		...report.answers.map((answer) => answer.kind),
+		...report.marks.flatMap((mark) => (mark.kind === null ? [] : [mark.kind])),
+	]);
+	return [...kinds];
 }
 
-/** The answers and the note, or nothing when the visitor only marked values. */
+/**
+ * What the visitor wrote in the panel: one table per kind with answers, and then the note with its
+ * kind. A report with only marks has no such section.
+ */
 function reportSection(report: FeedbackReport): string[] {
-	const note =
-		report.note === "" ? [] : ["", "### Anything else", "", quote(report.note)];
-	const answers = report.answers.flatMap(answerSection);
-	if (answers.length === 0 && note.length === 0) {
+	if (report.answers.length === 0 && report.note === "") {
 		return [];
 	}
-	return ["", "## Report", ...answers, ...note];
+	return [
+		"",
+		"## Report",
+		...report.answers.flatMap(answerSection),
+		...(report.note === ""
+			? []
+			: [
+					...(report.answers.length + report.marks.length === 0
+						? []
+						: ["", "### Anything else"]),
+					"",
+					...(report.kind === null
+						? []
+						: [`**Kind:** ${FEEDBACK_QUESTIONS[report.kind].title}`, ""]),
+					quote(report.note),
+				]),
+	];
+}
+
+/**
+ * The table of one kind, without the questions the visitor left empty. A table cell holds one line
+ * only, so an answer with a line break follows the table as a quote. The answers after it do too,
+ * which keeps the order of the questions.
+ */
+function answerSection(answer: FeedbackAnswer): string[] {
+	const { title, choiceQuestion, detailQuestion, reasonQuestion } =
+		FEEDBACK_QUESTIONS[answer.kind];
+	const picked = answer.choices
+		.map((choice) => choiceLabel(answer, choice))
+		.join(" · ")
+		.replaceAll("\n", " ");
+	const answered = [
+		{ question: choiceQuestion, text: picked },
+		{ question: detailQuestion, text: answer.detail },
+		{ question: reasonQuestion ?? "", text: answer.reason },
+	].filter(({ text }) => text !== "");
+	const firstLong = answered.findIndex(({ text }) => text.includes("\n"));
+	const rowCount = firstLong === -1 ? answered.length : firstLong;
+	const inTable = answered.slice(0, rowCount);
+	const belowTable = answered.slice(rowCount);
+	return [
+		"",
+		`### ${title}`,
+		...(inTable.length === 0
+			? []
+			: [
+					"",
+					"| Question | Answer |",
+					"| -------- | ------ |",
+					...inTable.map(
+						({ question, text }) => `| **${question}** | ${cell(text)} |`,
+					),
+				]),
+		...belowTable.flatMap(({ question, text }) => [
+			"",
+			`**${question}**`,
+			"",
+			quote(text),
+		]),
+	];
 }
 
 function markSection(marks: readonly FeedbackMark[]): string[] {
@@ -119,13 +178,23 @@ function markSection(marks: readonly FeedbackMark[]): string[] {
 		"## Marks",
 		...marks.flatMap((mark, index) => [
 			"",
-			`### Mark ${index + 1} on ${inert(mark.page)}`,
+			// The value stands under "Marked" as code, because `inert` keeps its line breaks and links.
+			`### ${index + 1}. ${inert(markTitle({ ...mark, value: "" }, index + 1))}`,
 			"",
+			...(mark.kind === null
+				? []
+				: [`**Kind:** ${FEEDBACK_QUESTIONS[mark.kind].title}`, ""]),
+			`**Page:** ${inert(mark.page)}`,
+			"",
+			// The title holds the name of the visitor, so the words of the page follow it.
+			...(mark.name === "" || mark.label === ""
+				? []
+				: [`**Place on the page:** ${inert(mark.label)}`, ""]),
 			`**Seen:** ${inert(mark.seen)}`,
 			"",
 			`**Marked:** ${mark.value === "" ? "a part of the page" : code(mark.value)}`,
 			"",
-			"**What did you expect?**",
+			`**${MARK_QUESTION}**`,
 			"",
 			quote(mark.note),
 			...(mark.capture === null ? [] : ["", `{{screenshot-${mark.capture}}}`]),
@@ -184,63 +253,12 @@ function screenshotSection(report: FeedbackReport): string[] {
 	];
 }
 
-/** The first written text of the report, or the first picked choice when the visitor wrote none. */
-function summary(report: FeedbackReport): string {
-	const written = [
-		...report.answers.flatMap((answer) => [
-			answer.detail,
-			answer.other,
-			answer.reason,
-		]),
-		report.note,
-		...report.marks.map((mark) => mark.note),
-	].find((text) => text !== "");
-	if (written !== undefined) {
-		return written;
-	}
-	// A checked report has an answer, and an answer with no written text has a choice.
-	const [first] = report.answers;
-	return first === undefined ? "" : choiceLabel(first, first.choices[0] ?? "");
-}
-
-function answerSection(answer: FeedbackAnswer): string[] {
-	const questions = FEEDBACK_QUESTIONS[answer.kind];
-	const picked = answer.choices.map(
-		(choice) => `- ${choiceLabel(answer, choice)}`,
-	);
-	return [
-		"",
-		`### ${questions.title}`,
-		...(picked.length === 0
-			? []
-			: ["", `**${questions.choiceQuestion}**`, "", ...picked]),
-		...writtenAnswer(questions.detailQuestion, answer.detail),
-		...(questions.reasonQuestion === null
-			? []
-			: writtenAnswer(questions.reasonQuestion, answer.reason)),
-	];
-}
-
-/** A question with its written answer, or nothing when the visitor left it empty. */
-function writtenAnswer(question: string, text: string): string[] {
-	return text === "" ? [] : ["", `**${question}**`, "", quote(text)];
-}
-
-/** The label of a choice. "Other" carries the text of the visitor, on one line. */
-function choiceLabel(answer: FeedbackAnswer, choice: string): string {
+/** The label of a choice as plain text. "Other" carries the text of the visitor. */
+export function choiceLabel(answer: FeedbackAnswer, choice: string): string {
 	const label =
 		FEEDBACK_QUESTIONS[answer.kind].choices.find((known) => known.id === choice)
 			?.label ?? choice;
-	return choice === OTHER_CHOICE.id
-		? `${label}: ${inert(answer.other).replaceAll("\n", " ")}`
-		: label;
-}
-
-function shorten(note: string): string {
-	const line = note.split("\n")[0] ?? "";
-	return line.length > TITLE_NOTE_LENGTH
-		? `${line.slice(0, TITLE_NOTE_LENGTH)}…`
-		: line;
+	return choice === OTHER_CHOICE.id ? `${label}: ${answer.other}` : label;
 }
 
 function quote(text: string): string {
@@ -265,7 +283,9 @@ function code(text: string): string {
 
 /** A table cell: a pipe or a line break of the value ends the cell. */
 function cell(value: string): string {
-	return inert(value).replaceAll("|", "\\|").replaceAll("\n", " ");
+	return inert(value)
+		.replaceAll("|", "\\|")
+		.replaceAll(/\r\n?|\n/g, " ");
 }
 
 /**

@@ -10,7 +10,6 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
 	Sheet,
@@ -20,27 +19,26 @@ import {
 	SheetTitle,
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/sonner";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Textarea } from "@/components/ui/textarea";
 import { useThemeContext } from "@/contexts/ThemeContext";
 import type { CaptchaHandle, CaptchaWidget } from "@/lib/captcha/captcha";
 import { turnstileCaptcha } from "@/lib/captcha/turnstileCaptcha";
 import { shareableAddress } from "@/lib/feedback/address";
 import {
-	type DraftProblems,
-	draftAnswers,
 	draftCaptures,
 	draftImages,
 	draftMarks,
-	draftProblems,
 	EMPTY_DRAFT,
 	type FeedbackDraft,
+	draftKind,
+	isDraftReady,
 	isDraftStarted,
 } from "@/lib/feedback/draft";
 import {
 	type FeedbackSender,
 	fetchFeedbackSender,
 } from "@/lib/feedback/feedbackSender";
-import { SUBMIT_KEYS } from "@/lib/feedback/keys";
+import { isDialogOpen, isShortcut, SUBMIT_KEYS } from "@/lib/feedback/keys";
 import {
 	captureMark,
 	imageWithin,
@@ -49,9 +47,9 @@ import {
 } from "@/lib/feedback/markCapture";
 import { feedbackContext, readPageFacts } from "@/lib/feedback/pageContext";
 import {
-	FEEDBACK_KINDS,
 	FEEDBACK_QUESTIONS,
-	type FeedbackKind,
+	NOTE_HINT,
+	NOTE_QUESTION,
 } from "@/lib/feedback/questionnaire";
 import { type FeedbackOutcome, MAX_NOTE_LENGTH } from "@/lib/feedback/report";
 import {
@@ -60,10 +58,12 @@ import {
 	shrinkScreenshot,
 } from "@/lib/feedback/screenshots";
 
-import { FeedbackLauncher } from "./FeedbackLauncher";
+import { moveFocusByArrow } from "./arrowKeys";
 import { DiscardQuestion } from "./DiscardQuestion";
+import { FeedbackLauncher } from "./FeedbackLauncher";
 import { FeedbackMode } from "./FeedbackMode";
-import { KindQuestions } from "./KindQuestions";
+import { KeyHint } from "./KeyHint";
+import { KindPicker } from "./KindPicker";
 import { MarkList } from "./MarkList";
 import { ScreenshotField } from "./ScreenshotField";
 
@@ -96,25 +96,27 @@ export interface FeedbackPanelProps {
 
 /** The toast of each outcome other than `filed`. */
 const FAILURE_TOASTS: Record<Exclude<FeedbackOutcome, "filed">, string> = {
-	invalid: "Your report did not send.",
-	"not-human": "Your report did not send. Try again.",
-	failed: "Your report did not send. Try again.",
-	limited: "You've sent a lot of reports today. Try again tomorrow.",
+	invalid: "Your feedback did not send.",
+	"not-human": "Your feedback did not send. Try again.",
+	failed: "Your feedback did not send. Try again.",
+	limited: "You've sent a lot of feedback today. Try again tomorrow.",
 };
 
 const defaultSender = fetchFeedbackSender();
 
 /**
- * The feedback panel: a side sheet that guides a visitor through a report. The visitor picks one
- * kind or more, and each kind asks its questions with chips first and one written answer. The
- * report also carries the facts of the page, such as its URL and theme, for the team. The panel
- * does not show them. "Mark on the page" hides the panel and starts feedback mode, where the
- * visitor clicks the values that look wrong and says what they expected. The marks join the
+ * The feedback panel: a side sheet that sums up what a visitor wants to tell the team. It lists
+ * the marks by page, and ends with one optional note. With no marks it asks for a kind and a note.
+ * The report also carries the facts of the page, such as its URL and theme, for the team. The
+ * panel does not show them. "Mark the page" and "Add a mark" hide the panel and start feedback
+ * mode, where the visitor clicks a value and writes a note about it. The marks join the
  * draft. ⌘Enter or Ctrl+Enter sends. A toast reports the outcome. The draft stays when the panel
  * closes, the visitor moves to another page, or a send fails, and clears once the report is filed
  * or the visitor discards it, in the panel or in the bar of feedback mode. Each discard asks first.
  * While the panel and the mode are closed, the round Feedback button shows: it starts feedback
- * mode, and once a report is started it counts the marks and opens the panel again.
+ * mode, and once a report is started it counts the marks and opens the panel again. The M key
+ * starts feedback mode from any page and from the panel, with the marks of a started report in
+ * place.
  */
 export function FeedbackPanel({
 	open,
@@ -127,7 +129,9 @@ export function FeedbackPanel({
 }: FeedbackPanelProps) {
 	const { resolvedTheme } = useThemeContext();
 	const [draft, setDraft] = useState<FeedbackDraft>(EMPTY_DRAFT);
-	const [problems, setProblems] = useState<DraftProblems>({});
+	// Stays set after the visitor takes the pick back, so the buttons do not vanish under the press.
+	const [hasPickedKind, setHasPickedKind] = useState(false);
+	const [isNoteMissing, setIsNoteMissing] = useState(false);
 	const [screenshotProblem, setScreenshotProblem] = useState<string | null>(
 		null,
 	);
@@ -216,7 +220,7 @@ export function FeedbackPanel({
 	const changeDraft = (next: FeedbackDraft) => {
 		draftRef.current = next;
 		setDraft(next);
-		setProblems({});
+		setIsNoteMissing(false);
 	};
 
 	const addImages = async (images: readonly Blob[]) => {
@@ -278,9 +282,8 @@ export function FeedbackPanel({
 
 	const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		const found = draftProblems(draft);
-		if (Object.keys(found).length > 0) {
-			setProblems(found);
+		if (!isDraftReady(draft)) {
+			setIsNoteMissing(true);
 			return;
 		}
 		if (humanToken === null || isSending || pendingImagesRef.current > 0) {
@@ -289,7 +292,8 @@ export function FeedbackPanel({
 		setIsSending(true);
 		const outcome = await sender.send(
 			{
-				answers: draftAnswers(draft),
+				kind: draftKind(draft),
+				answers: [],
 				note: draft.note,
 				captures: draftCaptures(draft),
 				marks: draftMarks(draft),
@@ -316,6 +320,7 @@ export function FeedbackPanel({
 	const clearDraft = () => {
 		draftGeneration.current += 1;
 		changeDraft(EMPTY_DRAFT);
+		setHasPickedKind(false);
 		setScreenshotProblem(null);
 		setIsDiscarding(false);
 		startUrl.current = null;
@@ -325,15 +330,60 @@ export function FeedbackPanel({
 		clearDraft();
 		onOpenChange(false);
 		onMarkingChange(false);
-		toast("Report discarded.");
+		toast("Feedback discarded.");
 	};
 
 	const isStarted = isDraftStarted(draft);
+	const hasMarks = draft.marks.length > 0;
 
-	const startMarking = () => {
+	useEffect(() => {
+		if (open || marking) {
+			return;
+		}
+		const markOnM = (event: KeyboardEvent) => {
+			// An open dialog, such as the menu of a phone, keeps its keys.
+			if (isShortcut(event, "m") && !isDialogOpen()) {
+				event.preventDefault();
+				onMarkingChange(true);
+			}
+		};
+		window.addEventListener("keydown", markOnM);
+		return () => window.removeEventListener("keydown", markOnM);
+	}, [open, marking, onMarkingChange]);
+
+	// A mode that ends with a discard gives the focus to the Feedback button, as a closed panel does.
+	const launcher = useRef<HTMLButtonElement>(null);
+	const panel = useRef<HTMLDivElement>(null);
+	const wasMarking = useRef(marking);
+	useEffect(() => {
+		if (wasMarking.current && !marking && !open) {
+			launcher.current?.focus();
+		}
+		wasMarking.current = marking;
+	}, [marking, open]);
+
+	const startMarking = useCallback(() => {
 		onOpenChange(false);
 		onMarkingChange(true);
-	};
+	}, [onOpenChange, onMarkingChange]);
+
+	useEffect(() => {
+		if (!open || marking || isDiscarding) {
+			return;
+		}
+		// The keys of feedback mode work in the panel too: X asks to discard, and M marks the page.
+		const pressFooter = (event: KeyboardEvent) => {
+			if (isShortcut(event, "x") && isStarted) {
+				event.preventDefault();
+				setIsDiscarding(true);
+			} else if (isShortcut(event, "m")) {
+				event.preventDefault();
+				startMarking();
+			}
+		};
+		window.addEventListener("keydown", pressFooter);
+		return () => window.removeEventListener("keydown", pressFooter);
+	}, [open, marking, isStarted, isDiscarding, startMarking]);
 
 	return (
 		<>
@@ -345,6 +395,7 @@ export function FeedbackPanel({
 						onMarkingChange(false);
 						onOpenChange(true);
 					}}
+					onExit={() => onMarkingChange(false)}
 					onCapture={(id, image) => void addMarkImage(id, image)}
 					isReportStarted={isStarted}
 					onDiscard={discard}
@@ -354,6 +405,7 @@ export function FeedbackPanel({
 			) : null}
 			{open || marking ? null : (
 				<FeedbackLauncher
+					ref={launcher}
 					isReportStarted={isStarted}
 					markCount={draft.marks.length}
 					onPress={() =>
@@ -368,7 +420,15 @@ export function FeedbackPanel({
 					onOpenChange(next);
 				}}
 			>
-				<SheetContent side="right">
+				<SheetContent
+					side="right"
+					// Feedback mode takes the focus itself, so a panel that opens it moves none.
+					finalFocus={() => launcher.current ?? false}
+					// The first field of a summary with marks is a name. A focus there opens the keyboard
+					// of a phone, so the panel itself takes the focus.
+					initialFocus={hasMarks ? panel : true}
+					ref={panel}
+				>
 					<form
 						onSubmit={handleSubmit}
 						onPaste={pasteImages}
@@ -379,6 +439,15 @@ export function FeedbackPanel({
 						}}
 						onDrop={dropImages}
 						onKeyDown={(event) => {
+							// An Enter held since the step before does not press the button that took the focus.
+							if (
+								event.key === "Enter" &&
+								event.repeat &&
+								event.target instanceof HTMLButtonElement
+							) {
+								event.preventDefault();
+								return;
+							}
 							// While the footer asks about a discard, the report does not send.
 							if (
 								event.key === "Enter" &&
@@ -391,88 +460,76 @@ export function FeedbackPanel({
 						noValidate
 						className="flex min-h-0 flex-1 flex-col"
 					>
-						<SheetBody className="flex flex-col gap-6">
+						<SheetBody className="flex flex-col gap-8">
 							<div className="flex flex-col gap-2 pr-12">
 								<SheetTitle className="font-classic text-3xl">
-									Send feedback
+									Your feedback summary
 								</SheetTitle>
 								<SheetDescription className="text-left text-sm">
-									Tell us what you saw. Mark a value on the page to show us
-									where. Your answers stay when you close the panel.
+									{hasMarks
+										? "It stays when you close the panel or open another page."
+										: "Write to us here, or mark a value on the page to show us where."}
 								</SheetDescription>
 							</div>
 
-							<div className="flex flex-col gap-2">
-								<p id="feedback-kinds" className="text-sm font-medium">
-									What is this about?
-								</p>
-								<ToggleGroup
-									multiple
-									variant="outline"
-									spacing={2}
-									aria-labelledby="feedback-kinds"
-									value={[...draft.kinds]}
-									onValueChange={(kinds) =>
-										changeDraft({ ...draft, kinds: kinds as FeedbackKind[] })
-									}
-									className="w-full flex-wrap"
-								>
-									{FEEDBACK_KINDS.map((kind) => (
-										<ToggleGroupItem
-											key={kind}
-											value={kind}
-											className="rounded-full px-4"
-										>
-											{FEEDBACK_QUESTIONS[kind].title}
-										</ToggleGroupItem>
-									))}
-								</ToggleGroup>
-								{problems.kinds === undefined ? null : (
-									<p className="text-xs text-destructive">{problems.kinds}</p>
-								)}
-							</div>
+							{hasMarks ? (
+								<MarkList
+									marks={draft.marks}
+									onChange={(marks) => changeDraft({ ...draft, marks })}
+								/>
+							) : null}
 
-							{/* One wrapper, so a folded kind adds no gap. */}
-							<div className="flex flex-col">
-								{FEEDBACK_KINDS.map((kind) => (
-									<KindQuestions
-										key={kind}
-										kind={kind}
-										shown={draft.kinds.includes(kind)}
-										draft={draft.answers[kind]}
-										onChange={(answer) =>
-											changeDraft({
-												...draft,
-												answers: { ...draft.answers, [kind]: answer },
-											})
-										}
-										problem={problems[kind] ?? null}
-									/>
-								))}
-							</div>
-
-							<div className="-mt-6 flex flex-col gap-2 border-t border-border pt-6">
+							<div className="flex flex-col gap-3">
 								<Label htmlFor="feedback-note">
-									Anything else?{" "}
-									<span className="font-normal text-muted-foreground">
-										(optional)
-									</span>
+									{hasMarks ? (
+										<span>
+											Anything else you would like to let us know?{" "}
+											<span className="font-normal text-muted-foreground">
+												(optional)
+											</span>
+										</span>
+									) : (
+										NOTE_QUESTION
+									)}
 								</Label>
-								<Input
+								{/* Each mark has its own kind. The note of a report with marks shows a kind only if the visitor picked one before. */}
+								{hasMarks && !hasPickedKind ? null : (
+									<KindPicker
+										kind={draft.kind}
+										onChange={(kind) => {
+											setHasPickedKind(true);
+											changeDraft({ ...draft, kind });
+										}}
+									/>
+								)}
+								<Textarea
 									id="feedback-note"
+									rows={hasMarks ? 3 : 5}
 									maxLength={MAX_NOTE_LENGTH}
+									placeholder={
+										draft.kind === null
+											? NOTE_HINT
+											: FEEDBACK_QUESTIONS[draft.kind].noteHint
+									}
 									value={draft.note}
 									onChange={(event) =>
 										changeDraft({ ...draft, note: event.target.value })
 									}
+									{...(isNoteMissing && {
+										"aria-invalid": true,
+										"aria-describedby": "feedback-note-problem",
+									})}
 								/>
+								{isNoteMissing ? (
+									<p
+										id="feedback-note-problem"
+										role="alert"
+										className="text-xs text-destructive"
+									>
+										Write a note or mark the page first.
+									</p>
+								) : null}
 							</div>
-
-							<MarkList
-								marks={draft.marks}
-								onMark={startMarking}
-								onChange={(marks) => changeDraft({ ...draft, marks })}
-							/>
 
 							<ScreenshotField
 								screenshots={draft.screenshots}
@@ -493,37 +550,56 @@ export function FeedbackPanel({
 						</SheetBody>
 
 						{isDiscarding ? (
-							<div className="flex flex-wrap items-center gap-3 border-t border-border p-6">
+							// biome-ignore lint/a11y/noStaticElementInteractions: the row only moves the focus of its buttons.
+							<div
+								className="flex flex-wrap items-center justify-end gap-3 border-t border-border p-6"
+								onKeyDown={moveFocusByArrow}
+							>
 								<DiscardQuestion
 									onKeep={() => setIsDiscarding(false)}
 									onDiscard={discard}
-									className="mr-auto"
+									className="basis-full"
 								/>
 							</div>
 						) : (
-							<div className="flex items-center gap-4 border-t border-border p-6">
+							// biome-ignore lint/a11y/noStaticElementInteractions: the row only moves the focus of its buttons.
+							<div
+								className="flex flex-wrap items-center gap-3 border-t border-border p-6"
+								onKeyDown={moveFocusByArrow}
+							>
 								{isStarted ? (
 									<Button
 										ref={discardButton}
 										type="button"
 										variant="ghost"
 										className="btn-tactile -ml-3"
+										aria-keyshortcuts="X"
 										onClick={() => setIsDiscarding(true)}
 									>
 										Discard
+										<KeyHint>X</KeyHint>
 									</Button>
 								) : null}
-								<span className="ml-auto hidden text-xs text-muted-foreground sm:inline">
-									{SUBMIT_KEYS} to send
-								</span>
+								<Button
+									type="button"
+									variant={hasMarks ? "ghost" : "outline"}
+									className="btn-tactile ml-auto"
+									aria-keyshortcuts="M"
+									onClick={startMarking}
+								>
+									{hasMarks ? "Add a mark" : "Mark the page"}
+									<KeyHint>M</KeyHint>
+								</Button>
 								<Button
 									type="submit"
-									className="btn-tactile max-sm:ml-auto"
+									className="btn-tactile"
+									aria-keyshortcuts="Meta+Enter Control+Enter"
 									disabled={
 										isSending || humanToken === null || pendingImages > 0
 									}
 								>
-									{isSending ? "Sending…" : "Send report"}
+									{isSending ? "Sending…" : "Send feedback"}
+									<KeyHint>{SUBMIT_KEYS}</KeyHint>
 								</Button>
 							</div>
 						)}

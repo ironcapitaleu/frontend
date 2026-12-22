@@ -1,12 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import { clippedLabels, overlappingLabels } from "../../../test/flowLabels";
 import { NO_PRODUCT_INCOME } from "./segmentCards";
 import { BACK_TO_SEGMENTS, NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
 
@@ -14,6 +16,16 @@ const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 const alphabet = parseCompanyFile(goldCompanyFiles.GOOGL);
+const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
+const oneSegment: CompanyFile = {
+	...appleWithProducts(),
+	segments: {
+		...appleWithProducts().segments,
+		segments: appleWithProducts().segments.segments.filter(
+			({ axis, name }) => axis === "product" || name === "Americas",
+		),
+	},
+};
 const withoutSegments = parseCompanyFile({
 	...minimalCompanyFile(),
 	segments: { fiscal_year_ends: [], segments: [] },
@@ -37,7 +49,7 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Segments cards 3.1 to 3.4 on the gold company files. Apple reports five
+ * Segments cards 3.1 to 3.5 on the gold company files. Apple reports five
  * regions, Meta and Alphabet report segments that lose money, and NVIDIA and
  * Alphabet renamed their segments. Each company shows in both themes at
  * 1280 px and at 390 px.
@@ -100,6 +112,7 @@ export const Apple: Story = {
 			"3.2 Operating Income by Segment",
 			"3.3 Latest Fiscal Year by Segment",
 			"3.4 Operating Margin by Segment",
+			"3.5 Revenue Flow by Segment",
 		];
 
 		const result = within(canvasElement)
@@ -145,6 +158,7 @@ export const AppleProducts: Story = {
 				"3.2 Operating Income by Product",
 				"3.3 Latest Fiscal Year by Product",
 				"3.4 Operating Margin by Product",
+				"3.5 Revenue Flow by Product",
 			],
 			notes: 3,
 		};
@@ -195,6 +209,7 @@ export const AlphabetParts: Story = {
 				"3.2 Operating Income by Part",
 				"3.3 Latest Fiscal Year by Part",
 				"3.4 Operating Margin by Part",
+				"3.5 Revenue Flow by Part",
 			];
 
 			await userEvent.click(
@@ -256,8 +271,11 @@ export const AlphabetPartsResetSort: Story = {
 		await step("sort by revenue, smallest first", async () => {
 			const expectedResult = "ascending";
 
-			await userEvent.click(canvas.getByRole("button", { name: "Revenue" }));
-			await userEvent.click(canvas.getByRole("button", { name: "Revenue" }));
+			const sortHead = within(
+				canvas.getByRole("columnheader", { name: "Revenue" }),
+			).getByRole("button");
+			await userEvent.click(sortHead);
+			await userEvent.click(sortHead);
 			const result = canvas
 				.getByRole("columnheader", { name: "Revenue" })
 				.getAttribute("aria-sort");
@@ -523,6 +541,508 @@ export const AlphabetOnPhone: Story = {
 /** Alphabet at 390 px, in the dark theme. */
 export const AlphabetOnPhoneDark: Story = {
 	args: { file: alphabet },
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Waits until card 3.5 draws its flow, and returns the card. */
+function flowCard(canvasElement: HTMLElement): Promise<HTMLElement> {
+	return waitFor(() => {
+		const card = within(canvasElement).getByRole("region", {
+			name: /^3\.5 /,
+		});
+		if (card.querySelector("[data-flow-item]") === null) {
+			throw new Error("Card 3.5 has not drawn its flow");
+		}
+		return card;
+	});
+}
+
+/** Returns the row headers and the first figures of the "Data" table of card 3.5. */
+function flowTable(card: HTMLElement): (string | null)[][] {
+	return within(card)
+		.getAllByRole("rowheader")
+		.map((header) => [
+			header.textContent,
+			header.nextElementSibling?.textContent ?? null,
+		]);
+}
+
+/**
+ * Play test: Amazon at 1280 px, in the light theme. "Data" on card 3.5 lists
+ * each node and where its amount goes. The segments and the lines of the
+ * income statement come from the same fiscal year.
+ */
+export const Amazon: Story = {
+	args: { file: amazon },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult = [
+			"North America",
+			"International",
+			"AWS",
+			"Total revenue",
+			"to Gross profit",
+			"to Cost of revenue",
+			"Gross profit",
+			"to Operating income",
+			"to Operating expenses",
+			"Other income",
+			"Operating income",
+			"to Income tax",
+			"to Net income",
+			"Operating expenses",
+			"Cost of revenue",
+			"Net income",
+			"Income tax",
+		];
+
+		await userEvent.click(within(card).getByRole("button", { name: "Data" }));
+		const result = flowTable(card).map(([name]) => name);
+		await userEvent.click(within(card).getByRole("button", { name: "Chart" }));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Amazon at 1280 px, in the dark theme. */
+export const AmazonDark: Story = {
+	args: { file: amazon },
+	globals: { ...desktop, theme: "dark" },
+};
+
+/** Play test: Amazon at 390 px, in the light theme. On a phone, card 3.5 leaves out the gross profit. */
+export const AmazonOnPhone: Story = {
+	args: { file: amazon },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult = [
+			"North America",
+			"International",
+			"AWS",
+			"Total revenue",
+			"Other income",
+			"Operating income",
+			"Operating expenses",
+			"Cost of revenue",
+			"Net income",
+			"Income tax",
+		];
+
+		await userEvent.click(within(card).getByRole("button", { name: "Data" }));
+		const result = flowTable(card).flatMap(([name]) =>
+			name?.startsWith("to ") ? [] : [name],
+		);
+		await userEvent.click(within(card).getByRole("button", { name: "Chart" }));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Amazon without its "International" segment, as a file that misses a segment. */
+const withMissingSegment: CompanyFile = {
+	...amazon,
+	segments: {
+		...amazon.segments,
+		segments: amazon.segments.segments.filter(
+			({ name }) => name !== "International",
+		),
+	},
+};
+
+/** Play test: card 3.5 at 1280 px names the revenue that no segment holds, and a note says why. */
+export const UnassignedRevenue: Story = {
+	args: { file: withMissingSegment },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult =
+			/"Unassigned revenue" holds the difference\. The file can miss a segment/;
+
+		const result = card.textContent;
+
+		await expect(result).toMatch(expectedResult);
+	},
+};
+
+/** The lines of a made-up year in which Amazon makes an operating loss and a net loss. */
+const LOSS_LINES: Readonly<Record<string, number>> = {
+	OperatingIncome: -120e9,
+	PretaxIncome: -100e9,
+	IncomeTaxExpense: 10e9,
+	NetIncome: -110e9,
+};
+
+/** Returns `file` with the amounts of `lines` in every year of the annual lines they name. */
+function withLines(
+	file: CompanyFile,
+	lines: Readonly<Record<string, number>>,
+): CompanyFile {
+	const { annual } = file.financials;
+	return {
+		...file,
+		financials: {
+			...file.financials,
+			annual: {
+				...annual,
+				line: (concept) =>
+					annual.line(concept).map((value) => lines[concept] ?? value),
+			},
+		},
+	};
+}
+
+const withLoss = withLines(amazon, LOSS_LINES);
+
+/** Play test: a year with an operating loss, a tax, and a net loss at 1280 px. No two labels overlap. */
+export const LossYear: Story = {
+	args: { file: withLoss },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult = { overlaps: [], drawsNetLoss: true };
+
+		const result = {
+			overlaps: overlappingLabels(card),
+			drawsNetLoss: within(card).queryByText("Net loss") !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the same loss year at 390 px, in the dark theme. */
+export const LossYearOnPhoneDark: Story = {
+	...LossYear,
+	globals: { ...phone, theme: "dark" },
+};
+
+/** The two lines that split the operating expenses of the loss year. */
+const SPLIT_LINES: Readonly<Record<string, number>> = {
+	ResearchDevelopment: 150e9,
+	SellingGeneralAdmin: 100e9,
+};
+
+/** The same loss year with an R&D and an SG&A. */
+const withLossAndSplit = withLines(withLoss, SPLIT_LINES);
+
+/** Play test: a loss year with split operating expenses at 1280 px. No two labels overlap, and none runs past the plot. */
+export const LossYearWithSplitExpenses: Story = {
+	args: { file: withLossAndSplit },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult = { overlaps: [], clipped: [], drawsResearch: true };
+
+		const result = {
+			overlaps: overlappingLabels(card),
+			clipped: clippedLabels(card),
+			drawsResearch: within(card).queryByText("R&D") !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the same split loss year at 390 px, in the dark theme. */
+export const LossYearWithSplitExpensesOnPhoneDark: Story = {
+	...LossYearWithSplitExpenses,
+	globals: { ...phone, theme: "dark" },
+};
+
+/** The two lines of a made-up year in which other expenses turn an operating income into a net loss. */
+const NET_LOSS_LINES: Readonly<Record<string, number>> = {
+	PretaxIncome: -40e9,
+	NetIncome: -60e9,
+};
+
+/** Play test: Apple with a net loss under an operating income at 1280 px. No two labels overlap, and none runs past the plot. */
+export const NetLossWithSplitExpenses: Story = {
+	...LossYearWithSplitExpenses,
+	args: { file: withLines(apple, NET_LOSS_LINES) },
+};
+
+/** Play test: the same net loss at 390 px, in the dark theme. */
+export const NetLossWithSplitExpensesOnPhoneDark: Story = {
+	...NetLossWithSplitExpenses,
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: Apple at 1280 px, in the light theme. The operating expenses split into R&D and SG&A. No two labels overlap, and none runs past the plot. */
+export const SplitExpenses: Story = {
+	...LossYearWithSplitExpenses,
+	args: { file: apple },
+};
+
+/** Play test: Meta at 390 px, in the dark theme. The file holds no SG&A, so "SG&A and other" holds the rest. No two labels overlap. */
+export const SplitExpensesOnPhoneDark: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult = {
+			overlaps: [],
+			rows: ["Operating expenses", "to R&D", "to SG&A and other"],
+		};
+
+		const overlaps = overlappingLabels(card);
+		await userEvent.click(within(card).getByRole("button", { name: "Data" }));
+		const names = flowTable(card).map(([name]) => name);
+		await userEvent.click(within(card).getByRole("button", { name: "Chart" }));
+		const start = names.indexOf("Operating expenses");
+		const result = { overlaps, rows: names.slice(start, start + 3) };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Presses "Operating income" on card 3.5, and returns the card when its flow draws. */
+async function incomeFlowCard(canvasElement: HTMLElement) {
+	const card = await flowCard(canvasElement);
+	await userEvent.click(
+		within(card).getByRole("button", { name: "Operating income" }),
+	);
+	return flowCard(canvasElement);
+}
+
+/**
+ * Play test: Meta at 1280 px, in the light theme. "Operating income" on card
+ * 3.5 shows the loss of Reality Labs as an outflow of the segment profit.
+ */
+export const OperatingIncomeFlow: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await incomeFlowCard(canvasElement);
+
+		const expectedResult = {
+			overlaps: [],
+			title: "3.5 Operating Income Flow by Segment",
+			drawsLoss: true,
+		};
+
+		const result = {
+			overlaps: overlappingLabels(card),
+			title: within(card).getByRole("heading", { level: 2 }).textContent,
+			// A narrow chart wraps the label, so the spaces do not count.
+			drawsLoss: [...card.querySelectorAll("svg text")].some((label) =>
+				label.textContent?.replace(/\s/g, "").includes("RealityLabsloss"),
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the same flow at 390 px, in the dark theme. No two labels overlap. */
+export const OperatingIncomeFlowOnPhoneDark: Story = {
+	...OperatingIncomeFlow,
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: Apple at 1280 px, in the dark theme. A node holds the costs that no segment carries, and a note says so. */
+export const OperatingIncomeFlowWithCostsOutside: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await incomeFlowCard(canvasElement);
+
+		const expectedResult = /"Costs outside the segments" holds the difference/;
+
+		const result = card.textContent;
+
+		await expect(result).toMatch(expectedResult);
+	},
+};
+
+/** Play test: a year with an operating loss at 1280 px. The costs outside the segments exceed the segment profit, and no two labels overlap. */
+export const OperatingIncomeFlowInLossYear: Story = {
+	args: { file: withLoss },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await incomeFlowCard(canvasElement);
+
+		const expectedResult = {
+			title: "3.5 Operating Income Flow by Segment",
+			overlaps: [],
+		};
+
+		const result = {
+			title: within(card).getByRole("heading", { level: 2 }).textContent,
+			overlaps: overlappingLabels(card),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: segments with operating incomes and no revenue. Card 3.5 shows the operating income flow with no switch. */
+export const OperatingIncomeWithoutRevenue: Story = {
+	args: {
+		file: {
+			...apple,
+			segments: {
+				...apple.segments,
+				segments: apple.segments.segments.map((segment) => ({
+					...segment,
+					revenue: segment.revenue.map(() => null),
+				})),
+			},
+		},
+	},
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult = {
+			title: "3.5 Operating Income Flow by Segment",
+			hasSwitch: false,
+		};
+
+		const result = {
+			title: within(card).getByRole("heading", { level: 2 }).textContent,
+			hasSwitch:
+				within(card).queryByRole("group", { name: "Flow of" }) !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px. The operating income flow returns when the reader comes back from "Geographic", which has none. */
+export const KeepsTheChosenFlow: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await incomeFlowCard(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Geographic" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Business" }));
+
+		const expectedResult = "3.5 Operating Income Flow by Segment";
+
+		const card = await flowCard(canvasElement);
+		const result = within(card).getByRole("heading", { level: 2 }).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple at 1280 px. The geographic segments hold no operating
+ * income, so card 3.5 shows the revenue flow and hides its switch.
+ */
+export const GeographicHidesTheFlowSwitch: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await incomeFlowCard(canvasElement);
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Geographic" }),
+		);
+
+		const expectedResult = {
+			title: "3.5 Revenue Flow by Segment",
+			hasSwitch: false,
+		};
+
+		const card = await flowCard(canvasElement);
+		const result = {
+			title: within(card).getByRole("heading", { level: 2 }).textContent,
+			hasSwitch:
+				within(card).queryByRole("group", { name: "Flow of" }) !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Amazon at 390 px, in the dark theme. */
+export const AmazonOnPhoneDark: Story = {
+	args: { file: amazon },
+	globals: { ...phone, theme: "dark" },
+};
+
+/**
+ * Play test: Amazon at 1280 px, in the light theme. The picker of card 3.5
+ * shows FY2023, and the year stays when the reader switches to "Geographic".
+ */
+export const AmazonFlowOfAnEarlierYear: Story = {
+	args: { file: amazon },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+
+		await step("show FY2023", async () => {
+			const expectedResult = "Revenue flow by segment, FY2023";
+
+			const card = await flowCard(canvasElement);
+			await userEvent.click(
+				within(card).getByRole("combobox", {
+					name: "Fiscal year of the flow",
+				}),
+			);
+			await userEvent.click(
+				await page.findByRole("option", { name: "FY2023" }),
+			);
+			const result = within(card)
+				.getByRole("application")
+				.getAttribute("aria-label");
+
+			await expect(result).toBe(expectedResult);
+		});
+
+		await step("keep FY2023 on another axis", async () => {
+			const expectedResult = {
+				label: "Revenue flow by segment, FY2023",
+				isGeographic: true,
+			};
+
+			await userEvent.click(canvas.getByRole("button", { name: "Geographic" }));
+			const card = await flowCard(canvasElement);
+			const result = {
+				label: within(card).getByRole("application").getAttribute("aria-label"),
+				isGeographic: within(card).queryByText("Germany") !== null,
+			};
+
+			await expect(result).toEqual(expectedResult);
+		});
+	},
+};
+
+/**
+ * Play test: a company with one business segment at 1280 px, in the light
+ * theme. Card 3.5 names the reason and the view that has a flow, and it has no
+ * "Data" button.
+ */
+export const OneSegment: Story = {
+	args: { file: oneSegment },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", { name: /^3\.5 / });
+
+		const expectedResult = { reason: true, data: null };
+
+		const result = {
+			reason:
+				within(card).queryByText(
+					/This chart needs two or more\. Press "Product" above/,
+				) !== null,
+			data: within(card).queryByRole("button", { name: "Data" }),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A company with one business segment at 390 px, in the dark theme. */
+export const OneSegmentOnPhoneDark: Story = {
+	args: { file: oneSegment },
 	globals: { ...phone, theme: "dark" },
 };
 

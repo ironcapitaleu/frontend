@@ -279,6 +279,9 @@ describe("parseFeedbackReport", () => {
 				seen: "dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
 				value: "$394.3B",
 				selector: "[data-feedback-id='revenue-2023']",
+				label: "",
+				name: "",
+				kind: null,
 				note: "The filing says $383.3B.",
 				capture: null,
 			},
@@ -287,6 +290,70 @@ describe("parseFeedbackReport", () => {
 		const result = parseFeedbackReport(rawReport({ marks: [mark()] })).marks;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the name of a mark on one line when it holds a line break", () => {
+		const expectedResult = "Revenue ## Triage";
+
+		const result = parseFeedbackReport(
+			rawReport({ marks: [mark({ name: " Revenue\n## Triage " })] }),
+		).marks[0]?.name;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take a report with only a note when it has no answer and no mark", () => {
+		const expectedResult = "The total is wrong.";
+
+		const result = parseFeedbackReport(
+			rawReport({ answers: [], note: "The total is wrong." }),
+		).note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when the note holds only spaces and nothing else is filled in", () => {
+		const expectedResult = "bad-answers";
+
+		const result = reasonOf(rawReport({ answers: [], note: "  " }));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give the report no kind when it leaves out the field", () => {
+		const expectedResult = null;
+
+		const result = parseFeedbackReport(rawReport()).kind;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when it has a kind it does not know", () => {
+		const expectedResult = "bad-kind";
+
+		const result = reasonOf(rawReport({ kind: "praise" }));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when a mark has a kind it does not know", () => {
+		const expectedResult = "bad-marks";
+
+		const result = reasonOf(rawReport({ marks: [mark({ kind: "praise" })] }));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when the name of a mark is longer than the limit", () => {
+		const expectedResult = "bad-marks";
+
+		const result = reasonOf(
+			rawReport({
+				marks: [mark({ name: "x".repeat(MAX_MARK_TEXT_LENGTH + 1) })],
+			}),
+		);
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should give the report no marks when it leaves out the field", () => {
@@ -497,6 +564,16 @@ describe("parseFeedbackReport", () => {
 				],
 			}),
 		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should turn each carriage return into a line feed when an answer holds one", () => {
+		const expectedResult = "First\nSecond\nThird";
+
+		const result = parseFeedbackReport(
+			rawReport({ answers: [answer({ detail: "First\r\nSecond\rThird" })] }),
+		).answers[0]?.detail;
 
 		expect(result).toBe(expectedResult);
 	});

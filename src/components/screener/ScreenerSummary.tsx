@@ -18,9 +18,9 @@ interface ScreenerSummaryProps
 
 /**
  * A strip of five medians above the results: revenue growth, operating
- * margin, FCF margin, net debt, and the 1-year change in shares. Each cell
- * also prints the universe median, so the reader compares the current screen
- * with every company at a glance.
+ * margin, FCF margin, net debt, and the 1-year change in common shares. Each
+ * cell also prints the universe median, so the reader compares the current
+ * screen with every company at a glance.
  *
  * The growth median takes the `positive` or `negative` token, as the growth
  * column of the table does. A median without data reads `—`. The strip shows
