@@ -24,6 +24,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useThemeContext } from "@/contexts/ThemeContext";
 import type { CaptchaHandle, CaptchaWidget } from "@/lib/captcha/captcha";
 import { turnstileCaptcha } from "@/lib/captcha/turnstileCaptcha";
+import { shareableAddress } from "@/lib/feedback/address";
 import {
 	type DraftProblems,
 	draftAnswers,
@@ -45,7 +46,6 @@ import {
 	MARK_CAPTURE_TIMEOUT_MS,
 	type MarkCamera,
 } from "@/lib/feedback/markCapture";
-import { shareableAddress } from "@/lib/feedback/address";
 import { feedbackContext, readPageFacts } from "@/lib/feedback/pageContext";
 import {
 	FEEDBACK_KINDS,

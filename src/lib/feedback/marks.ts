@@ -78,8 +78,8 @@ export function currentPage(): string {
 
 /**
  * How the page looked when the visitor marked it: the theme, the window size and the time, such
- * as `dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z`. The function accepts only this
- * form.
+ * as `dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z`. A report refuses a mark whose
+ * `seen` has any other form.
  *
  * @param theme - The theme the page shows, from the theme context.
  * @param width - The width of the window, in CSS pixels.

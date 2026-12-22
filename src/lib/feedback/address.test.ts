@@ -13,6 +13,16 @@ describe("shareableAddress", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should drop the code when the address is the return of a sign-in", () => {
+		const expectedResult = "https://arkadic.dev/auth/callback";
+
+		const result = shareableAddress(
+			"https://arkadic.dev/auth/callback?code=abc123",
+		).href;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should drop the fragment when the address carries tokens in it", () => {
 		const expectedResult = "https://arkadic.dev/";
 
