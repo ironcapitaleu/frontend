@@ -669,7 +669,7 @@ describe("FeedbackPanel", () => {
 			"410.0",
 		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(screen.getByRole("button", { name: "Open report" }));
 		await screen.findByRole("button", { name: "Send report" });
 		await user.keyboard("{Escape}");
 
@@ -788,7 +788,7 @@ describe("FeedbackPanel", () => {
 			"410.0",
 		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(screen.getByRole("button", { name: "Open report" }));
 		await user.click(
 			await screen.findByRole("button", { name: "Send report" }),
 		);
@@ -821,7 +821,7 @@ describe("FeedbackPanel", () => {
 				"Less",
 			);
 			await user.click(screen.getByRole("button", { name: "Save" }));
-			await user.click(screen.getByRole("button", { name: "Back to report" }));
+			await user.click(screen.getByRole("button", { name: "Open report" }));
 		};
 		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
 		await markValue("Revenue 416.2");
@@ -851,7 +851,7 @@ describe("FeedbackPanel", () => {
 			"410.0",
 		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(screen.getByRole("button", { name: "Open report" }));
 		await user.click(
 			await screen.findByRole("button", { name: "Send report" }),
 		);
@@ -876,7 +876,7 @@ describe("FeedbackPanel", () => {
 			"410.0",
 		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(screen.getByRole("button", { name: "Open report" }));
 
 		const result = await screen.findByRole("button", { name: "Send report" });
 
@@ -895,7 +895,7 @@ describe("FeedbackPanel", () => {
 			"410.0",
 		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(screen.getByRole("button", { name: "Open report" }));
 		await user.click(
 			await screen.findByRole("button", { name: "Remove mark 1" }),
 		);
@@ -924,7 +924,7 @@ describe("FeedbackPanel", () => {
 			"410.0",
 		);
 		await user.click(screen.getByRole("button", { name: "Save" }));
-		await user.click(screen.getByRole("button", { name: "Back to report" }));
+		await user.click(screen.getByRole("button", { name: "Open report" }));
 		await act(async () => held.release(FAKE_MARK_IMAGE));
 
 		const result = await screen.findByRole("button", { name: "Send report" });

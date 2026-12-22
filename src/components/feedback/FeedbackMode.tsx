@@ -52,7 +52,7 @@ export interface FeedbackModeProps {
 	marks: readonly DraftMark[];
 	/** Called with the new list when the visitor saves or removes a mark. */
 	onChange: (marks: readonly DraftMark[]) => void;
-	/** Called when the visitor presses "Back to report". */
+	/** Called when the visitor presses "Open report". */
 	onDone: () => void;
 	/** Whether the report holds anything to discard, such as a mark or an answer in the panel. */
 	isReportStarted: boolean;
@@ -109,12 +109,12 @@ export const OUTLINE_INSET = 5;
  * nothing. While the visitor holds ⌘ or Ctrl, a dashed outline shows what a click marks. A key
  * held in the note shows nothing. While the mode is on, a click on
  * the page marks and does nothing else, so a link or a tab does not take the visitor away. A bar at the bottom counts the marks
- * and leads back to the report, but not while a changed note is open. Escape closes the composer,
+ * and opens the report, but not while a changed note is open. Escape closes the composer,
  * or first shows a changed note that is off the screen. A second Escape pauses the mode:
  * the page works as usual, for example to open another tab, and the marks keep their outlines
  * until the visitor resumes marking with the button or the M key. Discard in the bar asks first,
  * and the page takes no marks while it asks. While no note is open, X presses
- * Discard, Enter confirms it, and Enter without that question presses "Back to report". The left and right arrow
+ * Discard, Enter confirms it, and Enter without that question presses "Open report". The left and right arrow
  * keys move between the buttons of a row, and a closed note gives the focus back to the bar.
  */
 export function FeedbackMode({
@@ -145,7 +145,7 @@ export function FeedbackMode({
 		wasDiscarding.current = isDiscarding;
 	}, [isDiscarding]);
 	// The mode starts with focus on its bar, so a keyboard visitor reaches its buttons at once.
-	// The focus is on "Back to report", the button that Enter presses from the page too.
+	// The focus is on "Open report", the button that Enter presses from the page too.
 	const doneButton = useRef<HTMLButtonElement>(null);
 	useEffect(() => {
 		doneButton.current?.focus();
@@ -820,7 +820,7 @@ export function FeedbackMode({
 											? "Save or cancel the note first."
 											: "Save the note or remove the mark first."
 										: marks.length >= MAX_MARKS
-											? "The report is full. Choose Back to report to send it."
+											? "The report is full. Choose Open report to send it."
 											: isDocked
 												? "Tap a value"
 												: `Click a value or drag a box. Hold ${PREVIEW_KEY} to see what a click marks.`}
@@ -886,7 +886,7 @@ export function FeedbackMode({
 								onDone();
 							}}
 						>
-							Back to report
+							Open report
 							<KeyHint>Enter</KeyHint>
 						</Button>
 					</>

@@ -58,7 +58,7 @@ or when enter or canceling things".
 
 **Decision.**
 
-1. **While no note is open, X presses Discard and Enter presses "Back to report".** Discard still
+1. **While no note is open, X presses Discard and Enter presses "Open report".** Discard still
    asks first, because a discarded report is gone. Enter confirms, and a second X does nothing. An
    Enter that is held, or pressed with ⌘, Ctrl or Alt, does not confirm.
    Enter on the page, such as on a chart, stays with the page. Each button names its key.
@@ -67,17 +67,20 @@ or when enter or canceling things".
    nothing while a dialog is open.
 3. **No key works in a field or a list, with ⌘, Ctrl or Alt, or while it is held.** Enter on a
    focused link or button presses that link or button.
-4. **The mode starts with the focus on "Back to report"**, so Enter does the same with and without
+4. **The mode starts with the focus on "Open report"**, so Enter does the same with and without
    the focus on the bar.
 5. **The report panel takes X too**, and the discard question has the same keys in both places:
    Enter discards, and Escape keeps the report and does not close the panel.
 6. **The left and right arrow keys move between the buttons of a row**: the bar, the note, the
    footer of the panel, and the discard question. Tab works as before.
-7. **The focus never gets lost.** A closed note gives it to "Back to report", a kept report to
+7. **The focus never gets lost.** A closed note gives it to "Open report", a kept report to
    Discard, the discard question to its red Discard, and a discarded report or a closed panel to the
    Feedback button. The Enter that saves a note does not open the report when it is held.
-8. **"Back to report" does not leave the mode while a changed note is open.** It leads back to the
+8. **"Open report" does not leave the mode while a changed note is open.** It leads back to the
    note, and the bar says to save or cancel it first.
+9. **The button that opens the report is named "Open report"**, not "Back to report". A visitor who
+   starts on the page has not seen the report yet. The owner asked for another name in
+   the chat, and Claude chose the words.
 
 **Consequences.**
 

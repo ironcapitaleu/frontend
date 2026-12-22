@@ -95,7 +95,7 @@ function FeedbackModeDemo({
 /**
  * Feedback mode: the visitor clicks a value to mark it, or drags across an area with a mouse, and
  * writes a note about it. A click on the page marks and does nothing else. The bar at the bottom
- * counts the marks and leads back to the report. Pause, or Escape, hands the page back until the
+ * counts the marks and opens the report. Pause, or Escape, hands the page back until the
  * visitor resumes marking with the button or M. Discard asks first.
  */
 const meta: Meta<typeof FeedbackModeDemo> = {
@@ -141,7 +141,7 @@ export const FullReportMarksNothing: Story = {
 };
 
 /** The bar's message on a full report. */
-const FULL_MESSAGE = "The report is full. Choose Back to report to send it.";
+const FULL_MESSAGE = "The report is full. Choose Open report to send it.";
 
 /** A click on a full report shakes the bar's message, so the visitor sees why nothing opened. */
 export const FullReportShakes: Story = {
@@ -407,8 +407,8 @@ export const EscapeShowsANoteOffTheScreen: Story = {
 	},
 };
 
-/** "Back to report" with a typed note leads back to the note, so its text is not lost. */
-export const BackToReportKeepsATypedNote: Story = {
+/** "Open report" with a typed note leads back to the note, so its text is not lost. */
+export const OpenReportKeepsATypedNote: Story = {
 	args: { isTall: true, onDone: fn() },
 	play: async ({ canvasElement, args }) => {
 		const page = within(canvasElement.ownerDocument.body);
@@ -418,7 +418,7 @@ export const BackToReportKeepsATypedNote: Story = {
 			top: document.documentElement.scrollHeight,
 			behavior: "instant",
 		});
-		await userEvent.click(page.getByRole("button", { name: "Back to report" }));
+		await userEvent.click(page.getByRole("button", { name: "Open report" }));
 		await expect(args.onDone).not.toHaveBeenCalled();
 	},
 };
@@ -447,13 +447,13 @@ export const OpenSavedNoteNamesTheNextStep: Story = {
 	},
 };
 
-/** A refused "Back to report" shakes the text of the bar. */
-export const RefusedBackToReportShakes: Story = {
+/** A refused "Open report" shakes the text of the bar. */
+export const RefusedOpenReportShakes: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("416.2"));
 		await userEvent.keyboard("Too low");
-		await userEvent.click(page.getByRole("button", { name: "Back to report" }));
+		await userEvent.click(page.getByRole("button", { name: "Open report" }));
 		await expect(page.getByText("Save or cancel the note first.")).toHaveClass(
 			"animate-shake-invalid",
 		);
@@ -991,7 +991,7 @@ export const PausedOnAPhone: Story = {
 			.getByText("Paused. Use the page as usual.")
 			.getBoundingClientRect();
 		const back = page
-			.getByRole("button", { name: "Back to report" })
+			.getByRole("button", { name: "Open report" })
 			.getBoundingClientRect();
 		const width = canvasElement.ownerDocument.documentElement.clientWidth;
 
@@ -1096,7 +1096,7 @@ export const EnterKeepsTheReport: Story = {
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
 		await userEvent.keyboard("{ArrowLeft}{Enter}");
 		await expect(
-			page.getByRole("button", { name: "Back to report" }),
+			page.getByRole("button", { name: "Open report" }),
 		).toBeVisible();
 	},
 };
@@ -1170,7 +1170,7 @@ export const XInANoteIsText: Story = {
 	},
 };
 
-/** Enter goes back to the report, also when no button holds the focus. */
+/** Enter opens the report, also when no button holds the focus. */
 export const EnterOpensTheReport: Story = {
 	play: async ({ args, canvasElement }) => {
 		const { activeElement } = canvasElement.ownerDocument;
@@ -1180,14 +1180,14 @@ export const EnterOpensTheReport: Story = {
 	},
 };
 
-/** A saved note gives the focus to "Back to report", so the next Enter opens the report. */
+/** A saved note gives the focus to "Open report", so the next Enter opens the report. */
 export const SavedNoteFocusesTheBar: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("416.2"));
 		await userEvent.keyboard("Too low{Control>}{Enter}{/Control}");
 		await expect(
-			page.getByRole("button", { name: "Back to report" }),
+			page.getByRole("button", { name: "Open report" }),
 		).toHaveFocus();
 	},
 };
@@ -1199,7 +1199,7 @@ export const CanceledNoteFocusesTheBar: Story = {
 		await userEvent.click(page.getByText("416.2"));
 		await userEvent.keyboard("{Escape}");
 		await expect(
-			page.getByRole("button", { name: "Back to report" }),
+			page.getByRole("button", { name: "Open report" }),
 		).toHaveFocus();
 	},
 };
@@ -1216,9 +1216,7 @@ export const HeldSaveKeyStaysInTheMode: Story = {
 			bubbles: true,
 			cancelable: true,
 		});
-		page
-			.getByRole("button", { name: "Back to report" })
-			.dispatchEvent(repeated);
+		page.getByRole("button", { name: "Open report" }).dispatchEvent(repeated);
 		await expect(repeated.defaultPrevented).toBe(true);
 	},
 };
@@ -1255,7 +1253,7 @@ export const XWhilePausedAsks: Story = {
 	},
 };
 
-/** Enter goes back to the report while the mode is paused, also with the focus on the page. */
+/** Enter opens the report while the mode is paused, also with the focus on the page. */
 export const EnterWhilePausedOpensTheReport: Story = {
 	play: async ({ args, canvasElement }) => {
 		const { body } = canvasElement.ownerDocument;
@@ -1292,7 +1290,7 @@ export const EscapeKeepsTheReport: Story = {
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
 		await userEvent.keyboard("{Escape}");
 		await expect(
-			page.getByRole("button", { name: "Back to report" }),
+			page.getByRole("button", { name: "Open report" }),
 		).toBeVisible();
 	},
 };
@@ -1308,11 +1306,11 @@ export const DiscardQuestionTakesNoMarks: Story = {
 	},
 };
 
-/** "Back to report" leaves the mode. */
-export const BackToReport: Story = {
+/** "Open report" leaves the mode. */
+export const OpenReport: Story = {
 	play: async ({ args, canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
-		await userEvent.click(page.getByRole("button", { name: "Back to report" }));
+		await userEvent.click(page.getByRole("button", { name: "Open report" }));
 		await expect(args.onDone).toHaveBeenCalled();
 	},
 };
