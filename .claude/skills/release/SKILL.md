@@ -213,8 +213,12 @@ gh api repos/ironcapitaleu/frontend/compare/dev...main --jq '"behind_by(main mis
   gh api "repos/ironcapitaleu/frontend/commits/main/check-runs?per_page=100" \
     --jq '.check_runs[] | select(.name == "Cloudflare Pages") | .head_sha + " " + (.conclusion // .status)'
   ```
-  If the check fails, `arkadic.com` keeps the last good deployment. Read the build log, and do not
-  report the release as done.
+  Make sure that the printed SHA is the merge commit of Step 6. An empty output means that the check
+  does not exist yet. Poll for 20 minutes at most.
+
+  If the check fails or never appears, `arkadic.com` keeps the last good deployment. Do not report
+  the release as done. The build log is only in the Cloudflare dashboard. Post the failed commit on
+  the release PR for the owner, and ask for the log.
 - **Back-merge check:** if `main` still has commits `dev` lacks (hotfixes committed straight to
   main, etc.), note it and offer a `main → dev` sync PR so the branches don't quietly re-diverge.
 
@@ -254,6 +258,6 @@ User: "I just merged the dependabot batch into dev — ship it."
 → Step 5: wait — ci + auto-review SUCCESS.
 → Step 5b: review — `claude-auto-review` clean (no findings); proceed.
 → Step 6: `gh pr merge --merge`.
-→ Step 7: `behind_by: 0` ✅, Cloudflare Pages deploy triggered on main.
-→ Step 8: "Released 3 dependency updates to main (merge `abc1234`), deploy in progress."
+→ Step 7: `behind_by: 0` ✅, Cloudflare Pages the Cloudflare Pages check of `abc1234` reads `success`.
+→ Step 8: "Released 3 dependency updates to main (merge `abc1234`), deploy succeeded."
 → Step 9: nothing to do. The daily workflow deletes `chore/deps-batch`.
