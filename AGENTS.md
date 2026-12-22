@@ -672,7 +672,7 @@ most one label of the group. The levels, from the lowest to the highest:
   owner, which can bypass a check.
 - **If you are blocked**, or the next step needs the owner, set the ticket to `needs-human` and
   comment what you need and the label it had before. To let the agent go on, the person sets that
-  label again. Decide every other open choice alone.
+  label again, or removes `needs-human` if there was none. Decide every other open choice alone.
 - **Read the label before you start**, and name it in the PR description, such as "Agent label:
   `agent-ready`" or "Agent label: none". A later session never changes that line. Read the label
   again right before you merge. If a person lowered or removed it since the start, or you cannot
