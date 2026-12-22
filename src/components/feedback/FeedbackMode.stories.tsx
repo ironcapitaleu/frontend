@@ -396,7 +396,7 @@ export const EscapeShowsANoteOffTheScreen: Story = {
 			behavior: "instant",
 		});
 		await userEvent.keyboard("{Escape}");
-		await expect(page.getByLabelText("What did you expect?")).toHaveValue(
+		await expect(page.getByLabelText("What's on your mind here?")).toHaveValue(
 			"Too low",
 		);
 	},
