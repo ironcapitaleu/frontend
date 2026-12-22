@@ -339,7 +339,7 @@ export function ComparisonLineChart({
 				onKeyDown={(event) => {
 					if (event.key === "ArrowRight") setAt(stepStop(stops, at, 1));
 					else if (event.key === "ArrowLeft") setAt(stepStop(stops, at, -1));
-					else if (event.key === "Escape") setAt(null);
+					else if (event.key === "Escape" && at !== null) setAt(null);
 					else return;
 					setFromKeyboard(true);
 					event.preventDefault();
@@ -623,7 +623,10 @@ function ReadoutStrip({
 								)}
 								onClick={() => focus.toggle(line.ticker)}
 								onKeyDown={(event) => {
-									if (event.key === "Escape") focus.clear();
+									if (event.key !== "Escape") return;
+									// The focus uses the key, so it does not also leave a paused feedback mode.
+									if (focus.named.length > 0) event.preventDefault();
+									focus.clear();
 								}}
 								onPointerEnter={() => {
 									if (previewsOnHover()) focus.setPreview(line.ticker);

@@ -16,10 +16,10 @@ export interface DiscardQuestionProps {
 }
 
 /** The question that asks the visitor to confirm a discard. */
-const DISCARD_QUESTION = "Discard this report? You cannot get it back.";
+const DISCARD_QUESTION = "Discard your feedback? You cannot get it back.";
 
 /**
- * Asks the visitor to confirm a discard of the report, with "Keep report" and a red "Discard".
+ * Asks the visitor to confirm a discard of the report, with "Keep feedback" and a red "Discard".
  * "Discard" takes the focus, so Enter confirms. An Enter anywhere else, such as on a chart, stays
  * with the page. Escape keeps the report. An Enter that is held, or
  * pressed with ⌘, Ctrl or Alt, does nothing, because it belongs to the step before. The parent lays
@@ -60,7 +60,7 @@ export function DiscardQuestion({
 				aria-keyshortcuts="Escape"
 				onClick={onKeep}
 			>
-				Keep report
+				Keep feedback
 				<KeyHint>Esc</KeyHint>
 			</Button>
 			<Button

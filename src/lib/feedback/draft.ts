@@ -1,48 +1,32 @@
-import {
-	FEEDBACK_KINDS,
-	type FeedbackKind,
-	OTHER_CHOICE,
-} from "./questionnaire";
 import type { DraftMark } from "./marks";
-import type { FeedbackAnswer, FeedbackCapture, FeedbackMark } from "./report";
+import type { FeedbackKind } from "./questionnaire";
+import {
+	type FeedbackCapture,
+	type FeedbackMark,
+	MAX_MARK_TEXT_LENGTH,
+} from "./report";
 import type { DraftScreenshot } from "./screenshots";
-
-/** What the visitor has filled in for one kind. */
-export interface KindDraft {
-	readonly choices: readonly string[];
-	readonly other: string;
-	readonly detail: string;
-	readonly reason: string;
-}
 
 /** What the visitor has filled in so far. The panel keeps it until the report is filed. */
 export interface FeedbackDraft {
-	readonly kinds: readonly FeedbackKind[];
-	readonly answers: Readonly<Record<FeedbackKind, KindDraft>>;
+	/** What the note is about, or `null` when the visitor picked no kind. */
+	readonly kind: FeedbackKind | null;
 	readonly note: string;
 	readonly screenshots: readonly DraftScreenshot[];
 	readonly marks: readonly DraftMark[];
 }
 
-const EMPTY_KIND: KindDraft = {
-	choices: [],
-	other: "",
-	detail: "",
-	reason: "",
-};
-
-/** The draft of a panel that opens for the first time: "Something looks wrong" is picked. */
+/** The draft of a panel that opens for the first time. */
 export const EMPTY_DRAFT: FeedbackDraft = {
-	kinds: ["looks-wrong"],
-	answers: { "looks-wrong": EMPTY_KIND, broke: EMPTY_KIND, idea: EMPTY_KIND },
+	kind: null,
 	note: "",
 	screenshots: [],
 	marks: [],
 };
 
 /**
- * Whether the visitor has started a report: the draft holds a mark, a screenshot, an answer, a
- * note, or kinds other than the first pick.
+ * Whether the visitor has started a report: the draft holds a mark, a screenshot, a note, or a
+ * kind.
  *
  * @param draft - The draft of the panel.
  */
@@ -51,63 +35,28 @@ export function isDraftStarted(draft: FeedbackDraft): boolean {
 		draft.marks.length > 0 ||
 		draft.screenshots.length > 0 ||
 		draft.note.trim() !== "" ||
-		draft.kinds.join() !== EMPTY_DRAFT.kinds.join() ||
-		FEEDBACK_KINDS.some((kind) => !isEmpty(draft.answers[kind]))
+		draft.kind !== null
 	);
 }
 
-/** The problems of a draft, by kind, and under `kinds` when no kind is picked. */
-export type DraftProblems = Partial<Record<FeedbackKind | "kinds", string>>;
-
 /**
- * The problems that keep a draft from being sent. A draft needs a kind, and each picked kind
- * needs a choice or a written answer. A picked "Other" needs its text. A draft with marks has
- * said what is wrong, so it needs no kind, and it accepts a picked kind with no answer.
+ * The kind of the note as a report sends it, or `null` when the draft has no note. A kind alone says
+ * nothing, and it labels the whole report.
  *
  * @param draft - The draft of the panel.
  */
-export function draftProblems(draft: FeedbackDraft): DraftProblems {
-	const problems: DraftProblems = {};
-	const hasMarks = draft.marks.length > 0;
-	if (draft.kinds.length === 0 && !hasMarks) {
-		problems.kinds = "Pick what this is about.";
-	}
-	for (const kind of draft.kinds) {
-		const answer = draft.answers[kind];
-		if (isEmpty(answer)) {
-			if (!hasMarks) {
-				problems[kind] = "Pick an answer or write one.";
-			}
-		} else if (
-			answer.choices.includes(OTHER_CHOICE.id) &&
-			answer.other.trim() === ""
-		) {
-			problems[kind] = "Describe the other answer.";
-		}
-	}
-	return problems;
+export function draftKind(draft: FeedbackDraft): FeedbackKind | null {
+	return draft.note.trim() === "" ? null : draft.kind;
 }
 
 /**
- * The answers of a draft as a report sends them, in the order of the panel. The text of "Other"
- * is left out when the visitor took the choice back. A picked kind with nothing filled in is left
- * out, as a draft with marks allows it.
+ * Whether a draft says enough to be sent. It needs a mark or a note, because a screenshot alone
+ * does not say what is on the visitor's mind.
  *
- * @param draft - A draft with no {@link draftProblems}.
+ * @param draft - The draft of the panel.
  */
-export function draftAnswers(draft: FeedbackDraft): FeedbackAnswer[] {
-	return FEEDBACK_KINDS.filter(
-		(kind) => draft.kinds.includes(kind) && !isEmpty(draft.answers[kind]),
-	).map((kind) => {
-		const answer = draft.answers[kind];
-		return {
-			kind,
-			choices: answer.choices,
-			other: answer.choices.includes(OTHER_CHOICE.id) ? answer.other : "",
-			detail: answer.detail,
-			reason: answer.reason,
-		};
-	});
+export function isDraftReady(draft: FeedbackDraft): boolean {
+	return draft.marks.length > 0 || draft.note.trim() !== "";
 }
 
 /**
@@ -154,6 +103,9 @@ export function draftMarks(draft: FeedbackDraft): FeedbackMark[] {
 			seen: mark.seen,
 			value: mark.value,
 			selector: mark.selector,
+			label: mark.label.slice(0, MAX_MARK_TEXT_LENGTH),
+			name: mark.name.slice(0, MAX_MARK_TEXT_LENGTH),
+			kind: mark.kind,
 			note: mark.note,
 			capture,
 		};
@@ -163,13 +115,5 @@ export function draftMarks(draft: FeedbackDraft): FeedbackMark[] {
 function markImages(draft: FeedbackDraft): Blob[] {
 	return draft.marks.flatMap((mark) =>
 		mark.image === null ? [] : [mark.image],
-	);
-}
-
-function isEmpty(answer: KindDraft): boolean {
-	return (
-		answer.choices.length === 0 &&
-		answer.detail.trim() === "" &&
-		answer.reason.trim() === ""
 	);
 }

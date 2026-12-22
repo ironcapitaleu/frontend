@@ -29,7 +29,7 @@ export function FeedbackLauncher({
 }: FeedbackLauncherProps) {
 	const label = !isReportStarted
 		? "Feedback"
-		: `Resume your report${markCount === 0 ? "" : markCount === 1 ? ", 1 mark" : `, ${markCount} marks`}`;
+		: `Open your summary${markCount === 0 ? "" : markCount === 1 ? ", 1 mark" : `, ${markCount} marks`}`;
 	return (
 		<button
 			ref={ref}

@@ -630,11 +630,17 @@ export const PinPeriodsByBar: Story = {
 		const one = pinnedHeaders(canvasElement).length;
 		await clickBar(3, true);
 		const two = pinnedHeaders(canvasElement).length;
-		fireEvent.keyDown(chart, { key: "Escape" });
+		// The pin uses the key, so nothing else on the page reacts to it.
+		const claimed = !fireEvent.keyDown(chart, { key: "Escape" });
 
-		const expectedResult = { one: 1, two: 2, cleared: 0 };
+		const expectedResult = { one: 1, two: 2, cleared: 0, claimed: true };
 
-		const result = { one, two, cleared: pinnedHeaders(canvasElement).length };
+		const result = {
+			one,
+			two,
+			cleared: pinnedHeaders(canvasElement).length,
+			claimed,
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},

@@ -90,7 +90,10 @@ export function usePeriodRange({
 			onRange(null);
 		};
 		const clearOnEscape = (event: KeyboardEvent) => {
-			if (event.key === "Escape") clear();
+			if (event.key !== "Escape") return;
+			// The range uses the key, so it does not also leave a paused feedback mode.
+			event.preventDefault();
+			clear();
 		};
 		const clearOnClickOutside = (event: MouseEvent) => {
 			if (justPicked.current) return;

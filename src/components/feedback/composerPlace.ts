@@ -2,8 +2,8 @@ import type { CSSProperties } from "react";
 
 import type { Area } from "@/lib/feedback/markCapture";
 
-/** The width of the composer on a wide screen, in pixels. */
-export const COMPOSER_WIDTH = 340;
+/** The width of the composer on a wide screen, in pixels. Its three kinds fit on one line. */
+export const COMPOSER_WIDTH = 390;
 /** The gap between the screen edge, a mark and the composer, in pixels. */
 export const GAP = 12;
 

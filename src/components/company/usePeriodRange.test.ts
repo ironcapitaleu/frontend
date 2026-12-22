@@ -273,6 +273,23 @@ describe("usePeriodRange", () => {
 		expect(onRange).toHaveBeenLastCalledWith(null);
 	});
 
+	it("should claim Escape when it clears the range", () => {
+		picking({ from: "2025-03-31", to: "2025-06-30" });
+		const press = new KeyboardEvent("keydown", {
+			key: "Escape",
+			cancelable: true,
+		});
+
+		const expectedResult = true;
+
+		act(() => {
+			document.dispatchEvent(press);
+		});
+		const result = press.defaultPrevented;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep the range when a click lands inside the plot", () => {
 		const { onRange, plot } = picking({ from: "2025-03-31", to: "2025-06-30" });
 
