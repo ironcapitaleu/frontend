@@ -81,14 +81,14 @@ Any other failure, any new advisory, or any pending required check blocks the me
 9. Push with `git push -u origin <branch>`. Open a PR into `dev`. The body follows `.github/pull_request_template.md` exactly (Description, Related, Type of change: Chore, Test Plan, Checklist). The Description has three lists: Adapted (arkad commit and what changed here), Skipped (commit and reason), Handed off (commit and why). Add a fourth list, Routine rule changes, when step 5 adapted a change to a routine's "Guardrails" or merge rules, or found an arkad header change. End the body with:
    🤖 Generated with [Claude Code](https://claude.com/claude-code)
 10. Wait for the required checks on the PR head (see "Waiting"). Never act on a pending required check. If Claude review posted findings, fix the real defects, push, and re-verify.
-11. Merge into `dev` when all hold: the diff matches step 7, the PR is mergeable with no conflicts, and every required check is green, or `Security Check` is red only under the red rule. Method: squash. Title: `<PR title> (#<number>)`. If items were handed off, post the hand-off comment on the PR before merging.
+11. Check `needs-human` first, as "Labels" says. Merge into `dev` when all hold: the diff matches step 7, the PR is mergeable with no conflicts, and every required check is green, or `Security Check` is red only under the red rule. Method: squash. Title: `<PR title> (#<number>)`. If items were handed off, post the hand-off comment on the PR before merging.
 
 # Part 2: Release `dev` to `main`
 
 Start right after Part 1. Do not wait for another run. Run it even if Part 1 merged nothing, as long as `dev` has commits `main` lacks.
 
 1. If a release PR is already open (from this routine or another one), work that PR. Do not open a second one.
-2. Follow `.claude/skills/release/SKILL.md` step by step: `dev` CI green (or red only under the red rule), diverged-config guard clean, a release PR with base `main` and head `dev` and a changelog, required checks green (same exception), and a merge with a MERGE COMMIT (`merge_method: merge`). Never squash or rebase. Do not approve the release PR. It merges through the bypass.
+2. Follow `.claude/skills/release/SKILL.md` step by step: `dev` CI green (or red only under the red rule), diverged-config guard clean, a release PR with base `main` and head `dev` and a changelog, required checks green (same exception), a check of `needs-human` as "Labels" says, and a merge with a MERGE COMMIT (`merge_method: merge`). Never squash or rebase. Do not approve the release PR. It merges through the bypass.
 3. The run is unattended. Where the skill says to ask the user, do not ask and do not guess. Hand off the question, leave the release PR open, and stop. This covers a tripped diverged-config guard and user-facing UI changes on `dev` (any `src/` change beyond tests and stories) that need the visual sign-off.
 4. Verify: `git fetch origin`, then `git rev-list --count origin/main..origin/dev` must be `0`. Report the merge SHA.
 5. The `Delete merged branches` workflow deletes merged branches daily. Do not list them.
@@ -116,7 +116,7 @@ For each item that needs the human (an ambiguous upstream change, a change that 
 
 - `routine-merged`: add it right before you merge the sync PR or the release PR.
 - `bypass-merge`: add it right before you merge a PR that does not meet branch protection on its own. Your sync PR and the release PR always get it.
-- `needs-human`: add it when you hand off a PR and leave it open. If a later run merges the sync PR or the release PR, remove it right before the merge. Remove it only if a `[routine]` hand-off note was posted within 10 minutes of the newest `labeled` event of `needs-human` on the PR. Otherwise a person added it: do not merge. Never remove it from a `chore/upstream-port-*` PR: only the owner removes it there.
+- `needs-human`: add it when you hand off a PR and leave it open. End that hand-off note with the line "Label: `needs-human` added by this routine". Never merge a PR that carries the label, the release PR included, unless you remove it right before the merge. Remove it only if a note with that line was posted within 10 minutes of the newest `labeled` event of `needs-human` on the PR. Otherwise a person added it: do not merge. Never remove it from a `chore/upstream-port-*` PR: only the owner removes it there.
 
 Set labels with `issue_write` (`method: update`, `labels`). `labels` replaces the whole set, so read the current labels first and send them plus the new one. Never remove any other label. If a label call fails, note it in the report and go on.
 

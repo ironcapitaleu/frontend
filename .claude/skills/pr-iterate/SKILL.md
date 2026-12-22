@@ -227,8 +227,8 @@ Then:
    a reason, and that the next review did not raise again, is closed. A 🔴 finding closes only
    with a fix. Note the head SHA. If CI still runs, wait for its event. If a check is red, fix it
    and return to Step 5.
-2. If the PR names a ticket, read the label of the ticket again. If it is `pr-only` or
-   `needs-human`, if the history of the ticket shows that a person removed a label of the group
+2. If the PR implements a ticket, read the `AGENT` label of that ticket again. If it is `pr-only`
+   or `needs-human`, if the history of the ticket shows that a person removed a label of the group
    `AGENT`, or if you cannot read the ticket, skip to item 4. If the brief says "report, do not
    merge", skip to item 4. If the PR carries the label `needs-human`, skip to item 4, unless the
    brief of a routine lets the run remove the label. Only the owner removes it from a
