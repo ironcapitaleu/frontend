@@ -98,7 +98,7 @@ Wait for CI and each review with `subscribe_pr_activity` if the session has it. 
 
 # Hand off to the human
 
-For each merged fix, each PR with `needs-human`, each ticket that no longer reproduces, and each failure of a tool or an API, write one short note:
+For each merged fix, each PR with `needs-human`, each ticket that no longer reproduces, each stopped fix, and each failure of a tool or an API, write one short note:
 
 ```
 @DeCa09 **What:** <the ticket or the run>
