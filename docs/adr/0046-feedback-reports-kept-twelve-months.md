@@ -49,8 +49,8 @@ every issue with the label `Reported` that was created more than 12 months befor
 closed ones included. It finds reports by the label, never by the title, and deletes the issue
 with `issueDelete`. The work a report asks for lives in a separate work ticket that
 the routine files or finds when it triages the report, so the deletion of a report loses no work.
-A work ticket holds a title and a description the routine writes, the path of the page, and the
-kind labels. It holds no label `Reported`, no text of the visitor, no screenshot and no facts of
+A work ticket holds a title and a description the routine writes, the path of the page, its type
+and kind labels, and a priority. It holds no label `Reported`, no text of the visitor, no screenshot and no facts of
 the browser. If a person moved a report into the work by hand, the routine files its work ticket
 before it deletes the report.
 

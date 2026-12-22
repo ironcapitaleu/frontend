@@ -46,7 +46,7 @@ The owner asked for this routine on 2026-12-22 and chose these levels in the cha
 | Investigate a report and post a `[routine] triage` comment | Do | The report is in Triage and has no `[routine] triage` comment |
 | Link a report to an existing work ticket as its duplicate | Do | "Work ticket rule", point 1 finds a ticket with the same cause |
 | Create a work ticket | Do | No ticket covers the cause, the report is no test, and "Queue limit" allows it |
-| Raise the priority of a work ticket | Do | "Work ticket rule", point 4 |
+| Raise the priority of a work ticket | Do (owner decision, 2026-12-22, an exception to the rule of the `linear` skill that asks before a change to a ticket) | "Work ticket rule", point 4 |
 | Mark a work ticket as a clear fix | Do | "Clear fix" holds |
 | Delete a report | Do (owner decision of ADR 0046, 2026-12-21) | "Retention rule" holds |
 | Decline a report | Ask | A test report, a report the routine cannot reproduce or place, or a change the design rules out |
@@ -81,7 +81,7 @@ For each report the routine does not decline:
    - Every ticket also gets the kind label `feedback:bug`, `feedback:data`, or `feedback:idea`, and never `Reported` or an environment label.
    - The description starts with `[routine] from feedback`. It holds the user story and the Definition of Done in the routine's own words, the page path, and a line `Reports: <count>`. It holds no text of the visitor, no screenshot, and no value of the agent notes.
    - The state is Backlog. The priority is Medium (3) for a bug or a data error, and Low (4) for an idea.
-4. **Raise the priority** when reports pile up. Count the reports linked to the ticket. At 3 reports, raise it one level. No priority counts as Low. At 6 reports, raise it one more level. Never raise it above High (2), and never lower it. Comment on the ticket: `[routine] raised to <priority>: <count> reports point at this`. Update the line `Reports: <count>` of a ticket the routine created.
+4. **Raise the priority** when reports pile up. Count the reports linked to the ticket. When the count reaches 3 or more and the ticket has no comment `[routine] raised at 3`, raise it one level and post `[routine] raised at 3: <count> reports point at this`. Do the same at 6 with `[routine] raised at 6`. No priority counts as Low. Never raise it above High (2), and never lower it. A bug starts at Medium, so one raise takes it to High. An idea starts at Low and can take both. Update the line `Reports: <count>` of a ticket the routine created.
 5. **Link** the report: create a `duplicate` relation from the report to the work ticket with `issueRelationCreate`. Move the report to the team's state named Duplicate, or to Canceled if the team has none. Keep the label `Reported` and the environment label. Comment on the report: `[routine] filed under <identifier>`.
 
 # Queue limit
@@ -123,7 +123,7 @@ A work ticket is a clear fix when all of these hold. The feedback fix routine fi
 2. The run reproduced the fault on a deployment.
 3. The cause is in the code of `frontend` on `origin/dev`, at a file and line. Data from `arkad`, configuration, CI, secrets, dependencies, `.claude/`, and Supabase are outside.
 4. The fix fits one PR of at most about 200 reviewable lines (`AGENTS.md`, "PR Size Budget"). It adds no dependency, page, or public URL. It changes no prop of a shared component, no ADR, and no rule of `DESIGN.md`. It needs no design choice: the correct result is clear from the code, `DESIGN.md`, or the data.
-5. No open PR covers the same cause.
+5. No open PR covers the same cause, and the work ticket has the status type `backlog` or `unstarted`. A ticket that a person has started is never a clear fix.
 
 Mark it: add the line `[routine] clear fix: <file>:<line>` under `[routine] from feedback` in the description, and keep the ticket in Backlog. A test report is never a clear fix, because it gets no work ticket.
 
