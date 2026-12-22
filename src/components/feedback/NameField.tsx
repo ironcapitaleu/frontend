@@ -17,7 +17,7 @@ export interface NameFieldProps {
 	onBlur?: () => void;
 }
 
-/** The name of a mark. It reads as a title, and a click on it edits it. */
+/** The name of a mark. It reads as a title, and a click on it edits it. The pencil lights up under the mouse. */
 export function NameField({
 	label,
 	name,
@@ -27,7 +27,7 @@ export function NameField({
 	onBlur,
 }: NameFieldProps) {
 	return (
-		<label className="flex items-center gap-2 border-b border-transparent focus-within:border-foreground hover:border-border">
+		<label className="group/name flex cursor-text items-center gap-1 border-b border-transparent focus-within:border-foreground">
 			{/* A hidden copy of the name sets the width of the field, so the pencil follows the text. */}
 			<span className="inline-grid min-w-0 text-base font-semibold">
 				<span
@@ -62,10 +62,13 @@ export function NameField({
 					className="col-start-1 row-start-1 w-full min-w-0 bg-transparent text-ellipsis outline-none placeholder:text-muted-foreground"
 				/>
 			</span>
-			<Pencil
+			<span
 				aria-hidden="true"
-				className="size-3.5 flex-none text-muted-foreground"
-			/>
+				data-slot="name-pencil"
+				className="flex-none rounded-sm p-1 text-muted-foreground transition-colors group-hover/name:bg-accent group-hover/name:text-accent-foreground"
+			>
+				<Pencil className="size-3.5" />
+			</span>
 		</label>
 	);
 }
