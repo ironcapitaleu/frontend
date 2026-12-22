@@ -66,6 +66,9 @@ Visa. The table shows two of them.
   JPMorgan Chase did so for its treasury shares in FY2021.
 - The card leaves out authorized shares and the counts whose element does not name the stock. The
   company file holds them.
+- If a company amends the count of the year before after a split, the card can give a wrong percent.
+  The company file holds one filing date per value, so the card cannot tell whether the amended
+  value is restated.
 
 ## Open Questions
 
