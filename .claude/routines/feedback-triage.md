@@ -240,7 +240,7 @@ Write one short note for each of these: a new High ticket, a ticket raised to Hi
 
 - Put all notes of a run into one comment on that run's triage report, starting with `[routine]`. With no report, put them in the push notification only.
 - Send the same note as a push notification, starting with `<routine_summary>` tags and a one-sentence lead.
-- For a High ticket or a `needs-human` ticket, name the ticket, its impact, and its agent label. Send this push notification right after the call that creates or raises the ticket, before any other step. A run that stops later then loses no alert.
+- For a High ticket or a `needs-human` ticket, name the ticket, its impact, and its agent label. Send this push notification right after the call that creates or raises the ticket, before any other step. A run that stops later then loses no alert. The push notification at the end of the run leaves out each note already sent.
 - Send a note only when something is new since the last run. An idea asked again gets no new notification.
 
 # Guardrails
