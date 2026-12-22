@@ -1000,9 +1000,7 @@ export const EscapeClosesNoteFirst: Story = {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("416.2"));
 		await userEvent.keyboard("{Escape}");
-		await expect(
-			page.queryByRole("button", { name: "Resume marking" }),
-		).toBeNull();
+		await expect(page.queryByRole("button", { name: /^Resume/ })).toBeNull();
 	},
 };
 
@@ -1041,9 +1039,7 @@ export const EscapeEndsADrag: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await escapeADrag(page.getByText("391.0"));
-		await expect(
-			page.queryByRole("button", { name: "Resume marking" }),
-		).toBeNull();
+		await expect(page.queryByRole("button", { name: /^Resume/ })).toBeNull();
 	},
 };
 
@@ -1139,25 +1135,55 @@ export const PausedWithMarks: Story = {
 	},
 };
 
-/** On a phone the paused bar puts its text on a line above the buttons. */
+/** With a full summary the paused bar is one line on a tablet and on a desktop. */
+export const PausedBarIsOneLine: Story = {
+	args: { startMarks: FULL_REPORT },
+	globals: { viewport: { value: "tablet", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		const bar = page.getByRole("region", { name: "Feedback mode" });
+		const open = page.getByRole("button", { name: "Open summary" });
+		await expect(bar.clientHeight).toBeLessThan(open.offsetHeight * 2);
+	},
+};
+
+/** On a phone with a full summary, the four buttons of the paused bar share one line below its text. */
+export const PausedButtonsShareALineOnAPhone: Story = {
+	args: { startMarks: FULL_REPORT },
+	globals: { viewport: { value: "mobile2", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		const topOf = (element: HTMLElement) => element.offsetTop;
+		const button = (name: string) => page.getByRole("button", { name });
+
+		const expectedResult = { oneLine: true, belowTheText: true };
+
+		const result = {
+			oneLine: topOf(button("Open summary")) === topOf(button("Discard")),
+			belowTheText: topOf(button("Discard")) > topOf(page.getByText("Paused")),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** On a small phone the paused bar without marks is one line inside the screen. */
 export const PausedOnAPhone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: /Pause/ }));
-		const text = page
-			.getByText("Paused. Use the page as usual.")
-			.getBoundingClientRect();
-		const back = page
-			.getByRole("button", { name: "Open summary" })
-			.getBoundingClientRect();
+		const exit = page.getByRole("button", { name: "Exit" });
+		const open = page.getByRole("button", { name: "Open summary" });
 		const width = canvasElement.ownerDocument.documentElement.clientWidth;
 
-		const expectedResult = { textAbove: true, insideScreen: true };
+		const expectedResult = { oneLine: true, insideScreen: true };
 
 		const result = {
-			textAbove: text.bottom <= back.top,
-			insideScreen: Math.round(back.right) <= width,
+			oneLine: open.offsetTop === exit.offsetTop,
+			insideScreen: Math.round(open.getBoundingClientRect().right) <= width,
 		};
 
 		await expect(result).toEqual(expectedResult);
@@ -1186,7 +1212,7 @@ export const ResumeMarking: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: "Pause" }));
-		await userEvent.click(page.getByRole("button", { name: "Resume marking" }));
+		await userEvent.click(page.getByRole("button", { name: /^Resume/ }));
 		await userEvent.click(page.getByText("416.2"));
 		await expect(page.getByRole("dialog", { name: "Mark 1" })).toBeVisible();
 	},
@@ -1208,9 +1234,7 @@ export const ModifiedMKeepsThePause: Story = {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: "Pause" }));
 		await userEvent.keyboard("{Meta>}m{/Meta}");
-		await expect(
-			page.getByRole("button", { name: "Resume marking" }),
-		).toBeVisible();
+		await expect(page.getByRole("button", { name: /^Resume/ })).toBeVisible();
 	},
 };
 
@@ -1279,9 +1303,7 @@ export const MWhileAskingKeepsThePause: Story = {
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
 		await userEvent.keyboard("m");
 		await userEvent.click(page.getByRole("button", { name: "Keep feedback" }));
-		await expect(
-			page.getByRole("button", { name: "Resume marking" }),
-		).toBeVisible();
+		await expect(page.getByRole("button", { name: /^Resume/ })).toBeVisible();
 	},
 };
 

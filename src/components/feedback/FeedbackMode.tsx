@@ -830,7 +830,13 @@ export function FeedbackMode({
 					moveFocusByArrow(event);
 				}}
 				aria-label="Feedback mode"
-				className="fixed inset-x-3 bottom-4 z-50 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-lg sm:inset-x-auto sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-1.5rem)] sm:-translate-x-1/2 sm:gap-4"
+				className={cn(
+					"fixed inset-x-3 bottom-4 z-50 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-lg sm:inset-x-auto sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-1.5rem)] sm:-translate-x-1/2 sm:gap-4",
+					// The paused bar holds four buttons, so they sit closer on a narrow window.
+					paused &&
+						!isDiscarding &&
+						"gap-x-1 gap-y-1 pl-3 sm:gap-x-1 sm:pl-4 md:gap-x-2 lg:gap-x-4",
+				)}
 			>
 				{isDiscarding ? (
 					<>
@@ -855,11 +861,8 @@ export function FeedbackMode({
 						/>
 						<span
 							className={cn(
-								"min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-1.25rem)]",
-								// Four buttons leave no room for the text beside them on a tablet.
-								paused &&
-									isReportStarted &&
-									"max-lg:basis-[calc(100%-1.75rem)]",
+								"min-w-0 flex-1 text-sm",
+								!paused && "max-sm:basis-[calc(100%-1.25rem)]",
 							)}
 							aria-live="polite"
 						>
@@ -871,17 +874,26 @@ export function FeedbackMode({
 									refusals > 0 && "animate-shake-invalid",
 								)}
 							>
-								{paused
-									? "Paused. Use the page as usual."
-									: editing !== null
-										? editing.isNew
-											? "Save or cancel the note first."
-											: "Save the note or remove the mark first."
-										: marks.length >= MAX_MARKS
-											? "Your summary is full. Choose Open summary to send it."
-											: isDocked
-												? "Tap a value"
-												: `Click a value or drag a box. Hold ${PREVIEW_KEY} to see what a click marks.`}
+								{paused ? (
+									<>
+										Paused
+										<span className="max-lg:hidden">
+											. Use the page as usual.
+										</span>
+									</>
+								) : editing !== null ? (
+									editing.isNew ? (
+										"Save or cancel the note first."
+									) : (
+										"Save the note or remove the mark first."
+									)
+								) : marks.length >= MAX_MARKS ? (
+									"Your summary is full. Choose Open summary to send it."
+								) : isDocked ? (
+									"Tap a value"
+								) : (
+									`Click a value or drag a box. Hold ${PREVIEW_KEY} to see what a click marks.`
+								)}
 							</span>
 						</span>
 						{marks.length === 0 ? null : (
@@ -893,12 +905,16 @@ export function FeedbackMode({
 										: `${marks.length} marks`}
 							</span>
 						)}
+						{/* On a phone the four buttons of a paused bar start a line of their own. */}
+						{paused && isReportStarted ? (
+							<span aria-hidden="true" className="basis-full sm:hidden" />
+						) : null}
 						{isReportStarted ? (
 							<Button
 								type="button"
 								ref={discardButton}
 								variant="ghost"
-								className="btn-tactile"
+								className={cn("btn-tactile", paused && "max-sm:px-1.5")}
 								aria-keyshortcuts="X"
 								disabled={editing !== null}
 								onClick={() => setIsDiscarding(true)}
@@ -912,7 +928,7 @@ export function FeedbackMode({
 							<Button
 								type="button"
 								variant="ghost"
-								className="btn-tactile"
+								className="btn-tactile max-sm:min-w-11 max-sm:px-1.5"
 								aria-keyshortcuts="Escape"
 								onClick={onExit}
 							>
@@ -924,11 +940,13 @@ export function FeedbackMode({
 							<Button
 								type="button"
 								variant="ghost"
-								className="btn-tactile"
+								className="btn-tactile max-sm:min-w-11 max-sm:px-1.5"
 								aria-keyshortcuts="M"
 								onClick={() => setPaused(false)}
 							>
-								Resume marking
+								<span>
+									Resume<span className="max-lg:hidden"> marking</span>
+								</span>
 								<KeyHint>M</KeyHint>
 							</Button>
 						) : (
