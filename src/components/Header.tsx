@@ -16,9 +16,9 @@ const NAV_LINKS = [
 ] as const;
 
 /**
- * The site header: the brand mark, the links, and the theme picker. Below
- * 768 px the links and the theme picker fold into a menu under the header.
- * The "Close menu" button, a link, or a tap outside the header closes it.
+ * The site header: the brand mark, the links, and the theme picker. Below 768 px the links and the
+ * theme picker fold into a menu under the header. The "Close menu" button, a link, or a tap outside
+ * the header closes the menu.
  */
 function Header() {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);

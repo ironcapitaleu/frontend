@@ -624,7 +624,7 @@ purposeful, never decorative for its own sake. The named utilities live in
 | Utility                 | Purpose                                                              |
 | ----------------------- | ------------------------------------------------------------------- |
 | `.btn-tactile`          | Buttons lift on hover and depress on active — the house feedback.   |
-| `.animate-shake-invalid`| Horizontal shake on invalid form input.                             |
+| `.animate-shake-invalid`| Horizontal shake on invalid form input, or on a refused action such as a click on a full feedback report. It runs only when the visitor allows motion. |
 | `.bg-search-flow`       | The flowing grey of the `SearchBar` ring, moving only on focus — the signature spark.|
 | `.mobile-menu`          | `grid-template-rows` collapse for the mobile nav.                   |
 

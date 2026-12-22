@@ -1,3 +1,4 @@
+import type { FeedbackKind } from "../questionnaire";
 import type { FeedbackEnvironment, IssueTracker } from "./ports";
 import { FailedIssueFiling } from "./ports";
 
@@ -6,11 +7,14 @@ const LINEAR_API_URL = "https://api.linear.app/graphql";
 /** Where the reports land in Linear. */
 export interface LinearDestination {
 	readonly teamId: string;
+	/** The state of a new report, such as Triage. */
 	readonly stateId: string;
 	/** The labels of every report, such as `Reported`. */
 	readonly labelIds: readonly string[];
 	/** The label of each environment. */
 	readonly environmentLabelIds: Readonly<Record<FeedbackEnvironment, string>>;
+	/** The label of each kind, such as `feedback:bug`. */
+	readonly kindLabelIds: Readonly<Record<FeedbackKind, string>>;
 }
 
 const FILE_UPLOAD = `mutation FileUpload($contentType: String!, $filename: String!, $size: Int!) {
@@ -91,9 +95,10 @@ export function linearIssueTracker(
 				if (!stored.ok) {
 					throw new FailedIssueFiling(`upload status ${stored.status}`);
 				}
+				// A function as the replacement keeps a `$&` or `$1` in the URL as it is.
 				body = body.replace(
 					`{{screenshot-${index}}}`,
-					`![Capture ${index + 1}](${upload.assetUrl})`,
+					() => `![Screenshot ${index + 1}](${upload.assetUrl})`,
 				);
 			}
 			const { issueCreate } = await query<{
@@ -104,9 +109,11 @@ export function linearIssueTracker(
 					stateId: destination.stateId,
 					title: issue.title,
 					description: body,
+					priority: issue.priority,
 					labelIds: [
 						...destination.labelIds,
 						destination.environmentLabelIds[issue.environment],
+						...issue.kinds.map((kind) => destination.kindLabelIds[kind]),
 					],
 				},
 			});

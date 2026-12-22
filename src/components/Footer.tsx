@@ -1,6 +1,13 @@
 import { Link } from "react-router";
 
-function Footer() {
+/** The props of {@link Footer}. */
+export interface FooterProps {
+	/** Opens the feedback panel. */
+	onSendFeedback: () => void;
+}
+
+/** The site footer: the copyright, the legal links, and the button that opens the feedback panel. */
+function Footer({ onSendFeedback }: FooterProps) {
 	return (
 		<footer className="border-t border-border/50 print:hidden">
 			<div className="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
@@ -19,6 +26,13 @@ function Footer() {
 				>
 					Sitemap
 				</Link>
+				<button
+					type="button"
+					onClick={onSendFeedback}
+					className="cursor-pointer text-sm text-muted-foreground hover:text-foreground transition-colors"
+				>
+					Send feedback
+				</button>
 			</div>
 		</footer>
 	);

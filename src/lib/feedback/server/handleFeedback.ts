@@ -1,5 +1,13 @@
 import { log } from "../../log/log";
-import { MAX_CAPTURES, parseFeedbackReport } from "../report";
+import {
+	type FeedbackOutcome,
+	MAX_CAPTURES,
+	MAX_MARK_CAPTURE_BYTES,
+	MAX_MARKS,
+	MAX_SCREENSHOT_BYTES,
+	parseFeedbackReport,
+	SCREENSHOT_TYPES,
+} from "../report";
 import { feedbackIssue } from "./issueBody";
 import type {
 	FeedbackEnvironment,
@@ -10,21 +18,11 @@ import type {
 } from "./ports";
 import { visitorId } from "./visitorId";
 
-/** The answer of the function. The panel picks its toast from it. */
-export type FeedbackOutcome =
-	| "filed"
-	| "invalid"
-	| "not-human"
-	| "limited"
-	| "failed";
-
-/** The most bytes of one screenshot. */
-export const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
-/** The most bytes of one request: the screenshots, and room for the report. */
+/** The most bytes of one request: the screenshots, the screenshots of marks, and room for the report. */
 export const MAX_REQUEST_BYTES =
-	MAX_CAPTURES * MAX_SCREENSHOT_BYTES + 256 * 1024;
-
-const SCREENSHOT_TYPES = ["image/png", "image/jpeg", "image/webp"];
+	MAX_CAPTURES * MAX_SCREENSHOT_BYTES +
+	MAX_MARKS * MAX_MARK_CAPTURE_BYTES +
+	256 * 1024;
 
 const STATUS: Record<FeedbackOutcome, number> = {
 	filed: 201,
@@ -48,7 +46,7 @@ export interface FeedbackDependencies {
 
 /**
  * Handles one POST of the feedback panel: a multipart form with the JSON part `report` and the
- * files `capture-0` to `capture-5`. The checks run from the cheapest to the most costly: the
+ * files `capture-0` to `capture-15`. The checks run from the cheapest to the most costly: the
  * size, the report, the screenshots, Turnstile, the limit, and then the issue.
  *
  * @returns A JSON response `{ "outcome": … }` with the status of the outcome.
@@ -142,12 +140,16 @@ async function readForm(body: Response) {
 		const files = report.captures.map((_, index) =>
 			form.get(`capture-${index}`),
 		);
+		const markCaptures = new Set(report.marks.map((mark) => mark.capture));
 		const screenshots: IssueScreenshot[] = [];
 		for (const [index, file] of files.entries()) {
+			const maxBytes = markCaptures.has(index)
+				? MAX_MARK_CAPTURE_BYTES
+				: MAX_SCREENSHOT_BYTES;
 			if (
 				!(file instanceof File) ||
 				!SCREENSHOT_TYPES.includes(file.type) ||
-				file.size > MAX_SCREENSHOT_BYTES
+				file.size > maxBytes
 			) {
 				return null;
 			}

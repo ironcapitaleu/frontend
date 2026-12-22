@@ -1,11 +1,12 @@
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 
 import { render, screen } from "../test/render";
 import Footer from "./Footer";
 
 describe("Footer", () => {
 	it("should display the current year in the copyright notice", () => {
-		render(<Footer />);
+		render(<Footer onSendFeedback={() => {}} />);
 
 		const expectedResult = `© ${new Date().getFullYear()} Arkadic. All rights reserved.`;
 
@@ -15,7 +16,7 @@ describe("Footer", () => {
 	});
 
 	it("should link to the privacy policy", () => {
-		render(<Footer />);
+		render(<Footer onSendFeedback={() => {}} />);
 
 		const expectedResult = "/privacy";
 
@@ -25,12 +26,25 @@ describe("Footer", () => {
 	});
 
 	it("should link to the sitemap", () => {
-		render(<Footer />);
+		render(<Footer onSendFeedback={() => {}} />);
 
 		const expectedResult = "/sitemap";
 
 		const result = screen.getByRole("link", { name: "Sitemap" });
 
 		expect(result).toHaveAttribute("href", expectedResult);
+	});
+
+	it("should open the feedback panel when the visitor clicks Send feedback", async () => {
+		const onSendFeedback = vi.fn();
+		render(<Footer onSendFeedback={onSendFeedback} />);
+		const user = userEvent.setup();
+
+		const expectedResult = 1;
+
+		await user.click(screen.getByRole("button", { name: "Send feedback" }));
+		const result = onSendFeedback.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
 	});
 });

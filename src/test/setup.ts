@@ -35,6 +35,10 @@ if (typeof window !== "undefined") {
 		})),
 	});
 
+	// jsdom does not implement object URLs. The stub hands out one fixed URL.
+	URL.createObjectURL = vi.fn(() => "blob:stub");
+	URL.revokeObjectURL = vi.fn();
+
 	// jsdom does not implement ResizeObserver. The stub never reports a resize.
 	globalThis.ResizeObserver = class {
 		observe() {}

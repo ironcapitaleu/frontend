@@ -8,15 +8,22 @@ import { FailedIssueFiling } from "./ports";
 
 const DESTINATION = {
 	teamId: "team",
-	stateId: "backlog",
+	stateId: "triage",
 	labelIds: ["reported"],
 	environmentLabelIds: { development: "env-dev", production: "env-prod" },
+	kindLabelIds: {
+		broke: "kind-bug",
+		"looks-wrong": "kind-data",
+		idea: "kind-idea",
+	},
 };
 
 const ISSUE: FeedbackIssue = {
-	title: "[development] An idea: Dark charts",
+	title: "[FEEDBACK] An idea: Dark charts",
 	body: "Note\n\n{{screenshot-0}}",
 	environment: "development",
+	kinds: ["idea", "broke"],
+	priority: 2,
 	screenshots: [
 		{
 			fileName: "capture-1.png",
@@ -32,7 +39,10 @@ interface SentRequest {
 }
 
 /** A fake Linear: it grants every upload and records each request. */
-function fakeLinear(createSucceeds = true) {
+function fakeLinear(
+	createSucceeds = true,
+	assetUrl = "https://uploads.example/asset.png",
+) {
 	const sent: SentRequest[] = [];
 	const send: typeof fetch = async (url, init) => {
 		const body = typeof init?.body === "string" ? init.body : "";
@@ -48,7 +58,7 @@ function fakeLinear(createSucceeds = true) {
 						success: true,
 						uploadFile: {
 							uploadUrl: "https://uploads.example/put",
-							assetUrl: "https://uploads.example/asset.png",
+							assetUrl,
 							headers: [],
 						},
 					},
@@ -76,7 +86,7 @@ describe("linearIssueTracker", () => {
 		const { sent, send } = fakeLinear();
 
 		const expectedResult =
-			"Note\n\n![Capture 1](https://uploads.example/asset.png)";
+			"Note\n\n![Screenshot 1](https://uploads.example/asset.png)";
 
 		await linearIssueTracker("key", DESTINATION, send).fileIssue(ISSUE);
 		const result = createInput(sent).description;
@@ -84,15 +94,38 @@ describe("linearIssueTracker", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should add the label of the environment when it files an issue", async () => {
+	it("should keep a dollar pattern of the URL when it puts the image in place", async () => {
+		const { sent, send } = fakeLinear(true, "https://uploads.example/$&.png");
+
+		const expectedResult =
+			"Note\n\n![Screenshot 1](https://uploads.example/$&.png)";
+
+		await linearIssueTracker("key", DESTINATION, send).fileIssue(ISSUE);
+		const result = createInput(sent).description;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should add the labels of the environment and each kind when it files an issue", async () => {
 		const { sent, send } = fakeLinear();
 
-		const expectedResult = ["reported", "env-dev"];
+		const expectedResult = ["reported", "env-dev", "kind-idea", "kind-bug"];
 
 		await linearIssueTracker("key", DESTINATION, send).fileIssue(ISSUE);
 		const result = createInput(sent).labelIds;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should send the priority of the issue when it files an issue", async () => {
+		const { sent, send } = fakeLinear();
+
+		const expectedResult = 2;
+
+		await linearIssueTracker("key", DESTINATION, send).fileIssue(ISSUE);
+		const result = createInput(sent).priority;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should throw a failed filing when Linear refuses the issue", async () => {
