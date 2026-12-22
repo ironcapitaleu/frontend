@@ -721,7 +721,7 @@ async function incomeFlowCard(canvasElement: HTMLElement) {
 	await userEvent.click(
 		within(card).getByRole("button", { name: "Operating income" }),
 	);
-	return card;
+	return flowCard(canvasElement);
 }
 
 /**

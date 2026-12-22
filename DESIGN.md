@@ -1690,8 +1690,9 @@ year. The chosen flow stays when the reader comes back from a view without one.
 The segments that earn flow into "Segment profit", which flows into the
 operating income and on to the net income
 ([ADR 0050](./docs/adr/0050-operating-income-flow-by-segment.md)). A segment
-keeps the color that it has in card 3.1. When no segment holds a revenue, the
-card shows this flow with no switch.
+keeps the color that it has in card 3.1. A segment that card 3.1 folds into
+"Other" takes a color that no other segment of this flow holds. When no segment
+holds a revenue, the card shows this flow with no switch.
 
 - **A segment with a loss** is a red outflow of the segment profit, such as
   "Reality Labs loss".

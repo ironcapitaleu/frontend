@@ -125,9 +125,11 @@ export function operatingIncomeFlow(
  * Returns card 3.5 with the flow of the operating income for `axis`, in the
  * fiscal year that ends on `endsOn`, or in the latest year with an operating
  * income of a part when `endsOn` is `null` or no such year. A part with no
- * operating income in any year is left out. The others come in the order of the
- * latest revenue of a year with an operating income, and the fifth and later
- * fold into "Other". Each takes its color from card 3.1. On the `subsegment` axis, `parent` names the business segment that the parts split.
+ * operating income in any year is left out. The others come in the order of
+ * their revenue in the latest year for which they hold an operating income.
+ * With more than five, the fifth and later fold into "Other". Each keeps its
+ * color of card 3.1, and a part that card 3.1 folds takes a free one. On the
+ * `subsegment` axis, `parent` names the business segment that the parts split.
  * The result is `null` when no fiscal year holds the operating incomes of two
  * parts, as for the products.
  */

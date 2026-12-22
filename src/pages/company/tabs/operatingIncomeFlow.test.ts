@@ -44,9 +44,13 @@ function flowOf(
 	);
 }
 
-/** Returns the Apple file with the operating income of each business segment set by `incomeOf`. */
+/** Returns the Apple file with the operating income of each segment and fiscal year set by `incomeOf`. */
 function appleWith(
-	incomeOf: (name: string, income: number | null) => number | null,
+	incomeOf: (
+		name: string,
+		income: number | null,
+		year: number,
+	) => number | null,
 ): CompanyFile {
 	return {
 		...files.AAPL,
@@ -54,13 +58,31 @@ function appleWith(
 			...files.AAPL.segments,
 			segments: files.AAPL.segments.segments.map((segment) => ({
 				...segment,
-				operatingIncome: segment.operatingIncome.map((income) =>
-					incomeOf(segment.name, income),
+				operatingIncome: segment.operatingIncome.map((income, year) =>
+					incomeOf(segment.name, income, year),
 				),
 			})),
 		},
 	};
 }
+
+/** Returns the Apple file with no value of `concept` in any fiscal year. */
+function appleWithout(concept: string): CompanyFile {
+	const { annual } = files.AAPL.financials;
+	return {
+		...files.AAPL,
+		financials: {
+			...files.AAPL.financials,
+			annual: {
+				...annual,
+				line: (name) =>
+					annual.line(name).map((value) => (name === concept ? null : value)),
+			},
+		},
+	};
+}
+
+const LATEST_YEAR = files.AAPL.segments.fiscalYears.length - 1;
 
 /** Every flow of the business segments of a file, one per fiscal year. */
 function everyFlow(file: CompanyFile): Flow[] {
@@ -196,19 +218,9 @@ describe("operatingIncomeFlowCard", () => {
 	);
 
 	it("should keep the color of card 3.1 when the largest segment holds no operating income in the latest year", () => {
-		const latest = files.AAPL.segments.fiscalYears.length - 1;
-		const file: CompanyFile = {
-			...files.AAPL,
-			segments: {
-				...files.AAPL.segments,
-				segments: files.AAPL.segments.segments.map((segment) => ({
-					...segment,
-					operatingIncome: segment.operatingIncome.map((income, year) =>
-						year === latest && segment.name === "Americas" ? null : income,
-					),
-				})),
-			},
-		};
+		const file = appleWith((name, income, year) =>
+			year === LATEST_YEAR && name === "Americas" ? null : income,
+		);
 		const expectedResult = "var(--chart-2)";
 
 		const [flow] = everyFlow(file);
@@ -232,11 +244,11 @@ describe("operatingIncomeFlowCard", () => {
 			segments: {
 				...files.AAPL.segments,
 				segments: [9, 8, 7, 6, 5, 4].map((size) =>
-					// The two largest and the two smallest hold an operating income.
+					// The largest, the fourth, and the two that card 3.1 folds hold an operating income.
 					withIncome(
 						`Segment ${size}`,
 						size * 1e9,
-						size > 7 || size < 6 ? 1e9 : 0,
+						size === 9 || size < 7 ? 1e9 : 0,
 					),
 				),
 			},
@@ -255,19 +267,7 @@ describe("operatingIncomeFlowCard", () => {
 	});
 
 	it("should name the revenue as the reason when the company holds an operating income and no revenue", () => {
-		const file: CompanyFile = {
-			...files.AAPL,
-			financials: {
-				...files.AAPL.financials,
-				annual: {
-					...files.AAPL.financials.annual,
-					line: (concept) =>
-						files.AAPL.financials.annual
-							.line(concept)
-							.map((value) => (concept === "Revenue" ? null : value)),
-				},
-			},
-		};
+		const file = appleWithout("Revenue");
 		const expectedResult =
 			"The company file holds no revenue above zero for the company in FY2026.";
 
@@ -329,19 +329,7 @@ describe("operatingIncomeFlowCard", () => {
 	});
 
 	it("should give the reason when the company holds no operating income", () => {
-		const file: CompanyFile = {
-			...files.AAPL,
-			financials: {
-				...files.AAPL.financials,
-				annual: {
-					...files.AAPL.financials.annual,
-					line: (concept) =>
-						files.AAPL.financials.annual
-							.line(concept)
-							.map((value) => (concept === "OperatingIncome" ? null : value)),
-				},
-			},
-		};
+		const file = appleWithout("OperatingIncome");
 		const expectedResult =
 			"The company file holds no operating income for the company in FY2026.";
 
@@ -353,20 +341,9 @@ describe("operatingIncomeFlowCard", () => {
 	});
 
 	it("should give the reason when one segment holds an operating income in the year", () => {
-		const { fiscalYears } = files.AAPL.segments;
-		const latest = fiscalYears.length - 1;
-		const file: CompanyFile = {
-			...files.AAPL,
-			segments: {
-				...files.AAPL.segments,
-				segments: files.AAPL.segments.segments.map((segment) => ({
-					...segment,
-					operatingIncome: segment.operatingIncome.map((income, year) =>
-						year === latest && segment.name !== "Americas" ? null : income,
-					),
-				})),
-			},
-		};
+		const file = appleWith((name, income, year) =>
+			year === LATEST_YEAR && name !== "Americas" ? null : income,
+		);
 		const expectedResult =
 			"The company file holds the operating income of one segment in FY2026. This chart needs two or more.";
 
