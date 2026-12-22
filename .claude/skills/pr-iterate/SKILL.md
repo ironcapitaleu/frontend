@@ -227,10 +227,12 @@ Then:
    a reason, and that the next review did not raise again, is closed. A 🔴 finding closes only
    with a fix. Note the head SHA. If CI still runs, wait for its event. If a check is red, fix it
    and return to Step 5.
-2. If the brief says "report, do not merge", skip to item 4. If the PR carries the label
-   `needs-human`, skip to item 4, unless the brief of a routine lets the run remove the label.
-   Only the owner removes it from a `chore/upstream-port-*` PR. If the PR targets `main`, it
-   is a release: merge it as the `release` skill says, with a merge commit, and skip to item 4.
+2. If the PR names a ticket, read the label of the ticket again. If it is `pr-only` or
+   `needs-human`, a person removed it, or you cannot read it, skip to item 4. If the brief says
+   "report, do not merge", skip to item 4. If the PR carries the label `needs-human`, skip to item
+   4, unless the brief of a routine lets the run remove the label. Only the owner removes it from a
+   `chore/upstream-port-*` PR. If the PR targets `main`, it is a release: merge it as the `release`
+   skill says, with a merge commit, and skip to item 4.
 3. Squash-merge the head you checked into `dev`:
    `gh api -X PUT repos/{owner}/{repo}/pulls/{pr_number}/merge -f merge_method=squash -f sha=<head SHA>`.
    If GitHub answers 409, the head moved: return to Step 2. If GitHub refuses the merge for
