@@ -125,9 +125,9 @@ export function operatingIncomeFlow(
  * Returns card 3.5 with the flow of the operating income for `axis`, in the
  * fiscal year that ends on `endsOn`, or in the latest year with an operating
  * income of a part when `endsOn` is `null` or no such year. A part with no
- * operating income in any year is left out. The others take the order and the
- * fold of card 3.2, and each takes the color of its place in that order. On the
- * `subsegment` axis, `parent` names the business segment that the parts split.
+ * operating income in any year is left out. The others come in the order of the
+ * latest revenue of a year with an operating income, and the fifth and later
+ * fold into "Other". Each takes its color from card 3.1. On the `subsegment` axis, `parent` names the business segment that the parts split.
  * The result is `null` when no fiscal year holds the operating incomes of two
  * parts, as for the products.
  */
@@ -137,12 +137,21 @@ export function operatingIncomeFlowCard(
 	parent: Nullable<string>,
 	endsOn: Nullable<string>,
 ): SegmentFlowCard | null {
-	const history = incomeOnly(partsOf(file.segments, parent));
+	const reported = partsOf(file.segments, parent);
+	const history = incomeOnly(reported);
 	const window = segmentWindow(history, axis) ?? { from: 0, to: 0 };
 	const parts = segmentParts(history, axis, window);
+	const colors = colorsOf(
+		parts,
+		segmentParts(
+			reported,
+			axis,
+			segmentWindow(reported, axis) ?? { from: 0, to: 0 },
+		),
+	);
 	const years = history.fiscalYears
 		.slice(window.from, window.to)
-		.map((period, index) => ({ period, parts: partsIn(parts, index) }))
+		.map((period, index) => ({ period, parts: partsIn(parts, colors, index) }))
 		.filter((one) => one.parts.length > 0)
 		.reverse();
 	if (years.every((one) => one.parts.length < 2)) return null;
@@ -171,10 +180,17 @@ export function operatingIncomeFlowCard(
 				reason: `The company file holds the operating income of one ${lowerNoun} in ${period.label}. This chart needs two or more.`,
 			};
 		}
+		const holder = parent === null ? "the company" : "this segment";
+		if (total === null) {
+			return {
+				kind: "empty",
+				reason: `The company file holds no revenue above zero for ${holder} in ${period.label}.`,
+			};
+		}
 		if (!hasIncome(total)) {
 			return {
 				kind: "empty",
-				reason: `The company file holds no operating income for ${parent === null ? "the company" : "this segment"} in ${period.label}.`,
+				reason: `The company file holds no operating income for ${holder} in ${period.label}.`,
 			};
 		}
 		if (profitOf(drawn) === 0) {
@@ -196,8 +212,8 @@ export function operatingIncomeFlowCard(
 	}
 }
 
-function hasIncome(total: FlowTotal | null): total is IncomeTotal {
-	return total !== null && total.operatingIncome !== null;
+function hasIncome(total: FlowTotal): total is IncomeTotal {
+	return total.operatingIncome !== null;
 }
 
 /** Sums the operating incomes above zero. */
@@ -208,7 +224,11 @@ function profitOf(parts: readonly IncomePart[]): number {
 	);
 }
 
-/** Returns what the parts earn above the operating income of the whole: costs that no part holds, or below zero, income that no part holds. */
+/**
+ * Returns the operating incomes of the parts less that of the whole. Above zero,
+ * it is a cost that no part holds. Below zero, it is an income that no part
+ * holds.
+ */
 function outsideOf(
 	parts: readonly IncomePart[],
 	{ operatingIncome, revenue }: IncomeTotal,
@@ -240,14 +260,38 @@ function incomeOnly(history: SegmentsHistory): SegmentsHistory {
 	};
 }
 
-/** Returns the parts with an operating income at `index`, in the color of their position. */
-function partsIn(parts: readonly SegmentPart[], index: number): IncomePart[] {
+/**
+ * Returns the color of each part by its key. A part of card 3.1, which `drawn`
+ * lists, keeps the color it has there. A part that card 3.1 folds takes the
+ * next color that no other part holds.
+ */
+function colorsOf(
+	parts: readonly SegmentPart[],
+	drawn: readonly SegmentPart[],
+): ReadonlyMap<string, string> {
+	const placeOf = new Map(drawn.map(({ key }, place) => [key, place]));
+	const taken = new Set(parts.map(({ key }) => placeOf.get(key)));
+	const free = parts.map((_, place) => place).filter((one) => !taken.has(one));
+	return new Map(
+		parts.map(({ key }) => [
+			key,
+			seriesColor(placeOf.get(key) ?? free.shift() ?? 0),
+		]),
+	);
+}
+
+/** Returns the parts with an operating income at `index`, in their `colors`. */
+function partsIn(
+	parts: readonly SegmentPart[],
+	colors: ReadonlyMap<string, string>,
+	index: number,
+): IncomePart[] {
 	return parts
-		.map(({ key, name, operatingIncome }, position) => ({
+		.map(({ key, name, operatingIncome }) => ({
 			key,
 			name,
 			operatingIncome: operatingIncome[index] ?? null,
-			color: seriesColor(position),
+			color: colors.get(key) ?? seriesColor(0),
 		}))
 		.filter(({ operatingIncome }) => operatingIncome !== null);
 }

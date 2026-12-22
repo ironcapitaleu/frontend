@@ -6,7 +6,7 @@ export interface FlowFrame {
 	/** The room left and right of the nodes, for the labels beside the outer columns. */
 	readonly sides: { readonly left: number; readonly right: number };
 	readonly nodeWidth: number;
-	/** The height of a node that holds the whole. */
+	/** The height of a node that holds the whole, or of the largest node when it is larger. */
 	readonly wholeHeight: number;
 	/** The least height of the plot. */
 	readonly minHeight: number;

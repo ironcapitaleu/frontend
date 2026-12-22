@@ -49,6 +49,7 @@ import type {
 	SegmentAxis,
 } from "../../../lib/company/companyFile";
 import type { TabPanelProps } from "./index";
+import { operatingIncomeFlowCard } from "./operatingIncomeFlow";
 import {
 	AXIS_LABELS,
 	type SegmentChartCard,
@@ -61,7 +62,6 @@ import {
 	type SwitchAxis,
 	segmentsWithParts,
 } from "./segmentCards";
-import { operatingIncomeFlowCard } from "./operatingIncomeFlow";
 import { segmentFlowCard } from "./segmentFlow";
 
 /** The line that a company with no segments shows in place of the cards. */
@@ -293,7 +293,9 @@ function SegmentFlow({
 		() => operatingIncomeFlowCard(file, axis, parent, chosen),
 		[file, axis, parent, chosen],
 	);
-	const showsIncome = measure === "operatingIncome" && incomeCard !== null;
+	const showsIncome =
+		incomeCard !== null &&
+		(measure === "operatingIncome" || revenueCard === null);
 	const card = showsIncome ? incomeCard : revenueCard;
 	if (card === null) return null;
 	const { content, year } = card;
@@ -313,6 +315,7 @@ function SegmentFlow({
 			note={content.kind === "flow" ? content.note : undefined}
 			className="min-w-0 lg:col-span-2"
 			lead={
+				revenueCard &&
 				incomeCard && (
 					<ToggleGroup
 						aria-label="Flow of"
@@ -326,7 +329,11 @@ function SegmentFlow({
 						}}
 					>
 						{FLOW_MEASURES.map(({ key, label }) => (
-							<ToggleGroupItem key={key} value={key}>
+							<ToggleGroupItem
+								key={key}
+								value={key}
+								className="btn-tactile max-md:h-11"
+							>
 								{label}
 							</ToggleGroupItem>
 						))}

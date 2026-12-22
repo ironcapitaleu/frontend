@@ -177,16 +177,106 @@ describe("operatingIncomeFlowCard", () => {
 		},
 	);
 
-	it.each(["AAPL", "AMZN", "GOOGL", "META", "MSFT", "NVDA"])(
-		"should draw a flow for a fiscal year when the file is that of %s",
-		(ticker) => {
-			const expectedResult = 0;
+	it.each([
+		["AAPL", 12],
+		["AMZN", 11],
+		["GOOGL", 11],
+		["META", 7],
+		["MSFT", 12],
+		["NVDA", 12],
+	])(
+		"should draw a flow for every fiscal year when the file is that of %s",
+		(ticker, years) => {
+			const expectedResult = years;
 
 			const result = everyFlow(files[ticker]).length;
 
-			expect(result).toBeGreaterThan(expectedResult);
+			expect(result).toBe(expectedResult);
 		},
 	);
+
+	it("should keep the color of card 3.1 when the largest segment holds no operating income in the latest year", () => {
+		const latest = files.AAPL.segments.fiscalYears.length - 1;
+		const file: CompanyFile = {
+			...files.AAPL,
+			segments: {
+				...files.AAPL.segments,
+				segments: files.AAPL.segments.segments.map((segment) => ({
+					...segment,
+					operatingIncome: segment.operatingIncome.map((income, year) =>
+						year === latest && segment.name === "Americas" ? null : income,
+					),
+				})),
+			},
+		};
+		const expectedResult = "var(--chart-2)";
+
+		const [flow] = everyFlow(file);
+		const result = flow.nodes.find(({ name }) => name === "Europe")?.color;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give a color of its own to a segment when card 3.1 folds it", () => {
+		const { segments } = files.AAPL.segments;
+		const [first] = segments.filter(({ axis }) => axis === "business");
+		const withIncome = (member: string, revenue: number, income: number) => ({
+			...first,
+			member,
+			name: member,
+			revenue: first.revenue.map(() => revenue),
+			operatingIncome: first.operatingIncome.map(() => income || null),
+		});
+		const file: CompanyFile = {
+			...files.AAPL,
+			segments: {
+				...files.AAPL.segments,
+				segments: [9, 8, 7, 6, 5, 4].map((size) =>
+					// The two largest and the two smallest hold an operating income.
+					withIncome(
+						`Segment ${size}`,
+						size * 1e9,
+						size > 7 || size < 6 ? 1e9 : 0,
+					),
+				),
+			},
+		};
+		const expectedResult = 4;
+
+		const [flow] = everyFlow(file);
+		const result = new Set(
+			flow.nodes
+				.filter(({ name }) => name.startsWith("Segment "))
+				.filter(({ name }) => name !== "Segment profit")
+				.map(({ color }) => color),
+		).size;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the revenue as the reason when the company holds an operating income and no revenue", () => {
+		const file: CompanyFile = {
+			...files.AAPL,
+			financials: {
+				...files.AAPL.financials,
+				annual: {
+					...files.AAPL.financials.annual,
+					line: (concept) =>
+						files.AAPL.financials.annual
+							.line(concept)
+							.map((value) => (concept === "Revenue" ? null : value)),
+				},
+			},
+		};
+		const expectedResult =
+			"The company file holds no revenue above zero for the company in FY2026.";
+
+		const result = reasonOf(
+			operatingIncomeFlowCard(file, "business", null, null),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
 
 	it("should end the operating income at that of the company when the segments of Meta hold a loss", () => {
 		const { annual } = files.META.financials;
