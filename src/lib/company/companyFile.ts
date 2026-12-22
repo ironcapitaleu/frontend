@@ -2,7 +2,7 @@ import type { IsoDate, Nullable } from "./types";
 
 /**
  * The sections of a company file, `companies/{cik}.json` of schema
- * version 2 or 3, in the app's own types. `parseCompanyFile` builds it. DESIGN.md
+ * version 2, 3, or 4, in the app's own types. `parseCompanyFile` builds it. DESIGN.md
  * §8 "Data" names the tabs that read each section. The shares section fills
  * `shares` and `shareClasses`, and the section `share_counts` fills
  * `filedShareCounts` and `shareSplits`.

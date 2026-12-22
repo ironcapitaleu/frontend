@@ -716,6 +716,44 @@ describe("parseCompanyFile on a file of schema version 3", () => {
 	});
 });
 
+describe("parseCompanyFile on a file of schema version 4", () => {
+	it("should read a part with its parent member when the file holds an industry template", () => {
+		const file = minimalCompanyFile();
+		const subsegment = {
+			axis: "subsegment",
+			member: "exmp:GadgetsMember",
+			name: "Gadgets",
+			parent_member: "exmp:WidgetsMember",
+			template: null,
+			revenue: [10, 20],
+			operating_income: [null, null],
+		};
+		const fileOfVersion4 = {
+			...file,
+			schema_version: 4,
+			company: {
+				...file.company,
+				template: "bank",
+				template_rule: "us-gaap/template/deposits@1",
+			},
+			segments: { ...file.segments, segments: [subsegment] },
+		};
+
+		const expectedResult = {
+			axis: "subsegment",
+			member: "exmp:GadgetsMember",
+			name: "Gadgets",
+			parentMember: "exmp:WidgetsMember",
+			revenue: [10, 20],
+			operatingIncome: [null, null],
+		};
+
+		const result = parseCompanyFile(fileOfVersion4).segments.segments[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
 describe("parseCompanyFile errors", () => {
 	it("should throw UnexpectedSchemaVersion when the schema version is 1", () => {
 		const file = { ...minimalCompanyFile(), schema_version: 1 };
@@ -738,8 +776,8 @@ describe("parseCompanyFile errors", () => {
 		expect(result).toThrow(expectedResult);
 	});
 
-	it("should throw UnexpectedSchemaVersion when the schema version is 4", () => {
-		const file = { ...minimalCompanyFile(), schema_version: 4 };
+	it("should throw UnexpectedSchemaVersion when the schema version is 5", () => {
+		const file = { ...minimalCompanyFile(), schema_version: 5 };
 
 		const expectedResult = UnexpectedSchemaVersion;
 
