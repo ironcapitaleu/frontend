@@ -659,6 +659,20 @@ export const ReleasedKeyHidesTheOutline: Story = {
 	},
 };
 
+/** On a tablet the bar holds its hint on one or two lines, not in a narrow column. */
+export const BarFitsItsHintOnATablet: Story = {
+	globals: { viewport: { value: "tablet", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const view = canvasElement.ownerDocument.defaultView ?? window;
+		const bar = within(canvasElement.ownerDocument.body).getByRole("region", {
+			name: "Feedback mode",
+		});
+		await expect(bar.getBoundingClientRect().width).toBeGreaterThan(
+			view.innerWidth / 2,
+		);
+	},
+};
+
 /** A pointer move over the middle of an element. */
 function hoverAt(target: Element): PointerEventInit {
 	const box = target.getBoundingClientRect();

@@ -90,7 +90,8 @@ export const OUTLINE_INSET = 5;
 /**
  * Feedback mode: the visitor clicks a value on the page to mark it, or drags across an area with
  * a mouse, and says in a composer next to it what they expected. A move of the pointer draws
- * nothing. While the visitor holds ⌘ or Ctrl, a dashed outline shows what a click marks. While the mode is on, a click on
+ * nothing. While the visitor holds ⌘ or Ctrl, a dashed outline shows what a click marks. A key
+ * held in the note shows nothing. While the mode is on, a click on
  * the page marks and does nothing else, so a link or a tab does not take the visitor away. A bar at the bottom counts the marks
  * and leads back to the report. Escape closes the composer, and a second Escape pauses the mode:
  * the page works as usual, for example to open another tab, and the marks keep their outlines
