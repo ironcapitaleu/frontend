@@ -45,6 +45,23 @@ const oneClass = parseCompanyFile(
 const berkshire = parseCompanyFile(filedSharesCompanyFile(berkshireShares));
 /** A made-up company with the filed share counts of JPMorgan Chase. */
 const jpmorgan = parseCompanyFile(filedSharesCompanyFile(jpmorganShares));
+/** A made-up company with a zero and a small count in one row, and a split in 2025. */
+const smallCounts = parseCompanyFile(
+	filedSharesCompanyFile(
+		[
+			["SharesOutstanding", null, [900, 890, 880, 870, 860, 8500]],
+			["SharesBoughtBack", null, [90000, 80000, 70000, 0, 60000, 600]],
+		],
+		[{ filed: "2025-08-01", ratio: 10 }],
+	),
+);
+/** The made-up company with three share classes, which files a count of bought back shares and none of common shares. */
+const noFiledCommon = parseCompanyFile({
+	...shareClassesCompanyFile(),
+	share_counts: filedSharesCompanyFile([
+		["SharesBoughtBack", null, [9, 8, 7, 6, 5, 4]],
+	]).share_counts,
+});
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
 const VIEWPORTS = {
@@ -67,8 +84,8 @@ const phone = { viewport: { value: "phone", isRotated: false } };
  * Capital structure on the gold company files. A strip of six ratios opens
  * the tab. Apple tags every bucket of the ladder. NVIDIA tags none, so card
  * 5.1 shows one line. A made-up company with three share classes shows card
- * 5.6. Each company shows in both themes at 1280 px and at
- * 390 px. Cards 5.2 and 5.3 open the parts of a side on a click.
+ * 5.6. These companies show in both themes at 1280 px and at
+ * 390 px. Berkshire Hathaway and JPMorgan Chase show the filed share counts. Cards 5.2 and 5.3 open the parts of a side on a click.
  */
 const meta: Meta<typeof CapitalStructurePanel> = {
 	title: "Pages/CompanyPage/CapitalStructurePanel",
@@ -1132,6 +1149,89 @@ export const FiledSharesYearSwitch: Story = {
 		);
 		const result = filedSharesRegion(canvasElement)
 			.getByText("+0.9% on FY2021")
+			.checkVisibility();
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a zero and a small count in one row at 1280 px. The small count draws taller than the zero. */
+export const FiledSharesOfSmallCounts: Story = {
+	args: { file: smallCounts },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const group = within(
+			filedSharesRegion(canvasElement).getByRole("region", {
+				name: /Bought back/,
+			}),
+		);
+		const heightAt = (text: string) =>
+			group
+				.getByText(text)
+				.closest("li")
+				?.querySelector<HTMLElement>("[data-slot=filed-share-bar]")
+				?.offsetHeight;
+
+		const expectedResult = [1, 3];
+
+		const result = [heightAt("FY2023: 0"), heightAt("FY2025: 600")];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a small count and a split at 1280 px. The line under card 5.6 names both. */
+export const FiledSharesNote: Story = {
+	args: { file: smallCounts },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult =
+			"Counts filed before 1 Aug 2025 are on the basis before the 10-for-1 split. Small parts draw taller than their value.";
+
+		const result = within(canvasElement)
+			.getByRole("region", { name: "5.6 Shares by Kind and Class" })
+			.querySelector("[data-slot=chart-note]")?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a tap on a bar of JPMorgan Chase at 390 px. The tooltip stays after the finger lifts, and inside the page. */
+export const FiledSharesTapOnPhone: Story = {
+	args: { file: jpmorgan },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const group = within(
+			filedSharesRegion(canvasElement).getByRole("region", {
+				name: /Bought back/,
+			}),
+		);
+		const year = group.getByText(/^FY2022:/);
+
+		const expectedResult = true;
+
+		await userEvent.pointer({
+			keys: "[TouchA]",
+			target: year.closest("li") ?? year,
+		});
+		const tooltip = canvasElement.querySelector("[data-slot=period-tooltip]");
+		const box = tooltip?.getBoundingClientRect();
+		const result =
+			box !== undefined && box.left >= 0 && box.right <= window.innerWidth;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a company with share classes that files no count of common shares. Card 5.6 keeps the stack of the classes. */
+export const NoFiledCommonShares: Story = {
+	args: { file: noFiledCommon },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const result = within(canvasElement)
+			.getByRole("heading", { name: /5\.6 Share Classes/ })
 			.checkVisibility();
 
 		await expect(result).toBe(expectedResult);

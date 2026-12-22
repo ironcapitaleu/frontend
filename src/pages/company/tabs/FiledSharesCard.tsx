@@ -4,8 +4,12 @@ import { Button } from "@/components/ui/button";
 import { markName } from "@/lib/feedback/marks";
 import { cn } from "@/lib/utils";
 import { ChartCard } from "../../../components/company/ChartCard";
-import { barBoxes, barStyle } from "../../../components/company/MiniBarChart";
+import { barBoxes } from "../../../components/company/MiniBarChart";
 import { PeriodTooltip } from "../../../components/company/PeriodTooltip";
+import {
+	axisLabelText,
+	RAISED_NOTE,
+} from "../../../components/company/periodChart";
 import { MISSING, MISSING_INK } from "../../../components/screener/format";
 import { FULL_COUNT, toChartPeriod } from "./chartSeries";
 import type {
@@ -23,18 +27,28 @@ const ROW_COLUMNS =
 const BARS_CELL =
 	"order-last col-span-2 flex gap-1 sm:order-none sm:col-span-1";
 
+/** The height of the bars of a row, in px. */
+const PLOT_HEIGHT = 44;
+
+/** The least height of a count that is not zero, in px. A zero draws 1 px, so it never looks larger. */
+const LEAST_HEIGHT = 3;
+
 /** What card 5.6 counts, under its "?". */
 const FILED_SHARES_TEXT =
-	"Each row is one count from the balance sheet or the notes of the 10-K, with no adjustment for splits. A company can file a class alone and again together with another class, so the rows can count the same share twice. The card calculates no sum. Shares held by the company are treasury shares: issued, bought back, and not cancelled.";
+	"Each row is one count from the 10-K, with no adjustment for splits. A company can file a class alone and again together with another class, so the rows can count the same share twice. The card calculates no sum. Shares held by the company are treasury shares: issued, bought back, and not cancelled.";
 
 /**
  * Card 5.6 (DESIGN.md §8 "Capital Structure"): one row per filed share count,
  * under the kind of its shares. A row draws small bars on its own scale, one
- * per fiscal year, and gives the value at the chosen year and its change on
+ * per fiscal year. A line says when a small count draws taller than its value. A row gives the value at the chosen year and its change on
  * the year before. The bar of the chosen year is full and the others fade. A
  * group with many rows folds the smaller ones behind "Show N more".
  */
 export function FiledSharesCard({ card }: { card: FiledSharesCardData }) {
+	const raised = card.groups.some(({ rows, rest }) =>
+		[...rows, ...rest].some(({ values }) => hasRaisedBar(values)),
+	);
+	const notes = [card.note, raised ? RAISED_NOTE : null].filter(Boolean);
 	return (
 		<ChartCard
 			number="5.6"
@@ -42,7 +56,7 @@ export function FiledSharesCard({ card }: { card: FiledSharesCardData }) {
 			caption="As filed, at each fiscal year end · each row has its own scale · classes can overlap, so the card gives no sum"
 			explainer={FILED_SHARES_TEXT}
 			data={card.data}
-			note={card.note}
+			note={notes.length > 0 ? notes.join(" ") : null}
 			className="min-w-0 lg:col-span-2"
 			chart={
 				<div className="flex flex-col gap-6">
@@ -57,7 +71,7 @@ export function FiledSharesCard({ card }: { card: FiledSharesCardData }) {
 						<div className={BARS_CELL}>
 							{card.periods.map(({ label, endsOn }) => (
 								<span key={endsOn} className="flex-1 text-center">
-									{label.replace("FY20", "FY")}
+									{axisLabelText(label)}
 								</span>
 							))}
 						</div>
@@ -109,7 +123,7 @@ function ShareGroup({
 			{group.rest.length > 0 && (
 				<Button
 					variant="link"
-					className="min-h-11 px-0 print:hidden"
+					className="btn-tactile min-h-11 px-0 print:hidden"
 					aria-expanded={open}
 					aria-controls={listId}
 					onClick={() => setOpen(!open)}
@@ -131,11 +145,32 @@ function ShareRow({
 	card: FiledSharesCardData;
 }) {
 	const [hovered, setHovered] = React.useState<number | null>(null);
+	const plot = React.useRef<HTMLOListElement>(null);
+	const isOpen = hovered !== null;
+	React.useEffect(() => {
+		if (!isOpen) return;
+		const closeOnEscape = (event: KeyboardEvent) => {
+			if (event.key === "Escape") setHovered(null);
+		};
+		const closeOnTapOutside = (event: PointerEvent) => {
+			if (!plot.current?.contains(event.target as Node)) setHovered(null);
+		};
+		document.addEventListener("keydown", closeOnEscape);
+		document.addEventListener("pointerdown", closeOnTapOutside);
+		return () => {
+			document.removeEventListener("keydown", closeOnEscape);
+			document.removeEventListener("pointerdown", closeOnTapOutside);
+		};
+	}, [isOpen]);
 	const { boxes, zero } = barBoxes(row.values);
 	return (
 		<li className={cn(ROW_COLUMNS, "border-b border-border py-2.5")}>
 			<span className="text-sm">{row.name}</span>
-			<ol className={cn(BARS_CELL, "relative h-11")}>
+			<ol
+				ref={plot}
+				className={cn(BARS_CELL, "relative")}
+				style={{ height: PLOT_HEIGHT }}
+			>
 				{row.values.map((value, index) => {
 					const { label, endsOn } = card.periods[index];
 					const text = value === null ? "no value" : FULL_COUNT.format(value);
@@ -144,7 +179,10 @@ function ShareRow({
 							key={endsOn}
 							className="relative h-full flex-1"
 							onPointerEnter={() => setHovered(index)}
-							onPointerLeave={() => setHovered(null)}
+							onPointerLeave={(event) => {
+								// A finger that lifts also leaves, and the tooltip then stays.
+								if (event.pointerType !== "touch") setHovered(null);
+							}}
 							{...markName(text, `${row.name}, ${label}`)}
 						>
 							{value !== null && (
@@ -155,33 +193,40 @@ function ShareRow({
 										value < 0 ? "rounded-b-[2px]" : "rounded-t-[2px]",
 										index !== card.chosen && hovered !== index && "opacity-55",
 									)}
-									style={{ ...barStyle(boxes[index]), backgroundColor: color }}
+									style={{
+										...rowBarStyle(value, boxes[index].height, zero),
+										backgroundColor: color,
+									}}
 								/>
 							)}
 							<span className="sr-only">{`${label}: ${text}`}</span>
-							{hovered === index && (
-								<PeriodTooltip
-									aria-hidden="true"
-									className={cn(
-										"pointer-events-none absolute bottom-full z-10 mb-1 w-max",
-										index < row.values.length / 2 ? "left-0" : "right-0",
-									)}
-									period={toChartPeriod(card.periods[index])}
-									rows={[
-										{
-											key: row.key,
-											name: row.name,
-											color,
-											text: value === null ? null : text,
-											derived: false,
-											faded: false,
-										},
-									]}
-								/>
-							)}
 						</li>
 					);
 				})}
+				{hovered !== null && (
+					<li
+						aria-hidden="true"
+						className="pointer-events-none absolute bottom-full z-10 mb-1 w-max max-w-full"
+						style={tooltipPlace(hovered, row.values.length)}
+					>
+						<PeriodTooltip
+							period={toChartPeriod(card.periods[hovered])}
+							rows={[
+								{
+									key: row.key,
+									name: row.name,
+									color,
+									text:
+										row.values[hovered] === null
+											? null
+											: FULL_COUNT.format(row.values[hovered]),
+									derived: false,
+									faded: false,
+								},
+							]}
+						/>
+					</li>
+				)}
 				<li
 					aria-hidden="true"
 					className="pointer-events-none absolute inset-x-0 h-px bg-muted-foreground/50"
@@ -201,4 +246,37 @@ function ShareRow({
 			</div>
 		</li>
 	);
+}
+
+/** Returns `true` when a count that is not zero draws at {@link LEAST_HEIGHT}, taller than its value. */
+function hasRaisedBar(values: FiledShareRow["values"]): boolean {
+	const known = values.filter((value) => value !== null);
+	const span = Math.max(0, ...known) - Math.min(0, ...known);
+	return known.some(
+		(value) =>
+			value !== 0 && (Math.abs(value) / span) * PLOT_HEIGHT < LEAST_HEIGHT,
+	);
+}
+
+/**
+ * Returns the `top` and `height` style of the bar of `value`, which is
+ * `percent` of the plot tall. `zero` is the place of the zero line in percent.
+ */
+function rowBarStyle(
+	value: number,
+	percent: number,
+	zero: number,
+): React.CSSProperties {
+	const height = value === 0 ? "1px" : `max(${percent}%, ${LEAST_HEIGHT}px)`;
+	return { top: value < 0 ? `${zero}%` : `calc(${zero}% - ${height})`, height };
+}
+
+/**
+ * Returns the place of the tooltip of the bar at `index` of `count` bars. The
+ * tooltip moves from the left edge of the plot at the first bar to the right
+ * edge at the last, so it never leaves the plot.
+ */
+function tooltipPlace(index: number, count: number): React.CSSProperties {
+	const share = count === 1 ? 50 : (index / (count - 1)) * 100;
+	return { left: `${share}%`, transform: `translateX(-${share}%)` };
 }

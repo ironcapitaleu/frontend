@@ -297,8 +297,8 @@ charts and never breaks these. The charts use shadcn Chart on Recharts
 (`src/components/ui/chart`). Every bar chart of one company uses
 `PeriodBarChart`, every line chart of one company uses `PeriodLineChart`, and
 every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.7 draw with
-them. `StatementChart` and `MiniBarChart` do not follow these rules yet. A
-chart whose form
+them. `StatementChart`, `MiniBarChart` and card 5.6 of Capital structure do
+not follow these rules yet. A chart whose form
 Recharts cannot draw gets a ticket that compares other libraries first.
 
 **Form.**
@@ -1781,7 +1781,8 @@ the same share, such as Class A and "Class A and Class B"
 ([ADR 0049](./docs/adr/0049-one-row-per-filed-share-count.md)). A row holds
 the name, small bars on its own scale, the value at the chosen fiscal year in
 `font-monospace`, and a note. The bar of the chosen year is full and the others
-stand at 55%. The bars follow the floor of §3, a zero draws a 2 px mark, and a
+stand at 55%. A count that is not zero draws at least 3 px on the 44 px plot,
+and the line of §3 on raised marks then shows. A zero draws a 1 px mark, and a
 year with no count draws nothing. The tooltip and the "Data" table give the
 exact count.
 
@@ -1809,7 +1810,8 @@ exact count.
   Its name ends in "from the equity statement". A component stays out when
   another component holds all its values.
 
-For a file with no filed share counts, card 5.6 stacks the shares outstanding
+For a company with two or more classes and no filed count of common shares,
+card 5.6 stacks the shares outstanding
 of each class at each balance sheet
 date of `shares`, adjusted for splits, as card 4.1 counts them. Each class
 takes its name in the file, such as "Class A". The classes take `chart-1`,
