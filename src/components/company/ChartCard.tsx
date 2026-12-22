@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { MISSING, MISSING_INK } from "../screener/format";
-import { FIXED_ROW_FILL_COLUMN } from "./format";
+import { FIXED_ROW_FILL_COLUMN, WRAPPED_ROW_LABEL } from "./format";
 
 /** One period of a chart, such as a fiscal year or a quarter. */
 export interface ChartPeriod {
@@ -375,7 +375,7 @@ function ChartDataTable({
 								focus.isFaded(row.key) && "text-muted-foreground",
 							)}
 						>
-							{row.name}
+							<span className={WRAPPED_ROW_LABEL}>{row.name}</span>
 						</TableHead>
 						{row.cells.map((cell, index) => (
 							<TableCell

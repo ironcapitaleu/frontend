@@ -180,8 +180,8 @@ function ShareCount({
 
 /**
  * The switch between the classes of common shares on card 4.1. One class is
- * always pressed. The buttons wrap, because a class can have a long name. A
- * single class gets a line of text and no button.
+ * always pressed. The row of buttons wraps, and a long class name wraps inside
+ * its button. A single class gets a line of text and no button.
  */
 function ClassPicker({
 	choices,

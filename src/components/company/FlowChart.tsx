@@ -20,7 +20,7 @@ import {
 	type PlacedLink,
 	type PlacedNode,
 } from "./flowLayout";
-import { FIXED_ROW_FILL_COLUMN } from "./format";
+import { FIXED_ROW_FILL_COLUMN, WRAPPED_ROW_LABEL } from "./format";
 
 /** The width of a node, in px. */
 const NODE_WIDTH = 10;
@@ -482,7 +482,7 @@ export function FlowTable({
 								row.isLink && "pl-8 text-muted-foreground",
 							)}
 						>
-							{row.name}
+							<span className={WRAPPED_ROW_LABEL}>{row.name}</span>
 						</TableHead>
 						<TableCell className="text-right font-monospace">
 							{format(row.value)}
