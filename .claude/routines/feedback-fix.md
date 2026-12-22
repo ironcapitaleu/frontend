@@ -15,7 +15,7 @@ repositories:
 The feedback triage routine files visitor reports as work tickets in Linear. When a ticket is a small frontend bug with a known cause, it marks the ticket as a clear fix. This routine picks up those tickets and fixes each one in a PR into `dev`, with a regression test and the review loop of `pr-iterate`. It merges a clean PR into `dev`. It never releases to `main`: the owner does, with a visual sign-off.
 
 **Done means all of these hold:**
-1. Every open fix PR of an earlier run is merged into `dev`, in its review loop for fewer than 3 rounds, clean and held because a PR from `dev` into `main` is open, or handed off with the label `needs-human`. A round is one `@claude review` comment on the PR, counted since the PR opened or since the owner last removed the label `needs-human`.
+1. Every open fix PR of an earlier run is merged into `dev`, in its review loop for fewer than 3 rounds, clean and held because a PR from `dev` into `main` is open, or handed off with the label `needs-human`. A round is one `@claude review` comment on the PR, counted since the PR opened or since the owner last removed the label `needs-human`. The review that starts when the PR opens is not a round.
 2. Every ticket this run took has a fix PR, or a `[routine]` comment that says why not.
 3. No more than 3 fix PRs are open at the end of the run.
 4. The owner got one push notification for each fix merged into `dev` and for each hand-off.
@@ -53,7 +53,7 @@ Take a ticket only when all hold:
 2. Its state type is `backlog` or `unstarted`, and nobody is assigned, or it is In Progress with only a claim older than 24 hours and no fix PR.
 3. No open fix PR names it.
 4. Fewer than 3 fix PRs are open, counting the ones this run opened.
-5. No `[routine] no longer reproduces` or `[routine] fix stopped` comment is newer than the last comment `[routine] retry` of the owner.
+5. The ticket has no `[routine] no longer reproduces` or `[routine] fix stopped` comment, or a comment whose whole text is `retry` is newer than the newest of them. The owner writes `retry`. A run never writes it.
 
 Take the tickets by priority, highest first, then the oldest first.
 
@@ -74,7 +74,9 @@ If the fault no longer shows, comment `[routine] no longer reproduces on arkadic
 3. Run `npm run check:full`. If a test fails that the fix does not touch, follow `AGENTS.md`, "Pre-Push Verification". If the check cannot pass, push nothing, move the ticket back to Backlog, comment `[routine] fix stopped: <reason>`, and hand it off.
 4. Push, and open the PR into `dev` with the template `.github/pull_request_template.md`. Its body starts with `[routine] fix for <identifier>` and links the ticket. Then comment `[routine] fix in <PR link>` on the ticket.
 5. Run the `pr-iterate` skill on the PR until a review finds nothing new. Wait as "Waiting" says.
-6. If the review loop ends clean and the checks are green, and no PR from `dev` into `main` is open, squash-merge the PR into `dev`. Run that check again with the same call just before the merge. If a release PR is open, leave the PR for the next run. Move the ticket to In Review, or keep In Progress if the team has no such state. Comment `[routine] fixed in <PR link>, merged into dev, waits for a release`.
+6. If the review loop ends clean and the checks are green, look for an open PR from `dev` into `main`, and look again with the same call just before the merge.
+   - If none is open, squash-merge the PR into `dev`. Move the ticket to In Review, or keep In Progress if the team has no such state. Comment `[routine] fixed in <PR link>, merged into dev, waits for a release`.
+   - If one is open, leave the PR and the ticket for the next run, and request no review.
 7. If the loop does not converge in 3 rounds (counted as in "Done means" 1), or a reviewer asks for a design choice, add the label `needs-human` to the PR and hand it off.
 
 A fix PR names no text of a visitor, no screenshot, and no value of the agent notes of a report, in code, tests, commits, or the PR body. Describe the fault in your own words.
@@ -90,7 +92,7 @@ Wait for CI and each review with `subscribe_pr_activity` if the session has it. 
 # Steps
 
 1. Load the conventions. Attach and clone `ironcapitaleu/frontend` if needed.
-2. Continue each open fix PR: read its findings and checks, and continue "Fix steps" 5 to 7.
+2. Continue each open fix PR without the label `needs-human`. If its last review covers the current head and found nothing new, go to "Fix steps" 6. Otherwise read its findings and checks, and continue "Fix steps" 5 to 7.
 3. List the clear fixes with the Linear tools: issues of the `STA` team whose description contains `[routine] clear fix:`. Apply "Pick rule", then "Recheck" and "Fix steps" to each ticket you take.
 4. Report.
 
@@ -104,7 +106,7 @@ For each merged fix, each PR with `needs-human`, each ticket that no longer repr
 **To proceed:** <concrete next step>
 ```
 
-- For a ticket that no longer reproduces or a stopped fix, "To proceed" says: comment `[routine] retry` on the ticket to let the routine take it again.
+- For a ticket that no longer reproduces or a stopped fix, "To proceed" says: comment `retry` on the ticket to let the routine take it again.
 - For a merged fix, link the diff of the PR, and say that every release of `dev` waits for the owner's visual sign-off of it.
 - Put the note in a `[routine]` comment on the ticket, and send it as a push notification that starts with `<routine_summary>` tags and a one-sentence lead.
 - Send a note only when something is new since the last run.
