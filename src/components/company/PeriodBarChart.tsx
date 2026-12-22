@@ -457,6 +457,10 @@ export function PeriodBarChart({
 				}}
 				onKeyDown={(event) => {
 					picking.key(event, keyboardPeriod.current);
+					// The tooltip of the keyboard uses the key too, as the one of the mouse does above.
+					if (event.key === "Escape" && keyboardPeriod.current !== null) {
+						event.preventDefault();
+					}
 					const end = periods[keyboardPeriod.current ?? -1]?.end;
 					if (!onPin || end === undefined) return;
 					if (event.key !== "Enter" && event.key !== " ") return;
