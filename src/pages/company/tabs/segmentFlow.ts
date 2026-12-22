@@ -1,0 +1,364 @@
+import type { ChartPeriod } from "../../../components/company/ChartCard";
+import {
+	buildFlow,
+	type Flow,
+	type FlowLink,
+} from "../../../components/company/flow";
+import { seriesColor } from "../../../components/company/periodChart";
+import type {
+	CompanyFile,
+	FiscalPeriod,
+	SegmentAxis,
+} from "../../../lib/company/companyFile";
+import type { Nullable } from "../../../lib/company/types";
+import { amountFormat, toChartPeriod } from "./chartSeries";
+import {
+	AXIS_LABELS,
+	ENTRY_NOUN,
+	partsOf,
+	segmentAxes,
+	segmentParts,
+	segmentWindow,
+} from "./segmentCards";
+
+/** The name of the node that makes the parts add up to the revenue they split. */
+export const BALANCE_NAME = "Other and eliminations";
+
+/** The keys of the nodes that are no part. A member of a filing never starts with `__`. */
+export const FLOW_KEYS = {
+	balance: "__balance",
+	revenue: "__revenue",
+	grossProfit: "__grossProfit",
+	cost: "__cost",
+	expenses: "__expenses",
+	operatingIncome: "__operatingIncome",
+	operatingLoss: "__operatingLoss",
+	otherOperatingIncome: "__otherOperatingIncome",
+} as const;
+
+/** The least gap between the parts and the revenue that takes a node, as a share of the revenue. It leaves out the error of float sums. */
+const MIN_GAP_SHARE = 1e-9;
+
+/** A part that flows into the revenue, such as a segment in one fiscal year. */
+export interface FlowPart {
+	readonly key: string;
+	readonly name: string;
+	readonly revenue: Nullable<number>;
+	readonly color: string;
+}
+
+/** The revenue that the parts add up to, and the income lines that it flows on into. */
+export interface FlowTotal {
+	/** The name of the revenue node, such as `Total revenue`. */
+	readonly name: string;
+	/** The revenue, above zero. */
+	readonly revenue: number;
+	readonly costOfRevenue: Nullable<number>;
+	readonly operatingIncome: Nullable<number>;
+}
+
+/** Card 3.5 of one axis and one fiscal year. */
+export interface SegmentFlowCard {
+	readonly number: string;
+	readonly title: string;
+	/** Names the fiscal year and the unit, such as `FY2026 · USD`. */
+	readonly caption: string;
+	/** Names the chart for a screen reader. */
+	readonly label: string;
+	/** The fiscal years in which a part holds a revenue, newest first. */
+	readonly years: readonly FiscalPeriod[];
+	readonly year: ChartPeriod;
+	/** The revenue that every share divides by. */
+	readonly revenue: number;
+	/** The flow, or the reason why the year has none. */
+	readonly content:
+		| { readonly kind: "flow"; readonly flow: Flow; readonly note?: string }
+		| { readonly kind: "empty"; readonly reason: string };
+}
+
+/**
+ * Returns the flow from the parts through the revenue to the operating income.
+ * Flow in equals flow out at each node between, and no link is negative:
+ *
+ * - {@link BALANCE_NAME} holds the revenue less the sum of the parts. Above
+ *   zero, it is one more source. Below zero, it takes flow from each part in
+ *   proportion to the revenue of the part. A part whose revenue is not above
+ *   zero draws no link, so its revenue counts in this node.
+ * - An operating loss is a source that pays for the expenses.
+ * - An operating income above the gross profit takes the rest from a source
+ *   "Other operating income".
+ * - Without a cost of revenue, or with one that is not below the revenue,
+ *   "Costs and expenses" holds everything between revenue and operating income.
+ * - Without an operating income, the flow ends at the gross profit, or at the
+ *   revenue when the cost of revenue is missing too.
+ *
+ * With `compact`, the revenue flows into the operating expenses and the
+ * operating income directly, and no node names the gross profit between them.
+ */
+export function segmentFlow(
+	parts: readonly FlowPart[],
+	total: FlowTotal,
+	compact = false,
+): Flow {
+	return buildFlow(
+		[
+			...parts,
+			node("revenue", total.name),
+			node("grossProfit", "Gross profit"),
+			node("operatingIncome", "Operating income"),
+			node("expenses", "Operating expenses"),
+			node("cost", hasGrossProfit(total) ? "Cost of revenue" : COSTS_NAME),
+			node("balance", BALANCE_NAME),
+			node("otherOperatingIncome", "Other operating income"),
+			node("operatingLoss", "Operating loss"),
+		],
+		[...partLinks(parts, total.revenue), ...incomeLinks(total, compact)],
+	);
+}
+
+/** The name of the one node that holds the cost of revenue and the operating expenses. */
+const COSTS_NAME = "Costs and expenses";
+
+/** The color of each node that is no part. The costs stay quiet, and the result takes the color of its sign. */
+const NODE_COLORS: Readonly<Record<keyof typeof FLOW_KEYS, string>> = {
+	balance: "var(--muted-foreground)",
+	revenue: "var(--foreground)",
+	grossProfit: "var(--foreground)",
+	cost: "var(--muted-foreground)",
+	expenses: "var(--muted-foreground)",
+	operatingIncome: "var(--positive)",
+	operatingLoss: "var(--negative)",
+	otherOperatingIncome: "var(--positive)",
+};
+
+function node(kind: keyof typeof FLOW_KEYS, name: string) {
+	return { key: FLOW_KEYS[kind], name, color: NODE_COLORS[kind] };
+}
+
+/** Links two nodes in the color of the node that `colored` names. */
+function link(
+	from: keyof typeof FLOW_KEYS,
+	to: keyof typeof FLOW_KEYS,
+	value: number,
+	colored: keyof typeof FLOW_KEYS = to,
+): FlowLink {
+	return {
+		from: FLOW_KEYS[from],
+		to: FLOW_KEYS[to],
+		value,
+		color: NODE_COLORS[colored],
+	};
+}
+
+/** Returns the links from the parts to the revenue, and those of the balancing node. */
+function partLinks(parts: readonly FlowPart[], revenue: number): FlowLink[] {
+	const sum = drawnSum(parts);
+	const gap = revenue - sum;
+	const excess = isGap(-gap, revenue) ? -gap : 0;
+	return [
+		...parts.flatMap(({ key, revenue: value, color }) => {
+			const taken = ((value ?? 0) / sum) * excess;
+			return [
+				{
+					from: key,
+					to: FLOW_KEYS.revenue,
+					value: (value ?? 0) - taken,
+					color,
+				},
+				{ from: key, to: FLOW_KEYS.balance, value: taken, color },
+			];
+		}),
+		link("balance", "revenue", isGap(gap, revenue) ? gap : 0, "balance"),
+	];
+}
+
+/** Returns the links from the revenue to the operating income or the operating loss. */
+function incomeLinks(total: FlowTotal, compact: boolean): FlowLink[] {
+	const { revenue, costOfRevenue, operatingIncome } = total;
+	if (!hasGrossProfit(total)) {
+		return operatingIncome === null
+			? []
+			: resultLinks("revenue", "cost", revenue, operatingIncome);
+	}
+	const cost = costOfRevenue ?? 0;
+	const grossProfit = revenue - cost;
+	const toCost = link("revenue", "cost", cost);
+	if (compact && operatingIncome !== null) {
+		return [
+			...resultLinks("revenue", "expenses", grossProfit, operatingIncome),
+			toCost,
+		];
+	}
+	return [
+		link("revenue", "grossProfit", grossProfit),
+		toCost,
+		...(operatingIncome === null
+			? []
+			: resultLinks("grossProfit", "expenses", grossProfit, operatingIncome)),
+	];
+}
+
+/** Splits `amount`, which leaves the node `from`, into the costs `costs` and the operating income. */
+function resultLinks(
+	from: "revenue" | "grossProfit",
+	costs: "cost" | "expenses",
+	amount: number,
+	operatingIncome: number,
+): FlowLink[] {
+	return [
+		link(from, "operatingIncome", Math.min(operatingIncome, amount)),
+		link("otherOperatingIncome", "operatingIncome", operatingIncome - amount),
+		link(from, costs, amount - Math.max(operatingIncome, 0)),
+		link("operatingLoss", costs, -operatingIncome, "operatingLoss"),
+	];
+}
+
+/** `true` when the file holds a cost of revenue that leaves a gross profit. */
+function hasGrossProfit({ revenue, costOfRevenue }: FlowTotal): boolean {
+	return (
+		costOfRevenue !== null && costOfRevenue >= 0 && costOfRevenue < revenue
+	);
+}
+
+function isGap(gap: number, revenue: number): boolean {
+	return gap > revenue * MIN_GAP_SHARE;
+}
+
+/** Sums the parts that draw a link, those with a revenue above zero. */
+function drawnSum(parts: readonly FlowPart[]): number {
+	return parts.reduce((sum, part) => sum + Math.max(part.revenue ?? 0, 0), 0);
+}
+
+/**
+ * Returns card 3.5 for `axis` in the fiscal year that ends on `endsOn`, or in
+ * the latest year with a revenue when `endsOn` is `null` or no such year. The
+ * parts and their colors are those of card 3.1. On the `subsegment` axis,
+ * `parent` names the business segment, and the parts flow into its revenue. A
+ * year with fewer than two parts, or without the revenue they add up to, gives
+ * the reason in place of a flow. The result is `null` when no part holds a
+ * revenue in any year.
+ */
+export function segmentFlowCard(
+	file: CompanyFile,
+	axis: SegmentAxis,
+	parent: Nullable<string>,
+	endsOn: Nullable<string>,
+	compact = false,
+): SegmentFlowCard | null {
+	const history = partsOf(file.segments, parent);
+	const window = segmentWindow(history, axis) ?? { from: 0, to: 0 };
+	const parts = segmentParts(history, axis, window);
+	const years = history.fiscalYears
+		.slice(window.from, window.to)
+		.map((period, index) => ({ period, index }))
+		.filter(({ index }) =>
+			parts.some(({ revenue }) => (revenue[index] ?? null) !== null),
+		)
+		.reverse();
+	const year = years.find(({ period }) => period.endsOn === endsOn) ?? years[0];
+	if (year === undefined) return null;
+	const { period, index } = year;
+	const flowParts = parts.map(({ key, name, revenue }, at) => ({
+		key,
+		name,
+		revenue: revenue[index] ?? null,
+		color: seriesColor(at),
+	}));
+	const total = totalOf(file, parent, period);
+	const noun = ENTRY_NOUN[axis];
+	const currency = file.company.currency;
+	return {
+		number: "3.5",
+		title: `Revenue Flow by ${noun}`,
+		caption: `${period.label} · ${currency}`,
+		label: `Revenue flow by ${noun.toLowerCase()}, ${period.label}`,
+		years: years.map((one) => one.period),
+		year: toChartPeriod(period),
+		revenue: total?.revenue ?? 0,
+		content: contentOf(flowParts),
+	};
+
+	function contentOf(drawn: readonly FlowPart[]): SegmentFlowCard["content"] {
+		const count = drawn.filter(({ revenue }) => (revenue ?? 0) > 0).length;
+		if (count < 2) {
+			return {
+				kind: "empty",
+				reason: [
+					`The company file holds revenue of ${count === 0 ? "no" : "one"} ${noun.toLowerCase()} in ${period.label}. This chart needs two or more.`,
+					...(parent === null ? otherViews(file, axis, period) : []),
+				].join(" "),
+			};
+		}
+		if (total === null) {
+			return {
+				kind: "empty",
+				reason: `The company file holds no revenue above zero for ${parent === null ? "the company" : "this segment"} in ${period.label}.`,
+			};
+		}
+		const sum = drawnSum(drawn);
+		const format = amountFormat(currency);
+		return {
+			kind: "flow",
+			flow: segmentFlow(drawn, total, compact),
+			...(isGap(sum - total.revenue, total.revenue) && {
+				note: `The ${noun.toLowerCase()}s add up to ${format(sum)}, more than the revenue of ${format(total.revenue)}. "${BALANCE_NAME}" takes the difference from each in proportion to its revenue. The difference comes from ${noun.toLowerCase()}s that overlap, sales between them, or amounts that the company books outside them.`,
+			}),
+		};
+	}
+}
+
+/** Returns the revenue that the parts add up to, or `null` when it is missing or not above zero. */
+function totalOf(
+	file: CompanyFile,
+	parent: Nullable<string>,
+	{ endsOn }: FiscalPeriod,
+): FlowTotal | null {
+	const { annual } = file.financials;
+	const at = (
+		parent === null ? annual.periods : file.segments.fiscalYears
+	).findIndex((period) => period.endsOn === endsOn);
+	const segment = file.segments.segments.find(
+		({ axis, member }) => axis === "business" && member === parent,
+	);
+	const line = (concept: string) => annual.line(concept)[at] ?? null;
+	const revenue =
+		parent === null ? line("Revenue") : (segment?.revenue[at] ?? null);
+	if (revenue === null || revenue <= 0) return null;
+	if (parent !== null) {
+		return {
+			name: segment?.name ?? parent,
+			revenue,
+			costOfRevenue: null,
+			operatingIncome: segment?.operatingIncome[at] ?? null,
+		};
+	}
+	const grossProfit = line("GrossProfit");
+	return {
+		name: "Total revenue",
+		revenue,
+		costOfRevenue:
+			grossProfit === null ? line("CostOfRevenue") : revenue - grossProfit,
+		operatingIncome: line("OperatingIncome"),
+	};
+}
+
+/** Returns a sentence that names the other views with a flow in `period`, or nothing when none has one. */
+function otherViews(
+	file: CompanyFile,
+	axis: SegmentAxis,
+	{ endsOn }: FiscalPeriod,
+): string[] {
+	const at = file.segments.fiscalYears.findIndex(
+		(period) => period.endsOn === endsOn,
+	);
+	const views = segmentAxes(file.segments).filter(
+		(other) =>
+			other !== axis &&
+			file.segments.segments.filter(
+				(segment) => segment.axis === other && (segment.revenue[at] ?? 0) > 0,
+			).length > 1,
+	);
+	if (views.length === 0) return [];
+	const names = views.map((view) => `"${AXIS_LABELS[view]}"`).join(" and ");
+	return [`Press ${names} above to see the revenue split.`];
+}

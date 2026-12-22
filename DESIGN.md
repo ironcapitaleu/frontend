@@ -439,6 +439,28 @@ chart raises such a value to a floor rather than changing its form.
 
 The stacks of `StatementChart` do not draw these floors yet.
 
+**Flows.** [ADR 0048](./docs/adr/0048-segment-flow-ends-at-operating-income.md)
+records the reasons.
+
+- **Amounts that split and join in one period are a Sankey chart,**
+  `FlowChart`. It reads left to right. A node is a bar as tall as its amount,
+  and a link is a band as wide as its amount. Flow in equals flow out at each
+  node between two links, and no link is negative.
+- **A node carries its name and its amount beside it,** so the chart has no
+  legend. A label on a link takes a halo in the ink of the card.
+- **A link takes the color of its part,** at 35% opacity. Totals are
+  `foreground`, costs are `muted-foreground`, an operating income is
+  `positive`, and an operating loss is `negative`.
+- **A node or a link under 3 px draws 3 px,** and a note says "Small flows
+  draw thicker than their value." The label, the tooltip, and the table keep
+  the value.
+- **The pointer, a tap, or the keyboard reads one node or link.** The tooltip
+  names it, its amount, its share of the whole, and the period. The items that
+  it does not touch fade to 40%. The plot is one tab stop, the arrow keys step
+  through the nodes and their links, and `Escape` hides the tooltip.
+- **The "Data" table lists each node,** and under a node that several links
+  leave, one indented row per link.
+
 **Legend and labels.**
 
 - **A legend sits above the plot** when a chart has two or more series. It is
@@ -1564,6 +1586,7 @@ Segments reads `segments` and is annual only.
 | 3.2 Operating Income by Segment | Bars side by side, one per segment, losses below the zero line | `segments[].operating_income` |
 | 3.3 Latest Fiscal Year by Segment | A table: revenue, operating income, operating margin | `segments[].revenue`, `segments[].operating_income` |
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
+| 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the operating income | `segments[].revenue`, `financials.annual` |
 
 A segment takes its `name`. A segment that a company renamed or stopped
 leaves a gap, as §3 "Charts" says. The charts order the segments by their
@@ -1603,8 +1626,25 @@ business segments. A segment shows the link only if card 3.3 lists it: a
 segment folded into "Other", or one with no value in the latest fiscal year,
 offers no parts
 ([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
-[STA-716](https://linear.app/state-machine/issue/STA-716) (accessed 2026-12-04) adds Sankey charts
-of the income statement and the segments, and decides where they sit.
+
+Card 3.5 spans both columns. It follows the switch and the parts view, and its
+parts and colors are those of card 3.1. A picker lists the fiscal years, newest
+first, and the chosen year stays on another axis that holds it. The segments
+flow into the total revenue, which splits into the cost of revenue and the
+gross profit. The gross profit splits into the operating expenses and the
+operating income. On a phone, the revenue splits into the three at once.
+
+- **"Other and eliminations"** holds the difference between the segments and
+  the revenue. If the segments add up to less, it flows into the revenue. If
+  they add up to more, it takes flow from each segment in proportion, and a
+  note names both sums.
+- **An operating loss** is a red source that pays for the expenses.
+- **A missing line** shortens the flow. With no cost of revenue, one node
+  "Costs and expenses" holds every cost.
+- **The parts of a segment** flow into the revenue of that segment, and on into
+  its costs and its operating income when the file holds one.
+- **A year with fewer than two parts** shows the reason in place of the chart
+  and names the views that have a flow. It has no "Data" button.
 
 ### Shareholder Returns
 

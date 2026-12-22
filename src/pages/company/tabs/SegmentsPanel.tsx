@@ -9,6 +9,13 @@ import {
 	CardHeader,
 } from "@/components/ui/card";
 import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import {
 	Table,
 	TableBody,
 	TableCell,
@@ -19,6 +26,7 @@ import {
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/text";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { usePhone } from "@/hooks/usePhone";
 import { nextColumnSort } from "@/lib/sort/sortByNullable";
 import { cn } from "@/lib/utils";
 import {
@@ -26,6 +34,7 @@ import {
 	CardNote,
 	ChartCard,
 } from "../../../components/company/ChartCard";
+import { FlowChart, FlowTable } from "../../../components/company/FlowChart";
 import { FIXED_COLUMN } from "../../../components/company/format";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
@@ -35,8 +44,10 @@ import type {
 	CompanyFile,
 	SegmentAxis,
 } from "../../../lib/company/companyFile";
+import { amountFormat } from "./chartSeries";
 import type { TabPanelProps } from "./index";
 import {
+	AXIS_LABELS,
 	type SegmentChartCard,
 	type SegmentSort,
 	type SegmentSortField,
@@ -47,6 +58,7 @@ import {
 	type SwitchAxis,
 	segmentsWithParts,
 } from "./segmentCards";
+import { segmentFlowCard } from "./segmentFlow";
 
 /** The line that a company with no segments shows in place of the cards. */
 export const NO_SEGMENTS =
@@ -58,15 +70,8 @@ const PARTS_LINK = "Parts";
 /** The text of the button that leaves the parts of a segment. */
 export const BACK_TO_SEGMENTS = "Business segments";
 
-const AXIS_LABELS: Record<SegmentAxis, string> = {
-	business: "Business",
-	geographic: "Geographic",
-	product: "Product",
-	subsegment: "Subsegment",
-};
-
 /**
- * The panel of Segments (DESIGN.md §8 "Segments"): cards 3.1 to 3.4 on the
+ * The panel of Segments (DESIGN.md §8 "Segments"): cards 3.1 to 3.5 on the
  * segments of the company file, by fiscal year. It shows the business
  * segments first. When the file also holds geographic segments or products, a
  * switch above the cards shows them. On a desktop the cards fill two columns, and
@@ -138,6 +143,11 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 					onOpenParts={setOpened}
 				/>
 				<SegmentChart card={cards.margins} />
+				<SegmentFlow
+					file={file}
+					axis={parent === null ? axis : "subsegment"}
+					parent={parent}
+				/>
 			</div>
 		</div>
 	);
@@ -238,6 +248,82 @@ function SegmentChart({ card }: { card: SegmentChartCard }) {
 						formatTick={card.formatTick}
 					/>
 				)
+			}
+		/>
+	);
+}
+
+/**
+ * Card 3.5: the flow of the parts through the revenue to the operating income
+ * in one fiscal year. The picker lists the years newest first, and the chosen
+ * year stays when the axis changes, while the axis holds that year. A year with
+ * no flow shows the reason and keeps the picker, and has no "Data" button.
+ */
+function SegmentFlow({
+	file,
+	axis,
+	parent,
+}: {
+	file: CompanyFile;
+	axis: SegmentAxis;
+	parent: string | null;
+}) {
+	const phone = usePhone();
+	const [chosen, setChosen] = React.useState<string | null>(null);
+	const card = React.useMemo(
+		() => segmentFlowCard(file, axis, parent, chosen, phone),
+		[file, axis, parent, chosen, phone],
+	);
+	if (card === null) return null;
+	const { content, year } = card;
+	const flow = content.kind === "flow" && {
+		flow: content.flow,
+		label: card.label,
+		period: year.label,
+		format: amountFormat(file.company.currency),
+		whole: card.revenue,
+		wholeName: "revenue",
+	};
+	return (
+		<ChartCard
+			number={card.number}
+			title={card.title}
+			caption={card.caption}
+			note={content.kind === "flow" ? content.note : undefined}
+			className="min-w-0 lg:col-span-2"
+			chart={
+				flow ? (
+					<FlowChart {...flow} />
+				) : (
+					<Text
+						font="sans"
+						size="sm"
+						className="text-left text-muted-foreground"
+					>
+						{content.kind === "empty" && content.reason}
+					</Text>
+				)
+			}
+			table={flow ? <FlowTable {...flow} /> : null}
+			actions={
+				<Select
+					value={year.end}
+					onValueChange={(next) => setChosen(String(next))}
+				>
+					<SelectTrigger
+						aria-label="Fiscal year of the flow"
+						className="btn-tactile font-monospace max-md:h-11"
+					>
+						<SelectValue>{() => year.label}</SelectValue>
+					</SelectTrigger>
+					<SelectContent>
+						{card.years.map(({ endsOn, label }) => (
+							<SelectItem key={endsOn} value={endsOn}>
+								{label}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
 			}
 		/>
 	);
