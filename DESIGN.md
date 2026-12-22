@@ -1651,10 +1651,10 @@ parts and colors are those of card 3.1, with two exceptions. A segment with no
 revenue in any year takes no part in the fold into "Other", and "Other" sums
 the folded segments that hold a revenue in the year. A year that this fold
 leaves with fewer than two parts folds on its own, and its parts take the
-colors in their own order ([ADR
-0016](./docs/adr/0016-fold-segments-past-four-into-other.md)). A picker lists
-the fiscal years, newest first, and the chosen year stays on another axis that
-holds it. The segments flow into the total revenue, which splits into the cost
+colors in their own order
+([ADR 0016](./docs/adr/0016-fold-segments-past-four-into-other.md)). A picker
+lists the fiscal years, newest first, and the chosen year stays on another axis
+that holds it. The segments flow into the total revenue, which splits into the cost
 of revenue and the gross profit. The gross profit splits into the operating
 expenses and the operating income. The operating income pays the income tax,
 other income joins it, and the flow ends at the net income. "Other income and
