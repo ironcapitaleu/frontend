@@ -258,13 +258,14 @@ function drawnSum(parts: readonly FlowPart[]): number {
  * Returns card 3.5 for `axis` in the fiscal year that ends on `endsOn`, or in
  * the latest year with a revenue when `endsOn` is `null` or no such year. The
  * parts and their colors are those of card 3.1, with two exceptions. A segment
- * with no revenue takes no part in the fold into "Other". A year that this fold
- * leaves with fewer than two parts folds on its own, and its parts take the
- * colors in their own order. On the `subsegment` axis,
- * `parent` names the business segment, and the parts flow into its revenue. A
- * year with fewer than two parts, or without the revenue they add up to, gives
- * the reason in place of a flow. The result is `null` when no part holds a
- * revenue in any year.
+ * with no revenue in any year takes no part in the fold into "Other", and
+ * "Other" sums the folded segments that hold a revenue in the year. A year that
+ * this fold leaves with fewer than two parts folds on its own, and its parts
+ * take the colors in their own order. On the `subsegment` axis, `parent` names
+ * the business segment, and the parts flow into its revenue. A year with fewer
+ * than two parts, or without the revenue they add up to, gives the reason in
+ * place of a flow. The result is `null` when no part holds a revenue in any
+ * year.
  */
 export function segmentFlowCard(
 	file: CompanyFile,
@@ -344,10 +345,10 @@ export function segmentFlowCard(
 }
 
 /**
- * Returns the history of the segments with a revenue in the fiscal year at
- * `year`, or in any year without one. It drops the operating incomes, because
- * the fold gives "Other" no revenue when a folded segment holds only an
- * operating income.
+ * Keeps the segments with a revenue above zero in the fiscal year at `year`.
+ * Without `year`, it keeps those with a revenue in at least one year. It drops
+ * the operating incomes, because the fold gives "Other" no revenue when a
+ * folded segment holds only an operating income.
  */
 function revenueOnly(history: SegmentsHistory, year?: number): SegmentsHistory {
 	return {
@@ -356,7 +357,7 @@ function revenueOnly(history: SegmentsHistory, year?: number): SegmentsHistory {
 			.filter(({ revenue }) =>
 				year === undefined
 					? revenue.some((value) => value !== null)
-					: revenue[year] !== null,
+					: (revenue[year] ?? 0) > 0,
 			)
 			.map((segment) => ({
 				...segment,
