@@ -60,7 +60,8 @@ or when enter or canceling things".
 
 1. **While no note is open, X presses Discard and Enter presses "Back to report".** Discard still
    asks first, because a discarded report is gone. Enter confirms, and a second X does nothing. An
-   Enter that is held, or pressed with ⌘, Ctrl or Alt, does not confirm. Each button names its key.
+   Enter that is held, or pressed with ⌘, Ctrl or Alt, does not confirm.
+   Enter on the page, such as on a chart, stays with the page. Each button names its key.
    Both keys work while the mode is paused too, but not while the page shows a dialog.
 2. **M starts feedback mode from any page.** It keeps the marks of a started report. It does
    nothing while a dialog is open.

@@ -30,6 +30,22 @@ export const PressStartsFeedback: Story = {
 	},
 };
 
+/** A held Enter, such as the one that confirmed a discard, does not press the button. */
+export const HeldEnterStartsNothing: Story = {
+	play: async ({ canvasElement }) => {
+		const held = new KeyboardEvent("keydown", {
+			key: "Enter",
+			repeat: true,
+			bubbles: true,
+			cancelable: true,
+		});
+		within(canvasElement)
+			.getByRole("button", { name: "Feedback" })
+			.dispatchEvent(held);
+		await expect(held.defaultPrevented).toBe(true);
+	},
+};
+
 /** A started report with marks: the badge counts them, and the name says what a press does. */
 export const StartedReportWithMarks: Story = {
 	args: { isReportStarted: true, markCount: 3 },

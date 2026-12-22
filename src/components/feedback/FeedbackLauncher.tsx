@@ -38,6 +38,13 @@ export function FeedbackLauncher({
 			title={isReportStarted ? label : `${label} (M)`}
 			aria-keyshortcuts={isReportStarted ? undefined : "M"}
 			onClick={onPress}
+			onKeyDown={(event) => {
+				// The Enter that confirmed a discard is sometimes still held when this button takes
+				// the focus.
+				if (event.key === "Enter" && event.repeat) {
+					event.preventDefault();
+				}
+			}}
 			className="btn-tactile fixed right-4 bottom-4 z-40 flex size-11 items-center justify-center rounded-full border border-border bg-popover text-muted-foreground shadow-lg transition-colors hover:text-foreground print:hidden"
 		>
 			<MessageSquare size={18} aria-hidden="true" />

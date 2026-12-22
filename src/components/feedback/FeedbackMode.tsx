@@ -199,6 +199,7 @@ export function FeedbackMode({
 	useEffect(() => {
 		if (wasNoteOpen.current && !isNoteOpen) {
 			doneButton.current?.focus();
+			setRefusals(0);
 		}
 		wasNoteOpen.current = isNoteOpen;
 	}, [isNoteOpen]);
@@ -814,8 +815,10 @@ export function FeedbackMode({
 							>
 								{paused
 									? "Paused. Use the page as usual."
-									: isNoteOpen
-										? "Save or cancel the note first."
+									: editing !== null
+										? editing.isNew
+											? "Save or cancel the note first."
+											: "Save the note or remove the mark first."
 										: marks.length >= MAX_MARKS
 											? "The report is full. Choose Back to report to send it."
 											: isDocked

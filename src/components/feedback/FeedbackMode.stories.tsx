@@ -434,6 +434,32 @@ export const OpenNoteNamesTheNextStep: Story = {
 	},
 };
 
+/** The note of a saved mark has no Cancel, so the bar names Remove. */
+export const OpenSavedNoteNamesTheNextStep: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await userEvent.keyboard("Too low{Control>}{Enter}{/Control}");
+		await userEvent.click(page.getByText("416.2"));
+		await expect(
+			page.getByText("Save the note or remove the mark first."),
+		).toBeVisible();
+	},
+};
+
+/** A refused "Back to report" shakes the text of the bar. */
+export const RefusedBackToReportShakes: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await userEvent.keyboard("Too low");
+		await userEvent.click(page.getByRole("button", { name: "Back to report" }));
+		await expect(page.getByText("Save or cancel the note first.")).toHaveClass(
+			"animate-shake-invalid",
+		);
+	},
+};
+
 /** A drag past the bottom of the window ends at its edge, so the page does not grow. */
 export const DragStopsAtTheWindowEdge: Story = {
 	play: async ({ canvasElement }) => {

@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
-import { isShortcut } from "@/lib/feedback/keys";
 import { cn } from "@/lib/utils";
 
 import { KeyHint } from "./KeyHint";
@@ -21,7 +20,8 @@ const DISCARD_QUESTION = "Discard this report? You cannot get it back.";
 
 /**
  * Asks the visitor to confirm a discard of the report, with "Keep report" and a red "Discard".
- * "Discard" takes the focus, so Enter confirms. Escape keeps the report. An Enter that is held, or
+ * "Discard" takes the focus, so Enter confirms. An Enter anywhere else, such as on a chart, stays
+ * with the page. Escape keeps the report. An Enter that is held, or
  * pressed with ⌘, Ctrl or Alt, does nothing, because it belongs to the step before. The parent lays
  * the question and the buttons out in its own row.
  */
@@ -41,16 +41,13 @@ export function DiscardQuestion({
 				event.preventDefault();
 				event.stopPropagation();
 				onKeep();
-			} else if (isShortcut(event, "Enter")) {
-				event.preventDefault();
-				onDiscard();
 			} else if (event.key === "Enter" && !isPlainPress(event)) {
 				event.preventDefault();
 			}
 		};
 		window.addEventListener("keydown", answerByKey, true);
 		return () => window.removeEventListener("keydown", answerByKey, true);
-	}, [onKeep, onDiscard]);
+	}, [onKeep]);
 	return (
 		<>
 			<p role="alert" className={cn("text-sm", className)}>

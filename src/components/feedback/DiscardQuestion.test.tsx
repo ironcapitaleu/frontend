@@ -18,9 +18,28 @@ describe("DiscardQuestion", () => {
 	});
 
 	it("should keep the report when Enter is pressed on Keep report", async () => {
-		const onDiscard = vi.fn();
-		render(<DiscardQuestion onKeep={vi.fn()} onDiscard={onDiscard} />);
+		const onKeep = vi.fn();
+		render(<DiscardQuestion onKeep={onKeep} onDiscard={vi.fn()} />);
 		screen.getByRole("button", { name: "Keep report" }).focus();
+
+		const expectedResult = 1;
+
+		await userEvent.setup().keyboard("{Enter}");
+		const result = onKeep.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should discard nothing when Enter is pressed on a chart of the page", async () => {
+		const onDiscard = vi.fn();
+		render(
+			<>
+				{/* biome-ignore lint/a11y/noNoninteractiveTabindex: a chart takes the focus like this. */}
+				<div role="img" aria-label="Revenue" tabIndex={0} />
+				<DiscardQuestion onKeep={vi.fn()} onDiscard={onDiscard} />
+			</>,
+		);
+		screen.getByRole("img", { name: "Revenue" }).focus();
 
 		const expectedResult = 0;
 
