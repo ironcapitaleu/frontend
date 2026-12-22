@@ -668,13 +668,15 @@ most one label of the group. The levels, from the lowest to the highest:
 - **On `pr-only`**, add the GitHub label `needs-human` to the PR when you open it. On a PR,
   the label blocks only the merge, and the review loop goes on. Only a person removes it there.
   To let the agent merge, the person sets the ticket to `agent-ready` and removes this label.
-  This rule stays at level 3 of the Enforcement Ladder until a required check fails on the label.
+  This rule stays at level 3 of the Enforcement Ladder. An agent merges with the account of the
+  owner, which can bypass a check.
 - **If you are blocked**, or the next step needs the owner, set the ticket to `needs-human` and
   comment what you need and the label it had before. To let the agent go on, the person sets that
   label again. Decide every other open choice alone.
 - **Read the label before you start**, and name it in the PR description, such as "Agent label:
-  `agent-ready`" or "Agent label: none". Read it again right before you merge. If a person lowered
-  or removed it since the start, or you cannot read it, do not merge.
+  `agent-ready`" or "Agent label: none". A later session never changes that line. Read the label
+  again right before you merge. If a person lowered or removed it since the start, or you cannot
+  read it, do not merge.
 - No label replaces a question that "Working on Your Own", "Pull Request Creation", or a skill
   requires, such as the visual sign-off of a release.
 
