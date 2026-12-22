@@ -7,8 +7,8 @@ import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
-import { overlappingLabels } from "../../../test/flowLabels";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import { overlappingLabels } from "../../../test/flowLabels";
 import { NO_PRODUCT_INCOME } from "./segmentCards";
 import { BACK_TO_SEGMENTS, NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
 
@@ -695,9 +695,12 @@ export const LossYear: Story = {
 	play: async ({ canvasElement }) => {
 		const card = await flowCard(canvasElement);
 
-		const expectedResult: string[] = [];
+		const expectedResult = { overlaps: [], drawsNetLoss: true };
 
-		const result = overlappingLabels(card);
+		const result = {
+			overlaps: overlappingLabels(card),
+			drawsNetLoss: within(card).queryByText("Net loss") !== null,
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},

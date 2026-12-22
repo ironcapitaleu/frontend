@@ -1,6 +1,6 @@
 /** Returns the pairs of node labels of a `FlowChart` that overlap, by their text. */
-export function overlappingLabels(canvasElement: HTMLElement): string[] {
-	const labels = [...canvasElement.querySelectorAll("[data-flow-item] text")];
+export function overlappingLabels(container: HTMLElement): string[] {
+	const labels = [...container.querySelectorAll("[data-flow-item] text")];
 	const boxes = labels.map((label) => label.getBoundingClientRect());
 	return boxes.flatMap((a, i) =>
 		boxes

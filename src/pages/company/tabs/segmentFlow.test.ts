@@ -336,6 +336,25 @@ describe("segmentFlow", () => {
 		},
 	);
 
+	it.each([
+		["Other income and items → Net income: 2", null, 30, 27],
+		["Operating income → Other expenses and items: 3", 5, 25, 17],
+	])(
+		"should write %s when the tax is %s, the income before tax is %d, and the net income is %d",
+		(line, incomeTax, pretaxIncome, netIncome) => {
+			const expectedResult = line;
+
+			const result = written(
+				segmentFlow(
+					[part("Cloud", 100)],
+					total({ incomeTax, pretaxIncome, netIncome }),
+				),
+			);
+
+			expect(result).toContain(expectedResult);
+		},
+	);
+
 	it("should keep the color of a gain when other income pays for an operating loss", () => {
 		const expectedResult = "var(--positive)";
 

@@ -182,9 +182,8 @@ function hasOtherItems({
 }: FlowTotal): boolean {
 	return (
 		pretaxIncome !== null &&
-		incomeTax !== null &&
 		netIncome !== null &&
-		isGap(Math.abs(pretaxIncome - incomeTax - netIncome), revenue)
+		isGap(Math.abs(pretaxIncome - (incomeTax ?? 0) - netIncome), revenue)
 	);
 }
 
