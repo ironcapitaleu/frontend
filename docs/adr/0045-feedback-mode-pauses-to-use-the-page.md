@@ -4,6 +4,7 @@
 | ----- | ----- |
 | Status | Accepted by the owner on 2026-12-21 ([STA-871 comment `a0e16bc1`](https://linear.app/state-machine/issue/STA-871#comment-a0e16bc1), accessed 2026-12-21) |
 | Date | 2026-12-21 |
+| Amendments | Amendment 1 (2026-12-22): M resumes marking. Decided by the owner in the chat. Amendment 2 (2026-12-22): X, Enter, and M from any page. Decided by the owner in the chat, with the details by Claude |
 | Deciders | The owner, in the chat: how a visitor uses the page in feedback mode. Claude, within its task: the keys and the layout of the bar |
 | Ticket | [STA-871](https://linear.app/state-machine/issue/STA-871), accessed 2026-12-21: feedback mode |
 
@@ -43,6 +44,35 @@ The "Resume marking" button names the key, as the Pause button names Escape.
 - A visitor pauses and resumes from the keyboard: Escape, then M.
 - On a page with an M key of its own, a press of M while the mode is paused also resumes marking.
   No page of the site has such a key on 2026-12-22 (a search of `src/` for a handler of "m").
+
+## Amendment 2: X, Enter, and M From Any Page
+
+Date: 2026-12-22. Decided by the owner, in the chat. Claude decided the second X, the focus, and
+where each key does nothing.
+
+**Reason.** The owner asked for a key for each button of the bar, and for M as the way into the
+mode: "x (the letter) when not being in a text box should just discard", "enter (the key) should
+just open the report", and "M" to "open the feedback mode" from the page.
+
+**Decision.**
+
+1. **While the mode marks and no note is open, X presses Discard and Enter presses "Back to
+   report".** Discard still asks first, because a discarded report is gone. A second X confirms.
+   Each button names its key. A paused mode leaves both keys to the page.
+2. **M starts feedback mode from any page.** It keeps the marks of a started report. It does
+   nothing while a dialog is open.
+3. **No key works in a field or a list, with ⌘, Ctrl or Alt, or while it is held.** Enter on a
+   focused link or button presses that link or button.
+4. **The mode starts with the focus on "Back to report"**, so Enter does the same with and without
+   the focus on the bar.
+
+**Consequences.**
+
+- Each action of the bar has a key: X, Escape, M and Enter.
+- M is now a key of every page. A visitor who controls the browser by speech can start the mode by
+  accident, and the site has no setting that turns a one-letter key off. WCAG 2.2, success criterion
+  2.1.4 (Character Key Shortcuts), asks for such a setting, a way to change the key, or a key that
+  works only with the focus on its control. This stays open.
 
 ## Options Considered
 

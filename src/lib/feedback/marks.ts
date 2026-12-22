@@ -11,7 +11,7 @@ const PARTS =
 /** The least width or height of a drag, in CSS pixels, that marks an area and not a value. */
 export const MIN_DRAG = 8;
 
-/** One mark of a draft: a value the visitor pointed at in feedback mode, and what they expected. */
+/** One mark of a draft: a value the visitor pointed at in feedback mode, and their note about it. */
 export interface DraftMark {
 	readonly id: string;
 	/** The page of the mark, as {@link currentPage} reads it. */
@@ -27,7 +27,7 @@ export interface DraftMark {
 	readonly selector: string;
 	/** Where the value sits, such as "Cost of revenue, FY2025", or empty when the page names nothing. */
 	readonly label: string;
-	/** The answer to "What did you expect?". */
+	/** The answer to `MARK_QUESTION`. */
 	readonly note: string;
 	/** The screenshot of the marked element and the room around it, or `null` until one is taken. */
 	readonly image: Blob | null;

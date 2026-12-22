@@ -5,7 +5,7 @@
 | Date | 2026-12-21 |
 | Decided by | The owner, in the chat: kinds a visitor can pick together, guided questions like the ticket templates, an example and a "why" for ideas, a short form, no promise of a reply, and no list of the page facts in the panel. Claude, within its task: the questions and choices, the rules of an answer, and the shape of the report |
 | Ticket | None |
-| Amendments | Amendment 1 (2026-12-21): a report carries the values and areas a visitor marks on the pages. Decided by the owner in the chat, with the format by Claude |
+| Amendments | Amendment 1 (2026-12-21): a report carries the values and areas a visitor marks on the pages. Decided by the owner in the chat, with the format by Claude. Amendment 2 (2026-12-22): the note of a mark answers an open question. Asked for by the owner in the chat, with the words by Claude |
 
 ## Context
 
@@ -71,6 +71,17 @@ value.
 - The function rejects a mark with no note, no selector, a page that is not a path on this site,
   a text over 500 characters, or two marks with one screenshot. A page path holds no whitespace,
   so a visitor cannot add Markdown structure to the issue through it.
+
+## Amendment 2: The Note of a Mark Answers an Open Question
+
+Date: 2026-12-22. The owner asked in the chat for a better prompt than "What did you expect?".
+Claude chose the words.
+
+**Reason.** "What did you expect?" fits a fault only. Visitors also mark a value to propose an idea,
+such as a Sankey chart on the Segments tab (STA-885).
+
+**Decision.** The note of a mark answers "What's on your mind here?". This replaces the question in
+point 1 of Amendment 1. The questions of the panel stay as they are.
 
 ## Options Considered
 

@@ -15,7 +15,7 @@ export interface FeedbackLauncherProps {
  * page scrolls, so the visitor starts feedback mode from where they read. The layout keeps room
  * under the page, so at the end of the page the button covers no content. While a report is
  * started, a badge on the button counts its marks, or shows a dot for a report with none, and a
- * press resumes the report.
+ * press resumes the report. The tooltip names M, the key that starts feedback mode.
  */
 export function FeedbackLauncher({
 	isReportStarted,
@@ -29,7 +29,8 @@ export function FeedbackLauncher({
 		<button
 			type="button"
 			aria-label={label}
-			title={label}
+			title={isReportStarted ? label : `${label} (M)`}
+			aria-keyshortcuts={isReportStarted ? undefined : "M"}
 			onClick={onPress}
 			className="btn-tactile fixed right-4 bottom-4 z-40 flex size-11 items-center justify-center rounded-full border border-border bg-popover text-muted-foreground shadow-lg transition-colors hover:text-foreground print:hidden"
 		>

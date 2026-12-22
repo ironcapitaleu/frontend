@@ -3,12 +3,16 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+import { KeyHint } from "./KeyHint";
+
 /** The props of {@link DiscardQuestion}. */
 export interface DiscardQuestionProps {
 	/** Called when the visitor keeps the report. */
 	onKeep: () => void;
 	/** Called when the visitor confirms the discard. */
 	onDiscard: () => void;
+	/** The key that confirms the discard, as the button names it. Left out, the button names none. */
+	discardKey?: string;
 	/** Classes for the question, such as its width in a row of buttons. */
 	className?: string;
 }
@@ -24,6 +28,7 @@ const DISCARD_QUESTION = "Discard this report? You cannot get it back.";
 export function DiscardQuestion({
 	onKeep,
 	onDiscard,
+	discardKey,
 	className,
 }: DiscardQuestionProps) {
 	const keepButton = useRef<HTMLButtonElement>(null);
@@ -48,9 +53,11 @@ export function DiscardQuestion({
 				type="button"
 				variant="destructive"
 				className="btn-tactile"
+				aria-keyshortcuts={discardKey}
 				onClick={onDiscard}
 			>
 				Discard
+				{discardKey === undefined ? null : <KeyHint>{discardKey}</KeyHint>}
 			</Button>
 		</>
 	);

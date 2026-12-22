@@ -316,7 +316,7 @@ describe("feedbackIssue", () => {
 			"",
 			"**Marked:** `$394.3B`",
 			"",
-			"**What did you expect?**",
+			"**What's on your mind here?**",
 			"",
 			"> The filing says $383.3B.",
 		].join("\n");

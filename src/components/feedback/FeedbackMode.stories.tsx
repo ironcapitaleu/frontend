@@ -94,7 +94,7 @@ function FeedbackModeDemo({
 
 /**
  * Feedback mode: the visitor clicks a value to mark it, or drags across an area with a mouse, and
- * says what they expected. A click on the page marks and does nothing else. The bar at the bottom
+ * writes a note about it. A click on the page marks and does nothing else. The bar at the bottom
  * counts the marks and leads back to the report. Pause, or Escape, hands the page back until the
  * visitor resumes marking with the button or M. Discard asks first.
  */
@@ -233,7 +233,7 @@ export const LongNoteKeepsComposerInPlace: Story = {
 		await userEvent.click(bar);
 		const composer = await page.findByRole("dialog", { name: "Mark 1" });
 		const { top } = composer.getBoundingClientRect();
-		const field = page.getByLabelText("What did you expect?");
+		const field = page.getByLabelText("What's on your mind here?");
 		await userEvent.click(field);
 		await userEvent.paste("A long note. ".repeat(38));
 		await nextRender();
@@ -252,7 +252,10 @@ export const MarkAValue: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("221.0"));
-		await userEvent.type(page.getByLabelText("What did you expect?"), "210.4");
+		await userEvent.type(
+			page.getByLabelText("What's on your mind here?"),
+			"210.4",
+		);
 		await userEvent.click(page.getByRole("button", { name: "Save" }));
 		await expect(page.getByText("1 mark")).toBeVisible();
 	},
@@ -266,7 +269,10 @@ export const MarkStaysOnItsPage: Story = {
 			canvasElement.ownerDocument.defaultView ?? window;
 		const home = location.href;
 		await userEvent.click(page.getByText("221.0"));
-		await userEvent.type(page.getByLabelText("What did you expect?"), "210.4");
+		await userEvent.type(
+			page.getByLabelText("What's on your mind here?"),
+			"210.4",
+		);
 		await userEvent.click(page.getByRole("button", { name: "Save" }));
 		await expect(page.getByText("1", { exact: true })).toBeVisible();
 		try {
@@ -631,7 +637,7 @@ export const ShortcutInNoteShowsNoOutline: Story = {
 		cell.dispatchEvent(
 			new PointerEvent("pointermove", hoverAt(page.getByText("416.2"))),
 		);
-		page.getByLabelText("What did you expect?").dispatchEvent(
+		page.getByLabelText("What's on your mind here?").dispatchEvent(
 			new KeyboardEvent("keydown", {
 				key: "Meta",
 				metaKey: true,
@@ -693,9 +699,12 @@ export const KeepTypedNote: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("221.0"));
-		await userEvent.type(page.getByLabelText("What did you expect?"), "210.4");
+		await userEvent.type(
+			page.getByLabelText("What's on your mind here?"),
+			"210.4",
+		);
 		await userEvent.click(page.getByText("416.2"));
-		await expect(page.getByLabelText("What did you expect?")).toHaveValue(
+		await expect(page.getByLabelText("What's on your mind here?")).toHaveValue(
 			"210.4",
 		);
 	},
@@ -706,10 +715,15 @@ export const FocusTypedNote: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("221.0"));
-		await userEvent.type(page.getByLabelText("What did you expect?"), "210.4");
-		page.getByLabelText("What did you expect?").blur();
+		await userEvent.type(
+			page.getByLabelText("What's on your mind here?"),
+			"210.4",
+		);
+		page.getByLabelText("What's on your mind here?").blur();
 		await userEvent.click(page.getByText("416.2"));
-		await expect(page.getByLabelText("What did you expect?")).toHaveFocus();
+		await expect(
+			page.getByLabelText("What's on your mind here?"),
+		).toHaveFocus();
 	},
 };
 
@@ -718,7 +732,10 @@ export const ReadThenMarkAnother: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("221.0"));
-		await userEvent.type(page.getByLabelText("What did you expect?"), "210.4");
+		await userEvent.type(
+			page.getByLabelText("What's on your mind here?"),
+			"210.4",
+		);
 		await userEvent.click(page.getByRole("button", { name: "Save" }));
 		await userEvent.click(page.getByText("221.0"));
 		await userEvent.click(page.getByText("416.2"));
@@ -951,6 +968,63 @@ export const MWhileAskingKeepsThePause: Story = {
 		await expect(
 			page.getByRole("button", { name: "Resume marking" }),
 		).toBeVisible();
+	},
+};
+
+/** X asks before it discards, as the Discard button does. */
+export const XAsksToDiscard: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.keyboard("x");
+		await expect(
+			page.getByRole("button", { name: "Keep report" }),
+		).toBeVisible();
+	},
+};
+
+/** A second X confirms the discard. */
+export const SecondXDiscards: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ args }) => {
+		await userEvent.keyboard("xx");
+		await expect(args.onDiscard).toHaveBeenCalledOnce();
+	},
+};
+
+/** An X in a note is a letter of the note. */
+export const XInANoteIsText: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await userEvent.keyboard("x");
+		await expect(page.getByLabelText("What's on your mind here?")).toHaveValue(
+			"x",
+		);
+	},
+};
+
+/** Enter goes back to the report, also when no button holds the focus. */
+export const EnterOpensTheReport: Story = {
+	play: async ({ args, canvasElement }) => {
+		const { activeElement } = canvasElement.ownerDocument;
+		(activeElement as HTMLElement | null)?.blur();
+		await userEvent.keyboard("{Enter}");
+		await expect(args.onDone).toHaveBeenCalledOnce();
+	},
+};
+
+/** A paused mode leaves X to the page. */
+export const XWhilePausedDoesNothing: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.keyboard("x");
+		await expect(
+			page.queryByRole("button", { name: "Keep report" }),
+		).toBeNull();
 	},
 };
 

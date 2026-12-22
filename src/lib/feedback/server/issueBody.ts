@@ -1,6 +1,7 @@
 import {
 	FEEDBACK_QUESTIONS,
 	type FeedbackKind,
+	MARK_QUESTION,
 	OTHER_CHOICE,
 } from "../questionnaire";
 import type { FeedbackAnswer, FeedbackMark, FeedbackReport } from "../report";
@@ -125,7 +126,7 @@ function markSection(marks: readonly FeedbackMark[]): string[] {
 			"",
 			`**Marked:** ${mark.value === "" ? "a part of the page" : code(mark.value)}`,
 			"",
-			"**What did you expect?**",
+			`**${MARK_QUESTION}**`,
 			"",
 			quote(mark.note),
 			...(mark.capture === null ? [] : ["", `{{screenshot-${mark.capture}}}`]),

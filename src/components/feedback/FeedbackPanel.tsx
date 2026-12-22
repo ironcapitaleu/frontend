@@ -40,7 +40,7 @@ import {
 	type FeedbackSender,
 	fetchFeedbackSender,
 } from "@/lib/feedback/feedbackSender";
-import { SUBMIT_KEYS } from "@/lib/feedback/keys";
+import { isShortcut, SUBMIT_KEYS } from "@/lib/feedback/keys";
 import {
 	captureMark,
 	imageWithin,
@@ -109,12 +109,13 @@ const defaultSender = fetchFeedbackSender();
  * kind or more, and each kind asks its questions with chips first and one written answer. The
  * report also carries the facts of the page, such as its URL and theme, for the team. The panel
  * does not show them. "Mark on the page" hides the panel and starts feedback mode, where the
- * visitor clicks the values that look wrong and says what they expected. The marks join the
+ * visitor clicks a value and writes a note about it. The marks join the
  * draft. ⌘Enter or Ctrl+Enter sends. A toast reports the outcome. The draft stays when the panel
  * closes, the visitor moves to another page, or a send fails, and clears once the report is filed
  * or the visitor discards it, in the panel or in the bar of feedback mode. Each discard asks first.
  * While the panel and the mode are closed, the round Feedback button shows: it starts feedback
- * mode, and once a report is started it counts the marks and opens the panel again.
+ * mode, and once a report is started it counts the marks and opens the panel again. The M key
+ * starts feedback mode from any page, with the marks of a started report in place.
  */
 export function FeedbackPanel({
 	open,
@@ -329,6 +330,24 @@ export function FeedbackPanel({
 	};
 
 	const isStarted = isDraftStarted(draft);
+
+	useEffect(() => {
+		if (open || marking) {
+			return;
+		}
+		const markOnM = (event: KeyboardEvent) => {
+			// An open dialog, such as the menu of a phone, keeps its keys.
+			if (
+				isShortcut(event, "m") &&
+				document.querySelector("[role=dialog], [role=alertdialog]") === null
+			) {
+				event.preventDefault();
+				onMarkingChange(true);
+			}
+		};
+		window.addEventListener("keydown", markOnM);
+		return () => window.removeEventListener("keydown", markOnM);
+	}, [open, marking, onMarkingChange]);
 
 	const startMarking = () => {
 		onOpenChange(false);
