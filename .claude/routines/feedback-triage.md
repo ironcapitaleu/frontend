@@ -90,7 +90,7 @@ For **Present** and **Hold**, write the topic and the report's line to "Feedback
 
 If a report with an outcome comment is back in Triage, a person moved it there because it matters. Triage it again and never discard it. File or present it, and hold it only if it fits neither. Present it again also when its topic has the status `no`.
 
-For every outcome, work in this order: the ticket and its relation if there is one, the log line, then the move, then the outcome comment, then the label `Processed`, then the archive ("Archive rule"). An outcome comment is `[routine] filed under`, `[routine] held`, `[routine] discarded`, or `[routine] moved by hand`. A report whose newest `[routine] triage` comment has no later outcome comment is **unfinished**. If a run stops halfway, "Steps", point 4, finishes the report in a later run. Before you write a log line, relation, or count for an unfinished report, check that it does not exist yet. A ticket that a stopped run created for the same reports gets no raise for them.
+For every outcome, work in this order: the ticket, its relation, and its feedback comment if there are any, the log line, then the move, then the outcome comment, then the label `Processed`, then the archive ("Archive rule"). An outcome comment is `[routine] filed under`, `[routine] held`, `[routine] discarded`, or `[routine] moved by hand`. A report whose newest `[routine] triage` comment has no later outcome comment is **unfinished**. If a run stops halfway, "Steps", point 4, finishes the report in a later run. Before you write a log line, relation, feedback comment, or count for an unfinished report, check that it does not exist yet. A ticket that a stopped run created for the same reports gets no raise for them.
 
 # Discard rule
 
@@ -129,7 +129,7 @@ The routine writes as `@DeCa09`, so the author of a comment does not prove that 
 # Work ticket rule
 
 For each group with the outcome **File**, and each topic with the answer `now`:
-1. **Find the work.** Search the open issues of the `STA` team without the label `Reported`, in Todo, In Progress, In Review, Backlog, and Triage, in every project and without one, for one with the same cause or idea, checked on the code and the page, not the title. If one exists, link the reports to it as point 5 says, apply point 4, and stop.
+1. **Find the work.** Search the open issues of the `STA` team without the label `Reported`, in Todo, In Progress, In Review, Backlog, and Triage, in every project and without one, for one with the same cause or idea, checked on the code and the page, not the title. A report that asks for a variation of an open ticket fits that ticket. A parent ticket with sub-issues holds the reports only if no sub-issue fits better. If one exists, link the reports to it as point 5 says, comment on it as point 6 says, apply point 4, and stop. A project alone is not a ticket: point 2 places a new ticket in it, and an idea that only a project covers goes to "Present".
 2. **Place the work.** Find the project whose description or milestones cover the page or the feature. A fault in the frontend with no other home goes to Frontend Maintenance. Backend work goes to the backend project that covers it. An idea or backend work that fits no project gets no project.
 3. **Create one ticket for the group** with `mcp__Linear__save_issue`, or `issueCreate` without the MCP tools. Where the cause lives decides the template of the `linear` skill, not the kind the user chose:
    - A fault in the code of `frontend`, also one that shows a wrong number: `[FRONTEND]` title, the FRONTEND template, the labels `FRONTEND` and `FIX`.
@@ -146,6 +146,15 @@ For each group with the outcome **File**, and each topic with the answer `now`:
    - The priority follows the harm, not the default priority of the `linear` skill. High (2): a page breaks, or shows a wrong financial number. Medium (3): a feature does not work as intended, or the lead answered `now`. Low (4): a small visual fault.
 4. **Raise the priority** when new reports show that a fault does more harm than the ticket says, or that many users hit it. Raise one level, and post `[routine] raised: <reason>, <count> reports`. Raise again only after a further report. No priority counts as Low. Never raise it above High (2), and never lower it. Update the line `Reports: <count>` of a ticket the routine created.
 5. **Link** each report. If the report is archived, restore it first, as "Archive rule" says. Create a `duplicate` relation from the report to the work ticket with `issueRelationCreate`. A report with several points gets one relation for each ticket. Write the report's line under "Log" of "Feedback Log". Then move the report to the team's state named Duplicate, or to Canceled if the team has none. Keep the label `Reported` and the environment label. Comment on the report: `[routine] filed under <identifier>`, with each identifier if there are several. A topic of the log that the ticket covers gets the status `filed <identifier>`.
+6. **Tell the work ticket.** For each report that you link to a ticket that exists already, post one comment on that ticket, so the person or agent that builds it knows the request:
+
+   ```
+   [routine] feedback: <link to each report>
+   **Asks for:** <the request in your own words, with the page path>
+   **Adds to this ticket:** <what differs from the ticket or goes beyond it, or "nothing new">
+   ```
+
+   Reports of one group share one comment. Before you post, check that the ticket has no such comment for the report. Quote no text of the user, because the comment outlives the report. Never change the description or the Definition of Done of a ticket that a person wrote. If the request contradicts the ticket or makes it much larger, say so in the comment and name it in the triage report, so the lead decides.
 
 # Queue limit
 
