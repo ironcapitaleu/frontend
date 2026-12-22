@@ -337,6 +337,30 @@ export const SmallMoveMarksValue: Story = {
 	},
 };
 
+/** The outline and the note stay where they are on the page, so both scroll away with the value. */
+export const MarkAndNoteStayOnThePage: Story = {
+	args: { isTall: true },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const body = canvasElement.ownerDocument.body;
+		await userEvent.click(page.getByText("416.2"));
+		const tops = () =>
+			[
+				page.getByRole("dialog", { name: "Mark 1" }),
+				body.querySelector(".outline-solid"),
+			].map((box) => Math.round(box?.getBoundingClientRect().top ?? 0));
+		const before = tops();
+		const view = canvasElement.ownerDocument.defaultView ?? window;
+		const scrolledFrom = view.scrollY;
+		view.scrollBy({ top: 120, behavior: "instant" });
+		const scrolled = view.scrollY - scrolledFrom;
+		// The read comes before the next frame, so a box that is moved after the scroll fails.
+		await expect(tops()).toEqual(
+			before.map((top) => Math.round(top - scrolled)),
+		);
+	},
+};
+
 /** A finger drag scrolls the page and marks no area. A tap marks the value at the click. */
 export const TouchMarksAtClick: Story = {
 	play: async ({ canvasElement }) => {

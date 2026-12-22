@@ -60,6 +60,9 @@ drags" in Decision 4.
 3. The value list names the values whose middle lies inside the grown area, so the list, the outline
    and the screenshot agree, and the mode finds the mark again when it reopens. The label is the
    nearest heading before the first value of the drag.
+4. The outline of a mark and its note sit on the page and scroll away with the marked place. The
+   owner asked for this in the chat on 2026-12-22, because a note that moves with the screen reads
+   as detached from its mark. On a phone the note docks above the feedback bar and stays there.
 
 **Consequences.**
 

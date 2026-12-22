@@ -70,6 +70,8 @@ interface Editing {
 	readonly isNew: boolean;
 	/** The screenshot of a new mark, taken at the click, or `null` for a saved mark. */
 	readonly image: Promise<Blob | null> | null;
+	/** How far the page was scrolled when the composer opened. The composer stays at that place. */
+	readonly openedAt: { readonly x: number; readonly y: number };
 }
 
 /** The width below which the composer docks above the bar, as on a phone. */
@@ -205,7 +207,8 @@ export function FeedbackMode({
 	}, [isDiscarding]);
 
 	useEffect(() => {
-		// The outlines follow their elements while the page scrolls or resizes.
+		// The outlines sit on the page and scroll with it. This moves the outline of an element in a
+		// box that scrolls on its own, such as a wide table, and each outline after a resize.
 		let frame = 0;
 		const relayout = () => {
 			cancelAnimationFrame(frame);
@@ -402,6 +405,7 @@ export function FeedbackMode({
 				element,
 				isNew: true,
 				image: latest.current.camera(element, markPlace(mark, element)),
+				openedAt: pageScroll(),
 			});
 			setNote("");
 		};
@@ -445,7 +449,13 @@ export function FeedbackMode({
 					other.area === null && latest.current.elementOf(other) === element,
 			);
 			if (saved !== undefined) {
-				setEditing({ mark: saved, element, isNew: false, image: null });
+				setEditing({
+					mark: saved,
+					element,
+					isNew: false,
+					image: null,
+					openedAt: pageScroll(),
+				});
 				setNote(saved.note);
 				return;
 			}
@@ -459,6 +469,7 @@ export function FeedbackMode({
 				element,
 				isNew: true,
 				image: latest.current.camera(element),
+				openedAt: pageScroll(),
 			});
 			setNote("");
 		};
@@ -609,7 +620,7 @@ export function FeedbackMode({
 			<div
 				data-feedback-ui=""
 				aria-hidden="true"
-				className="pointer-events-none"
+				className="pointer-events-none absolute top-0 left-0"
 			>
 				{dragged !== null ? (
 					<Outline area={dragged} dashed />
@@ -637,66 +648,95 @@ export function FeedbackMode({
 			</div>
 
 			{editing === null ? null : (
+				// The part of the page that was on the screen when the composer opened. The composer sits
+				// in it and scrolls with the page. On a phone it docks above the bar and stays there.
 				<div
 					data-feedback-ui=""
-					role="dialog"
-					aria-label={`Mark ${editingNumber}`}
-					className="fixed z-50 flex flex-col gap-2.5 rounded-lg border border-border bg-popover p-3.5 text-popover-foreground shadow-lg"
-					ref={composer}
-					style={composerPlace(markPlace(editing.mark, editing.element), {
-						screen: { width: window.innerWidth, height: window.innerHeight },
-						...sizes,
-						isDocked,
-					})}
+					className={cn(
+						"pointer-events-none z-50",
+						isDocked ? "fixed inset-0" : "absolute w-0",
+					)}
+					style={
+						isDocked
+							? undefined
+							: {
+									left: editing.openedAt.x,
+									top: editing.openedAt.y,
+									height: window.innerHeight,
+								}
+					}
 				>
-					<div className="flex items-baseline justify-between gap-3">
-						<span className="truncate text-xs text-muted-foreground">
-							{[`Mark ${editingNumber}`, editing.mark.label]
-								.filter((part) => part !== "")
-								.join(" · ")}
-						</span>
-						<span className="max-w-[40%] truncate font-monospace text-sm">
-							{editing.mark.value}
-						</span>
-					</div>
-					<Textarea
-						// The composer opens on a click, so the visitor can type at once.
-						autoFocus
-						ref={noteField}
-						rows={3}
-						aria-label="What did you expect?"
-						placeholder="What did you expect?"
-						maxLength={MAX_MARK_TEXT_LENGTH}
-						value={note}
-						onChange={(event) => setNote(event.target.value)}
-						onKeyDown={(event) => {
-							if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-								event.preventDefault();
-								save();
-							}
-						}}
-						className="max-h-32 resize-none overflow-y-auto"
-					/>
-					<div className="flex items-center gap-2">
-						<Button
-							type="button"
-							variant="ghost"
-							className="text-muted-foreground"
-							onClick={remove}
-						>
-							{editing.isNew ? "Cancel" : "Remove"}
-						</Button>
-						<span className="ml-auto hidden font-monospace text-xs text-muted-foreground sm:inline">
-							{SUBMIT_KEYS}
-						</span>
-						<Button
-							type="button"
-							className="btn-tactile max-sm:ml-auto"
-							disabled={note.trim() === ""}
-							onClick={save}
-						>
-							Save
-						</Button>
+					<div
+						data-feedback-ui=""
+						role="dialog"
+						aria-label={`Mark ${editingNumber}`}
+						className="pointer-events-auto absolute flex flex-col gap-2.5 rounded-lg border border-border bg-popover p-3.5 text-popover-foreground shadow-lg"
+						ref={composer}
+						style={composerPlace(
+							areaAt(
+								markPlace(editing.mark, editing.element),
+								editing.openedAt,
+							),
+							{
+								screen: {
+									// Without the scrollbar, so the composer never makes the page wider.
+									width: document.documentElement.clientWidth,
+									height: window.innerHeight,
+								},
+								...sizes,
+								isDocked,
+							},
+						)}
+					>
+						<div className="flex items-baseline justify-between gap-3">
+							<span className="truncate text-xs text-muted-foreground">
+								{[`Mark ${editingNumber}`, editing.mark.label]
+									.filter((part) => part !== "")
+									.join(" · ")}
+							</span>
+							<span className="max-w-[40%] truncate font-monospace text-sm">
+								{editing.mark.value}
+							</span>
+						</div>
+						<Textarea
+							// The composer opens on a click, so the visitor can type at once.
+							autoFocus
+							ref={noteField}
+							rows={3}
+							aria-label="What did you expect?"
+							placeholder="What did you expect?"
+							maxLength={MAX_MARK_TEXT_LENGTH}
+							value={note}
+							onChange={(event) => setNote(event.target.value)}
+							onKeyDown={(event) => {
+								if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+									event.preventDefault();
+									save();
+								}
+							}}
+							className="max-h-32 resize-none overflow-y-auto"
+						/>
+						<div className="flex items-center gap-2">
+							<Button
+								type="button"
+								variant="ghost"
+								className="text-muted-foreground"
+								onClick={remove}
+							>
+								{editing.isNew ? "Cancel" : "Remove"}
+							</Button>
+							<span className="ml-auto hidden font-monospace text-xs text-muted-foreground sm:inline">
+								{SUBMIT_KEYS}
+							</span>
+							<Button
+								type="button"
+								className="btn-tactile max-sm:ml-auto"
+								disabled={note.trim() === ""}
+								onClick={save}
+							>
+								Save
+							</Button>
+						</div>
 					</div>
 				</div>
 			)}
@@ -816,7 +856,26 @@ export function FeedbackMode({
 	);
 }
 
-/** The outline of a mark, or of the element under the pointer or a drag when `dashed`. */
+/** How far the page is scrolled, in CSS pixels. */
+function pageScroll(): { x: number; y: number } {
+	return { x: window.scrollX, y: window.scrollY };
+}
+
+/** An area of the screen as it sat when the page was scrolled to `then`. */
+function areaAt(area: Area, then: { x: number; y: number }): Area {
+	const now = pageScroll();
+	return {
+		left: area.left + now.x - then.x,
+		top: area.top + now.y - then.y,
+		right: area.right + now.x - then.x,
+		bottom: area.bottom + now.y - then.y,
+	};
+}
+
+/**
+ * The outline of a mark, or of the element under the pointer or a drag when `dashed`. It sits on the
+ * page, so it scrolls with the element.
+ */
 function Outline({
 	area,
 	number,
@@ -834,12 +893,13 @@ function Outline({
 	};
 	// The outline sits inside its element, so two marks in rows next to each other keep a gap.
 	const inset = Math.min(OUTLINE_INSET, rect.height / 4);
+	const scroll = pageScroll();
 	return (
 		<div
-			className={`fixed z-40 rounded-sm ${dashed ? "outline-1 outline-dashed outline-muted-foreground" : "outline-2 outline-solid outline-foreground"}`}
+			className={`absolute z-40 rounded-sm ${dashed ? "outline-1 outline-dashed outline-muted-foreground" : "outline-2 outline-solid outline-foreground"}`}
 			style={{
-				left: rect.left + inset,
-				top: rect.top + inset,
+				left: rect.left + inset + scroll.x,
+				top: rect.top + inset + scroll.y,
 				width: Math.max(rect.width - 2 * inset, 0),
 				height: Math.max(rect.height - 2 * inset, 0),
 			}}
