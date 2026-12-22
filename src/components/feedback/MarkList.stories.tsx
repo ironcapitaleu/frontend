@@ -82,7 +82,7 @@ type Story = StoryObj<typeof meta>;
 /** One mark of each kind on two pages. The first has a screenshot, and the last has no name. */
 export const WithMarks: Story = {};
 
-/** On a phone the notes wrap, and the name keeps its pencil. */
+/** On a phone the notes wrap, and a long name stays on one line. */
 export const OnAPhone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 };

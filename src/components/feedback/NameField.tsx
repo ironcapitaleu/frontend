@@ -1,5 +1,3 @@
-import { Pencil } from "lucide-react";
-
 import { MAX_MARK_TEXT_LENGTH } from "@/lib/feedback/report";
 
 /** The props of {@link NameField}. */
@@ -17,7 +15,7 @@ export interface NameFieldProps {
 	onBlur?: () => void;
 }
 
-/** The name of a mark. It reads as a title, and a click on it edits it. The pencil lights up under the mouse. */
+/** The name of a mark. It reads as a title, and a click on it edits it. A line shows under it on hover. */
 export function NameField({
 	label,
 	name,
@@ -27,48 +25,30 @@ export function NameField({
 	onBlur,
 }: NameFieldProps) {
 	return (
-		<label className="group/name flex cursor-text items-center gap-1 border-b border-transparent focus-within:border-foreground">
-			{/* A hidden copy of the name sets the width of the field, so the pencil follows the text. */}
-			<span className="inline-grid min-w-0 text-base font-semibold">
-				<span
-					aria-hidden="true"
-					className="invisible col-start-1 row-start-1 overflow-hidden whitespace-pre"
-				>
-					{name || defaultName}
-				</span>
-				<input
-					type="text"
-					// Without a size, a field is at least twenty characters wide.
-					size={1}
-					aria-label={label}
-					autoComplete="off"
-					maxLength={MAX_MARK_TEXT_LENGTH}
-					placeholder={defaultName}
-					value={name}
-					onBlur={onBlur}
-					onChange={(event) => onChange(event.target.value)}
-					onKeyDown={(event) => {
-						// Enter also confirms a word of an input method, such as a Japanese one.
-						if (
-							event.key === "Enter" &&
-							!event.metaKey &&
-							!event.ctrlKey &&
-							!event.nativeEvent.isComposing
-						) {
-							event.preventDefault();
-							onDone(event.currentTarget);
-						}
-					}}
-					className="col-start-1 row-start-1 w-full min-w-0 bg-transparent text-ellipsis outline-none placeholder:text-muted-foreground"
-				/>
-			</span>
-			<span
-				aria-hidden="true"
-				data-slot="name-pencil"
-				className="flex-none rounded-sm p-1 text-muted-foreground transition-colors group-hover/name:bg-accent group-hover/name:text-accent-foreground"
-			>
-				<Pencil className="size-3.5" />
-			</span>
+		<label className="block border-b border-transparent text-base font-semibold focus-within:border-foreground not-focus-within:hover:border-border">
+			<input
+				type="text"
+				aria-label={label}
+				autoComplete="off"
+				maxLength={MAX_MARK_TEXT_LENGTH}
+				placeholder={defaultName}
+				value={name}
+				onBlur={onBlur}
+				onChange={(event) => onChange(event.target.value)}
+				onKeyDown={(event) => {
+					// Enter also confirms a word of an input method, such as a Japanese one.
+					if (
+						event.key === "Enter" &&
+						!event.metaKey &&
+						!event.ctrlKey &&
+						!event.nativeEvent.isComposing
+					) {
+						event.preventDefault();
+						onDone(event.currentTarget);
+					}
+				}}
+				className="w-full min-w-0 bg-transparent text-ellipsis outline-none placeholder:text-muted-foreground"
+			/>
 		</label>
 	);
 }
