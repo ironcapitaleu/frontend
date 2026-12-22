@@ -23,7 +23,7 @@ Two goals pull against each other: a small queue, and no lost feedback. Keep the
 4. Every idea the lead answered is handled as the answer says, or the triage report says why not.
 5. Every processed report is archived, as "Archive rule" says.
 6. Every report that "Retention rule" covers is deleted, and the run report gives the count.
-6. If the run changed something, a triage report on the project Frontend Maintenance lists it. On the first run of a week with open ideas, the lead got one form with them.
+7. If the run changed something, a triage report on the project Frontend Maintenance lists it. On the first run of a week with open ideas, the lead got one form with them.
 
 # Context
 
@@ -38,7 +38,7 @@ Two goals pull against each other: a small queue, and no lost feedback. Keep the
 - **Feedback Log:** the document with the title "Feedback Log" on the project Frontend Maintenance. It is the memory of this routine. See "Feedback Log".
 - **The roadmap:** the open projects of the `STA` team, with their descriptions, milestones, and backlog. Read it to judge whether the team wants an idea.
 - **The lead:** `@DeCa09`, also the owner. This routine acts as that account in Linear, so Linear does not notify them. A push notification reaches them.
-- **Linear access:** use the Linear MCP tools if the session has them. Otherwise, and always for archiving, deletion, and changing the labels of an existing issue, use the GraphQL API at `https://api.linear.app/graphql` with the header `Authorization: proxy-injected`. The network proxy injects the real key from the environment. The calls: `issueCreate(input)`, `issueUpdate(id, input)`, `issueArchive(id)`, `issueDelete(id)`, `issueRelationCreate(input)` (type `duplicate` or `blocks`), `commentCreate(input)` with `issueId` or `documentContentId`, `documentCreate(input)`, `documentUpdate(id, input)`. A comment on a document takes the `documentContentId` field of `Document`, not the document ID. Page issues 20 at a time, with nested lists of `first: 10` or less, so Linear accepts the query complexity. If the API answers 401, or 400 about the key, do no Linear write and hand it off.
+- **Linear access:** use the Linear MCP tools if the session has them. Otherwise, and always for archiving, deletion, and changing the labels of an existing issue, use the GraphQL API at `https://api.linear.app/graphql` with the header `Authorization: proxy-injected`. The network proxy injects the real key from the environment. The calls: `issueCreate(input)`, `issueUpdate(id, input)`, `issueArchive(id)`, `issueUnarchive(id)`, `issueDelete(id)`, `issueRelationCreate(input)` (type `duplicate` or `blocks`), `commentCreate(input)` with `issueId` or `documentContentId`, `documentCreate(input)`, `documentUpdate(id, input)`. A comment on a document takes the `documentContentId` field of `Document`, not the document ID. Page issues 20 at a time, with nested lists of `first: 10` or less, so Linear accepts the query complexity. If the API answers 401, or 400 about the key, do no Linear write and hand it off.
 - **Dates:** use the date and weekday in Zurich (`TZ=Europe/Zurich date`), never the UTC date. In summer, 01:01 in Zurich is still the day before in UTC.
 - **The marker in Linear:** Linear stores `[routine]` as `\[routine\]`. Read both as the same marker, also at the start of a comment. A text filter with the brackets finds nothing, so filter without them and check each hit.
 - **Run order:** this run starts at 01:01, before every other routine, and touches no PR. The ticket autopilot routine starts at 01:27 and takes the tickets this run labels `agent-ready` or `pr-only`.
@@ -60,7 +60,7 @@ The owner asked for this routine on 2026-12-22 and chose these levels in the cha
 | Raise the priority of a work ticket | Do (owner decision, 2026-12-22, an exception to "Ask the user before you change the priority" of the `linear` skill) | "Work ticket rule", point 4 |
 | Assign the lead to a `needs-human` ticket the run creates | Do (owner decision, 2026-12-22) | "Work ticket rule", point 3 |
 | Set a label of the group `AGENT` on a work ticket the run creates | Do (owner decision, 2026-12-22: fix clear frontend bugs alone) | "Agent label" |
-| Archive a processed report | Do (owner decision, 2026-12-22) | "Archive rule" holds |
+| Archive a processed report, and restore one to write on it | Do (owner decision, 2026-12-22) | "Archive rule" holds |
 | Delete a report | Do (owner decision of ADR 0046, 2026-12-21. The agent chose the 5 early days: Amendment 2, 2026-12-22) | "Retention rule" holds |
 | Lower a priority, or close or cancel a work ticket | Never | |
 | Change a ticket that a person has started, other than a comment and the raise of "Work ticket rule", point 4 | Never | |
@@ -153,12 +153,15 @@ A High ticket, an answer `now`, a link to an existing ticket, and a raise never 
 
 # Archive rule
 
-Linear refuses a new issue once 250 issues are active, and an archived issue does not count. So archive a report with `issueArchive(id)` as soon as it is processed. All of these hold:
+Linear refuses a new issue once 250 issues are active, and an archived issue does not count. Archive a report with `issueArchive(id)` as soon as all hold:
 1. It has the label `Reported`.
 2. Its status type is `canceled`, `completed`, or `duplicate`.
 3. Its newest `[routine] triage` comment has a later outcome comment, so it is not unfinished.
+4. It is not the parent or ancestor of an open issue.
 
 After each archive, read `issue(id) { archivedAt }` and check that it is set. An archived report keeps its text, screenshots, comments, and links. "Retention rule" still finds and deletes it.
+
+Linear refuses a comment or a relation on an archived issue. Before you write on an archived report, such as for an answer `now` or a topic that becomes a bug, restore it with `issueUnarchive(id)`. After the outcome comment, archive it again.
 
 # Retention rule
 
@@ -248,7 +251,7 @@ Quote no text of the user in the comment, and copy no value of the agent notes. 
    - **Every other one:** read the **Outcome:** line of its triage comment. To file it, apply "Work ticket rule" and "Agent label" inside "Queue limit", then remove its `waits` line. To present or hold it, apply "Feedback Log". To discard it, apply "Discard rule".
 5. Apply "Archive rule" to every report that is not archived yet, also one that an earlier run processed. Count successes and failures.
 6. Apply "Retention rule". List the reports with its query, archived ones included. Delete one, check that its `trashed` is true, then delete the rest. After each checked deletion, remove the line of that report from "Log" of "Feedback Log", and keep the count of its topic. Count successes and failures.
-7. Complete "Feedback Log": check that it holds each topic with its count and status, and one line per report the routine processed. A report moved by hand gets no line. Remove each line under "Log" whose report is trashed or no longer exists.
+7. Complete "Feedback Log": check that it holds each topic with its count and status, and one line per report the routine processed. A report moved by hand gets no line. Remove each line under "Log" whose report is trashed or no longer exists. Check each report with `issue(id)`, because a list leaves out archived reports. An archived report keeps its line.
 8. If the run changed something or it presents ideas, write one document "Feedback Triage Report <YYYY-MM-DD>" on Frontend Maintenance. It holds the answers carried out, the tickets created, linked, and raised, the agent label of each, the queue count against "Queue limit", the topics held, every discard with its reason, the archive count, and the deletion count. A fault that the run saw and no user reported goes into the section "Seen During the Checks", with no ticket. On the first run of a week it also holds the section "Ideas" of "Ideas for the lead", with the key `T-<n>` of each idea.
 9. If the report has ideas, ask the lead with `AskUserQuestion`, one question per idea, four per call, until every idea is asked. Each question names the key, the idea in one line, what it fits, the effort, and the recommendation. The options are "Now", "Later", and "No", with the recommended one first and "(Recommended)" after its label. Carry out each answer as step 2 does, and post its done line. If the session has no such tool or ends first, the lead answers with a comment on the report. Say in the report that Linear accepts a comment on a document only on selected text, so the lead selects some text first.
 
