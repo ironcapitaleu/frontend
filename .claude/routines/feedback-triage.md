@@ -156,7 +156,7 @@ For each group with the outcome **File**, and each topic with the answer `now`:
    **Reports:** <count of all reports linked to this ticket>
    ```
 
-   Reports of one group share one comment. Before you post, check that the ticket has no such comment for the report. Quote no text of the user, because the comment outlives the report. The comment only adds context. Never change the description or the Definition of Done of the ticket because of it, other than the line `Reports: <count>` of point 4. Whoever picks up the ticket decides to use the request or to leave it out, for example because it does not fit the product (owner decision, 2026-12-22). If the ticket is in In Review or has an open PR, nobody picks it up again. So also add a request that goes beyond it to "Feedback Log" as a topic with the status `open`.
+   Reports of one group share one comment. Before you post, check that the ticket has no such comment for the report. Quote no text of the user, because the comment outlives the report. The comment only adds context. Never change the description or the Definition of Done of the ticket because of it, other than the line `Reports: <count>` of point 4. Whoever picks up the ticket decides to use the request or to leave it out, for example because it does not fit the product (owner decision, 2026-12-22). If the ticket is in In Review or has an open PR, nobody picks it up again. So also add a request that goes beyond it to "Feedback Log" as a topic with the status `open`. If a topic holds the request already, raise its count and follow "Questions for the lead" instead.
 
 # Queue limit
 
