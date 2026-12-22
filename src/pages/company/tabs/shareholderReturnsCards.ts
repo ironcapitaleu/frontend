@@ -17,6 +17,7 @@ import {
 	periodSpan,
 	toChartPeriod,
 } from "./chartSeries";
+import type { ShareChoice } from "./shareChoices";
 import { quarterChanges } from "./shareCounts";
 
 /** The texts that every card of Shareholder returns carries. */
@@ -45,7 +46,9 @@ export interface ShareCountCard extends CardHead {
 export interface ShareBridgeCard {
 	readonly number: string;
 	readonly title: string;
-	/** The share counts of the file, oldest first. */
+	/** What the bridge counts, such as `shares` or `Class A shares`. */
+	readonly unit: string;
+	/** The share counts to bridge, oldest first. */
 	readonly counts: readonly ShareCount[];
 }
 
@@ -73,19 +76,25 @@ export interface ShareholderReturnsCards {
 /**
  * Returns cards 4.1 to 4.4 of Shareholder returns (DESIGN.md §8 "Shareholder
  * Returns"). Cards 4.1 and 4.2 read the quarterly shares of the file. Cards
- * 4.3 and 4.4 read every fiscal year of the annual block.
+ * 4.3 and 4.4 read every fiscal year of the annual block. With a `choice`,
+ * cards 4.1 and 4.2 count that class in place of all common shares.
  */
 export function shareholderReturnsCards(
 	file: CompanyFile,
+	choice?: ShareChoice,
 ): ShareholderReturnsCards {
 	const block = file.financials.annual;
 	const amount = amountFormat(file.company.currency);
 	return {
-		shareCount: shareCountCard(file),
+		shareCount: shareCountCard(
+			choice?.counts ?? file.shares,
+			choice?.name ?? "Common shares outstanding",
+		),
 		shareBridge: {
 			number: "4.2",
 			title: "Share Count Bridge",
-			counts: file.shares,
+			unit: choice?.name ?? "shares",
+			counts: choice?.counts ?? file.shares,
 		},
 		repurchasesVsCompensation: {
 			number: "4.3",
@@ -110,13 +119,16 @@ export function shareholderReturnsCards(
 	};
 }
 
-function shareCountCard(file: CompanyFile): ShareCountCard {
-	const periods = file.shares.map(({ period }) => toChartPeriod(period));
-	const changes = quarterChanges(file.shares);
+function shareCountCard(
+	shares: readonly ShareCount[],
+	name: string,
+): ShareCountCard {
+	const periods = shares.map(({ period }) => toChartPeriod(period));
+	const changes = quarterChanges(shares);
 	const levels: ChartSeries = {
 		key: "sharesOutstanding",
-		name: "Common shares outstanding",
-		points: file.shares.map(({ sharesOutstanding }) => ({
+		name,
+		points: shares.map(({ sharesOutstanding }) => ({
 			value: sharesOutstanding,
 		})),
 		format: (value) => FULL_COUNT.format(value),
@@ -138,8 +150,8 @@ function shareCountCard(file: CompanyFile): ShareCountCard {
 		number: "4.1",
 		title: "Common Shares Outstanding",
 		...cardText(
-			periodSpan(file.shares.map(({ period }) => period)),
-			"Common shares outstanding",
+			periodSpan(shares.map(({ period }) => period)),
+			name,
 			"quarter ends · adjusted for splits",
 		),
 		levels: { periods, series: [levels] },
