@@ -40,8 +40,8 @@ const TRIAGE_STEPS = [
 
 /**
  * Turns a checked report into the issue that the tracker files, laid out like a ticket template.
- * The title names the kinds and a summary. The body opens with the report: one table per kind, with
- * each question and its answer. One section per mark and the other screenshots follow. A triage
+ * The title names the kinds and a summary. The body opens with what the
+ * visitor wrote in the panel: one table per kind with answers, and the note with its kind. One section per mark and the other screenshots follow. A triage
  * checklist and the folded agent notes end the body. The notes hold the environment, the facts of
  * the page, the selectors of the marks, and the logs. The kinds are those of the note, of the
  * answers and of the marks. A report where the visitor picked no kind has none.

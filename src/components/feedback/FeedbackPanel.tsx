@@ -30,6 +30,7 @@ import {
 	draftMarks,
 	EMPTY_DRAFT,
 	type FeedbackDraft,
+	draftKind,
 	isDraftReady,
 	isDraftStarted,
 } from "@/lib/feedback/draft";
@@ -49,11 +50,7 @@ import {
 	FEEDBACK_QUESTIONS,
 	NOTE_QUESTION,
 } from "@/lib/feedback/questionnaire";
-import {
-	type FeedbackOutcome,
-	MAX_MARKS,
-	MAX_NOTE_LENGTH,
-} from "@/lib/feedback/report";
+import { type FeedbackOutcome, MAX_NOTE_LENGTH } from "@/lib/feedback/report";
 import {
 	addScreenshots,
 	carriesFiles,
@@ -130,6 +127,8 @@ export function FeedbackPanel({
 }: FeedbackPanelProps) {
 	const { resolvedTheme } = useThemeContext();
 	const [draft, setDraft] = useState<FeedbackDraft>(EMPTY_DRAFT);
+	// Stays set after the visitor takes the pick back, so the buttons do not vanish under the press.
+	const [hasPickedKind, setHasPickedKind] = useState(false);
 	const [isNoteMissing, setIsNoteMissing] = useState(false);
 	const [screenshotProblem, setScreenshotProblem] = useState<string | null>(
 		null,
@@ -291,7 +290,7 @@ export function FeedbackPanel({
 		setIsSending(true);
 		const outcome = await sender.send(
 			{
-				kind: draft.kind,
+				kind: draftKind(draft),
 				answers: [],
 				note: draft.note,
 				captures: draftCaptures(draft),
@@ -319,6 +318,7 @@ export function FeedbackPanel({
 	const clearDraft = () => {
 		draftGeneration.current += 1;
 		changeDraft(EMPTY_DRAFT);
+		setHasPickedKind(false);
 		setScreenshotProblem(null);
 		setIsDiscarding(false);
 		startUrl.current = null;
@@ -461,7 +461,7 @@ export function FeedbackPanel({
 								</SheetTitle>
 								<SheetDescription className="text-left text-sm">
 									{hasMarks
-										? "It stays here until you send it."
+										? "It stays when you close the panel or open another page."
 										: "Write to us here, or mark a value on the page to show us where."}
 								</SheetDescription>
 							</div>
@@ -487,10 +487,13 @@ export function FeedbackPanel({
 									)}
 								</Label>
 								{/* Each mark has its own kind. The note of a report with marks shows a kind only if the visitor picked one before. */}
-								{hasMarks && draft.kind === null ? null : (
+								{hasMarks && !hasPickedKind ? null : (
 									<KindPicker
 										kind={draft.kind}
-										onChange={(kind) => changeDraft({ ...draft, kind })}
+										onChange={(kind) => {
+											setHasPickedKind(true);
+											changeDraft({ ...draft, kind });
+										}}
 									/>
 								)}
 								<Textarea
@@ -575,7 +578,6 @@ export function FeedbackPanel({
 									type="button"
 									variant={hasMarks ? "ghost" : "outline"}
 									className="btn-tactile ml-auto"
-									disabled={draft.marks.length === MAX_MARKS}
 									onClick={startMarking}
 								>
 									{hasMarks ? "Add a mark" : "Mark the page"}

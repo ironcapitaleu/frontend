@@ -112,7 +112,9 @@ export const RemoveAMark: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(
-			canvas.getByRole("button", { name: "Remove mark 1" }),
+			canvas.getByRole("button", {
+				name: "Remove Cost of revenue, FY2025 · 221.0",
+			}),
 		);
 		await expect(
 			canvas.queryByText("The 10-K lists 210.4 for this year."),

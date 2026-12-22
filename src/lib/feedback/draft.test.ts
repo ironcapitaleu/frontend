@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
 	draftCaptures,
 	draftImages,
+	draftKind,
 	draftMarks,
 	EMPTY_DRAFT,
 	type FeedbackDraft,
@@ -28,6 +29,28 @@ const MARK = {
 	image: null,
 	area: null,
 };
+
+describe("draftKind", () => {
+	it("should return no kind when the note is empty", () => {
+		const draft = draftWith({ kind: "broke", note: " ", marks: [MARK] });
+
+		const expectedResult = null;
+
+		const result = draftKind(draft);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return the picked kind when the draft has a note", () => {
+		const draft = draftWith({ kind: "broke", note: "The chart is empty." });
+
+		const expectedResult = "broke";
+
+		const result = draftKind(draft);
+
+		expect(result).toBe(expectedResult);
+	});
+});
 
 describe("isDraftReady", () => {
 	it("should return false when the draft holds only a kind and a screenshot", () => {

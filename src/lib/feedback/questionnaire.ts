@@ -1,4 +1,4 @@
-/** What a report is about. A visitor picks one kind or more. */
+/** What a mark or a note is about. A visitor picks one kind or none. */
 export type FeedbackKind = "looks-wrong" | "broke" | "idea";
 
 /** One answer a visitor can pick, such as "A number is wrong". */
@@ -11,9 +11,9 @@ export interface FeedbackChoice {
 export interface FeedbackQuestions {
 	/** The name of the kind, such as "Something looks wrong". */
 	readonly title: string;
-	/** The name of the kind on the note of a mark, such as "Wrong data". */
+	/** The name of the kind on its button, such as "Wrong data". */
 	readonly shortTitle: string;
-	/** The hint in the note of a mark of this kind. */
+	/** The hint in a note of this kind. */
 	readonly noteHint: string;
 	/** The question the choices answer. */
 	readonly choiceQuestion: string;

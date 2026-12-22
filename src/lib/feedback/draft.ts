@@ -40,6 +40,16 @@ export function isDraftStarted(draft: FeedbackDraft): boolean {
 }
 
 /**
+ * The kind of the note as a report sends it, or `null` when the draft has no note. A kind alone says
+ * nothing, and it labels the whole report.
+ *
+ * @param draft - The draft of the panel.
+ */
+export function draftKind(draft: FeedbackDraft): FeedbackKind | null {
+	return draft.note.trim() === "" ? null : draft.kind;
+}
+
+/**
  * Whether a draft says enough to be sent. It needs a mark or a note, because a screenshot alone
  * does not say what is on the visitor's mind.
  *

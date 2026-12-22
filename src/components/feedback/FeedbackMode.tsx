@@ -62,7 +62,7 @@ export interface FeedbackModeProps {
 	onChange: (marks: readonly DraftMark[]) => void;
 	/** Called when the visitor presses "Open summary". */
 	onDone: () => void;
-	/** Whether the report holds anything to discard, such as a mark or an answer in the panel. */
+	/** Whether the report holds anything to discard, such as a mark or a note in the panel. */
 	isReportStarted: boolean;
 	/** Called when the visitor discards the report and confirms it. */
 	onDiscard: () => void;

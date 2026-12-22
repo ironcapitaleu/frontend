@@ -116,7 +116,7 @@ function MarkRow({
 				type="button"
 				variant="ghost"
 				size="icon-sm"
-				aria-label={`Remove mark ${number}`}
+				aria-label={`Remove ${markTitle(mark, number)}`}
 				onClick={onRemove}
 			>
 				<X />

@@ -27,7 +27,7 @@ import {
 import type { MarkCamera } from "../../lib/feedback/markCapture";
 import { act, fireEvent, render, screen } from "../../test/render";
 import { Toaster, toast } from "../ui/sonner";
-import { MAX_CAPTURE_NOTE_LENGTH } from "../../lib/feedback/report";
+import { MAX_CAPTURE_NOTE_LENGTH, MAX_MARKS } from "../../lib/feedback/report";
 import { FeedbackPanel } from "./FeedbackPanel";
 
 function renderPanel(
@@ -229,7 +229,7 @@ describe("FeedbackPanel", () => {
 		expect(result).toBeDisabled();
 	});
 
-	it("should keep the answers when the visitor closes and opens the panel again", async () => {
+	it("should keep the note when the visitor closes and opens the panel again", async () => {
 		const sender = alwaysFilingSender();
 		const panel = (open: boolean) => (
 			<FeedbackPanel
@@ -255,7 +255,7 @@ describe("FeedbackPanel", () => {
 		expect(result).toHaveValue(expectedResult);
 	});
 
-	it("should clear the answers when the report is filed", async () => {
+	it("should clear the note when the report is filed", async () => {
 		const sender = alwaysFilingSender();
 		const panel = (open: boolean) => (
 			<FeedbackPanel
@@ -546,7 +546,7 @@ describe("FeedbackPanel", () => {
 		expect(result).toBeNull();
 	});
 
-	it("should clear the answers when the visitor discards the report and confirms", async () => {
+	it("should clear the note when the visitor discards the report and confirms", async () => {
 		render(<PanelWithPage sender={alwaysFilingSender()} />);
 		const user = userEvent.setup();
 		await user.click(screen.getByLabelText("What's on your mind?"));
@@ -561,7 +561,7 @@ describe("FeedbackPanel", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep the answers when the visitor chooses Keep feedback", async () => {
+	it("should keep the note when the visitor chooses Keep feedback", async () => {
 		render(<PanelWithPage sender={alwaysFilingSender()} />);
 		const user = userEvent.setup();
 		await user.click(screen.getByLabelText("What's on your mind?"));
@@ -675,6 +675,61 @@ describe("FeedbackPanel", () => {
 		const expectedResult = await screen.findByRole("dialog");
 
 		const result = document.activeElement;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should open feedback mode when the summary is full, so the visitor can edit a note", async () => {
+		const values = Array.from({ length: MAX_MARKS }, (_, index) => `V${index}`);
+		render(
+			<>
+				{values.map((value) => (
+					<p key={value}>{value}</p>
+				))}
+				<PanelWithPage sender={alwaysFilingSender()} />
+			</>,
+		);
+		const press = (name: string) =>
+			fireEvent.click(screen.getByRole("button", { name }));
+		press("Mark the page");
+		for (const value of values) {
+			fireEvent.click(screen.getByText(value));
+			fireEvent.change(screen.getByLabelText("What's on your mind here?"), {
+				target: { value: "Odd" },
+			});
+			press("Save");
+		}
+		press("Open summary");
+		// The screenshots of the marks end after the clicks.
+		await act(async () => {});
+		press("Add a mark");
+
+		const expectedResult = "Feedback mode";
+
+		const result = screen.getByRole("region", { name: expectedResult });
+
+		expect(result).toBeInTheDocument();
+	});
+
+	it("should keep the kind buttons when the visitor takes the kind back and the summary has a mark", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Bug" }));
+		await user.click(screen.getByRole("button", { name: "Mark the page" }));
+		await user.click(screen.getByText("Revenue 416.2"));
+		await user.type(
+			screen.getByLabelText("What's on your mind here?"),
+			"410.0",
+		);
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		await user.click(screen.getByRole("button", { name: "Open summary" }));
+		await user.click(await screen.findByRole("button", { name: "Bug" }));
+
+		const expectedResult = "false";
+
+		const result = screen
+			.getByRole("button", { name: "Bug" })
+			.getAttribute("aria-pressed");
 
 		expect(result).toBe(expectedResult);
 	});
@@ -849,13 +904,13 @@ describe("FeedbackPanel", () => {
 		await user.click(await screen.findByRole("button", { name: "Add a mark" }));
 		await markValue("Cost 221.0");
 		await user.click(
-			await screen.findByRole("button", { name: "Remove mark 2" }),
+			await screen.findByRole("button", { name: "Remove Cost 221.0" }),
 		);
 
 		const expectedResult = 1;
 
 		const result = screen.getAllByRole("button", {
-			name: /^Remove mark/,
+			name: /^Remove /,
 		}).length;
 
 		expect(result).toBe(expectedResult);
@@ -918,7 +973,7 @@ describe("FeedbackPanel", () => {
 		await user.click(screen.getByRole("button", { name: "Save" }));
 		await user.click(screen.getByRole("button", { name: "Open summary" }));
 		await user.click(
-			await screen.findByRole("button", { name: "Remove mark 1" }),
+			await screen.findByRole("button", { name: "Remove Revenue 416.2" }),
 		);
 		await user.click(screen.getByLabelText("What's on your mind?"));
 		await user.paste("The total is wrong.");
