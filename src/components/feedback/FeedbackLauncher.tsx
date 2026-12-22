@@ -18,7 +18,8 @@ export interface FeedbackLauncherProps {
  * page scrolls, so the visitor starts feedback mode from where they read. The layout keeps room
  * under the page, so at the end of the page the button covers no content. While a report is
  * started, a badge on the button counts its marks, or shows a dot for a report with none, and a
- * press resumes the report. The tooltip names M, the key that starts feedback mode.
+ * press resumes the report. With no started report, the tooltip names M, the key that starts
+ * feedback mode.
  */
 export function FeedbackLauncher({
 	isReportStarted,

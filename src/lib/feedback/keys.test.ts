@@ -69,4 +69,18 @@ describe("isShortcut", () => {
 			expect(result).toBe(expectedResult);
 		},
 	);
+
+	it("should leave Enter to the page when a chart already used it", () => {
+		const event = new KeyboardEvent("keydown", {
+			key: "Enter",
+			cancelable: true,
+		});
+		event.preventDefault();
+
+		const expectedResult = false;
+
+		const result = isShortcut(event, "Enter");
+
+		expect(result).toBe(expectedResult);
+	});
 });

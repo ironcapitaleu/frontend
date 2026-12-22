@@ -60,9 +60,9 @@ import {
 	shrinkScreenshot,
 } from "@/lib/feedback/screenshots";
 
-import { FeedbackLauncher } from "./FeedbackLauncher";
 import { moveFocusByArrow } from "./arrowKeys";
 import { DiscardQuestion } from "./DiscardQuestion";
+import { FeedbackLauncher } from "./FeedbackLauncher";
 import { FeedbackMode } from "./FeedbackMode";
 import { KeyHint } from "./KeyHint";
 import { KindQuestions } from "./KindQuestions";

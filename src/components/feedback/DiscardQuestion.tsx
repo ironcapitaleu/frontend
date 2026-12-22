@@ -73,7 +73,7 @@ export function DiscardQuestion({
 				onClick={onDiscard}
 			>
 				Discard
-				<KeyHint>X</KeyHint>
+				<KeyHint isOnColor>X</KeyHint>
 			</Button>
 		</>
 	);

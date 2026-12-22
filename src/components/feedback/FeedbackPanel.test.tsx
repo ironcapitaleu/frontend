@@ -745,6 +745,38 @@ describe("FeedbackPanel", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should focus the Feedback button when the visitor discards the report in the bar", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Mark on the page" }));
+		await user.click(screen.getByText("Revenue 416.2"));
+		await user.type(
+			screen.getByLabelText("What's on your mind here?"),
+			"410.0",
+		);
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		await user.click(screen.getByRole("button", { name: "Discard" }));
+		await user.click(screen.getByRole("button", { name: "Discard" }));
+
+		const expectedResult = await screen.findByTitle("Feedback (M)");
+
+		const result = document.activeElement;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should focus the Feedback button when Escape closes the panel", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+		const user = userEvent.setup();
+		await user.keyboard("{Escape}");
+
+		const expectedResult = await screen.findByTitle("Feedback (M)");
+
+		const result = document.activeElement;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should send the marks when the visitor marks a value on the page and sends the report", async () => {
 		const sender = alwaysFilingSender();
 		render(<PanelWithPage sender={sender} />);

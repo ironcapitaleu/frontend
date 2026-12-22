@@ -32,7 +32,6 @@ export function isField(target: EventTarget | null): boolean {
  * or Alt belongs to the browser, a held key counts once, and a key pressed in a field or a list
  * stays there. Enter on a focused link or button presses that link or button.
  *
- * @param event - The key press.
  * @param key - The key of the shortcut, such as `m` or `Enter`. The case does not matter.
  */
 export function isShortcut(event: KeyboardEvent, key: string): boolean {

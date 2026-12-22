@@ -396,9 +396,30 @@ export const EscapeShowsANoteOffTheScreen: Story = {
 			behavior: "instant",
 		});
 		await userEvent.keyboard("{Escape}");
-		await expect(page.getByLabelText("What's on your mind here?")).toHaveValue(
-			"Too low",
+		const field = page.getByLabelText<HTMLTextAreaElement>(
+			"What's on your mind here?",
 		);
+		const { top, bottom } = field.getBoundingClientRect();
+		await expect({
+			text: field.value,
+			isOnScreen: top >= 0 && bottom <= window.innerHeight,
+		}).toEqual({ text: "Too low", isOnScreen: true });
+	},
+};
+
+/** "Back to report" with a typed note leads back to the note, so its text is not lost. */
+export const BackToReportKeepsATypedNote: Story = {
+	args: { isTall: true, onDone: fn() },
+	play: async ({ canvasElement, args }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await userEvent.keyboard("Too low");
+		window.scrollTo({
+			top: document.documentElement.scrollHeight,
+			behavior: "instant",
+		});
+		await userEvent.click(page.getByRole("button", { name: "Back to report" }));
+		await expect(args.onDone).not.toHaveBeenCalled();
 	},
 };
 
@@ -1118,11 +1139,20 @@ export const CanceledNoteFocusesTheBar: Story = {
 
 /** The Enter of ⌘Enter saves the note. Held a moment longer, it does not open the report. */
 export const HeldSaveKeyStaysInTheMode: Story = {
-	play: async ({ args, canvasElement }) => {
+	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("416.2"));
-		await userEvent.keyboard("Too low{Control>}{Enter>3/}{/Control}");
-		await expect(args.onDone).not.toHaveBeenCalled();
+		await userEvent.keyboard("Too low{Control>}{Enter}{/Control}");
+		const repeated = new KeyboardEvent("keydown", {
+			key: "Enter",
+			repeat: true,
+			bubbles: true,
+			cancelable: true,
+		});
+		page
+			.getByRole("button", { name: "Back to report" })
+			.dispatchEvent(repeated);
+		await expect(repeated.defaultPrevented).toBe(true);
 	},
 };
 
