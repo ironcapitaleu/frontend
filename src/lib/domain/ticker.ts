@@ -26,10 +26,7 @@ const MAX_LENGTH = 10;
 
 /** Why a ticker string was rejected — one variant per rule, in check order. */
 export type InvalidTickerReason =
-	| "empty"
-	| "too-long"
-	| "invalid-character"
-	| "invalid-separator";
+	"empty" | "too-long" | "invalid-character" | "invalid-separator";
 
 /**
  * Error indicating that the raw input given to {@link Ticker.parse} is not a

@@ -71,11 +71,7 @@ export interface FeedbackReport {
 
 /** The answer of the function. The panel picks its toast from it. */
 export type FeedbackOutcome =
-	| "filed"
-	| "invalid"
-	| "not-human"
-	| "limited"
-	| "failed";
+	"filed" | "invalid" | "not-human" | "limited" | "failed";
 
 /** Every {@link FeedbackOutcome}, for a check of an answer that comes over the network. */
 export const FEEDBACK_OUTCOMES: readonly FeedbackOutcome[] = [
