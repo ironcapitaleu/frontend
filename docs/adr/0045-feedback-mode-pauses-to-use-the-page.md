@@ -27,6 +27,23 @@ The choice binds every page that feedback mode covers, and the keys of the mode.
 3. **Pause waits for an open note.** The button is disabled while a note is open, so a typed note
    is not lost behind the paused page.
 
+## Amendment 1: M Resumes Marking
+
+Date: 2026-12-22. Decided by the owner, in the chat.
+
+**Reason.** The owner asked for a key that resumes marking, the reverse of Escape, so a visitor
+who paused with the keyboard resumes without the pointer.
+
+**Decision.** While the mode is paused, the M key resumes marking. M with ⌘, Ctrl or Alt does not,
+as these keys belong to the browser. A key typed into a field of the page stays with the field.
+The "Resume marking" button names the key, as the Pause button names Escape.
+
+**Consequences.**
+
+- A visitor pauses and resumes from the keyboard: Escape, then M.
+- On a page with an M key of its own, a press of M while the mode is paused also resumes marking.
+  No page of the site has such a key on 2026-12-22 (a search of `src/` for a handler of "m").
+
 ## Options Considered
 
 The owner chose on 2026-12-21, in the chat, from three options.
@@ -55,3 +72,4 @@ The owner chose on 2026-12-21, in the chat, from three options.
 ## Sources
 
 - The owner's answer in the chat of 2026-12-21: "Pause button (Recommended)".
+- The owner's answer in the chat of 2026-12-22, for Amendment 1: "M (Recommended)".

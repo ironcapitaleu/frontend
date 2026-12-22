@@ -127,6 +127,37 @@ export const MissingAnswer: Story = {
 	},
 };
 
+/** Discard asks in the footer first, and "Keep report" takes the focus. */
+export const DiscardAsksFirst: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(
+			await page.findByLabelText("What did you expect to see?"),
+		);
+		await userEvent.paste("Revenue once");
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await waitFor(() =>
+			expect(page.getByRole("button", { name: "Keep report" })).toHaveFocus(),
+		);
+	},
+};
+
+/** A kept report gives the focus back to Discard, so a keyboard visitor stays in the footer. */
+export const KeptReportFocusesDiscard: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(
+			await page.findByLabelText("What did you expect to see?"),
+		);
+		await userEvent.paste("Revenue once");
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.click(page.getByRole("button", { name: "Keep report" }));
+		await waitFor(() =>
+			expect(page.getByRole("button", { name: "Discard" })).toHaveFocus(),
+		);
+	},
+};
+
 /** A failed send keeps the draft and asks the visitor to try again. */
 export const SendFails: Story = {
 	args: { sender: alwaysFailingSender() },
