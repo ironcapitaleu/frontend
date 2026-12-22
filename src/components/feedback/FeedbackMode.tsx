@@ -21,7 +21,7 @@ import {
 	currentPage,
 	type DraftMark,
 	dragArea,
-	grownArea,
+	areaOfWholeValues,
 	MIN_DRAG,
 	markPlace,
 	markSeen,
@@ -356,7 +356,7 @@ export function FeedbackMode({
 		// The area can grow past the element that held the drag, so the mark keeps the element that
 		// holds the grown area.
 		const grownRoot = (start: Element, dragged: Area) =>
-			cropRoot(start, grownArea(cropRoot(start, dragged), dragged));
+			cropRoot(start, areaOfWholeValues(cropRoot(start, dragged), dragged));
 		const cancel = () => {
 			drag = null;
 			area = null;

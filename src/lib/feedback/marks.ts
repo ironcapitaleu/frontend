@@ -121,9 +121,10 @@ export function readMark(
 }
 
 /**
- * Reads a new mark of an area from the element that holds it. The value lists the values whose
- * middle lies inside the drag, the area holds those values whole, and the label names the nearest
- * heading.
+ * Reads a new mark of an area from the element that holds it. The area grows to hold whole each
+ * value whose middle lies inside the drag. The value lists the values whose middle lies inside the
+ * grown area, so the list names what the outline and the screenshot show. The label names the
+ * nearest heading before the first value of the drag.
  *
  * @param element - The element that holds the grown area.
  * @param dragged - The area the visitor dragged, in CSS pixels of the viewport.
@@ -137,14 +138,17 @@ export function readAreaMark(
 	seen: string,
 ): DraftMark {
 	const bound = element.getBoundingClientRect();
-	const area = grownArea(element, dragged);
+	const area = areaOfWholeValues(element, dragged);
+	// The element can hold the title of its card, and a heading inside it is not before it. So the
+	// label comes from the first value of the drag.
+	const [firstValue = element] = valuesInside(element, dragged);
 	return {
 		id,
 		page: currentPage(),
 		seen,
-		value: areaValue(element, dragged),
+		value: areaValue(element, area),
 		selector: cssSelector(element),
-		label: sectionHeading(element),
+		label: sectionHeading(firstValue),
 		note: "",
 		image: null,
 		area: {
@@ -222,7 +226,7 @@ export function areaValue(element: Element, area: Area): string {
  * @param element - The element that holds the area.
  * @param area - The area, in CSS pixels of the viewport.
  */
-export function grownArea(element: Element, area: Area): Area {
+export function areaOfWholeValues(element: Element, area: Area): Area {
 	const bounds = valuesInside(element, area).map((value) =>
 		value.getBoundingClientRect(),
 	);

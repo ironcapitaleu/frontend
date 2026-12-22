@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+	areaOfWholeValues,
 	areaValue,
 	cssSelector,
 	currentPage,
@@ -13,7 +14,6 @@ import {
 	markValue,
 	readAreaMark,
 	readMark,
-	grownArea,
 } from "./marks";
 import { MAX_MARK_TEXT_LENGTH } from "./report";
 
@@ -351,14 +351,14 @@ describe("areaValue", () => {
 });
 
 describe("readAreaMark", () => {
-	it("should list only the values whose middle lies inside the drag when the area grows over another value", () => {
+	it("should list each value that the grown area holds when the area grows over another value", () => {
 		render(ROW);
 		placed(find("table"), { x: 0, y: 0, width: 300, height: 100 });
 		const [tall, short, otherTall] = document.querySelectorAll("td");
 		placed(tall, { x: 0, y: 0, width: 100, height: 100 });
 		placed(short, { x: 100, y: 80, width: 100, height: 20 });
 		placed(otherTall, { x: 200, y: 0, width: 100, height: 100 });
-		const expectedResult = "$391.0B, $430.1B";
+		const expectedResult = "$391.0B, $416.2B, $430.1B";
 
 		const result = readAreaMark(
 			find("table"),
@@ -366,6 +366,45 @@ describe("readAreaMark", () => {
 			"mark-1",
 			SEEN,
 		).value;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should read the same values again from the saved area when the area grew over another value", () => {
+		render(ROW);
+		placed(find("table"), { x: 0, y: 0, width: 300, height: 100 });
+		const [short, tall] = document.querySelectorAll("td");
+		placed(short, { x: 0, y: 80, width: 100, height: 20 });
+		placed(tall, { x: 100, y: 0, width: 100, height: 100 });
+		const mark = readAreaMark(
+			find("table"),
+			{ left: 0, top: 10, right: 200, bottom: 60 },
+			"mark-1",
+			SEEN,
+		);
+		const expectedResult = mark.value;
+
+		const result = areaValue(find("table"), markPlace(mark, find("table")));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the card of the values when the drag holds the title of the card", () => {
+		render(`<h2>2.1 Assets</h2><section>${ROW}</section>`);
+		placed(find("section"), { x: 0, y: -40, width: 300, height: 60 });
+		for (const [index, cell] of [
+			...document.querySelectorAll("td"),
+		].entries()) {
+			placed(cell, { x: index * 100, y: 0, width: 100, height: 20 });
+		}
+		const expectedResult = "2.1 Revenue";
+
+		const result = readAreaMark(
+			find("section"),
+			{ left: 0, top: -40, right: 200, bottom: 20 },
+			"mark-1",
+			SEEN,
+		).label;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -403,12 +442,12 @@ describe("markPlace", () => {
 	});
 });
 
-describe("grownArea", () => {
+describe("areaOfWholeValues", () => {
 	it("should wrap the whole cells when the drag cuts through them", () => {
 		placeRow();
 		const expectedResult = { left: 0, top: 0, right: 200, bottom: 20 };
 
-		const result = grownArea(find("table"), {
+		const result = areaOfWholeValues(find("table"), {
 			left: 30,
 			top: 5,
 			right: 160,
@@ -423,7 +462,7 @@ describe("grownArea", () => {
 		const area = { left: 0, top: -40, right: 220, bottom: 60 };
 		const expectedResult = area;
 
-		const result = grownArea(find("table"), area);
+		const result = areaOfWholeValues(find("table"), area);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -434,7 +473,7 @@ describe("grownArea", () => {
 		const area = { left: 0, top: 0, right: 50, bottom: 20 };
 		const expectedResult = area;
 
-		const result = grownArea(find("p"), area);
+		const result = areaOfWholeValues(find("p"), area);
 
 		expect(result).toEqual(expectedResult);
 	});

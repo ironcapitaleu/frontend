@@ -47,7 +47,7 @@ drag across a chart "will stop and get stuck at the edge of the chart".
 **Reason.** Decision 4 draws the snapped area while the visitor drags. Inside a chart, that area ends
 at the last bar or point whose middle lies inside the drag, so the outline stands still and then
 jumps. Measured on 2026-12-22 with Playwright on the SNOW company page of `https://arkadic.dev`, in
-a window of 1280 × 900 pixels: the corner of the outline was up to 221 pixels from the pointer. The
+a window of 1280 × 900 pixels: an edge of the outline was up to 616 pixels from the pointer, over 27 drags on four tabs. The
 saved area also shrank to the bars, so its screenshot lost a title or an axis that the visitor had
 dragged across.
 
@@ -57,12 +57,16 @@ drags" in Decision 4.
 1. While the visitor drags, the outline shows the dragged area and follows the pointer.
 2. At the release, the area grows to hold each named value and table cell whose middle lies inside
    the drag. It never shrinks.
+3. The value list names the values whose middle lies inside the grown area, so the list, the outline
+   and the screenshot agree, and the mode finds the mark again when it reopens. The label is the
+   nearest heading before the first value of the drag.
 
 **Consequences.**
 
 - The outline can cut through a bar or a cell during a drag, and through one at the edge of a saved
   mark whose middle lies outside the drag.
-- The value list of the mark, the element it keeps, and the report format stay as they are.
+- The mark keeps the element that holds the grown area. This can be the whole card, or `body`.
+- The report format stays as it is.
 
 ## Options Considered
 
