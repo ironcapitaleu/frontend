@@ -160,7 +160,7 @@ export function draftMarks(draft: FeedbackDraft): FeedbackMark[] {
 			value: mark.value,
 			selector: mark.selector,
 			label: mark.label.slice(0, MAX_MARK_TEXT_LENGTH),
-			name: mark.name,
+			name: mark.name.slice(0, MAX_MARK_TEXT_LENGTH),
 			kind: mark.kind,
 			note: mark.note,
 			capture,

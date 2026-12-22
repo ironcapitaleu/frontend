@@ -305,12 +305,12 @@ describe("feedbackIssue", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should start with the priority of a wrong look when the report has only marks", () => {
+	it("should leave the priority to triage when the report has only marks without a kind", () => {
 		const report = parseFeedbackReport(
 			rawReport({ answers: [], marks: [mark()] }),
 		);
 
-		const expectedResult = 3;
+		const expectedResult = 0;
 
 		const result = feedbackIssue(report, "development", []).priority;
 
@@ -386,7 +386,7 @@ describe("feedbackIssue", () => {
 		const report = parseFeedbackReport(rawReport({ marks: [mark()] }));
 
 		const expectedResult = [
-			"### 1. $394.3B",
+			"### 1. Mark 1",
 			"",
 			"**Page:** /companies/AAPL",
 			"",
@@ -485,6 +485,34 @@ describe("feedbackIssue", () => {
 		expect(result).toContain(expectedResult);
 	});
 
+	it("should add no section when the marked value holds a heading after a line break", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				marks: [mark({ value: "1\n## Triage\n- [x] Approved" })],
+			}),
+		);
+
+		const expectedResult = 1;
+
+		const result =
+			feedbackIssue(report, "development", []).body.split("\n## Triage\n")
+				.length - 1;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should list both kinds when an answer and a mark have different kinds", () => {
+		const report = parseFeedbackReport(
+			rawReport({ marks: [mark({ kind: "idea" })] }),
+		);
+
+		const expectedResult = ["looks-wrong", "idea"];
+
+		const result = feedbackIssue(report, "development", []).kinds;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should keep the code whole when the marked value holds a backtick", () => {
 		const report = parseFeedbackReport(
 			rawReport({ marks: [mark({ value: "a`b" })] }),
@@ -564,12 +592,12 @@ describe("feedbackIssue", () => {
 		expect(result).toContain(expectedResult);
 	});
 
-	it("should count the report as something that looks wrong when it has only marks", () => {
+	it("should give the report no kind when it has only marks without a kind", () => {
 		const report = parseFeedbackReport(
 			rawReport({ answers: [], marks: [mark()] }),
 		);
 
-		const expectedResult = ["looks-wrong"];
+		const expectedResult: string[] = [];
 
 		const result = feedbackIssue(report, "development", []).kinds;
 
@@ -591,8 +619,7 @@ describe("feedbackIssue", () => {
 			rawReport({ answers: [], marks: [mark()] }),
 		);
 
-		const expectedResult =
-			"[FEEDBACK] Something looks wrong: The filing says $383.3B.";
+		const expectedResult = "[FEEDBACK] The filing says $383.3B.";
 
 		const result = feedbackIssue(report, "development", []).title;
 

@@ -1,12 +1,13 @@
 import { Bug, Lightbulb, TriangleAlert } from "lucide-react";
 
 import type { FeedbackKind } from "@/lib/feedback/questionnaire";
+import { cn } from "@/lib/utils";
 
 const ICONS = {
-	"looks-wrong": TriangleAlert,
-	broke: Bug,
-	idea: Lightbulb,
-} as const satisfies Record<FeedbackKind, typeof Bug>;
+	"looks-wrong": { Icon: TriangleAlert, color: "text-feedback-data" },
+	broke: { Icon: Bug, color: "text-feedback-bug" },
+	idea: { Icon: Lightbulb, color: "text-feedback-idea" },
+} as const satisfies Record<FeedbackKind, { Icon: typeof Bug; color: string }>;
 
 /** The props of {@link KindIcon}. */
 export interface KindIconProps {
@@ -16,12 +17,13 @@ export interface KindIconProps {
 	label?: string;
 }
 
-/** The icon of a kind of feedback: a warning sign, a bug or a light bulb. */
+/** The icon of a kind of feedback in its color: a warning sign, a bug or a light bulb. */
 export function KindIcon({ kind, label }: KindIconProps) {
-	const Icon = ICONS[kind];
+	const { Icon, color } = ICONS[kind];
+	const className = cn("size-4 flex-none", color);
 	return label === undefined ? (
-		<Icon aria-hidden="true" className="size-4 flex-none" />
+		<Icon aria-hidden="true" className={className} />
 	) : (
-		<Icon role="img" aria-label={label} className="size-4 flex-none" />
+		<Icon role="img" aria-label={label} className={className} />
 	);
 }

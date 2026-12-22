@@ -37,7 +37,11 @@ import {
 	readAreaMark,
 	readMark,
 } from "@/lib/feedback/marks";
-import { type FeedbackKind, MARK_QUESTION } from "@/lib/feedback/questionnaire";
+import {
+	FEEDBACK_QUESTIONS,
+	type FeedbackKind,
+	MARK_QUESTION,
+} from "@/lib/feedback/questionnaire";
 import { MAX_MARK_TEXT_LENGTH, MAX_MARKS } from "@/lib/feedback/report";
 import type { ResolvedTheme } from "@/lib/theme/theme";
 import { cn } from "@/lib/utils";
@@ -759,7 +763,11 @@ export function FeedbackMode({
 							ref={noteField}
 							rows={3}
 							aria-label={MARK_QUESTION}
-							placeholder={MARK_QUESTION}
+							placeholder={
+								kind === null
+									? MARK_QUESTION
+									: FEEDBACK_QUESTIONS[kind].noteHint
+							}
 							maxLength={MAX_MARK_TEXT_LENGTH}
 							value={note}
 							onChange={(event) => setNote(event.target.value)}

@@ -224,7 +224,7 @@ export const NameAndKindOfAMark: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("221.0"));
-		await userEvent.click(page.getByRole("button", { name: "Broken" }));
+		await userEvent.click(page.getByRole("button", { name: "Bug" }));
 		await userEvent.keyboard("Too high");
 		const name = page.getByRole("textbox", { name: "Name of the mark" });
 		await userEvent.clear(name);
@@ -232,7 +232,7 @@ export const NameAndKindOfAMark: Story = {
 		await userEvent.keyboard("{Control>}{Enter}{/Control}");
 		await userEvent.click(page.getByText("221.0"));
 
-		const expectedResult = { name: "Costs", note: "Too high", broken: "true" };
+		const expectedResult = { name: "Costs", note: "Too high", bug: "true" };
 
 		const result = {
 			name: page.getByRole<HTMLInputElement>("textbox", {
@@ -241,8 +241,8 @@ export const NameAndKindOfAMark: Story = {
 			note: page.getByLabelText<HTMLTextAreaElement>(
 				"What's on your mind here?",
 			).value,
-			broken: page
-				.getByRole("button", { name: "Broken" })
+			bug: page
+				.getByRole("button", { name: "Bug" })
 				.getAttribute("aria-pressed"),
 		};
 
@@ -590,7 +590,9 @@ export const DragAcrossAnArea: Story = {
 			0,
 		);
 		body.dispatchEvent(press("pointerup", body, to));
-		await expect(await page.findByRole("dialog")).toBeVisible();
+		await expect(
+			await page.findByRole("textbox", { name: "Name of the mark" }),
+		).toHaveValue("2.1 Income Statement · 391.0, 416.2, 210.4, 221.0");
 		await expect(outlineLeft(body, "outline-solid") - from.x).toBeCloseTo(
 			OUTLINE_INSET,
 			0,
@@ -1039,6 +1041,32 @@ export const EscapedDragMarksNothing: Story = {
 		const page = within(canvasElement.ownerDocument.body);
 		await escapeADrag(page.getByText("391.0"));
 		await expect(page.queryByRole("dialog", { name: "Mark 1" })).toBeNull();
+	},
+};
+
+/** On a phone the composer docks above the bar, and its name and kinds fit inside it. */
+export const ComposerOnAPhone: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		const composer = await page.findByRole("dialog", { name: "Mark 1" });
+		const { left, right } = composer.getBoundingClientRect();
+		const idea = page
+			.getByRole("button", { name: "Idea" })
+			.getBoundingClientRect();
+
+		const expectedResult = { fits: true, onScreen: true, ideaInside: true };
+
+		const result = {
+			fits: composer.scrollWidth <= composer.clientWidth,
+			onScreen:
+				left >= 0 &&
+				right <= canvasElement.ownerDocument.documentElement.clientWidth,
+			ideaInside: idea.right <= right,
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

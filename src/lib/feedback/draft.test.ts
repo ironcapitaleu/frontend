@@ -10,6 +10,7 @@ import {
 	type FeedbackDraft,
 	isDraftStarted,
 } from "./draft";
+import { MAX_MARK_TEXT_LENGTH } from "./report";
 
 function draftWith(overrides: Partial<FeedbackDraft>): FeedbackDraft {
 	return { ...EMPTY_DRAFT, ...overrides };
@@ -167,6 +168,18 @@ describe("draftMarks", () => {
 		];
 
 		const result = draftMarks(draftWith({ marks: [MARK] }));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should cut the label and the name of a mark when they are longer than the limit", () => {
+		const long = "x".repeat(MAX_MARK_TEXT_LENGTH + 1);
+
+		const expectedResult = [MAX_MARK_TEXT_LENGTH, MAX_MARK_TEXT_LENGTH];
+
+		const result = draftMarks(
+			draftWith({ marks: [{ ...MARK, label: long, name: long }] }),
+		).flatMap((mark) => [mark.label.length, mark.name.length]);
 
 		expect(result).toEqual(expectedResult);
 	});

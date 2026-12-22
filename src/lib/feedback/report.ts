@@ -147,7 +147,8 @@ export class InvalidFeedbackReport extends Error {
  * report with marks can leave out the answers. Each mark has a note, and points
  * at its own screenshot or at none. A report holds up to `MAX_CAPTURES`
  * screenshots that no mark points at. A report without the `marks` field has none.
- * A mark without a label, a name or a kind has an empty one.
+ * A mark without a label or a name has an empty one, and a mark without a kind
+ * has `null`.
  *
  * @param input - The value that `JSON.parse` returned.
  * @throws {InvalidFeedbackReport} When the input breaks a rule.

@@ -93,13 +93,14 @@ is an idea. A kind for the whole report does not say which mark it describes.
 
 **Decision.** This replaces point 3 of Amendment 1.
 
-1. **The note of a mark takes one kind or none**: "Wrong", "Broken" or "Idea". They are the kinds of
+1. **The note of a mark takes one kind or none**: "Wrong data", "Bug" or "Idea". They are the kinds of
    the report, with short names.
-2. **A mark starts with a name from the page**, such as "Cost of revenue,
-   FY2025 · 221.0", or with its number. The
-   visitor can change it. The report sends both names, so a new name hides nothing from triage.
-3. **The kinds of a report are those of its answers and of its marks.** A report with marks and no
-   kind counts as "Something looks wrong".
+2. **A mark starts with a name from the page**, such as "Cost of revenue, FY2025 · 221.0", or with
+   its number. The visitor can change it. The report sends both names, so a new name hides nothing
+   from triage.
+3. **The kinds of a report are those of its answers and of its marks.** A report whose
+   marks have no kind gets no kind label and no priority. A guess such as "Something looks wrong"
+   reads like the choice of the visitor, so triage picks the kind from the note.
 4. **The function accepts a mark without a kind, a name or a place**, so a panel from before this
    amendment still sends.
 

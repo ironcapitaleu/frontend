@@ -44,7 +44,7 @@ const TRIAGE_STEPS = [
  * each question and its answer. One section per mark and the other screenshots follow. A triage
  * checklist and the folded agent notes end the body. The notes hold the environment, the facts of
  * the page, the selectors of the marks, and the logs. The kinds are those of the answers and of
- * the marks. A report with marks and no kind counts as "Something looks wrong".
+ * the marks. A report whose marks have no kind has none.
  *
  * @param report - The checked report.
  * @param environment - The environment that received the report.
@@ -58,7 +58,7 @@ export function feedbackIssue(
 	const kinds = reportKinds(report);
 	const titles = kinds.map((kind) => FEEDBACK_QUESTIONS[kind].title).join(", ");
 	return {
-		title: `[FEEDBACK] ${titles}: ${shorten(summary(report))}`,
+		title: `[FEEDBACK] ${titles === "" ? "" : `${titles}: `}${shorten(summary(report))}`,
 		body: [
 			...reportSection(report),
 			...markSection(report.marks),
@@ -93,13 +93,13 @@ export function feedbackIssue(
 	};
 }
 
-/** The kinds of the answers and of the marks, or "Something looks wrong" for marks with no kind. */
+/** The kinds of the answers and of the marks, or none for marks with no kind. */
 function reportKinds(report: FeedbackReport): FeedbackKind[] {
 	const kinds = new Set([
 		...report.answers.map((answer) => answer.kind),
 		...report.marks.flatMap((mark) => (mark.kind === null ? [] : [mark.kind])),
 	]);
-	return kinds.size === 0 ? ["looks-wrong"] : [...kinds];
+	return [...kinds];
 }
 
 /**
@@ -172,7 +172,8 @@ function markSection(marks: readonly FeedbackMark[]): string[] {
 		"## Marks",
 		...marks.flatMap((mark, index) => [
 			"",
-			`### ${index + 1}. ${inert(markTitle(mark, index + 1))}`,
+			// The value stands under "Marked" as code, because `inert` keeps its line breaks and links.
+			`### ${index + 1}. ${inert(markTitle({ ...mark, value: "" }, index + 1))}`,
 			"",
 			...(mark.kind === null
 				? []

@@ -36,8 +36,21 @@ const MARKS: readonly DraftMark[] = [
 		selector: "section:nth-of-type(2) svg",
 		label: "2.2 Total revenue",
 		name: "The bars",
-		kind: "idea",
+		kind: "broke",
 		note: "The 2023 bar shows twice.",
+		image: null,
+		area: null,
+	},
+	{
+		id: "mark-3",
+		page: "/companies/AAPL/financials",
+		seen: "dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
+		value: "",
+		selector: "section:nth-of-type(3)",
+		label: "3.1 Cash flow",
+		name: "",
+		kind: "idea",
+		note: "Show the free cash flow per share here.",
 		image: null,
 		area: null,
 	},
@@ -84,7 +97,7 @@ export const Empty: Story = {
 };
 
 /**
- * Two marks: one on a table cell with the screenshot of its crop, and one on a chart with no text
+ * One mark of each kind: a table cell with the screenshot of its crop, and two charts with no text
  * and no screenshot of its own.
  */
 export const WithMarks: Story = {
