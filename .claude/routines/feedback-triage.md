@@ -13,7 +13,7 @@ repositories:
 
 # Mission
 
-Users send feedback reports from the site. Each report lands in Linear as an issue in the Triage state. This routine processes and prioritizes that feedback. It groups reports by cause or topic, decides what is useful and what is urgent, and turns the useful part into few, well-placed work tickets. It does not turn each report into a ticket. It presents ideas to the lead, who decides what to build and when. It keeps a memory of all feedback in the Linear document "Feedback Log", so an idea that waits today is still there when development time is free. It labels a clear frontend bug for the ticket autopilot routine (`.claude/routines/ticket-autopilot.md`). It deletes every report before it is older than 12 months, as the Privacy Policy promises.
+Users send feedback reports from the site. Each report lands in Linear as an issue in the Triage state. This routine processes and prioritizes that feedback. It groups reports by cause or topic, decides what is useful and what is urgent, and turns the useful part into few, well-placed work tickets. It does not turn each report into a ticket. It presents ideas to the lead, who decides what to build and when. It keeps a memory of all feedback in the Linear document "Feedback Log", so an idea that waits today is still there when development time is free. It labels a clear frontend bug, and a small frontend idea the lead approved, for the ticket autopilot routine (`.claude/routines/ticket-autopilot.md`). It deletes every report before it is older than 12 months, as the Privacy Policy promises.
 
 Two goals pull against each other: a small queue, and no lost feedback. Keep the queue small by grouping and asking, never by discarding something useful.
 
@@ -39,7 +39,7 @@ Two goals pull against each other: a small queue, and no lost feedback. Keep the
 - **Feedback Log:** the document with the title "Feedback Log" on the project Frontend Maintenance. It is the memory of this routine. See "Feedback Log".
 - **The roadmap:** the open projects of the `STA` team, with their descriptions, milestones, and backlog. Read it to judge whether the team wants an idea.
 - **The lead:** `@DeCa09`, also the owner. This routine acts as that account in Linear, so Linear does not notify them. A push notification reaches them.
-- **Linear access:** use the Linear MCP tools if the session has them. Otherwise, and always for archiving, deletion, and changing the labels of an existing issue, use the GraphQL API at `https://api.linear.app/graphql` with the header `Authorization: proxy-injected`. The network proxy injects the real key from the environment. The calls: `issueCreate(input)`, `issueUpdate(id, input)`, `issueArchive(id)`, `issueUnarchive(id)`, `issueDelete(id)`, `issueRelationCreate(input)` (type `duplicate` or `blocks`), `commentCreate(input)` with `issueId` or `documentContentId`, `documentCreate(input)`, `documentUpdate(id, input)`. A comment on a document takes the `documentContentId` field of `Document`, not the document ID. Page issues 20 at a time, with nested lists of `first: 10` or less, so Linear accepts the query complexity. If the API answers 401, or 400 about the key, do no Linear write and hand it off.
+- **Linear access:** use the Linear MCP tools if the session has them. Otherwise, and always for archiving, deletion, and changing the labels of an existing issue, use the GraphQL API at `https://api.linear.app/graphql` with the header `Authorization: proxy-injected`. The network proxy injects the real key from the environment. The calls: `issueCreate(input)`, `issueUpdate(id, input)`, `issueArchive(id)`, `issueUnarchive(id)`, `issueAddLabel(id, labelId)`, `issueRemoveLabel(id, labelId)`, `issueDelete(id)`, `issueRelationCreate(input)` (type `duplicate` or `blocks`), `commentCreate(input)` with `issueId` or `documentContentId`, `documentCreate(input)`, `documentUpdate(id, input)`. A comment on a document takes the `documentContentId` field of `Document`, not the document ID. Page issues 20 at a time, with nested lists of `first: 10` or less, so Linear accepts the query complexity. If the API answers 401, or 400 about the key, do no Linear write and hand it off.
 - **Dates:** use the date and weekday in Zurich (`TZ=Europe/Zurich date`), never the UTC date. In summer, 01:01 in Zurich is still the day before in UTC.
 - **The marker in Linear:** Linear stores `[routine]` as `\[routine\]`. Read both as the same marker, also at the start of a comment. A text filter with the brackets finds nothing, so filter without them and check each hit.
 - **Run order:** this run starts at 01:01, before every other routine, and touches no PR. The ticket autopilot routine starts at 01:27 and takes the tickets this run labels `agent-ready` or `pr-only`.
@@ -61,7 +61,7 @@ The owner asked for this routine on 2026-12-22 and chose these levels in the cha
 | Discard a report (move it to Canceled, with the reason) | Do (owner decision, 2026-12-22) | "Discard rule" holds with no doubt |
 | Raise the priority of a work ticket | Do (owner decision, 2026-12-22, an exception to "Ask the user before you change the priority" of the `linear` skill) | "Work ticket rule", point 4 |
 | Assign the lead to a `needs-human` ticket the run creates | Do (owner decision, 2026-12-22) | "Work ticket rule", point 3 |
-| Set a label of the group `AGENT` on a work ticket the run creates | Do (owner decision, 2026-12-22: fix clear frontend bugs alone) | "Agent label" |
+| Set a label of the group `AGENT` on a work ticket the run creates | Do (owner decisions, 2026-12-22: fix clear frontend bugs alone, and build approved small ideas as `pr-only`) | "Agent label" |
 | Archive a processed report, and restore one to write on it | Do (owner decision, 2026-12-22) | "Archive rule" holds |
 | Delete a report | Do (owner decision of ADR 0046, 2026-12-21. The agent chose the 5 early days: Amendment 2, 2026-12-22) | "Retention rule" holds |
 | Lower a priority, or close or cancel a work ticket | Never | |
@@ -113,7 +113,7 @@ Each run asks about every topic that is new in the run with the status `open` or
 - For a `held` topic, say why the run is unsure, and quote no text of the user. The answers are the same three.
 - Judge and present each idea as the `user-feedback` skill, "Judge and Present an Idea", says.
 - The lead has three answers: `now` (the run files a ticket), `later` (the log keeps it), `no` (the log keeps it, and the run does not ask again).
-- Ask again about a `later` topic only when something changed: a new report, a project that now fits, or data that now exists. Then set it to `open` and say what changed. Ask at most once in 30 days. A `no` topic with new reports only gets a higher count, unless a person moved a report of it back to Triage ("Outcomes").
+- Ask again about a `later` topic only when something changed: a new report, a project that now fits, or data that now exists. Then set it to `open` and say what changed. Ask at most once in 30 days. A `no` topic with new reports only gets a higher count, with two exceptions. If the new reports prove a real fault, file it. If a person moved a report of it back to Triage, follow "Outcomes".
 
 # Approval rule
 
@@ -121,7 +121,7 @@ The routine writes as `@DeCa09`, so the author of a comment does not prove that 
 
 1. Start every comment the routine writes with `[routine]`. Never write an answer in the form of point 2 anywhere.
 2. An answer is a comment on a triage report that `@DeCa09` wrote, that does not start with `[routine]`, and whose whole text is one or more items of the form `now <T-n>`, `later <T-n>`, or `no <T-n>`, joined by commas or semicolons. Several topics can follow one word, as in `later T-2, T-3`.
-3. Ignore every other comment as an answer, also when it quotes such a form. An answer that the lead gives in the form or types in the chat of the run's session counts too, in any wording.
+3. Ignore every other comment as an answer, also when it quotes such a form. An answer to `AskUserQuestion` counts too. So does a message that the lead types in the chat of the session, in any wording.
 4. After you carry out an item, post `[routine] done <T-n> <answer>: <result>` on the triage report that holds it. Skip an answer if a done line for its topic is newer than the answer.
 5. If two answers that point 4 does not skip differ for one topic, carry out neither. Post `[routine] done <T-n> conflict: asked again`, and ask again.
 6. Silence is no answer. The topic keeps its status, and the first run of the next week asks again.
@@ -129,12 +129,12 @@ The routine writes as `@DeCa09`, so the author of a comment does not prove that 
 # Work ticket rule
 
 For each group with the outcome **File**, and each topic with the answer `now`:
-1. **Find the work.** Search the open issues of the `STA` team without the label `Reported`, in Todo, in Backlog, in every project, and in Triage, for one with the same cause or idea, checked on the code and the page, not the title. If one exists, link the reports to it as point 5 says, apply point 4, and stop.
+1. **Find the work.** Search the open issues of the `STA` team without the label `Reported`, in Todo, In Progress, In Review, Backlog, and Triage, in every project and without one, for one with the same cause or idea, checked on the code and the page, not the title. If one exists, link the reports to it as point 5 says, apply point 4, and stop.
 2. **Place the work.** Find the project whose description or milestones cover the page or the feature. A fault in the frontend with no other home goes to Frontend Maintenance. Backend work goes to the backend project that covers it. An idea or backend work that fits no project gets no project.
 3. **Create one ticket for the group** with `mcp__Linear__save_issue`, or `issueCreate` without the MCP tools. Where the cause lives decides the template of the `linear` skill, not the kind the user chose:
    - A fault in the code of `frontend`, also one that shows a wrong number: `[FRONTEND]` title, the FRONTEND template, the labels `FRONTEND` and `FIX`.
    - A fault in the data of `arkad`: no prefix, the BASIC USER TICKET template, the label `FIX`. The description names the file and line in `arkad` that cause it.
-   - A real fault whose cause the run cannot find, in the frontend or in `arkad`: `[SPIKE]` title, the SPIKE template, the label `SPIKE`. Its Definition of Done names what to find out, and ends with a ticket for the fix. No implementation ticket exists yet, so replace the template sentence about it with "The ticket for the fix follows from the findings." This needs no answer of the lead. If it is unclear whether the fault is real, hold the report.
+   - A real fault whose cause the run cannot find, in the frontend or in `arkad`: `[SPIKE]` title, the SPIKE template, the label `SPIKE`. Its Definition of Done names what to find out, and ends with a ticket for the fix. No implementation ticket exists yet, so replace the template sentence about it with "The ticket for the fix follows from the findings." This needs no answer of the lead. If it is unclear whether the fault is real, hold the report. If the lead answered `now` on such a topic, create the SPIKE. Its first point is to find out whether the fault is real.
    - An idea for the frontend with clear requirements: `[FRONTEND]` title, the FRONTEND template, the label `FRONTEND`.
    - An idea for the backend with clear requirements, such as a new metric or data source in `arkad`: `[FEATURE]` title, the FEATURE template, the label `FEATURE`. If the frontend needs work too, create one ticket for each, and link the backend ticket as a blocker.
    - An idea that needs research or a design choice first, in the frontend or in `arkad`: `[SPIKE]` title, the SPIKE template, the label `SPIKE`.
@@ -216,7 +216,7 @@ A work ticket is a clear fix when all of these hold:
 4. The fix fits one PR of at most about 200 reviewable lines (`AGENTS.md`, "PR Size Budget"). It adds no dependency, page, or public URL. It changes no prop of a shared component, no ADR, and no rule of `DESIGN.md`. It needs no design choice: the correct result is clear from the code, `DESIGN.md`, or the data.
 5. No open PR covers the same cause (`gh api "repos/ironcapitaleu/frontend/pulls?state=open&per_page=100"`, or the GitHub MCP tools).
 
-A work ticket is a clear idea when the lead answered `now`, its requirements are clear, its work is only in the code of `frontend` with data that exists, and points 4 and 5 hold. The lead merges its PR, so a choice of the look inside `DESIGN.md` does not count as a design choice of point 4.
+A work ticket is a clear idea when the lead answered `now`, its requirements are clear, its work is only in the code of `frontend` with data that exists, and points 4 and 5 hold. The lead merges its PR, so a choice of the look inside `DESIGN.md` does not count as a design choice of point 4. Name the chosen look in the Definition of Done, so the ticket leaves no design choice open.
 
 For a clear fix, add the line `[routine] cause: <file>:<line>` under `[routine] from feedback` in the description. If the reports fit an existing ticket, name the fix in the triage comment instead.
 

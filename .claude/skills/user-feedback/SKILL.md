@@ -81,7 +81,7 @@ Rules:
 - When the triage routine deletes a report, remove its line under "Log" and keep the count of its topic.
 - A status that a person set by hand wins. The exceptions: the triage routine asks again
   about a `later` topic when something changed, and about a `no` topic when a person moves one of
-  its reports back to Triage.
+  its reports back to Triage. It files a `no` topic when new reports prove a real fault.
 
 ## Critical Invariants
 
