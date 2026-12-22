@@ -38,8 +38,8 @@ const TRIAGE_STEPS = [
 
 /**
  * Turns a checked report into the issue that the tracker files, laid out like a ticket template.
- * The title names the kinds and a summary. The body holds the report, one section per kind with
- * each answered question, then one section per mark with its screenshot, the other screenshots, a
+ * The title names the kinds and a summary. The body holds the report, a table of the kinds with
+ * their picked choices and then the written answers, then one section per mark with its screenshot, the other screenshots, a
  * triage checklist, and the agent notes folded away: the environment, the facts of the page, the
  * selectors of the marks and the logs. A mark points at a value the visitor found wrong, so a report with marks counts as
  * "Something looks wrong" even when the visitor did not pick it.
@@ -99,15 +99,45 @@ function reportKinds(report: FeedbackReport): FeedbackKind[] {
 		: kinds;
 }
 
-/** The answers and the note, or nothing when the visitor only marked values. */
+/**
+ * The report at a glance: a table with one row per kind and its picked choices, and one row for
+ * the marks and their pages. The written answers follow. A report with marks only has no such
+ * section, as the marks say it all.
+ */
 function reportSection(report: FeedbackReport): string[] {
-	const note =
-		report.note === "" ? [] : ["", "### Anything else", "", quote(report.note)];
-	const answers = report.answers.flatMap(answerSection);
-	if (answers.length === 0 && note.length === 0) {
+	if (report.answers.length === 0 && report.note === "") {
 		return [];
 	}
-	return ["", "## Report", ...answers, ...note];
+	const rows = [...report.answers.map(answerRow), ...markRow(report.marks)];
+	return [
+		"",
+		"## Report",
+		...(rows.length === 0
+			? []
+			: ["", "| About | Details |", "| ----- | ------- |", ...rows]),
+		...report.answers.flatMap(writtenAnswers),
+		...writtenAnswer("Anything else?", report.note),
+	];
+}
+
+/** The row of one kind: its picked choices, on one line. */
+function answerRow(answer: FeedbackAnswer): string {
+	const picked = answer.choices
+		.map((choice) => choiceLabel(answer, choice))
+		.join(" · ");
+	return `| **${FEEDBACK_QUESTIONS[answer.kind].title}** | ${picked === "" ? "Written answer only" : cell(picked)} |`;
+}
+
+/** The row that counts the marks of each page, or nothing without marks. */
+function markRow(marks: readonly FeedbackMark[]): string[] {
+	if (marks.length === 0) {
+		return [];
+	}
+	const pages = [...new Set(marks.map((mark) => mark.page))].map((page) => {
+		const count = marks.filter((mark) => mark.page === page).length;
+		return `${cell(page)} (${count})`;
+	});
+	return [`| **Marks** | ${pages.join(" · ")} |`];
 }
 
 function markSection(marks: readonly FeedbackMark[]): string[] {
@@ -203,21 +233,14 @@ function summary(report: FeedbackReport): string {
 	return first === undefined ? "" : choiceLabel(first, first.choices[0] ?? "");
 }
 
-function answerSection(answer: FeedbackAnswer): string[] {
-	const questions = FEEDBACK_QUESTIONS[answer.kind];
-	const picked = answer.choices.map(
-		(choice) => `- ${choiceLabel(answer, choice)}`,
-	);
+/** The written answers of one kind, each under its question. */
+function writtenAnswers(answer: FeedbackAnswer): string[] {
+	const { detailQuestion, reasonQuestion } = FEEDBACK_QUESTIONS[answer.kind];
 	return [
-		"",
-		`### ${questions.title}`,
-		...(picked.length === 0
+		...writtenAnswer(detailQuestion, answer.detail),
+		...(reasonQuestion === null
 			? []
-			: ["", `**${questions.choiceQuestion}**`, "", ...picked]),
-		...writtenAnswer(questions.detailQuestion, answer.detail),
-		...(questions.reasonQuestion === null
-			? []
-			: writtenAnswer(questions.reasonQuestion, answer.reason)),
+			: writtenAnswer(reasonQuestion, answer.reason)),
 	];
 }
 
@@ -226,14 +249,12 @@ function writtenAnswer(question: string, text: string): string[] {
 	return text === "" ? [] : ["", `**${question}**`, "", quote(text)];
 }
 
-/** The label of a choice. "Other" carries the text of the visitor, on one line. */
+/** The label of a choice as plain text. "Other" carries the text of the visitor. */
 function choiceLabel(answer: FeedbackAnswer, choice: string): string {
 	const label =
 		FEEDBACK_QUESTIONS[answer.kind].choices.find((known) => known.id === choice)
 			?.label ?? choice;
-	return choice === OTHER_CHOICE.id
-		? `${label}: ${inert(answer.other).replaceAll("\n", " ")}`
-		: label;
+	return choice === OTHER_CHOICE.id ? `${label}: ${answer.other}` : label;
 }
 
 function shorten(note: string): string {

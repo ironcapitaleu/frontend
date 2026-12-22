@@ -150,7 +150,7 @@ describe("feedbackIssue", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should list each question with its answers when it builds the body", () => {
+	it("should list the picked choices of a kind in one row when it builds the body", () => {
 		const report = parseFeedbackReport(
 			rawReport({
 				answers: [
@@ -160,12 +160,11 @@ describe("feedbackIssue", () => {
 		);
 
 		const expectedResult = [
-			"### Something looks wrong",
+			"## Report",
 			"",
-			"**What looks wrong?**",
-			"",
-			"- A number is wrong",
-			String.raw`- Other: Odd \[axis\]`,
+			"| About | Details |",
+			"| ----- | ------- |",
+			String.raw`| **Something looks wrong** | A number is wrong · Other: Odd \[axis\] |`,
 			"",
 			"**What did you expect to see?**",
 			"",
@@ -180,11 +179,57 @@ describe("feedbackIssue", () => {
 	it("should leave out Anything else when the note is empty", () => {
 		const report = parseFeedbackReport(rawReport());
 
-		const expectedResult = "### Anything else";
+		const expectedResult = "**Anything else?**";
 
 		const result = feedbackIssue(report, "development", []).body;
 
 		expect(result).not.toContain(expectedResult);
+	});
+
+	it("should count the marks of each page when the report has answers and marks", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				marks: [
+					mark({ page: "/companies/SNOW" }),
+					mark({ page: "/companies/SNOW/segments" }),
+					mark({ page: "/companies/SNOW" }),
+				],
+			}),
+		);
+
+		const expectedResult =
+			"| **Marks** | /companies/SNOW (2) · /companies/SNOW/segments (1) |";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should keep the table whole when the text of Other holds a pipe and a line break", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [answer({ choices: ["other"], other: "a|b\nc" })],
+			}),
+		);
+
+		const expectedResult = String.raw`| **Something looks wrong** | Other: a\|b c |`;
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should say that the answer is written when the visitor picked no choice", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [answer({ choices: [] })] }),
+		);
+
+		const expectedResult =
+			"| **Something looks wrong** | Written answer only |";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
 	});
 
 	it("should ask why under an idea when it builds the body", () => {
