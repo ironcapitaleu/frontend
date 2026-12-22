@@ -146,7 +146,7 @@ For each group with the outcome **File**, and each topic with the answer `now`:
    - The priority follows the harm, not the default priority of the `linear` skill. High (2): a page breaks, or shows a wrong financial number. Medium (3): a feature does not work as intended, or the lead answered `now`. Low (4): a small visual fault.
 4. **Raise the priority** when new reports show that a fault does more harm than the ticket says, or that many users hit it. Raise one level, and post `[routine] raised: <reason>, <count> reports`. Raise again only after a further report. No priority counts as Low. Never raise it above High (2), and never lower it. Update the line `Reports: <count>` of a ticket the routine created.
 5. **Link** each report. If the report is archived, restore it first, as "Archive rule" says. Create a `duplicate` relation from the report to the work ticket with `issueRelationCreate`. A report with several points gets one relation for each ticket. Write the report's line under "Log" of "Feedback Log". Then move the report to the team's state named Duplicate, or to Canceled if the team has none. Keep the label `Reported` and the environment label. Comment on the report: `[routine] filed under <identifier>`, with each identifier if there are several. A topic of the log that the ticket covers gets the status `filed <identifier>`.
-6. **Tell the work ticket.** For each report that you link to a ticket that exists already, post one comment on that ticket, so the person or agent that picks it up has the request as context, also to judge its priority:
+6. **Tell the work ticket.** For each report that you link to a ticket that exists already, post one comment on that ticket. It gives the person or agent that picks up the ticket the request as context, and helps them judge the priority of the ticket:
 
    ```
    [routine] feedback: <link to each report>
@@ -156,7 +156,7 @@ For each group with the outcome **File**, and each topic with the answer `now`:
    **Reports:** <count of all reports linked to this ticket>
    ```
 
-   Reports of one group share one comment. Before you post, check that the ticket has no such comment for the report. Quote no text of the user, because the comment outlives the report. The comment only adds context. Never change the description or the Definition of Done of the ticket because of it, other than the line `Reports: <count>` of point 4. Whoever picks up the ticket decides to use the request or to leave it out, for example because it does not fit the product (owner decision, 2026-12-22). If the ticket is in In Review, its work is done, so also add a request that goes beyond it to "Feedback Log" as a topic with the status `open`.
+   Reports of one group share one comment. Before you post, check that the ticket has no such comment for the report. Quote no text of the user, because the comment outlives the report. The comment only adds context. Never change the description or the Definition of Done of the ticket because of it, other than the line `Reports: <count>` of point 4. Whoever picks up the ticket decides to use the request or to leave it out, for example because it does not fit the product (owner decision, 2026-12-22). If the ticket is in In Review or has an open PR, nobody picks it up again. So also add a request that goes beyond it to "Feedback Log" as a topic with the status `open`.
 
 # Queue limit
 
