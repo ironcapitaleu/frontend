@@ -24,6 +24,7 @@ import {
  *   `accent`, the fill of the selected row,
  * - `foreground` text reaches 4.5:1 on each fill of card 2.3 at its strongest,
  *   each hue of a part mixed into `card` at `STRONGEST_SHARE`,
+ * - the icon color of each kind of feedback reaches 3:1 on `popover`,
  * - the table `stripe` reaches 1.1:1 on `background`, so a striped row reads
  *   apart from a plain one,
  * - `destructive` text reaches 4.5:1 on `popover`, and on each tinted fill a
@@ -113,6 +114,12 @@ const ACCENT_MARKS: Pair[] = [
 	["ring", "popover"],
 	["primary", "background"],
 	["primary", "accent"],
+];
+/** The icon colors of the kinds of feedback, which need 3:1 on the panel and the note box. */
+const KIND_MARKS: Pair[] = [
+	["feedback-data", "popover"],
+	["feedback-bug", "popover"],
+	["feedback-idea", "popover"],
 ];
 
 /**
@@ -233,7 +240,7 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 			},
 		);
 
-		it.each(ACCENT_MARKS)(
+		it.each([...ACCENT_MARKS, ...KIND_MARKS])(
 			"should reach 3:1 when %s sits on %s",
 			(mark, surface) => {
 				const expectedResult = 3;

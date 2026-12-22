@@ -32,7 +32,7 @@ const KIND_PRIORITY: Readonly<Record<FeedbackKind, IssuePriority>> = {
  */
 const TRIAGE_STEPS = [
 	"- [ ] Reproduce it on the page that Agent notes names",
-	"- [ ] Check the kinds, and change the `feedback:` labels when they are wrong",
+	"- [ ] Check the kinds. Correct a wrong `feedback:` label, and add a missing one",
 	"- [ ] Classify it: bug, data, improvement, or won't do",
 	"- [ ] Set the priority",
 	"- [ ] Write a recommendation in a comment. A change that needs judgment goes to a person",

@@ -604,8 +604,10 @@ describe("feedbackIssue", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should add looks-wrong once when an answer already names it and the report has marks", () => {
-		const report = parseFeedbackReport(rawReport({ marks: [mark()] }));
+	it("should list looks-wrong once when an answer and a mark both name it", () => {
+		const report = parseFeedbackReport(
+			rawReport({ marks: [mark({ kind: "looks-wrong" })] }),
+		);
 
 		const expectedResult = ["looks-wrong"];
 

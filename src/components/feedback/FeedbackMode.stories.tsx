@@ -232,7 +232,12 @@ export const NameAndKindOfAMark: Story = {
 		await userEvent.keyboard("{Control>}{Enter}{/Control}");
 		await userEvent.click(page.getByText("221.0"));
 
-		const expectedResult = { name: "Costs", note: "Too high", bug: "true" };
+		const expectedResult = {
+			name: "Costs",
+			note: "Too high",
+			bug: "true",
+			hint: "What does not work?",
+		};
 
 		const result = {
 			name: page.getByRole<HTMLInputElement>("textbox", {
@@ -244,6 +249,9 @@ export const NameAndKindOfAMark: Story = {
 			bug: page
 				.getByRole("button", { name: "Bug" })
 				.getAttribute("aria-pressed"),
+			hint: page.getByLabelText<HTMLTextAreaElement>(
+				"What's on your mind here?",
+			).placeholder,
 		};
 
 		await expect(result).toEqual(expectedResult);

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: Accepted by the project lead on 2026-12-05 ([STA-703 comment `ac8bf806`](https://linear.app/state-machine/issue/STA-703#comment-ac8bf806), accessed 2026-12-05). Amendment 2: Accepted by the project lead on 2026-12-05 ([STA-703 comment `69ecb76c`](https://linear.app/state-machine/issue/STA-703#comment-69ecb76c), accessed 2026-12-05). Amendment 3: Decided by the owner in the chat on 2026-12-22 ([ironcapitaleu/frontend#686](https://github.com/ironcapitaleu/frontend/pull/686), accessed 2026-12-22) |
+| Status | Accepted by the project lead on 2026-12-04 ([STA-701 comment `222c0294`](https://linear.app/state-machine/issue/STA-701/design-color-and-composition-of-the-arkadic-frontend#comment-222c0294), accessed 2026-12-04). Amendment 1: Accepted by the project lead on 2026-12-05 ([STA-703 comment `ac8bf806`](https://linear.app/state-machine/issue/STA-703#comment-ac8bf806), accessed 2026-12-05). Amendment 2: Accepted by the project lead on 2026-12-05 ([STA-703 comment `69ecb76c`](https://linear.app/state-machine/issue/STA-703#comment-69ecb76c), accessed 2026-12-05). Amendment 3: Decided by the owner in the chat on 2026-12-22 ([ironcapitaleu/frontend#686](https://github.com/ironcapitaleu/frontend/pull/686), accessed 2026-12-22). Amendment 4: Decided by the owner in the chat on 2026-12-22 ([ironcapitaleu/frontend#688](https://github.com/ironcapitaleu/frontend/pull/688), accessed 2026-12-22) |
 | Date | 2026-12-04 |
 | Deciders | The project lead |
 | Ticket | [STA-701](https://linear.app/state-machine/issue/STA-701) |
@@ -128,6 +128,25 @@ gives a pill. The rule on pills for avatars and status dots holds for everything
 
 - The shape sets a short message apart from the cards, bars, and dialogs of the page.
 - A toast in a corner keeps the width and the radius of the library.
+
+## Amendment 4: A Picked Kind of Feedback Takes Its Color
+
+Date: 2026-12-22. Decided by the owner, in the chat
+([ironcapitaleu/frontend#688](https://github.com/ironcapitaleu/frontend/pull/688), accessed
+2026-12-22).
+
+**Context.** Decision 1 of Amendment 2 inverts the picked item of a selection control in ink. The
+buttons "Wrong data", "Bug" and "Idea" each carry an icon in the color of the kind, and the same
+icon stands next to the mark in the panel. The owner compared pictures of several versions, and
+chose the one where the picked item glows in its own color.
+
+**Decision.** The picked kind takes a tint and a border in its `feedback-*` color, and its text stays
+in `foreground`. Every other selection control keeps the ink of Amendment 2.
+
+**Consequences.**
+
+- The color of a picked button matches the icon of the mark in the panel.
+- A tint is a weaker sign than ink. The border and `aria-pressed` carry the state too.
 
 ## Options Considered
 
