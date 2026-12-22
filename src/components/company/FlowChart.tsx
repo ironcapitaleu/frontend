@@ -96,8 +96,9 @@ export interface FlowChartProps
 /**
  * A Sankey chart of amounts that flow from left to right (DESIGN.md §3
  * "Flows"). Each node is a bar as tall as its amount, and each link is a band
- * as wide as its amount. {@link layoutFlow} places them and their labels. A node or a link too small to see draws {@link MIN_MARK} px, and a
- * note says so.
+ * as wide as its amount. {@link layoutFlow} places them and their labels. A
+ * node or a link too small to see draws {@link MIN_MARK} px, and a note says
+ * so.
  *
  * The pointer or a tap on a node or a link shows its amount and its share of
  * `whole` in a tooltip. The items that it does not touch fade. The plot is one

@@ -7,6 +7,7 @@ import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { overlappingLabels } from "../../../test/flowLabels";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import { NO_PRODUCT_INCOME } from "./segmentCards";
 import { BACK_TO_SEGMENTS, NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
@@ -636,6 +637,76 @@ export const AmazonOnPhone: Story = {
 
 		await expect(result).toEqual(expectedResult);
 	},
+};
+
+/** Amazon without its "International" segment, as a file that misses a segment. */
+const withMissingSegment: CompanyFile = {
+	...amazon,
+	segments: {
+		...amazon.segments,
+		segments: amazon.segments.segments.filter(
+			({ name }) => name !== "International",
+		),
+	},
+};
+
+/** Play test: card 3.5 at 1280 px names the revenue that no segment holds, and a note says why. */
+export const UnassignedRevenue: Story = {
+	args: { file: withMissingSegment },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult =
+			/"Unassigned revenue" holds the difference\. The file can miss a segment/;
+
+		const result = card.textContent;
+
+		await expect(result).toMatch(expectedResult);
+	},
+};
+
+/** The lines of a made-up year in which Amazon makes an operating loss and a net loss. */
+const LOSS_LINES: Readonly<Record<string, number>> = {
+	OperatingIncome: -120e9,
+	PretaxIncome: -100e9,
+	IncomeTaxExpense: 10e9,
+	NetIncome: -110e9,
+};
+
+const withLoss: CompanyFile = {
+	...amazon,
+	financials: {
+		...amazon.financials,
+		annual: {
+			...amazon.financials.annual,
+			line: (concept) =>
+				amazon.financials.annual
+					.line(concept)
+					.map((value) => LOSS_LINES[concept] ?? value),
+		},
+	},
+};
+
+/** Play test: a year with an operating loss, a tax, and a net loss at 1280 px. No two labels overlap. */
+export const LossYear: Story = {
+	args: { file: withLoss },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult: string[] = [];
+
+		const result = overlappingLabels(card);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the same loss year at 390 px, in the dark theme. */
+export const LossYearOnPhoneDark: Story = {
+	...LossYear,
+	globals: { ...phone, theme: "dark" },
 };
 
 /** Amazon at 390 px, in the dark theme. */

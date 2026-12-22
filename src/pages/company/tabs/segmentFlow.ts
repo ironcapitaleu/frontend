@@ -72,6 +72,8 @@ export interface FlowTotal {
 	readonly operatingIncome: Nullable<number>;
 	/** The income tax, below zero for a benefit. */
 	readonly incomeTax: Nullable<number>;
+	/** The income before tax, or `null` when the file lacks it. */
+	readonly pretaxIncome: Nullable<number>;
 	/** The net income, or `null` when the flow ends at the operating income. */
 	readonly netIncome: Nullable<number>;
 }
@@ -101,8 +103,9 @@ export interface SegmentFlowCard {
  *
  * - When the parts add up to less than the revenue, {@link UNASSIGNED_NAME} is
  *   one more source. When they add up to more, {@link BALANCE_NAME} takes flow
- *   from each part in proportion to the revenue of the part. A part whose revenue is not above
- *   zero draws no link, so its revenue counts in these nodes.
+ *   from each part in proportion to the revenue of the part. A part whose
+ *   revenue is not above zero draws no link, so its revenue counts in these
+ *   nodes.
  * - An operating loss is a source that pays for the expenses.
  * - An operating income above the gross profit takes the rest from a source
  *   "Other operating income".
@@ -116,7 +119,9 @@ export interface SegmentFlowCard {
  *   rest is the net income. Other income, such as interest, and a tax benefit
  *   are sources. A net loss is a source that pays for what is left.
  * - Other income is the net income plus the tax less the operating income, so
- *   it holds every line between them. Without a tax, one node holds both.
+ *   it holds every line between them. When those lines hold more than the
+ *   income before tax does, such as discontinued operations, the name of the
+ *   node adds "and items". Without a tax, one node holds the tax too.
  *
  * With `compact`, the revenue flows into the operating expenses and the
  * operating income directly, and no node names the gross profit between them.
@@ -131,6 +136,7 @@ export function segmentFlow(
 		hasGrossProfit(total) ? "Cost of revenue" : COSTS_NAME,
 	);
 	const isFed = isFedFromBelow(total);
+	const items = hasOtherItems(total) ? " and items" : "";
 	return buildFlow(
 		// Within a column, the nodes draw in this order. No two links cross.
 		[
@@ -143,18 +149,20 @@ export function segmentFlow(
 			...(isFed ? [cost] : []),
 			node("grossProfit", "Gross profit"),
 			node("taxBenefit", "Tax benefit"),
-			node("otherIncome", "Other income"),
+			node("otherIncome", `Other income${items}`),
 			node("operatingIncome", "Operating income"),
 			node("otherOperatingIncome", "Other operating income"),
 			node("expenses", "Operating expenses"),
 			...(isFed ? [] : [cost]),
 			node("operatingLoss", "Operating loss"),
 			node("netIncome", "Net income"),
+			node("tax", "Income tax"),
 			node(
 				"otherExpenses",
-				total.incomeTax === null ? "Tax and other expenses" : "Other expenses",
+				total.incomeTax === null
+					? "Tax and other expenses"
+					: `Other expenses${items}`,
 			),
-			node("tax", "Income tax"),
 			node("netLoss", "Net loss"),
 		],
 		[
@@ -162,6 +170,21 @@ export function segmentFlow(
 			...incomeLinks(total, compact),
 			...netLinks(total),
 		],
+	);
+}
+
+/** Whether the net income holds more than the income before tax less the tax, such as discontinued operations. */
+function hasOtherItems({
+	revenue,
+	pretaxIncome,
+	incomeTax,
+	netIncome,
+}: FlowTotal): boolean {
+	return (
+		pretaxIncome !== null &&
+		incomeTax !== null &&
+		netIncome !== null &&
+		isGap(Math.abs(pretaxIncome - incomeTax - netIncome), revenue)
 	);
 }
 
@@ -306,7 +329,16 @@ function netLinks(total: FlowTotal): FlowLink[] {
 			sink.amount -= value;
 			// A rest of a float sum is no flow.
 			return isGap(value, revenue)
-				? [link(from, sink.to, value, sink.to === "netIncome" ? from : sink.to)]
+				? [
+						link(
+							from,
+							sink.to,
+							value,
+							sink.to === "netIncome" || sink.to === "operatingLoss"
+								? from
+								: sink.to,
+						),
+					]
 				: [];
 		});
 	});
@@ -413,7 +445,7 @@ export function segmentFlowCard(
 			kind: "flow",
 			flow: segmentFlow(drawn, total, compact),
 			...(isGap(missing, total.revenue) && {
-				note: `The ${noun.toLowerCase()}s in the company file add up to ${format(sum)} of the revenue of ${format(total.revenue)}. "${UNASSIGNED_NAME}" holds the other ${format(missing)}. The file can miss a ${noun.toLowerCase()} in this year, or the company books this revenue outside its ${noun.toLowerCase()}s.`,
+				note: `The ${noun.toLowerCase()}s in the company file add up to ${format(missing)} less than the revenue of ${format(total.revenue)}. "${UNASSIGNED_NAME}" holds the difference. The file can miss a ${noun.toLowerCase()} in this year, the company can book this revenue outside its ${noun.toLowerCase()}s, or the amounts are rounded.`,
 			}),
 			...(isGap(sum - total.revenue, total.revenue) && {
 				note: `The ${noun.toLowerCase()}s add up to ${format(sum - total.revenue)} more than the revenue of ${format(total.revenue)}. "${BALANCE_NAME}" takes the difference from each in proportion to its revenue. The difference comes from ${noun.toLowerCase()}s that overlap, sales between them, amounts that the company books outside them, or rounding.`,
@@ -488,6 +520,7 @@ function totalOf(
 			costOfRevenue: null,
 			operatingIncome: segment?.operatingIncome[at] ?? null,
 			incomeTax: null,
+			pretaxIncome: null,
 			netIncome: null,
 		};
 	}
@@ -507,6 +540,7 @@ function totalOf(
 				: revenue - grossProfit,
 		operatingIncome: line("OperatingIncome"),
 		incomeTax: line("IncomeTaxExpense"),
+		pretaxIncome: line("PretaxIncome"),
 		netIncome: line("NetIncome"),
 	};
 }

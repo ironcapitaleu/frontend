@@ -62,8 +62,8 @@ const CHARACTER_WIDTH = 7;
 /**
  * Places a flow in `frame`, with `whole` as the amount of a full-height node.
  * The nodes of a column keep the order of the flow, and each one sits as close
- * to the height of its inflow as the nodes and the labels around it allow. So a
- * flow never needs a second pass, and two labels of a column never overlap.
+ * to the height of its inflow as the nodes and the labels around it allow. Two
+ * labels of a column never overlap.
  *
  * The label of the first column sits left of its node, and that of the last
  * column right of it. Between them, a label sits above its node, or below it
@@ -134,9 +134,9 @@ export function layoutFlow(
 		});
 		const placed = stackTops(
 			stack.map((box, index) => ({
-				// A source in a later column has no inflow, so it goes where its neighbor goes.
+				// A source in a later column has no inflow, so it follows its neighbors and does not move them.
 				top: wanted[index] ?? wanted.find((top) => top !== null) ?? 0,
-				weight: box.node.value,
+				weight: box.node.value * (wanted[index] === null ? 1e-6 : 1),
 				room:
 					index === 0
 						? 0

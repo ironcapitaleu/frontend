@@ -1594,7 +1594,7 @@ Segments reads `segments` and is annual only.
 | 3.2 Operating Income by Segment | Bars side by side, one per segment, losses below the zero line | `segments[].operating_income` |
 | 3.3 Latest Fiscal Year by Segment | A table: revenue, operating income, operating margin | `segments[].revenue`, `segments[].operating_income` |
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
-| 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the operating income | `segments[].revenue`, `financials.annual` |
+| 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the net income | `segments[].revenue`, `financials.annual` |
 
 A segment takes its `name`. A segment that a company renamed or stopped
 leaves a gap, as §3 "Charts" says. The charts order the segments by their
@@ -1646,7 +1646,8 @@ picker lists the fiscal years, newest first, and the chosen year stays on
 another axis that holds it. The segments flow into the total revenue, which
 splits into the cost of revenue and the gross profit. The gross profit splits
 into the operating expenses and the operating income. The operating income pays
-the income tax, other income joins it, and the flow ends at the net income. On a
+the income tax, other income joins it, and the flow ends at the net income. "Other
+income and items" also holds what card 2.3 calls "Other items". On a
 phone, the revenue splits into the costs, the expenses, and the operating income
 at once.
 
@@ -1656,7 +1657,7 @@ at once.
   the segments add up to more than the revenue. A note names the difference in
   both cases.
 - **A loss** is a red source. An operating loss pays for the expenses, and a net
-  loss pays for the operating loss and the tax. An operating income above the
+  loss pays for the operating loss, the tax, and the other expenses. An operating income above the
   gross profit takes the rest from a green source "Other operating income". When
   such a source feeds the operating result, the cost of revenue draws on top, so
   its band does not cross the source.

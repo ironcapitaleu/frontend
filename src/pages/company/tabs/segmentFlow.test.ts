@@ -12,6 +12,7 @@ import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-fi
 import { segmentAxes, segmentsWithParts } from "./segmentCards";
 import {
 	BALANCE_NAME,
+	FLOW_KEYS,
 	type FlowPart,
 	type FlowTotal,
 	type SegmentFlowCard,
@@ -31,6 +32,7 @@ function total(over: Partial<FlowTotal> = {}): FlowTotal {
 		costOfRevenue: 40,
 		operatingIncome: 25,
 		incomeTax: null,
+		pretaxIncome: null,
 		netIncome: null,
 		...over,
 	};
@@ -300,6 +302,49 @@ describe("segmentFlow", () => {
 		);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put the income tax above the other expenses when a net loss pays for them", () => {
+		const expectedResult = ["Income tax", "Other expenses", "Net loss"];
+
+		const result = segmentFlow(
+			[part("Cloud", 100)],
+			total({ operatingIncome: 25, incomeTax: 5, netIncome: -10 }),
+		)
+			.nodes.map(({ name }) => name)
+			.slice(-3);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([
+		["Other income and items", 28, 25],
+		["Other income", 28, 23],
+	])(
+		"should name the source %s when the income before tax is %d and the net income is %d",
+		(name, pretaxIncome, netIncome) => {
+			const expectedResult = `${name} → Net income: ${netIncome - 20}`;
+
+			const result = written(
+				segmentFlow(
+					[part("Cloud", 100)],
+					total({ incomeTax: 5, pretaxIncome, netIncome }),
+				),
+			);
+
+			expect(result).toContain(expectedResult);
+		},
+	);
+
+	it("should keep the color of a gain when other income pays for an operating loss", () => {
+		const expectedResult = "var(--positive)";
+
+		const result = segmentFlow(
+			[part("Cloud", 100)],
+			total({ operatingIncome: -15, incomeTax: 0, netIncome: -11 }),
+		).links.find(({ from }) => from === FLOW_KEYS.otherIncome)?.color;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it.each([
@@ -695,7 +740,7 @@ describe("segmentFlowCard", () => {
 			),
 		);
 		const expectedResult =
-			/^The segments in the company file add up to \$280\.8B of the revenue of \$478\.8B\. "Unassigned revenue" holds the other \$198\.1B\./;
+			/^The segments in the company file add up to \$198\.1B less than the revenue of \$478\.8B\. "Unassigned revenue" holds the difference\./;
 
 		const card = segmentFlowCard(file, "business", null, null);
 		const result = card?.content.kind === "flow" ? card.content.note : null;

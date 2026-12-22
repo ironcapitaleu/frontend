@@ -57,15 +57,15 @@ const flow = buildFlow(
 function labelSides(over: Partial<FlowFrame> = {}): Record<string, string> {
 	const { nodes } = layoutFlow(flow, 100, { ...frame, ...over });
 	return Object.fromEntries(
-		nodes.map(({ key, y, height, label }) => [
+		nodes.map(({ key, x, y, label }) => [
 			key,
-			label.y < y
-				? "above"
-				: label.y > y + height
-					? "below"
-					: label.anchor === "end"
-						? "left"
-						: "right",
+			label.x < x
+				? "left"
+				: label.x > x + frame.nodeWidth
+					? "right"
+					: label.y < y
+						? "above"
+						: "below",
 		]),
 	);
 }
@@ -79,11 +79,13 @@ describe("layoutFlow", () => {
 			other: "above",
 			income: "above",
 			costs: "below",
+			net: "right",
+			tax: "right",
 		};
 
 		const result = labelSides();
 
-		expect(result).toMatchObject(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should put the labels of the sources above their nodes when the frame has no room on the left", () => {
@@ -117,6 +119,31 @@ describe("layoutFlow", () => {
 			.map(({ toY }) => Math.round(toY - top));
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the revenue at the height of its segments when a net loss sits below it", () => {
+		const heights = (loss: number) => {
+			const { nodes } = layoutFlow(
+				buildFlow(
+					[node("cloud"), node("revenue"), node("costs"), node("loss")],
+					[
+						link("cloud", "revenue", 100),
+						link("revenue", "costs", 100),
+						link("loss", "costs", loss),
+					],
+				),
+				100,
+				frame,
+			);
+			const top = (key: string) =>
+				nodes.find((one) => one.key === key)?.y ?? Number.NaN;
+			return top("revenue") - top("cloud");
+		};
+		const expectedResult = heights(0);
+
+		const result = heights(80);
+
+		expect(result).toBeCloseTo(expectedResult, 1);
 	});
 
 	it.each([

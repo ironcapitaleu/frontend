@@ -80,20 +80,20 @@ revenue of a segment.
 
 ## Consequences
 
-- Every amount on a node comes from the file or is the difference of two amounts of the file. A
+- Every amount on a node comes from the file or is a sum or a difference of amounts of the file. A
   link from a segment to "Other and eliminations" is a proportion, not a reported amount.
 - "Other income" is a difference of three lines, so it can hold discontinued operations as well as
-  interest.
+  interest. Card 2.3 shows these apart, as "Other items". When a year holds such items, the node is
+  "Other income and items", so one name never stands for two amounts on the page.
 - A product that the file misses shows as "Unassigned revenue". The chart does not guess its name.
 - The proportion is wrong in detail for Meta, where the overlap belongs to one segment. The note
   under the chart says that the segments add up to more than the revenue.
-- `FlowChart` knows nothing of segments, so an income statement flow can reuse
-  it.
+- `FlowChart` knows nothing of segments, so an income statement flow can reuse it.
 
 ## Open Questions
 
 - Whether a second flow, of the income statement alone, still adds anything. This flow holds the
-  lines of card 2.3 but for the split of the operating expenses. STA-716 stays open for it.
+  lines of card 2.3 but for two splits: that of the operating expenses, and "Other items". STA-716 stays open for it.
 
 ## Sources
 

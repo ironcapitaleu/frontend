@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
+import { overlappingLabels } from "../../test/flowLabels";
 import { FlowChart, FlowTable } from "./FlowChart";
 import { buildFlow } from "./flow";
 
@@ -139,24 +140,6 @@ export const SmallFlow: Story = {
 /** An operating loss is a source that pays for the costs above the revenue. */
 export const OperatingLoss: Story = { args: { flow: lossFlow } };
 
-/** Returns the pairs of node labels that overlap, by their text. */
-function overlaps(canvasElement: HTMLElement): string[] {
-	const labels = [...canvasElement.querySelectorAll("[data-flow-item] text")];
-	const boxes = labels.map((label) => label.getBoundingClientRect());
-	return boxes.flatMap((a, i) =>
-		boxes
-			.slice(i + 1)
-			.flatMap((b, j) =>
-				a.left < b.right &&
-				b.left < a.right &&
-				a.top < b.bottom - 1 &&
-				b.top < a.bottom - 1
-					? [`${labels[i].textContent} / ${labels[i + 1 + j].textContent}`]
-					: [],
-			),
-	);
-}
-
 /** Play test: small neighbors with long names keep their labels apart. */
 export const LongNames: Story = {
 	args: { flow: longNameFlow },
@@ -165,7 +148,7 @@ export const LongNames: Story = {
 
 		const expectedResult: string[] = [];
 
-		const result = overlaps(canvasElement);
+		const result = overlappingLabels(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
 	},
