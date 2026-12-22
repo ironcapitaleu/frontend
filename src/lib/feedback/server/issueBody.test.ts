@@ -216,8 +216,50 @@ describe("feedbackIssue", () => {
 			rawReport({ answers: [answer({ detail: "First\nSecond" })] }),
 		);
 
+		const expectedResult = [
+			"| **What looks wrong?** | A number is wrong |",
+			"",
+			"**What did you expect to see?**",
+			"",
+			"> First",
+			"> Second",
+		].join("\n");
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should draw no table when the only answer holds a line break", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [answer({ choices: [], detail: "First\nSecond" })],
+			}),
+		);
+
+		const expectedResult = "| Question | Answer |";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).not.toContain(expectedResult);
+	});
+
+	it("should keep the order of the questions when an earlier answer holds a line break", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [
+					answer({
+						kind: "idea",
+						choices: ["new-chart"],
+						detail: "First\nSecond",
+						reason: "I compare them",
+					}),
+				],
+			}),
+		);
+
 		const expectedResult =
-			"**What did you expect to see?**\n\n> First\n> Second";
+			"> Second\n\n**Why would it help you?**\n\n> I compare them";
 
 		const result = feedbackIssue(report, "development", []).body;
 

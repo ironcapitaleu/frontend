@@ -38,11 +38,12 @@ const TRIAGE_STEPS = [
 
 /**
  * Turns a checked report into the issue that the tracker files, laid out like a ticket template.
- * The title names the kinds and a summary. The body holds the report, one table per kind
- * with each question and its answer, then one section per mark with its screenshot, the other screenshots, a
- * triage checklist, and the agent notes folded away: the environment, the facts of the page, the
- * selectors of the marks and the logs. A mark points at a value the visitor found wrong, so a report with marks counts as
- * "Something looks wrong" even when the visitor did not pick it.
+ * The title names the kinds and a summary. The body opens with the report: one table per kind, with
+ * each question and its answer. One section per mark and the other screenshots follow. A triage
+ * checklist and the folded agent notes end the body. The notes hold the environment, the facts of
+ * the page, the selectors of the marks, and the logs. A mark points at a value the visitor found
+ * wrong. So a report with marks counts as "Something looks wrong" even when the visitor did not
+ * pick it.
  *
  * @param report - The checked report.
  * @param environment - The environment that received the report.
@@ -101,7 +102,7 @@ function reportKinds(report: FeedbackReport): FeedbackKind[] {
 
 /**
  * The guided part of the report: one table per kind, with each question and its answer, and then
- * the free note. A report with marks only has no such section, as the marks say it all.
+ * the free note. A report with only marks has no such section, because it holds no answer.
  */
 function reportSection(report: FeedbackReport): string[] {
 	if (report.answers.length === 0 && report.note === "") {
@@ -118,8 +119,9 @@ function reportSection(report: FeedbackReport): string[] {
 }
 
 /**
- * The table of one kind, without the questions the visitor left empty. A written answer with a line
- * break follows the table as a quote, because a table cell holds one line only.
+ * The table of one kind, without the questions the visitor left empty. A table cell holds one line
+ * only, so an answer with a line break follows the table as a quote. The answers after it do too,
+ * which keeps the order of the questions.
  */
 function answerSection(answer: FeedbackAnswer): string[] {
 	const { title, choiceQuestion, detailQuestion, reasonQuestion } =
@@ -133,8 +135,10 @@ function answerSection(answer: FeedbackAnswer): string[] {
 		{ question: detailQuestion, text: answer.detail },
 		{ question: reasonQuestion ?? "", text: answer.reason },
 	].filter(({ text }) => text !== "");
-	const inTable = answered.filter(({ text }) => !text.includes("\n"));
-	const belowTable = answered.filter(({ text }) => text.includes("\n"));
+	const firstLong = answered.findIndex(({ text }) => text.includes("\n"));
+	const rowCount = firstLong === -1 ? answered.length : firstLong;
+	const inTable = answered.slice(0, rowCount);
+	const belowTable = answered.slice(rowCount);
 	return [
 		"",
 		`### ${title}`,

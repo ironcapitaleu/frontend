@@ -46,6 +46,7 @@ The owner asked for this routine on 2026-12-22 and chose that the labels decide 
 | Set a ticket to `needs-human`, and assign it to the owner | Do | "Stop a ticket" |
 | Squash-merge the PR of an `agent-ready` ticket into `dev` | Do (`AGENTS.md`, "Pull Request Creation") | `ci (ubuntu-22.04)` and `Enforce Merge Policy (ubuntu-22.04)` are green on the head, no 🔴 or 🟡 finding is open, the ticket still has the label `agent-ready`, the PR has no label `needs-human`, and no PR from `dev` into `main` is open |
 | Add the GitHub label `needs-human` to an autopilot PR | Do | The ticket has the label `pr-only`, or "Stop a ticket" |
+| Add the GitHub label `user-feedback` to an autopilot PR | Do | The ticket has the Linear label `user-feedback` |
 | Merge the PR of a `pr-only` ticket | Never | The owner merges |
 | Set `agent-ready` or `pr-only` on a ticket, or remove `needs-human` from a ticket or a PR | Never | Only a person raises the level |
 | Close or cancel a ticket, or change its priority | Never | |
@@ -111,6 +112,7 @@ Wait for CI and each review with `subscribe_pr_activity` if the session has it. 
 
 # Labels
 
+- Set GitHub labels with `issue_write` (`method: update`, `labels`). `labels` replaces the whole set, so read the current labels of the PR first and send them plus the new one.
 - `needs-human` on GitHub: the run adds it to the PR of a `pr-only` ticket, and under "Stop a ticket". It never removes it.
 - `user-feedback` on GitHub: the run adds it to the PR of a ticket with the Linear label `user-feedback`, so a reader of the PR sees that the work comes from a user. It has no effect on the merge.
 - `needs-human` in Linear: the run sets it under "Stop a ticket". It never removes it.
