@@ -28,14 +28,14 @@ Never end the run on "waiting for CI", "waiting for a rebase", or "follow-up nee
 - Clone: if the session has no clone, attach the repo with `add_repo` and clone it. Local verification needs it.
 - npm: CI uses Node from `.nvmrc` (24.x, npm 11). If `npm --version` is below 11, run every npm command as `npx -y npm@11 ...`. npm 10 fails with ERESOLVE on this lockfile.
 - Dependabot PRs target `dev`. The flow is feature → `dev` → `main`. The `Merge Policy` check rejects any PR into `main` whose source is not `dev`. Never retarget a Dependabot PR to `main`.
-- Dependabot groups updates (`github-actions`, `dev-dependencies`, `production-dependencies`). One grouped PR can carry many packages. Check the bump type of every package. Dependabot truncates long PR bodies, so read the `package.json` diff, not only the body.
+- Dependabot puts the minor and patch updates of a week into one PR per ecosystem (`npm-minor-and-patch`, `github-actions-minor-and-patch`). Each major update and each security update gets its own PR. One grouped PR can carry many packages. Check the bump type of every package. Dependabot truncates long PR bodies, so read the `package.json` diff, not only the body.
 - GitHub access: `mcp__github__*` tools only. No `gh` CLI, with one exception: to read the events of a PR, use the read-only `gh api "repos/ironcapitaleu/frontend/issues/<n>/events?per_page=100&page=<N>"`. Load tools with ToolSearch.
 - Required checks: `ci (ubuntu-22.04)`, `Enforce Merge Policy (ubuntu-22.04)`. Confirm the names on the PR head. If branch protection lists others, those win.
 - Reviews: branch protection requires an approving review of the latest push. This account has a ruleset bypass. Use it only as the guardrails allow. The release PR is your own, so it merges through the bypass.
-- Major-bump policy: FLAG ONLY. Never merge a PR with a major bump. At 0.x, a bump of the first non-zero number counts as major.
+- Major-bump policy: FLAG ONLY. Never merge a PR with a major bump. A major bump changes the first number of a version at 1.0 or later, such as 1.4 -> 2.0. A bump below 1.0, such as 0.4 -> 0.5, counts as minor (ADR 0047). Read its release notes for breaking changes. For a blocked grouped PR, name the package that blocks it, and the comment that takes it out: `@dependabot ignore <package> minor version` or `patch version`.
 - Claude review (`claude-auto-review`) skips Dependabot PRs. On the release PR it is advisory. If it fails, times out, or posts nothing, note it in the report and go on. If it posts a real defect finding, weigh it.
 - Advisories are the security routine's job. This routine only makes sure a PR adds no new advisory.
-- Run order: this runs daily at 02:47 Zurich. The security routine runs daily at 09:23, and the upstream sync runs Mondays at 11:13. If a `chore/security-*` or `chore/upstream-*` PR is open, do not touch it. If a `dev` → `main` release PR from another routine is open, work it as Part 2 says.
+- Run order: this runs daily at 02:47 Zurich. The security routine runs daily at 05:23, and the upstream sync runs Mondays at 06:13. The ticket autopilot routine starts at 01:27 on weekdays and can still work on its own PRs. Do not touch them. If a `chore/security-*` or `chore/upstream-*` PR is open, do not touch it. If a `dev` → `main` release PR from another routine is open, work it as Part 2 says.
 
 # Autonomy
 

@@ -1,7 +1,7 @@
 ---
 name: "[FRONTEND] Upstream sync with arkad & release"
 trigger_id: trig_01Kaz2w7YVZuoM8rWwTsgV64
-schedule: "CRON_TZ=Europe/Zurich 13 11 * * 1"
+schedule: "CRON_TZ=Europe/Zurich 13 6 * * 1"
 environment: Default
 session: new session on each run
 notifications: push
@@ -23,7 +23,7 @@ Keep `ironcapitaleu/frontend` in line with `ironcapitaleu/arkad`, the gold-stand
 
 - Repositories: `ironcapitaleu/frontend` (the target, needs push access) and `ironcapitaleu/arkad` (read only). If the session lacks either, attach it with `add_repo` and clone it. The skill expects arkad at `~/Projects/gold/arkad`. Clone it there, or use your clone path wherever the skill says that.
 - Human owner: `@DeCa09`. This routine acts as that account, so GitHub does not notify them of its comments. A push notification is what reaches them.
-- Run order: this runs Mondays at 11:13 Zurich, after the daily Dependabot routine (02:47) and the daily security routine (09:23). If a `chore/security-*` PR or a Dependabot PR is open, do not touch it. If a `dev` → `main` release PR from another routine is still open, work it as the release section says.
+- Run order: this runs Mondays at 06:13 Zurich, after the daily Dependabot routine (02:47) and the daily security routine (05:23). If a `chore/security-*` PR or a Dependabot PR is open, do not touch it. If a `dev` → `main` release PR from another routine is still open, work it as the release section says.
 - Branch flow: feature PRs go into `dev`, then `dev` is released to `main`. The `Enforce Merge Policy` check rejects any PR into `main` whose head is not `dev`.
 - GitHub access: `mcp__github__*` tools only. No `gh` CLI, with one exception: to read the events of a PR, use the read-only `gh api "repos/ironcapitaleu/frontend/issues/<n>/events?per_page=100&page=<N>"`. Load tools with ToolSearch. Where a skill shows a `gh` command, use the matching MCP tool.
 - npm: CI uses Node from `.nvmrc` (24.x, npm 11). If `npm --version` is below 11, run every npm command as `npx -y npm@11 ...`.

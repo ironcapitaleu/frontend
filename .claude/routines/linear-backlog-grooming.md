@@ -1,7 +1,7 @@
 ---
 name: "[FRONTEND] Backlog grooming: archive, cut fog tickets & park old ideas"
 trigger_id: trig_01J5nvrhmGnzg2aqXUjKCHEN
-schedule: "CRON_TZ=Europe/Zurich 7 11 1,15 * *"
+schedule: "CRON_TZ=Europe/Zurich 37 4 1,15 * *"
 environment: arkad
 session: new session on each run
 notifications: push
@@ -23,7 +23,7 @@ Help keep the Linear workspace of the `STA` team under the 250-issue limit of th
 # Context
 
 - Scope: this routine grooms only the frontend issues. A frontend issue sits in the project Frontend Maintenance or MVP Integration, or has the title prefix `[FRONTEND]`. The routine `.claude/routines/linear-backlog-grooming.md` of `ironcapitaleu/arkad` grooms every other issue. This routine never changes, archives, or proposes anything for an issue, project, or document outside this scope (owner decision, 2026-11-21). The capacity numbers still count the whole workspace, because the limit is shared.
-- Run order: the arkad grooming runs at 10:38 on the same days. This run starts at 11:07, so it sees the arkad archive in its counts. If the arkad report of today is missing, compute the zone on your own and say so in the report.
+- Run order: the arkad grooming runs at 04:08 on the same days. This run starts at 04:37, so it sees the arkad archive in its counts. If the arkad report of today is missing, compute the zone on your own and say so in the report.
 - Repositories: `ironcapitaleu/frontend`, read only. If the session lacks it, attach it with `add_repo` and clone it. You read code, merged PRs, ADRs, and design documents to check whether a ticket's work landed or a decision replaced it. Never push.
 - Human owner: `@DeCa09`. This routine acts as that account in Linear, so Linear does not notify them. A push notification is what reaches them.
 - Linear access: use the Linear MCP tools if the session has them. Otherwise, and always for archiving, use the GraphQL API at `https://api.linear.app/graphql` with the header `Authorization: proxy-injected`. The network proxy injects the real key from the environment. The calls this routine uses: `issueArchive(id)`, `issueUnarchive(id)`, `issueCreate(input)`, `issueUpdate(id, input)`, `issueRelationCreate(input)` (type `duplicate`), `documentCreate(input)`, `documentUpdate(id, input)`, `commentCreate(input)` with `issueId`, `projectId`, or `documentContentId`. A document's comments take the `documentContentId` field of `Document`, not the document ID. Keep each query small: Linear refuses a query with a complexity above 10,000, so page issues 20 at a time with nested lists of `first: 10` or less.
@@ -83,7 +83,7 @@ Archiving frees the slots of closed issues, but not of open ones. So the rule wa
    - **Floor:** open plus in work. Archiving cannot lower it.
 
    Over the last 28 days, count the issues created and the issues closed (completed or canceled). **Net growth** is created minus closed.
-2. **Forecasts.** The creation rate is the higher of the last 7 days and the 28-day average, per day. The projected total is the total after this run's archive, plus the creation rate times the days until the next 1st or 15th. Count as archived only the issues that "Archive rule" and steps 4 and 5 let through. The arkad routine already archived its issues at 10:38, so the real total holds them. Nothing archives between two runs, so every new issue counts until then. The floor forecast is the number of weeks until the floor reaches 250 at the net growth rate. A net growth of zero or less gives no floor forecast.
+2. **Forecasts.** The creation rate is the higher of the last 7 days and the 28-day average, per day. The projected total is the total after this run's archive, plus the creation rate times the days until the next 1st or 15th. Count as archived only the issues that "Archive rule" and steps 4 and 5 let through. The arkad routine already archived its issues at 04:08, so the real total holds them. Nothing archives between two runs, so every new issue counts until then. The floor forecast is the number of weeks until the floor reaches 250 at the net growth rate. A net growth of zero or less gives no floor forecast.
 3. **Zone** (sets the archive age). Compute the projected total for the archive ages 30, 14, and 7 days. Take the largest age that keeps it under 230. Green: 30 days. Amber: 14 days. Red: 7 days. Critical: even 7 days leaves the projection at 230 or more. On 2026-11-21, 168 active issues and 8.6 new issues a day gave red: 7 days archives 56 issues, and the projection on 2026-12-01 is 198.
 4. **Backlog pressure** (sets the planning actions). High when any holds: the floor is 150 or more, the floor forecast is under 26 weeks, or the net growth was above zero in this report and the last one. Otherwise normal.
 5. **Act:**
@@ -186,7 +186,7 @@ For each item that needs the human (an approved split, an API error, a failed ar
 ```
 @DeCa09 **What:** <the issue, document, or report>
 **Why it needs you:** <one or two lines>
-**To proceed:** <concrete next step: e.g. "answer the form in this session", "renew the Linear API key in the environment settings">
+**To proceed:** <concrete next step: e.g. "answer the form in this session, or comment on the report with the answer word and the number of each item", "renew the Linear API key in the environment settings">
 ```
 
 - Put all notes of a run into one comment on that run's grooming report. The comment starts with `[routine]`.
