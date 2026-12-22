@@ -12,7 +12,7 @@ repositories:
 
 # Mission
 
-This routine takes frontend tickets with the Linear label `agent-ready` or `pr-only` and builds each one in a PR into `dev`, with tests and the review loop of `pr-iterate`. It merges a clean PR of an `agent-ready` ticket into `dev`. It leaves a clean PR of a `pr-only` ticket for the owner to merge. The feedback triage routine labels small, clear bugs, and the owner can label any frontend ticket. It never releases to `main`: the owner does, with a visual sign-off.
+This routine takes frontend tickets with the Linear label `agent-ready` or `pr-only` and builds each one in a PR into `dev`, with tests and the review loop of `pr-iterate`. It merges a clean PR of an `agent-ready` ticket into `dev`. It leaves a clean PR of a `pr-only` ticket for the owner to merge. The feedback triage routine labels small, clear bugs and small ideas that the owner approved, and the owner can label any frontend ticket. It never releases to `main`: the owner does, with a visual sign-off.
 
 **Done means all of these hold:**
 1. Every open autopilot PR of an earlier run is merged into `dev`, in its review loop for fewer than 3 rounds, clean and held because a PR from `dev` into `main` is open, or handed off. A round is one `@claude review` comment on the PR, counted since the PR opened or since a person last set `agent-ready` or `pr-only` on its ticket. A round with only 🟣 findings also counts. The review that starts when the PR opens is not a round.
