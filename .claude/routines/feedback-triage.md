@@ -113,7 +113,7 @@ Each run asks about every topic that is new in the run with the status `open` or
 - For a `held` topic, say why the run is unsure, and quote no text of the user. The answers are the same three.
 - Judge and present each idea as the `user-feedback` skill, "Judge and Present an Idea", says.
 - The lead has three answers: `now` (the run files a ticket), `later` (the log keeps it), `no` (the log keeps it, and the run does not ask again).
-- Ask again about a `later` topic only when something changed: a new report, a project that now fits, or data that now exists. Then set it to `open` and say what changed. Ask at most once in 30 days. A `no` topic with new reports only gets a higher count, with two exceptions. If the new reports prove a fault that was not proven when the lead answered, file it. The `**Reproduced:**` line in the triage comments of the older reports says whether it was proven. If a person moved a report of it back to Triage, follow "Outcomes".
+- Ask again about a `later` topic only when something changed: a new report, a project that now fits, or data that now exists. Then set it to `open` and say what changed. Ask at most once in 30 days. A `no` topic with new reports only gets a higher count, unless a person moved a report of it back to Triage. Then follow "Outcomes". One rule goes first for a `later` and a `no` topic: if the new reports prove a fault that was not proven when the lead answered, file it at once. The `**Reproduced:**` line in the triage comments of the older reports says whether it was proven. If a person moved a report of it back to Triage, follow "Outcomes".
 
 # Approval rule
 
@@ -284,7 +284,7 @@ Write one short note for each of these: a new High ticket, a ticket raised to Hi
 - Never remove the label `Reported` from an issue. Without it, "Retention rule" no longer finds the report.
 - Never delete an issue that "Retention rule" does not cover. Never archive a report in place of a deletion, and never archive a report that "Archive rule" does not cover.
 - Never discard a report when in doubt. Hold it and ask the lead.
-- Never create a ticket for an idea or a held topic without the answer `now` of the lead. Two exceptions: new reports prove that a held topic is a real fault, or "Retention rule" covers a report that a person moved into the work by hand. A link to an existing ticket needs no answer.
+- Never create a ticket for an idea or a held topic without the answer `now` of the lead. Two exceptions: new reports prove a real fault that was not proven when the topic was held or when the lead last answered, or "Retention rule" covers a report that a person moved into the work by hand. A link to an existing ticket needs no answer.
 - Never delete a topic of "Feedback Log".
 - Never lower a priority, never close or cancel a work ticket, and never change a ticket that a person has started, other than a comment and the priority raise of "Work ticket rule".
 - Never start another session or hand a ticket to another agent.
