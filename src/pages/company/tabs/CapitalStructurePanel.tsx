@@ -48,11 +48,11 @@ import { useChosenYear } from "./useChosenYear";
  * 5.3, the liabilities and the equity over the years and in the chosen year,
  * card 5.4, the cost of debt with a "?", and card 5.5, the operating income
  * and the free cash flow over the interest expense. Card 5.6 gives the
- * filed share counts by kind and class at the chosen fiscal year. A company
- * with two or more classes and no filed count of common shares gets a stack
- * of its classes per quarter end instead, with the figures of each class above
- * it. Cards 5.2, 5.4 and 5.5, and the stack of card 5.6, draw a band behind
- * the chosen year.
+ * filed share counts by kind and class at the chosen fiscal year. For a file
+ * with no filed share counts, it stacks the shares of each class per quarter
+ * end, with the figures of each class above. That stack shows only for a
+ * company with two or more classes. Cards 5.2, 5.4 and 5.5, and the stack of
+ * card 5.6, draw a band behind the chosen year.
  * The tab has no Annual / Quarterly switch. On a desktop the cards fill two
  * columns, and below 1024 px they stack in the order of their numbers. A
  * company with no ladder at the chosen fiscal year shows one line in card
@@ -83,9 +83,6 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 	);
 	const classes = React.useMemo(() => shareClassesCard(file), [file]);
 	const classLead = React.useMemo(() => classFigures(file, year), [file, year]);
-	const showsFiled =
-		classes === null ||
-		filedShares?.groups.some(({ key }) => key === "common") === true;
 	const pins = React.useMemo(() => pinnedYear(file, year), [file, year]);
 	return (
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
@@ -110,8 +107,8 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 			<FundingDonutCard file={file} year={year} />
 			<CapitalChart card={cost} explainer={COST_OF_DEBT_TEXT} pinned={pins} />
 			<CapitalChart card={coverage} pinned={pins} />
-			{showsFiled && filedShares && <FiledSharesCard card={filedShares} />}
-			{!showsFiled && classes && (
+			{filedShares && <FiledSharesCard card={filedShares} />}
+			{filedShares === null && classes && (
 				<CapitalChart
 					card={classes}
 					explainer={SHARE_CLASSES_TEXT}

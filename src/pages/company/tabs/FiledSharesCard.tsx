@@ -3,7 +3,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { markName } from "@/lib/feedback/marks";
 import { cn } from "@/lib/utils";
-import { ChartCard } from "../../../components/company/ChartCard";
+import { CardNote, ChartCard } from "../../../components/company/ChartCard";
 import { barBoxes } from "../../../components/company/MiniBarChart";
 import { PeriodTooltip } from "../../../components/company/PeriodTooltip";
 import {
@@ -45,10 +45,18 @@ const FILED_SHARES_TEXT =
  * group with many rows folds the smaller ones behind "Show N more".
  */
 export function FiledSharesCard({ card }: { card: FiledSharesCardData }) {
-	const raised = card.groups.some(({ rows, rest }) =>
-		[...rows, ...rest].some(({ values }) => hasRaisedBar(values)),
-	);
-	const notes = [card.note, raised ? RAISED_NOTE : null].filter(Boolean);
+	const [open, setOpen] = React.useState<ReadonlySet<string>>(new Set());
+	const groups = card.groups.map((group) => ({
+		group,
+		isOpen: open.has(group.key),
+		rows: open.has(group.key) ? [...group.rows, ...group.rest] : group.rows,
+	}));
+	const toggle = (key: string) =>
+		setOpen((before) => {
+			const after = new Set(before);
+			if (!after.delete(key)) after.add(key);
+			return after;
+		});
 	return (
 		<ChartCard
 			number="5.6"
@@ -56,7 +64,7 @@ export function FiledSharesCard({ card }: { card: FiledSharesCardData }) {
 			caption="As filed, at each fiscal year end · each row has its own scale · classes can overlap, so the card gives no sum"
 			explainer={FILED_SHARES_TEXT}
 			data={card.data}
-			note={notes.length > 0 ? notes.join(" ") : null}
+			note={card.note}
 			className="min-w-0 lg:col-span-2"
 			chart={
 				<div className="flex flex-col gap-6">
@@ -79,9 +87,21 @@ export function FiledSharesCard({ card }: { card: FiledSharesCardData }) {
 							{card.chosenLabel}
 						</span>
 					</div>
-					{card.groups.map((group) => (
-						<ShareGroup key={group.key} group={group} card={card} />
+					{groups.map(({ group, rows, isOpen }) => (
+						<ShareGroup
+							key={group.key}
+							group={group}
+							rows={rows}
+							isOpen={isOpen}
+							onToggle={() => toggle(group.key)}
+							card={card}
+						/>
 					))}
+					<CardNote
+						note={
+							groups.some(({ rows }) => rows.some(hasRaisedBar)) && RAISED_NOTE
+						}
+					/>
 				</div>
 			}
 		/>
@@ -90,15 +110,20 @@ export function FiledSharesCard({ card }: { card: FiledSharesCardData }) {
 
 function ShareGroup({
 	group,
+	rows,
+	isOpen,
+	onToggle,
 	card,
 }: {
 	group: FiledShareGroup;
+	/** The rows that show: all of them when `isOpen`. */
+	rows: readonly FiledShareRow[];
+	isOpen: boolean;
+	onToggle: () => void;
 	card: FiledSharesCardData;
 }) {
 	const titleId = React.useId();
 	const listId = React.useId();
-	const [open, setOpen] = React.useState(false);
-	const rows = open ? [...group.rows, ...group.rest] : group.rows;
 	return (
 		<section aria-labelledby={titleId}>
 			<h3
@@ -124,11 +149,11 @@ function ShareGroup({
 				<Button
 					variant="link"
 					className="btn-tactile min-h-11 px-0 print:hidden"
-					aria-expanded={open}
+					aria-expanded={isOpen}
 					aria-controls={listId}
-					onClick={() => setOpen(!open)}
+					onClick={onToggle}
 				>
-					{open ? "Show fewer" : `Show ${group.rest.length} more`}
+					{isOpen ? "Show fewer" : `Show ${group.rest.length} more`}
 				</Button>
 			)}
 		</section>
@@ -248,13 +273,10 @@ function ShareRow({
 	);
 }
 
-/** Returns `true` when a count that is not zero draws at {@link LEAST_HEIGHT}, taller than its value. */
-function hasRaisedBar(values: FiledShareRow["values"]): boolean {
-	const known = values.filter((value) => value !== null);
-	const span = Math.max(0, ...known) - Math.min(0, ...known);
-	return known.some(
-		(value) =>
-			value !== 0 && (Math.abs(value) / span) * PLOT_HEIGHT < LEAST_HEIGHT,
+/** Returns `true` when a bar of the row draws taller than its value, at {@link LEAST_HEIGHT}. */
+function hasRaisedBar({ values }: FiledShareRow): boolean {
+	return barBoxes(values).boxes.some(
+		({ height }) => height > 0 && (height / 100) * PLOT_HEIGHT < LEAST_HEIGHT,
 	);
 }
 

@@ -55,13 +55,6 @@ const smallCounts = parseCompanyFile(
 		[{ filed: "2025-08-01", ratio: 10 }],
 	),
 );
-/** The made-up company with three share classes, which files a count of bought back shares and none of common shares. */
-const noFiledCommon = parseCompanyFile({
-	...shareClassesCompanyFile(),
-	share_counts: filedSharesCompanyFile([
-		["SharesBoughtBack", null, [9, 8, 7, 6, 5, 4]],
-	]).share_counts,
-});
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
 const VIEWPORTS = {
@@ -1180,19 +1173,24 @@ export const FiledSharesOfSmallCounts: Story = {
 	},
 };
 
-/** Play test: a small count and a split at 1280 px. The line under card 5.6 names both. */
-export const FiledSharesNote: Story = {
+/** Play test: a small count and a split at 1280 px. One line under card 5.6 names each. */
+export const FiledSharesNotes: Story = {
 	args: { file: smallCounts },
 	globals: { ...desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
-		const expectedResult =
-			"Counts filed before 1 Aug 2025 are on the basis before the 10-for-1 split. Small parts draw taller than their value.";
+		const expectedResult = [
+			"Small parts draw taller than their value.",
+			"Counts filed before 1 Aug 2025 are on the basis before the 10-for-1 split.",
+		];
 
-		const result = within(canvasElement)
-			.getByRole("region", { name: "5.6 Shares by Kind and Class" })
-			.querySelector("[data-slot=chart-note]")?.textContent;
+		const result = Array.from(
+			within(canvasElement)
+				.getByRole("region", { name: "5.6 Shares by Kind and Class" })
+				.querySelectorAll("[data-slot=chart-note]"),
+			(note) => note.textContent,
+		);
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
@@ -1218,21 +1216,6 @@ export const FiledSharesTapOnPhone: Story = {
 		const box = tooltip?.getBoundingClientRect();
 		const result =
 			box !== undefined && box.left >= 0 && box.right <= window.innerWidth;
-
-		await expect(result).toBe(expectedResult);
-	},
-};
-
-/** Play test: a company with share classes that files no count of common shares. Card 5.6 keeps the stack of the classes. */
-export const NoFiledCommonShares: Story = {
-	args: { file: noFiledCommon },
-	globals: { ...desktop, theme: "light" },
-	play: async ({ canvasElement }) => {
-		const expectedResult = true;
-
-		const result = within(canvasElement)
-			.getByRole("heading", { name: /5\.6 Share Classes/ })
-			.checkVisibility();
 
 		await expect(result).toBe(expectedResult);
 	},

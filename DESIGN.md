@@ -1810,8 +1810,7 @@ exact count.
   Its name ends in "from the equity statement". A component stays out when
   another component holds all its values.
 
-For a company with two or more classes and no filed count of common shares,
-card 5.6 stacks the shares outstanding
+For a file with no filed share counts, card 5.6 stacks the shares outstanding
 of each class at each balance sheet
 date of `shares`, adjusted for splits, as card 4.1 counts them. Each class
 takes its name in the file, such as "Class A". The classes take `chart-1`,
