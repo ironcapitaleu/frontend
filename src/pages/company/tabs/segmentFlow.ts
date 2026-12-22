@@ -34,6 +34,9 @@ export const UNASSIGNED_NAME = "Unassigned revenue";
 export const FLOW_KEYS = {
 	balance: "__balance",
 	revenue: "__revenue",
+	profit: "__profit",
+	incomeOutside: "__incomeOutside",
+	costsOutside: "__costsOutside",
 	grossProfit: "__grossProfit",
 	cost: "__cost",
 	expenses: "__expenses",
@@ -78,7 +81,7 @@ export interface FlowTotal {
 	readonly netIncome: Nullable<number>;
 }
 
-/** Card 3.5 of one axis and one fiscal year. */
+/** Card 3.5 of one axis, one measure, and one fiscal year. */
 export interface SegmentFlowCard {
 	readonly number: string;
 	readonly title: string;
@@ -86,11 +89,13 @@ export interface SegmentFlowCard {
 	readonly caption: string;
 	/** Names the chart for a screen reader. */
 	readonly label: string;
-	/** The fiscal years in which a part holds a revenue, newest first. */
+	/** The fiscal years in which a part holds the measure, newest first. */
 	readonly years: readonly FiscalPeriod[];
 	readonly year: ChartPeriod;
-	/** The revenue that every share divides by. */
-	readonly revenue: number;
+	/** The amount that every share divides by, such as the revenue. */
+	readonly whole: number;
+	/** What a share is of, such as `revenue`. */
+	readonly wholeName: string;
 	/** The flow, or the reason why the year has none. */
 	readonly content:
 		| { readonly kind: "flow"; readonly flow: Flow; readonly note?: string }
@@ -136,7 +141,7 @@ export function segmentFlow(
 		hasGrossProfit(total) ? "Cost of revenue" : COSTS_NAME,
 	);
 	const isFed = isFedFromBelow(total);
-	const items = hasOtherItems(total) ? " and items" : "";
+	const [taxBenefit, otherIncome, ...netEnds] = netNodes(total);
 	return buildFlow(
 		// Within a column, the nodes draw in this order. No two links cross.
 		[
@@ -148,22 +153,14 @@ export function segmentFlow(
 			),
 			...(isFed ? [cost] : []),
 			node("grossProfit", "Gross profit"),
-			node("taxBenefit", "Tax benefit"),
-			node("otherIncome", `Other income${items}`),
+			taxBenefit,
+			otherIncome,
 			node("operatingIncome", "Operating income"),
 			node("otherOperatingIncome", "Other operating income"),
 			node("expenses", "Operating expenses"),
 			...(isFed ? [] : [cost]),
 			node("operatingLoss", "Operating loss"),
-			node("netIncome", "Net income"),
-			node("tax", "Income tax"),
-			node(
-				"otherExpenses",
-				total.incomeTax === null
-					? "Tax and other expenses"
-					: `Other expenses${items}`,
-			),
-			node("netLoss", "Net loss"),
+			...netEnds,
 		],
 		[
 			...partLinks(parts, total.revenue),
@@ -171,6 +168,28 @@ export function segmentFlow(
 			...netLinks(total),
 		],
 	);
+}
+
+/**
+ * Returns the nodes that {@link netLinks} connects to the operating income:
+ * the tax benefit and the other income, which draw above it, then the net
+ * income, the tax, the other expenses, and the net loss.
+ */
+export function netNodes(total: FlowTotal) {
+	const items = hasOtherItems(total) ? " and items" : "";
+	return [
+		node("taxBenefit", "Tax benefit"),
+		node("otherIncome", `Other income${items}`),
+		node("netIncome", "Net income"),
+		node("tax", "Income tax"),
+		node(
+			"otherExpenses",
+			total.incomeTax === null
+				? "Tax and other expenses"
+				: `Other expenses${items}`,
+		),
+		node("netLoss", "Net loss"),
+	] as const;
 }
 
 /** Whether the net income holds more than the income before tax less the tax, such as discontinued operations. */
@@ -201,6 +220,9 @@ const COSTS_NAME = "Costs and expenses";
 const NODE_COLORS: Readonly<Record<keyof typeof FLOW_KEYS, string>> = {
 	balance: "var(--muted-foreground)",
 	revenue: "var(--foreground)",
+	profit: "var(--positive)",
+	incomeOutside: "var(--positive)",
+	costsOutside: "var(--muted-foreground)",
 	grossProfit: "var(--positive)",
 	cost: "var(--muted-foreground)",
 	expenses: "var(--muted-foreground)",
@@ -215,7 +237,8 @@ const NODE_COLORS: Readonly<Record<keyof typeof FLOW_KEYS, string>> = {
 	netLoss: "var(--negative)",
 };
 
-function node(kind: keyof typeof FLOW_KEYS, name: string) {
+/** Returns a node that is no part, in the color of its kind. */
+export function node(kind: keyof typeof FLOW_KEYS, name: string) {
 	return { key: FLOW_KEYS[kind], name, color: NODE_COLORS[kind] };
 }
 
@@ -299,46 +322,57 @@ function resultLinks(
 
 /**
  * Returns the links from the operating income or loss to the net income or
- * loss. What comes in equals what goes out, so each source in turn fills the
- * next open amount, and the operating income pays the tax first.
+ * loss. The operating income pays the tax first.
  */
-function netLinks(total: FlowTotal): FlowLink[] {
+export function netLinks(total: FlowTotal): FlowLink[] {
 	const { revenue, operatingIncome, netIncome } = total;
 	if (operatingIncome === null || netIncome === null) return [];
 	const tax = total.incomeTax ?? 0;
 	const rest = netIncome + tax - operatingIncome;
 	const other = isGap(Math.abs(rest), revenue) ? rest : 0;
-	const open: { to: keyof typeof FLOW_KEYS; amount: number }[] = [
-		{ to: "operatingLoss", amount: Math.max(-operatingIncome, 0) },
-		{ to: "tax", amount: Math.max(tax, 0) },
-		{ to: "otherExpenses", amount: Math.max(-other, 0) },
-		{ to: "netIncome", amount: Math.max(netIncome, 0) },
-	];
-	const sources: [keyof typeof FLOW_KEYS, number][] = [
-		["operatingIncome", operatingIncome],
-		["taxBenefit", -tax],
-		["otherIncome", other],
-		["netLoss", -netIncome],
-	];
+	return allocate<keyof typeof FLOW_KEYS, keyof typeof FLOW_KEYS>(
+		[
+			["operatingIncome", operatingIncome],
+			["taxBenefit", -tax],
+			["otherIncome", other],
+			["netLoss", -netIncome],
+		],
+		[
+			["operatingLoss", -operatingIncome],
+			["tax", tax],
+			["otherExpenses", -other],
+			["netIncome", netIncome],
+		],
+		revenue,
+	).map(({ from, to, value }) =>
+		link(
+			from,
+			to,
+			value,
+			to === "netIncome" || to === "operatingLoss" ? from : to,
+		),
+	);
+}
+
+/**
+ * Shares the amounts of `sources` out to `sinks`. Both add up to the same sum,
+ * so each source in turn fills the next open sink, and no two links cross when
+ * the nodes draw in these orders. An amount that is not above zero takes no
+ * part, and a rest of a float sum, by {@link isGap} on `revenue`, is no link.
+ */
+export function allocate<From, To>(
+	sources: readonly (readonly [From, number])[],
+	sinks: readonly (readonly [To, number])[],
+	revenue: number,
+): { from: From; to: To; value: number }[] {
+	const open = sinks.map(([to, amount]) => ({ to, amount }));
 	return sources.flatMap(([from, amount]) => {
 		let left = Math.max(amount, 0);
 		return open.flatMap((sink) => {
-			const value = Math.min(left, sink.amount);
+			const value = Math.min(left, Math.max(sink.amount, 0));
 			left -= value;
 			sink.amount -= value;
-			// A rest of a float sum is no flow.
-			return isGap(value, revenue)
-				? [
-						link(
-							from,
-							sink.to,
-							value,
-							sink.to === "netIncome" || sink.to === "operatingLoss"
-								? from
-								: sink.to,
-						),
-					]
-				: [];
+			return isGap(value, revenue) ? [{ from, to: sink.to, value }] : [];
 		});
 	});
 }
@@ -350,7 +384,8 @@ function hasGrossProfit({ revenue, costOfRevenue }: FlowTotal): boolean {
 	);
 }
 
-function isGap(gap: number, revenue: number): boolean {
+/** `true` when `gap` is more than the error of a float sum, for amounts that are parts of `revenue`. */
+export function isGap(gap: number, revenue: number): boolean {
 	return gap > revenue * MIN_GAP_SHARE;
 }
 
@@ -414,7 +449,8 @@ export function segmentFlowCard(
 		label: `Revenue flow by ${noun.toLowerCase()}, ${period.label}`,
 		years: years.map((one) => one.period),
 		year: toChartPeriod(period),
-		revenue: total?.revenue ?? 0,
+		whole: total?.revenue ?? 0,
+		wholeName: "revenue",
 		content: contentOf(flowParts),
 	};
 
@@ -496,7 +532,7 @@ function sourceCount(parts: readonly FlowPart[]): number {
  * revenue and the gross profit of the file do not add up to the revenue, no
  * flow holds both, so the cost is `null`.
  */
-function totalOf(
+export function totalOf(
 	file: CompanyFile,
 	parent: Nullable<string>,
 	{ endsOn }: FiscalPeriod,

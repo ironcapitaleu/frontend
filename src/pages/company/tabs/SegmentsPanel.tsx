@@ -49,6 +49,7 @@ import type {
 	SegmentAxis,
 } from "../../../lib/company/companyFile";
 import type { TabPanelProps } from "./index";
+import { operatingIncomeFlowCard } from "./operatingIncomeFlow";
 import {
 	AXIS_LABELS,
 	type SegmentChartCard,
@@ -256,11 +257,21 @@ function SegmentChart({ card }: { card: SegmentChartCard }) {
 	);
 }
 
+/** What card 3.5 can show, in the order of its switch. */
+const FLOW_MEASURES = [
+	{ key: "revenue", label: "Revenue" },
+	{ key: "operatingIncome", label: "Operating income" },
+] as const;
+
+type FlowMeasure = (typeof FLOW_MEASURES)[number]["key"];
+
 /**
  * Card 3.5: the flow of the parts through the revenue to the net income
- * in one fiscal year. The picker lists the years newest first, and the chosen
- * year stays when the axis changes, while the axis holds that year. A year with
- * no flow shows the reason and keeps the picker, and has no "Data" button.
+ * in one fiscal year. When two parts hold an operating income, a switch above
+ * the chart shows the flow of the operating income in its place. The picker
+ * lists the years newest first. The chosen year and the chosen flow stay when
+ * the axis changes, while the axis holds them. A year with no flow shows the
+ * reason and keeps the picker, and has no "Data" button.
  */
 function SegmentFlow({
 	file,
@@ -273,10 +284,19 @@ function SegmentFlow({
 }) {
 	const phone = usePhone();
 	const [chosen, setChosen] = React.useState<string | null>(null);
-	const card = React.useMemo(
+	const [measure, setMeasure] = React.useState<FlowMeasure>("revenue");
+	const revenueCard = React.useMemo(
 		() => segmentFlowCard(file, axis, parent, chosen, phone),
 		[file, axis, parent, chosen, phone],
 	);
+	const incomeCard = React.useMemo(
+		() => operatingIncomeFlowCard(file, axis, parent, chosen),
+		[file, axis, parent, chosen],
+	);
+	const showsIncome =
+		incomeCard !== null &&
+		(measure === "operatingIncome" || revenueCard === null);
+	const card = showsIncome ? incomeCard : revenueCard;
 	if (card === null) return null;
 	const { content, year } = card;
 	const flow = content.kind === "flow" && {
@@ -284,8 +304,8 @@ function SegmentFlow({
 		label: card.label,
 		period: year.label,
 		format: amountFormat(file.company.currency),
-		whole: card.revenue,
-		wholeName: "revenue",
+		whole: card.whole,
+		wholeName: card.wholeName,
 	};
 	return (
 		<ChartCard
@@ -294,6 +314,32 @@ function SegmentFlow({
 			caption={card.caption}
 			note={content.kind === "flow" ? content.note : undefined}
 			className="min-w-0 lg:col-span-2"
+			lead={
+				revenueCard &&
+				incomeCard && (
+					<ToggleGroup
+						aria-label="Flow of"
+						variant="outline"
+						size="sm"
+						className="mb-4"
+						value={[showsIncome ? "operatingIncome" : "revenue"]}
+						onValueChange={(next) => {
+							const picked = FLOW_MEASURES.find(({ key }) => key === next[0]);
+							if (picked) setMeasure(picked.key);
+						}}
+					>
+						{FLOW_MEASURES.map(({ key, label }) => (
+							<ToggleGroupItem
+								key={key}
+								value={key}
+								className="btn-tactile max-md:h-11"
+							>
+								{label}
+							</ToggleGroupItem>
+						))}
+					</ToggleGroup>
+				)
+			}
 			chart={
 				flow ? (
 					<FlowChart {...flow} />
