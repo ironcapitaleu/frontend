@@ -41,7 +41,7 @@ The owner asked for this routine on 2026-12-22 and chose that the labels decide 
 | ------ | ----- | --------- |
 | Take a ticket, branch, write code and tests, open a PR into `dev` | Do | "Pick rule" holds |
 | Move the ticket to In Progress, In Review, or back to Backlog, and comment on it | Do | The claim step, "Stop a ticket", "Build steps", or "Steps" 2 say so |
-| Set a ticket to `needs-human` | Do | "Stop a ticket" |
+| Set a ticket to `needs-human`, and assign it to the owner | Do | "Stop a ticket" |
 | Squash-merge the PR of an `agent-ready` ticket into `dev` | Do (`AGENTS.md`, "Pull Request Creation") | `ci (ubuntu-22.04)` and `Enforce Merge Policy (ubuntu-22.04)` are green on the head, no 🔴 or 🟡 finding is open, the ticket still has the label `agent-ready`, the PR has no label `needs-human`, and no PR from `dev` into `main` is open |
 | Add the GitHub label `needs-human` to an autopilot PR | Do | The ticket has the label `pr-only`, or "Stop a ticket" |
 | Merge the PR of a `pr-only` ticket | Never | The owner merges |
@@ -90,7 +90,7 @@ Before you change code, check the ticket on `origin/dev`:
 1. Create the branch `<type>/<short-description>` from `origin/dev`, and run `npm ci`. If it fails, push nothing, comment `[routine] released: npm ci failed`, move the ticket back to Backlog with its label, and hand off the run.
 2. Load the `testing` skill, and the `design` and `documentation` skills for a change a user sees. For a bug, write a regression test that fails on the old code, then the fix. For other work, build the Definition of Done with its tests and stories. Follow `AGENTS.md`, `DESIGN.md`, `DOCUMENTATION.md`, and `TESTING.md`.
 3. Run `npm run check:full`. If a test fails that the change does not touch, follow `AGENTS.md`, "Pre-Push Verification". If the check cannot pass, "Stop a ticket".
-4. Push, and open the PR into `dev` with the template `.github/pull_request_template.md`. Its body starts with `[routine] autopilot for <identifier>` and links the ticket. For a `pr-only` ticket, add the GitHub label `needs-human` to the PR at once. Then comment `[routine] PR: <link>` on the ticket.
+4. Push, and open the PR into `dev` with the template `.github/pull_request_template.md`. Its body starts with `[routine] autopilot for <identifier>`, links the ticket, and names its agent label (`AGENTS.md`, "Agent Labels on Tickets"). For a `pr-only` ticket, add the GitHub label `needs-human` to the PR at once. Then comment `[routine] PR: <link>` on the ticket.
 5. Run the `pr-iterate` skill on the PR until a review finds nothing new. Stop before its Step 8. "Build steps" 6 replaces that step. Wait as "Waiting" says.
 6. If the review loop ends clean, read the label of the ticket again, and check the required checks on the head. If one still runs, wait for it as "Waiting" says. If one is red, fix it and return to "Build steps" 5.
    - **The ticket has `needs-human` or no label of the group:** a person stopped it. Leave the PR and the ticket, and name both in the report.
