@@ -7,15 +7,13 @@ import { choiceLabel } from "./issueBody";
 export const MAX_TITLE_PART_LENGTH = 60;
 
 /** How a title counts the marks of each kind, for one mark and for several, in the order it names them. */
-const KIND_COUNT_WORDS: readonly (readonly [
-	kind: FeedbackKind,
-	one: string,
-	several: string,
-])[] = [
-	["broke", "bug", "bugs"],
-	["looks-wrong", "data error", "data errors"],
-	["idea", "improvement", "improvements"],
-];
+const KIND_COUNT_WORDS: Readonly<
+	Record<FeedbackKind, { readonly one: string; readonly several: string }>
+> = {
+	broke: { one: "bug", several: "bugs" },
+	"looks-wrong": { one: "data error", several: "data errors" },
+	idea: { one: "improvement", several: "improvements" },
+};
 
 const DAY = new Intl.DateTimeFormat("en-GB", {
 	day: "numeric",
@@ -52,9 +50,11 @@ function subject(report: FeedbackReport): string {
 
 /** The count of the marks, and of each kind the visitor picked. */
 function markCount(marks: readonly FeedbackMark[]): string {
-	const kinds = KIND_COUNT_WORDS.flatMap(([kind, one, several]) => {
+	const kinds = Object.entries(KIND_COUNT_WORDS).flatMap(([kind, words]) => {
 		const count = marks.filter((mark) => mark.kind === kind).length;
-		return count === 0 ? [] : [`${count} ${count === 1 ? one : several}`];
+		return count === 0
+			? []
+			: [`${count} ${count === 1 ? words.one : words.several}`];
 	});
 	return `${marks.length} marks${kinds.length === 0 ? "" : ` (${kinds.join(", ")})`}`;
 }
@@ -81,8 +81,10 @@ function quoted(text: string): string {
 	return `"${shorten(text.split("\n")[0] ?? "")}"`;
 }
 
+/** Cuts between whole characters, so an emoji at the end stays whole or goes. */
 function shorten(text: string): string {
-	return text.length > MAX_TITLE_PART_LENGTH
-		? `${text.slice(0, MAX_TITLE_PART_LENGTH)}…`
+	const characters = [...text];
+	return characters.length > MAX_TITLE_PART_LENGTH
+		? `${characters.slice(0, MAX_TITLE_PART_LENGTH).join("")}…`
 		: text;
 }

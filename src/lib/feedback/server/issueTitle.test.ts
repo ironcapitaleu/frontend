@@ -91,6 +91,26 @@ describe("feedbackTitle", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should keep an emoji whole when the cut falls on it", () => {
+		const start = "x".repeat(MAX_TITLE_PART_LENGTH - 1);
+
+		const expectedResult = `[USER FEEDBACK] "${start}🙂…" · 22 Dec`;
+
+		const result = titleOf({ note: `${start}🙂 and more` });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should cut the list of pages when the list is long", () => {
+		const expectedResult = `[USER FEEDBACK] ${"X".repeat(MAX_TITLE_PART_LENGTH)}…: "The filing says $383.3B." · 22 Dec`;
+
+		const result = titleOf({
+			marks: [mark({ page: `/companies/${"x".repeat(100)}` })],
+		});
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should quote the written answer when an older panel sends one", () => {
 		const expectedResult = '[USER FEEDBACK] "Empty chart" · 22 Dec';
 
