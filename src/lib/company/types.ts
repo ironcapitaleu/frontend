@@ -55,12 +55,7 @@ export interface Period {
 
 /** The form type of an SEC filing. */
 export type FilingForm =
-	| "10-K"
-	| "10-Q"
-	| "8-K"
-	| "DEF 14A"
-	| "Form 4"
-	| "13F-HR";
+	"10-K" | "10-Q" | "8-K" | "DEF 14A" | "Form 4" | "13F-HR";
 
 /** An SEC filing that a reported claim comes from. */
 export interface Filing {
@@ -454,10 +449,7 @@ export type TabKey =
  * data (DESIGN.md §8 "Waits for Data"). The blocks of the sample data name it.
  */
 export type SampleTabKey =
-	| TabKey
-	| "valuation"
-	| "relationships"
-	| "management";
+	TabKey | "valuation" | "relationships" | "management";
 
 /**
  * Names one chart, table or check card of a tab. It is a code key, so a card
