@@ -13,9 +13,6 @@ import type {
 	IssueScreenshot,
 } from "./ports";
 
-/** The most characters of the summary that the title of an issue repeats. */
-export const TITLE_NOTE_LENGTH = 60;
-
 /**
  * The priority a report of each kind starts with, in the scale of Linear: 2 is high, 3 is medium,
  * and 0 is none. Triage changes it.
@@ -40,7 +37,7 @@ const TRIAGE_STEPS = [
 
 /**
  * Turns a checked report into the issue that the tracker files, laid out like a ticket template.
- * The title names the kinds and a summary. The body opens with what the visitor wrote in the
+ * `feedbackTitle` writes the title. The body opens with what the visitor wrote in the
  * panel: one table per kind with answers, and the note with its kind. One section per mark and
  * the other screenshots follow. A triage checklist and the folded agent notes end the body. The
  * notes hold the environment, the facts of the page, the selectors of the marks, and the logs.
@@ -55,11 +52,9 @@ export function feedbackIssue(
 	report: FeedbackReport,
 	environment: FeedbackEnvironment,
 	screenshots: readonly IssueScreenshot[],
-): FeedbackIssue {
+): Omit<FeedbackIssue, "title"> {
 	const kinds = reportKinds(report);
-	const titles = kinds.map((kind) => FEEDBACK_QUESTIONS[kind].title).join(", ");
 	return {
-		title: `[FEEDBACK] ${titles === "" ? "" : `${titles}: `}${shorten(summary(report))}`,
 		body: [
 			...reportSection(report),
 			...markSection(report.marks),
@@ -258,38 +253,12 @@ function screenshotSection(report: FeedbackReport): string[] {
 	];
 }
 
-/** The first written text of the report, or the first picked choice when the visitor wrote none. */
-function summary(report: FeedbackReport): string {
-	const written = [
-		...report.answers.flatMap((answer) => [
-			answer.detail,
-			answer.other,
-			answer.reason,
-		]),
-		report.note,
-		...report.marks.map((mark) => mark.note),
-	].find((text) => text !== "");
-	if (written !== undefined) {
-		return written;
-	}
-	// A checked report has an answer, and an answer with no written text has a choice.
-	const [first] = report.answers;
-	return first === undefined ? "" : choiceLabel(first, first.choices[0] ?? "");
-}
-
 /** The label of a choice as plain text. "Other" carries the text of the visitor. */
-function choiceLabel(answer: FeedbackAnswer, choice: string): string {
+export function choiceLabel(answer: FeedbackAnswer, choice: string): string {
 	const label =
 		FEEDBACK_QUESTIONS[answer.kind].choices.find((known) => known.id === choice)
 			?.label ?? choice;
 	return choice === OTHER_CHOICE.id ? `${label}: ${answer.other}` : label;
-}
-
-function shorten(note: string): string {
-	const line = note.split("\n")[0] ?? "";
-	return line.length > TITLE_NOTE_LENGTH
-		? `${line.slice(0, TITLE_NOTE_LENGTH)}…`
-		: line;
 }
 
 function quote(text: string): string {
