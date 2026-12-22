@@ -1068,10 +1068,18 @@ sorted by `member`, with its `name` and one count per date of
 `shares.period_ends`, or `null` where that date has no count of the class. A
 file without `classes` holds no class.
 
+A file of version 3 can hold the section `share_counts`. Its list `counts` has one entry per
+share count that the company files, by concept, place, and member: common,
+preferred, and treasury shares, and the shares bought back over a period. The
+values are as filed, not adjusted for splits. Its list `splits` names each stock
+split. Two counts can hold the same share, such as Class A and "Class A and
+Class B", so the page adds up no counts. A file without the section holds no
+filed count and no split.
+
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). The company page reads it. The file adapter, `fileCompanySource`,
 resolves the ticker of the URL to a CIK through `companies.json`, which it
-fetches once per page load. It fetches the company file once and returns five
+fetches once per page load. It fetches the company file once and returns its
 sections in app-owned types. `CompanySourceProvider` injects the adapter, and
 the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 `src/lib/company/` maps the file to these sections:
@@ -1081,6 +1089,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Company | `company`, `as_of` | The masthead |
 | Financials | `financials.annual`, `financials.quarterly` | Overview, Financials, Shareholder returns, Capital structure |
 | Shares | `shares`, with `shares.classes` | Overview, Shareholder returns, Capital structure |
+| Filed share counts | `share_counts` | No tab yet |
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
 

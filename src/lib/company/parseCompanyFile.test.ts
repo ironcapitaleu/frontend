@@ -6,7 +6,11 @@ import {
 	minimalMetrics,
 } from "../../test/fixtures/company/minimal-company-file";
 import { shareClassesCompanyFile } from "../../test/fixtures/company/share-classes-company-file";
-import type { ShareClass } from "./companyFile";
+import {
+	exampleShareCounts,
+	shareCountsCompanyFile,
+} from "../../test/fixtures/company/share-counts-company-file";
+import type { FiledShareCount, ShareClass } from "./companyFile";
 import {
 	InvalidCompanyFile,
 	UnequalColumnLengths,
@@ -225,6 +229,84 @@ describe("parseCompanyFile on a made-up file", () => {
 		const expectedResult: ShareClass[] = [];
 
 		const result = parseCompanyFile(file).shareClasses;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read each filed share count with its dates when the file holds share_counts", () => {
+		const file = shareCountsCompanyFile();
+
+		const expectedResult = [
+			{
+				concept: "SharesBoughtBack",
+				kind: null,
+				measure: "bought_back",
+				place: "company",
+				member: null,
+				name: null,
+				values: [
+					{
+						startsOn: null,
+						endsOn: "2025-01-26",
+						value: 20,
+						filedOn: "2025-03-01",
+					},
+					{
+						startsOn: "2025-01-27",
+						endsOn: "2026-01-25",
+						value: 30,
+						filedOn: "2026-03-01",
+					},
+				],
+			},
+			{
+				concept: "SharesOutstanding",
+				kind: "common",
+				measure: "outstanding",
+				place: "class",
+				member: "CommonClassA",
+				name: "Class A",
+				values: [
+					{
+						startsOn: null,
+						endsOn: "2025-01-26",
+						value: 700,
+						filedOn: "2025-03-01",
+					},
+					{
+						startsOn: null,
+						endsOn: "2026-01-25",
+						value: 710,
+						filedOn: "2026-03-01",
+					},
+				],
+			},
+		];
+
+		const result = parseCompanyFile(file).filedShareCounts;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read each split when the file holds share_counts.splits", () => {
+		const file = shareCountsCompanyFile(
+			[],
+			[{ filed: "2025-08-01", ratio: 10 }],
+		);
+
+		const expectedResult = [{ filedOn: "2025-08-01", ratio: 10 }];
+
+		const result = parseCompanyFile(file).shareSplits;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return no filed share count when the file has no share_counts", () => {
+		const file = minimalCompanyFile();
+
+		const expectedResult: FiledShareCount[] = [];
+
+		const result = parseCompanyFile(file).filedShareCounts;
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -676,6 +758,28 @@ describe("parseCompanyFile errors", () => {
 		const file = shareClassesCompanyFile();
 		const { name: _name, ...nameless } = file.shares.classes[0];
 		file.shares.classes[0] = nameless as (typeof file.shares.classes)[0];
+
+		const expectedResult = InvalidCompanyFile;
+
+		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw UnequalColumnLengths when a filed share count has fewer values than dates", () => {
+		const [count] = exampleShareCounts();
+		const file = shareCountsCompanyFile([{ ...count, values: [20] }]);
+
+		const expectedResult = UnequalColumnLengths;
+
+		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw InvalidCompanyFile when a filed share count has an unknown kind", () => {
+		const [count] = exampleShareCounts();
+		const file = shareCountsCompanyFile([{ ...count, kind: "golden" }]);
 
 		const expectedResult = InvalidCompanyFile;
 
