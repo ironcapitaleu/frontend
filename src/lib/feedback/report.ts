@@ -275,7 +275,8 @@ function parseMark(input: unknown, captureCount: number): FeedbackMark {
 		isRecord(input) &&
 		isShortText(input.page) &&
 		PAGE_PATH.test(input.page) &&
-		isShortText(input.seen) &&
+		typeof input.seen === "string" &&
+		SEEN.test(input.seen) &&
 		isShortText(input.value) &&
 		isShortText(input.selector) &&
 		input.selector.trim() !== "" &&
@@ -290,13 +291,17 @@ function parseMark(input: unknown, captureCount: number): FeedbackMark {
 	}
 	return {
 		page: input.page as string,
-		seen: (input.seen as string).trim(),
+		seen: input.seen as string,
 		value: (input.value as string).trim(),
 		selector: (input.selector as string).trim(),
 		note: (input.note as string).trim(),
 		capture: input.capture as number | null,
 	};
 }
+
+/** How the page looked when the visitor marked it, in the one form the page writes. */
+const SEEN =
+	/^(dark|light) theme, \d{1,5} × \d{1,5} window, \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 /**
  * A path on this site: one leading slash, no slash or backslash after it, and no whitespace. A

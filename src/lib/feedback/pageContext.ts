@@ -1,4 +1,5 @@
 import type { ResolvedTheme } from "../theme/theme";
+import { shareableAddress } from "./address";
 import { MAX_ENTRY_LENGTH } from "./report";
 
 /** The facts of the page that a report carries for the team. The panel reads them when it opens. */
@@ -31,7 +32,7 @@ export function feedbackContext(facts: PageFacts): Record<string, string> {
 			? []
 			: [["Started on", facts.startUrl] as [string, string]]),
 		["Theme", facts.theme],
-		["Window", `${facts.windowWidth} × ${facts.windowHeight}`],
+		["Window", windowSize(facts.windowWidth, facts.windowHeight)],
 		["Language", facts.language],
 		["Browser", facts.browser],
 		["Time", facts.time.toISOString()],
@@ -39,6 +40,16 @@ export function feedbackContext(facts: PageFacts): Record<string, string> {
 	return Object.fromEntries(
 		entries.map(([label, value]) => [label, value.slice(0, MAX_ENTRY_LENGTH)]),
 	);
+}
+
+/**
+ * The size of a window as a report writes it, such as `1280 × 800`.
+ *
+ * @param width - The width, in CSS pixels.
+ * @param height - The height, in CSS pixels.
+ */
+export function windowSize(width: number, height: number): string {
+	return `${width} × ${height}`;
 }
 
 /**
@@ -52,7 +63,7 @@ export function readPageFacts(
 	startUrl: string,
 ): PageFacts {
 	return {
-		url: window.location.href,
+		url: shareableAddress(window.location.href).href,
 		title: document.title,
 		startUrl,
 		theme,

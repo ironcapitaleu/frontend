@@ -82,6 +82,7 @@ function FeedbackModeDemo({
 				onDone={onDone}
 				onCapture={() => {}}
 				camera={recorded.camera}
+				theme="dark"
 			/>
 		</>
 	);
@@ -274,6 +275,7 @@ export const MarkStaysOnItsPage: Story = {
 			await waitFor(() =>
 				expect(page.queryByText("1", { exact: true })).toBeNull(),
 			);
+			await expect(page.getByText("1 mark")).toBeVisible();
 		} finally {
 			history.replaceState(null, "", home);
 		}

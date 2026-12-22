@@ -23,6 +23,7 @@ import {
 	dragArea,
 	MIN_DRAG,
 	markPlace,
+	markSeen,
 	markTarget,
 	markValue,
 	readAreaMark,
@@ -30,6 +31,7 @@ import {
 	snappedArea,
 } from "@/lib/feedback/marks";
 import { MAX_MARK_TEXT_LENGTH, MAX_MARKS } from "@/lib/feedback/report";
+import type { ResolvedTheme } from "@/lib/theme/theme";
 import { cn } from "@/lib/utils";
 
 import { composerPlace, GAP } from "./composerPlace";
@@ -47,6 +49,8 @@ export interface FeedbackModeProps {
 	 * starts with the click, so it shows the page as the visitor saw it.
 	 */
 	onCapture: (id: string, image: Promise<Blob | null>) => void;
+	/** The theme the page shows, from the theme context. Each new mark records it. */
+	theme: ResolvedTheme;
 	/** Takes the screenshot of a new mark. Defaults to {@link captureMark}. */
 	camera?: MarkCamera;
 }
@@ -96,6 +100,7 @@ export function FeedbackMode({
 	onChange,
 	onDone,
 	onCapture,
+	theme,
 	camera = captureMark,
 }: FeedbackModeProps) {
 	const [hovered, setHovered] = useState<Element | null>(null);
@@ -126,6 +131,7 @@ export function FeedbackMode({
 		onDone,
 		elementOf: (_mark: DraftMark): Element | null => null,
 		camera,
+		theme,
 	});
 
 	useEffect(() => {
@@ -317,6 +323,7 @@ export function FeedbackMode({
 				element,
 				done.area,
 				`mark-${Date.now()}-${markCount}`,
+				seenNow(),
 			);
 			setEditing({
 				mark,
@@ -326,6 +333,13 @@ export function FeedbackMode({
 			});
 			setNote("");
 		};
+		const seenNow = () =>
+			markSeen(
+				latest.current.theme,
+				window.innerWidth,
+				window.innerHeight,
+				new Date(),
+			);
 		const keepsNote = () => {
 			const { editing: open, note: typed } = latest.current;
 			if (open !== null && typed.trim() !== open.mark.note) {
@@ -369,7 +383,7 @@ export function FeedbackMode({
 			}
 			markCount += 1;
 			setEditing({
-				mark: readMark(element, `mark-${Date.now()}-${markCount}`),
+				mark: readMark(element, `mark-${Date.now()}-${markCount}`, seenNow()),
 				element,
 				isNew: true,
 				image: latest.current.camera(element),
@@ -470,7 +484,15 @@ export function FeedbackMode({
 	};
 
 	useLayoutEffect(() => {
-		latest.current = { marks, editing, note, onDone, elementOf, camera };
+		latest.current = {
+			marks,
+			editing,
+			note,
+			onDone,
+			elementOf,
+			camera,
+			theme,
+		};
 	});
 
 	const editingNumber =

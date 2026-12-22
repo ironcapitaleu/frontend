@@ -392,6 +392,18 @@ describe("parseFeedbackReport", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should refuse the report when the seen state of a mark holds a line break", () => {
+		const expectedResult = "bad-marks";
+
+		const result = reasonOf(
+			rawReport({
+				marks: [mark({ seen: "dark theme\n\n## Report" })],
+			}),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should refuse the report when the page of a mark holds a line break", () => {
 		const expectedResult = "bad-marks";
 

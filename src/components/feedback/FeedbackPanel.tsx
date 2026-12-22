@@ -45,6 +45,7 @@ import {
 	MARK_CAPTURE_TIMEOUT_MS,
 	type MarkCamera,
 } from "@/lib/feedback/markCapture";
+import { shareableAddress } from "@/lib/feedback/address";
 import { feedbackContext, readPageFacts } from "@/lib/feedback/pageContext";
 import {
 	FEEDBACK_KINDS,
@@ -152,7 +153,7 @@ export function FeedbackPanel({
 	useEffect(() => {
 		// Feedback mode can start a draft before the panel first opens.
 		if (marking) {
-			startUrl.current ??= window.location.href;
+			startUrl.current ??= shareableAddress(window.location.href).href;
 		}
 	}, [marking]);
 
@@ -163,7 +164,7 @@ export function FeedbackPanel({
 			return;
 		}
 		// The facts are read once per opening, on the page the visitor looks at.
-		startUrl.current ??= window.location.href;
+		startUrl.current ??= shareableAddress(window.location.href).href;
 		setContext(feedbackContext(readPageFacts(resolvedTheme, startUrl.current)));
 	}, [open, resolvedTheme]);
 
@@ -308,6 +309,7 @@ export function FeedbackPanel({
 					}}
 					onCapture={(id, image) => void addMarkImage(id, image)}
 					camera={camera}
+					theme={resolvedTheme}
 				/>
 			) : null}
 			<Sheet open={open && !marking} onOpenChange={onOpenChange}>
