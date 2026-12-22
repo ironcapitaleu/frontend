@@ -728,7 +728,7 @@ generates each new piece with its full file set.
   one of a set shows the picked item inverted (`bg-foreground text-background`):
   presets, a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
   group frames each item in the `input` hairline, and in ink when on.
-  The one exception is the kind of a feedback report or of a mark. Its picked item takes the tint
+  The one exception is the kind of a mark in feedback mode. Its picked item takes the tint
   and the border of its `feedback-*` color (§3).
   `primary` marks the primary action, the active tab, focus, the selected row
   mark, and an on switch. The role and the shape tell the two apart: a

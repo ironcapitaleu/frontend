@@ -115,7 +115,7 @@ const ACCENT_MARKS: Pair[] = [
 	["primary", "background"],
 	["primary", "accent"],
 ];
-/** The icon colors of the kinds of feedback, which need 3:1 on the panel and the note box. */
+/** The icon colors of the kinds of feedback, which need 3:1 on the panel and the composer. */
 const KIND_MARKS: Pair[] = [
 	["feedback-data", "popover"],
 	["feedback-bug", "popover"],

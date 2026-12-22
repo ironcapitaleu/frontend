@@ -138,10 +138,11 @@ Date: 2026-12-22. Decided by the owner, in the chat
 **Context.** Decision 1 of Amendment 2 inverts the picked item of a selection control in ink. The
 buttons "Wrong data", "Bug" and "Idea" each carry an icon in the color of the kind, and the same
 icon stands next to the mark in the panel. The owner compared pictures of several versions, and
-chose the one where the picked item glows in its own color.
+chose the one where the picked item has a tint of its own color.
 
-**Decision.** The picked kind takes a tint and a border in its `feedback-*` color, and its text stays
-in `foreground`. Every other selection control keeps the ink of Amendment 2.
+**Decision.** The picked kind of feedback takes a tint and a border in its `feedback-*` color, and its
+text stays in `foreground`. This holds for the kind of a mark. The feedback panel follows when it gets
+the same three buttons, in its own PR. Every other selection control keeps the ink of Amendment 2.
 
 **Consequences.**
 
