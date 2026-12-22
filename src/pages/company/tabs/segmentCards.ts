@@ -50,7 +50,7 @@ const AXES: readonly SwitchAxis[] = ["business", "geographic", "product"];
 export type SwitchAxis = Exclude<SegmentAxis, "subsegment">;
 
 /** The word that names one entry of an axis in the card titles, such as `3.1 Revenue by Product`. */
-const ENTRY_NOUN: Record<SegmentAxis, string> = {
+export const ENTRY_NOUN: Record<SegmentAxis, string> = {
 	business: "Segment",
 	geographic: "Segment",
 	product: "Product",
@@ -64,6 +64,13 @@ export const NO_PART_INCOME =
 /** The note under cards 3.2, 3.3, and 3.4 of the products: companies report revenue only per product. */
 export const NO_PRODUCT_INCOME =
 	"Companies report no operating income per product.";
+
+/** The word that names each axis on the switch above the cards. */
+export const AXIS_LABELS: Record<SwitchAxis, string> = {
+	business: "Business",
+	geographic: "Geographic",
+	product: "Product",
+};
 
 /** One part of the segment charts: a segment, or the fold of the smallest segments. */
 export interface SegmentPart {
@@ -360,7 +367,7 @@ export function segmentsWithParts(history: SegmentsHistory): Set<string> {
  * Keeps the `subsegment` entries of `parent` and drops the other
  * `subsegment` entries. With a `null` parent, it keeps every entry.
  */
-function partsOf(
+export function partsOf(
 	history: SegmentsHistory,
 	parent: Nullable<string>,
 ): SegmentsHistory {

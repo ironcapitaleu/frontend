@@ -12,7 +12,7 @@ updates:
     target-branch: "dev"
     open-pull-requests-limit: 20
     commit-message:
-      prefix: "cicd(deps)"
+      prefix: "ci(deps)"
     groups:
       github-actions-minor-and-patch:
         applies-to: version-updates
