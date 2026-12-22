@@ -500,11 +500,11 @@ describe("feedbackIssue", () => {
 			rawReport({ marks: [mark({ selector: "td\r\rth" })] }),
 		);
 
-		const expectedResult = "\r";
+		const expectedResult = "| 1 | /companies/AAPL | td  th |";
 
 		const result = feedbackIssue(report, "development", []).body;
 
-		expect(result).not.toContain(expectedResult);
+		expect(result).toContain(expectedResult);
 	});
 
 	it("should list the selectors of the marks in the agent notes", () => {
