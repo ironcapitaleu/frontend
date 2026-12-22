@@ -1054,7 +1054,7 @@ top to bottom and then left to right.
 
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `ironcapitaleu/arkad` (accessed 2026-12-09) defines every field of schema version 3.
+in `ironcapitaleu/arkad` (accessed 2026-12-22) defines every field of schema version 3.
 The page reads schema versions 2 and 3. A file with another `schema_version`
 renders the failed state with no data. Each segment carries an `axis`:
 `business` or `geographic`. A file of version 3 can also hold the axes `product`
@@ -1068,12 +1068,12 @@ sorted by `member`, with its `name` and one count per date of
 `shares.period_ends`, or `null` where that date has no count of the class. A
 file without `classes` holds no class.
 
-A file of version 3 can hold the section `share_counts`. Its list `counts` has one entry per
-share count that the company files, by concept, place, and member: common,
-preferred, and treasury shares, and the shares bought back over a period. The
-values are as filed, not adjusted for splits. Its list `splits` names each stock
-split. Two counts can hold the same share, such as Class A and "Class A and
-Class B", so the page adds up no counts. A file without the section holds no
+A file of version 3 can hold the section `share_counts`. Its list `counts`
+has one entry per concept, place, and member. An entry covers common,
+preferred, redeemable, or treasury shares, or the shares bought back over a
+period. The values are as filed, not adjusted for splits. Its list `splits`
+names each stock split. Two counts can hold the same share, such as Class A
+and "Class A and Class B", so a sum of counts can be wrong. A file without the section holds no
 filed count and no split.
 
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
@@ -1089,7 +1089,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Company | `company`, `as_of` | The masthead |
 | Financials | `financials.annual`, `financials.quarterly` | Overview, Financials, Shareholder returns, Capital structure |
 | Shares | `shares`, with `shares.classes` | Overview, Shareholder returns, Capital structure |
-| Filed share counts | `share_counts` | No tab yet |
+| Filed share counts | `share_counts` | No tab |
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
 

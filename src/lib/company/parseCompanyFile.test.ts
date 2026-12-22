@@ -10,7 +10,7 @@ import {
 	exampleShareCounts,
 	shareCountsCompanyFile,
 } from "../../test/fixtures/company/share-counts-company-file";
-import type { FiledShareCount, ShareClass } from "./companyFile";
+import type { FiledShareCount, ShareClass, ShareSplit } from "./companyFile";
 import {
 	InvalidCompanyFile,
 	UnequalColumnLengths,
@@ -295,6 +295,66 @@ describe("parseCompanyFile on a made-up file", () => {
 		);
 
 		const expectedResult = [{ filedOn: "2025-08-01", ratio: 10 }];
+
+		const result = parseCompanyFile(file).shareSplits;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each(["common", "preferred", "redeemable", "treasury"])(
+		"should read the kind %s when a filed share count has it",
+		(kind) => {
+			const [count] = exampleShareCounts();
+			const file = shareCountsCompanyFile([{ ...count, kind }]);
+
+			const expectedResult = kind;
+
+			const result = parseCompanyFile(file).filedShareCounts[0].kind;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each([
+		"outstanding",
+		"issued",
+		"authorized",
+		"held",
+		"bought_into_treasury",
+		"bought_back",
+		"bought_and_retired",
+	])(
+		"should read the measure %s when a filed share count has it",
+		(measure) => {
+			const [count] = exampleShareCounts();
+			const file = shareCountsCompanyFile([{ ...count, measure }]);
+
+			const expectedResult = measure;
+
+			const result = parseCompanyFile(file).filedShareCounts[0].measure;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each(["company", "class", "component"])(
+		"should read the place %s when a filed share count has it",
+		(place) => {
+			const [count] = exampleShareCounts();
+			const file = shareCountsCompanyFile([{ ...count, place }]);
+
+			const expectedResult = place;
+
+			const result = parseCompanyFile(file).filedShareCounts[0].place;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should return no split when the file has no share_counts", () => {
+		const file = minimalCompanyFile();
+
+		const expectedResult: ShareSplit[] = [];
 
 		const result = parseCompanyFile(file).shareSplits;
 
@@ -780,6 +840,26 @@ describe("parseCompanyFile errors", () => {
 	it("should throw InvalidCompanyFile when a filed share count has an unknown kind", () => {
 		const [count] = exampleShareCounts();
 		const file = shareCountsCompanyFile([{ ...count, kind: "golden" }]);
+
+		const expectedResult = InvalidCompanyFile;
+
+		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+	it("should throw InvalidCompanyFile when a filed share count has an unknown measure", () => {
+		const [count] = exampleShareCounts();
+		const file = shareCountsCompanyFile([{ ...count, measure: "golden" }]);
+
+		const expectedResult = InvalidCompanyFile;
+
+		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+	it("should throw InvalidCompanyFile when a filed share count has an unknown place", () => {
+		const [count] = exampleShareCounts();
+		const file = shareCountsCompanyFile([{ ...count, place: "golden" }]);
 
 		const expectedResult = InvalidCompanyFile;
 

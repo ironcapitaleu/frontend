@@ -155,7 +155,7 @@ export interface FiledShareCount {
 	readonly member: Nullable<string>;
 	/** The name that the page prints, such as `Class A`. `null` for the place `company`. */
 	readonly name: Nullable<string>;
-	/** The values, by the end of the period and then by its start. */
+	/** The values, sorted by `endsOn` and then by `startsOn`. */
 	readonly values: readonly FiledShareValue[];
 }
 
