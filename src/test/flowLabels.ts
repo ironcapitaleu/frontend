@@ -15,3 +15,14 @@ export function overlappingLabels(container: HTMLElement): string[] {
 			),
 	);
 }
+
+/** Returns the node labels of a `FlowChart` that run past the left or right edge of its plot, by their text. */
+export function clippedLabels(container: HTMLElement): string[] {
+	return [...container.querySelectorAll("[data-flow-item] text")]
+		.filter((label) => {
+			const plot = label.closest("svg")?.getBoundingClientRect();
+			const { left, right } = label.getBoundingClientRect();
+			return plot !== undefined && (left < plot.left || right > plot.right);
+		})
+		.map((label) => label.textContent ?? "");
+}

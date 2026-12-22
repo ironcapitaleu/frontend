@@ -1660,11 +1660,13 @@ colors in their own order
 lists the fiscal years, newest first, and the chosen year stays on another axis
 that holds it. The segments flow into the total revenue, which splits into the
 cost of revenue and the gross profit. The gross profit splits into the
-operating expenses and the operating income. The operating income pays the
-income tax, other income joins it, and the flow ends at the net income. "Other
-income and items" and "Other expenses and items" also hold what card 2.3 calls
-"Other items". On a phone, the revenue splits into the costs, the expenses, and
-the operating income at once.
+operating expenses and the operating income. The operating expenses split into
+R&D and SG&A. The page has no separate flow of the income statement
+([ADR 0051](./docs/adr/0051-split-operating-expenses-in-the-segment-flow.md)).
+The operating income pays the income tax, other income joins it, and the flow
+ends at the net income. "Other income and items" and "Other expenses and items"
+also hold what card 2.3 calls "Other items". On a phone, the revenue splits into
+the costs, the expenses, and the operating income at once.
 
 - **"Unassigned revenue"** is a source that holds the revenue that no segment
   names, for example when the file misses a product in one year.
@@ -1676,6 +1678,11 @@ the operating income at once.
   operating income above the gross profit takes the rest from a green source
   "Other operating income". When such a source feeds the operating result, the
   cost of revenue draws on top, so its band does not cross the source.
+- **The split of the operating expenses** follows the lines of the file. With no
+  SG&A, "SG&A and other" holds the rest after R&D, as on card 2.3. With an SG&A,
+  "Other operating expenses" holds a rest. The expenses stay one node when the
+  file holds neither line, when a line is negative, or when the lines hold more
+  than the expenses.
 - **A missing line** shortens the flow. With no cost of revenue, one node
   "Costs and expenses" holds every cost. The same node holds every cost when
   the reported cost and gross profit do not add up to the revenue. With no

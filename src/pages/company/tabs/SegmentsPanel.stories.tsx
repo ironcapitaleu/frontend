@@ -8,7 +8,7 @@ import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
-import { overlappingLabels } from "../../../test/flowLabels";
+import { clippedLabels, overlappingLabels } from "../../../test/flowLabels";
 import { NO_PRODUCT_INCOME } from "./segmentCards";
 import { BACK_TO_SEGMENTS, NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
 
@@ -677,19 +677,26 @@ const LOSS_LINES: Readonly<Record<string, number>> = {
 	NetIncome: -110e9,
 };
 
-const withLoss: CompanyFile = {
-	...amazon,
-	financials: {
-		...amazon.financials,
-		annual: {
-			...amazon.financials.annual,
-			line: (concept) =>
-				amazon.financials.annual
-					.line(concept)
-					.map((value) => LOSS_LINES[concept] ?? value),
+/** Returns `file` with the amounts of `lines` in every year of the annual lines they name. */
+function withLines(
+	file: CompanyFile,
+	lines: Readonly<Record<string, number>>,
+): CompanyFile {
+	const { annual } = file.financials;
+	return {
+		...file,
+		financials: {
+			...file.financials,
+			annual: {
+				...annual,
+				line: (concept) =>
+					annual.line(concept).map((value) => lines[concept] ?? value),
+			},
 		},
-	},
-};
+	};
+}
+
+const withLoss = withLines(amazon, LOSS_LINES);
 
 /** Play test: a year with an operating loss, a tax, and a net loss at 1280 px. No two labels overlap. */
 export const LossYear: Story = {
@@ -713,6 +720,87 @@ export const LossYear: Story = {
 export const LossYearOnPhoneDark: Story = {
 	...LossYear,
 	globals: { ...phone, theme: "dark" },
+};
+
+/** The two lines that split the operating expenses of the loss year. */
+const SPLIT_LINES: Readonly<Record<string, number>> = {
+	ResearchDevelopment: 150e9,
+	SellingGeneralAdmin: 100e9,
+};
+
+/** The same loss year with an R&D and an SG&A. */
+const withLossAndSplit = withLines(withLoss, SPLIT_LINES);
+
+/** Play test: a loss year with split operating expenses at 1280 px. No two labels overlap, and none runs past the plot. */
+export const LossYearWithSplitExpenses: Story = {
+	args: { file: withLossAndSplit },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult = { overlaps: [], clipped: [], drawsResearch: true };
+
+		const result = {
+			overlaps: overlappingLabels(card),
+			clipped: clippedLabels(card),
+			drawsResearch: within(card).queryByText("R&D") !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the same split loss year at 390 px, in the dark theme. */
+export const LossYearWithSplitExpensesOnPhoneDark: Story = {
+	...LossYearWithSplitExpenses,
+	globals: { ...phone, theme: "dark" },
+};
+
+/** The two lines of a made-up year in which other expenses turn an operating income into a net loss. */
+const NET_LOSS_LINES: Readonly<Record<string, number>> = {
+	PretaxIncome: -40e9,
+	NetIncome: -60e9,
+};
+
+/** Play test: Apple with a net loss under an operating income at 1280 px. No two labels overlap, and none runs past the plot. */
+export const NetLossWithSplitExpenses: Story = {
+	...LossYearWithSplitExpenses,
+	args: { file: withLines(apple, NET_LOSS_LINES) },
+};
+
+/** Play test: the same net loss at 390 px, in the dark theme. */
+export const NetLossWithSplitExpensesOnPhoneDark: Story = {
+	...NetLossWithSplitExpenses,
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: Apple at 1280 px, in the light theme. The operating expenses split into R&D and SG&A. No two labels overlap, and none runs past the plot. */
+export const SplitExpenses: Story = {
+	...LossYearWithSplitExpenses,
+	args: { file: apple },
+};
+
+/** Play test: Meta at 390 px, in the dark theme. The file holds no SG&A, so "SG&A and other" holds the rest. No two labels overlap. */
+export const SplitExpensesOnPhoneDark: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult = {
+			overlaps: [],
+			rows: ["Operating expenses", "to R&D", "to SG&A and other"],
+		};
+
+		const overlaps = overlappingLabels(card);
+		await userEvent.click(within(card).getByRole("button", { name: "Data" }));
+		const names = flowTable(card).map(([name]) => name);
+		await userEvent.click(within(card).getByRole("button", { name: "Chart" }));
+		const start = names.indexOf("Operating expenses");
+		const result = { overlaps, rows: names.slice(start, start + 3) };
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /** Presses "Operating income" on card 3.5, and returns the card when its flow draws. */

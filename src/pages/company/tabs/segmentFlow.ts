@@ -40,6 +40,9 @@ export const FLOW_KEYS = {
 	grossProfit: "__grossProfit",
 	cost: "__cost",
 	expenses: "__expenses",
+	research: "__research",
+	admin: "__admin",
+	otherOperatingExpenses: "__otherOperatingExpenses",
 	operatingIncome: "__operatingIncome",
 	operatingLoss: "__operatingLoss",
 	otherOperatingIncome: "__otherOperatingIncome",
@@ -72,6 +75,10 @@ export interface FlowTotal {
 	/** The revenue, above zero. */
 	readonly revenue: number;
 	readonly costOfRevenue: Nullable<number>;
+	/** The research and development expense, or `null` when the file lacks it. */
+	readonly researchDevelopment: Nullable<number>;
+	/** The selling, general, and administrative expense, or `null` when the file lacks it. */
+	readonly sellingGeneralAdmin: Nullable<number>;
 	readonly operatingIncome: Nullable<number>;
 	/** The income tax, below zero for a benefit. */
 	readonly incomeTax: Nullable<number>;
@@ -118,6 +125,8 @@ export interface SegmentFlowCard {
  *   cross the source.
  * - Without a cost of revenue, or with one that is not below the revenue,
  *   "Costs and expenses" holds everything between revenue and operating income.
+ * - The operating expenses split into R&D, SG&A, and the rest, by
+ *   {@link expenseLinks}.
  * - Without an operating income, the flow ends at the gross profit, or at the
  *   revenue when the cost of revenue is missing too.
  * - The operating income pays the income tax and the other expenses, and the
@@ -141,7 +150,10 @@ export function segmentFlow(
 		hasGrossProfit(total) ? "Cost of revenue" : COSTS_NAME,
 	);
 	const isFed = isFedFromBelow(total);
-	const [taxBenefit, otherIncome, ...netEnds] = netNodes(total);
+	const [taxBenefit, otherIncome, netIncome, tax, otherExpenses, netLoss] =
+		netNodes(total);
+	// Under an operating income, the net loss pays for ends that draw above those of the expenses.
+	const isLossAbove = (total.operatingIncome ?? 0) >= 0;
 	return buildFlow(
 		// Within a column, the nodes draw in this order. No two links cross.
 		[
@@ -157,15 +169,28 @@ export function segmentFlow(
 			otherIncome,
 			node("operatingIncome", "Operating income"),
 			node("otherOperatingIncome", "Other operating income"),
+			...(isLossAbove ? [netLoss] : []),
 			node("expenses", "Operating expenses"),
 			...(isFed ? [] : [cost]),
 			node("operatingLoss", "Operating loss"),
-			...netEnds,
+			netIncome,
+			tax,
+			otherExpenses,
+			...(isLossAbove ? [] : [netLoss]),
+			node("research", "R&D"),
+			node("admin", "SG&A"),
+			node(
+				"otherOperatingExpenses",
+				total.sellingGeneralAdmin === null
+					? "SG&A and other"
+					: "Other operating expenses",
+			),
 		],
 		[
 			...partLinks(parts, total.revenue),
 			...incomeLinks(total, compact),
 			...netLinks(total),
+			...expenseLinks(total),
 		],
 	);
 }
@@ -226,6 +251,9 @@ const NODE_COLORS: Readonly<Record<keyof typeof FLOW_KEYS, string>> = {
 	grossProfit: "var(--positive)",
 	cost: "var(--muted-foreground)",
 	expenses: "var(--muted-foreground)",
+	research: "var(--muted-foreground)",
+	admin: "var(--muted-foreground)",
+	otherOperatingExpenses: "var(--muted-foreground)",
 	operatingIncome: "var(--positive)",
 	operatingLoss: "var(--negative)",
 	otherOperatingIncome: "var(--positive)",
@@ -317,6 +345,33 @@ function resultLinks(
 		link("otherOperatingIncome", "operatingIncome", operatingIncome - amount),
 		link(from, costs, amount - Math.max(operatingIncome, 0)),
 		link("operatingLoss", costs, -operatingIncome, "operatingLoss"),
+	];
+}
+
+/**
+ * Splits the operating expenses into R&D, SG&A, and the rest. Without an SG&A,
+ * the rest holds it, and its name says so. The expenses stay whole when the
+ * file holds neither line. They also stay whole when a line is negative, or
+ * when both lines hold more than the expenses, because no split then adds up.
+ */
+function expenseLinks(total: FlowTotal): FlowLink[] {
+	const { revenue, operatingIncome } = total;
+	const lines = [total.researchDevelopment, total.sellingGeneralAdmin];
+	if (
+		!hasGrossProfit(total) ||
+		operatingIncome === null ||
+		lines.every((line) => line === null)
+	) {
+		return [];
+	}
+	const [research, admin] = lines.map((line) => line ?? 0);
+	const expenses = revenue - (total.costOfRevenue ?? 0) - operatingIncome;
+	const rest = expenses - research - admin;
+	if (research < 0 || admin < 0 || isGap(-rest, revenue)) return [];
+	return [
+		link("expenses", "research", research),
+		link("expenses", "admin", admin),
+		link("expenses", "otherOperatingExpenses", isGap(rest, revenue) ? rest : 0),
 	];
 }
 
@@ -553,6 +608,8 @@ export function totalOf(
 			name: segment?.name ?? parent,
 			revenue,
 			costOfRevenue: null,
+			researchDevelopment: null,
+			sellingGeneralAdmin: null,
 			operatingIncome: segment?.operatingIncome[at] ?? null,
 			incomeTax: null,
 			pretaxIncome: null,
@@ -573,6 +630,8 @@ export function totalOf(
 			: grossProfit === null
 				? cost
 				: revenue - grossProfit,
+		researchDevelopment: line("ResearchDevelopment"),
+		sellingGeneralAdmin: line("SellingGeneralAdmin"),
 		operatingIncome: line("OperatingIncome"),
 		incomeTax: line("IncomeTaxExpense"),
 		pretaxIncome: line("PretaxIncome"),

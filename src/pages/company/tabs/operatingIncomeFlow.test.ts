@@ -35,6 +35,8 @@ function flowOf(
 			name: "Total revenue",
 			revenue: 100,
 			costOfRevenue: null,
+			researchDevelopment: null,
+			sellingGeneralAdmin: null,
 			operatingIncome,
 			incomeTax: net.incomeTax ?? null,
 			pretaxIncome: null,
