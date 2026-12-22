@@ -115,7 +115,10 @@ type ColumnValues = {
 
 const AMOUNT = { accepts: isNumberOrNull, expected: "a number or null" };
 
-/** The columns of `screener.json` of every version, by field of {@link ScreenerRow}. `cik` leads. */
+/**
+ * The columns that every version of `screener.json` holds, by field of {@link ScreenerRow}. `cik`
+ * leads.
+ */
 const SHARED_COLUMNS: ColumnsOf<Omit<ScreenerRow, keyof FilingStatus>> = {
 	cik: { name: "cik", accepts: isCik, expected: "a CIK of ten digits" },
 	ticker: { name: "ticker", accepts: isTextOrNull, expected: "a text or null" },
