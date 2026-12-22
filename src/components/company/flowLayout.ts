@@ -60,7 +60,8 @@ const LABEL_ROOM = 14;
 const CHARACTER_WIDTH = 7;
 
 /**
- * Places a flow in `frame`, with `whole` as the amount of a full-height node.
+ * Places a flow in `frame`, with `whole` as the amount of a full-height node, or
+ * the largest node when it is larger, such as a loss above the profit.
  * The nodes of a column keep the order of the flow, and each one sits as close
  * to the height of its inflow as the nodes and the labels around it allow. Two
  * labels of a column never overlap.
@@ -82,7 +83,9 @@ export function layoutFlow(
 	const last = Math.max(...columnOf.values());
 	const step =
 		(frame.width - sides.left - sides.right - nodeWidth) / Math.max(last, 1);
-	const scale = frame.wholeHeight / whole;
+	const scale =
+		frame.wholeHeight /
+		Math.max(whole, ...flow.nodes.map(({ value }) => value));
 	const orderOf = new Map(flow.nodes.map(({ key }, index) => [key, index]));
 	const ends = linkEnds(flow, orderOf, scale);
 	const tops = new Map<string, number>();

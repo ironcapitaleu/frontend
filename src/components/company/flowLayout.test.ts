@@ -121,6 +121,21 @@ describe("layoutFlow", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should fit a node larger than the whole into the full height when a loss is above the profit", () => {
+		const expectedResult = frame.wholeHeight;
+
+		const result = layoutFlow(
+			buildFlow(
+				[node("profit"), node("loss"), node("costs")],
+				[link("profit", "costs", 10), link("loss", "costs", 490)],
+			),
+			10,
+			frame,
+		).nodes.find(({ key }) => key === "costs")?.height;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep the revenue at the height of its segments when a net loss sits below it", () => {
 		const heights = (loss: number) => {
 			const { nodes } = layoutFlow(

@@ -271,8 +271,11 @@ export const AlphabetPartsResetSort: Story = {
 		await step("sort by revenue, smallest first", async () => {
 			const expectedResult = "ascending";
 
-			await userEvent.click(canvas.getByRole("button", { name: "Revenue" }));
-			await userEvent.click(canvas.getByRole("button", { name: "Revenue" }));
+			const sortHead = within(
+				canvas.getByRole("columnheader", { name: "Revenue" }),
+			).getByRole("button");
+			await userEvent.click(sortHead);
+			await userEvent.click(sortHead);
 			const result = canvas
 				.getByRole("columnheader", { name: "Revenue" })
 				.getAttribute("aria-sort");
@@ -710,6 +713,92 @@ export const LossYear: Story = {
 export const LossYearOnPhoneDark: Story = {
 	...LossYear,
 	globals: { ...phone, theme: "dark" },
+};
+
+/** Presses "Operating income" on card 3.5, and returns the card when its flow draws. */
+async function incomeFlowCard(canvasElement: HTMLElement) {
+	const card = await flowCard(canvasElement);
+	await userEvent.click(
+		within(card).getByRole("button", { name: "Operating income" }),
+	);
+	return card;
+}
+
+/**
+ * Play test: Meta at 1280 px, in the light theme. "Operating income" on card
+ * 3.5 shows the loss of Reality Labs as an outflow of the segment profit.
+ */
+export const OperatingIncomeFlow: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await incomeFlowCard(canvasElement);
+
+		const expectedResult = {
+			overlaps: [],
+			title: "3.5 Operating Income Flow by Segment",
+			drawsLoss: true,
+		};
+
+		const result = {
+			overlaps: overlappingLabels(card),
+			title: within(card).getByRole("heading", { level: 2 }).textContent,
+			// A narrow chart wraps the label, so the spaces do not count.
+			drawsLoss: [...card.querySelectorAll("svg text")].some((label) =>
+				label.textContent?.replace(/\s/g, "").includes("RealityLabsloss"),
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the same flow at 390 px, in the dark theme. No two labels overlap. */
+export const OperatingIncomeFlowOnPhoneDark: Story = {
+	...OperatingIncomeFlow,
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: Apple at 1280 px, in the dark theme. A node holds the costs that no segment carries, and a note says so. */
+export const OperatingIncomeFlowWithCostsOutside: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await incomeFlowCard(canvasElement);
+
+		const expectedResult = /"Costs outside the segments" holds the difference/;
+
+		const result = card.textContent;
+
+		await expect(result).toMatch(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple at 1280 px. The geographic segments hold no operating
+ * income, so card 3.5 shows the revenue flow and hides its switch.
+ */
+export const GeographicHidesTheFlowSwitch: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await incomeFlowCard(canvasElement);
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Geographic" }),
+		);
+
+		const expectedResult = {
+			title: "3.5 Revenue Flow by Segment",
+			hasSwitch: false,
+		};
+
+		const card = await flowCard(canvasElement);
+		const result = {
+			title: within(card).getByRole("heading", { level: 2 }).textContent,
+			hasSwitch:
+				within(card).queryByRole("group", { name: "Flow of" }) !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /** Amazon at 390 px, in the dark theme. */
