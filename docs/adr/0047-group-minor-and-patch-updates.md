@@ -17,10 +17,9 @@ update as a whole, so every small update in the same PR waits for a person. Both
 `package-lock.json`, so the merge of one makes Dependabot rebase the other, and the rebase runs CI
 again.
 
-In this ADR, a major update changes the first number of a version at 1.0 or later, such as 1.4 to
-2.0. An update of a version below 1.0, such as 0.4 to 0.5, is a minor update. On
-2026-12-21, the backend repository `arkad` started to group its `cargo` updates with the same
-meaning.
+In this ADR, a major update changes the first number of a version, such as 1.4 to 2.0 or 0.9 to
+1.0. An update that stays below 1.0, such as 0.4 to 0.5, is a minor update. On 2026-12-21, the backend repository `arkad` started to group its `cargo` updates and
+counts 0.4 to 0.5 as minor too.
 
 The choice binds `.github/dependabot.yaml` and the Dependabot routine, which reads the group names
 and the meaning of a major update.
@@ -28,7 +27,7 @@ and the meaning of a major update.
 ## Assumptions
 
 - A minor update below 1.0 rarely breaks the site, and CI catches a break. If such updates start to
-  fail CI often, the decision is open again.
+  fail CI often, or one breaks the site with a green CI, the decision is open again.
 
 ## Decision
 
@@ -37,9 +36,10 @@ and the meaning of a major update.
 2. **A major update keeps a PR of its own.** A person decides on it.
 3. **A security update keeps a PR of its own.** `applies-to: version-updates` leaves it out of the
    groups.
-4. **An update of a version below 1.0 counts as minor.** Before this ADR, the Dependabot routine
+4. **An update that stays below 1.0 counts as minor.** Before this ADR, the Dependabot routine
    counted 0.4 to 0.5 as major and left it to a person. Now the routine can merge such an update
-   with its group, after it reads the release notes for breaking changes.
+   with its group, after it reads the release notes for breaking changes. An
+   update from 0.9 to 1.0 stays major.
 
 ## Options Considered
 
