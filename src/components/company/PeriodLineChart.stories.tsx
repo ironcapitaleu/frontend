@@ -604,21 +604,30 @@ export const EscapeHidesTheTooltip: Story = {
 	},
 };
 
-/** The tooltip of the mouse uses Escape too, although the plot has no focus. */
+/** The first Escape hides the tooltip of the mouse. The second one belongs to the page. */
 export const EscapeHidesTheTooltipOfTheMouse: Story = {
 	play: async ({ canvasElement }) => {
 		pointAtPeriod(canvasElement, "FY2018");
-		await tooltipOf(canvasElement, "FY2018");
+		const tooltipShows = () => {
+			const tooltip = canvasElement.querySelector(
+				'[data-slot="period-tooltip"]',
+			);
+			return (
+				tooltip !== null && getComputedStyle(tooltip).visibility !== "hidden"
+			);
+		};
+		await waitFor(() => expect(tooltipShows()).toBe(true));
 		const claimed: boolean[] = [];
-		canvasElement.ownerDocument.defaultView?.addEventListener(
-			"keydown",
-			(event) => claimed.push(event.defaultPrevented),
-			{ once: true },
-		);
+		const note = (event: KeyboardEvent) => claimed.push(event.defaultPrevented);
+		const { defaultView } = canvasElement.ownerDocument;
+		defaultView?.addEventListener("keydown", note);
 
-		const expectedResult = [true];
+		const expectedResult = [true, false];
 
 		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(tooltipShows()).toBe(false));
+		await userEvent.keyboard("{Escape}");
+		defaultView?.removeEventListener("keydown", note);
 
 		await expect(claimed).toEqual(expectedResult);
 	},

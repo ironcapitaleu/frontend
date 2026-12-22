@@ -1059,6 +1059,35 @@ export const RangeByTaps: Story = {
 	},
 };
 
+/** The first Escape hides the tooltip of the mouse. The second one belongs to the page. */
+export const EscapeHidesTheTooltipOfTheMouse: Story = {
+	play: async ({ canvasElement }) => {
+		pointAt(canvasElement, 2, 1);
+		const tooltipShows = () => {
+			const tooltip = canvasElement.querySelector(
+				'[data-slot="period-tooltip"]',
+			);
+			return (
+				tooltip !== null && getComputedStyle(tooltip).visibility !== "hidden"
+			);
+		};
+		await waitFor(() => expect(tooltipShows()).toBe(true));
+		const claimed: boolean[] = [];
+		const note = (event: KeyboardEvent) => claimed.push(event.defaultPrevented);
+		const { defaultView } = canvasElement.ownerDocument;
+		defaultView?.addEventListener("keydown", note);
+
+		const expectedResult = [true, false];
+
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(tooltipShows()).toBe(false));
+		await userEvent.keyboard("{Escape}");
+		defaultView?.removeEventListener("keydown", note);
+
+		await expect(claimed).toEqual(expectedResult);
+	},
+};
+
 /**
  * Play test: Shift and the right arrow reach one period further each time,
  * and `Escape` clears the range.

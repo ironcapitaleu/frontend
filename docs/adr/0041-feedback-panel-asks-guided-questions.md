@@ -132,8 +132,8 @@ needs an answer.
    without the field, and it accepts the answers to the guided questions, so a panel from before
    this amendment still sends.
 6. **The kind "Idea" of Amendment 3 is named "Improvement".** The name also covers a dislike, such
-   as a chart that is hard to read. The owner chose it over "Idea" and over "Other", because no kind
-   already means another subject.
+   as a chart that is hard to read. The owner chose it over "Idea" and over "Other". A note without
+   a kind already covers any other subject.
 
 **Consequences.**
 
