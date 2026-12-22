@@ -33,23 +33,23 @@ jobs:
   changes:
     name: Changed files
     runs-on: ubuntu-22.04
-    permissions:
-      pull-requests: read
     outputs:
       tests: ${{ steps.select.outputs.tests }}
     steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 2
+
     - name: Choose the Tests
       id: select
       env:
-        GH_TOKEN: ${{ github.token }}
         EVENT: ${{ github.event_name }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
       run: |
         tests=true
         if [ "$EVENT" = pull_request ]; then
-          # A renamed file counts at its old path and at its new path.
-          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --paginate \
-            --jq '.[] | .filename, (.previous_filename // empty)')
+          # HEAD is the merge commit of the PR, and HEAD^1 is its base. A renamed file counts at
+          # its old path and at its new path.
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
           echo "$files"
           if [ -n "$files" ] && ! grep -qvE '\.md$|^docs/|^\.claude/' <<< "$files"; then
             tests=false

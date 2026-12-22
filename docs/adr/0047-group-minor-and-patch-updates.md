@@ -18,8 +18,9 @@ update as a whole, so every small update in the same PR waits for a person. Both
 again.
 
 In this ADR, a major update changes the first number of a version at 1.0 or later, such as 1.4 to
-2.0. An update of a version below 1.0, such as 0.4 to 0.5, is a minor update. The backend
-repository `arkad` groups the updates of `cargo` with the same meaning since 2026-12-21.
+2.0. An update of a version below 1.0, such as 0.4 to 0.5, is a minor update. On
+2026-12-21, the backend repository `arkad` started to group its `cargo` updates with the same
+meaning.
 
 The choice binds `.github/dependabot.yaml` and the Dependabot routine, which reads the group names
 and the meaning of a major update.
@@ -47,7 +48,6 @@ and the meaning of a major update.
 
 - A gives the fewest PRs, and a major update holds back nothing.
 - B shows at once whether an update reaches the user, but keeps the rebase.
-- C blocks small updates behind a major one.
 
 ## Consequences
 
@@ -55,7 +55,9 @@ and the meaning of a major update.
 - An update that fails CI blocks the other updates of its group. A person takes it out with
   `@dependabot ignore <package> minor version` or `patch version`, and lets it in again with
   `@dependabot unignore <package>`.
-- A week with several major updates opens several PRs.
+- A week with several major updates opens several PRs, and each one waits for a person. Dependabot
+  opens no new update PR at its limit of open PRs, which is five by default. So the limit is 20 for
+  each ecosystem. At 20 open PRs, the small updates stop too.
 - This ADR does not test how Dependabot classifies an update below 1.0. If Dependabot counts 0.4 to
   0.5 as major, that update gets a PR of its own.
 
