@@ -23,7 +23,12 @@ const MONTHS = [
 	"December",
 ] as const;
 
-const MONO_LINE = "font-monospace text-sm text-muted-foreground tabular-nums";
+/**
+ * The look of the two mono lines. They are data, not running prose, so they
+ * take neither the `65ch` limit nor the justified text of a `<p>`.
+ */
+const MONO_LINE =
+	"max-w-none text-left font-monospace text-sm text-muted-foreground tabular-nums";
 
 /**
  * The phone sizes of the company name, each with the most letters a word can
