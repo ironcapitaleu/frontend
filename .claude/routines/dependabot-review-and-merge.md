@@ -115,6 +115,7 @@ Start Part 2 right after Part 1 ends. Do not wait for another run. Run it even w
 - The PR changes files beyond dependency metadata or workflow pins.
 - A real defect in the release notes or in a review finding.
 - A tripped diverged-config guard, or a UI change that needs sign-off.
+- The label `needs-human`, if "Labels" does not let the run remove it.
 - A check missing or pending past the wait limit.
 - A merge refused for a reason the bypass does not cover.
 - GitHub access denied.

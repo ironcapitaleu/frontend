@@ -1,6 +1,6 @@
 ---
 name: "[FRONTEND] Ticket autopilot: finish tickets labeled agent-ready or pr-only"
-trigger_id:
+trigger_id: trig_01SJwqFED3TmcdHQJKjob16N
 schedule: "CRON_TZ=Europe/Zurich 43 11 * * 1-5"
 environment: arkad
 session: new session on each run
@@ -55,15 +55,16 @@ The owner asked for this routine on 2026-12-22 and chose that the labels decide 
 Take a ticket only when all hold:
 1. It is an issue of the `STA` team with the label `agent-ready` or `pr-only`.
 2. Its work is in the code of `frontend`, and it is no SPIKE and no DESIGN ticket. If not, comment `[routine] skipped: no routine builds <backend work, a SPIKE, or a DESIGN ticket>` once, keep its label, and name it in the report.
-3. Its state type is `backlog` or `unstarted`, or it is In Progress with only a claim older than 20 hours and no autopilot PR.
+3. Its state type is `backlog` or `unstarted`, or it is In Progress with only a claim older than 20 hours and no open or merged autopilot PR.
 4. Nobody is assigned, or the owner is.
 5. No open issue blocks it.
 6. No open PR names it.
 7. Fewer than 3 autopilot PRs are open, counting the ones this run opened and the ones that wait for the owner.
+8. No autopilot PR for it was closed without a merge, or a `[routine] stopped` comment on the ticket is newer than the close. After that comment, only a person sets `agent-ready` or `pr-only` again.
 
 Take the tickets by priority, highest first, then the oldest first. No priority counts as Low.
 
-**Claim a ticket before any other step.** Two runs can overlap, for example a test run and a scheduled one. Move the ticket to In Progress and comment `[routine] claimed by the autopilot run of <ISO time>`. Then read the comments again: if an earlier claim of another run is younger than 20 hours and no `[routine] stopped` or `[routine] released` comment is newer than it, the ticket belongs to that run, so post `[routine] claim withdrawn` and skip it. A claim older than 20 hours with no autopilot PR belongs to a run that died, so take the ticket over. Point 3 counts a claimed ticket as taken.
+**Claim a ticket before any other step.** Two runs can overlap, for example a test run and a scheduled one. Move the ticket to In Progress and comment `[routine] claimed by the autopilot run of <ISO time>`. Then read the comments again: if an earlier claim of another run is younger than 20 hours and no `[routine] stopped` or `[routine] released` comment is newer than it, the ticket belongs to that run, so post `[routine] claim withdrawn` and skip it. A claim older than 20 hours with no open or merged autopilot PR belongs to a run that died, so take the ticket over. Point 3 counts a claimed ticket as taken.
 
 # Stop a ticket
 
@@ -114,8 +115,9 @@ Wait for CI and each review with `subscribe_pr_activity` if the session has it. 
 # Steps
 
 1. Load the conventions. Attach and clone `ironcapitaleu/frontend` if needed.
-2. Read each autopilot PR that is open or merged in the last 14 days, and its ticket:
+2. Read each autopilot PR that is open, or that was merged or closed in the last 14 days, and its ticket:
    - **Merged by the owner, and the ticket is still In Progress:** move the ticket to In Review.
+   - **Closed without a merge, the ticket is not done or canceled, and no `[routine] stopped` comment is newer than the close:** a person rejected the change. "Stop a ticket", with the question what to change.
    - **Open, and the ticket has `needs-human` or no label of the group:** leave both.
    - **Open, and the ticket has `agent-ready` or `pr-only`:** if the last review covers the current head and found nothing new, go to "Build steps" 6. Otherwise read the findings and checks, and continue "Build steps" 5 to 7.
 3. List the open issues of the `STA` team with the label `agent-ready` or `pr-only`. Apply "Pick rule", then "Recheck" and "Build steps" to each ticket you take.

@@ -4,7 +4,7 @@
 | ----- | ----- |
 | Date | 2026-12-21 |
 | Decided by | The owner, in the chat |
-| Amendments | Amendment 1 (2026-12-22): the feedback triage routine deletes the reports. Decided by the owner in the chat |
+| Amendments | Amendment 1 (2026-12-22): the feedback triage routine deletes the reports. Decided by the owner in the chat. Amendment 2 (2026-12-22): the routine deletes a report up to 5 days early. Decided by the agent that wrote the routine |
 | Ticket | [STA-870](https://linear.app/state-machine/issue/STA-870), accessed 2026-12-21: the Privacy Policy names what a feedback report carries |
 
 ## Context
@@ -70,6 +70,28 @@ its work ticket before it deletes the report.
 - A report filed without the label `Reported` falls outside the routine.
 - A discarded report, such as a test or spam, leaves no topic. Its content is gone after the
   deletion.
+
+## Amendment 2: The Routine Deletes a Report up to 5 Days Early
+
+Date: 2026-12-22. Decided by the agent that wrote the routine, after the review of
+[ironcapitaleu/frontend#675](https://github.com/ironcapitaleu/frontend/pull/675), accessed
+2026-12-22.
+
+**Reason.** Decision 1 keeps a report for at most 12 months. Amendment 1 deletes a report only after
+it is older than 12 months, and the routine runs on weekdays only. So a report that turns 12 months
+old after the run of a Friday stays until Monday, and longer if that run fails.
+
+**Decision.** Each run deletes every report that is older than 12 months or gets there within the
+next 5 days. This replaces "more than 12 months before" in Amendment 1. The 5 days cover a weekend
+and one failed run.
+
+**Consequences.**
+
+- The routine deletes a report from Linear before it is older than 12 months. Linear then removes it
+  for good within 30 days, as Decision 2 says. This replaces the first consequence of Amendment 1.
+- The routine can delete a report up to 5 days before it is 12 months old.
+- If more than one run in a row fails, a report can still stay longer than 12 months. The push
+  notification of Amendment 1 covers this case.
 
 ## Options Considered
 
