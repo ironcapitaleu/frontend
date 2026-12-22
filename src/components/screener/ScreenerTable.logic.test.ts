@@ -50,7 +50,7 @@ describe("columnGroups", () => {
 			{ label: "Margins", span: 3 },
 			{ label: "Cash flow", span: 2 },
 			{ label: "Balance sheet", span: 1 },
-			{ label: "Shares", span: 1 },
+			{ label: "Common shares", span: 1 },
 		];
 
 		const result = COLUMN_GROUPS;

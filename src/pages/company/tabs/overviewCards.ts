@@ -257,15 +257,15 @@ function periodCard(
 }
 
 /**
- * Draws card 1.6, the shares outstanding at every balance sheet date, on the
+ * Draws card 1.6, the common shares outstanding at every balance sheet date, on the
  * basis of the latest split. A note under the chart names each split.
  */
 function sharesCard(shares: readonly ShareCount[]): OverviewCard {
 	const span = periodSpan(shares.map(({ period }) => period));
-	const name = "Shares outstanding";
+	const name = "Common shares outstanding";
 	return {
 		number: "1.6",
-		title: "Shares Outstanding",
+		title: "Common Shares Outstanding",
 		caption: [
 			span === ""
 				? "Every balance sheet date"
@@ -283,7 +283,7 @@ function sharesCard(shares: readonly ShareCount[]): OverviewCard {
 			series: [
 				{
 					key: "sharesOutstanding",
-					name: "Shares",
+					name: "Common shares",
 					points: shares.map(({ sharesOutstanding }) => ({
 						value: sharesOutstanding,
 					})),

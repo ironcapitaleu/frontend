@@ -107,7 +107,7 @@ const FIGURES: readonly FigureSpec[] = [
 	{ field: "equity", label: "Equity", format: inCurrency },
 	{
 		field: "sharesOutstanding",
-		label: "Shares outstanding",
+		label: "Common shares outstanding",
 		format: (value) => COUNT_FORMAT.format(value),
 	},
 	fromColumn(COLUMNS.sharesChange1y),

@@ -79,7 +79,7 @@ function latest(
 /** Card 1.2: Apple margins by fiscal year. */
 const APPLE_MARGINS = margins(apple.financials.annual);
 
-/** Card 1.6: NVIDIA shares outstanding at every balance sheet date. */
+/** Card 1.6: NVIDIA common shares outstanding at every balance sheet date. */
 const NVIDIA_SHARES: ChartSeriesProps = {
 	periods: nvidia.shares.map(({ period }) => ({
 		label: period.label,
@@ -88,7 +88,7 @@ const NVIDIA_SHARES: ChartSeriesProps = {
 	series: [
 		{
 			key: "sharesOutstanding",
-			name: "Shares outstanding",
+			name: "Common shares outstanding",
 			points: nvidia.shares.map(({ sharesOutstanding }) => ({
 				value: sharesOutstanding,
 			})),
@@ -325,13 +325,13 @@ export const EvenPeriodLabels: Story = {
 };
 
 /**
- * Card 1.6: NVIDIA shares outstanding. The values lie far from zero, so the
+ * Card 1.6: NVIDIA common shares outstanding. The values lie far from zero, so the
  * value axis spans the values alone.
  */
 export const SharesOutstanding: Story = {
 	args: {
 		...NVIDIA_SHARES,
-		label: "Shares outstanding, Q4 FY2014 to Q2 FY2027",
+		label: "Common shares outstanding, Q4 FY2014 to Q2 FY2027",
 		holdsZero: false,
 		formatTick: undefined,
 	},

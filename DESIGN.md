@@ -902,8 +902,8 @@ is not active its latest filing, in mono.
 | Balance sheet | Long-term debt | `long_term_debt` | Picker |
 | Balance sheet | Net debt | `net_debt` | Default |
 | Balance sheet | Equity | `equity` | Picker |
-| Shares | Shares outstanding | `shares_outstanding` | Picker |
-| Shares | Shares, 1Y change | `shares_change_1y` | Default |
+| Common shares | Common shares outstanding | `shares_outstanding` | Picker |
+| Common shares | Common shares, 1Y change | `shares_change_1y` | Default |
 
 "Default" columns show until the reader changes the set in the column
 picker. "Picker" columns show once the reader turns them on.
@@ -942,7 +942,7 @@ The other sliders use a linear scale.
 | Net margin | `net_margin_ttm` | Minimum |
 | FCF margin | `free_cash_flow_margin_ttm` | Minimum |
 | Net debt | `net_debt` | Maximum |
-| Shares, 1Y change | `shares_change_1y` | Maximum |
+| Common shares, 1Y change | `shares_change_1y` | Maximum |
 
 A bound is in the unit of its field: a ratio is a fraction, and an amount is
 in the currency the company reports in. An amount bound compares the amount
@@ -950,7 +950,7 @@ as filed, whatever the currency.
 [ADR 0012](./docs/adr/0012-screener-filter-bounds.md) records why.
 
 The strip of medians shows the median growth, operating margin, FCF margin,
-net debt, and 1-year change in shares of the result set.
+net debt, and 1-year change in common shares of the result set.
 
 ### Presets
 
@@ -962,7 +962,7 @@ The product shows facts from filings and gives no investment advice.
 | Revenue growth ≥ 20% | `revenue_growth_ttm` ≥ 0.20 | Active |
 | Operating margin ≥ 30% | `operating_margin_ttm` ≥ 0.30 | Active |
 | FCF margin ≥ 15% | `free_cash_flow_margin_ttm` ≥ 0.15 | Active |
-| Shares, 1Y change ≤ 0% | `shares_change_1y` ≤ 0 | Active |
+| Common shares, 1Y change ≤ 0% | `shares_change_1y` ≤ 0 | Active |
 | P/E ≤ 12 and P/FCF ≤ 12 | P/E, P/FCF | Disabled, waits for prices |
 | P/E ≤ 20 and dividend yield ≥ 2% | P/E, dividend yield | Disabled, waits for prices |
 | Quick ratio ≥ 1 and current ratio ≥ 1.5 | Quick ratio, current ratio | Disabled, waits for data |
@@ -984,7 +984,7 @@ The preview is a side sheet with these parts, from top to bottom:
    filter, the part does not show.
 3. **Key figures.** Every gold column of the table, in a three-column grid.
    A flow reads over the TTM period, and a balance at the latest quarter end.
-   The 1-year change in shares is `shares_change_1y` as `gold/DESIGN.md`
+   The 1-year change in common shares is `shares_change_1y` as `gold/DESIGN.md`
    defines it.
 4. **Charts.** Four charts of the last ten fiscal years, from
    `companies/{cik}.json`, in this order:
@@ -993,8 +993,9 @@ The preview is a side sheet with these parts, from top to bottom:
      and `metrics.net_margin`.
    - **Free cash flow and shareholder returns**: bars of
      `metrics.free_cash_flow` and `metrics.shareholder_returns`, side by side.
-   - **Shares outstanding**: a line of `shares.shares_outstanding` at the
-     balance sheet date within 45 days of each fiscal year end. A muted note under the chart names each split that
+   - **Common shares outstanding**: a line of `shares.shares_outstanding` at
+     the balance sheet date within 45 days of each fiscal year end. A muted
+     note under the chart names each split that
      `shares.split_factor` shows, as card 1.6 of §8 does.
 5. **Footer.** "Open company page" as the inverted primary action, and
    "Close".
@@ -1249,7 +1250,7 @@ On a phone:
 | 1.3 Revenue Growth | Bars, one series, the latest period in `primary` | `metrics.revenue_growth` |
 | 1.4 Free Cash Flow Against Shareholder Returns | Bars, two series | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
 | 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` |
-| 1.6 Shares Outstanding | Line, one series, at every balance sheet date | `shares.shares_outstanding`, `shares.split_factor` |
+| 1.6 Common Shares Outstanding | Line, one series, at every balance sheet date | `shares.shares_outstanding`, `shares.split_factor` |
 | 1.7 Research and Development | Line, one series, as a share of revenue | `metrics.research_development_share` |
 
 The `metrics.*` and `lines.*` fields come from `financials.annual` or
@@ -1624,7 +1625,7 @@ row on a desktop.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
-| 4.1 Shares Outstanding | Bars per quarter end from zero, the latest in `primary`. Under them, a short bar chart of the change against the quarter before | `shares.shares_outstanding` |
+| 4.1 Common Shares Outstanding | Bars per quarter end from zero, the latest in `primary`. Under them, a short bar chart of the change against the quarter before | `shares.shares_outstanding` |
 | 4.2 Share Count Bridge | A bridge from the first count of a range to the last, one step per quarter or per fiscal year | `shares.shares_outstanding` |
 | 4.3 Repurchases vs Stock-Based Compensation | Two lines, repurchases in `positive` and stock-based compensation in `negative` | `lines.ShareRepurchases`, `lines.ShareBasedCompensation` |
 | 4.4 Free Cash Flow vs Cash Returned | Two lines | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
