@@ -47,10 +47,12 @@ promise that nothing keeps.
 **Decision.** The routine `.claude/routines/feedback-triage.md` runs each weekday. Each run deletes
 every issue with the label `Reported` that was created more than 12 months before, archived and
 closed ones included. It finds reports by the label, never by the title, and deletes the issue
-with `issueDelete`. Before it deletes a report that the owner accepted and that is not done, it
-creates a new issue for the open work. That issue holds a title the routine writes, the routine's
-triage comment, the path of the page, and the priority and the kind labels of the report. It holds
-no label `Reported`, no text of the visitor, no screenshot and no facts of the browser.
+with `issueDelete`. The work a report asks for lives in a separate work ticket that
+the routine files or finds when it triages the report, so the deletion of a report loses no work.
+A work ticket holds a title and a description the routine writes, the path of the page, and the
+kind labels. It holds no label `Reported`, no text of the visitor, no screenshot and no facts of
+the browser. If a person moved a report into the work by hand, the routine files its work ticket
+before it deletes the report.
 
 **Consequences.**
 
