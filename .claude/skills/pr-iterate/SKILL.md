@@ -233,7 +233,7 @@ Then:
    - The PR carries the label `needs-human`, unless the brief of a routine lets the run remove it.
      Only the owner removes it from a `chore/upstream-port-*` PR.
    - The `AGENT` label of the ticket is `pr-only` or `needs-human`.
-   - The ticket has no label of the group `AGENT`, but its history shows one.
+   - The PR description names an `AGENT` label, and the ticket has none now.
    - The PR implements a ticket that you cannot read.
 
    If the PR targets `main`, it is a release: merge it as the `release` skill says, with a merge
