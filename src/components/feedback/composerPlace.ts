@@ -9,7 +9,7 @@ export const GAP = 12;
 
 /** The screen and the sizes that decide where the composer sits, in pixels. */
 export interface ComposerRoom {
-	/** The width and height of the window. */
+	/** The width of the page without its scrollbar, and the height of the window. */
 	readonly screen: { readonly width: number; readonly height: number };
 	/** The height of the composer with its buttons. */
 	readonly composerHeight: number;

@@ -185,7 +185,7 @@ export const FullReportRefusesADrag: Story = {
 	},
 };
 
-/** A mark on an element taller than the screen keeps its composer on the screen. */
+/** A mark on an element taller than the screen opens its composer on the screen. */
 export const TallMarkKeepsNoteOnScreen: Story = {
 	args: { isTall: true },
 	play: async ({ canvasElement }) => {
@@ -351,12 +351,47 @@ export const MarkAndNoteStayOnThePage: Story = {
 			].map((box) => Math.round(box?.getBoundingClientRect().top ?? 0));
 		const before = tops();
 		const view = canvasElement.ownerDocument.defaultView ?? window;
-		const scrolledFrom = view.scrollY;
 		view.scrollBy({ top: 120, behavior: "instant" });
-		const scrolled = view.scrollY - scrolledFrom;
 		// The read comes before the next frame, so a box that is moved after the scroll fails.
-		await expect(tops()).toEqual(
-			before.map((top) => Math.round(top - scrolled)),
+		await expect(tops()).toEqual(before.map((top) => top - 120));
+	},
+};
+
+/** A mark in a table that scrolls on its own never makes the page wider than the screen. */
+export const ScrolledTableKeepsThePageWidth: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const box = canvasElement.ownerDocument.createElement("div");
+		box.style.cssText = "width: 200px; overflow-x: auto";
+		const wide = canvasElement.ownerDocument.createElement("div");
+		wide.style.cssText = `width: ${window.innerWidth * 2}px; text-align: right`;
+		wide.innerHTML = "<span>Newest value</span>";
+		box.append(wide);
+		canvasElement.prepend(box);
+		box.scrollLeft = box.scrollWidth;
+		await userEvent.click(within(body).getByText("Newest value"));
+		box.scrollLeft = 0;
+		await nextRender();
+		await expect(
+			canvasElement.ownerDocument.documentElement.scrollWidth,
+		).toBeLessThanOrEqual(window.innerWidth);
+	},
+};
+
+/** Escape with a typed note off the screen shows the note again and keeps its text. */
+export const EscapeShowsANoteOffTheScreen: Story = {
+	args: { isTall: true },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await userEvent.keyboard("Too low");
+		window.scrollTo({
+			top: document.documentElement.scrollHeight,
+			behavior: "instant",
+		});
+		await userEvent.keyboard("{Escape}");
+		await expect(page.getByLabelText("What did you expect?")).toHaveValue(
+			"Too low",
 		);
 	},
 };
