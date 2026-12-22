@@ -38,8 +38,8 @@ const TRIAGE_STEPS = [
 
 /**
  * Turns a checked report into the issue that the tracker files, laid out like a ticket template.
- * The title names the kinds and a summary. The body holds the report, a table of the kinds with
- * their picked choices and then the written answers, then one section per mark with its screenshot, the other screenshots, a
+ * The title names the kinds and a summary. The body holds the report, one table per kind
+ * with each question and its answer, then one section per mark with its screenshot, the other screenshots, a
  * triage checklist, and the agent notes folded away: the environment, the facts of the page, the
  * selectors of the marks and the logs. A mark points at a value the visitor found wrong, so a report with marks counts as
  * "Something looks wrong" even when the visitor did not pick it.
@@ -100,44 +100,61 @@ function reportKinds(report: FeedbackReport): FeedbackKind[] {
 }
 
 /**
- * The report at a glance: a table with one row per kind and its picked choices, and one row for
- * the marks and their pages. The written answers follow. A report with marks only has no such
- * section, as the marks say it all.
+ * The guided part of the report: one table per kind, with each question and its answer, and then
+ * the free note. A report with marks only has no such section, as the marks say it all.
  */
 function reportSection(report: FeedbackReport): string[] {
 	if (report.answers.length === 0 && report.note === "") {
 		return [];
 	}
-	const rows = [...report.answers.map(answerRow), ...markRow(report.marks)];
 	return [
 		"",
 		"## Report",
-		...(rows.length === 0
+		...report.answers.flatMap(answerSection),
+		...(report.note === ""
 			? []
-			: ["", "| About | Details |", "| ----- | ------- |", ...rows]),
-		...report.answers.flatMap(writtenAnswers),
-		...writtenAnswer("Anything else?", report.note),
+			: ["", "### Anything else", "", quote(report.note)]),
 	];
 }
 
-/** The row of one kind: its picked choices, on one line. */
-function answerRow(answer: FeedbackAnswer): string {
+/**
+ * The table of one kind, without the questions the visitor left empty. A written answer with a line
+ * break follows the table as a quote, because a table cell holds one line only.
+ */
+function answerSection(answer: FeedbackAnswer): string[] {
+	const { title, choiceQuestion, detailQuestion, reasonQuestion } =
+		FEEDBACK_QUESTIONS[answer.kind];
 	const picked = answer.choices
 		.map((choice) => choiceLabel(answer, choice))
-		.join(" · ");
-	return `| **${FEEDBACK_QUESTIONS[answer.kind].title}** | ${picked === "" ? "Written answer only" : cell(picked)} |`;
-}
-
-/** The row that counts the marks of each page, or nothing without marks. */
-function markRow(marks: readonly FeedbackMark[]): string[] {
-	if (marks.length === 0) {
-		return [];
-	}
-	const pages = [...new Set(marks.map((mark) => mark.page))].map((page) => {
-		const count = marks.filter((mark) => mark.page === page).length;
-		return `${cell(page)} (${count})`;
-	});
-	return [`| **Marks** | ${pages.join(" · ")} |`];
+		.join(" · ")
+		.replaceAll("\n", " ");
+	const answered = [
+		{ question: choiceQuestion, text: picked },
+		{ question: detailQuestion, text: answer.detail },
+		{ question: reasonQuestion ?? "", text: answer.reason },
+	].filter(({ text }) => text !== "");
+	const inTable = answered.filter(({ text }) => !text.includes("\n"));
+	const belowTable = answered.filter(({ text }) => text.includes("\n"));
+	return [
+		"",
+		`### ${title}`,
+		...(inTable.length === 0
+			? []
+			: [
+					"",
+					"| Question | Answer |",
+					"| -------- | ------ |",
+					...inTable.map(
+						({ question, text }) => `| **${question}** | ${cell(text)} |`,
+					),
+				]),
+		...belowTable.flatMap(({ question, text }) => [
+			"",
+			`**${question}**`,
+			"",
+			quote(text),
+		]),
+	];
 }
 
 function markSection(marks: readonly FeedbackMark[]): string[] {
@@ -231,22 +248,6 @@ function summary(report: FeedbackReport): string {
 	// A checked report has an answer, and an answer with no written text has a choice.
 	const [first] = report.answers;
 	return first === undefined ? "" : choiceLabel(first, first.choices[0] ?? "");
-}
-
-/** The written answers of one kind, each under its question. */
-function writtenAnswers(answer: FeedbackAnswer): string[] {
-	const { detailQuestion, reasonQuestion } = FEEDBACK_QUESTIONS[answer.kind];
-	return [
-		...writtenAnswer(detailQuestion, answer.detail),
-		...(reasonQuestion === null
-			? []
-			: writtenAnswer(reasonQuestion, answer.reason)),
-	];
-}
-
-/** A question with its written answer, or nothing when the visitor left it empty. */
-function writtenAnswer(question: string, text: string): string[] {
-	return text === "" ? [] : ["", `**${question}**`, "", quote(text)];
 }
 
 /** The label of a choice as plain text. "Other" carries the text of the visitor. */
