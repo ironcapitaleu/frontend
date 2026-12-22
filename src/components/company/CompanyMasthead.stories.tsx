@@ -15,9 +15,9 @@ const phone = { viewport: { value: "mobile1", isRotated: false } };
 
 /**
  * The masthead of the company page on the gold fixtures. The stories cover
- * the desktop and the phone width in both themes, a company with four
- * tickers, an identity line longer than the masthead, and a long name in
- * capitals.
+ * the desktop and the phone width in both themes, the tablet width, a company
+ * with four tickers, an identity line longer than the masthead, and a long
+ * name in capitals.
  */
 const meta: Meta<typeof CompanyMasthead> = {
 	title: "Company/CompanyMasthead",
@@ -45,6 +45,14 @@ export const AppleDesktop: Story = {
 export const NvidiaDesktop: Story = {
 	args: { company: nvidia },
 	globals: { ...desktop, theme: "dark" },
+};
+
+/** Apple at tablet width. The date line takes its own row, at the right. */
+export const AppleTablet: Story = {
+	globals: {
+		viewport: { value: "tablet", isRotated: false },
+		theme: "light",
+	},
 };
 
 /** Alphabet lists its four tickers, the main ticker first. */
@@ -149,7 +157,9 @@ export const LongIdentityLineWraps: Story = {
 		const result = {
 			wraps: rowCount(line) > 1,
 			stretched: Math.max(...widths) - Math.min(...widths) > 0.5,
-			overflows: document.documentElement.scrollWidth > window.innerWidth,
+			overflows:
+				line.getBoundingClientRect().right >
+				masthead.getBoundingClientRect().right + 0.5,
 			dateAtRight:
 				Math.abs(
 					dateLine.getBoundingClientRect().right -
