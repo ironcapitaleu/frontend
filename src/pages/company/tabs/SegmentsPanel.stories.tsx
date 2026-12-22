@@ -715,6 +715,80 @@ export const LossYearOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
+/** The two lines that split the operating expenses of the loss year. */
+const SPLIT_LINES: Readonly<Record<string, number>> = {
+	ResearchDevelopment: 150e9,
+	SellingGeneralAdmin: 100e9,
+};
+
+/** The same loss year with an R&D and an SG&A. */
+const withLossAndSplit: CompanyFile = {
+	...withLoss,
+	financials: {
+		...withLoss.financials,
+		annual: {
+			...withLoss.financials.annual,
+			line: (concept) =>
+				withLoss.financials.annual
+					.line(concept)
+					.map((value) => SPLIT_LINES[concept] ?? value),
+		},
+	},
+};
+
+/** Play test: a loss year with split operating expenses at 1280 px. No two labels overlap. */
+export const LossYearWithSplitExpenses: Story = {
+	args: { file: withLossAndSplit },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult = { overlaps: [], drawsResearch: true };
+
+		const result = {
+			overlaps: overlappingLabels(card),
+			drawsResearch: within(card).queryByText("R&D") !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the same split loss year at 390 px, in the dark theme. */
+export const LossYearWithSplitExpensesOnPhoneDark: Story = {
+	...LossYearWithSplitExpenses,
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: Apple at 1280 px, in the light theme. The operating expenses split into R&D and SG&A, and no two labels overlap. */
+export const SplitExpenses: Story = {
+	...LossYearWithSplitExpenses,
+	args: { file: apple },
+};
+
+/** Play test: Meta at 390 px, in the dark theme. The file holds no SG&A, so "SG&A and other" holds the rest. */
+export const SplitExpensesOnPhoneDark: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult = {
+			overlaps: [],
+			rows: ["Operating expenses", "to R&D", "to SG&A and other"],
+		};
+
+		const overlaps = overlappingLabels(card);
+		await userEvent.click(within(card).getByRole("button", { name: "Data" }));
+		const names = flowTable(card).map(([name]) => name);
+		await userEvent.click(within(card).getByRole("button", { name: "Chart" }));
+		const start = names.indexOf("Operating expenses");
+		const result = { overlaps, rows: names.slice(start, start + 3) };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Presses "Operating income" on card 3.5, and returns the card when its flow draws. */
 async function incomeFlowCard(canvasElement: HTMLElement) {
 	const card = await flowCard(canvasElement);

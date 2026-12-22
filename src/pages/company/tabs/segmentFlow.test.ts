@@ -31,6 +31,8 @@ function total(over: Partial<FlowTotal> = {}): FlowTotal {
 		name: "Total revenue",
 		revenue: 100,
 		costOfRevenue: 40,
+		researchDevelopment: null,
+		sellingGeneralAdmin: null,
 		operatingIncome: 25,
 		incomeTax: null,
 		pretaxIncome: null,
@@ -183,6 +185,58 @@ describe("segmentFlow", () => {
 
 		const result = writtenLinks(
 			segmentFlow([part("Cloud", 100)], total({ operatingIncome: -15 })),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([
+		[
+			"both lines, which add up to the expenses",
+			20,
+			15,
+			["R&D: 20", "SG&A: 15"],
+		],
+		[
+			"both lines and a rest",
+			20,
+			10,
+			["R&D: 20", "SG&A: 10", "Other operating expenses: 5"],
+		],
+		["an R&D alone", 20, null, ["R&D: 20", "SG&A and other: 15"]],
+		["an SG&A alone", null, 10, ["SG&A: 10", "Other operating expenses: 25"]],
+		["neither line", null, null, []],
+		["lines above the expenses", 30, 15, []],
+		["a negative line", -5, 15, []],
+	])(
+		"should split the operating expenses by the lines of the file when it holds %s",
+		(_, researchDevelopment, sellingGeneralAdmin, ends) => {
+			const expectedResult = ends.map((end) => `Operating expenses → ${end}`);
+
+			const result = writtenLinks(
+				segmentFlow(
+					[part("Cloud", 100)],
+					total({ researchDevelopment, sellingGeneralAdmin }),
+				),
+			).filter((link) => link.startsWith("Operating expenses → "));
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should balance every node when an operating loss pays for the split expenses", () => {
+		const expectedResult: string[] = [];
+
+		const result = unbalancedNodes(
+			segmentFlow(
+				[part("Cloud", 100)],
+				total({
+					operatingIncome: -15,
+					netIncome: -18,
+					researchDevelopment: 40,
+					sellingGeneralAdmin: 30,
+				}),
+			),
 		);
 
 		expect(result).toEqual(expectedResult);
@@ -518,6 +572,19 @@ describe("segmentFlowCard", () => {
 		);
 
 		expect(result).toBeCloseTo(expectedResult ?? Number.NaN, 0);
+	});
+
+	it("should draw the R&D of the file when the company reports one", () => {
+		const expectedResult = files.AAPL.financials.annual
+			.line("ResearchDevelopment")
+			.at(-1);
+
+		const result = amountOf(
+			segmentFlowCard(files.AAPL, "business", null, null),
+			"R&D",
+		);
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should end at the operating income of the segment when the view shows its parts", () => {
