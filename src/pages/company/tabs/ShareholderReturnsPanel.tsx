@@ -218,7 +218,11 @@ function ClassPicker({
 				}}
 			>
 				{choices.map(({ key, name }) => (
-					<ToggleGroupItem key={key} value={key} className="btn-tactile">
+					<ToggleGroupItem
+						key={key}
+						value={key}
+						className="btn-tactile max-md:h-11"
+					>
 						{name}
 					</ToggleGroupItem>
 				))}
