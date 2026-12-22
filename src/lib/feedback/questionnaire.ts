@@ -41,6 +41,9 @@ export const MARK_QUESTION = "What's on your mind here?";
 /** The question that the note of a report without marks answers. */
 export const NOTE_QUESTION = "What's on your mind?";
 
+/** The hint in the empty note of a report, while no kind is picked. */
+export const NOTE_HINT = "Something you noticed, like or miss";
+
 /**
  * The words of each kind. The panel uses the short title and the hint. The function reads the
  * questions and the choices, because a panel from an older bundle, still open in a tab, sends
@@ -82,7 +85,7 @@ export const FEEDBACK_QUESTIONS: Readonly<
 	},
 	idea: {
 		title: "An idea",
-		shortTitle: "Improve",
+		shortTitle: "Improvement",
 		noteHint: "What would make this better?",
 		choiceQuestion: "What is it about?",
 		choices: [

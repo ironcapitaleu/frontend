@@ -93,8 +93,8 @@ is an idea. A kind for the whole report does not say which mark it describes.
 
 **Decision.** This replaces point 3 of Amendment 1.
 
-1. **The note of a mark takes one kind or none**: "Wrong data", "Bug" or "Improve". They are the
-   kinds of the report, with short names. "Improve" is the kind "An idea". The name also covers a
+1. **The note of a mark takes one kind or none**: "Wrong data", "Bug" or "Improvement". They are the
+   kinds of the report, with short names. "Improvement" is the kind "An idea". The name also covers a
    dislike, such as a chart that is hard to read. The owner chose it over "Idea" and over "Other",
    because no kind already means another subject.
 2. **A mark starts with a name from the page**, such as "Cost of revenue, FY2025 · 221.0", or with

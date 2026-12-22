@@ -48,6 +48,7 @@ import {
 import { feedbackContext, readPageFacts } from "@/lib/feedback/pageContext";
 import {
 	FEEDBACK_QUESTIONS,
+	NOTE_HINT,
 	NOTE_QUESTION,
 } from "@/lib/feedback/questionnaire";
 import { type FeedbackOutcome, MAX_NOTE_LENGTH } from "@/lib/feedback/report";
@@ -507,7 +508,7 @@ export function FeedbackPanel({
 									maxLength={MAX_NOTE_LENGTH}
 									placeholder={
 										draft.kind === null
-											? undefined
+											? NOTE_HINT
 											: FEEDBACK_QUESTIONS[draft.kind].noteHint
 									}
 									value={draft.note}

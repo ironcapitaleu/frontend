@@ -267,12 +267,11 @@ export const PickedKindKeepsTheNoteOpen: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("221.0"));
-		await userEvent.click(page.getByRole("button", { name: "Improve" }));
+		await userEvent.click(page.getByRole("button", { name: "Improvement" }));
 		await userEvent.click(page.getByText("416.2"));
-		await expect(page.getByRole("button", { name: "Improve" })).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
+		await expect(
+			page.getByRole("button", { name: "Improvement" }),
+		).toHaveAttribute("aria-pressed", "true");
 	},
 };
 
@@ -1052,6 +1051,17 @@ export const EscapedDragMarksNothing: Story = {
 	},
 };
 
+/** On a wide screen the three kinds share one line of the composer. */
+export const KindsShareALine: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		const topOf = (name: string) =>
+			page.getByRole("button", { name }).getBoundingClientRect().top;
+		await expect(topOf("Improvement")).toBe(topOf("Wrong data"));
+	},
+};
+
 /** On a phone the composer docks above the bar, and its name and kinds fit inside it. */
 export const ComposerOnAPhone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
@@ -1060,18 +1070,22 @@ export const ComposerOnAPhone: Story = {
 		await userEvent.click(page.getByText("221.0"));
 		const composer = await page.findByRole("dialog", { name: "Mark 1" });
 		const { left, right } = composer.getBoundingClientRect();
-		const improve = page
-			.getByRole("button", { name: "Improve" })
+		const improvement = page
+			.getByRole("button", { name: "Improvement" })
 			.getBoundingClientRect();
 
-		const expectedResult = { fits: true, onScreen: true, improveInside: true };
+		const expectedResult = {
+			fits: true,
+			onScreen: true,
+			improvementInside: true,
+		};
 
 		const result = {
 			fits: composer.scrollWidth <= composer.clientWidth,
 			onScreen:
 				left >= 0 &&
 				right <= canvasElement.ownerDocument.documentElement.clientWidth,
-			improveInside: improve.right <= right,
+			improvementInside: improvement.right <= right,
 		};
 
 		await expect(result).toEqual(expectedResult);

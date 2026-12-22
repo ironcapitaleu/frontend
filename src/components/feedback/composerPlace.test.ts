@@ -68,7 +68,11 @@ describe("composerPlace", () => {
 	});
 
 	it("should keep the composer inside the right edge when the mark ends near it", () => {
-		const expectedResult = { left: 928, width: COMPOSER_WIDTH, top: 126 };
+		const expectedResult = {
+			left: room.screen.width - COMPOSER_WIDTH - GAP,
+			width: COMPOSER_WIDTH,
+			top: 126,
+		};
 
 		const result = composerPlace(
 			{

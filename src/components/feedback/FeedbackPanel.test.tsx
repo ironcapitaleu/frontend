@@ -229,6 +229,16 @@ describe("FeedbackPanel", () => {
 		expect(result).toBeDisabled();
 	});
 
+	it("should show a hint in the empty note when no kind is picked", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+
+		const expectedResult = "Something you noticed, like or miss";
+
+		const result = await screen.findByLabelText("What's on your mind?");
+
+		expect(result).toHaveAttribute("placeholder", expectedResult);
+	});
+
 	it("should keep the note when the visitor closes and opens the panel again", async () => {
 		const sender = alwaysFilingSender();
 		const panel = (open: boolean) => (
