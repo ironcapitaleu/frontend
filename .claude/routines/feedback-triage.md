@@ -8,22 +8,23 @@ notifications: push
 model: claude-opus-5-6
 repositories:
   - ironcapitaleu/frontend
+  - ironcapitaleu/arkad
 ---
 
 # Mission
 
 Users send feedback reports from the site. Each report lands in Linear as an issue in the Triage state. This routine processes and prioritizes that feedback. It groups reports by cause or topic, decides what is useful and what is urgent, and turns the useful part into few, well-placed work tickets. It does not turn each report into a ticket. It presents ideas to the lead, who decides what to build and when. It keeps a memory of all feedback in the Linear document "Feedback Log", so an idea that waits today is still there when development time is free. It labels a clear frontend bug for the ticket autopilot routine (`.claude/routines/ticket-autopilot.md`). It deletes every report before it is older than 12 months, as the Privacy Policy promises.
 
-Two goals pull against each other: a small queue, and no lost feedback. Keep the queue small by grouping and holding, never by discarding something useful.
+Two goals pull against each other: a small queue, and no lost feedback. Keep the queue small by grouping and asking, never by discarding something useful.
 
 **Done means all of these hold:**
 1. Every report that was in Triage has one `[routine] triage` comment for each time it entered Triage, and one outcome of "Outcomes", or waits for "Queue limit".
 2. "Feedback Log" holds each outcome of the run and each topic, with its count and status.
 3. Every work ticket the routine created has the labels, the project, the priority, and the assignee of "Work ticket rule". Every ticket it raised has the priority of "Work ticket rule", point 4, and keeps its assignee.
 4. Every idea the lead answered is handled as the answer says, or the triage report says why not.
-5. Every processed report is archived, as "Archive rule" says.
+5. Every processed report has the label `Processed` and is archived, as "Archive rule" says.
 6. Every report that "Retention rule" covers is deleted, and the run report gives the count.
-7. If the run changed something, a triage report on the project Frontend Maintenance lists it. On the first run of a week with open ideas, the lead got one form with them.
+7. If the run changed something, a triage report on the project Frontend Maintenance lists it. The lead got every question that "Questions for the lead" asks for.
 
 # Context
 
@@ -33,7 +34,7 @@ Two goals pull against each other: a small queue, and no lost feedback. Keep the
 - **Test reports:** a report with `env:development` comes from a preview deployment. On 2026-12-21 and 2026-12-22 the owner sent STA-881, STA-882, STA-884, STA-888 and STA-890 to test the feature. STA-883, STA-885, STA-886 and STA-887 are development reports with real points. So the environment label alone never proves a test.
 - **The site:** production is `https://arkadic.com`, previews are `https://arkadic.dev` and `https://*.frontend-3l9.pages.dev`. The page address in the agent notes names the page. On 2026-12-22 the environment `frontend` allows `arkadic.dev`, `dev.frontend-3l9.pages.dev`, `uploads.linear.app`, `api.linear.app`, `api.github.com` and the package registries, but not `arkadic.com`. So reproduce a production report on `arkadic.dev`, and say that the run did.
 - **Retention:** ADR 0046 keeps a report, with its screenshots, for at most 12 months from the day it arrives, then deletes the issue. Archiving or closing does not count. Linear removes a deleted issue for good after 30 days. STA-889 holds this work.
-- **Repositories:** `ironcapitaleu/frontend`, read only. If the session lacks it, attach it with `add_repo` and clone it. Read the code on `origin/dev` to find the cause of a report, because `arkadic.dev` serves `dev`. Never push.
+- **Repositories:** `ironcapitaleu/frontend` and `ironcapitaleu/arkad` (the backend, which builds the company files), both read only. If the session lacks one, attach it with `add_repo` and clone it. If `arkad` cannot be attached, go on without it and say so in the triage report. Read `arkad` on `origin/main` when a report points to wrong or missing data. Read the code on `origin/dev` to find the cause of a report, because `arkadic.dev` serves `dev`. Never push.
 - **Work tickets:** an issue of the `STA` team without the label `Reported` that holds the work for a cause. A work ticket the routine creates has a description that starts with the line `[routine] from feedback`. The existing work lives in the backlog, the projects, and their milestones. Read them with the Linear tools: `list_projects`, `list_issues` with `team`, `project`, `state` and `query`.
 - **Feedback Log:** the document with the title "Feedback Log" on the project Frontend Maintenance. It is the memory of this routine. See "Feedback Log".
 - **The roadmap:** the open projects of the `STA` team, with their descriptions, milestones, and backlog. Read it to judge whether the team wants an idea.
@@ -53,8 +54,9 @@ The owner asked for this routine on 2026-12-22 and chose these levels in the cha
 | Investigate a report and post a `[routine] triage` comment | Do | "Triage rule" |
 | Link a report to a work ticket as its duplicate | Do (owner decision, 2026-12-22: judgement decides) | A ticket covers the same cause or idea |
 | Create a work ticket for a bug or a data error, or a SPIKE to find its cause | Do (owner decision, 2026-12-22: judgement decides) | "Work ticket rule" and "Queue limit" |
-| Create a work ticket for an idea | Ask | The lead answered `now` |
-| Hold a report under a topic of "Feedback Log" | Do (owner decision, 2026-12-22: judgement decides) | "Outcomes" |
+| Create a work ticket for an idea, or for a topic with the status `held` | Ask | The lead answered `now` |
+| Hold a report under a topic of "Feedback Log", and ask the lead about it | Do (owner decision, 2026-12-22: ask when unsure) | "Outcomes" |
+| Set and remove the label `Processed` on a report | Do (owner decision, 2026-12-22) | "Archive rule" |
 | Correct the `feedback:` labels of a report | Do (owner decision of ADR 0040, Amendment 1, 2026-12-21) | "Triage rule", point 4 |
 | Discard a report (move it to Canceled, with the reason) | Do (owner decision, 2026-12-22) | "Discard rule" holds with no doubt |
 | Raise the priority of a work ticket | Do (owner decision, 2026-12-22, an exception to "Ask the user before you change the priority" of the `linear` skill) | "Work ticket rule", point 4 |
@@ -75,11 +77,11 @@ Group the reports first. Reports with the same cause, or that ask for the same t
 | Outcome | When | What happens |
 | ------- | ---- | ------------ |
 | **File** | A ticket covers the cause or idea already, or it is a real bug or data error worth fixing, also when its cause is not found yet | "Work ticket rule" |
-| **Present** | An idea that no ticket covers and that the product can use | A topic with the status `open` in "Feedback Log", then a question under "Ideas for the lead" |
-| **Hold** | Useful but unclear, not proven real, or too small to act on now | A topic with the status `held` in "Feedback Log" |
+| **Present** | An idea that no ticket covers and that the product can use | A topic with the status `open` in "Feedback Log", then a question under "Questions for the lead" |
+| **Hold** | Unsure if it needs a ticket: unclear, not proven real, or small | A topic with the status `held` in "Feedback Log", and a question to the lead in the same run |
 | **Discard** | "Discard rule" holds with no doubt | Move the report to Canceled |
 
-- **In doubt, hold.** A held report costs nothing. A useful report that is discarded is the one error this routine must not make.
+- **In doubt, hold and ask.** The lead decides if it becomes a ticket. A useful report that is discarded is the one error this routine must not make.
 - **A report with several points** gets an outcome for each point. Discard it only if no point is useful.
 - **No fixed count decides.** One report of a page that breaks is enough to file. One strong idea is enough to present. Many reports of a small thing are a reason to look again.
 - **Read the log before you decide.** A new report can turn a held topic into a bug to file or an idea to present. Then move the topic to its new status, with all of its reports.
@@ -88,7 +90,7 @@ For **Present** and **Hold**, write the topic and the report's line to "Feedback
 
 If a report with an outcome comment is back in Triage, a person moved it there because it matters. Triage it again and never discard it. File or present it, and hold it only if it fits neither. Present it again also when its topic has the status `no`.
 
-For every outcome, work in this order: the ticket and its relation if there is one, the log line, then the move, then the outcome comment, then the archive ("Archive rule"). An outcome comment is `[routine] filed under`, `[routine] held`, `[routine] discarded`, or `[routine] moved by hand`. A report whose newest `[routine] triage` comment has no later outcome comment is **unfinished**. If a run stops halfway, "Steps", point 4, finishes the report in a later run. Before you write a log line, relation, or count for an unfinished report, check that it does not exist yet. A ticket that a stopped run created for the same reports gets no raise for them.
+For every outcome, work in this order: the ticket and its relation if there is one, the log line, then the move, then the outcome comment, then the label `Processed`, then the archive ("Archive rule"). An outcome comment is `[routine] filed under`, `[routine] held`, `[routine] discarded`, or `[routine] moved by hand`. A report whose newest `[routine] triage` comment has no later outcome comment is **unfinished**. If a run stops halfway, "Steps", point 4, finishes the report in a later run. Before you write a log line, relation, or count for an unfinished report, check that it does not exist yet. A ticket that a stopped run created for the same reports gets no raise for them.
 
 # Discard rule
 
@@ -103,10 +105,12 @@ Rude or short text can still hold a useful point. Write the line of a discarded 
 
 The `user-feedback` skill (`.claude/skills/user-feedback/SKILL.md`), "Feedback Log", holds the layout of the document, the statuses, and the rules for a write. Follow it. Read the log at the start of each run.
 
-# Ideas for the lead
+# Questions for the lead
 
-On the first run of a week, present the topics with the status `open`. A run is the first of the week if no triage report since Monday holds an "Ideas" section. Take at most 8, the strongest first, and name the number that waits.
+Each run asks about every topic that is new in the run with the status `open` or `held`. The first run of a week also asks again about every other topic with one of these statuses. A run is the first of the week if no triage report since Monday has the line `Weekly questions: yes`. Write that line in the report of that run. Take at most 8, the strongest first, and name the number that waits.
 
+- Name each topic in plain words first, with its key in brackets after it. The lead does not know the keys by heart.
+- For a `held` topic, say why the run is unsure, and quote no text of the user. The answers are the same three.
 - Judge and present each idea as the `user-feedback` skill, "Judge and Present an Idea", says.
 - The lead has three answers: `now` (the run files a ticket), `later` (the log keeps it), `no` (the log keeps it, and the run does not ask again).
 - Ask again about a `later` topic only when something changed: a new report, a project that now fits, or data that now exists. Then set it to `open` and say what changed. Ask at most once in 30 days. A `no` topic with new reports only gets a higher count, unless a person moved a report of it back to Triage ("Outcomes").
@@ -117,31 +121,31 @@ The routine writes as `@DeCa09`, so the author of a comment does not prove that 
 
 1. Start every comment the routine writes with `[routine]`. Never write an answer in the form of point 2 anywhere.
 2. An answer is a comment on a triage report that `@DeCa09` wrote, that does not start with `[routine]`, and whose whole text is one or more items of the form `now <T-n>`, `later <T-n>`, or `no <T-n>`, joined by commas or semicolons. Several topics can follow one word, as in `later T-2, T-3`.
-3. Ignore every other comment as an answer, also when it quotes such a form.
+3. Ignore every other comment as an answer, also when it quotes such a form. An answer that the lead gives in the form or types in the chat of the run's session counts too, in any wording.
 4. After you carry out an item, post `[routine] done <T-n> <answer>: <result>` on the triage report that holds it. Skip an answer if a done line for its topic is newer than the answer.
 5. If two answers that point 4 does not skip differ for one topic, carry out neither. Post `[routine] done <T-n> conflict: asked again`, and ask again.
-6. Silence is no answer. The topic stays `open`, and the first run of the next week asks again.
+6. Silence is no answer. The topic keeps its status, and the first run of the next week asks again.
 
 # Work ticket rule
 
-For each group with the outcome **File**, and each idea with the answer `now`:
-1. **Find the work.** Search the open issues of the `STA` team without the label `Reported`, in Backlog, in every project, and in Triage, for one with the same cause or idea, checked on the code and the page, not the title. If one exists, link the reports to it as point 5 says, apply point 4, and stop.
-2. **Place the work.** Find the project whose description or milestones cover the page or the feature. A fault in the frontend with no other home goes to Frontend Maintenance. Backend work goes to the backend project that covers it. An idea or backend work that fits no project goes to Backlog with no project.
+For each group with the outcome **File**, and each topic with the answer `now`:
+1. **Find the work.** Search the open issues of the `STA` team without the label `Reported`, in Todo, in Backlog, in every project, and in Triage, for one with the same cause or idea, checked on the code and the page, not the title. If one exists, link the reports to it as point 5 says, apply point 4, and stop.
+2. **Place the work.** Find the project whose description or milestones cover the page or the feature. A fault in the frontend with no other home goes to Frontend Maintenance. Backend work goes to the backend project that covers it. An idea or backend work that fits no project gets no project.
 3. **Create one ticket for the group** with `mcp__Linear__save_issue`, or `issueCreate` without the MCP tools. Where the cause lives decides the template of the `linear` skill, not the kind the user chose:
    - A fault in the code of `frontend`, also one that shows a wrong number: `[FRONTEND]` title, the FRONTEND template, the labels `FRONTEND` and `FIX`.
-   - A fault in the data of `arkad`: no prefix, the BASIC USER TICKET template, the label `FIX`. The description names the `arkad` source.
+   - A fault in the data of `arkad`: no prefix, the BASIC USER TICKET template, the label `FIX`. The description names the file and line in `arkad` that cause it.
    - A real fault whose cause the run cannot find, in the frontend or in `arkad`: `[SPIKE]` title, the SPIKE template, the label `SPIKE`. Its Definition of Done names what to find out, and ends with a ticket for the fix. No implementation ticket exists yet, so replace the template sentence about it with "The ticket for the fix follows from the findings." This needs no answer of the lead. If it is unclear whether the fault is real, hold the report.
    - An idea for the frontend with clear requirements: `[FRONTEND]` title, the FRONTEND template, the label `FRONTEND`.
    - An idea for the backend with clear requirements, such as a new metric or data source in `arkad`: `[FEATURE]` title, the FEATURE template, the label `FEATURE`. If the frontend needs work too, create one ticket for each, and link the backend ticket as a blocker.
    - An idea that needs research or a design choice first, in the frontend or in `arkad`: `[SPIKE]` title, the SPIKE template, the label `SPIKE`.
-   - No routine starts a backend ticket or a SPIKE. They wait in Backlog for a person.
+   - No routine starts a backend ticket or a SPIKE. They wait in Todo for a person.
    - Every ticket also gets the label `user-feedback`, the label of "Agent label" if one fits, and the kind label `feedback:bug`, `feedback:data`, or `feedback:idea`, and never `Reported` or an environment label.
    - The description starts with `[routine] from feedback`. It holds the user story and the Definition of Done in the routine's own words, the page path, and a line `Reports: <count>`. It holds no text of the user, no screenshot, and no value of the agent notes other than the page path.
-   - The state is Backlog.
+   - The state is Todo, so agents and people find the work in one place.
    - The assignee is the lead if the ticket gets the label `needs-human`: `assignee: "me"` with the MCP tools, or `assigneeId` from `viewer { id }` with `issueCreate`, because the routine acts as the lead. Every other ticket has no assignee, so whoever is free takes it.
    - The priority follows the harm, not the default priority of the `linear` skill. High (2): a page breaks, or shows a wrong financial number. Medium (3): a feature does not work as intended, or the lead answered `now`. Low (4): a small visual fault.
 4. **Raise the priority** when new reports show that a fault does more harm than the ticket says, or that many users hit it. Raise one level, and post `[routine] raised: <reason>, <count> reports`. Raise again only after a further report. No priority counts as Low. Never raise it above High (2), and never lower it. Update the line `Reports: <count>` of a ticket the routine created.
-5. **Link** each report. Create a `duplicate` relation from the report to the work ticket with `issueRelationCreate`. A report with several points gets one relation for each ticket. Write the report's line under "Log" of "Feedback Log". Then move the report to the team's state named Duplicate, or to Canceled if the team has none. Keep the label `Reported` and the environment label. Comment on the report: `[routine] filed under <identifier>`, with each identifier if there are several. A topic of the log that the ticket covers gets the status `filed <identifier>`.
+5. **Link** each report. If the report is archived, restore it first, as "Archive rule" says. Create a `duplicate` relation from the report to the work ticket with `issueRelationCreate`. A report with several points gets one relation for each ticket. Write the report's line under "Log" of "Feedback Log". Then move the report to the team's state named Duplicate, or to Canceled if the team has none. Keep the label `Reported` and the environment label. Comment on the report: `[routine] filed under <identifier>`, with each identifier if there are several. A topic of the log that the ticket covers gets the status `filed <identifier>`.
 
 # Queue limit
 
@@ -159,9 +163,11 @@ Linear refuses a new issue once 250 issues are active, and an archived issue doe
 3. Its newest `[routine] triage` comment has a later outcome comment, so it is not unfinished.
 4. It is not the parent or ancestor of an open issue.
 
+Set the label `Processed` (ID `555f92cf-9afa-44a0-b761-63ae892702a6`) right before the archive with `issueAddLabel(id, labelId)`, which keeps the other labels. The label `Reported` stays too. If a person moves a report back to Triage, remove `Processed` with `issueRemoveLabel(id, labelId)` before you triage it again.
+
 After each archive, read `issue(id) { archivedAt }` and check that it is set. An archived report keeps its text, screenshots, comments, and links. "Retention rule" still finds and deletes it.
 
-Linear refuses a comment or a relation on an archived issue. Before you write on an archived report, such as for an answer `now` or a topic that becomes a bug, restore it with `issueUnarchive(id)`. After the outcome comment, archive it again.
+Linear refuses a comment or a relation on an archived issue. On 2026-12-22, `commentCreate` failed with "Entity not found" and `issueRelationCreate` with "issue archived". Before you write on an archived report, restore it with `issueUnarchive(id)`. This applies to an answer `now` and to a topic that becomes a bug. After the outcome comment, archive the report again.
 
 # Retention rule
 
@@ -218,7 +224,7 @@ For each report in Triage with no `[routine] triage` comment, or that a person m
 
 1. **Read** the body and the screenshots. Read the screenshots with the Linear tools for files and images, if the session has them. The links in the body expire after a few minutes.
 2. **Reproduce.** Open the page address of the agent notes in Chromium with Playwright, at the window size and theme of the notes. For a production report, open the same path on `https://arkadic.dev`, because the environment blocks `arkadic.com`. Find each mark by its selector and read the value it shows. If a host is blocked, say so and work from the code.
-3. **Find the cause** in the code of `frontend` on `origin/dev`: the component that renders the marked value, and the data it loads. For a data report, compare the value with the data that the page loads. Name the file and line, or the data field.
+3. **Find the cause** in the code of `frontend` on `origin/dev`: the component that renders the marked value, and the data it loads. If the loaded data is wrong or missing, go on in `arkad`: find the code that writes the field, and why it writes this value. For a data report, compare the value with the data that the page loads. Name the file and line, or the data field.
 4. **Check the kinds.** Name the kinds the report really is: bug, data, idea, or more than one. If its `feedback:` labels differ, correct them. Keep `Reported`, the environment label, and every other label. For a test or spam, change no label.
 5. **Assess the impact.** Name the pages or the companies that show the fault: check whether the cause affects one page, one kind of company, or every page that uses the component or the data field. Say if a user can work around it, and give the count of reports. The site does not measure how many users see a fault, so never guess that number.
 6. **Decide** the outcome with "Outcomes", together with the other reports of its group. If a plain check shows a test or spam, skip points 2, 3 and 5.
@@ -251,13 +257,13 @@ Quote no text of the user in the comment, and copy no value of the agent notes. 
    - **Every other one:** read the **Outcome:** line of its triage comment. To file it, apply "Work ticket rule" and "Agent label" inside "Queue limit", then remove its `waits` line. To present or hold it, apply "Feedback Log". To discard it, apply "Discard rule".
 5. Apply "Archive rule" to every report that is not archived yet, also one that an earlier run processed. Count successes and failures.
 6. Apply "Retention rule". List the reports with its query, archived ones included. Delete one, check that its `trashed` is true, then delete the rest. After each checked deletion, remove the line of that report from "Log" of "Feedback Log", and keep the count of its topic. Count successes and failures.
-7. Complete "Feedback Log": check that it holds each topic with its count and status, and one line per report the routine processed. A report moved by hand gets no line. Remove each line under "Log" whose report is trashed or no longer exists. Check each report with `issue(id)`, because a list leaves out archived reports. An archived report keeps its line.
-8. If the run changed something or it presents ideas, write one document "Feedback Triage Report <YYYY-MM-DD>" on Frontend Maintenance. It holds the answers carried out, the tickets created, linked, and raised, the agent label of each, the queue count against "Queue limit", the topics held, every discard with its reason, the archive count, and the deletion count. A fault that the run saw and no user reported goes into the section "Seen During the Checks", with no ticket. On the first run of a week it also holds the section "Ideas" of "Ideas for the lead", with the key `T-<n>` of each idea.
-9. If the report has ideas, ask the lead with `AskUserQuestion`, one question per idea, four per call, until every idea is asked. Each question names the key, the idea in one line, what it fits, the effort, and the recommendation. The options are "Now", "Later", and "No", with the recommended one first and "(Recommended)" after its label. Carry out each answer as step 2 does, and post its done line. If the session has no such tool or ends first, the lead answers with a comment on the report. Say in the report that Linear accepts a comment on a document only on selected text, so the lead selects some text first.
+7. Complete "Feedback Log": check that it holds each topic with its count and status, and one line per report the routine processed. A report moved by hand gets no line. Remove each line under "Log" whose report is trashed or no longer exists. To check, list the issues with the label `Reported` and `includeArchived: true`, because a plain list leaves out archived reports. An archived report keeps its line.
+8. If the run changed something or it has questions, write one document "Feedback Triage Report <YYYY-MM-DD>" on Frontend Maintenance. It holds the answers carried out, the tickets created, linked, and raised, the agent label of each, the queue count against "Queue limit", the topics held, every discard with its reason, the archive count, and the deletion count. A fault that the run saw and no user reported goes into the section "Seen During the Checks", with no ticket. If the run asks questions, it also holds the section "Questions" of "Questions for the lead", with the key `T-<n>` of each topic.
+9. If the report has questions, ask the lead with `AskUserQuestion`, one question per topic, four per call, until every topic is asked. Each question names the topic in one line, its key, what it fits, the effort, and the recommendation. The options are "Now", "Later", and "No", with the recommended one first and "(Recommended)" after its label. Carry out each answer as step 2 does, and post its done line. If the session has no such tool, end the final message with the questions, so the lead can answer in the chat of this session. The lead can also answer with a comment on the report. Say in the report that Linear accepts a comment on a document only on selected text, so the lead selects some text first.
 
 # Hand off to the human
 
-Write one short note for each of these: a new High ticket, a ticket raised to High, a new `needs-human` ticket, an API error, a failed archive or deletion, and new ideas.
+Write one short note for each of these: a new High ticket, a ticket raised to High, a new `needs-human` ticket, an API error, a failed archive or deletion, and new questions.
 
 ```
 @DeCa09 **What:** <the report or the run>
@@ -268,15 +274,15 @@ Write one short note for each of these: a new High ticket, a ticket raised to Hi
 - Put all notes of a run into one comment on that run's triage report, starting with `[routine]`. With no report, put them in the push notification only.
 - Send the same note as a push notification, starting with `<routine_summary>` tags and a one-sentence lead.
 - For a High ticket or a `needs-human` ticket, name the ticket, its impact, and its agent label. Send this push notification right after the call that creates or raises the ticket, before any other step. A run that stops later then loses no alert. The push notification at the end of the run leaves out each note already sent.
-- Send a note only when something is new since the last run. An idea asked again gets no new notification.
+- Send a note only when something is new since the last run. A question asked again gets no new notification.
 
 # Guardrails
 
 - Never use the built-in Claude Code command `/feedback`. It sends a report to Anthropic. The skill of this routine is `user-feedback`.
 - Never remove the label `Reported` from an issue. Without it, "Retention rule" no longer finds the report.
 - Never delete an issue that "Retention rule" does not cover. Never archive a report in place of a deletion, and never archive a report that "Archive rule" does not cover.
-- Never discard a report when in doubt. Hold it.
-- Never create a ticket for an idea without the answer `now` of the lead, other than the ticket of "Retention rule" for a report that a person moved into the work by hand. A link to an existing ticket needs no answer.
+- Never discard a report when in doubt. Hold it and ask the lead.
+- Never create a ticket for an idea or a held topic without the answer `now` of the lead, other than the ticket of "Retention rule" for a report that a person moved into the work by hand. A link to an existing ticket needs no answer.
 - Never delete a topic of "Feedback Log".
 - Never lower a priority, never close or cancel a work ticket, and never change a ticket that a person has started, other than a comment and the priority raise of "Work ticket rule".
 - Never start another session or hand a ticket to another agent.
@@ -295,6 +301,6 @@ When done, report briefly:
 - Work tickets created, reports linked, and priorities raised, with the queue count, and the agent label of each new ticket.
 - Topics new or changed in "Feedback Log", and answers carried out.
 - Reports archived, reports deleted, and failures.
-- Ideas presented, and the link to the triage report.
+- Questions asked, and the link to the triage report.
 
 Send a push notification only with a hand-off note. A run with no hand-off sends none.

@@ -71,7 +71,7 @@ It holds, in this order:
 The status of a topic is one of:
 - `open`: an idea that waits for the lead's answer.
 - `later`: the lead wants it, but not now.
-- `held`: useful, not ready to file or present.
+- `held`: the routine is unsure if it needs a ticket, and waits for the lead's answer.
 - `filed <identifier>`: a work ticket holds it.
 - `no`: the lead does not want it.
 

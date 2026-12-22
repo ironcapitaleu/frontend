@@ -830,6 +830,7 @@ takes at most one label from each group.
 | DATABASE | `434537ba-1774-46cf-9803-a8870aa02a38` | (none) |
 | CHORE | `63695939-b849-4402-a293-2d54901e8aa2` | (none) |
 | user-feedback | `2968f899-bff7-4863-9192-c2b8d12b995b` | (none) |
+| Processed | `555f92cf-9afa-44a0-b761-63ae892702a6` | (none) |
 | needs-human | `3b16b180-a08b-44d8-9dd8-0a772b4f62e6` | AGENT |
 | pr-only | `56dc834a-097c-4a70-adb9-070fd00b9e64` | AGENT |
 | agent-ready | `bd61e492-2935-4a16-bae3-52f7fc829e5f` | AGENT |
@@ -839,7 +840,7 @@ group that fits the work, for example `CI/CD` for a pipeline change. If no label
 from the group.
 
 `user-feedback` marks a work ticket that came from user feedback. The raw reports carry the label
-`Reported` instead. The `AGENT` labels say how far an agent can take a ticket alone. `AGENTS.md`,
+`Reported` instead, and `Processed` once the triage routine has handled them. The `AGENT` labels say how far an agent can take a ticket alone. `AGENTS.md`,
 "Agent Labels on Tickets", says what each one allows and who sets it. Set `pr-only` or `agent-ready`
 only if the person you work for asks for it, or a routine's file says so.
 
