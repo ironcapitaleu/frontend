@@ -44,6 +44,10 @@ export interface FeedbackModeProps {
 	onChange: (marks: readonly DraftMark[]) => void;
 	/** Called when the visitor presses "Back to report". */
 	onDone: () => void;
+	/** Whether the report holds anything to discard, such as a mark or an answer in the panel. */
+	isReportStarted: boolean;
+	/** Called when the visitor discards the report and confirms it. */
+	onDiscard: () => void;
 	/**
 	 * Called when a new mark joins the draft, with its screenshot still on the way. The screenshot
 	 * starts with the click, so it shows the page as the visitor saw it.
@@ -84,6 +88,8 @@ const KEPT_FROM_PAGE = [
 	"mouseover",
 	"mouseout",
 ] as const;
+/** The question that asks the visitor to confirm a discard, in the bar and in the panel. */
+export const DISCARD_QUESTION = "Discard this report? You cannot get it back.";
 /** How far an outline sits inside its area, in CSS pixels, at most. */
 export const OUTLINE_INSET = 5;
 
@@ -95,12 +101,15 @@ export const OUTLINE_INSET = 5;
  * the page marks and does nothing else, so a link or a tab does not take the visitor away. A bar at the bottom counts the marks
  * and leads back to the report. Escape closes the composer, and a second Escape pauses the mode:
  * the page works as usual, for example to open another tab, and the marks keep their outlines
- * until the visitor resumes marking.
+ * until the visitor resumes marking with the button or the M key. Discard in the bar asks first,
+ * and the page takes no marks while it asks.
  */
 export function FeedbackMode({
 	marks,
 	onChange,
 	onDone,
+	isReportStarted,
+	onDiscard,
 	onCapture,
 	theme,
 	camera = captureMark,
@@ -110,6 +119,16 @@ export function FeedbackMode({
 	const [dragged, setDragged] = useState<Area | null>(null);
 	const [note, setNote] = useState("");
 	const [paused, setPaused] = useState(false);
+	const [isDiscarding, setIsDiscarding] = useState(false);
+	// While paused or asking about a discard, the page works as usual and takes no marks.
+	const isIdle = paused || isDiscarding;
+	// The safe answer takes the focus, so Enter right after Discard keeps the report.
+	const keepButton = useRef<HTMLButtonElement>(null);
+	useEffect(() => {
+		if (isDiscarding) {
+			keepButton.current?.focus();
+		}
+	}, [isDiscarding]);
 	// The mode starts with focus on its bar, so a keyboard visitor reaches its buttons at once.
 	const pauseButton = useRef<HTMLButtonElement>(null);
 	useEffect(() => {
@@ -137,14 +156,52 @@ export function FeedbackMode({
 	});
 
 	useEffect(() => {
-		if (paused) {
+		if (isIdle) {
 			return;
 		}
 		document.documentElement.dataset.feedbackMode = "";
 		return () => {
 			delete document.documentElement.dataset.feedbackMode;
 		};
+	}, [isIdle]);
+
+	useEffect(() => {
+		if (!paused) {
+			return;
+		}
+		// M resumes marking, the reverse of Escape. A key typed into a field stays with the field.
+		const resumeOnM = (event: KeyboardEvent) => {
+			if (
+				event.key.toLowerCase() !== "m" ||
+				event.metaKey ||
+				event.ctrlKey ||
+				event.altKey ||
+				event.repeat ||
+				isField(event.target)
+			) {
+				return;
+			}
+			event.preventDefault();
+			setPaused(false);
+		};
+		window.addEventListener("keydown", resumeOnM);
+		return () => window.removeEventListener("keydown", resumeOnM);
 	}, [paused]);
+
+	useEffect(() => {
+		if (!isDiscarding) {
+			return;
+		}
+		// Escape keeps the report, as the "Keep report" button does.
+		const keepOnEscape = (event: KeyboardEvent) => {
+			if (event.key === "Escape") {
+				event.stopPropagation();
+				setIsDiscarding(false);
+			}
+		};
+		window.addEventListener("keydown", keepOnEscape, true);
+		return () => window.removeEventListener("keydown", keepOnEscape, true);
+	}, [isDiscarding]);
 
 	useEffect(() => {
 		// The outlines follow their elements while the page scrolls or resizes.
@@ -164,7 +221,7 @@ export function FeedbackMode({
 
 	useEffect(() => {
 		// A paused mode leaves the page to the visitor.
-		if (paused) {
+		if (isIdle) {
 			return;
 		}
 		// A click marks with or without the key.
@@ -457,7 +514,7 @@ export function FeedbackMode({
 			window.removeEventListener("click", mark, true);
 			window.removeEventListener("keydown", closeOnEscape, true);
 		};
-	}, [paused, pause]);
+	}, [isIdle, pause]);
 
 	const save = () => {
 		if (editing === null || note.trim() === "") {
@@ -654,74 +711,126 @@ export function FeedbackMode({
 				aria-label="Feedback mode"
 				className="fixed inset-x-3 bottom-4 z-50 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-lg sm:inset-x-auto sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-1.5rem)] sm:-translate-x-1/2 sm:gap-4"
 			>
-				<span
-					aria-hidden="true"
-					className={cn(
-						"size-2 flex-none rounded-full border border-foreground",
-						!paused && "bg-foreground",
-					)}
-				/>
-				<span
-					className="min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-1.25rem)]"
-					aria-live="polite"
-				>
-					<span
-						// A new key starts the shake again at each click on a full report.
-						key={refusals}
-						className={cn(
-							"inline-block",
-							refusals > 0 && "animate-shake-invalid",
-						)}
-					>
-						{paused
-							? "Paused. Use the page as usual."
-							: marks.length >= MAX_MARKS
-								? "The report is full. Choose Back to report to send it."
-								: isDocked
-									? "Tap a value"
-									: `Click a value or drag a box. Hold ${PREVIEW_KEY} to see what a click marks.`}
-					</span>
-				</span>
-				{marks.length === 0 ? null : (
-					<span className="font-monospace text-xs whitespace-nowrap text-muted-foreground">
-						{marks.length >= MAX_MARKS
-							? `${marks.length} of ${MAX_MARKS} marks`
-							: marks.length === 1
-								? "1 mark"
-								: `${marks.length} marks`}
-					</span>
-				)}
-				{paused ? (
-					<Button
-						type="button"
-						variant="outline"
-						className="btn-tactile"
-						onClick={() => setPaused(false)}
-					>
-						Resume marking
-					</Button>
-				) : (
-					<Button
-						ref={pauseButton}
-						type="button"
-						variant="outline"
-						className="btn-tactile"
-						aria-keyshortcuts="Escape"
-						disabled={editing !== null}
-						onClick={pause}
-					>
-						Pause
+				{isDiscarding ? (
+					<>
 						<span
 							aria-hidden="true"
-							className="font-monospace text-xs text-muted-foreground max-sm:hidden"
+							className="size-2 flex-none rounded-full border border-foreground"
+						/>
+						<p
+							role="alert"
+							className="min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-1.25rem)]"
 						>
-							Esc
+							{DISCARD_QUESTION}
+						</p>
+						<Button
+							ref={keepButton}
+							type="button"
+							variant="outline"
+							className="btn-tactile max-sm:ml-auto"
+							onClick={() => setIsDiscarding(false)}
+						>
+							Keep report
+						</Button>
+						<Button
+							type="button"
+							variant="destructive"
+							className="btn-tactile"
+							onClick={onDiscard}
+						>
+							Discard
+						</Button>
+					</>
+				) : (
+					<>
+						<span
+							aria-hidden="true"
+							className={cn(
+								"size-2 flex-none rounded-full border border-foreground",
+								!isIdle && "bg-foreground",
+							)}
+						/>
+						<span
+							className="min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-1.25rem)]"
+							aria-live="polite"
+						>
+							<span
+								// A new key starts the shake again at each click on a full report.
+								key={refusals}
+								className={cn(
+									"inline-block",
+									refusals > 0 && "animate-shake-invalid",
+								)}
+							>
+								{paused
+									? "Paused. Use the page as usual."
+									: marks.length >= MAX_MARKS
+										? "The report is full. Choose Back to report to send it."
+										: isDocked
+											? "Tap a value"
+											: `Click a value or drag a box. Hold ${PREVIEW_KEY} to see what a click marks.`}
+							</span>
 						</span>
-					</Button>
+						{marks.length === 0 ? null : (
+							<span className="font-monospace text-xs whitespace-nowrap text-muted-foreground">
+								{marks.length >= MAX_MARKS
+									? `${marks.length} of ${MAX_MARKS} marks`
+									: marks.length === 1
+										? "1 mark"
+										: `${marks.length} marks`}
+							</span>
+						)}
+						{isReportStarted ? (
+							<Button
+								type="button"
+								variant="ghost"
+								className="btn-tactile"
+								disabled={editing !== null}
+								onClick={() => setIsDiscarding(true)}
+							>
+								Discard
+							</Button>
+						) : null}
+						{paused ? (
+							<Button
+								type="button"
+								variant="outline"
+								className="btn-tactile"
+								aria-keyshortcuts="M"
+								onClick={() => setPaused(false)}
+							>
+								Resume marking
+								<span
+									aria-hidden="true"
+									className="font-monospace text-xs text-muted-foreground max-sm:hidden"
+								>
+									M
+								</span>
+							</Button>
+						) : (
+							<Button
+								ref={pauseButton}
+								type="button"
+								variant="outline"
+								className="btn-tactile"
+								aria-keyshortcuts="Escape"
+								disabled={editing !== null}
+								onClick={pause}
+							>
+								Pause
+								<span
+									aria-hidden="true"
+									className="font-monospace text-xs text-muted-foreground max-sm:hidden"
+								>
+									Esc
+								</span>
+							</Button>
+						)}
+						<Button type="button" className="btn-tactile" onClick={onDone}>
+							Back to report
+						</Button>
+					</>
 				)}
-				<Button type="button" className="btn-tactile" onClick={onDone}>
-					Back to report
-				</Button>
 			</section>
 		</>,
 		document.body,

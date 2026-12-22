@@ -40,6 +40,22 @@ export const EMPTY_DRAFT: FeedbackDraft = {
 	marks: [],
 };
 
+/**
+ * Whether the visitor has started a report: the draft holds a mark, a screenshot, an answer, a
+ * note, or kinds other than the first pick.
+ *
+ * @param draft - The draft of the panel.
+ */
+export function isDraftStarted(draft: FeedbackDraft): boolean {
+	return (
+		draft.marks.length > 0 ||
+		draft.screenshots.length > 0 ||
+		draft.note.trim() !== "" ||
+		draft.kinds.join() !== EMPTY_DRAFT.kinds.join() ||
+		FEEDBACK_KINDS.some((kind) => !isEmpty(draft.answers[kind]))
+	);
+}
+
 /** The problems of a draft, by kind, and under `kinds` when no kind is picked. */
 export type DraftProblems = Partial<Record<FeedbackKind | "kinds", string>>;
 

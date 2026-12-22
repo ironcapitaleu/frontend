@@ -2,6 +2,10 @@ import { MessageSquare } from "lucide-react";
 
 /** The props of {@link FeedbackLauncher}. */
 export interface FeedbackLauncherProps {
+	/** Whether the visitor has started a report that is not sent yet. */
+	isReportStarted: boolean;
+	/** The number of marks of the started report. */
+	marks: number;
 	/** Called when the visitor presses the button. */
 	onPress: () => void;
 }
@@ -9,18 +13,39 @@ export interface FeedbackLauncherProps {
 /**
  * The round Feedback button in the bottom right corner of the screen. It stays in place while the
  * page scrolls, so the visitor starts feedback mode from where they read. The layout keeps room
- * under the page, so at the end of the page the button covers no content.
+ * under the page, so at the end of the page the button covers no content. While a report is
+ * started, a badge on the button counts its marks, or shows a dot for a report with none, and a
+ * press resumes the report.
  */
-export function FeedbackLauncher({ onPress }: FeedbackLauncherProps) {
+export function FeedbackLauncher({
+	isReportStarted,
+	marks,
+	onPress,
+}: FeedbackLauncherProps) {
+	const label = !isReportStarted
+		? "Feedback"
+		: `Resume your report${marks === 0 ? "" : marks === 1 ? ", 1 mark" : `, ${marks} marks`}`;
 	return (
 		<button
 			type="button"
-			aria-label="Feedback"
-			title="Feedback"
+			aria-label={label}
+			title={label}
 			onClick={onPress}
 			className="btn-tactile fixed right-4 bottom-4 z-40 flex size-11 items-center justify-center rounded-full border border-border bg-popover text-muted-foreground shadow-lg transition-colors hover:text-foreground print:hidden"
 		>
 			<MessageSquare size={18} aria-hidden="true" />
+			{isReportStarted ? (
+				<span
+					aria-hidden="true"
+					className={
+						marks === 0
+							? "absolute top-0.5 right-0.5 size-2.5 rounded-full bg-foreground"
+							: "absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1 font-monospace text-xs text-background"
+					}
+				>
+					{marks === 0 ? null : marks}
+				</span>
+			) : null}
 		</button>
 	);
 }

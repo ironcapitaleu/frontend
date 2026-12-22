@@ -8,6 +8,7 @@ import {
 	draftProblems,
 	EMPTY_DRAFT,
 	type FeedbackDraft,
+	isDraftStarted,
 } from "./draft";
 
 function draftWith(overrides: Partial<FeedbackDraft>): FeedbackDraft {
@@ -230,5 +231,59 @@ describe("draftCaptures", () => {
 		);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("isDraftStarted", () => {
+	it("should return false when the draft is the empty draft", () => {
+		const draft = EMPTY_DRAFT;
+
+		const expectedResult = false;
+
+		const result = isDraftStarted(draft);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return true when the draft holds a mark", () => {
+		const draft = draftWith({ marks: [MARK] });
+
+		const expectedResult = true;
+
+		const result = isDraftStarted(draft);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return true when a kind has an answer", () => {
+		const draft = draftWith({
+			answers: { ...EMPTY_DRAFT.answers, idea: ANSWERED },
+		});
+
+		const expectedResult = true;
+
+		const result = isDraftStarted(draft);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return true when the visitor picked other kinds", () => {
+		const draft = draftWith({ kinds: ["broke"] });
+
+		const expectedResult = true;
+
+		const result = isDraftStarted(draft);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return false when the note holds only spaces", () => {
+		const draft = draftWith({ note: "   " });
+
+		const expectedResult = false;
+
+		const result = isDraftStarted(draft);
+
+		expect(result).toBe(expectedResult);
 	});
 });

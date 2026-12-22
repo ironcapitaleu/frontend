@@ -62,6 +62,7 @@ const recorded = alwaysRecordingCamera();
 /** The props of the demo: the marks it starts with, and whether the page runs past the screen. */
 interface FeedbackModeDemoProps {
 	readonly onDone: () => void;
+	readonly onDiscard: () => void;
 	readonly startMarks?: readonly DraftMark[];
 	readonly isTall?: boolean;
 }
@@ -69,6 +70,7 @@ interface FeedbackModeDemoProps {
 /** Holds the marks, as the feedback panel does. */
 function FeedbackModeDemo({
 	onDone,
+	onDiscard,
 	startMarks = [],
 	isTall = false,
 }: FeedbackModeDemoProps) {
@@ -80,6 +82,8 @@ function FeedbackModeDemo({
 				marks={marks}
 				onChange={setMarks}
 				onDone={onDone}
+				isReportStarted={marks.length > 0}
+				onDiscard={onDiscard}
 				onCapture={() => {}}
 				camera={recorded.camera}
 				theme="dark"
@@ -92,7 +96,7 @@ function FeedbackModeDemo({
  * Feedback mode: the visitor clicks a value to mark it, or drags across an area with a mouse, and
  * says what they expected. A click on the page marks and does nothing else. The bar at the bottom
  * counts the marks and leads back to the report. Pause, or Escape, hands the page back until the
- * visitor resumes marking.
+ * visitor resumes marking with the button or M. Discard asks first.
  */
 const meta: Meta<typeof FeedbackModeDemo> = {
 	title: "Feedback/FeedbackMode",
@@ -101,7 +105,7 @@ const meta: Meta<typeof FeedbackModeDemo> = {
 		layout: "fullscreen",
 		docs: { story: { inline: false, iframeHeight: 480 } },
 	},
-	args: { onDone: fn() },
+	args: { onDone: fn(), onDiscard: fn() },
 };
 
 export default meta;
@@ -854,6 +858,95 @@ export const ResumeMarking: Story = {
 		await userEvent.click(page.getByRole("button", { name: "Resume marking" }));
 		await userEvent.click(page.getByText("416.2"));
 		await expect(page.getByRole("dialog", { name: "Mark 1" })).toBeVisible();
+	},
+};
+
+/** M resumes marking, the reverse of Escape. */
+export const ResumeWithM: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.keyboard("m");
+		await expect(page.getByRole("button", { name: /Pause/ })).toBeVisible();
+	},
+};
+
+/** ⌘M is a key of the browser, so it does not resume marking. */
+export const ModifiedMKeepsThePause: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.keyboard("{Meta>}m{/Meta}");
+		await expect(
+			page.getByRole("button", { name: "Resume marking" }),
+		).toBeVisible();
+	},
+};
+
+/** An empty report has nothing to discard, so the bar shows no Discard. */
+export const NoDiscardForAnEmptyReport: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await expect(page.queryByRole("button", { name: "Discard" })).toBeNull();
+	},
+};
+
+/** Discard asks first and discards nothing until the visitor confirms. */
+export const DiscardAsksFirst: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ args, canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await expect(page.getByRole("alert")).toHaveTextContent(
+			"Discard this report?",
+		);
+		await expect(args.onDiscard).not.toHaveBeenCalled();
+	},
+};
+
+/** A confirmed discard hands the report to the panel to clear. */
+export const DiscardConfirmed: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ args, canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await expect(args.onDiscard).toHaveBeenCalledOnce();
+	},
+};
+
+/** Enter right after Discard keeps the report, because "Keep report" takes the focus. */
+export const EnterKeepsTheReport: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ args, canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.keyboard("{Enter}");
+		await expect(args.onDiscard).not.toHaveBeenCalled();
+	},
+};
+
+/** Escape keeps the report and brings the bar back. */
+export const EscapeKeepsTheReport: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.keyboard("{Escape}");
+		await expect(
+			page.getByRole("button", { name: "Back to report" }),
+		).toBeVisible();
+	},
+};
+
+/** While Discard asks, a click on the page marks nothing. */
+export const DiscardQuestionTakesNoMarks: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.click(page.getByText("416.2"));
+		await expect(page.queryByRole("dialog", { name: "Mark 2" })).toBeNull();
 	},
 };
 

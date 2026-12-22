@@ -5,13 +5,14 @@ import { FeedbackLauncher } from "./FeedbackLauncher";
 
 /**
  * The round Feedback button in the bottom right corner. It stays in place while the page scrolls
- * and starts feedback mode.
+ * and starts feedback mode. Once a report is started, a badge counts its marks and a press opens
+ * the report again.
  */
 const meta: Meta<typeof FeedbackLauncher> = {
 	title: "Feedback/FeedbackLauncher",
 	component: FeedbackLauncher,
 	parameters: { layout: "fullscreen" },
-	args: { onPress: fn() },
+	args: { isReportStarted: false, marks: 0, onPress: fn() },
 };
 
 export default meta;
@@ -26,6 +27,28 @@ export const PressStartsFeedback: Story = {
 		const page = within(canvasElement);
 		await userEvent.click(page.getByRole("button", { name: "Feedback" }));
 		await expect(args.onPress).toHaveBeenCalledOnce();
+	},
+};
+
+/** A started report with marks: the badge counts them, and the name says what a press does. */
+export const StartedReportWithMarks: Story = {
+	args: { isReportStarted: true, marks: 3 },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement);
+		await expect(
+			page.getByRole("button", { name: "Resume your report, 3 marks" }),
+		).toHaveTextContent("3");
+	},
+};
+
+/** A started report with no marks, such as one with answers only: a dot marks the button. */
+export const StartedReportWithoutMarks: Story = {
+	args: { isReportStarted: true, marks: 0 },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement);
+		await expect(
+			page.getByRole("button", { name: "Resume your report" }),
+		).toBeVisible();
 	},
 };
 
