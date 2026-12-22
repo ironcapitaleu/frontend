@@ -257,7 +257,7 @@ function periodCard(
 }
 
 /**
- * Draws card 1.6, the shares outstanding at every balance sheet date, on the
+ * Draws card 1.6, the common shares outstanding at every balance sheet date, on the
  * basis of the latest split. A note under the chart names each split.
  */
 function sharesCard(shares: readonly ShareCount[]): OverviewCard {

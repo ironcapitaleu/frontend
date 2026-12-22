@@ -902,8 +902,8 @@ is not active its latest filing, in mono.
 | Balance sheet | Long-term debt | `long_term_debt` | Picker |
 | Balance sheet | Net debt | `net_debt` | Default |
 | Balance sheet | Equity | `equity` | Picker |
-| Shares | Common shares outstanding | `shares_outstanding` | Picker |
-| Shares | Common shares, 1Y change | `shares_change_1y` | Default |
+| Common shares | Common shares outstanding | `shares_outstanding` | Picker |
+| Common shares | Common shares, 1Y change | `shares_change_1y` | Default |
 
 "Default" columns show until the reader changes the set in the column
 picker. "Picker" columns show once the reader turns them on.

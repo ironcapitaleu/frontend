@@ -105,8 +105,8 @@ export const COLUMNS = {
 		field: "sharesChange1y",
 		label: "Common shares, 1Y change",
 		short: "1Y change",
-		group: "Shares",
-		width: 92,
+		group: "Common shares",
+		width: 132,
 		format: formatSignedRatio,
 	},
 } as const satisfies Partial<Record<NumericRowField, NumberColumn>>;
