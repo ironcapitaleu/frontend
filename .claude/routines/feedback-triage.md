@@ -78,7 +78,7 @@ Group the reports first. Reports with the same cause, or that ask for the same t
 - **No fixed count decides.** One report of a page that breaks is enough to file. One strong idea is enough to present. Many reports of a small thing are a reason to look again.
 - **Read the log before you decide.** A new report can turn a held topic into a bug to file or an idea to present. Then move the topic to its new status, with all of its reports.
 
-For **Present** and **Hold**, write the topic to "Feedback Log" first. Then move the report to Canceled too, so Triage holds only new reports, and comment `[routine] held: topic <T-n> in Feedback Log`.
+For **Present** and **Hold**, write the topic and the report's line to "Feedback Log" first. Then move the report to Canceled too, so Triage holds only new reports, and comment `[routine] held: topic <T-n> in Feedback Log`.
 
 If a report with an outcome comment is back in Triage, a person moved it there because it matters. Triage it again, never discard it, and file or present it. Present it again also when its topic has the status `no`.
 
@@ -91,7 +91,7 @@ Discard a report only when one of these is certain:
 2. **Not serious:** it is empty, spam, a joke, or abuse, with no usable point about the site.
 3. **Proven wrong:** the run checked the claim on the page and against the source data, and both show that the page is right. "Not reproduced" is no proof. If visitors can easily misread the page in the same way, hold the report as a hint about the design. A production report that the run checked only on `arkadic.dev` is never proven wrong, because production can run other code. Hold it.
 
-Rude or short text can still hold a useful point. Move a discarded report to Canceled, keep its labels, and comment `[routine] discarded: <reason>`. The triage report lists every discard with its reason. The lead undoes one by moving the report back to Triage.
+Rude or short text can still hold a useful point. Write the line of a discarded report, with the reason, under "Log" of "Feedback Log". Then move it to Canceled, keep its labels, and comment `[routine] discarded: <reason>`. The triage report lists every discard with its reason. The lead undoes one by moving the report back to Triage.
 
 # Feedback Log
 
@@ -134,7 +134,7 @@ For each group with the outcome **File**, and each idea with the answer `now`:
    - The state is Backlog.
    - The priority follows the harm, not the default priority of the `linear` skill. High (2): a page breaks, or shows a wrong financial number. Medium (3): a feature does not work as intended, or the lead answered `now`. Low (4): a small visual fault.
 4. **Raise the priority** when new reports show that a fault does more harm than the ticket says, or that many visitors hit it. Raise one level, and post `[routine] raised: <reason>, <count> reports`. Raise again only after a further report. No priority counts as Low. Never raise it above High (2), and never lower it. Update the line `Reports: <count>` of a ticket the routine created.
-5. **Link** each report. Create a `duplicate` relation from the report to the work ticket with `issueRelationCreate`. Move the report to the team's state named Duplicate, or to Canceled if the team has none. Keep the label `Reported` and the environment label. Comment on the report: `[routine] filed under <identifier>`. A topic of the log that the ticket covers gets the status `filed <identifier>`.
+5. **Link** each report. Create a `duplicate` relation from the report to the work ticket with `issueRelationCreate`. Write the report's line under "Log" of "Feedback Log". Then move the report to the team's state named Duplicate, or to Canceled if the team has none. Keep the label `Reported` and the environment label. Comment on the report: `[routine] filed under <identifier>`. A topic of the log that the ticket covers gets the status `filed <identifier>`.
 
 # Queue limit
 
@@ -151,7 +151,7 @@ Delete a report when all hold:
 2. It was created more than 12 months before today. Use `createdAt`, never `updatedAt`.
 3. Its status, archive state and project do not matter: an archived, closed or accepted report is deleted too.
 
-A processed report loses no work when it is deleted, because its work ticket or its topic in "Feedback Log" holds it. If a report has neither and no `[routine] discarded` comment, apply "Triage rule" and "Outcomes" to it first. Before the deletion, check the status type of the report. If it is `backlog`, `unstarted`, or `started`, a person moved the report into the work by hand, and no work ticket holds it. Apply "Work ticket rule" to it first, also for an idea, unless a work ticket with the line `[routine] kept from <identifier>` exists already: run `issues(includeArchived: true, filter: { team: { key: { eq: "STA" } }, description: { contains: "[routine] kept from <identifier>" } })`. Put that line under `[routine] from feedback`, use the project, state, and priority of the report, and count this ticket in no queue limit. Then delete the report.
+A processed report loses no work when it is deleted, because its work ticket or its topic in "Feedback Log" holds it. If a report has neither and no `[routine] discarded` comment, and no person moved it to a `canceled` state by hand, apply "Triage rule" and "Outcomes" to it first. Before the deletion, check the status type of the report. If it is `backlog`, `unstarted`, or `started`, a person moved the report into the work by hand, and no work ticket holds it. Apply "Work ticket rule" to it first, also for an idea, unless a work ticket with the line `[routine] kept from <identifier>` exists already: run `issues(includeArchived: true, filter: { team: { key: { eq: "STA" } }, description: { contains: "[routine] kept from <identifier>" } })`. Put that line under `[routine] from feedback`, use the project, state, and priority of the report, and count this ticket in no queue limit. Then delete the report.
 
 Find the reports with this query, 20 at a time:
 
@@ -210,9 +210,9 @@ Quote no text of the visitor in the comment, and copy no value of the agent note
 
    Post the done line of each.
 3. Apply "Triage rule" to each report in Triage, and group them.
-4. Carry out the outcome of each group, and of each unfinished report ("Outcomes"), most harmful first. Search all states for unfinished reports. If one is no longer in Triage, look for its log line. If the line exists, the run moved the report: post only the missing outcome comment. If not, a person moved it: post `[routine] moved by hand to <state>`, and take no other step. "Retention rule" covers a report that a person moved into the work. A report that waits for "Queue limit" is one of them. Take its outcome from the **Outcome:** line of its triage comment: "Work ticket rule" and "Clear fix" inside "Queue limit", "Feedback Log", or "Discard rule". When a waiting report is filed, remove its `waits` line.
+4. Carry out the outcome of each group, and of each unfinished report ("Outcomes"), most harmful first. Search all states for unfinished reports. If one is no longer in Triage, look for its log line, or a `duplicate` relation to a work ticket. If either exists, the run moved the report: post only the missing outcome comment. If neither exists, a person moved it: post `[routine] moved by hand to <state>`, and take no other step. "Retention rule" covers a report that a person moved into the work. If a report is in Triage and has a log line with the outcome discarded, a person can have moved it back: never discard it, and hold it. A report that waits for "Queue limit" is one of them. Take its outcome from the **Outcome:** line of its triage comment: "Work ticket rule" and "Clear fix" inside "Queue limit", "Feedback Log", or "Discard rule". When a waiting report is filed, remove its `waits` line.
 5. Apply "Retention rule". List the reports created more than 12 months ago, archived ones included. Delete one, check that its `trashed` is true, then delete the rest. After each checked deletion, remove the line of that report from "Log" of "Feedback Log", and keep the count of its topic. Count successes and failures.
-6. Complete "Feedback Log": check that it holds each topic with its count and status, and one line per processed report. Remove each line under "Log" whose report is trashed or no longer exists.
+6. Complete "Feedback Log": check that it holds each topic with its count and status, and one line per report the routine processed. A report moved by hand gets no line. Remove each line under "Log" whose report is trashed or no longer exists.
 7. If the run changed something or it presents ideas, write one document "Feedback Triage Report <YYYY-MM-DD>" on Frontend Maintenance. It holds the answers carried out, the tickets created, linked, raised, and marked as clear fixes, the queue count against "Queue limit", the topics held, every discard with its reason, and the deletion count. On the first run of a week it also holds the section "Ideas" of "Ideas for the lead", with the key `T-<n>` of each idea.
 8. If the report has ideas, ask the lead with `AskUserQuestion`, one question per idea, four per call, until every idea is asked. Each question names the key, the idea in one line, what it fits, the effort, and the recommendation. The options are "Now", "Later", and "No", with the recommended one first and "(Recommended)" after its label. Carry out each answer as step 2 does, and post its done line. If the session ends first, the lead answers with a comment on the report.
 
