@@ -759,7 +759,7 @@ describe("segmentFlowCard", () => {
 			),
 		);
 		const expectedResult =
-			/^The segments in the company file add up to \$198\.1B less than the revenue of \$478\.8B\. "Unassigned revenue" holds the difference\./;
+			/^The segments with a revenue above zero add up to \$198\.1B less than the revenue of \$478\.8B\. "Unassigned revenue" holds the difference\./;
 
 		const card = segmentFlowCard(file, "business", null, null);
 		const result = card?.content.kind === "flow" ? card.content.note : null;
@@ -769,7 +769,7 @@ describe("segmentFlowCard", () => {
 
 	it("should explain the balance when the segments of Meta overlap", () => {
 		const expectedResult =
-			/^The segments add up to \$74\.8B more than the revenue of \$201\.0B/;
+			/^The segments with a revenue above zero add up to \$74\.8B more than the revenue of \$201\.0B/;
 
 		const card = segmentFlowCard(files.META, "geographic", null, null);
 		const result = card?.content.kind === "flow" ? card.content.note : null;

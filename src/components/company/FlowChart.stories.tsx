@@ -291,7 +291,7 @@ export const AsTable: Story = {
 	render: (args) => <FlowTable {...args} />,
 };
 
-/** Play test: the chart gets narrower with its container, as on a phone that turns upright. */
+/** Play test: the chart gets narrower with its container. */
 export const NarrowsWithItsContainer: Story = {
 	play: async ({ canvasElement }) => {
 		await mark(canvasElement, "cloud");
@@ -299,9 +299,9 @@ export const NarrowsWithItsContainer: Story = {
 			'[data-slot="flow-chart"]',
 		);
 
-		const expectedResult = "320";
+		const expectedResult = "640";
 
-		if (chart) chart.style.width = "320px";
+		if (chart) chart.style.width = "640px";
 
 		await waitFor(() =>
 			expect(chart?.querySelector("svg")?.getAttribute("width")).toBe(

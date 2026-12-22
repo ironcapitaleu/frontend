@@ -444,10 +444,10 @@ export function segmentFlowCard(
 			kind: "flow",
 			flow: segmentFlow(drawn, total, compact),
 			...(isGap(missing, total.revenue) && {
-				note: `The ${noun.toLowerCase()}s in the company file add up to ${format(missing)} less than the revenue of ${format(total.revenue)}. "${UNASSIGNED_NAME}" holds the difference. The file can miss a ${noun.toLowerCase()} in this year, the company can book this revenue outside its ${noun.toLowerCase()}s, or the amounts are rounded.`,
+				note: `The ${noun.toLowerCase()}s with a revenue above zero add up to ${format(missing)} less than the revenue of ${format(total.revenue)}. "${UNASSIGNED_NAME}" holds the difference. The file can miss a ${noun.toLowerCase()} in this year, the company can book this revenue outside its ${noun.toLowerCase()}s, or the amounts are rounded.`,
 			}),
 			...(isGap(sum - total.revenue, total.revenue) && {
-				note: `The ${noun.toLowerCase()}s add up to ${format(sum - total.revenue)} more than the revenue of ${format(total.revenue)}. "${BALANCE_NAME}" takes the difference from each in proportion to its revenue. The difference comes from ${noun.toLowerCase()}s that overlap, sales between them, amounts that the company books outside them, or rounding.`,
+				note: `The ${noun.toLowerCase()}s with a revenue above zero add up to ${format(sum - total.revenue)} more than the revenue of ${format(total.revenue)}. "${BALANCE_NAME}" takes the difference from each in proportion to its revenue. The difference comes from ${noun.toLowerCase()}s that overlap, sales between them, amounts that the company books outside them, or rounding.`,
 			}),
 		};
 	}
