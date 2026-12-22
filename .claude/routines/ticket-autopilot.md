@@ -31,7 +31,7 @@ This routine takes frontend tickets with the Linear label `agent-ready` or `pr-o
 - **Human owner:** `@DeCa09`. This routine acts as that account in Linear and GitHub, so neither notifies them. A push notification reaches them.
 - **Linear access:** use the Linear MCP tools if the session has them. Otherwise use the GraphQL API at `https://api.linear.app/graphql` with the header `Authorization: proxy-injected`. The network proxy injects the real key from the environment. If the API answers 401, or 400 about the key, do no Linear write and hand it off.
 - **The marker in Linear:** Linear stores `[routine]` as `\[routine\]`. Read both as the same marker, also at the start of a comment. A text filter with the brackets finds nothing, so filter without them and check each hit.
-- **Run order:** the feedback triage routine runs at 01:01 on weekdays and labels the tickets it creates. This run starts at 01:27. The Dependabot review (daily 02:47), the security audit (daily 05:23), and the upstream sync (Mondays 06:13) can start while this run still works. Each one releases `dev` to `main`. A release PR has the head `dev`, so it takes in each commit merged while it is open. So this run never merges while a PR from `dev` into `main` is open. The Dependabot review and the upstream sync count each change in `src/` beyond tests and stories as a UI change. So such a merge of this run holds their releases until the owner signs off, also if a user sees no difference. The security audit holds its release for a change a user sees, a security fix included.
+- **Run order:** the feedback triage routine runs at 01:01 on weekdays and labels the tickets it creates. This run starts at 01:27. The Dependabot review (daily 02:47), the security audit (daily 05:23), and the upstream sync (Mondays 06:13) can start while this run still works. Each one releases `dev` to `main`. A release PR has the head `dev`, so it takes in each commit merged while it is open. So this run never merges while a PR from `dev` into `main` is open. The Dependabot review and the upstream sync count each change in `src/` beyond tests and stories as a UI change. So such a merge of this run holds their releases until the owner signs off, also if a user sees no difference. If `dev` holds a change a user sees, the security audit holds its release, even one with a security fix.
 - **Conventions:** read `AGENTS.md`, `DESIGN.md`, `TESTING.md`, and the `linear`, `routine`, `testing`, `pr-iterate`, and `plain-english` skills in `.claude/skills/` on `dev`. They win over this prompt on conventions. This file wins over `pr-iterate` on four points: the count of rounds ("Done means" 1), "Waiting", the merge ("Build steps" 6), and the release. Never run its section "Proactive Propagation", because it releases `dev` to `main`. Load `plain-english` before you write any text.
 
 # Autonomy
@@ -123,7 +123,7 @@ Wait for CI and each review with `subscribe_pr_activity` if the session has it. 
    - **Closed without a merge, in every other case:** a person rejected the change. "Stop a ticket", with the question what to change.
    - **Open, and the ticket has `needs-human` or no label of the group:** leave both.
    - **Open, and the ticket has `agent-ready` or `pr-only`:** if the last review covers the current head and found nothing new, go to "Build steps" 6. Otherwise read the findings and checks, and continue "Build steps" 5 to 7.
-3. List the open issues of the `STA` team with the label `agent-ready` or `pr-only`. Apply "Pick rule", then "Recheck" and "Build steps" to each ticket you take. When no ticket is left and it is before 02:15 in Zurich, wait until 02:15 and list the issues once more, because triage can still create tickets.
+3. List the open issues of the `STA` team with the label `agent-ready` or `pr-only`. Apply "Pick rule", then "Recheck" and "Build steps" to each ticket you take. When no ticket is left, list the issues once more, because triage can create tickets after the first listing. If it is before 02:15 in Zurich, wait until 02:15 first, with one foreground `sleep 300` at a time. Skip the wait and the second listing if 3 autopilot PRs are open or the GitHub check failed.
 4. Report.
 
 # Hand off to the human
@@ -137,7 +137,7 @@ For each merge into `dev`, each PR ready for the owner's merge, each stopped tic
 ```
 
 - For a stopped ticket, "To proceed" says: answer the question on the ticket, then set `agent-ready` or `pr-only`. If it has an open PR and gets `agent-ready`, also remove `needs-human` from the PR.
-- For a merge that changes `src/` beyond tests and stories, link the preview and the diff of the PR, and say that the releases of `dev` wait for the owner's visual sign-off of it.
+- For a merge that changes `src/` beyond tests and stories, link the preview and the diff of the PR. If a user sees the change, say that every release of `dev` waits for the owner's visual sign-off. If no user sees it, say that the Dependabot review and the upstream sync wait for the sign-off, and that the security audit can release it without one.
 - Put the note in a `[routine]` comment on the ticket, and send it as a push notification that starts with `<routine_summary>` tags and a one-sentence lead.
 - Send a note only when something is new since the last run.
 
