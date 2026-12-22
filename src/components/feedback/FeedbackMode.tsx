@@ -22,11 +22,11 @@ import {
 	type MarkCamera,
 } from "@/lib/feedback/markCapture";
 import {
+	areaOfWholeValues,
 	areaValue,
 	currentPage,
 	type DraftMark,
 	dragArea,
-	areaOfWholeValues,
 	MIN_DRAG,
 	markPlace,
 	markSeen,
@@ -441,6 +441,16 @@ export function FeedbackMode({
 			}
 			return false;
 		};
+		const isTypedNoteOffScreen = () => {
+			const { editing: open, note: typed } = latest.current;
+			const box = noteField.current?.getBoundingClientRect();
+			return (
+				open !== null &&
+				typed.trim() !== open.mark.note &&
+				box !== undefined &&
+				(box.bottom < 0 || box.top > window.innerHeight)
+			);
+		};
 		const refuse = () => setRefusals((count) => count + 1);
 		const mark = (event: MouseEvent) => {
 			const target = pageElement(event.target);
@@ -501,6 +511,10 @@ export function FeedbackMode({
 				afterPress = true;
 			} else if (latest.current.editing === null) {
 				pause();
+			} else if (isTypedNoteOffScreen()) {
+				// The visitor does not see the note that Escape deletes, so the first Escape shows it.
+				noteField.current?.scrollIntoView({ block: "center" });
+				noteField.current?.focus();
 			} else {
 				setEditing(null);
 			}
@@ -636,7 +650,9 @@ export function FeedbackMode({
 			<div
 				data-feedback-ui=""
 				aria-hidden="true"
-				className="pointer-events-none absolute top-0 left-0"
+				// An outline of a cell that a wide table scrolled away sits right of the screen. The clip
+				// keeps the page as wide as it is.
+				className="pointer-events-none absolute top-0 left-0 w-full overflow-x-clip"
 			>
 				{dragged !== null ? (
 					<Outline area={dragged} dashed />
