@@ -49,7 +49,7 @@ The owner asked for this routine on 2026-12-22 and chose these levels in the cha
 | ------ | ----- | --------- |
 | Investigate a report and post a `[routine] triage` comment | Do | "Triage rule" |
 | Link a report to a work ticket as its duplicate | Do (owner decision, 2026-12-22: judgement decides) | A ticket covers the same cause or idea |
-| Create a work ticket for a bug or a data error | Do (owner decision, 2026-12-22: judgement decides) | "Work ticket rule" and "Queue limit" |
+| Create a work ticket for a bug or a data error, or a SPIKE to find its cause | Do (owner decision, 2026-12-22: judgement decides) | "Work ticket rule" and "Queue limit" |
 | Create a work ticket for an idea | Ask | The lead answered `now` |
 | Hold a report under a topic of "Feedback Log" | Do (owner decision, 2026-12-22: judgement decides) | "Outcomes" |
 | Discard a report (move it to Canceled, with the reason) | Do (owner decision, 2026-12-22) | "Discard rule" holds with no doubt |
@@ -68,9 +68,9 @@ Group the reports first. Reports with the same cause, or that ask for the same t
 
 | Outcome | When | What happens |
 | ------- | ---- | ------------ |
-| **File** | A ticket covers the cause or idea already, or it is a real bug or data error worth fixing | "Work ticket rule" |
+| **File** | A ticket covers the cause or idea already, or it is a real bug or data error worth fixing, also when its cause is not found yet | "Work ticket rule" |
 | **Present** | An idea that no ticket covers and that the product can use | A topic with the status `open` in "Feedback Log", then a question under "Ideas for the lead" |
-| **Hold** | Useful but unclear, not reproduced, or too small to act on now | A topic with the status `held` in "Feedback Log" |
+| **Hold** | Useful but unclear, not proven real, or too small to act on now | A topic with the status `held` in "Feedback Log" |
 | **Discard** | "Discard rule" holds with no doubt | Move the report to Canceled |
 
 - **In doubt, hold.** A held report costs nothing. A useful report that is discarded is the one error this routine must not make.
@@ -120,12 +120,15 @@ The routine writes as `@DeCa09`, so the author of a comment does not prove that 
 
 For each group with the outcome **File**, and each idea with the answer `now`:
 1. **Find the work.** Search the open issues of the `STA` team without the label `Reported`, in Backlog, in every project, and in Triage, for one with the same cause or idea, checked on the code and the page, not the title. If one exists, link the reports to it as point 5 says, apply point 4, and stop.
-2. **Place the work.** Find the project whose description or milestones cover the page or the feature. A fault in the frontend with no other home goes to Frontend Maintenance. An idea that fits no project, and a fault in the data of `arkad`, go to Backlog with no project.
+2. **Place the work.** Find the project whose description or milestones cover the page or the feature. A fault in the frontend with no other home goes to Frontend Maintenance. Backend work goes to the backend project that covers it. An idea or backend work that fits no project goes to Backlog with no project.
 3. **Create one ticket for the group** with `mcp__Linear__save_issue`, or `issueCreate` without the MCP tools. Where the cause lives decides the template of the `linear` skill, not the kind the visitor chose:
    - A fault in the code of `frontend`, also one that shows a wrong number: `[FRONTEND]` title, the FRONTEND template, the labels `FRONTEND` and `FIX`.
    - A fault in the data of `arkad`: no prefix, the BASIC USER TICKET template, the label `FIX`. The description names the `arkad` source.
-   - An idea with clear requirements: `[FRONTEND]` title, the FRONTEND template, the label `FRONTEND`.
-   - An idea that needs research or a design choice first: `[SPIKE]` title, the SPIKE template, the label `SPIKE`.
+   - A real fault whose cause the run cannot find, in the frontend or in `arkad`: `[SPIKE]` title, the SPIKE template, the label `SPIKE`. Its Definition of Done names what to find out. This needs no answer of the lead. If it is unclear whether the fault is real, hold the report.
+   - An idea for the frontend with clear requirements: `[FRONTEND]` title, the FRONTEND template, the label `FRONTEND`.
+   - An idea for the backend with clear requirements, such as a new metric or data source in `arkad`: `[FEATURE]` title, the FEATURE template, the label `FEATURE`. If the frontend needs work too, create one ticket for each, and link the backend ticket as a blocker.
+   - An idea that needs research or a design choice first, in the frontend or in `arkad`: `[SPIKE]` title, the SPIKE template, the label `SPIKE`.
+   - No routine starts a backend ticket or a SPIKE. They wait in Backlog for a person.
    - Every ticket also gets the kind label `feedback:bug`, `feedback:data`, or `feedback:idea`, and never `Reported` or an environment label.
    - The description starts with `[routine] from feedback`. It holds the user story and the Definition of Done in the routine's own words, the page path, and a line `Reports: <count>`. It holds no text of the visitor, no screenshot, and no value of the agent notes other than the page path.
    - The state is Backlog.
