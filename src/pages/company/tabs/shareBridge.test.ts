@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { ShareCount } from "../../../lib/company/companyFile";
 import type { IsoDate } from "../../../lib/company/types";
 import { bridgeRows } from "./cashBridge";
-import { shareBridge, shareBridgeAxis, stepRatio } from "./shareBridge";
+import {
+	latestYearStart,
+	shareBridge,
+	shareBridgeAxis,
+	stepRatio,
+} from "./shareBridge";
 
 /** Returns one count per quarter of `labels`, with the counts of `values`. */
 function counts(labels: string[], values: number[]): ShareCount[] {
@@ -206,3 +211,64 @@ describe("stepRatio", () => {
 function never(): never {
 	throw new Error("The bridge is missing");
 }
+
+/** Returns one count of 100 shares per date of `ends`. */
+function countsAt(ends: IsoDate[]): ShareCount[] {
+	return ends.map((endsOn) => ({
+		period: { label: endsOn, endsOn },
+		sharesOutstanding: 100,
+		splitFactor: 1,
+	}));
+}
+
+describe("latestYearStart", () => {
+	it("should go back four quarters when the company counts its shares each quarter", () => {
+		const shares = countsAt([
+			"2024-06-30",
+			"2024-09-30",
+			"2024-12-31",
+			"2025-03-31",
+			"2025-06-30",
+			"2025-09-30",
+		] as IsoDate[]);
+
+		const expectedResult = 1;
+
+		const result = latestYearStart(shares);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should go back one year when the company counts its shares once per year", () => {
+		const shares = countsAt([
+			"2022-12-31",
+			"2023-12-31",
+			"2024-12-31",
+			"2025-12-31",
+		] as IsoDate[]);
+
+		const expectedResult = 2;
+
+		const result = latestYearStart(shares);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should start at the count before the last when the counts lie years apart", () => {
+		const shares = countsAt(["2021-12-31", "2025-12-31"] as IsoDate[]);
+
+		const expectedResult = 0;
+
+		const result = latestYearStart(shares);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should start at 0 when the company counts no shares", () => {
+		const expectedResult = 0;
+
+		const result = latestYearStart([]);
+
+		expect(result).toBe(expectedResult);
+	});
+});

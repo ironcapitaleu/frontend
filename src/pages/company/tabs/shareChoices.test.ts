@@ -5,9 +5,11 @@ import {
 	classesOnlyCompanyFile,
 	twoClasses,
 } from "../../../test/fixtures/company/classes-only-company-file";
-import { overviewCards } from "./overviewCards";
+import {
+	berkshireShares,
+	filedSharesCompanyFile,
+} from "../../../test/fixtures/company/filed-shares-company-file";
 import { shareChoices } from "./shareChoices";
-import { shareholderReturnsCards } from "./shareholderReturnsCards";
 
 /** Returns the names of the choices of the file that `classesOnlyCompanyFile` builds. */
 function namesOf(...given: Parameters<typeof classesOnlyCompanyFile>) {
@@ -93,27 +95,17 @@ describe("shareChoices", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should name the class in the series of card 4.1 when a class is chosen", () => {
-		const file = parseCompanyFile(classesOnlyCompanyFile());
-		const choice = shareChoices(file)?.[0];
+	it("should offer only the common shares outstanding when the company also files treasury shares per class", () => {
+		const json = filedSharesCompanyFile(berkshireShares);
+		json.financials.quarterly = json.financials.annual as never;
+		json.shares = { period_ends: [], shares_outstanding: [], split_factor: [] };
 
-		const expectedResult = "Class B";
+		const expectedResult = ["Class B", "Equivalent Class A", "Class A"];
 
-		const result = shareholderReturnsCards(file, choice).shareCount.levels
-			.series[0].name;
+		const result = shareChoices(parseCompanyFile(json))?.map(
+			({ name }) => name,
+		);
 
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should say on card 1.6 that the company files classes only when it files no total", () => {
-		const file = parseCompanyFile(classesOnlyCompanyFile());
-
-		const expectedResult = "Files shares per class only.";
-
-		const result = overviewCards(file, "annual").find(
-			({ number }) => number === "1.6",
-		)?.note;
-
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 });

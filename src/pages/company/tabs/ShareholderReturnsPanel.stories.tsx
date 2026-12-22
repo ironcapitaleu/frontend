@@ -16,6 +16,10 @@ const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
 const classesOnly = parseCompanyFile(
 	classesOnlyCompanyFile(undefined, [1860, 1870]),
 );
+/** A made-up company that files one class and no total. */
+const oneClassOnly = parseCompanyFile(
+	classesOnlyCompanyFile({ "Class A": [560, 550, 540, 520] }),
+);
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
 const VIEWPORTS = {
@@ -244,21 +248,49 @@ export const AmazonOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
-/** Play test: a company that files no total for the latest year, at 1280 px. A press on "Class A" moves cards 4.1 and 4.2 to that class. */
+/** Play test: a company that files no total for the latest quarter, at 1280 px. A press on "Class A" moves cards 4.1 and 4.2 to that class. */
 export const PicksAClass: Story = {
 	args: { file: classesOnly },
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = "Q4 FY2024 to Q3 FY2025 · Class A";
+		const expectedResult = [
+			"520",
+			"Q4 FY2024 to Q3 FY2025 · shares of Class A",
+		];
 
 		await userEvent.click(canvas.getByRole("button", { name: "Class A" }));
-		const result = within(
-			canvas.getByRole("region", { name: "4.2 Share Count Bridge" }),
-		).getByText(/Class A$/).textContent;
+		const result = [
+			within(
+				canvas.getByRole("region", { name: "4.1 Common Shares Outstanding" }),
+			).getByText("520", { selector: ".text-3xl" }).textContent,
+			within(
+				canvas.getByRole("region", { name: "4.2 Share Count Bridge" }),
+			).getByText(/shares of Class A$/).textContent,
+		];
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a company with one class and no total, at 1280 px. A line names the class, and no button shows. */
+export const NamesTheOneClass: Story = {
+	args: { file: oneClassOnly },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"The company files no total for the latest quarter, so the card shows its one class, Class A.",
+			null,
+		];
+
+		const canvas = within(canvasElement);
+		const result = [
+			canvas.getByText(/^The company files no total/).textContent,
+			canvas.queryByRole("button", { name: "Class A" }),
+		];
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

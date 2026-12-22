@@ -6,8 +6,12 @@ import type {
 	ShareSplit,
 } from "../../../lib/company/companyFile";
 
-/** The line that names why cards 1.6 and 4.1 have no total at the latest year. */
-export const CLASSES_ONLY_NOTE = "Files shares per class only";
+/** The line of card 1.6 that says why its chart has no total at the latest quarter. */
+export const CLASSES_ONLY_NOTE =
+	"Files shares per class only for the latest quarter";
+
+/** The key of the choice that holds the total of the company. */
+export const TOTAL_KEY = "total";
 
 /** One count that the reader can pick on card 4.1. */
 export interface ShareChoice {
@@ -54,7 +58,7 @@ export function shareChoices(file: CompanyFile): readonly ShareChoice[] | null {
 		? sorted
 		: [
 				...sorted,
-				{ key: "total", name: "All common shares", counts: file.shares },
+				{ key: TOTAL_KEY, name: "All common shares", counts: file.shares },
 			];
 }
 

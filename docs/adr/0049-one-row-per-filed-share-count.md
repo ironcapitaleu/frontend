@@ -91,3 +91,27 @@ Visa. The table shows two of them.
   Visa (1403161). The counts of the first two are in
   `src/test/fixtures/company/filed-shares-company-file.ts`.
 - [ADR 0039](./0039-small-values-draw-at-a-floor.md): the floor of a small bar.
+
+## Amendment 1: Cards 4.1 and 4.2 Restate a Class for Splits
+
+Date: 2026-12-22.
+
+### Reason
+
+Cards 4.1 and 4.2 of Shareholder returns read `share_counts` when a company files its classes for a
+later quarter end than its total. These cards show the change from quarter to quarter. A split that
+the card does not restate then shows as a large rise in the shares. The caption of card 4.1 says
+"adjusted for splits", and the total on this card is restated too.
+
+### Decision
+
+1. **Part 5 of the decision binds card 5.6 only.**
+2. **Cards 4.1 and 4.2 multiply each count of common shares by the splits that a later filing shows
+   first.** Both cards then stand on the basis of the latest split, for a class and for the total.
+3. **Part 1 holds for these cards too.** They show one filed count at a time and calculate no sum.
+   Parts 2, 3, 4, and 6 describe the rows of card 5.6.
+
+### Consequence
+
+A class shows other numbers on card 4.1 than on card 5.6 for the years before a split. Card 5.6 names
+the split in a note.

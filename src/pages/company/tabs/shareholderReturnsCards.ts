@@ -17,7 +17,7 @@ import {
 	periodSpan,
 	toChartPeriod,
 } from "./chartSeries";
-import type { ShareChoice } from "./shareChoices";
+import { type ShareChoice, TOTAL_KEY } from "./shareChoices";
 import { quarterChanges } from "./shareCounts";
 
 /** The texts that every card of Shareholder returns carries. */
@@ -38,6 +38,8 @@ interface CardHead {
 export interface ShareCountCard extends CardHead {
 	readonly levels: ChartSeriesProps;
 	readonly changes: ChartSeriesProps;
+	/** Names the chart of the changes for a screen reader. */
+	readonly changeLabel: string;
 	/** Both series, for the "Data" table. */
 	readonly data: ChartSeriesProps;
 }
@@ -46,7 +48,7 @@ export interface ShareCountCard extends CardHead {
 export interface ShareBridgeCard {
 	readonly number: string;
 	readonly title: string;
-	/** What the bridge counts, such as `shares` or `Class A shares`. */
+	/** What the bridge counts, such as `shares` or `shares of Class A`. */
 	readonly unit: string;
 	/** The share counts to bridge, oldest first. */
 	readonly counts: readonly ShareCount[];
@@ -85,15 +87,19 @@ export function shareholderReturnsCards(
 ): ShareholderReturnsCards {
 	const block = file.financials.annual;
 	const amount = amountFormat(file.company.currency);
+	const className =
+		choice === undefined || choice.key === TOTAL_KEY ? null : choice.name;
 	return {
 		shareCount: shareCountCard(
 			choice?.counts ?? file.shares,
-			choice?.name ?? "Common shares outstanding",
+			className === null
+				? "Common shares outstanding"
+				: `Shares outstanding of ${className}`,
 		),
 		shareBridge: {
 			number: "4.2",
 			title: "Share Count Bridge",
-			unit: choice?.name ?? "shares",
+			unit: className === null ? "shares" : `shares of ${className}`,
 			counts: choice?.counts ?? file.shares,
 		},
 		repurchasesVsCompensation: {
@@ -146,16 +152,18 @@ function shareCountCard(
 		),
 		format: formatSignedRatio,
 	};
+	const text = cardText(
+		periodSpan(shares.map(({ period }) => period)),
+		name,
+		"quarter ends · adjusted for splits",
+	);
 	return {
 		number: "4.1",
 		title: "Common Shares Outstanding",
-		...cardText(
-			periodSpan(shares.map(({ period }) => period)),
-			name,
-			"quarter ends · adjusted for splits",
-		),
+		...text,
 		levels: { periods, series: [levels] },
 		changes: { periods, series: [change] },
+		changeLabel: `Change against the quarter before. ${text.label}`,
 		data: { periods, series: [levels, change] },
 	};
 }

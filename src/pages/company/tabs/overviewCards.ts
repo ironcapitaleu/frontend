@@ -260,7 +260,7 @@ function periodCard(
 /**
  * Draws card 1.6, the common shares outstanding at every balance sheet date, on the
  * basis of the latest split. A note under the chart names each split, or says
- * that the company files classes only for the latest year.
+ * that the company files classes only for the latest quarter.
  */
 function sharesCard(file: CompanyFile): OverviewCard {
 	const { shares } = file;
