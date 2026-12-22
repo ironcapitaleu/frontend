@@ -120,7 +120,8 @@ For each item that needs the human (an ambiguous upstream change, a change that 
 - `needs-human`: add it when you hand off a PR and leave it open.
   - **The proof.** If the PR did not carry the label before, the hand-off note holds the line "Label: `needs-human` added by upstream-sync-and-release", as the last line before the `---`. If it carried the label already, leave the line out.
   - **Before a merge.** Never merge a PR that carries the label, the release PR included, unless you remove it right before the merge. Remove it only if a note with exactly that line was posted within 10 minutes of the newest `labeled` event of `needs-human` on the PR. Read all pages of the events (see Context).
-  - **Otherwise a person or another routine holds the PR.** Keep the label, do not merge, and list the PR in the report as "waits for the removal of `needs-human`". The same holds if you cannot read the events. Such a PR counts as handled for "Done means", and needs no new note. Never remove it from a `chore/upstream-port-*` PR: only the owner removes it there.
+  - **Otherwise a person or another routine holds the PR.** Keep the label, do not merge, and list the PR in the report as "waits for the removal of `needs-human`". Such a PR counts as handled for "Done means", and needs no new note. Never remove it from a `chore/upstream-port-*` PR: only the owner removes it there.
+  - **If you cannot read the events**, keep the label and do not merge. Hand off the PR once, with the error of the call as the cause.
 
 Set labels with `issue_write` (`method: update`, `labels`). `labels` replaces the whole set, so read the current labels first and send them plus the new one. Never remove any other label. If a label call fails, note it in the report and go on. One exception: if you cannot read the labels of a PR, or cannot remove `needs-human` from it, do not merge it.
 
