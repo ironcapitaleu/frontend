@@ -25,7 +25,7 @@ Keep `ironcapitaleu/frontend` in line with `ironcapitaleu/arkad`, the gold-stand
 - Human owner: `@DeCa09`. This routine acts as that account, so GitHub does not notify them of its comments. A push notification is what reaches them.
 - Run order: this runs Mondays at 11:13 Zurich, after the daily Dependabot routine (02:47) and the daily security routine (09:23). If a `chore/security-*` PR or a Dependabot PR is open, do not touch it. If a `dev` → `main` release PR from another routine is still open, work it as the release section says.
 - Branch flow: feature PRs go into `dev`, then `dev` is released to `main`. The `Enforce Merge Policy` check rejects any PR into `main` whose head is not `dev`.
-- GitHub access: `mcp__github__*` tools only. No `gh` CLI. Load tools with ToolSearch. Where a skill shows a `gh` command, use the matching MCP tool.
+- GitHub access: `mcp__github__*` tools only. No `gh` CLI, with one exception: to read the events of a PR, use the read-only `gh api "repos/ironcapitaleu/frontend/issues/<n>/events?per_page=100&page=<N>"`. Load tools with ToolSearch. Where a skill shows a `gh` command, use the matching MCP tool.
 - npm: CI uses Node from `.nvmrc` (24.x, npm 11). If `npm --version` is below 11, run every npm command as `npx -y npm@11 ...`.
 - Required checks: `ci` and `Enforce Merge Policy`. Confirm the names on the PR head. If branch protection lists others, those win.
 - Claude review (`claude-auto-review`) is advisory. It runs once, when a PR is opened. This PR changes process files (skills, settings, AGENTS.md, the Claude workflow), so read any findings carefully. Fix real defects before merging. If the job fails, times out, or never runs, note it in the report and go on.
@@ -81,14 +81,14 @@ Any other failure, any new advisory, or any pending required check blocks the me
 9. Push with `git push -u origin <branch>`. Open a PR into `dev`. The body follows `.github/pull_request_template.md` exactly (Description, Related, Type of change: Chore, Test Plan, Checklist). The Description has three lists: Adapted (arkad commit and what changed here), Skipped (commit and reason), Handed off (commit and why). Add a fourth list, Routine rule changes, when step 5 adapted a change to a routine's "Guardrails" or merge rules, or found an arkad header change. End the body with:
    🤖 Generated with [Claude Code](https://claude.com/claude-code)
 10. Wait for the required checks on the PR head (see "Waiting"). Never act on a pending required check. If Claude review posted findings, fix the real defects, push, and re-verify.
-11. Merge into `dev` when all hold: the diff matches step 7, the PR is mergeable with no conflicts, and every required check is green, or `Security Check` is red only under the red rule. Method: squash. Title: `<PR title> (#<number>)`. If items were handed off, post the hand-off comment on the PR before merging.
+11. Check `needs-human` first, as "Labels" says. Merge into `dev` when all hold: the diff matches step 7, the PR is mergeable with no conflicts, and every required check is green, or `Security Check` is red only under the red rule. Method: squash. Title: `<PR title> (#<number>)`. If items were handed off, post the hand-off comment on the PR before merging.
 
 # Part 2: Release `dev` to `main`
 
 Start right after Part 1. Do not wait for another run. Run it even if Part 1 merged nothing, as long as `dev` has commits `main` lacks.
 
 1. If a release PR is already open (from this routine or another one), work that PR. Do not open a second one.
-2. Follow `.claude/skills/release/SKILL.md` step by step: `dev` CI green (or red only under the red rule), diverged-config guard clean, a release PR with base `main` and head `dev` and a changelog, required checks green (same exception), and a merge with a MERGE COMMIT (`merge_method: merge`). Never squash or rebase. Do not approve the release PR. It merges through the bypass.
+2. Follow `.claude/skills/release/SKILL.md` step by step: `dev` CI green (or red only under the red rule), diverged-config guard clean, a release PR with base `main` and head `dev` and a changelog, required checks green (same exception), a check of `needs-human` as "Labels" says, and a merge with a MERGE COMMIT (`merge_method: merge`). Never squash or rebase. Do not approve the release PR. It merges through the bypass.
 3. The run is unattended. Where the skill says to ask the user, do not ask and do not guess. Hand off the question, leave the release PR open, and stop. This covers a tripped diverged-config guard and user-facing UI changes on `dev` (any `src/` change beyond tests and stories) that need the visual sign-off.
 4. Verify: `git fetch origin`, then `git rev-list --count origin/main..origin/dev` must be `0`. Report the merge SHA.
 5. The `Delete merged branches` workflow deletes merged branches daily. Do not list them.
@@ -106,6 +106,8 @@ For each item that needs the human (an ambiguous upstream change, a change that 
 [routine] @DeCa09 **What:** <arkad commit short-sha + subject, or the PR>
 **Why it needs you:** <one or two lines: ambiguous because ... / needs a change to ci.yaml / check Z fails because ...>
 **To proceed:** <concrete next step: e.g. "decide whether X applies to the frontend. If yes, port it into .claude/skills/...", "approve the visual change in PR #N">
+<if this run adds the label to the PR:> Label: `needs-human` added by upstream-sync-and-release
+<if the PR carried the label already:> Also held by upstream-sync-and-release
 ```
 
 - Put all of a run's sync items into one comment on the sync PR, except port items: their note goes on the port PR (Part 1, step 5). Release items go on the release PR. End each comment with a blank line, `---`, and `_Generated by [Claude Code](https://claude.ai/code)_`.
@@ -116,9 +118,13 @@ For each item that needs the human (an ambiguous upstream change, a change that 
 
 - `routine-merged`: add it right before you merge the sync PR or the release PR.
 - `bypass-merge`: add it right before you merge a PR that does not meet branch protection on its own. Your sync PR and the release PR always get it.
-- `needs-human`: add it when you hand off a PR and leave it open. If a later run merges the sync PR or the release PR, remove it right before the merge. Never remove it from a `chore/upstream-port-*` PR: only the owner removes it there.
+- `needs-human`: add it when you hand off a PR and leave it open.
+  - **The proof.** If the PR did not carry the label before, the hand-off note holds the line "Label: `needs-human` added by upstream-sync-and-release", as the last line before the `---`. If it carried the label already, the last line is "Also held by upstream-sync-and-release" instead.
+  - **Before a merge.** Never merge a PR that carries the label, the release PR included, unless you remove it right before the merge. Remove it only if a `[routine]` note by `@DeCa09` with exactly that line was posted within 10 minutes of the newest `labeled` event of `needs-human` on the PR, and no later note says "Also held by" with the name of another routine. Read all pages of the events (see Context).
+  - **Otherwise a person or another routine holds the PR.** Keep the label, do not merge, and list the PR in the report as "waits for the removal of `needs-human`", with each routine that its notes name. If a note says "Also held by", write "waits for the owner" instead, because only the owner ends a hold that two routines share. Such a PR counts as handled for "Done means", and needs no new note. Never remove it from a `chore/upstream-port-*` PR: only the owner removes it there.
+  - **If you cannot read the events**, keep the label and do not merge. Hand off the PR once, with the error of the call as the cause.
 
-Set labels with `issue_write` (`method: update`, `labels`). `labels` replaces the whole set, so read the current labels first and send them plus the new one. Never remove any other label. If a label call fails, note it in the report and go on.
+Set labels with `issue_write` (`method: update`, `labels`). `labels` replaces the whole set, so read the current labels first and send them plus the new one. Never remove any other label. If a label call fails, note it in the report and go on. One exception: if you cannot read the labels of a PR, or cannot remove `needs-human` from it, do not merge it.
 
 # Guardrails
 
