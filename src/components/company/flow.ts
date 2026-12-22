@@ -144,7 +144,7 @@ export function flowScale(flow: Flow, height: number, gap: number): number {
 	return Math.min(...scales);
 }
 
-/** The size of a plot before its labels: the least height, the least gap between two nodes, and the least margin above and below. */
+/** The size of a plot: its height, the gap between two nodes, and the margin above and below. */
 export interface PlotSize {
 	readonly height: number;
 	readonly gap: number;

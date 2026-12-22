@@ -204,16 +204,36 @@ describe("segmentFlow", () => {
 
 	it("should add other operating income when the operating income exceeds the gross profit", () => {
 		const expectedResult = [
-			"Gross profit → Operating income: 60",
+			"Total revenue → Operating income: 60",
+			"Total revenue → Cost of revenue: 40",
 			"Other operating income → Operating income: 5",
 		];
 
 		const result = written(
 			segmentFlow([part("Cloud", 100)], total({ operatingIncome: 65 })),
-		).slice(-2);
+		).slice(-3);
 
-		expect(result).toEqual(expectedResult);
+		expect([...result].sort()).toEqual([...expectedResult].sort());
 	});
+
+	it.each([
+		["the year holds a loss", -15],
+		["the operating income exceeds the gross profit", 65],
+	])(
+		"should put the cost of revenue above the result when %s",
+		(_, operatingIncome) => {
+			const expectedResult = "Cost of revenue";
+
+			const { nodes } = segmentFlow(
+				[part("Cloud", 100)],
+				total({ operatingIncome }),
+			);
+			const result =
+				nodes[nodes.findIndex(({ name }) => name === "Total revenue") + 1].name;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 
 	it.each([
 		["missing", null],
@@ -336,12 +356,10 @@ describe("segmentFlowCard", () => {
 		const file = files.AAPL;
 		const expectedResult = file.financials.annual.line("Revenue").at(-1);
 
-		const card = segmentFlowCard(file, "business", null, null);
-		const result =
-			card?.content.kind === "flow"
-				? card.content.flow.nodes.find(({ name }) => name === "Total revenue")
-						?.value
-				: null;
+		const result = amountOf(
+			segmentFlowCard(file, "business", null, null),
+			"Total revenue",
+		);
 
 		expect(result).toBeCloseTo(expectedResult ?? Number.NaN, 0);
 	});
@@ -419,6 +437,41 @@ describe("segmentFlowCard", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it.each([
+		[
+			"misses the revenue less the cost by a rounding error",
+			(value: number | null) => (value ?? 0) * 1.0001,
+		],
+		["is missing", () => null],
+	])(
+		"should keep the cost of revenue when the gross profit %s",
+		(_, change) => {
+			const { annual } = files.AAPL.financials;
+			const file: CompanyFile = {
+				...files.AAPL,
+				financials: {
+					...files.AAPL.financials,
+					annual: {
+						...annual,
+						line: (concept) =>
+							concept === "GrossProfit"
+								? annual.line(concept).map(change)
+								: annual.line(concept),
+					},
+				},
+			};
+			const expectedResult = true;
+
+			const result =
+				amountOf(
+					segmentFlowCard(file, "business", null, null),
+					"Cost of revenue",
+				) !== null;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 
 	it("should name no other view when the file holds one segment and no total revenue", () => {
 		const apple = files["AAPL with products"];

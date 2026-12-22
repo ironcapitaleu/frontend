@@ -43,8 +43,9 @@ revenue of a segment.
    the revenue, it is a source. When they add up to more, it takes flow from each segment in
    proportion to the revenue of the segment, and a note names the difference.
 4. **A loss is a source.** An operating loss flows into the expenses that it pays for, so no link is
-   negative. A loss year leaves out the gross profit, because the band of the loss otherwise crosses it.
-   Snowflake in FY2026 shows this case.
+   negative. An operating income above the gross profit takes the rest from a source "Other
+   operating income". Both cases leave out the gross profit and put the cost of revenue on top,
+   because the band of the source otherwise crosses them. Snowflake in FY2026 shows a loss.
 5. **A year with fewer than two parts shows the reason,** and names the other views of the tab that
    have a flow. The card stays, so the numbers of the cards do not change between companies.
 6. **A flow under 3 px draws 3 px, and a note says so.** This applies the rule of ADR 0039 to a

@@ -88,11 +88,12 @@ export interface SegmentFlowCard {
  *   zero, it is one more source. Below zero, it takes flow from each part in
  *   proportion to the revenue of the part. A part whose revenue is not above
  *   zero draws no link, so its revenue counts in this node.
- * - An operating loss is a source that pays for the expenses. Its band runs
- *   along the bottom of the chart, so a loss year draws as `compact`, with the
- *   cost of revenue on top, and the band crosses no node.
+ * - An operating loss is a source that pays for the expenses.
  * - An operating income above the gross profit takes the rest from a source
  *   "Other operating income".
+ * - The band of these two sources runs along the bottom of the chart. Such a
+ *   year draws as `compact`, with the cost of revenue on top, so the band
+ *   crosses neither the cost of revenue nor the gross profit.
  * - Without a cost of revenue, or with one that is not below the revenue,
  *   "Costs and expenses" holds everything between revenue and operating income.
  * - Without an operating income, the flow ends at the gross profit, or at the
@@ -110,25 +111,32 @@ export function segmentFlow(
 		"cost",
 		hasGrossProfit(total) ? "Cost of revenue" : COSTS_NAME,
 	);
-	const isLoss = (total.operatingIncome ?? 0) < 0;
+	const isFed = isFedFromBelow(total);
 	return buildFlow(
 		[
 			...parts,
 			node("revenue", total.name),
-			...(isLoss ? [cost] : []),
+			...(isFed ? [cost] : []),
 			node("grossProfit", "Gross profit"),
 			node("operatingIncome", "Operating income"),
 			node("expenses", "Operating expenses"),
-			...(isLoss ? [] : [cost]),
+			...(isFed ? [] : [cost]),
 			node("balance", BALANCE_NAME),
 			node("otherOperatingIncome", "Other operating income"),
 			node("operatingLoss", "Operating loss"),
 		],
 		[
 			...partLinks(parts, total.revenue),
-			...incomeLinks(total, compact || isLoss),
+			...incomeLinks(total, compact || isFed),
 		],
 	);
+}
+
+/** Whether a source at the bottom of the chart feeds the result: an operating loss, or other operating income. */
+function isFedFromBelow(total: FlowTotal): boolean {
+	const income = total.operatingIncome ?? 0;
+	const grossProfit = total.revenue - (total.costOfRevenue ?? 0);
+	return income < 0 || (hasGrossProfit(total) && income > grossProfit);
 }
 
 /** The name of the one node that holds the cost of revenue and the operating expenses. */

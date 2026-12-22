@@ -139,7 +139,7 @@ export const SmallFlow: Story = {
 /** An operating loss is a source that pays for the costs above the revenue. */
 export const OperatingLoss: Story = { args: { flow: lossFlow } };
 
-/** Returns the pairs of node labels that overlap, by the keys of their nodes. */
+/** Returns the pairs of node labels that overlap, by their text. */
 function overlaps(canvasElement: HTMLElement): string[] {
 	const labels = [...canvasElement.querySelectorAll("[data-flow-item] text")];
 	const boxes = labels.map((label) => label.getBoundingClientRect());
