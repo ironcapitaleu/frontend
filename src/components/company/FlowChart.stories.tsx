@@ -171,6 +171,36 @@ export const LongNamesOnPhone: Story = {
 	globals: { viewport: { value: "phone", isRotated: false } },
 };
 
+const LONG_ROW_NAME =
+	"Subscriptions, platforms, and devices, including hardware and content sales";
+
+/** Play test: the table on a phone. A long row label wraps, so it leaves room for the figures. */
+export const TableLeavesRoomForTheFigures: Story = {
+	args: {
+		flow: buildFlow(
+			[
+				node("long", LONG_ROW_NAME, "var(--chart-1)"),
+				node("revenue", "Total revenue", "var(--foreground)"),
+			],
+			[link("long", "revenue", 100, "var(--chart-1)")],
+		),
+	},
+	parameters: LongNamesOnPhone.parameters,
+	globals: LongNamesOnPhone.globals,
+	render: (args) => <FlowTable {...args} />,
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const label = within(canvasElement).getByRole("rowheader", {
+			name: LONG_ROW_NAME,
+		});
+		const result =
+			label.getBoundingClientRect().width < (window.innerWidth * 2) / 3;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** The chart in the dark theme. */
 export const Dark: Story = { globals: { theme: "dark" } };
 

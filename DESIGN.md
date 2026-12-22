@@ -517,7 +517,7 @@ reasons.
   then reads "Chart".
 - **The table follows §6.** One row per series, one column per period, newest
   period first. A missing value is a dimmed `—`. A derived value takes a dotted
-  underline. A row label wraps at 208 px, and at 448 px from 1024 px up.
+  underline. A row label wraps at 208 px, and at 320 px from 1024 px up.
 - **The button is a toggle.** It carries `aria-pressed`. The choice holds for
   that card until the page reloads.
 

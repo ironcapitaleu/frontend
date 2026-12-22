@@ -24,12 +24,12 @@ export const FIXED_ROW_FILL_COLUMN =
 	"max-lg:sticky max-lg:left-0 max-lg:z-10 bg-inherit";
 
 /**
- * The text of a row label in a "Data" table. A long name, such as the filed
+ * The text of a row label in a table of figures. A long name, such as the filed
  * name of a class or a segment, wraps, so the fixed first column leaves room
  * for the figures beside it.
  */
 export const WRAPPED_ROW_LABEL =
-	"block w-max max-w-52 whitespace-normal wrap-anywhere lg:max-w-md";
+	"block w-max max-w-52 whitespace-normal wrap-anywhere lg:max-w-80";
 
 /**
  * Writes a figure in its unit: `$212.0B` for dollars, `24.5B` for a share

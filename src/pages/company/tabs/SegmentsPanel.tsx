@@ -40,7 +40,10 @@ import {
 	ChartCard,
 } from "../../../components/company/ChartCard";
 import { FlowChart, FlowTable } from "../../../components/company/FlowChart";
-import { FIXED_COLUMN } from "../../../components/company/format";
+import {
+	FIXED_COLUMN,
+	WRAPPED_ROW_LABEL,
+} from "../../../components/company/format";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { NO_VALUES } from "../../../components/company/periodChart";
@@ -436,8 +439,8 @@ function SegmentTable({
 										scope="row"
 										className={`${FIXED_COLUMN} font-normal`}
 									>
-										<span className="flex items-center gap-2">
-											{row.name}
+										<span className="flex w-max max-w-52 flex-wrap items-center gap-x-2 lg:max-w-80">
+											<span className={WRAPPED_ROW_LABEL}>{row.name}</span>
 											{withParts?.has(row.key) ? (
 												<Button
 													variant="link"
