@@ -1751,9 +1751,10 @@ takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
 When a company files its classes for a later quarter end than its total, card
 4.1 shows one class at a time. A line says "The company files no total for the
 latest quarter, so the card shows one class at a time", and a row of buttons
-picks the class. A company with one class and no total gets a line that names the
-class, and no button. The card opens on the class with the largest latest count, and an
-older total is the last button, "All common shares". The counts are adjusted
+picks the class. A long class name wraps in its button. A company with one class
+and no total gets a line that names the class, and no button. The card opens on
+the class with the largest latest count, and an older total is the last button,
+"All common shares". The counts are adjusted
 for splits, and the card calculates no sum of the classes
 ([ADR 0049](./docs/adr/0049-one-row-per-filed-share-count.md), Amendment 1). Card 4.2 counts
 the picked class too. Card 1.6 then reads "The company files no

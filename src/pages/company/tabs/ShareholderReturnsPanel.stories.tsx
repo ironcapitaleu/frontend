@@ -20,6 +20,15 @@ const classesOnly = parseCompanyFile(
 const oneClassOnly = parseCompanyFile(
 	classesOnlyCompanyFile({ "Class A": [560, 550, 540, 520] }),
 );
+const LONG_CLASS_NAME =
+	"Class A ordinary shares, including shares subject to possible redemption";
+/** A made-up company with a class name that is wider than a phone. */
+const longClassName = parseCompanyFile(
+	classesOnlyCompanyFile({
+		[LONG_CLASS_NAME]: [560, 550, 540, 520],
+		"Class B": [60, 60, 50, 50],
+	}),
+);
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
 const VIEWPORTS = {
@@ -295,4 +304,19 @@ export const NamesTheOneClass: Story = {
 export const PicksAClassOnPhoneDark: Story = {
 	args: { file: classesOnly },
 	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: a company with a long class name, at 390 px. The button wraps its text and stays inside the screen. */
+export const WrapsALongClassName: Story = {
+	args: { file: longClassName },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const canvas = within(canvasElement);
+		const button = canvas.getByRole("button", { name: LONG_CLASS_NAME });
+		const result = button.getBoundingClientRect().right <= window.innerWidth;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
