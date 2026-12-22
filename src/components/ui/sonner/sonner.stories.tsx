@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, within } from "storybook/test";
 
 import { Button } from "../button";
 import { Toaster, toast } from ".";
@@ -56,4 +57,27 @@ export const Default: Story = {
 			<Toaster />
 		</div>
 	),
+};
+
+/** A centered toast is as wide as its text and sits in the middle of the window. */
+export const Centered: Story = {
+	render: () => (
+		<>
+			<Button variant="outline" onClick={() => toast("Report discarded.")}>
+				Show message
+			</Button>
+			<Toaster position="bottom-center" />
+		</>
+	),
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Show message" }));
+		const text = await page.findByText("Report discarded.");
+		const box = text.closest("[data-sonner-toast]")?.getBoundingClientRect();
+		const { left = 0, right = 0 } = box ?? {};
+		await expect({
+			isCentered: Math.abs((left + right) / 2 - window.innerWidth / 2) <= 1,
+			isNarrow: right - left < 240,
+		}).toEqual({ isCentered: true, isNarrow: true });
+	},
 };

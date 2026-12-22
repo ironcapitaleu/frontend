@@ -297,6 +297,28 @@
 	}
 }
 
+/* A centered toast is a pill as wide as its text. The library gives each toast one fixed
+   width, which leaves a short message at the left of an empty box. */
+[data-sonner-toaster][data-x-position="center"]
+	[data-sonner-toast][data-styled="true"] {
+	right: 0;
+	left: 0;
+	width: fit-content;
+	max-width: 100%;
+	margin-inline: auto;
+	padding: 0.75rem 1.25rem;
+	border-radius: 1.5rem;
+	font-size: 0.875rem;
+}
+/* On a phone the toaster is as wide as the window and starts after its offset. */
+@media (max-width: 600px) {
+	[data-sonner-toaster][data-x-position="center"]
+		[data-sonner-toast][data-styled="true"] {
+		right: calc(var(--mobile-offset-left) * 2);
+		max-width: calc(100% - var(--mobile-offset-left) * 2);
+	}
+}
+
 /* Sonner toast close button: kept out of sight until the reader hovers or
    focuses the toast, then revealed with a light press response. Position comes
    from the --toast-close-button-* variables set on the Toaster. */
