@@ -1725,8 +1725,8 @@ class, and no button. The card opens on the class with the largest latest count,
 older total is the last button, "All common shares". The counts are adjusted
 for splits, and the card calculates no sum of the classes
 ([ADR 0049](./docs/adr/0049-one-row-per-filed-share-count.md), Amendment 1). Card 4.2 counts
-the picked class too. Card 1.6 then reads "Files shares per class only for
-the latest quarter." under its chart.
+the picked class too. Card 1.6 then reads "The company files no
+total for the latest quarter, only its classes." under its chart.
 
 **Card 4.2.** The bridge covers the range of card 4.1, or the latest four
 quarters without one. It starts at the first count, steps by each change, and

@@ -27,6 +27,23 @@ function cardsWithShares(counts: number[]) {
 }
 
 describe("shareholderReturnsCards", () => {
+	it("should name no class in the texts of cards 4.1 and 4.2 when the older total is chosen", () => {
+		const file = parseCompanyFile(
+			classesOnlyCompanyFile(undefined, [1860, 1870]),
+		);
+		const choice = shareChoices(file)?.at(-1);
+
+		const expectedResult = [
+			"Common shares outstanding, Q4 FY2024 to Q1 FY2025",
+			"shares",
+		];
+
+		const { shareCount, shareBridge } = shareholderReturnsCards(file, choice);
+		const result = [shareCount.label, shareBridge.unit];
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should name the class in the texts of cards 4.1 and 4.2 when a class is chosen", () => {
 		const file = parseCompanyFile(classesOnlyCompanyFile());
 		const choice = shareChoices(file)?.[0];

@@ -58,7 +58,7 @@ describe("overviewCards", () => {
 		const file = parseCompanyFile(classesOnlyCompanyFile());
 
 		const expectedResult =
-			"Files shares per class only for the latest quarter.";
+			"The company files no total for the latest quarter, only its classes.";
 
 		const result = cardOf(file, "annual", "1.6").note;
 

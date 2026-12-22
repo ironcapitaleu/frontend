@@ -222,14 +222,14 @@ function countsAt(ends: IsoDate[]): ShareCount[] {
 }
 
 describe("latestYearStart", () => {
-	it("should go back four quarters when the company counts its shares each quarter", () => {
+	it("should go back four quarters when the fiscal year has 53 weeks", () => {
 		const shares = countsAt([
-			"2024-06-30",
-			"2024-09-30",
-			"2024-12-31",
-			"2025-03-31",
-			"2025-06-30",
-			"2025-09-30",
+			"2022-06-25",
+			"2022-09-24",
+			"2022-12-31",
+			"2023-04-01",
+			"2023-07-01",
+			"2023-09-30",
 		] as IsoDate[]);
 
 		const expectedResult = 1;

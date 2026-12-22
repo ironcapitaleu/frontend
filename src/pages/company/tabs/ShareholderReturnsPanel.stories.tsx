@@ -255,16 +255,13 @@ export const PicksAClass: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = [
-			"520",
-			"Q4 FY2024 to Q3 FY2025 · shares of Class A",
-		];
+		const expectedResult = [1, "Q4 FY2024 to Q3 FY2025 · shares of Class A"];
 
 		await userEvent.click(canvas.getByRole("button", { name: "Class A" }));
 		const result = [
-			within(
-				canvas.getByRole("region", { name: "4.1 Common Shares Outstanding" }),
-			).getByText("520", { selector: ".text-3xl" }).textContent,
+			canvas.getAllByLabelText(
+				"Shares outstanding of Class A, Q4 FY2024 to Q3 FY2025",
+			).length,
 			within(
 				canvas.getByRole("region", { name: "4.2 Share Count Bridge" }),
 			).getByText(/shares of Class A$/).textContent,

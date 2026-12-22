@@ -8,7 +8,7 @@ import type {
 
 /** The line of card 1.6 that says why its chart has no total at the latest quarter. */
 export const CLASSES_ONLY_NOTE =
-	"Files shares per class only for the latest quarter";
+	"The company files no total for the latest quarter, only its classes";
 
 /** The key of the choice that holds the total of the company. */
 export const TOTAL_KEY = "total";

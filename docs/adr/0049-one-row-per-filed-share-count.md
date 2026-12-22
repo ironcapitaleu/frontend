@@ -103,6 +103,13 @@ later quarter end than its total. These cards show the change from quarter to qu
 the card does not restate then shows as a large rise in the shares. The caption of card 4.1 says
 "adjusted for splits", and the total on this card is restated too.
 
+The second assumption of this ADR is too narrow. Gold takes the counts of each filing that is not an
+amendment, so a class can have a count per quarter from the 10-Q filings. The source is the query
+of `share_counts`
+([share_counts.sql](https://github.com/ironcapitaleu/arkad/blob/main/gold/sql/share_counts.sql),
+accessed 2026-12-22). A class can also have one count per year. Card 4.1 then shows no change, and
+card 4.2 shows one year.
+
 ### Decision
 
 1. **Part 5 of the decision binds card 5.6 only.**
