@@ -2,7 +2,7 @@
 name: "[FRONTEND] Feedback triage: group, prioritize & file feedback, delete after 12 months"
 trigger_id: trig_01HGEDLjg5WDN59zSwtScjVg
 schedule: "CRON_TZ=Europe/Zurich 1 1 * * 1-5"
-environment: arkad
+environment: frontend
 session: new session on each run
 notifications: push
 model: claude-opus-5-6
@@ -30,7 +30,7 @@ Two goals pull against each other: a small queue, and no lost feedback. Keep the
 - **Its labels:** one environment label, `env:production` or `env:development`, and one or more kind labels: `feedback:bug` ("Something broke"), `feedback:data` ("Something looks wrong") and `feedback:idea` ("An idea"). The user picks the kinds, and a mark adds `feedback:data`, so a kind is a first guess (ADR 0040, Amendment 1).
 - **Its body:** the answers, one section per mark with its screenshot, the other screenshots, a "Triage" checklist, and a folded "Agent notes" section with the page address, the theme, the window, the browser, the selectors of the marks, and the console errors and failed requests.
 - **Test reports:** a report with `env:development` comes from a preview deployment. On 2026-12-21 and 2026-12-22 the owner sent STA-881, STA-882, STA-884, STA-888 and STA-890 to test the feature. STA-883, STA-885, STA-886 and STA-887 are development reports with real points. So the environment label alone never proves a test.
-- **The site:** production is `https://arkadic.com`, previews are `https://arkadic.dev` and `https://*.frontend-3l9.pages.dev`. The page address in the agent notes names the page. On 2026-12-22 the environment `arkad` allows `arkadic.dev`, `dev.frontend-3l9.pages.dev`, `uploads.linear.app`, `api.linear.app`, `api.github.com` and the package registries, but not `arkadic.com`. So reproduce a production report on `arkadic.dev`, and say that the run did.
+- **The site:** production is `https://arkadic.com`, previews are `https://arkadic.dev` and `https://*.frontend-3l9.pages.dev`. The page address in the agent notes names the page. On 2026-12-22 the environment `frontend` allows `arkadic.dev`, `dev.frontend-3l9.pages.dev`, `uploads.linear.app`, `api.linear.app`, `api.github.com` and the package registries, but not `arkadic.com`. So reproduce a production report on `arkadic.dev`, and say that the run did.
 - **Retention:** ADR 0046 keeps a report, with its screenshots, for at most 12 months from the day it arrives, then deletes the issue. Archiving or closing does not count. Linear removes a deleted issue for good after 30 days. STA-889 holds this work.
 - **Repositories:** `ironcapitaleu/frontend`, read only. If the session lacks it, attach it with `add_repo` and clone it. Read the code on `origin/dev` to find the cause of a report, because `arkadic.dev` serves `dev`. Never push.
 - **Work tickets:** an issue of the `STA` team without the label `Reported` that holds the work for a cause. A work ticket the routine creates has a description that starts with the line `[routine] from feedback`. The existing work lives in the backlog, the projects, and their milestones. Read them with the Linear tools: `list_projects`, `list_issues` with `team`, `project`, `state` and `query`.
