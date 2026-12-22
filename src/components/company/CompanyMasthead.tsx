@@ -62,7 +62,7 @@ function CompanyMasthead({
 		<header
 			data-slot="company-masthead"
 			className={cn(
-				"flex flex-col gap-3 pb-6 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-4",
+				"flex flex-col gap-3 pb-6 md:flex-row md:flex-wrap md:items-end md:gap-4",
 				className,
 			)}
 			{...props}

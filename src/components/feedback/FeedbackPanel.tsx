@@ -61,8 +61,10 @@ import {
 } from "@/lib/feedback/screenshots";
 
 import { FeedbackLauncher } from "./FeedbackLauncher";
+import { moveFocusByArrow } from "./arrowKeys";
 import { DiscardQuestion } from "./DiscardQuestion";
 import { FeedbackMode } from "./FeedbackMode";
+import { KeyHint } from "./KeyHint";
 import { KindQuestions } from "./KindQuestions";
 import { MarkList } from "./MarkList";
 import { ScreenshotField } from "./ScreenshotField";
@@ -349,6 +351,31 @@ export function FeedbackPanel({
 		return () => window.removeEventListener("keydown", markOnM);
 	}, [open, marking, onMarkingChange]);
 
+	useEffect(() => {
+		if (!open || marking || !isStarted || isDiscarding) {
+			return;
+		}
+		// X asks to discard, as it does in feedback mode.
+		const askOnX = (event: KeyboardEvent) => {
+			if (isShortcut(event, "x")) {
+				event.preventDefault();
+				setIsDiscarding(true);
+			}
+		};
+		window.addEventListener("keydown", askOnX);
+		return () => window.removeEventListener("keydown", askOnX);
+	}, [open, marking, isStarted, isDiscarding]);
+
+	// A mode that ends with a discard gives the focus to the Feedback button, as a closed panel does.
+	const launcher = useRef<HTMLButtonElement>(null);
+	const wasMarking = useRef(marking);
+	useEffect(() => {
+		if (wasMarking.current && !marking && !open) {
+			launcher.current?.focus();
+		}
+		wasMarking.current = marking;
+	}, [marking, open]);
+
 	const startMarking = () => {
 		onOpenChange(false);
 		onMarkingChange(true);
@@ -373,6 +400,7 @@ export function FeedbackPanel({
 			) : null}
 			{open || marking ? null : (
 				<FeedbackLauncher
+					ref={launcher}
 					isReportStarted={isStarted}
 					markCount={draft.marks.length}
 					onPress={() =>
@@ -387,7 +415,11 @@ export function FeedbackPanel({
 					onOpenChange(next);
 				}}
 			>
-				<SheetContent side="right">
+				<SheetContent
+					side="right"
+					// Feedback mode takes the focus itself, so a panel that opens it moves none.
+					finalFocus={() => launcher.current ?? false}
+				>
 					<form
 						onSubmit={handleSubmit}
 						onPaste={pasteImages}
@@ -512,37 +544,46 @@ export function FeedbackPanel({
 						</SheetBody>
 
 						{isDiscarding ? (
-							<div className="flex flex-wrap items-center gap-3 border-t border-border p-6">
+							// biome-ignore lint/a11y/noStaticElementInteractions: the row only moves the focus of its buttons.
+							<div
+								className="flex flex-wrap items-center justify-end gap-3 border-t border-border p-6"
+								onKeyDown={moveFocusByArrow}
+							>
 								<DiscardQuestion
 									onKeep={() => setIsDiscarding(false)}
 									onDiscard={discard}
-									className="mr-auto"
+									className="basis-full"
 								/>
 							</div>
 						) : (
-							<div className="flex items-center gap-4 border-t border-border p-6">
+							// biome-ignore lint/a11y/noStaticElementInteractions: the row only moves the focus of its buttons.
+							<div
+								className="flex items-center gap-4 border-t border-border p-6"
+								onKeyDown={moveFocusByArrow}
+							>
 								{isStarted ? (
 									<Button
 										ref={discardButton}
 										type="button"
 										variant="ghost"
 										className="btn-tactile -ml-3"
+										aria-keyshortcuts="X"
 										onClick={() => setIsDiscarding(true)}
 									>
 										Discard
+										<KeyHint>X</KeyHint>
 									</Button>
 								) : null}
-								<span className="ml-auto hidden text-xs text-muted-foreground sm:inline">
-									{SUBMIT_KEYS} to send
-								</span>
 								<Button
 									type="submit"
-									className="btn-tactile max-sm:ml-auto"
+									className="btn-tactile ml-auto"
+									aria-keyshortcuts="Meta+Enter Control+Enter"
 									disabled={
 										isSending || humanToken === null || pendingImages > 0
 									}
 								>
 									{isSending ? "Sending…" : "Send report"}
+									<KeyHint>{SUBMIT_KEYS}</KeyHint>
 								</Button>
 							</div>
 						)}

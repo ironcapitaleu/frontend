@@ -1,5 +1,5 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/contexts/ThemeContext";
@@ -154,6 +154,38 @@ export const KeptReportFocusesDiscard: Story = {
 		await userEvent.click(page.getByRole("button", { name: "Keep report" }));
 		await waitFor(() =>
 			expect(page.getByRole("button", { name: "Discard" })).toHaveFocus(),
+		);
+	},
+};
+
+/** Escape answers the question with "Keep report". It does not close the panel. */
+export const EscapeKeepsTheReport: Story = {
+	args: { onOpenChange: fn() },
+	play: async ({ args, canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(
+			await page.findByLabelText("What did you expect to see?"),
+		);
+		await userEvent.paste("Revenue once");
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.keyboard("{Escape}");
+		await expect(args.onOpenChange).not.toHaveBeenCalled();
+	},
+};
+
+/** X asks to discard when no field has the focus, and a second X confirms. */
+export const TwoXDiscard: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(
+			await page.findByLabelText("What did you expect to see?"),
+		);
+		await userEvent.paste("Revenue once");
+		page.getByRole("button", { name: "Discard" }).focus();
+		await userEvent.keyboard("xx");
+		// The toast fades in, so the check waits for it.
+		await waitFor(() =>
+			expect(page.getByText("Report discarded.")).toBeVisible(),
 		);
 	},
 };

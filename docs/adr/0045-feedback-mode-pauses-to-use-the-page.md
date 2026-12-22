@@ -52,7 +52,9 @@ where each key does nothing.
 
 **Reason.** The owner asked for a key for each button of the bar, and for M as the way into the
 mode: "x (the letter) when not being in a text box should just discard", "enter (the key) should
-just open the report", and "M" to "open the feedback mode" from the page.
+just open the report", and "M" to "open the feedback mode" from the page. The owner
+then asked for controls that a keyboard reaches everywhere in the mode, "also when clicking discard
+or when enter or canceling things".
 
 **Decision.**
 
@@ -65,6 +67,13 @@ just open the report", and "M" to "open the feedback mode" from the page.
    focused link or button presses that link or button.
 4. **The mode starts with the focus on "Back to report"**, so Enter does the same with and without
    the focus on the bar.
+5. **The report panel takes X too**, and the discard question has the same keys in both places: X
+   discards, and Escape keeps the report and does not close the panel.
+6. **The left and right arrow keys move between the buttons of a row**: the bar, the note, the
+   footer of the panel, and the discard question. Tab works as before.
+7. **The focus never gets lost.** A closed note gives it to "Back to report", a kept report to
+   Discard, and a discarded report or a closed panel to the Feedback button. The Enter that saves a
+   note does not open the report when it is held.
 
 **Consequences.**
 

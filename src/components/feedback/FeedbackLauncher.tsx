@@ -1,4 +1,5 @@
 import { MessageSquare } from "lucide-react";
+import type { Ref } from "react";
 
 /** The props of {@link FeedbackLauncher}. */
 export interface FeedbackLauncherProps {
@@ -8,6 +9,8 @@ export interface FeedbackLauncherProps {
 	markCount: number;
 	/** Called when the visitor presses the button. */
 	onPress: () => void;
+	/** The button, so the parent can give it the focus. */
+	ref?: Ref<HTMLButtonElement>;
 }
 
 /**
@@ -21,12 +24,14 @@ export function FeedbackLauncher({
 	isReportStarted,
 	markCount,
 	onPress,
+	ref,
 }: FeedbackLauncherProps) {
 	const label = !isReportStarted
 		? "Feedback"
 		: `Resume your report${markCount === 0 ? "" : markCount === 1 ? ", 1 mark" : `, ${markCount} marks`}`;
 	return (
 		<button
+			ref={ref}
 			type="button"
 			aria-label={label}
 			title={isReportStarted ? label : `${label} (M)`}

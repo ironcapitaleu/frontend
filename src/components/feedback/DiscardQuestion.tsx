@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
+import { isShortcut } from "@/lib/feedback/keys";
 import { cn } from "@/lib/utils";
 
 import { KeyHint } from "./KeyHint";
@@ -11,8 +12,6 @@ export interface DiscardQuestionProps {
 	onKeep: () => void;
 	/** Called when the visitor confirms the discard. */
 	onDiscard: () => void;
-	/** The key that confirms the discard, as the button names it. Left out, the button names none. */
-	discardKey?: string;
 	/** Classes for the question, such as its width in a row of buttons. */
 	className?: string;
 }
@@ -22,19 +21,34 @@ const DISCARD_QUESTION = "Discard this report? You cannot get it back.";
 
 /**
  * Asks the visitor to confirm a discard of the report, with "Keep report" and a red "Discard".
- * "Keep report" takes the focus, so Enter right after the first Discard keeps the report. The
- * parent lays the question and the buttons out in its own row.
+ * "Keep report" takes the focus, so Enter right after the first Discard keeps the report. Escape
+ * keeps it too, and X confirms the discard. The parent lays the question and the buttons out in its
+ * own row.
  */
 export function DiscardQuestion({
 	onKeep,
 	onDiscard,
-	discardKey,
 	className,
 }: DiscardQuestionProps) {
 	const keepButton = useRef<HTMLButtonElement>(null);
 	useEffect(() => {
 		keepButton.current?.focus();
 	}, []);
+	useEffect(() => {
+		// The capture phase comes before the panel, which closes on Escape.
+		const answerByKey = (event: KeyboardEvent) => {
+			if (event.key === "Escape") {
+				event.preventDefault();
+				event.stopPropagation();
+				onKeep();
+			} else if (isShortcut(event, "x")) {
+				event.preventDefault();
+				onDiscard();
+			}
+		};
+		window.addEventListener("keydown", answerByKey, true);
+		return () => window.removeEventListener("keydown", answerByKey, true);
+	}, [onKeep, onDiscard]);
 	return (
 		<>
 			<p role="alert" className={cn("text-sm", className)}>
@@ -45,19 +59,21 @@ export function DiscardQuestion({
 				type="button"
 				variant="outline"
 				className="btn-tactile max-sm:ml-auto"
+				aria-keyshortcuts="Escape"
 				onClick={onKeep}
 			>
 				Keep report
+				<KeyHint>Esc</KeyHint>
 			</Button>
 			<Button
 				type="button"
 				variant="destructive"
 				className="btn-tactile"
-				aria-keyshortcuts={discardKey}
+				aria-keyshortcuts="X"
 				onClick={onDiscard}
 			>
 				Discard
-				{discardKey === undefined ? null : <KeyHint>{discardKey}</KeyHint>}
+				<KeyHint>X</KeyHint>
 			</Button>
 		</>
 	);
