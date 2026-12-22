@@ -30,7 +30,7 @@ Visitors send feedback reports from the site. Each report lands in Linear as an 
 - **Retention:** ADR 0046 keeps a report, with its screenshots, for at most 12 months from the day it arrives, then deletes the issue. Archiving or closing does not count. Linear removes a deleted issue for good after 30 days. STA-889 holds this work.
 - **Repositories:** `ironcapitaleu/frontend`, read only. If the session lacks it, attach it with `add_repo` and clone it. Read the code on `main` to find the cause of a report. Never push.
 - **Human owner:** `@DeCa09`. This routine acts as that account in Linear, so Linear does not notify them. A push notification reaches them.
-- **Linear access:** use the Linear MCP tools if the session has them. Otherwise, and always for deletion, use the GraphQL API at `https://api.linear.app/graphql` with the header `Authorization: proxy-injected`. The network proxy injects the real key from the environment. The calls: `issueUpdate(id, input)`, `issueDelete(id)`, `issueRelationCreate(input)` (type `duplicate`), `commentCreate(input)`, `documentCreate(input)`. Page issues 20 at a time, with nested lists of `first: 10` or less, so Linear accepts the query complexity. If the API answers 401, or 400 about the key, do no Linear write and hand it off.
+- **Linear access:** use the Linear MCP tools if the session has them. Otherwise, and always for deletion and for labels, use the GraphQL API at `https://api.linear.app/graphql` with the header `Authorization: proxy-injected`. The network proxy injects the real key from the environment. The calls: `issueUpdate(id, input)`, `issueDelete(id)`, `issueRelationCreate(input)` (type `duplicate`), `commentCreate(input)`, `documentCreate(input)`. Page issues 20 at a time, with nested lists of `first: 10` or less, so Linear accepts the query complexity. If the API answers 401, or 400 about the key, do no Linear write and hand it off.
 - **Run order:** the security audit runs at 09:23 on the same days. This run starts at 09:51 and touches no PR, so the order does not matter.
 - **Conventions:** read `AGENTS.md` and the `linear`, `routine`, and `plain-english` skills in `.claude/skills/` on `main`. They win over this prompt on conventions. Load `plain-english` before you write any text.
 
@@ -68,7 +68,7 @@ Delete a report when all hold:
 2. It was created more than 12 months before today. Use `createdAt`, never `updatedAt`.
 3. Its status, archive state and project do not matter: an archived, closed or accepted report is deleted too.
 
-Before the deletion, check the status type of the report. If it is not completed, canceled, or duplicate, the report holds open work. Then first create a new issue in the same project and state. It holds a title the routine writes, the routine's triage comment, and the path of the page, such as `/companies/BRK-B`. It holds no text of the visitor, no screenshot, and no agent notes. Then delete the report.
+Before the deletion, check the status type of the report. If it is not completed, canceled, or duplicate, the report holds open work. Then first create a new issue in the same project and state, unless it exists already: search the team for an issue whose description starts with `[routine] kept from <identifier>`. The new issue's description starts with that line. It holds a title the routine writes, the routine's triage comment, and the path of the page, such as `/companies/BRK-B`. It holds no text of the visitor, no screenshot, and no agent notes. Then delete the report.
 
 Find the reports with this query, 20 at a time:
 
@@ -106,19 +106,19 @@ For each report in Triage with no `[routine] triage` comment. A report that has 
 **Recommendation:** <accept into <project> | merge into <identifier> | decline: <reason>>
 ```
 
-Quote no visitor text in the comment beyond a few words, and copy no value of the agent notes.
+Quote no text of the visitor in the comment, and copy no value of the agent notes. Describe the report in your own words.
 
 # Steps
 
 1. Load the conventions. Attach and clone `ironcapitaleu/frontend` if needed.
 2. Read the triage reports of the last 90 days on Frontend Maintenance and their comments. Carry out the answers that "Approval rule" accepts and that no newer done line covers:
-   - `accept`: move the issue to Backlog, and set the priority and the project of the triage comment. Change the kind labels with `addedLabelIds` and `removedLabelIds` of `issueUpdate`, never with `labelIds`, which replaces every label. Then read the labels and check that `Reported` and the environment label are still there. Tick the "Triage" checklist.
+   - `accept`: move the issue to Backlog, and set the priority and the project of the triage comment. Change the kind labels with `addedLabelIds` and `removedLabelIds` of `issueUpdate`, never with `labelIds`, which replaces every label. Then read the labels and check that `Reported` and the environment label are still there. If either is gone, add it back with `addedLabelIds`, and say so in the done line. Tick the "Triage" checklist.
    - `merge`: mark the issue as a duplicate of the issue that its triage comment names, with `issueRelationCreate`, and comment on both with the reason. If the triage comment names no issue, post `[routine] done <key> merge: no target named`, and ask again.
    - `decline`: move the issue to Canceled, with a comment that gives the reason.
    - `reject`: point 6 of "Approval rule".
 
    Post the done line of each.
-3. Apply "Retention rule". List the reports created more than 12 months ago, archived ones included. Delete one, check that it is gone, then delete the rest. Count successes and failures.
+3. Apply "Retention rule". List the reports created more than 12 months ago, archived ones included. Delete one, check that its `trashed` is true, then delete the rest. Count successes and failures.
 4. Apply "Triage rule" to each report in Triage.
 5. Build the list of questions: each report in Triage that has a triage comment and no answer, and no `rejected` note that still holds. If the list is empty, skip steps 6 and 7.
 6. Write the report: one document "Feedback Triage Report <YYYY-MM-DD>" on Frontend Maintenance. It holds the answers carried out, the deletion count, and the questions as one numbered list. Each item starts with its key in backticks, then the link, one line on the cause, and the recommendation.
