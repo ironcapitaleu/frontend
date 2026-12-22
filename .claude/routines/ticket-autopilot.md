@@ -1,7 +1,7 @@
 ---
 name: "[FRONTEND] Ticket autopilot: finish tickets labeled agent-ready or pr-only"
 trigger_id: trig_01SJwqFED3TmcdHQJKjob16N
-schedule: "CRON_TZ=Europe/Zurich 43 11 * * 1-5"
+schedule: "CRON_TZ=Europe/Zurich 27 1 * * 1-5"
 environment: arkad
 session: new session on each run
 notifications: push
@@ -25,13 +25,14 @@ This routine takes frontend tickets with the Linear label `agent-ready` or `pr-o
 - **The labels:** the Linear group `AGENT` holds `needs-human` (`3b16b180-a08b-44d8-9dd8-0a772b4f62e6`), `pr-only` (`56dc834a-097c-4a70-adb9-070fd00b9e64`), and `agent-ready` (`bd61e492-2935-4a16-bae3-52f7fc829e5f`). `AGENTS.md`, "Agent Labels on Tickets", says what each one allows. A ticket holds at most one of them, so a new one replaces the old one.
 - **The two `needs-human` labels:** the one in Linear stops all work on a ticket. The one on GitHub only blocks the merge of a PR.
 - **A ticket from triage:** its description can hold a line `[routine] cause: <file>:<line>`, written by the feedback triage routine (`.claude/routines/feedback-triage.md`, "Agent label"). It also holds the page path, and the reports it covers are linked to it as duplicates.
-- **An autopilot PR:** a PR into `dev` whose body starts with the line `[routine] autopilot for <identifier>`. Its branch is `<type>/<short-description>` (`AGENTS.md`, "Branch Naming"). Use the `mcp__github__*` tools for GitHub if the session has them, and load missing ones with ToolSearch. Otherwise use `gh api`. Find the open autopilot PRs with `list_pull_requests`, or without MCP tools with `gh api "repos/ironcapitaleu/frontend/pulls?state=open&base=dev&per_page=100"`, and that line. Use `state=closed` for the merged and closed ones. The `[routine] PR: <link>` comments of a ticket name all its autopilot PRs, closed ones included. The history of the issue in Linear says when a label was set.
+- **An autopilot PR:** a PR into `dev` whose body starts with the line `[routine] autopilot for <identifier>`. Its branch is `<type>/<short-description>` (`AGENTS.md`, "Branch Naming"). Use the `mcp__github__*` tools for GitHub if the session has them, and load missing ones with ToolSearch. Otherwise use `gh api`. Find the open autopilot PRs with `list_pull_requests`, or without MCP tools with `gh api "repos/ironcapitaleu/frontend/pulls?state=open&base=dev&per_page=100"`, and that line. Use `state=closed` for the merged and closed ones. The `[routine] PR: <link>` comments of a ticket name all its autopilot PRs, closed ones included. The history of the issue in Linear says when a label was set. A label set when the ticket was created has no entry there, so it counts from the creation of the ticket. No routine sets `agent-ready` or `pr-only` on an existing ticket, so each later entry for them is from a person.
 - **The site:** the preview of `dev` is `https://arkadic.dev`, also at `https://dev.frontend-3l9.pages.dev`. On 2026-12-22 the environment `arkad` allows `arkadic.dev`, `dev.frontend-3l9.pages.dev`, `api.linear.app`, `uploads.linear.app`, `api.github.com`, and the package registries, but not `arkadic.com`.
-- **Repositories:** `ironcapitaleu/frontend`. If the session lacks it, attach it with `add_repo` (access `push`) and clone it. A branch starts from `origin/dev`.
+- **Repositories:** `ironcapitaleu/frontend`. If the session lacks it, attach it with `add_repo` (access `push`) and clone it. A branch starts from `origin/dev`. Before you claim a ticket, check that the GitHub API answers and that `git push --dry-run` of a new branch works. If one fails and `add_repo` is missing or refused, take no ticket and hand off the run: the owner adds the repository to the scheduled task on claude.ai.
 - **Human owner:** `@DeCa09`. This routine acts as that account in Linear and GitHub, so neither notifies them. A push notification reaches them.
 - **Linear access:** use the Linear MCP tools if the session has them. Otherwise use the GraphQL API at `https://api.linear.app/graphql` with the header `Authorization: proxy-injected`. The network proxy injects the real key from the environment. If the API answers 401, or 400 about the key, do no Linear write and hand it off.
-- **Run order:** the feedback triage routine runs at 09:51 on weekdays and labels the tickets it creates. This run starts at 11:43. The security audit (daily 09:23), the Dependabot review (daily 02:47), and the upstream sync (Mondays 11:13) each release `dev` to `main`. A release PR has the head `dev`, so it takes in each commit merged while it is open. So this run never merges while a PR from `dev` into `main` is open. A merge of this run that changes what a user sees holds each of these releases until the owner gives the visual sign-off.
-- **Conventions:** read `AGENTS.md`, `DESIGN.md`, `TESTING.md`, and the `linear`, `routine`, `testing`, `pr-iterate`, and `plain-english` skills in `.claude/skills/` on `dev`. They win over this prompt on conventions. Load `plain-english` before you write any text.
+- **The marker in Linear:** Linear stores `[routine]` as `\[routine\]`. Read both as the same marker, also at the start of a comment. A text filter with the brackets finds nothing, so filter without them and check each hit.
+- **Run order:** the feedback triage routine runs at 01:01 on weekdays and labels the tickets it creates. This run starts at 01:27. The Dependabot review (daily 02:47), the security audit (daily 05:23), and the upstream sync (Mondays 06:13) can start while this run still works. Each one releases `dev` to `main`. A release PR has the head `dev`, so it takes in each commit merged while it is open. So this run never merges while a PR from `dev` into `main` is open. The Dependabot review and the upstream sync count each change in `src/` beyond tests and stories as a UI change. So such a merge of this run holds their releases until the owner signs off, also if a user sees no difference. If `dev` holds a change a user sees, the security audit holds its release, even one with a security fix.
+- **Conventions:** read `AGENTS.md`, `DESIGN.md`, `TESTING.md`, and the `linear`, `routine`, `testing`, `pr-iterate`, and `plain-english` skills in `.claude/skills/` on `dev`. They win over this prompt on conventions. This file wins over `pr-iterate` on four points: the count of rounds ("Done means" 1), "Waiting", the merge ("Build steps" 6), and the release. Never run its section "Proactive Propagation", because it releases `dev` to `main`. Load `plain-english` before you write any text.
 
 # Autonomy
 
@@ -97,7 +98,7 @@ Before you change code, check the ticket on `origin/dev`:
    - **The ticket has `needs-human` or no label of the group:** a person stopped it. Leave the PR and the ticket, and name both in the report.
    - **The ticket has `pr-only`:** check that the PR has the label `needs-human`, and add it if not. Comment `[routine] ready for your merge: <PR link>, head <SHA>` on the ticket, and hand it off. If such a comment for this head exists, do nothing.
    - **The ticket has `agent-ready`, and the PR has the label `needs-human`:** a person has to remove it first. Hand that off once.
-   - **The ticket has `agent-ready`, and a PR from `dev` into `main` is open:** leave the PR and the ticket for the next run, and request no review.
+   - **The ticket has `agent-ready`, and a PR from `dev` into `main` is open:** read its state every 5 minutes, for at most 30 minutes. Do not wait if it has the label `needs-human`. If it is still open after that, leave the PR and the ticket for the next run, and request no review.
    - **The ticket has `agent-ready`, and neither of these holds:** check for a release PR and read the label once more just before the merge, then follow `pr-iterate`, Step 8, items 1 and 3, and squash-merge the head you checked into `dev`. If GitHub refuses the merge because of a conflict, merge `origin/dev` into the branch, solve the conflict, and return to "Build steps" 5. If GitHub answers 409, the head moved: return to "Build steps" 5. For any other reason, "Stop a ticket". After the merge, move the ticket to In Review, or keep In Progress if the team has no such state. Comment `[routine] merged into dev: <PR link>, waits for a release`.
 7. If the loop does not converge in 3 rounds (counted as in "Done means" 1), or a reviewer asks for a design choice, "Stop a ticket".
 
@@ -122,7 +123,7 @@ Wait for CI and each review with `subscribe_pr_activity` if the session has it. 
    - **Closed without a merge, in every other case:** a person rejected the change. "Stop a ticket", with the question what to change.
    - **Open, and the ticket has `needs-human` or no label of the group:** leave both.
    - **Open, and the ticket has `agent-ready` or `pr-only`:** if the last review covers the current head and found nothing new, go to "Build steps" 6. Otherwise read the findings and checks, and continue "Build steps" 5 to 7.
-3. List the open issues of the `STA` team with the label `agent-ready` or `pr-only`. Apply "Pick rule", then "Recheck" and "Build steps" to each ticket you take.
+3. List the open issues of the `STA` team with the label `agent-ready` or `pr-only`. Apply "Pick rule", then "Recheck" and "Build steps" to each ticket you take. When no ticket is left, list the issues once more, because triage can create tickets after the first listing. If it is before 02:15 in Zurich, wait until 02:15 first, with one foreground `sleep 300` at a time. Skip the wait and the second listing if 3 autopilot PRs are open or the GitHub check failed.
 4. Report.
 
 # Hand off to the human
@@ -136,7 +137,7 @@ For each merge into `dev`, each PR ready for the owner's merge, each stopped tic
 ```
 
 - For a stopped ticket, "To proceed" says: answer the question on the ticket, then set `agent-ready` or `pr-only`. If it has an open PR and gets `agent-ready`, also remove `needs-human` from the PR.
-- For a merge that changes what a user sees, link the preview and the diff of the PR, and say that every release of `dev` waits for the owner's visual sign-off of it.
+- For a merge that changes `src/` beyond tests and stories, link the preview and the diff of the PR. If a user sees the change, say that every release of `dev` waits for the owner's visual sign-off. If no user sees it, say that the Dependabot review and the upstream sync wait for the sign-off, and that the security audit can release it without one.
 - Put the note in a `[routine]` comment on the ticket, and send it as a push notification that starts with `<routine_summary>` tags and a one-sentence lead.
 - Send a note only when something is new since the last run.
 

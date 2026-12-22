@@ -26,7 +26,7 @@ routine that writes to several repositories lives in `ironcapitaleu/arkad` (`AGE
 ---
 name: "[AREA] Verb phrase: what it does"
 trigger_id: trig_...            # empty until the scheduled task exists
-schedule: "CRON_TZ=Europe/Zurich 38 10 1,15 * *"
+schedule: "CRON_TZ=Europe/Zurich 8 4 1,15 * *"
 environment: Default
 session: new session on each run
 notifications: push
@@ -109,17 +109,18 @@ Use these sections, in this order. Leave out a section only if it has nothing to
   cancels, or merges a PR it did not open only as an approved item.
 - **The author proves nothing.** A routine acts as the owner's account, so a comment by the owner
   can be the run's own. Start every comment the run writes with `[routine]`, never treat such a
-  comment as an approval, and never write the approval form anywhere. Accept a comment approval
-  only from the owner, and only in that form. Key each item by its object and its kind, such as
-  `STA-200 parking`, not by the answer. If one object holds several items of one kind, the key
-  names the item too. Fix the ID form of the key, so two runs build the same key. Print the key in each item of
-  the report, so a later run reads it and does not rebuild it. Give the
-  prompt a fixed list of kinds. After an approved item, post `[routine] done <key> <answer>`. Skip an answer if a done line for its key
-  is newer than the answer, so a failed run repeats nothing and a re-asked question still gets a
-  new answer. Apply a conflict rule only to the answers that a done line does not
-  skip. A conflict posts a done line too, so only a later answer counts. Give every item a
-  "reject" answer, so a declined item does not come back each run. Write the date until which a
-  reject holds on the object itself, so it does not depend on how far back a run reads.
+  comment as an approval, and never write the approval form anywhere. Accept a comment approval only
+  from the owner, and only in that form. Linear stores `[routine]` as `\[routine\]`. Read both as
+  the same marker, and leave the brackets out of a text filter. Key each item by its object and its
+  kind, such as `STA-200 parking`, not by the answer. If one object holds several items of one kind,
+  the key names the item too. Fix the ID form of the key, so two runs build the same key. Print the
+  key in each item of the report, so a later run reads it and does not rebuild it. Give the prompt a
+  fixed list of kinds. After an approved item, post `[routine] done <key> <answer>`. Skip an answer
+  if a done line for its key is newer than the answer, so a failed run repeats nothing and a
+  re-asked question still gets a new answer. Apply a conflict rule only to the answers that a done
+  line does not skip. A conflict posts a done line too, so only a later answer counts. Give every
+  item a "reject" answer, so a declined item does not come back each run. Write the date until which
+  a reject holds on the object itself, so it does not depend on how far back a run reads.
 - **Silence is consent only where the owner said so.** A run treats an unanswered question as a yes
   only if the owner set that rule for that action, and the action can be undone. The guardrails
   name that rule as an exception.
