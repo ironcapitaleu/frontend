@@ -43,6 +43,11 @@ const oneClass = parseCompanyFile(
 
 /** A made-up company with the filed share counts of Berkshire Hathaway. */
 const berkshire = parseCompanyFile(filedSharesCompanyFile(berkshireShares));
+/** The same company, which also has three share classes in `shares`. */
+const countsAndClasses = parseCompanyFile({
+	...filedSharesCompanyFile(berkshireShares),
+	shares: shareClassesCompanyFile().shares,
+});
 /** A made-up company with the filed share counts of JPMorgan Chase. */
 const jpmorgan = parseCompanyFile(filedSharesCompanyFile(jpmorganShares));
 /** A made-up company with a zero and a small count in one row, and a split in 2025. */
@@ -1189,6 +1194,45 @@ export const FiledSharesNotes: Story = {
 				.querySelectorAll("[data-slot=chart-note]"),
 			(note) => note.textContent,
 		);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: "Data" at 1280 px. The table has no bars, so only the note on the split stays. */
+export const FiledSharesNotesInData: Story = {
+	args: { file: smallCounts },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.6 Shares by Kind and Class",
+		});
+		const expectedResult = [
+			"Counts filed before 1 Aug 2025 are on the basis before the 10-for-1 split.",
+		];
+
+		await userEvent.click(within(card).getByRole("button", { name: "Data" }));
+		const result = Array.from(
+			card.querySelectorAll("[data-slot=chart-note]"),
+			(note) => note.textContent,
+		);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: filed counts and share classes in one file at 1280 px. Only the filed counts show as card 5.6. */
+export const FiledSharesReplaceTheStack: Story = {
+	args: { file: countsAndClasses },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["5.6 Shares by Kind and Class"];
+
+		const result = within(canvasElement)
+			.getAllByRole("region", { name: /^5\.6/ })
+			.map(
+				(card) => within(card).getByRole("heading", { level: 2 }).textContent,
+			);
 
 		await expect(result).toEqual(expectedResult);
 	},

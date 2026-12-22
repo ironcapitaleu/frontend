@@ -40,9 +40,10 @@ const FILED_SHARES_TEXT =
 /**
  * Card 5.6 (DESIGN.md §8 "Capital Structure"): one row per filed share count,
  * under the kind of its shares. A row draws small bars on its own scale, one
- * per fiscal year. A line says when a small count draws taller than its value. A row gives the value at the chosen year and its change on
+ * per fiscal year. A row gives the value at the chosen year and its change on
  * the year before. The bar of the chosen year is full and the others fade. A
- * group with many rows folds the smaller ones behind "Show N more".
+ * line says when a small count draws taller than its value. A group with many
+ * rows folds the smaller ones behind "Show N more".
  */
 export function FiledSharesCard({ card }: { card: FiledSharesCardData }) {
 	const [open, setOpen] = React.useState<ReadonlySet<string>>(new Set());

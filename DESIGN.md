@@ -1811,8 +1811,8 @@ exact count.
   another component holds all its values.
 
 For a file with no filed share counts, card 5.6 stacks the shares outstanding
-of each class at each balance sheet
-date of `shares`, adjusted for splits, as card 4.1 counts them. Each class
+of each class at each balance sheet date of `shares`. The counts are adjusted
+for splits, as in card 4.1. Each class
 takes its name in the file, such as "Class A". The classes take `chart-1`,
 `chart-2` and on, in the order of the file. Past five classes, the fifth and later fold into
 "Other classes" in `chart-5`. "Other classes" adds the counts of the folded
