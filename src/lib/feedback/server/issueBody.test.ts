@@ -495,6 +495,18 @@ describe("feedbackIssue", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should keep a selector in its table row when it holds a carriage return", () => {
+		const report = parseFeedbackReport(
+			rawReport({ marks: [mark({ selector: "td\r\rth" })] }),
+		);
+
+		const expectedResult = "\r";
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).not.toContain(expectedResult);
+	});
+
 	it("should list the selectors of the marks in the agent notes", () => {
 		const report = parseFeedbackReport(
 			rawReport({ marks: [mark({ selector: "td:nth-child(2) | b" })] }),

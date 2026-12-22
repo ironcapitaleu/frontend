@@ -134,8 +134,9 @@ export class InvalidFeedbackReport extends Error {
 }
 
 /**
- * Checks the JSON part of a request against the rules of a report, and returns
- * the report with the spaces at the ends of its texts removed. A report answers
+ * Checks the JSON part of a request against the rules of a report. Returns the
+ * report without the spaces at the ends of its texts, and with a line feed for
+ * each line ending the visitor wrote. A report answers
  * each kind once, and each answer picks a choice or holds a written answer. A
  * report with marks can leave out the answers. Each mark has a note, and points
  * at its own screenshot or at none. A report holds up to `MAX_CAPTURES`

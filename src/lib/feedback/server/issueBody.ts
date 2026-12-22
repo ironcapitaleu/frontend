@@ -291,7 +291,9 @@ function code(text: string): string {
 
 /** A table cell: a pipe or a line break of the value ends the cell. */
 function cell(value: string): string {
-	return inert(value).replaceAll("|", "\\|").replaceAll("\n", " ");
+	return inert(value)
+		.replaceAll("|", "\\|")
+		.replaceAll(/\r\n?|\n/g, " ");
 }
 
 /**
