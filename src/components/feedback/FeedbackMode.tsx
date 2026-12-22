@@ -62,6 +62,8 @@ export interface FeedbackModeProps {
 	onChange: (marks: readonly DraftMark[]) => void;
 	/** Called when the visitor presses "Open summary". */
 	onDone: () => void;
+	/** Called when the visitor leaves the paused mode. The draft keeps its marks. */
+	onExit: () => void;
 	/** Whether the report holds anything to discard, such as a mark or a note in the panel. */
 	isReportStarted: boolean;
 	/** Called when the visitor discards the report and confirms it. */
@@ -123,7 +125,8 @@ export const OUTLINE_INSET = 5;
  * and opens the report, but not while a changed note is open. Escape closes the composer,
  * or first shows a changed note that is off the screen. A second Escape pauses the mode:
  * the page works as usual, for example to open another tab, and the marks keep their outlines
- * until the visitor resumes marking with the button or the M key. Discard in the bar asks first,
+ * until the visitor resumes marking with the button or the M key. Exit, or Escape once more, leaves
+ * a paused mode and keeps the marks. Discard in the bar asks first,
  * and the page takes no marks while it asks. While no note is open, X presses
  * Discard, Enter confirms it, and Enter without that question presses "Open summary". The left and right arrow
  * keys move between the buttons of a row, and a closed note gives the focus back to the bar.
@@ -132,6 +135,7 @@ export function FeedbackMode({
 	marks,
 	onChange,
 	onDone,
+	onExit,
 	isReportStarted,
 	onDiscard,
 	onCapture,
@@ -243,6 +247,9 @@ export function FeedbackMode({
 			if (isShortcut(event, "m") && paused) {
 				event.preventDefault();
 				setPaused(false);
+			} else if (isShortcut(event, "Escape") && paused) {
+				event.preventDefault();
+				onExit();
 			} else if (isShortcut(event, "x") && isReportStarted) {
 				event.preventDefault();
 				setIsDiscarding(true);
@@ -253,7 +260,7 @@ export function FeedbackMode({
 		};
 		window.addEventListener("keydown", pressBar);
 		return () => window.removeEventListener("keydown", pressBar);
-	}, [paused, isDiscarding, isNoteOpen, isReportStarted, onDone]);
+	}, [paused, isDiscarding, isNoteOpen, isReportStarted, onDone, onExit]);
 
 	useEffect(() => {
 		// The outlines sit on the page and scroll with it. This moves the outline of an element in a
@@ -892,6 +899,19 @@ export function FeedbackMode({
 							>
 								Discard
 								<KeyHint>X</KeyHint>
+							</Button>
+						) : null}
+						{/* Exit comes first, so a second click on Pause does not land on it. */}
+						{paused ? (
+							<Button
+								type="button"
+								variant="ghost"
+								className="btn-tactile"
+								aria-keyshortcuts="Escape"
+								onClick={onExit}
+							>
+								Exit
+								<KeyHint>Esc</KeyHint>
 							</Button>
 						) : null}
 						{paused ? (

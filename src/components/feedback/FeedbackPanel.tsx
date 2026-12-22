@@ -114,7 +114,8 @@ const defaultSender = fetchFeedbackSender();
  * or the visitor discards it, in the panel or in the bar of feedback mode. Each discard asks first.
  * While the panel and the mode are closed, the round Feedback button shows: it starts feedback
  * mode, and once a report is started it counts the marks and opens the panel again. The M key
- * starts feedback mode from any page, with the marks of a started report in place.
+ * starts feedback mode from any page and from the panel, with the marks of a started report in
+ * place.
  */
 export function FeedbackPanel({
 	open,
@@ -349,21 +350,6 @@ export function FeedbackPanel({
 		return () => window.removeEventListener("keydown", markOnM);
 	}, [open, marking, onMarkingChange]);
 
-	useEffect(() => {
-		if (!open || marking || !isStarted || isDiscarding) {
-			return;
-		}
-		// X asks to discard, as it does in feedback mode.
-		const askOnX = (event: KeyboardEvent) => {
-			if (isShortcut(event, "x")) {
-				event.preventDefault();
-				setIsDiscarding(true);
-			}
-		};
-		window.addEventListener("keydown", askOnX);
-		return () => window.removeEventListener("keydown", askOnX);
-	}, [open, marking, isStarted, isDiscarding]);
-
 	// A mode that ends with a discard gives the focus to the Feedback button, as a closed panel does.
 	const launcher = useRef<HTMLButtonElement>(null);
 	const panel = useRef<HTMLDivElement>(null);
@@ -375,10 +361,28 @@ export function FeedbackPanel({
 		wasMarking.current = marking;
 	}, [marking, open]);
 
-	const startMarking = () => {
+	const startMarking = useCallback(() => {
 		onOpenChange(false);
 		onMarkingChange(true);
-	};
+	}, [onOpenChange, onMarkingChange]);
+
+	useEffect(() => {
+		if (!open || marking || isDiscarding) {
+			return;
+		}
+		// The keys of feedback mode work in the panel too: X asks to discard, and M marks the page.
+		const pressFooter = (event: KeyboardEvent) => {
+			if (isShortcut(event, "x") && isStarted) {
+				event.preventDefault();
+				setIsDiscarding(true);
+			} else if (isShortcut(event, "m")) {
+				event.preventDefault();
+				startMarking();
+			}
+		};
+		window.addEventListener("keydown", pressFooter);
+		return () => window.removeEventListener("keydown", pressFooter);
+	}, [open, marking, isStarted, isDiscarding, startMarking]);
 
 	return (
 		<>
@@ -390,6 +394,7 @@ export function FeedbackPanel({
 						onMarkingChange(false);
 						onOpenChange(true);
 					}}
+					onExit={() => onMarkingChange(false)}
 					onCapture={(id, image) => void addMarkImage(id, image)}
 					isReportStarted={isStarted}
 					onDiscard={discard}
@@ -578,9 +583,11 @@ export function FeedbackPanel({
 									type="button"
 									variant={hasMarks ? "ghost" : "outline"}
 									className="btn-tactile ml-auto"
+									aria-keyshortcuts="M"
 									onClick={startMarking}
 								>
 									{hasMarks ? "Add a mark" : "Mark the page"}
+									<KeyHint>M</KeyHint>
 								</Button>
 								<Button
 									type="submit"

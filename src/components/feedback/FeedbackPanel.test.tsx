@@ -758,6 +758,25 @@ describe("FeedbackPanel", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should keep the marks when the visitor leaves the paused mode with Escape", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Mark the page" }));
+		await user.click(screen.getByText("Revenue 416.2"));
+		await user.type(
+			screen.getByLabelText("What's on your mind here?"),
+			"410.0",
+		);
+		await user.click(screen.getByRole("button", { name: "Save" }));
+
+		const expectedResult = "Open your summary, 1 mark";
+
+		await user.keyboard("{Escape}{Escape}");
+		const result = screen.getByRole("button", { name: expectedResult });
+
+		expect(result).toHaveFocus();
+	});
+
 	it("should start feedback mode when the visitor presses M on the page", async () => {
 		const onMarkingChange = vi.fn();
 		render(
@@ -777,6 +796,31 @@ describe("FeedbackPanel", () => {
 		const result = onMarkingChange.mock.calls;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should start feedback mode when the visitor presses M in the open panel", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Bug" }));
+
+		const expectedResult = "Feedback mode";
+
+		await user.keyboard("m");
+		const result = screen.getByRole("region", { name: expectedResult });
+
+		expect(result).toBeInTheDocument();
+	});
+
+	it("should type an m when the visitor presses M in the note", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+		const user = userEvent.setup();
+		const note = screen.getByLabelText("What's on your mind?");
+
+		const expectedResult = "m";
+
+		await user.type(note, "m");
+
+		expect(note).toHaveValue(expectedResult);
 	});
 
 	it("should stay off when the visitor presses M in an open dialog", async () => {

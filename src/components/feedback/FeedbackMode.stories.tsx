@@ -63,6 +63,7 @@ const recorded = alwaysRecordingCamera();
 /** The props of the demo: the marks it starts with, and whether the page runs past the screen. */
 interface FeedbackModeDemoProps {
 	readonly onDone: () => void;
+	readonly onExit: () => void;
 	readonly onDiscard: () => void;
 	readonly startMarks?: readonly DraftMark[];
 	readonly isTall?: boolean;
@@ -71,6 +72,7 @@ interface FeedbackModeDemoProps {
 /** Holds the marks, as the feedback panel does. */
 function FeedbackModeDemo({
 	onDone,
+	onExit,
 	onDiscard,
 	startMarks = [],
 	isTall = false,
@@ -83,6 +85,7 @@ function FeedbackModeDemo({
 				marks={marks}
 				onChange={setMarks}
 				onDone={onDone}
+				onExit={onExit}
 				isReportStarted={marks.length > 0}
 				onDiscard={onDiscard}
 				onCapture={() => {}}
@@ -97,7 +100,8 @@ function FeedbackModeDemo({
  * Feedback mode: the visitor clicks a value to mark it, or drags across an area with a mouse, and
  * writes a note about it. A click on the page marks and does nothing else. The bar at the bottom
  * counts the marks and opens the report. Pause, or Escape, hands the page back until the
- * visitor resumes marking with the button or M. Discard asks first.
+ * visitor resumes marking with the button or M. Exit, or Escape once more, leaves the paused mode.
+ * Discard asks first.
  */
 const meta: Meta<typeof FeedbackModeDemo> = {
 	title: "Feedback/FeedbackMode",
@@ -106,7 +110,7 @@ const meta: Meta<typeof FeedbackModeDemo> = {
 		layout: "fullscreen",
 		docs: { story: { inline: false, iframeHeight: 480 } },
 	},
-	args: { onDone: fn(), onDiscard: fn() },
+	args: { onDone: fn(), onExit: fn(), onDiscard: fn() },
 };
 
 export default meta;
@@ -1075,6 +1079,42 @@ export const ComposerOnAPhone: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Escape leaves a paused mode, so a visitor without marks gets out. */
+export const EscapeWhilePausedExits: Story = {
+	play: async ({ args }) => {
+		await userEvent.keyboard("{Escape}{Escape}");
+		await expect(args.onExit).toHaveBeenCalledOnce();
+	},
+};
+
+/** An Escape that is held pauses the mode and does not leave it. */
+export const HeldEscapeOnlyPauses: Story = {
+	play: async ({ args }) => {
+		await userEvent.keyboard("{Escape>3/}");
+		await expect(args.onExit).not.toHaveBeenCalled();
+	},
+};
+
+/** Escape on the discard question of a paused mode keeps the feedback and does not leave the mode. */
+export const EscapeOnThePausedQuestionStays: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ args }) => {
+		await userEvent.keyboard("{Escape}x{Escape}");
+		await expect(args.onExit).not.toHaveBeenCalled();
+	},
+};
+
+/** With marks the paused bar holds the most buttons: Discard, Exit, Resume marking, Open summary. */
+export const PausedWithMarks: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ args, canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.click(page.getByRole("button", { name: "Exit" }));
+		await expect(args.onExit).toHaveBeenCalledOnce();
 	},
 };
 
