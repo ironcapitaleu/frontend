@@ -35,6 +35,7 @@ upstreaming, flag it to the human — never edit the arkad repo from here.
 | Category | Files in arkad | Sync mode |
 | --- | --- | --- |
 | Claude CI workflows | `.github/workflows/claude.yaml` | **Adapt** — carry over fixes (action config, triggers, job conditions), keep frontend specifics (two-branch dev/main flow) |
+| CI and Dependabot | `.github/workflows/ci.yaml`, `.github/dependabot.yaml` | **Adapt the idea**: which jobs a change needs, how jobs split, and how updates are grouped. Keep the npm commands, the target branch `dev`, and the job name `ci (ubuntu-22.04)`. Skip a step for Rust, Supabase, or container images. If the idea saves little here, skip it and say so in the report. The scheduled run changes neither file: it hands off the idea with the arkad commit |
 | Process skills | Every skill in `.claude/skills/` that says how agents or people work, whatever the language: today `linear`, `pr-iterate`, `steward`, `handoff`, `epic`, `plain-english`, `adr`, `routine`, `testing`, `documentation` | **Adapt** — carry over each change, new rules included. Port a new process skill that arkad adds in its own PR, which waits for the owner (Step 2). Keep frontend-specific content (see Step 3) |
 | Routines | `.claude/routines/<name>.md` | **Adapt** — carry over each change to the routine with the same file name here, in the sync PR, with no approval, new rules included (owner decision, 2026-11-21). Keep frontend-specific content (see Step 3). The adaptation includes changes to a routine's "Guardrails" and merge rules: list each such change under "Routine rule changes" in the sync PR, and send a push notification, so the owner sees it. Never change the YAML header: it records what this repository's scheduler holds. List an arkad header change under "Routine rule changes" instead. Match a twin through the arkad rename history (`git log --follow`), so a renamed arkad routine stays the twin of the frontend file with its old name. If arkad renames a routine that has a twin here, keep the frontend file name, adapt the content changes, and hand off the rename: the scheduled task points at the file name. An arkad routine with no routine of the same name here: skip it, and list it as worth imitating. Never adapt anything into `upstream-sync-and-release.md`: hand off such a change |
 | Domain skills | Skills about Rust, the state machine, or the data domain: `state-*`, `transition-*`, `domain-concept`, `xbrl-standardization`, `accounting`, `performance` | **Skip** — Rust/backend-specific. But note *patterns* worth imitating (e.g., if arkad grows a scaffold skill pattern that would fit React components) |
@@ -51,7 +52,7 @@ Read `.claude/upstream-sync.json` for the last-synced arkad commit. Then:
 ```bash
 git -C ~/Projects/gold/arkad fetch origin main 2>/dev/null || true
 git -C ~/Projects/gold/arkad log <lastSyncedCommit>..origin/main --oneline -- \
-  .github/workflows/ .claude/ AGENTS.md .github/pull_request_template.md
+  .github/workflows/ .github/dependabot.yaml .claude/ AGENTS.md .github/pull_request_template.md
 ```
 
 If the local clone is missing, use `gh api repos/ironcapitaleu/arkad/commits` instead.

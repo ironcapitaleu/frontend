@@ -1,7 +1,7 @@
 ---
 name: "[FRONTEND] Security audit: fix & merge vulnerable deps"
 trigger_id: trig_01S5ZGt46Vibdg81U5LgP1Ku
-schedule: "CRON_TZ=Europe/Zurich 23 9 * * *"
+schedule: "CRON_TZ=Europe/Zurich 23 5 * * *"
 environment: Default
 session: new session on each run
 notifications: push
@@ -36,7 +36,7 @@ Make `ironcapitaleu/frontend` as secure as possible without breaking the site. F
 - Claude review (`claude-auto-review` job in the `Claude` workflow) is advisory. It runs once, when a PR is opened. If it posts findings, fix the real defects before merging. If the job fails, times out, or never runs, that does not block the merge. Note it in the report and go on.
 - `Security Check` exists to show which dependencies currently fail the audit. It stays red while any unfixable high or critical advisory remains. That is expected. Never change it to make CI green.
 - Known unfixable advisories, as of 2026-12-18: none. This is the one list: the other routines point here, so update it here when an advisory changes. Re-check each run, and fix any that became fixable like any other advisory.
-- Run order: this runs daily at 09:23 Zurich, after the Dependabot routine (daily 02:47). The upstream sync runs Mondays at 11:13. If a Dependabot PR or a `chore/upstream-*` PR is open, do not touch it.
+- Run order: this runs daily at 05:23 Zurich, after the Dependabot routine (daily 02:47). The upstream sync runs Mondays at 06:13. If a Dependabot PR or a `chore/upstream-*` PR is open, do not touch it.
 - Required reviews: the account this routine runs as has a ruleset bypass. The fix PR and the release PR are your own PRs, so you cannot approve them. Merge them through the bypass once the merge conditions hold. If a merge is still refused, leave the PR open, do not try any other workaround, and hand off (see Hand off to the human).
 
 # Autonomy
@@ -121,7 +121,7 @@ Any other failing step or required check, any new advisory, or any pending requi
    - `git diff --name-only origin/dev` lists only `package-lock.json`.
    - `rm -rf node_modules && npm ci` (no flags) succeeds.
    - Re-run `npm audit --json` and compare with step 2. The fixed advisories are gone, and no new advisory appears.
-   - Run every `run` command of every job of `.github/workflows/ci.yaml`, with its flags. Skip "Install Dependencies", "Display Execution Context", "Security Check", the Playwright steps, and the `ci` job. Read the commands from the file, not from this prompt. Run the story tests once, without `--shard`, and only if Playwright works in the session.
+   - Run every `run` command of every job of `.github/workflows/ci.yaml`, with its flags. Skip "Install Dependencies", "Display Execution Context", "Security Check", the Playwright steps, and the jobs `changes` and `ci`. Read the commands from the file, not from this prompt. Run the story tests once, without `--shard`, and only if Playwright works in the session.
    - If a check fails that passes on `origin/dev`, drop the bump that caused it and treat that advisory as unfixable.
    - A local `build` does not prove the Cloudflare build. Only the `Cloudflare Pages` check on the PR proves it (step 11).
 9. Commit: `build(deps): bump <pkg> to <version> for <GHSA-id>` (list several in the body if the PR covers several). State in the body that the lockfile install flags are unchanged. End the commit with:
