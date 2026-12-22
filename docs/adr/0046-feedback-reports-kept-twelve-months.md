@@ -4,6 +4,7 @@
 | ----- | ----- |
 | Date | 2026-12-21 |
 | Decided by | The owner, in the chat |
+| Amendments | Amendment 1 (2026-12-22): the feedback triage routine deletes the reports. Decided by the owner in the chat |
 | Ticket | [STA-870](https://linear.app/state-machine/issue/STA-870), accessed 2026-12-21: the Privacy Policy names what a feedback report carries |
 
 ## Context
@@ -34,6 +35,41 @@ delete a report when its time ends.
 2. **Deletion removes the Linear issue of the report, with its files.** Closing or archiving the
    issue does not count as deletion. Linear removes a deleted issue for good within 30 days, and
    the Privacy Policy says so.
+
+## Amendment 1: The Triage Routine Deletes the Reports
+
+Date: 2026-12-22. Decided by the owner in the chat ("Start the triage routine for feedback
+reports"), with STA-889, which names the triage routine as the home of the deletion.
+
+**Reason.** The decision needs a job that deletes old reports, or the Privacy Policy states a
+promise that nothing keeps.
+
+**Decision.** The routine `.claude/routines/feedback-triage.md` runs each weekday. Each run deletes
+every issue with the label `Reported` that was created more than 12 months before, archived and
+closed ones included. It finds reports by the label, never by the title, and deletes the issue
+with `issueDelete`.
+
+The deletion of a report loses no useful feedback, because two other places hold it:
+
+- **A work ticket**, for a report that asks for work now. It holds a title and a description the
+  routine writes, the path of the page, its type and kind labels, and a priority.
+- **The Linear document "Feedback Log"**, for a report that waits. It holds one row per topic in the
+  words of the routine, the path of the page, the number of reports, their dates, and the status.
+  When the routine deletes a report, it removes the line of that report from the log and keeps the
+  topic.
+
+Neither holds the label `Reported`, text of the report, a screenshot, or facts of the browser. So
+both can outlive the 12 months. If a person moved a report into the work by hand, the routine files
+its work ticket before it deletes the report.
+
+**Consequences.**
+
+- A report is gone from Linear at most 3 days plus 30 days after it turns 12 months old.
+- A run that fails leaves old reports until the next run. The routine sends a push notification for
+  a failed deletion.
+- A report filed without the label `Reported` falls outside the routine.
+- A discarded report, such as a test or spam, leaves no topic. Its content is gone after the
+  deletion.
 
 ## Options Considered
 
