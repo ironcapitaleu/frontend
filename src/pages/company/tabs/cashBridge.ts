@@ -14,11 +14,7 @@ export type BridgeSectionKey = "operating" | "investing" | "financing";
  * the share count bridge.
  */
 export type BridgeTone =
-	| BridgeSectionKey
-	| "freeCashFlow"
-	| "netChange"
-	| "income"
-	| "shares";
+	BridgeSectionKey | "freeCashFlow" | "netChange" | "income" | "shares";
 
 /** One row of the bridge, a bar that runs from `from` to `to`. */
 export interface BridgeRow {

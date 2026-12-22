@@ -94,6 +94,98 @@ export function stackParts(
 }
 
 /**
+ * The least height of a mark other than zero, as a share of the plot height
+ * (DESIGN.md §3 "Values of very different sizes").
+ */
+export const MIN_MARK_SHARE = 0.02;
+
+/** The values that draw the marks of one period, and whether a mark draws taller than its value. */
+export interface FlooredValues {
+	readonly values: readonly (number | null)[];
+	readonly raised: boolean;
+}
+
+/**
+ * Raises each mark other than zero of one period to `floor`, in units of the
+ * value axis (DESIGN.md §3 "Values of very different sizes"). In a stack, the
+ * larger parts on the same side of the zero line give the room, each in
+ * proportion to its excess over the floor, so each side keeps its total.
+ * When a side lacks the room, its parts rise together to a floor each,
+ * within `room`, and share that height equally. A single bar rises to the
+ * floor within `room`, the extent of the axis on its side.
+ */
+export function flooredValues(
+	values: readonly (number | null)[],
+	floor: number,
+	stacked: boolean,
+	room: { readonly low: number; readonly high: number },
+): FlooredValues {
+	const drawn = stacked
+		? stackedFloors(values, floor, room)
+		: values.map((value) =>
+				value === null || value === 0
+					? value
+					: Math.sign(value) *
+						Math.max(
+							Math.abs(value),
+							Math.min(floor, value > 0 ? room.high : room.low),
+						),
+			);
+	return {
+		values: drawn,
+		raised: drawn.some((value, index) => value !== values[index]),
+	};
+}
+
+/** Floors the parts of a stack, the side above and the side below the zero line apart. */
+function stackedFloors(
+	values: readonly (number | null)[],
+	floor: number,
+	room: { readonly low: number; readonly high: number },
+): (number | null)[] {
+	const side = (sign: 1 | -1, extent: number) =>
+		raiseToFloor(
+			values.map((value) =>
+				value !== null && Math.sign(value) === sign ? Math.abs(value) : 0,
+			),
+			floor,
+			extent,
+		);
+	const above = side(1, room.high);
+	const below = side(-1, room.low);
+	return values.map((value, index) => {
+		if (value === null || value === 0) return value;
+		return value > 0 ? above[index] : -below[index];
+	});
+}
+
+/**
+ * Raises each size above zero to `floor` and takes the room from the sizes
+ * above the floor, each in proportion to its excess, so the sizes keep their
+ * sum. When the sizes lack the room, they rise together as a single bar
+ * does, to a floor for each size within `extent`, and share that height
+ * equally.
+ */
+function raiseToFloor(
+	sizes: readonly number[],
+	floor: number,
+	extent: number,
+): number[] {
+	const sum = sizes.reduce((total, size) => total + size, 0);
+	const raised = sizes.map((size) => (size > 0 ? Math.max(size, floor) : 0));
+	const added = raised.reduce((total, size) => total + size, 0) - sum;
+	if (added <= 0) return [...sizes];
+	const excess = raised.map((size) => Math.max(size - floor, 0));
+	const spare = excess.reduce((total, size) => total + size, 0);
+	if (spare < added) {
+		const count = sizes.filter((size) => size > 0).length;
+		const share = Math.max(sum, Math.min(floor * count, extent)) / count;
+		return sizes.map((size) => (size > 0 ? share : 0));
+	}
+	return raised.map((size, index) => size - (excess[index] / spare) * added);
+}
+
+/**
  * Names the months that a period covers, such as `Oct 2024 – Sep 2025` for a
  * fiscal year or `Oct – Dec 2024` for a quarter. A label such as `Q1 FY2025`
  * marks a quarter, and any other label a year. A period that names its

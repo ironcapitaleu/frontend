@@ -1,5 +1,6 @@
 /** The events the app logs. One name per kind of event, in `snake_case`. */
-export type LogEvent = "page_render_failure";
+export type LogEvent =
+	"page_render_failure" | "feedback_filing_failure" | "feedback_secret_missing";
 
 /** The levels of a log line. */
 export type LogLevel = "info" | "debug" | "warn" | "error";

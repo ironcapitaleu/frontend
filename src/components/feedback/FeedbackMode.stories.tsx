@@ -1,0 +1,988 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+
+import { type DraftMark, markName } from "@/lib/feedback/marks";
+import { MAX_MARKS } from "@/lib/feedback/report";
+import { alwaysRecordingCamera } from "@/test/fixtures/feedback/mark-camera";
+
+import { FeedbackMode, OUTLINE_INSET } from "./FeedbackMode";
+
+/** A small statement table, so the stories have values to mark. */
+function DemoPage({ isTall }: { isTall: boolean }) {
+	return (
+		<section className="flex flex-col gap-4 p-8">
+			<h2 className="font-classic text-xl">2.1 Income Statement</h2>
+			<a href="#elsewhere" className="text-sm underline">
+				Balance sheet
+			</a>
+			<table className="w-full max-w-xl text-sm">
+				<thead>
+					<tr className="border-b border-border">
+						<th className="py-2 text-left font-normal">USD billions</th>
+						<th className="py-2 text-right font-monospace">FY2024</th>
+						<th className="py-2 text-right font-monospace">FY2025</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<td className="py-2">Total revenue</td>
+						<td className="py-2 text-right font-monospace">391.0</td>
+						<td className="py-2 text-right font-monospace">416.2</td>
+					</tr>
+					<tr>
+						<td className="py-2">Cost of revenue</td>
+						<td className="py-2 text-right font-monospace">210.4</td>
+						<td className="py-2 text-right font-monospace">221.0</td>
+					</tr>
+				</tbody>
+			</table>
+			<svg width="120" height="64" aria-label="Total revenue">
+				<rect
+					{...markName("$416.2B", "Total revenue, FY2025")}
+					x="10"
+					y="4"
+					width="32"
+					height="60"
+					className="fill-chart-1"
+				/>
+			</svg>
+			{isTall ? (
+				<p className="h-[300vh] max-w-xl text-sm">
+					A long note that runs far past the bottom of the screen.
+				</p>
+			) : null}
+		</section>
+	);
+}
+
+/** The camera of the demo, which keeps the area of each screenshot. */
+const recorded = alwaysRecordingCamera();
+
+/** The props of the demo: the marks it starts with, and whether the page runs past the screen. */
+interface FeedbackModeDemoProps {
+	readonly onDone: () => void;
+	readonly onDiscard: () => void;
+	readonly startMarks?: readonly DraftMark[];
+	readonly isTall?: boolean;
+}
+
+/** Holds the marks, as the feedback panel does. */
+function FeedbackModeDemo({
+	onDone,
+	onDiscard,
+	startMarks = [],
+	isTall = false,
+}: FeedbackModeDemoProps) {
+	const [marks, setMarks] = useState<readonly DraftMark[]>(startMarks);
+	return (
+		<>
+			<DemoPage isTall={isTall} />
+			<FeedbackMode
+				marks={marks}
+				onChange={setMarks}
+				onDone={onDone}
+				isReportStarted={marks.length > 0}
+				onDiscard={onDiscard}
+				onCapture={() => {}}
+				camera={recorded.camera}
+				theme="dark"
+			/>
+		</>
+	);
+}
+
+/**
+ * Feedback mode: the visitor clicks a value to mark it, or drags across an area with a mouse, and
+ * says what they expected. A click on the page marks and does nothing else. The bar at the bottom
+ * counts the marks and leads back to the report. Pause, or Escape, hands the page back until the
+ * visitor resumes marking with the button or M. Discard asks first.
+ */
+const meta: Meta<typeof FeedbackModeDemo> = {
+	title: "Feedback/FeedbackMode",
+	component: FeedbackModeDemo,
+	parameters: {
+		layout: "fullscreen",
+		docs: { story: { inline: false, iframeHeight: 480 } },
+	},
+	args: { onDone: fn(), onDiscard: fn() },
+};
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** The mode as it starts: no marks yet, and the bar asks for a click. */
+export const Default: Story = {};
+
+/** Ten marks from another page, so the report is full. */
+const FULL_REPORT: readonly DraftMark[] = Array.from(
+	{ length: MAX_MARKS },
+	(_, index) => ({
+		id: `mark-${index}`,
+		page: "/elsewhere",
+		seen: "dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
+		value: `${index}`,
+		selector: "td",
+		label: "",
+		note: "",
+		image: null,
+		area: null,
+	}),
+);
+
+/** A full report says so, and a click on a new value marks nothing. */
+export const FullReportMarksNothing: Story = {
+	args: { startMarks: FULL_REPORT },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		await expect(page.queryByRole("dialog")).toBeNull();
+	},
+};
+
+/** The bar's message on a full report. */
+const FULL_MESSAGE = "The report is full. Choose Back to report to send it.";
+
+/** A click on a full report shakes the bar's message, so the visitor sees why nothing opened. */
+export const FullReportShakes: Story = {
+	args: { startMarks: FULL_REPORT },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		await expect(page.getByText(FULL_MESSAGE)).toHaveClass(
+			"animate-shake-invalid",
+		);
+	},
+};
+
+/** A second click on a full report shakes the message again, as a new element. */
+export const FullReportShakesAgain: Story = {
+	args: { startMarks: FULL_REPORT },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		const first = page.getByText(FULL_MESSAGE);
+		await userEvent.click(page.getByText("210.4"));
+		await expect(page.getByText(FULL_MESSAGE)).not.toBe(first);
+	},
+};
+
+/** A drag across an area of a full report also shakes the message. */
+export const FullReportRefusesADrag: Story = {
+	args: { startMarks: FULL_REPORT },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const { left, top } = start.getBoundingClientRect();
+		const end = { x: left + 60, y: top + 60 };
+		start.dispatchEvent(press("pointerdown", start));
+		start.dispatchEvent(press("pointermove", start, end));
+		start.dispatchEvent(press("pointerup", start, end));
+		await nextRender();
+		await expect(page.getByText(FULL_MESSAGE)).toHaveClass(
+			"animate-shake-invalid",
+		);
+	},
+};
+
+/** A mark on an element taller than the screen keeps its composer on the screen. */
+export const TallMarkKeepsNoteOnScreen: Story = {
+	args: { isTall: true },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const view = canvasElement.ownerDocument.defaultView;
+		if (view === null) {
+			throw new Error("The story has no window");
+		}
+		const note = page.getByText(/A long note/);
+		view.scrollTo(0, note.getBoundingClientRect().top + view.innerHeight);
+		const { left, top } = note.getBoundingClientRect();
+		await userEvent.pointer({
+			keys: "[MouseLeft]",
+			target: note,
+			coords: { clientX: left + 20, clientY: Math.max(top, 0) + 200 },
+		});
+		const composer = (
+			await page.findByRole("dialog", { name: "Mark 1" })
+		).getBoundingClientRect();
+
+		const expectedResult = { onScreen: true };
+
+		const result = {
+			onScreen: composer.top >= 0 && composer.bottom <= view.innerHeight,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A long note grows the field, and the composer keeps its place under the mark while the visitor types. */
+export const LongNoteKeepsComposerInPlace: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const bar = canvasElement.ownerDocument.querySelector("rect");
+		if (bar === null) {
+			throw new Error("The demo page has no bar");
+		}
+		// A spacer moves the bar down to just above the line where the composer opens above a
+		// mark instead, so a growing composer runs out of room under it.
+		const { top: barTop, height: barHeight } = bar.getBoundingClientRect();
+		const spacer = canvasElement.ownerDocument.createElement("div");
+		spacer.style.height = `${window.innerHeight * 0.6 - barHeight - 4 - barTop}px`;
+		canvasElement.prepend(spacer);
+		await userEvent.click(bar);
+		const composer = await page.findByRole("dialog", { name: "Mark 1" });
+		const { top } = composer.getBoundingClientRect();
+		const field = page.getByLabelText("What did you expect?");
+		await userEvent.click(field);
+		await userEvent.paste("A long note. ".repeat(38));
+		await nextRender();
+		const after = composer.getBoundingClientRect();
+
+		const expectedResult = { sameTop: true };
+
+		const result = { sameTop: Math.abs(after.top - top) < 1 };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A click on a cell opens the composer, and Save adds the mark to the bar's count. */
+export const MarkAValue: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		await userEvent.type(page.getByLabelText("What did you expect?"), "210.4");
+		await userEvent.click(page.getByRole("button", { name: "Save" }));
+		await expect(page.getByText("1 mark")).toBeVisible();
+	},
+};
+
+/** A mark outlines only on its own page. On another page, the bar still counts it. */
+export const MarkStaysOnItsPage: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const { history, location } =
+			canvasElement.ownerDocument.defaultView ?? window;
+		const home = location.href;
+		await userEvent.click(page.getByText("221.0"));
+		await userEvent.type(page.getByLabelText("What did you expect?"), "210.4");
+		await userEvent.click(page.getByRole("button", { name: "Save" }));
+		await expect(page.getByText("1", { exact: true })).toBeVisible();
+		try {
+			history.pushState(
+				null,
+				"",
+				`${location.pathname}-elsewhere${location.search}`,
+			);
+			window.dispatchEvent(new Event("resize"));
+			await waitFor(() =>
+				expect(page.queryByText("1", { exact: true })).toBeNull(),
+			);
+			await expect(page.getByText("1 mark")).toBeVisible();
+		} finally {
+			history.replaceState(null, "", home);
+		}
+	},
+};
+
+/** A press with a mouse marks at its release, so a chart that draws its bar again at the press still gets the mark. */
+export const MarkARedrawnBar: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const bar = canvasElement.ownerDocument.querySelector("rect");
+		if (bar === null) {
+			throw new Error("The demo page has no bar");
+		}
+		const drawn = bar.cloneNode() as Element;
+		bar.dispatchEvent(press("pointerdown", bar));
+		bar.replaceWith(drawn);
+		drawn.dispatchEvent(press("pointerup", drawn));
+		const composer = await page.findByRole("dialog", { name: "Mark 1" });
+		// The composer opens under the bar that is in the page, not at the corner of the window.
+		await expect(composer.getBoundingClientRect().top).toBeGreaterThan(
+			drawn.getBoundingClientRect().bottom,
+		);
+	},
+};
+
+/** A right click marks nothing and opens no menu. */
+export const RightClickMarksNothing: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const cell = page.getByText("221.0");
+		cell.dispatchEvent(press("pointerdown", cell, { button: 2 }));
+		cell.dispatchEvent(press("pointerup", cell, { button: 2 }));
+		const menu = new MouseEvent("contextmenu", {
+			bubbles: true,
+			cancelable: true,
+		});
+		cell.dispatchEvent(menu);
+		await expect(menu.defaultPrevented).toBe(true);
+		await nextRender();
+		await expect(page.queryByRole("dialog")).toBeNull();
+	},
+};
+
+/** A pointer that moves less than 8 px marks the value under it, not an area. */
+export const SmallMoveMarksValue: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const cell = page.getByText("221.0");
+		const { left, top } = cell.getBoundingClientRect();
+		cell.dispatchEvent(press("pointerdown", cell));
+		cell.dispatchEvent(press("pointermove", cell, { x: left + 5, y: top + 4 }));
+		cell.dispatchEvent(press("pointerup", cell, { x: left + 5, y: top + 4 }));
+		await expect(await page.findByRole("dialog")).toHaveTextContent("221.0");
+	},
+};
+
+/** A finger drag scrolls the page and marks no area. A tap marks the value at the click. */
+export const TouchMarksAtClick: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const cell = page.getByText("221.0");
+		const { left, top } = cell.getBoundingClientRect();
+		const touch = { pointerType: "touch" };
+		cell.dispatchEvent(press("pointerdown", cell, touch));
+		cell.dispatchEvent(
+			press("pointermove", cell, { ...touch, x: left - 50, y: top - 50 }),
+		);
+		cell.dispatchEvent(press("pointerup", cell, touch));
+		await nextRender();
+		await expect(page.queryByRole("dialog")).toBeNull();
+		cell.dispatchEvent(press("pointerdown", cell, touch));
+		cell.dispatchEvent(press("pointerup", cell, touch));
+		await nextRender();
+		await expect(page.queryByRole("dialog")).toBeNull();
+		cell.dispatchEvent(
+			new MouseEvent("click", { bubbles: true, cancelable: true }),
+		);
+		await expect(await page.findByRole("dialog")).toHaveTextContent("221.0");
+	},
+};
+
+/**
+ * A drag across cells marks the area, and the mark lists the values inside it. The outline wraps
+ * the whole cells, while dragging and once saved.
+ */
+export const DragAcrossAnArea: Story = {
+	play: async ({ canvasElement }) => {
+		recorded.clear();
+		const page = within(canvasElement.ownerDocument.body);
+		const first = page.getByText("391.0").getBoundingClientRect();
+		const last = page.getByText("221.0").getBoundingClientRect();
+		const body = canvasElement.ownerDocument.body;
+		const from = { x: first.left - 20, y: first.top - 4 };
+		const to = { x: last.right + 4, y: last.bottom + 4 };
+		body.dispatchEvent(press("pointerdown", body, from));
+		body.dispatchEvent(press("pointermove", body, to));
+		await nextRender();
+		await expect(outlineLeft(body, "outline-dashed") - first.left).toBeCloseTo(
+			OUTLINE_INSET,
+			0,
+		);
+		body.dispatchEvent(press("pointerup", body, to));
+		await expect(
+			await page.findByText("391.0, 416.2, 210.4, 221.0"),
+		).toBeVisible();
+		await expect(outlineLeft(body, "outline-solid") - first.left).toBeCloseTo(
+			OUTLINE_INSET,
+			0,
+		);
+		await expect(recorded.areas.at(-1)?.left).toBeCloseTo(first.left, 0);
+	},
+};
+
+/** A value under a drag sees no pointer move, so a chart draws no hover band or tooltip over the box. */
+export const DragKeepsMovesFromThePage: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const other = page.getByText("221.0");
+		const seen: string[] = [];
+		for (const type of [
+			"pointermove",
+			"mousemove",
+			"pointerover",
+			"mouseover",
+		]) {
+			other.addEventListener(type, () => seen.push(type));
+		}
+		const { left, top } = other.getBoundingClientRect();
+		const over = { x: left + 2, y: top + 2 };
+		const at = { bubbles: true, clientX: over.x, clientY: over.y };
+		start.dispatchEvent(press("pointerdown", start));
+		// A move well past the drag size makes the press an area drag, wherever the cells sit.
+		const from = start.getBoundingClientRect();
+		start.dispatchEvent(
+			press("pointermove", start, { x: from.left + 40, y: from.top + 40 }),
+		);
+		other.dispatchEvent(press("pointermove", other, over));
+		other.dispatchEvent(press("pointerover", other, over));
+		other.dispatchEvent(new MouseEvent("mousemove", at));
+		other.dispatchEvent(new MouseEvent("mouseover", at));
+		await expect(seen).toEqual([]);
+		start.dispatchEvent(press("pointercancel", start));
+	},
+};
+
+/** After the release, the page sees pointer moves again. */
+export const MovesReachThePageAfterADrag: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const other = page.getByText("221.0");
+		const seen: string[] = [];
+		other.addEventListener("mousemove", () => seen.push("mousemove"));
+		start.dispatchEvent(press("pointerdown", start));
+		other.dispatchEvent(press("pointerup", other));
+		other.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+		await expect(seen).toEqual(["mousemove"]);
+	},
+};
+
+/** A drag that ends away from where it began tells the page the pointer left, so no hover sticks. */
+export const DragEndLeavesTheStart: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const other = page.getByText("221.0");
+		const seen: string[] = [];
+		start.addEventListener("mouseout", () => seen.push("mouseout"));
+		start.dispatchEvent(press("pointerover", start));
+		start.dispatchEvent(press("pointerdown", start));
+		const { left, top } = other.getBoundingClientRect();
+		const end = { x: left + 2, y: top + 2 };
+		other.dispatchEvent(press("pointermove", other, end));
+		other.dispatchEvent(press("pointerup", other, end));
+		await expect(seen).toEqual(["mouseout"]);
+	},
+};
+
+/** A press that moves less than a drag lets the page see the pointer leave the value. */
+export const ShortPressLeavesTheStart: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const seen: string[] = [];
+		start.addEventListener("mouseout", () => seen.push("mouseout"));
+		start.dispatchEvent(press("pointerdown", start));
+		const { left, top } = start.getBoundingClientRect();
+		const near = { x: left - 2, y: top + 1 };
+		start.dispatchEvent(press("pointermove", start, near));
+		start.dispatchEvent(
+			new MouseEvent("mouseout", {
+				bubbles: true,
+				clientX: near.x,
+				clientY: near.y,
+			}),
+		);
+		start.dispatchEvent(press("pointercancel", start, near));
+		await expect(seen).toEqual(["mouseout"]);
+	},
+};
+
+/** An area drag that ends outside the window still tells the pressed value the pointer left. */
+export const DragOutOfTheWindowLeavesTheStart: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		const seen: string[] = [];
+		start.addEventListener("mouseout", () => seen.push("mouseout"));
+		start.dispatchEvent(press("pointerover", start));
+		start.dispatchEvent(press("pointerdown", start));
+		const outside = { x: -10, y: -10 };
+		start.dispatchEvent(press("pointermove", start, outside));
+		start.dispatchEvent(press("pointerup", start, outside));
+		await expect(seen).toEqual(["mouseout"]);
+	},
+};
+
+/** An area drag that Escape ended still tells the page the pointer left the element it started on. */
+export const EscapedDragShowsThePointerLeft: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const start = page.getByText("391.0");
+		let pointerLeft = false;
+		start.addEventListener("pointerout", () => {
+			pointerLeft = true;
+		});
+		start.dispatchEvent(press("pointerover", start));
+		await escapeADrag(start);
+		await expect(pointerLeft).toBe(true);
+	},
+};
+
+/** Drags 60 px from an element, presses Escape, then releases with the click that follows. */
+async function escapeADrag(start: Element): Promise<void> {
+	const { left, top } = start.getBoundingClientRect();
+	const end = { x: left + 60, y: top + 60 };
+	start.dispatchEvent(press("pointerdown", start));
+	start.dispatchEvent(press("pointermove", start, end));
+	await userEvent.keyboard("{Escape}");
+	start.dispatchEvent(press("pointerup", start, end));
+	start.dispatchEvent(
+		new MouseEvent("click", { bubbles: true, clientX: end.x, clientY: end.y }),
+	);
+	await nextRender();
+}
+
+/** The left edge of the last outline with the given line style. */
+function outlineLeft(body: HTMLElement, style: string): number {
+	const outlines = body.querySelectorAll(`.${style}`);
+	return outlines[outlines.length - 1]?.getBoundingClientRect().left ?? -1;
+}
+
+/** Waits for React to draw what the last events changed, so a check for nothing is not too early. */
+function nextRender(): Promise<void> {
+	return new Promise((resolve) => setTimeout(resolve, 100));
+}
+
+/**
+ * A pointer event at a place on the screen: by default the primary button of a mouse, just
+ * inside the top left corner of the target.
+ */
+function press(
+	type: string,
+	target: Element,
+	{
+		x = target.getBoundingClientRect().left + 1,
+		y = target.getBoundingClientRect().top + 1,
+		button = 0,
+		pointerType = "mouse",
+	}: { x?: number; y?: number; button?: number; pointerType?: string } = {},
+): PointerEvent {
+	return new PointerEvent(type, {
+		bubbles: true,
+		cancelable: true,
+		pointerType,
+		button,
+		clientX: x,
+		clientY: y,
+	});
+}
+
+/** A move across the page draws no outline, so browsing in feedback mode stays quiet. */
+export const MoveDrawsNoOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(new PointerEvent("pointermove", hoverAt(cell)));
+		await nextRender();
+		await expect(body.querySelector(".outline-dashed")).toBeNull();
+	},
+};
+
+/** Holding ⌘ or Ctrl shows the outline of what a click marks. */
+export const HeldKeyShowsWhatAClickMarks: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(
+			new PointerEvent("pointermove", { ...hoverAt(cell), metaKey: true }),
+		);
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).not.toBeNull(),
+		);
+	},
+};
+
+/** Pressing ⌘ or Ctrl shows the outline at once, with no move of the pointer. */
+export const PressedKeyShowsTheOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(new PointerEvent("pointermove", hoverAt(cell)));
+		window.dispatchEvent(
+			new KeyboardEvent("keydown", { key: "Meta", metaKey: true }),
+		);
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).not.toBeNull(),
+		);
+	},
+};
+
+/** Leaving the window hides the outline, because the browser sends no keyup there. */
+export const LeftWindowHidesTheOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(
+			new PointerEvent("pointermove", { ...hoverAt(cell), metaKey: true }),
+		);
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).not.toBeNull(),
+		);
+		window.dispatchEvent(new Event("blur"));
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).toBeNull(),
+		);
+	},
+};
+
+/** ⌘ held for a shortcut in the note, such as ⌘Enter, shows no outline. */
+export const ShortcutInNoteShowsNoOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const page = within(body);
+		const cell = page.getByText("221.0");
+		await userEvent.click(cell);
+		cell.dispatchEvent(
+			new PointerEvent("pointermove", hoverAt(page.getByText("416.2"))),
+		);
+		page.getByLabelText("What did you expect?").dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key: "Meta",
+				metaKey: true,
+				bubbles: true,
+			}),
+		);
+		await nextRender();
+		await expect(body.querySelector(".outline-dashed")).toBeNull();
+	},
+};
+
+/** Releasing the key hides the outline, with no move of the pointer. */
+export const ReleasedKeyHidesTheOutline: Story = {
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const cell = within(body).getByText("221.0");
+		cell.dispatchEvent(
+			new PointerEvent("pointermove", { ...hoverAt(cell), ctrlKey: true }),
+		);
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).not.toBeNull(),
+		);
+		window.dispatchEvent(
+			new KeyboardEvent("keyup", { key: "Control", ctrlKey: false }),
+		);
+		await waitFor(() =>
+			expect(body.querySelector(".outline-dashed")).toBeNull(),
+		);
+	},
+};
+
+/** On a tablet the bar holds its hint on one or two lines, not in a narrow column. */
+export const BarFitsItsHintOnATablet: Story = {
+	globals: { viewport: { value: "tablet", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const view = canvasElement.ownerDocument.defaultView ?? window;
+		const bar = within(canvasElement.ownerDocument.body).getByRole("region", {
+			name: "Feedback mode",
+		});
+		await expect(bar.getBoundingClientRect().width).toBeGreaterThan(
+			view.innerWidth / 2,
+		);
+	},
+};
+
+/** A pointer move over the middle of an element. */
+function hoverAt(target: Element): PointerEventInit {
+	const box = target.getBoundingClientRect();
+	return {
+		bubbles: true,
+		pointerType: "mouse",
+		clientX: box.left + box.width / 2,
+		clientY: box.top + box.height / 2,
+	};
+}
+
+/** A click on a second value keeps the note the visitor typed for the first. */
+export const KeepTypedNote: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		await userEvent.type(page.getByLabelText("What did you expect?"), "210.4");
+		await userEvent.click(page.getByText("416.2"));
+		await expect(page.getByLabelText("What did you expect?")).toHaveValue(
+			"210.4",
+		);
+	},
+};
+
+/** A click held back by a typed note moves the focus to the note, so the visitor sees what waits. */
+export const FocusTypedNote: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		await userEvent.type(page.getByLabelText("What did you expect?"), "210.4");
+		page.getByLabelText("What did you expect?").blur();
+		await userEvent.click(page.getByText("416.2"));
+		await expect(page.getByLabelText("What did you expect?")).toHaveFocus();
+	},
+};
+
+/** A saved mark that the visitor only opened does not hold the page: the next click marks. */
+export const ReadThenMarkAnother: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		await userEvent.type(page.getByLabelText("What did you expect?"), "210.4");
+		await userEvent.click(page.getByRole("button", { name: "Save" }));
+		await userEvent.click(page.getByText("221.0"));
+		await userEvent.click(page.getByText("416.2"));
+		await expect(page.getByRole("dialog", { name: "Mark 2" })).toBeVisible();
+	},
+};
+
+/** Escape closes the composer of a new mark, and the mark does not join the draft. */
+export const CancelWithEscape: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await userEvent.keyboard("{Escape}");
+		await expect(page.queryByRole("dialog", { name: "Mark 1" })).toBeNull();
+	},
+};
+
+/** A click on a link marks the link and does not follow it. */
+export const LinkStaysPut: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const { hash } = canvasElement.ownerDocument.location;
+		await userEvent.click(page.getByRole("link", { name: "Balance sheet" }));
+		await expect(canvasElement.ownerDocument.location.hash).toBe(hash);
+	},
+};
+
+/** Escape with a note open closes the note, and the mode keeps marking. */
+export const EscapeClosesNoteFirst: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await userEvent.keyboard("{Escape}");
+		await expect(
+			page.queryByRole("button", { name: "Resume marking" }),
+		).toBeNull();
+	},
+};
+
+/** A second Escape pauses the mode and does not leave it. */
+export const PauseWithEscape: Story = {
+	play: async ({ args, canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await userEvent.keyboard("{Escape}{Escape}");
+		await expect(args.onDone).not.toHaveBeenCalled();
+	},
+};
+
+/** Pause waits while a note is open, so a typed note is not lost behind the paused page. */
+export const PauseWaitsForNote: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await expect(page.getByRole("button", { name: /Pause/ })).toBeDisabled();
+	},
+};
+
+/** A paused page shows its usual pointer, not the crosshair of the mode. */
+export const PausedPageKeepsItsCursor: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: /Pause/ }));
+		await expect(
+			canvasElement.ownerDocument.documentElement.dataset.feedbackMode,
+		).toBeUndefined();
+	},
+};
+
+/** Escape during a drag ends the drag and keeps the mode marking. */
+export const EscapeEndsADrag: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await escapeADrag(page.getByText("391.0"));
+		await expect(
+			page.queryByRole("button", { name: "Resume marking" }),
+		).toBeNull();
+	},
+};
+
+/** A drag that Escape ended marks nothing, not even with the click after the release. */
+export const EscapedDragMarksNothing: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await escapeADrag(page.getByText("391.0"));
+		await expect(page.queryByRole("dialog", { name: "Mark 1" })).toBeNull();
+	},
+};
+
+/** On a phone the paused bar puts its text on a line above the buttons. */
+export const PausedOnAPhone: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: /Pause/ }));
+		const text = page
+			.getByText("Paused. Use the page as usual.")
+			.getBoundingClientRect();
+		const back = page
+			.getByRole("button", { name: "Back to report" })
+			.getBoundingClientRect();
+		const width = canvasElement.ownerDocument.documentElement.clientWidth;
+
+		const expectedResult = { textAbove: true, insideScreen: true };
+
+		const result = {
+			textAbove: text.bottom <= back.top,
+			insideScreen: Math.round(back.right) <= width,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A paused mode lets a link work, so the visitor can open another tab of the page. */
+export const PausedLinkWorks: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const link = page.getByRole("link", { name: "Balance sheet" });
+		const seen: boolean[] = [];
+		link.addEventListener("click", (event) => {
+			seen.push(event.defaultPrevented);
+			// The story stays on its page. The click reached the link unblocked.
+			event.preventDefault();
+		});
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.click(link);
+		await expect(seen).toEqual([false]);
+	},
+};
+
+/** "Resume marking" makes a click mark a value again. */
+export const ResumeMarking: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.click(page.getByRole("button", { name: "Resume marking" }));
+		await userEvent.click(page.getByText("416.2"));
+		await expect(page.getByRole("dialog", { name: "Mark 1" })).toBeVisible();
+	},
+};
+
+/** M resumes marking, the reverse of Escape. */
+export const ResumeWithM: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.keyboard("m");
+		await expect(page.getByRole("button", { name: /Pause/ })).toBeVisible();
+	},
+};
+
+/** ⌘M is a key of the browser, so it does not resume marking. */
+export const ModifiedMKeepsThePause: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.keyboard("{Meta>}m{/Meta}");
+		await expect(
+			page.getByRole("button", { name: "Resume marking" }),
+		).toBeVisible();
+	},
+};
+
+/** An empty report has nothing to discard, so the bar shows no Discard. */
+export const NoDiscardForAnEmptyReport: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await expect(page.queryByRole("button", { name: "Discard" })).toBeNull();
+	},
+};
+
+/** Discard asks first and discards nothing until the visitor confirms. */
+export const DiscardAsksFirst: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ args, canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await expect(page.getByRole("alert")).toHaveTextContent(
+			"Discard this report?",
+		);
+		await expect(args.onDiscard).not.toHaveBeenCalled();
+	},
+};
+
+/** A confirmed discard hands the report to the panel to clear. */
+export const DiscardConfirmed: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ args, canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await expect(args.onDiscard).toHaveBeenCalledOnce();
+	},
+};
+
+/** Enter right after Discard keeps the report, because "Keep report" takes the focus. */
+export const EnterKeepsTheReport: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.keyboard("{Enter}");
+		await expect(
+			page.getByRole("button", { name: "Back to report" }),
+		).toBeVisible();
+	},
+};
+
+/** A kept report gives the focus back to Discard, so a keyboard visitor stays in the bar. */
+export const KeptReportFocusesDiscard: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.click(page.getByRole("button", { name: "Keep report" }));
+		await expect(page.getByRole("button", { name: "Discard" })).toHaveFocus();
+	},
+};
+
+/** M while Discard asks keeps the pause, so the mode stays paused once the visitor keeps the report. */
+export const MWhileAskingKeepsThePause: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.keyboard("m");
+		await userEvent.click(page.getByRole("button", { name: "Keep report" }));
+		await expect(
+			page.getByRole("button", { name: "Resume marking" }),
+		).toBeVisible();
+	},
+};
+
+/** Escape keeps the report and brings the bar back. */
+export const EscapeKeepsTheReport: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.keyboard("{Escape}");
+		await expect(
+			page.getByRole("button", { name: "Back to report" }),
+		).toBeVisible();
+	},
+};
+
+/** While Discard asks, a click on the page marks nothing. */
+export const DiscardQuestionTakesNoMarks: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Discard" }));
+		await userEvent.click(page.getByText("416.2"));
+		await expect(page.queryByRole("dialog", { name: "Mark 2" })).toBeNull();
+	},
+};
+
+/** "Back to report" leaves the mode. */
+export const BackToReport: Story = {
+	play: async ({ args, canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Back to report" }));
+		await expect(args.onDone).toHaveBeenCalled();
+	},
+};

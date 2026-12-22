@@ -16,17 +16,7 @@ import type {
 
 /** Names one check of the first check set, by its short code. */
 export type CheckId =
-	| "B1"
-	| "B2"
-	| "P1"
-	| "P2"
-	| "V1"
-	| "V2"
-	| "S1"
-	| "S2"
-	| "S3"
-	| "C1"
-	| "C2";
+	"B1" | "B2" | "P1" | "P2" | "V1" | "V2" | "S1" | "S2" | "S3" | "C1" | "C2";
 
 /** The areas of the checks, in the order of the page. */
 export const checkAreas = [
@@ -82,10 +72,7 @@ export type CheckState = "met" | "notMet" | "notEnoughData";
 
 /** Why a check has not enough data. */
 export type NotEnoughDataReason =
-	| "missingSection"
-	| "missingInput"
-	| "failedGuard"
-	| "shortHistory";
+	"missingSection" | "missingInput" | "failedGuard" | "shortHistory";
 
 /**
  * The result of one check. `reason` is `null` unless the state is

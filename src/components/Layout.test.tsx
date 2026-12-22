@@ -1,7 +1,8 @@
+import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { render, screen } from "../test/render";
+import { render, screen, waitFor } from "../test/render";
 import Layout from "./Layout";
 
 function BrokenPage(): never {
@@ -13,6 +14,15 @@ const renderBrokenPage = () =>
 		<Routes>
 			<Route element={<Layout errorFallback={() => <p>Fallback</p>} />}>
 				<Route index element={<BrokenPage />} />
+			</Route>
+		</Routes>,
+	);
+
+const renderPage = () =>
+	render(
+		<Routes>
+			<Route element={<Layout errorFallback={() => null} />}>
+				<Route index element={<p>Routed page body</p>} />
 			</Route>
 		</Routes>,
 	);
@@ -78,5 +88,102 @@ describe("Layout", () => {
 
 			expect(result).toHaveTextContent(expectedResult);
 		});
+	});
+
+	it("should open the feedback panel when the visitor clicks the footer button", async () => {
+		render(
+			<Routes>
+				<Route element={<Layout errorFallback={() => null} />}>
+					<Route index element={<p>Routed page body</p>} />
+				</Route>
+			</Routes>,
+		);
+		const user = userEvent.setup();
+
+		const expectedResult = "Send feedback";
+
+		await user.click(screen.getByRole("button", { name: "Send feedback" }));
+		const result = await screen.findByRole("dialog", { name: expectedResult });
+
+		expect(result).toBeInTheDocument();
+	});
+
+	it("should start feedback mode when the visitor presses the Feedback button", async () => {
+		renderPage();
+		const user = userEvent.setup();
+
+		const expectedResult = "Feedback mode";
+
+		await user.click(screen.getByRole("button", { name: "Feedback" }));
+		const result = await screen.findByRole("region", { name: expectedResult });
+
+		expect(result).toBeInTheDocument();
+	});
+
+	it("should hide the Feedback button when feedback mode is on", async () => {
+		renderPage();
+		const user = userEvent.setup();
+
+		const expectedResult = null;
+
+		await user.click(screen.getByRole("button", { name: "Feedback" }));
+		await screen.findByRole("region", { name: "Feedback mode" });
+		// Queries by title, as the panel test does.
+		const result = screen.queryByTitle("Feedback");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hide the Feedback button when the feedback panel is open", async () => {
+		renderPage();
+		const user = userEvent.setup();
+
+		const expectedResult = null;
+
+		await user.click(screen.getByRole("button", { name: "Send feedback" }));
+		await screen.findByRole("dialog", { name: "Send feedback" });
+		// The open panel makes the rest of the page inert, which hides it from role queries.
+		const result = screen.queryByTitle("Feedback");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should move focus into the feedback bar when the visitor starts feedback mode with the keyboard", async () => {
+		renderPage();
+		const user = userEvent.setup();
+
+		const expectedResult = "Feedback mode";
+
+		screen.getByRole("button", { name: "Feedback" }).focus();
+		await user.keyboard("{Enter}");
+		await screen.findByRole("region", { name: expectedResult });
+		const result = document.activeElement
+			?.closest("section")
+			?.getAttribute("aria-label");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should move focus into the feedback bar when the visitor starts feedback mode from the feedback panel", async () => {
+		renderPage();
+		const user = userEvent.setup();
+
+		const expectedResult = "Feedback mode";
+
+		await user.click(screen.getByRole("button", { name: "Send feedback" }));
+		await user.click(
+			await screen.findByRole("button", { name: "Mark on the page" }),
+		);
+		await screen.findByRole("region", { name: expectedResult });
+		await waitFor(() => {
+			if (screen.queryByRole("dialog") !== null) {
+				throw new Error("The feedback panel is still open");
+			}
+		});
+		const result = document.activeElement
+			?.closest("section")
+			?.getAttribute("aria-label");
+
+		expect(result).toBe(expectedResult);
 	});
 });

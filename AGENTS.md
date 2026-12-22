@@ -493,8 +493,20 @@ sitemap is correct, not merely that someone remembered to touch the files.
 **Open the PR without asking.** This rule is the explicit standing permission of the owner. If a
 task changes the repository, commit the work and push the branch. If the branch has no open PR,
 open one against `dev`. If the branch has an open PR, push to it and open no new PR. Then run the
-`pr-iterate` skill until a review finds nothing new, and report to the owner. A CI job that an
-`@claude` comment starts runs no `pr-iterate`: it pushes and reports in its own comment.
+`pr-iterate` skill until a review finds nothing new. A CI job that an `@claude` comment starts runs
+no `pr-iterate`: it pushes and reports in its own comment, and merges nothing.
+
+**Merge the PR without asking.** This rule is also the standing permission of the owner. When
+`pr-iterate` reaches its Step 8 and the required checks `ci (ubuntu-22.04)` and
+`Enforce Merge Policy (ubuntu-22.04)` are green on the head, squash-merge the PR into `dev` and
+report to the owner. If the brief says "report, do not merge", report the PR as ready and stop.
+Never merge a PR with a red check or an open 🔴 or 🟡 finding. `pr-iterate`, Step 8, says when a
+finding is closed. Never merge a PR that carries the label `needs-human`. The ruleset of `dev`
+allows only squash merges and requires no approving review.
+
+A merge into `dev` deploys a preview to Cloudflare Pages. This deploy needs no question. A merge
+into `main` deploys the production site, so it follows the `release` skill: a merge commit, and
+the visual sign-off of the owner for a user-facing change.
 
 Open a PR only when the task changes files in the repository. A ticket whose output lives outside
 the repository gets no PR. For example, a SPIKE that ends in a Linear document reports its findings
@@ -611,6 +623,25 @@ git config merge.ours.driver true
 ```
 
 This only needs to be done once per clone. Without it, git will still produce conflicts on `package-lock.json` and require manual resolution.
+
+---
+
+## Working on Your Own
+
+An agent works from its brief and does not wait for the owner. It decides each open choice alone,
+records the reason in the PR description or in an ADR, and names the choice in its report.
+
+An agent asks the owner first only for these actions:
+
+- A release to `main` that carries a user-facing change. The `release` skill asks for the visual
+  sign-off. A release with no user-facing change needs no question ("Pull Request Creation").
+- A deletion of stored data, such as rows or files in Supabase.
+- An action that costs money, such as a paid plan of a service. The preview deploy that a merge
+  into `dev` starts is not such an action ("Pull Request Creation").
+
+If a brief forbids an action, the brief wins. If a skill asks before an action, such as the reopen
+of a PR in `pr-iterate`, the skill wins. If a skill opens with a questionnaire, an agent that runs
+from a brief answers it from the brief and the code, and asks nothing.
 
 ---
 
@@ -761,6 +792,11 @@ Every user-facing change is measured against [DESIGN.md](./DESIGN.md):
 - **All themes and the component's breakpoints hold** — check the Storybook theme toggle and
   viewport variants for layout-bearing changes (today that's dark and light; hold in every
   theme the app ships, not just the one it was built in)
+- **Values of very different sizes** — for a change to a chart, check it with data whose largest
+  and smallest values differ by a factor of a thousand, such as the share classes of Berkshire
+  Hathaway. Every value other than zero draws a visible mark, a raised mark carries its note, and
+  the text keeps the true value (DESIGN.md §3 "Values of very different sizes",
+  [ADR 0039](docs/adr/0039-small-values-draw-at-a-floor.md))
 - New reusable components ship **Storybook stories** for their meaningful states
 
 ### Testing Review

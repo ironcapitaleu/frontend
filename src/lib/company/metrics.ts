@@ -368,10 +368,7 @@ export interface ShortHistory {
  * than `value` as a dimmed `—`.
  */
 export type MetricResult =
-	| MetricValue
-	| MissingInput
-	| ShortHistory
-	| FailedGuard;
+	MetricValue | MissingInput | ShortHistory | FailedGuard;
 
 /**
  * One input as a formula gets it: a claim for a single period, or the points

@@ -33,4 +33,14 @@ describe("PrivacyPage", () => {
 
 		expect(result).toHaveAttribute("href", expectedResult);
 	});
+
+	it("should link to the Linear privacy policy when listing processors", () => {
+		render(<PrivacyPage />);
+
+		const expectedResult = "https://linear.app/privacy";
+
+		const result = screen.getByRole("link", { name: "Linear Privacy Policy" });
+
+		expect(result).toHaveAttribute("href", expectedResult);
+	});
 });

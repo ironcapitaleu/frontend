@@ -1,12 +1,13 @@
 import type { ChartSeries } from "../../../components/company/ChartCard";
+import { MISSING } from "../../../components/screener/format";
 import type { CompanyFile, ShareClass } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
-import type { CapitalCard } from "./capitalStructureCards";
+import type { CapitalCard, LeadFigure } from "./capitalStructureCards";
 import { cardText, FULL_COUNT, periodSpan, toChartPeriod } from "./chartSeries";
 
 /** What card 5.6 counts, under its "?". */
 export const SHARE_CLASSES_TEXT =
-	'The shares outstanding of each class of common shares on each date, adjusted for splits. A class with no count on a date draws no part, so the bar of that date is lower than all the shares. The "Data" table adds all the shares outstanding.';
+	'The shares outstanding of each class of common shares at each quarter end, adjusted for splits. A class with no count on a date draws no part, so the bar of that date is lower than all the shares. The figures above the chart give each class at the end of the chosen fiscal year, with its share of all the classes when every class has a count. The "Data" table adds all the shares outstanding.';
 
 /** The most classes that card 5.6 draws, the last of them the fold of the rest (DESIGN.md §3 "Chart colors"). */
 const MAX_CLASSES = 5;
@@ -66,6 +67,81 @@ export function shareClassesCard(file: CompanyFile): CapitalCard | null {
 			),
 		],
 	};
+}
+
+/** Writes a share count in short form, such as `2.19B`. */
+const SHORT_COUNT = new Intl.NumberFormat("en-US", {
+	notation: "compact",
+	maximumFractionDigits: 2,
+});
+
+/** Writes the share of a class in all the classes, such as `86.4%`. */
+const CLASS_SHARE = new Intl.NumberFormat("en-US", {
+	style: "percent",
+	minimumFractionDigits: 1,
+	maximumFractionDigits: 1,
+});
+
+/** The least share that {@link CLASS_SHARE} writes as a number, 0.1%. */
+const LEAST_SHOWN_SHARE = 0.001;
+
+/**
+ * Writes a share, such as `13.6%`. A share above zero that rounds to zero
+ * reads `<0.1%`, and a share below one that rounds to one reads `>99.9%`.
+ */
+function classShareText(share: number): string {
+	if (share > 0 && share < LEAST_SHOWN_SHARE) {
+		return `<${CLASS_SHARE.format(LEAST_SHOWN_SHARE)}`;
+	}
+	if (share < 1 && share > 1 - LEAST_SHOWN_SHARE) {
+		return `>${CLASS_SHARE.format(1 - LEAST_SHOWN_SHARE)}`;
+	}
+	return CLASS_SHARE.format(share);
+}
+
+/**
+ * Returns the figures above card 5.6 at the end of the fiscal year at
+ * `year`: the shares outstanding of each class, folded as the chart folds
+ * them, and its share of the sum of the classes, such as `61.2% at FY2026`.
+ * A class gives a share only when every class has a count on that date. A
+ * class with no count reads `—`. Returns `null` when the file holds fewer
+ * than two classes, or when `shares` holds no date at the end of the fiscal
+ * year.
+ */
+export function classFigures(
+	file: CompanyFile,
+	year: number,
+): readonly LeadFigure[] | null {
+	if (file.shareClasses.length < 2) return null;
+	const period = file.financials.annual.periods[year];
+	if (period === undefined) return null;
+	const index = file.shares.findIndex(
+		(count) => count.period.endsOn === period.endsOn,
+	);
+	if (index === -1) return null;
+	const classes = foldClasses(file.shareClasses);
+	const counts = classes.map(
+		({ sharesOutstanding }) => sharesOutstanding[index],
+	);
+	const sum = counts.reduce<number>((total, count) => total + (count ?? 0), 0);
+	const complete = sum > 0 && counts.every((count) => count !== null);
+	return classes.map(({ name }, position) => {
+		const count = counts[position];
+		if (count === null) {
+			return {
+				label: name,
+				value: MISSING,
+				note: `No count at ${period.label}`,
+			};
+		}
+		return {
+			label: name,
+			value: SHORT_COUNT.format(count),
+			note: complete
+				? `${classShareText(count / sum)} at ${period.label}`
+				: `At ${period.label}`,
+		};
+	});
 }
 
 /**
