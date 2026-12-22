@@ -316,7 +316,7 @@ export function splitNote(shares: readonly ShareCount[]): string | null {
 }
 
 /** Writes the ratio of a split, such as `4-for-1`, `3-for-2`, or `1-for-10` for a reverse split. */
-function splitRatio(ratio: number): string {
+export function splitRatio(ratio: number): string {
 	for (let old = 1; old <= 10; old += 1) {
 		const shares = ratio * old;
 		const whole = Math.round(shares);
@@ -327,7 +327,7 @@ function splitRatio(ratio: number): string {
 }
 
 /** Joins phrases as a list in prose: `a`, `a and b`, or `a, b, and c`. */
-function joinAnd(parts: readonly string[]): string {
+export function joinAnd(parts: readonly string[]): string {
 	if (parts.length <= 2) return parts.join(" and ");
 	return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
 }
