@@ -127,7 +127,7 @@ export const MissingAnswer: Story = {
 	},
 };
 
-/** Discard asks in the footer first, and "Keep report" takes the focus. */
+/** Discard asks in the footer first, and the red Discard takes the focus. */
 export const DiscardAsksFirst: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
@@ -137,7 +137,7 @@ export const DiscardAsksFirst: Story = {
 		await userEvent.paste("Revenue once");
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
 		await waitFor(() =>
-			expect(page.getByRole("button", { name: "Keep report" })).toHaveFocus(),
+			expect(page.getByRole("button", { name: "Discard" })).toHaveFocus(),
 		);
 	},
 };
@@ -173,8 +173,8 @@ export const EscapeKeepsTheReport: Story = {
 	},
 };
 
-/** X asks to discard when no field has the focus, and a second X confirms. */
-export const TwoXDiscard: Story = {
+/** X asks to discard when no field has the focus, and Enter confirms. */
+export const XThenEnterDiscards: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(
@@ -182,7 +182,7 @@ export const TwoXDiscard: Story = {
 		);
 		await userEvent.paste("Revenue once");
 		page.getByRole("button", { name: "Discard" }).focus();
-		await userEvent.keyboard("xx");
+		await userEvent.keyboard("x{Enter}");
 		// The toast fades in, so the check waits for it.
 		await waitFor(() =>
 			expect(page.getByText("Report discarded.")).toBeVisible(),

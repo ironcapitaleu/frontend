@@ -47,8 +47,8 @@ The "Resume marking" button names the key, as the Pause button names Escape.
 
 ## Amendment 2: X, Enter, and M From Any Page
 
-Date: 2026-12-22. Decided by the owner, in the chat. Claude decided the second X, the focus, and
-where each key does nothing.
+Date: 2026-12-22. Decided by the owner, in the chat. The owner also chose Enter as
+the key that confirms a discard. Claude decided the focus, and where each key does nothing.
 
 **Reason.** The owner asked for a key for each button of the bar, and for M as the way into the
 mode: "x (the letter) when not being in a text box should just discard", "enter (the key) should
@@ -58,22 +58,25 @@ or when enter or canceling things".
 
 **Decision.**
 
-1. **While the mode marks and no note is open, X presses Discard and Enter presses "Back to
-   report".** Discard still asks first, because a discarded report is gone. A second X confirms.
-   Each button names its key. A paused mode leaves both keys to the page.
+1. **While no note is open, X presses Discard and Enter presses "Back to report".** Discard still
+   asks first, because a discarded report is gone. Enter confirms, and a second X does nothing. An
+   Enter that is held, or pressed with ⌘, Ctrl or Alt, does not confirm. Each button names its key.
+   Both keys work while the mode is paused too, but not while the page shows a dialog.
 2. **M starts feedback mode from any page.** It keeps the marks of a started report. It does
    nothing while a dialog is open.
 3. **No key works in a field or a list, with ⌘, Ctrl or Alt, or while it is held.** Enter on a
    focused link or button presses that link or button.
 4. **The mode starts with the focus on "Back to report"**, so Enter does the same with and without
    the focus on the bar.
-5. **The report panel takes X too**, and the discard question has the same keys in both places: X
-   discards, and Escape keeps the report and does not close the panel.
+5. **The report panel takes X too**, and the discard question has the same keys in both places:
+   Enter discards, and Escape keeps the report and does not close the panel.
 6. **The left and right arrow keys move between the buttons of a row**: the bar, the note, the
    footer of the panel, and the discard question. Tab works as before.
 7. **The focus never gets lost.** A closed note gives it to "Back to report", a kept report to
-   Discard, and a discarded report or a closed panel to the Feedback button. The Enter that saves a
-   note does not open the report when it is held.
+   Discard, the discard question to its red Discard, and a discarded report or a closed panel to the
+   Feedback button. The Enter that saves a note does not open the report when it is held.
+8. **"Back to report" does not leave the mode while a changed note is open.** It leads back to the
+   note, and the bar says to save or cancel it first.
 
 **Consequences.**
 

@@ -17,6 +17,11 @@ const TYPING_WIDGETS =
 /** The elements that Enter presses, opens or changes when they hold the focus. */
 const ENTER_TARGETS = "a[href], button, select, summary, [role=button]";
 
+/** Whether the page shows a dialog, which keeps the one-key shortcuts for itself. */
+export function isDialogOpen(): boolean {
+	return document.querySelector("[role=dialog], [role=alertdialog]") !== null;
+}
+
 /** Whether an event lands in a field the visitor types in. */
 export function isField(target: EventTarget | null): boolean {
 	return (

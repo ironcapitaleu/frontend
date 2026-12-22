@@ -21,18 +21,18 @@ const DISCARD_QUESTION = "Discard this report? You cannot get it back.";
 
 /**
  * Asks the visitor to confirm a discard of the report, with "Keep report" and a red "Discard".
- * "Keep report" takes the focus, so Enter right after the first Discard keeps the report. Escape
- * keeps it too, and X confirms the discard. The parent lays the question and the buttons out in its
- * own row.
+ * "Discard" takes the focus, so Enter confirms. Escape keeps the report. An Enter that is held, or
+ * pressed with ⌘, Ctrl or Alt, does nothing, because it belongs to the step before. The parent lays
+ * the question and the buttons out in its own row.
  */
 export function DiscardQuestion({
 	onKeep,
 	onDiscard,
 	className,
 }: DiscardQuestionProps) {
-	const keepButton = useRef<HTMLButtonElement>(null);
+	const discardButton = useRef<HTMLButtonElement>(null);
 	useEffect(() => {
-		keepButton.current?.focus();
+		discardButton.current?.focus();
 	}, []);
 	useEffect(() => {
 		// The capture phase comes before the panel, which closes on Escape.
@@ -41,9 +41,11 @@ export function DiscardQuestion({
 				event.preventDefault();
 				event.stopPropagation();
 				onKeep();
-			} else if (isShortcut(event, "x")) {
+			} else if (isShortcut(event, "Enter")) {
 				event.preventDefault();
 				onDiscard();
+			} else if (event.key === "Enter" && !isPlainPress(event)) {
+				event.preventDefault();
 			}
 		};
 		window.addEventListener("keydown", answerByKey, true);
@@ -55,7 +57,6 @@ export function DiscardQuestion({
 				{DISCARD_QUESTION}
 			</p>
 			<Button
-				ref={keepButton}
 				type="button"
 				variant="outline"
 				className="btn-tactile max-sm:ml-auto"
@@ -66,15 +67,21 @@ export function DiscardQuestion({
 				<KeyHint>Esc</KeyHint>
 			</Button>
 			<Button
+				ref={discardButton}
 				type="button"
 				variant="destructive"
 				className="btn-tactile"
-				aria-keyshortcuts="X"
+				aria-keyshortcuts="Enter"
 				onClick={onDiscard}
 			>
 				Discard
-				<KeyHint isOnColor>X</KeyHint>
+				<KeyHint isStrong>Enter</KeyHint>
 			</Button>
 		</>
 	);
+}
+
+/** Whether a key is pressed once and on its own, so it is neither held nor part of a shortcut. */
+function isPlainPress(event: KeyboardEvent): boolean {
+	return !(event.repeat || event.metaKey || event.ctrlKey || event.altKey);
 }

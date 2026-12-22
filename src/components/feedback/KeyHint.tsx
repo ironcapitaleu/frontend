@@ -7,7 +7,7 @@ export interface KeyHintProps {
 	/** The name of the key, such as `M`. */
 	children: ReactNode;
 	/** Whether the label has a color of its own, such as red, so the hint needs a stronger tone. */
-	isOnColor?: boolean;
+	isStrong?: boolean;
 }
 
 /**
@@ -15,13 +15,13 @@ export interface KeyHintProps {
  * the size of the label, so both sit on one line. A phone shows none. A screen reader reads the key
  * from `aria-keyshortcuts` of the button.
  */
-export function KeyHint({ children, isOnColor = false }: KeyHintProps) {
+export function KeyHint({ children, isStrong = false }: KeyHintProps) {
 	return (
 		<span
 			aria-hidden="true"
 			className={cn(
 				"font-normal max-sm:hidden",
-				isOnColor ? "opacity-90" : "opacity-70",
+				isStrong ? "opacity-90" : "opacity-70",
 			)}
 		>
 			{children}

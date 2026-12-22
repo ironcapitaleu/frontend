@@ -40,7 +40,7 @@ import {
 	type FeedbackSender,
 	fetchFeedbackSender,
 } from "@/lib/feedback/feedbackSender";
-import { isShortcut, SUBMIT_KEYS } from "@/lib/feedback/keys";
+import { isDialogOpen, isShortcut, SUBMIT_KEYS } from "@/lib/feedback/keys";
 import {
 	captureMark,
 	imageWithin,
@@ -339,10 +339,7 @@ export function FeedbackPanel({
 		}
 		const markOnM = (event: KeyboardEvent) => {
 			// An open dialog, such as the menu of a phone, keeps its keys.
-			if (
-				isShortcut(event, "m") &&
-				document.querySelector("[role=dialog], [role=alertdialog]") === null
-			) {
+			if (isShortcut(event, "m") && !isDialogOpen()) {
 				event.preventDefault();
 				onMarkingChange(true);
 			}

@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
+	isDialogOpen,
 	isField,
 	isShortcut,
 	PREVIEW_KEY,
@@ -112,8 +113,8 @@ export const OUTLINE_INSET = 5;
  * or first shows a changed note that is off the screen. A second Escape pauses the mode:
  * the page works as usual, for example to open another tab, and the marks keep their outlines
  * until the visitor resumes marking with the button or the M key. Discard in the bar asks first,
- * and the page takes no marks while it asks. While the mode marks and no note is open, X presses
- * Discard, a second X confirms it, and Enter presses "Back to report". The left and right arrow
+ * and the page takes no marks while it asks. While no note is open, X presses
+ * Discard, Enter confirms it, and Enter without that question presses "Back to report". The left and right arrow
  * keys move between the buttons of a row, and a closed note gives the focus back to the bar.
  */
 export function FeedbackMode({
@@ -192,22 +193,6 @@ export function FeedbackMode({
 		};
 	}, [isIdle]);
 
-	useEffect(() => {
-		if (!paused || isDiscarding) {
-			return;
-		}
-		// M resumes marking, the reverse of Escape. A key typed into a field stays with the field.
-		const resumeOnM = (event: KeyboardEvent) => {
-			if (!isShortcut(event, "m")) {
-				return;
-			}
-			event.preventDefault();
-			setPaused(false);
-		};
-		window.addEventListener("keydown", resumeOnM);
-		return () => window.removeEventListener("keydown", resumeOnM);
-	}, [paused, isDiscarding]);
-
 	const isNoteOpen = editing !== null;
 	// A closed note gives the focus back to the bar, so the next key works without a click.
 	const wasNoteOpen = useRef(false);
@@ -218,12 +203,19 @@ export function FeedbackMode({
 		wasNoteOpen.current = isNoteOpen;
 	}, [isNoteOpen]);
 	useEffect(() => {
-		// A paused mode leaves the keys to the page, and an open note keeps its own.
-		if (isIdle || isNoteOpen) {
+		// An open note and the discard question have keys of their own.
+		if (isDiscarding || isNoteOpen) {
 			return;
 		}
 		const pressBar = (event: KeyboardEvent) => {
-			if (isShortcut(event, "x") && isReportStarted) {
+			// A paused mode lets the page open a dialog, which keeps its keys.
+			if (isDialogOpen()) {
+				return;
+			}
+			if (isShortcut(event, "m") && paused) {
+				event.preventDefault();
+				setPaused(false);
+			} else if (isShortcut(event, "x") && isReportStarted) {
 				event.preventDefault();
 				setIsDiscarding(true);
 			} else if (isShortcut(event, "Enter")) {
@@ -233,7 +225,7 @@ export function FeedbackMode({
 		};
 		window.addEventListener("keydown", pressBar);
 		return () => window.removeEventListener("keydown", pressBar);
-	}, [isIdle, isNoteOpen, isReportStarted, onDone]);
+	}, [paused, isDiscarding, isNoteOpen, isReportStarted, onDone]);
 
 	useEffect(() => {
 		// The outlines sit on the page and scroll with it. This moves the outline of an element in a
@@ -813,7 +805,7 @@ export function FeedbackMode({
 							aria-live="polite"
 						>
 							<span
-								// A new key starts the shake again at each click on a full report.
+								// A new key starts the shake again at each refused click.
 								key={refusals}
 								className={cn(
 									"inline-block",
@@ -822,11 +814,13 @@ export function FeedbackMode({
 							>
 								{paused
 									? "Paused. Use the page as usual."
-									: marks.length >= MAX_MARKS
-										? "The report is full. Choose Back to report to send it."
-										: isDocked
-											? "Tap a value"
-											: `Click a value or drag a box. Hold ${PREVIEW_KEY} to see what a click marks.`}
+									: isNoteOpen
+										? "Save or cancel the note first."
+										: marks.length >= MAX_MARKS
+											? "The report is full. Choose Back to report to send it."
+											: isDocked
+												? "Tap a value"
+												: `Click a value or drag a box. Hold ${PREVIEW_KEY} to see what a click marks.`}
 							</span>
 						</span>
 						{marks.length === 0 ? null : (
@@ -844,12 +838,12 @@ export function FeedbackMode({
 								ref={discardButton}
 								variant="ghost"
 								className="btn-tactile"
-								aria-keyshortcuts={paused ? undefined : "X"}
+								aria-keyshortcuts="X"
 								disabled={editing !== null}
 								onClick={() => setIsDiscarding(true)}
 							>
 								Discard
-								{paused ? null : <KeyHint>X</KeyHint>}
+								<KeyHint>X</KeyHint>
 							</Button>
 						) : null}
 						{paused ? (
@@ -880,15 +874,17 @@ export function FeedbackMode({
 							ref={doneButton}
 							type="button"
 							className="btn-tactile"
-							aria-keyshortcuts={paused ? undefined : "Enter"}
+							aria-keyshortcuts="Enter"
 							onClick={() => {
-								if (!keepsNote()) {
-									onDone();
+								if (keepsNote()) {
+									setRefusals((count) => count + 1);
+									return;
 								}
+								onDone();
 							}}
 						>
 							Back to report
-							{paused ? null : <KeyHint>Enter</KeyHint>}
+							<KeyHint>Enter</KeyHint>
 						</Button>
 					</>
 				)}

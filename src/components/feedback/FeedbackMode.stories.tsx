@@ -423,6 +423,38 @@ export const BackToReportKeepsATypedNote: Story = {
 	},
 };
 
+/** While a note is open, the bar says what the visitor does first. */
+export const OpenNoteNamesTheNextStep: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("416.2"));
+		await expect(
+			page.getByText("Save or cancel the note first."),
+		).toBeVisible();
+	},
+};
+
+/** A drag past the bottom of the window ends at its edge, so the page does not grow. */
+export const DragStopsAtTheWindowEdge: Story = {
+	play: async ({ canvasElement }) => {
+		const { body } = canvasElement.ownerDocument;
+		const { left, top } = within(body)
+			.getByText("391.0")
+			.getBoundingClientRect();
+		body.dispatchEvent(press("pointerdown", body, { x: left, y: top }));
+		body.dispatchEvent(
+			press("pointermove", body, {
+				x: left + 40,
+				y: window.innerHeight + 500,
+			}),
+		);
+		await nextRender();
+		const box = body.querySelector(".outline-dashed")?.getBoundingClientRect();
+		body.dispatchEvent(press("pointercancel", body));
+		await expect(box?.bottom).toBeLessThanOrEqual(window.innerHeight);
+	},
+};
+
 /** A finger drag scrolls the page and marks no area. A tap marks the value at the click. */
 export const TouchMarksAtClick: Story = {
 	play: async ({ canvasElement }) => {
@@ -1030,13 +1062,13 @@ export const DiscardConfirmed: Story = {
 	},
 };
 
-/** Enter right after Discard keeps the report, because "Keep report" takes the focus. */
+/** Enter on "Keep report" keeps the report. */
 export const EnterKeepsTheReport: Story = {
 	args: { startMarks: FULL_REPORT.slice(0, 1) },
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
-		await userEvent.keyboard("{Enter}");
+		await userEvent.keyboard("{ArrowLeft}{Enter}");
 		await expect(
 			page.getByRole("button", { name: "Back to report" }),
 		).toBeVisible();
@@ -1081,12 +1113,21 @@ export const XAsksToDiscard: Story = {
 	},
 };
 
-/** A second X confirms the discard. */
-export const SecondXDiscards: Story = {
+/** Enter confirms the discard that X asks for. */
+export const EnterConfirmsTheDiscard: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ args }) => {
+		await userEvent.keyboard("x{Enter}");
+		await expect(args.onDiscard).toHaveBeenCalledOnce();
+	},
+};
+
+/** A second X does nothing, so a double press deletes no report. */
+export const SecondXDiscardsNothing: Story = {
 	args: { startMarks: FULL_REPORT.slice(0, 1) },
 	play: async ({ args }) => {
 		await userEvent.keyboard("xx");
-		await expect(args.onDiscard).toHaveBeenCalledOnce();
+		await expect(args.onDiscard).not.toHaveBeenCalled();
 	},
 };
 
@@ -1166,22 +1207,51 @@ export const ArrowsMoveInTheBar: Story = {
 	},
 };
 
-/** The arrow keys also move between "Keep report" and "Discard", so Enter confirms the discard. */
+/** The arrow keys also move between "Keep report" and "Discard", so Enter confirms the discard again. */
 export const ArrowsMoveInTheQuestion: Story = {
 	args: { startMarks: FULL_REPORT.slice(0, 1) },
 	play: async ({ args }) => {
-		await userEvent.keyboard("x{ArrowRight}{Enter}");
+		await userEvent.keyboard("x{ArrowLeft}{ArrowRight}{Enter}");
 		await expect(args.onDiscard).toHaveBeenCalledOnce();
 	},
 };
 
-/** A paused mode leaves X to the page. */
-export const XWhilePausedDoesNothing: Story = {
+/** X asks to discard while the mode is paused too. */
+export const XWhilePausedAsks: Story = {
 	args: { startMarks: FULL_REPORT.slice(0, 1) },
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: "Pause" }));
 		await userEvent.keyboard("x");
+		await expect(
+			page.getByRole("button", { name: "Keep report" }),
+		).toBeVisible();
+	},
+};
+
+/** Enter goes back to the report while the mode is paused, also with the focus on the page. */
+export const EnterWhilePausedOpensTheReport: Story = {
+	play: async ({ args, canvasElement }) => {
+		const { body } = canvasElement.ownerDocument;
+		await userEvent.click(within(body).getByRole("button", { name: "Pause" }));
+		(body.ownerDocument.activeElement as HTMLElement | null)?.blur();
+		await userEvent.keyboard("{Enter}");
+		await expect(args.onDone).toHaveBeenCalledOnce();
+	},
+};
+
+/** A dialog that the visitor opens on the paused page keeps its keys. */
+export const DialogOnThePausedPageKeepsItsKeys: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ canvasElement }) => {
+		const { body } = canvasElement.ownerDocument;
+		const page = within(body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		const dialog = body.ownerDocument.createElement("div");
+		dialog.setAttribute("role", "dialog");
+		body.append(dialog);
+		await userEvent.keyboard("x");
+		dialog.remove();
 		await expect(
 			page.queryByRole("button", { name: "Keep report" }),
 		).toBeNull();
