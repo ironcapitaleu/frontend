@@ -113,7 +113,7 @@ Each run asks about every topic that is new in the run with the status `open` or
 - For a `held` topic, say why the run is unsure, and quote no text of the user. The answers are the same three.
 - Judge and present each idea as the `user-feedback` skill, "Judge and Present an Idea", says.
 - The lead has three answers: `now` (the run files a ticket), `later` (the log keeps it), `no` (the log keeps it, and the run does not ask again).
-- Ask again about a `later` topic only when something changed: a new report, a project that now fits, or data that now exists. Then set it to `open` and say what changed. Ask at most once in 30 days. A `no` topic with new reports only gets a higher count, with two exceptions. If the new reports prove a fault that was not proven when the lead answered, file it. If a person moved a report of it back to Triage, follow "Outcomes".
+- Ask again about a `later` topic only when something changed: a new report, a project that now fits, or data that now exists. Then set it to `open` and say what changed. Ask at most once in 30 days. A `no` topic with new reports only gets a higher count, with two exceptions. If the new reports prove a fault that was not proven when the lead answered, file it. The `**Reproduced:**` line in the triage comments of the older reports says whether it was proven. If a person moved a report of it back to Triage, follow "Outcomes".
 
 # Approval rule
 
