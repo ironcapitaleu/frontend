@@ -134,8 +134,9 @@ export class InvalidFeedbackReport extends Error {
 }
 
 /**
- * Checks the JSON part of a request against the rules of a report, and returns
- * the report with the spaces at the ends of its texts removed. A report answers
+ * Checks the JSON part of a request against the rules of a report. Returns the
+ * report without the spaces at the ends of its texts, and with a line feed for
+ * each line ending the visitor wrote. A report answers
  * each kind once, and each answer picks a choice or holds a written answer. A
  * report with marks can leave out the answers. Each mark has a note, and points
  * at its own screenshot or at none. A report holds up to `MAX_CAPTURES`
@@ -157,7 +158,7 @@ export function parseFeedbackReport(input: unknown): FeedbackReport {
 	if (typeof input.note !== "string") {
 		throw new InvalidFeedbackReport("bad-note");
 	}
-	const note = input.note.trim();
+	const note = writtenText(input.note);
 	if (note.length > MAX_NOTE_LENGTH) {
 		throw new InvalidFeedbackReport("note-too-long");
 	}
@@ -205,7 +206,7 @@ function parseAnswer(input: unknown): FeedbackAnswer {
 	const kind = input.kind as FeedbackKind;
 	const choices = input.choices as string[];
 	const known = FEEDBACK_QUESTIONS[kind].choices.map((choice) => choice.id);
-	const other = (input.other as string).trim();
+	const other = writtenText(input.other as string);
 	const picksOther = choices.includes(OTHER_CHOICE.id);
 	if (
 		!choices.every((choice) => known.includes(choice)) ||
@@ -214,11 +215,11 @@ function parseAnswer(input: unknown): FeedbackAnswer {
 	) {
 		throw new InvalidFeedbackReport("bad-answers");
 	}
-	const reason = (input.reason as string).trim();
+	const reason = writtenText(input.reason as string);
 	if (FEEDBACK_QUESTIONS[kind].reasonQuestion === null && reason !== "") {
 		throw new InvalidFeedbackReport("bad-answers");
 	}
-	const detail = (input.detail as string).trim();
+	const detail = writtenText(input.detail as string);
 	if (choices.length === 0 && detail === "" && reason === "") {
 		throw new InvalidFeedbackReport("empty-answer");
 	}
@@ -240,7 +241,7 @@ function parseCaptures(input: unknown): FeedbackCapture[] {
 		if (typeof note !== "string" || note.length > MAX_CAPTURE_NOTE_LENGTH) {
 			throw new InvalidFeedbackReport("bad-captures");
 		}
-		return { note: note.trim() };
+		return { note: writtenText(note) };
 	});
 }
 
@@ -290,7 +291,7 @@ function parseMark(input: unknown, captureCount: number): FeedbackMark {
 		seen: input.seen as string,
 		value: (input.value as string).trim(),
 		selector: (input.selector as string).trim(),
-		note: (input.note as string).trim(),
+		note: writtenText(input.note as string),
 		capture: input.capture as number | null,
 	};
 }
@@ -341,4 +342,12 @@ function parseLog(input: unknown): string[] {
 
 function isRecord(input: unknown): input is Record<string, unknown> {
 	return typeof input === "object" && input !== null && !Array.isArray(input);
+}
+
+/**
+ * A text the visitor wrote, without the space around it. Each line ending becomes a line feed,
+ * because Markdown also ends a line at a lone carriage return.
+ */
+function writtenText(raw: string): string {
+	return raw.replaceAll(/\r\n?/g, "\n").trim();
 }
