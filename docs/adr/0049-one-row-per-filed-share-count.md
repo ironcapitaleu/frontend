@@ -69,6 +69,8 @@ Visa. The table shows two of them.
   company file holds them.
 - If a company files its shares outstanding up to the year before the latest, and its shares issued
   for the latest year, the card hides the older counts of shares outstanding.
+- If neither the company nor a component reaches the latest year, the card shows only the counts on
+  the company and the classes. It hides a component with a later value.
 - If a company amends the count of the year before after a split, the card can give a wrong percent.
   The company file holds one filing date per value, so the card cannot tell whether the amended
   value is restated.
