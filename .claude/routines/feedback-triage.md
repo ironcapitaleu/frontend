@@ -68,7 +68,7 @@ Delete a report when all hold:
 2. It was created more than 12 months before today. Use `createdAt`, never `updatedAt`.
 3. Its status, archive state and project do not matter: an archived, closed or accepted report is deleted too.
 
-Before the deletion, check the status type of the report. If it is `backlog`, `unstarted`, or `started`, the owner accepted the report and its work is open. Then first create a new issue in the same project and state, unless it exists already: run `issues(includeArchived: true, filter: { team: { key: { eq: "STA" } }, description: { startsWith: "[routine] kept from <identifier>" } })`. A report still in Triage gets no copy, because nobody accepted it. The new issue's description starts with that line. It holds a title the routine writes, the routine's triage comment, and the path of the page, such as `/companies/BRK-B`. It holds no text of the visitor, no screenshot, and no agent notes. Then delete the report.
+Before the deletion, check the status type of the report. If it is `backlog`, `unstarted`, or `started`, the owner accepted the report and its work is open. A report still in Triage gets no copy, because nobody accepted it. Then first create a new issue in the same project and state, unless it exists already: run `issues(includeArchived: true, filter: { team: { key: { eq: "STA" } }, description: { startsWith: "[routine] kept from <identifier>" } })`. The new issue's description starts with that line. It has the priority and the kind labels of the report, and never the label `Reported`, so the retention query never finds it. It holds a title the routine writes, the routine's triage comment, and the path of the page, such as `/companies/BRK-B`. It holds no text of the visitor, no screenshot, and no agent notes. Then delete the report.
 
 Find the reports with this query, 20 at a time:
 
@@ -113,7 +113,7 @@ Quote no text of the visitor in the comment, and copy no value of the agent note
 1. Load the conventions. Attach and clone `ironcapitaleu/frontend` if needed.
 2. Read the triage reports of the last 90 days on Frontend Maintenance and their comments. Carry out the answers that "Approval rule" accepts and that no newer done line covers:
    - `accept`: move the issue to Backlog, and set the priority and the project of the triage comment. Change the kind labels with `addedLabelIds` and `removedLabelIds` of `issueUpdate`, never with `labelIds`, which replaces every label. Then read the labels and check that `Reported` and the environment label are still there. If either is gone, add it back with `addedLabelIds`, and say so in the done line. Tick the "Triage" checklist.
-   - `merge`: mark the issue as a duplicate of the issue that its triage comment names, with `issueRelationCreate`, and comment on both with the reason. If the triage comment names no issue, post `[routine] done <key> merge: no target named`, and ask again.
+   - `merge`: mark the issue as a duplicate of the issue that its triage comment names, with `issueRelationCreate`. Then move it to the team's state named Duplicate, or to Canceled if the team has none, and comment on both with the reason. If the triage comment names no issue, post `[routine] done <key> merge: no target named`, and ask again.
    - `decline`: move the issue to Canceled, with a comment that gives the reason.
    - `reject`: point 6 of "Approval rule".
 

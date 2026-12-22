@@ -49,7 +49,7 @@ every issue with the label `Reported` that was created more than 12 months befor
 closed ones included. It finds reports by the label, never by the title, and deletes the issue
 with `issueDelete`. Before it deletes a report that the owner accepted and that is not done, it creates a new
 issue for the open work. That issue holds a title the routine writes, its triage
-comment and the path of the page, and no text of the visitor, no screenshot and no facts of the
+comment, the path of the page, and the kind labels of the report. It holds no label `Reported`, no text of the visitor, no screenshot and no facts of the
 browser.
 
 **Consequences.**
