@@ -82,7 +82,7 @@ For **Present** and **Hold**, write the topic to "Feedback Log" first. Then move
 
 If a report with a `[routine] held` or `[routine] discarded` comment is back in Triage, a person moved it there because it matters. Triage it again, never discard it, and file or present it. Present it again also when its topic has the status `no`.
 
-For every outcome, work in this order: the ticket or the log, then the move, then the `[routine] filed under`, `[routine] held`, or `[routine] discarded` comment. A report whose newest `[routine] triage` comment has no such later comment is **unfinished**. If a run stops halfway, "Steps", point 4, finishes the report in a later run. Before you write a log line, relation, or count for an unfinished report, check that it does not exist yet.
+For every outcome, work in this order: the ticket or the log, then the move, then the `[routine] filed under`, `[routine] held`, or `[routine] discarded` comment. A report whose newest `[routine] triage` comment has no such later comment is **unfinished**. If a run stops halfway, "Steps", point 4, finishes the report in a later run. Before you write a log line, relation, or count for an unfinished report, check that it does not exist yet. A ticket that a stopped run created for the same reports gets no raise for them.
 
 # Discard rule
 
@@ -210,9 +210,9 @@ Quote no text of the visitor in the comment, and copy no value of the agent note
 
    Post the done line of each.
 3. Apply "Triage rule" to each report in Triage, and group them.
-4. Carry out the outcome of each group, and of each unfinished report in Triage ("Outcomes"), most harmful first. A report that waits for "Queue limit" is one of them. Take its outcome from the **Outcome:** line of its triage comment: "Work ticket rule" and "Clear fix" inside "Queue limit", "Feedback Log", or "Discard rule". When a waiting report is filed, remove its `waits` line.
+4. Carry out the outcome of each group, and of each unfinished report ("Outcomes"), most harmful first. Search all states for unfinished reports. If one is no longer in Triage, its move is done: post only the missing outcome comment. A report that waits for "Queue limit" is one of them. Take its outcome from the **Outcome:** line of its triage comment: "Work ticket rule" and "Clear fix" inside "Queue limit", "Feedback Log", or "Discard rule". When a waiting report is filed, remove its `waits` line.
 5. Apply "Retention rule". List the reports created more than 12 months ago, archived ones included. Delete one, check that its `trashed` is true, then delete the rest. After each checked deletion, remove the line of that report from "Log" of "Feedback Log", and keep the count of its topic. Count successes and failures.
-6. Complete "Feedback Log": check that it holds each topic with its count and status, and one line per processed report.
+6. Complete "Feedback Log": check that it holds each topic with its count and status, and one line per processed report. Remove each line under "Log" whose report is trashed or no longer exists.
 7. If the run changed something or it presents ideas, write one document "Feedback Triage Report <YYYY-MM-DD>" on Frontend Maintenance. It holds the answers carried out, the tickets created, linked, raised, and marked as clear fixes, the queue count against "Queue limit", the topics held, every discard with its reason, and the deletion count. On the first run of a week it also holds the section "Ideas" of "Ideas for the lead", with the key `T-<n>` of each idea.
 8. If the report has ideas, ask the lead with `AskUserQuestion`, one question per idea, four per call, until every idea is asked. Each question names the key, the idea in one line, what it fits, the effort, and the recommendation. The options are "Now", "Later", and "No", with the recommended one first and "(Recommended)" after its label. Carry out each answer as step 2 does, and post its done line. If the session ends first, the lead answers with a comment on the report.
 
