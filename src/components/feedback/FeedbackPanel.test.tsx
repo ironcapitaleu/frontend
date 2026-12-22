@@ -679,6 +679,30 @@ describe("FeedbackPanel", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should send no kind when the visitor picks one and writes no note", async () => {
+		const sender = alwaysFilingSender();
+		render(<PanelWithPage sender={sender} />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Bug" }));
+		await user.click(screen.getByRole("button", { name: "Mark the page" }));
+		await user.click(screen.getByText("Revenue 416.2"));
+		await user.type(
+			screen.getByLabelText("What's on your mind here?"),
+			"410.0",
+		);
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		await user.click(screen.getByRole("button", { name: "Open summary" }));
+		await user.click(
+			await screen.findByRole("button", { name: "Send feedback" }),
+		);
+
+		const expectedResult = null;
+
+		const result = sender.sent[0]?.kind;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should open feedback mode when the summary is full, so the visitor can edit a note", async () => {
 		const values = Array.from({ length: MAX_MARKS }, (_, index) => `V${index}`);
 		render(
@@ -904,13 +928,13 @@ describe("FeedbackPanel", () => {
 		await user.click(await screen.findByRole("button", { name: "Add a mark" }));
 		await markValue("Cost 221.0");
 		await user.click(
-			await screen.findByRole("button", { name: "Remove Cost 221.0" }),
+			await screen.findByRole("button", { name: "Remove mark 2, Cost 221.0" }),
 		);
 
 		const expectedResult = 1;
 
 		const result = screen.getAllByRole("button", {
-			name: /^Remove /,
+			name: /^Remove mark/,
 		}).length;
 
 		expect(result).toBe(expectedResult);
@@ -973,7 +997,9 @@ describe("FeedbackPanel", () => {
 		await user.click(screen.getByRole("button", { name: "Save" }));
 		await user.click(screen.getByRole("button", { name: "Open summary" }));
 		await user.click(
-			await screen.findByRole("button", { name: "Remove Revenue 416.2" }),
+			await screen.findByRole("button", {
+				name: "Remove mark 1, Revenue 416.2",
+			}),
 		);
 		await user.click(screen.getByLabelText("What's on your mind?"));
 		await user.paste("The total is wrong.");

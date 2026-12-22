@@ -105,6 +105,20 @@ export const WithAMark: Story = {
 	},
 };
 
+/** A visitor who picked a kind before the first mark keeps the buttons for the last note. */
+export const WithAMarkAndAKind: Story = {
+	...WithAMark,
+	play: async (context) => {
+		const page = within(context.canvasElement.ownerDocument.body);
+		await userEvent.click(await page.findByRole("button", { name: "Bug" }));
+		await WithAMark.play?.(context);
+		await expect(page.getByRole("button", { name: "Bug" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
+	},
+};
+
 /** A drawn image that stands in for a screenshot of a page. */
 async function sampleScreenshot(): Promise<File> {
 	const canvas = document.createElement("canvas");

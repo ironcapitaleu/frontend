@@ -113,7 +113,7 @@ export const RemoveAMark: Story = {
 		const canvas = within(canvasElement);
 		await userEvent.click(
 			canvas.getByRole("button", {
-				name: "Remove Cost of revenue, FY2025 · 221.0",
+				name: "Remove mark 1, Cost of revenue, FY2025 · 221.0",
 			}),
 		);
 		await expect(
