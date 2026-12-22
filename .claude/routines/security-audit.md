@@ -5,7 +5,7 @@ schedule: "CRON_TZ=Europe/Zurich 23 9 * * *"
 environment: Default
 session: new session on each run
 notifications: push
-model: claude-opus-5-5
+model: claude-opus-5-6
 repositories:
   - ironcapitaleu/frontend
 ---
@@ -25,7 +25,7 @@ Make `ironcapitaleu/frontend` as secure as possible without breaking the site. F
 - Repository: `ironcapitaleu/frontend`. Work in a clone. If the session has none, attach it with the add_repo tool (push access) and clone it.
 - Human owner: `@DeCa09`. This routine acts as that account, so GitHub does not notify them of its comments. A push notification is what reaches them.
 - Branch flow: feature PRs go into `dev`, then `dev` is released to `main`. The `Enforce Merge Policy` check rejects any PR into `main` whose head is not `dev`. Never open a PR from a fix branch to `main`.
-- GitHub access: use the `mcp__github__*` tools. Load missing tools with ToolSearch. Where a skill shows a `gh` command, use the matching MCP tool. One exception: to read the check runs of a commit that has no PR (the merge commit on `main`), use the read-only `gh api repos/ironcapitaleu/frontend/commits/<sha>/check-runs`.
+- GitHub access: use the `mcp__github__*` tools. Load missing tools with ToolSearch. Where a skill shows a `gh` command, use the matching MCP tool. One exception: to read the check runs of a commit that has no PR (the merge commit on `main`), use the read-only `gh api repos/ironcapitaleu/frontend/commits/<sha>/check-runs`. A second exception: to read the events of a PR, use the read-only `gh api "repos/ironcapitaleu/frontend/issues/<n>/events?per_page=100&page=<N>"`.
 - Package manager: npm. CI pins Node from `.nvmrc` (24.x, which ships npm 11). If local `npm --version` is below 11, run every npm command as `npx -y npm@11 ...`. npm 10 fails with ERESOLVE on this lockfile.
 - Lockfile: `package-lock.json`. It resolves without `--legacy-peer-deps` as of 2026-12-18.
 - Never use `--legacy-peer-deps`. It has a side effect. It drops the peer link from `@tailwindcss/vite` to `vite`, so npm rewrites the `dev` / `devOptional` flags on about 70 lockfile entries and marks the `vite` toolchain as dev-only. On 2026-11-02 this flag change alone made the Cloudflare Pages build fail (PR #361, commit 69a6375). GitHub CI did not catch it. Step 7 below keeps the flags from the base branch. Never ship a flag change in a security PR.
@@ -132,8 +132,8 @@ Any other failing step or required check, any new advisory, or any pending requi
     - If `Cloudflare Pages` fails, compare the PR against `origin/dev`. Run the flag check from step 7.4 again, and look for any lockfile hunk that is not a version bump. Fix what you find, push, and wait for a new Pages result.
     - If Pages still fails with a diff that holds only the version bumps, drop the bumps one at a time to find the one that breaks the build. Treat that advisory as unfixable and keep the others.
     - If Pages fails even with no bump left, or the check never appears within about 20 minutes, leave the PR open, add `needs-human`, and hand off with the dashboard link from the Cloudflare bot comment.
-12. Merge the fix PR into `dev` when all hold: diff is `package-lock.json` only, the flag diff is empty, PR is mergeable with no conflicts, `Cloudflare Pages` passed on the head commit, and every other required check is green, or `Security Check` is red only under the Red `Security Check` rule. Method: squash. Commit title: `<PR title> (#<number>)`. Commit message: a short summary of the final change. Do not paste the bodies of earlier commits that later commits reverted. If unfixable advisories that are new or changed remain, post the hand-off comment on the fix PR before merging.
-13. Release to `main` by following `.claude/skills/release/SKILL.md`: `dev` green (the `ci` and `Cloudflare Pages` results on the merged fix PR head count, or red only under the Red `Security Check` rule), diverged-config guard clean, release PR `dev` -> `main`, required checks green including `Cloudflare Pages` on the release PR head (same exception for `Security Check`). Claude review is advisory here too. Merge with a MERGE COMMIT (never squash). The release PR also merges through the bypass. If a release PR is already open (from this routine or another one), work that PR. Do not open a second one.
+12. Check `needs-human` first, as "Labels" says. Merge the fix PR into `dev` when all hold: diff is `package-lock.json` only, the flag diff is empty, PR is mergeable with no conflicts, `Cloudflare Pages` passed on the head commit, and every other required check is green, or `Security Check` is red only under the Red `Security Check` rule. Method: squash. Commit title: `<PR title> (#<number>)`. Commit message: a short summary of the final change. Do not paste the bodies of earlier commits that later commits reverted. If unfixable advisories that are new or changed remain, post the hand-off comment on the fix PR before merging.
+13. Release to `main` by following `.claude/skills/release/SKILL.md`: `dev` green (the `ci` and `Cloudflare Pages` results on the merged fix PR head count, or red only under the Red `Security Check` rule), diverged-config guard clean, release PR `dev` -> `main`, required checks green including `Cloudflare Pages` on the release PR head (same exception for `Security Check`). Claude review is advisory here too. Check `needs-human` first, as "Labels" says. Merge with a MERGE COMMIT (never squash). The release PR also merges through the bypass. If a release PR is already open (from this routine or another one), work that PR. Do not open a second one.
 14. Verify the production deploy. After the release merges, read the `Cloudflare Pages` check run on the merge commit on `main` (see Context for the `gh api` call). Re-check every few minutes, at most about 20 minutes.
     - If it passes, the run is done. The `Delete merged branches` workflow deletes merged branches daily. Do not list them.
     - If it fails or never appears, hand off at once. Post the note on the release PR, with the dashboard link. Production keeps serving the previous deploy, so do not try to revert or push a fix to `main`.
@@ -147,6 +147,8 @@ When something needs the human (an unfixable advisory, a refused merge, a failin
 [routine] @DeCa09 **What:** <one line: the PR or advisory, package, severity>
 **Why it needs you:** <one or two lines: no patch / needs a major bump of X / needs code changes in Y / Cloudflare Pages fails on commit Z and the build log is only in the dashboard>
 **To proceed:** <concrete next step: e.g. "wait for a patched <pkg> release. Nothing to do now", "open <dashboard link> and read the build error", "approve the visual change in PR #N">
+<if this run adds the label to the PR:> Label: `needs-human` added by security-audit
+<if the PR carried the label already:> Also held by security-audit
 ```
 
 - If a PR exists for it (the fix PR or the release PR), post the note as a comment on that PR. End it with a blank line, `---`, and `_Generated by [Claude Code](https://claude.ai/code)_`.
@@ -161,13 +163,17 @@ This routine acts as `@DeCa09`, so its merges look like the human's. Labels mark
 - `routine-merged`: add it right before you merge the fix PR or the release PR.
 - `bypass-merge`: add it right before you merge a PR that does not meet branch protection on its own: a red required check (for example `Security Check` under the red rule), or no approval that counts. Your own fix PR and release PR always get it.
 - `routine-closed`: add it right before you close a stale `chore/security-*` PR (step 6).
-- `needs-human`: add it when you hand off a PR and leave it open. If a later run merges that PR, remove it right before the merge.
+- `needs-human`: add it when you hand off a PR and leave it open.
+  - **The proof.** If the PR did not carry the label before, the hand-off note holds the line "Label: `needs-human` added by security-audit", as the last line before the `---`. If it carried the label already, the last line is "Also held by security-audit" instead.
+  - **Before a merge.** Never merge a PR that carries the label, the release PR included, unless you remove it right before the merge. Remove it only if a `[routine]` note by `@DeCa09` with exactly that line was posted within 10 minutes of the newest `labeled` event of `needs-human` on the PR, and no later note says "Also held by" with the name of another routine. Read all pages of the events (see Context).
+  - **Otherwise a person or another routine holds the PR.** Keep the label, do not merge, and list the PR in the report as "waits for the removal of `needs-human`", with each routine that its notes name. If a note says "Also held by", write "waits for the owner" instead, because only the owner ends a hold that two routines share. Such a PR counts as handled for "Done means", and needs no new note.
+  - **If you cannot read the events**, keep the label and do not merge. Hand off the PR once, with the error of the call as the cause.
 
 How to set them:
 - Use `issue_write` with `method: update` and `labels`. `labels` replaces the whole set, so read the PR's current labels first (`pull_request_read` with `method: get`) and send them plus the new one.
 - If a label does not exist yet, adding it creates it.
 - Never remove any other label. Never edit or delete labels in the repo.
-- If a label call fails, note it in the report and go on. A label never blocks a merge.
+- If a label call fails, note it in the report and go on. One exception: if you cannot read the labels of a PR, or cannot remove `needs-human` from it, do not merge it.
 
 # Guardrails
 

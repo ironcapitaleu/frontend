@@ -116,6 +116,11 @@ If no PR number is provided, determine it from:
 1. The current branch: `gh pr view --json number,url`
 2. If several PRs match, pick the one whose head is the current branch, and name it in the report
 
+Look for the line "Agent label:" in the description. If it is missing or still holds the placeholder
+of the template, write it under "Related" now. It names the `AGENT` label of the ticket. If the
+ticket has no label, or the PR has no ticket, it says `none`. If you cannot read the ticket, leave
+the placeholder, and name the failure in the report (`AGENTS.md`, "Agent Labels on Tickets").
+
 ### Step 2: Fetch Review Comments
 
 ```bash
@@ -227,10 +232,17 @@ Then:
    a reason, and that the next review did not raise again, is closed. A 🔴 finding closes only
    with a fix. Note the head SHA. If CI still runs, wait for its event. If a check is red, fix it
    and return to Step 5.
-2. If the brief says "report, do not merge", skip to item 4. If the PR carries the label
-   `needs-human`, skip to item 4, unless the brief of a routine lets the run remove the label.
-   Only the owner removes it from a `chore/upstream-port-*` PR. If the PR targets `main`, it
-   is a release: merge it as the `release` skill says, with a merge commit, and skip to item 4.
+2. Read the labels of the PR, and of the ticket that it implements, again. Skip to item 4 if one of
+   these holds:
+   - The brief says "report, do not merge".
+   - The PR carries the label `needs-human`, unless the brief of a routine lets the run remove it.
+     Only the owner removes it from a `chore/upstream-port-*` PR.
+   - The `AGENT` label of the ticket is `pr-only` or `needs-human`.
+   - The PR description names an `AGENT` label, and the ticket has none now.
+   - The PR implements a ticket that you cannot read.
+
+   If the PR targets `main`, it is a release: merge it as the `release` skill says, with a merge
+   commit, and skip to item 4.
 3. Squash-merge the head you checked into `dev`:
    `gh api -X PUT repos/{owner}/{repo}/pulls/{pr_number}/merge -f merge_method=squash -f sha=<head SHA>`.
    If GitHub answers 409, the head moved: return to Step 2. If GitHub refuses the merge for
