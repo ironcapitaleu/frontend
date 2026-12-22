@@ -1,10 +1,10 @@
 ---
 name: user-feedback
 description: >
-  Use when the user asks "what did visitors report", "any new feature ideas", "revisit old ideas",
+  Use when the user asks "what did users report", "any new feature ideas", "revisit old ideas",
   "what did we discard", "what can I work on with free time", "show the feedback log", or invokes
   `/user-feedback`. Also use when a routine reads or writes the Linear document "Feedback Log". Reviews
-  the visitor feedback the team keeps, and turns a chosen idea into a ticket.
+  the user feedback the team keeps, and turns a chosen idea into a ticket.
 version: 0.1.0
 ---
 
@@ -12,7 +12,7 @@ version: 0.1.0
 
 ## Purpose
 
-Visitors send feedback from the site. The routine `.claude/routines/feedback-triage.md` sorts it on
+Users of the site send feedback. The routine `.claude/routines/feedback-triage.md` sorts it on
 weekdays and keeps what waits in the Linear document "Feedback Log". This skill holds the rules of
 that document, and lets a person revisit it at any time in any session. An idea that the team
 postponed or refused stays easy to find when there is free development time.
@@ -33,24 +33,25 @@ routine.
 4. Present the strongest 3 to 5, as "Judge and Present an Idea" says. Name the number of the rest.
 5. Ask with `AskUserQuestion` what to do with each: now, later, or no.
 6. Carry out each answer:
-   - **Now:** file a ticket, as "Work ticket rule" of the routine says, and set the status to
-     `filed <identifier>`. Use the Linear MCP tools. If a step needs the GraphQL API, tell the user
-     which step is left. Start the work only if the user asks for it.
+   - **Now:** file a ticket, as "Work ticket rule" of the routine says, with the label
+     `user-feedback`, and set the status to
+     `filed <identifier>`. Use the Linear MCP tools. If a step needs the GraphQL API, tell the person
+     which step is left. Start the work only if the person asks for it.
    - **Later** or **no:** set the status.
-   - **A discarded report the user wants back:** move the report to Triage in Linear. The next run
+   - **A discarded report the person wants back:** move the report to Triage in Linear. The next run
      of the routine triages it again and never discards it.
 
 Answer a plain question, such as "how many ideas wait", from the log, and change nothing.
 
 ## Judge and Present an Idea
 
-Judge the strength by the use for a visitor who studies companies, the fit with the roadmap and
+Judge the strength by the use for a site user who studies companies, the fit with the roadmap and
 `DESIGN.md`, the data `arkad` already has, the effort, and the number of reports. No fixed count
 decides. An idea close to work the team plans, or to data the backend already has, is strong with
 one report too.
 
 Present each idea in a few lines:
-- what it is, and what the visitor gains
+- what it is, and what the site user gains
 - the project it fits, or "none"
 - whether the data exists
 - the rough effort: small, medium, or large
@@ -75,7 +76,7 @@ The status of a topic is one of:
 
 Rules:
 - Never delete a topic row, also when its reports are deleted. Give a new topic the next free number.
-- Write each topic and line in your own words. Copy no text of a visitor, no screenshot, and no value of the agent notes, other than the page path. The log outlives the reports, so such text breaks the 12-month promise.
+- Write each topic and line in your own words. Copy no text of a report, no screenshot, and no value of the agent notes, other than the page path. The log outlives the reports, so such text breaks the 12-month promise.
 - When the triage routine deletes a report, remove its line under "Log" and keep the count of its topic.
 - A status that a person set by hand wins. The exceptions: the triage routine asks again
   about a `later` topic when something changed, and about a `no` topic when a person moves one of
@@ -84,8 +85,8 @@ Rules:
 ## Critical Invariants
 
 - Never use the built-in Claude Code command `/feedback`. It sends a report to Anthropic and has
-  nothing to do with the visitors of the site.
-- Copy no text of a visitor and no screenshot into the log, a ticket, or a document.
+  nothing to do with the users of the site.
+- Copy no text of a report and no screenshot into the log, a ticket, or a document.
 - Never delete a topic. A refused idea keeps its row with the status `no`.
 - A ticket for an idea needs the answer "now" of a person. The one exception is "Retention rule" of
   the routine, for a report that a person moved into the work by hand.
@@ -96,3 +97,4 @@ Rules:
 - `.claude/routines/feedback-triage.md`: the triage of new reports, and "Work ticket rule".
 - `docs/adr/0046-feedback-reports-kept-twelve-months.md`: how long a report lives, and what stays.
 - `linear` skill: templates and labels of a ticket.
+- `AGENTS.md`, "Agent Labels on Tickets": how far an agent can take a ticket alone.

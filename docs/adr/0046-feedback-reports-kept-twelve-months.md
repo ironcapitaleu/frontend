@@ -58,7 +58,7 @@ The deletion of a report loses no useful feedback, because two other places hold
   When the routine deletes a report, it removes the line of that report from the log and keeps the
   topic.
 
-Neither holds the label `Reported`, text of the visitor, a screenshot, or facts of the browser. So
+Neither holds the label `Reported`, text of the report, a screenshot, or facts of the browser. So
 both can outlive the 12 months. If a person moved a report into the work by hand, the routine files
 its work ticket before it deletes the report.
 
