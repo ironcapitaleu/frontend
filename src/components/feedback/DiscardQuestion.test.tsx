@@ -17,10 +17,10 @@ describe("DiscardQuestion", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep the report when Enter is pressed on Keep report", async () => {
+	it("should keep the report when Enter is pressed on Keep feedback", async () => {
 		const onKeep = vi.fn();
 		render(<DiscardQuestion onKeep={onKeep} onDiscard={vi.fn()} />);
-		screen.getByRole("button", { name: "Keep report" }).focus();
+		screen.getByRole("button", { name: "Keep feedback" }).focus();
 
 		const expectedResult = 1;
 

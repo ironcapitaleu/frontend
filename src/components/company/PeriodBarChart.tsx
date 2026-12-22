@@ -51,6 +51,7 @@ import {
 } from "./periodChart";
 import { type PeriodRange, type RangeSlots, rangeSlots } from "./periodRange";
 import { usePeriodRange } from "./usePeriodRange";
+import { useTooltipEscape } from "./useTooltipEscape";
 
 /** No period is pinned. One array, so a chart without pins keeps a stable prop. */
 const NO_PINS: readonly string[] = [];
@@ -317,6 +318,7 @@ export function PeriodBarChart({
 		onLight?.(next ? (periods[next.period]?.end ?? null) : null);
 		setHovered((current) => (sameBar(current, next) ? current : next));
 	};
+	useTooltipEscape(plot);
 	React.useEffect(() => {
 		if (!hovered) return;
 		const clearOnEscape = (event: KeyboardEvent) => {

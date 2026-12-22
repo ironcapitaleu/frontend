@@ -42,6 +42,39 @@ Terms:
 6. **A kind shows its shares outstanding, or its shares issued when the company files none
    outstanding for the latest year.** The two never show together.
 
+## Amendment 1: Cards 4.1 and 4.2 Restate a Class for Splits
+
+Date: 2026-12-22.
+
+### Reason
+
+Cards 4.1 and 4.2 of Shareholder returns read `share_counts` when a company files its classes for a
+later quarter end than its total. These cards show the change from quarter to quarter. A split that
+the card does not restate then shows as a large rise in the shares. The caption of card 4.1 says
+"adjusted for splits", and the total on this card is restated too.
+
+The second assumption of this ADR is too narrow. Gold takes the counts of each filing that is not an
+amendment, so a class can have a count per quarter from the 10-Q filings. The source is the query
+of `share_counts`
+([share_counts.sql](https://github.com/ironcapitaleu/arkad/blob/ff6091145fe746ce8553d120bbd34bfd36a5fdf8/gold/sql/share_counts.sql),
+accessed 2026-12-22). A class can also have one count per year. Card 4.1 then shows no change, and
+card 4.2 shows one year. The same query gives, for each date, the count and the filing date of the
+latest such filing. So the count that a company "amends" in "Consequences" is a count that a later
+10-K or 10-Q files again, not a count of a 10-K/A.
+
+### Decision
+
+1. **Part 5 of the decision binds card 5.6 only.**
+2. **Cards 4.1 and 4.2 multiply each count of common shares by the splits that a later filing shows
+   first.** Both cards then stand on the basis of the latest split, for a class and for the total.
+3. **Part 1 holds for these cards too.** They show one filed count at a time and calculate no sum.
+   Parts 2, 3, 4, and 6 describe the rows of card 5.6.
+
+### Consequence
+
+A class shows other numbers on card 4.1 than on card 5.6 for the years before a split. Card 5.6 names
+the split in a note.
+
 ## Options Considered
 
 Measured on 2026-12-22 on the filed counts of Berkshire Hathaway, JPMorgan Chase, Brown-Forman, and

@@ -19,7 +19,7 @@ const DESTINATION = {
 };
 
 const ISSUE: FeedbackIssue = {
-	title: "[FEEDBACK] An idea: Dark charts",
+	title: "[FEEDBACK] An improvement: Dark charts",
 	body: "Note\n\n{{screenshot-0}}",
 	environment: "development",
 	kinds: ["idea", "broke"],

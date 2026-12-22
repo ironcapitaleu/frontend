@@ -6,6 +6,7 @@ import { type DraftMark, markName } from "@/lib/feedback/marks";
 import { MAX_MARKS } from "@/lib/feedback/report";
 import { alwaysRecordingCamera } from "@/test/fixtures/feedback/mark-camera";
 
+import { GAP } from "./composerPlace";
 import { FeedbackMode, OUTLINE_INSET } from "./FeedbackMode";
 
 /** A small statement table, so the stories have values to mark. */
@@ -62,6 +63,7 @@ const recorded = alwaysRecordingCamera();
 /** The props of the demo: the marks it starts with, and whether the page runs past the screen. */
 interface FeedbackModeDemoProps {
 	readonly onDone: () => void;
+	readonly onExit: () => void;
 	readonly onDiscard: () => void;
 	readonly startMarks?: readonly DraftMark[];
 	readonly isTall?: boolean;
@@ -70,6 +72,7 @@ interface FeedbackModeDemoProps {
 /** Holds the marks, as the feedback panel does. */
 function FeedbackModeDemo({
 	onDone,
+	onExit,
 	onDiscard,
 	startMarks = [],
 	isTall = false,
@@ -82,6 +85,7 @@ function FeedbackModeDemo({
 				marks={marks}
 				onChange={setMarks}
 				onDone={onDone}
+				onExit={onExit}
 				isReportStarted={marks.length > 0}
 				onDiscard={onDiscard}
 				onCapture={() => {}}
@@ -96,7 +100,8 @@ function FeedbackModeDemo({
  * Feedback mode: the visitor clicks a value to mark it, or drags across an area with a mouse, and
  * writes a note about it. A click on the page marks and does nothing else. The bar at the bottom
  * counts the marks and opens the report. Pause, or Escape, hands the page back until the
- * visitor resumes marking with the button or M. Discard asks first.
+ * visitor resumes marking with the button or M. Exit, or Escape once more, leaves the paused mode.
+ * Discard asks first.
  */
 const meta: Meta<typeof FeedbackModeDemo> = {
 	title: "Feedback/FeedbackMode",
@@ -105,7 +110,7 @@ const meta: Meta<typeof FeedbackModeDemo> = {
 		layout: "fullscreen",
 		docs: { story: { inline: false, iframeHeight: 480 } },
 	},
-	args: { onDone: fn(), onDiscard: fn() },
+	args: { onDone: fn(), onExit: fn(), onDiscard: fn() },
 };
 
 export default meta;
@@ -124,6 +129,8 @@ const FULL_REPORT: readonly DraftMark[] = Array.from(
 		value: `${index}`,
 		selector: "td",
 		label: "",
+		name: "",
+		kind: null,
 		note: "",
 		image: null,
 		area: null,
@@ -141,7 +148,7 @@ export const FullReportMarksNothing: Story = {
 };
 
 /** The bar's message on a full report. */
-const FULL_MESSAGE = "The report is full. Choose Open report to send it.";
+const FULL_MESSAGE = "Your summary is full. Choose Open summary to send it.";
 
 /** A click on a full report shakes the bar's message, so the visitor sees why nothing opened. */
 export const FullReportShakes: Story = {
@@ -216,7 +223,59 @@ export const TallMarkKeepsNoteOnScreen: Story = {
 	},
 };
 
-/** A long note grows the field, and the composer keeps its place under the mark while the visitor types. */
+/** The visitor names a mark and picks its kind. The next click on the value shows both again. */
+export const NameAndKindOfAMark: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		await userEvent.click(page.getByRole("button", { name: "Bug" }));
+		await userEvent.keyboard("Too high");
+		const name = page.getByRole("textbox", { name: "Name of the mark" });
+		await userEvent.clear(name);
+		await userEvent.type(name, "Costs{Enter}");
+		await userEvent.keyboard("{Control>}{Enter}{/Control}");
+		await userEvent.click(page.getByText("221.0"));
+
+		const expectedResult = {
+			name: "Costs",
+			note: "Too high",
+			bug: "true",
+			hint: "What does not work?",
+		};
+
+		const result = {
+			name: page.getByRole<HTMLInputElement>("textbox", {
+				name: "Name of the mark",
+			}).value,
+			note: page.getByLabelText<HTMLTextAreaElement>(
+				"What's on your mind here?",
+			).value,
+			bug: page
+				.getByRole("button", { name: "Bug" })
+				.getAttribute("aria-pressed"),
+			hint: page.getByLabelText<HTMLTextAreaElement>(
+				"What's on your mind here?",
+			).placeholder,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A picked kind counts as a change, so a click on another value does not lose it. */
+export const PickedKindKeepsTheNoteOpen: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		await userEvent.click(page.getByRole("button", { name: "Improvement" }));
+		await userEvent.click(page.getByText("416.2"));
+		await expect(
+			page.getByRole("button", { name: "Improvement" }),
+		).toHaveAttribute("aria-pressed", "true");
+	},
+};
+
+/** A long note grows the field, and the composer does not change sides of the mark while the visitor types. */
 export const LongNoteKeepsComposerInPlace: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
@@ -224,24 +283,35 @@ export const LongNoteKeepsComposerInPlace: Story = {
 		if (bar === null) {
 			throw new Error("The demo page has no bar");
 		}
-		// A spacer moves the bar down to just above the line where the composer opens above a
-		// mark instead, so a growing composer runs out of room under it.
-		const { top: barTop, height: barHeight } = bar.getBoundingClientRect();
+		// The composer is measured at its tallest first. A spacer then moves the bar down until
+		// the composer fits under it, but not at its tallest. So it has to open above the bar at once.
+		await userEvent.click(bar);
+		const probe = await page.findByRole("dialog", { name: "Mark 1" });
+		const probeField = page.getByLabelText("What's on your mind here?");
+		const tallest =
+			probe.offsetHeight +
+			Number.parseFloat(getComputedStyle(probeField).maxHeight) -
+			probeField.offsetHeight;
+		await userEvent.keyboard("{Escape}");
+		const controls = page
+			.getByRole("region", { name: "Feedback mode" })
+			.getBoundingClientRect();
+		const { bottom: barBottom } = bar.getBoundingClientRect();
 		const spacer = canvasElement.ownerDocument.createElement("div");
-		spacer.style.height = `${window.innerHeight * 0.6 - barHeight - 4 - barTop}px`;
+		spacer.style.height = `${controls.top - 2 * GAP - tallest - barBottom + 20}px`;
 		canvasElement.prepend(spacer);
 		await userEvent.click(bar);
 		const composer = await page.findByRole("dialog", { name: "Mark 1" });
-		const { top } = composer.getBoundingClientRect();
+		const { bottom } = composer.getBoundingClientRect();
 		const field = page.getByLabelText("What's on your mind here?");
 		await userEvent.click(field);
 		await userEvent.paste("A long note. ".repeat(38));
 		await nextRender();
 		const after = composer.getBoundingClientRect();
 
-		const expectedResult = { sameTop: true };
+		const expectedResult = { sameBottom: true };
 
-		const result = { sameTop: Math.abs(after.top - top) < 1 };
+		const result = { sameBottom: Math.abs(after.bottom - bottom) < 1 };
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -339,7 +409,9 @@ export const SmallMoveMarksValue: Story = {
 		cell.dispatchEvent(press("pointerdown", cell));
 		cell.dispatchEvent(press("pointermove", cell, { x: left + 5, y: top + 4 }));
 		cell.dispatchEvent(press("pointerup", cell, { x: left + 5, y: top + 4 }));
-		await expect(await page.findByRole("dialog")).toHaveTextContent("221.0");
+		await expect(
+			await page.findByRole("textbox", { name: "Name of the mark" }),
+		).toHaveValue("Cost of revenue, FY2025 · 221.0");
 	},
 };
 
@@ -407,7 +479,7 @@ export const EscapeShowsANoteOffTheScreen: Story = {
 	},
 };
 
-/** "Open report" with a typed note leads back to the note, so its text is not lost. */
+/** "Open summary" with a typed note leads back to the note, so its text is not lost. */
 export const OpenReportKeepsATypedNote: Story = {
 	args: { isTall: true, onDone: fn() },
 	play: async ({ canvasElement, args }) => {
@@ -418,7 +490,7 @@ export const OpenReportKeepsATypedNote: Story = {
 			top: document.documentElement.scrollHeight,
 			behavior: "instant",
 		});
-		await userEvent.click(page.getByRole("button", { name: "Open report" }));
+		await userEvent.click(page.getByRole("button", { name: "Open summary" }));
 		await expect(args.onDone).not.toHaveBeenCalled();
 	},
 };
@@ -447,13 +519,13 @@ export const OpenSavedNoteNamesTheNextStep: Story = {
 	},
 };
 
-/** A refused "Open report" shakes the text of the bar. */
+/** A refused "Open summary" shakes the text of the bar. */
 export const RefusedOpenReportShakes: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("416.2"));
 		await userEvent.keyboard("Too low");
-		await userEvent.click(page.getByRole("button", { name: "Open report" }));
+		await userEvent.click(page.getByRole("button", { name: "Open summary" }));
 		await expect(page.getByText("Save or cancel the note first.")).toHaveClass(
 			"animate-shake-invalid",
 		);
@@ -502,7 +574,9 @@ export const TouchMarksAtClick: Story = {
 		cell.dispatchEvent(
 			new MouseEvent("click", { bubbles: true, cancelable: true }),
 		);
-		await expect(await page.findByRole("dialog")).toHaveTextContent("221.0");
+		await expect(
+			await page.findByRole("textbox", { name: "Name of the mark" }),
+		).toHaveValue("Cost of revenue, FY2025 · 221.0");
 	},
 };
 
@@ -528,8 +602,8 @@ export const DragAcrossAnArea: Story = {
 		);
 		body.dispatchEvent(press("pointerup", body, to));
 		await expect(
-			await page.findByText("391.0, 416.2, 210.4, 221.0"),
-		).toBeVisible();
+			await page.findByRole("textbox", { name: "Name of the mark" }),
+		).toHaveValue("2.1 Income Statement · 391.0, 416.2, 210.4, 221.0");
 		await expect(outlineLeft(body, "outline-solid") - from.x).toBeCloseTo(
 			OUTLINE_INSET,
 			0,
@@ -925,9 +999,7 @@ export const EscapeClosesNoteFirst: Story = {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("416.2"));
 		await userEvent.keyboard("{Escape}");
-		await expect(
-			page.queryByRole("button", { name: "Resume marking" }),
-		).toBeNull();
+		await expect(page.queryByRole("button", { name: /^Resume/ })).toBeNull();
 	},
 };
 
@@ -966,9 +1038,7 @@ export const EscapeEndsADrag: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await escapeADrag(page.getByText("391.0"));
-		await expect(
-			page.queryByRole("button", { name: "Resume marking" }),
-		).toBeNull();
+		await expect(page.queryByRole("button", { name: /^Resume/ })).toBeNull();
 	},
 };
 
@@ -981,25 +1051,153 @@ export const EscapedDragMarksNothing: Story = {
 	},
 };
 
-/** On a phone the paused bar puts its text on a line above the buttons. */
+/** On a wide screen the three kinds share one line of the composer. */
+export const KindsShareALine: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		const topOf = (name: string) =>
+			page.getByRole("button", { name }).getBoundingClientRect().top;
+		await expect(topOf("Improvement")).toBe(topOf("Wrong data"));
+	},
+};
+
+/** On a phone the composer docks above the bar, and its name and kinds fit inside it. */
+export const ComposerOnAPhone: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		const composer = await page.findByRole("dialog", { name: "Mark 1" });
+		const { left, right } = composer.getBoundingClientRect();
+		const improvement = page
+			.getByRole("button", { name: "Improvement" })
+			.getBoundingClientRect();
+
+		const expectedResult = {
+			fits: true,
+			onScreen: true,
+			improvementInside: true,
+		};
+
+		const result = {
+			fits: composer.scrollWidth <= composer.clientWidth,
+			onScreen:
+				left >= 0 &&
+				right <= canvasElement.ownerDocument.documentElement.clientWidth,
+			improvementInside: improvement.right <= right,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Escape leaves a paused mode, so a visitor without marks gets out. */
+export const EscapeWhilePausedExits: Story = {
+	play: async ({ args }) => {
+		await userEvent.keyboard("{Escape}{Escape}");
+		await expect(args.onExit).toHaveBeenCalledOnce();
+	},
+};
+
+/** An Escape that is held pauses the mode and does not leave it. */
+export const HeldEscapeOnlyPauses: Story = {
+	play: async ({ args, canvasElement }) => {
+		await userEvent.keyboard("{Escape}");
+		canvasElement.ownerDocument.body.dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key: "Escape",
+				repeat: true,
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+		await expect(args.onExit).not.toHaveBeenCalled();
+	},
+};
+
+/** Escape on the discard question of a paused mode keeps the feedback and does not leave the mode. */
+export const EscapeOnThePausedQuestionStays: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ args }) => {
+		await userEvent.keyboard("{Escape}x{Escape}");
+		await expect(args.onExit).not.toHaveBeenCalled();
+	},
+};
+
+/** An Escape that the page uses, such as to clear a pinned bar of a chart, stays with the page. */
+export const EscapeOfThePageStays: Story = {
+	play: async ({ args, canvasElement }) => {
+		const { body } = canvasElement.ownerDocument;
+		await userEvent.keyboard("{Escape}");
+		const claim = (event: KeyboardEvent) => event.preventDefault();
+		body.addEventListener("keydown", claim);
+		await userEvent.keyboard("{Escape}");
+		body.removeEventListener("keydown", claim);
+		await expect(args.onExit).not.toHaveBeenCalled();
+	},
+};
+
+/** With marks the paused bar holds the most buttons: Discard, Exit, Resume marking, Open summary. */
+export const PausedWithMarks: Story = {
+	args: { startMarks: FULL_REPORT.slice(0, 1) },
+	play: async ({ args, canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		await userEvent.click(page.getByRole("button", { name: "Exit" }));
+		await expect(args.onExit).toHaveBeenCalledOnce();
+	},
+};
+
+/** With a full summary the paused bar is one line on a tablet. */
+export const PausedBarIsOneLine: Story = {
+	args: { startMarks: FULL_REPORT },
+	globals: { viewport: { value: "tablet", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		const bar = page.getByRole("region", { name: "Feedback mode" });
+		const open = page.getByRole("button", { name: "Open summary" });
+		await expect(bar.clientHeight).toBeLessThan(open.offsetHeight * 2);
+	},
+};
+
+/** On a phone with a full summary, the four buttons of the paused bar share one line below its text. */
+export const PausedButtonsShareALineOnAPhone: Story = {
+	args: { startMarks: FULL_REPORT },
+	globals: { viewport: { value: "mobile2", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByRole("button", { name: "Pause" }));
+		const topOf = (element: HTMLElement) => element.offsetTop;
+		const button = (name: string) => page.getByRole("button", { name });
+
+		const expectedResult = { oneLine: true, belowTheText: true };
+
+		const result = {
+			oneLine: topOf(button("Open summary")) === topOf(button("Discard")),
+			belowTheText: topOf(button("Discard")) > topOf(page.getByText("Paused")),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** On a small phone the paused bar without marks is one line inside the screen. */
 export const PausedOnAPhone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: /Pause/ }));
-		const text = page
-			.getByText("Paused. Use the page as usual.")
-			.getBoundingClientRect();
-		const back = page
-			.getByRole("button", { name: "Open report" })
-			.getBoundingClientRect();
+		const exit = page.getByRole("button", { name: "Exit" });
+		const open = page.getByRole("button", { name: "Open summary" });
 		const width = canvasElement.ownerDocument.documentElement.clientWidth;
 
-		const expectedResult = { textAbove: true, insideScreen: true };
+		const expectedResult = { oneLine: true, insideScreen: true };
 
 		const result = {
-			textAbove: text.bottom <= back.top,
-			insideScreen: Math.round(back.right) <= width,
+			oneLine: open.offsetTop === exit.offsetTop,
+			insideScreen: Math.round(open.getBoundingClientRect().right) <= width,
 		};
 
 		await expect(result).toEqual(expectedResult);
@@ -1028,7 +1226,7 @@ export const ResumeMarking: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: "Pause" }));
-		await userEvent.click(page.getByRole("button", { name: "Resume marking" }));
+		await userEvent.click(page.getByRole("button", { name: /^Resume/ }));
 		await userEvent.click(page.getByText("416.2"));
 		await expect(page.getByRole("dialog", { name: "Mark 1" })).toBeVisible();
 	},
@@ -1050,9 +1248,7 @@ export const ModifiedMKeepsThePause: Story = {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: "Pause" }));
 		await userEvent.keyboard("{Meta>}m{/Meta}");
-		await expect(
-			page.getByRole("button", { name: "Resume marking" }),
-		).toBeVisible();
+		await expect(page.getByRole("button", { name: /^Resume/ })).toBeVisible();
 	},
 };
 
@@ -1071,7 +1267,7 @@ export const DiscardAsksFirst: Story = {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
 		await expect(page.getByRole("alert")).toHaveTextContent(
-			"Discard this report?",
+			"Discard your feedback?",
 		);
 		await expect(args.onDiscard).not.toHaveBeenCalled();
 	},
@@ -1088,7 +1284,7 @@ export const DiscardConfirmed: Story = {
 	},
 };
 
-/** Enter on "Keep report" keeps the report. */
+/** Enter on "Keep feedback" keeps the report. */
 export const EnterKeepsTheReport: Story = {
 	args: { startMarks: FULL_REPORT.slice(0, 1) },
 	play: async ({ canvasElement }) => {
@@ -1096,7 +1292,7 @@ export const EnterKeepsTheReport: Story = {
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
 		await userEvent.keyboard("{ArrowLeft}{Enter}");
 		await expect(
-			page.getByRole("button", { name: "Open report" }),
+			page.getByRole("button", { name: "Open summary" }),
 		).toBeVisible();
 	},
 };
@@ -1107,7 +1303,7 @@ export const KeptReportFocusesDiscard: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
-		await userEvent.click(page.getByRole("button", { name: "Keep report" }));
+		await userEvent.click(page.getByRole("button", { name: "Keep feedback" }));
 		await expect(page.getByRole("button", { name: "Discard" })).toHaveFocus();
 	},
 };
@@ -1120,10 +1316,8 @@ export const MWhileAskingKeepsThePause: Story = {
 		await userEvent.click(page.getByRole("button", { name: "Pause" }));
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
 		await userEvent.keyboard("m");
-		await userEvent.click(page.getByRole("button", { name: "Keep report" }));
-		await expect(
-			page.getByRole("button", { name: "Resume marking" }),
-		).toBeVisible();
+		await userEvent.click(page.getByRole("button", { name: "Keep feedback" }));
+		await expect(page.getByRole("button", { name: /^Resume/ })).toBeVisible();
 	},
 };
 
@@ -1134,7 +1328,7 @@ export const XAsksToDiscard: Story = {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.keyboard("x");
 		await expect(
-			page.getByRole("button", { name: "Keep report" }),
+			page.getByRole("button", { name: "Keep feedback" }),
 		).toBeVisible();
 	},
 };
@@ -1180,14 +1374,14 @@ export const EnterOpensTheReport: Story = {
 	},
 };
 
-/** A saved note gives the focus to "Open report", so the next Enter opens the report. */
+/** A saved note gives the focus to "Open summary", so the next Enter opens the report. */
 export const SavedNoteFocusesTheBar: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByText("416.2"));
 		await userEvent.keyboard("Too low{Control>}{Enter}{/Control}");
 		await expect(
-			page.getByRole("button", { name: "Open report" }),
+			page.getByRole("button", { name: "Open summary" }),
 		).toHaveFocus();
 	},
 };
@@ -1199,7 +1393,7 @@ export const CanceledNoteFocusesTheBar: Story = {
 		await userEvent.click(page.getByText("416.2"));
 		await userEvent.keyboard("{Escape}");
 		await expect(
-			page.getByRole("button", { name: "Open report" }),
+			page.getByRole("button", { name: "Open summary" }),
 		).toHaveFocus();
 	},
 };
@@ -1216,7 +1410,7 @@ export const HeldSaveKeyStaysInTheMode: Story = {
 			bubbles: true,
 			cancelable: true,
 		});
-		page.getByRole("button", { name: "Open report" }).dispatchEvent(repeated);
+		page.getByRole("button", { name: "Open summary" }).dispatchEvent(repeated);
 		await expect(repeated.defaultPrevented).toBe(true);
 	},
 };
@@ -1231,7 +1425,7 @@ export const ArrowsMoveInTheBar: Story = {
 	},
 };
 
-/** The arrow keys also move between "Keep report" and "Discard", so Enter confirms the discard again. */
+/** The arrow keys also move between "Keep feedback" and "Discard", so Enter confirms the discard again. */
 export const ArrowsMoveInTheQuestion: Story = {
 	args: { startMarks: FULL_REPORT.slice(0, 1) },
 	play: async ({ args }) => {
@@ -1248,7 +1442,7 @@ export const XWhilePausedAsks: Story = {
 		await userEvent.click(page.getByRole("button", { name: "Pause" }));
 		await userEvent.keyboard("x");
 		await expect(
-			page.getByRole("button", { name: "Keep report" }),
+			page.getByRole("button", { name: "Keep feedback" }),
 		).toBeVisible();
 	},
 };
@@ -1277,7 +1471,7 @@ export const DialogOnThePausedPageKeepsItsKeys: Story = {
 		await userEvent.keyboard("x");
 		dialog.remove();
 		await expect(
-			page.queryByRole("button", { name: "Keep report" }),
+			page.queryByRole("button", { name: "Keep feedback" }),
 		).toBeNull();
 	},
 };
@@ -1290,7 +1484,7 @@ export const EscapeKeepsTheReport: Story = {
 		await userEvent.click(page.getByRole("button", { name: "Discard" }));
 		await userEvent.keyboard("{Escape}");
 		await expect(
-			page.getByRole("button", { name: "Open report" }),
+			page.getByRole("button", { name: "Open summary" }),
 		).toBeVisible();
 	},
 };
@@ -1306,11 +1500,11 @@ export const DiscardQuestionTakesNoMarks: Story = {
 	},
 };
 
-/** "Open report" leaves the mode. */
+/** "Open summary" leaves the mode. */
 export const OpenReport: Story = {
 	play: async ({ args, canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
-		await userEvent.click(page.getByRole("button", { name: "Open report" }));
+		await userEvent.click(page.getByRole("button", { name: "Open summary" }));
 		await expect(args.onDone).toHaveBeenCalled();
 	},
 };

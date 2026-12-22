@@ -235,6 +235,7 @@ so that light and dark theming keeps working.
 | `accent` | a step darker than `stripe` | a step lighter than `muted` | Hover fills and the selected table row. |
 | `destructive` | red | red | Errors and dangerous actions. |
 | `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
+| `feedback-data` / `feedback-bug` / `feedback-idea` | navy / red / dark yellow | navy / red / yellow | The icon of each kind of feedback, and the tint and border of the picked kind. Each reaches 3:1 on `popover`. Never for other UI. |
 | `border` / `input` | warm hairline | dark hairline | Hairlines and field borders. |
 | `ring` | the ink of `foreground` | the ink of `foreground` | Focus rings. |
 | `chart-1` … `chart-5` | navy, teal, ochre, plum, olive | the same hues, stepped lighter | Data series, in this fixed order (see below). |
@@ -758,11 +759,13 @@ generates each new piece with its full file set.
   one of a set shows the picked item inverted (`bg-foreground text-background`):
   presets, a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
   group frames each item in the `input` hairline, and in ink when on.
+  The one exception is the kind of feedback, on a mark and in the panel. Its picked item takes the tint
+  and the border of its `feedback-*` color (§3).
   `primary` marks the primary action, the active tab, focus, the selected row
   mark, and an on switch. The role and the shape tell the two apart: a
   selection sits in a row of its peers, and the primary action stands alone.
-  [ADR 0003, Amendment 2](./docs/adr/0003-broadsheet-composition.md)
-  records why.
+  [ADR 0003, Amendments 2 and 4](./docs/adr/0003-broadsheet-composition.md)
+  record why.
 - **Switches.** On is `primary`, the off track is `input`. A switch takes
   the `rounded-lg` radius, its thumb the half step, and it casts no shadow.
 - **Badges.** At the `rounded-lg` radius. Only the `default` badge fills with
@@ -1121,7 +1124,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Company | `company`, `as_of` | The masthead |
 | Financials | `financials.annual`, `financials.quarterly` | Overview, Financials, Shareholder returns, Capital structure |
 | Shares | `shares`, with `shares.classes` | Overview, Shareholder returns, Capital structure |
-| Filed share counts | `share_counts` | Capital structure |
+| Filed share counts | `share_counts` | Overview, Shareholder returns, Capital structure |
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
 
@@ -1713,14 +1716,14 @@ holds a revenue, the card shows this flow with no switch.
 
 ### Shareholder Returns
 
-Shareholder returns reads `financials.annual` and `shares`. It has no period
+Shareholder returns reads `financials.annual`, `shares`, and `share_counts`. It has no period
 switch. Cards 4.1 and 4.2 span the full width, and cards 4.3 and 4.4 share a
 row on a desktop.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
-| 4.1 Common Shares Outstanding | Bars per quarter end from zero, the latest in `primary`. Under them, a short bar chart of the change against the quarter before | `shares.shares_outstanding` |
-| 4.2 Share Count Bridge | A bridge from the first count of a range to the last, one step per quarter or per fiscal year | `shares.shares_outstanding` |
+| 4.1 Common Shares Outstanding | Bars per quarter end from zero, the latest in `primary`. Under them, a short bar chart of the change against the quarter before | `shares.shares_outstanding`, or `share_counts` for a class |
+| 4.2 Share Count Bridge | A bridge from the first count of a range to the last, one step per quarter or per fiscal year | `shares.shares_outstanding`, or `share_counts` for a class |
 | 4.3 Repurchases vs Stock-Based Compensation | Two lines, repurchases in `positive` and stock-based compensation in `negative` | `lines.ShareRepurchases`, `lines.ShareBasedCompensation` |
 | 4.4 Free Cash Flow vs Cash Returned | Two lines | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
 
@@ -1744,6 +1747,17 @@ the color of its sign: the percent, the shares, and the range, such as
 latest count. A click on the plot, a click outside it, or `Escape` clears the
 range. Only a chart of levels takes a range, and a chart that pins periods
 takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
+
+When a company files its classes for a later quarter end than its total, card
+4.1 shows one class at a time. A line says "The company files no total for the
+latest quarter, so the card shows one class at a time", and a row of buttons
+picks the class. A company with one class and no total gets a line that names the
+class, and no button. The card opens on the class with the largest latest count, and an
+older total is the last button, "All common shares". The counts are adjusted
+for splits, and the card calculates no sum of the classes
+([ADR 0049](./docs/adr/0049-one-row-per-filed-share-count.md), Amendment 1). Card 4.2 counts
+the picked class too. Card 1.6 then reads "The company files no
+total for the latest quarter, only its classes." under its chart.
 
 **Card 4.2.** The bridge covers the range of card 4.1, or the latest four
 quarters without one. It starts at the first count, steps by each change, and

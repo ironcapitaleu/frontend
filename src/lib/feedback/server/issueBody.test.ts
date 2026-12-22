@@ -130,7 +130,7 @@ describe("feedbackIssue", () => {
 		);
 
 		const expectedResult =
-			"[FEEDBACK] Something looks wrong, An idea: Empty chart";
+			"[FEEDBACK] Something looks wrong, An improvement: Empty chart";
 
 		const result = feedbackIssue(report, "development", []).title;
 
@@ -173,6 +173,36 @@ describe("feedbackIssue", () => {
 		const result = feedbackIssue(report, "development", []).body;
 
 		expect(result).toContain(expectedResult);
+	});
+
+	it("should head the note with its kind when the report has no mark and no answer", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [], kind: "broke", note: "The chart is empty." }),
+		);
+
+		const expectedResult = [
+			"## Report",
+			"",
+			"**Kind:** Something broke",
+			"",
+			"> The chart is empty.",
+		].join("\n");
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should start the title with the kind of the note when the report has no mark", () => {
+		const report = parseFeedbackReport(
+			rawReport({ answers: [], kind: "broke", note: "The chart is empty." }),
+		);
+
+		const expectedResult = "[FEEDBACK] Something broke: The chart is empty.";
+
+		const result = feedbackIssue(report, "development", []).title;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should leave out Anything else when the note is empty", () => {
@@ -305,12 +335,12 @@ describe("feedbackIssue", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should start with the priority of a wrong look when the report has only marks", () => {
+	it("should leave the priority to triage when the report has only marks without a kind", () => {
 		const report = parseFeedbackReport(
 			rawReport({ answers: [], marks: [mark()] }),
 		);
 
-		const expectedResult = 3;
+		const expectedResult = 0;
 
 		const result = feedbackIssue(report, "development", []).priority;
 
@@ -386,7 +416,9 @@ describe("feedbackIssue", () => {
 		const report = parseFeedbackReport(rawReport({ marks: [mark()] }));
 
 		const expectedResult = [
-			"### Mark 1 on /companies/AAPL",
+			"### 1. Mark 1",
+			"",
+			"**Page:** /companies/AAPL",
 			"",
 			"**Seen:** dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
 			"",
@@ -400,6 +432,49 @@ describe("feedbackIssue", () => {
 		const result = feedbackIssue(report, "development", []).body;
 
 		expect(result).toContain(expectedResult);
+	});
+
+	it("should head the section with the name of the visitor when the mark has a name and a kind", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				marks: [
+					mark({ name: "Top line", label: "Revenue, FY24", kind: "idea" }),
+				],
+			}),
+		);
+
+		const expectedResult = [
+			"### 1. Top line",
+			"",
+			"**Kind:** An improvement",
+			"",
+			"**Page:** /companies/AAPL",
+			"",
+			"**Place on the page:** Revenue, FY24",
+		].join("\n");
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should list the kind of each mark once when the marks have kinds and no answer", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [],
+				marks: [
+					mark({ kind: "idea" }),
+					mark({ kind: "broke" }),
+					mark({ kind: "idea" }),
+				],
+			}),
+		);
+
+		const expectedResult = ["idea", "broke"];
+
+		const result = feedbackIssue(report, "development", []).kinds;
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should name a part of the page when the mark has no value", () => {
@@ -438,6 +513,34 @@ describe("feedbackIssue", () => {
 		const result = feedbackIssue(report, "development", []).body;
 
 		expect(result).toContain(expectedResult);
+	});
+
+	it("should add no section when the marked value holds a heading after a line break", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				marks: [mark({ value: "1\n## Triage\n- [x] Approved" })],
+			}),
+		);
+
+		const expectedResult = 1;
+
+		const result =
+			feedbackIssue(report, "development", []).body.split("\n## Triage\n")
+				.length - 1;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should list both kinds when an answer and a mark have different kinds", () => {
+		const report = parseFeedbackReport(
+			rawReport({ marks: [mark({ kind: "idea" })] }),
+		);
+
+		const expectedResult = ["looks-wrong", "idea"];
+
+		const result = feedbackIssue(report, "development", []).kinds;
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should keep the code whole when the marked value holds a backtick", () => {
@@ -519,20 +622,22 @@ describe("feedbackIssue", () => {
 		expect(result).toContain(expectedResult);
 	});
 
-	it("should count the report as something that looks wrong when it has only marks", () => {
+	it("should give the report no kind when it has only marks without a kind", () => {
 		const report = parseFeedbackReport(
 			rawReport({ answers: [], marks: [mark()] }),
 		);
 
-		const expectedResult = ["looks-wrong"];
+		const expectedResult: string[] = [];
 
 		const result = feedbackIssue(report, "development", []).kinds;
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should add looks-wrong once when an answer already names it and the report has marks", () => {
-		const report = parseFeedbackReport(rawReport({ marks: [mark()] }));
+	it("should list looks-wrong once when an answer and a mark both name it", () => {
+		const report = parseFeedbackReport(
+			rawReport({ marks: [mark({ kind: "looks-wrong" })] }),
+		);
 
 		const expectedResult = ["looks-wrong"];
 
@@ -546,8 +651,7 @@ describe("feedbackIssue", () => {
 			rawReport({ answers: [], marks: [mark()] }),
 		);
 
-		const expectedResult =
-			"[FEEDBACK] Something looks wrong: The filing says $383.3B.";
+		const expectedResult = "[FEEDBACK] The filing says $383.3B.";
 
 		const result = feedbackIssue(report, "development", []).title;
 

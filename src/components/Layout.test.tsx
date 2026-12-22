@@ -100,7 +100,7 @@ describe("Layout", () => {
 		);
 		const user = userEvent.setup();
 
-		const expectedResult = "Send feedback";
+		const expectedResult = "Your feedback summary";
 
 		await user.click(screen.getByRole("button", { name: "Send feedback" }));
 		const result = await screen.findByRole("dialog", { name: expectedResult });
@@ -141,7 +141,7 @@ describe("Layout", () => {
 		const expectedResult = null;
 
 		await user.click(screen.getByRole("button", { name: "Send feedback" }));
-		await screen.findByRole("dialog", { name: "Send feedback" });
+		await screen.findByRole("dialog", { name: "Your feedback summary" });
 		// The open panel makes the rest of the page inert, which hides it from role queries.
 		const result = screen.queryByTitle("Feedback");
 
@@ -172,7 +172,7 @@ describe("Layout", () => {
 
 		await user.click(screen.getByRole("button", { name: "Send feedback" }));
 		await user.click(
-			await screen.findByRole("button", { name: "Mark on the page" }),
+			await screen.findByRole("button", { name: "Mark the page" }),
 		);
 		await screen.findByRole("region", { name: expectedResult });
 		await waitFor(() => {

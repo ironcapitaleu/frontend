@@ -4,7 +4,7 @@
 | ----- | ----- |
 | Status | Accepted by the owner on 2026-12-21 ([STA-871 comment `a0e16bc1`](https://linear.app/state-machine/issue/STA-871#comment-a0e16bc1), accessed 2026-12-21) |
 | Date | 2026-12-21 |
-| Amendments | Amendment 1 (2026-12-22): M resumes marking. Decided by the owner in the chat. Amendment 2 (2026-12-22): X, Enter, and M from any page. Decided by the owner in the chat, with the details by Claude |
+| Amendments | Amendment 1 (2026-12-22): M resumes marking. Decided by the owner in the chat. Amendment 2 (2026-12-22): X, Enter, and M from any page. Decided by the owner in the chat, with the details by Claude. Amendment 3 (2026-12-22): "Open summary". Decided by the owner in the chat. Amendment 4 (2026-12-22): Escape leaves a paused mode, and M works in the panel. The owner asked for it in the chat, with the details by Claude |
 | Deciders | The owner, in the chat: how a visitor uses the page in feedback mode. Claude, within its task: the keys and the layout of the bar |
 | Ticket | [STA-871](https://linear.app/state-machine/issue/STA-871), accessed 2026-12-21: feedback mode |
 
@@ -89,6 +89,36 @@ or when enter or canceling things".
   accident, and the site has no setting that turns a one-letter key off. WCAG 2.2, success criterion
   2.1.4 (Character Key Shortcuts), asks for such a setting, a way to change the key, or a key that
   works only with the focus on its control. This stays open.
+
+## Amendment 3: The Button Is Named "Open summary"
+
+Date: 2026-12-22. Decided by the owner, in the chat.
+
+**Reason.** The panel is named "Your feedback summary" (ADR 0041, Amendment 4).
+
+**Decision.** The button "Open report" of Amendment 2 is named "Open summary", and "Keep report" is
+named "Keep feedback". Their keys and their effect stay.
+
+## Amendment 4: Escape Leaves a Paused Mode, and M Works in the Panel
+
+Date: 2026-12-22. The owner asked for it in the chat. Claude chose the button and its name.
+
+**Reason.** A visitor who opened the mode, marked nothing and paused it had no way out of the mode
+except "Open summary". "Discard" shows only once there is something to discard. In the panel, M did
+nothing, although it marks the page everywhere else.
+
+**Decision.**
+
+1. A paused mode has an "Exit" button, and Escape presses it. Exit keeps the marks and asks nothing.
+   The Feedback button then opens the summary, or the mode if there is no feedback yet. An Escape
+   that is held only pauses the mode. An Escape in a dialog of the page stays with the dialog,
+   and an Escape that clears a pin, a range, a focus or a tooltip of a chart stays with the chart.
+   This replaces "Escape does not leave the mode" of part 2 of the Decision for a paused mode.
+2. M in the open panel presses "Mark the page" or "Add a mark". In a field, M types the letter. This
+   is the exception to "It does nothing while a dialog is open" of part 2 of Amendment 2.
+
+**Consequences.** Two presses of Escape leave the mode. With marks, the paused bar holds four
+buttons.
 
 ## Options Considered
 
