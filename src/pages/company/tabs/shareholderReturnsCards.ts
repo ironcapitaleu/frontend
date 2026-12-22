@@ -31,8 +31,8 @@ interface CardHead {
 }
 
 /**
- * Card 4.1: the shares outstanding at each quarter end, and below them the
- * change against the quarter before.
+ * Card 4.1: the common shares outstanding at each quarter end, and below them
+ * the change against the quarter before.
  */
 export interface ShareCountCard extends CardHead {
 	readonly levels: ChartSeriesProps;

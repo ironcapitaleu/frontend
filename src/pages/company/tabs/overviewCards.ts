@@ -283,7 +283,7 @@ function sharesCard(shares: readonly ShareCount[]): OverviewCard {
 			series: [
 				{
 					key: "sharesOutstanding",
-					name: "Shares",
+					name: "Common shares",
 					points: shares.map(({ sharesOutstanding }) => ({
 						value: sharesOutstanding,
 					})),

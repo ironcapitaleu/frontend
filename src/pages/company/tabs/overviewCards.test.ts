@@ -78,7 +78,7 @@ describe("overviewCards", () => {
 			["Revenue growth"],
 			["Free cash flow", "Repurchases and dividends"],
 			["Cash and investments", "Long-term debt"],
-			["Shares"],
+			["Common shares"],
 			["R&D share of revenue"],
 		];
 
