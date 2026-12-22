@@ -782,6 +782,10 @@ Show the user the created issue URL and summary.
 - **List teams:** Use `mcp__Linear__list_teams` to discover team IDs when needed
 - **List projects:** Use `mcp__Linear__list_projects` to discover project IDs for filtering
 
+If the user asks for feature ideas, old feature requests, or what visitors reported, read the Linear
+document "Feedback Log" on the project Frontend Maintenance. The feedback triage routine keeps it.
+Follow "On request" in `.claude/routines/feedback-triage.md`.
+
 When presenting issues to the user, show: identifier, title, status, assignee, and URL.
 
 ## Workflow: Updating an Issue

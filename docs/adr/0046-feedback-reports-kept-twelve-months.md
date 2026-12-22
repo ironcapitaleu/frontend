@@ -47,12 +47,20 @@ promise that nothing keeps.
 **Decision.** The routine `.claude/routines/feedback-triage.md` runs each weekday. Each run deletes
 every issue with the label `Reported` that was created more than 12 months before, archived and
 closed ones included. It finds reports by the label, never by the title, and deletes the issue
-with `issueDelete`. The work a report asks for lives in a separate work ticket that
-the routine files or finds when it triages the report, so the deletion of a report loses no work.
-A work ticket holds a title and a description the routine writes, the path of the page, its type
-and kind labels, and a priority. It holds no label `Reported`, no text of the visitor, no screenshot and no facts of
-the browser. If a person moved a report into the work by hand, the routine files its work ticket
-before it deletes the report.
+with `issueDelete`.
+
+The deletion of a report loses no useful feedback, because two other places hold it:
+
+- **A work ticket**, for a report that asks for work now. It holds a title and a description the
+  routine writes, the path of the page, its type and kind labels, and a priority.
+- **The Linear document "Feedback Log"**, for a report that waits. It holds one row per topic in the
+  words of the routine, the path of the page, the number of reports, their dates, and the status.
+  When the routine deletes a report, it removes the line of that report from the log and keeps the
+  topic.
+
+Neither holds the label `Reported`, text of the visitor, a screenshot, or facts of the browser. So
+both can outlive the 12 months. If a person moved a report into the work by hand, the routine files
+its work ticket before it deletes the report.
 
 **Consequences.**
 
@@ -60,6 +68,8 @@ before it deletes the report.
 - A run that fails leaves old reports until the next run. The routine sends a push notification for
   a failed deletion.
 - A report filed without the label `Reported` falls outside the routine.
+- A discarded report, such as a test or spam, leaves no topic. Its content is gone after the
+  deletion.
 
 ## Options Considered
 
