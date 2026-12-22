@@ -2,7 +2,7 @@
 name: "[FRONTEND] Backlog grooming: archive, cut fog tickets & park old ideas"
 trigger_id: trig_01J5nvrhmGnzg2aqXUjKCHEN
 schedule: "CRON_TZ=Europe/Zurich 37 4 1,15 * *"
-environment: arkad
+environment: frontend
 session: new session on each run
 notifications: push
 model: claude-opus-5-6
@@ -83,7 +83,7 @@ Archiving frees the slots of closed issues, but not of open ones. So the rule wa
    - **Floor:** open plus in work. Archiving cannot lower it.
 
    Over the last 28 days, count the issues created and the issues closed (completed or canceled). **Net growth** is created minus closed.
-2. **Forecasts.** The creation rate is the higher of the last 7 days and the 28-day average, per day. The projected total is the total after this run's archive, plus the creation rate times the days until the next 1st or 15th. Count as archived only the issues that "Archive rule" and steps 4 and 5 let through. The arkad routine already archived its issues at 04:08, so the real total holds them. Nothing archives between two runs, so every new issue counts until then. The floor forecast is the number of weeks until the floor reaches 250 at the net growth rate. A net growth of zero or less gives no floor forecast.
+2. **Forecasts.** The creation rate is the higher of the last 7 days and the 28-day average, per day. The projected total is the total after this run's archive, plus the creation rate times the days until the next 1st or 15th. Count as archived only the issues that "Archive rule" and steps 4 and 5 let through. The arkad routine already archived its issues at 04:08, so the real total holds them. Between two runs, only the feedback triage routine archives, and only issues with the label `Reported`. Leave these issues out of the creation rate. Every other new issue counts until then. The floor forecast is the number of weeks until the floor reaches 250 at the net growth rate. A net growth of zero or less gives no floor forecast.
 3. **Zone** (sets the archive age). Compute the projected total for the archive ages 30, 14, and 7 days. Take the largest age that keeps it under 230. Green: 30 days. Amber: 14 days. Red: 7 days. Critical: even 7 days leaves the projection at 230 or more. On 2026-11-21, 168 active issues and 8.6 new issues a day gave red: 7 days archives 56 issues, and the projection on 2026-12-01 is 198.
 4. **Backlog pressure** (sets the planning actions). High when any holds: the floor is 150 or more, the floor forecast is under 26 weeks, or the net growth was above zero in this report and the last one. Otherwise normal.
 5. **Act:**

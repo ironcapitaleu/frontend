@@ -38,8 +38,9 @@ routine.
      `filed <identifier>`. Use the Linear MCP tools. If a step needs the GraphQL API, tell the person
      which step is left. Start the work only if the person asks for it.
    - **Later** or **no:** set the status.
-   - **A discarded report the person wants back:** move the report to Triage in Linear. The next run
-     of the routine triages it again and never discards it.
+   - **A discarded report the person wants back:** restore the report from the archive in
+     Linear, then move it to Triage. The next run of the routine triages it again and never
+     discards it.
 
 Answer a plain question, such as "how many ideas wait", from the log, and change nothing.
 
@@ -70,7 +71,7 @@ It holds, in this order:
 The status of a topic is one of:
 - `open`: an idea that waits for the lead's answer.
 - `later`: the lead wants it, but not now.
-- `held`: useful, not ready to file or present.
+- `held`: the routine is unsure if it needs a ticket, and waits for the lead's answer.
 - `filed <identifier>`: a work ticket holds it.
 - `no`: the lead does not want it.
 
@@ -80,7 +81,8 @@ Rules:
 - When the triage routine deletes a report, remove its line under "Log" and keep the count of its topic.
 - A status that a person set by hand wins. The exceptions: the triage routine asks again
   about a `later` topic when something changed, and about a `no` topic when a person moves one of
-  its reports back to Triage.
+  its reports back to Triage. It files a `later` or `no` topic when new reports prove a
+  fault that was not proven at the time of the answer.
 
 ## Critical Invariants
 
