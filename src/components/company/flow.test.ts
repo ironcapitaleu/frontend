@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
 	buildFlow,
+	fitLabels,
 	type FlowLink,
 	flowColumns,
 	flowItems,
@@ -149,6 +150,30 @@ describe("flowScale", () => {
 		const result = flowScale(flow, 200, 10);
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("fitLabels", () => {
+	it("should keep the least size when every label fits", () => {
+		const least = { height: 400, gap: 34, margin: 16 };
+		const expectedResult = least;
+
+		const result = fitLabels(flow, least, 20, 15);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should grow the gap, the margin, and the height when a name wraps to many lines", () => {
+		const least = { height: 100, gap: 34, margin: 16 };
+		const long = buildFlow(
+			[node("a", "One two three"), node("b", "B"), node("c", "C")],
+			[link("a", "c", 1), link("b", "c", 1)],
+		);
+		const expectedResult = { height: 174, gap: 64, margin: 30 };
+
+		const result = fitLabels(long, least, 5, 15);
+
+		expect(result).toEqual(expectedResult);
 	});
 });
 

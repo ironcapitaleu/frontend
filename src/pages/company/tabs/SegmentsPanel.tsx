@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/text";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { amountFormat } from "@/components/screener/format";
 import { usePhone } from "@/hooks/usePhone";
 import { nextColumnSort } from "@/lib/sort/sortByNullable";
 import { cn } from "@/lib/utils";
@@ -44,7 +45,6 @@ import type {
 	CompanyFile,
 	SegmentAxis,
 } from "../../../lib/company/companyFile";
-import { amountFormat } from "./chartSeries";
 import type { TabPanelProps } from "./index";
 import {
 	AXIS_LABELS,

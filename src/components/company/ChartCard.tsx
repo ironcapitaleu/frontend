@@ -91,8 +91,23 @@ const NO_DATA: ChartSeriesProps = { periods: [], series: [] };
 /** The order of the periods in the "Data" table, by their end date. */
 export type TableOrder = "newestFirst" | "oldestFirst";
 
+/** What the "Data" button shows: the table of the periods and series, or a table that the card brings. */
+type ChartCardTable =
+	| {
+			/** The periods and the series that the chart draws. The "Data" table lists them. */
+			data: ChartSeriesProps;
+			table?: undefined;
+	  }
+	| {
+			data?: undefined;
+			/** The table of a chart with no periods, such as a flow. `null` hides the "Data" button. */
+			table: React.ReactElement | null;
+	  };
+
 /** Props for {@link ChartCard}. */
-export interface ChartCardProps
+export type ChartCardProps = ChartCardBaseProps & ChartCardTable;
+
+interface ChartCardBaseProps
 	extends Omit<React.ComponentProps<"div">, "title"> {
 	/** The number of the card, such as `1.7`. A card off the company page leaves it out. */
 	number?: string;
@@ -104,10 +119,6 @@ export interface ChartCardProps
 	note?: React.ReactNode;
 	/** The chart that the card shows until the reader presses "Data". */
 	chart: React.ReactNode;
-	/** The periods and the series that the chart draws. The "Data" table lists them. A card with a `table` leaves it out. */
-	data?: ChartSeriesProps;
-	/** The table that "Data" shows in place of the table of `data`, for a chart with no periods, such as a flow. `null` takes the "Data" button away. */
-	table?: React.ReactNode;
 	/**
 	 * The order of the periods in the "Data" table. `newestFirst` is the
 	 * default. `oldestFirst` lists them in the order of the chart, such as the
@@ -152,7 +163,8 @@ export interface ChartCardProps
  * stays mounted. A page that unmounts its cards, such as on a tab switch, holds
  * the choice in `showsTable` so that it lasts until the page reloads. A card
  * with an `explainer` puts a "?" after its title, and the "?" opens the text
- * under the caption. A chart with no periods brings its own `table`. A `lead` sits above the chart and the table alike.
+ * under the caption. A chart with no periods brings its own `table`. A `lead`
+ * sits above the chart and the table alike.
  */
 export function ChartCard({
 	number,

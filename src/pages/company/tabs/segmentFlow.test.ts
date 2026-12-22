@@ -14,6 +14,7 @@ import {
 	BALANCE_NAME,
 	type FlowPart,
 	type FlowTotal,
+	type SegmentFlowCard,
 	segmentFlow,
 	segmentFlowCard,
 } from "./segmentFlow";
@@ -85,6 +86,14 @@ function everyFlow(file: CompanyFile): { at: string; flow: Flow }[] {
 					: [];
 			}),
 		),
+	);
+}
+
+/** Returns the amount of the node named `name` on a card, or `null` when the card draws no such node. */
+function amountOf(card: SegmentFlowCard | null, name: string): number | null {
+	if (card?.content.kind !== "flow") return null;
+	return (
+		card.content.flow.nodes.find((node) => node.name === name)?.value ?? null
 	);
 }
 
@@ -275,6 +284,27 @@ describe("segmentFlow", () => {
 
 describe("segmentFlowCard", () => {
 	it.each(Object.keys(files))(
+		"should draw a flow for each fiscal year of the business segments when the file is %s",
+		(name) => {
+			const { segments } = files[name];
+			const reported = segments.segments.filter(
+				({ axis }) => axis === "business",
+			);
+			const years = segments.fiscalYears.filter(
+				(_, at) =>
+					reported.filter(({ revenue }) => (revenue[at] ?? 0) > 0).length > 1,
+			);
+			const expectedResult = years.length * 2;
+
+			const result = everyFlow(files[name]).filter(({ at }) =>
+				at.startsWith("business "),
+			).length;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each(Object.keys(files))(
 		"should balance each node of every view and fiscal year when the file is %s",
 		(name) => {
 			const expectedResult: string[] = [];
@@ -336,25 +366,86 @@ describe("segmentFlowCard", () => {
 	});
 
 	it("should end at the operating income of the segment when the view shows its parts", () => {
-		const expectedResult = "Costs and expenses";
+		const file = files["GOOGL with parts"];
+		const expectedResult = file.segments.segments
+			.find(({ member }) => member === GOOGLE_SERVICES)
+			?.operatingIncome.at(-1);
 
-		const card = segmentFlowCard(
-			files["GOOGL with parts"],
-			"subsegment",
-			GOOGLE_SERVICES,
-			null,
+		const result = amountOf(
+			segmentFlowCard(file, "subsegment", GOOGLE_SERVICES, null),
+			"Operating income",
 		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should draw the amounts of the chosen fiscal year when it is not the latest", () => {
+		const { annual } = files.AAPL.financials;
+		const at = annual.periods.findIndex(({ label }) => label === "FY2019");
+		const expectedResult = annual.line("OperatingIncome")[at];
+
+		const result = amountOf(
+			segmentFlowCard(files.AAPL, "business", null, annual.periods[at].endsOn),
+			"Operating income",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold every cost in one node when the reported cost and gross profit do not add up to the revenue", () => {
+		const { annual } = files.AAPL.financials;
+		const file: CompanyFile = {
+			...files.AAPL,
+			financials: {
+				...files.AAPL.financials,
+				annual: {
+					...annual,
+					line: (concept) =>
+						concept === "CostOfRevenue"
+							? annual.line(concept).map((value) => (value ?? 0) * 1.1)
+							: annual.line(concept),
+				},
+			},
+		};
+		const expectedResult = ["Costs and expenses"];
+
+		const card = segmentFlowCard(file, "business", null, null);
 		const result =
 			card?.content.kind === "flow"
-				? card.content.flow.nodes.map(({ name }) => name)
+				? card.content.flow.nodes
+						.map(({ name }) => name)
+						.filter((name) => name.startsWith("Cost"))
 				: [];
 
-		expect(result).toContain(expectedResult);
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name no other view when the file holds one segment and no total revenue", () => {
+		const apple = files["AAPL with products"];
+		const file: CompanyFile = {
+			...apple,
+			financials: {
+				...apple.financials,
+				annual: { ...apple.financials.annual, line: () => [] },
+			},
+			segments: {
+				...apple.segments,
+				segments: apple.segments.segments.filter(
+					({ axis, name }) => axis === "product" || name === "Americas",
+				),
+			},
+		};
+		const expectedResult = /needs two or more\.$/;
+
+		const { content } = segmentFlowCard(file, "business", null, null) ?? {};
+		const result = content?.kind === "empty" ? content.reason : null;
+
+		expect(result).toMatch(expectedResult);
 	});
 
 	it("should explain the balance when the segments of Meta overlap", () => {
 		const expectedResult =
-			/^The segments add up to \$.+, more than the revenue/;
+			/^The segments add up to \$74\.8B more than the revenue of \$201\.0B/;
 
 		const card = segmentFlowCard(files.META, "geographic", null, null);
 		const result = card?.content.kind === "flow" ? card.content.note : null;

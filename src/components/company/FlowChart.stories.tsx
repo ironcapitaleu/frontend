@@ -38,7 +38,25 @@ const flow = buildFlow(
 	],
 );
 
-const evenFlow = buildFlow(
+/** Three small sources with long names below a large one. */
+const longNameFlow = buildFlow(
+	[
+		node("cloud", "Cloud", "var(--chart-1)"),
+		node("a", "Corporate and unallocated items", "var(--chart-2)"),
+		node("b", "Hedging gains and losses of the year", "var(--chart-3)"),
+		node("c", "Other and eliminations", MUTED),
+		node("revenue", "Total revenue", "var(--foreground)"),
+	],
+	[
+		link("cloud", "revenue", 99.7, "var(--chart-1)"),
+		link("a", "revenue", 0.1, "var(--chart-2)"),
+		link("b", "revenue", 0.1, "var(--chart-3)"),
+		link("c", "revenue", 0.1, MUTED),
+	],
+);
+
+/** An operating loss that pays for the costs above the revenue. */
+const lossFlow = buildFlow(
 	[
 		node("cloud", "Cloud", "var(--chart-1)"),
 		node("ads", "Advertising", "var(--chart-2)"),
@@ -119,7 +137,56 @@ export const SmallFlow: Story = {
 };
 
 /** An operating loss is a source that pays for the costs above the revenue. */
-export const OperatingLoss: Story = { args: { flow: evenFlow } };
+export const OperatingLoss: Story = { args: { flow: lossFlow } };
+
+/** Returns the pairs of node labels that overlap, by the keys of their nodes. */
+function overlaps(canvasElement: HTMLElement): string[] {
+	const labels = [...canvasElement.querySelectorAll("[data-flow-item] text")];
+	const boxes = labels.map((label) => label.getBoundingClientRect());
+	return boxes.flatMap((a, i) =>
+		boxes
+			.slice(i + 1)
+			.flatMap((b, j) =>
+				a.left < b.right &&
+				b.left < a.right &&
+				a.top < b.bottom - 1 &&
+				b.top < a.bottom - 1
+					? [`${labels[i].textContent} / ${labels[i + 1 + j].textContent}`]
+					: [],
+			),
+	);
+}
+
+/** Play test: small neighbors with long names keep their labels apart. */
+export const LongNames: Story = {
+	args: { flow: longNameFlow },
+	play: async ({ canvasElement }) => {
+		await mark(canvasElement, "c");
+
+		const expectedResult: string[] = [];
+
+		const result = overlaps(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on a phone, the names wrap to more lines, and the plot grows to keep the labels apart. */
+export const LongNamesOnPhone: Story = {
+	...LongNames,
+	parameters: {
+		viewport: {
+			options: {
+				phone: {
+					name: "Phone",
+					styles: { width: "390px", height: "844px" },
+					type: "mobile",
+				},
+			},
+		},
+	},
+	globals: { viewport: { value: "phone", isRotated: false } },
+};
 
 /** The chart in the dark theme. */
 export const Dark: Story = { globals: { theme: "dark" } };

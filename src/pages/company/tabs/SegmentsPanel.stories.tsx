@@ -610,11 +610,23 @@ export const AmazonOnPhone: Story = {
 	play: async ({ canvasElement }) => {
 		const card = await flowCard(canvasElement);
 
-		const expectedResult = null;
+		const expectedResult = [
+			"North America",
+			"International",
+			"AWS",
+			"Total revenue",
+			"Operating income",
+			"Operating expenses",
+			"Cost of revenue",
+		];
 
-		const result = card.querySelector('[data-feedback-label^="Gross profit,"]');
+		await userEvent.click(within(card).getByRole("button", { name: "Data" }));
+		const result = flowTable(card).flatMap(([name]) =>
+			name?.startsWith("to ") ? [] : [name],
+		);
+		await userEvent.click(within(card).getByRole("button", { name: "Chart" }));
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

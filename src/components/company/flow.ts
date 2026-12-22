@@ -144,6 +144,47 @@ export function flowScale(flow: Flow, height: number, gap: number): number {
 	return Math.min(...scales);
 }
 
+/** The size of a plot before its labels: the least height, the least gap between two nodes, and the least margin above and below. */
+export interface PlotSize {
+	readonly height: number;
+	readonly gap: number;
+	readonly margin: number;
+}
+
+/**
+ * Returns the size of a plot whose labels never overlap. A label holds the
+ * lines of the name, at most `labelWidth` characters each, and one line for the
+ * amount. The gap fits the tallest label, and the margin fits half of it. The
+ * plot grows when the gaps of the fullest column leave the nodes less than half
+ * of the least height.
+ */
+export function fitLabels(
+	flow: Flow,
+	least: PlotSize,
+	labelWidth: number,
+	lineHeight: number,
+): PlotSize {
+	const lines = flow.nodes.map(
+		({ name }) => wrapName(name, labelWidth).length + 1,
+	);
+	const label = Math.max(...lines) * lineHeight;
+	const gap = Math.max(least.gap, label + LABEL_ROOM);
+	const margin = Math.max(least.margin, label / 2);
+	const counts = new Map<number, number>();
+	for (const column of flowColumns(flow).values()) {
+		counts.set(column, (counts.get(column) ?? 0) + 1);
+	}
+	const gaps = (Math.max(...counts.values()) - 1) * gap;
+	return {
+		height: Math.max(least.height, 2 * margin + gaps + least.height / 2),
+		gap,
+		margin,
+	};
+}
+
+/** The room between two labels, in px. */
+const LABEL_ROOM = 4;
+
 /** Splits a name into lines of at most `width` characters. A longer word keeps a line of its own. */
 export function wrapName(name: string, width: number): string[] {
 	const lines: string[] = [];

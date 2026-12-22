@@ -451,6 +451,8 @@ records the reasons.
 - **A link takes the color of its part,** at 35% opacity. Totals are
   `foreground`, costs are `muted-foreground`, an operating income is
   `positive`, and an operating loss is `negative`.
+- **Two labels never overlap.** The gap between two nodes fits the tallest
+  label, and the plot grows when the gaps take too much of its height.
 - **A node or a link under 3 px draws 3 px,** and a note says "Small flows
   draw thicker than their value." The label, the tooltip, and the table keep
   the value.
@@ -1060,7 +1062,7 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
 > Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
-> 3.1 to 3.4. Capital structure draws cards 5.1 to 5.6. Filings draws card
+> 3.1 to 3.5. Capital structure draws cards 5.1 to 5.6. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
 > in the "Company page" milestone of the MVP Integration epic draws its cards.
 
@@ -1616,7 +1618,7 @@ each of the three says "Companies report no operating income per product."
 On the Business axis, a segment with parts (the `subsegment` entries whose
 `parent_member` names it) carries a "Parts ›" link in its row of card 3.3. The
 link opens the parts of that segment: a button "‹ Business segments" and the
-title "Parts of <segment>" replace the switch, and cards 3.1 to 3.4 show the
+title "Parts of <segment>" replace the switch, and cards 3.1 to 3.5 show the
 parts, titled by part, such as "3.1 Revenue by Part". If no part holds an
 operating income, a muted note under cards 3.2, 3.3, and 3.4 says "The company
 reports no operating income for these parts." No card adds a part to its
@@ -1637,7 +1639,7 @@ operating income. On a phone, the revenue splits into the three at once.
 - **"Other and eliminations"** holds the difference between the segments and
   the revenue. If the segments add up to less, it flows into the revenue. If
   they add up to more, it takes flow from each segment in proportion, and a
-  note names both sums.
+  note names the difference.
 - **An operating loss** is a red source that pays for the expenses. The flow
   then leaves out the gross profit and puts the cost of revenue on top, so
   the band of the loss crosses no node.

@@ -1,3 +1,4 @@
+import { amountFormat } from "@/components/screener/format";
 import type { ChartPeriod } from "../../../components/company/ChartCard";
 import {
 	buildFlow,
@@ -11,7 +12,7 @@ import type {
 	SegmentAxis,
 } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
-import { amountFormat, toChartPeriod } from "./chartSeries";
+import { toChartPeriod } from "./chartSeries";
 import {
 	AXIS_LABELS,
 	ENTRY_NOUN,
@@ -38,6 +39,9 @@ export const FLOW_KEYS = {
 
 /** The least gap between the parts and the revenue that takes a node, as a share of the revenue. It leaves out the error of float sums. */
 const MIN_GAP_SHARE = 1e-9;
+
+/** How far the cost of revenue and the gross profit can miss the revenue through rounding, as a share of the revenue. */
+const MAX_ROUNDING_SHARE = 1e-3;
 
 /** A part that flows into the revenue, such as a segment in one fiscal year. */
 export interface FlowPart {
@@ -296,7 +300,9 @@ export function segmentFlowCard(
 				kind: "empty",
 				reason: [
 					`The company file holds revenue of ${count === 0 ? "no" : "one"} ${noun.toLowerCase()} in ${period.label}. This chart needs two or more.`,
-					...(parent === null ? otherViews(file, axis, period) : []),
+					...(parent === null && total !== null
+						? otherViews(file, axis, period)
+						: []),
 				].join(" "),
 			};
 		}
@@ -312,13 +318,18 @@ export function segmentFlowCard(
 			kind: "flow",
 			flow: segmentFlow(drawn, total, compact),
 			...(isGap(sum - total.revenue, total.revenue) && {
-				note: `The ${noun.toLowerCase()}s add up to ${format(sum)}, more than the revenue of ${format(total.revenue)}. "${BALANCE_NAME}" takes the difference from each in proportion to its revenue. The difference comes from ${noun.toLowerCase()}s that overlap, sales between them, or amounts that the company books outside them.`,
+				note: `The ${noun.toLowerCase()}s add up to ${format(sum - total.revenue)} more than the revenue of ${format(total.revenue)}. "${BALANCE_NAME}" takes the difference from each in proportion to its revenue. The difference comes from ${noun.toLowerCase()}s that overlap, sales between them, amounts that the company books outside them, or rounding.`,
 			}),
 		};
 	}
 }
 
-/** Returns the revenue that the parts add up to, or `null` when it is missing or not above zero. */
+/**
+ * Returns the revenue that the parts add up to and the lines after it, or
+ * `null` when the revenue is missing or not above zero. When the cost of
+ * revenue and the gross profit of the file do not add up to the revenue, no
+ * flow holds both, so the cost is `null`.
+ */
 function totalOf(
 	file: CompanyFile,
 	parent: Nullable<string>,
@@ -344,11 +355,19 @@ function totalOf(
 		};
 	}
 	const grossProfit = line("GrossProfit");
+	const cost = line("CostOfRevenue");
+	const agree =
+		cost === null ||
+		grossProfit === null ||
+		Math.abs(revenue - cost - grossProfit) <= revenue * MAX_ROUNDING_SHARE;
 	return {
 		name: "Total revenue",
 		revenue,
-		costOfRevenue:
-			grossProfit === null ? line("CostOfRevenue") : revenue - grossProfit,
+		costOfRevenue: !agree
+			? null
+			: grossProfit === null
+				? cost
+				: revenue - grossProfit,
 		operatingIncome: line("OperatingIncome"),
 	};
 }

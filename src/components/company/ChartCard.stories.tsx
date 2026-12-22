@@ -242,6 +242,56 @@ export const WithNoteDark: Story = {
 	globals: { theme: "dark" },
 };
 
+/** Play test: a chart with no periods brings its own `table`, and "Data" shows it. */
+export const OwnTable: Story = {
+	args: {
+		title: "Revenue Flow",
+		caption: "FY2026 · USD",
+		data: undefined,
+		chart: <p>The chart</p>,
+		table: (
+			<table aria-label="Revenue flow">
+				<tbody>
+					<tr>
+						<th scope="row">Total revenue</th>
+						<td>$478.8B</td>
+					</tr>
+				</tbody>
+			</table>
+		),
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "Total revenue";
+
+		await userEvent.click(canvas.getByRole("button", { name: "Data" }));
+		const result = canvas.getByRole("rowheader").textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a card whose `table` is `null` has no "Data" button. */
+export const NoTable: Story = {
+	args: {
+		title: "Revenue Flow",
+		caption: "FY2026 · USD",
+		data: undefined,
+		chart: <p>This chart needs two or more segments.</p>,
+		table: null,
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = null;
+
+		const result = within(canvasElement).queryByRole("button", {
+			name: "Data",
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: the "?" after the title opens the explainer under the caption. */
 export const WithExplainer: Story = {
 	args: {

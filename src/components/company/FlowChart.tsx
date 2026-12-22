@@ -25,6 +25,7 @@ import { formatPercent } from "../screener/format";
 import {
 	type Flow,
 	type FlowItem,
+	fitLabels,
 	flowColumns,
 	flowItems,
 	flowRows,
@@ -52,18 +53,16 @@ const TOOLTIP_ROOM = 96;
 /** The room between the tooltip and its anchor, in px. */
 const TOOLTIP_CLEARANCE = 12;
 
-/** The plot on a desktop and on a phone, in px. `labelWidth` counts characters. */
+/** The plot on a desktop and on a phone, in px, before {@link fitLabels}. `labelWidth` counts characters. */
 const DESKTOP = {
-	height: 416,
-	gap: 34,
+	least: { height: 416, gap: 34, margin: 12 },
 	labelWidth: 20,
-	margin: { top: 12, right: 136, bottom: 12, left: 144 },
+	sides: { right: 136, left: 144 },
 };
 const PHONE = {
-	height: 440,
-	gap: 46,
+	least: { height: 440, gap: 46, margin: 16 },
 	labelWidth: 12,
-	margin: { top: 16, right: 88, bottom: 16, left: 0 },
+	sides: { right: 88, left: 0 },
 };
 
 /** The line under a flow in which a node or a link draws thicker than its amount. */
@@ -117,7 +116,7 @@ export function FlowChart({
 	...props
 }: FlowChartProps) {
 	const phone = usePhone();
-	const { height, gap, labelWidth, margin } = phone ? PHONE : DESKTOP;
+	const { least, labelWidth, sides } = phone ? PHONE : DESKTOP;
 	const plot = React.useRef<HTMLDivElement>(null);
 	const [read, setRead] = React.useState<ReadItem | null>(null);
 	const items = React.useMemo(() => flowItems(flow), [flow]);
@@ -128,11 +127,17 @@ export function FlowChart({
 		setRead(null);
 	}
 	const item = items.find(({ key }) => key === read?.key) ?? null;
-	const { columns, last, data, raised } = React.useMemo(() => {
+	const { columns, last, data, raised, size } = React.useMemo(() => {
+		const fitted = fitLabels(flow, least, labelWidth, LINE_HEIGHT);
 		const columnOf = flowColumns(flow);
-		const scale = flowScale(flow, height - margin.top - margin.bottom, gap);
+		const scale = flowScale(
+			flow,
+			fitted.height - 2 * fitted.margin,
+			fitted.gap,
+		);
 		const at = new Map(flow.nodes.map(({ key }, index) => [key, index]));
 		return {
+			size: fitted,
 			columns: columnOf,
 			last: Math.max(...columnOf.values()),
 			data: {
@@ -147,7 +152,7 @@ export function FlowChart({
 				({ value }) => value * scale < MIN_MARK,
 			),
 		};
-	}, [flow, height, gap, margin]);
+	}, [flow, least, labelWidth]);
 	const share = (value: number) => formatPercent((value / whole) * 100);
 	const opacityOf = (key: string) =>
 		item === null || item.key === key || item.touches.includes(key)
@@ -239,7 +244,8 @@ export function FlowChart({
 				>
 					{lines.map((line, at) => (
 						<tspan
-							key={line}
+							// biome-ignore lint/suspicious/noArrayIndexKey: two lines of one name can be equal, and the lines never reorder.
+							key={at}
 							x={labelX}
 							dy={at === 0 ? 0 : LINE_HEIGHT}
 							className="fill-foreground"
@@ -314,14 +320,14 @@ export function FlowChart({
 				<ChartContainer
 					config={{}}
 					className="aspect-auto w-full"
-					style={{ height }}
+					style={{ height: size.height }}
 				>
 					<Sankey
 						data={data}
 						accessibilityLayer={false}
 						nodeWidth={NODE_WIDTH}
-						nodePadding={gap}
-						margin={margin}
+						nodePadding={size.gap}
+						margin={{ ...sides, top: size.margin, bottom: size.margin }}
 						align="left"
 						sort={false}
 						node={drawNode}

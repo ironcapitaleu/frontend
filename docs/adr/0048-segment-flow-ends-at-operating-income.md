@@ -19,6 +19,7 @@ the fiscal years that hold segments:
 | Company and axis | Segments less revenue | Cause |
 | ---------------- | --------------------- | ----- |
 | Alphabet, business | −$2.0B to +$0.2B | Hedging gains and losses that no segment holds |
+| Alphabet, geographic | −$0.2B to +$0.1B | The same hedging gains and losses |
 | Meta, geographic | +$49.8B to +$74.8B | "US & Canada" holds "United States" |
 | All others | $0 | |
 
@@ -40,7 +41,7 @@ revenue of a segment.
    statement.
 3. **One node, "Other and eliminations", balances the flow.** When the segments add up to less than
    the revenue, it is a source. When they add up to more, it takes flow from each segment in
-   proportion to the revenue of the segment, and a note names both sums.
+   proportion to the revenue of the segment, and a note names the difference.
 4. **A loss is a source.** An operating loss flows into the expenses that it pays for, so no link is
    negative. A loss year leaves out the gross profit, because the band of the loss otherwise crosses it.
    Snowflake in FY2026 shows this case.
