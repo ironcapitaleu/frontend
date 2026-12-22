@@ -37,6 +37,9 @@ and the meaning of a major update.
 2. **A major update keeps a PR of its own.** A person decides on it.
 3. **A security update keeps a PR of its own.** `applies-to: version-updates` leaves it out of the
    groups.
+4. **An update of a version below 1.0 counts as minor.** Before this ADR, the Dependabot routine
+   counted 0.4 to 0.5 as major and left it to a person. Now the routine can merge such an update
+   with its group, after it reads the release notes for breaking changes.
 
 ## Options Considered
 
@@ -56,12 +59,14 @@ and the meaning of a major update.
   `@dependabot ignore <package> minor version` or `patch version`, and lets it in again with
   `@dependabot unignore <package>`.
 - A week with several major updates opens several PRs, and each one waits for a person. Dependabot
-  opens no new update PR at its limit of open PRs, which is five by default. So the limit is 20 for
-  each ecosystem. At 20 open PRs, the small updates stop too.
+  opens no new update PR at its limit of open PRs, so the limit is 20 for each ecosystem. At 20
+  open PRs, the small updates stop too.
 - This ADR does not test how Dependabot classifies an update below 1.0. If Dependabot counts 0.4 to
   0.5 as major, that update gets a PR of its own.
 
 ## Sources
 
 - The three groups before this ADR: `git show 2c12fb1:.github/dependabot.yaml`.
+- The rule for versions below 1.0 before this ADR:
+  `git show 2c12fb1:.claude/routines/dependabot-review-and-merge.md`, "Major-bump policy".
 - The groups of `arkad`: `git show ab3ac2d:.github/dependabot.yaml` in `ironcapitaleu/arkad`.

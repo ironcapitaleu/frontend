@@ -22,9 +22,9 @@ env:
   # If it's main branch, use 'production', else 'development'
   DEPLOYMENT_ENVIRONMENT: ${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}
 
-# Three jobs run side by side: the static checks, the unit tests, and the story
-# tests in three shards of about the same number of stories
-# (scripts/test-shards). The `ci` job waits for all of them. Its check name,
+# The static checks start at once. The unit tests, and the story tests in three
+# shards of about the same number of stories (scripts/test-shards), start after
+# the job `changes`. The `ci` job waits for all of them. Its check name,
 # `ci (ubuntu-22.04)`, is the one the branch rulesets require.
 #
 # A PR that changes only text runs the static checks alone. The job `changes` decides that. Text is a

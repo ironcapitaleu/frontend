@@ -2,7 +2,7 @@ version: 2
 # One group per ecosystem holds the minor and patch updates of a week. npm update PRs all change
 # `package-lock.json`, so a merge makes Dependabot rebase the others. A major update keeps a PR of
 # its own until a person decides on it. Dependabot opens no new update PR at its limit of open PRs,
-# five by default, so the limit is higher here.
+# so the limit leaves room for major updates that wait.
 updates:
   # GitHub Actions
   - package-ecosystem: "github-actions"
