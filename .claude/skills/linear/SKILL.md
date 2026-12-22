@@ -840,7 +840,8 @@ group that fits the work, for example `CI/CD` for a pipeline change. If no label
 from the group.
 
 `user-feedback` marks a work ticket that came from user feedback. The raw reports carry the label
-`Reported` instead, and `Processed` once the triage routine has handled them. The `AGENT` labels say how far an agent can take a ticket alone. `AGENTS.md`,
+`Reported` instead, and `Processed` once the triage routine has handled them. The site files each
+raw report with the title prefix `[USER FEEDBACK]`. Never give a work ticket that prefix. The `AGENT` labels say how far an agent can take a ticket alone. `AGENTS.md`,
 "Agent Labels on Tickets", says what each one allows and who sets it. Set `pr-only` or `agent-ready`
 only if the person you work for asks for it, or a routine's file says so.
 
