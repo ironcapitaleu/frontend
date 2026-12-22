@@ -1124,7 +1124,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Company | `company`, `as_of` | The masthead |
 | Financials | `financials.annual`, `financials.quarterly` | Overview, Financials, Shareholder returns, Capital structure |
 | Shares | `shares`, with `shares.classes` | Overview, Shareholder returns, Capital structure |
-| Filed share counts | `share_counts` | Capital structure |
+| Filed share counts | `share_counts` | Overview, Shareholder returns, Capital structure |
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
 
@@ -1709,14 +1709,14 @@ holds a revenue, the card shows this flow with no switch.
 
 ### Shareholder Returns
 
-Shareholder returns reads `financials.annual` and `shares`. It has no period
+Shareholder returns reads `financials.annual`, `shares`, and `share_counts`. It has no period
 switch. Cards 4.1 and 4.2 span the full width, and cards 4.3 and 4.4 share a
 row on a desktop.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
-| 4.1 Common Shares Outstanding | Bars per quarter end from zero, the latest in `primary`. Under them, a short bar chart of the change against the quarter before | `shares.shares_outstanding` |
-| 4.2 Share Count Bridge | A bridge from the first count of a range to the last, one step per quarter or per fiscal year | `shares.shares_outstanding` |
+| 4.1 Common Shares Outstanding | Bars per quarter end from zero, the latest in `primary`. Under them, a short bar chart of the change against the quarter before | `shares.shares_outstanding`, or `share_counts` for a class |
+| 4.2 Share Count Bridge | A bridge from the first count of a range to the last, one step per quarter or per fiscal year | `shares.shares_outstanding`, or `share_counts` for a class |
 | 4.3 Repurchases vs Stock-Based Compensation | Two lines, repurchases in `positive` and stock-based compensation in `negative` | `lines.ShareRepurchases`, `lines.ShareBasedCompensation` |
 | 4.4 Free Cash Flow vs Cash Returned | Two lines | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
 
@@ -1740,6 +1740,17 @@ the color of its sign: the percent, the shares, and the range, such as
 latest count. A click on the plot, a click outside it, or `Escape` clears the
 range. Only a chart of levels takes a range, and a chart that pins periods
 takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
+
+When a company files its classes for a later quarter end than its total, card
+4.1 shows one class at a time. A line says "The company files no total for the
+latest quarter, so the card shows one class at a time", and a row of buttons
+picks the class. A company with one class and no total gets a line that names the
+class, and no button. The card opens on the class with the largest latest count, and an
+older total is the last button, "All common shares". The counts are adjusted
+for splits, and the card calculates no sum of the classes
+([ADR 0049](./docs/adr/0049-one-row-per-filed-share-count.md), Amendment 1). Card 4.2 counts
+the picked class too. Card 1.6 then reads "The company files no
+total for the latest quarter, only its classes." under its chart.
 
 **Card 4.2.** The bridge covers the range of card 4.1, or the latest four
 quarters without one. It starts at the first count, steps by each change, and

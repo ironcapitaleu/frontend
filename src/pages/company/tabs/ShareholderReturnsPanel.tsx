@@ -1,5 +1,7 @@
 import * as React from "react";
 
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+
 import { CardHeading, ChartCard } from "../../../components/company/ChartCard";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
@@ -18,7 +20,8 @@ import {
 import { BridgeTable } from "./CashFlowCards";
 import { formatPercentTick } from "./chartSeries";
 import type { TabPanelProps } from "./index";
-import { LATEST_QUARTERS, shareBridge, shareBridgeAxis } from "./shareBridge";
+import { latestYearStart, shareBridge, shareBridgeAxis } from "./shareBridge";
+import { type ShareChoice, shareChoices } from "./shareChoices";
 import {
 	type CashReturnedCard,
 	type ShareBridgeCard,
@@ -45,10 +48,17 @@ const RETURN_COLORS = ["var(--positive)", "var(--negative)"];
  * cards 4.1 and 4.2 across the full width, then cards 4.3 and 4.4 in two
  * columns on a desktop. Below 1024 px the cards stack in the order of their
  * numbers. The range that the reader picks on card 4.1 sets the quarters of
- * card 4.2.
+ * card 4.2. When the company files no total for the latest quarter, the reader
+ * picks one class on card 4.1, and both cards count it.
  */
 export function ShareholderReturnsPanel({ file }: TabPanelProps) {
-	const cards = React.useMemo(() => shareholderReturnsCards(file), [file]);
+	const choices = React.useMemo(() => shareChoices(file), [file]);
+	const [picked, setPicked] = React.useState<string | null>(null);
+	const choice = choices?.find(({ key }) => key === picked) ?? choices?.[0];
+	const cards = React.useMemo(
+		() => shareholderReturnsCards(file, choice),
+		[file, choice],
+	);
 	const [range, setRange] = React.useState<PeriodRange | null>(null);
 	const bridge = React.useRef<HTMLDivElement>(null);
 	const keepers = React.useMemo(() => [bridge], []);
@@ -60,6 +70,19 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 				range={range}
 				onRange={setRange}
 				keepRangeOn={keepers}
+				picker={
+					choices &&
+					choice && (
+						<ClassPicker
+							choices={choices}
+							value={choice.key}
+							onChange={(key) => {
+								setPicked(key);
+								setRange(null);
+							}}
+						/>
+					)
+				}
 			/>
 			<ShareBridge ref={bridge} card={cards.shareBridge} range={range} />
 			<ChartCard
@@ -96,12 +119,15 @@ function ShareCount({
 	range,
 	onRange,
 	keepRangeOn,
+	picker,
 }: {
 	card: ShareCountCard;
 	range: PeriodRange | null;
 	onRange: (range: PeriodRange | null) => void;
 	/** Card 4.2, where a click keeps the range. */
 	keepRangeOn: readonly React.RefObject<HTMLElement | null>[];
+	/** The switch between the classes, when the company files no total for the latest quarter. */
+	picker: React.ReactNode;
 }) {
 	const [lit, setLit] = React.useState<readonly string[] | null>(null);
 	const ends = card.changes.periods.map(({ end }) => end);
@@ -120,6 +146,7 @@ function ShareCount({
 			className="min-w-0 lg:col-span-2"
 			chart={
 				<div className="flex flex-col gap-2">
+					{picker}
 					<RangeReadout card={card} change={change} />
 					<PeriodBarChart
 						periods={card.levels.periods}
@@ -138,7 +165,7 @@ function ShareCount({
 					<PeriodBarChart
 						periods={card.changes.periods}
 						series={card.changes.series}
-						label={`Change in common shares outstanding against the quarter before, ${card.caption}`}
+						label={card.changeLabel}
 						formatTick={formatPercentTick}
 						signColors={CHANGE_COLORS}
 						onLight={light}
@@ -148,6 +175,55 @@ function ShareCount({
 				</div>
 			}
 		/>
+	);
+}
+
+/**
+ * The switch between the classes of common shares on card 4.1. One class is
+ * always pressed. The buttons wrap, because a class can have a long name. A
+ * single class gets a line of text and no button.
+ */
+function ClassPicker({
+	choices,
+	value,
+	onChange,
+}: {
+	choices: readonly ShareChoice[];
+	/** The key of the pressed class. */
+	value: string;
+	onChange: (key: string) => void;
+}) {
+	const reason = "The company files no total for the latest quarter";
+	if (choices.length === 1) {
+		return (
+			<p className="pb-2 text-left text-sm text-muted-foreground">
+				{`${reason}, so the card shows its one class, ${choices[0].name}.`}
+			</p>
+		);
+	}
+	return (
+		<div className="flex flex-col gap-2 pb-2">
+			<p className="text-left text-sm text-muted-foreground">
+				{`${reason}, so the card shows one class at a time.`}
+			</p>
+			<ToggleGroup
+				aria-label="Class of shares"
+				variant="outline"
+				size="sm"
+				spacing={2}
+				className="flex-wrap"
+				value={[value]}
+				onValueChange={(next) => {
+					if (next[0] !== undefined) onChange(next[0]);
+				}}
+			>
+				{choices.map(({ key, name }) => (
+					<ToggleGroupItem key={key} value={key} className="btn-tactile">
+						{name}
+					</ToggleGroupItem>
+				))}
+			</ToggleGroup>
+		</div>
 	);
 }
 
@@ -228,9 +304,7 @@ function ShareBridge({
 		last: counts.findIndex(({ period }) => period.endsOn === range.to),
 	};
 	const first =
-		picked && picked.first >= 0
-			? picked.first
-			: Math.max(0, counts.length - 1 - LATEST_QUARTERS);
+		picked && picked.first >= 0 ? picked.first : latestYearStart(counts);
 	const last = picked && picked.last >= 0 ? picked.last : counts.length - 1;
 	const bridge = shareBridge(counts, first, last);
 	if (bridge === null) return null;
@@ -244,7 +318,7 @@ function ShareBridge({
 			<CardHeader>
 				<CardHeading id={titleId} number={card.number} title={card.title} />
 				<CardDescription>
-					{`${counts[first].period.label} to ${counts[last].period.label} · shares`}
+					{`${counts[first].period.label} to ${counts[last].period.label} · ${card.unit}`}
 				</CardDescription>
 			</CardHeader>
 			<CardContent>

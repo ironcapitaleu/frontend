@@ -1,15 +1,25 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
+import { classesOnlyCompanyFile } from "../../../test/fixtures/company/classes-only-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { ShareholderReturnsPanel } from "./ShareholderReturnsPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
+
+/** A made-up company whose total ends two quarters before its two classes. */
+const classesOnly = parseCompanyFile(
+	classesOnlyCompanyFile(undefined, [1860, 1870]),
+);
+/** A made-up company that files one class and no total. */
+const oneClassOnly = parseCompanyFile(
+	classesOnlyCompanyFile({ "Class A": [560, 550, 540, 520] }),
+);
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
 const VIEWPORTS = {
@@ -235,5 +245,54 @@ export const AmazonOnPhone: Story = {
 /** Amazon at 390 px, in the dark theme. */
 export const AmazonOnPhoneDark: Story = {
 	args: { file: amazon },
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: a company that files no total for the latest quarter, at 1280 px. A press on "Class A" moves cards 4.1 and 4.2 to that class. */
+export const PicksAClass: Story = {
+	args: { file: classesOnly },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = [1, "Q4 FY2024 to Q3 FY2025 · shares of Class A"];
+
+		await userEvent.click(canvas.getByRole("button", { name: "Class A" }));
+		const result = [
+			canvas.getAllByLabelText(
+				"Shares outstanding of Class A, Q4 FY2024 to Q3 FY2025",
+			).length,
+			within(
+				canvas.getByRole("region", { name: "4.2 Share Count Bridge" }),
+			).getByText(/shares of Class A$/).textContent,
+		];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a company with one class and no total, at 1280 px. A line names the class, and no button shows. */
+export const NamesTheOneClass: Story = {
+	args: { file: oneClassOnly },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"The company files no total for the latest quarter, so the card shows its one class, Class A.",
+			null,
+		];
+
+		const canvas = within(canvasElement);
+		const result = [
+			canvas.getByText(/^The company files no total/).textContent,
+			canvas.queryByRole("button", { name: "Class A" }),
+		];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The class picker at 390 px, in the dark theme. */
+export const PicksAClassOnPhoneDark: Story = {
+	args: { file: classesOnly },
 	globals: { ...phone, theme: "dark" },
 };

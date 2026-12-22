@@ -16,6 +16,7 @@ import {
 	toChartSeries,
 	windowStart,
 } from "./chartSeries";
+import { CLASSES_ONLY_NOTE, shareChoices } from "./shareChoices";
 
 /** Writes a share count in a short form with two decimals. */
 const SHARE_COUNT = new Intl.NumberFormat("en-US", {
@@ -215,7 +216,7 @@ export function overviewCards(
 ): OverviewCard[] {
 	return [
 		...CARDS.map((card) => periodCard(file, view, card)),
-		sharesCard(file.shares),
+		sharesCard(file),
 	].sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true }));
 }
 
@@ -258,9 +259,11 @@ function periodCard(
 
 /**
  * Draws card 1.6, the common shares outstanding at every balance sheet date, on the
- * basis of the latest split. A note under the chart names each split.
+ * basis of the latest split. A note under the chart names each split. If the
+ * company files no total for the latest quarter, the note says so first.
  */
-function sharesCard(shares: readonly ShareCount[]): OverviewCard {
+function sharesCard(file: CompanyFile): OverviewCard {
+	const { shares } = file;
 	const span = periodSpan(shares.map(({ period }) => period));
 	const name = "Common shares outstanding";
 	return {
@@ -272,7 +275,10 @@ function sharesCard(shares: readonly ShareCount[]): OverviewCard {
 				: `Every balance sheet date, ${span}`,
 			"shares, adjusted for stock splits",
 		].join(" · "),
-		note: splitNote(shares),
+		note:
+			[shareChoices(file) && `${CLASSES_ONLY_NOTE}.`, splitNote(shares)]
+				.filter((part) => part !== null)
+				.join(" ") || null,
 		label: span === "" ? name : `${name}, ${span}`,
 		form: "lines",
 		span: 1,
