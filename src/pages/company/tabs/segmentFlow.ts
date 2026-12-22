@@ -10,6 +10,7 @@ import type {
 	CompanyFile,
 	FiscalPeriod,
 	SegmentAxis,
+	SegmentsHistory,
 } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
 import { toChartPeriod } from "./chartSeries";
@@ -256,9 +257,10 @@ function drawnSum(parts: readonly FlowPart[]): number {
 /**
  * Returns card 3.5 for `axis` in the fiscal year that ends on `endsOn`, or in
  * the latest year with a revenue when `endsOn` is `null` or no such year. The
- * parts and their colors are those of card 3.1. That card folds over all its
- * years, so "Other" can hold every segment of an early year. Such a year folds
- * on its own here, and its parts take the colors in their own order. On the `subsegment` axis,
+ * parts and their colors are those of card 3.1, with two exceptions. A segment
+ * with no revenue takes no part in the fold into "Other". A year that this fold
+ * leaves with fewer than two parts folds on its own, and its parts take the
+ * colors in their own order. On the `subsegment` axis,
  * `parent` names the business segment, and the parts flow into its revenue. A
  * year with fewer than two parts, or without the revenue they add up to, gives
  * the reason in place of a flow. The result is `null` when no part holds a
@@ -271,7 +273,7 @@ export function segmentFlowCard(
 	endsOn: Nullable<string>,
 	compact = false,
 ): SegmentFlowCard | null {
-	const history = partsOf(file.segments, parent);
+	const history = revenueOnly(partsOf(file.segments, parent));
 	const window = segmentWindow(history, axis) ?? { from: 0, to: 0 };
 	const parts = segmentParts(history, axis, window);
 	const years = history.fiscalYears
@@ -288,7 +290,13 @@ export function segmentFlowCard(
 	const at = window.from + index;
 	const flowParts =
 		sourceCount(folded) < 2
-			? partsIn(segmentParts(history, axis, { from: at, to: at + 1 }), 0)
+			? partsIn(
+					segmentParts(revenueOnly(history, at), axis, {
+						from: at,
+						to: at + 1,
+					}),
+					0,
+				)
 			: folded;
 	const total = totalOf(file, parent, period);
 	const noun = ENTRY_NOUN[axis];
@@ -333,6 +341,28 @@ export function segmentFlowCard(
 			}),
 		};
 	}
+}
+
+/**
+ * Returns the history of the segments with a revenue in the fiscal year at
+ * `year`, or in any year without one. It drops the operating incomes, because
+ * the fold gives "Other" no revenue when a folded segment holds only an
+ * operating income.
+ */
+function revenueOnly(history: SegmentsHistory, year?: number): SegmentsHistory {
+	return {
+		...history,
+		segments: history.segments
+			.filter(({ revenue }) =>
+				year === undefined
+					? revenue.some((value) => value !== null)
+					: revenue[year] !== null,
+			)
+			.map((segment) => ({
+				...segment,
+				operatingIncome: segment.operatingIncome.map(() => null),
+			})),
+	};
 }
 
 /** Returns the parts with their revenue at `index`, in the color of their position. */

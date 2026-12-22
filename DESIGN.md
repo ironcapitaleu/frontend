@@ -1630,12 +1630,14 @@ offers no parts
 ([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
 
 Card 3.5 spans both columns. It follows the switch and the parts view, and its
-parts and colors are those of card 3.1. If card 3.1 folds every segment of an
-early year into "Other", that year folds on its own here. A picker lists the fiscal years, newest
-first, and the chosen year stays on another axis that holds it. The segments
-flow into the total revenue, which splits into the cost of revenue and the
-gross profit. The gross profit splits into the operating expenses and the
-operating income. On a phone, the revenue splits into the three at once.
+parts and colors are those of card 3.1, with two exceptions. A segment with no
+revenue takes no part in the fold into "Other". A year that this fold leaves
+with fewer than two parts folds on its own, and its parts take the colors in
+their own order. A picker lists the fiscal years, newest first, and the chosen
+year stays on another axis that holds it. The segments flow into the total
+revenue, which splits into the cost of revenue and the gross profit. The gross
+profit splits into the operating expenses and the operating income. On a phone,
+the revenue splits into the three at once.
 
 - **"Other and eliminations"** holds the difference between the segments and
   the revenue. If the segments add up to less, it flows into the revenue. If

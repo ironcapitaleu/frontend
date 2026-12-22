@@ -676,7 +676,7 @@ export const AmazonFlowOfAnEarlierYear: Story = {
 			const card = await flowCard(canvasElement);
 			const result = {
 				label: within(card).getByRole("application").getAttribute("aria-label"),
-				isGeographic: within(card).queryByText("AWS") === null,
+				isGeographic: within(card).queryByText("Germany") !== null,
 			};
 
 			await expect(result).toEqual(expectedResult);

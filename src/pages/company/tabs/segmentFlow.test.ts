@@ -89,6 +89,16 @@ function everyFlow(file: CompanyFile): { at: string; flow: Flow }[] {
 	);
 }
 
+/** Returns the Apple file with `segments` in place of its own. */
+function withSegments(
+	segments: CompanyFile["segments"]["segments"],
+): CompanyFile {
+	return {
+		...files.AAPL,
+		segments: { ...files.AAPL.segments, segments },
+	};
+}
+
 /** Returns the amount of the node named `name` on a card, or `null` when the card draws no such node. */
 function amountOf(card: SegmentFlowCard | null, name: string): number | null {
 	if (card?.content.kind !== "flow") return null;
@@ -511,6 +521,89 @@ describe("segmentFlowCard", () => {
 		const result =
 			card?.content.kind === "flow"
 				? card.content.flow.nodes.slice(0, 2).map(({ name }) => name)
+				: [];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw every segment with a revenue when one more segment holds only an operating income", () => {
+		const { segments } = files.AAPL;
+		const japan = segments.segments.find(({ name }) => name === "Japan");
+		const file = withSegments([
+			...segments.segments,
+			{
+				...segments.segments[0],
+				member: "corporate",
+				name: "Corporate",
+				revenue: segments.fiscalYears.map(() => null),
+			},
+		]);
+		const expectedResult = japan?.revenue.at(-1);
+
+		const result = amountOf(
+			segmentFlowCard(file, "business", null, null),
+			"Japan",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the revenue of Other when a folded segment holds only an operating income in that year", () => {
+		const { segments } = files.AAPL;
+		const last = segments.fiscalYears.length - 1;
+		const file = withSegments([
+			...segments.segments,
+			{
+				...segments.segments[0],
+				member: "corporate",
+				name: "Corporate",
+				revenue: segments.fiscalYears.map((_, year) =>
+					year < last ? 1 : null,
+				),
+			},
+		]);
+		const expectedResult = segments.segments
+			.find(({ name }) => name === "Japan")
+			?.revenue.at(-1);
+
+		const result = amountOf(
+			segmentFlowCard(file, "business", null, null),
+			"Other",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name five segments when a year that folds on its own holds five", () => {
+		const { segments } = files.AAPL;
+		const last = segments.fiscalYears.length - 1;
+		const names = ["V", "W", "X", "Y", "Z"];
+		const segment = (name: string, isActive: (year: number) => boolean) => ({
+			...segments.segments[0],
+			axis: "business" as const,
+			member: name,
+			name,
+			revenue: segments.fiscalYears.map((_, year) =>
+				isActive(year) ? 10e9 : null,
+			),
+		});
+		const file = withSegments([
+			...["A", "B", "C", "D"].map((name) =>
+				segment(name, (year) => year === last),
+			),
+			...names.map((name) => segment(name, (year) => year < last)),
+		]);
+		const expectedResult = names;
+
+		const card = segmentFlowCard(
+			file,
+			"business",
+			null,
+			segments.fiscalYears[last - 1].endsOn,
+		);
+		const result =
+			card?.content.kind === "flow"
+				? card.content.flow.nodes.slice(0, 5).map(({ name }) => name)
 				: [];
 
 		expect(result).toEqual(expectedResult);
