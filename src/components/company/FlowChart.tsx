@@ -183,7 +183,9 @@ export function FlowChart({
 	};
 	const step = (event: React.KeyboardEvent) => {
 		const by = KEY_STEPS[event.key];
-		if (by === undefined) return;
+		// An arrow key with a modifier belongs to the browser, such as Alt and the left arrow to go back.
+		if (by === undefined || event.altKey || event.ctrlKey || event.metaKey)
+			return;
 		event.preventDefault();
 		const index = items.findIndex(({ key }) => key === read?.key);
 		readAt(index === -1 ? 0 : index + by);

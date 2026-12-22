@@ -310,3 +310,20 @@ export const NarrowsWithItsContainer: Story = {
 		);
 	},
 };
+
+/** Play test: Alt and an arrow key stay with the browser, which goes back a page. */
+export const LeavesModifiedArrows: Story = {
+	play: async ({ canvasElement }) => {
+		await mark(canvasElement, "cloud");
+
+		const expectedResult = true;
+
+		// `fireEvent` returns false when a handler prevents the default action.
+		const result = fireEvent.keyDown(
+			within(canvasElement).getByRole("application"),
+			{ key: "ArrowLeft", altKey: true },
+		);
+
+		await expect(await result).toBe(expectedResult);
+	},
+};
