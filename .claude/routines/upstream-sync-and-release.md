@@ -43,7 +43,7 @@ Keep `ironcapitaleu/frontend` in line with `ironcapitaleu/arkad`, the gold-stand
 | Open the `dev` → `main` release PR, or work one that another routine opened, and merge it with a merge commit | Do | Part 2 holds. Owner exception of 2026-11-21: the owner approved in advance the merge of a release PR that another routine opened |
 | Hand off an ambiguous change or a forbidden file | Do | Part 1 steps 5 and 6 say so |
 | Release a UI change, or release when the diverged-config guard trips | Ask | Hand it off. The owner signs off |
-| Edit `ci.yaml`, `package.json`, the lockfile, or `src/` | Never | |
+| Edit `ci.yaml`, `.github/dependabot.yaml`, `package.json`, the lockfile, or `src/` | Never | |
 
 # Red `Security Check` rule
 
@@ -59,7 +59,7 @@ Any other failure, any new advisory, or any pending required check blocks the me
 
 1. Read `AGENTS.md`, `.github/pull_request_template.md`, `.claude/skills/upstream-sync/SKILL.md`, and `.claude/skills/release/SKILL.md` from `origin/dev`. They win over this prompt on conventions. Load the `plain-english` skill before you write any commit, PR, or comment text.
 2. Look for an open PR into `dev` whose head branch starts with `chore/upstream-sync-`. If one exists, work that branch: merge `origin/dev` into it (never rebase or force-push), and extend it with any new arkad commits. Do not open a second sync PR.
-3. Follow the skill's Step 1. Read `lastSyncedCommit` from `.claude/upstream-sync.json` on `origin/dev`. Run `git -C <arkad> log <lastSyncedCommit>..origin/main --oneline -- .github/workflows/ .claude/ AGENTS.md .github/pull_request_template.md`. Record arkad's `origin/main` SHA now. That SHA becomes the new marker. Then run the rest of the skill's Step 1: compare the process skills and the general `AGENTS.md` sections, match each missing item against open and closed `chore/upstream-port-*` PRs, and list the missing items that are still new. Skip the rules of an item in a closed, unmerged port PR: the owner declined them.
+3. Follow the skill's Step 1. Read `lastSyncedCommit` from `.claude/upstream-sync.json` on `origin/dev`. Run `git -C <arkad> log <lastSyncedCommit>..origin/main --oneline -- .github/workflows/ .github/dependabot.yaml .claude/ AGENTS.md .github/pull_request_template.md`. Record arkad's `origin/main` SHA now. That SHA becomes the new marker. Then run the rest of the skill's Step 1: compare the process skills and the general `AGENTS.md` sections, match each missing item against open and closed `chore/upstream-port-*` PRs, and list the missing items that are still new. Skip the rules of an item in a closed, unmerged port PR: the owner declined them.
 4. If no commit since the marker is relevant and step 3 lists no missing item: create `chore/upstream-sync-<YYYY-MM-DD>` from `origin/dev`, update only `lastSyncedAt` and `lastSyncedCommit` in the marker, and go to step 8. If step 3 lists missing items but no commit is relevant, handle the items in step 5, and the sync PR is a marker-only PR. (The skill says to update the marker. All changes go through a PR into `dev`, so even a marker-only change needs one.)
 5. Follow the skill's Step 2 for each commit and each missing item. Read its full diff, or for a missing item the arkad file or section, and classify it using the skill's "What Syncs" table:
    - **Adapt:** a cross-cutting fix or improvement. Translate it to this repo: the dev/main flow, npm commands instead of cargo, React/TypeScript instead of Rust. A change to an arkad routine whose file name exists in `.claude/routines/` here is always Adapt, new rules included: edit that routine in the sync PR, and never port it (owner decision, 2026-11-21). Keep the routine's YAML header and the frontend content the skill's Step 3 lists. The Adapt class includes changes to a routine's "Guardrails" and merge rules: list each one, and each arkad header change, under "Routine rule changes" in the sync PR (step 9), and send the push notification (see "Reporting"). Match a twin through the arkad rename history (`git -C <arkad> log --follow --name-status -- <arkad file>`), so a renamed arkad routine stays the twin of the frontend file with its old name. If arkad renames one of these routines, keep the frontend file name, adapt the content changes, and hand off the rename as Ambiguous: the scheduled task points at the file name. A new arkad routine with no routine of the same name here is Worth imitating. Never adapt anything into this routine's own file: hand off such a change as Ambiguous.
@@ -70,7 +70,7 @@ Any other failure, any new advisory, or any pending required check blocks the me
 6. Follow the skill's Step 3. Create `chore/upstream-sync-<YYYY-MM-DD>` from `origin/dev` and apply the adaptations. Keep every deliberate divergence the skill lists. Never copy a file over blindly. Edit the frontend file and carry over only the upstream change.
    - `.claude/settings.json`: mirror the shape of arkad's read-only allowlist. Never add allow rules for commands that write, push, delete, or publish.
    - `.github/workflows/claude.yaml` is the only workflow file you may change. If GitHub refuses a push that touches it (token scope), drop that change from the PR and hand it off.
-   - Never edit `.github/workflows/ci.yaml` or any other workflow, `package.json`, `package-lock.json`, or anything under `src/`. If an upstream change needs one of these, hand it off.
+   - Never edit `.github/workflows/ci.yaml` or any other workflow, `.github/dependabot.yaml`, `package.json`, `package-lock.json`, or anything under `src/`. If an upstream change needs one of these, hand it off.
 7. Verify:
    - `git diff --name-only origin/dev` lists only files in the skill's synced categories plus `.claude/upstream-sync.json`.
    - Every changed `SKILL.md` keeps valid frontmatter (`name`, `description`). Every changed JSON file parses.
@@ -132,7 +132,7 @@ Set labels with `issue_write` (`method: update`, `labels`). `labels` replaces th
 - One-way sync: never push to, comment on, or open PRs in `ironcapitaleu/arkad`.
 - Merge only this routine's `chore/upstream-sync-*` PR and the `dev` → `main` release PR. Never merge a `chore/upstream-port-*` PR, security, Dependabot, or any other PR.
 - Never approve a PR. Use the bypass only for those two PRs.
-- Never edit `ci.yaml` or any workflow besides `claude.yaml`. Never edit `package.json`, the lockfile, or `src/`.
+- Never edit `ci.yaml` or any workflow besides `claude.yaml`. Never edit `.github/dependabot.yaml`, `package.json`, the lockfile, or `src/`.
 - Never weaken, skip, or disable a check or test. Never widen permissions in `.claude/settings.json` beyond read-only commands.
 - Never merge on a pending required check, or on any failing required check other than `Security Check` under the red rule.
 - Never force-push or rewrite history. Never close and reopen a PR to re-trigger a check. Never delete branches. Never open issues.
