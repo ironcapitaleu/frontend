@@ -112,7 +112,7 @@ const BOUND_FILTERS: readonly BoundFilter[] = [
 	},
 	{
 		field: "sharesChange1yMax",
-		label: "Shares, 1Y change",
+		label: "Common shares, 1Y change",
 		rowField: "sharesChange1y",
 		kind: "max",
 		unit: "ratio",
