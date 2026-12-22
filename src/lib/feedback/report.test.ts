@@ -302,6 +302,40 @@ describe("parseFeedbackReport", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should take a report with only a note when it has no answer and no mark", () => {
+		const expectedResult = "The total is wrong.";
+
+		const result = parseFeedbackReport(
+			rawReport({ answers: [], note: "The total is wrong." }),
+		).note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when the note holds only spaces and nothing else is filled in", () => {
+		const expectedResult = "bad-answers";
+
+		const result = reasonOf(rawReport({ answers: [], note: "  " }));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give the report no kind when it leaves out the field", () => {
+		const expectedResult = null;
+
+		const result = parseFeedbackReport(rawReport()).kind;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should refuse the report when it has a kind it does not know", () => {
+		const expectedResult = "bad-kind";
+
+		const result = reasonOf(rawReport({ kind: "praise" }));
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should refuse the report when a mark has a kind it does not know", () => {
 		const expectedResult = "bad-marks";
 

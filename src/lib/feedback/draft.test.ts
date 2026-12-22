@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
-	draftAnswers,
 	draftCaptures,
 	draftImages,
+	draftKind,
 	draftMarks,
-	draftProblems,
 	EMPTY_DRAFT,
 	type FeedbackDraft,
+	isDraftReady,
 	isDraftStarted,
 } from "./draft";
 import { MAX_MARK_TEXT_LENGTH } from "./report";
@@ -30,124 +30,64 @@ const MARK = {
 	area: null,
 };
 
-const ANSWERED = {
-	choices: ["wrong-number"],
-	other: "",
-	detail: "",
-	reason: "",
-};
+describe("draftKind", () => {
+	it("should return no kind when the note is empty", () => {
+		const draft = draftWith({ kind: "broke", note: " ", marks: [MARK] });
 
-describe("draftProblems", () => {
-	it("should ask for a kind when no kind is picked", () => {
-		const expectedResult = { kinds: "Pick what this is about." };
+		const expectedResult = null;
 
-		const result = draftProblems(draftWith({ kinds: [] }));
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should ask for an answer when a picked kind has no choice and no written answer", () => {
-		const expectedResult = { "looks-wrong": "Pick an answer or write one." };
-
-		const result = draftProblems(EMPTY_DRAFT);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should ask for the text of Other when Other is picked without it", () => {
-		const draft = draftWith({
-			answers: {
-				...EMPTY_DRAFT.answers,
-				"looks-wrong": {
-					choices: ["other"],
-					other: " ",
-					detail: "",
-					reason: "",
-				},
-			},
-		});
-
-		const expectedResult = { "looks-wrong": "Describe the other answer." };
-
-		const result = draftProblems(draft);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should find no problem when the draft has marks and no kind", () => {
-		const expectedResult = {};
-
-		const result = draftProblems(draftWith({ kinds: [], marks: [MARK] }));
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should find no problem when the draft has marks and a picked kind is empty", () => {
-		const expectedResult = {};
-
-		const result = draftProblems(draftWith({ marks: [MARK] }));
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should find no problem when each picked kind has a choice", () => {
-		const draft = draftWith({
-			answers: { ...EMPTY_DRAFT.answers, "looks-wrong": ANSWERED },
-		});
-
-		const expectedResult = {};
-
-		const result = draftProblems(draft);
-
-		expect(result).toEqual(expectedResult);
-	});
-});
-
-describe("draftAnswers", () => {
-	it("should answer the picked kinds in the order of the panel when the visitor picked them out of order", () => {
-		const draft = draftWith({
-			kinds: ["idea", "looks-wrong"],
-			answers: { "looks-wrong": ANSWERED, broke: ANSWERED, idea: ANSWERED },
-		});
-
-		const expectedResult = ["looks-wrong", "idea"];
-
-		const result = draftAnswers(draft).map((answer) => answer.kind);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should leave out the text of Other when the visitor took the choice back", () => {
-		const draft = draftWith({
-			answers: {
-				...EMPTY_DRAFT.answers,
-				"looks-wrong": {
-					choices: ["wrong-number"],
-					other: "Odd",
-					detail: "",
-					reason: "",
-				},
-			},
-		});
-
-		const expectedResult = "";
-
-		const result = draftAnswers(draft)[0]?.other;
+		const result = draftKind(draft);
 
 		expect(result).toBe(expectedResult);
 	});
-	it("should leave out a picked kind when the visitor filled in nothing", () => {
+
+	it("should return the picked kind when the draft has a note", () => {
+		const draft = draftWith({ kind: "broke", note: "The chart is empty." });
+
+		const expectedResult = "broke";
+
+		const result = draftKind(draft);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("isDraftReady", () => {
+	it("should return false when the draft holds only a kind and a screenshot", () => {
 		const draft = draftWith({
-			kinds: ["looks-wrong", "idea"],
-			answers: { ...EMPTY_DRAFT.answers, idea: ANSWERED },
-			marks: [MARK],
+			kind: "broke",
+			screenshots: [{ id: "s1", image: new Blob(["png"]), note: "" }],
 		});
 
-		const expectedResult = ["idea"];
+		const expectedResult = false;
 
-		const result = draftAnswers(draft).map((answer) => answer.kind);
+		const result = isDraftReady(draft);
 
-		expect(result).toEqual(expectedResult);
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return false when the note holds only spaces", () => {
+		const expectedResult = false;
+
+		const result = isDraftReady(draftWith({ note: "  " }));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return true when the draft has a note", () => {
+		const expectedResult = true;
+
+		const result = isDraftReady(draftWith({ note: "The total is wrong." }));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return true when the draft has a mark and no note", () => {
+		const expectedResult = true;
+
+		const result = isDraftReady(draftWith({ marks: [MARK] }));
+
+		expect(result).toBe(expectedResult);
 	});
 });
 
@@ -273,20 +213,8 @@ describe("isDraftStarted", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should return true when a kind has an answer", () => {
-		const draft = draftWith({
-			answers: { ...EMPTY_DRAFT.answers, idea: ANSWERED },
-		});
-
-		const expectedResult = true;
-
-		const result = isDraftStarted(draft);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should return true when the visitor picked other kinds", () => {
-		const draft = draftWith({ kinds: ["broke"] });
+	it("should return true when the visitor picked a kind", () => {
+		const draft = draftWith({ kind: "broke" });
 
 		const expectedResult = true;
 

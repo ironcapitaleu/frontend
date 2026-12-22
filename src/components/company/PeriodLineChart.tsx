@@ -53,6 +53,7 @@ import {
 	valueTicks,
 	withinBounds,
 } from "./periodChart";
+import { useTooltipEscape } from "./useTooltipEscape";
 
 /** The width of the zero line, in px. */
 const ZERO_LINE = 1;
@@ -206,6 +207,8 @@ export function PeriodLineChart({
 	const focus = useSeriesFocus(series.map(({ key }) => key));
 	const linePress = useLinePress(focus);
 	const places = React.useRef<LinePlaces | null>(null);
+	const plot = React.useRef<HTMLDivElement>(null);
+	useTooltipEscape(plot);
 	// A focused series draws above the faded ones, so the faded lines come first.
 	const drawOrder = series
 		.map((_, index) => index)
@@ -303,6 +306,7 @@ export function PeriodLineChart({
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: the plot inside is the focusable element. The keyboard path is the Recharts accessibility layer. */}
 			{/* biome-ignore lint/a11y/useKeyWithClickEvents: a click on a line does what a click on its legend entry does, and the legend entries take the keyboard. */}
 			<div
+				ref={plot}
 				// A click with the mouse keeps the focus off the plot, so it draws no focus ring.
 				onMouseDown={(event) => event.preventDefault()}
 				onPointerDown={(event) => {

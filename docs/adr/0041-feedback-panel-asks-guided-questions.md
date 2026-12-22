@@ -5,7 +5,7 @@
 | Date | 2026-12-21 |
 | Decided by | The owner, in the chat: kinds a visitor can pick together, guided questions like the ticket templates, an example and a "why" for ideas, a short form, no promise of a reply, and no list of the page facts in the panel. Claude, within its task: the questions and choices, the rules of an answer, and the shape of the report |
 | Ticket | None |
-| Amendments | Amendment 1 (2026-12-21): a report carries the values and areas a visitor marks on the pages. Decided by the owner in the chat, with the format by Claude. Amendment 2 (2026-12-22): the note of a mark answers an open question. Asked for by the owner in the chat, with the words by Claude. Amendment 3 (2026-12-22): each mark has a kind and a name. Decided by the owner in the chat, with the format by Claude |
+| Amendments | Amendment 1 (2026-12-21): a report carries the values and areas a visitor marks on the pages. Decided by the owner in the chat, with the format by Claude. Amendment 2 (2026-12-22): the note of a mark answers an open question. Asked for by the owner in the chat, with the words by Claude. Amendment 3 (2026-12-22): each mark has a kind and a name. Decided by the owner in the chat, with the format by Claude. Amendment 4 (2026-12-22): the panel is a summary of the marks. Decided by the owner in the chat, with the details by Claude |
 
 ## Context
 
@@ -109,6 +109,39 @@ is an idea. A kind for the whole report does not say which mark it describes.
 - The section of a mark in the issue opens with its name and its kind, so triage can file each mark
   as its own ticket.
 - A mark with no kind in a report that has other kinds adds no label. Triage reads its note.
+
+## Amendment 4: The Panel Is a Summary of the Marks
+
+Date: 2026-12-22. The owner said in the chat that the guided questions are "a bit too much", and
+asked for the label and the note on each mark, with the panel for the rest. The owner chose the
+title and the last question. Claude set the details below.
+
+**Reason.** Each mark carries its kind and its note (Amendment 3), so the questions of the panel ask
+for the same facts a second time, and no answer says which mark it belongs to.
+
+**Decision.** This replaces points 1 and 2 of the decision, and the rule that a report without marks
+needs an answer.
+
+1. **The panel is named "Your feedback summary".** It lists the marks under the name of their page.
+   The visitor can rename and remove a mark there.
+2. **The panel ends with one optional note**, "Anything else you would like to let us know?".
+3. **Without marks, the panel asks for one kind or none, and one note.** The hint in the note
+   changes with the kind. The chips and the questions of each kind are gone.
+4. **A report needs a mark or a note.** A screenshot alone says nothing about its reason.
+5. **The report has a field `kind`**, the kind of its note, or `null`. The function accepts a report
+   without the field, and it accepts the answers to the guided questions, so a panel from before
+   this amendment still sends.
+6. **The kind "Idea" of Amendment 3 is named "Improvement".** The name also covers a dislike, such
+   as a chart that is hard to read. The owner chose it over "Idea" and over "Other". A note without
+   a kind already covers any other subject. The issue in Linear uses "An improvement", and the
+   label stays `feedback:idea`.
+
+**Consequences.**
+
+- The team gets free text in place of picked symptoms. Triage reads the note.
+- The function keeps the list of questions and choices only for older panels.
+- The heading of a company page is its ticker, because a mark keeps the address of its page and not
+  its title.
 
 ## Options Considered
 

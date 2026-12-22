@@ -40,11 +40,12 @@ const TRIAGE_STEPS = [
 
 /**
  * Turns a checked report into the issue that the tracker files, laid out like a ticket template.
- * The title names the kinds and a summary. The body opens with the report: one table per kind, with
- * each question and its answer. One section per mark and the other screenshots follow. A triage
- * checklist and the folded agent notes end the body. The notes hold the environment, the facts of
- * the page, the selectors of the marks, and the logs. The kinds are those of the answers and of
- * the marks. A report whose marks have no kind has none.
+ * The title names the kinds and a summary. The body opens with what the visitor wrote in the
+ * panel: one table per kind with answers, and the note with its kind. One section per mark and
+ * the other screenshots follow. A triage checklist and the folded agent notes end the body. The
+ * notes hold the environment, the facts of the page, the selectors of the marks, and the logs.
+ * The kinds are those of the note, of the answers and of the marks. A report where the visitor
+ * picked no kind has none.
  *
  * @param report - The checked report.
  * @param environment - The environment that received the report.
@@ -93,9 +94,10 @@ export function feedbackIssue(
 	};
 }
 
-/** The kinds of the answers and of the marks, or none for marks with no kind. */
+/** The kinds of the note, of the answers and of the marks, or none when the visitor picked none. */
 function reportKinds(report: FeedbackReport): FeedbackKind[] {
 	const kinds = new Set([
+		...(report.kind === null ? [] : [report.kind]),
 		...report.answers.map((answer) => answer.kind),
 		...report.marks.flatMap((mark) => (mark.kind === null ? [] : [mark.kind])),
 	]);
@@ -103,8 +105,8 @@ function reportKinds(report: FeedbackReport): FeedbackKind[] {
 }
 
 /**
- * The guided part of the report: one table per kind, with each question and its answer, and then
- * the free note. A report with only marks has no such section, because it holds no answer.
+ * What the visitor wrote in the panel: one table per kind with answers, and then the note with its
+ * kind. A report with only marks has no such section.
  */
 function reportSection(report: FeedbackReport): string[] {
 	if (report.answers.length === 0 && report.note === "") {
@@ -116,7 +118,16 @@ function reportSection(report: FeedbackReport): string[] {
 		...report.answers.flatMap(answerSection),
 		...(report.note === ""
 			? []
-			: ["", "### Anything else", "", quote(report.note)]),
+			: [
+					...(report.answers.length + report.marks.length === 0
+						? []
+						: ["", "### Anything else"]),
+					"",
+					...(report.kind === null
+						? []
+						: [`**Kind:** ${FEEDBACK_QUESTIONS[report.kind].title}`, ""]),
+					quote(report.note),
+				]),
 	];
 }
 

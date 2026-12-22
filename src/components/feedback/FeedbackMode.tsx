@@ -27,6 +27,7 @@ import {
 	areaValue,
 	currentPage,
 	type DraftMark,
+	givenName,
 	dragArea,
 	MIN_DRAG,
 	markPlace,
@@ -50,7 +51,8 @@ import { moveFocusByArrow } from "./arrowKeys";
 import { composerPlace, GAP } from "./composerPlace";
 import { DiscardQuestion } from "./DiscardQuestion";
 import { KeyHint } from "./KeyHint";
-import { MarkLabels } from "./MarkLabels";
+import { KindPicker } from "./KindPicker";
+import { NameField } from "./NameField";
 
 /** The props of {@link FeedbackMode}. */
 export interface FeedbackModeProps {
@@ -58,9 +60,11 @@ export interface FeedbackModeProps {
 	marks: readonly DraftMark[];
 	/** Called with the new list when the visitor saves or removes a mark. */
 	onChange: (marks: readonly DraftMark[]) => void;
-	/** Called when the visitor presses "Open report". */
+	/** Called when the visitor presses "Open summary". */
 	onDone: () => void;
-	/** Whether the report holds anything to discard, such as a mark or an answer in the panel. */
+	/** Called when the visitor leaves the paused mode. The draft keeps its marks. */
+	onExit: () => void;
+	/** Whether the report holds anything to discard, such as a mark or a note in the panel. */
 	isReportStarted: boolean;
 	/** Called when the visitor discards the report and confirms it. */
 	onDiscard: () => void;
@@ -121,15 +125,17 @@ export const OUTLINE_INSET = 5;
  * and opens the report, but not while a changed note is open. Escape closes the composer,
  * or first shows a changed note that is off the screen. A second Escape pauses the mode:
  * the page works as usual, for example to open another tab, and the marks keep their outlines
- * until the visitor resumes marking with the button or the M key. Discard in the bar asks first,
+ * until the visitor resumes marking with the button or the M key. Exit, or Escape once more, leaves
+ * a paused mode and keeps the marks. Discard in the bar asks first,
  * and the page takes no marks while it asks. While no note is open, X presses
- * Discard, Enter confirms it, and Enter without that question presses "Open report". The left and right arrow
+ * Discard, Enter confirms it, and Enter without that question presses "Open summary". The left and right arrow
  * keys move between the buttons of a row, and a closed note gives the focus back to the bar.
  */
 export function FeedbackMode({
 	marks,
 	onChange,
 	onDone,
+	onExit,
 	isReportStarted,
 	onDiscard,
 	onCapture,
@@ -160,7 +166,7 @@ export function FeedbackMode({
 		wasDiscarding.current = isDiscarding;
 	}, [isDiscarding]);
 	// The mode starts with focus on its bar, so a keyboard visitor reaches its buttons at once.
-	// The focus is on "Open report", the button that Enter presses from the page too.
+	// The focus is on "Open summary", the button that Enter presses from the page too.
 	const doneButton = useRef<HTMLButtonElement>(null);
 	useEffect(() => {
 		doneButton.current?.focus();
@@ -196,7 +202,7 @@ export function FeedbackMode({
 		if (
 			open === null ||
 			(typed.trim() === open.mark.note &&
-				givenName(named, open) === open.mark.name &&
+				givenName(named, open.mark, open.number) === open.mark.name &&
 				picked === open.mark.kind)
 		) {
 			return false;
@@ -241,6 +247,9 @@ export function FeedbackMode({
 			if (isShortcut(event, "m") && paused) {
 				event.preventDefault();
 				setPaused(false);
+			} else if (isShortcut(event, "Escape") && paused) {
+				event.preventDefault();
+				onExit();
 			} else if (isShortcut(event, "x") && isReportStarted) {
 				event.preventDefault();
 				setIsDiscarding(true);
@@ -251,7 +260,7 @@ export function FeedbackMode({
 		};
 		window.addEventListener("keydown", pressBar);
 		return () => window.removeEventListener("keydown", pressBar);
-	}, [paused, isDiscarding, isNoteOpen, isReportStarted, onDone]);
+	}, [paused, isDiscarding, isNoteOpen, isReportStarted, onDone, onExit]);
 
 	useEffect(() => {
 		// The outlines sit on the page and scroll with it. This moves the outline of an element in a
@@ -576,7 +585,7 @@ export function FeedbackMode({
 		const saved = {
 			...editing.mark,
 			note: note.trim(),
-			name: givenName(name, editing),
+			name: givenName(name, editing.mark, editing.number),
 			kind,
 		};
 		elements.current.set(saved.id, editing.element);
@@ -743,19 +752,22 @@ export function FeedbackMode({
 							},
 						)}
 					>
-						<MarkLabels
+						<NameField
+							label="Name of the mark"
 							name={name}
 							defaultName={markTitle(
 								{ ...editing.mark, name: "" },
 								editing.number,
 							)}
+							onChange={setName}
+							onDone={() => noteField.current?.focus()}
+						/>
+						<KindPicker
 							kind={kind}
-							onNameChange={setName}
-							onKindChange={(picked) => {
+							onChange={(picked) => {
 								setKind(picked);
 								noteField.current?.focus();
 							}}
-							onNameDone={() => noteField.current?.focus()}
 						/>
 						<Textarea
 							// The composer opens on a click, so the visitor can type at once.
@@ -818,7 +830,13 @@ export function FeedbackMode({
 					moveFocusByArrow(event);
 				}}
 				aria-label="Feedback mode"
-				className="fixed inset-x-3 bottom-4 z-50 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-lg sm:inset-x-auto sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-1.5rem)] sm:-translate-x-1/2 sm:gap-4"
+				className={cn(
+					"fixed inset-x-3 bottom-4 z-50 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-lg sm:inset-x-auto sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-1.5rem)] sm:-translate-x-1/2 sm:gap-4",
+					// The paused bar holds four buttons, so they sit closer on a narrow window.
+					paused &&
+						!isDiscarding &&
+						"gap-x-1 gap-y-1 pl-3 sm:gap-x-1 sm:pl-4 md:gap-x-2 lg:gap-x-4",
+				)}
 			>
 				{isDiscarding ? (
 					<>
@@ -842,7 +860,10 @@ export function FeedbackMode({
 							)}
 						/>
 						<span
-							className="min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-1.25rem)]"
+							className={cn(
+								"min-w-0 flex-1 text-sm",
+								!paused && "max-sm:basis-[calc(100%-1.25rem)]",
+							)}
 							aria-live="polite"
 						>
 							<span
@@ -853,17 +874,26 @@ export function FeedbackMode({
 									refusals > 0 && "animate-shake-invalid",
 								)}
 							>
-								{paused
-									? "Paused. Use the page as usual."
-									: editing !== null
-										? editing.isNew
-											? "Save or cancel the note first."
-											: "Save the note or remove the mark first."
-										: marks.length >= MAX_MARKS
-											? "The report is full. Choose Open report to send it."
-											: isDocked
-												? "Tap a value"
-												: `Click a value or drag a box. Hold ${PREVIEW_KEY} to see what a click marks.`}
+								{paused ? (
+									<>
+										Paused
+										<span className="max-lg:hidden">
+											. Use the page as usual.
+										</span>
+									</>
+								) : editing !== null ? (
+									editing.isNew ? (
+										"Save or cancel the note first."
+									) : (
+										"Save the note or remove the mark first."
+									)
+								) : marks.length >= MAX_MARKS ? (
+									"Your summary is full. Choose Open summary to send it."
+								) : isDocked ? (
+									"Tap a value"
+								) : (
+									`Click a value or drag a box. Hold ${PREVIEW_KEY} to see what a click marks.`
+								)}
 							</span>
 						</span>
 						{marks.length === 0 ? null : (
@@ -875,12 +905,16 @@ export function FeedbackMode({
 										: `${marks.length} marks`}
 							</span>
 						)}
+						{/* On a phone the four buttons of a paused bar start a line of their own. */}
+						{paused && isReportStarted ? (
+							<span aria-hidden="true" className="basis-full sm:hidden" />
+						) : null}
 						{isReportStarted ? (
 							<Button
 								type="button"
 								ref={discardButton}
 								variant="ghost"
-								className="btn-tactile"
+								className={cn("btn-tactile", paused && "max-sm:px-1.5")}
 								aria-keyshortcuts="X"
 								disabled={editing !== null}
 								onClick={() => setIsDiscarding(true)}
@@ -889,15 +923,30 @@ export function FeedbackMode({
 								<KeyHint>X</KeyHint>
 							</Button>
 						) : null}
+						{/* Exit comes first, so a second click on Pause does not land on it. */}
 						{paused ? (
 							<Button
 								type="button"
 								variant="ghost"
-								className="btn-tactile"
+								className="btn-tactile max-sm:min-w-11 max-sm:px-1.5"
+								aria-keyshortcuts="Escape"
+								onClick={onExit}
+							>
+								Exit
+								<KeyHint>Esc</KeyHint>
+							</Button>
+						) : null}
+						{paused ? (
+							<Button
+								type="button"
+								variant="ghost"
+								className="btn-tactile max-sm:min-w-11 max-sm:px-1.5"
 								aria-keyshortcuts="M"
 								onClick={() => setPaused(false)}
 							>
-								Resume marking
+								<span>
+									Resume<span className="max-lg:hidden"> marking</span>
+								</span>
 								<KeyHint>M</KeyHint>
 							</Button>
 						) : (
@@ -926,7 +975,7 @@ export function FeedbackMode({
 								onDone();
 							}}
 						>
-							Open report
+							Open summary
 							<KeyHint>Enter</KeyHint>
 						</Button>
 					</>
@@ -935,12 +984,6 @@ export function FeedbackMode({
 		</>,
 		document.body,
 	);
-}
-
-/** The name a mark keeps: empty when the field is empty or holds the title the mark has without one. */
-function givenName(typed: string, { mark, number }: Editing): string {
-	const name = typed.trim();
-	return name === markTitle({ ...mark, name: "" }, number) ? "" : name;
 }
 
 /** Whether an element sits above or below the part of the page that the window shows. */

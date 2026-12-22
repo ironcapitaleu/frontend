@@ -63,7 +63,7 @@ export const Default: Story = {
 export const Centered: Story = {
 	render: () => (
 		<>
-			<Button variant="outline" onClick={() => toast("Report discarded.")}>
+			<Button variant="outline" onClick={() => toast("Feedback discarded.")}>
 				Show message
 			</Button>
 			<Toaster position="bottom-center" />
@@ -72,7 +72,7 @@ export const Centered: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(page.getByRole("button", { name: "Show message" }));
-		const text = await page.findByText("Report discarded.");
+		const text = await page.findByText("Feedback discarded.");
 		const box = text.closest("[data-sonner-toast]")?.getBoundingClientRect();
 		const { left = 0, right = 0 } = box ?? {};
 		await expect({

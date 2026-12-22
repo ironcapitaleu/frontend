@@ -546,9 +546,16 @@ export const Keyboard: Story = {
 			await expect(result.textContent).toBe(expectedResult);
 		});
 
-		await step("Escape hides the tooltip", async () => {
+		await step("Escape hides the tooltip and does nothing else", async () => {
+			const { defaultView } = canvasElement.ownerDocument;
+			const claimed: boolean[] = [];
+			defaultView?.addEventListener(
+				"keydown",
+				(event) => claimed.push(event.defaultPrevented),
+				{ once: true },
+			);
 			await userEvent.keyboard("{Escape}");
-			const expectedResult = "hidden";
+			const expectedResult = { visibility: "hidden", claimed: [true] };
 
 			const result = await waitFor(() => {
 				const wrapper = canvasElement.querySelector(
@@ -557,10 +564,10 @@ export const Keyboard: Story = {
 				if (!(wrapper instanceof HTMLElement)) throw new Error();
 				const { visibility } = getComputedStyle(wrapper);
 				if (visibility !== "hidden") throw new Error();
-				return visibility;
+				return { visibility, claimed };
 			});
 
-			await expect(result).toBe(expectedResult);
+			await expect(result).toEqual(expectedResult);
 		});
 	},
 };
@@ -1049,6 +1056,39 @@ export const RangeByTaps: Story = {
 		const result = await fullBars(canvasElement, 3);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The first Escape hides the tooltip of the mouse. The second one belongs to the page. */
+export const EscapeHidesTheTooltipOfTheMouse: Story = {
+	play: async ({ canvasElement }) => {
+		pointAt(canvasElement, 2, 1);
+		const tooltipShows = () => {
+			const tooltip = canvasElement.querySelector(
+				'[data-slot="period-tooltip"]',
+			);
+			return (
+				tooltip !== null && getComputedStyle(tooltip).visibility !== "hidden"
+			);
+		};
+		await waitFor(() => {
+			if (!tooltipShows()) throw new Error("The tooltip does not show yet");
+		});
+		const claimed: boolean[] = [];
+		const note = (event: KeyboardEvent) => claimed.push(event.defaultPrevented);
+		const { defaultView } = canvasElement.ownerDocument;
+		defaultView?.addEventListener("keydown", note);
+
+		const expectedResult = [true, false];
+
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => {
+			if (tooltipShows()) throw new Error("The tooltip still shows");
+		});
+		await userEvent.keyboard("{Escape}");
+		defaultView?.removeEventListener("keydown", note);
+
+		await expect(claimed).toEqual(expectedResult);
 	},
 };
 

@@ -60,9 +60,14 @@ export interface FeedbackMark {
  * `captures`.
  */
 export interface FeedbackReport {
-	/** One answer per picked kind, in the order of the panel. Empty only when the report has marks. */
+	/** What the note is about, or `null` when the visitor picked no kind. */
+	readonly kind: FeedbackKind | null;
+	/**
+	 * The answers to guided questions, one per kind. Only a panel from an older bundle, still open
+	 * in a tab, sends any. A report without answers has a mark or a note.
+	 */
 	readonly answers: readonly FeedbackAnswer[];
-	/** The answer to "Anything else?". It can be empty. */
+	/** What the visitor wrote in the panel. It can be empty when the report has marks or answers. */
 	readonly note: string;
 	readonly captures: readonly FeedbackCapture[];
 	/** The values and areas the visitor marked on the pages, in the order they marked them. */
@@ -116,6 +121,7 @@ export const MAX_ENTRY_LENGTH = 500;
 /** The rule that a report breaks. One variant per rule of {@link parseFeedbackReport}. */
 export type InvalidFeedbackReportReason =
 	| "not-an-object"
+	| "bad-kind"
 	| "bad-answers"
 	| "empty-answer"
 	| "bad-note"
@@ -144,7 +150,7 @@ export class InvalidFeedbackReport extends Error {
  * report without the spaces at the ends of its texts, and with a line feed for
  * each line ending the visitor wrote. A report answers
  * each kind once, and each answer picks a choice or holds a written answer. A
- * report with marks can leave out the answers. Each mark has a note, and points
+ * report with marks or a note can leave out the answers. Each mark has a note, and points
  * at its own screenshot or at none. A report holds up to `MAX_CAPTURES`
  * screenshots that no mark points at. A report without the `marks` field has none.
  * A mark without a label or a name has an empty one, and a mark without a kind
@@ -162,7 +168,6 @@ export function parseFeedbackReport(input: unknown): FeedbackReport {
 	if (captures.length - marks.filter(hasCapture).length > MAX_CAPTURES) {
 		throw new InvalidFeedbackReport("bad-captures");
 	}
-	const answers = parseAnswers(input.answers, marks.length > 0);
 	if (typeof input.note !== "string") {
 		throw new InvalidFeedbackReport("bad-note");
 	}
@@ -170,10 +175,17 @@ export function parseFeedbackReport(input: unknown): FeedbackReport {
 	if (note.length > MAX_NOTE_LENGTH) {
 		throw new InvalidFeedbackReport("note-too-long");
 	}
+	const answers = parseAnswers(input.answers, marks.length > 0 || note !== "");
+	// A panel from an older bundle, still open in a tab, leaves out the kind.
+	const { kind = null } = input;
+	if (!isKindOrNone(kind)) {
+		throw new InvalidFeedbackReport("bad-kind");
+	}
 	if (typeof input.humanToken !== "string" || input.humanToken === "") {
 		throw new InvalidFeedbackReport("missing-human-token");
 	}
 	return {
+		kind,
 		answers,
 		note,
 		captures,
@@ -185,8 +197,8 @@ export function parseFeedbackReport(input: unknown): FeedbackReport {
 	};
 }
 
-function parseAnswers(input: unknown, hasMarks: boolean): FeedbackAnswer[] {
-	if (!Array.isArray(input) || (input.length === 0 && !hasMarks)) {
+function parseAnswers(input: unknown, canBeEmpty: boolean): FeedbackAnswer[] {
+	if (!Array.isArray(input) || (input.length === 0 && !canBeEmpty)) {
 		throw new InvalidFeedbackReport("bad-answers");
 	}
 	const answers = input.map(parseAnswer);
@@ -291,7 +303,7 @@ function parseMark(input: unknown, captureCount: number): FeedbackMark {
 		input.note.trim() !== "" &&
 		isShortText(label) &&
 		isShortText(name) &&
-		(kind === null || FEEDBACK_KINDS.includes(kind as FeedbackKind)) &&
+		isKindOrNone(kind) &&
 		(input.capture === null ||
 			(Number.isInteger(input.capture) &&
 				(input.capture as number) >= 0 &&
@@ -306,7 +318,7 @@ function parseMark(input: unknown, captureCount: number): FeedbackMark {
 		selector: (input.selector as string).trim(),
 		label: oneLine(label as string),
 		name: oneLine(name as string),
-		kind: kind as FeedbackKind | null,
+		kind,
 		note: writtenText(input.note as string),
 		capture: input.capture as number | null,
 	};
@@ -321,6 +333,10 @@ const SEEN =
  * browser reads `//host` and `/\host` as another host.
  */
 const PAGE_PATH = /^\/(?![/\\])\S*$/;
+
+function isKindOrNone(input: unknown): input is FeedbackKind | null {
+	return input === null || FEEDBACK_KINDS.includes(input as FeedbackKind);
+}
 
 function isShortText(input: unknown): input is string {
 	return typeof input === "string" && input.length <= MAX_MARK_TEXT_LENGTH;

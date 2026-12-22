@@ -578,6 +578,68 @@ export const Keyboard: Story = {
 	},
 };
 
+/** The first Escape hides the tooltip and does nothing else. The second one belongs to the page. */
+export const EscapeHidesTheTooltip: Story = {
+	play: async ({ canvasElement }) => {
+		// The three legend entries come first in the tab order, then the plot.
+		for (let entry = 0; entry < 4; entry += 1) await userEvent.tab();
+		await tooltipOf(canvasElement, "FY2014");
+		const claimed: boolean[] = [];
+		const note = (event: KeyboardEvent) => claimed.push(event.defaultPrevented);
+		const { defaultView } = canvasElement.ownerDocument;
+		defaultView?.addEventListener("keydown", note);
+
+		const expectedResult = [true, false];
+
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => {
+			const tooltip = canvasElement.querySelector(
+				'[data-slot="period-tooltip"]',
+			);
+			if (tooltip && getComputedStyle(tooltip).visibility !== "hidden") {
+				throw new Error("The tooltip still shows");
+			}
+		});
+		await userEvent.keyboard("{Escape}");
+		defaultView?.removeEventListener("keydown", note);
+
+		await expect(claimed).toEqual(expectedResult);
+	},
+};
+
+/** The first Escape hides the tooltip of the mouse. The second one belongs to the page. */
+export const EscapeHidesTheTooltipOfTheMouse: Story = {
+	play: async ({ canvasElement }) => {
+		pointAtPeriod(canvasElement, "FY2018");
+		const tooltipShows = () => {
+			const tooltip = canvasElement.querySelector(
+				'[data-slot="period-tooltip"]',
+			);
+			return (
+				tooltip !== null && getComputedStyle(tooltip).visibility !== "hidden"
+			);
+		};
+		await waitFor(() => {
+			if (!tooltipShows()) throw new Error("The tooltip does not show yet");
+		});
+		const claimed: boolean[] = [];
+		const note = (event: KeyboardEvent) => claimed.push(event.defaultPrevented);
+		const { defaultView } = canvasElement.ownerDocument;
+		defaultView?.addEventListener("keydown", note);
+
+		const expectedResult = [true, false];
+
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => {
+			if (tooltipShows()) throw new Error("The tooltip still shows");
+		});
+		await userEvent.keyboard("{Escape}");
+		defaultView?.removeEventListener("keydown", note);
+
+		await expect(claimed).toEqual(expectedResult);
+	},
+};
+
 /** Keeps the earliest `count` periods of a chart. */
 function earliest(
 	{ periods, series }: ChartSeriesProps,

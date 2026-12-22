@@ -52,7 +52,7 @@ export const StartedReportWithMarks: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement);
 		await expect(
-			page.getByRole("button", { name: "Resume your report, 3 marks" }),
+			page.getByRole("button", { name: "Open your summary, 3 marks" }),
 		).toHaveTextContent("3");
 	},
 };
@@ -63,7 +63,7 @@ export const StartedReportWithoutMarks: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement);
 		await expect(
-			page.getByRole("button", { name: "Resume your report" }),
+			page.getByRole("button", { name: "Open your summary" }),
 		).toBeVisible();
 	},
 };
