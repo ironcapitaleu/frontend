@@ -19,7 +19,7 @@ Two goals pull against each other: a small queue, and no lost feedback. Keep the
 **Done means all of these hold:**
 1. Every report that was in Triage has one `[routine] triage` comment for each time it entered Triage, and one outcome of "Outcomes", or waits for "Queue limit".
 2. "Feedback Log" holds each outcome of the run and each topic, with its count and status.
-3. Every work ticket the routine created or raised has the labels, the project, and the priority of "Work ticket rule".
+3. Every work ticket the routine created or raised has the labels, the project, the priority, and the assignee of "Work ticket rule".
 4. Every idea the lead answered is handled as the answer says, or the triage report says why not.
 5. Every report older than 12 months is deleted, and the run report gives the count.
 6. If the run changed something, a triage report on the project Frontend Maintenance lists it. On the first run of a week with open ideas, the lead got one form with them.
@@ -54,6 +54,7 @@ The owner asked for this routine on 2026-12-22 and chose these levels in the cha
 | Hold a report under a topic of "Feedback Log" | Do (owner decision, 2026-12-22: judgement decides) | "Outcomes" |
 | Discard a report (move it to Canceled, with the reason) | Do (owner decision, 2026-12-22) | "Discard rule" holds with no doubt |
 | Raise the priority of a work ticket | Do (owner decision, 2026-12-22, an exception to "Ask the user before you change the priority" of the `linear` skill) | "Work ticket rule", point 4 |
+| Assign the lead to a `needs-human` ticket the run creates | Do (owner decision, 2026-12-22) | "Work ticket rule", point 3 |
 | Set a label of the group `AGENT` on a work ticket the run creates | Do (owner decision, 2026-12-22: fix clear frontend bugs alone) | "Agent label" |
 | Delete a report | Do (owner decision of ADR 0046, 2026-12-21) | "Retention rule" holds |
 | Lower a priority, or close or cancel a work ticket | Never | |
@@ -132,7 +133,8 @@ For each group with the outcome **File**, and each idea with the answer `now`:
    - Every ticket also gets the label `user-feedback`, the label of "Agent label" if one fits, and the kind label `feedback:bug`, `feedback:data`, or `feedback:idea`, and never `Reported` or an environment label.
    - The description starts with `[routine] from feedback`. It holds the user story and the Definition of Done in the routine's own words, the page path, and a line `Reports: <count>`. It holds no text of the user, no screenshot, and no value of the agent notes other than the page path.
    - The state is Backlog.
-   - The priority follows the harm, not the default priority of the `linear` skill. High (2): a page breaks, or shows a wrong financial number. Medium (3): a feature does not work as intended, or the lead answered `now`. Low (4): a small visual fault.
+   - The assignee is the lead if the ticket gets the label `needs-human`. Every other ticket has no assignee, so whoever is free takes it.
+   - The priority follows the harm, not the default priority of the `linear` skill. High (2): a page breaks, or shows a wrong financial number. Medium (3): a feature does not work as intended, or the lead answered `now`. Low (4): a small visual fault. Within one level, the wider impact comes first.
 4. **Raise the priority** when new reports show that a fault does more harm than the ticket says, or that many users hit it. Raise one level, and post `[routine] raised: <reason>, <count> reports`. Raise again only after a further report. No priority counts as Low. Never raise it above High (2), and never lower it. Update the line `Reports: <count>` of a ticket the routine created.
 5. **Link** each report. Create a `duplicate` relation from the report to the work ticket with `issueRelationCreate`. Write the report's line under "Log" of "Feedback Log". Then move the report to the team's state named Duplicate, or to Canceled if the team has none. Keep the label `Reported` and the environment label. Comment on the report: `[routine] filed under <identifier>`. A topic of the log that the ticket covers gets the status `filed <identifier>`.
 
@@ -196,14 +198,16 @@ For each report in Triage with no `[routine] triage` comment, or that a person m
 2. **Reproduce.** Open the page address of the agent notes in Chromium with Playwright, at the window size and theme of the notes. For a production report, open the same path on `https://arkadic.dev`, because the environment blocks `arkadic.com`. Find each mark by its selector and read the value it shows. If a host is blocked, say so and work from the code.
 3. **Find the cause** in the code of `frontend` on `origin/dev`: the component that renders the marked value, and the data it loads. For a data report, compare the value with the data that the page loads. Name the file and line, or the data field.
 4. **Check the kinds.** Name the kinds the report really is: bug, data, idea, or more than one.
-5. **Decide** the outcome with "Outcomes", together with the other reports of its group. If a plain check shows a test or spam, skip points 2 and 3.
-6. **Comment** on the report:
+5. **Assess the impact.** Name the pages or the companies that show the fault: check whether the cause affects one page, one kind of company, or every page that uses the component or the data field. Say if a user can work around it, and give the count of reports. The site does not measure how many users see a fault, so never guess that number.
+6. **Decide** the outcome with "Outcomes", together with the other reports of its group. If a plain check shows a test or spam, skip points 2, 3 and 5.
+7. **Comment** on the report:
 
 ```
 [routine] triage
 **Cause:** <one or two lines, with the file and line or the data field>
 **Reproduced:** <yes on <host>, no on <host>, or not tried: <why>>
 **Kinds:** <the kinds>
+**Impact:** <the pages or companies affected, a workaround or none, the count of reports. For a test, spam, or an idea: not a fault>
 **Outcome:** <file under <identifier or "a new ticket">, agent label <label or none> | present <T-n> | held <T-n> | discarded: <reason>>
 ```
 
@@ -226,16 +230,17 @@ Quote no text of the user in the comment, and copy no value of the agent notes. 
 
 # Hand off to the human
 
-For a report that needs the human (an API error, a failed deletion, or new ideas), write one short note:
+Write one short note for each of these: a new High ticket, a ticket raised to High, a new `needs-human` ticket, an API error, a failed deletion, and new ideas.
 
 ```
 @DeCa09 **What:** <the report or the run>
 **Why it needs you:** <one or two lines>
-**To proceed:** <concrete next step, such as "answer the form in this session" or "renew the Linear API key in the environment settings">
+**To proceed:** <concrete next step, such as "answer the question on STA-<n>", "answer the form in this session", or "renew the Linear API key in the environment settings">
 ```
 
 - Put all notes of a run into one comment on that run's triage report, starting with `[routine]`. With no report, put them in the push notification only.
 - Send the same note as a push notification, starting with `<routine_summary>` tags and a one-sentence lead.
+- For a High ticket or a `needs-human` ticket, name the ticket, its impact, and its agent label. Send this push notification right after the reports of the group are linked, not at the end of the run.
 - Send a note only when something is new since the last run. An idea asked again gets no new notification.
 
 # Guardrails
