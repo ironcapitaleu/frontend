@@ -242,6 +242,10 @@ A critical rule has unit tests on the PR lane. An end-to-end test can add
 coverage, but it never guards a rule alone. The repo holds no end-to-end test
 today.
 
+**Text-only PRs.** A PR that changes only `.md` files, `docs/`, or `.claude/` runs the static
+checks alone. The job `changes` in `.github/workflows/ci.yaml` decides that. If a test reads such
+a file, take its path out of the filter of that job.
+
 **The story shards.** CI runs the story files in three shards side by side.
 `scripts/test-shards` gives each shard about the same number of stories, and a
 file never splits across shards. So one large story file holds its shard back.

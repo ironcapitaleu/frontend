@@ -1,4 +1,7 @@
 version: 2
+# Each update PR of an ecosystem changes the same files, so a merge makes Dependabot rebase the
+# others. One group per ecosystem holds the minor and patch updates of a week. A major update keeps
+# a PR of its own, so it does not hold back the others.
 updates:
   # GitHub Actions
   - package-ecosystem: "github-actions"
@@ -9,9 +12,13 @@ updates:
     commit-message:
       prefix: "cicd(deps)"
     groups:
-      github-actions:
+      github-actions-minor-and-patch:
+        applies-to: version-updates
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   # TypeScript / JavaScript
   - package-ecosystem: "npm"
@@ -22,11 +29,10 @@ updates:
     commit-message:
       prefix: "build(deps)"
     groups:
-      dev-dependencies:
-        dependency-type: "development"
+      npm-minor-and-patch:
+        applies-to: version-updates
         patterns:
           - "*"
-      production-dependencies:
-        dependency-type: "production"
-        patterns:
-          - "*"
+        update-types:
+          - "minor"
+          - "patch"

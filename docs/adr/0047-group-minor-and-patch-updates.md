@@ -1,0 +1,65 @@
+# ADR 0047: Group the Minor and Patch Updates of Each Ecosystem
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-22 |
+| Decided by | The owner, in the chat |
+| Ticket | None |
+
+## Context
+
+Dependabot opens update PRs into `dev` once a week. Until this ADR it used three groups: GitHub
+Actions, the development packages of npm, and the production packages of npm. Each group also took
+major updates.
+
+The routine that reviews these PRs never merges a major update. It hands off a PR with a major
+update as a whole, so every small update in the same PR waits for a person. Both npm groups change
+`package-lock.json`, so the merge of one makes Dependabot rebase the other, and the rebase runs CI
+again.
+
+In this ADR, a major update changes the first number of a version at 1.0 or later, such as 1.4 to
+2.0. An update of a version below 1.0, such as 0.4 to 0.5, is a minor update. The backend
+repository `arkad` groups the updates of `cargo` with the same meaning since 2026-12-21.
+
+The choice binds `.github/dependabot.yaml` and the Dependabot routine, which reads the group names
+and the meaning of a major update.
+
+## Assumptions
+
+- A minor update below 1.0 rarely breaks the site, and CI catches a break. If such updates start to
+  fail CI often, the decision is open again.
+
+## Decision
+
+1. **One PR per ecosystem and week holds all its minor and patch updates.** The groups are
+   `npm-minor-and-patch` and `github-actions-minor-and-patch`.
+2. **A major update keeps a PR of its own.** A person decides on it.
+3. **A security update keeps a PR of its own.** `applies-to: version-updates` leaves it out of the
+   groups.
+
+## Options Considered
+
+| Option | npm PRs per week without a major update | What a major update blocks |
+| ------ | --------------------------------------- | -------------------------- |
+| **A: one npm group for minor and patch updates (chosen)** | 1 | Only itself |
+| B: a development and a production group for minor and patch updates | 2 | Only itself |
+| C: a development and a production group for all updates (the state before) | 2 | Every update of its group |
+
+- A gives the fewest PRs, and a major update holds back nothing.
+- B shows at once whether an update reaches the user, but keeps the rebase.
+- C blocks small updates behind a major one.
+
+## Consequences
+
+- The routine can merge the small updates of a week in the night they arrive.
+- An update that fails CI blocks the other updates of its group. A person takes it out with
+  `@dependabot ignore <package> minor version` or `patch version`, and lets it in again with
+  `@dependabot unignore <package>`.
+- A week with several major updates opens several PRs.
+- This ADR does not test how Dependabot classifies an update below 1.0. If Dependabot counts 0.4 to
+  0.5 as major, that update gets a PR of its own.
+
+## Sources
+
+- The three groups before this ADR: `git show 2c12fb1:.github/dependabot.yaml`.
+- The groups of `arkad`: `git show ab3ac2d:.github/dependabot.yaml` in `ironcapitaleu/arkad`.
