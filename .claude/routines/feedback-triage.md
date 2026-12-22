@@ -68,7 +68,7 @@ Delete a report when all hold:
 2. It was created more than 12 months before today. Use `createdAt`, never `updatedAt`.
 3. Its status, archive state and project do not matter: an archived, closed or accepted report is deleted too.
 
-Before the deletion, check the status type of the report. If it is not completed, canceled, or duplicate, the report holds open work. Then first create a new issue in the same project and state, unless it exists already: search the team for an issue whose description starts with `[routine] kept from <identifier>`. The new issue's description starts with that line. It holds a title the routine writes, the routine's triage comment, and the path of the page, such as `/companies/BRK-B`. It holds no text of the visitor, no screenshot, and no agent notes. Then delete the report.
+Before the deletion, check the status type of the report. If it is `backlog`, `unstarted`, or `started`, the owner accepted the report and its work is open. Then first create a new issue in the same project and state, unless it exists already: run `issues(includeArchived: true, filter: { team: { key: { eq: "STA" } }, description: { startsWith: "[routine] kept from <identifier>" } })`. A report still in Triage gets no copy, because nobody accepted it. The new issue's description starts with that line. It holds a title the routine writes, the routine's triage comment, and the path of the page, such as `/companies/BRK-B`. It holds no text of the visitor, no screenshot, and no agent notes. Then delete the report.
 
 Find the reports with this query, 20 at a time:
 
