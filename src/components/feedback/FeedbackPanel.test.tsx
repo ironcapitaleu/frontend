@@ -765,6 +765,25 @@ describe("FeedbackPanel", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should ignore a held Enter on Discard when the visitor keeps the report in the panel", async () => {
+		render(<PanelWithPage sender={alwaysFilingSender()} />);
+		const user = userEvent.setup();
+		await user.click(screen.getByLabelText("What did you expect to see?"));
+		await user.paste("Revenue once");
+		await user.click(screen.getByRole("button", { name: "Discard" }));
+		await user.click(screen.getByRole("button", { name: "Keep report" }));
+
+		// `fireEvent` returns `false` when a handler prevented the default, which is the press.
+		const expectedResult = false;
+
+		const result = fireEvent.keyDown(
+			screen.getByRole("button", { name: "Discard" }),
+			{ key: "Enter", repeat: true },
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should focus the Feedback button when Escape closes the panel", async () => {
 		render(<PanelWithPage sender={alwaysFilingSender()} />);
 		const user = userEvent.setup();

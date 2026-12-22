@@ -427,6 +427,15 @@ export function FeedbackPanel({
 						}}
 						onDrop={dropImages}
 						onKeyDown={(event) => {
+							// An Enter held since the step before does not press the button that took the focus.
+							if (
+								event.key === "Enter" &&
+								event.repeat &&
+								event.target instanceof HTMLButtonElement
+							) {
+								event.preventDefault();
+								return;
+							}
 							// While the footer asks about a discard, the report does not send.
 							if (
 								event.key === "Enter" &&

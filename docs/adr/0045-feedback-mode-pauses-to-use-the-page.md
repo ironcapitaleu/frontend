@@ -61,7 +61,7 @@ or when enter or canceling things".
 1. **While no note is open, X presses Discard and Enter presses "Open report".** Discard still
    asks first, because a discarded report is gone. Enter confirms, and a second X does nothing. An
    Enter that is held, or pressed with ⌘, Ctrl or Alt, does not confirm.
-   Enter on the page, such as on a chart, stays with the page. Each button names its key.
+   While the question is open, Enter on the page, such as on a chart, confirms nothing. Each button names its key.
    Both keys work while the mode is paused too, but not while the page shows a dialog.
 2. **M starts feedback mode from any page.** It keeps the marks of a started report. It does
    nothing while a dialog is open.
@@ -77,7 +77,7 @@ or when enter or canceling things".
    Discard, the discard question to its red Discard, and a discarded report or a closed panel to the
    Feedback button. The Enter that saves a note does not open the report when it is held.
 8. **"Open report" does not leave the mode while a changed note is open.** It leads back to the
-   note, and the bar says to save or cancel it first.
+   note, and the bar names the buttons that close it.
 9. **The button that opens the report is named "Open report"**, not "Back to report". A visitor who
    starts on the page has not seen the report yet. The owner asked for another name in
    the chat, and Claude chose the words.

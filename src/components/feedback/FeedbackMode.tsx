@@ -133,6 +133,8 @@ export function FeedbackMode({
 	const [note, setNote] = useState("");
 	const [paused, setPaused] = useState(false);
 	const [isDiscarding, setIsDiscarding] = useState(false);
+	// Counts the clicks that found the report full, so the bar shakes again at each one.
+	const [refusals, setRefusals] = useState(0);
 	// While paused or asking about a discard, the page works as usual and takes no marks.
 	const isIdle = paused || isDiscarding;
 	// A kept report gives the focus back to Discard, so a keyboard visitor stays where they were.
@@ -141,6 +143,8 @@ export function FeedbackMode({
 	useEffect(() => {
 		if (wasDiscarding.current && !isDiscarding) {
 			discardButton.current?.focus();
+			// The bar mounts again, and its text shakes only at a new refusal.
+			setRefusals(0);
 		}
 		wasDiscarding.current = isDiscarding;
 	}, [isDiscarding]);
@@ -150,8 +154,6 @@ export function FeedbackMode({
 	useEffect(() => {
 		doneButton.current?.focus();
 	}, []);
-	// Counts the clicks that found the report full, so the bar shakes again at each one.
-	const [refusals, setRefusals] = useState(0);
 	const pause = useCallback(() => {
 		setPaused(true);
 		setHovered(null);
