@@ -1,7 +1,11 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import * as React from "react";
 
-import { amountFormat } from "@/components/screener/format";
+import {
+	amountFormat,
+	MISSING,
+	MISSING_INK,
+} from "@/components/screener/format";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
@@ -40,7 +44,6 @@ import { FIXED_COLUMN } from "../../../components/company/format";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { NO_VALUES } from "../../../components/company/periodChart";
-import { MISSING, MISSING_INK } from "../../../components/screener/format";
 import type {
 	CompanyFile,
 	SegmentAxis,

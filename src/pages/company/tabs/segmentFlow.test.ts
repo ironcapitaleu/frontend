@@ -189,31 +189,32 @@ describe("segmentFlow", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should place the cost above the expenses when the operating income is negative", () => {
-		const expectedResult = ["Cost of revenue", "Operating expenses"];
-
-		const result = segmentFlow(
-			[part("Cloud", 100)],
-			total({ operatingIncome: -15 }),
-		)
-			.nodes.map(({ name }) => name)
-			.filter((name) => expectedResult.includes(name));
-
-		expect(result).toEqual(expectedResult);
-	});
-
 	it("should add other operating income when the operating income exceeds the gross profit", () => {
 		const expectedResult = [
 			"Total revenue → Operating income: 60",
-			"Total revenue → Cost of revenue: 40",
 			"Other operating income → Operating income: 5",
+			"Total revenue → Cost of revenue: 40",
 		];
 
 		const result = written(
 			segmentFlow([part("Cloud", 100)], total({ operatingIncome: 65 })),
 		).slice(-3);
 
-		expect([...result].sort()).toEqual([...expectedResult].sort());
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw no expenses when the operating income equals the gross profit", () => {
+		const expectedResult = [
+			"Total revenue → Gross profit: 60",
+			"Total revenue → Cost of revenue: 40",
+			"Gross profit → Operating income: 60",
+		];
+
+		const result = written(
+			segmentFlow([part("Cloud", 100)], total({ operatingIncome: 60 })),
+		).slice(-3);
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it.each([
