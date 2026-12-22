@@ -780,7 +780,7 @@ export const SplitExpenses: Story = {
 	args: { file: apple },
 };
 
-/** Play test: Meta at 390 px, in the dark theme. The file holds no SG&A, so "SG&A and other" holds the rest. */
+/** Play test: Meta at 390 px, in the dark theme. The file holds no SG&A, so "SG&A and other" holds the rest. No two labels overlap. */
 export const SplitExpensesOnPhoneDark: Story = {
 	args: { file: metaPlatforms },
 	globals: { ...phone, theme: "dark" },
