@@ -22,6 +22,8 @@ const MARKS: readonly DraftMark[] = [
 		value: "221.0",
 		selector: "tbody > tr:nth-of-type(2) > td:nth-of-type(5)",
 		label: "Cost of revenue, FY2025",
+		name: "",
+		kind: "looks-wrong",
 		note: "The 10-K lists 210.4 for this year.",
 		image: CROP,
 		area: null,
@@ -33,6 +35,8 @@ const MARKS: readonly DraftMark[] = [
 		value: "",
 		selector: "section:nth-of-type(2) svg",
 		label: "2.2 Total revenue",
+		name: "The bars",
+		kind: "idea",
 		note: "The 2023 bar shows twice.",
 		image: null,
 		area: null,
@@ -57,7 +61,7 @@ function MarkListDemo({
 
 /**
  * The marks of a report in the feedback panel. The button starts feedback mode. Each mark shows
- * its number, where it sits, its value, and the note of the visitor.
+ * its number, its kind, its title, and the note of the visitor.
  */
 const meta: Meta<typeof MarkListDemo> = {
 	title: "Feedback/MarkList",

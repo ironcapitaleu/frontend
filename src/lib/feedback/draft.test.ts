@@ -22,6 +22,8 @@ const MARK = {
 	value: "221.0",
 	selector: "tbody > tr:nth-of-type(2) > td:nth-of-type(5)",
 	label: "Cost of revenue, FY2025",
+	name: "",
+	kind: null,
 	note: "The 10-K says 210.4.",
 	image: null,
 	area: null,
@@ -149,13 +151,16 @@ describe("draftAnswers", () => {
 });
 
 describe("draftMarks", () => {
-	it("should send each mark without its ID and label, and with no capture", () => {
+	it("should send each mark without its ID, and with no capture", () => {
 		const expectedResult = [
 			{
 				page: MARK.page,
 				seen: MARK.seen,
 				value: MARK.value,
 				selector: MARK.selector,
+				label: MARK.label,
+				name: MARK.name,
+				kind: MARK.kind,
 				note: MARK.note,
 				capture: null,
 			},

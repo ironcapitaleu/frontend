@@ -6,6 +6,7 @@ import { type DraftMark, markName } from "@/lib/feedback/marks";
 import { MAX_MARKS } from "@/lib/feedback/report";
 import { alwaysRecordingCamera } from "@/test/fixtures/feedback/mark-camera";
 
+import { GAP } from "./composerPlace";
 import { FeedbackMode, OUTLINE_INSET } from "./FeedbackMode";
 
 /** A small statement table, so the stories have values to mark. */
@@ -124,6 +125,8 @@ const FULL_REPORT: readonly DraftMark[] = Array.from(
 		value: `${index}`,
 		selector: "td",
 		label: "",
+		name: "",
+		kind: null,
 		note: "",
 		image: null,
 		area: null,
@@ -216,7 +219,52 @@ export const TallMarkKeepsNoteOnScreen: Story = {
 	},
 };
 
-/** A long note grows the field, and the composer keeps its place under the mark while the visitor types. */
+/** The visitor names a mark and picks its kind. The next click on the value shows both again. */
+export const NameAndKindOfAMark: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		await userEvent.click(page.getByRole("button", { name: "Broken" }));
+		await userEvent.keyboard("Too high");
+		const name = page.getByRole("textbox", { name: "Name of the mark" });
+		await userEvent.clear(name);
+		await userEvent.type(name, "Costs{Enter}");
+		await userEvent.keyboard("{Control>}{Enter}{/Control}");
+		await userEvent.click(page.getByText("221.0"));
+
+		const expectedResult = { name: "Costs", note: "Too high", broken: "true" };
+
+		const result = {
+			name: page.getByRole<HTMLInputElement>("textbox", {
+				name: "Name of the mark",
+			}).value,
+			note: page.getByLabelText<HTMLTextAreaElement>(
+				"What's on your mind here?",
+			).value,
+			broken: page
+				.getByRole("button", { name: "Broken" })
+				.getAttribute("aria-pressed"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A picked kind counts as a change, so a click on another value does not lose it. */
+export const PickedKindKeepsTheNoteOpen: Story = {
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(page.getByText("221.0"));
+		await userEvent.click(page.getByRole("button", { name: "Idea" }));
+		await userEvent.click(page.getByText("416.2"));
+		await expect(page.getByRole("button", { name: "Idea" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
+	},
+};
+
+/** A long note grows the field, and the composer does not change sides of the mark while the visitor types. */
 export const LongNoteKeepsComposerInPlace: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
@@ -224,24 +272,35 @@ export const LongNoteKeepsComposerInPlace: Story = {
 		if (bar === null) {
 			throw new Error("The demo page has no bar");
 		}
-		// A spacer moves the bar down to just above the line where the composer opens above a
-		// mark instead, so a growing composer runs out of room under it.
-		const { top: barTop, height: barHeight } = bar.getBoundingClientRect();
+		// The composer is measured at its tallest first. A spacer then moves the bar down until
+		// the composer fits under it, but not at its tallest. So it has to open above the bar at once.
+		await userEvent.click(bar);
+		const probe = await page.findByRole("dialog", { name: "Mark 1" });
+		const probeField = page.getByLabelText("What's on your mind here?");
+		const tallest =
+			probe.offsetHeight +
+			Number.parseFloat(getComputedStyle(probeField).maxHeight) -
+			probeField.offsetHeight;
+		await userEvent.keyboard("{Escape}");
+		const controls = page
+			.getByRole("region", { name: "Feedback mode" })
+			.getBoundingClientRect();
+		const { bottom: barBottom } = bar.getBoundingClientRect();
 		const spacer = canvasElement.ownerDocument.createElement("div");
-		spacer.style.height = `${window.innerHeight * 0.6 - barHeight - 4 - barTop}px`;
+		spacer.style.height = `${controls.top - 2 * GAP - tallest - barBottom + 20}px`;
 		canvasElement.prepend(spacer);
 		await userEvent.click(bar);
 		const composer = await page.findByRole("dialog", { name: "Mark 1" });
-		const { top } = composer.getBoundingClientRect();
+		const { bottom } = composer.getBoundingClientRect();
 		const field = page.getByLabelText("What's on your mind here?");
 		await userEvent.click(field);
 		await userEvent.paste("A long note. ".repeat(38));
 		await nextRender();
 		const after = composer.getBoundingClientRect();
 
-		const expectedResult = { sameTop: true };
+		const expectedResult = { sameBottom: true };
 
-		const result = { sameTop: Math.abs(after.top - top) < 1 };
+		const result = { sameBottom: Math.abs(after.bottom - bottom) < 1 };
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -339,7 +398,9 @@ export const SmallMoveMarksValue: Story = {
 		cell.dispatchEvent(press("pointerdown", cell));
 		cell.dispatchEvent(press("pointermove", cell, { x: left + 5, y: top + 4 }));
 		cell.dispatchEvent(press("pointerup", cell, { x: left + 5, y: top + 4 }));
-		await expect(await page.findByRole("dialog")).toHaveTextContent("221.0");
+		await expect(
+			await page.findByRole("textbox", { name: "Name of the mark" }),
+		).toHaveValue("Cost of revenue, FY2025 · 221.0");
 	},
 };
 
@@ -502,7 +563,9 @@ export const TouchMarksAtClick: Story = {
 		cell.dispatchEvent(
 			new MouseEvent("click", { bubbles: true, cancelable: true }),
 		);
-		await expect(await page.findByRole("dialog")).toHaveTextContent("221.0");
+		await expect(
+			await page.findByRole("textbox", { name: "Name of the mark" }),
+		).toHaveValue("Cost of revenue, FY2025 · 221.0");
 	},
 };
 
@@ -527,9 +590,7 @@ export const DragAcrossAnArea: Story = {
 			0,
 		);
 		body.dispatchEvent(press("pointerup", body, to));
-		await expect(
-			await page.findByText("391.0, 416.2, 210.4, 221.0"),
-		).toBeVisible();
+		await expect(await page.findByRole("dialog")).toBeVisible();
 		await expect(outlineLeft(body, "outline-solid") - from.x).toBeCloseTo(
 			OUTLINE_INSET,
 			0,

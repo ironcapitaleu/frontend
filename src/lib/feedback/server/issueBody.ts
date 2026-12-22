@@ -1,3 +1,4 @@
+import { markTitle } from "../marks";
 import {
 	FEEDBACK_QUESTIONS,
 	type FeedbackKind,
@@ -27,7 +28,7 @@ const KIND_PRIORITY: Readonly<Record<FeedbackKind, IssuePriority>> = {
 
 /**
  * The steps of triage, for the routine or the person who takes the report. The visitor picks the
- * kinds and a mark adds one, so triage checks them before it acts on the labels.
+ * kinds, so triage checks them before it acts on the labels.
  */
 const TRIAGE_STEPS = [
 	"- [ ] Reproduce it on the page that Agent notes names",
@@ -42,9 +43,8 @@ const TRIAGE_STEPS = [
  * The title names the kinds and a summary. The body opens with the report: one table per kind, with
  * each question and its answer. One section per mark and the other screenshots follow. A triage
  * checklist and the folded agent notes end the body. The notes hold the environment, the facts of
- * the page, the selectors of the marks, and the logs. A mark points at a value the visitor found
- * wrong. So a report with marks counts as "Something looks wrong" even when the visitor did not
- * pick it.
+ * the page, the selectors of the marks, and the logs. The kinds are those of the answers and of
+ * the marks. A report with marks and no kind counts as "Something looks wrong".
  *
  * @param report - The checked report.
  * @param environment - The environment that received the report.
@@ -93,12 +93,13 @@ export function feedbackIssue(
 	};
 }
 
-/** The kinds of the answers, and "Something looks wrong" for marks when no answer names it. */
+/** The kinds of the answers and of the marks, or "Something looks wrong" for marks with no kind. */
 function reportKinds(report: FeedbackReport): FeedbackKind[] {
-	const kinds = report.answers.map((answer) => answer.kind);
-	return report.marks.length > 0 && !kinds.includes("looks-wrong")
-		? [...kinds, "looks-wrong"]
-		: kinds;
+	const kinds = new Set([
+		...report.answers.map((answer) => answer.kind),
+		...report.marks.flatMap((mark) => (mark.kind === null ? [] : [mark.kind])),
+	]);
+	return kinds.size === 0 ? ["looks-wrong"] : [...kinds];
 }
 
 /**
@@ -171,8 +172,17 @@ function markSection(marks: readonly FeedbackMark[]): string[] {
 		"## Marks",
 		...marks.flatMap((mark, index) => [
 			"",
-			`### Mark ${index + 1} on ${inert(mark.page)}`,
+			`### ${index + 1}. ${inert(markTitle(mark, index + 1))}`,
 			"",
+			...(mark.kind === null
+				? []
+				: [`**Kind:** ${FEEDBACK_QUESTIONS[mark.kind].title}`, ""]),
+			`**Page:** ${inert(mark.page)}`,
+			"",
+			// The title holds the name of the visitor, so the words of the page follow it.
+			...(mark.name === "" || mark.label === ""
+				? []
+				: [`**Place on the page:** ${inert(mark.label)}`, ""]),
 			`**Seen:** ${inert(mark.seen)}`,
 			"",
 			`**Marked:** ${mark.value === "" ? "a part of the page" : code(mark.value)}`,

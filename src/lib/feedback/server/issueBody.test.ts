@@ -386,7 +386,9 @@ describe("feedbackIssue", () => {
 		const report = parseFeedbackReport(rawReport({ marks: [mark()] }));
 
 		const expectedResult = [
-			"### Mark 1 on /companies/AAPL",
+			"### 1. $394.3B",
+			"",
+			"**Page:** /companies/AAPL",
 			"",
 			"**Seen:** dark theme, 1280 × 800 window, 2026-12-21T22:45:00.000Z",
 			"",
@@ -400,6 +402,49 @@ describe("feedbackIssue", () => {
 		const result = feedbackIssue(report, "development", []).body;
 
 		expect(result).toContain(expectedResult);
+	});
+
+	it("should head the section with the name of the visitor when the mark has a name and a kind", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				marks: [
+					mark({ name: "Top line", label: "Revenue, FY24", kind: "idea" }),
+				],
+			}),
+		);
+
+		const expectedResult = [
+			"### 1. Top line",
+			"",
+			"**Kind:** An idea",
+			"",
+			"**Page:** /companies/AAPL",
+			"",
+			"**Place on the page:** Revenue, FY24",
+		].join("\n");
+
+		const result = feedbackIssue(report, "development", []).body;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should list the kind of each mark once when the marks have kinds and no answer", () => {
+		const report = parseFeedbackReport(
+			rawReport({
+				answers: [],
+				marks: [
+					mark({ kind: "idea" }),
+					mark({ kind: "broke" }),
+					mark({ kind: "idea" }),
+				],
+			}),
+		);
+
+		const expectedResult = ["idea", "broke"];
+
+		const result = feedbackIssue(report, "development", []).kinds;
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should name a part of the page when the mark has no value", () => {
