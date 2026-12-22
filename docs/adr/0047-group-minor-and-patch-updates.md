@@ -45,8 +45,8 @@ and the meaning of a major update.
 
 Date: 2026-12-23. The owner asked for the change in the chat. Claude chose the families.
 
-**Reason.** Some packages install only at the same major version. The package files of 2026-12-23
-name these peer dependencies:
+**Reason.** Some packages accept only one major version of another package. The package files of
+2026-12-23 name these peer dependencies:
 
 - The six direct `@storybook` packages need `storybook` `^11.0.7`.
 - `@vitest/browser-playwright` and `@vitest/coverage-v8` need `vitest` `5.1.2`, and
@@ -54,7 +54,8 @@ name these peer dependencies:
 - `react-dom` needs `react` `^19.3.1`, and `@types/react-dom` needs `@types/react` `^19.3.0`.
 
 A PR that moves one of them alone to the next major version can fail `npm ci`. `react-is` and the
-types follow the major version of `react`, so they move with it. The review of [ironcapitaleu/frontend#679](https://github.com/ironcapitaleu/frontend/pull/679), accessed
+types follow the major version of `react`, so they move with it. The review of
+[ironcapitaleu/frontend#679](https://github.com/ironcapitaleu/frontend/pull/679), accessed
 2026-12-23, found this.
 
 **Decision.** A package family shares one PR for its major update. The groups are `storybook-major`,
