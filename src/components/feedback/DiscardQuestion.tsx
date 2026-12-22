@@ -14,7 +14,7 @@ export interface DiscardQuestionProps {
 }
 
 /** The question that asks the visitor to confirm a discard. */
-export const DISCARD_QUESTION = "Discard this report? You cannot get it back.";
+const DISCARD_QUESTION = "Discard this report? You cannot get it back.";
 
 /**
  * Asks the visitor to confirm a discard of the report, with "Keep report" and a red "Discard".
