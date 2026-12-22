@@ -172,7 +172,7 @@ An open issue (Backlog, Todo, In Progress, or In Review) in a project with miles
     - **Stale points:** an open ticket whose description names a ticket, file, or decision that changed since. Quote the stale sentence, name the source, and give the new sentence. `approve` replaces the quoted sentence with it, if the description still holds the quoted sentence word for word. Otherwise post `[routine] done <key> approve: sentence changed, not replaced`.
     - **Old index documents:** a temporary index document on Frontend Maintenance older than 60 days, with no comment that asks to keep it. Propose to delete it.
 13. Write the report: one document "Backlog Grooming Report <YYYY-MM-DD>" on Frontend Maintenance. It holds the issue count before and after, the open issues without a milestone per project before and after, the archive result with a link to the index, the actions of steps 2 and 8 to 11 with links, and the proposals and parking questions as one numbered list. Each item starts with its key in backticks, then the evidence and your recommendation. Keep it short.
-14. Ask the owner. If the list of step 13 is empty, skip this step. If the session has no `AskUserQuestion`, skip it too: the owner answers with a comment on the report. Otherwise ask with `AskUserQuestion`, one question per item, four questions per call, and more calls until every item is asked:
+14. Ask the owner. If the list of step 13 is empty, skip this step. If the session has no `AskUserQuestion`, skip it too: the owner answers with a comment on the report. Say in the report that Linear accepts a comment on a document only on selected text, so the owner selects some text first. Otherwise ask with `AskUserQuestion`, one question per item, four questions per call, and more calls until every item is asked:
     - The question names the item number and its key, the ticket or document, the evidence in one line, and the decision.
     - The options are the actions the item allows, such as approve, keep, park, or cancel. Every item also offers reject, except a `cancelled-park` item. The recommended option comes first, with "(Recommended)" after its label.
     - The session waits for the answers. Each answer is the owner's own input, so "Approval rule" does not apply to it.
@@ -186,7 +186,7 @@ For each item that needs the human (an approved split, an API error, a failed ar
 ```
 @DeCa09 **What:** <the issue, document, or report>
 **Why it needs you:** <one or two lines>
-**To proceed:** <concrete next step: e.g. "answer the form in this session. If the session ended, comment on the report. Write only an answer word (approve, keep, park, cancel, archive, backlog, or reject) and the item number. Separate items with commas", "renew the Linear API key in the environment settings">
+**To proceed:** <concrete next step: e.g. "answer the form in this session. If there is no form or the session ended, select some text of the report and comment on it. Write only an answer word (approve, keep, park, cancel, archive, backlog, or reject) and the item number. Separate items with commas", "renew the Linear API key in the environment settings">
 ```
 
 - Put all notes of a run into one comment on that run's grooming report. The comment starts with `[routine]`.
