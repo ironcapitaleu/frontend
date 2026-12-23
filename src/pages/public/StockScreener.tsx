@@ -4,7 +4,10 @@ import { CompanyPreview } from "@/components/screener/CompanyPreview";
 import { FilterRow } from "@/components/screener/FilterRow";
 import { NoMatch } from "@/components/screener/NoMatch";
 import { ScreenerResultCard } from "@/components/screener/ScreenerResultCard";
-import { ScreenerTable } from "@/components/screener/ScreenerTable";
+import {
+	LATE_FADE_IN,
+	ScreenerTable,
+} from "@/components/screener/ScreenerTable";
 import {
 	DEFAULT_SORT,
 	EMPTY_FILTERS,
@@ -56,9 +59,12 @@ export interface StockScreenerProps {
 }
 
 /**
- * The screener page. A serif masthead with the date of the data sits above
+ * The screener page. A serif masthead sits above
  * the search and the results, which open in the order of the names, A to Z.
  * Selecting a result opens the company preview.
+ *
+ * The line below the results names the date of the data. The masthead does
+ * not, because a text that arrives with the file moves the eye to it.
  *
  * The page reads `screener.json` through the source of the nearest
  * `ScreenerSourceProvider`. While the file loads, the table shows the brand
@@ -103,14 +109,7 @@ export default function StockScreener({
 							The Screener
 						</h1>
 						<p className="max-w-[60ch] text-left text-xl text-muted-foreground">
-							Fundamentals from SEC filings
-							{state.status === "loaded" ? (
-								<>
-									, as of{" "}
-									<span className="font-monospace">{state.snapshot.asOf}</span>
-								</>
-							) : null}
-							.
+							Fundamentals from SEC filings.
 						</p>
 					</div>
 					<SearchBar
@@ -151,11 +150,19 @@ export default function StockScreener({
 					) : (
 						<ScreenerResults
 							rows={shownRows}
+							asOf={state.status === "loaded" ? state.snapshot.asOf : null}
 							pageSize={pageSize}
 							filters={filters}
 							onFiltersChange={setFilters}
 							stoppedFilersSwitch={
-								loadedRows !== null && hasStoppedFilers(loadedRows) ? (
+								loadedRows === null ? (
+									// Holds the line of the switch on a phone, so the results
+									// stay in place when the file arrives.
+									<div
+										aria-hidden="true"
+										className="h-[36px] w-full pointer-coarse:h-11 md:hidden"
+									/>
+								) : hasStoppedFilers(loadedRows) ? (
 									<div className="flex min-h-[36px] items-center gap-3 pointer-coarse:min-h-11">
 										<Switch
 											id="include-stopped-filers"
@@ -187,12 +194,15 @@ export default function StockScreener({
  */
 function ScreenerResults({
 	rows,
+	asOf,
 	filters,
 	onFiltersChange,
 	pageSize,
 	stoppedFilersSwitch,
 }: {
 	rows: readonly ScreenerRow[] | null;
+	/** The date of the data, or `null` while the data loads. */
+	asOf: string | null;
 	pageSize: number;
 	filters: FilterState;
 	onFiltersChange: (update: (previous: FilterState) => FilterState) => void;
@@ -319,8 +329,15 @@ function ScreenerResults({
 		<div ref={scopeRef} className="contents">
 			<div className="flex flex-col gap-1">
 				<div className="flex min-h-[36px] flex-wrap items-center gap-x-5 gap-y-2">
-					{rows === null ? null : (
-						<p aria-live="polite" className="text-left">
+					{rows === null ? (
+						// Holds the line of the count.
+						<div aria-hidden="true" className="h-[36px] w-full md:hidden" />
+					) : (
+						// A fixed height, so the line does not grow when the mono font arrives.
+						<p
+							aria-live="polite"
+							className="h-[36px] text-left leading-[36px] whitespace-nowrap"
+						>
 							<span className="font-monospace text-[30px] leading-none font-medium tracking-tight md:text-[36px]">
 								{results.length.toLocaleString("en-US")}
 							</span>{" "}
@@ -381,8 +398,11 @@ function ScreenerResults({
 
 				<div className="md:hidden">
 					{rows === null ? (
-						<div aria-busy="true" className="flex justify-center py-16">
-							<BrandLoader label="Loading companies" />
+						<div
+							aria-busy="true"
+							className="flex min-h-screen items-start justify-center py-16"
+						>
+							<BrandLoader label="Loading companies" className={LATE_FADE_IN} />
 						</div>
 					) : results.length === 0 ? (
 						<div className="border-t border-border py-10">{noMatch}</div>
@@ -411,6 +431,12 @@ function ScreenerResults({
 			<p className="max-w-none text-left text-base text-muted-foreground">
 				Amounts are in the currency that each company reports in. Flows cover
 				the trailing twelve months.
+				{asOf === null ? null : (
+					<>
+						{" "}
+						Data as of <span className="font-monospace">{asOf}</span>.
+					</>
+				)}
 			</p>
 
 			<CompanyPreview

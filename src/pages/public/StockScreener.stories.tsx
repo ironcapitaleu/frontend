@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
@@ -66,7 +68,8 @@ function rowButtonCount(layout: HTMLElement): number {
 
 /**
  * The screener page on the six gold fixture companies. "The Screener" is the
- * page's one serif title, above the date of the data and the search bar.
+ * page's one serif title, above the search bar. The line below the results
+ * names the date of the data.
  * Below 768 px, the table becomes a list of result cards.
  *
  * Each story sets the screener source in its `parameters`. The decorator
@@ -101,8 +104,8 @@ export default meta;
 type Story = StoryObj<typeof StockScreener>;
 
 /**
- * The loaded file with no filter applied. The masthead names the date of the
- * data. No company of the file stopped filing, so the page offers no switch.
+ * The loaded file with no filter applied. The line below the table names the
+ * date of the data. No company of the file stopped filing, so the page offers no switch.
  */
 export const Default: Story = {
 	play: async ({ canvasElement }) => {
@@ -234,6 +237,50 @@ export const SetsAndClearsAFilter: Story = {
 		const cleared =
 			canvas.getByText(/of \d+ companies/).parentElement?.textContent;
 		const result = { filtered, cleared };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The companies of `manyCompaniesSource` and one that stopped filing, 400 ms after the request. */
+function slowSource(): ScreenerSource {
+	return {
+		load: async () => {
+			const snapshot = await manyCompaniesSource.load();
+			await new Promise((resolve) => setTimeout(resolve, 400));
+			return {
+				...snapshot,
+				rows: [...snapshot.rows, STOPPED_FILER_SCREENER_ROW],
+			};
+		},
+	};
+}
+
+/**
+ * The file arrives while the reader looks at the page. The table stays where
+ * it is, because the line of the count and the switch keeps its height.
+ */
+export const HoldsStillWhenTheFileArrives: Story = {
+	globals: { viewport: { value: "desktop", isRotated: false } },
+	render: function Render(args) {
+		const [source] = useState(slowSource);
+		return (
+			<ScreenerSourceProvider source={source}>
+				<StockScreener {...args} />
+			</ScreenerSourceProvider>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const table = canvas.getByRole("table");
+		const top = () => Math.round(table.getBoundingClientRect().top);
+		const busy = table.getAttribute("aria-busy");
+		const topBefore = top();
+
+		const expectedResult = { busy: "true", moved: 0 };
+
+		await canvas.findByRole("button", { name: "Show 15 more" });
+		const result = { busy, moved: top() - topBefore };
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -433,8 +480,9 @@ export const SortGoesBackToTheTop: Story = {
 		);
 		// Scroll anchoring can move the page in a later frame, so the check waits for it.
 		await new Promise((resolve) => setTimeout(resolve, 200));
-		const result = Math.round(
-			canvas.getByRole("table").getBoundingClientRect().top,
+		// `abs`, because a fraction of a pixel above the edge rounds to -0.
+		const result = Math.abs(
+			Math.round(canvas.getByRole("table").getBoundingClientRect().top),
 		);
 
 		await expect(result).toBe(expectedResult);
