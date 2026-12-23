@@ -41,10 +41,11 @@ interface Settled {
  * source starts as `loaded` and does not load the file again. A reload of the
  * site forgets it.
  *
- * The hook ties each load to the source instance and to the attempt. A new
- * source or a call of `retry` returns the state to `loading` and calls the
- * source again. The hook ignores a result that arrives after either changed
- * or after the component unmounted.
+ * The hook ties each load to the source instance and to the attempt. A call
+ * of `retry`, or a source that has not loaded before, returns the state to
+ * `loading` and calls the source. A result that arrives after either changed,
+ * or after the component unmounted, does not change the state. The hook still
+ * keeps its snapshot for the next mount.
  *
  * @throws Error when used outside a `ScreenerSourceProvider`.
  */
@@ -54,7 +55,13 @@ export function useScreenerSnapshot(): ScreenerSnapshotLoad {
 	const [settled, setSettled] = useState<Settled | null>(null);
 
 	useEffect(() => {
-		if (attempt === 0 && loadedStates.has(source)) return;
+		// The file of an earlier mount can arrive after this render and before
+		// this effect. The state then changes here, or the page keeps its loader.
+		const remembered = attempt === 0 ? loadedStates.get(source) : undefined;
+		if (remembered !== undefined) {
+			setSettled({ source, attempt, state: remembered });
+			return;
+		}
 		let current = true;
 		const finish = (state: ScreenerSnapshotState) => {
 			if (state.status === "loaded") loadedStates.set(source, state);

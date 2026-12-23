@@ -17,7 +17,7 @@ import {
 	makeScreenerRow,
 } from "@/test/fixtures/screener/screener-rows";
 
-import StockScreener from "./StockScreener";
+import StockScreener, { type StockScreenerProps } from "./StockScreener";
 
 const companySource = alwaysLoadedCompanySource();
 
@@ -223,20 +223,23 @@ function slowSource(): ScreenerSource {
 	};
 }
 
+/** The page over `slowSource`, with one source for the life of the story. */
+function SlowScreener(args: StockScreenerProps) {
+	const [source] = useState(slowSource);
+	return (
+		<ScreenerSourceProvider source={source}>
+			<StockScreener {...args} />
+		</ScreenerSourceProvider>
+	);
+}
+
 /**
  * The file arrives while the reader looks at the page. The table stays where
  * it is, because the line of the count and the switch keeps its height.
  */
 export const HoldsStillWhenTheFileArrives: Story = {
 	globals: { viewport: { value: "desktop", isRotated: false } },
-	render: function Render(args) {
-		const [source] = useState(slowSource);
-		return (
-			<ScreenerSourceProvider source={source}>
-				<StockScreener {...args} />
-			</ScreenerSourceProvider>
-		);
-	},
+	render: (args) => <SlowScreener {...args} />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const table = canvas.getByRole("table");
@@ -250,6 +253,48 @@ export const HoldsStillWhenTheFileArrives: Story = {
 		const result = { busy, moved: top() - topBefore };
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Below 768 px, the cards take the exact place of the loader. */
+export const MobileHoldsStillWhenTheFileArrives: Story = {
+	globals: { viewport: { value: "mobile2", isRotated: false } },
+	render: (args) => <SlowScreener {...args} />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const topOf = (element: Element | null | undefined) =>
+			Math.round(element?.getBoundingClientRect().top ?? Number.NaN);
+		const topBefore = topOf(
+			canvas
+				.getByRole("status", { name: "Loading companies" })
+				.closest('[aria-busy="true"]'),
+		);
+
+		const expectedResult = 0;
+
+		const cards = await canvas.findByRole("list", { name: "Companies" });
+		const result = topOf(cards) - topBefore;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * At 640 px, the switch and the sort menu fit on one line. The switch still
+ * keeps a line of its own, so the cards do not move up when it arrives.
+ */
+export const WidePhoneHoldsStillWhenTheFileArrives: Story = {
+	...MobileHoldsStillWhenTheFileArrives,
+	globals: { viewport: { value: "widePhone", isRotated: false } },
+	parameters: {
+		viewport: {
+			options: {
+				widePhone: {
+					name: "Wide phone",
+					styles: { width: "640px", height: "900px" },
+				},
+			},
+		},
 	},
 };
 

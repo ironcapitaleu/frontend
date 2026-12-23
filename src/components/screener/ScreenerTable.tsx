@@ -248,7 +248,8 @@ function ScreenerTable({
 
 /**
  * One row across the table that holds the brand loader while the rows load. It
- * is as high as 25 companies, so the page keeps its height when they arrive.
+ * is as high as 25 rows of 38 px, so the lines below the table move little when
+ * the companies arrive.
  */
 function LoadingRow() {
 	return (
