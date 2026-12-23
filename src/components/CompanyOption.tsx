@@ -106,8 +106,8 @@ export function CompanyMatchList({
 }
 
 /**
- * The last option of the company search on the screener. It names `text`, which
- * limits the table, and takes the pointer and the keys as a match does.
+ * An option that limits a table to `text`. It takes the pointer and the keys
+ * as a match does.
  */
 export function LimitTableOption({
 	id,

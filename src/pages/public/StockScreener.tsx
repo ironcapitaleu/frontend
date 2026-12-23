@@ -200,8 +200,7 @@ function ScreenerResults({
 	const [sortConfig, setSortConfig] = useState<SortConfig>(DEFAULT_SORT);
 	const [selectedCik, setSelectedCik] = useState<string | null>(null);
 	const [previewOpen, setPreviewOpen] = useState(false);
-	// A keystroke never redraws more than one page, because a new search
-	// starts a new step.
+	// A new search never redraws more than one page, because it starts a new step.
 	const [step, setStep] = useState<PageStep>({
 		count: pageSize,
 		rows,
@@ -225,8 +224,7 @@ function ScreenerResults({
 	);
 
 	const universe = rows ?? NO_ROWS;
-	// The sort runs before the filters, so a keystroke in the search does not
-	// sort the rows again.
+	// The sort runs before the filters, so a new filter does not sort the rows again.
 	const sorted = useMemo(
 		() => sortRows(universe, sortConfig.field, sortConfig.direction),
 		[universe, sortConfig],
