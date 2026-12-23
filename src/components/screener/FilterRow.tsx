@@ -53,7 +53,8 @@ const NO_ROWS: readonly ScreenerRow[] = [];
  * row. While the data loads, the buttons are out of use, and no chip shows.
  * If the screener shows no company, only "More" is left.
  *
- * Below 768 px, the row scrolls sideways.
+ * Below 768 px, the row scrolls sideways, and a menu opens as a sheet from the
+ * bottom.
  */
 export function FilterRow({
 	rows,
@@ -78,8 +79,6 @@ export function FilterRow({
 	return (
 		<fieldset className="min-w-0">
 			<legend className="sr-only">Filters</legend>
-			{/* A `div` scrolls, because a scrolling `fieldset` does not clip the hidden
-			    focus guards of an open menu, and they widen the page on a phone. */}
 			<div
 				data-slot="filter-row"
 				className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0"

@@ -330,20 +330,27 @@ function RangeBars({
 				// Keeps the focus in the text field, so its text does not replace the drag.
 				onMouseDown={(event) => event.preventDefault()}
 			/>
-			<div
-				aria-hidden="true"
-				className="relative h-[18px] font-monospace text-xs text-muted-foreground"
-			>
-				{ticksOf(field).map((tick) => (
-					<span
-						key={tick}
-						className="absolute -translate-x-1/2"
-						style={{ left: `${positionOf(field, tick) * 100}%` }}
-					>
-						{formatBound(tick, fieldUnit(field))}
-					</span>
-				))}
-			</div>
+			<DistributionTicks field={field} />
+		</div>
+	);
+}
+
+/** The values under the bars of a distribution, each at its place on the scale. */
+export function DistributionTicks({ field }: { field: NumericRowField }) {
+	return (
+		<div
+			aria-hidden="true"
+			className="relative h-[18px] font-monospace text-xs text-muted-foreground"
+		>
+			{ticksOf(field).map((tick) => (
+				<span
+					key={tick}
+					className="absolute -translate-x-1/2"
+					style={{ left: `${positionOf(field, tick) * 100}%` }}
+				>
+					{formatBound(tick, fieldUnit(field))}
+				</span>
+			))}
 		</div>
 	);
 }

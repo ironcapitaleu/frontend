@@ -256,20 +256,48 @@ export const Mobile: Story = {
 
 /** The reader opens the last menu on a phone. Only the row scrolls, never the page. */
 export const MobileLastMenu: Story = {
+	// The row reaches into the side padding of the page.
+	render: (args) => (
+		<div className="px-4">
+			<StatefulFilterRow {...args} />
+		</div>
+	),
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	play: async ({ canvasElement }) => {
 		const page = canvasElement.ownerDocument.documentElement;
 
-		const expectedResult = { widerBy: 0, menuInView: true };
+		const expectedResult = 0;
 
-		const widthBefore = page.scrollWidth;
 		const more = within(canvasElement).getByRole("button", { name: "More" });
 		more.scrollIntoView({ inline: "center" });
 		await userEvent.click(more);
-		const menu = (await screen.findByRole("dialog")).getBoundingClientRect();
+		await screen.findByRole("dialog");
+		const result = page.scrollWidth - page.clientWidth;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** On a phone, a menu is a sheet at the bottom of the screen, as wide as the page. */
+export const MobileMenuFromTheBottom: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const page = canvasElement.ownerDocument.documentElement;
+
+		const expectedResult = { left: 0, right: page.clientWidth, below: 0 };
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Revenue" }),
+		);
+		const menu = await screen.findByRole("dialog", { name: "Revenue" });
+		await Promise.all(menu.getAnimations().map(({ finished }) => finished));
+		const { left, right, bottom } = menu.getBoundingClientRect();
 		const result = {
-			widerBy: page.scrollWidth - widthBefore,
-			menuInView: menu.left >= 0 && menu.right <= page.clientWidth,
+			left,
+			right,
+			below: Math.round(
+				bottom - (canvasElement.ownerDocument.defaultView?.innerHeight ?? 0),
+			),
 		};
 
 		await expect(result).toEqual(expectedResult);
