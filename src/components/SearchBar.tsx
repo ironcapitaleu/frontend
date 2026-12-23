@@ -43,7 +43,7 @@ function SearchBar({
 				<Input
 					type="search"
 					placeholder={placeholder}
-					className="h-12 pl-10 pr-2 md:pr-4 text-xl md:text-xl bg-transparent border-none ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 rounded-xl"
+					className="h-12 pl-10 pr-2 md:pr-4 md:text-xl bg-transparent border-none ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 rounded-xl"
 					aria-label={ariaLabel}
 					{...inputProps}
 				/>

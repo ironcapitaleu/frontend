@@ -79,6 +79,7 @@ export const ShowsTheWholePlaceholderOnAPhone: Story = {
 
 /** On a desktop, the text keeps the size that it has on a phone. */
 export const KeepsItsTextSizeOnADesktop: Story = {
+	globals: { viewport: { value: "desktop", isRotated: false } },
 	play: async ({ canvasElement }) => {
 		const field = within(canvasElement).getByRole("searchbox");
 

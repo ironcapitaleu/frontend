@@ -105,6 +105,40 @@ export const EmptyDark: Story = {
 	globals: { ...desktop, theme: "dark" },
 };
 
+/**
+ * Play test: on a screen of 360 px, the whole placeholder of the search fits.
+ * The play function writes the text as the value, because the browser measures
+ * only a value.
+ */
+export const ShowsTheWholePlaceholderOnAPhone: Story = {
+	parameters: {
+		...Empty.parameters,
+		viewport: {
+			options: {
+				narrow: {
+					name: "Narrow phone",
+					styles: { width: "360px", height: "800px" },
+					type: "mobile",
+				},
+			},
+		},
+	},
+	globals: { viewport: { value: "narrow", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const field =
+			await within(canvasElement).findByRole<HTMLInputElement>("combobox");
+
+		const expectedResult = 0;
+
+		await document.fonts.ready;
+		field.value = field.placeholder;
+		const result = field.scrollWidth - field.clientWidth;
+		field.value = "";
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** The company files have not arrived: the chips read "Loading" and the chart shows its grid lines. */
 export const Loading: Story = {
 	parameters: {

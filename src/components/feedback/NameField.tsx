@@ -17,8 +17,8 @@ export interface NameFieldProps {
 
 /**
  * The name of a mark. It reads as a title, and a click on it edits it. A line
- * shows under it on hover. Below 768 px the text has 18 px, because iOS Safari
- * zooms in on a field below 16 px.
+ * shows under it on hover. Below 768 px, and on each touch screen, the text has
+ * 18 px, because iOS Safari zooms in on a field below 16 px.
  */
 export function NameField({
 	label,
@@ -29,7 +29,7 @@ export function NameField({
 	onBlur,
 }: NameFieldProps) {
 	return (
-		<label className="block w-full min-w-0 border-b border-transparent text-xl font-semibold md:text-base focus-within:border-foreground not-focus-within:hover:border-border">
+		<label className="block w-full min-w-0 border-b border-transparent text-xl font-semibold md:text-base pointer-coarse:text-xl focus-within:border-foreground not-focus-within:hover:border-border">
 			<input
 				type="text"
 				aria-label={label}

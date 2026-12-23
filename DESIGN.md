@@ -201,9 +201,11 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
 Two scales coexist as tokens:
 
 - A **semantic scale** (`text-xs` … `text-5xl`) tuned _small_ for dense data
-  UI — note `text-base` is `12px`, not the usual `16px`.
-  **A text field is the exception on a phone:** below 768 px it has `text-xl` (18 px), because iOS
-  Safari zooms in when a reader taps a field below 16 px. From 768 px on, a field has `text-sm`. The
+  UI. The root has 18 px, so `text-base` (0.75 rem) renders at 13.5 px and `text-xl` (1 rem) at
+  18 px.
+  **A text field is the exception on a phone and on each touch screen:** below 768 px, or with a
+  coarse pointer, it has `text-xl`, because iOS Safari zooms in when a reader taps a field below
+  16 px. Otherwise a field has `text-sm`, and the name of a feedback mark has `text-base`. The
   `SearchBar` keeps `text-xl` at each width.
 - A **classic point-based scale** (`text-8` … `text-72`, 1pt ≈ 1px) for
   editorial layouts where explicit sizes read better than semantic steps.
@@ -1102,8 +1104,8 @@ header, a link, or the Back button.
   the home page.
 - **A press on the header link to the page the visitor left turns the travel around** from the place it is at.
   On the way home, a link to any other page does the same. This also holds while the small mark
-  still builds. On a turn to another page than the one the visitor left, only the mark goes on from
-  its place. The page changes in one frame, and the search and the footer change with it.
+  still builds. On a turn to a third page, the mark and the name go on from their place, and the page
+  changes in one frame. The search and the footer jump if their place on the new page differs.
 - **It does not run** when the visitor asks for reduced motion, when the page is scrolled, when a
   sheet, a filter menu, or the theme menu is open, or between two pages that both show the small mark in
   the header, because the mark has nowhere to go.

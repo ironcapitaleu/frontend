@@ -309,7 +309,7 @@ export const MultipleSelectChips: Story = {
 // ==========================================
 
 /**
- * Play test: on a phone, the field beside the chips has 18 px too.
+ * Play test: on a phone, the field beside the chips has 18 px, so iOS Safari does not zoom in on a tap.
  */
 export const ChipsFieldHasLargeTextOnAPhone: Story = {
 	...ON_A_PHONE,
