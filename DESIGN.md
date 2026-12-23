@@ -917,13 +917,9 @@ The page has these regions, from top to bottom:
    results, and a "Show more" button adds the next 25
    ([ADR 0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md), Amendment 1). A new
    filter or a new sort shows the first 25 again. After a press, focus moves to the first new row.
-<<<<<<< HEAD
 5. **Notes.** One quiet line below the results: the currency of the amounts, the period of the
    flows, and the `as_of` date of the file.
 6. **Company preview.** A side sheet that opens on a selected row.
-=======
-5. **Company preview.** A side sheet that opens on a selected row.
->>>>>>> origin/dev
 
 **Below 768 px,** the table becomes a list. Each entry holds the name and four figures, under one
 row of column heads that sort. The four figures are those of the active filters first, then revenue,
