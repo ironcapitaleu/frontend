@@ -73,9 +73,10 @@ interface ScreenerTableProps
  * Each header sorts its column and carries `aria-sort`. A sorted number
  * column takes a 40% `accent` tint, except on the selected row. The company
  * column takes no tint, because its opaque fill covers the figures that scroll
- * under it. A row is selected by a click anywhere on it, or with Enter on the company button.
- * The selected row carries a thin accent mark on its left edge. While
- * `loading` is set, the table is busy and its body shows the brand loader.
+ * under it. A row is selected by a click anywhere on it, or with Enter on the
+ * company button. The selected row carries a thin accent mark on its left
+ * edge. While `loading` is set, the table is busy and its body shows the brand
+ * loader.
  */
 function ScreenerTable({
 	rows,

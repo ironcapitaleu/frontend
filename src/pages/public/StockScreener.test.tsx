@@ -738,22 +738,23 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show one page of rows again when the sort returns to the default after Show more", async () => {
+	it("should show one page of rows again when the sort returns to an earlier choice after Show more", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener pageSize={PAGE} />, {
 			screenerSource: manyCompaniesSource,
 		});
+		const pickSort = async (name: string) => {
+			await user.click(screen.getByRole("combobox", { name: "Sort" }));
+			await user.click(await screen.findByRole("option", { name }));
+		};
 
 		const expectedResult = PAGE;
 
-		await user.click(
-			await screen.findByRole("button", { name: "Show 5 more" }),
-		);
-		const company = within(screen.getByRole("table")).getByRole("button", {
-			name: "Company",
-		});
-		await user.click(company);
-		await user.click(company);
+		await screen.findByRole("button", { name: "Show 5 more" });
+		await pickSort("Revenue, highest first");
+		await user.click(screen.getByRole("button", { name: "Show 5 more" }));
+		await pickSort("Net debt, lowest first");
+		await pickSort("Revenue, highest first");
 		const result = tableRowCount();
 
 		expect(result).toBe(expectedResult);
