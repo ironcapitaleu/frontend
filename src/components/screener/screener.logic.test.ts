@@ -3,10 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { ScreenerRow } from "@/lib/screener/source";
 
 import {
-	type BoundField,
-	boundRowField,
 	clearFilter,
 	companiesShown,
+	countLeftOut,
 	describeActiveFilters,
 	EMPTY_FILTERS,
 	type FilterDescription,
@@ -15,7 +14,8 @@ import {
 	hasStoppedFilers,
 	median,
 	nextSortConfig,
-	type NumericRowField,
+	type Range,
+	setRange,
 	sortRows,
 } from "./screener.logic";
 
@@ -60,49 +60,23 @@ function ciks(rows: readonly ScreenerRow[]): string[] {
 	return rows.map((row) => row.cik);
 }
 
-/**
- * Each bound filter with its row field, a bound, and a value beyond the bound.
- * A minimum excludes a smaller value, a maximum a larger one.
- */
-const BOUNDS: {
-	field: BoundField;
-	rowField: NumericRowField;
-	bound: number;
-	beyond: number;
-}[] = [
-	{ field: "revenueMin", rowField: "revenueTtm", bound: 1e9, beyond: 9e8 },
+/** A range with each end open or closed, and the values it keeps from {@link VALUES}. */
+const RANGES: { range: Range; kept: string[] }[] = [
+	{ range: { min: 0.2, max: null }, kept: ["0.2", "0.3", "0.4"] },
+	{ range: { min: null, max: 0.3 }, kept: ["0.1", "0.2", "0.3"] },
+	{ range: { min: 0.2, max: 0.3 }, kept: ["0.2", "0.3"] },
 	{
-		field: "revenueGrowthMin",
-		rowField: "revenueGrowthTtm",
-		bound: 0.2,
-		beyond: 0.19,
+		range: { min: null, max: null },
+		kept: ["0.1", "0.2", "0.3", "0.4", "missing"],
 	},
-	{
-		field: "grossMarginMin",
-		rowField: "grossMarginTtm",
-		bound: 0.4,
-		beyond: 0.39,
-	},
-	{
-		field: "operatingMarginMin",
-		rowField: "operatingMarginTtm",
-		bound: 0.3,
-		beyond: 0.29,
-	},
-	{ field: "netMarginMin", rowField: "netMarginTtm", bound: 0.1, beyond: 0.09 },
-	{
-		field: "freeCashFlowMarginMin",
-		rowField: "freeCashFlowMarginTtm",
-		bound: 0.15,
-		beyond: 0.14,
-	},
-	{ field: "netDebtMax", rowField: "netDebt", bound: 0, beyond: 1e6 },
-	{
-		field: "sharesChange1yMax",
-		rowField: "sharesChange1y",
-		bound: 0,
-		beyond: 0.01,
-	},
+];
+
+/** A row per operating margin, named after it, and a row without one. */
+const VALUES = [
+	...[0.1, 0.2, 0.3, 0.4].map((value) =>
+		makeRow(`${value}`, { operatingMarginTtm: value }),
+	),
+	makeRow("missing"),
 ];
 
 describe("hasStoppedFilers", () => {
@@ -194,32 +168,14 @@ describe("filterRows", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it.each(BOUNDS)(
-		"should keep the row at the bound and drop the row beyond it when $field is set",
-		({ field, rowField, bound, beyond }) => {
-			const rows = [
-				makeRow("at", { [rowField]: bound }),
-				makeRow("beyond", { [rowField]: beyond }),
-			];
-			const filters = withFilters({ [field]: bound });
+	it.each(RANGES)(
+		"should keep the rows inside the range and at its ends when the range is $range.min to $range.max",
+		({ range, kept }) => {
+			const filters = withFilters({ ranges: { operatingMarginTtm: range } });
 
-			const expectedResult = ["at"];
+			const expectedResult = kept;
 
-			const result = ciks(filterRows(rows, filters));
-
-			expect(result).toEqual(expectedResult);
-		},
-	);
-
-	it.each(BOUNDS)(
-		"should drop a row whose value is null when $field is set",
-		({ field, bound }) => {
-			const rows = [makeRow("missing")];
-			const filters = withFilters({ [field]: bound });
-
-			const expectedResult: string[] = [];
-
-			const result = ciks(filterRows(rows, filters));
+			const result = ciks(filterRows(VALUES, filters));
 
 			expect(result).toEqual(expectedResult);
 		},
@@ -227,7 +183,9 @@ describe("filterRows", () => {
 
 	it("should keep a row whose value is null for a filter that is not set", () => {
 		const rows = [makeRow("1", { revenueGrowthTtm: 0.3, netDebt: null })];
-		const filters = withFilters({ revenueGrowthMin: 0.2 });
+		const filters = withFilters({
+			ranges: { revenueGrowthTtm: { min: 0.2, max: null } },
+		});
 
 		const expectedResult = ["1"];
 
@@ -249,8 +207,10 @@ describe("filterRows", () => {
 			}),
 		];
 		const filters = withFilters({
-			operatingMarginMin: 0.3,
-			sharesChange1yMax: 0,
+			ranges: {
+				operatingMarginTtm: { min: 0.3, max: null },
+				sharesChange1y: { min: null, max: 0 },
+			},
 		});
 
 		const expectedResult = ["both"];
@@ -342,60 +302,122 @@ describe("describeActiveFilters", () => {
 			expected: { field: "search", label: "Search", value: "apple" },
 		},
 		{
-			filters: { revenueMin: 1.5e9 },
-			expected: { field: "revenueMin", label: "Revenue", value: "≥ 1.5B" },
+			filters: { ranges: { revenueTtm: { min: 1.5e9, max: null } } },
+			expected: { field: "revenueTtm", label: "Revenue", value: "≥ 1.5B" },
 		},
 		{
-			filters: { revenueGrowthMin: 0.2 },
+			filters: { ranges: { revenueGrowthTtm: { min: 0.2, max: null } } },
 			expected: {
-				field: "revenueGrowthMin",
+				field: "revenueGrowthTtm",
 				label: "Revenue growth",
 				value: "≥ 20%",
 			},
 		},
 		{
-			filters: { grossMarginMin: 0.155 },
+			filters: { ranges: { grossMarginTtm: { min: 0.155, max: null } } },
 			expected: {
-				field: "grossMarginMin",
+				field: "grossMarginTtm",
 				label: "Gross margin",
 				value: "≥ 15.5%",
 			},
 		},
 		{
-			filters: { operatingMarginMin: 0.3 },
+			filters: { ranges: { operatingMarginTtm: { min: 0.3, max: null } } },
 			expected: {
-				field: "operatingMarginMin",
+				field: "operatingMarginTtm",
 				label: "Operating margin",
 				value: "≥ 30%",
 			},
 		},
 		{
-			filters: { netMarginMin: -0.05 },
-			expected: { field: "netMarginMin", label: "Net margin", value: "≥ −5%" },
+			filters: { ranges: { netMarginTtm: { min: -0.05, max: null } } },
+			expected: { field: "netMarginTtm", label: "Net margin", value: "≥ −5%" },
 		},
 		{
-			filters: { freeCashFlowMarginMin: 0.15 },
+			filters: { ranges: { freeCashFlowMarginTtm: { min: 0.15, max: null } } },
 			expected: {
-				field: "freeCashFlowMarginMin",
+				field: "freeCashFlowMarginTtm",
 				label: "FCF margin",
 				value: "≥ 15%",
 			},
 		},
 		{
-			filters: { netDebtMax: -5e8 },
-			expected: { field: "netDebtMax", label: "Net debt", value: "≤ −500M" },
+			filters: { ranges: { netDebt: { min: null, max: -5e8 } } },
+			expected: { field: "netDebt", label: "Net debt", value: "≤ −500M" },
 		},
 		{
-			filters: { netDebtMax: -0.04 },
-			expected: { field: "netDebtMax", label: "Net debt", value: "≤ 0" },
+			filters: { ranges: { netDebt: { min: null, max: -0.04 } } },
+			expected: { field: "netDebt", label: "Net debt", value: "≤ 0" },
 		},
 		{
-			filters: { sharesChange1yMax: -0.0001 },
+			filters: { ranges: { sharesChange1y: { min: null, max: -0.0001 } } },
 			expected: {
-				field: "sharesChange1yMax",
+				field: "sharesChange1y",
 				label: "Common shares, 1Y change",
 				value: "≤ 0%",
 			},
+		},
+		{
+			filters: { ranges: { revenueTtm: { min: 1e9, max: 1e10 } } },
+			expected: { field: "revenueTtm", label: "Revenue", value: "1B to 10B" },
+		},
+		{
+			filters: { ranges: { freeCashFlowTtm: { min: 0, max: null } } },
+			expected: {
+				field: "freeCashFlowTtm",
+				label: "Free cash flow",
+				value: "≥ 0",
+			},
+		},
+		{
+			filters: { ranges: { netIncomeTtm: { min: 1e9, max: null } } },
+			expected: { field: "netIncomeTtm", label: "Net income", value: "≥ 1B" },
+		},
+		{
+			filters: {
+				ranges: { researchDevelopmentShareTtm: { min: 0.15, max: null } },
+			},
+			expected: {
+				field: "researchDevelopmentShareTtm",
+				label: "R&D share",
+				value: "≥ 15%",
+			},
+		},
+		{
+			filters: { ranges: { cashAndInvestments: { min: 1e9, max: null } } },
+			expected: {
+				field: "cashAndInvestments",
+				label: "Cash and investments",
+				value: "≥ 1B",
+			},
+		},
+		{
+			filters: { ranges: { longTermDebt: { min: null, max: 1e9 } } },
+			expected: {
+				field: "longTermDebt",
+				label: "Long-term debt",
+				value: "≤ 1B",
+			},
+		},
+		{
+			filters: { ranges: { equity: { min: 1e9, max: null } } },
+			expected: { field: "equity", label: "Equity", value: "≥ 1B" },
+		},
+		{
+			filters: { ranges: { sharesOutstanding: { min: 1e8, max: null } } },
+			expected: {
+				field: "sharesOutstanding",
+				label: "Common shares outstanding",
+				value: "≥ 100M",
+			},
+		},
+		{
+			filters: { ranges: { revenueTtm: { min: 1.01e9, max: 1.04e9 } } },
+			expected: { field: "revenueTtm", label: "Revenue", value: "about 1B" },
+		},
+		{
+			filters: { ranges: { revenueTtm: { min: 1e9, max: 1e9 } } },
+			expected: { field: "revenueTtm", label: "Revenue", value: "1B" },
 		},
 	] satisfies {
 		filters: Partial<FilterState>;
@@ -415,16 +437,18 @@ describe("describeActiveFilters", () => {
 
 	it("should list the filters in the order of the design when several are set", () => {
 		const filters = withFilters({
-			sharesChange1yMax: 0,
-			revenueMin: 1e9,
+			ranges: {
+				sharesChange1y: { min: null, max: 0 },
+				revenueTtm: { min: 1e9, max: null },
+			},
 			search: "a",
 		});
 
 		const expectedResult: FilterDescription[] = [
 			{ field: "search", label: "Search", value: "a" },
-			{ field: "revenueMin", label: "Revenue", value: "≥ 1B" },
+			{ field: "revenueTtm", label: "Revenue", value: "≥ 1B" },
 			{
-				field: "sharesChange1yMax",
+				field: "sharesChange1y",
 				label: "Common shares, 1Y change",
 				value: "≤ 0%",
 			},
@@ -528,15 +552,104 @@ describe("median", () => {
 	});
 });
 
-describe("boundRowField", () => {
-	it("should return the field of the row that a filter bounds when given a bound field", () => {
-		const field = "netDebtMax";
+describe("countLeftOut", () => {
+	const filters = withFilters({
+		search: "company",
+		ranges: {
+			operatingMarginTtm: { min: 0.3, max: null },
+			netDebt: { min: null, max: 0 },
+		},
+	});
 
-		const expectedResult: NumericRowField = "netDebt";
+	it.each([
+		{
+			label: "the other value meets its range",
+			row: { operatingMarginTtm: 0.4 },
+			expected: 1,
+		},
+		{ label: "every value is missing", row: {}, expected: 1 },
+		{
+			label: "the other value is out of its range",
+			row: { operatingMarginTtm: 0.1 },
+			expected: 0,
+		},
+		{
+			label: "no value is missing",
+			row: { operatingMarginTtm: 0.4, netDebt: -1 },
+			expected: 0,
+		},
+		{
+			label: "the name does not match the search",
+			row: { name: "Acme" },
+			expected: 0,
+		},
+	])("should count $expected when $label", ({ row, expected }) => {
+		const rows = [makeRow("1", row)];
 
-		const result = boundRowField(field);
+		const expectedResult = expected;
+
+		const result = countLeftOut(rows, filters);
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should count no row when no range is set", () => {
+		const rows = [makeRow("1")];
+
+		const expectedResult = 0;
+
+		const result = countLeftOut(rows, EMPTY_FILTERS);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("setRange", () => {
+	it("should replace the range of the field when it has one", () => {
+		const filters = withFilters({ ranges: { netDebt: { min: 1, max: 2 } } });
+
+		const expectedResult = withFilters({
+			ranges: { netDebt: { min: null, max: 3 } },
+		});
+
+		const result = setRange(filters, "netDebt", { min: null, max: 3 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the ranges of the other fields when one range is set", () => {
+		const revenueTtm = { min: 1e9, max: null };
+		const netDebt = { min: null, max: 0 };
+		const filters = withFilters({ ranges: { revenueTtm } });
+
+		const expectedResult = withFilters({ ranges: { revenueTtm, netDebt } });
+
+		const result = setRange(filters, "netDebt", netDebt);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put the lower end first when the minimum is above the maximum", () => {
+		const expectedResult = withFilters({
+			ranges: { revenueTtm: { min: 1e9, max: 1e10 } },
+		});
+
+		const result = setRange(EMPTY_FILTERS, "revenueTtm", {
+			min: 1e10,
+			max: 1e9,
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should remove the filter when both ends are open", () => {
+		const filters = withFilters({ ranges: { netDebt: { min: 1, max: 2 } } });
+
+		const expectedResult = EMPTY_FILTERS;
+
+		const result = setRange(filters, "netDebt", { min: null, max: null });
+
+		expect(result).toEqual(expectedResult);
 	});
 });
 
@@ -552,15 +665,15 @@ describe("clearFilter", () => {
 	});
 
 	it("should keep the other filters when one filter is cleared", () => {
-		const filters: FilterState = {
-			...EMPTY_FILTERS,
+		const netDebt = { min: null, max: 0 };
+		const filters = withFilters({
 			search: "msft",
-			netMarginMin: 0.2,
-		};
+			ranges: { netMarginTtm: { min: 0.2, max: null }, netDebt },
+		});
 
-		const expectedResult: FilterState = { ...EMPTY_FILTERS, search: "msft" };
+		const expectedResult = withFilters({ search: "msft", ranges: { netDebt } });
 
-		const result = clearFilter(filters, "netMarginMin");
+		const result = clearFilter(filters, "netMarginTtm");
 
 		expect(result).toEqual(expectedResult);
 	});
