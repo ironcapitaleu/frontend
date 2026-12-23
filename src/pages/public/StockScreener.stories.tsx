@@ -79,7 +79,7 @@ function placeInPreview(page: ReturnType<typeof within>) {
 		?.textContent;
 }
 
-/** The number of company rows or cards in `layout`: one button each opens the preview. */
+/** The number of companies in `layout`: one button each opens the preview. */
 function rowButtonCount(layout: HTMLElement): number {
 	return layout.querySelectorAll(
 		':is(tbody, ul) button[aria-haspopup="dialog"]',
@@ -90,7 +90,7 @@ function rowButtonCount(layout: HTMLElement): number {
  * The screener page on the six gold fixture companies. "The Screener" is the
  * page's one serif title, above the search bar. The line below the results
  * names the date of the data.
- * Below 768 px, the table becomes a list of result cards.
+ * Below 768 px, the table becomes a list with four figures per company.
  *
  * Each story sets the screener source in its `parameters`. The decorator
  * mirrors `Layout` (a full-height flex column), a router backs the company
@@ -308,30 +308,30 @@ export const HoldsStillWhenTheFileArrives: Story = {
 	},
 };
 
-/** Below 768 px, the cards take the place of the loader, to the nearest pixel. */
+/** Below 768 px, the heads of the list keep their place when the companies arrive. */
 export const MobileHoldsStillWhenTheFileArrives: Story = {
 	globals: { viewport: { value: "mobile2", isRotated: false } },
 	render: (args) => <SlowScreener {...args} />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const topOf = (element: Element | null | undefined) =>
-			Math.round(element?.getBoundingClientRect().top ?? Number.NaN);
-		const topBefore = topOf(
-			canvas
-				.getByRole("status", { name: "Loading companies" })
-				.closest('[aria-busy="true"]'),
-		);
+		const top = () =>
+			Math.round(
+				canvas
+					.getByRole("button", { name: "Company, A to Z" })
+					.getBoundingClientRect().top,
+			);
+		const topBefore = top();
 
 		const expectedResult = 0;
 
-		const cards = await canvas.findByRole("list", { name: "Companies" });
-		const result = topOf(cards) - topBefore;
+		await canvas.findByRole("list", { name: "Companies" });
+		const result = top() - topBefore;
 
 		await expect(result).toBe(expectedResult);
 	},
 };
 
-/** The same at 640 px, where the count and the sort menu have room for one line but keep two. */
+/** The same at 640 px. */
 export const WidePhoneHoldsStillWhenTheFileArrives: Story = {
 	...MobileHoldsStillWhenTheFileArrives,
 	globals: { viewport: { value: "widePhone", isRotated: false } },
@@ -347,27 +347,34 @@ export const WidePhoneHoldsStillWhenTheFileArrives: Story = {
 	},
 };
 
-/** A phone width: the results are cards with a sort menu. */
+/** A phone width: the results are a list under heads that sort. */
 export const Mobile: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
 		// The table hides below 768 px, so an accessible query finds only the
-		// card list. The `Tablet` story asserts the other half.
-		const expectedResult = { table: null, sortMenu: true };
+		// list. The `Tablet` story asserts the other half.
+		const expectedResult = { table: null, first: "NVIDIA CORP" };
 
-		await canvas.findByRole("list", { name: "Companies" });
+		const list = await canvas.findByRole("list", { name: "Companies" });
+		await userEvent.click(
+			// The filter row holds a button of the same name.
+			canvas
+				.getAllByRole("button", { name: "Revenue growth" })
+				.filter((button) => button.textContent === "Growth")[0],
+		);
 		const result = {
 			table: canvas.queryByRole("table"),
-			sortMenu: canvas.queryByRole("combobox", { name: "Sort" }) !== null,
+			first:
+				within(list).getAllByRole("button")[0].firstElementChild?.textContent,
 		};
 
 		await expect(result).toEqual(expectedResult);
 	},
 };
 
-/** A phone width while the file loads: the brand loader stands in for the results. */
+/** A phone width while the file loads: the brand loader stands below the heads. */
 export const MobileLoading: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	parameters: { screenerSource: neverAnsweringSource },
@@ -375,27 +382,27 @@ export const MobileLoading: Story = {
 		const expectedResult = 1;
 
 		const result = canvasElement.querySelectorAll(
-			'[aria-busy="true"] > [data-slot="brand-loader"]',
+			'[data-slot="screener-list"][aria-busy="true"] [data-slot="brand-loader"]',
 		).length;
 
 		await expect(result).toBe(expectedResult);
 	},
 };
 
-/** A tablet width: the table replaces the card list. */
+/** A tablet width: the table replaces the list. */
 export const Tablet: Story = {
 	globals: { viewport: { value: "tablet", isRotated: false } },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		// From 768 px the table replaces the card list. This is the positive
+		// From 768 px the table replaces the list. This is the positive
 		// half of the guard in `Mobile`, so a page without a table fails here.
-		const expectedResult = { table: true, cardList: null };
+		const expectedResult = { table: true, list: null };
 
 		await canvas.findByText(/of \d+ companies/);
 		const result = {
 			table: canvas.queryByRole("table") !== null,
-			cardList: canvas.queryByRole("list", { name: "Companies" }),
+			list: canvas.queryByRole("list", { name: "Companies" }),
 		};
 
 		await expect(result).toEqual(expectedResult);
@@ -690,7 +697,7 @@ export const DragInAHeadFilters: Story = {
 
 /**
  * `ShowMore` at a phone width. The table hides, so after the press focus moves
- * to the first new card.
+ * to the first new entry.
  */
 export const MobileShowMore: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
@@ -698,13 +705,13 @@ export const MobileShowMore: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = { cards: 40, button: null, focus: "Company 26" };
+		const expectedResult = { entries: 40, button: null, focus: "Company 26" };
 
 		await userEvent.click(
 			await canvas.findByRole("button", { name: "Show 15 more" }),
 		);
 		const result = {
-			cards: rowButtonCount(canvas.getByRole("list", { name: "Companies" })),
+			entries: rowButtonCount(canvas.getByRole("list", { name: "Companies" })),
 			button: canvas.queryByRole("button", { name: /^Show \d+ more$/ }),
 			focus:
 				canvasElement.ownerDocument.activeElement?.firstElementChild
