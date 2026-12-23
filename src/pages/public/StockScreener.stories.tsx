@@ -105,7 +105,7 @@ type Story = StoryObj<typeof StockScreener>;
 
 /**
  * The loaded file with no filter applied. The line below the table names the
- * date of the data. No company of the file stopped filing, so the page offers no switch.
+ * date of the data. No company of the file stopped filing, so the row has no menu "More".
  */
 export const Default: Story = {
 	play: async ({ canvasElement }) => {
@@ -121,19 +121,21 @@ export const Default: Story = {
 };
 
 /**
- * The reader turned on "Include companies that stopped filing". The count
- * covers all seven companies, and GONE CORP names its latest filing.
+ * The reader turns on "Include companies that stopped filing" in the menu
+ * "More". The count covers all seven companies, and the button says so.
  */
 export const StoppedFilersIncluded: Story = {
 	parameters: { screenerSource: stoppedFilerSource },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
 
 		const expectedResult = "7 of 7 companies";
 
 		await canvas.findByText(/of \d+ companies/);
+		await userEvent.click(canvas.getByRole("button", { name: "More" }));
 		await userEvent.click(
-			canvas.getByRole("switch", {
+			await page.findByRole("switch", {
 				name: "Include companies that stopped filing",
 			}),
 		);
@@ -144,7 +146,7 @@ export const StoppedFilersIncluded: Story = {
 	},
 };
 
-/** No company in the file is active. One line says so, and the switch stays in reach. */
+/** No company in the file is active. One line says so, and the menu "More" stays in reach. */
 export const NoActiveCompany: Story = {
 	parameters: { screenerSource: noActiveCompanySource },
 	play: async ({ canvasElement }) => {
@@ -268,7 +270,7 @@ function SlowScreener(args: StockScreenerProps) {
 
 /**
  * The file arrives while the reader looks at the page. The table stays where
- * it is, because the line of the count and the switch keeps its height.
+ * it is, because the line of the count keeps its height.
  */
 export const HoldsStillWhenTheFileArrives: Story = {
 	globals: { viewport: { value: "desktop", isRotated: false } },
@@ -335,10 +337,7 @@ export const MobileSearchHoldsStillWhenTheFileArrives: Story = {
 	},
 };
 
-/**
- * At 640 px, the switch and the sort menu fit on one line. The switch still
- * keeps a line of its own, so the cards do not move up when it arrives.
- */
+/** The same at 640 px, where the count and the sort menu have room for one line but keep two. */
 export const WidePhoneHoldsStillWhenTheFileArrives: Story = {
 	...MobileHoldsStillWhenTheFileArrives,
 	globals: { viewport: { value: "widePhone", isRotated: false } },

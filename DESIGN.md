@@ -870,7 +870,8 @@ page has five states:
   results. The page shows no table.
 - **Empty.** No row is left to show: the file lists no company, or the switch
   is off and no company is active. One line of `muted-foreground` text says
-  so, and the page shows no table. The switch stays in reach.
+  so, and the page shows no table. The switch in the menu "More"
+  stays in reach.
 - **No match.** No company meets every filter. The page says so and offers one button for each
   filter that brings companies back when it goes, such as "Without Net debt ≤ 0", with their count.
   The last button clears every filter. The table keeps its heads with the distributions, so the
@@ -891,10 +892,12 @@ minus 15 months. The rule and the counts live in `arkad`
 
 - **The screener shows the active companies by default.** The results, the
   count, the medians, and the distributions cover only the rows where `active` is `true`.
-- **A switch adds the other companies.** The switch "Include companies that
-  stopped filing" sits beside the count and is off by default.
-  It shows only when some company of the file stopped filing, so it never
-  sits there with nothing to add, as with a file of version 2.
+- **A switch adds the other companies.** Few readers need them, so the switch "Include companies
+  that stopped filing" sits in the menu "More" at the end of the filter row, and is off by default.
+  "More" has no outline. While the switch is on, the button is inverted and reads "incl. stopped
+  filing", and "Clear all filters" turns the switch off. The menu shows only when some company of
+  the file stopped filing, so it never sits there with nothing to add, as with a file of version 2.
+  While the file loads, the button shows and is out of use.
 - **A row that is not active says so.** It shows "stopped" and the year of `latest_filed` after
   the name, such as "stopped 2024".
 - **The search keeps every company.** The rule applies to the table only.
@@ -912,10 +915,10 @@ The page has these regions, from top to bottom:
 1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy, and the search. Nothing in
    it waits for the file, so it holds still while the file loads.
 2. **Count.** The number of matches out of the companies the screener shows, large and in mono,
-   with "Clear all filters" beside it. The switch and the "Columns" button sit at the right end.
+   with "Clear all filters" beside it. The "Columns" button sits at the right end.
    The line below gives the number of companies that lack a value for one or more filters and meet
    all the others.
-3. **Filter row.** One button per filter, each with a menu.
+3. **Filter row.** One button per filter, each with a menu, and the menu "More" at the end.
 4. **Results.** The table. The first row holds the medians of the matches. The table shows 25
    results, and a "Show more" button adds the next 25
    ([ADR 0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md), Amendment 1). A new

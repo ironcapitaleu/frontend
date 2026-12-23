@@ -1,14 +1,13 @@
-import { Popover } from "@base-ui/react/popover";
-import { Check, ChevronDown } from "lucide-react";
+import { Check } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { buttonVariants } from "@/components/ui/button/variants";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { ScreenerRow } from "@/lib/screener/source";
 import { cn } from "@/lib/utils";
 
+import { FilterPopover } from "./FilterPopover";
 import {
 	boundText,
 	countMissing,
@@ -92,51 +91,28 @@ export function FilterMenu({
 	);
 
 	return (
-		<Popover.Root
+		<FilterPopover
+			label={fieldLabel(field)}
+			value={
+				active ? <span className="font-monospace">{active.value}</span> : null
+			}
+			title={fieldLabel(field)}
+			description={fieldDefinition(field)}
+			disabled={disabled}
 			open={open}
 			onOpenChange={(next) => {
 				setOpen(next);
 				if (next) onOpen?.();
 			}}
 		>
-			<Popover.Trigger
-				disabled={disabled}
-				className={cn(
-					buttonVariants({ variant: active ? "inverted" : "outline" }),
-					"btn-tactile h-[36px] cursor-pointer px-3 pointer-coarse:h-11",
-				)}
-			>
-				{fieldLabel(field)}
-				{active ? <span className="font-monospace">{active.value}</span> : null}
-				<ChevronDown aria-hidden="true" className="opacity-70" />
-			</Popover.Trigger>
-			<Popover.Portal>
-				<Popover.Positioner
-					align="start"
-					sideOffset={8}
-					collisionPadding={16}
-					className="z-50"
-				>
-					<Popover.Popup className="flex max-h-(--available-height) w-[340px] max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded-lg border border-border bg-popover py-4 text-popover-foreground shadow-md outline-none">
-						<div className="flex flex-col gap-1 px-4">
-							<Popover.Title className="font-sans text-base font-semibold">
-								{fieldLabel(field)}
-							</Popover.Title>
-							<Popover.Description className="text-left text-sm text-muted-foreground">
-								{fieldDefinition(field)}
-							</Popover.Description>
-						</div>
-						<RangePicker
-							field={field}
-							rows={rows}
-							filters={filters}
-							onRangeChange={onRangeChange}
-							onDone={() => setOpen(false)}
-						/>
-					</Popover.Popup>
-				</Popover.Positioner>
-			</Popover.Portal>
-		</Popover.Root>
+			<RangePicker
+				field={field}
+				rows={rows}
+				filters={filters}
+				onRangeChange={onRangeChange}
+				onDone={() => setOpen(false)}
+			/>
+		</FilterPopover>
 	);
 }
 

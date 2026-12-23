@@ -116,9 +116,17 @@ const noActiveCompanySource: ScreenerSource = {
 	}),
 };
 
-/** The switch that adds the companies that stopped filing. */
-function stoppedFilerSwitch(): HTMLElement {
-	return screen.getByRole("switch", {
+/** The button of the menu "More", which holds the switch for the companies that stopped filing. */
+function moreButton(): HTMLElement {
+	return screen.getByRole("button", { name: /^More/ });
+}
+
+/** Opens the menu "More" and returns its switch. */
+async function openStoppedFilerSwitch(
+	user: ReturnType<typeof userEvent.setup>,
+): Promise<HTMLElement> {
+	await user.click(moreButton());
+	return screen.findByRole("switch", {
 		name: "Include companies that stopped filing",
 	});
 }
@@ -172,7 +180,7 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should offer no switch when every company of the file files now", async () => {
+	it("should offer no More menu when every company of the file files now", async () => {
 		render(<StockScreener pageSize={PAGE} />, {
 			screenerSource: manyCompaniesSource,
 		});
@@ -180,9 +188,7 @@ describe("StockScreener", () => {
 
 		const expectedResult = null;
 
-		const result = screen.queryByRole("switch", {
-			name: "Include companies that stopped filing",
-		});
+		const result = screen.queryByRole("button", { name: /^More/ });
 
 		expect(result).toBe(expectedResult);
 	});
@@ -215,7 +221,7 @@ describe("StockScreener", () => {
 		const expectedResult = "3 of 3 companies";
 
 		await resultCount();
-		await user.click(stoppedFilerSwitch());
+		await user.click(await openStoppedFilerSwitch(user));
 		const result = await resultCount();
 
 		expect(result).toBe(expectedResult);
@@ -228,7 +234,7 @@ describe("StockScreener", () => {
 		const expectedResult = "stopped 2024";
 
 		await resultCount();
-		await user.click(stoppedFilerSwitch());
+		await user.click(await openStoppedFilerSwitch(user));
 		const row = within(screen.getByRole("table")).getByRole("button", {
 			name: /GONE CORP/,
 		});
@@ -255,7 +261,7 @@ describe("StockScreener", () => {
 		const expectedResult = "1 of 1 companies";
 
 		await screen.findByText(/still files with the SEC/);
-		await user.click(stoppedFilerSwitch());
+		await user.click(await openStoppedFilerSwitch(user));
 		const result = await resultCount();
 
 		expect(result).toBe(expectedResult);
@@ -268,10 +274,11 @@ describe("StockScreener", () => {
 		const expectedResult = true;
 
 		await screen.findByText(/None of these companies/);
-		stoppedFilerSwitch().focus();
+		const stoppedFilers = await openStoppedFilerSwitch(user);
+		stoppedFilers.focus();
 		await user.keyboard(" ");
-		await resultCount();
-		const result = document.activeElement === stoppedFilerSwitch();
+		await screen.findByText(/of \d+ companies/);
+		const result = document.activeElement === stoppedFilers;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -283,14 +290,15 @@ describe("StockScreener", () => {
 		const expectedResult = "descending";
 
 		await screen.findByText(/still files with the SEC/);
-		await user.click(stoppedFilerSwitch());
+		await user.click(await openStoppedFilerSwitch(user));
 		const revenueHeader = () =>
 			within(screen.getByRole("table")).getByRole("button", {
 				name: "Revenue",
 			});
 		await user.click(revenueHeader());
-		await user.click(stoppedFilerSwitch());
-		await user.click(stoppedFilerSwitch());
+		const stoppedFilers = await openStoppedFilerSwitch(user);
+		await user.click(stoppedFilers);
+		await user.click(stoppedFilers);
 		const result = revenueHeader().closest("th")?.getAttribute("aria-sort");
 
 		expect(result).toBe(expectedResult);
@@ -307,8 +315,38 @@ describe("StockScreener", () => {
 		await user.click(
 			await screen.findByRole("button", { name: "Show 5 more" }),
 		);
-		await user.click(stoppedFilerSwitch());
+		await user.click(await openStoppedFilerSwitch(user));
 		const result = tableRowCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should move the focus to More when the reader clears all filters and no company is active", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: noActiveCompanySource });
+
+		const expectedResult = "More";
+
+		await screen.findByText(/still files with the SEC/);
+		await user.click(await openStoppedFilerSwitch(user));
+		await user.keyboard("{Escape}");
+		await user.click(screen.getByRole("button", { name: "Clear all filters" }));
+		const result = document.activeElement?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave the companies that stopped filing out again when the reader clears all filters", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: stoppedFilerSource });
+
+		const expectedResult = "2 of 2 companies";
+
+		await resultCount();
+		await user.click(await openStoppedFilerSwitch(user));
+		await user.keyboard("{Escape}");
+		await user.click(screen.getByRole("button", { name: "Clear all filters" }));
+		const result = await resultCount();
 
 		expect(result).toBe(expectedResult);
 	});
