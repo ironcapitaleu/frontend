@@ -467,6 +467,7 @@ function ScreenerResults({
 					<CompanyPreview
 						row={selectedRow}
 						hasCompanyPage={hasCompanyPage}
+						companies={universe}
 						filters={filters}
 						open={previewOpen}
 						onOpenChange={setPreviewOpen}

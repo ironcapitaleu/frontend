@@ -4,6 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import {
 	GOLD_SCREENER_ROWS,
+	makeScreenerRow,
 	SPARSE_SCREENER_ROW,
 } from "@/test/fixtures/screener/screener-rows";
 
@@ -12,14 +13,36 @@ import { EMPTY_FILTERS } from "./screener.logic";
 
 const microsoft = GOLD_SCREENER_ROWS[1];
 
+/** 600 made-up companies. Most sit near the middle of each figure, and a few sit far out. */
+const MANY_COMPANIES = Array.from({ length: 600 }, (_, index) => {
+	/** A spread around zero that differs from figure to figure. */
+	const spread = (step: number) => {
+		const rank = (((index * step) % 601) + 0.5) / 601;
+		return Math.log(rank / (1 - rank));
+	};
+	return makeScreenerRow({
+		cik: String(index + 1),
+		revenueTtm: 4e8 * 10 ** (spread(7) * 0.45),
+		revenueGrowthTtm: 0.06 + spread(11) * 0.09,
+		grossMarginTtm: Math.min(0.95, Math.max(0.02, 0.45 + spread(13) * 0.12)),
+		operatingMarginTtm: 0.08 + spread(17) * 0.09,
+		netMarginTtm: 0.05 + spread(19) * 0.08,
+		freeCashFlowTtm:
+			Math.sign(spread(23)) * 1e8 * 10 ** (Math.abs(spread(23)) * 0.4),
+		freeCashFlowMarginTtm: 0.06 + spread(29) * 0.08,
+		netDebt: Math.sign(spread(31)) * 1e8 * 10 ** (Math.abs(spread(31)) * 0.5),
+		sharesChange1y: 0.01 + spread(37) * 0.02,
+	});
+});
+
 /**
  * The company preview opens as a right `Sheet` when the reader selects a
  * result. The company name is the sheet's serif title, above a mono line
- * with the ticker, the CIK, and the end of the TTM period. "Why it matched"
- * lists each active filter with the value of the company and the bound. The
- * key figures show the 15 gold columns in a three-column grid. The footer
- * links to the company page. A company without a page shows the button disabled, with
- * "Company page coming soon" below it.
+ * with the ticker, the CIK, and the end of the TTM period. "Against all
+ * active companies" holds one line per default column: the distribution with a
+ * marker at the company, the share of companies that sit lower, and the value.
+ * The footer links to the company page. A company without a page shows the
+ * button disabled, with "Company page coming soon" below it.
  *
  * Each story renders the sheet open. A router backs the footer link.
  */
@@ -45,12 +68,14 @@ const meta: Meta<typeof CompanyPreview> = {
 	args: {
 		row: microsoft,
 		hasCompanyPage: true,
+		companies: GOLD_SCREENER_ROWS,
 		filters: EMPTY_FILTERS,
 		open: true,
 		onOpenChange: fn(),
 	},
 	argTypes: {
 		row: { control: { disable: true } },
+		companies: { control: { disable: true } },
 		filters: { control: { disable: true } },
 		onOpenChange: { control: { disable: true } },
 	},
@@ -59,51 +84,56 @@ const meta: Meta<typeof CompanyPreview> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * Microsoft, a gold fixture company, with no active filter. "Why it matched"
- * does not show, and the key figures follow the title.
- */
+/** Microsoft against the six gold companies, with no active filter. */
 export const Open: Story = {
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
-		await page.findByRole("dialog", { name: microsoft.name });
+		const region = await page.findByRole("region", {
+			name: "Against all active companies",
+		});
 
-		const expectedResult = { whyItMatched: null, figures: 15 };
+		const expectedResult = {
+			lines: 9,
+			markers: 9,
+			first: "Revenue33% sit lower$346.4B",
+		};
 
+		const lines = within(region).getAllByRole("listitem");
 		const result = {
-			whyItMatched: page.queryByRole("region", { name: "Why it matched" }),
-			figures: within(
-				page.getByRole("region", { name: "Key figures" }),
-			).getAllByRole("definition").length,
+			lines: lines.length,
+			markers: region.querySelectorAll('[data-slot="distribution-mark"]')
+				.length,
+			first: lines[0].textContent,
 		};
 
 		await expect(result).toEqual(expectedResult);
 	},
 };
 
-/**
- * Two active filters. "Why it matched" names the value of the company and the
- * bound of each, in the order of the filter chips.
- */
+/** Microsoft among 600 made-up companies, so the bars have the shape of a full file. */
+export const AmongManyCompanies: Story = {
+	args: { companies: [microsoft, ...MANY_COMPANIES] },
+};
+
+/** Two active ranges. The line of each figure names its range under the value. */
 export const WithActiveFilters: Story = {
 	args: {
 		filters: {
-			search: "msft",
-			ranges: { operatingMarginTtm: { min: 0.3, max: null } },
+			search: "",
+			ranges: {
+				operatingMarginTtm: { min: 0.3, max: null },
+				freeCashFlowTtm: { min: 1e8, max: 1e11 },
+			},
 		},
 	},
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
-		const region = await page.findByRole("region", { name: "Why it matched" });
 
-		const expectedResult = [
-			"Ticker MSFT, filter contains “msft”",
-			"Operating margin 47.1%, filter ≥ 30%",
-		];
+		const expectedResult = ["filter ≥ 30%", "filter 100M to 100B"];
 
-		const result = within(region)
-			.getAllByRole("listitem")
-			.map((item) => item.textContent);
+		const result = (await page.findAllByText(/^filter/)).map(
+			(line) => line.textContent,
+		);
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -111,19 +141,25 @@ export const WithActiveFilters: Story = {
 
 /**
  * A made-up company whose filings give the revenue and the gross margin only.
- * Every other key figure reads a dimmed dash.
+ * Every other line reads a dimmed dash and has no marker.
  */
 export const WithMissingValues: Story = {
 	args: { row: SPARSE_SCREENER_ROW, hasCompanyPage: false },
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
-		const region = await page.findByRole("region", { name: "Key figures" });
+		const region = await page.findByRole("region", {
+			name: "Against all active companies",
+		});
 
-		const expectedResult = 13;
+		const expectedResult = { missing: 7, markers: 2 };
 
-		const result = within(region).getAllByText("—").length;
+		const result = {
+			missing: within(region).getAllByText("Not in the filings").length,
+			markers: region.querySelectorAll('[data-slot="distribution-mark"]')
+				.length,
+		};
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
@@ -221,8 +257,8 @@ export const Mobile: Story = {
 
 /**
  * A phone, and a made-up company that reports in Canadian dollars with large
- * losses. The longest amounts, such as `−CA$999.9B`, still fit in their
- * column of the grid.
+ * losses and a long range. A note says that no amount is converted, and
+ * nothing runs out of its line.
  */
 export const MobileInOtherCurrency: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
@@ -230,21 +266,31 @@ export const MobileInOtherCurrency: Story = {
 		row: {
 			...microsoft,
 			currency: "CAD",
-			netIncomeTtm: -999.9e9,
 			freeCashFlowTtm: -999.9e9,
 			netDebt: -999.9e9,
+		},
+		filters: {
+			search: "",
+			ranges: { netDebt: { min: -1.25e9, max: 1.25e9 } },
 		},
 	},
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);
-		const region = await page.findByRole("region", { name: "Key figures" });
+		const region = await page.findByRole("region", {
+			name: "Against all active companies",
+		});
 
-		const expectedResult: string[] = [];
+		const expectedResult = { wide: [], note: true };
 
-		const result = within(region)
-			.getAllByRole("definition")
-			.filter((value) => value.scrollWidth > value.clientWidth)
-			.map((value) => value.textContent ?? "");
+		const result = {
+			wide: within(region)
+				.getAllByRole("listitem")
+				.filter((line) => line.scrollWidth > line.clientWidth)
+				.map((line) => line.textContent),
+			note: region.textContent?.includes(
+				"Amounts are in CAD and not converted.",
+			),
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},

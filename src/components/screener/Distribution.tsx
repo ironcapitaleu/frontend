@@ -78,7 +78,6 @@ export function Distribution({
 		/** Where a finger started, until its drag starts. */
 		start: { x: number; y: number } | null;
 	} | null>(null);
-	const tallest = Math.max(1, ...all);
 
 	const drag = (event: React.PointerEvent<HTMLDivElement>) => {
 		if (dragged.current === null) return;
@@ -131,15 +130,7 @@ export function Distribution({
 				dragged.current = null;
 			}}
 		>
-			<svg
-				aria-hidden="true"
-				viewBox={`0 0 ${all.length} 1`}
-				preserveAspectRatio="none"
-				className="absolute inset-0 size-full"
-			>
-				<path d={barsPath(all, tallest)} className="fill-muted-foreground/40" />
-				<path d={barsPath(matching, tallest)} className="fill-primary" />
-			</svg>
+			<Bars all={all} matching={matching} />
 			{marked === null ? null : (
 				<span
 					data-slot="distribution-mark"
@@ -164,6 +155,74 @@ export function Distribution({
 				),
 			)}
 		</div>
+	);
+}
+
+/** The props of a {@link MarkedDistribution}. */
+export interface MarkedDistributionProps {
+	/** The figure the bars count. */
+	field: NumericRowField;
+	/** The companies the bars count. */
+	rows: readonly ScreenerRow[];
+	/** The value to mark, or `null` for none. */
+	marked: number | null;
+	/** Extra classes of the plot, such as its height. */
+	className?: string;
+}
+
+/**
+ * The grey bars of a figure with a marker at one company. It takes no drag. A
+ * screen reader skips it, so the text beside it names where the company sits.
+ */
+export function MarkedDistribution({
+	field,
+	rows,
+	marked,
+	className,
+}: MarkedDistributionProps) {
+	const all = useMemo(() => countBars(rows, field), [rows, field]);
+
+	return (
+		<div
+			data-slot="marked-distribution"
+			aria-hidden="true"
+			className={cn("relative h-8 border-b border-border pt-2", className)}
+		>
+			<div className="relative h-full">
+				<Bars all={all} />
+			</div>
+			{marked === null ? null : (
+				<span
+					data-slot="distribution-mark"
+					className={cn(LINE, "inset-y-0 w-px bg-foreground")}
+					style={{ left: percent(positionOf(field, marked)) }}
+				>
+					<span className="absolute top-0 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-foreground" />
+				</span>
+			)}
+		</div>
+	);
+}
+
+/** The grey bars of every company, with the bars that match a filter over them in ink. */
+function Bars({
+	all,
+	matching = [],
+}: {
+	all: readonly number[];
+	matching?: readonly number[];
+}) {
+	const tallest = Math.max(1, ...all);
+	return (
+		<svg
+			aria-hidden="true"
+			viewBox={`0 0 ${all.length} 1`}
+			preserveAspectRatio="none"
+			className="absolute inset-0 size-full"
+		>
+			<path d={barsPath(all, tallest)} className="fill-muted-foreground/40" />
+			<path d={barsPath(matching, tallest)} className="fill-primary" />
+		</svg>
 	);
 }
 

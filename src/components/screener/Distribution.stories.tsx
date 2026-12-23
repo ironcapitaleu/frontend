@@ -4,7 +4,11 @@ import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
 
 import { makeScreenerRow } from "@/test/fixtures/screener/screener-rows";
 
-import { Distribution, type DistributionProps } from "./Distribution";
+import {
+	Distribution,
+	type DistributionProps,
+	MarkedDistribution,
+} from "./Distribution";
 import { positionOf } from "./distribution.logic";
 import { EMPTY_FILTERS, filterRows, type Range } from "./screener.logic";
 
@@ -254,5 +258,26 @@ export const TouchDownwardsSetsNothing: Story = {
 		const result = (args.onRangeChange as ReturnType<typeof fn>).mock.calls;
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The bars of the company preview: a marker at one company, and no drag. */
+export const Marked: Story = {
+	render: ({ rows }) => (
+		<MarkedDistribution
+			field="operatingMarginTtm"
+			rows={rows}
+			marked={0.27}
+			className="w-48"
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const expectedResult = 1;
+
+		const result = canvasElement.querySelectorAll(
+			'[data-slot="distribution-mark"]',
+		).length;
+
+		await expect(result).toBe(expectedResult);
 	},
 };

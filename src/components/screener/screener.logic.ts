@@ -341,7 +341,7 @@ function matchesSearch(row: ScreenerRow, query: string): boolean {
  * Whether the ticker of `row` contains `query`, in any case. A dot reads as a
  * dash, because SEC writes a share class as `BRK-B`.
  */
-export function tickerHolds(row: ScreenerRow, query: string): boolean {
+function tickerHolds(row: ScreenerRow, query: string): boolean {
 	const ticker = query.toLowerCase().replaceAll(".", "-");
 	return row.ticker?.toLowerCase().includes(ticker) ?? false;
 }
