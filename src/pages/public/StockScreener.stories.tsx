@@ -477,13 +477,17 @@ export const MobileClearAllWithoutAnActiveCompany: Story = {
 			within(sheet).getByRole("button", { name: "Clear all" }),
 		);
 		const { ownerDocument } = canvasElement;
-		await waitFor(() => {
-			if (
-				ownerDocument.activeElement === ownerDocument.body ||
-				sheet.isConnected
-			)
-				throw new Error("the focus has not moved yet");
-		});
+		// The sheet closes with a motion, which takes longer on a busy machine.
+		await waitFor(
+			() => {
+				if (
+					ownerDocument.activeElement === ownerDocument.body ||
+					sheet.isConnected
+				)
+					throw new Error("the focus has not moved yet");
+			},
+			{ timeout: 5000 },
+		);
 		const result = ownerDocument.activeElement?.textContent;
 
 		await expect(result).toBe(expectedResult);
