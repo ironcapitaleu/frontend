@@ -242,7 +242,7 @@ function Entry({
 			</button>
 			<dl className={cn(FIGURES, "font-monospace text-xs")}>
 				{columns.map((column) => (
-					<div key={column.field} className="min-w-0">
+					<div key={column.field}>
 						<dt className="sr-only">{column.label}</dt>
 						{/* A margin such as `−1114166.7%` breaks, so it never runs into the next figure. */}
 						<dd className={cn("wrap-anywhere", cellInk(column, row))}>
