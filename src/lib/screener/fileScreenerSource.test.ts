@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import servedScreenerFile from "../../../scripts/gold-files/fixtures/screener.json?raw";
 import screenerFile from "../../test/fixtures/screener/screener.json";
@@ -386,6 +386,10 @@ describe("parseScreenerFile", () => {
 });
 
 describe("fileScreenerSource", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
 	it("should resolve the rows of the file when the request succeeds", async () => {
 		const source = fileScreenerSource({
 			fetchFile: answering(200, async () => screenerFile),
@@ -437,7 +441,6 @@ describe("fileScreenerSource", () => {
 				steps.push("wait");
 			},
 		});
-		vi.unstubAllGlobals();
 		const result = steps;
 
 		expect(result).toEqual(expectedResult);
