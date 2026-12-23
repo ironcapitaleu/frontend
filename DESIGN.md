@@ -992,12 +992,12 @@ company reports in. An amount compares as filed, whatever the currency. Both end
   flow, net income, and equity have values on both sides of zero, so their scale is signed. Ratios
   use a linear scale. The first and the last bar
   hold every value beyond the scale.
-- **A menu says in one line what its figure measures.** The line names what the figure leaves out,
-  such as the debt due within a year.
+- **A menu says in one or two short sentences what its figure measures.** The text names what the
+  figure leaves out, such as the debt due within a year.
 - **"From" and "To" read text.** An amount takes a number with an optional K, M, B, or T, such as
-  `1.5B` or `1,000,000`. A ratio takes a percentage, with or without the sign, so `20` means 20%. An
-  empty field opens the end. Text that names no number, such as `1,5`, gets an error line, and the
-  range stays as it was.
+  `1.5B` or `1,000,000`. A ratio takes a percentage, with or without `%`, so `20` means 20%. Both
+  take a minus sign. An empty field opens the end. Text that names no number, such as `1,5`, gets
+  an error line, and the range stays as it was.
 - **A ready-made range is named after its bounds,** such as "At least 20%". It is never named after
   a strategy or a judgment. The product shows facts from filings and gives no investment advice.
 

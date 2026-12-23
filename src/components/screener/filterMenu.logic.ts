@@ -45,7 +45,7 @@ export type DraftReading =
 /** A draft that edits no end. */
 export const UNEDITED: RangeDraft = { min: null, max: null };
 
-/** What each field measures, in one line for the top of its menu. */
+/** What each field measures, in one or two short sentences. */
 const DEFINITIONS: Readonly<Record<NumericRowField, string>> = {
 	revenueTtm: "Revenue over the trailing twelve months.",
 	revenueGrowthTtm: "Revenue against the twelve months before.",
@@ -150,7 +150,7 @@ const PERCENT_TEXT_FORMAT = new Intl.NumberFormat("en-US", {
 	useGrouping: false,
 });
 
-/** What `field` measures, in one line. */
+/** What `field` measures, in one or two short sentences. */
 export function fieldDefinition(field: NumericRowField): string {
 	return DEFINITIONS[field];
 }
@@ -180,8 +180,10 @@ export function rangeOptions(
 }
 
 /**
- * How many of `rows` hold no value for `field`. The menu passes every company
- * that the screener shows, before any filter.
+ * How many of `rows` hold no value for `field`.
+ *
+ * @param rows the companies that the screener shows, before any filter
+ * @param field the field to check
  */
 export function countMissing(
 	rows: readonly ScreenerRow[],
@@ -247,7 +249,7 @@ function readBound(text: string, unit: FieldUnit): BoundReading {
 		unit === "ratio" ? letter === "" || letter === "%" : letter !== "%";
 	if (!fits) return { valid: false };
 	const exponent = unit === "ratio" ? PERCENT_EXPONENT : EXPONENTS[letter];
-	// The parser rounds once. A product rounds twice, so `4.1B` misses 4,100,000,000.
+	// The parser rounds once. `4.1 * 1e9` rounds twice and gives 4099999999.9999995.
 	const scaled = Number(`${digits.replaceAll(",", "")}e${exponent}`);
 	// `-0` compares equal to 0, but a strict check of the state tells them apart.
 	return { valid: true, bound: sign === "" || scaled === 0 ? scaled : -scaled };
