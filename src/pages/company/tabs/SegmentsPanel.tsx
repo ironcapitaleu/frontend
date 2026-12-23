@@ -451,7 +451,7 @@ function SegmentTable({
 												<Button
 													variant="link"
 													size="sm"
-													className="btn-tactile h-auto p-0 pointer-coarse:min-h-11 pointer-coarse:px-2"
+													className="btn-tactile h-auto px-0 py-2 pointer-coarse:min-h-11 pointer-coarse:px-2"
 													data-parts-member={row.key}
 													aria-label={`Parts of ${row.name}`}
 													onClick={() => onOpenParts(row.key)}
