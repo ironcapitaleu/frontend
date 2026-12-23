@@ -34,7 +34,7 @@ const GROUP_LABEL: Record<MatchGroup, string> = {
  * keys, so the list takes the active index from it. The option at index `i`
  * of `matches` has the id `optionId(listId, i)`. `matches` comes sorted by
  * group, as `matchCompanies` returns it, so the order on screen is the order
- * of the indexes.
+ * of the indexes. `children` holds an option of the caller after the matches.
  */
 export function CompanyMatchList({
 	listId,
@@ -44,6 +44,7 @@ export function CompanyMatchList({
 	hidden,
 	onHover,
 	onPick,
+	children,
 }: {
 	readonly listId: string;
 	readonly label: string;
@@ -52,6 +53,7 @@ export function CompanyMatchList({
 	readonly hidden: boolean;
 	readonly onHover: (index: number) => void;
 	readonly onPick: (match: CompanyMatch) => void;
+	readonly children?: ReactNode;
 }) {
 	const groups = (["identifier", "name"] as const)
 		.map((group) => ({
@@ -98,6 +100,46 @@ export function CompanyMatchList({
 					))}
 				</div>
 			))}
+			{children}
+		</div>
+	);
+}
+
+/**
+ * An option that limits a table to `text`. It takes the pointer and the keys
+ * as a match does.
+ */
+export function LimitTableOption({
+	id,
+	text,
+	active,
+	onHover,
+	onPick,
+}: {
+	readonly id: string;
+	readonly text: string;
+	readonly active: boolean;
+	readonly onHover: () => void;
+	readonly onPick: () => void;
+}) {
+	return (
+		// biome-ignore lint/a11y/useKeyWithClickEvents: the combobox field handles the keys.
+		<div
+			id={id}
+			role="option"
+			tabIndex={-1}
+			aria-selected={active}
+			className={cn(
+				"cursor-pointer truncate rounded-md px-3 py-2 text-sm text-muted-foreground not-first:mt-1 pointer-coarse:py-3",
+				active && "bg-accent",
+			)}
+			// Keeps focus in the field, so its blur does not close the panel before the click.
+			onMouseDown={(event) => event.preventDefault()}
+			onMouseMove={onHover}
+			onClick={onPick}
+		>
+			Show every name with{" "}
+			<span className="font-medium text-foreground">“{text}”</span>
 		</div>
 	);
 }

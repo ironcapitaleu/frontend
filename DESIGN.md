@@ -820,8 +820,8 @@ generates each new piece with its full file set.
 > **Target state.** This section records the screener that the lead approved on 2026-12-23
 > ([STA-920](https://linear.app/state-machine/issue/STA-920), accessed 2026-12-23), drawn on the
 > [design canvas](https://claude.ai/artifact/9HaiypwYJMc1v9BpJaGgum) (accessed 2026-12-23) with the
-> live files, in both themes and on a phone. The shipped page has the masthead, a search that
-> filters the table, and the switch of "Companies the Screener Shows". It also has the table of
+> live files, in both themes and on a phone. The shipped page has the masthead, the search of
+> "Search", and the switch of "Companies the Screener Shows". It also has the table of
 > "Columns" with its default columns and the row of medians, and the preview with its title and
 > footer. The filter row with its menus, the line under the count, and the state of no match are
 > there too.
@@ -938,7 +938,9 @@ sheet from the bottom. A "Filters" button opens one sheet with every distributio
 The search is the search of the home page: the same field, the same matches, and the same keys. It
 covers every company of `companies.json` and opens the page of one company. On the screener, the
 last entry of the list is "Show every name with" and the text. It limits the table to the companies
-whose name or ticker holds the text, and the filter row shows this as a button that removes it.
+whose name or ticker holds the text, and the filter row shows this as a button that removes it. The
+entry stands alone if no company matches or the list did not load. A query with a
+prefix, such as "name:", has no such entry, and neither has a page without a loaded table.
 
 ### Columns
 

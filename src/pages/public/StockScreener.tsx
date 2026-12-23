@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import HomeSearch from "@/components/HomeSearch";
 import { CompanyPreview } from "@/components/screener/CompanyPreview";
 import { FilterRow } from "@/components/screener/FilterRow";
 import { NoMatch } from "@/components/screener/NoMatch";
@@ -33,7 +34,6 @@ import {
 	sortId,
 	sortMenuOptions,
 } from "@/components/screener/screenerResults.logic";
-import SearchBar from "@/components/SearchBar";
 import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
 import { useFocusAfterRemove } from "@/components/ui/filter-chip";
@@ -73,6 +73,9 @@ export interface StockScreenerProps {
  * cards. If the file fails to load, one line and a "Try again" button
  * take the place of the results. A file without companies shows one line
  * that says so.
+ *
+ * The search opens the page of any company, as on the home page. Its last
+ * entry limits the table to the companies whose name or ticker holds the text.
  *
  * The filter row above the results and the heads of the table set a range per
  * figure, and both always agree. A line under the
@@ -114,16 +117,14 @@ export default function StockScreener({
 							Fundamentals from SEC filings.
 						</p>
 					</div>
-					<SearchBar
+					<HomeSearch
 						className="lg:max-w-md"
-						placeholder="Search by ticker or company"
-						aria-label="Search by ticker or company"
-						value={filters.search}
-						onChange={(event) =>
-							setFilters((previous) => ({
-								...previous,
-								search: event.target.value,
-							}))
+						// Only with a table, because the filter row shows the text above it.
+						onLimitTable={
+							shownRows !== null && shownRows.length > 0
+								? (search) =>
+										setFilters((previous) => ({ ...previous, search }))
+								: undefined
 						}
 					/>
 				</header>
@@ -199,8 +200,7 @@ function ScreenerResults({
 	const [sortConfig, setSortConfig] = useState<SortConfig>(DEFAULT_SORT);
 	const [selectedCik, setSelectedCik] = useState<string | null>(null);
 	const [previewOpen, setPreviewOpen] = useState(false);
-	// A keystroke never redraws more than one page, because a new search
-	// starts a new step.
+	// A new search never redraws more than one page, because it starts a new step.
 	const [step, setStep] = useState<PageStep>({
 		count: pageSize,
 		rows,
@@ -224,8 +224,7 @@ function ScreenerResults({
 	);
 
 	const universe = rows ?? NO_ROWS;
-	// The sort runs before the filters, so a keystroke in the search does not
-	// sort the rows again.
+	// The sort runs before the filters, so a new filter does not sort the rows again.
 	const sorted = useMemo(
 		() => sortRows(universe, sortConfig.field, sortConfig.direction),
 		[universe, sortConfig],

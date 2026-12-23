@@ -1,6 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import { Route, Routes, useParams } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { FailedCompanyRequest } from "../lib/company/errors";
 import type { CompanyListing, CompanyListSource } from "../lib/company/source";
@@ -16,10 +16,13 @@ function OpenedCompany() {
 }
 
 /** Renders the search on `/`, with a company route that names the opened symbol. */
-function renderSearch(companyListSource?: CompanyListSource) {
+function renderSearch(
+	companyListSource?: CompanyListSource,
+	onLimitTable?: (text: string) => void,
+) {
 	render(
 		<Routes>
-			<Route path="/" element={<HomeSearch />} />
+			<Route path="/" element={<HomeSearch onLimitTable={onLimitTable} />} />
 			<Route path="/companies/:symbol" element={<OpenedCompany />} />
 		</Routes>,
 		{ companyListSource },
@@ -274,5 +277,107 @@ describe("HomeSearch", () => {
 		const result = screen.queryByRole("status");
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should offer no entry for a table when the page has no table", async () => {
+		const user = renderSearch();
+		await user.type(screen.getByRole("combobox"), "micro");
+		await screen.findByRole("option", { name: /MICROSOFT/ });
+
+		const expectedResult = 1;
+
+		const result = screen.getAllByRole("option").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should open the first match when the page has a table and Enter is pressed", async () => {
+		const user = renderSearch(undefined, vi.fn());
+		await user.type(screen.getByRole("combobox"), "micro");
+		await screen.findByRole("option", { name: /MICROSOFT/ });
+
+		const expectedResult = "Opened MSFT";
+
+		await user.keyboard("{Enter}");
+		const result = screen.getByText(/Opened/);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it.each([
+		["the last entry is picked", "micro{ArrowUp}{Enter}", "micro"],
+		["no company matches", "zzz{Enter}", "zzz"],
+	])("should limit the table when %s", async (_case, keys, text) => {
+		const onLimitTable = vi.fn();
+		const user = renderSearch(undefined, onLimitTable);
+		const field = screen.getByRole("combobox");
+		// The list is there before the first key.
+		await user.type(field, "a");
+		await screen.findAllByRole("group");
+		await user.clear(field);
+
+		const expectedResult = { calls: [[text]], field: "" };
+
+		await user.type(field, keys);
+		const result = {
+			calls: onLimitTable.mock.calls,
+			field: (field as HTMLInputElement).value,
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should limit the table once the list arrives when Enter waited and no company matches", async () => {
+		const { source, answer } = answeredByTest();
+		const onLimitTable = vi.fn();
+		const user = renderSearch(source, onLimitTable);
+		await user.type(screen.getByRole("combobox"), "zzz{Enter}");
+		answer();
+
+		const expectedResult = "zzz";
+
+		await vi.waitUntil(() => onLimitTable.mock.calls.length > 0);
+		const result = onLimitTable.mock.lastCall?.[0];
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each(["ticker:ms", "cik:320193", "name:micro"])(
+		"should offer no entry for the table when the query is %s",
+		async (query) => {
+			const user = renderSearch(undefined, vi.fn());
+			await user.type(screen.getByRole("combobox"), query);
+			await screen.findByRole("button", { name: "All" });
+
+			const expectedResult = null;
+
+			const result = screen.queryByRole("option", { name: /^Show every/ });
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should offer no entry for the table when the list still loads", async () => {
+		const user = renderSearch(answeredByTest().source, vi.fn());
+		await user.type(screen.getByRole("combobox"), "micro");
+
+		const expectedResult = null;
+
+		const result = screen.queryByRole("option", { name: /^Show every/ });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should offer the entry for the table when the list did not load", async () => {
+		const { source, fail } = answeredByTest();
+		const user = renderSearch(source, vi.fn());
+		await user.type(screen.getByRole("combobox"), "micro");
+		fail();
+
+		const expectedResult = "Show every name with “micro”";
+
+		const result = await screen.findByRole("option");
+
+		expect(result).toHaveTextContent(expectedResult);
 	});
 });

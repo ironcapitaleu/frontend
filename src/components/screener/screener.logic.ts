@@ -334,10 +334,16 @@ function activeRanges(filters: FilterState): [NumericRowField, Range][] {
 
 /** Whether the name or the ticker of `row` contains the lower-case `query`. */
 function matchesSearch(row: ScreenerRow, query: string): boolean {
-	return (
-		row.name.toLowerCase().includes(query) ||
-		(row.ticker?.toLowerCase().includes(query) ?? false)
-	);
+	return row.name.toLowerCase().includes(query) || tickerHolds(row, query);
+}
+
+/**
+ * Whether the ticker of `row` contains `query`, in any case. A dot reads as a
+ * dash, because SEC writes a share class as `BRK-B`.
+ */
+export function tickerHolds(row: ScreenerRow, query: string): boolean {
+	const ticker = query.toLowerCase().replaceAll(".", "-");
+	return row.ticker?.toLowerCase().includes(ticker) ?? false;
 }
 
 /** Whether `range` has no end, so it filters nothing. */

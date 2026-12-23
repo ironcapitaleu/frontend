@@ -163,6 +163,17 @@ describe("filterRows", () => {
 		},
 	);
 
+	it("should keep the share class when the search writes its ticker with a dot", () => {
+		const rows = [makeScreenerRow({ cik: "1", ticker: "BRK-B" })];
+		const filters = withFilters({ search: "brk.b" });
+
+		const expectedResult = rows;
+
+		const result = filterRows(rows, filters);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should keep every row when the search holds only spaces", () => {
 		const rows = [makeRow("1"), makeRow("2")];
 		const filters = withFilters({ search: "  " });

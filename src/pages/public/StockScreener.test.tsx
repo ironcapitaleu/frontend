@@ -162,6 +162,17 @@ function tableNames(): string[] {
 		.map((button) => button.firstElementChild?.textContent ?? "");
 }
 
+/** Types `text` into the search and picks its last entry, which limits the table. */
+async function limitTable(
+	user: ReturnType<typeof userEvent.setup>,
+	text: string,
+) {
+	await user.type(screen.getByRole("combobox", { name: /^Search/ }), text);
+	await user.click(
+		await screen.findByRole("option", { name: /^Show every name with/ }),
+	);
+}
+
 /** Waits for the rows, then selects the row whose company name matches `name`. */
 async function selectRow(
 	user: ReturnType<typeof userEvent.setup>,
@@ -447,17 +458,14 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show only the rows matching the search term when a search is typed", async () => {
+	it("should show only the rows matching the search term when the reader limits the table", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 
 		const expectedResult = ["MICROSOFT CORP"];
 
 		await screen.findByText(/of \d+ companies/);
-		await user.type(
-			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"msft",
-		);
+		await limitTable(user, "msft");
 		const result = tableNames();
 
 		expect(result).toEqual(expectedResult);
@@ -471,10 +479,7 @@ describe("StockScreener", () => {
 		const expectedResult = 2;
 
 		await screen.findByText(/of \d+ companies/);
-		await user.type(
-			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"ZZZZ",
-		);
+		await limitTable(user, "ZZZZ");
 		const result = screen.queryAllByText(
 			"No company meets every filter.",
 		).length;
@@ -508,10 +513,7 @@ describe("StockScreener", () => {
 		const expectedResult = false;
 
 		await screen.findByText(/of \d+ companies/);
-		await user.type(
-			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"ZZZZ",
-		);
+		await limitTable(user, "ZZZZ");
 		await user.click(
 			screen.getAllByRole("button", { name: /^Without Search/ })[0],
 		);
@@ -532,10 +534,7 @@ describe("StockScreener", () => {
 			await screen.findByRole("button", { name: /^At least 0%/ }),
 		);
 		await user.keyboard("{Escape}");
-		await user.type(
-			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"msft",
-		);
+		await limitTable(user, "msft");
 		screen.getByRole("button", { name: "Remove Search filter" }).focus();
 		await user.keyboard("{Enter}");
 		const result = document.activeElement?.textContent;
@@ -552,10 +551,7 @@ describe("StockScreener", () => {
 		await screen.findByText(/of \d+ companies/);
 		await user.click(screen.getByRole("button", { name: "Operating margin" }));
 		await user.type(await screen.findByLabelText("From"), "90%{Enter}");
-		await user.type(
-			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"msft",
-		);
+		await limitTable(user, "msft");
 		screen
 			.getAllByRole("button", { name: /^Without Operating margin/ })[0]
 			.focus();
@@ -565,22 +561,40 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should offer no way to clear the search in the results when the file has not loaded yet", async () => {
+	it.each([
+		["the screener file still loads", neverAnsweringSource],
+		["the screener file did not load", alwaysFailingScreenerSource()],
+	])(
+		"should offer no entry for the table when %s",
+		async (_case, screenerSource) => {
+			const user = userEvent.setup();
+			render(<StockScreener />, { screenerSource });
+
+			const expectedResult = null;
+
+			await user.type(
+				screen.getByRole("combobox", { name: /^Search/ }),
+				"msft",
+			);
+			await screen.findByRole("option", { name: /MICROSOFT/ });
+			const result = screen.queryByRole("option", { name: /^Show every/ });
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should offer no entry for the table when no company is active", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener />, { screenerSource: neverAnsweringSource });
+		render(<StockScreener />, { screenerSource: noActiveCompanySource });
+		await screen.findByText(/still files with the SEC/);
 
-		const expectedResult = { clearAll: null, chip: null };
+		const expectedResult = null;
 
-		await user.type(
-			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"msft",
-		);
-		const result = {
-			clearAll: screen.queryByRole("button", { name: "Clear all filters" }),
-			chip: screen.queryByRole("button", { name: "Remove Search filter" }),
-		};
+		await user.type(screen.getByRole("combobox", { name: /^Search/ }), "msft");
+		await screen.findByRole("option", { name: /MICROSOFT/ });
+		const result = screen.queryByRole("option", { name: /^Show every/ });
 
-		expect(result).toEqual(expectedResult);
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should move focus to the first filter button when the reader clears all filters", async () => {
@@ -590,10 +604,7 @@ describe("StockScreener", () => {
 		const expectedResult = "Revenue";
 
 		await screen.findByText(/of \d+ companies/);
-		await user.type(
-			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"msft",
-		);
+		await limitTable(user, "msft");
 		await user.click(screen.getByRole("button", { name: "Clear all filters" }));
 		const result = document.activeElement?.textContent;
 
@@ -607,10 +618,7 @@ describe("StockScreener", () => {
 		const expectedResult = "6 of 6 companies";
 
 		await screen.findByText(/of \d+ companies/);
-		await user.type(
-			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"msft",
-		);
+		await limitTable(user, "msft");
 		await user.click(
 			screen.getByRole("button", { name: "Remove Search filter" }),
 		);
@@ -623,10 +631,7 @@ describe("StockScreener", () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 		await screen.findByText(/of \d+ companies/);
-		await user.type(
-			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"msft",
-		);
+		await limitTable(user, "msft");
 		screen.getByRole("button", { name: "Remove Search filter" }).focus();
 
 		const expectedResult = false;
