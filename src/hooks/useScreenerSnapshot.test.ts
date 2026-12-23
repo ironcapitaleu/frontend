@@ -1,10 +1,15 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { createElement, type ReactNode } from "react";
+import { createElement, type ReactNode, useLayoutEffect } from "react";
 import { describe, expect, it } from "vitest";
 
+import { PageTravelContext } from "../contexts/PageTravelContext";
 import { ScreenerSourceProvider } from "../contexts/ScreenerSourceContext";
 import { FailedScreenerRequest } from "../lib/screener/errors";
-import type { ScreenerSource } from "../lib/screener/source";
+import type {
+	LoadOptions,
+	ScreenerSnapshot,
+	ScreenerSource,
+} from "../lib/screener/source";
 import { alwaysFailingScreenerSource } from "../test/fixtures/screener/always-failing";
 import { alwaysLoadedScreenerSource } from "../test/fixtures/screener/always-loaded";
 import { useScreenerSnapshot } from "./useScreenerSnapshot";
@@ -137,6 +142,101 @@ describe("useScreenerSnapshot", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should return the loaded state on the first render when the source loaded before", async () => {
+		const source = alwaysLoadedScreenerSource();
+		const { result: firstVisit, unmount } = renderSnapshot(source);
+
+		const expectedResult = "loaded";
+
+		await settled(firstVisit);
+		unmount();
+		const result = renderSnapshot(source).result.current.state.status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should load the file once when the hook mounts again with the same source", async () => {
+		let loads = 0;
+		const source: ScreenerSource = {
+			load: () => {
+				loads += 1;
+				return alwaysLoadedScreenerSource().load();
+			},
+		};
+		const { result: firstVisit, unmount } = renderSnapshot(source);
+
+		const expectedResult = 1;
+
+		await settled(firstVisit);
+		unmount();
+		renderSnapshot(source);
+		await flushPromises();
+		const result = loads;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should load again when the first load failed and the hook mounts again", async () => {
+		const { source, answer } = answeredByTest();
+		const { result: firstVisit, unmount } = renderSnapshot(source);
+
+		const expectedResult = "loaded";
+
+		answer(0, "failed");
+		await settled(firstVisit);
+		unmount();
+		const { result: secondVisit } = renderSnapshot(source);
+		answer(1, "loaded");
+		await settled(secondVisit);
+		const result = secondVisit.current.state.status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return the loaded state on the next mount when the file arrives after the unmount", async () => {
+		const { source, answer } = answeredByTest();
+		const { unmount } = renderSnapshot(source);
+
+		const expectedResult = "loaded";
+
+		unmount();
+		answer(0, "loaded");
+		await flushPromises();
+		const result = renderSnapshot(source).result.current.state.status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return the loaded state when the file of an earlier mount arrives between the render and the effect", async () => {
+		const snapshot = await alwaysLoadedScreenerSource().load();
+		let arrive = () => {};
+		// Calls its handler at once. A real promise waits for a microtask.
+		const synchronousLoad = {
+			// biome-ignore lint/suspicious/noThenProperty: a promise cannot settle between a render and its effects.
+			then: (onLoaded: (value: ScreenerSnapshot) => void) => {
+				arrive = () => onLoaded(snapshot);
+			},
+		} as unknown as Promise<ScreenerSnapshot>;
+		const source: ScreenerSource = { load: () => synchronousLoad };
+		const wrapper = ({ children }: { children: ReactNode }) =>
+			createElement(ScreenerSourceProvider, { source, children });
+		renderSnapshot(source).unmount();
+
+		const expectedResult = "loaded";
+
+		const { result: hook } = renderHook(
+			() => {
+				// A layout effect runs after the render and before the effect of the hook.
+				useLayoutEffect(() => arrive(), []);
+				return useScreenerSnapshot();
+			},
+			{ wrapper },
+		);
+		const result = hook.current.state.status;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should throw when used outside a ScreenerSourceProvider", () => {
 		const expectedResult =
 			"useScreenerSource must be used within a ScreenerSourceProvider";
@@ -144,5 +244,55 @@ describe("useScreenerSnapshot", () => {
 		const result = () => renderHook(() => useScreenerSnapshot());
 
 		expect(result).toThrow(expectedResult);
+	});
+
+	it("should give the source the wait for the end of the travel when it loads", () => {
+		const whenStill = () => Promise.resolve();
+		let given: LoadOptions | undefined;
+		const source: ScreenerSource = {
+			load: (options) => {
+				given = options;
+				return new Promise<never>(() => {});
+			},
+		};
+		renderHook(() => useScreenerSnapshot(), {
+			wrapper: ({ children }: { children: ReactNode }) =>
+				createElement(
+					PageTravelContext,
+					{ value: { isTraveling: true, whenStill } },
+					createElement(ScreenerSourceProvider, { source, children }),
+				),
+		});
+
+		const expectedResult = { beforeRead: whenStill };
+
+		const result = given;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should not load again when the wait changes", () => {
+		let loads = 0;
+		const source: ScreenerSource = {
+			load: () => {
+				loads += 1;
+				return new Promise<never>(() => {});
+			},
+		};
+		const { rerender } = renderHook(() => useScreenerSnapshot(), {
+			wrapper: ({ children }: { children: ReactNode }) =>
+				createElement(
+					PageTravelContext,
+					{ value: { isTraveling: true, whenStill: () => Promise.resolve() } },
+					createElement(ScreenerSourceProvider, { source, children }),
+				),
+		});
+
+		const expectedResult = 1;
+
+		rerender();
+		const result = loads;
+
+		expect(result).toBe(expectedResult);
 	});
 });

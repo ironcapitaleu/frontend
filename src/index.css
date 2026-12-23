@@ -229,6 +229,13 @@
 	html {
 		@apply font-sans-serif text-18;
 	}
+	/* A page with a scrollbar and one without it center on the same line. The
+	   scrollbar of a phone takes no room. */
+	@media (min-width: 768px) {
+		html {
+			scrollbar-gutter: stable;
+		}
+	}
 	body {
 		@apply font-sans-serif text-18 bg-background text-foreground;
 	}

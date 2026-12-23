@@ -175,7 +175,7 @@ function SourceTrigger({
 				</SheetTrigger>
 				<SheetContent side="bottom" className="print:hidden">
 					<SheetBody className="flex flex-col gap-3">
-						<SheetTitle className="font-serif text-xl">
+						<SheetTitle className="pr-12 font-serif text-xl">
 							Sources of {claim.label}
 						</SheetTitle>
 						<SourceCard claim={claim} />

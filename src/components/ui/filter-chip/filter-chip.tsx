@@ -20,15 +20,16 @@ interface FilterChipProps
 	value?: string;
 	/** Called when the reader removes the filter. */
 	onRemove: () => void;
+	/** Whether the chip is filled with ink. */
+	inverted?: boolean;
 	/** The name of the remove button. It defaults to "Remove {label} filter". */
 	removeLabel?: string;
 }
 
 /**
  * A small chip that names one active filter and offers a button to remove it.
- * The screener shows one chip per active filter above the results, so the
- * reader always sees what narrows the list and undoes one criterion in one
- * click.
+ * An `inverted` chip is ink on paper flipped, for a chip that stands beside
+ * filter buttons that are on.
  *
  * The remove button is labelled "Remove {label} filter". Its hit area is 44 by
  * 44 px. It grows left over the chip and 8 px above and below it, but never
@@ -53,13 +54,19 @@ function FilterChip({
 	value,
 	onRemove,
 	removeLabel,
+	inverted = false,
 	className,
 	...props
 }: FilterChipProps) {
 	return (
 		<span
 			data-slot="filter-chip"
-			className={cn(CHIP, "pr-1", className)}
+			className={cn(
+				CHIP,
+				"pr-1",
+				inverted && "border-foreground bg-foreground text-background",
+				className,
+			)}
 			{...props}
 		>
 			<span className="truncate">{label}</span>
@@ -73,7 +80,12 @@ function FilterChip({
 				data-slot={CHIP_REMOVE_SLOT}
 				aria-label={removeLabel ?? `Remove ${label} filter`}
 				onClick={onRemove}
-				className="relative inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors outline-none after:absolute after:-inset-y-3 after:-right-1 after:-left-5 hover:bg-foreground/10 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+				className={cn(
+					"relative inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors outline-none after:absolute after:-inset-y-3 after:-right-1 after:-left-5 focus-visible:ring-[3px]",
+					inverted
+						? "text-background/70 hover:bg-background/20 hover:text-background focus-visible:ring-background"
+						: "text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-ring/50",
+				)}
 			>
 				<X className="size-3" aria-hidden="true" />
 			</button>

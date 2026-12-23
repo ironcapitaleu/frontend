@@ -40,6 +40,35 @@ Terms:
 4. **A bound is inclusive, and an active bound drops a row whose value is `null`.** A row whose
    value equals the bound stays.
 
+## Amendment 1: A Bound Has Two Ends, on Any Numeric Column
+
+Date: 2026-12-23. Decided by the project lead, who approved the design in the session of 2026-12-23.
+
+### Reason
+
+Each filter holds one end: a minimum, or a maximum for net debt and the change in shares. The
+approved design sets a range on the distribution in the head of a column, such as a revenue of 1B
+to 10B. One end cannot hold this. The design also bounds any numeric column, not eight of them.
+
+### Decision
+
+1. **A numeric filter holds a minimum and a maximum.** Each end is `number | null`, and `null` means
+   that end is open. A filter with two open ends is not set.
+2. **Every numeric field of `screener.json` that the table can show takes a filter.**
+
+Parts 2, 3, and 4 of the decision stay: the unit of the field, the comparison as filed, and an
+inclusive bound that drops a row without a value.
+
+### Consequences
+
+- An active filter drops many rows. On 2026-12-22, 4,656 of the 6,140 active companies reported no
+  value for net debt. So the page says how many companies a filter leaves out for a missing value.
+- The rule for amounts in another currency stays open (STA-787).
+
+### Sources
+
+- The counts: `screener.json` of 2026-12-22, read on 2026-12-23.
+
 ## Options Considered
 
 Counted on 2026-12-05 in `screener.json` of the gold release `2026-12-05-1fd6d414`.

@@ -18,11 +18,14 @@ export function toFixedWithMinus(
 	group = false,
 ): string {
 	const rounded = Number(value.toFixed(decimals));
-	const digits = Math.abs(rounded).toLocaleString("en-US", {
-		minimumFractionDigits: decimals,
-		maximumFractionDigits: decimals,
-		useGrouping: group,
-	});
+	// The table writes hundreds of values on each step of a drag, and a locale
+	// formatter costs far more than `toFixed`.
+	const digits = group
+		? Math.abs(rounded).toLocaleString("en-US", {
+				minimumFractionDigits: decimals,
+				maximumFractionDigits: decimals,
+			})
+		: Math.abs(rounded).toFixed(decimals);
 	return rounded < 0 ? `−${digits}` : digits;
 }
 

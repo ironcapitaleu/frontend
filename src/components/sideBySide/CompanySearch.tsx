@@ -139,7 +139,7 @@ export function CompanySearch({
 				{panelShown && !listShown && searched ? (
 					<p
 						role="status"
-						className="px-3 py-2.5 text-sm text-muted-foreground"
+						className="px-4 py-2.5 text-sm text-muted-foreground"
 					>
 						No company to add matches “{query.trim()}”.
 					</p>

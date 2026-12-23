@@ -5,9 +5,8 @@ import { FilterChip, FilterChipToggle } from ".";
 
 /**
  * A `FilterChip` names one active filter, with its bound in mono and a button
- * that removes it. The screener shows a row of chips above the results. The
- * chip is outlined in `muted-foreground` at the `rounded-lg` radius, with no fill, so
- * it reads as a quiet tag next to the result count.
+ * that removes it. The chip is outlined in `muted-foreground` at the
+ * `rounded-lg` radius, with no fill. An `inverted` chip is filled with ink.
  *
  * The remove button is labelled "Remove {label} filter" for screen readers.
  * Its hit area is 44 by 44 px and stays inside the chip's right edge. It
@@ -26,6 +25,7 @@ const meta: Meta<typeof FilterChip> = {
 	argTypes: {
 		label: { control: "text", description: "Names the filter." },
 		value: { control: "text", description: "The bound, in mono." },
+		inverted: { control: "boolean", description: "Fills the chip with ink." },
 		onRemove: { control: { disable: true } },
 		className: { control: { disable: true } },
 	},
@@ -62,8 +62,27 @@ export const LongLabel: Story = {
 	],
 };
 
+/** Filled with ink, for a chip that stands beside filter buttons that are on. */
+export const Inverted: Story = { args: { inverted: true } };
+
+/** The focus ring of the × is paper on the ink fill, so it reads apart from it. */
+export const InvertedFocus: Story = {
+	args: { inverted: true },
+	play: async ({ canvasElement }) => {
+		const remove = within(canvasElement).getByRole("button");
+
+		const expectedResult = true;
+
+		// The test browser matches no :focus-visible after a script focus, so
+		// the story checks the class that sets the color of the ring.
+		const result = remove.classList.contains("focus-visible:ring-background");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /**
- * A wrapped row of chips, as the screener shows them. The remove targets stay
+ * A wrapped row of chips. The remove targets stay
  * inside their own chips, so a click on one chip never removes its neighbor.
  * The 12 px `gap-y-3` between rows clears the 8 px vertical reach, so keep
  * the row gap at least that wide.

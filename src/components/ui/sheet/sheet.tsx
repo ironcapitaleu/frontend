@@ -61,7 +61,7 @@ function SheetContent({
 					<SheetPrimitive.Close
 						data-slot="sheet-close-button"
 						aria-label="Close"
-						className="absolute top-4 right-4 inline-flex size-9 cursor-pointer items-center justify-center rounded-md border border-border text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+						className="absolute top-4 right-4 inline-flex size-9 pointer-coarse:size-11 cursor-pointer items-center justify-center rounded-md border border-border text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
 					>
 						<X className="size-4" aria-hidden="true" />
 					</SheetPrimitive.Close>

@@ -1,69 +1,57 @@
-// Pure rules of the screener results: the sort menu on a phone, and how many
-// results show after "Show more".
+// Pure rules of the screener results: the four figures of the list on a phone,
+// and how many results show after "Show more".
 
 import type { ScreenerRow } from "@/lib/screener/source";
 
 import type { FilterState, SortConfig } from "./screener.logic";
-import { NUMBER_COLUMNS } from "./ScreenerTable.logic";
+import {
+	COLUMNS,
+	NUMBER_COLUMNS,
+	type NumberColumn,
+} from "./ScreenerTable.logic";
 
-/** One choice of the sort menu. A `null` sort is the default order. */
-export interface SortOption {
-	readonly label: string;
-	readonly sort: SortConfig | null;
-}
+/** How many figures one entry of the list holds. */
+const LIST_COLUMN_COUNT = 4;
 
-/** The sort choices on a phone, where the table headers are not visible. */
-export const MOBILE_SORTS: readonly SortOption[] = [
-	{ label: "Default order", sort: null },
-	{
-		label: "Revenue, highest first",
-		sort: { field: "revenueTtm", direction: "desc" },
-	},
-	{
-		label: "Revenue growth, highest first",
-		sort: { field: "revenueGrowthTtm", direction: "desc" },
-	},
-	{
-		label: "Operating margin, highest first",
-		sort: { field: "operatingMarginTtm", direction: "desc" },
-	},
-	{
-		label: "Free cash flow, highest first",
-		sort: { field: "freeCashFlowTtm", direction: "desc" },
-	},
-	{
-		label: "Net debt, lowest first",
-		sort: { field: "netDebt", direction: "asc" },
-	},
+/** The figures that show where no filter takes the place. */
+const LIST_DEFAULTS: readonly NumberColumn[] = [
+	COLUMNS.revenueTtm,
+	COLUMNS.revenueGrowthTtm,
+	COLUMNS.operatingMarginTtm,
+	COLUMNS.freeCashFlowMarginTtm,
 ];
 
-/** A stable id for a sort, used as the menu value, such as `revenueTtm:desc`. */
-export function sortId(sort: SortConfig | null): string {
-	return sort ? `${sort.field}:${sort.direction}` : "default";
-}
-
 /**
- * The choices of the sort menu for the sort in force. A sort set from a table
- * header that {@link MOBILE_SORTS} does not list joins the end as its own
- * choice, such as `Gross margin, lowest first`, so the menu never claims the
- * default order for a sorted list.
+ * The four figures of the list on a phone: those of the active filters in the
+ * order of the table, then revenue, growth, operating margin, and FCF margin.
+ * If the list sorts by another figure, that figure takes the last place, so
+ * the reader sees what the order follows.
  */
-export function sortMenuOptions(
-	sortConfig: SortConfig | null,
-): readonly SortOption[] {
-	const listed = MOBILE_SORTS.some(
-		(option) => sortId(option.sort) === sortId(sortConfig),
+export function listColumns(
+	filters: FilterState,
+	sortConfig: SortConfig,
+): readonly NumberColumn[] {
+	const filtered = NUMBER_COLUMNS.filter(
+		({ field }) => filters.ranges[field] !== undefined,
 	);
-	if (listed || sortConfig === null) return MOBILE_SORTS;
-	return [
-		...MOBILE_SORTS,
-		{ label: describeSort(sortConfig), sort: sortConfig },
-	];
+	const columns = [...new Set([...filtered, ...LIST_DEFAULTS])].slice(
+		0,
+		LIST_COLUMN_COUNT,
+	);
+	const sorted = NUMBER_COLUMNS.find(({ field }) => field === sortConfig.field);
+	return sorted === undefined || columns.includes(sorted)
+		? columns
+		: [...columns.slice(0, -1), sorted];
 }
 
-function describeSort({ field, direction }: SortConfig): string {
-	const column = NUMBER_COLUMNS.find((candidate) => candidate.field === field);
-	const name = column?.label ?? field;
+/** The accessible name of the head that sorts, such as `Revenue, highest first`. */
+export function sortedName(
+	name: string,
+	{ field, direction }: SortConfig,
+): string {
+	if (field === "name") {
+		return `${name}, ${direction === "asc" ? "A to Z" : "Z to A"}`;
+	}
 	return `${name}, ${direction === "asc" ? "lowest first" : "highest first"}`;
 }
 
@@ -71,7 +59,7 @@ function describeSort({ field, direction }: SortConfig): string {
 export interface ResultsView {
 	readonly rows: readonly ScreenerRow[] | null;
 	readonly filters: FilterState;
-	readonly sortConfig: SortConfig | null;
+	readonly sortConfig: SortConfig;
 }
 
 /** How many results show, and for which view the reader pressed "Show more". */

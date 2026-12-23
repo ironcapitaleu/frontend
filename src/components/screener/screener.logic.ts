@@ -1,5 +1,5 @@
 // Pure filter, sort, and median logic over `ScreenerRow`, the row of `screener.json` of
-// the gold files. DESIGN.md §7, "Filters", lists the filters.
+// the gold files. DESIGN.md §7, "Filters", holds the rules.
 
 import type { ScreenerRow } from "@/lib/screener/source";
 import {
@@ -14,123 +14,83 @@ export type NumericRowField = {
 }[keyof ScreenerRow];
 
 /**
- * The filters of the screener. A numeric bound is in the unit of its field:
- * an amount in units of the row's currency, a ratio as a fraction (`0.2`
- * means 20%). An amount bound compares the amount as filed, whatever the
- * currency of the row. `null` means no bound. A `search` that is empty or
- * holds only spaces means no search, and spaces around the text are ignored.
+ * A range of one numeric field, in the unit of the field: an amount in units
+ * of the row's currency, a share count in shares, a ratio as a fraction (`0.2`
+ * means 20%). Both ends are inclusive, and `null` leaves an end open.
+ */
+export interface Range {
+	readonly min: number | null;
+	readonly max: number | null;
+}
+
+/** A range with two open ends, which removes a filter. */
+export const OPEN_RANGE: Range = { min: null, max: null };
+
+/**
+ * The filters of the screener. An amount compares as filed, whatever the
+ * currency of the row. A `search` that is empty or holds only spaces means no
+ * search, and spaces around the text are ignored.
  */
 export interface FilterState {
 	/** Text that the name or the ticker of a row contains, in any case. */
-	search: string;
-	revenueMin: number | null;
-	revenueGrowthMin: number | null;
-	grossMarginMin: number | null;
-	operatingMarginMin: number | null;
-	netMarginMin: number | null;
-	freeCashFlowMarginMin: number | null;
-	netDebtMax: number | null;
-	sharesChange1yMax: number | null;
+	readonly search: string;
+	/** The range of each field with a filter. A field without an entry has none. */
+	readonly ranges: Readonly<Partial<Record<NumericRowField, Range>>>;
 }
 
-/** The fields of {@link FilterState} that hold a numeric bound. */
-export type BoundField = Exclude<keyof FilterState, "search">;
+/** What a filter reads: a numeric field, or the name and ticker for a search. */
+export type FilterKey = "search" | NumericRowField;
 
 export type { SortDirection } from "@/lib/sort/sortByNullable";
 
-/** Which field the rows are sorted by, and in which direction. */
-export type SortConfig = ColumnSort<NumericRowField>;
+/** What the rows can be sorted by: the name of the company, or a numeric field. */
+export type SortField = "name" | NumericRowField;
 
-/** One active filter, worded for a chip or the "Why it matched" list. */
+/** Which field the rows are sorted by, and in which direction. */
+export type SortConfig = ColumnSort<SortField>;
+
+/** One active filter, in words. */
 export interface FilterDescription {
-	readonly field: keyof FilterState;
-	/** The name of the filter in DESIGN.md §7, "Filters", such as `Net margin`. */
+	readonly field: FilterKey;
+	/** The name of the filter, such as `Net margin`. */
 	readonly label: string;
-	/** The bound as the reader reads it, such as `≥ 20%`, or the search text. */
+	/** The range as the reader reads it, such as `≥ 20%` or `1B to 10B`, or the search text. */
 	readonly value: string;
 }
 
-/** How one numeric filter bounds one field of {@link ScreenerRow}. */
-interface BoundFilter {
-	readonly field: BoundField;
+/** Whether a field holds an amount, or a ratio as a fraction. */
+export type FieldUnit = "amount" | "ratio";
+
+/** The name of a numeric field, and whether it holds an amount or a ratio. */
+interface FieldSpec {
 	readonly label: string;
-	readonly rowField: NumericRowField;
-	readonly kind: "min" | "max";
-	readonly unit: "amount" | "ratio";
+	readonly unit: FieldUnit;
 }
 
-/** The numeric filters, in the order of DESIGN.md §7, "Filters". */
-const BOUND_FILTERS: readonly BoundFilter[] = [
-	{
-		field: "revenueMin",
-		label: "Revenue",
-		rowField: "revenueTtm",
-		kind: "min",
-		unit: "amount",
-	},
-	{
-		field: "revenueGrowthMin",
-		label: "Revenue growth",
-		rowField: "revenueGrowthTtm",
-		kind: "min",
-		unit: "ratio",
-	},
-	{
-		field: "grossMarginMin",
-		label: "Gross margin",
-		rowField: "grossMarginTtm",
-		kind: "min",
-		unit: "ratio",
-	},
-	{
-		field: "operatingMarginMin",
-		label: "Operating margin",
-		rowField: "operatingMarginTtm",
-		kind: "min",
-		unit: "ratio",
-	},
-	{
-		field: "netMarginMin",
-		label: "Net margin",
-		rowField: "netMarginTtm",
-		kind: "min",
-		unit: "ratio",
-	},
-	{
-		field: "freeCashFlowMarginMin",
-		label: "FCF margin",
-		rowField: "freeCashFlowMarginTtm",
-		kind: "min",
-		unit: "ratio",
-	},
-	{
-		field: "netDebtMax",
-		label: "Net debt",
-		rowField: "netDebt",
-		kind: "max",
-		unit: "amount",
-	},
-	{
-		field: "sharesChange1yMax",
-		label: "Common shares, 1Y change",
-		rowField: "sharesChange1y",
-		kind: "max",
-		unit: "ratio",
-	},
-];
-
-/** A filter state with no search and no bound: the screener's default. */
-export const EMPTY_FILTERS: FilterState = {
-	search: "",
-	revenueMin: null,
-	revenueGrowthMin: null,
-	grossMarginMin: null,
-	operatingMarginMin: null,
-	netMarginMin: null,
-	freeCashFlowMarginMin: null,
-	netDebtMax: null,
-	sharesChange1yMax: null,
+/** Every numeric field, in the order of DESIGN.md §7, "Columns". */
+const FIELDS: Readonly<Record<NumericRowField, FieldSpec>> = {
+	revenueTtm: { label: "Revenue", unit: "amount" },
+	revenueGrowthTtm: { label: "Revenue growth", unit: "ratio" },
+	grossMarginTtm: { label: "Gross margin", unit: "ratio" },
+	operatingMarginTtm: { label: "Operating margin", unit: "ratio" },
+	netMarginTtm: { label: "Net margin", unit: "ratio" },
+	freeCashFlowTtm: { label: "Free cash flow", unit: "amount" },
+	freeCashFlowMarginTtm: { label: "FCF margin", unit: "ratio" },
+	netDebt: { label: "Net debt", unit: "amount" },
+	sharesChange1y: { label: "Common shares, 1Y change", unit: "ratio" },
+	netIncomeTtm: { label: "Net income", unit: "amount" },
+	researchDevelopmentShareTtm: { label: "R&D share", unit: "ratio" },
+	cashAndInvestments: { label: "Cash and investments", unit: "amount" },
+	longTermDebt: { label: "Long-term debt", unit: "amount" },
+	equity: { label: "Equity", unit: "amount" },
+	sharesOutstanding: { label: "Common shares outstanding", unit: "amount" },
 };
+
+/** Every numeric field, in the order of the columns. */
+export const FIELD_ORDER = Object.keys(FIELDS) as readonly NumericRowField[];
+
+/** A filter state with no search and no range: the screener's default. */
+export const EMPTY_FILTERS: FilterState = { search: "", ranges: {} };
 
 /** Formats the size of a ratio bound in percent, such as `15.5`. */
 const PERCENT_FORMAT = new Intl.NumberFormat("en-US", {
@@ -170,9 +130,9 @@ export function hasStoppedFilers(rows: readonly ScreenerRow[]): boolean {
 }
 
 /**
- * Returns the rows that match the search and every active bound, in input
- * order. An active bound excludes a row whose value is `null`. A bound is
- * inclusive: a row whose value equals the bound stays.
+ * Returns the rows that match the search and every range, in input order. A
+ * range excludes a row whose value is `null`. Both ends are inclusive: a row
+ * whose value equals an end stays.
  *
  * @param rows the rows to filter, not mutated
  * @param filters the filters to apply
@@ -181,20 +141,49 @@ export function filterRows(
 	rows: readonly ScreenerRow[],
 	filters: FilterState,
 ): ScreenerRow[] {
-	const query = filters.search.trim().toLowerCase();
+	const query = normalizedQuery(filters);
+	const ranges = activeRanges(filters);
 	return rows.filter(
 		(row) =>
 			matchesSearch(row, query) &&
-			BOUND_FILTERS.every((filter) =>
-				isWithinBound(row[filter.rowField], filter, filters[filter.field]),
-			),
+			ranges.every(([field, range]) => isWithin(row[field], range)),
 	);
 }
 
 /**
- * Returns the rows ordered by `field` in `direction`. A row whose value is
- * `null` sorts last in both directions. Rows with equal values keep their
- * input order.
+ * Counts the rows that {@link filterRows} drops only because a value is
+ * missing: each value the row has meets its range, and at least one is `null`.
+ *
+ * @param rows the rows to count in
+ * @param filters the filters to apply
+ */
+export function countLeftOut(
+	rows: readonly ScreenerRow[],
+	filters: FilterState,
+): number {
+	const query = normalizedQuery(filters);
+	const ranges = activeRanges(filters);
+	return rows.filter(
+		(row) =>
+			matchesSearch(row, query) &&
+			ranges.some(([field]) => row[field] === null) &&
+			ranges.every(
+				([field, range]) => row[field] === null || isWithin(row[field], range),
+			),
+	).length;
+}
+
+/** Compares two names without case, and reads digits as numbers, so `Unit 2` precedes `Unit 10`. */
+const NAME_ORDER = new Intl.Collator("en", {
+	numeric: true,
+	sensitivity: "base",
+});
+
+/**
+ * Returns the rows ordered by `field` in `direction`. For `name`, ascending
+ * means A to Z, and a name that starts with a digit precedes the letters. A
+ * row whose value is `null` sorts last in both directions. Rows with equal
+ * values keep their input order.
  *
  * @param rows the rows to order, not mutated
  * @param field the field to sort by
@@ -202,24 +191,35 @@ export function filterRows(
  */
 export function sortRows(
 	rows: readonly ScreenerRow[],
-	field: NumericRowField,
+	field: SortField,
 	direction: SortDirection,
 ): ScreenerRow[] {
+	if (field === "name") {
+		const sign = direction === "asc" ? 1 : -1;
+		return [...rows].sort((a, b) => sign * NAME_ORDER.compare(a.name, b.name));
+	}
 	return sortByNullable(rows, (row) => row[field], direction);
 }
 
 /**
- * The sort after the reader activates the header of `field`. A new field
- * sorts ascending, a second activation sorts descending, and a third removes
- * the sort.
+ * The sort of the screener when the page opens: the names from A to Z. This
+ * order favors no company by size or by result.
+ */
+export const DEFAULT_SORT: SortConfig = { field: "name", direction: "asc" };
+
+/**
+ * The sort after the reader activates the header of `field`. A new number
+ * field sorts from the largest value down, and the names sort from A to Z.
+ * Each further activation reverses the order.
  */
 export function nextSortConfig(
-	previous: SortConfig | null,
-	field: NumericRowField,
-): SortConfig | null {
-	if (!previous || previous.field !== field) return { field, direction: "asc" };
-	if (previous.direction === "asc") return { field, direction: "desc" };
-	return null;
+	previous: SortConfig,
+	field: SortField,
+): SortConfig {
+	const first = field === "name" ? "asc" : "desc";
+	const second = first === "asc" ? "desc" : "asc";
+	const isFirst = previous.field === field && previous.direction === first;
+	return { field, direction: isFirst ? second : first };
 }
 
 /**
@@ -228,11 +228,12 @@ export function nextSortConfig(
  * instead of a misleading zero.
  */
 export function median(values: readonly (number | null)[]): number | null {
-	const sorted = values
-		.filter(
+	// A typed array sorts numbers without a call per pair, so a drag stays smooth.
+	const sorted = Float64Array.from(
+		values.filter(
 			(value): value is number => value !== null && Number.isFinite(value),
-		)
-		.sort((a, b) => a - b);
+		),
+	).sort();
 	if (sorted.length === 0) return null;
 	const middle = Math.floor(sorted.length / 2);
 	return sorted.length % 2 === 1
@@ -241,9 +242,11 @@ export function median(values: readonly (number | null)[]): number | null {
 }
 
 /**
- * Names each active filter as DESIGN.md §7, "Filters", names it, in the order
- * of that table. A ratio bound reads as a percentage, such as `≥ 20%`. An
- * amount bound reads in short form, such as `≤ 1.5B`.
+ * Names each active filter, the search first and then the ranges in the order
+ * of the columns. A ratio reads as a percentage and an amount in short form.
+ * One end reads as `≥ 20%` or `≤ 1.5B`, and two ends read as `1B to 10B`. Two
+ * equal ends read as `1B`, and two different ends that read the same read as
+ * `about 1B`.
  */
 export function describeActiveFilters(
 	filters: FilterState,
@@ -251,64 +254,141 @@ export function describeActiveFilters(
 	const query = filters.search.trim();
 	const search: FilterDescription[] =
 		query === "" ? [] : [{ field: "search", label: "Search", value: query }];
-	const bounds = BOUND_FILTERS.flatMap((filter) => {
-		const bound = filters[filter.field];
-		if (bound === null) return [];
-		const sign = filter.kind === "min" ? "≥" : "≤";
-		return [
-			{
-				field: filter.field,
-				label: filter.label,
-				value: `${sign} ${formatBound(bound, filter.unit)}`,
-			},
-		];
-	});
-	return [...search, ...bounds];
+	const ranges = activeRanges(filters).map(([field, range]) => ({
+		field,
+		label: fieldLabel(field),
+		value: formatRange(range, FIELDS[field].unit),
+	}));
+	return [...search, ...ranges];
 }
 
-/** The field of {@link ScreenerRow} that the filter of `field` bounds. */
-export function boundRowField(field: BoundField): NumericRowField {
-	const filter = BOUND_FILTERS.find((candidate) => candidate.field === field);
-	if (filter === undefined) throw new RangeError(`No filter bounds ${field}`);
-	return filter.rowField;
+/**
+ * The active filters whose removal brings companies back, each with the number
+ * it brings back. If every company fails two filters or more, the list is empty.
+ *
+ * @param rows the companies that the screener shows, before any filter
+ * @param filters filters that no row matches
+ */
+export function waysBack(
+	rows: readonly ScreenerRow[],
+	filters: FilterState,
+): (FilterDescription & { readonly count: number })[] {
+	return describeActiveFilters(filters)
+		.map((filter) => ({
+			...filter,
+			count: filterRows(rows, clearFilter(filters, filter.field)).length,
+		}))
+		.filter((way) => way.count > 0);
+}
+
+/** The name of a numeric field, such as `Net margin`. */
+export function fieldLabel(field: NumericRowField): string {
+	return FIELDS[field].label;
+}
+
+/** Whether a numeric field holds an amount or a ratio. */
+export function fieldUnit(field: NumericRowField): FieldUnit {
+	return FIELDS[field].unit;
+}
+
+/**
+ * The filters with `range` on `field`. A range with two open ends removes the
+ * filter. If the minimum is above the maximum, the two ends swap. Pass both
+ * ends only when the reader is done with them. A new minimum beside the old
+ * maximum also swaps, and the reader then gets a range they did not ask for.
+ */
+export function setRange(
+	filters: FilterState,
+	field: NumericRowField,
+	range: Range,
+): FilterState {
+	const { [field]: _previous, ...others } = filters.ranges;
+	return {
+		...filters,
+		ranges: isOpen(range) ? others : { ...others, [field]: ordered(range) },
+	};
+}
+
+/** The filters without the filter of `field`, as when the reader removes its chip. */
+export function clearFilter(
+	filters: FilterState,
+	field: FilterKey,
+): FilterState {
+	return field === "search"
+		? { ...filters, search: "" }
+		: setRange(filters, field, { min: null, max: null });
+}
+
+/** The search text without spaces around it, in lower case. */
+function normalizedQuery(filters: FilterState): string {
+	return filters.search.trim().toLowerCase();
+}
+
+/** The fields whose range has an end, each with its range, in the order of the columns. */
+function activeRanges(filters: FilterState): [NumericRowField, Range][] {
+	return FIELD_ORDER.flatMap((field): [NumericRowField, Range][] => {
+		const range = filters.ranges[field];
+		return range === undefined || isOpen(range) ? [] : [[field, range]];
+	});
 }
 
 /** Whether the name or the ticker of `row` contains the lower-case `query`. */
 function matchesSearch(row: ScreenerRow, query: string): boolean {
+	return row.name.toLowerCase().includes(query) || tickerHolds(row, query);
+}
+
+/**
+ * Whether the ticker of `row` contains `query`, in any case. A dot reads as a
+ * dash, because SEC writes a share class as `BRK-B`.
+ */
+function tickerHolds(row: ScreenerRow, query: string): boolean {
+	const ticker = query.toLowerCase().replaceAll(".", "-");
+	return row.ticker?.toLowerCase().includes(ticker) ?? false;
+}
+
+/** Whether `range` has no end, so it filters nothing. */
+function isOpen({ min, max }: Range): boolean {
+	return min === null && max === null;
+}
+
+/** The range with its lower end first. */
+function ordered({ min, max }: Range): Range {
+	return min !== null && max !== null && min > max
+		? { min: max, max: min }
+		: { min, max };
+}
+
+/** Whether `value` lies in `range`. A missing value lies in no range. */
+function isWithin(value: number | null, { min, max }: Range): boolean {
 	return (
-		row.name.toLowerCase().includes(query) ||
-		(row.ticker?.toLowerCase().includes(query) ?? false)
+		value !== null &&
+		(min === null || value >= min) &&
+		(max === null || value <= max)
 	);
 }
 
-/** Whether `value` meets `bound`. A `null` bound is inactive and keeps every value. */
-function isWithinBound(
-	value: number | null,
-	filter: BoundFilter,
-	bound: number | null,
-): boolean {
-	if (bound === null) return true;
-	if (value === null) return false;
-	return filter.kind === "min" ? value >= bound : value <= bound;
+/**
+ * A range with an end, in words: `≥ 20%`, `≤ 0`, `1B to 10B`, `1B` for two
+ * equal ends, or `about 1B` for two different ends that read the same.
+ */
+function formatRange({ min, max }: Range, unit: FieldUnit): string {
+	const from = min === null ? null : formatBound(min, unit);
+	const to = max === null ? null : formatBound(max, unit);
+	if (from === null) return `≤ ${to}`;
+	if (to === null) return `≥ ${from}`;
+	if (min === max) return from;
+	return from === to ? `about ${from}` : `${from} to ${to}`;
 }
 
 /**
  * A bound in short form with a true minus: `20%`, `−2%`, `1.5B`, or `−500M`.
  * A bound that rounds to 0 has no sign.
  */
-function formatBound(bound: number, unit: BoundFilter["unit"]): string {
+export function formatBound(bound: number, unit: FieldUnit): string {
 	const size =
 		unit === "ratio"
 			? `${PERCENT_FORMAT.format(Math.abs(bound) * 100)}%`
 			: AMOUNT_FORMAT.format(Math.abs(bound));
 	const roundsToZero = size === "0" || size === "0%";
 	return bound < 0 && !roundsToZero ? `−${size}` : size;
-}
-
-/** The filters with the filter of `field` back at its empty value, as when the reader removes its chip. */
-export function clearFilter(
-	filters: FilterState,
-	field: keyof FilterState,
-): FilterState {
-	return { ...filters, [field]: EMPTY_FILTERS[field] };
 }

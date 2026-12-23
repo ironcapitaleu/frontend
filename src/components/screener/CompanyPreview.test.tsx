@@ -45,6 +45,9 @@ describe("CompanyPreview", () => {
 		render(
 			<CompanyPreview
 				row={apple}
+				companies={GOLD_SCREENER_ROWS}
+				results={GOLD_SCREENER_ROWS}
+				onStep={() => {}}
 				filters={EMPTY_FILTERS}
 				hasCompanyPage
 				open
@@ -64,6 +67,9 @@ describe("CompanyPreview", () => {
 		render(
 			<CompanyPreview
 				row={null}
+				companies={GOLD_SCREENER_ROWS}
+				results={GOLD_SCREENER_ROWS}
+				onStep={() => {}}
 				filters={EMPTY_FILTERS}
 				hasCompanyPage={false}
 				open
@@ -83,6 +89,9 @@ describe("CompanyPreview", () => {
 		render(
 			<CompanyPreview
 				row={apple}
+				companies={GOLD_SCREENER_ROWS}
+				results={GOLD_SCREENER_ROWS}
+				onStep={() => {}}
 				filters={EMPTY_FILTERS}
 				hasCompanyPage
 				open
@@ -103,6 +112,9 @@ describe("CompanyPreview", () => {
 		render(
 			<CompanyPreview
 				row={apple}
+				companies={GOLD_SCREENER_ROWS}
+				results={GOLD_SCREENER_ROWS}
+				onStep={() => {}}
 				filters={EMPTY_FILTERS}
 				hasCompanyPage={false}
 				open
@@ -132,6 +144,9 @@ describe("CompanyPreview", () => {
 		render(
 			<CompanyPreview
 				row={apple}
+				companies={GOLD_SCREENER_ROWS}
+				results={GOLD_SCREENER_ROWS}
+				onStep={() => {}}
 				filters={EMPTY_FILTERS}
 				hasCompanyPage={null}
 				open
@@ -150,4 +165,57 @@ describe("CompanyPreview", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should compare with the active companies only when some company stopped filing", () => {
+		const row = makeScreenerRow({ cik: "1", revenueTtm: 5e9 });
+		const stopped = makeScreenerRow({
+			cik: "2",
+			revenueTtm: 1e9,
+			active: false,
+		});
+		render(
+			<CompanyPreview
+				row={row}
+				companies={[row, stopped]}
+				results={GOLD_SCREENER_ROWS}
+				onStep={() => {}}
+				filters={EMPTY_FILTERS}
+				hasCompanyPage
+				open
+				onOpenChange={() => {}}
+			/>,
+		);
+
+		const expectedResult = "Revenue0% sit lower$5.0B";
+
+		const result = screen.getAllByRole("listitem")[0].textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each([
+		["USD", false],
+		["JPY", true],
+	])(
+		"should say that amounts are not converted only when needed for %s",
+		(currency, expectedResult) => {
+			const row = makeScreenerRow({ currency });
+			render(
+				<CompanyPreview
+					row={row}
+					companies={[row]}
+					results={GOLD_SCREENER_ROWS}
+					onStep={() => {}}
+					filters={EMPTY_FILTERS}
+					hasCompanyPage
+					open
+					onOpenChange={() => {}}
+				/>,
+			);
+
+			const result = screen.queryByText(/not converted/) !== null;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });
