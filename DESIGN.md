@@ -1035,6 +1035,7 @@ The preview is a side sheet with these parts, from top to bottom:
 1. **Title.** The place of the company in the results, with buttons for the previous and the next
    one. The last company leads to the first one. Then the company name in `font-classic`, and the
    ticker, the CIK, and the end of the TTM period in mono.
+   The close button of the sheet sits in the top right corner.
 2. **Against all active companies.** One line per default column: the distribution with a marker
    at this company, the share of companies that sit lower, and the value. A line with an active
    filter also names its range. This part compares with the active companies only, so the switch
@@ -1050,8 +1051,7 @@ The preview is a side sheet with these parts, from top to bottom:
      the balance sheet date within 45 days of each fiscal year end. A muted
      note under the chart names each split that
      `shares.split_factor` shows, as card 1.6 of §8 does.
-4. **Footer.** "Open company page" as the inverted primary action. The close
-   button of the sheet sits in its top right corner.
+4. **Footer.** "Open company page" as the inverted primary action.
 
 The charts follow the shared chart rules of §3. They show fiscal years only:
 the company page owns the quarterly view. While the company file loads, each

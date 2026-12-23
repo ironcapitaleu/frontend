@@ -47,8 +47,8 @@ export const Controlled: Story = {
  * on a screen of 360 px. The play function writes the text as the value,
  * because the browser measures only a value.
  */
-export const Phone: Story = {
-	globals: { viewport: { value: "mobile1", isRotated: false } },
+export const ShowsTheWholePlaceholderOnAPhone: Story = {
+	globals: { viewport: { value: "mobile2", isRotated: false } },
 	args: {
 		placeholder: "Search by ticker or company",
 		"aria-label": "Search by ticker or company",
