@@ -23,6 +23,9 @@ export interface Range {
 	readonly max: number | null;
 }
 
+/** A range with two open ends, which removes a filter. */
+export const OPEN_RANGE: Range = { min: null, max: null };
+
 /**
  * The filters of the screener. An amount compares as filed, whatever the
  * currency of the row. A `search` that is empty or holds only spaces means no

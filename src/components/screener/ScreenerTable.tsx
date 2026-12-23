@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import type * as React from "react";
 
 import { BrandLoader } from "@/components/ui/brand-loader";
@@ -202,83 +202,104 @@ function ScreenerTable({
 							</TableCell>
 						</TableRow>
 					) : (
-						rows.map((row) => {
-							const isSelected = row.cik === selectedCik;
-							const note = companyNote(row);
-							return (
-								<TableRow
-									key={row.cik}
-									data-state={isSelected ? "selected" : undefined}
-									onPointerEnter={(event) => {
-										// A finger does not hover, so its mark has no end.
-										if (event.pointerType !== "touch") setPointedCik(row.cik);
-									}}
-									// The company button gives keyboard access. The row click is a
-									// larger mouse target for the same action. A drag that selects
-									// text to copy does not count as a click.
-									onClick={() => {
-										if (window.getSelection()?.toString()) return;
-										onSelect(row.cik);
-									}}
-									className="h-[38px] cursor-pointer pointer-coarse:h-11"
-								>
-									<TableCell className={cn(COMPANY_CELL, "py-0")}>
-										<button
-											type="button"
-											aria-haspopup="dialog"
-											onClick={(event) => {
-												event.stopPropagation();
-												onSelect(row.cik);
-											}}
-											className="-mx-2 flex h-[38px] w-[calc(100%+1rem)] px-2 scroll-mt-36 pointer-coarse:scroll-mt-44 cursor-pointer items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 pointer-coarse:h-11"
-										>
-											<span
-												title={row.name}
-												className="min-w-0 truncate font-medium"
-											>
-												{row.name}
-											</span>
-											{/* The ticker stands first for the eye. The name comes first in the
-											    accessible name, because it says more to a listener. */}
-											<span
-												aria-hidden={row.ticker === null || undefined}
-												className={cn(
-													"-order-1 w-11 shrink-0 truncate font-monospace text-xs text-muted-foreground",
-													row.ticker === null && MISSING_INK,
-												)}
-											>
-												{row.ticker ?? MISSING}
-											</span>
-											{note === null ? null : (
-												<span className="shrink-0 font-monospace text-xs text-muted-foreground">
-													{note}
-												</span>
-											)}
-										</button>
-									</TableCell>
-									{NUMBER_COLUMNS.map((column) => (
-										<TableCell
-											key={column.field}
-											className={cn(
-												"py-0 text-right font-monospace",
-												sortConfig.field === column.field &&
-													!isSelected &&
-													"bg-accent/40",
-												cellInk(column, row),
-											)}
-										>
-											{cellText(column, row)}
-										</TableCell>
-									))}
-								</TableRow>
-							);
-						})
+						<CompanyRows
+							rows={rows}
+							selectedCik={selectedCik}
+							sortField={sortConfig.field}
+							onSelect={onSelect}
+							onPoint={setPointedCik}
+						/>
 					)}
 				</TableBody>
 			</Table>
 		</div>
 	);
 }
+
+interface CompanyRowsProps {
+	rows: readonly ScreenerRow[];
+	selectedCik: string | null;
+	sortField: SortField;
+	onSelect: (cik: string) => void;
+	/** Called with the CIK of the row that the pointer enters. */
+	onPoint: (cik: string) => void;
+}
+
+/** One row per company. It is memoized, so a pointer that moves to another row draws only the column heads again. */
+const CompanyRows = memo(function CompanyRows({
+	rows,
+	selectedCik,
+	sortField,
+	onSelect,
+	onPoint,
+}: CompanyRowsProps) {
+	return rows.map((row) => {
+		const isSelected = row.cik === selectedCik;
+		const note = companyNote(row);
+		return (
+			<TableRow
+				key={row.cik}
+				data-state={isSelected ? "selected" : undefined}
+				onPointerEnter={(event) => {
+					// A finger does not hover, so its mark has no end.
+					if (event.pointerType !== "touch") onPoint(row.cik);
+				}}
+				// The company button gives keyboard access. The row click is a
+				// larger mouse target for the same action. A drag that selects
+				// text to copy does not count as a click.
+				onClick={() => {
+					if (window.getSelection()?.toString()) return;
+					onSelect(row.cik);
+				}}
+				className="h-[38px] cursor-pointer pointer-coarse:h-11"
+			>
+				<TableCell className={cn(COMPANY_CELL, "py-0")}>
+					<button
+						type="button"
+						aria-haspopup="dialog"
+						onClick={(event) => {
+							event.stopPropagation();
+							onSelect(row.cik);
+						}}
+						className="-mx-2 flex h-[38px] w-[calc(100%+1rem)] px-2 scroll-mt-36 pointer-coarse:scroll-mt-48 cursor-pointer items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 pointer-coarse:h-11"
+					>
+						<span title={row.name} className="min-w-0 truncate font-medium">
+							{row.name}
+						</span>
+						{/* The ticker stands first for the eye. The name comes first in the
+							    accessible name, because it says more to a listener. */}
+						<span
+							aria-hidden={row.ticker === null || undefined}
+							className={cn(
+								"-order-1 w-11 shrink-0 truncate font-monospace text-xs text-muted-foreground",
+								row.ticker === null && MISSING_INK,
+							)}
+						>
+							{row.ticker ?? MISSING}
+						</span>
+						{note === null ? null : (
+							<span className="shrink-0 font-monospace text-xs text-muted-foreground">
+								{note}
+							</span>
+						)}
+					</button>
+				</TableCell>
+				{NUMBER_COLUMNS.map((column) => (
+					<TableCell
+						key={column.field}
+						className={cn(
+							"py-0 text-right font-monospace",
+							sortField === column.field && !isSelected && "bg-accent/40",
+							cellInk(column, row),
+						)}
+					>
+						{cellText(column, row)}
+					</TableCell>
+				))}
+			</TableRow>
+		);
+	});
+});
 
 /**
  * One row across the table that holds the brand loader while the rows load. It

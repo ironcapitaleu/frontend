@@ -10,11 +10,8 @@ import { fieldDefinition } from "./filterMenu.logic";
 import {
 	describeActiveFilters,
 	fieldLabel,
-	type Range,
+	OPEN_RANGE,
 } from "./screener.logic";
-
-/** A range with two open ends. */
-const OPEN_RANGE: Range = { min: null, max: null };
 
 /** Props for the {@link ColumnDistribution} component. */
 export interface ColumnDistributionProps

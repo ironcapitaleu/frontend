@@ -28,12 +28,10 @@ import {
 	filterRows,
 	formatBound,
 	type NumericRowField,
+	OPEN_RANGE,
 	type Range,
 	setRange,
 } from "./screener.logic";
-
-/** A range with two open ends, which removes the filter. */
-const OPEN_RANGE: Range = { min: null, max: null };
 
 /** What the error line asks for, per unit. */
 const TEXT_HINT: Readonly<Record<FieldUnit, string>> = {

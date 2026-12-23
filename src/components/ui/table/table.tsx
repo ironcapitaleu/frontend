@@ -119,7 +119,8 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
  * A column header that sorts its column on a press and reports `aria-sort`.
  * The header of the sorted column takes a 40% `accent` tint and an arrow for
  * its direction. The cells of the sorted column take the same tint from the
- * caller.
+ * caller. With `children`, the header takes its name from `buttonLabel`, or
+ * from a `label` that is text.
  */
 function TableSortHead({
 	label,

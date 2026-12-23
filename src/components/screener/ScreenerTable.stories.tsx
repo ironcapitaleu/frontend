@@ -341,7 +341,7 @@ export const DragFiltersByColumn: Story = {
 			name: /^Distribution of Operating margin/,
 		});
 
-		const expectedResult = "Operating margin, range: \u2265 25%";
+		const expectedResult = "Operating margin, range: ≥ 25%";
 
 		const { left, width, top } = bars.getBoundingClientRect();
 		const at = (share: number) => ({
@@ -360,19 +360,26 @@ export const DragFiltersByColumn: Story = {
 	},
 };
 
-/** The pointer on a row marks the value of that company in each distribution. */
+/** The pointer on a row marks the value of that company in each distribution. NVIDIA has the highest operating margin, and Amazon the lowest. */
 export const PointerMarksTheCompany: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+		const marks = () => [
+			...canvasElement.querySelectorAll<HTMLElement>(
+				'[data-slot="distribution-mark"]',
+			),
+		];
 
-		const expectedResult = 9;
+		const expectedResult = { before: 0, on: 9, higher: true };
 
+		const before = marks().length;
+		await userEvent.hover(canvas.getByRole("button", { name: /AMAZON/ }));
+		const amazon = Number.parseFloat(marks()[3].style.left);
 		await userEvent.hover(canvas.getByRole("button", { name: /NVIDIA/ }));
-		const result = canvasElement.querySelectorAll(
-			'[data-slot="distribution-mark"]',
-		).length;
+		const nvidia = Number.parseFloat(marks()[3].style.left);
+		const result = { before, on: marks().length, higher: nvidia > amazon };
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
@@ -405,14 +412,45 @@ export const LargerDistribution: Story = {
 		const canvas = within(canvasElement);
 		const page = within(canvasElement.ownerDocument.body);
 
-		const expectedResult = "6 of 7 companies report it.";
+		const expectedResult = {
+			bars: 1,
+			lowestValue: 1,
+			coverage: "6 of 7 companies report it.",
+		};
 
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Net debt, range: Any" }),
 		);
-		const result = (await page.findByText(/report it/)).textContent;
+		const menu = within(await page.findByRole("dialog"));
+		const result = {
+			bars: menu.queryAllByRole("img", { name: /^Distribution of Net debt/ })
+				.length,
+			lowestValue: menu.queryAllByText("−10B").length,
+			coverage: menu.getByText(/report it/).textContent,
+		};
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** While the rows load, the distributions take no pointer and the buttons under them are out of use. */
+export const LoadingTakesNoDrag: Story = {
+	args: { rows: [], matched: [], companies: [], loading: true },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = { pointer: "none", disabled: true };
+
+		const result = {
+			pointer: getComputedStyle(
+				canvas.getByRole("img", { name: /^Distribution of Net debt/ }),
+			).pointerEvents,
+			disabled: canvas.getByRole<HTMLButtonElement>("button", {
+				name: "Net debt, range: Any",
+			}).disabled,
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

@@ -57,7 +57,7 @@ export function FilterPopover({
 					}),
 					"btn-tactile cursor-pointer",
 					compact
-						? "-mr-1.5 h-[24px] max-w-[calc(100%+0.75rem)] rounded-sm px-1.5 text-xs pointer-coarse:h-11"
+						? "-mr-1.5 h-[24px] max-w-[calc(100%+0.75rem)] rounded-sm px-1.5 text-xs pointer-coarse:h-11 pointer-coarse:min-w-11"
 						: "h-[36px] px-3 pointer-coarse:h-11",
 					compact && value === null && "text-muted-foreground",
 				)}

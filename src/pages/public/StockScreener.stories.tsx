@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fireEvent, userEvent, within } from "storybook/test";
 
 import { CompanySourceProvider } from "@/contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "@/contexts/ScreenerSourceContext";
@@ -555,6 +555,47 @@ export const SortGoesBackToTheTop: Story = {
 		);
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * A drag across the bars of a column, from far down the list. The filter row
+ * shows the same range, and the page goes back to the first result.
+ */
+export const DragInAHeadFilters: Story = {
+	globals: { viewport: { value: "desktop", isRotated: false } },
+	parameters: { screenerSource: manyCompaniesSource },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const view = canvasElement.ownerDocument.defaultView as Window;
+
+		const expectedResult = { filter: "Net debt≤ 30B", top: 0 };
+
+		await canvas.findByRole("button", { name: "Show 15 more" });
+		view.scrollTo({ top: 400, behavior: "instant" });
+		const bars = canvas.getByRole("img", { name: /^Distribution of Net debt/ });
+		const { right, top } = bars.getBoundingClientRect();
+		const at = (fromEnd: number) => ({
+			pointerId: 1,
+			clientX: right - fromEnd,
+			clientY: top + 10,
+		});
+		fireEvent.pointerDown(bars, at(0));
+		fireEvent.pointerMove(bars, at(5));
+		fireEvent.pointerUp(bars, at(5));
+		// Scroll anchoring can move the page in a later frame, so the check waits for it.
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		const result = {
+			filter: within(canvas.getByRole("group", { name: "Filters" })).getByRole(
+				"button",
+				{ name: /^Net debt/ },
+			).textContent,
+			top: Math.abs(
+				Math.round(canvas.getByRole("table").getBoundingClientRect().top),
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
