@@ -26,12 +26,12 @@ interface Answer {
  * fails or the source throws.
  *
  * The answer costs a full load: the adapter fetches and parses the whole
- * company file of the symbol, about 85 KB for a gold fixture, once for each
- * symbol the preview shows. The company page then loads the same file again.
+ * company file of the symbol, about 85 KB for a gold fixture. The company page
+ * then loads the same file again.
  *
- * The hook asks at once for a symbol. If the symbol changes again within
- * {@link REST_MS}, the hook asks only for the one that stays, so a reader who
- * steps fast through many companies starts no load for each of them.
+ * If the last change is {@link REST_MS} or more ago, the hook asks at once for
+ * a new symbol. If not, it asks once the symbol stays for {@link REST_MS}. A
+ * fast run through many companies loads only the first step and the last one.
  *
  * @throws Error when used outside a `CompanySourceProvider`.
  */
