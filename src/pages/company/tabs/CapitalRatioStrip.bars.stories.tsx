@@ -78,7 +78,7 @@ export const DrawsBelowZero: Story = {
 	},
 };
 
-/** Play test: at 390 px, in the dark theme, a zero line reaches past the bars in each tile with a value below zero, and in no other tile. */
+/** Play test: at 390 px, in the dark theme, a zero line reaches past the bars in each tile with a value below zero. No other tile has one. */
 export const ShowsZeroLineOnPhone: Story = {
 	globals: { ...phone, theme: "dark" },
 	play: async ({ canvasElement }) => {
@@ -115,7 +115,7 @@ export const KeepsZeroInsidePlot: Story = {
 	},
 };
 
-/** Play test: at 1280 px, in the dark theme, every bar of a value other than zero is at least 2 px tall, and a bar of zero is 1 px. */
+/** Play test: at 1280 px, in the dark theme, every bar of a value other than zero is at least 2 px tall. A bar of zero is 1 px. */
 export const DrawsEveryValue: Story = {
 	globals: { ...desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
