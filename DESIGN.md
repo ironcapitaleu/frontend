@@ -820,10 +820,10 @@ generates each new piece with its full file set.
 > ([STA-920](https://linear.app/state-machine/issue/STA-920), accessed 2026-12-23), drawn on the
 > [design canvas](https://claude.ai/artifact/9HaiypwYJMc1v9BpJaGgum) (accessed 2026-12-23) with the
 > live files, in both themes and on a phone. The shipped page has the masthead, a search that
-> filters the table, and the switch of "Companies the Screener Shows". It also has the table with a
-> strip of medians, and the preview with its title and footer. The build tickets of the Screener
-> milestone of the epic MVP Integration add the rest. Audit the live page against this section once
-> they land.
+> filters the table, and the switch of "Companies the Screener Shows". It also has the table of
+> "Columns" with its default columns and the row of medians, and the preview with its title and
+> footer. The build tickets of the Screener milestone of the epic MVP Integration add the rest.
+> Audit the live page against this section once they land.
 
 The screener is the product's main working surface, so the modern pole leads. The masthead title
 is the one classical moment on the page. The company preview repeats it once: the company's name
