@@ -476,8 +476,9 @@ reasons.
 - **A legend sits above the plot** when a chart has two or more series. It is
   left-aligned, in `muted-foreground`, in the order of the series. A swatch
   mirrors its mark: a square for a bar, a short line for a line.
-- **One series takes no legend.** The card title names it. The "Derived
-  quarter" entry still shows when a derived value shows.
+- **One series takes no legend.** The card title names it. If the title is
+  general, such as "Margins", the caption names it. The "Derived quarter" entry
+  still shows when a derived value shows.
 - **Direct labels are few.** A line can carry its name and its value in the
   latest period at its end, for up to five lines whose ends lie at least
   16 px apart. A line with no value in the latest period carries no label,
@@ -1287,7 +1288,7 @@ On a phone:
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
 | 1.1 Revenue and Net Income | Bars, two series, both columns | `lines.Revenue`, `lines.NetIncome` |
-| 1.2 Margins | Lines: gross, operating, and net margin | `metrics.gross_margin`, `metrics.operating_margin`, `metrics.net_margin` |
+| 1.2 Margins | Lines: gross, operating, and net margin. For a bank: pretax and net margin | `metrics.gross_margin`, `metrics.operating_margin`, `metrics.net_margin`; `lines.PretaxIncome` over `lines.Revenue` |
 | 1.3 Revenue Growth | Bars, one series, the latest period in `primary` | `metrics.revenue_growth` |
 | 1.4 Free Cash Flow Against Shareholder Returns | Bars, two series | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
 | 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` |
@@ -1301,6 +1302,10 @@ under the chart names each split that `split_factor` shows, such as
 "Values before the 4-for-1 split of 2020 are restated on the new basis." The
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
+
+Card 1.2 of a bank leaves out a margin that has no value in any period, unless
+neither margin has one. The caption names a margin that stands alone, such as
+`Net margin, share of revenue`, because a chart of one series has no legend.
 
 ### Financials
 
@@ -1321,6 +1326,7 @@ the cards. Each statement shows four cards.
 | Statement | Rows ticked at the start |
 | --------- | ------------------------ |
 | Income statement | `Revenue`, `OperatingIncome`, `NetIncome` |
+| Income statement of a bank | `Revenue`, `PretaxIncome`, `NetIncome` |
 | Balance sheet | `Assets`, `Liabilities`, `Equity` |
 | Cash flow | `OperatingCashFlow`, `InvestingCashFlow`, `FinancingCashFlow` |
 
@@ -1346,6 +1352,16 @@ the table too, unless a row under it has a value. A cost of the income statement
 capital expenditure, a share repurchase, and a dividend are outflows and
 stand in parentheses
 ([ADR 0024](./docs/adr/0024-statement-tables-in-report-style.md)).
+
+**The margins of a bank.** Three places show no gross margin and no operating
+margin for a company with the template `bank`: card 1.2, the income statement,
+and its CSV file. They show the pretax margin, `PretaxIncome` over `Revenue`,
+which the app computes
+([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md)). The table
+shows `PretaxIncome` with its margin in place of other income. A bank can still
+hold a `GrossProfit` or an `OperatingIncome`, and its row then shows without a
+margin. A pretax margin is empty where a line is missing or the revenue is zero.
+Every other company, and one without a template, keeps its margins.
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
 (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters in the quarterly view),
@@ -1395,7 +1411,8 @@ cell, since the period columns hide and the trend is a picture.
 
 "Download all periods (CSV)" saves the statement in the chosen
 period view, every period, newest first, one row per line in the order of
-`ROWS` in `src/pages/company/tabs/statementTable.ts`. A `Unit` column names
+`ROWS` in `src/pages/company/tabs/statementTable.ts`, or of `BANK_INCOME_ROWS`
+for the income statement of a bank. A `Unit` column names
 the currency, the currency per share, or `percent`. Each amount is the full
 value of the file, and a missing value is an empty cell.
 

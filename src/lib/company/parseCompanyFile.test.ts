@@ -421,6 +421,7 @@ describe("parseCompanyFile on a made-up file", () => {
 			grossMargin: [0.1, 0.11],
 			operatingMargin: [0.2, 0.21],
 			netMargin: [0.3, 0.31],
+			pretaxMargin: [null, null],
 			researchDevelopmentShare: [0.4, 0.41],
 			freeCashFlow: [5, 6],
 			freeCashFlowMargin: [0.5, 0.51],
@@ -434,6 +435,31 @@ describe("parseCompanyFile on a made-up file", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it.each([
+		["both lines hold a value", [25, 30], [100, 120], [0.25, 0.25]],
+		["a line lacks a value", [null, 30], [100, null], [null, null]],
+		["the revenue is zero", [25, 30], [0, 120], [null, 0.25]],
+	] as const)(
+		"should return the pretax margin of each period when %s",
+		(_condition, pretaxIncome, revenue, expectedResult) => {
+			const file = minimalCompanyFile();
+			const annual = {
+				...file.financials.annual,
+				lines: { Revenue: revenue, PretaxIncome: pretaxIncome },
+			};
+			const fileWithPretaxIncome = {
+				...file,
+				financials: { ...file.financials, annual },
+			};
+
+			const result =
+				parseCompanyFile(fileWithPretaxIncome).financials.annual.metrics
+					.pretaxMargin;
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
 
 	it("should name the year of the annual label when a quarter ends with a year that ends in the first days of a month", () => {
 		const file = minimalCompanyFile();
