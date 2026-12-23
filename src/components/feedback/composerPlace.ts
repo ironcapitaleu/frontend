@@ -65,8 +65,8 @@ export function composerPlace(rect: Area, room: ComposerRoom): CSSProperties {
 
 /**
  * The left edge of a composer beside the mark, or `null` when neither side has room for it. A mark
- * that a wide table scrolled past the side of the screen counts as ending at that side, so the
- * composer stays on the screen.
+ * scrolled past the side of the screen counts as ending at that side, so the composer stays on the
+ * screen.
  */
 function leftBeside(rect: Area, screenWidth: number): number | null {
 	const onTheRight = Math.max(rect.right, 0) + GAP;
