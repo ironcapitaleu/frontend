@@ -10,7 +10,7 @@
 
 From schema version 4, gold writes one of five industry templates for each company: `industrial`,
 `bank`, `insurer`, `broker_dealer`, or `real_estate`
-([`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/feat/gold-industry-template/gold/DESIGN.md),
+([`company.schema.json`](https://github.com/ironcapitaleu/arkad/blob/c79142de087ba7a8b3e352d09b496d427a844c4a/gold/contract/company.schema.json),
 accessed 2026-12-23). A company with no template row has `null`.
 
 `industrial` is the template of most companies: 5,323 of the 6,030 that ADR 0142 of
@@ -53,4 +53,6 @@ The screener is the next place that can show the template. It must use the same 
 
 ## Sources
 
-- The rules and the counts: ADR 0142 of `ironcapitaleu/arkad`, "Measured", read on 2026-12-23.
+- The rules and the counts:
+  [ADR 0142 of `ironcapitaleu/arkad`](https://github.com/ironcapitaleu/arkad/blob/1c1442986bbf1684a1ae42c045a4c26e977a4ff1/docs/adr/0142-industry-template-per-filing.md),
+  accessed 2026-12-23.

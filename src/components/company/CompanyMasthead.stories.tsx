@@ -15,9 +15,9 @@ const phone = { viewport: { value: "mobile1", isRotated: false } };
 
 /**
  * The masthead of the company page on the gold fixtures. The stories cover
- * the desktop and the phone width in both themes, the tablet width, a company
- * with four tickers, a bank, an identity line longer than the masthead, and a long
- * name in capitals.
+ * the desktop and the phone width in both themes, and the tablet width. They
+ * also cover four tickers, a bank, a long identity line, and a long name in
+ * capitals.
  */
 const meta: Meta<typeof CompanyMasthead> = {
 	title: "Company/CompanyMasthead",

@@ -123,9 +123,9 @@ type Labeler = (endsOn: IsoDate) => string;
  * `shares.classes` holds no share class, and a file without `share_counts`
  * holds no filed share count and no split. A file of version 3 or 4 can
  * also hold the segment axes `product` and `subsegment`, and each of its
- * segments holds a `parent_member`. A file of version 4 can also hold the
- * industry template of the company. The parser ignores the template of a
- * segment.
+ * segments holds a `parent_member`. A file of version 4 also holds the industry
+ * template of the company, which can be `null`. The parser ignores the template
+ * of a segment.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when two columns of one table differ in length.
@@ -260,7 +260,7 @@ function readTemplate(
 	value: unknown,
 	version: SchemaVersion,
 ): Nullable<IndustryTemplate> {
-	if (version !== 4) return null;
+	if (version < 4) return null;
 	const name = nullable(readString)(value, "company.template");
 	return INDUSTRY_TEMPLATES.find((template) => template === name) ?? null;
 }
