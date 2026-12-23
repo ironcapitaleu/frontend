@@ -292,7 +292,7 @@ export const SearchAndPreview: Story = {
 /**
  * A file with 150 companies. The list shows 100 of them and a "Show 50 more"
  * button. A press shows the other 50, the button leaves, and focus moves to
- * the first new row.
+ * the first new row, the company with the 101st largest revenue.
  */
 export const ShowMore: Story = {
 	globals: { viewport: { value: "desktop", isRotated: false } },
@@ -300,7 +300,7 @@ export const ShowMore: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = { rows: 150, button: null, focus: "Company 101" };
+		const expectedResult = { rows: 150, button: null, focus: "Company 50" };
 
 		await userEvent.click(
 			await canvas.findByRole("button", { name: "Show 50 more" }),
@@ -355,7 +355,7 @@ export const MobileShowMore: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = { cards: 150, button: null, focus: "Company 101" };
+		const expectedResult = { cards: 150, button: null, focus: "Company 50" };
 
 		await userEvent.click(
 			await canvas.findByRole("button", { name: "Show 50 more" }),

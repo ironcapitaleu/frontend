@@ -243,7 +243,8 @@ export const SortsByColumn: Story = {
 
 		await userEvent.click(header);
 		const names = canvas
-			.getAllByRole("button", { name: / · / })
+			.getAllByRole("button")
+			.filter((button) => button.getAttribute("aria-haspopup") === "dialog")
 			.map((button) => button.querySelector("span")?.textContent);
 		const result = {
 			sort: header.closest("th")?.getAttribute("aria-sort"),
