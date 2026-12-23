@@ -170,7 +170,10 @@ export const Sorted: Story = {
  * On this row, the selection fill replaces the tint of the sorted column.
  */
 export const Selected: Story = {
-	args: { selectedCik: "0000789019" },
+	args: {
+		selectedCik: "0000789019",
+		sortConfig: { field: "operatingMarginTtm", direction: "desc" },
+	},
 };
 
 /** A company that stopped filing names the year of its latest filing after its name. */
@@ -237,7 +240,7 @@ export const Loading: Story = {
 };
 
 /**
- * A tablet width, where the page shows the table and not the cards. The frame
+ * A tablet width, where the page shows the table and not the list. The frame
  * is narrower than the table's minimum width, so the table scrolls sideways
  * inside it and the page itself never scrolls sideways. The company column
  * stays at the left edge of the frame.

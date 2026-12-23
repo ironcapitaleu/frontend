@@ -69,6 +69,7 @@ function Stage({ source }: { source: ScreenerSource }) {
 const meta = {
 	title: "Components/PageStage",
 	component: PageStage,
+	// No docs page: each story is a full page, and a travel finds its parts in the whole document.
 	parameters: { layout: "fullscreen" },
 	// Each story is the first load of a visit, so the home page builds in.
 	beforeEach: () => sessionStorage.removeItem(BUILD_IN_PLAYED_KEY),
@@ -298,6 +299,33 @@ export const TravelsWithAFocusedSearch: Story = {
 		const onTheWay = pagesOf(canvasElement);
 		await travelEnded(canvasElement);
 		const result = { onTheWay, after: pagesOf(canvasElement) };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** With an open sheet, the page changes at once, because the sheet covers the travel. The Back button does this. */
+export const ChangesAtOnceWithAnOpenSheet: Story = {
+	play: async ({ canvasElement }) => {
+		const header = within(canvasElement.querySelector("header") as HTMLElement);
+
+		const expectedResult = { pages: { "/": true }, sheets: 0 };
+
+		await press(canvasElement, "Screener");
+		await travelEnded(canvasElement);
+		await userEvent.click(
+			(await within(canvasElement).findAllByText(/microsoft/i))[0],
+		);
+		await within(document.body).findByRole("dialog");
+		// Like the Back button, `click` reaches the page behind the sheet.
+		header.getByRole("link", { name: "Arkadic home", hidden: true }).click();
+		await waitFor(() => {
+			if (!pagesOf(canvasElement)["/"]) throw new Error("waits");
+		});
+		const result = {
+			pages: pagesOf(canvasElement),
+			sheets: document.querySelectorAll('[role="dialog"]').length,
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},

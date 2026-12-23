@@ -822,10 +822,11 @@ generates each new piece with its full file set.
 > [design canvas](https://claude.ai/artifact/9HaiypwYJMc1v9BpJaGgum) (accessed 2026-12-23) with the
 > live files, in both themes and on a phone. The shipped page has the masthead, the search of
 > "Search", and the switch of "Companies the Screener Shows". It also has the table of
-> "Columns" with its default columns and the row of medians, and the preview with its title,
+> "Columns" with its default columns, their distributions, and the row of medians, and the preview with its title,
 > "Against all active companies", and its footer. The filter row with its menus, the line under
 > the count, and the state of no match are there too. The layout below 768 px is complete.
-> The build tickets of the Screener milestone of the epic MVP Integration add the rest.
+> The column picker and the charts of the preview are still to build. The build tickets of the
+> Screener milestone of the epic MVP Integration add them.
 > Audit the live page against this section once they land.
 
 The screener is the product's main working surface, so the modern pole leads. The masthead title
@@ -1090,8 +1091,8 @@ both from one place to the other.
   the home page.
 - **A press on the header link to the page the visitor left turns the travel around** from the place it is at. This also holds while
   the small mark still builds.
-- **It does not run** when the visitor asks for reduced motion, when the page is scrolled, or on
-  any other change of page.
+- **It does not run** when the visitor asks for reduced motion, when the page is scrolled, when a
+  sheet or a menu is open, or on any other change of page.
 
 [ADR 0028](./docs/adr/0028-apex-brand-mark.md), "Amendment 3", records why the mark travels.
 
