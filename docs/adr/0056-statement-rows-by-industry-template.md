@@ -49,13 +49,13 @@ Date: 2026-12-23.
 
 Gold divides by each revenue that is not zero, so a loss over a negative revenue gives a positive
 margin. In the release of 2026-12-23, 38 banks have a period with a negative revenue and a pretax
-income. Revenue growth has the same defect: a rise from a negative revenue shows as a fall.
+income. Revenue growth has the same defect, because a rise from a negative revenue shows as a fall.
 
 ### Decision
 
 1. **The parser leaves a ratio over revenue empty where the revenue is not above zero.** This holds
-   for every company, for the pretax margin, and for the five ratios of gold: the gross, operating,
-   net, and free cash flow margins, and the R&D share.
+   for every company and for six ratios: the pretax margin, the gross, operating, net, and free
+   cash flow margins, and the R&D share.
 2. **The parser leaves the revenue growth empty where the revenue a year before is below zero.** It
    reads the sign from `revenue * (1 + growth)`.
 
@@ -65,7 +65,11 @@ income. Revenue growth has the same defect: a rise from a negative revenue shows
   ([STA-800](https://linear.app/state-machine/issue/STA-800), accessed 2026-12-23). The screener
   shows them until then.
 - Part 2 depends on the formula of gold, revenue over the revenue a year before, minus 1. If gold
-  changes the formula, change the parser too.
+  changes the formula, change the parser too
+  ([metrics.sql](https://github.com/ironcapitaleu/arkad/blob/182c9a88bfaa2e60ff67e3627932a2ae359ae688/gold/sql/metrics.sql),
+  accessed 2026-12-23).
+- Part 2 does not cover a revenue that goes from below zero to exactly zero. The product is then
+  zero and shows no sign, so the growth of -100% stays.
 
 ## Options Considered
 

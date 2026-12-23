@@ -1356,7 +1356,9 @@ stand in parentheses
 **Ratios over revenue.** For every company, a ratio over revenue is empty where
 a line is missing or the revenue is not above zero. This rule covers each margin
 and the R&D share. The revenue growth is empty where the revenue a year before
-is missing, zero, or below zero.
+is missing, zero, or below zero
+([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md),
+Amendment 1).
 
 **The margins of a bank.** Three places show no gross margin and no operating
 margin for a company with the template `bank`: card 1.2, the income statement,
