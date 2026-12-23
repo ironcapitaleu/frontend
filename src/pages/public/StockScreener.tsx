@@ -22,6 +22,7 @@ import {
 	countLeftOut,
 	filterRows,
 	nextSortConfig,
+	setRange,
 	sortRows,
 } from "@/components/screener/screener.logic";
 import {
@@ -289,7 +290,8 @@ function ScreenerResults({
 		if (focusRequest === null || lists.current === null) return;
 		const { index } = focusRequest;
 		const layouts = [
-			lists.current.querySelector("table"),
+			// The heads hold buttons that open a dialog too, so only the body counts.
+			lists.current.querySelector("tbody"),
 			lists.current.querySelector('ul[aria-label="Companies"]'),
 		];
 		for (const layout of layouts) {
@@ -396,6 +398,11 @@ function ScreenerResults({
 							className="hidden md:block"
 							rows={shown}
 							matched={results}
+							companies={universe}
+							filters={filters}
+							onRangeChange={(field, range) =>
+								onFiltersChange((previous) => setRange(previous, field, range))
+							}
 							loading={rows === null}
 							sortConfig={sortConfig}
 							onSort={sortByColumn}

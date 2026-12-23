@@ -90,7 +90,7 @@ export function Distribution({
 			role="img"
 			aria-label={`Distribution of ${fieldLabel(field)}: ${count(all)} companies report it, and ${count(matching)} of them match`}
 			className={cn(
-				"relative h-11 cursor-ew-resize touch-pan-y select-none border-b border-border",
+				"relative h-[44px] cursor-ew-resize touch-pan-y select-none border-b border-border",
 				className,
 			)}
 			{...props}

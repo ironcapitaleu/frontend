@@ -63,7 +63,9 @@ const noActiveCompanySource: ScreenerSource = {
 
 /** The number of company rows or cards in `layout`: one button each opens the preview. */
 function rowButtonCount(layout: HTMLElement): number {
-	return layout.querySelectorAll('button[aria-haspopup="dialog"]').length;
+	return layout.querySelectorAll(
+		':is(tbody, ul) button[aria-haspopup="dialog"]',
+	).length;
 }
 
 /**

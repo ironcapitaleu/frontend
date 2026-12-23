@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type * as React from "react";
 
 import { BrandLoader } from "@/components/ui/brand-loader";
@@ -14,6 +14,7 @@ import {
 import type { ScreenerRow } from "@/lib/screener/source";
 import { cn } from "@/lib/utils";
 
+import { ColumnDistribution } from "./ColumnDistribution";
 import {
 	COLUMN_COUNT,
 	NUMBER_COLUMNS,
@@ -24,7 +25,14 @@ import {
 	TABLE_MIN_WIDTH,
 } from "./ScreenerTable.logic";
 import { MISSING, MISSING_INK } from "./format";
-import { median, type SortConfig, type SortField } from "./screener.logic";
+import {
+	type FilterState,
+	median,
+	type NumericRowField,
+	type Range,
+	type SortConfig,
+	type SortField,
+} from "./screener.logic";
 
 /** Shows the loader only after 300 ms, so a fast load shows no flash of it. */
 const LATE_FADE_IN =
@@ -41,8 +49,14 @@ interface ScreenerTableProps
 	extends Omit<React.ComponentProps<"div">, "onSelect" | "children"> {
 	/** The rows to show, already filtered and sorted. */
 	rows: readonly ScreenerRow[];
-	/** Every row that matches, for the medians. It can hold more rows than `rows`. */
+	/** Every row that matches, for the medians and the ink of the distributions. It can hold more rows than `rows`. */
 	matched: readonly ScreenerRow[];
+	/** The companies that the screener shows before any filter, for the grey bars of the distributions. */
+	companies: readonly ScreenerRow[];
+	/** The filters in force. */
+	filters: FilterState;
+	/** Called with the new range of a column. Two open ends remove its filter. */
+	onRangeChange: (field: NumericRowField, range: Range) => void;
 	/** The active sort. */
 	sortConfig: SortConfig;
 	/** Called when the reader activates a column header. */
@@ -65,7 +79,11 @@ interface ScreenerTableProps
  * `—`. Revenue growth and free cash flow take `positive` or `negative` by
  * sign. Every other figure keeps the `foreground` ink.
  *
- * Under the column names, one row holds the median of each column over
+ * Each number column holds its distribution under its name, and a drag across
+ * the bars sets the range of the column. A pointer on a row marks the value of
+ * that company in each distribution.
+ *
+ * Under the column heads, one row holds the median of each column over
  * `matched`, in `muted-foreground` with no color by sign. The company column
  * stays in view while the table scrolls sideways. From 1280 px, where every
  * column fits, the header and the medians stay in view while the page scrolls.
@@ -81,6 +99,9 @@ interface ScreenerTableProps
 function ScreenerTable({
 	rows,
 	matched,
+	companies,
+	filters,
+	onRangeChange,
 	sortConfig,
 	onSort,
 	selectedCik = null,
@@ -90,6 +111,8 @@ function ScreenerTable({
 	className,
 	...props
 }: ScreenerTableProps) {
+	const [pointedCik, setPointedCik] = useState<string | null>(null);
+	const pointed = rows.find((row) => row.cik === pointedCik) ?? null;
 	const medians = useMemo(
 		() =>
 			NUMBER_COLUMNS.map((column) => ({
@@ -122,7 +145,7 @@ function ScreenerTable({
 								sortConfig.field === "name" ? sortConfig.direction : null
 							}
 							onSort={() => onSort("name")}
-							className={cn(COMPANY_CELL, "text-left")}
+							className={cn(COMPANY_CELL, "h-auto pt-2 text-left align-top")}
 						/>
 						{NUMBER_COLUMNS.map((column) => (
 							<TableSortHead
@@ -135,8 +158,18 @@ function ScreenerTable({
 										: null
 								}
 								onSort={() => onSort(column.field)}
-								className="pl-0"
-							/>
+								className="h-auto pt-2 pb-1 pl-0 align-top"
+							>
+								<ColumnDistribution
+									field={column.field}
+									rows={companies}
+									matched={matched}
+									filters={filters}
+									onRangeChange={(range) => onRangeChange(column.field, range)}
+									marked={pointed?.[column.field] ?? null}
+									disabled={loading}
+								/>
+							</TableSortHead>
 						))}
 					</TableRow>
 					{matched.length === 0 ? null : (
@@ -159,7 +192,7 @@ function ScreenerTable({
 						</TableRow>
 					)}
 				</TableHeader>
-				<TableBody>
+				<TableBody onPointerLeave={() => setPointedCik(null)}>
 					{loading ? (
 						<LoadingRow />
 					) : rows.length === 0 ? (
@@ -176,6 +209,10 @@ function ScreenerTable({
 								<TableRow
 									key={row.cik}
 									data-state={isSelected ? "selected" : undefined}
+									onPointerEnter={(event) => {
+										// A finger does not hover, so its mark has no end.
+										if (event.pointerType !== "touch") setPointedCik(row.cik);
+									}}
 									// The company button gives keyboard access. The row click is a
 									// larger mouse target for the same action. A drag that selects
 									// text to copy does not count as a click.
@@ -193,7 +230,7 @@ function ScreenerTable({
 												event.stopPropagation();
 												onSelect(row.cik);
 											}}
-											className="-mx-2 flex h-[38px] w-[calc(100%+1rem)] px-2 scroll-mt-20 cursor-pointer items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 pointer-coarse:h-11"
+											className="-mx-2 flex h-[38px] w-[calc(100%+1rem)] px-2 scroll-mt-36 pointer-coarse:scroll-mt-44 cursor-pointer items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 pointer-coarse:h-11"
 										>
 											<span
 												title={row.name}

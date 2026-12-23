@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
 
 import {
 	STOPPED_FILER_SCREENER_ROW,
@@ -12,7 +12,10 @@ import {
 import { ScreenerTable } from "./ScreenerTable";
 import {
 	DEFAULT_SORT,
+	EMPTY_FILTERS,
+	filterRows,
 	nextSortConfig,
+	setRange,
 	type SortConfig,
 	sortRows,
 } from "./screener.logic";
@@ -36,8 +39,8 @@ const EURO_ROW = makeScreenerRow({
  *
  * The stories run on the six gold fixture companies and one company with
  * missing figures. Each story keeps the sort and the selection in state, so
- * the headers and rows respond as they do on the page. `onSort` and
- * `onSelect` also reach the Actions panel.
+ * the headers and rows respond as they do on the page. It keeps the ranges of
+ * the columns too. The callbacks also reach the Actions panel.
  */
 const meta: Meta<typeof ScreenerTable> = {
 	title: "Screener/ScreenerTable",
@@ -49,6 +52,9 @@ const meta: Meta<typeof ScreenerTable> = {
 	args: {
 		rows: STORY_SCREENER_ROWS,
 		matched: STORY_SCREENER_ROWS,
+		companies: STORY_SCREENER_ROWS,
+		filters: EMPTY_FILTERS,
+		onRangeChange: fn(),
 		sortConfig: DEFAULT_SORT,
 		selectedCik: null,
 		onSort: fn(),
@@ -57,6 +63,9 @@ const meta: Meta<typeof ScreenerTable> = {
 	argTypes: {
 		rows: { control: { disable: true } },
 		matched: { control: { disable: true } },
+		companies: { control: { disable: true } },
+		filters: { control: { disable: true } },
+		onRangeChange: { control: { disable: true } },
 		sortConfig: { control: { disable: true } },
 		// The render wrapper reads it once on mount, so a control does nothing.
 		selectedCik: { control: { disable: true } },
@@ -67,11 +76,22 @@ const meta: Meta<typeof ScreenerTable> = {
 	render: function Render(args) {
 		const [sortConfig, setSortConfig] = useState<SortConfig>(args.sortConfig);
 		const [selected, setSelected] = useState(args.selectedCik ?? null);
-		const rows = sortRows(args.rows, sortConfig.field, sortConfig.direction);
+		const [filters, setFilters] = useState(args.filters);
+		const rows = sortRows(
+			filterRows(args.rows, filters),
+			sortConfig.field,
+			sortConfig.direction,
+		);
 		return (
 			<ScreenerTable
 				{...args}
 				rows={rows}
+				matched={filterRows(args.matched, filters)}
+				filters={filters}
+				onRangeChange={(field, range) => {
+					setFilters((previous) => setRange(previous, field, range));
+					args.onRangeChange(field, range);
+				}}
 				sortConfig={sortConfig}
 				selectedCik={selected}
 				onSort={(field) => {
@@ -264,7 +284,11 @@ export const SortsByColumn: Story = {
 		await userEvent.click(header);
 		const names = canvas
 			.getAllByRole("button")
-			.filter((button) => button.getAttribute("aria-haspopup") === "dialog")
+			.filter(
+				(button) =>
+					button.getAttribute("aria-haspopup") === "dialog" &&
+					button.closest("tbody") !== null,
+			)
 			.map((button) => button.querySelector("span")?.textContent);
 		const result = {
 			sort: header.closest("th")?.getAttribute("aria-sort"),
@@ -306,5 +330,99 @@ export const SelectsByRowClick: Story = {
 		const result = (args.onSelect as ReturnType<typeof fn>).mock.lastCall?.[0];
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A drag across the bars of a column sets its range, and the button under the bars names it. */
+export const DragFiltersByColumn: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const bars = canvas.getByRole("img", {
+			name: /^Distribution of Operating margin/,
+		});
+
+		const expectedResult = "Operating margin, range: \u2265 25%";
+
+		const { left, width, top } = bars.getBoundingClientRect();
+		const at = (share: number) => ({
+			pointerId: 1,
+			clientX: left + width * share,
+			clientY: top + 10,
+		});
+		fireEvent.pointerDown(bars, at(0.4));
+		fireEvent.pointerMove(bars, at(0.73));
+		fireEvent.pointerUp(bars, at(0.73));
+		const result = (
+			await canvas.findByRole("button", { name: /^Operating margin, range: ≥/ })
+		).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The pointer on a row marks the value of that company in each distribution. */
+export const PointerMarksTheCompany: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = 9;
+
+		await userEvent.hover(canvas.getByRole("button", { name: /NVIDIA/ }));
+		const result = canvasElement.querySelectorAll(
+			'[data-slot="distribution-mark"]',
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * The button under the bars opens the larger distribution. The fields "From"
+ * and "To" set the range with the keyboard.
+ */
+export const KeyboardSetsTheRange: Story = {
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+
+		const expectedResult = ["operatingMarginTtm", { min: 0.4, max: null }];
+
+		canvas
+			.getByRole("button", { name: "Operating margin, range: Any" })
+			.focus();
+		await userEvent.keyboard("{Enter}");
+		(await page.findByRole("textbox", { name: "From" })).focus();
+		await userEvent.keyboard("40{Enter}");
+		const result = (args.onRangeChange as ReturnType<typeof fn>).mock.lastCall;
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The larger distribution names values under its bars, and how many companies report the figure. */
+export const LargerDistribution: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+
+		const expectedResult = "6 of 7 companies report it.";
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Net debt, range: Any" }),
+		);
+		const result = (await page.findByText(/report it/)).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The name of a column header is the name of its column only, because a screen reader reads it with each cell. */
+export const HeaderNameLeavesOutTheBars: Story = {
+	play: async ({ canvasElement }) => {
+		const header = within(canvasElement).getAllByRole("columnheader")[1];
+
+		const expectedResult = "Revenue";
+
+		await expect(header).toHaveAccessibleName(expectedResult);
 	},
 };

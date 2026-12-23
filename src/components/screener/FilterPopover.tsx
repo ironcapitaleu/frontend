@@ -13,6 +13,8 @@ export interface FilterPopoverProps {
 	value: ReactNode;
 	/** Whether the button drops its outline, for a menu that few readers need. */
 	quiet?: boolean;
+	/** Whether the button is small and shows only the value, or "Any", as under the bars of a column. */
+	compact?: boolean;
 	/** The heading of the menu. */
 	title: string;
 	/** One line below the heading. */
@@ -29,12 +31,14 @@ export interface FilterPopoverProps {
 
 /**
  * A button that opens a menu with a heading and one line of description. The
- * button is inverted while `value` is not `null`.
+ * button is inverted while `value` is not `null`. A compact button names
+ * `label` for a screen reader only.
  */
 export function FilterPopover({
 	label,
 	value,
 	quiet = false,
+	compact = false,
 	title,
 	description,
 	disabled = false,
@@ -42,7 +46,7 @@ export function FilterPopover({
 	onOpenChange,
 	children,
 }: FilterPopoverProps) {
-	const restVariant = quiet ? "ghost" : "outline";
+	const restVariant = quiet || compact ? "ghost" : "outline";
 	return (
 		<Popover.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
 			<Popover.Trigger
@@ -51,12 +55,25 @@ export function FilterPopover({
 					buttonVariants({
 						variant: value === null ? restVariant : "inverted",
 					}),
-					"btn-tactile h-[36px] cursor-pointer px-3 pointer-coarse:h-11",
+					"btn-tactile cursor-pointer",
+					compact
+						? "-mr-1.5 h-[24px] max-w-[calc(100%+0.75rem)] rounded-sm px-1.5 text-xs pointer-coarse:h-11"
+						: "h-[36px] px-3 pointer-coarse:h-11",
+					compact && value === null && "text-muted-foreground",
 				)}
 			>
-				{label}
-				{value}
-				<ChevronDown aria-hidden="true" className="opacity-70" />
+				{compact ? (
+					<>
+						<span className="sr-only">{label}, range: </span>
+						<span className="truncate">{value ?? "Any"}</span>
+					</>
+				) : (
+					<>
+						{label}
+						{value}
+						<ChevronDown aria-hidden="true" className="opacity-70" />
+					</>
+				)}
 			</Popover.Trigger>
 			<Popover.Portal>
 				<Popover.Positioner

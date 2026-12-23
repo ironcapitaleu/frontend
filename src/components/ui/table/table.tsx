@@ -127,6 +127,7 @@ function TableSortHead({
 	onSort,
 	buttonLabel,
 	className,
+	children,
 }: {
 	/** The visible text of the header. */
 	label: React.ReactNode;
@@ -138,6 +139,8 @@ function TableSortHead({
 	buttonLabel?: string;
 	/** Extra classes of the header cell. */
 	className?: string;
+	/** What the header shows below the button, such as a small chart of the column. */
+	children?: React.ReactNode;
 }) {
 	return (
 		<TableHead
@@ -148,6 +151,13 @@ function TableSortHead({
 					: direction === "desc"
 						? "descending"
 						: undefined
+			}
+			// A screen reader reads the name of the header with each cell, so the name
+			// leaves out what stands below the button.
+			aria-label={
+				children === undefined
+					? undefined
+					: (buttonLabel ?? (typeof label === "string" ? label : undefined))
 			}
 			className={cn("text-right", direction && "bg-accent/40", className)}
 		>
@@ -169,6 +179,7 @@ function TableSortHead({
 					<ArrowDown className="size-3" aria-hidden="true" />
 				) : null}
 			</button>
+			{children}
 		</TableHead>
 	);
 }

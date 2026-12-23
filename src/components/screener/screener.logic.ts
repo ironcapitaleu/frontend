@@ -225,11 +225,12 @@ export function nextSortConfig(
  * instead of a misleading zero.
  */
 export function median(values: readonly (number | null)[]): number | null {
-	const sorted = values
-		.filter(
+	// A typed array sorts numbers without a call per pair, so a drag stays smooth.
+	const sorted = Float64Array.from(
+		values.filter(
 			(value): value is number => value !== null && Number.isFinite(value),
-		)
-		.sort((a, b) => a - b);
+		),
+	).sort();
 	if (sorted.length === 0) return null;
 	const middle = Math.floor(sorted.length / 2);
 	return sorted.length % 2 === 1

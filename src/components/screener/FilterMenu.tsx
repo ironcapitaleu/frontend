@@ -7,6 +7,8 @@ import { Label } from "@/components/ui/label";
 import type { ScreenerRow } from "@/lib/screener/source";
 import { cn } from "@/lib/utils";
 
+import { Distribution } from "./Distribution";
+import { positionOf, ticksOf } from "./distribution.logic";
 import { FilterPopover } from "./FilterPopover";
 import {
 	boundText,
@@ -24,6 +26,7 @@ import {
 	fieldLabel,
 	fieldUnit,
 	filterRows,
+	formatBound,
 	type NumericRowField,
 	type Range,
 	setRange,
@@ -67,7 +70,7 @@ export interface FilterMenuProps {
  * One filter of the screener: a button that names the field and its range,
  * and a menu that sets the range. The menu offers ready-made ranges, each
  * with the number of companies it gives, and the fields "From" and "To".
- * It also says how many companies do not report the figure. While the filter
+ * It also says how many companies report the figure. While the filter
  * is set, the button is inverted.
  *
  * A press on a ready-made range applies it at once, and a second press removes
@@ -116,14 +119,27 @@ export function FilterMenu({
 	);
 }
 
-/** The ready-made ranges and the two text fields. It mounts with the menu, so each opening starts without a draft. */
-function RangePicker({
+/** Props for the {@link RangePicker} component. */
+export interface RangePickerProps
+	extends Omit<FilterMenuProps, "disabled" | "onOpen"> {
+	/** Called when the reader is done, so the menu closes. */
+	onDone: () => void;
+	/** Whether the distribution stands in place of the ready-made ranges. */
+	withBars?: boolean;
+}
+
+/**
+ * The ready-made ranges or the larger distribution, and the two text fields. It
+ * mounts with the menu, so each opening starts without a draft.
+ */
+export function RangePicker({
 	field,
 	rows,
 	filters,
 	onRangeChange,
 	onDone,
-}: Omit<FilterMenuProps, "disabled" | "onOpen"> & { onDone: () => void }) {
+	withBars = false,
+}: RangePickerProps) {
 	const [draft, setDraft] = React.useState<RangeDraft>(UNEDITED);
 	const [showErrors, setShowErrors] = React.useState(false);
 	const id = React.useId();
@@ -134,8 +150,8 @@ function RangePicker({
 		[draft, range, unit],
 	);
 	const options = React.useMemo(
-		() => rangeOptions(rows, filters, field),
-		[rows, filters, field],
+		() => (withBars ? [] : rangeOptions(rows, filters, field)),
+		[rows, filters, field, withBars],
 	);
 	// Counts with the text of the fields, because "Show" applies it.
 	const matchCount = React.useMemo(() => {
@@ -168,6 +184,14 @@ function RangePicker({
 
 	return (
 		<>
+			{withBars ? (
+				<RangeBars
+					field={field}
+					rows={rows}
+					filters={filters}
+					onRangeChange={pick}
+				/>
+			) : null}
 			{options.length > 0 ? (
 				<fieldset className="flex flex-col px-2">
 					<legend className="sr-only">Ready-made ranges</legend>
@@ -251,13 +275,13 @@ function RangePicker({
 				) : null}
 				<p className="text-left text-sm text-muted-foreground">
 					<span className="font-monospace">
-						{missingCount.toLocaleString("en-US")}
+						{(rows.length - missingCount).toLocaleString("en-US")}
 					</span>{" "}
 					of{" "}
 					<span className="font-monospace">
 						{rows.length.toLocaleString("en-US")}
 					</span>{" "}
-					companies do not report it.
+					companies report it.
 				</p>
 				<div className="flex justify-between">
 					<Button
@@ -282,5 +306,46 @@ function RangePicker({
 				</div>
 			</form>
 		</>
+	);
+}
+
+/** The larger distribution of a menu, with values named under its bars. */
+function RangeBars({
+	field,
+	rows,
+	filters,
+	onRangeChange,
+}: Pick<FilterMenuProps, "field" | "rows" | "filters" | "onRangeChange">) {
+	const matched = React.useMemo(
+		() => filterRows(rows, filters),
+		[rows, filters],
+	);
+	return (
+		<div className="flex flex-col gap-1 px-4">
+			<Distribution
+				field={field}
+				rows={rows}
+				matched={matched}
+				range={filters.ranges[field] ?? OPEN_RANGE}
+				onRangeChange={onRangeChange}
+				className="h-[88px]"
+				// Keeps the focus in the text field, so its text does not replace the drag.
+				onMouseDown={(event) => event.preventDefault()}
+			/>
+			<div
+				aria-hidden="true"
+				className="relative h-[18px] font-monospace text-xs text-muted-foreground"
+			>
+				{ticksOf(field).map((tick) => (
+					<span
+						key={tick}
+						className="absolute -translate-x-1/2"
+						style={{ left: `${positionOf(field, tick) * 100}%` }}
+					>
+						{formatBound(tick, fieldUnit(field))}
+					</span>
+				))}
+			</div>
+		</div>
 	);
 }
