@@ -57,13 +57,14 @@ export interface TravelStart {
 
 /**
  * Reports whether a travel can run now: the visitor allows motion, the browser
- * can animate an element, and the header is in view.
+ * can animate an element, and the page is not scrolled. The home page fits the
+ * window, so a scrolled page jumps at the end of a travel.
  */
 export function canTravelNow(): boolean {
 	return (
 		typeof Element.prototype.animate === "function" &&
 		!window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
-		window.scrollY <= 64
+		window.scrollY <= 0
 	);
 }
 
@@ -100,6 +101,7 @@ export function startTravel({
 		previous,
 	);
 
+	finishBuildIn();
 	const poses = travelPoses(from, goal, measurePlaces(parts));
 	const timing: KeyframeAnimationOptions = {
 		duration: travelDuration(from, goal, window.innerWidth < 768),
@@ -173,8 +175,8 @@ export function startTravel({
 
 /**
  * Fades the small mark out on the way to the screener. On the way to the home
- * page it builds the mark from the steps to the roof, or fades it back if a
- * turn finds it still in view.
+ * page it builds the mark from the steps to the roof. If a turn finds the mark
+ * still in view, it fades it back.
  */
 function moveSmallMark(
 	smallMark: Element,
@@ -207,7 +209,7 @@ function moveSmallMark(
 	};
 }
 
-/** The elements that move, found by their `data-travel` names. */
+/** The elements that move, and the page that holds the table. */
 interface Parts {
 	readonly mark: Element;
 	readonly smallMark: Element;
@@ -246,6 +248,14 @@ function findParts(): Parts | null {
 	)
 		? null
 		: complete;
+}
+
+/** Ends the build-in of the home page, which holds the search away from its place. */
+function finishBuildIn(): void {
+	const home = document.querySelector('[data-page="/"]');
+	for (const animation of home?.getAnimations({ subtree: true }) ?? []) {
+		if (animation instanceof CSSAnimation) animation.finish();
+	}
 }
 
 /** Reads where the parts rest. No animation of the travel can hold a part at that time. */

@@ -16,11 +16,12 @@ interface StagedPage {
 /**
  * `PageStage` shows the page of the current route. Between the home page and
  * the screener it keeps both pages on the screen while the mark and the search
- * travel from one to the other, and then drops the page the visitor left.
+ * travel. Then it drops the page the visitor left.
  *
  * During the travel, the page the visitor left takes no input and no focus. A
  * change back to that page turns the travel around from the place it is at.
- * Every other change of page, and each change under reduced motion, is instant.
+ * Every other change of page is instant. So is each change under reduced motion
+ * or on a scrolled page.
  */
 export function PageStage() {
 	const { pathname } = useLocation();

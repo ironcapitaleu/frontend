@@ -5,6 +5,8 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Logo } from "@/components/ui/logo";
 import { CompanySourceProvider } from "@/contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "@/contexts/ScreenerSourceContext";
+import { BUILD_IN_PLAYED_KEY } from "@/lib/brand/buildIn";
+import type { ScreenerSource } from "@/lib/screener/source";
 import HomePage from "@/pages/public/HomePage";
 import StockScreener from "@/pages/public/StockScreener";
 import {
@@ -39,19 +41,11 @@ function Frame() {
 	);
 }
 
-/**
- * `PageStage` shows the page of the current route. Between the home page and
- * the screener, the mark and the search travel from one page to the other.
- * Press "Screener", then the mark in the header. A press on the way turns the
- * travel around.
- */
-const meta = {
-	title: "Components/PageStage",
-	component: PageStage,
-	parameters: { layout: "fullscreen" },
-	render: () => (
+/** The site with its two pages of the travel and a third page. */
+function Stage({ source }: { source: ScreenerSource }) {
+	return (
 		<CompanySourceProvider source={companySource} list={companyListSource}>
-			<ScreenerSourceProvider source={screenerSource}>
+			<ScreenerSourceProvider source={source}>
 				<MemoryRouter>
 					<Routes>
 						<Route element={<Frame />}>
@@ -63,7 +57,22 @@ const meta = {
 				</MemoryRouter>
 			</ScreenerSourceProvider>
 		</CompanySourceProvider>
-	),
+	);
+}
+
+/**
+ * `PageStage` shows the page of the current route. Between the home page and
+ * the screener, the mark and the search travel from one page to the other.
+ * Press "Screener", then the mark in the header. A press on the way turns the
+ * travel around.
+ */
+const meta = {
+	title: "Components/PageStage",
+	component: PageStage,
+	parameters: { layout: "fullscreen" },
+	// Each story is the first load of a visit, so the home page builds in.
+	beforeEach: () => sessionStorage.removeItem(BUILD_IN_PLAYED_KEY),
+	render: () => <Stage source={screenerSource} />,
 } satisfies Meta<typeof PageStage>;
 
 export default meta;
@@ -148,21 +157,113 @@ export const LandsOnTheScreener: Story = {
 	},
 };
 
-/** A press on the way turns the travel around, and the home page keeps its state. */
+/** The same places hold on a phone. */
+export const LandsOnTheScreenerOnAPhone: Story = {
+	...LandsOnTheScreener,
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** The large mark and the search do not move when the travel home ends, and the small mark is back. */
+export const LandsOnTheHomePage: Story = {
+	play: async ({ canvasElement }) => {
+		await press(canvasElement, "Screener");
+		await travelEnded(canvasElement);
+		const placesAtHome = () =>
+			['[data-travel="mark"]', '[data-page="/"] [data-slot="home-search"]'].map(
+				(part) => placeOf(canvasElement.querySelector(part)),
+			);
+
+		await press(canvasElement, "Arkadic home");
+		for (const animation of document.getAnimations()) animation.finish();
+		const landed = placesAtHome();
+		await travelEnded(canvasElement);
+
+		const expectedResult = { landed: placesAtHome(), smallMark: "1" };
+
+		const result = {
+			landed,
+			smallMark: getComputedStyle(
+				canvasElement.querySelector(
+					'[data-travel="small-mark"] svg',
+				) as Element,
+			).opacity,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The way home lands on a phone too. */
+export const LandsOnTheHomePageOnAPhone: Story = {
+	...LandsOnTheHomePage,
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** A press on the way turns the travel around from the place it is at, and the home page keeps its state. */
 export const TurnsAround: Story = {
 	play: async ({ canvasElement }) => {
 		const field = canvasElement.querySelector("input");
+		const widthOfMark = () =>
+			(
+				canvasElement.querySelector('[data-travel="mark"]') as Element
+			).getBoundingClientRect().width;
 
-		const expectedResult = { pages: { "/": true }, keepsField: true };
+		const expectedResult = {
+			onTheWay: { "/": true, "/screener": false },
+			startsWhereItWas: true,
+			after: { "/": true },
+			keepsField: true,
+		};
 
 		await press(canvasElement, "Screener");
-		await new Promise((resolve) => setTimeout(resolve, 300));
+		// Holds the travel in the middle, so the speed of the machine changes nothing.
+		for (const animation of document.getAnimations()) {
+			animation.pause();
+			animation.currentTime = 500;
+		}
+		const before = widthOfMark();
 		await press(canvasElement, "Arkadic home");
+		const startsWhereItWas = Math.abs(widthOfMark() - before) < 8;
+		const onTheWay = pagesOf(canvasElement);
 		await travelEnded(canvasElement);
 		const result = {
-			pages: pagesOf(canvasElement),
+			onTheWay,
+			startsWhereItWas,
+			after: pagesOf(canvasElement),
 			keepsField: canvasElement.querySelector("input") === field,
 		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The pages on the screen when the source got leave to read its file. */
+let pagesAtRead: string[] = [];
+
+/** The screener reads its file only when the travel ended, so the read takes no frame of it. */
+export const ReadsTheFileAfterTheTravel: Story = {
+	render: () => (
+		<Stage
+			source={{
+				load: async (options) => {
+					await options?.beforeRead?.();
+					pagesAtRead = Object.keys(pagesOf(document.body));
+					return screenerSource.load();
+				},
+			}}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		pagesAtRead = [];
+
+		const expectedResult = ["/screener"];
+
+		await press(canvasElement, "Screener");
+		await travelEnded(canvasElement);
+		await waitFor(() => {
+			if (pagesAtRead.length === 0) throw new Error("waits");
+		});
+		const result = pagesAtRead;
 
 		await expect(result).toEqual(expectedResult);
 	},
