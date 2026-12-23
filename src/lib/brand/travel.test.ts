@@ -11,12 +11,20 @@ import {
 const PLACES: TravelPlaces = {
 	mark: {
 		home: { left: 588, top: 200, width: 104 },
-		screener: { left: 100, top: 20, width: 26 },
+		header: { left: 100, top: 20, width: 26 },
 	},
 	search: {
 		home: { left: 352, top: 400, width: 576 },
-		screener: { left: 800, top: 120, width: 400 },
+		page: { left: 800, top: 120, width: 400 },
 	},
+	footerDrop: null,
+};
+
+/** A short page without the search, whose footer rests 12 px lower than on the home page. */
+const PLACES_WITHOUT_SEARCH: TravelPlaces = {
+	...PLACES,
+	search: { home: PLACES.search.home, page: null },
+	footerDrop: 12,
 };
 
 describe("isTravel", () => {
@@ -24,8 +32,10 @@ describe("isTravel", () => {
 		["/", "/screener", true],
 		["/screener", "/", true],
 		["/", "/", false],
-		["/", "/about", false],
+		["/", "/about", true],
+		["/companies/AAPL", "/", true],
 		["/about", "/screener", false],
+		["/search", "/", false],
 	])(
 		"should answer for the change when the path goes from %s to %s",
 		(from, to, expectedResult) => {
@@ -63,10 +73,11 @@ describe("travelPose", () => {
 			search: {
 				transform: "translate3d(0.00px, 0.00px, 0)",
 				width: "576.00px",
+				opacity: 1,
 			},
 			title: { transform: "translate3d(0.00px, 14.00px, 0)", opacity: 0 },
-			results: { transform: "translate3d(0.00px, 36.00px, 0)", opacity: 0 },
-			footer: { opacity: 1 },
+			content: { transform: "translate3d(0.00px, 36.00px, 0)", opacity: 0 },
+			footer: { transform: "translate3d(0.00px, 0.00px, 0)", opacity: 1 },
 		};
 
 		const result = travelPose(0, PLACES);
@@ -84,13 +95,30 @@ describe("travelPose", () => {
 			search: {
 				transform: "translate3d(360.00px, -280.00px, 0)",
 				width: "400.00px",
+				opacity: 1,
 			},
 			title: { transform: "translate3d(0.00px, 0.00px, 0)", opacity: 1 },
-			results: { transform: "translate3d(0.00px, 0.00px, 0)", opacity: 1 },
-			footer: { opacity: 0 },
+			content: { transform: "translate3d(0.00px, 0.00px, 0)", opacity: 1 },
+			footer: { transform: "translate3d(0.00px, 0.00px, 0)", opacity: 0 },
 		};
 
 		const result = travelPose(1, PLACES);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should take the search along with the mark and fade it when the page has no search", () => {
+		const expectedResult = {
+			search: {
+				transform: "translate3d(0.00px, -180.00px, 0)",
+				width: "576.00px",
+				opacity: 0,
+			},
+			footer: { transform: "translate3d(0.00px, 12.00px, 0)", opacity: 1 },
+		};
+
+		const { search, footer } = travelPose(1, PLACES_WITHOUT_SEARCH);
+		const result = { search, footer };
 
 		expect(result).toEqual(expectedResult);
 	});

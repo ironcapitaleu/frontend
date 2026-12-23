@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
-import type { TravelPath } from "../lib/brand/travel";
 import { startTravel, type Travel } from "../lib/brand/travelRun";
 
 /**
@@ -13,7 +12,7 @@ import { startTravel, type Travel } from "../lib/brand/travelRun";
  * @returns A function whose promise resolves when no travel runs.
  */
 export function useTravel(
-	to: TravelPath | null,
+	to: string | null,
 	onEnd: () => void,
 ): () => Promise<void> {
 	const travel = useRef<Travel | null>(null);

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 
 import { useCompanyListSource } from "../contexts/CompanySourceContext";
+import { usePageTravel } from "../contexts/PageTravelContext";
 import type { CompanyListSource, CompanyListing } from "../lib/company/source";
 
 /** The state of one load of the list of companies. */
@@ -14,6 +15,16 @@ export interface CompanyListLoad {
 	readonly state: CompanyListState;
 	/** Starts a new load. The state returns to `loading` until it settles. */
 	readonly retry: () => void;
+}
+
+/** The options of `useCompanyList`. */
+export interface CompanyListOptions {
+	/**
+	 * Whether the state stays `loading` until the travel of the mark ends. A page
+	 * that draws much from the list sets it. The search does not, so a visitor
+	 * can search at once. The default is `false`.
+	 */
+	readonly afterTravel?: boolean;
 }
 
 /** A finished load, with the source and the attempt that started it. */
@@ -35,14 +46,23 @@ interface Settled {
  *
  * @throws Error when used outside a `CompanySourceProvider`.
  */
-export function useCompanyList(): CompanyListLoad {
+export function useCompanyList({
+	afterTravel = false,
+}: CompanyListOptions = {}): CompanyListLoad {
 	const source = useCompanyListSource();
+	const { whenStill } = usePageTravel();
 	const [attempt, setAttempt] = useState(0);
 	const [settled, setSettled] = useState<Settled | null>(null);
 
+	// The wait is no reason to load, so a new wait does not start a new load.
+	const waitForStill = useEffectEvent(async () => {
+		if (afterTravel) await whenStill();
+	});
+
 	useEffect(() => {
 		let current = true;
-		const finish = (state: CompanyListState) => {
+		const finish = async (state: CompanyListState) => {
+			await waitForStill();
 			if (current) setSettled({ source, attempt, state });
 		};
 		// Deviation from `async`/`await`: an effect callback cannot be `async`,

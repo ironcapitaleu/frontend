@@ -3,6 +3,7 @@ import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
 import { CompanySourceProvider } from "../contexts/CompanySourceContext";
+import { PageTravelContext } from "../contexts/PageTravelContext";
 import type { CompanyFile } from "../lib/company/companyFile";
 import {
 	FailedCompanyRequest,
@@ -17,6 +18,7 @@ import { alwaysFailingCompanySource } from "../test/fixtures/company/always-fail
 import { alwaysLoadedCompanySource } from "../test/fixtures/company/always-loaded";
 import { goldCompanyFiles } from "../test/fixtures/company/gold-company-files";
 import { goldCompanyList } from "../test/fixtures/company/gold-company-list";
+import { alwaysTravelingPage } from "../test/fixtures/travel/always-traveling";
 import {
 	type ComparisonSeries,
 	useComparisonSeries,
@@ -383,5 +385,28 @@ describe("useComparisonSeries", () => {
 		const result = () => renderHook(() => useComparisonSeries(["AAPL"]));
 
 		expect(result).toThrow(expectedResult);
+	});
+
+	it("should stay loading when the source answers during a travel", async () => {
+		const { result: hook } = renderHook(() => useComparisonSeries(["AAPL"]), {
+			wrapper: ({ children }: { children: ReactNode }) =>
+				createElement(
+					PageTravelContext,
+					{ value: alwaysTravelingPage() },
+					createElement(CompanySourceProvider, {
+						source: alwaysLoadedCompanySource(),
+						children,
+					}),
+				),
+		});
+
+		const expectedResult = "loading";
+
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		});
+		const result = hook.current.slots[0]?.status;
+
+		expect(result).toBe(expectedResult);
 	});
 });
