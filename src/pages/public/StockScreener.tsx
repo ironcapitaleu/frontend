@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import HomeSearch from "@/components/HomeSearch";
 import { CompanyPreview } from "@/components/screener/CompanyPreview";
 import { FilterRow } from "@/components/screener/FilterRow";
+import { FilterSheet } from "@/components/screener/FilterSheet";
 import { NoMatch } from "@/components/screener/NoMatch";
 import { ScreenerList } from "@/components/screener/ScreenerList";
 import { ScreenerTable } from "@/components/screener/ScreenerTable";
@@ -73,7 +74,8 @@ export interface StockScreenerProps {
  * switch that adds the others. If no company is active, one line says so and
  * the menu stays in reach.
  *
- * Below 768 px, the table turns into a list with four figures per company.
+ * Below 768 px, the table turns into a list with four figures per company, and
+ * the button "Filters" opens a sheet with the distribution of every figure.
  * The layout is recorded in DESIGN.md §7.
  */
 export default function StockScreener({
@@ -219,8 +221,8 @@ function ScreenerResults({
 
 	const shown = results.slice(0, shownCount);
 	const hiddenCount = results.length - shown.length;
-	const hasFilter =
-		describeActiveFilters(filters).length > 0 || stoppedFilersShown === true;
+	const activeCount =
+		describeActiveFilters(filters).length + (stoppedFilersShown ? 1 : 0);
 	const leftOutCount = useMemo(
 		() => countLeftOut(universe, filters),
 		[universe, filters],
@@ -254,10 +256,13 @@ function ScreenerResults({
 		onFiltersChange((previous) => clearFilter(previous, field));
 	};
 	const clearAll = () => {
-		// If no company is active, "More" is the only button left after this.
-		focusFilters(universe.some((row) => row.active) ? "first" : "last");
 		onFiltersChange(() => EMPTY_FILTERS);
 		onStoppedFilersChange(false);
+	};
+	const clearAllAndFocus = () => {
+		// If no company is active, "More" is the only button left after this.
+		focusFilters(universe.some((row) => row.active) ? "first" : "last");
+		clearAll();
 	};
 
 	// The header follows the page, so a reader can sort and filter from far down
@@ -306,7 +311,7 @@ function ScreenerResults({
 				rows={rows}
 				filters={filters}
 				onClear={clearOne}
-				onClearAll={clearAll}
+				onClearAll={clearAllAndFocus}
 			/>
 		) : null;
 
@@ -314,37 +319,44 @@ function ScreenerResults({
 		<>
 			<div className="flex flex-col gap-1">
 				{noneActive ? null : (
-					<div className="flex min-h-[36px] flex-wrap items-center gap-x-5 gap-y-2 md:pointer-coarse:min-h-11">
-						{rows === null ? (
-							// Holds the line of the count.
-							<div
-								aria-hidden="true"
-								className="h-8 w-full pointer-coarse:h-11 md:hidden"
-							/>
-						) : (
+					<div className="flex min-h-11 items-center gap-x-3 md:gap-x-5 md:min-h-[36px] md:pointer-coarse:min-h-11">
+						{rows === null ? null : (
 							// A fixed height, so the line does not grow when the mono font
 							// or "Clear all filters" arrives.
 							<p
 								aria-live="polite"
-								className="h-8 text-left leading-8 whitespace-nowrap pointer-coarse:h-11 pointer-coarse:leading-11"
+								className="h-8 text-left leading-8 whitespace-nowrap pointer-coarse:h-11 pointer-coarse:leading-11 max-[389px]:flex max-[389px]:items-center max-[389px]:gap-2"
 							>
 								<span className="font-monospace text-[1.667rem] leading-none font-medium tracking-tight md:text-[2rem]">
 									{results.length.toLocaleString("en-US")}
 								</span>{" "}
-								<span className="text-base text-muted-foreground">
+								{/* Beside "Filters", the narrowest phones have room for two short lines. */}
+								<span className="text-base text-muted-foreground max-[389px]:w-[5em] max-[389px]:text-sm max-[389px]:leading-tight max-[389px]:whitespace-normal">
 									of {rows.length.toLocaleString("en-US")} companies
 								</span>
 							</p>
 						)}
-						{hasFilter && rows !== null ? (
+						{activeCount > 0 && rows !== null ? (
+							// On a phone, the sheet of "Filters" holds this button.
 							<Button
 								variant="link"
-								className="h-[36px] px-0 text-base underline pointer-coarse:h-11"
-								onClick={clearAll}
+								className="h-[36px] px-0 text-base underline max-md:hidden pointer-coarse:h-11"
+								onClick={clearAllAndFocus}
 							>
 								Clear all filters
 							</Button>
 						) : null}
+						<div className="ml-auto md:hidden">
+							<FilterSheet
+								rows={universe}
+								matched={results}
+								filters={filters}
+								activeCount={activeCount}
+								onRangeChange={filterByColumn}
+								onClearAll={clearAll}
+								disabled={rows === null}
+							/>
+						</div>
 					</div>
 				)}
 				{noneActive ? null : (

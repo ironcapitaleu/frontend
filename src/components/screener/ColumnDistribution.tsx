@@ -37,11 +37,6 @@ export function ColumnDistribution({
 	marked = null,
 	disabled = false,
 }: ColumnDistributionProps) {
-	const [open, setOpen] = React.useState(false);
-	const active = describeActiveFilters(filters).find(
-		(filter) => filter.field === field,
-	);
-
 	return (
 		<div className="mt-1.5 flex flex-col items-end gap-1 font-normal">
 			<Distribution
@@ -53,27 +48,54 @@ export function ColumnDistribution({
 				marked={marked}
 				className={cn("w-full", disabled && "pointer-events-none")}
 			/>
-			<FilterPopover
-				compact
-				label={fieldLabel(field)}
-				value={
-					active ? <span className="font-monospace">{active.value}</span> : null
-				}
-				title={fieldLabel(field)}
-				description={fieldDefinition(field)}
+			<RangeButton
+				field={field}
+				rows={rows}
+				filters={filters}
+				onRangeChange={onRangeChange}
 				disabled={disabled}
-				open={open}
-				onOpenChange={setOpen}
-			>
-				<RangePicker
-					withBars
-					field={field}
-					rows={rows}
-					filters={filters}
-					onRangeChange={onRangeChange}
-					onDone={() => setOpen(false)}
-				/>
-			</FilterPopover>
+			/>
 		</div>
+	);
+}
+
+/**
+ * A small button that names the range of a field, or "Any". It opens the larger
+ * distribution with the fields "From" and "To".
+ */
+export function RangeButton({
+	field,
+	rows,
+	filters,
+	onRangeChange,
+	disabled = false,
+}: Omit<FilterMenuProps, "onOpen">) {
+	const [open, setOpen] = React.useState(false);
+	const active = describeActiveFilters(filters).find(
+		(filter) => filter.field === field,
+	);
+
+	return (
+		<FilterPopover
+			compact
+			label={fieldLabel(field)}
+			value={
+				active ? <span className="font-monospace">{active.value}</span> : null
+			}
+			title={fieldLabel(field)}
+			description={fieldDefinition(field)}
+			disabled={disabled}
+			open={open}
+			onOpenChange={setOpen}
+		>
+			<RangePicker
+				withBars
+				field={field}
+				rows={rows}
+				filters={filters}
+				onRangeChange={onRangeChange}
+				onDone={() => setOpen(false)}
+			/>
+		</FilterPopover>
 	);
 }

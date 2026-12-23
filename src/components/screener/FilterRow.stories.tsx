@@ -275,3 +275,29 @@ export const MobileLastMenu: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/** On a phone, a menu is a sheet at the bottom of the screen, as wide as the page. */
+export const MobileMenuFromTheBottom: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const page = canvasElement.ownerDocument.documentElement;
+
+		const expectedResult = { left: 0, right: page.clientWidth, below: 0 };
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Revenue" }),
+		);
+		const menu = await screen.findByRole("dialog", { name: "Revenue" });
+		await Promise.all(menu.getAnimations().map(({ finished }) => finished));
+		const { left, right, bottom } = menu.getBoundingClientRect();
+		const result = {
+			left,
+			right,
+			below: Math.round(
+				bottom - (canvasElement.ownerDocument.defaultView?.innerHeight ?? 0),
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

@@ -824,8 +824,7 @@ generates each new piece with its full file set.
 > "Search", and the switch of "Companies the Screener Shows". It also has the table of
 > "Columns" with its default columns and the row of medians, and the preview with its title,
 > "Against all active companies", and its footer. The filter row with its menus, the line under
-> the count, and the state of no match are there too. On a phone, the list with its heads and medians
-> is there. The "Filters" button and the menus from the bottom are not.
+> the count, and the state of no match are there too. The layout below 768 px is complete.
 > The build tickets of the Screener milestone of the epic MVP Integration add the rest.
 > Audit the live page against this section once they land.
 
@@ -934,7 +933,10 @@ row of column heads that sort. A head "Company" above them sorts by name. The fo
 of the active filters first, then revenue, growth, operating margin, and FCF margin. If the results
 sort by another figure, it takes the last place. The first row holds the medians of the matches, and
 the heads of the figures stay in view. The filter row scrolls sideways, and a menu opens as a
-sheet from the bottom. A "Filters" button opens one sheet with every distribution.
+sheet from the bottom. A "Filters" button beside the count opens one sheet with every distribution. It
+names the number of filters in force. In the sheet, each figure names its range, and the companies
+without a value have one line. A press on the range opens the fields "From" and "To". The sheet also
+holds "Clear all", because the line of the count has no room for it.
 
 ### Search
 

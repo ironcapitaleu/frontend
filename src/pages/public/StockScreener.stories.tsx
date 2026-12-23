@@ -374,6 +374,51 @@ export const Mobile: Story = {
 	},
 };
 
+/** The narrowest phone: the count and "Filters" share one line, and the page is no wider than the screen. */
+export const MobileFilterSheet: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		const root = canvasElement.ownerDocument.documentElement;
+
+		const expectedResult = {
+			overflow: 0,
+			button: "Filters1",
+			first: "Net debt",
+		};
+
+		await canvas.findByRole("list", { name: "Companies" });
+		const open = canvas.getByRole("button", { name: "Filters" });
+		const overflow = root.scrollWidth - root.clientWidth;
+		await userEvent.click(open);
+		const sheet = await page.findByRole("dialog", { name: "Filters" });
+		await userEvent.click(
+			within(sheet).getByRole("button", { name: /^Net debt/ }),
+		);
+		const range = await page.findByRole("dialog", { name: "Net debt" });
+		await userEvent.type(
+			within(range).getByRole("textbox", { name: "To" }),
+			"0{Enter}",
+		);
+		await userEvent.click(within(sheet).getByRole("button", { name: /^Show/ }));
+		await waitFor(() => {
+			if (sheet.isConnected) throw new Error("still open");
+		});
+		// The filter brings its figure to the front of the list.
+		const heads = canvasElement.querySelectorAll(
+			'[data-slot="screener-list"] button:not([aria-haspopup])',
+		);
+		const result = {
+			overflow,
+			button: open.textContent,
+			first: heads[1].textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** A phone width while the file loads: the brand loader stands below the heads. */
 export const MobileLoading: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
