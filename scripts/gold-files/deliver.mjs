@@ -41,8 +41,9 @@ const ARCHIVE_TIMEOUT_MS = 600_000;
  * Picks where the gold files of a build come from, by the branch that
  * Cloudflare Pages builds.
  *
- * - `dev`: the bucket of development. A failure fails the build.
- * - `main`, or no branch (a local or CI build): the fixtures.
+ * - `main` and `dev`: the bucket of development. A failure fails the build, so
+ *   Pages keeps the last good deployment.
+ * - No branch, a local or CI build: the fixtures.
  * - Any other branch, a preview: the bucket of development, and the fixtures
  *   if the download or a check fails.
  *
@@ -50,10 +51,11 @@ const ARCHIVE_TIMEOUT_MS = 600_000;
  * @returns {{ source: "bucket" | "fixtures", fallBackToFixtures: boolean }}
  */
 export function chooseSource(branch) {
-	if (branch === undefined || branch === "" || branch === "main") {
+	if (branch === undefined || branch === "") {
 		return { source: "fixtures", fallBackToFixtures: false };
 	}
-	return { source: "bucket", fallBackToFixtures: branch !== "dev" };
+	const needsRealData = branch === "main" || branch === "dev";
+	return { source: "bucket", fallBackToFixtures: !needsRealData };
 }
 
 /**

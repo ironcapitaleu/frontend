@@ -115,9 +115,8 @@ The site serves the gold files of `arkad` at `/data/companies.json`,
 
 | Branch | Source | On a failed download or check |
 | ------ | ------ | ----------------------------- |
-| `dev` | The latest release in the bucket of development | The build fails, and Pages keeps the last good deployment |
+| `main` and `dev` | The latest release in the bucket of development | The build fails, and Pages keeps the last good deployment |
 | A preview branch | The latest release in the bucket of development | The step copies the fixtures |
-| `main` | The fixtures | Not applicable |
 | None, a local or CI build | The fixtures | Not applicable |
 
 The step reads the pointer `latest.json`, downloads the archive it names, and
@@ -128,6 +127,15 @@ each file. Company files and `screener.json` can have schema version 2, 3, or 4.
 counts the files of `dist/` and fails the build above 20,000 files, the limit of
 Cloudflare Pages. To build with the latest release of development, run
 `CF_PAGES_BRANCH=dev npm run build`.
+
+The daily run of `arkad` starts a build of `dev` only. A build of `main` takes
+the latest gold release at that time. The site keeps this data until the next
+build of `main`.
+
+If the gold files have a schema version that the commit does not read, a build
+of `main` or `dev` fails. A preview copies the fixtures instead. Before gold
+writes a new version, release the parsers for it to `main`. ADR 0109 of `arkad`,
+Amendment 2, records why `main` reads the bucket of development.
 
 `fileScreenerSource` in `src/lib/screener/` reads `/data/screener.json` behind
 the `ScreenerSource` port and turns its columns into one `ScreenerRow` per
