@@ -974,7 +974,9 @@ next press on the same column reverses the order. A missing value sorts last in 
 
 **The head of a column holds its distribution.** The bars count the companies the screener shows.
 The part that matches every filter is drawn in ink over the full distribution in `muted-foreground`.
-A pointer on a row marks the value of that company in each head.
+A bar that holds a company draws at least 3% of the height, so no company vanishes. A head has no
+room for the note of §3, "Values of very different sizes".
+A pointer on a row marks the value of that company in each head with a thin `chart-1` line.
 
 ### Filters
 
@@ -986,6 +988,9 @@ places, and both always agree:
   and the 1-year change in common shares. A filter on another column joins the row while it is set.
 - **On the distribution of a column,** by a drag across the bars. The button under the bars names
   the range, or "Any", and opens a larger distribution with "From" and "To".
+  A drag moves the nearer end of the range from bar to bar. An end opens at its own side of the
+  scale, and stops one bar before the other end. Without a range, a drag sets the lower end, or the
+  upper end for net debt and the 1-year change in common shares.
 
 A range is in the unit of its field: a ratio is a fraction, and an amount is in the currency the
 company reports in. An amount compares as filed, whatever the currency. Both ends are inclusive.
