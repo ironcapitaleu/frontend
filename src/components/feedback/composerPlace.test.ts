@@ -47,10 +47,68 @@ describe("composerPlace", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should place the composer above the bar when the mark is taller than the screen", () => {
-		const expectedResult = { left: GAP, width: COMPOSER_WIDTH, bottom: 76 };
+	it("should open the composer on the right of the mark when a tall mark leaves room there", () => {
+		const expectedResult = { left: 632, width: COMPOSER_WIDTH, top: 150 };
 
-		const result = composerPlace(markAt(-800, 2400), room);
+		const result = composerPlace(
+			{ left: 20, top: 150, right: 620, bottom: 700 },
+			room,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should open the composer on the left of the mark when a tall mark leaves room only there", () => {
+		const expectedResult = { left: 258, width: COMPOSER_WIDTH, top: 150 };
+
+		const result = composerPlace(
+			{ left: 660, top: 150, right: 1260, bottom: 700 },
+			room,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the composer above the bar when it sits beside a mark that starts low", () => {
+		const expectedResult = { left: 632, width: COMPOSER_WIDTH, top: 324 };
+
+		const result = composerPlace(
+			{ left: 20, top: 400, right: 620, bottom: 900 },
+			{ ...room, composerHeight: 400 },
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the composer on the screen when it sits beside a mark that starts above it", () => {
+		const expectedResult = { left: 632, width: COMPOSER_WIDTH, top: GAP };
+
+		const result = composerPlace(
+			{ left: 20, top: -800, right: 620, bottom: 1600 },
+			room,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should place the composer above the bar when the mark fills the screen", () => {
+		const expectedResult = { left: 870, width: COMPOSER_WIDTH, bottom: 76 };
+
+		const result = composerPlace(
+			{ left: 20, top: -800, right: 1260, bottom: 1600 },
+			room,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should place the composer at the top of the screen when a wide mark leaves more room there", () => {
+		const expectedResult = { left: 870, width: COMPOSER_WIDTH, top: GAP };
+
+		const result = composerPlace(
+			{ left: 20, top: 180, right: 1260, bottom: 780 },
+			room,
+		);
 
 		expect(result).toEqual(expectedResult);
 	});
