@@ -160,6 +160,7 @@ describe("parseCompanyFile on a made-up file", () => {
 			currency: "USD",
 			fiscalYearEndMonth: 1,
 			sic: null,
+			template: null,
 			asOf: "2026-12-04",
 		};
 
@@ -717,6 +718,53 @@ describe("parseCompanyFile on a file of schema version 3", () => {
 });
 
 describe("parseCompanyFile on a file of schema version 4", () => {
+	it.each([
+		["industrial", "industrial"],
+		["bank", "bank"],
+		["insurer", "insurer"],
+		["broker_dealer", "broker_dealer"],
+		["real_estate", "real_estate"],
+		["lender", null],
+		[null, null],
+	] as const)(
+		"should read the template %s as %s when the file is of version 4",
+		(template, expectedResult) => {
+			const file = minimalCompanyFile();
+			const fileOfVersion4 = {
+				...file,
+				schema_version: 4,
+				company: { ...file.company, template, template_rule: null },
+				segments: { ...file.segments, segments: [] },
+			};
+
+			const result = parseCompanyFile(fileOfVersion4).company.template;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each([
+		["is missing", undefined],
+		["is a number", 1],
+	])(
+		"should throw InvalidCompanyFile when the template %s",
+		(_condition, template) => {
+			const file = minimalCompanyFile();
+			const fileOfVersion4 = {
+				...file,
+				schema_version: 4,
+				company: { ...file.company, template },
+				segments: { ...file.segments, segments: [] },
+			};
+
+			const expectedResult = InvalidCompanyFile;
+
+			const result = () => parseCompanyFile(fileOfVersion4);
+
+			expect(result).toThrow(expectedResult);
+		},
+	);
+
 	it("should read a part with its parent member when the file holds an industry template", () => {
 		const file = minimalCompanyFile();
 		const subsegment = {

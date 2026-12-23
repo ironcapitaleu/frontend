@@ -7,6 +7,7 @@ import type {
 	FinancialMetrics,
 	FinancialsBlock,
 	FiscalPeriod,
+	IndustryTemplate,
 	ReportForm,
 	ReportPeriod,
 	SegmentAxis,
@@ -52,6 +53,14 @@ const REPORT_FORMS: readonly ReportForm[] = [
 ];
 
 const REPORT_PERIODS: readonly ReportPeriod[] = ["FY", "Q1", "Q2", "Q3", "Q4"];
+
+const INDUSTRY_TEMPLATES: readonly IndustryTemplate[] = [
+	"industrial",
+	"bank",
+	"insurer",
+	"broker_dealer",
+	"real_estate",
+];
 
 /** The segment axes of version 3 and later. */
 const ALL_SEGMENT_AXES: readonly SegmentAxis[] = [
@@ -114,8 +123,9 @@ type Labeler = (endsOn: IsoDate) => string;
  * `shares.classes` holds no share class, and a file without `share_counts`
  * holds no filed share count and no split. A file of version 3 or 4 can
  * also hold the segment axes `product` and `subsegment`, and each of its
- * segments holds a `parent_member`. The parser ignores the industry template of
- * version 4.
+ * segments holds a `parent_member`. A file of version 4 also holds the industry
+ * template of the company, which can be `null`. The parser ignores the template
+ * of a segment.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when two columns of one table differ in length.
@@ -127,7 +137,7 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 	if (!isSchemaVersion(version)) {
 		throw new UnexpectedSchemaVersion(String(version));
 	}
-	const company = readCompany(file);
+	const company = readCompany(file, version);
 	const financials = readObject(file.financials, "financials");
 	const annual = readBlock(
 		financials.annual,
@@ -221,7 +231,10 @@ function laterYearEnd(
 		: annualEnd;
 }
 
-function readCompany(file: Record<string, unknown>): CompanyProfile {
+function readCompany(
+	file: Record<string, unknown>,
+	version: SchemaVersion,
+): CompanyProfile {
 	const company = readObject(file.company, "company");
 	return {
 		cik: readString(company.cik, "company.cik"),
@@ -233,8 +246,23 @@ function readCompany(file: Record<string, unknown>): CompanyProfile {
 			"company.fiscal_year_end_month",
 		),
 		sic: nullable(readString)(company.sic, "company.sic"),
+		template: readTemplate(company.template, version),
 		asOf: readDate(file.as_of, "as_of"),
 	};
+}
+
+/**
+ * Reads the industry template. A file of an earlier version than 4 gives
+ * `null`. A template that the app does not know also gives `null`, so it hides
+ * the label and not the page.
+ */
+function readTemplate(
+	value: unknown,
+	version: SchemaVersion,
+): Nullable<IndustryTemplate> {
+	if (version < 4) return null;
+	const name = nullable(readString)(value, "company.template");
+	return INDUSTRY_TEMPLATES.find((template) => template === name) ?? null;
 }
 
 function readBlock(
