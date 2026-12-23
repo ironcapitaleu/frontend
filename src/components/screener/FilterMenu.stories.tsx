@@ -143,6 +143,24 @@ export const ClearsWithTheButton: Story = {
 	},
 };
 
+/** "Clear" drops the text of the fields, and the focus stays in the text field. */
+export const ClearKeepsTheFocus: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = { text: "", focused: true };
+
+		const menu = within(await openMenu(canvasElement));
+		const from = menu.getByLabelText<HTMLInputElement>("From");
+		await userEvent.type(from, "large");
+		await userEvent.click(menu.getByRole("button", { name: "Clear" }));
+		const result = {
+			text: from.value,
+			focused: from === document.activeElement,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** "Show" counts the companies that the text gives. A press applies the text and closes the menu. */
 export const ShowsTheCountOfTheText: Story = {
 	play: async ({ args, canvasElement }) => {
