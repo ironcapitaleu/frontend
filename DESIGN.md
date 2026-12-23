@@ -2140,7 +2140,8 @@ The page has these regions, from top to bottom:
    `accent` tint, and the header carries `aria-sort`. The company name links
    to its company page (§8). A company in another currency takes no row, as
    it draws no line. Below 768 px
-   the table scrolls sideways and the company column stays in place. A row
+   the table scrolls sideways and the company column stays in place. A long
+   company name wraps at the widths of a "Data" table (§3 "Charts"). A row
    fades with the focus, as a line does.
 
 ### Rules for Side by Side
