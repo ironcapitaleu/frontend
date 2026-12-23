@@ -279,6 +279,8 @@ function RangePicker({
 						type="button"
 						variant="outline"
 						className="btn-tactile h-[36px] px-3 pointer-coarse:h-11"
+						// Keeps the focus in the text field, so no error line moves the button.
+						onMouseDown={(event) => event.preventDefault()}
 						onClick={() => pick(OPEN_RANGE)}
 					>
 						Clear
