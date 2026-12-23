@@ -187,7 +187,7 @@ function ScreenerTable({
 												event.stopPropagation();
 												onSelect(row.cik);
 											}}
-											className="flex h-[38px] w-full scroll-mt-20 cursor-pointer items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 pointer-coarse:h-11"
+											className="-mx-2 flex h-[38px] w-[calc(100%+1rem)] px-2 scroll-mt-20 cursor-pointer items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 pointer-coarse:h-11"
 										>
 											<span
 												title={row.name}
