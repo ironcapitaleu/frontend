@@ -29,6 +29,10 @@ import { median, type SortConfig, type SortField } from "./screener.logic";
 /** The empty-state line, shared with the page's card list. */
 const NO_MATCHES = "No companies match these filters.";
 
+/** Shows the loader only after 300 ms, so a fast load shows no flash of it. */
+const LATE_FADE_IN =
+	"animate-in fade-in-0 fill-mode-both delay-300 duration-300";
+
 /**
  * The company cells stay at the left edge. A border of a collapsed table does
  * not move with a sticky cell, so a pseudo-element draws the hairline.
@@ -241,15 +245,21 @@ function ScreenerTable({
 	);
 }
 
-/** One row across the table that holds the brand loader while the rows load. */
+/**
+ * One row across the table that holds the brand loader while the rows load. It
+ * is as high as 25 companies, so the page keeps its height when they arrive.
+ */
 function LoadingRow() {
 	return (
 		<TableRow className="hover:bg-transparent">
-			<TableCell colSpan={COLUMN_COUNT} className="py-16 text-center">
-				<BrandLoader label="Loading companies" />
+			<TableCell
+				colSpan={COLUMN_COUNT}
+				className="h-[950px] py-16 text-center align-top"
+			>
+				<BrandLoader label="Loading companies" className={LATE_FADE_IN} />
 			</TableCell>
 		</TableRow>
 	);
 }
 
-export { NO_MATCHES, ScreenerTable, type ScreenerTableProps };
+export { LATE_FADE_IN, NO_MATCHES, ScreenerTable, type ScreenerTableProps };

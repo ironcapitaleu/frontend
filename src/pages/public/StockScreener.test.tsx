@@ -294,10 +294,11 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should name the date of the data in the masthead when the file loads", async () => {
+	it("should name the date of the data below the results when the file loads", async () => {
 		render(<StockScreener />);
 
-		const expectedResult = "Fundamentals from SEC filings, as of 2026-12-04.";
+		const expectedResult =
+			"Amounts are in the currency that each company reports in. Flows cover the trailing twelve months. Data as of 2026-12-04.";
 
 		const result = (await screen.findByText("2026-12-04")).parentElement
 			?.textContent;

@@ -137,6 +137,57 @@ describe("useScreenerSnapshot", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should return the loaded state on the first render when the source loaded before", async () => {
+		const source = alwaysLoadedScreenerSource();
+		const { result: firstVisit, unmount } = renderSnapshot(source);
+
+		const expectedResult = "loaded";
+
+		await settled(firstVisit);
+		unmount();
+		const result = renderSnapshot(source).result.current.state.status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should load the file once when the hook mounts again with the same source", async () => {
+		let loads = 0;
+		const source: ScreenerSource = {
+			load: () => {
+				loads += 1;
+				return alwaysLoadedScreenerSource().load();
+			},
+		};
+		const { result: firstVisit, unmount } = renderSnapshot(source);
+
+		const expectedResult = 1;
+
+		await settled(firstVisit);
+		unmount();
+		renderSnapshot(source);
+		await flushPromises();
+		const result = loads;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should load again when the first load failed and the hook mounts again", async () => {
+		const { source, answer } = answeredByTest();
+		const { result: firstVisit, unmount } = renderSnapshot(source);
+
+		const expectedResult = "loaded";
+
+		answer(0, "failed");
+		await settled(firstVisit);
+		unmount();
+		const { result: secondVisit } = renderSnapshot(source);
+		answer(1, "loaded");
+		await settled(secondVisit);
+		const result = secondVisit.current.state.status;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should throw when used outside a ScreenerSourceProvider", () => {
 		const expectedResult =
 			"useScreenerSource must be used within a ScreenerSourceProvider";

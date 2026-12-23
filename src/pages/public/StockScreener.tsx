@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { CompanyPreview } from "@/components/screener/CompanyPreview";
 import { ScreenerResultCard } from "@/components/screener/ScreenerResultCard";
-import { NO_MATCHES, ScreenerTable } from "@/components/screener/ScreenerTable";
+import {
+	LATE_FADE_IN,
+	NO_MATCHES,
+	ScreenerTable,
+} from "@/components/screener/ScreenerTable";
 import {
 	DEFAULT_SORT,
 	EMPTY_FILTERS,
@@ -52,9 +56,12 @@ export interface StockScreenerProps {
 }
 
 /**
- * The screener page. A serif masthead with the date of the data sits above
+ * The screener page. A serif masthead sits above
  * the search and the results, which open in the order of the names, A to Z.
  * Selecting a result opens the company preview.
+ *
+ * The line below the results names the date of the data. The masthead does
+ * not, because a text that arrives with the file moves the eye to it.
  *
  * The page reads `screener.json` through the source of the nearest
  * `ScreenerSourceProvider`. While the file loads, the table shows the brand
@@ -95,14 +102,7 @@ export default function StockScreener({
 							The Screener
 						</h1>
 						<p className="max-w-[60ch] text-left text-xl text-muted-foreground">
-							Fundamentals from SEC filings
-							{state.status === "loaded" ? (
-								<>
-									, as of{" "}
-									<span className="font-monospace">{state.snapshot.asOf}</span>
-								</>
-							) : null}
-							.
+							Fundamentals from SEC filings.
 						</p>
 					</div>
 					<SearchBar
@@ -141,28 +141,37 @@ export default function StockScreener({
 							The data holds no companies yet.
 						</p>
 					) : (
-						<>
-							{/* Deviation from DESIGN.md §7: the switch sits above the
-							    results, not beside the count. */}
-							{loadedRows !== null && hasStoppedFilers(loadedRows) && (
-								<div className="flex items-center gap-3">
-									<Switch
-										id="include-stopped-filers"
-										checked={includeStoppedFilers}
-										onCheckedChange={setIncludeStoppedFilers}
+						<ScreenerResults
+							rows={shownRows}
+							asOf={state.status === "loaded" ? state.snapshot.asOf : null}
+							pageSize={pageSize}
+							filters={filters}
+							onFiltersChange={setFilters}
+							stoppedFilersSwitch={
+								loadedRows === null ? (
+									// Holds the line of the switch on a phone, so the results
+									// stay in place when the file arrives.
+									<div
+										aria-hidden="true"
+										className="h-[36px] w-full pointer-coarse:h-11 md:hidden"
 									/>
-									<Label htmlFor="include-stopped-filers" className="text-lg">
-										Include companies that stopped filing
-									</Label>
-								</div>
-							)}
-							<ScreenerResults
-								rows={shownRows}
-								pageSize={pageSize}
-								filters={filters}
-								onFiltersChange={setFilters}
-							/>
-						</>
+								) : hasStoppedFilers(loadedRows) ? (
+									<div className="flex min-h-[36px] items-center gap-3 pointer-coarse:min-h-11">
+										<Switch
+											id="include-stopped-filers"
+											checked={includeStoppedFilers}
+											onCheckedChange={setIncludeStoppedFilers}
+										/>
+										<Label
+											htmlFor="include-stopped-filers"
+											className="text-base"
+										>
+											Include companies that stopped filing
+										</Label>
+									</div>
+								) : null
+							}
+						/>
 					)}
 				</section>
 			</div>
@@ -178,14 +187,20 @@ export default function StockScreener({
  */
 function ScreenerResults({
 	rows,
+	asOf,
 	filters,
 	onFiltersChange,
 	pageSize,
+	stoppedFilersSwitch,
 }: {
 	rows: readonly ScreenerRow[] | null;
+	/** The date of the data, or `null` while the data loads. */
+	asOf: string | null;
 	pageSize: number;
 	filters: FilterState;
 	onFiltersChange: (update: (previous: FilterState) => FilterState) => void;
+	/** The switch that adds the companies that stopped filing, beside the count. */
+	stoppedFilersSwitch: ReactNode;
 }) {
 	const [sortConfig, setSortConfig] = useState<SortConfig>(DEFAULT_SORT);
 	const [selectedCik, setSelectedCik] = useState<string | null>(null);
@@ -268,9 +283,12 @@ function ScreenerResults({
 
 	if (rows !== null && rows.length === 0) {
 		return (
-			<p className="py-12 text-lg text-muted-foreground">
-				None of these companies still files with the SEC.
-			</p>
+			<>
+				{stoppedFilersSwitch}
+				<p className="py-12 text-lg text-muted-foreground">
+					None of these companies still files with the SEC.
+				</p>
+			</>
 		);
 	}
 
@@ -278,8 +296,11 @@ function ScreenerResults({
 		// `contents` keeps the layout of the parent. The wrapper only gives the
 		// chips and the controls after them one scope for the focus after a removal.
 		<div ref={scopeRef} className="contents">
-			<div className="flex flex-wrap items-center gap-3">
-				{rows === null ? null : (
+			<div className="flex min-h-[36px] flex-wrap items-center gap-x-5 gap-y-2">
+				{rows === null ? (
+					// Holds the line of the count.
+					<div aria-hidden="true" className="h-[26px] w-full md:hidden" />
+				) : (
 					<p aria-live="polite" className="text-lg">
 						<span className="font-monospace font-medium">{results.length}</span>{" "}
 						<span className="text-muted-foreground">
@@ -298,7 +319,8 @@ function ScreenerResults({
 						}}
 					/>
 				))}
-				<div className="ml-auto flex items-center gap-2">
+				<div className="flex flex-wrap items-center gap-x-5 gap-y-2 max-md:w-full md:ml-auto">
+					{stoppedFilersSwitch}
 					<MobileSortSelect
 						sortConfig={sortConfig}
 						onSortChange={setSortConfig}
@@ -320,8 +342,11 @@ function ScreenerResults({
 
 				<div className="md:hidden">
 					{rows === null ? (
-						<div aria-busy="true" className="flex justify-center py-16">
-							<BrandLoader label="Loading companies" />
+						<div
+							aria-busy="true"
+							className="flex min-h-screen items-start justify-center py-16"
+						>
+							<BrandLoader label="Loading companies" className={LATE_FADE_IN} />
 						</div>
 					) : results.length === 0 ? (
 						<p className="py-12 text-center text-lg text-muted-foreground">
@@ -352,6 +377,12 @@ function ScreenerResults({
 			<p className="max-w-none text-left text-base text-muted-foreground">
 				Amounts are in the currency that each company reports in. Flows cover
 				the trailing twelve months.
+				{asOf === null ? null : (
+					<>
+						{" "}
+						Data as of <span className="font-monospace">{asOf}</span>.
+					</>
+				)}
 			</p>
 
 			<CompanyPreview
