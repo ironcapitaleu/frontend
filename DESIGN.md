@@ -1244,8 +1244,9 @@ Every tab shares these regions, from top to bottom:
 1. **Masthead.** A mono line with the tickers, the industry, the CIK, the SIC
    code, the currency, and the month in which the fiscal year ends. The industry
    is the label of `company.template`: `Bank`, `Insurer`, `Broker-dealer`, or
-   `Real estate`. The template `industrial` is the default of gold and covers
-   companies as different as Apple and UnitedHealth, so it has no label. A
+   `Real estate`. The template `industrial` covers most companies, such as Apple
+   and UnitedHealth, so it has no label
+   ([ADR 0055](./docs/adr/0055-no-label-for-the-industrial-template.md)). A
    company without a template has none either. Under the line, the
    company name in `font-classic`. At the right, a mono line names the date
    of the data, `as_of`, and says that it comes from SEC filings. On a phone

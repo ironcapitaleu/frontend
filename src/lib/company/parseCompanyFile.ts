@@ -137,7 +137,7 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 	if (!isSchemaVersion(version)) {
 		throw new UnexpectedSchemaVersion(String(version));
 	}
-	const company = readCompany(file);
+	const company = readCompany(file, version);
 	const financials = readObject(file.financials, "financials");
 	const annual = readBlock(
 		financials.annual,
@@ -231,7 +231,10 @@ function laterYearEnd(
 		: annualEnd;
 }
 
-function readCompany(file: Record<string, unknown>): CompanyProfile {
+function readCompany(
+	file: Record<string, unknown>,
+	version: SchemaVersion,
+): CompanyProfile {
 	const company = readObject(file.company, "company");
 	return {
 		cik: readString(company.cik, "company.cik"),
@@ -243,18 +246,23 @@ function readCompany(file: Record<string, unknown>): CompanyProfile {
 			"company.fiscal_year_end_month",
 		),
 		sic: nullable(readString)(company.sic, "company.sic"),
-		template: readTemplate(company.template),
+		template: readTemplate(company.template, version),
 		asOf: readDate(file.as_of, "as_of"),
 	};
 }
 
 /**
- * Reads the industry template of version 4. A file of an earlier version, and a
- * template that the app does not know, give `null`, so a new template of gold
- * hides the label and not the page.
+ * Reads the industry template. A file of an earlier version than 4 gives
+ * `null`. A template that the app does not know also gives `null`, so it hides
+ * the label and not the page.
  */
-function readTemplate(value: unknown): Nullable<IndustryTemplate> {
-	return INDUSTRY_TEMPLATES.find((template) => template === value) ?? null;
+function readTemplate(
+	value: unknown,
+	version: SchemaVersion,
+): Nullable<IndustryTemplate> {
+	if (version !== 4) return null;
+	const name = nullable(readString)(value, "company.template");
+	return INDUSTRY_TEMPLATES.find((template) => template === name) ?? null;
 }
 
 function readBlock(
