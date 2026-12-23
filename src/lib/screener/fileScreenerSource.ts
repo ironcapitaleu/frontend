@@ -21,14 +21,18 @@ export interface FileResponse {
 	json(): Promise<unknown>;
 }
 
-/** Requests the file at `url`. The promise resolves when the whole file arrived. */
+/** Requests the file at `url`. */
 export type FetchFile = (url: string) => Promise<FileResponse>;
 
 /** Where {@link fileScreenerSource} reads the file, and how. */
 export interface FileScreenerSourceOptions {
 	/** The URL of the file. {@link SCREENER_FILE_URL} is the default. */
 	readonly url?: string;
-	/** The function that requests the file. The browser's `fetch` is the default. */
+	/**
+	 * The function that requests the file. Its promise resolves when the whole
+	 * file arrived, so `beforeRead` delays no download. The default uses the
+	 * browser's `fetch`.
+	 */
 	readonly fetchFile?: FetchFile;
 }
 
@@ -72,7 +76,10 @@ export function parseScreenerFile(json: unknown): ScreenerSnapshot {
 	return { asOf: file.as_of, rows: toRows(columns) };
 }
 
-/** The browser stops the download of a body that nothing reads, so this reads it, and parses nothing. */
+/**
+ * Requests the file at `url` and downloads its whole body, without a parse. The
+ * browser pauses the download of a body that nothing reads.
+ */
 async function fetchWholeFile(url: string): Promise<FileResponse> {
 	const response = await fetch(url);
 	return new Response(await response.arrayBuffer(), response);
