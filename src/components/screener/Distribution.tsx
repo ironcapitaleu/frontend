@@ -33,7 +33,7 @@ export interface DistributionProps
 	matched: readonly ScreenerRow[];
 	/** The filter of the field. `null` at an end leaves it open. */
 	range: Range;
-	/** Called with the new range at each edge that a drag passes. */
+	/** Called with the new range when a press or a move changes it. */
 	onRangeChange: (range: Range) => void;
 	/** The value of one company to mark, such as the row under the pointer. */
 	marked?: number | null;
@@ -59,10 +59,12 @@ export function Distribution({
 }: DistributionProps) {
 	const all = useMemo(() => countBars(rows, field), [rows, field]);
 	const matching = useMemo(() => countBars(matched, field), [matched, field]);
-	const dragged = useRef<RangeEnd | null>(null);
+	const dragged = useRef<{ end: RangeEnd; before: Range } | null>(null);
 	const tallest = Math.max(1, ...all);
 
-	const drag = (event: React.PointerEvent<HTMLDivElement>, end: RangeEnd) => {
+	const drag = (event: React.PointerEvent<HTMLDivElement>) => {
+		if (dragged.current === null) return;
+		const { end } = dragged.current;
 		const next = dragTo(field, range, end, pointerPosition(event));
 		if (next.min !== range.min || next.max !== range.max) onRangeChange(next);
 	};
@@ -76,22 +78,26 @@ export function Distribution({
 				"relative h-11 cursor-ew-resize touch-pan-y select-none border-b border-border",
 				className,
 			)}
+			{...props}
 			onPointerDown={(event) => {
 				if (event.button !== 0) return;
 				event.currentTarget.setPointerCapture(event.pointerId);
-				dragged.current = endToDrag(field, range, pointerPosition(event));
-				drag(event, dragged.current);
+				const end = endToDrag(field, range, pointerPosition(event));
+				dragged.current = { end, before: range };
+				// A finger can start a scroll of the page here, so it sets nothing yet.
+				if (event.pointerType !== "touch") drag(event);
 			}}
-			onPointerMove={(event) => {
-				if (dragged.current !== null) drag(event, dragged.current);
-			}}
-			onPointerUp={() => {
+			onPointerMove={drag}
+			onPointerUp={(event) => {
+				drag(event);
 				dragged.current = null;
 			}}
 			onPointerCancel={() => {
+				// The browser took the pointer for a scroll, so the drag never happened.
+				if (dragged.current !== null && dragged.current.before !== range)
+					onRangeChange(dragged.current.before);
 				dragged.current = null;
 			}}
-			{...props}
 		>
 			<svg
 				aria-hidden="true"

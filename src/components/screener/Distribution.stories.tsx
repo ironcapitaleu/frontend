@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as React from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
 
 import { makeScreenerRow } from "@/test/fixtures/screener/screener-rows";
 
@@ -156,6 +156,47 @@ export const DragEndsWithThePress: Story = {
 			target: bars,
 			coords: { clientX: bars.getBoundingClientRect().left },
 		});
+
+		await expect(args.onRangeChange).toHaveBeenLastCalledWith(expectedResult);
+	},
+};
+
+/** Puts a finger on the bars at 0%, moves it to 20%, and ends with `last`. */
+function touch(
+	canvasElement: HTMLElement,
+	last: "pointerUp" | "pointerCancel",
+): void {
+	const bars = within(canvasElement).getByRole("img");
+	const { left, width } = bars.getBoundingClientRect();
+	const at = (value: number) => ({
+		pointerId: 1,
+		pointerType: "touch",
+		clientX: left + positionOf("operatingMarginTtm", value) * width,
+	});
+	fireEvent.pointerDown(bars, at(0));
+	fireEvent.pointerMove(bars, at(0.2));
+	fireEvent[last](bars, at(0.2));
+}
+
+/** A finger sets the range once it moves across the bars. */
+export const TouchDragSetsRange: Story = {
+	play: async ({ args, canvasElement }) => {
+		const expectedResult = [[{ min: 0.2, max: null }]];
+
+		touch(canvasElement, "pointerUp");
+		const result = (args.onRangeChange as ReturnType<typeof fn>).mock.calls;
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The browser takes the finger for a scroll of the page. The range is as before. */
+export const TouchScrollKeepsRange: Story = {
+	args: { range: { min: 0.1, max: null } },
+	play: async ({ args, canvasElement }) => {
+		const expectedResult = { min: 0.1, max: null };
+
+		touch(canvasElement, "pointerCancel");
 
 		await expect(args.onRangeChange).toHaveBeenLastCalledWith(expectedResult);
 	},

@@ -9,7 +9,7 @@ import {
 	endToDrag,
 	positionOf,
 } from "./distribution.logic";
-import { FIELD_ORDER, type Range } from "./screener.logic";
+import type { Range } from "./screener.logic";
 
 const OPEN: Range = { min: null, max: null };
 
@@ -62,20 +62,30 @@ describe("positionOf", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should rise with the value when a field has any scale", () => {
-		const values = [-1e12, -2e9, -0.3, 0, 0.07, 0.31, 4e6, 1e11, 1e12];
+	it.each([
+		{ field: "operatingMarginTtm", values: [-0.3, 0, 0.07, 0.31] },
+		{ field: "netDebt", values: [-2e9, 0, 4e6, 1.5e9] },
+		{ field: "revenueTtm", values: [1.5e6, 3e6, 4e8, 6e10] },
+	] as const)(
+		"should rise with the value when the values of $field are on the scale",
+		({ field, values }) => {
+			const expectedResult = true;
 
-		const expectedResult = FIELD_ORDER;
+			const positions = values.map((value) => positionOf(field, value));
+			const result = positions.every(
+				(position, index) => index === 0 || position > positions[index - 1],
+			);
 
-		const result = FIELD_ORDER.filter((field) =>
-			values.every(
-				(value, index) =>
-					index === 0 ||
-					positionOf(field, value) >= positionOf(field, values[index - 1]),
-			),
-		);
+			expect(result).toBe(expectedResult);
+		},
+	);
 
-		expect(result).toEqual(expectedResult);
+	it("should put a value in the middle of the first bar when it is below the scale", () => {
+		const expectedResult = 0.5 / barCount("revenueTtm");
+
+		const result = positionOf("revenueTtm", 1000);
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should put a value in the middle of the last bar when it is beyond the scale", () => {
@@ -109,6 +119,24 @@ describe("endToDrag", () => {
 			field: "operatingMarginTtm",
 			range: { min: 0, max: null },
 			at: 0.95,
+			end: "max",
+		},
+		{
+			field: "operatingMarginTtm",
+			range: { min: 0.2, max: 0.2 },
+			at: 1,
+			end: "max",
+		},
+		{
+			field: "revenueTtm",
+			range: { min: 2e11, max: 5e11 },
+			at: 0,
+			end: "min",
+		},
+		{
+			field: "revenueTtm",
+			range: { min: 2e11, max: 5e11 },
+			at: 1,
 			end: "max",
 		},
 	] as const)(
@@ -171,11 +199,22 @@ describe("dragTo", () => {
 	});
 
 	it("should open the minimum when no edge is below the maximum", () => {
-		const range: Range = { min: null, max: -0.6 };
+		const range: Range = { min: -0.7, max: -0.6 };
 
 		const expectedResult: Range = { min: null, max: -0.6 };
 
 		const result = dragTo("operatingMarginTtm", range, "min", 0.5);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep a typed bound when the press is on it", () => {
+		const range: Range = { min: 0.23, max: null };
+		const position = positionOf("operatingMarginTtm", 0.23);
+
+		const expectedResult = range;
+
+		const result = dragTo("operatingMarginTtm", range, "min", position);
 
 		expect(result).toEqual(expectedResult);
 	});

@@ -97,7 +97,8 @@ export function positionOf(field: NumericRowField, value: number): number {
 
 /**
  * The end of `range` that a press at `position` moves: the nearer one. Without
- * a range, it is the end that a reader of `field` sets most.
+ * a range, it is the end that the ready-made ranges of `field` set first. If
+ * both ends sit at one place, it is the end on the side of the press.
  */
 export function endToDrag(
 	field: NumericRowField,
@@ -108,13 +109,18 @@ export function endToDrag(
 		return MAX_FIRST.has(field) ? "max" : "min";
 	const min = range.min === null ? 0 : positionOf(field, range.min);
 	const max = range.max === null ? 1 : positionOf(field, range.max);
-	return Math.abs(position - min) <= Math.abs(position - max) ? "min" : "max";
+	const toMin = Math.abs(position - min);
+	const toMax = Math.abs(position - max);
+	if (toMin === toMax) return position < min ? "min" : "max";
+	return toMin < toMax ? "min" : "max";
 }
 
 /**
  * The range after the reader drags `end` to `position`. The end snaps to the
  * nearest edge between two bars. At its own side of the scale, it opens. It
- * stops one edge before the other end, so the two never cross.
+ * stops one edge before the other end, so the two never cross. An end less
+ * than half a bar from `position` stays, so a press on a typed bound such as
+ * 23% keeps it.
  */
 export function dragTo(
 	field: NumericRowField,
@@ -123,7 +129,14 @@ export function dragTo(
 	position: number,
 ): Range {
 	const edges = EDGES[field];
-	const index = Math.round(position * barCount(field)) - 1;
+	const bars = barCount(field);
+	const bound = range[end];
+	if (
+		bound !== null &&
+		Math.abs(position - positionOf(field, bound)) < 0.5 / bars
+	)
+		return range;
+	const index = Math.round(position * bars) - 1;
 	if (end === "min") {
 		const { max } = range;
 		const free = max === null ? edges : edges.filter((edge) => edge < max);
