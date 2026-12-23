@@ -1361,9 +1361,7 @@ which the app computes
 shows `PretaxIncome` with its margin in place of other income. A bank can still
 hold a `GrossProfit` or an `OperatingIncome`, and its row then shows without a
 margin. A pretax margin is empty where a line is missing or the revenue is zero.
-
-Card 2.2 of a bank starts with the income before tax in place of the operating
-income. Every other company, and one without a template, keeps its margins.
+Every other company, and one without a template, keeps its margins.
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
 (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters in the quarterly view),
