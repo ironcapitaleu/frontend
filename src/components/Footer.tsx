@@ -9,7 +9,10 @@ export interface FooterProps {
 /** The site footer: the copyright, the legal links, and the button that opens the feedback panel. */
 function Footer({ onSendFeedback }: FooterProps) {
 	return (
-		<footer className="border-t border-border/50 print:hidden">
+		<footer
+			data-travel="footer"
+			className="border-t border-border/50 print:hidden"
+		>
 			<div className="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
 				<span className="text-sm text-muted-foreground text-center">
 					© {new Date().getFullYear()} Arkadic. All rights reserved.

@@ -1,10 +1,12 @@
 import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 
 import { Logo } from "./ui/logo";
 import { ThemeToggle } from "./ui/theme-toggle";
 import { useThemeContext } from "../contexts/ThemeContext";
+import { isTravel } from "../lib/brand/travel";
+import { canTravelNow } from "../lib/brand/travelRun";
 
 const NAV_LINKS = [
 	{ label: "Home", to: "/" },
@@ -22,6 +24,8 @@ const NAV_LINKS = [
  */
 function Header() {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
+	const [closesAtOnce, setClosesAtOnce] = useState(false);
+	const { pathname } = useLocation();
 	const { choice, setChoice } = useThemeContext();
 	const header = useRef<HTMLElement>(null);
 
@@ -63,6 +67,15 @@ function Header() {
 		};
 	}, [isMenuOpen]);
 
+	const followMenuLink = (to: string) => {
+		// The mark travels to its place in the header, so a menu that still
+		// closes would move the page below it on the way.
+		const isTraveling = isTravel(pathname, to) && canTravelNow();
+		setClosesAtOnce(isTraveling);
+		if (isTraveling) setIsMenuOpen(false);
+		else setTimeout(() => setIsMenuOpen(false), 300);
+	};
+
 	return (
 		<header ref={header} className="border-b border-border print:hidden">
 			<div className="max-w-6xl mx-auto px-4">
@@ -70,7 +83,12 @@ function Header() {
 					aria-label="Main navigation"
 					className="flex items-center justify-between h-16"
 				>
-					<Link to="/" aria-label="Arkadic home" className="rounded-md">
+					<Link
+						to="/"
+						aria-label="Arkadic home"
+						data-travel="small-mark"
+						className="rounded-md"
+					>
 						<Logo size={36} motion="hover" />
 					</Link>
 
@@ -106,7 +124,10 @@ function Header() {
 							aria-label={isMenuOpen ? "Close menu" : "Open menu"}
 							aria-expanded={isMenuOpen}
 							aria-controls="mobile-menu"
-							onClick={() => setIsMenuOpen((prev) => !prev)}
+							onClick={() => {
+								setClosesAtOnce(false);
+								setIsMenuOpen((prev) => !prev);
+							}}
 							className="md:hidden flex items-center justify-center w-11 h-11 text-muted-foreground hover:text-foreground transition-colors"
 						>
 							{isMenuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -120,7 +141,7 @@ function Header() {
 				id="mobile-menu"
 				aria-label="Mobile navigation"
 				{...(!isMenuOpen && { inert: true })}
-				className={`mobile-menu md:hidden border-t border-border${isMenuOpen ? " open" : ""}`}
+				className={`mobile-menu md:hidden border-t border-border${isMenuOpen ? " open" : ""}${closesAtOnce ? " transition-none!" : ""}`}
 			>
 				<div className="overflow-hidden">
 					<ul className="flex flex-col list-none m-0 p-0">
@@ -128,7 +149,7 @@ function Header() {
 							<li key={to}>
 								<NavLink
 									to={to}
-									onClick={() => setTimeout(() => setIsMenuOpen(false), 300)}
+									onClick={() => followMenuLink(to)}
 									className={({ isActive }) =>
 										`block px-6 py-4 text-sm transition-colors ${
 											isActive

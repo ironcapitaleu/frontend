@@ -39,8 +39,13 @@ function HeroSection() {
 					buildIn && "apex-build",
 				)}
 			>
-				<ApexMark width={104} className="w-22 sm:w-26 h-auto" />
+				<ApexMark
+					data-travel="mark"
+					width={104}
+					className="w-22 sm:w-26 h-auto"
+				/>
 				<Wordmark
+					data-travel="words"
 					className={cn(
 						"text-4xl sm:text-5xl",
 						rise("[animation-delay:700ms]"),
@@ -48,6 +53,7 @@ function HeroSection() {
 				/>
 			</h1>
 			<Text
+				data-travel="words"
 				font="sans"
 				tone="muted"
 				className={cn(
