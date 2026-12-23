@@ -7,6 +7,7 @@ import { PageTravelContext } from "../contexts/PageTravelContext";
 import type { CompanyListSource } from "../lib/company/source";
 import { alwaysLoadedCompanyListSource } from "../test/fixtures/company/always-loaded";
 import { failingOnceCompanyListSource } from "../test/fixtures/company/failing-once";
+import { alwaysTravelingPage } from "../test/fixtures/travel/always-traveling";
 import { useCompanyList } from "./useCompanyList";
 
 function renderCompanyList(list: CompanyListSource) {
@@ -22,12 +23,6 @@ async function settled(hook: { current: { state: { status: string } } }) {
 		if (hook.current.state.status === "loading") throw new Error("loading");
 	});
 }
-
-/** The world of a page while the mark travels: no wait ends. */
-const TRAVELING = {
-	isTraveling: true,
-	whenStill: () => new Promise<void>(() => {}),
-};
 
 describe("useCompanyList", () => {
 	it("should be loading when the source has not answered", () => {
@@ -71,17 +66,20 @@ describe("useCompanyList", () => {
 	])(
 		"should %s when the source answers during a travel and afterTravel is %s",
 		async (_, afterTravel, expectedResult) => {
-			const { result: hook } = renderHook(() => useCompanyList(afterTravel), {
-				wrapper: ({ children }: { children: ReactNode }) =>
-					createElement(
-						PageTravelContext,
-						{ value: TRAVELING },
-						createElement(CompanySourceProvider, {
-							list: alwaysLoadedCompanyListSource(),
-							children,
-						}),
-					),
-			});
+			const { result: hook } = renderHook(
+				() => useCompanyList({ afterTravel }),
+				{
+					wrapper: ({ children }: { children: ReactNode }) =>
+						createElement(
+							PageTravelContext,
+							{ value: alwaysTravelingPage() },
+							createElement(CompanySourceProvider, {
+								list: alwaysLoadedCompanyListSource(),
+								children,
+							}),
+						),
+				},
+			);
 
 			await act(async () => {
 				await new Promise((resolve) => setTimeout(resolve, 0));

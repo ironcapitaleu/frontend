@@ -11,6 +11,7 @@ import { Ticker } from "../lib/domain/ticker";
 import { alwaysFailingCompanySource } from "../test/fixtures/company/always-failing";
 import { alwaysLoadedCompanySource } from "../test/fixtures/company/always-loaded";
 import { alwaysMissingCompanySource } from "../test/fixtures/company/always-missing";
+import { alwaysTravelingPage } from "../test/fixtures/travel/always-traveling";
 import { useCompanyFile } from "./useCompanyFile";
 
 /** Renders `useCompanyFile` inside a `CompanySourceProvider` that holds `source`. */
@@ -43,12 +44,6 @@ function answeredByTest(): {
 		answer: (symbol, file) => answers.get(symbol)?.(file),
 	};
 }
-
-/** The world of a page while the mark travels: no wait ends. */
-const TRAVELING = {
-	isTraveling: true,
-	whenStill: () => new Promise<void>(() => {}),
-};
 
 describe("useCompanyFile", () => {
 	it("should return the loading state when the source has not answered yet", () => {
@@ -225,7 +220,7 @@ describe("useCompanyFile", () => {
 				wrapper: ({ children }: { children: ReactNode }) =>
 					createElement(
 						PageTravelContext,
-						{ value: TRAVELING },
+						{ value: alwaysTravelingPage() },
 						createElement(CompanySourceProvider, {
 							source: alwaysLoadedCompanySource(),
 							children,

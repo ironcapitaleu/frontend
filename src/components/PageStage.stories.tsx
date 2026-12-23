@@ -459,7 +459,28 @@ export const TurnsAroundAtOnce: Story = {
 	},
 };
 
-/** A press on the way that leads to a third page stops the travel, and the header and the footer rest. */
+/** On the way home, a press that leads to a third page turns the travel around to that page. */
+export const TurnsAroundToAThirdPage: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			onTheWay: { "/": false, "/about": true },
+			after: { "/about": true },
+		};
+
+		await press(canvasElement, "Screener");
+		await travelEnded(canvasElement);
+		await press(canvasElement, "Arkadic home");
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		await press(canvasElement, "About");
+		const onTheWay = pagesOf(canvasElement);
+		await travelEnded(canvasElement);
+		const result = { onTheWay, after: pagesOf(canvasElement) };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** On the way from the home page, a press that leads to a third page stops the travel, and the header and the footer rest. */
 export const StopsForAnotherPage: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = { pages: { "/about": true }, opacity: ["1", "1"] };

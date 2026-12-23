@@ -74,48 +74,7 @@ capitals "too aggressive and pushy".
 
 Parts 1, 6, and 7 stay: the shape, the motion, and the clear space and sizes.
 
-### Amendment 4: The Mark Travels To and From Every Page
-
-Date: 2026-12-23. Decided by the project lead in the session of 2026-12-23.
-
-### Reason
-
-Amendment 3, part 2, keeps the travel between the home page and the screener. The lead used it and
-asked why it does not run "for the whole application", from and to the other pages too. Every page
-except the home page shows the small mark in the header, so the mark has a place to travel to.
-
-### Decision
-
-1. **The travel runs between the home page and every other page.** This replaces part 2 of
-   Amendment 3. A change between two other pages shows no travel, because the mark stays in the
-   header.
-2. **Only the screener carries the search along.** On the way to any other page, the search of the
-   home page fades with the name, and on the way home it fades in.
-
-The other parts of Amendment 3 stay.
-
 ### Options Considered
-
-| Pages with the travel | Chosen |
-| --------------------- | ------ |
-| **The home page and every other page (chosen)** | Yes. One rule, and the mark in the header acts the same on every page |
-| The home page and the pages with the search | No. The same press on the mark gives two results |
-| Every change of page | No. Between two other pages, the mark does not change its place |
-
-### Consequences
-
-- A page that leaves stays on the screen for the travel. It reads its own address until then, so a
-  page that cleans its URL, such as Side by Side, does not pull the visitor back.
-- A page that loads data shows it after the travel, about one second later at most on the way to it.
-- In a production build, no travel between the home page and nine other pages had a frame longer than
-  25 ms, at 1280 px and at 390 px (Chromium, measured 2026-12-23).
-
-### Sources
-
-- The lead in the session of 2026-12-23: "why does the animation only work from home page to
-  sceener and back and not for the whole application".
-
-## Options Considered
 
 Shown on 2026-12-12 and 2026-12-13 in screenshots of the app in both themes, on `dev` at
 `086832b` for the name.
@@ -263,6 +222,47 @@ An earlier drawing left the header empty on the home page. The lead found it "we
 - The lead in the session of 2026-12-23: the choice of the motion in which the mark leaves and then
   builds itself again, "just make the
   transition smooth as hell", and "Make it look natural, purposeful and confident".
+
+## Amendment 4: The Mark Travels To and From Every Page
+
+Date: 2026-12-23. Decided by the project lead in the session of 2026-12-23.
+
+### Reason
+
+Amendment 3, part 2, keeps the travel between the home page and the screener. The lead used it and
+asked why it does not run "for the whole application", from and to the other pages too. Every page
+except the home page shows the small mark in the header, so the mark has a place to travel to.
+
+### Decision
+
+1. **The travel runs between the home page and every other page.** This replaces part 2 of
+   Amendment 3. A change between two other pages shows no travel, because the mark stays in the
+   header.
+2. **Only the screener carries the search along.** On the way to any other page, the search of the
+   home page fades with the name, and on the way home it fades in.
+
+The other parts of Amendment 3 stay.
+
+### Options Considered
+
+| Pages with the travel | Chosen |
+| --------------------- | ------ |
+| **The home page and every other page (chosen)** | Yes. One rule, and the mark in the header acts the same on every page |
+| The home page and the pages with the search | No. The same press on the mark gives two results |
+| Every change of page | No. Between two other pages, the mark does not change its place |
+
+### Consequences
+
+- A page that leaves stays on the screen for the travel. It reads its own address until then, so a
+  page that cleans its URL, such as Side by Side, does not pull the visitor back.
+- A page that loads data shows it after the travel, about one second later at most on the way to it.
+- In a production build, no travel between the home page and nine other pages had a frame longer than
+  25 ms, at 1280 px and at 390 px (Chromium, measured 2026-12-23).
+
+### Sources
+
+- The lead in the session of 2026-12-23: "why does the animation only work from home page to
+  sceener and back and not for the whole application".
 
 ## Options Considered
 

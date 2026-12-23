@@ -17,6 +17,16 @@ export interface CompanyListLoad {
 	readonly retry: () => void;
 }
 
+/** The options of `useCompanyList`. */
+export interface CompanyListOptions {
+	/**
+	 * Whether the state stays `loading` until the travel of the mark ends. A page
+	 * that draws much from the list sets it. The search does not, so a visitor
+	 * can search at once. The default is `false`.
+	 */
+	readonly afterTravel?: boolean;
+}
+
 /** A finished load, with the source and the attempt that started it. */
 interface Settled {
 	readonly source: CompanyListSource;
@@ -34,12 +44,11 @@ interface Settled {
  * source again. The hook ignores a result that arrives after either changed
  * or after the component unmounted.
  *
- * @param afterTravel - Whether the state stays `loading` until the travel of
- * the mark ends. A page that draws much from the list sets it. The search does
- * not, so a visitor can search at once.
  * @throws Error when used outside a `CompanySourceProvider`.
  */
-export function useCompanyList(afterTravel = false): CompanyListLoad {
+export function useCompanyList({
+	afterTravel = false,
+}: CompanyListOptions = {}): CompanyListLoad {
 	const source = useCompanyListSource();
 	const { whenStill } = usePageTravel();
 	const [attempt, setAttempt] = useState(0);

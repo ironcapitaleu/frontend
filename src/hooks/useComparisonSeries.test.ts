@@ -18,6 +18,7 @@ import { alwaysFailingCompanySource } from "../test/fixtures/company/always-fail
 import { alwaysLoadedCompanySource } from "../test/fixtures/company/always-loaded";
 import { goldCompanyFiles } from "../test/fixtures/company/gold-company-files";
 import { goldCompanyList } from "../test/fixtures/company/gold-company-list";
+import { alwaysTravelingPage } from "../test/fixtures/travel/always-traveling";
 import {
 	type ComparisonSeries,
 	useComparisonSeries,
@@ -70,12 +71,6 @@ function reportingIn(symbol: string, currency: string): CompanySource {
 		},
 	};
 }
-
-/** The world of a page while the mark travels: no wait ends. */
-const TRAVELING = {
-	isTraveling: true,
-	whenStill: () => new Promise<void>(() => {}),
-};
 
 describe("useComparisonSeries", () => {
 	it("should return a loading slot and settled false when the source has not answered yet", () => {
@@ -397,7 +392,7 @@ describe("useComparisonSeries", () => {
 			wrapper: ({ children }: { children: ReactNode }) =>
 				createElement(
 					PageTravelContext,
-					{ value: TRAVELING },
+					{ value: alwaysTravelingPage() },
 					createElement(CompanySourceProvider, {
 						source: alwaysLoadedCompanySource(),
 						children,

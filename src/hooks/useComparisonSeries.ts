@@ -4,6 +4,7 @@ import {
 	type SetStateAction,
 	useCallback,
 	useEffect,
+	useEffectEvent,
 	useRef,
 	useState,
 } from "react";
@@ -105,6 +106,9 @@ export function useComparisonSeries(
 	});
 	const loads = useRef<Loads>({ source, tokens: new Map() });
 
+	// The wait is no reason to load, so a new wait does not start a new load.
+	const waitForStill = useEffectEvent(() => whenStill());
+
 	useEffect(() => {
 		if (loads.current.source !== source) {
 			loads.current = { source, tokens: new Map() };
@@ -112,10 +116,10 @@ export function useComparisonSeries(
 		const wanted = JSON.parse(symbolsKey) as (string | null)[];
 		for (const symbol of wanted) {
 			if (symbol !== null && !loads.current.tokens.has(symbol)) {
-				startLoad(loads, symbol, setOutcomes, whenStill);
+				startLoad(loads, symbol, setOutcomes, waitForStill);
 			}
 		}
-	}, [source, symbolsKey, whenStill]);
+	}, [source, symbolsKey]);
 
 	const retry = useCallback(
 		(ticker: string) => {

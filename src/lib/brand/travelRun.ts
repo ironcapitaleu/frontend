@@ -46,7 +46,7 @@ export interface Travel {
 
 /** What {@link startTravel} needs. */
 export interface TravelStart {
-	/** The path that the travel goes to. The home page and the other page must be on the screen. */
+	/** The path that the travel goes to. Both pages must be on the screen. */
 	readonly to: string;
 	/** The travel that this one turns around, or `null`. */
 	readonly previous: Travel | null;
@@ -75,8 +75,9 @@ export function canTravelNow(): boolean {
 /**
  * Moves the large mark and the search between the home page and the other page
  * on the screen, and builds or fades the small mark in the header. A page
- * without the search fades as a whole, and the search fades with the words. A travel that turns another one around
- * starts at the place that the other one reached.
+ * without the search fades as a whole, and the search fades with the words. A
+ * travel that turns another one around starts at the place that the other one
+ * reached.
  *
  * The motion starts after the browser drew the first state of both pages, so
  * the work of the new page takes no frame of the travel.
