@@ -1091,9 +1091,10 @@ top to bottom and then left to right.
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
 in `ironcapitaleu/arkad` (accessed 2026-12-22) defines every field of schema version 3.
-The page reads schema versions 2, 3, and 4. Version 4 adds the industry template,
-and the page does not show it. A file with another `schema_version`
-renders the failed state with no data. Each segment carries an `axis`:
+The page reads schema versions 2, 3, and 4. Version 4 adds the industry template
+of the company, which the masthead shows, and of each segment, which the page does
+not show. A file with another `schema_version` renders the failed state with no
+data. Each segment carries an `axis`:
 `business` or `geographic`. A file of version 3 or 4 can also hold the axes `product`
 and `subsegment`, and each of its segments holds a `parent_member`: the business
 segment that holds the entry, or `null`
@@ -1240,8 +1241,12 @@ stays fixed.
 
 Every tab shares these regions, from top to bottom:
 
-1. **Masthead.** A mono line with the tickers, the CIK, the SIC code, the
-   currency, and the month in which the fiscal year ends. Under it, the
+1. **Masthead.** A mono line with the tickers, the industry, the CIK, the SIC
+   code, the currency, and the month in which the fiscal year ends. The industry
+   is the label of `company.template`: `Bank`, `Insurer`, `Broker-dealer`, or
+   `Real estate`. The template `industrial` is the default of gold and covers
+   companies as different as Apple and UnitedHealth, so it has no label. A
+   company without a template has none either. Under the line, the
    company name in `font-classic`. At the right, a mono line names the date
    of the data, `as_of`, and says that it comes from SEC filings. On a phone
    the name takes its size from its longest word, so a word such as
@@ -1271,7 +1276,7 @@ On a phone:
 
 - The site navigation folds into a menu button, and a "← Screener" link
   replaces the breadcrumb.
-- The masthead shows the first ticker and the currency only.
+- The masthead shows the first ticker, the industry, and the currency only.
 - The tab strip scrolls sideways. The switches stay above the cards, except
   the Annual / Quarterly switch of Financials, which stays in card 2.1.
 - The cards stack in one column, in the order of their numbers. A chart keeps

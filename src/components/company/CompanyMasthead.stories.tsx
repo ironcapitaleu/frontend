@@ -16,7 +16,7 @@ const phone = { viewport: { value: "mobile1", isRotated: false } };
 /**
  * The masthead of the company page on the gold fixtures. The stories cover
  * the desktop and the phone width in both themes, the tablet width, a company
- * with four tickers, an identity line longer than the masthead, and a long
+ * with four tickers, a bank, an identity line longer than the masthead, and a long
  * name in capitals.
  */
 const meta: Meta<typeof CompanyMasthead> = {
@@ -96,7 +96,40 @@ const berkshire = {
 	tickers: ["BRK-B", "BRK-A"],
 	cik: "0001067983",
 	sic: "6331",
+	template: "insurer" as const,
 	fiscalYearEndMonth: 12,
+};
+
+/** The identity of JPMorgan Chase, a bank. */
+const jpmorgan = {
+	...apple,
+	name: "JPMORGAN CHASE & CO",
+	tickers: ["JPM"],
+	cik: "0000019617",
+	sic: "6021",
+	template: "bank" as const,
+	fiscalYearEndMonth: 12,
+};
+
+/** A bank at 1280 px. Its industry follows the ticker. */
+export const BankDesktop: Story = {
+	args: { company: jpmorgan },
+	globals: { ...desktop, theme: "light" },
+};
+
+/** Play test: at phone width the first line keeps the industry of a bank. */
+export const BankPhone: Story = {
+	args: { company: jpmorgan },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = true;
+
+		const result = canvas.getByText("JPM · Bank · USD").checkVisibility();
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 const identityCompanies = [snowflake, apple, metaPlatforms, berkshire];

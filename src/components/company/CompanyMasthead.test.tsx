@@ -53,6 +53,41 @@ describe("identityLine", () => {
 	});
 });
 
+describe("industry label", () => {
+	it.each([
+		["bank", "AAPL · Bank · USD"],
+		["insurer", "AAPL · Insurer · USD"],
+		["broker_dealer", "AAPL · Broker-dealer · USD"],
+		["real_estate", "AAPL · Real estate · USD"],
+		["industrial", "AAPL · USD"],
+		[null, "AAPL · USD"],
+	] as const)(
+		"should follow the first ticker by its rule when the template is %s",
+		(template, expectedResult) => {
+			const company = { ...apple, template };
+
+			const result = phoneIdentityLine(company);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should follow the list of tickers when the template of the company is insurer", () => {
+		const company = {
+			...apple,
+			tickers: ["BRK-B", "BRK-A"],
+			template: "insurer" as const,
+		};
+
+		const expectedResult =
+			"BRK-B, BRK-A · Insurer · CIK 0000320193 · SIC 3571 · USD · Fiscal year ends in September";
+
+		const result = identityLine(company);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
 describe("phoneIdentityLine", () => {
 	it("should name the first ticker and the currency when the company has more than one ticker", () => {
 		const expectedResult = "GOOGL · USD";

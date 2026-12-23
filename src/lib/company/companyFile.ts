@@ -24,6 +24,14 @@ export interface CompanyFile {
 	readonly filings: readonly FiledReport[];
 }
 
+/**
+ * The industry template of a company. It says which layout its statements
+ * follow. `industrial` is the default, so it names no industry.
+ * `gold/DESIGN.md` in `arkad` defines it.
+ */
+export type IndustryTemplate =
+	"industrial" | "bank" | "insurer" | "broker_dealer" | "real_estate";
+
 /** Who the company is, and the date of the data. The masthead reads it. */
 export interface CompanyProfile {
 	/** The CIK with ten digits, such as `0000320193`. */
@@ -38,6 +46,8 @@ export interface CompanyProfile {
 	readonly fiscalYearEndMonth: Nullable<number>;
 	/** The SIC code with four digits. */
 	readonly sic: Nullable<string>;
+	/** The industry template, or `null` when the file names none that the app knows. */
+	readonly template: Nullable<IndustryTemplate>;
 	/** The date of the data that the file comes from. */
 	readonly asOf: IsoDate;
 }
