@@ -313,7 +313,7 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **A payout is a bar.** A share that can pass 100%, such as returns over
   free cash flow, reads as an amount per period.
 - **A level over time is a line.** Margins, the R&D share, other shares that
-  never pass 100%, and shares outstanding draw straight segments between the
+  never pass 100%, returns on capital, and shares outstanding draw straight segments between the
   periods. A line is never smoothed, and a single line has no area fill.
 - **Free cash flow against another amount is two lines** on Financials card
   2.3, such as free cash flow and net income on one dollar axis.
@@ -1073,7 +1073,7 @@ chart shows a skeleton of its plot. If the file fails to load, one line of
 > [ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md) records why
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
-> Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
+> Quarterly switch of this section. Overview draws cards 1.1 to 1.8.
 > Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
 > 3.1 to 3.5. Capital structure draws cards 5.1 to 5.6. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
@@ -1299,8 +1299,11 @@ under the chart names each split that `split_factor` shows, such as
 `lines.Revenue`.
 
 Card 1.8 ignores the switch too. It is annual only, and its caption says so.
-The first fiscal year of the file has no return, because the file holds no
-balance at its start. A return reads a dimmed `—` when an input is missing or
+A return needs a fiscal year that ends right before its own, because that year
+holds the balance at the start. So the first fiscal year of the file has no
+return, and neither has the first one after a move of the year end. The chart
+draws returns to scale between −200% and 200%, and a return past a bound draws
+on the bound as §3 says. A very small equity gives such a return. A return reads a dimmed `—` when an input is missing or
 the average balance is not above zero. A loss draws below the zero line. The
 "Data" table adds the net income, the equity, and the assets.
 
@@ -1883,7 +1886,8 @@ part stays opaque. Each share in the legend is of
 the whole in the hole, a negative part included, so a part keeps its share
 when the other side opens.
 Card 5.4 divides the interest expense of a fiscal year by the average debt
-at its start and its end, so the first fiscal year of the file has no rate.
+at its start and its end, so the first fiscal year of the file has no rate, and
+neither has the first one after a move of the year end.
 A "?" after the title opens what the rate counts. The interest expense
 holds the interest on the long-term debt, and also on short-term borrowings and
 finance leases. It leaves out the interest added to the cost of assets, so the

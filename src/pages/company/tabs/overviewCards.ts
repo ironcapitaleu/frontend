@@ -2,10 +2,12 @@ import type {
 	ChartSeries,
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
+import type { ValueBounds } from "../../../components/company/periodChart";
 import type { CompanyFile, ShareCount } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import {
 	amountFormat,
+	balanceAtStart,
 	formatPercent,
 	formatPercentTick,
 	lineSeries,
@@ -46,11 +48,19 @@ export interface OverviewCard {
 	readonly formatTick?: (value: number) => string;
 	/** `false` lets the value axis of a line chart span the values alone, without a zero. */
 	readonly holdsZero?: boolean;
+	/** The values that a line chart draws to scale. A value past them draws on the bound. */
+	readonly bounds?: ValueBounds;
 	/** The periods and the series that the chart draws. */
 	readonly data: ChartSeriesProps;
 	/** The rows that the "Data" table adds under the series of the chart, such as the lines of a ratio. */
 	readonly tableSeries: ChartSeriesProps["series"];
 }
+
+/**
+ * The returns that card 1.8 draws to scale. A return on a very small equity
+ * can pass 1,000%, and the return on assets then looks like zero.
+ */
+export const RETURN_BOUNDS: ValueBounds = { low: -2, high: 2 };
 
 /** What a card shows: an amount in the currency of the file, or a ratio as a percent. */
 type CardUnit =
@@ -306,9 +316,9 @@ function sharesCard(file: CompanyFile): OverviewCard {
 
 /**
  * Draws card 1.8, the return on equity and the return on assets of each
- * fiscal year: the net income over the average of the balance at the start
- * and at the end of the year. The first year of the file has no return,
- * because the file holds no balance at its start. The "Data" table adds the
+ * fiscal year. Each return is the net income over the average of the balance
+ * at the start and at the end of the year. A year with no fiscal year right
+ * before it has no return, because the file holds no balance at its start. The "Data" table adds the
  * net income, the equity, and the assets.
  */
 function returnsCard(file: CompanyFile): OverviewCard {
@@ -325,7 +335,7 @@ function returnsCard(file: CompanyFile): OverviewCard {
 			points: netIncome.map((value, year) => ({
 				value: overAverage(
 					value,
-					balance[year - 1] ?? null,
+					balanceAtStart(annual.periods, balance, year),
 					balance[year] ?? null,
 				),
 			})),
@@ -345,6 +355,7 @@ function returnsCard(file: CompanyFile): OverviewCard {
 		span: 2,
 		emphasizesLatest: false,
 		formatTick: formatPercentTick,
+		bounds: RETURN_BOUNDS,
 		data: {
 			periods: annual.periods.map(toChartPeriod),
 			series: [

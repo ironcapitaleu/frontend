@@ -9,10 +9,14 @@ import type {
 	FiscalPeriod,
 } from "../../../lib/company/companyFile";
 import { derivedQuarters } from "../../../lib/company/derivedQuarters";
+import { daysBetween } from "../../../lib/company/periodLabels";
 import type { PeriodView } from "../../../lib/company/tabs";
 
 /** A quarterly chart shows the latest 20 quarters, five fiscal years (DESIGN.md §8 "The period window"). */
 export const QUARTER_WINDOW = 20;
+
+/** The least and the most days of a period that covers a fiscal year. */
+export const YEAR_DAYS = { least: 350, most: 380 } as const;
 
 /** One series of a chart: a line or a metric of the file, and the lines that its value reads. */
 export type SeriesSource = {
@@ -94,6 +98,25 @@ export function periodSpan(periods: readonly FiscalPeriod[]): string {
 	const last = periods[periods.length - 1];
 	if (first === undefined || last === undefined) return "";
 	return first === last ? first.label : `${first.label} to ${last.label}`;
+}
+
+/**
+ * Returns the balance at the start of the fiscal year at `year`, which is the
+ * balance at the end of the year before it. Returns `null` when no fiscal year
+ * of `periods` ends one year earlier, such as after a move of the year end.
+ */
+export function balanceAtStart(
+	periods: readonly FiscalPeriod[],
+	balance: readonly (number | null)[],
+	year: number,
+): number | null {
+	const before = periods[year - 1];
+	const period = periods[year];
+	if (before === undefined || period === undefined) return null;
+	const days = daysBetween(before.endsOn, period.endsOn);
+	return days >= YEAR_DAYS.least && days <= YEAR_DAYS.most
+		? (balance[year - 1] ?? null)
+		: null;
 }
 
 /**

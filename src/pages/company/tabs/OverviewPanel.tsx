@@ -53,6 +53,7 @@ function OverviewChart({ card }: { card: OverviewCard }) {
 			label={card.label}
 			holdsZero={card.holdsZero}
 			formatTick={card.formatTick}
+			bounds={card.bounds}
 		/>
 	) : (
 		<PeriodBarChart

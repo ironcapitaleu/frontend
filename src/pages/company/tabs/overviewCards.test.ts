@@ -9,7 +9,12 @@ import {
 	minimalCompanyFile,
 	minimalMetrics,
 } from "../../../test/fixtures/company/minimal-company-file";
-import { formatShares, overviewCards, splitNote } from "./overviewCards";
+import {
+	formatShares,
+	overviewCards,
+	RETURN_BOUNDS,
+	splitNote,
+} from "./overviewCards";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
@@ -486,6 +491,47 @@ describe("overviewCards card 1.8", () => {
 		const result = cardOf(apple, "annual", "1.8").data.series.map(
 			({ points }) => points[0].value,
 		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no return when the year before ended more than a year earlier", () => {
+		const json = minimalCompanyFile();
+		const file = parseCompanyFile({
+			...json,
+			financials: {
+				...json.financials,
+				annual: {
+					...json.financials.annual,
+					period_ends: ["2024-12-31", "2026-06-30"],
+					lines: {
+						NetIncome: [10, 30],
+						Equity: [100, 200],
+						Assets: [200, 400],
+					},
+				},
+			},
+		});
+
+		const expectedResult = [null, null];
+
+		const result = latestReturns(file);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should span both columns when the card is 1.8", () => {
+		const expectedResult = 2;
+
+		const result = cardOf(apple, "annual", "1.8").span;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should bound the axis when the card is 1.8", () => {
+		const expectedResult = RETURN_BOUNDS;
+
+		const result = cardOf(apple, "annual", "1.8").bounds;
 
 		expect(result).toEqual(expectedResult);
 	});

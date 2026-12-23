@@ -4,11 +4,25 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import { OverviewPanel } from "./OverviewPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+
+const example = minimalCompanyFile();
+/** A made-up company with a very small equity, so its return on equity is 5,000%. */
+const smallEquity = parseCompanyFile({
+	...example,
+	financials: {
+		...example.financials,
+		annual: {
+			...example.financials.annual,
+			lines: { NetIncome: [40, 50], Equity: [1, 1], Assets: [500, 500] },
+		},
+	},
+});
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
 const VIEWPORTS = {
@@ -338,6 +352,23 @@ export const AmazonReturnsOfALoss: Story = {
 		const result = await returnsIn(canvasElement, "FY2022");
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: at 1280 px, a return on equity of 5,000% draws on the bound of card 1.8, and the legend names the bound. */
+export const ReturnPastTheBound: Story = {
+	args: { file: smallEquity },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.8 Return on Equity and Assets",
+		});
+
+		const expectedResult = "Above 200%";
+
+		const result = (await within(card).findByText("Above 200%")).textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
