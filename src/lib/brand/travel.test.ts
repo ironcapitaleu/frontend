@@ -95,6 +95,14 @@ describe("travelPose", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should move the mark along a curve when the travel is halfway", () => {
+		const expectedResult = "translate3d(-160.98px, -120.62px, 0) scale(0.5000)";
+
+		const result = travelPose(0.5, PLACES).mark.transform;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should hide the words before the title shows when the travel is halfway", () => {
 		const expectedResult = { words: 0, title: 0 };
 
@@ -113,5 +121,13 @@ describe("travelPoses", () => {
 		const result = [poses[0], poses[poses.length - 1]];
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return the ends and 27 poses between them when the travel starts", () => {
+		const expectedResult = 29;
+
+		const result = travelPoses(0, 1, PLACES).length;
+
+		expect(result).toBe(expectedResult);
 	});
 });
