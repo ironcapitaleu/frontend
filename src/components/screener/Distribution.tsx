@@ -108,9 +108,9 @@ export function Distribution({
 			}}
 			onPointerCancel={() => {
 				// The browser took the pointer for a scroll, so the drag never happened.
-				const drag = dragged.current;
-				if (drag !== null && drag.latest !== drag.before)
-					onRangeChange(drag.before);
+				const ended = dragged.current;
+				if (ended !== null && ended.latest !== ended.before)
+					onRangeChange(ended.before);
 				dragged.current = null;
 			}}
 		>

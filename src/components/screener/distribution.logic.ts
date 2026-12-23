@@ -118,9 +118,9 @@ export function endToDrag(
 /**
  * The range after the reader drags `end` to `position`. The end snaps to the
  * nearest edge between two bars. At its own side of the scale, it opens. It
- * stops one edge before the other end, so the two never cross. An end less
- * than half a bar from `position` stays, so a press on a typed bound such as
- * 23% keeps it.
+ * stops one edge before the other end, so the two never cross. Anywhere
+ * else, an end less than half a bar from `position` stays, so a press on a
+ * typed bound such as 23% keeps it.
  */
 export function dragTo(
 	field: NumericRowField,

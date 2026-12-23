@@ -218,6 +218,8 @@ export const TouchScrollBeforeTheNextRender: Story = {
 /** A finger that taps the bars without a move sets nothing. */
 export const TapSetsNothing: Story = {
 	play: async ({ args, canvasElement }) => {
+		const expectedResult: unknown[] = [];
+
 		const bars = within(canvasElement).getByRole("img");
 		const finger = {
 			pointerId: 1,
@@ -226,7 +228,8 @@ export const TapSetsNothing: Story = {
 		};
 		fireEvent.pointerDown(bars, finger);
 		fireEvent.pointerUp(bars, finger);
+		const result = (args.onRangeChange as ReturnType<typeof fn>).mock.calls;
 
-		await expect(args.onRangeChange).not.toHaveBeenCalled();
+		await expect(result).toEqual(expectedResult);
 	},
 };
