@@ -57,9 +57,10 @@ export interface TravelStart {
 
 /**
  * Reports whether a travel can run now: the visitor allows motion, the browser
- * can animate an element, the page is not scrolled, and no sheet or menu is
- * open. The home page fits the window, so a scrolled page jumps at the end of a
- * travel. An open sheet or menu covers the travel.
+ * can animate an element, the page is not scrolled, and no sheet, filter menu,
+ * or theme menu is open. The home page fits the window, so a scrolled page
+ * jumps at the end of a travel. An open sheet, filter menu, or theme menu
+ * covers the travel.
  */
 export function canTravelNow(): boolean {
 	return (

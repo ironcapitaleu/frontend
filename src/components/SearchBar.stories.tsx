@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { expect, within } from "storybook/test";
 
 import SearchBar from "./SearchBar";
 
@@ -38,5 +39,38 @@ export const Controlled: Story = {
 				onChange={(event) => setValue(event.target.value)}
 			/>
 		);
+	},
+};
+
+/**
+ * On a phone, the whole placeholder fits. The frame has the width of the field
+ * on a screen of 360 px. The play function writes the text as the value,
+ * because the browser measures only a value.
+ */
+export const ShowsTheWholePlaceholderOnAPhone: Story = {
+	globals: { viewport: { value: "mobile2", isRotated: false } },
+	args: {
+		placeholder: "Search by ticker or company",
+		"aria-label": "Search by ticker or company",
+	},
+	decorators: [
+		(Story) => (
+			<div className="w-[324px]">
+				<Story />
+			</div>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const field =
+			within(canvasElement).getByRole<HTMLInputElement>("searchbox");
+
+		const expectedResult = 0;
+
+		await document.fonts.ready;
+		field.value = field.placeholder;
+		const result = field.scrollWidth - field.clientWidth;
+		field.value = "";
+
+		await expect(result).toBe(expectedResult);
 	},
 };
