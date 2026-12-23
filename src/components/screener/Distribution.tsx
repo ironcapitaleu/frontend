@@ -72,12 +72,20 @@ export function Distribution({
 		end: RangeEnd;
 		before: Range;
 		latest: Range;
+		/** Where a finger started, until it moves more sideways than down. */
+		start: { x: number; y: number } | null;
 	} | null>(null);
 	const tallest = Math.max(1, ...all);
 
 	const drag = (event: React.PointerEvent<HTMLDivElement>) => {
 		if (dragged.current === null) return;
-		const { end, latest } = dragged.current;
+		const { end, latest, start } = dragged.current;
+		if (start !== null) {
+			const across = Math.abs(event.clientX - start.x);
+			const down = Math.abs(event.clientY - start.y);
+			if (across <= down) return;
+			dragged.current.start = null;
+		}
 		const next = dragTo(field, latest, end, pointerPosition(event));
 		if (next.min === latest.min && next.max === latest.max) return;
 		dragged.current.latest = next;
@@ -98,9 +106,15 @@ export function Distribution({
 				if (event.button !== 0) return;
 				event.currentTarget.setPointerCapture(event.pointerId);
 				const end = endToDrag(field, range, pointerPosition(event));
-				dragged.current = { end, before: range, latest: range };
+				const isTouch = event.pointerType === "touch";
+				dragged.current = {
+					end,
+					before: range,
+					latest: range,
+					start: isTouch ? { x: event.clientX, y: event.clientY } : null,
+				};
 				// A finger can start a scroll of the page here, so it sets nothing yet.
-				if (event.pointerType !== "touch") drag(event);
+				if (!isTouch) drag(event);
 			}}
 			onPointerMove={drag}
 			onPointerUp={() => {
