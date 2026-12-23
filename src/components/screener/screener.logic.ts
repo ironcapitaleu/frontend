@@ -15,8 +15,8 @@ export type NumericRowField = {
 
 /**
  * A range of one numeric field, in the unit of the field: an amount in units
- * of the row's currency, a ratio as a fraction (`0.2` means 20%). Both ends
- * are inclusive, and `null` leaves an end open.
+ * of the row's currency, a share count in shares, a ratio as a fraction (`0.2`
+ * means 20%). Both ends are inclusive, and `null` leaves an end open.
  */
 export interface Range {
 	readonly min: number | null;
@@ -133,11 +133,11 @@ export function filterRows(
 	filters: FilterState,
 ): ScreenerRow[] {
 	const query = normalizedQuery(filters);
-	const fields = activeFields(filters);
+	const ranges = activeRanges(filters);
 	return rows.filter(
 		(row) =>
 			matchesSearch(row, query) &&
-			fields.every((field) => isWithin(row[field], filters.ranges[field])),
+			ranges.every(([field, range]) => isWithin(row[field], range)),
 	);
 }
 
@@ -153,14 +153,13 @@ export function countLeftOut(
 	filters: FilterState,
 ): number {
 	const query = normalizedQuery(filters);
-	const fields = activeFields(filters);
+	const ranges = activeRanges(filters);
 	return rows.filter(
 		(row) =>
 			matchesSearch(row, query) &&
-			fields.some((field) => row[field] === null) &&
-			fields.every(
-				(field) =>
-					row[field] === null || isWithin(row[field], filters.ranges[field]),
+			ranges.some(([field]) => row[field] === null) &&
+			ranges.every(
+				([field, range]) => row[field] === null || isWithin(row[field], range),
 			),
 	).length;
 }
@@ -217,7 +216,8 @@ export function median(values: readonly (number | null)[]): number | null {
 /**
  * Names each active filter, the search first and then the ranges in the order
  * of the columns. A ratio reads as a percentage and an amount in short form.
- * One end reads as `≥ 20%` or `≤ 1.5B`, and two ends read as `1B to 10B`.
+ * One end reads as `≥ 20%` or `≤ 1.5B`, and two ends read as `1B to 10B`, or
+ * as `about 1B` when both read the same.
  */
 export function describeActiveFilters(
 	filters: FilterState,
@@ -225,15 +225,24 @@ export function describeActiveFilters(
 	const query = filters.search.trim();
 	const search: FilterDescription[] =
 		query === "" ? [] : [{ field: "search", label: "Search", value: query }];
-	const ranges = activeFields(filters).map((field) => ({
+	const ranges = activeRanges(filters).map(([field, range]) => ({
 		field,
-		label: FIELDS[field].label,
-		value: formatRange(filters.ranges[field], FIELDS[field].unit),
+		label: fieldLabel(field),
+		value: formatRange(range, FIELDS[field].unit),
 	}));
 	return [...search, ...ranges];
 }
 
-/** The filters with `range` on `field`. A range with two open ends removes the filter. */
+/** The name of a numeric field, such as `Net margin`. */
+export function fieldLabel(field: NumericRowField): string {
+	return FIELDS[field].label;
+}
+
+/**
+ * The filters with `range` on `field`. A range with two open ends removes the
+ * filter. A range whose minimum is above its maximum turns around, so a reader
+ * who types the ends in the other order gets the range they mean.
+ */
 export function setRange(
 	filters: FilterState,
 	field: NumericRowField,
@@ -242,7 +251,7 @@ export function setRange(
 	const { [field]: _previous, ...others } = filters.ranges;
 	return {
 		...filters,
-		ranges: isOpen(range) ? others : { ...others, [field]: range },
+		ranges: isOpen(range) ? others : { ...others, [field]: ordered(range) },
 	};
 }
 
@@ -261,9 +270,12 @@ function normalizedQuery(filters: FilterState): string {
 	return filters.search.trim().toLowerCase();
 }
 
-/** The fields whose range has an end, in the order of the columns. */
-function activeFields(filters: FilterState): NumericRowField[] {
-	return FIELD_ORDER.filter((field) => !isOpen(filters.ranges[field]));
+/** The fields whose range has an end, each with its range, in the order of the columns. */
+function activeRanges(filters: FilterState): [NumericRowField, Range][] {
+	return FIELD_ORDER.flatMap((field): [NumericRowField, Range][] => {
+		const range = filters.ranges[field];
+		return range === undefined || isOpen(range) ? [] : [[field, range]];
+	});
 }
 
 /** Whether the name or the ticker of `row` contains the lower-case `query`. */
@@ -275,31 +287,33 @@ function matchesSearch(row: ScreenerRow, query: string): boolean {
 }
 
 /** Whether `range` has no end, so it filters nothing. */
-function isOpen(range: Range | undefined): boolean {
-	return range === undefined || (range.min === null && range.max === null);
+function isOpen({ min, max }: Range): boolean {
+	return min === null && max === null;
+}
+
+/** The range with its lower end first. */
+function ordered({ min, max }: Range): Range {
+	return min !== null && max !== null && min > max
+		? { min: max, max: min }
+		: { min, max };
 }
 
 /** Whether `value` lies in `range`. A missing value lies in no range. */
-function isWithin(value: number | null, range: Range | undefined): boolean {
-	if (range === undefined) return true;
+function isWithin(value: number | null, { min, max }: Range): boolean {
 	return (
 		value !== null &&
-		(range.min === null || value >= range.min) &&
-		(range.max === null || value <= range.max)
+		(min === null || value >= min) &&
+		(max === null || value <= max)
 	);
 }
 
-/** A range in words: `≥ 20%`, `≤ 0`, or `1B to 10B`. */
-function formatRange(
-	range: Range | undefined,
-	unit: FieldSpec["unit"],
-): string {
-	const { min = null, max = null } = range ?? {};
-	if (min !== null && max !== null) {
-		return `${formatBound(min, unit)} to ${formatBound(max, unit)}`;
-	}
-	if (min !== null) return `≥ ${formatBound(min, unit)}`;
-	return max === null ? "" : `≤ ${formatBound(max, unit)}`;
+/** A range with an end, in words: `≥ 20%`, `≤ 0`, `1B to 10B`, or `about 1B`. */
+function formatRange({ min, max }: Range, unit: FieldSpec["unit"]): string {
+	const from = min === null ? null : formatBound(min, unit);
+	const to = max === null ? null : formatBound(max, unit);
+	if (from === null) return `≤ ${to}`;
+	if (to === null) return `≥ ${from}`;
+	return from === to ? `about ${from}` : `${from} to ${to}`;
 }
 
 /**

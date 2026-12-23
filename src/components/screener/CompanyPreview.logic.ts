@@ -14,6 +14,7 @@ import {
 } from "./format";
 import {
 	describeActiveFilters,
+	fieldLabel,
 	type FilterState,
 	type NumericRowField,
 } from "./screener.logic";
@@ -38,7 +39,7 @@ export interface MatchReason {
 	readonly label: string;
 	/** The value of the company, as the key figures write it. */
 	readonly value: string;
-	/** The bound, such as `≥ 30%`, or `contains “app”` for a search. */
+	/** The range, such as `≥ 30%` or `1B to 10B`, or `contains “app”` for a search. */
 	readonly bound: string;
 }
 
@@ -48,7 +49,6 @@ type FigureFormat = (value: number, currency: string) => string;
 /** How one key figure reads. */
 interface FigureSpec {
 	readonly field: NumericRowField;
-	readonly label: string;
 	readonly format: FigureFormat;
 	/** The tone of a value. Only revenue growth and free cash flow have one, as DESIGN.md §7 says. */
 	readonly toneOf?: (value: number) => ChangeTone;
@@ -66,7 +66,7 @@ const COUNT_FORMAT = new Intl.NumberFormat("en-US", {
 });
 
 /**
- * The figure of a table column, with its label and tone. An amount column
+ * The figure of a table column, with its tone. An amount column
  * passes `inCurrency`, because the table writes amounts without a symbol.
  */
 function fromColumn(
@@ -75,7 +75,6 @@ function fromColumn(
 ): FigureSpec {
 	return {
 		field: column.field,
-		label: column.label,
 		format,
 		toneOf: column.toneOf,
 	};
@@ -85,7 +84,7 @@ function fromColumn(
 const FIGURES: readonly FigureSpec[] = [
 	fromColumn(COLUMNS.revenueTtm, inCurrency),
 	fromColumn(COLUMNS.revenueGrowthTtm),
-	{ field: "netIncomeTtm", label: "Net income", format: inCurrency },
+	{ field: "netIncomeTtm", format: inCurrency },
 	fromColumn(COLUMNS.grossMarginTtm),
 	fromColumn(COLUMNS.operatingMarginTtm),
 	fromColumn(COLUMNS.netMarginTtm),
@@ -93,20 +92,17 @@ const FIGURES: readonly FigureSpec[] = [
 	fromColumn(COLUMNS.freeCashFlowMarginTtm),
 	{
 		field: "researchDevelopmentShareTtm",
-		label: "R&D share",
 		format: formatRatio,
 	},
 	{
 		field: "cashAndInvestments",
-		label: "Cash and investments",
 		format: inCurrency,
 	},
-	{ field: "longTermDebt", label: "Long-term debt", format: inCurrency },
+	{ field: "longTermDebt", format: inCurrency },
 	fromColumn(COLUMNS.netDebt, inCurrency),
-	{ field: "equity", label: "Equity", format: inCurrency },
+	{ field: "equity", format: inCurrency },
 	{
 		field: "sharesOutstanding",
-		label: "Common shares outstanding",
 		format: (value) => COUNT_FORMAT.format(value),
 	},
 	fromColumn(COLUMNS.sharesChange1y),
@@ -124,7 +120,7 @@ export function keyFigures(row: ScreenerRow): KeyFigure[] {
 		const value = row[spec.field];
 		return {
 			field: spec.field,
-			label: spec.label,
+			label: fieldLabel(spec.field),
 			text: value === null ? MISSING : spec.format(value, row.currency),
 			ink: figureInk(spec, value),
 		};

@@ -361,6 +361,60 @@ describe("describeActiveFilters", () => {
 			filters: { ranges: { revenueTtm: { min: 1e9, max: 1e10 } } },
 			expected: { field: "revenueTtm", label: "Revenue", value: "1B to 10B" },
 		},
+		{
+			filters: { ranges: { freeCashFlowTtm: { min: 0, max: null } } },
+			expected: {
+				field: "freeCashFlowTtm",
+				label: "Free cash flow",
+				value: "≥ 0",
+			},
+		},
+		{
+			filters: { ranges: { netIncomeTtm: { min: 1e9, max: null } } },
+			expected: { field: "netIncomeTtm", label: "Net income", value: "≥ 1B" },
+		},
+		{
+			filters: {
+				ranges: { researchDevelopmentShareTtm: { min: 0.15, max: null } },
+			},
+			expected: {
+				field: "researchDevelopmentShareTtm",
+				label: "R&D share",
+				value: "≥ 15%",
+			},
+		},
+		{
+			filters: { ranges: { cashAndInvestments: { min: 1e9, max: null } } },
+			expected: {
+				field: "cashAndInvestments",
+				label: "Cash and investments",
+				value: "≥ 1B",
+			},
+		},
+		{
+			filters: { ranges: { longTermDebt: { min: null, max: 1e9 } } },
+			expected: {
+				field: "longTermDebt",
+				label: "Long-term debt",
+				value: "≤ 1B",
+			},
+		},
+		{
+			filters: { ranges: { equity: { min: 1e9, max: null } } },
+			expected: { field: "equity", label: "Equity", value: "≥ 1B" },
+		},
+		{
+			filters: { ranges: { sharesOutstanding: { min: 1e8, max: null } } },
+			expected: {
+				field: "sharesOutstanding",
+				label: "Common shares outstanding",
+				value: "≥ 100M",
+			},
+		},
+		{
+			filters: { ranges: { revenueTtm: { min: 1.01e9, max: 1.04e9 } } },
+			expected: { field: "revenueTtm", label: "Revenue", value: "about 1B" },
+		},
 	] satisfies {
 		filters: Partial<FilterState>;
 		expected: FilterDescription;
@@ -559,6 +613,31 @@ describe("setRange", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should keep the ranges of the other fields when one range is set", () => {
+		const revenueTtm = { min: 1e9, max: null };
+		const netDebt = { min: null, max: 0 };
+		const filters = withFilters({ ranges: { revenueTtm } });
+
+		const expectedResult = withFilters({ ranges: { revenueTtm, netDebt } });
+
+		const result = setRange(filters, "netDebt", netDebt);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put the lower end first when the minimum is above the maximum", () => {
+		const expectedResult = withFilters({
+			ranges: { revenueTtm: { min: 1e9, max: 1e10 } },
+		});
+
+		const result = setRange(EMPTY_FILTERS, "revenueTtm", {
+			min: 1e10,
+			max: 1e9,
+		});
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should remove the filter when both ends are open", () => {
 		const filters = withFilters({ ranges: { netDebt: { min: 1, max: 2 } } });
 
@@ -582,13 +661,13 @@ describe("clearFilter", () => {
 	});
 
 	it("should keep the other filters when one filter is cleared", () => {
-		const filters: FilterState = {
-			...EMPTY_FILTERS,
+		const netDebt = { min: null, max: 0 };
+		const filters = withFilters({
 			search: "msft",
-			ranges: { netMarginTtm: { min: 0.2, max: null } },
-		};
+			ranges: { netMarginTtm: { min: 0.2, max: null }, netDebt },
+		});
 
-		const expectedResult: FilterState = { ...EMPTY_FILTERS, search: "msft" };
+		const expectedResult = withFilters({ search: "msft", ranges: { netDebt } });
 
 		const result = clearFilter(filters, "netMarginTtm");
 
