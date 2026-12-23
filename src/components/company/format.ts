@@ -24,6 +24,19 @@ export const FIXED_ROW_FILL_COLUMN =
 	"max-lg:sticky max-lg:left-0 max-lg:z-10 bg-inherit";
 
 /**
+ * The width of a row label: its text, up to a cap that leaves room for the
+ * figures. The cap is in px, because 1 rem is 18 px on this site.
+ */
+export const ROW_LABEL_WIDTH = "w-max max-w-[208px] lg:max-w-[320px]";
+
+/**
+ * The text of a row label in a table of figures. A long name, such as the filed
+ * name of a class or a segment, wraps, so the fixed first column leaves room
+ * for the figures beside it.
+ */
+export const WRAPPED_ROW_LABEL = `block ${ROW_LABEL_WIDTH} py-2 whitespace-normal wrap-anywhere`;
+
+/**
  * Writes a figure in its unit: `$212.0B` for dollars, `24.5B` for a share
  * count, `18.4` for a ratio, `31.2%` for a percent, which the figure holds
  * as a fraction, and `1993` for a year. A loss takes a true minus, such as

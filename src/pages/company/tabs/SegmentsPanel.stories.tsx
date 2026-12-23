@@ -26,6 +26,19 @@ const oneSegment: CompanyFile = {
 		),
 	},
 };
+const LONG_SEGMENT_NAME =
+	"Subscriptions, platforms, and devices, including hardware and content sales";
+const longSegmentName: CompanyFile = {
+	...apple,
+	segments: {
+		...apple.segments,
+		segments: apple.segments.segments.map((segment) =>
+			segment.name === "Americas"
+				? { ...segment, name: LONG_SEGMENT_NAME }
+				: segment,
+		),
+	},
+};
 const withoutSegments = parseCompanyFile({
 	...minimalCompanyFile(),
 	segments: { fiscal_year_ends: [], segments: [] },
@@ -370,6 +383,26 @@ export const AppleSortedByMargin: Story = {
 /** Apple at 390 px, in the light theme. */
 export const AppleOnPhone: Story = {
 	globals: { ...phone, theme: "light" },
+};
+
+/** Play test: a long segment name, at 390 px. The row label of card 3.3 wraps, so it leaves room for the figures. */
+export const LeavesRoomForTheFigures: Story = {
+	args: { file: longSegmentName },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const card = within(
+			await within(canvasElement).findByRole("region", {
+				name: "3.3 Latest Fiscal Year by Segment",
+			}),
+		);
+		const label = card.getByRole("rowheader", { name: LONG_SEGMENT_NAME });
+		const result =
+			label.getBoundingClientRect().width < (window.innerWidth * 2) / 3;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** Apple at 390 px, in the dark theme. */

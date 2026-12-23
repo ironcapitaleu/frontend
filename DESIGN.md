@@ -517,7 +517,7 @@ reasons.
   then reads "Chart".
 - **The table follows §6.** One row per series, one column per period, newest
   period first. A missing value is a dimmed `—`. A derived value takes a dotted
-  underline.
+  underline. A row label wraps at 208 px, and at 320 px from 1024 px up.
 - **The button is a toggle.** It carries `aria-pressed`. The choice holds for
   that card until the page reloads.
 
@@ -1639,8 +1639,9 @@ revenue only per product, so cards 3.2 and 3.4 show no values, and card 3.3
 shows a dimmed `—` for the operating income and the margin. A muted note under
 each of the three says "Companies report no operating income per product."
 On the Business axis, a segment with parts (the `subsegment` entries whose
-`parent_member` names it) carries a "Parts ›" link in its row of card 3.3. The
-link opens the parts of that segment: a button "‹ Business segments" and the
+`parent_member` names it) carries a "Parts ›" link in its row of card 3.3. A
+long name in card 3.3 wraps at the widths of a "Data" table (§3 "Charts"), and
+the link then moves under it. The link opens the parts of that segment: a button "‹ Business segments" and the
 title "Parts of <segment>" replace the switch, and cards 3.1 to 3.5 show the
 parts, titled by part, such as "3.1 Revenue by Part". If no part holds an
 operating income, a muted note under cards 3.2, 3.3, and 3.4 says "The company
@@ -1753,9 +1754,10 @@ takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
 When a company files its classes for a later quarter end than its total, card
 4.1 shows one class at a time. A line says "The company files no total for the
 latest quarter, so the card shows one class at a time", and a row of buttons
-picks the class. A company with one class and no total gets a line that names the
-class, and no button. The card opens on the class with the largest latest count, and an
-older total is the last button, "All common shares". The counts are adjusted
+picks the class. A long class name wraps in its button. A company with one class
+and no total gets a line that names the class, and no button. The card opens on
+the class with the largest latest count, and an older total is the last button,
+"All common shares". The counts are adjusted
 for splits, and the card calculates no sum of the classes
 ([ADR 0049](./docs/adr/0049-one-row-per-filed-share-count.md), Amendment 1). Card 4.2 counts
 the picked class too. Card 1.6 then reads "The company files no
@@ -2127,7 +2129,8 @@ The page has these regions, from top to bottom:
    `accent` tint, and the header carries `aria-sort`. The company name links
    to its company page (§8). A company in another currency takes no row, as
    it draws no line. Below 768 px
-   the table scrolls sideways and the company column stays in place. A row
+   the table scrolls sideways and the company column stays in place. A long
+   company name wraps at the widths of a "Data" table (§3 "Charts"). A row
    fades with the focus, as a line does.
 
 ### Rules for Side by Side
