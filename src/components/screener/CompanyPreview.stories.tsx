@@ -37,7 +37,7 @@ const MANY_COMPANIES = Array.from({ length: 600 }, (_, index) => {
 
 /**
  * The company preview opens as a right `Sheet` when the reader selects a
- * result. The company name is the sheet's serif title, above a mono line
+ * result. Its first line steps through the results. The company name is the sheet's serif title, above a mono line
  * with the ticker, the CIK, and the end of the TTM period. "Against all
  * active companies" holds one line per default column: the distribution with a
  * marker at the company, the share of companies that sit lower, and the value.
@@ -69,6 +69,8 @@ const meta: Meta<typeof CompanyPreview> = {
 		row: microsoft,
 		hasCompanyPage: true,
 		companies: GOLD_SCREENER_ROWS,
+		results: GOLD_SCREENER_ROWS,
+		onStep: fn(),
 		filters: EMPTY_FILTERS,
 		open: true,
 		onOpenChange: fn(),
@@ -76,6 +78,8 @@ const meta: Meta<typeof CompanyPreview> = {
 	argTypes: {
 		row: { control: { disable: true } },
 		companies: { control: { disable: true } },
+		results: { control: { disable: true } },
+		onStep: { control: { disable: true } },
 		filters: { control: { disable: true } },
 		onOpenChange: { control: { disable: true } },
 	},
@@ -113,6 +117,24 @@ export const Open: Story = {
 /** Microsoft among 600 made-up companies, so the bars have the shape of a full file. */
 export const AmongManyCompanies: Story = {
 	args: { companies: [microsoft, ...MANY_COMPANIES] },
+};
+
+/** The only result. The line names its place, and no button steps. */
+export const OnlyResult: Story = {
+	args: { results: [microsoft] },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const dialog = await page.findByRole("dialog");
+
+		const expectedResult = { place: "MICROSOFT CORP, 1 of 1", next: null };
+
+		const result = {
+			place: dialog.querySelector('[aria-live="polite"]')?.textContent,
+			next: page.queryByRole("button", { name: "Next company" }),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /** Two active ranges. The line of each figure names its range under the value. */

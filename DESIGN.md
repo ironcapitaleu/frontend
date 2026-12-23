@@ -1027,8 +1027,8 @@ company reports in. An amount compares as filed, whatever the currency. Both end
 The preview is a side sheet with these parts, from top to bottom:
 
 1. **Title.** The place of the company in the results, with buttons for the previous and the next
-   one. Then the company name in `font-classic`, and the ticker, the CIK, and the end of the TTM
-   period in mono.
+   one. The last company leads to the first one. Then the company name in `font-classic`, and the
+   ticker, the CIK, and the end of the TTM period in mono.
 2. **Against all active companies.** One line per default column: the distribution with a marker
    at this company, the share of companies that sit lower, and the value. A line with an active
    filter also names its range. This part compares with the active companies only, so the switch

@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { expect, fireEvent, userEvent, within } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import { CompanySourceProvider } from "@/contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "@/contexts/ScreenerSourceContext";
@@ -446,6 +446,41 @@ export const SearchAndPreview: Story = {
 			afterSearch,
 			preview: dialog.querySelector("h2")?.textContent,
 		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * The reader steps through the results in the preview. The focus starts on
+ * "Next company", so Enter walks down the results. The steps follow the
+ * order of the table, and the last company leads to the first one.
+ */
+export const StepsThroughTheResults: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		const title = () =>
+			page.getByRole("dialog").querySelector("h2")?.textContent;
+
+		const expectedResult = ["NVIDIA CORP", "ALPHABET INC.", "NVIDIA CORP"];
+
+		await canvas.findByText(/of \d+ companies/);
+		await userEvent.click(
+			canvas.getByRole("button", { name: /^MICROSOFT CORP/ }),
+		);
+		const next = await page.findByRole("button", { name: "Next company" });
+		await waitFor(() => {
+			if (document.activeElement !== next) throw new Error("focus");
+		});
+		await userEvent.keyboard("{Enter}");
+		const result = [title()];
+		await userEvent.keyboard("{Enter}");
+		result.push(title());
+		await userEvent.click(
+			page.getByRole("button", { name: "Previous company" }),
+		);
+		result.push(title());
 
 		await expect(result).toEqual(expectedResult);
 	},

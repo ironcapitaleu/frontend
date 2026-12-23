@@ -468,6 +468,8 @@ function ScreenerResults({
 						row={selectedRow}
 						hasCompanyPage={hasCompanyPage}
 						companies={universe}
+						results={results}
+						onStep={setSelectedCik}
 						filters={filters}
 						open={previewOpen}
 						onOpenChange={setPreviewOpen}
