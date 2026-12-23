@@ -34,6 +34,9 @@ export interface FilterRowProps {
 	onChipRemove?: () => void;
 }
 
+/** The most characters of a search that its chip shows, so the × stays in view on a phone. */
+const MAX_QUERY_LENGTH = 20;
+
 /** Stands in for the rows while the data loads. */
 const NO_ROWS: readonly ScreenerRow[] = [];
 
@@ -71,7 +74,11 @@ export function FilterRow({
 					className="h-[36px] shrink-0 pointer-coarse:h-11"
 					label="Search"
 					inverted
-					value={query}
+					value={
+						query.length > MAX_QUERY_LENGTH
+							? `${query.slice(0, MAX_QUERY_LENGTH)}…`
+							: query
+					}
 					onRemove={() => {
 						onChipRemove?.();
 						onFiltersChange((previous) => clearFilter(previous, "search"));

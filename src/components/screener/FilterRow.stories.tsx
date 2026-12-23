@@ -94,6 +94,30 @@ export const WithSearchAndJoinedField: Story = {
 	},
 };
 
+/** A long search on a phone. The chip shortens it, so the × stays inside the chip. */
+export const LongSearchOnAPhone: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	args: {
+		filters: {
+			search: "international business machines corporation",
+			ranges: {},
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const remove = within(canvasElement).getByRole("button", {
+			name: "Remove Search filter",
+		});
+		const chip = remove.closest('[data-slot="filter-chip"]') as HTMLElement;
+		const result =
+			remove.getBoundingClientRect().right <=
+			chip.getBoundingClientRect().right;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** The reader clears a joined field in its own menu. The menu and its button stay. */
 export const JoinedFieldStaysWhileOpen: Story = {
 	args: {

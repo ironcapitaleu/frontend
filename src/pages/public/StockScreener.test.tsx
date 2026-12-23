@@ -447,14 +447,14 @@ describe("StockScreener", () => {
 			screenerSource: { load: async () => ({ asOf: "2026-12-04", rows }) },
 		});
 
-		const expectedResult = "1 more lacks a value that you filter by.";
+		const expectedResult = "1 more matches otherwise, but lacks a value.";
 
 		await screen.findByText(/of \d+ companies/);
 		await user.click(screen.getByRole("button", { name: "Operating margin" }));
 		await user.click(
 			await screen.findByRole("button", { name: /^At least 0%/ }),
 		);
-		const result = screen.getByText(/you filter by/).textContent;
+		const result = screen.getByText(/matches otherwise/).textContent;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -495,6 +495,28 @@ describe("StockScreener", () => {
 			"msft",
 		);
 		screen.getByRole("button", { name: "Remove Search filter" }).focus();
+		await user.keyboard("{Enter}");
+		const result = document.activeElement?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should move focus to the first filter button when the reader takes a range away and a search stays", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = "Revenue";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.click(screen.getByRole("button", { name: "Operating margin" }));
+		await user.type(await screen.findByLabelText("From"), "90%{Enter}");
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
+			"msft",
+		);
+		screen
+			.getAllByRole("button", { name: /^Without Operating margin/ })[0]
+			.focus();
 		await user.keyboard("{Enter}");
 		const result = document.activeElement?.textContent;
 

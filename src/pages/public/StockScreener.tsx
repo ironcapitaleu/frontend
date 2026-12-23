@@ -266,13 +266,20 @@ function ScreenerResults({
 		setStep({ count: shownCount + pageSize, rows, filters, sortConfig });
 	};
 
-	// The pressed button goes with the filter, so focus moves to the filter row.
+	// The pressed button goes with the filter, so focus moves to the first filter
+	// button. The × of the search is no target: a second Enter on it removes the
+	// search too.
+	const focusFilters = () => {
+		scopeRef.current
+			?.querySelector<HTMLElement>('button[aria-haspopup="dialog"]')
+			?.focus();
+	};
 	const clearOne = (field: FilterKey) => {
-		removing(0);
+		focusFilters();
 		onFiltersChange((previous) => clearFilter(previous, field));
 	};
 	const clearAll = () => {
-		removing(0);
+		focusFilters();
 		onFiltersChange(() => EMPTY_FILTERS);
 	};
 
@@ -482,7 +489,10 @@ function FilterNote({
 			<span className="font-monospace">
 				{leftOutCount.toLocaleString("en-US")}
 			</span>{" "}
-			more {leftOutCount === 1 ? "lacks" : "lack"} a value that you filter by.
+			more{" "}
+			{leftOutCount === 1
+				? "matches otherwise, but lacks a value."
+				: "match otherwise, but lack a value."}
 		</>
 	);
 }

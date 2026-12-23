@@ -81,10 +81,10 @@ function FilterChip({
 				aria-label={removeLabel ?? `Remove ${label} filter`}
 				onClick={onRemove}
 				className={cn(
-					"relative inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors outline-none after:absolute after:-inset-y-3 after:-right-1 after:-left-5 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+					"relative inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors outline-none after:absolute after:-inset-y-3 after:-right-1 after:-left-5 focus-visible:ring-[3px]",
 					inverted
-						? "text-background/70 hover:bg-background/20 hover:text-background"
-						: "text-muted-foreground hover:bg-foreground/10 hover:text-foreground",
+						? "text-background/70 hover:bg-background/20 hover:text-background focus-visible:ring-background"
+						: "text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-ring/50",
 				)}
 			>
 				<X className="size-3" aria-hidden="true" />
