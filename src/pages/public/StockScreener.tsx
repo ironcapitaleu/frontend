@@ -163,7 +163,7 @@ export default function StockScreener({
 										className="h-[36px] w-full pointer-coarse:h-11 md:hidden"
 									/>
 								) : hasStoppedFilers(loadedRows) ? (
-									<div className="flex min-h-[36px] items-center gap-3 pointer-coarse:min-h-11">
+									<div className="flex min-h-[36px] items-center gap-3 pointer-coarse:min-h-11 max-md:w-full">
 										<Switch
 											id="include-stopped-filers"
 											checked={includeStoppedFilers}
@@ -305,16 +305,7 @@ function ScreenerResults({
 		}
 	}, [focusRequest]);
 
-	if (rows !== null && rows.length === 0) {
-		return (
-			<>
-				{stoppedFilersSwitch}
-				<p className="py-12 text-lg text-muted-foreground">
-					None of these companies still files with the SEC.
-				</p>
-			</>
-		);
-	}
+	const noneActive = rows !== null && rows.length === 0;
 
 	const noMatch =
 		rows !== null && results.length === 0 ? (
@@ -331,8 +322,8 @@ function ScreenerResults({
 		// chips and the controls after them one scope for the focus after a removal.
 		<div ref={scopeRef} className="contents">
 			<div className="flex flex-col gap-1">
-				<div className="flex min-h-[36px] flex-wrap items-center gap-x-5 gap-y-2">
-					{rows === null ? (
+				<div className="flex min-h-[36px] flex-wrap items-center gap-x-5 gap-y-2 md:pointer-coarse:min-h-11">
+					{noneActive ? null : rows === null ? (
 						// Holds the line of the count.
 						<div aria-hidden="true" className="h-[36px] w-full md:hidden" />
 					) : (
@@ -349,7 +340,7 @@ function ScreenerResults({
 							</span>
 						</p>
 					)}
-					{hasFilter ? (
+					{hasFilter && !noneActive ? (
 						<Button
 							variant="link"
 							className="h-[36px] px-0 text-base underline pointer-coarse:h-11"
@@ -358,97 +349,116 @@ function ScreenerResults({
 							Clear all filters
 						</Button>
 					) : null}
-					<div className="flex flex-wrap items-center gap-x-5 gap-y-2 md:ml-auto">
+					<div className="flex flex-wrap items-center gap-x-5 gap-y-2 max-md:w-full md:ml-auto">
+						{/* One place in the tree, so the switch keeps the focus when it
+						    brings the first companies back. */}
 						{stoppedFilersSwitch}
-						<MobileSortSelect
-							sortConfig={sortConfig}
-							onSortChange={setSortConfig}
-						/>
+						{noneActive ? null : (
+							<MobileSortSelect
+								sortConfig={sortConfig}
+								onSortChange={setSortConfig}
+							/>
+						)}
 					</div>
 				</div>
-				{/* The line keeps its height without text, so the first filter moves nothing. */}
-				<p
-					aria-live="polite"
-					className="min-h-[24px] text-left text-sm text-muted-foreground"
-				>
-					{rows === null ? null : (
-						<FilterNote
-							hasRange={Object.keys(filters.ranges).length > 0}
-							leftOutCount={leftOutCount}
-						/>
-					)}
-				</p>
-				<FilterRow
-					rows={rows}
-					filters={filters}
-					onFiltersChange={onFiltersChange}
-					onChipRemove={() => removing(0)}
-				/>
-			</div>
-
-			<div ref={lists} className="flex flex-col gap-4">
-				<ScreenerTable
-					className="hidden md:block"
-					rows={shown}
-					matched={results}
-					loading={rows === null}
-					sortConfig={sortConfig}
-					onSort={sortByColumn}
-					selectedCik={previewOpen ? selectedCik : null}
-					onSelect={selectRow}
-					noMatches={noMatch}
-				/>
-
-				<div className="md:hidden">
-					{rows === null ? (
-						<div
-							aria-busy="true"
-							className="flex min-h-screen items-start justify-center py-16"
-						>
-							<BrandLoader label="Loading companies" className={LATE_FADE_IN} />
-						</div>
-					) : results.length === 0 ? (
-						<div className="border-t border-border py-10">{noMatch}</div>
-					) : (
-						<ul aria-label="Companies" className="border-t border-border">
-							{shown.map((row) => (
-								<li key={row.cik}>
-									<ScreenerResultCard row={row} onSelect={selectRow} />
-								</li>
-							))}
-						</ul>
-					)}
-				</div>
-			</div>
-
-			{hiddenCount > 0 ? (
-				<Button
-					variant="outline"
-					className="btn-tactile h-11 self-center px-4 text-lg"
-					onClick={showMore}
-				>
-					Show {Math.min(pageSize, hiddenCount)} more
-				</Button>
-			) : null}
-
-			<p className="max-w-none text-left text-base text-muted-foreground">
-				Amounts are in the currency that each company reports in. Flows cover
-				the trailing twelve months.
-				{asOf === null ? null : (
+				{noneActive ? null : (
 					<>
-						{" "}
-						Data as of <span className="font-monospace">{asOf}</span>.
+						{/* The line keeps its height without text, so the first filter moves nothing. */}
+						<p
+							aria-live="polite"
+							className="min-h-[24px] text-left text-sm text-muted-foreground"
+						>
+							{rows === null ? null : (
+								<FilterNote
+									hasRange={Object.keys(filters.ranges).length > 0}
+									leftOutCount={leftOutCount}
+								/>
+							)}
+						</p>
+						<FilterRow
+							rows={rows}
+							filters={filters}
+							onFiltersChange={onFiltersChange}
+							onChipRemove={() => removing(0)}
+						/>
 					</>
 				)}
-			</p>
+			</div>
 
-			<CompanyPreview
-				row={selectedRow}
-				hasCompanyPage={hasCompanyPage}
-				filters={filters}
-				open={previewOpen}
-				onOpenChange={setPreviewOpen}
-			/>
+			{noneActive ? (
+				<p className="py-12 text-lg text-muted-foreground">
+					None of these companies still files with the SEC.
+				</p>
+			) : (
+				<>
+					<div ref={lists} className="flex flex-col gap-4">
+						<ScreenerTable
+							className="hidden md:block"
+							rows={shown}
+							matched={results}
+							loading={rows === null}
+							sortConfig={sortConfig}
+							onSort={sortByColumn}
+							selectedCik={previewOpen ? selectedCik : null}
+							onSelect={selectRow}
+							noMatches={noMatch}
+						/>
+
+						<div className="md:hidden">
+							{rows === null ? (
+								<div
+									aria-busy="true"
+									className="flex min-h-screen items-start justify-center py-16"
+								>
+									<BrandLoader
+										label="Loading companies"
+										className={LATE_FADE_IN}
+									/>
+								</div>
+							) : results.length === 0 ? (
+								<div className="border-t border-border py-10">{noMatch}</div>
+							) : (
+								<ul aria-label="Companies" className="border-t border-border">
+									{shown.map((row) => (
+										<li key={row.cik}>
+											<ScreenerResultCard row={row} onSelect={selectRow} />
+										</li>
+									))}
+								</ul>
+							)}
+						</div>
+					</div>
+
+					{hiddenCount > 0 ? (
+						<Button
+							variant="outline"
+							className="btn-tactile h-11 self-center px-4 text-lg"
+							onClick={showMore}
+						>
+							Show {Math.min(pageSize, hiddenCount)} more
+						</Button>
+					) : null}
+
+					<p className="max-w-none text-left text-base text-muted-foreground">
+						Amounts are in the currency that each company reports in. Flows
+						cover the trailing twelve months.
+						{asOf === null ? null : (
+							<>
+								{" "}
+								Data as of <span className="font-monospace">{asOf}</span>.
+							</>
+						)}
+					</p>
+
+					<CompanyPreview
+						row={selectedRow}
+						hasCompanyPage={hasCompanyPage}
+						filters={filters}
+						open={previewOpen}
+						onOpenChange={setPreviewOpen}
+					/>
+				</>
+			)}
 		</div>
 	);
 }

@@ -261,6 +261,21 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should keep the focus on the switch when the reader turns it on and no company is active", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: noActiveCompanySource });
+
+		const expectedResult = true;
+
+		await screen.findByText(/None of these companies/);
+		stoppedFilerSwitch().focus();
+		await user.keyboard(" ");
+		await resultCount();
+		const result = document.activeElement === stoppedFilerSwitch();
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep the sort when the results pass through the line that no company files now", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />, { screenerSource: noActiveCompanySource });

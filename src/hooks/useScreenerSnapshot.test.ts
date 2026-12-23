@@ -1,10 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { createElement, type ReactNode } from "react";
+import { createElement, type ReactNode, useLayoutEffect } from "react";
 import { describe, expect, it } from "vitest";
 
 import { ScreenerSourceProvider } from "../contexts/ScreenerSourceContext";
 import { FailedScreenerRequest } from "../lib/screener/errors";
-import type { ScreenerSource } from "../lib/screener/source";
+import type { ScreenerSnapshot, ScreenerSource } from "../lib/screener/source";
 import { alwaysFailingScreenerSource } from "../test/fixtures/screener/always-failing";
 import { alwaysLoadedScreenerSource } from "../test/fixtures/screener/always-loaded";
 import { useScreenerSnapshot } from "./useScreenerSnapshot";
@@ -184,6 +184,50 @@ describe("useScreenerSnapshot", () => {
 		answer(1, "loaded");
 		await settled(secondVisit);
 		const result = secondVisit.current.state.status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return the loaded state on the next mount when the file arrives after the unmount", async () => {
+		const { source, answer } = answeredByTest();
+		const { unmount } = renderSnapshot(source);
+
+		const expectedResult = "loaded";
+
+		unmount();
+		answer(0, "loaded");
+		await flushPromises();
+		const result = renderSnapshot(source).result.current.state.status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return the loaded state when the file of an earlier mount arrives between the render and the effect", async () => {
+		const snapshot = await alwaysLoadedScreenerSource().load();
+		let arrive = () => {};
+		// Calls its handler at once. A real promise waits for a microtask.
+		const synchronousLoad = {
+			// biome-ignore lint/suspicious/noThenProperty: a promise cannot settle between a render and its effects.
+			then: (onLoaded: (value: ScreenerSnapshot) => void) => {
+				arrive = () => onLoaded(snapshot);
+			},
+		} as unknown as Promise<ScreenerSnapshot>;
+		const source: ScreenerSource = { load: () => synchronousLoad };
+		const wrapper = ({ children }: { children: ReactNode }) =>
+			createElement(ScreenerSourceProvider, { source, children });
+		renderSnapshot(source).unmount();
+
+		const expectedResult = "loaded";
+
+		const { result: hook } = renderHook(
+			() => {
+				// A layout effect runs after the render and before the effect of the hook.
+				useLayoutEffect(() => arrive(), []);
+				return useScreenerSnapshot();
+			},
+			{ wrapper },
+		);
+		const result = hook.current.state.status;
 
 		expect(result).toBe(expectedResult);
 	});
