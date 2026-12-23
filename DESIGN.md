@@ -1032,18 +1032,18 @@ both from one place to the other.
 - **Timing.** The travel takes 1150 ms, and 1000 ms on a phone, with
   `cubic-bezier(0.45, 0, 0.2, 1)`: a gentle start and a long landing. Each part of the small mark
   takes 900 ms, and the parts overlap. The first step starts 620 ms after the travel starts, the
-  roof starts last at 1160 ms, and the small mark is complete at 2060 ms. These times are the same on
-  a phone. The roof comes down with `transform` and `opacity`, without the `clip-path` of the
+  roof starts last at 1160 ms, and the small mark is complete at 2060 ms. The times of the small mark
+  are the same on a phone. The roof comes down with `transform` and `opacity`, without the `clip-path` of the
   build-in.
 - **It must not drop a frame.** Only `transform` and `opacity` move, with one exception: the width of
   the search, whose change moves nothing else on the page. The page draws its first state before the
   travel starts: the table, or the loading state if the file is not here yet. The page does
   not render again until the travel ends and the small mark is complete. Rows that arrive before
-  that show then.
+  that show then. The search is the exception: it works as soon as the travel ends.
 - **The travel replaces the build-in.** If a visit reaches the home page by the travel first, the
   build-in counts as played. The small mark in the header builds on each travel to
   the home page.
-- **A press during the travel turns it around** from the place it is at. This also holds while
+- **A press on the link back turns the travel around** from the place it is at. This also holds while
   the small mark still builds.
 - **It does not run** when the visitor asks for reduced motion, or on any other change of page.
 
