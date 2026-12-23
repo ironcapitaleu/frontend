@@ -154,7 +154,7 @@ export const WithMissingValues: Story = {
 		const expectedResult = { missing: 7, markers: 2 };
 
 		const result = {
-			missing: within(region).getAllByText("Not in the filings").length,
+			missing: within(region).getAllByText("No value").length,
 			markers: region.querySelectorAll('[data-slot="distribution-mark"]')
 				.length,
 		};
@@ -258,7 +258,7 @@ export const Mobile: Story = {
 /**
  * A phone, and a made-up company that reports in Canadian dollars with large
  * losses and a long range. A note says that no amount is converted, and
- * nothing runs out of its line.
+ * every line fits its width.
  */
 export const MobileInOtherCurrency: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },

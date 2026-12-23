@@ -49,7 +49,7 @@ export type SortField = "name" | NumericRowField;
 /** Which field the rows are sorted by, and in which direction. */
 export type SortConfig = ColumnSort<SortField>;
 
-/** One active filter, worded for a chip or the "Why it matched" list. */
+/** One active filter, in words. */
 export interface FilterDescription {
 	readonly field: FilterKey;
 	/** The name of the filter, such as `Net margin`. */

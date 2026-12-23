@@ -5,7 +5,11 @@ import {
 	makeScreenerRow,
 } from "@/test/fixtures/screener/screener-rows";
 
-import { shareLower, type Standing, standingsOf } from "./CompanyPreview.logic";
+import {
+	percentLower,
+	type Standing,
+	standingsOf,
+} from "./CompanyPreview.logic";
 import { MISSING, MISSING_INK } from "./format";
 import { EMPTY_FILTERS, type FilterState } from "./screener.logic";
 
@@ -30,22 +34,27 @@ function revenueOf(
 	return standingsOf(row, companies, filters)[0];
 }
 
-describe("shareLower", () => {
+describe("percentLower", () => {
 	it.each([
-		["half of them sit lower", [1, 2, 3, 4], 3, 0.5],
+		["half of them sit lower", [1, 2, 3, 4], 3, 50],
 		["none sits lower", [1, 2], 1, 0],
-		["an equal value does not count as lower", [2, 2, 1, 5], 2, 0.25],
-		["a company without the figure does not count", [1, null, 3, null], 3, 0.5],
+		["an equal value does not count as lower", [2, 2, 1, 5], 2, 25],
+		["a company without the figure does not count", [1, null, 3, null], 3, 50],
+		["it is not whole", [1, 2, 3], 3, 66],
+		["it is whole", Array.from({ length: 100 }, (_, i) => i), 29, 29],
 		["no company reports the figure", [null, null], 3, null],
-	])("should return the share when %s", (_case, revenues, value, share) => {
-		const companies = withRevenues(...revenues);
+	])(
+		"should return the percentage when %s",
+		(_case, revenues, value, percentage) => {
+			const companies = withRevenues(...revenues);
 
-		const expectedResult = share;
+			const expectedResult = percentage;
 
-		const result = shareLower(companies, "revenueTtm", value * 1e9);
+			const result = percentLower(companies, "revenueTtm", value * 1e9);
 
-		expect(result).toBe(expectedResult);
-	});
+			expect(result).toBe(expectedResult);
+		},
+	);
 });
 
 describe("standingsOf", () => {
@@ -89,7 +98,7 @@ describe("standingsOf", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should round the share down when it is not a whole percentage", () => {
+	it("should say how many companies sit lower when the company has a value", () => {
 		const companies = withRevenues(1, 2, 3);
 
 		const expectedResult = "66% sit lower";
@@ -99,7 +108,7 @@ describe("standingsOf", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should write a dimmed dash and say why when the filings lack the figure", () => {
+	it("should write a dimmed dash and a note when the company has no value", () => {
 		const row = makeScreenerRow();
 
 		const expectedResult: Standing = {
@@ -107,7 +116,7 @@ describe("standingsOf", () => {
 			label: "Revenue",
 			text: MISSING,
 			ink: MISSING_INK,
-			note: "Not in the filings",
+			note: "No value",
 			filter: null,
 		};
 
@@ -116,7 +125,7 @@ describe("standingsOf", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should say so when no active company reports the figure", () => {
+	it("should say that no active company reports the figure when none has a value", () => {
 		const row = makeScreenerRow({ revenueTtm: 1e9 });
 
 		const expectedResult = "No active company reports it";

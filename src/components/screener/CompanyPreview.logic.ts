@@ -55,10 +55,10 @@ export function standingsOf(
 }
 
 /**
- * The share of `companies` whose `field` is below `value`, from 0 to 1. Only
- * the companies that report the field count. Returns `null` if none does.
+ * The percentage of `companies` whose `field` is below `value`, rounded down.
+ * Only the companies with a value count. Returns `null` if none has one.
  */
-export function shareLower(
+export function percentLower(
 	companies: readonly ScreenerRow[],
 	field: NumericRowField,
 	value: number,
@@ -71,7 +71,8 @@ export function shareLower(
 		reporting += 1;
 		if (other < value) lower += 1;
 	}
-	return reporting === 0 ? null : lower / reporting;
+	// The product comes first, because `0.29 * 100` is just below 29.
+	return reporting === 0 ? null : Math.floor((lower * 100) / reporting);
 }
 
 /** The value as the table writes it. An amount also carries the symbol of its currency. */
@@ -82,15 +83,15 @@ function valueText(column: NumberColumn, row: ScreenerRow): string {
 		: cellText(column, row);
 }
 
-/** The line under the name of a figure. The percentage rounds down, so 100% means every company. */
+/** The line under the name of a figure. */
 function standingNote(
 	companies: readonly ScreenerRow[],
 	field: NumericRowField,
 	value: number | null,
 ): string {
-	if (value === null) return "Not in the filings";
-	const share = shareLower(companies, field, value);
-	return share === null
+	if (value === null) return "No value";
+	const lower = percentLower(companies, field, value);
+	return lower === null
 		? "No active company reports it"
-		: `${Math.floor(share * 100)}% sit lower`;
+		: `${lower}% sit lower`;
 }

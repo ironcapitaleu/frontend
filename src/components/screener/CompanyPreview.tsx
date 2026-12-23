@@ -59,11 +59,6 @@ function CompanyPreview({
 	onOpenChange,
 }: CompanyPreviewProps) {
 	const unavailableId = useId();
-	const standingsId = useId();
-	const activeCompanies = useMemo(
-		() => companies.filter((company) => company.active),
-		[companies],
-	);
 	if (!row) return null;
 
 	return (
@@ -78,31 +73,7 @@ function CompanyPreview({
 							{identityLine(row)}
 						</SheetDescription>
 					</header>
-					<section aria-labelledby={standingsId} className="p-6">
-						<h3
-							id={standingsId}
-							className="font-sans-serif text-base font-semibold"
-						>
-							Against all active companies
-						</h3>
-						<p className="text-left text-sm text-muted-foreground">
-							The marker is this company. The percentage counts the companies
-							that report the figure.
-							{row.currency === "USD"
-								? null
-								: ` Amounts are in ${row.currency} and not converted.`}
-						</p>
-						<ul className="mt-2">
-							{standingsOf(row, activeCompanies, filters).map((standing) => (
-								<StandingLine
-									key={standing.field}
-									standing={standing}
-									companies={activeCompanies}
-									value={row[standing.field]}
-								/>
-							))}
-						</ul>
-					</section>
+					<Standings row={row} companies={companies} filters={filters} />
 				</SheetBody>
 				<footer className="border-t border-border p-6">
 					{hasCompanyPage && row.ticker !== null ? (
@@ -143,6 +114,44 @@ function CompanyPreview({
 				</footer>
 			</SheetContent>
 		</Sheet>
+	);
+}
+
+/** The part "Against all active companies". It counts only while the sheet is open. */
+function Standings({
+	row,
+	companies,
+	filters,
+}: Pick<CompanyPreviewProps, "companies" | "filters"> & { row: ScreenerRow }) {
+	const standingsId = useId();
+	const activeCompanies = useMemo(
+		() => companies.filter((company) => company.active),
+		[companies],
+	);
+
+	return (
+		<section aria-labelledby={standingsId} className="p-6">
+			<h3 id={standingsId} className="font-sans-serif text-base font-semibold">
+				Against all active companies
+			</h3>
+			<p className="text-left text-sm text-muted-foreground">
+				The marker is this company. The percentage counts the companies that
+				report the figure.
+				{row.currency === "USD"
+					? null
+					: ` Amounts are in ${row.currency} and not converted.`}
+			</p>
+			<ul className="mt-2">
+				{standingsOf(row, activeCompanies, filters).map((standing) => (
+					<StandingLine
+						key={standing.field}
+						standing={standing}
+						companies={activeCompanies}
+						value={row[standing.field]}
+					/>
+				))}
+			</ul>
+		</section>
 	);
 }
 

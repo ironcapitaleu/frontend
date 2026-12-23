@@ -261,7 +261,7 @@ export const TouchDownwardsSetsNothing: Story = {
 	},
 };
 
-/** The bars of the company preview: a marker at one company, and no drag. */
+/** The grey bars with a marker at one company. They take no drag. */
 export const Marked: Story = {
 	render: ({ rows }) => (
 		<MarkedDistribution
@@ -272,12 +272,16 @@ export const Marked: Story = {
 		/>
 	),
 	play: async ({ canvasElement }) => {
-		const expectedResult = 1;
-
-		const result = canvasElement.querySelectorAll(
+		const mark = canvasElement.querySelector(
 			'[data-slot="distribution-mark"]',
-		).length;
+		) as HTMLElement;
+		const plot = (mark.parentElement as HTMLElement).getBoundingClientRect();
 
-		await expect(result).toBe(expectedResult);
+		const expectedResult = positionOf("operatingMarginTtm", 0.27);
+
+		const { left, width } = mark.getBoundingClientRect();
+		const result = (left + width / 2 - plot.left) / plot.width;
+
+		await expect(result).toBeCloseTo(expectedResult, 2);
 	},
 };
