@@ -1886,8 +1886,8 @@ part stays opaque. Each share in the legend is of
 the whole in the hole, a negative part included, so a part keeps its share
 when the other side opens.
 Card 5.4 divides the interest expense of a fiscal year by the average debt
-at its start and its end, so the first fiscal year of the file has no rate, and
-neither has the first one after a move of the year end.
+at its start and its end. So the first fiscal year of the file has no rate,
+and neither has the first one after a move of the year end.
 A "?" after the title opens what the rate counts. The interest expense
 holds the interest on the long-term debt, and also on short-term borrowings and
 finance leases. It leaves out the interest added to the cost of assets, so the

@@ -58,7 +58,8 @@ export interface OverviewCard {
 
 /**
  * The returns that card 1.8 draws to scale. A return on a very small equity
- * can pass 1,000%, and the return on assets then looks like zero.
+ * can pass 1,000%, and the return on assets then looks like zero. The return on
+ * equity of Apple peaks at 175%, in FY2022, so a bound of 200% keeps it to scale.
  */
 export const RETURN_BOUNDS: ValueBounds = { low: -2, high: 2 };
 
@@ -318,8 +319,8 @@ function sharesCard(file: CompanyFile): OverviewCard {
  * Draws card 1.8, the return on equity and the return on assets of each
  * fiscal year. Each return is the net income over the average of the balance
  * at the start and at the end of the year. A year with no fiscal year right
- * before it has no return, because the file holds no balance at its start. The "Data" table adds the
- * net income, the equity, and the assets.
+ * before it has no return, because the annual periods hold no balance at its
+ * start. The "Data" table adds the net income, the equity, and the assets.
  */
 function returnsCard(file: CompanyFile): OverviewCard {
 	const { annual } = file.financials;

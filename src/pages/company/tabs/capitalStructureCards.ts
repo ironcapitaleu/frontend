@@ -302,8 +302,10 @@ export const COST_OF_DEBT_TEXT =
  * Returns card 5.4, the cost of debt of each fiscal year: the interest
  * expense over the average long-term debt with current maturities at the
  * start and at the end of the year. The rate is `null` in a year with no
- * fiscal year right before it, such as the first of the file, and when a value is missing, or when the interest expense or
- * the average debt is not above zero. The "Data" table adds the interest expense and the debt.
+ * fiscal year right before it, such as the first of the file. It is
+ * also `null` when a value is missing, or when the interest expense or the
+ * average debt is not above zero. The "Data" table adds the interest expense
+ * and the debt.
  */
 export function costOfDebtCard(file: CompanyFile): CapitalCard {
 	const { annual } = file.financials;

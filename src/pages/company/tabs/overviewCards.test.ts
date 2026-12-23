@@ -381,14 +381,21 @@ describe("overviewCards", () => {
 	});
 });
 
-/** The minimal company file with `lines` in its annual block of two fiscal years. */
-function fileWith(lines: Record<string, (number | null)[]>) {
+/** The minimal company file with `lines` in its annual block of two fiscal years, which end at `periodEnds`. */
+function fileWith(
+	lines: Record<string, (number | null)[]>,
+	periodEnds = ["2025-01-26", "2026-01-25"],
+) {
 	const json = minimalCompanyFile();
 	return parseCompanyFile({
 		...json,
 		financials: {
 			...json.financials,
-			annual: { ...json.financials.annual, lines },
+			annual: {
+				...json.financials.annual,
+				period_ends: periodEnds,
+				lines,
+			},
 		},
 	});
 }
@@ -495,25 +502,24 @@ describe("overviewCards card 1.8", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should give no return when the year before ended more than a year earlier", () => {
-		const json = minimalCompanyFile();
-		const file = parseCompanyFile({
-			...json,
-			financials: {
-				...json.financials,
-				annual: {
-					...json.financials.annual,
-					period_ends: ["2024-12-31", "2026-06-30"],
-					lines: {
-						NetIncome: [10, 30],
-						Equity: [100, 200],
-						Assets: [200, 400],
-					},
-				},
-			},
-		});
-
-		const expectedResult = [null, null];
+	it.each([
+		[
+			"no return when the year before ended more than a year earlier",
+			"2024-12-31",
+			"2026-06-30",
+			[null, null],
+		],
+		[
+			"both returns when the year has 53 weeks",
+			"2022-09-24",
+			"2023-09-30",
+			[0.2, 0.1],
+		],
+	])("should give %s", (_case, before, end, expectedResult) => {
+		const file = fileWith(
+			{ NetIncome: [10, 30], Equity: [100, 200], Assets: [200, 400] },
+			[before, end],
+		);
 
 		const result = latestReturns(file);
 
