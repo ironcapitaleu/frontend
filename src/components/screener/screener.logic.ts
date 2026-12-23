@@ -216,8 +216,9 @@ export function median(values: readonly (number | null)[]): number | null {
 /**
  * Names each active filter, the search first and then the ranges in the order
  * of the columns. A ratio reads as a percentage and an amount in short form.
- * One end reads as `≥ 20%` or `≤ 1.5B`, and two ends read as `1B to 10B`, or
- * as `about 1B` when two different ends read the same.
+ * One end reads as `≥ 20%` or `≤ 1.5B`, and two ends read as `1B to 10B`. Two
+ * equal ends read as `1B`, and two different ends that read the same read as
+ * `about 1B`.
  */
 export function describeActiveFilters(
 	filters: FilterState,
@@ -308,7 +309,10 @@ function isWithin(value: number | null, { min, max }: Range): boolean {
 	);
 }
 
-/** A range with an end, in words: `≥ 20%`, `≤ 0`, `1B to 10B`, or `about 1B`. */
+/**
+ * A range with an end, in words: `≥ 20%`, `≤ 0`, `1B to 10B`, `1B` for two
+ * equal ends, or `about 1B` for two different ends that read the same.
+ */
 function formatRange({ min, max }: Range, unit: FieldSpec["unit"]): string {
 	const from = min === null ? null : formatBound(min, unit);
 	const to = max === null ? null : formatBound(max, unit);
