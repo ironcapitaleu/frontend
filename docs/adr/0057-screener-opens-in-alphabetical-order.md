@@ -32,9 +32,10 @@ Date: 2026-12-23. Decided by: the agent of
 - **Decision:** the list has a "Company" head that sorts the names, as the header of the table does.
   This replaces the sentence on the sort menu in Decision 2. Every other part of the decision stays.
 - **Consequence:** a head sorts in the same way on a phone and on a wide screen, but the list has
-  heads for four figures only. Any other figure gets a head once a filter is set on it. So a reader
-  on a phone no longer sorts by net debt or by free cash flow without a filter. A reader far down
-  the list scrolls up to reach "Company", because only the heads of the figures stay in view.
+  heads for four figures only. Another figure gets a head if it is among the first four figures with
+  a filter, in the order of the table. So a reader on a phone no longer sorts by net debt or by free
+  cash flow without a filter. A reader far down the list scrolls up to reach "Company", because only
+  the heads of the figures stay in view.
 
 ## Options Considered
 
