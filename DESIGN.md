@@ -868,7 +868,8 @@ page has five states:
 - **No match.** No company meets every filter. The page says so and offers one button for each
   filter that brings companies back when it goes, such as "Without Net debt ≤ 0", with their count.
   The last button clears every filter. The table keeps its heads with the distributions, so the
-  reader can also move a range there. On a phone, the "Filters" button does this.
+  reader can also move a range there. On a phone, the reader
+  moves a range in the sheet of the "Filters" button.
 - **Loaded.** The results show the rows that "Companies the Screener Shows"
   selects: the active rows, or every row with the switch on.
 
@@ -996,7 +997,8 @@ The preview is a side sheet with these parts, from top to bottom:
    period in mono.
 2. **Against all active companies.** One line per default column: the distribution with a marker
    at this company, the share of companies that sit lower, and the value. A line with an active
-   filter also names its range.
+   filter also names its range. This part compares with the active companies only, so the switch
+   does not change it.
 3. **Charts.** Four charts of the last ten fiscal years, from
    `companies/{cik}.json`, in this order:
    - **Revenue**: bars of `lines.Revenue`. The latest year takes `primary`.
@@ -1028,7 +1030,8 @@ both from one place to the other.
   takes its place.
 - **Timing.** The travel takes 1150 ms, and 1000 ms on a phone, with
   `cubic-bezier(0.45, 0, 0.2, 1)`: a gentle start and a long landing. Each part of the small mark
-  takes 900 ms.
+  takes 900 ms, and the parts overlap. The first step starts 620 ms after the travel starts, the
+  roof starts last at 1160 ms, and the small mark is complete at 2060 ms.
 - **It must not drop a frame.** Only `transform` and `opacity` move, with one exception: the width of
   the search, whose change moves nothing else on the page. The page draws its first state before the
   travel starts: the table, or the loading state if the file is not here yet. The page does
@@ -1043,8 +1046,9 @@ both from one place to the other.
 
 ### Rules for the screener
 
-- **The accent is the ink.** The part of a distribution that matches, an active filter, the thin
-  mark on the selected row, and the latest bar of the preview's revenue chart use `primary`.
+- **The accent is the ink.** The part of a distribution that matches, the thin mark on the
+  selected row, and the latest bar of the preview's revenue chart use `primary`. An active filter
+  is inverted, as §6 says.
 - **Numbers are mono and right-aligned.** A missing value is a dimmed `—`.
 - **Gains and losses use `positive` and `negative`.** Only revenue growth and
   free cash flow take them, by the sign of the value. The 1-year change in
