@@ -443,9 +443,14 @@ export const SortGoesBackToTheTop: Story = {
 		await userEvent.click(canvas.getByRole("button", { name: "Net debt" }));
 		// Scroll anchoring can move the page in a later frame, so the check waits for it.
 		await new Promise((resolve) => setTimeout(resolve, 200));
+<<<<<<< HEAD
 		// `abs`, because a fraction of a pixel above the edge rounds to -0.
 		const result = Math.abs(
 			Math.round(canvas.getByRole("table").getBoundingClientRect().top),
+=======
+		const result = Math.round(
+			canvas.getByRole("table").getBoundingClientRect().top,
+>>>>>>> origin/dev
 		);
 
 		await expect(result).toBe(expectedResult);

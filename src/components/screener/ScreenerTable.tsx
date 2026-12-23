@@ -29,10 +29,13 @@ import { median, type SortConfig, type SortField } from "./screener.logic";
 /** The empty-state line, shared with the page's card list. */
 const NO_MATCHES = "No companies match these filters.";
 
+<<<<<<< HEAD
 /** Shows the loader only after 300 ms, so a fast load shows no flash of it. */
 const LATE_FADE_IN =
 	"animate-in fade-in-0 fill-mode-both delay-300 duration-300";
 
+=======
+>>>>>>> origin/dev
 /**
  * The company cells stay at the left edge. A border of a collapsed table does
  * not move with a sticky cell, so a pseudo-element draws the hairline.

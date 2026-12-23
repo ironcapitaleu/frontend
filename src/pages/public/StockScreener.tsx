@@ -56,9 +56,9 @@ export interface StockScreenerProps {
 }
 
 /**
- * The screener page. A serif masthead sits above
- * the search and the results, which open in the order of the names, A to Z.
- * Selecting a result opens the company preview.
+ * The screener page. A serif masthead sits above the search and the results,
+ * which open in the order of the names, A to Z. Selecting a result opens the
+ * company preview.
  *
  * The line below the results names the date of the data. The masthead does
  * not, because a text that arrives with the file moves the eye to it.
