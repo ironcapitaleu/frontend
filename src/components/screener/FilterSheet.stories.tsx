@@ -94,7 +94,7 @@ export const Default: Story = {};
 /** The data loads, so the button is out of use. */
 export const Loading: Story = { args: { rows: [], disabled: true } };
 
-/** The open sheet. Every number column has its distribution, and names the companies without a value. */
+/** The open sheet. Every number column has its distribution and the number of companies without a value. */
 export const Open: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = {

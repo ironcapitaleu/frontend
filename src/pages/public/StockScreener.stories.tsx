@@ -49,6 +49,20 @@ const manyCompaniesSource: ScreenerSource = {
 	}),
 };
 
+/** A source with as many active companies as the live file. Each one has more cash than debt. */
+const fullSizeSource: ScreenerSource = {
+	load: async () => ({
+		asOf: "2026-12-04",
+		rows: Array.from({ length: 6140 }, (_, index) =>
+			makeScreenerRow({
+				cik: String(index + 1).padStart(10, "0"),
+				name: `Company ${index + 1}`,
+				netDebt: -1,
+			}),
+		),
+	}),
+};
+
 /** A source that serves the six gold companies and one company that stopped filing. */
 const stoppedFilerSource: ScreenerSource = {
 	load: async () => ({
@@ -374,23 +388,17 @@ export const Mobile: Story = {
 	},
 };
 
-/** The narrowest phone: the count and "Filters" share one line, and the page is no wider than the screen. */
+/** The reader sets a filter in the sheet. The button counts it, and its figure leads the list. */
 export const MobileFilterSheet: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const page = within(canvasElement.ownerDocument.body);
-		const root = canvasElement.ownerDocument.documentElement;
 
-		const expectedResult = {
-			overflow: 0,
-			button: "Filters1",
-			first: "Net debt",
-		};
+		const expectedResult = { button: "Filters1", first: "Net debt" };
 
 		await canvas.findByRole("list", { name: "Companies" });
 		const open = canvas.getByRole("button", { name: "Filters" });
-		const overflow = root.scrollWidth - root.clientWidth;
 		await userEvent.click(open);
 		const sheet = await page.findByRole("dialog", { name: "Filters" });
 		await userEvent.click(
@@ -410,12 +418,68 @@ export const MobileFilterSheet: Story = {
 			'[data-slot="screener-list"] button:not([aria-haspopup])',
 		);
 		const result = {
-			overflow,
 			button: open.textContent,
 			first: heads[1].textContent,
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The narrowest phone with a count as long as that of the live file. The page is no wider than the screen. */
+export const NarrowPhoneWithALongCount: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	parameters: { screenerSource: fullSizeSource },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		const root = canvasElement.ownerDocument.documentElement;
+
+		const expectedResult = { button: "Filters1", overflow: 0 };
+
+		await canvas.findByRole("list", { name: "Companies" });
+		await userEvent.click(canvas.getByRole("button", { name: "Net debt" }));
+		const menu = await page.findByRole("dialog", { name: "Net debt" });
+		await userEvent.type(
+			within(menu).getByRole("textbox", { name: "To" }),
+			"0{Enter}",
+		);
+		await waitFor(() => {
+			if (menu.isConnected) throw new Error("still open");
+		});
+		const result = {
+			button: canvas.getByRole("button", { name: /^Filters/ }).textContent,
+			overflow: root.scrollWidth - root.clientWidth,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** No company is active. "Clear all" in the sheet closes it, and the focus moves to "More", the last button left. */
+export const MobileClearAllWithoutAnActiveCompany: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	parameters: { screenerSource: noActiveCompanySource },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+
+		const expectedResult = "More";
+
+		await userEvent.click(await canvas.findByRole("button", { name: "More" }));
+		await userEvent.click(await page.findByRole("switch"));
+		await userEvent.keyboard("{Escape}");
+		await userEvent.click(
+			await canvas.findByRole("button", { name: /^Filters/ }),
+		);
+		const sheet = await page.findByRole("dialog", { name: "Filters" });
+		await userEvent.click(
+			within(sheet).getByRole("button", { name: "Clear all" }),
+		);
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		const result = canvasElement.ownerDocument.activeElement?.textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

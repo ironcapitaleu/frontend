@@ -774,6 +774,21 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should count the search and the switch on the Filters button when both are in force", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: stoppedFilerSource });
+
+		const expectedResult = "Filters2";
+
+		await resultCount();
+		await user.click(await openStoppedFilerSwitch(user));
+		await user.keyboard("{Escape}");
+		await limitTable(user, "inc");
+		const result = screen.getByRole("button", { name: /^Filters/ }).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should sort the table too when the reader presses a head of the list", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);

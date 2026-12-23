@@ -1,4 +1,5 @@
 import { SlidersHorizontal } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button/variants";
@@ -9,6 +10,7 @@ import {
 	SheetTitle,
 	SheetTrigger,
 } from "@/components/ui/sheet";
+import { usePhone } from "@/hooks/usePhone";
 import type { ScreenerRow } from "@/lib/screener/source";
 import { cn } from "@/lib/utils";
 
@@ -50,15 +52,22 @@ export interface FilterSheetProps {
  * the bars, one line says how many companies report no value.
  *
  * "Show" closes the sheet and names the number of companies that match. "Clear
- * all" takes every filter away and leaves the sheet open.
+ * all" takes every filter away and leaves the sheet open. The sheet closes when
+ * the screen grows to 768 px, as after a turn of the phone.
  */
 export function FilterSheet({
 	activeCount,
 	disabled = false,
 	...props
 }: FilterSheetProps) {
+	const phone = usePhone();
+	const [open, setOpen] = useState(false);
+	if (open && !phone) {
+		setOpen(false);
+	}
+
 	return (
-		<Sheet>
+		<Sheet open={open} onOpenChange={(next) => setOpen(next)}>
 			<SheetTrigger
 				disabled={disabled}
 				className={cn(
@@ -91,6 +100,16 @@ function SheetFields({
 	onRangeChange,
 	onClearAll,
 }: Omit<FilterSheetProps, "activeCount" | "disabled">) {
+	// A drag draws the sheet at each bar, and the rows stay the same.
+	const figures = useMemo(
+		() =>
+			NUMBER_COLUMNS.map(({ field }) => ({
+				field,
+				missingCount: countMissing(rows, field),
+			})),
+		[rows],
+	);
+
 	return (
 		<>
 			<div className="flex min-h-[76px] items-center justify-between border-b border-border pr-20 pl-4">
@@ -109,7 +128,7 @@ function SheetFields({
 				aria-label="Figures"
 				className="min-h-0 flex-1 divide-y divide-border overflow-y-auto px-6"
 			>
-				{NUMBER_COLUMNS.map(({ field }) => (
+				{figures.map(({ field, missingCount }) => (
 					<li key={field} className="flex flex-col gap-1 py-4">
 						<div className="flex min-h-11 items-center justify-between gap-3">
 							<span className="text-base font-medium">{fieldLabel(field)}</span>
@@ -129,7 +148,7 @@ function SheetFields({
 							className="h-[64px]"
 						/>
 						<DistributionTicks field={field} />
-						<MissingNote count={countMissing(rows, field)} />
+						<MissingNote count={missingCount} />
 					</li>
 				))}
 			</ul>

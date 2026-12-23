@@ -934,8 +934,8 @@ of the active filters first, then revenue, growth, operating margin, and FCF mar
 sort by another figure, it takes the last place. The first row holds the medians of the matches, and
 the heads of the figures stay in view. The filter row scrolls sideways, and a menu opens as a
 sheet from the bottom. A "Filters" button beside the count opens one sheet with every distribution. It
-names the number of filters in force. In the sheet, each figure names its range, and the companies
-without a value have one line. A press on the range opens the fields "From" and "To". The sheet also
+names the number of filters in force. In the sheet, each figure names its range, and one line gives
+the number of companies without a value. A press on the range opens the fields "From" and "To". The sheet also
 holds "Clear all", because the line of the count has no room for it.
 
 ### Search

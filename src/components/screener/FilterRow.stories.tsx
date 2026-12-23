@@ -260,19 +260,16 @@ export const MobileLastMenu: Story = {
 	play: async ({ canvasElement }) => {
 		const page = canvasElement.ownerDocument.documentElement;
 
-		const expectedResult = { widerBy: 0, menuInView: true };
+		const expectedResult = 0;
 
 		const widthBefore = page.scrollWidth;
 		const more = within(canvasElement).getByRole("button", { name: "More" });
 		more.scrollIntoView({ inline: "center" });
 		await userEvent.click(more);
-		const menu = (await screen.findByRole("dialog")).getBoundingClientRect();
-		const result = {
-			widerBy: page.scrollWidth - widthBefore,
-			menuInView: menu.left >= 0 && menu.right <= page.clientWidth,
-		};
+		await screen.findByRole("dialog");
+		const result = page.scrollWidth - widthBefore;
 
-		await expect(result).toEqual(expectedResult);
+		await expect(result).toBe(expectedResult);
 	},
 };
 

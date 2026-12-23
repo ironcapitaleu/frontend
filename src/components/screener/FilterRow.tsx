@@ -79,8 +79,6 @@ export function FilterRow({
 	return (
 		<fieldset className="min-w-0">
 			<legend className="sr-only">Filters</legend>
-			{/* A `div` scrolls, because a scrolling `fieldset` does not clip the hidden
-			    focus guards of an open menu, and they widen the page on a phone. */}
 			<div
 				data-slot="filter-row"
 				className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
