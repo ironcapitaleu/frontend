@@ -791,7 +791,7 @@ generates each new piece with its full file set.
   The row is `muted-foreground`, and only the part the query matched is
   `foreground` ink in medium weight (500), with no underline. The ticker column shows the
   ticker that matched, such as GOOG for "goog". A pick opens the page of the
-  company in the home search and adds the company in Side by Side. A query of
+  company in the home search and on the screener, and adds the company in Side by Side. A query of
   digits matches the start of a CIK, and a part of a name. A footer under a
   hairline holds the chips "All", "Tickers", "CIKs", and "Names", after a
   plain "Search in". A chip writes its prefix, `ticker:`, `cik:`, or `name:`,
@@ -868,7 +868,7 @@ page has five states:
 - **No match.** No company meets every filter. The page says so and offers one button for each
   filter that brings companies back when it goes, such as "Without Net debt ≤ 0", with their count.
   The last button clears every filter. The table keeps its heads with the distributions, so the
-  reader can also move a range there.
+  reader can also move a range there. On a phone, the "Filters" button does this.
 - **Loaded.** The results show the rows that "Companies the Screener Shows"
   selects: the active rows, or every row with the switch on.
 
@@ -906,7 +906,8 @@ The page has these regions, from top to bottom:
    the file, and the search.
 2. **Count.** The number of matches out of the companies the screener shows, large and in mono,
    with "Clear all filters" beside it. The switch and the "Columns" button sit at the right end.
-   The line below gives the number of companies that meet every other filter but lack a value.
+   The line below gives the number of companies that lack a value for one or more filters and meet
+   all the others.
 3. **Filter row.** One button per filter, each with a menu.
 4. **Results.** The table. The first row holds the medians of the matches. The table shows 100
    results, and a "Show more" button adds the next 100
@@ -954,7 +955,8 @@ row is 38 px high.
 "Default" columns show until the reader changes the set in the column picker. "Picker" columns show
 once the reader turns them on. The table opens with the largest revenue first. A press on the name
 of a column sorts by it, largest first, and the next press reverses
-the order. A missing value sorts last in both orders.
+the order, so the first press on "Revenue" shows the smallest first. A missing value sorts last
+in both orders.
 
 **The head of a column holds its distribution.** The bars count the companies the screener shows.
 The part that matches every filter is drawn in ink over the full distribution in `muted-foreground`.
@@ -967,7 +969,7 @@ places, and both always agree:
 
 - **In the filter row,** from a menu of ready-made ranges with the count of each, or in the fields
   "From" and "To". The row holds revenue, revenue growth, operating margin, FCF margin, net debt,
-  and common shares. A filter on another column joins the row while it is set.
+  and the 1-year change in common shares. A filter on another column joins the row while it is set.
 - **On the distribution of a column,** by a drag across the bars. The button under the bars names
   the range, or "Any", and opens a larger distribution with "From" and "To".
 
@@ -1021,7 +1023,7 @@ both from one place to the other.
 
 - **To the home page,** the mark leaves the header, moves along a curve, and grows into the mark of
   the home page. The name and the search arrive with it as one group. The table fades down and out.
-  Then a small mark builds itself in the header, from the steps to the roof.
+  While the large mark lands, a small mark builds itself in the header, from the steps to the roof.
 - **To the screener,** the same path runs back. The small mark fades out first, then the large one
   takes its place.
 - **Timing.** The travel takes 1150 ms, and 1000 ms on a phone, with
@@ -1029,10 +1031,11 @@ both from one place to the other.
   takes 900 ms.
 - **It must not drop a frame.** Only `transform` and `opacity` move, with one exception: the width of
   the search, whose change moves nothing else on the page. The page draws its first state before the
-  travel starts: the table, or the loading state if the file is not here yet. It renders nothing
-  until the travel ends, so rows that arrive during the travel show then.
+  travel starts: the table, or the loading state if the file is not here yet. The page does
+  not render again until the travel ends, so rows that arrive during the travel show then.
 - **The travel replaces the build-in.** If a visit reaches the home page by the travel first, the
-  build-in counts as played. The small mark in the header builds on each travel.
+  build-in counts as played. The small mark in the header builds on each travel to
+  the home page.
 - **A press during the travel turns it around** from the place it is at.
 - **It does not run** when the visitor asks for reduced motion, or on any other change of page.
 

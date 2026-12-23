@@ -190,7 +190,8 @@ Part 6 of the decision allows three motions only, so this one needs a place.
    From the home page to the screener, the large mark shrinks into its place in the header.
 2. **The travel runs between these two pages only.** Any other change of page shows no travel.
 3. **The travel replaces the build-in.** If a visit reaches the home page by the travel first, the
-   build-in counts as played. The small mark in the header builds itself on each travel.
+   build-in counts as played. The small mark in the header builds itself on each travel to
+   the home page.
 4. **It is static when the visitor asks for reduced motion.** The page changes at once.
 
 Part 6 stays for the other three motions.
