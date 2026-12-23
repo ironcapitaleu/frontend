@@ -56,19 +56,23 @@ export function composerPlace(rect: Area, room: ComposerRoom): CSSProperties {
 			top: Math.max(Math.min(rect.top, lowestTop), GAP),
 		};
 	}
-	const roomAbove = Math.max(rect.top, 0);
+	const roomAbove = Math.max(rect.top - GAP, 0);
 	const roomBelow = Math.max(screen.height - barRoom - rect.bottom, 0);
 	return roomAbove > roomBelow
 		? { left, width: COMPOSER_WIDTH, top: GAP }
 		: { left, width: COMPOSER_WIDTH, bottom: barRoom };
 }
 
-/** The left edge of a composer beside the mark, or `null` when neither side has room for it. */
+/**
+ * The left edge of a composer beside the mark, or `null` when neither side has room for it. A mark
+ * that a wide table scrolled past the side of the screen counts as ending at that side, so the
+ * composer stays on the screen.
+ */
 function leftBeside(rect: Area, screenWidth: number): number | null {
-	const onTheRight = rect.right + GAP;
+	const onTheRight = Math.max(rect.right, 0) + GAP;
 	if (onTheRight + COMPOSER_WIDTH <= screenWidth - GAP) {
 		return onTheRight;
 	}
-	const onTheLeft = rect.left - GAP - COMPOSER_WIDTH;
+	const onTheLeft = Math.min(rect.left, screenWidth) - GAP - COMPOSER_WIDTH;
 	return onTheLeft >= GAP ? onTheLeft : null;
 }

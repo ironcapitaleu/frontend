@@ -91,6 +91,39 @@ describe("composerPlace", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should keep the composer on the screen when a tall mark is scrolled out on the left", () => {
+		const expectedResult = { left: GAP, width: COMPOSER_WIDTH, top: 150 };
+
+		const result = composerPlace(
+			{ left: -500, top: 150, right: -100, bottom: 700 },
+			room,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the composer on the screen when a tall mark is scrolled out on the right", () => {
+		const expectedResult = { left: 878, width: COMPOSER_WIDTH, top: 150 };
+
+		const result = composerPlace(
+			{ left: 1400, top: 150, right: 1700, bottom: 700 },
+			room,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should place the composer above the bar when the gap at the top makes both ends equal", () => {
+		const expectedResult = { left: 870, width: COMPOSER_WIDTH, bottom: 76 };
+
+		const result = composerPlace(
+			{ left: 20, top: 32, right: 1260, bottom: 704 },
+			room,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should place the composer above the bar when the mark fills the screen", () => {
 		const expectedResult = { left: 870, width: COMPOSER_WIDTH, bottom: 76 };
 
