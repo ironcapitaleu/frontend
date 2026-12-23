@@ -10,7 +10,11 @@ import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-m
 import { alwaysEmptyScreenerSource } from "../../test/fixtures/screener/always-empty";
 import { alwaysFailingScreenerSource } from "../../test/fixtures/screener/always-failing";
 import { alwaysLoadedScreenerSource } from "../../test/fixtures/screener/always-loaded";
-import { makeScreenerRow } from "../../test/fixtures/screener/screener-rows";
+import {
+	GOLD_SCREENER_ROWS,
+	makeScreenerRow,
+	SPARSE_SCREENER_ROW,
+} from "../../test/fixtures/screener/screener-rows";
 import screenerFile from "../../test/fixtures/screener/screener.json";
 import { render, screen, within } from "../../test/render";
 import StockScreener from "./StockScreener";
@@ -430,8 +434,126 @@ describe("StockScreener", () => {
 			"ZZZZ",
 		);
 		const result = screen.queryAllByText(
-			"No companies match these filters.",
+			"No company meets every filter.",
 		).length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say how many companies a filter leaves out when some report no value", async () => {
+		const user = userEvent.setup();
+		const rows = [...GOLD_SCREENER_ROWS, SPARSE_SCREENER_ROW];
+		render(<StockScreener />, {
+			screenerSource: { load: async () => ({ asOf: "2026-12-04", rows }) },
+		});
+
+		const expectedResult = "1 more matches otherwise, but lacks a value.";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.click(screen.getByRole("button", { name: "Operating margin" }));
+		await user.click(
+			await screen.findByRole("button", { name: /^At least 0%/ }),
+		);
+		const result = screen.getByText(/matches otherwise/).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep focus on the page when the reader takes a filter away after no company matches", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = false;
+
+		await screen.findByText(/of \d+ companies/);
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
+			"ZZZZ",
+		);
+		await user.click(
+			screen.getAllByRole("button", { name: /^Without Search/ })[0],
+		);
+		const result = document.activeElement === document.body;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should move focus to the first filter button when the search chip goes and a range stays", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = "Revenue";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.click(screen.getByRole("button", { name: "Operating margin" }));
+		await user.click(
+			await screen.findByRole("button", { name: /^At least 0%/ }),
+		);
+		await user.keyboard("{Escape}");
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
+			"msft",
+		);
+		screen.getByRole("button", { name: "Remove Search filter" }).focus();
+		await user.keyboard("{Enter}");
+		const result = document.activeElement?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should move focus to the first filter button when the reader takes a range away and a search stays", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = "Revenue";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.click(screen.getByRole("button", { name: "Operating margin" }));
+		await user.type(await screen.findByLabelText("From"), "90%{Enter}");
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
+			"msft",
+		);
+		screen
+			.getAllByRole("button", { name: /^Without Operating margin/ })[0]
+			.focus();
+		await user.keyboard("{Enter}");
+		const result = document.activeElement?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should offer no way to clear the search in the results when the file has not loaded yet", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: neverAnsweringSource });
+
+		const expectedResult = { clearAll: null, chip: null };
+
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
+			"msft",
+		);
+		const result = {
+			clearAll: screen.queryByRole("button", { name: "Clear all filters" }),
+			chip: screen.queryByRole("button", { name: "Remove Search filter" }),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should move focus to the first filter button when the reader clears all filters", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = "Revenue";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
+			"msft",
+		);
+		await user.click(screen.getByRole("button", { name: "Clear all filters" }));
+		const result = document.activeElement?.textContent;
 
 		expect(result).toBe(expectedResult);
 	});

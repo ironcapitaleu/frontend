@@ -822,12 +822,15 @@ generates each new piece with its full file set.
 > live files, in both themes and on a phone. The shipped page has the masthead, a search that
 > filters the table, and the switch of "Companies the Screener Shows". It also has the table of
 > "Columns" with its default columns and the row of medians, and the preview with its title and
-> footer. The build tickets of the Screener milestone of the epic MVP Integration add the rest.
+> footer. The filter row with its menus, the line under the count, and the state of no match are
+> there too.
+> The build tickets of the Screener milestone of the epic MVP Integration add the rest.
 > Audit the live page against this section once they land.
 
 The screener is the product's main working surface, so the modern pole leads. The masthead title
 is the one classical moment on the page. The company preview repeats it once: the company's name
-is its serif title, because the sheet speaks about one company as a whole.
+is its serif title, because the sheet speaks about one company as a whole. The line "No company
+meets every filter." is serif too, because the page speaks to the reader there.
 
 The screener is a page of its own at `/screener`, and the header opens it.
 [ADR 0053](./docs/adr/0053-screener-keeps-its-own-page.md) records why it is no mode of the home

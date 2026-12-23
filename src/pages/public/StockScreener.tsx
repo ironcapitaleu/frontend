@@ -1,15 +1,17 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { CompanyPreview } from "@/components/screener/CompanyPreview";
+import { FilterRow } from "@/components/screener/FilterRow";
+import { NoMatch } from "@/components/screener/NoMatch";
 import { ScreenerResultCard } from "@/components/screener/ScreenerResultCard";
 import {
 	LATE_FADE_IN,
-	NO_MATCHES,
 	ScreenerTable,
 } from "@/components/screener/ScreenerTable";
 import {
 	DEFAULT_SORT,
 	EMPTY_FILTERS,
+	type FilterKey,
 	type FilterState,
 	type SortConfig,
 	type SortField,
@@ -17,6 +19,7 @@ import {
 	companiesShown,
 	hasStoppedFilers,
 	describeActiveFilters,
+	countLeftOut,
 	filterRows,
 	nextSortConfig,
 	sortRows,
@@ -30,7 +33,7 @@ import {
 import SearchBar from "@/components/SearchBar";
 import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
-import { FilterChip, useFocusAfterRemove } from "@/components/ui/filter-chip";
+import { useFocusAfterRemove } from "@/components/ui/filter-chip";
 import { Label } from "@/components/ui/label";
 import {
 	Select,
@@ -42,6 +45,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { useHasCompanyPage } from "@/hooks/useHasCompanyPage";
 import { useScreenerSnapshot } from "@/hooks/useScreenerSnapshot";
+import { cn } from "@/lib/utils";
 import type { ScreenerRow } from "@/lib/screener/source";
 
 /** The rows while the data loads. One shared array keeps the memo of the results stable. */
@@ -69,6 +73,10 @@ export interface StockScreenerProps {
  * cards. If the file fails to load, one line and a "Try again" button
  * take the place of the results. A file without companies shows one line
  * that says so.
+ *
+ * The filter row above the results sets a range per figure. A line under the
+ * count gives the number of companies that a filter leaves out for a missing
+ * value. If no company matches, the page offers to take each filter away.
  *
  * The results cover the active companies. If some company of the file
  * stopped filing, the switch "Include companies that stopped filing" adds
@@ -180,7 +188,7 @@ export default function StockScreener({
 }
 
 /**
- * The count, the switch, the filter chips, the table or the cards, the notes
+ * The count, the switch, the filter row, the table or the cards, the notes
  * with the date of the data, and the company preview. `rows` is `null` while
  * the data loads. With no row to show, one line says that no company files
  * now. The component stays mounted, so the sort survives a trip through that
@@ -200,7 +208,7 @@ function ScreenerResults({
 	pageSize: number;
 	filters: FilterState;
 	onFiltersChange: (update: (previous: FilterState) => FilterState) => void;
-	/** The switch that adds the companies that stopped filing, beside the count. */
+	/** The switch that adds the companies that stopped filing, or `null` when none did. */
 	stoppedFilersSwitch: ReactNode;
 }) {
 	const [sortConfig, setSortConfig] = useState<SortConfig>(DEFAULT_SORT);
@@ -241,7 +249,11 @@ function ScreenerResults({
 
 	const shown = results.slice(0, shownCount);
 	const hiddenCount = results.length - shown.length;
-	const chips = describeActiveFilters(filters);
+	const hasFilter = describeActiveFilters(filters).length > 0;
+	const leftOutCount = useMemo(
+		() => countLeftOut(universe, filters),
+		[universe, filters],
+	);
 	const selectedRow = universe.find((row) => row.cik === selectedCik) ?? null;
 	const hasCompanyPage = useHasCompanyPage(selectedRow?.ticker ?? null);
 
@@ -253,6 +265,23 @@ function ScreenerResults({
 	const showMore = () => {
 		setFocusRequest({ index: shownCount });
 		setStep({ count: shownCount + pageSize, rows, filters, sortConfig });
+	};
+
+	// The pressed button goes with the filter, so focus moves to the first filter
+	// button. The × of the search is no target: a second Enter on it removes the
+	// search too.
+	const focusFilters = () => {
+		scopeRef.current
+			?.querySelector<HTMLElement>('button[aria-haspopup="dialog"]')
+			?.focus();
+	};
+	const clearOne = (field: FilterKey) => {
+		focusFilters();
+		onFiltersChange((previous) => clearFilter(previous, field));
+	};
+	const clearAll = () => {
+		focusFilters();
+		onFiltersChange(() => EMPTY_FILTERS);
 	};
 
 	// The header follows the page, so a reader can sort from far down the list.
@@ -287,44 +316,90 @@ function ScreenerResults({
 
 	const noneActive = rows !== null && rows.length === 0;
 
+	const noMatch =
+		rows !== null && results.length === 0 ? (
+			<NoMatch
+				rows={rows}
+				filters={filters}
+				onClear={clearOne}
+				onClearAll={clearAll}
+			/>
+		) : null;
+
 	return (
-		// `contents` keeps the layout of the parent. The wrapper only gives the
-		// chips and the controls after them one scope for the focus after a removal.
-		<div ref={scopeRef} className="contents">
-			<div className="flex min-h-[36px] flex-wrap items-center gap-x-5 gap-y-2 md:pointer-coarse:min-h-11">
-				{noneActive ? null : rows === null ? (
-					// Holds the line of the count.
-					<div aria-hidden="true" className="h-[26px] w-full md:hidden" />
-				) : (
-					<p aria-live="polite" className="text-lg">
-						<span className="font-monospace font-medium">{results.length}</span>{" "}
-						<span className="text-muted-foreground">
-							of {rows.length} companies
-						</span>
-					</p>
-				)}
-				{(noneActive ? [] : chips).map((chip, index) => (
-					<FilterChip
-						key={chip.field}
-						label={chip.label}
-						value={chip.value}
-						onRemove={() => {
-							removing(index);
-							onFiltersChange((previous) => clearFilter(previous, chip.field));
-						}}
-					/>
-				))}
-				<div className="flex flex-wrap items-center gap-x-5 gap-y-2 max-md:w-full md:ml-auto">
-					{/* One place in the tree, so the switch keeps the focus when it
-					    brings the first companies back. */}
-					{stoppedFilersSwitch}
-					{noneActive ? null : (
-						<MobileSortSelect
-							sortConfig={sortConfig}
-							onSortChange={setSortConfig}
+		<>
+			<div className="flex flex-col gap-1">
+				<div className="flex min-h-[36px] flex-wrap items-center gap-x-5 gap-y-2 md:pointer-coarse:min-h-11">
+					{noneActive ? null : rows === null ? (
+						// Holds the line of the count, and of "Clear all filters" when a
+						// search waits for the file.
+						<div
+							aria-hidden="true"
+							className={cn(
+								"h-8 w-full md:hidden",
+								hasFilter && "h-[36px] pointer-coarse:h-11",
+							)}
 						/>
+					) : (
+						// A fixed height, so the line does not grow when the mono font arrives.
+						<p
+							aria-live="polite"
+							className="h-8 text-left leading-8 whitespace-nowrap"
+						>
+							<span className="font-monospace text-[1.667rem] leading-none font-medium tracking-tight md:text-[2rem]">
+								{results.length.toLocaleString("en-US")}
+							</span>{" "}
+							<span className="text-base text-muted-foreground">
+								of {rows.length.toLocaleString("en-US")} companies
+							</span>
+						</p>
 					)}
+					{hasFilter && rows !== null && !noneActive ? (
+						<Button
+							variant="link"
+							className="h-[36px] px-0 text-base underline pointer-coarse:h-11"
+							onClick={clearAll}
+						>
+							Clear all filters
+						</Button>
+					) : null}
+					<div className="flex flex-wrap items-center gap-x-5 gap-y-2 max-md:w-full md:ml-auto">
+						{/* One place in the tree, so the switch keeps the focus when it
+						    brings the first companies back. */}
+						{stoppedFilersSwitch}
+						{noneActive ? null : (
+							<MobileSortSelect
+								sortConfig={sortConfig}
+								onSortChange={setSortConfig}
+							/>
+						)}
+					</div>
 				</div>
+				{noneActive ? null : (
+					<>
+						{/* The line keeps its height while the file loads. */}
+						<p
+							aria-live="polite"
+							className="min-h-[24px] text-left text-sm text-muted-foreground"
+						>
+							{rows === null ? null : (
+								<FilterNote
+									hasRange={Object.keys(filters.ranges).length > 0}
+									leftOutCount={leftOutCount}
+								/>
+							)}
+						</p>
+						{/* The scope of the focus after a removal. */}
+						<div ref={scopeRef} className="min-w-0">
+							<FilterRow
+								rows={rows}
+								filters={filters}
+								onFiltersChange={onFiltersChange}
+								onChipRemove={() => removing(0)}
+							/>
+						</div>
+					</>
+				)}
 			</div>
 
 			{noneActive ? (
@@ -343,6 +418,7 @@ function ScreenerResults({
 							onSort={sortByColumn}
 							selectedCik={previewOpen ? selectedCik : null}
 							onSelect={selectRow}
+							noMatches={noMatch}
 						/>
 
 						<div className="md:hidden">
@@ -357,9 +433,7 @@ function ScreenerResults({
 									/>
 								</div>
 							) : results.length === 0 ? (
-								<p className="py-12 text-center text-lg text-muted-foreground">
-									{NO_MATCHES}
-								</p>
+								<div className="border-t border-border py-10">{noMatch}</div>
 							) : (
 								<ul aria-label="Companies" className="border-t border-border">
 									{shown.map((row) => (
@@ -402,7 +476,32 @@ function ScreenerResults({
 					/>
 				</>
 			)}
-		</div>
+		</>
+	);
+}
+
+/** The line under the count: what the filters leave out for a missing value, or what the reader can do. */
+function FilterNote({
+	hasRange,
+	leftOutCount,
+}: {
+	hasRange: boolean;
+	leftOutCount: number;
+}) {
+	if (!hasRange) return "Choose a filter, or sort by a column.";
+	if (leftOutCount === 0) {
+		return "No company is left out for a missing value.";
+	}
+	return (
+		<>
+			<span className="font-monospace">
+				{leftOutCount.toLocaleString("en-US")}
+			</span>{" "}
+			more{" "}
+			{leftOutCount === 1
+				? "matches otherwise, but lacks a value."
+				: "match otherwise, but lack a value."}
+		</>
 	);
 }
 

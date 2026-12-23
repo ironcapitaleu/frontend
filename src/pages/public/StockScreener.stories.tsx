@@ -209,6 +209,39 @@ export const NoMatches: Story = {
 	},
 };
 
+/**
+ * The reader sets a filter in its menu. The count follows, and "Clear all
+ * filters" brings every company back.
+ */
+export const SetsAndClearsAFilter: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+
+		const expectedResult = {
+			filtered: "2 of 6 companies",
+			cleared: "6 of 6 companies",
+		};
+
+		await canvas.findByText(/of \d+ companies/);
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Operating margin" }),
+		);
+		const menu = within(await page.findByRole("dialog"));
+		await userEvent.type(menu.getByLabelText("From"), "40%{Enter}");
+		const filtered =
+			canvas.getByText(/of \d+ companies/).parentElement?.textContent;
+		await userEvent.click(
+			await canvas.findByRole("button", { name: "Clear all filters" }),
+		);
+		const cleared =
+			canvas.getByText(/of \d+ companies/).parentElement?.textContent;
+		const result = { filtered, cleared };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** The companies of `manyCompaniesSource` and one that stopped filing, 400 ms after the request. */
 function slowSource(): ScreenerSource {
 	return {
@@ -276,6 +309,29 @@ export const MobileHoldsStillWhenTheFileArrives: Story = {
 		const result = topOf(cards) - topBefore;
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A reader on a phone searches before the file arrives. The filter row stays in place. */
+export const MobileSearchHoldsStillWhenTheFileArrives: Story = {
+	globals: { viewport: { value: "mobile2", isRotated: false } },
+	render: (args) => <SlowScreener {...args} />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const row = canvas.getByRole("group", { name: "Filters" });
+		const top = () => Math.round(row.getBoundingClientRect().top);
+
+		const expectedResult = { loading: true, moved: 0 };
+
+		await userEvent.type(canvas.getByRole("searchbox"), "c");
+		const loading =
+			canvas.queryByRole("status", { name: "Loading companies" }) !== null;
+		const topBefore = top();
+		await canvas.findByRole("button", { name: "Clear all filters" });
+		await canvas.findByRole("list", { name: "Companies" });
+		const result = { loading, moved: top() - topBefore };
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
@@ -485,7 +541,11 @@ export const SortGoesBackToTheTop: Story = {
 
 		await canvas.findByRole("button", { name: "Show 15 more" });
 		view.scrollTo({ top: 400, behavior: "instant" });
-		await userEvent.click(canvas.getByRole("button", { name: "Net debt" }));
+		await userEvent.click(
+			within(canvas.getByRole("table")).getByRole("button", {
+				name: "Net debt",
+			}),
+		);
 		// Scroll anchoring can move the page in a later frame, so the check waits for it.
 		await new Promise((resolve) => setTimeout(resolve, 200));
 		// `abs`, because a fraction of a pixel above the edge rounds to -0.

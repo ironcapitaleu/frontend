@@ -26,9 +26,6 @@ import {
 import { MISSING, MISSING_INK } from "./format";
 import { median, type SortConfig, type SortField } from "./screener.logic";
 
-/** The empty-state line, shared with the page's card list. */
-const NO_MATCHES = "No companies match these filters.";
-
 /** Shows the loader only after 300 ms, so a fast load shows no flash of it. */
 const LATE_FADE_IN =
 	"animate-in fade-in-0 fill-mode-both delay-300 duration-300";
@@ -56,6 +53,8 @@ interface ScreenerTableProps
 	onSelect: (cik: string) => void;
 	/** Whether the rows are still loading. The body then shows the brand loader. */
 	loading?: boolean;
+	/** What the body shows when `rows` is empty. It defaults to one line. */
+	noMatches?: React.ReactNode;
 }
 
 /**
@@ -87,6 +86,7 @@ function ScreenerTable({
 	selectedCik = null,
 	onSelect,
 	loading = false,
+	noMatches = "No company meets every filter.",
 	className,
 	...props
 }: ScreenerTableProps) {
@@ -164,11 +164,8 @@ function ScreenerTable({
 						<LoadingRow />
 					) : rows.length === 0 ? (
 						<TableRow className="hover:bg-transparent">
-							<TableCell
-								colSpan={COLUMN_COUNT}
-								className="py-16 text-center text-lg text-muted-foreground"
-							>
-								{NO_MATCHES}
+							<TableCell colSpan={COLUMN_COUNT} className="py-10 text-base">
+								{noMatches}
 							</TableCell>
 						</TableRow>
 					) : (
@@ -264,4 +261,4 @@ function LoadingRow() {
 	);
 }
 
-export { LATE_FADE_IN, NO_MATCHES, ScreenerTable, type ScreenerTableProps };
+export { LATE_FADE_IN, ScreenerTable, type ScreenerTableProps };

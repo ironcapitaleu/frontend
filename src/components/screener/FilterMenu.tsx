@@ -58,6 +58,8 @@ export interface FilterMenuProps {
 	 * ends are as typed, so pass the range to `setRange`, which orders them.
 	 */
 	onRangeChange: (range: Range) => void;
+	/** Called when the reader opens the menu. */
+	onOpen?: () => void;
 	/** Whether the button is out of use, as while the data loads. */
 	disabled?: boolean;
 }
@@ -81,6 +83,7 @@ export function FilterMenu({
 	rows,
 	filters,
 	onRangeChange,
+	onOpen,
 	disabled = false,
 }: FilterMenuProps) {
 	const [open, setOpen] = React.useState(false);
@@ -89,7 +92,13 @@ export function FilterMenu({
 	);
 
 	return (
-		<Popover.Root open={open} onOpenChange={setOpen}>
+		<Popover.Root
+			open={open}
+			onOpenChange={(next) => {
+				setOpen(next);
+				if (next) onOpen?.();
+			}}
+		>
 			<Popover.Trigger
 				disabled={disabled}
 				className={cn(
@@ -138,7 +147,7 @@ function RangePicker({
 	filters,
 	onRangeChange,
 	onDone,
-}: Omit<FilterMenuProps, "disabled"> & { onDone: () => void }) {
+}: Omit<FilterMenuProps, "disabled" | "onOpen"> & { onDone: () => void }) {
 	const [draft, setDraft] = React.useState<RangeDraft>(UNEDITED);
 	const [showErrors, setShowErrors] = React.useState(false);
 	const id = React.useId();
