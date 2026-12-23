@@ -180,8 +180,8 @@ function ShareCount({
 
 /**
  * The switch between the classes of common shares on card 4.1. One class is
- * always pressed. The buttons wrap, because a class can have a long name. A
- * single class gets a line of text and no button.
+ * always pressed. The row of buttons wraps, and a long class name wraps inside
+ * its button. A single class gets a line of text and no button.
  */
 function ClassPicker({
 	choices,
@@ -221,7 +221,7 @@ function ClassPicker({
 					<ToggleGroupItem
 						key={key}
 						value={key}
-						className="btn-tactile max-md:h-11"
+						className="btn-tactile h-auto min-h-7 max-w-full shrink py-1 text-left whitespace-normal wrap-anywhere max-md:min-h-11"
 					>
 						{name}
 					</ToggleGroupItem>

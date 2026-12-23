@@ -20,6 +20,15 @@ const classesOnly = parseCompanyFile(
 const oneClassOnly = parseCompanyFile(
 	classesOnlyCompanyFile({ "Class A": [560, 550, 540, 520] }),
 );
+const LONG_CLASS_NAME =
+	"Class A ordinary shares, including shares subject to possible redemption, private placement shares, and representative shares";
+/** A made-up company with a class name that is wider than a phone. */
+const longClassName = parseCompanyFile(
+	classesOnlyCompanyFile({
+		[LONG_CLASS_NAME]: [560, 550, 540, 520],
+		"Class B": [60, 60, 50, 50],
+	}),
+);
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
 const VIEWPORTS = {
@@ -305,6 +314,47 @@ export const PicksAClassOnPhoneDark: Story = {
 		const result = within(picker)
 			.getAllByRole("button")
 			.every((button) => button.getBoundingClientRect().height >= 44);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a company with a long class name, at 390 px. The button wraps its text, holds all lines, and stays inside the screen. */
+export const WrapsALongClassName: Story = {
+	args: { file: longClassName },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = { insideScreen: true, holdsItsText: true };
+
+		const canvas = within(canvasElement);
+		const button = canvas.getByRole("button", { name: LONG_CLASS_NAME });
+		const result = {
+			insideScreen: button.getBoundingClientRect().right <= window.innerWidth,
+			holdsItsText: button.scrollHeight <= button.clientHeight,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a company with a long class name, at 390 px. The row label of the "Data" table of card 4.1 wraps, so it leaves room for the figures. */
+export const LeavesRoomForTheFigures: Story = {
+	args: { file: longClassName },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const card = within(
+			within(canvasElement).getByRole("region", {
+				name: "4.1 Common Shares Outstanding",
+			}),
+		);
+		await userEvent.click(card.getByRole("button", { name: "Data" }));
+		const label = await card.findByRole("rowheader", {
+			name: `Shares outstanding of ${LONG_CLASS_NAME}`,
+		});
+		const result =
+			label.getBoundingClientRect().width < (window.innerWidth * 2) / 3;
 
 		await expect(result).toBe(expectedResult);
 	},
