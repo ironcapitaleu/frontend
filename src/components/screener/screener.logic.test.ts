@@ -415,6 +415,10 @@ describe("describeActiveFilters", () => {
 			filters: { ranges: { revenueTtm: { min: 1.01e9, max: 1.04e9 } } },
 			expected: { field: "revenueTtm", label: "Revenue", value: "about 1B" },
 		},
+		{
+			filters: { ranges: { revenueTtm: { min: 1e9, max: 1e9 } } },
+			expected: { field: "revenueTtm", label: "Revenue", value: "1B" },
+		},
 	] satisfies {
 		filters: Partial<FilterState>;
 		expected: FilterDescription;

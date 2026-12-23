@@ -13,7 +13,7 @@ import {
 	formatRatio,
 	formatSignedRatio,
 } from "./format";
-import type { NumericRowField } from "./screener.logic";
+import { fieldLabel, type NumericRowField } from "./screener.logic";
 
 /** A sortable number column: its field, its labels, and how a cell reads. */
 export interface NumberColumn {
@@ -41,7 +41,7 @@ export interface NumberColumn {
 export const COLUMNS = {
 	revenueTtm: {
 		field: "revenueTtm",
-		label: "Revenue",
+		label: fieldLabel("revenueTtm"),
 		short: "Revenue",
 		group: "Size and growth",
 		width: 84,
@@ -49,7 +49,7 @@ export const COLUMNS = {
 	},
 	revenueGrowthTtm: {
 		field: "revenueGrowthTtm",
-		label: "Revenue growth",
+		label: fieldLabel("revenueGrowthTtm"),
 		short: "Growth",
 		width: 76,
 		format: formatSignedRatio,
@@ -57,7 +57,7 @@ export const COLUMNS = {
 	},
 	grossMarginTtm: {
 		field: "grossMarginTtm",
-		label: "Gross margin",
+		label: fieldLabel("grossMarginTtm"),
 		short: "Gross",
 		group: "Margins",
 		width: 72,
@@ -65,21 +65,21 @@ export const COLUMNS = {
 	},
 	operatingMarginTtm: {
 		field: "operatingMarginTtm",
-		label: "Operating margin",
+		label: fieldLabel("operatingMarginTtm"),
 		short: "Operating",
 		width: 88,
 		format: formatRatio,
 	},
 	netMarginTtm: {
 		field: "netMarginTtm",
-		label: "Net margin",
+		label: fieldLabel("netMarginTtm"),
 		short: "Net",
 		width: 68,
 		format: formatRatio,
 	},
 	freeCashFlowTtm: {
 		field: "freeCashFlowTtm",
-		label: "Free cash flow",
+		label: fieldLabel("freeCashFlowTtm"),
 		short: "FCF",
 		group: "Cash flow",
 		width: 80,
@@ -88,14 +88,14 @@ export const COLUMNS = {
 	},
 	freeCashFlowMarginTtm: {
 		field: "freeCashFlowMarginTtm",
-		label: "FCF margin",
+		label: fieldLabel("freeCashFlowMarginTtm"),
 		short: "FCF margin",
 		width: 96,
 		format: formatRatio,
 	},
 	netDebt: {
 		field: "netDebt",
-		label: "Net debt",
+		label: fieldLabel("netDebt"),
 		short: "Net debt",
 		group: "Balance sheet",
 		width: 88,
@@ -103,7 +103,7 @@ export const COLUMNS = {
 	},
 	sharesChange1y: {
 		field: "sharesChange1y",
-		label: "Common shares, 1Y change",
+		label: fieldLabel("sharesChange1y"),
 		short: "1Y change",
 		group: "Common shares",
 		width: 92,

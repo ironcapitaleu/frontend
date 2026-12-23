@@ -217,7 +217,7 @@ export function median(values: readonly (number | null)[]): number | null {
  * Names each active filter, the search first and then the ranges in the order
  * of the columns. A ratio reads as a percentage and an amount in short form.
  * One end reads as `≥ 20%` or `≤ 1.5B`, and two ends read as `1B to 10B`, or
- * as `about 1B` when both read the same.
+ * as `about 1B` when two different ends read the same.
  */
 export function describeActiveFilters(
 	filters: FilterState,
@@ -240,8 +240,9 @@ export function fieldLabel(field: NumericRowField): string {
 
 /**
  * The filters with `range` on `field`. A range with two open ends removes the
- * filter. A range whose minimum is above its maximum turns around, so a reader
- * who types the ends in the other order gets the range they mean.
+ * filter. If the minimum is above the maximum, the two ends swap. Pass both
+ * ends only when the reader is done with them. A new minimum beside the old
+ * maximum also swaps, and the reader then gets a range they did not ask for.
  */
 export function setRange(
 	filters: FilterState,
@@ -313,6 +314,7 @@ function formatRange({ min, max }: Range, unit: FieldSpec["unit"]): string {
 	const to = max === null ? null : formatBound(max, unit);
 	if (from === null) return `≤ ${to}`;
 	if (to === null) return `≥ ${from}`;
+	if (min === max) return from;
 	return from === to ? `about ${from}` : `${from} to ${to}`;
 }
 
