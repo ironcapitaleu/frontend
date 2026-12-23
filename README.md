@@ -175,7 +175,7 @@ src/
 - The search opens a company page. Its last entry limits the table to the names
   and tickers that hold the text
 - Filter by a range per figure, and sort by any number column
-- A table on wider screens, and result cards on a phone
+- A table on wider screens, and a list with four figures per company on a phone
 
 ### Company Search
 

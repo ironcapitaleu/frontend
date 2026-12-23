@@ -6,7 +6,6 @@ import {
 	COLUMNS,
 	cellInk,
 	cellText,
-	companyDetail,
 	companyNote,
 	headerName,
 } from "./ScreenerTable.logic";
@@ -34,79 +33,6 @@ describe("companyNote", () => {
 		const expectedResult = expected;
 
 		const result = companyNote(makeScreenerRow(row));
-
-		expect(result).toBe(expectedResult);
-	});
-});
-
-describe("companyDetail", () => {
-	it("should join the ticker and the latest quarter end when the row has both", () => {
-		const row = makeScreenerRow({
-			ticker: "AAPL",
-			latestQuarterEnd: "2026-09-26",
-		});
-
-		const expectedResult = "AAPL · 2026-09-26";
-
-		const result = companyDetail(row);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should print the quarter end alone when the row has no ticker", () => {
-		const row = makeScreenerRow({ ticker: null });
-
-		const expectedResult = "2026-09-30";
-
-		const result = companyDetail(row);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should print the ticker alone when the row has no quarter end", () => {
-		const row = makeScreenerRow({ latestQuarterEnd: null });
-
-		const expectedResult = "ACME";
-
-		const result = companyDetail(row);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should name the latest filing in place of the quarter end when the row is not active", () => {
-		const row = makeScreenerRow({
-			active: false,
-			latestFiled: "2024-02-02",
-			latestQuarterEnd: "2023-12-31",
-		});
-
-		const expectedResult = "ACME · Last filed 2024-02-02";
-
-		const result = companyDetail(row);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should name the latest filing when the row is not active and has no quarter end", () => {
-		const row = makeScreenerRow({
-			active: false,
-			latestFiled: "2014-05-15",
-			latestQuarterEnd: null,
-		});
-
-		const expectedResult = "ACME · Last filed 2014-05-15";
-
-		const result = companyDetail(row);
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should print a dash when the row has neither a ticker nor a quarter end", () => {
-		const row = makeScreenerRow({ ticker: null, latestQuarterEnd: null });
-
-		const expectedResult = "—";
-
-		const result = companyDetail(row);
 
 		expect(result).toBe(expectedResult);
 	});

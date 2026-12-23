@@ -18,7 +18,7 @@ import { fieldLabel, type NumericRowField } from "./screener.logic";
 /** A sortable number column: its field, its labels, and how a cell reads. */
 export interface NumberColumn {
 	readonly field: NumericRowField;
-	/** The name of the column outside the table, such as on a phone card. */
+	/** The name of the column outside the table, such as in the preview. */
 	readonly label: string;
 	/** The column header. */
 	readonly short: string;
@@ -107,7 +107,7 @@ export const TABLE_MIN_WIDTH =
 	COMPANY_WIDTH + NUMBER_COLUMNS.length * NUMBER_WIDTH;
 
 /**
- * What sets a row apart, for the end of its company cell: the currency if it
+ * What sets a row apart, for the end of its name: the currency if it
  * is not the US dollar, and "stopped" with the year of the latest filing if
  * the company stopped filing. Returns `null` for any other row.
  */
@@ -119,24 +119,6 @@ export function companyNote(row: ScreenerRow): string | null {
 		(part) => part !== null,
 	);
 	return parts.length === 0 ? null : parts.join(" · ");
-}
-
-/**
- * The mono line under the company name on a phone card: the ticker and the
- * latest quarter end, such as `AAPL · 2026-09-26`. A row that is not active
- * names its latest filing in place of the quarter, such as
- * `ACME · Last filed 2024-02-02`. A missing part drops out, and a row without
- * both reads {@link MISSING}.
- */
-export function companyDetail(row: ScreenerRow): string {
-	const date =
-		row.active || row.latestFiled === null
-			? row.latestQuarterEnd
-			: `Last filed ${row.latestFiled}`;
-	const parts = [row.ticker, date].filter(
-		(part): part is string => part !== null,
-	);
-	return parts.length === 0 ? MISSING : parts.join(" · ");
 }
 
 /** The text of the cell of `column` in `row`, or {@link MISSING} for `null`. */

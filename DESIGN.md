@@ -824,7 +824,8 @@ generates each new piece with its full file set.
 > "Search", and the switch of "Companies the Screener Shows". It also has the table of
 > "Columns" with its default columns and the row of medians, and the preview with its title,
 > "Against all active companies", and its footer. The filter row with its menus, the line under
-> the count, and the state of no match are there too.
+> the count, and the state of no match are there too. On a phone, the list with its heads and medians
+> is there. The "Filters" button and the menus from the bottom are not.
 > The build tickets of the Screener milestone of the epic MVP Integration add the rest.
 > Audit the live page against this section once they land.
 
@@ -863,7 +864,7 @@ Ports"). `ScreenerSourceProvider` injects the file adapter,
 page has five states:
 
 - **Loading.** The table keeps its headers over the `BrandLoader`, at the height of one step of
-  results. On a phone, the `BrandLoader` stands in for the results. The loader fades in after
+  results. On a phone, the `BrandLoader` stands below the heads of the list. The loader fades in after
   300 ms, so a fast load shows none. A reader who returns to the page sees the rows at once,
   because the site keeps the file until a reload.
 - **Failed.** The file did not load, or it holds a `schema_version` other than
@@ -929,8 +930,10 @@ The page has these regions, from top to bottom:
 6. **Company preview.** A side sheet that opens on a selected row.
 
 **Below 768 px,** the table becomes a list. Each entry holds the name and four figures, under one
-row of column heads that sort. The four figures are those of the active filters first, then revenue,
-growth, operating margin, and FCF margin. The filter row scrolls sideways, and a menu opens as a
+row of column heads that sort. A head "Company" above them sorts by name. The four figures are those
+of the active filters first, then revenue, growth, operating margin, and FCF margin. If the results
+sort by another figure, it takes the last place. The first row holds the medians of the matches, and
+the heads of the figures stay in view. The filter row scrolls sideways, and a menu opens as a
 sheet from the bottom. A "Filters" button opens one sheet with every distribution.
 
 ### Search

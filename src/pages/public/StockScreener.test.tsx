@@ -136,10 +136,10 @@ function tableRowCount(): number {
 	return tableNames().length;
 }
 
-/** The number of result cards in the card list. */
-async function cardCount(): Promise<number> {
-	const cards = await screen.findByRole("list", { name: "Companies" });
-	return within(cards).getAllByRole("listitem").length;
+/** The number of entries in the list. */
+async function entryCount(): Promise<number> {
+	const list = await screen.findByRole("list", { name: "Companies" });
+	return within(list).getAllByRole("listitem").length;
 }
 
 /** The result count the reader sees, for example "6 of 6 companies". */
@@ -471,7 +471,7 @@ describe("StockScreener", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should show the empty-state message in the table and the card list when no row matches the search", async () => {
+	it("should show the empty-state message in the table and the list when no row matches the search", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 
@@ -745,27 +745,6 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should name a header sort in the sort menu when the menu does not list it", async () => {
-		const user = userEvent.setup();
-		render(<StockScreener />);
-
-		const expectedResult = "Gross margin, highest first";
-
-		await screen.findByText(/of \d+ companies/);
-		await user.click(
-			within(screen.getByRole("table")).getByRole("button", {
-				name: "Gross margin",
-			}),
-		);
-		// Deviation from TESTING.md §2.2: the trigger also holds the arrow icon,
-		// so the value slot is read on its own.
-		const result = screen
-			.getByRole("combobox", { name: "Sort" })
-			.querySelector('[data-slot="select-value"]')?.textContent;
-
-		expect(result).toBe(expectedResult);
-	});
-
 	it("should show the first page of rows when the file holds more", async () => {
 		render(<StockScreener pageSize={PAGE} />, {
 			screenerSource: manyCompaniesSource,
@@ -795,37 +774,36 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should sort the table by the choice of the sort menu when the reader picks one", async () => {
+	it("should sort the table too when the reader presses a head of the list", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 
-		const expectedResult = "ascending";
+		const expectedResult = "descending";
 
 		await screen.findByText(/of \d+ companies/);
-		await user.click(screen.getByRole("combobox", { name: "Sort" }));
 		await user.click(
-			await screen.findByRole("option", { name: "Net debt, lowest first" }),
+			// Both layouts render in jsdom, and the list stands after the table.
+			screen
+				.getAllByRole("button", { name: "Op. margin, Operating margin" })
+				.filter((button) => button.closest("table") === null)[0],
 		);
 		const result = within(screen.getByRole("table"))
-			.getByRole("button", { name: "Net debt" })
+			.getByRole("button", { name: /^Op\. margin/ })
 			.closest("th")
 			?.getAttribute("aria-sort");
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should open the company preview when the reader taps a result card", async () => {
+	it("should open the company preview when the reader taps an entry of the list", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 
 		const expectedResult = "ALPHABET INC.";
 
-		const cards = await screen.findByRole("list", { name: "Companies" });
-		const card = within(cards)
-			.getAllByRole("listitem")
-			.find((item) => item.textContent?.startsWith("ALPHABET INC."));
+		const list = await screen.findByRole("list", { name: "Companies" });
 		await user.click(
-			card?.querySelector('[data-slot="screener-result-card"]') ?? cards,
+			within(list).getByRole("button", { name: /^ALPHABET INC\./ }),
 		);
 		const result = (await screen.findByRole("dialog")).querySelector(
 			"h2",
@@ -866,14 +844,14 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show the first page of cards when the file holds more", async () => {
+	it("should show the first page of entries when the file holds more", async () => {
 		render(<StockScreener pageSize={PAGE} />, {
 			screenerSource: manyCompaniesSource,
 		});
 
 		const expectedResult = PAGE;
 
-		const result = await cardCount();
+		const result = await entryCount();
 
 		expect(result).toBe(expectedResult);
 	});
@@ -883,18 +861,18 @@ describe("StockScreener", () => {
 		render(<StockScreener pageSize={PAGE} />, {
 			screenerSource: manyCompaniesSource,
 		});
-		const pickSort = async (name: string) => {
-			await user.click(screen.getByRole("combobox", { name: "Sort" }));
-			await user.click(await screen.findByRole("option", { name }));
-		};
+		const sortBy = (name: string) =>
+			user.click(
+				within(screen.getByRole("table")).getByRole("button", { name }),
+			);
 
 		const expectedResult = PAGE;
 
 		await screen.findByRole("button", { name: "Show 5 more" });
-		await pickSort("Revenue, highest first");
+		await sortBy("Revenue");
 		await user.click(screen.getByRole("button", { name: "Show 5 more" }));
-		await pickSort("Net debt, lowest first");
-		await pickSort("Revenue, highest first");
+		await sortBy("Net debt");
+		await sortBy("Revenue");
 		const result = tableRowCount();
 
 		expect(result).toBe(expectedResult);

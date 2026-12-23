@@ -4,11 +4,8 @@ import HomeSearch from "@/components/HomeSearch";
 import { CompanyPreview } from "@/components/screener/CompanyPreview";
 import { FilterRow } from "@/components/screener/FilterRow";
 import { NoMatch } from "@/components/screener/NoMatch";
-import { ScreenerResultCard } from "@/components/screener/ScreenerResultCard";
-import {
-	LATE_FADE_IN,
-	ScreenerTable,
-} from "@/components/screener/ScreenerTable";
+import { ScreenerList } from "@/components/screener/ScreenerList";
+import { ScreenerTable } from "@/components/screener/ScreenerTable";
 import {
 	DEFAULT_SORT,
 	EMPTY_FILTERS,
@@ -31,19 +28,9 @@ import {
 import {
 	type PageStep,
 	pageStepFor,
-	sortId,
-	sortMenuOptions,
 } from "@/components/screener/screenerResults.logic";
-import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
 import { useFocusAfterRemove } from "@/components/ui/filter-chip";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
 import { useHasCompanyPage } from "@/hooks/useHasCompanyPage";
 import { useScreenerSnapshot } from "@/hooks/useScreenerSnapshot";
 import type { ScreenerRow } from "@/lib/screener/source";
@@ -51,7 +38,7 @@ import type { ScreenerRow } from "@/lib/screener/source";
 /** The rows while the data loads. One shared array keeps the memo of the results stable. */
 const NO_ROWS: readonly ScreenerRow[] = [];
 
-/** How many results the table and the card list show at first, and add per "Show more". */
+/** How many results the table and the list show at first, and add per "Show more". */
 const PAGE_SIZE = 25;
 
 export interface StockScreenerProps {
@@ -69,10 +56,9 @@ export interface StockScreenerProps {
  *
  * The page reads `screener.json` through the source of the nearest
  * `ScreenerSourceProvider`. While the file loads, the table shows the brand
- * loader under its headers, and on a phone the loader stands in for the
- * cards. If the file fails to load, one line and a "Try again" button
- * take the place of the results. A file without companies shows one line
- * that says so.
+ * loader under its headers, and the list on a phone does the same. If the file
+ * fails to load, one line and a "Try again" button take the place of the
+ * results. A file without companies shows one line that says so.
  *
  * The search opens the page of any company, as on the home page. Its last
  * entry limits the table to the companies whose name or ticker holds the text.
@@ -87,7 +73,7 @@ export interface StockScreenerProps {
  * switch that adds the others. If no company is active, one line says so and
  * the menu stays in reach.
  *
- * Below 768 px, the table turns into a list of result cards with a sort menu.
+ * Below 768 px, the table turns into a list with four figures per company.
  * The layout is recorded in DESIGN.md §7.
  */
 export default function StockScreener({
@@ -172,7 +158,7 @@ export default function StockScreener({
 }
 
 /**
- * The count, the filter row, the table or the cards, the notes
+ * The count, the filter row, the table or the list, the notes
  * with the date of the data, and the company preview. `rows` is `null` while
  * the data loads. With no row to show, one line says that no company files
  * now. The component stays mounted, so the sort survives a trip through that
@@ -292,7 +278,7 @@ function ScreenerResults({
 	};
 
 	// After "Show more", focus moves to the first new row, because the button
-	// unmounts once every result shows. The table and the cards both render,
+	// unmounts once every result shows. The table and the list both render,
 	// and a row of the hidden layout cannot take focus, so the loop tries the
 	// row at `index` in each layout.
 	useEffect(() => {
@@ -359,12 +345,6 @@ function ScreenerResults({
 								Clear all filters
 							</Button>
 						) : null}
-						<div className="max-md:w-full">
-							<MobileSortSelect
-								sortConfig={sortConfig}
-								onSortChange={setSortConfig}
-							/>
-						</div>
 					</div>
 				)}
 				{noneActive ? null : (
@@ -418,29 +398,18 @@ function ScreenerResults({
 							noMatches={noMatch}
 						/>
 
-						<div className="md:hidden">
-							{rows === null ? (
-								<div
-									aria-busy="true"
-									className="flex min-h-screen items-start justify-center py-16"
-								>
-									<BrandLoader
-										label="Loading companies"
-										className={LATE_FADE_IN}
-									/>
-								</div>
-							) : results.length === 0 ? (
-								<div className="border-t border-border py-10">{noMatch}</div>
-							) : (
-								<ul aria-label="Companies" className="border-t border-border">
-									{shown.map((row) => (
-										<li key={row.cik}>
-											<ScreenerResultCard row={row} onSelect={selectRow} />
-										</li>
-									))}
-								</ul>
-							)}
-						</div>
+						<ScreenerList
+							className="md:hidden"
+							rows={shown}
+							matched={results}
+							filters={filters}
+							loading={rows === null}
+							sortConfig={sortConfig}
+							onSort={sortByColumn}
+							selectedCik={previewOpen ? selectedCik : null}
+							onSelect={selectRow}
+							noMatches={noMatch}
+						/>
 					</div>
 
 					{hiddenCount > 0 ? (
@@ -502,44 +471,5 @@ function FilterNote({
 				? "matches otherwise, but lacks a value."
 				: "match otherwise, but lack a value."}
 		</>
-	);
-}
-
-/**
- * The sort menu for the card list. The table headers sort on wider screens.
- */
-function MobileSortSelect({
-	sortConfig,
-	onSortChange,
-}: {
-	sortConfig: SortConfig;
-	onSortChange: (sort: SortConfig) => void;
-}) {
-	const options = sortMenuOptions(sortConfig);
-
-	return (
-		<Select
-			value={sortId(sortConfig)}
-			onValueChange={(value) => {
-				const picked = options.find((option) => sortId(option.sort) === value);
-				if (picked) onSortChange(picked.sort);
-			}}
-		>
-			<SelectTrigger aria-label="Sort" className="h-11 text-lg md:hidden">
-				<SelectValue>
-					{(value: string) =>
-						options.find((option) => sortId(option.sort) === value)?.label ??
-						"Sort"
-					}
-				</SelectValue>
-			</SelectTrigger>
-			<SelectContent>
-				{options.map((option) => (
-					<SelectItem key={sortId(option.sort)} value={sortId(option.sort)}>
-						{option.label}
-					</SelectItem>
-				))}
-			</SelectContent>
-		</Select>
 	);
 }
