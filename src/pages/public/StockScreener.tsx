@@ -230,7 +230,8 @@ function ScreenerResults({
 	);
 
 	const universe = rows ?? NO_ROWS;
-	// The sort runs before the filters, so a keystroke in the search sorts nothing.
+	// The sort runs before the filters, so a keystroke in the search does not
+	// sort the rows again.
 	const sorted = useMemo(
 		() => sortRows(universe, sortConfig.field, sortConfig.direction),
 		[universe, sortConfig],
