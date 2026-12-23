@@ -84,10 +84,10 @@ describe("chooseSource", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should use the fixtures when the branch is main", () => {
+	it("should read the bucket without a fallback when the branch is main", () => {
 		const branch = "main";
 
-		const expectedResult = { source: "fixtures", fallBackToFixtures: false };
+		const expectedResult = { source: "bucket", fallBackToFixtures: false };
 
 		const result = chooseSource(branch);
 
@@ -444,12 +444,26 @@ describe("deliverGoldFiles", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should copy the fixtures without a download when the branch is main", async () => {
+	it("should fail the build when the main build cannot download the archive", async () => {
+		const routes = releaseRoutes(goodEntries());
+		delete routes[ARCHIVE_URL];
+		const targetDir = await makeTargetDir();
+
+		const expectedResult = `[FailedDownload] Failed to download '${ARCHIVE_URL}', Reason: 'HTTP status 404'`;
+
+		const result = await failureOf(
+			deliver("main", fakeFetch(routes), targetDir),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should copy the fixtures without a download when no branch is set", async () => {
 		const targetDir = await makeTargetDir();
 
 		const expectedResult = { source: "fixtures", files: 8 };
 
-		const result = await deliver("main", unreachableFetch, targetDir);
+		const result = await deliver(undefined, unreachableFetch, targetDir);
 
 		expect(result).toEqual(expectedResult);
 	});
