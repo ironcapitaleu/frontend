@@ -138,6 +138,8 @@ describe("readDraft", () => {
 		["300 m", "amount", 300e6],
 		["2T", "amount", 2e12],
 		["40k", "amount", 40e3],
+		["4.1B", "amount", 4_100_000_000],
+		["8.3B", "amount", 8_300_000_000],
 		["1,000,000", "amount", 1e6],
 		[".5b", "amount", 0.5e9],
 		["-2B", "amount", -2e9],
@@ -145,6 +147,8 @@ describe("readDraft", () => {
 		["-0", "amount", 0],
 		["20%", "ratio", 0.2],
 		["20", "ratio", 0.2],
+		["0.2", "ratio", 0.002],
+		["1.1%", "ratio", 0.011],
 		["−2.5%", "ratio", -0.025],
 		["", "ratio", null],
 		["   ", "amount", null],
@@ -176,6 +180,31 @@ describe("readDraft", () => {
 		};
 
 		const result = readDraft({ min: text, max: null }, OPEN, unit);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should open an end when the reader clears its text", () => {
+		const range: Range = { min: 1e9, max: 10e9 };
+
+		const expectedResult: DraftReading = {
+			valid: true,
+			range: { min: null, max: 10e9 },
+		};
+
+		const result = readDraft({ min: "", max: null }, range, "amount");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should refuse only the maximum when only its text names no number", () => {
+		const expectedResult: DraftReading = {
+			valid: false,
+			min: false,
+			max: true,
+		};
+
+		const result = readDraft({ min: "1B", max: "abc" }, OPEN, "amount");
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -212,6 +241,7 @@ describe("boundText", () => {
 		[0, "amount", "0"],
 		[0.2, "ratio", "20%"],
 		[-0.0255, "ratio", "−2.55%"],
+		[-1e-9, "ratio", "0%"],
 	])("should write %j when the unit is %s", (bound, unit, expectedResult) => {
 		const result = boundText(bound, unit);
 
