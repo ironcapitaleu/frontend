@@ -7,7 +7,10 @@ import { expect, fireEvent, userEvent, within } from "storybook/test";
 import { CompanySourceProvider } from "@/contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "@/contexts/ScreenerSourceContext";
 import type { ScreenerSource } from "@/lib/screener/source";
-import { alwaysLoadedCompanySource } from "@/test/fixtures/company/always-loaded";
+import {
+	alwaysLoadedCompanyListSource,
+	alwaysLoadedCompanySource,
+} from "@/test/fixtures/company/always-loaded";
 import { alwaysEmptyScreenerSource } from "@/test/fixtures/screener/always-empty";
 import { alwaysFailingScreenerSource } from "@/test/fixtures/screener/always-failing";
 import { alwaysLoadedScreenerSource } from "@/test/fixtures/screener/always-loaded";
@@ -20,6 +23,7 @@ import {
 import StockScreener, { type StockScreenerProps } from "./StockScreener";
 
 const companySource = alwaysLoadedCompanySource();
+const companyListSource = alwaysLoadedCompanyListSource();
 
 /** A source that never answers, so the page stays in its loading state. */
 const neverAnsweringSource: ScreenerSource = {
@@ -61,6 +65,14 @@ const noActiveCompanySource: ScreenerSource = {
 	}),
 };
 
+/** Types `text` into the search and picks its last entry, which limits the table. */
+async function limitTable(canvas: ReturnType<typeof within>, text: string) {
+	await userEvent.type(canvas.getByRole("combobox", { name: /^Search/ }), text);
+	await userEvent.click(
+		await canvas.findByRole("option", { name: /^Show every name with/ }),
+	);
+}
+
 /** The number of company rows or cards in `layout`: one button each opens the preview. */
 function rowButtonCount(layout: HTMLElement): number {
 	return layout.querySelectorAll(
@@ -90,7 +102,7 @@ const meta: Meta<typeof StockScreener> = {
 	decorators: [
 		(Story, { parameters }) => (
 			<ScreenerSourceProvider source={parameters.screenerSource}>
-				<CompanySourceProvider source={companySource}>
+				<CompanySourceProvider source={companySource} list={companyListSource}>
 					<MemoryRouter>
 						<div className="min-h-screen flex flex-col">
 							<Story />
@@ -202,10 +214,7 @@ export const NoMatches: Story = {
 		const expectedResult = "0 of 6 companies";
 
 		await canvas.findByText(/of \d+ companies/);
-		await userEvent.type(
-			canvas.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"ZZZZ",
-		);
+		await limitTable(canvas, "ZZZZ");
 		const result =
 			canvas.getByText(/of \d+ companies/).parentElement?.textContent;
 
@@ -327,7 +336,7 @@ export const MobileSearchHoldsStillWhenTheFileArrives: Story = {
 
 		const expectedResult = { loading: true, moved: 0 };
 
-		await userEvent.type(canvas.getByRole("searchbox"), "c");
+		await limitTable(canvas, "c");
 		const loading =
 			canvas.queryByRole("status", { name: "Loading companies" }) !== null;
 		const topBefore = top();
@@ -411,8 +420,8 @@ export const Tablet: Story = {
 };
 
 /**
- * The main flow: search for a company, then select it. The count follows the
- * search, and the preview opens on the selected company.
+ * The main flow: limit the table to a name, then select a company. The count
+ * follows, and the preview opens on the selected company.
  */
 export const SearchAndPreview: Story = {
 	play: async ({ canvasElement }) => {
@@ -425,10 +434,7 @@ export const SearchAndPreview: Story = {
 		};
 
 		await canvas.findByText(/of \d+ companies/);
-		await userEvent.type(
-			canvas.getByRole("searchbox", { name: "Search by ticker or company" }),
-			"nvda",
-		);
+		await limitTable(canvas, "nvda");
 		const afterSearch =
 			canvas.getByText(/of \d+ companies/).parentElement?.textContent;
 		await userEvent.click(canvas.getByRole("button", { name: /^NVIDIA CORP/ }));

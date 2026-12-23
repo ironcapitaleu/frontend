@@ -938,7 +938,9 @@ sheet from the bottom. A "Filters" button opens one sheet with every distributio
 The search is the search of the home page: the same field, the same matches, and the same keys. It
 covers every company of `companies.json` and opens the page of one company. On the screener, the
 last entry of the list is "Show every name with" and the text. It limits the table to the companies
-whose name or ticker holds the text, and the filter row shows this as a button that removes it.
+whose name or ticker holds the text, and the filter row shows this as a button that removes it. The
+entry stands alone if no company matches or the list did not load. A query under "ticker:" or
+"cik:" has no such entry.
 
 ### Columns
 

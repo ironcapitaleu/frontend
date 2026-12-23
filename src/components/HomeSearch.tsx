@@ -11,19 +11,32 @@ import { useNavigate } from "react-router";
 import {
 	CompanyMatchList,
 	CompanySearchHint,
+	LimitTableOption,
 	optionId,
 } from "@/components/CompanyOption";
 import SearchBar from "@/components/SearchBar";
 import { type CompanyListState, useCompanyList } from "@/hooks/useCompanyList";
 import { companyPath, matchCompanies, scopeOf } from "@/lib/company/search";
 import type { CompanyListing } from "@/lib/company/source";
+import { cn } from "@/lib/utils";
 
 /** The placeholder and the accessible name of the field. */
 const LABEL = "Search by ticker or company";
 
+/** The props of a {@link HomeSearch}. */
+export interface HomeSearchProps {
+	/**
+	 * Called with the text of the query when the reader picks "Show every name
+	 * with". Without it, the search has no such entry.
+	 */
+	onLimitTable?: (text: string) => void;
+	/** Extra classes of the search, such as its width. */
+	className?: string;
+}
+
 /**
- * The search of the home page. It finds a company in `companies.json` by
- * ticker, by CIK, or by name, and opens its company page.
+ * The search of the home page and of the screener. It finds a company in
+ * `companies.json` by ticker, by CIK, or by name, and opens its company page.
  *
  * The field is a combobox over the `SearchBar`. It reads the company list
  * through the list source of the nearest `CompanySourceProvider`, which
@@ -38,8 +51,13 @@ const LABEL = "Search by ticker or company";
  * Enter while the list loads opens the first match once the list arrives,
  * unless Escape or a blur closes the panel first.
  * After a failed load, the next input loads the list again.
+ *
+ * On the screener, the list ends with "Show every name with" and the text of
+ * the query. The entry stands alone if no company matches or the list did
+ * not load. It empties the field, because the filter row then shows the text. A query
+ * under "ticker:" or "cik:" has no such entry.
  */
-function HomeSearch() {
+function HomeSearch({ onLimitTable, className }: HomeSearchProps) {
 	const navigate = useNavigate();
 	const listId = useId();
 	const hintId = useId();
@@ -54,9 +72,18 @@ function HomeSearch() {
 		[state, query],
 	);
 	const panelShown = open && query.trim() !== "";
-	const listShown = panelShown && matches.length > 0;
+	const { scope, text } = scopeOf(query);
 	// A bare prefix such as `cik:` has not searched yet, so it shows no no-match line.
-	const searched = scopeOf(query).text !== "";
+	const searched = text !== "";
+	// Not while the list loads, because the matches then take the place of the entry
+	// under the pointer.
+	const limitsTable =
+		onLimitTable !== undefined &&
+		state.status !== "loading" &&
+		searched &&
+		(scope === "any" || scope === "name");
+	const optionCount = matches.length + (limitsTable ? 1 : 0);
+	const listShown = panelShown && optionCount > 0;
 
 	/** Sets the query from the field or a chip, and opens the panel on it. */
 	const changeQuery = (value: string) => {
@@ -81,29 +108,49 @@ function HomeSearch() {
 		[navigate],
 	);
 
+	const limitTable = useCallback(() => {
+		setOpen(false);
+		setQuery("");
+		setActiveIndex(-1);
+		onLimitTable?.(text);
+	}, [onLimitTable, text]);
+
+	/** Picks the option at `index`: a match, or the entry after the matches. */
+	const pick = (index: number) => {
+		if (index < matches.length) openCompany(matches[index].listing);
+		else limitTable();
+	};
+
 	useEffect(() => {
 		if (!enterPending || state.status === "loading") {
 			return;
 		}
 		setEnterPending(false);
-		if (state.status === "loaded" && matches.length > 0) {
-			openCompany(matches[0].listing);
-		}
-	}, [enterPending, state.status, matches, openCompany]);
+		if (state.status !== "loaded") return;
+		if (matches.length > 0) openCompany(matches[0].listing);
+		else if (limitsTable) limitTable();
+	}, [
+		enterPending,
+		state.status,
+		matches,
+		openCompany,
+		limitsTable,
+		limitTable,
+	]);
 
 	const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
 		const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-		if (step !== undefined && matches.length > 0) {
+		if (step !== undefined && optionCount > 0) {
 			event.preventDefault();
 			setOpen(true);
 			setActiveIndex((index) =>
 				index === -1 && step === -1
-					? matches.length - 1
-					: (index + step + matches.length) % matches.length,
+					? optionCount - 1
+					: (index + step + optionCount) % optionCount,
 			);
 		} else if (event.key === "Enter" && listShown) {
 			event.preventDefault();
-			openCompany(matches[Math.max(activeIndex, 0)].listing);
+			pick(Math.max(activeIndex, 0));
 		} else if (
 			event.key === "Enter" &&
 			panelShown &&
@@ -119,7 +166,7 @@ function HomeSearch() {
 	};
 
 	return (
-		<div className="relative w-full max-w-xl text-left">
+		<div className={cn("relative w-full max-w-xl text-left", className)}>
 			<SearchBar
 				role="combobox"
 				aria-label={LABEL}
@@ -144,6 +191,16 @@ function HomeSearch() {
 				hidden={!panelShown}
 				className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10"
 			>
+				{panelShown &&
+				matches.length === 0 &&
+				(searched || state.status !== "loaded") ? (
+					<p
+						role="status"
+						className="px-4 py-2.5 text-sm text-muted-foreground"
+					>
+						{statusLine(state.status, query)}
+					</p>
+				) : null}
 				<CompanyMatchList
 					listId={listId}
 					label="Companies"
@@ -152,15 +209,17 @@ function HomeSearch() {
 					hidden={!listShown}
 					onHover={setActiveIndex}
 					onPick={(match) => openCompany(match.listing)}
-				/>
-				{panelShown && !listShown && (searched || state.status !== "loaded") ? (
-					<p
-						role="status"
-						className="px-3 py-2.5 text-sm text-muted-foreground"
-					>
-						{statusLine(state.status, query)}
-					</p>
-				) : null}
+				>
+					{limitsTable ? (
+						<LimitTableOption
+							id={optionId(listId, matches.length)}
+							text={text}
+							active={activeIndex === matches.length}
+							onHover={() => setActiveIndex(matches.length)}
+							onPick={limitTable}
+						/>
+					) : null}
+				</CompanyMatchList>
 				{panelShown && state.status === "loaded" ? (
 					<CompanySearchHint
 						id={hintId}

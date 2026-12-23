@@ -33,7 +33,7 @@ import {
 	sortId,
 	sortMenuOptions,
 } from "@/components/screener/screenerResults.logic";
-import SearchBar from "@/components/SearchBar";
+import HomeSearch from "@/components/HomeSearch";
 import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
 import { useFocusAfterRemove } from "@/components/ui/filter-chip";
@@ -73,6 +73,9 @@ export interface StockScreenerProps {
  * cards. If the file fails to load, one line and a "Try again" button
  * take the place of the results. A file without companies shows one line
  * that says so.
+ *
+ * The search opens the page of any company, as on the home page. Its last
+ * entry limits the table to the names that hold the text.
  *
  * The filter row above the results and the heads of the table set a range per
  * figure, and both always agree. A line under the
@@ -114,16 +117,10 @@ export default function StockScreener({
 							Fundamentals from SEC filings.
 						</p>
 					</div>
-					<SearchBar
+					<HomeSearch
 						className="lg:max-w-md"
-						placeholder="Search by ticker or company"
-						aria-label="Search by ticker or company"
-						value={filters.search}
-						onChange={(event) =>
-							setFilters((previous) => ({
-								...previous,
-								search: event.target.value,
-							}))
+						onLimitTable={(search) =>
+							setFilters((previous) => ({ ...previous, search }))
 						}
 					/>
 				</header>
