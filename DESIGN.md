@@ -820,10 +820,10 @@ generates each new piece with its full file set.
 > ([STA-920](https://linear.app/state-machine/issue/STA-920), accessed 2026-12-23), drawn on the
 > [design canvas](https://claude.ai/artifact/9HaiypwYJMc1v9BpJaGgum) (accessed 2026-12-23) with the
 > live files, in both themes and on a phone. The shipped page has the masthead, a search that
-> filters the table, and the switch of "Companies the Screener Shows". It also has the table with a
-> strip of medians, and the preview with its title and footer. The build tickets of the Screener
-> milestone of the epic MVP Integration add the rest. Audit the live page against this section once
-> they land.
+> filters the table, and the switch of "Companies the Screener Shows". It also has the table of
+> "Columns" with its default columns and the row of medians, and the preview with its title and
+> footer. The build tickets of the Screener milestone of the epic MVP Integration add the rest.
+> Audit the live page against this section once they land.
 
 The screener is the product's main working surface, so the modern pole leads. The masthead title
 is the one classical moment on the page. The company preview repeats it once: the company's name
@@ -911,10 +911,10 @@ The page has these regions, from top to bottom:
    The line below gives the number of companies that lack a value for one or more filters and meet
    all the others.
 3. **Filter row.** One button per filter, each with a menu.
-4. **Results.** The table. The first row holds the medians of the matches. The table shows 100
-   results, and a "Show more" button adds the next 100
-   ([ADR 0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md)). A new filter or a new
-   sort shows the first 100 again. After a press, focus moves to the first new row.
+4. **Results.** The table. The first row holds the medians of the matches. The table shows 25
+   results, and a "Show more" button adds the next 25
+   ([ADR 0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md), Amendment 1). A new
+   filter or a new sort shows the first 25 again. After a press, focus moves to the first new row.
 5. **Company preview.** A side sheet that opens on a selected row.
 
 **Below 768 px,** the table becomes a list. Each entry holds the name and four figures, under one
@@ -955,10 +955,12 @@ row is 38 px high.
 | Common shares outstanding | `shares_outstanding` | Picker |
 
 "Default" columns show until the reader changes the set in the column picker. "Picker" columns show
-once the reader turns them on. The table opens with the largest revenue first. A press on the name
-of a column sorts by it, largest first, and the next press reverses
-the order, so the first press on "Revenue" shows the smallest first. A missing value sorts last
-in both orders.
+once the reader turns them on.
+
+**The table opens in the order of the names, A to Z,** so the page favors no company by size or by
+result ([ADR 0057](./docs/adr/0057-screener-opens-in-alphabetical-order.md)). A press on the name of
+a number column sorts by it, largest first. A press on "Company" sorts the names from A to Z. The
+next press on the same column reverses the order. A missing value sorts last in both orders.
 
 **The head of a column holds its distribution.** The bars count the companies the screener shows.
 The part that matches every filter is drawn in ink over the full distribution in `muted-foreground`.

@@ -5,6 +5,7 @@ import type { ScreenerRow } from "@/lib/screener/source";
 import {
 	clearFilter,
 	companiesShown,
+	DEFAULT_SORT,
 	countLeftOut,
 	describeActiveFilters,
 	EMPTY_FILTERS,
@@ -14,6 +15,8 @@ import {
 	hasStoppedFilers,
 	median,
 	nextSortConfig,
+	type SortConfig,
+	type SortField,
 	type Range,
 	setRange,
 	sortRows,
@@ -259,6 +262,25 @@ describe("sortRows", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it.each([
+		{ direction: "asc", expectedResult: ["digit", "a", "b2", "b10"] },
+		{ direction: "desc", expectedResult: ["b10", "b2", "a", "digit"] },
+	] as const)(
+		"should order the names without case and read digits as numbers when the direction is $direction",
+		({ direction, expectedResult }) => {
+			const named = [
+				makeRow("b10", { name: "Beta 10" }),
+				makeRow("a", { name: "alpha" }),
+				makeRow("b2", { name: "BETA 2" }),
+				makeRow("digit", { name: "1st Bank" }),
+			];
+
+			const result = ciks(sortRows(named, "name", direction));
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
 	it("should not reorder the input array when it sorts the rows", () => {
 		const input = [...rows];
 
@@ -461,42 +483,55 @@ describe("describeActiveFilters", () => {
 });
 
 describe("nextSortConfig", () => {
-	it("should sort ascending when the first field is activated on unsorted rows", () => {
-		const expectedResult = { field: "revenueTtm", direction: "asc" };
+	it.each([
+		{ from: DEFAULT_SORT, field: "netDebt", label: "a new field" },
+		{
+			from: { field: "revenueTtm", direction: "asc" },
+			field: "revenueTtm",
+			label: "the ascending field",
+		},
+	] satisfies { from: SortConfig; field: SortField; label: string }[])(
+		"should sort descending when $label is activated",
+		({ from, field }) => {
+			const expectedResult: SortConfig = { field, direction: "desc" };
 
-		const result = nextSortConfig(null, "revenueTtm");
+			const result = nextSortConfig(from, field);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should sort ascending when the descending field is activated again", () => {
+		const expectedResult: SortConfig = {
+			field: "revenueTtm",
+			direction: "asc",
+		};
+
+		const result = nextSortConfig(
+			{ field: "revenueTtm", direction: "desc" },
+			"revenueTtm",
+		);
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should sort ascending when a new field is activated", () => {
-		const previous = { field: "netDebt", direction: "desc" } as const;
+	it("should sort the names from A to Z when the name is a new field", () => {
+		const expectedResult: SortConfig = { field: "name", direction: "asc" };
 
-		const expectedResult = { field: "revenueTtm", direction: "asc" };
-
-		const result = nextSortConfig(previous, "revenueTtm");
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should sort descending when the ascending field is activated again", () => {
-		const previous = { field: "revenueTtm", direction: "asc" } as const;
-
-		const expectedResult = { field: "revenueTtm", direction: "desc" };
-
-		const result = nextSortConfig(previous, "revenueTtm");
+		const result = nextSortConfig(
+			{ field: "revenueTtm", direction: "asc" },
+			"name",
+		);
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should remove the sort when the descending field is activated again", () => {
-		const previous = { field: "revenueTtm", direction: "desc" } as const;
+	it("should sort the names from Z to A when the names sort from A to Z already", () => {
+		const expectedResult: SortConfig = { field: "name", direction: "desc" };
 
-		const expectedResult = null;
+		const result = nextSortConfig(DEFAULT_SORT, "name");
 
-		const result = nextSortConfig(previous, "revenueTtm");
-
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 });
 

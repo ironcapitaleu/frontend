@@ -217,18 +217,18 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should name the latest filing of a company that stopped filing when the switch is on", async () => {
+	it("should name the year of the latest filing of a company that stopped filing when the switch is on", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />, { screenerSource: stoppedFilerSource });
 
-		const expectedResult = "GONE · Last filed 2024-02-02";
+		const expectedResult = "stopped 2024";
 
 		await resultCount();
 		await user.click(stoppedFilerSwitch());
 		const row = within(screen.getByRole("table")).getByRole("button", {
 			name: /GONE CORP/,
 		});
-		const result = within(row).getByText(/Last filed/).textContent;
+		const result = within(row).getByText(/^stopped/).textContent;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -269,7 +269,6 @@ describe("StockScreener", () => {
 			within(screen.getByRole("table")).getByRole("button", {
 				name: "Revenue",
 			});
-		await user.click(revenueHeader());
 		await user.click(revenueHeader());
 		await user.click(stoppedFilerSwitch());
 		await user.click(stoppedFilerSwitch());
@@ -458,7 +457,21 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should sort the revenue column descending when its header is clicked twice", async () => {
+	it("should show the first name of the alphabet first when the file loads", async () => {
+		render(<StockScreener />);
+
+		const expectedResult = "ALPHABET INC.";
+
+		await screen.findByText(/of \d+ companies/);
+		const [, body] = within(screen.getByRole("table")).getAllByRole("rowgroup");
+		const result = within(body)
+			.getAllByRole("button")[0]
+			.querySelector("span")?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should sort the revenue column descending when its header is clicked once", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 		await screen.findByText(/of \d+ companies/);
@@ -468,7 +481,6 @@ describe("StockScreener", () => {
 
 		const expectedResult = "descending";
 
-		await user.click(header);
 		await user.click(header);
 		const result = header.closest("th")?.getAttribute("aria-sort");
 
@@ -552,7 +564,7 @@ describe("StockScreener", () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 
-		const expectedResult = "Gross margin, lowest first";
+		const expectedResult = "Gross margin, highest first";
 
 		await screen.findByText(/of \d+ companies/);
 		await user.click(
@@ -602,15 +614,15 @@ describe("StockScreener", () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 
-		const expectedResult = "descending";
+		const expectedResult = "ascending";
 
 		await screen.findByText(/of \d+ companies/);
 		await user.click(screen.getByRole("combobox", { name: "Sort" }));
 		await user.click(
-			await screen.findByRole("option", { name: "Revenue, highest first" }),
+			await screen.findByRole("option", { name: "Net debt, lowest first" }),
 		);
 		const result = within(screen.getByRole("table"))
-			.getByRole("button", { name: "Revenue" })
+			.getByRole("button", { name: "Net debt" })
 			.closest("th")
 			?.getAttribute("aria-sort");
 
@@ -658,7 +670,11 @@ describe("StockScreener", () => {
 		const expectedResult = "CIK 0000000007";
 
 		const table = await screen.findByRole("table");
-		await user.click(await within(table).findByText("5.0M"));
+		const company = await within(table).findByRole("button", {
+			name: /^UNTRADED HOLDINGS/,
+		});
+		const row = company.closest("tr") ?? table;
+		await user.click(within(row).getByText("5.0M"));
 		const result = (await screen.findByRole("dialog")).querySelector(
 			"p",
 		)?.textContent;
@@ -678,23 +694,23 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show one page of rows again when the sort returns to no sort after Show more", async () => {
+	it("should show one page of rows again when the sort returns to an earlier choice after Show more", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener pageSize={PAGE} />, {
 			screenerSource: manyCompaniesSource,
 		});
+		const pickSort = async (name: string) => {
+			await user.click(screen.getByRole("combobox", { name: "Sort" }));
+			await user.click(await screen.findByRole("option", { name }));
+		};
 
 		const expectedResult = PAGE;
 
-		await user.click(
-			await screen.findByRole("button", { name: "Show 5 more" }),
-		);
-		const revenue = within(screen.getByRole("table")).getByRole("button", {
-			name: "Revenue",
-		});
-		await user.click(revenue);
-		await user.click(revenue);
-		await user.click(revenue);
+		await screen.findByRole("button", { name: "Show 5 more" });
+		await pickSort("Revenue, highest first");
+		await user.click(screen.getByRole("button", { name: "Show 5 more" }));
+		await pickSort("Net debt, lowest first");
+		await pickSort("Revenue, highest first");
 		const result = tableRowCount();
 
 		expect(result).toBe(expectedResult);

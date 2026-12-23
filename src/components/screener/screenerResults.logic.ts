@@ -6,15 +6,15 @@ import type { ScreenerRow } from "@/lib/screener/source";
 import type { FilterState, SortConfig } from "./screener.logic";
 import { NUMBER_COLUMNS } from "./ScreenerTable.logic";
 
-/** One choice of the sort menu. A `null` sort is the default order. */
+/** One choice of the sort menu. */
 export interface SortOption {
 	readonly label: string;
-	readonly sort: SortConfig | null;
+	readonly sort: SortConfig;
 }
 
 /** The sort choices on a phone, where the table headers are not visible. */
 export const MOBILE_SORTS: readonly SortOption[] = [
-	{ label: "Default order", sort: null },
+	{ label: "Name, A to Z", sort: { field: "name", direction: "asc" } },
 	{
 		label: "Revenue, highest first",
 		sort: { field: "revenueTtm", direction: "desc" },
@@ -38,23 +38,21 @@ export const MOBILE_SORTS: readonly SortOption[] = [
 ];
 
 /** A stable id for a sort, used as the menu value, such as `revenueTtm:desc`. */
-export function sortId(sort: SortConfig | null): string {
-	return sort ? `${sort.field}:${sort.direction}` : "default";
+export function sortId(sort: SortConfig): string {
+	return `${sort.field}:${sort.direction}`;
 }
 
 /**
  * The choices of the sort menu for the sort in force. A sort set from a table
  * header that {@link MOBILE_SORTS} does not list joins the end as its own
- * choice, such as `Gross margin, lowest first`, so the menu never claims the
- * default order for a sorted list.
+ * choice, such as `Gross margin, lowest first`, so the menu always
+ * names the sort in force.
  */
-export function sortMenuOptions(
-	sortConfig: SortConfig | null,
-): readonly SortOption[] {
+export function sortMenuOptions(sortConfig: SortConfig): readonly SortOption[] {
 	const listed = MOBILE_SORTS.some(
 		(option) => sortId(option.sort) === sortId(sortConfig),
 	);
-	if (listed || sortConfig === null) return MOBILE_SORTS;
+	if (listed) return MOBILE_SORTS;
 	return [
 		...MOBILE_SORTS,
 		{ label: describeSort(sortConfig), sort: sortConfig },
@@ -62,6 +60,9 @@ export function sortMenuOptions(
 }
 
 function describeSort({ field, direction }: SortConfig): string {
+	if (field === "name") {
+		return direction === "asc" ? "Name, A to Z" : "Name, Z to A";
+	}
 	const column = NUMBER_COLUMNS.find((candidate) => candidate.field === field);
 	const name = column?.label ?? field;
 	return `${name}, ${direction === "asc" ? "lowest first" : "highest first"}`;
@@ -71,7 +72,7 @@ function describeSort({ field, direction }: SortConfig): string {
 export interface ResultsView {
 	readonly rows: readonly ScreenerRow[] | null;
 	readonly filters: FilterState;
-	readonly sortConfig: SortConfig | null;
+	readonly sortConfig: SortConfig;
 }
 
 /** How many results show, and for which view the reader pressed "Show more". */

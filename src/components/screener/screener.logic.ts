@@ -40,8 +40,11 @@ export type FilterKey = "search" | NumericRowField;
 
 export type { SortDirection } from "@/lib/sort/sortByNullable";
 
+/** What the rows can be sorted by: the name of the company, or a numeric field. */
+export type SortField = "name" | NumericRowField;
+
 /** Which field the rows are sorted by, and in which direction. */
-export type SortConfig = ColumnSort<NumericRowField>;
+export type SortConfig = ColumnSort<SortField>;
 
 /** One active filter, worded for a chip or the "Why it matched" list. */
 export interface FilterDescription {
@@ -164,10 +167,17 @@ export function countLeftOut(
 	).length;
 }
 
+/** Compares two names without case, and reads digits as numbers, so `Unit 2` precedes `Unit 10`. */
+const NAME_ORDER = new Intl.Collator("en", {
+	numeric: true,
+	sensitivity: "base",
+});
+
 /**
- * Returns the rows ordered by `field` in `direction`. A row whose value is
- * `null` sorts last in both directions. Rows with equal values keep their
- * input order.
+ * Returns the rows ordered by `field` in `direction`. For `name`, ascending
+ * means A to Z, and a name that starts with a digit precedes the letters. A
+ * row whose value is `null` sorts last in both directions. Rows with equal
+ * values keep their input order.
  *
  * @param rows the rows to order, not mutated
  * @param field the field to sort by
@@ -175,24 +185,35 @@ export function countLeftOut(
  */
 export function sortRows(
 	rows: readonly ScreenerRow[],
-	field: NumericRowField,
+	field: SortField,
 	direction: SortDirection,
 ): ScreenerRow[] {
+	if (field === "name") {
+		const sign = direction === "asc" ? 1 : -1;
+		return [...rows].sort((a, b) => sign * NAME_ORDER.compare(a.name, b.name));
+	}
 	return sortByNullable(rows, (row) => row[field], direction);
 }
 
 /**
- * The sort after the reader activates the header of `field`. A new field
- * sorts ascending, a second activation sorts descending, and a third removes
- * the sort.
+ * The sort of the screener when the page opens: the names from A to Z. This
+ * order favors no company by size or by result.
+ */
+export const DEFAULT_SORT: SortConfig = { field: "name", direction: "asc" };
+
+/**
+ * The sort after the reader activates the header of `field`. A new number
+ * field sorts from the largest value down, and the names sort from A to Z.
+ * Each further activation reverses the order.
  */
 export function nextSortConfig(
-	previous: SortConfig | null,
-	field: NumericRowField,
-): SortConfig | null {
-	if (!previous || previous.field !== field) return { field, direction: "asc" };
-	if (previous.direction === "asc") return { field, direction: "desc" };
-	return null;
+	previous: SortConfig,
+	field: SortField,
+): SortConfig {
+	const first = field === "name" ? "asc" : "desc";
+	const second = first === "asc" ? "desc" : "asc";
+	const isFirst = previous.field === field && previous.direction === first;
+	return { field, direction: isFirst ? second : first };
 }
 
 /**
