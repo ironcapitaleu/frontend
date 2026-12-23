@@ -106,6 +106,8 @@ export function startTravel({
 	);
 
 	finishBuildIn();
+	// A travel that this one turns around can have clipped the page.
+	parts.page.style.maxHeight = "";
 	const poses = travelPoses(from, goal, measurePlaces(parts));
 	// A page can be far longer than the window, and only its first part shows.
 	parts.page.style.maxHeight = `${window.innerHeight - parts.page.getBoundingClientRect().top}px`;
@@ -276,7 +278,7 @@ function finishBuildIn(): void {
 	}
 }
 
-/** Reads where the parts rest. No animation of the travel can hold a part at that time. */
+/** Reads where the parts rest. No animation of the travel and no clip can hold a part at that time. */
 function measurePlaces(parts: Parts): TravelPlaces {
 	const { mark, smallMark, search, pageSearch } = parts;
 	return {
@@ -291,7 +293,6 @@ function measurePlaces(parts: Parts): TravelPlaces {
 
 /** Reads how far the full height of the page pushes the footer down, or `null` if that is out of view. */
 function measureFooterDrop({ page, footer }: Parts): number | null {
-	page.style.maxHeight = "";
 	const stage = page.parentElement as Element;
 	const drop = page.offsetHeight - stage.clientHeight;
 	const top = footer.getBoundingClientRect().top + drop;

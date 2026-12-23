@@ -107,6 +107,8 @@ export function CompanySearch({
 				role="combobox"
 				aria-label={LABEL}
 				placeholder={LABEL}
+				// The whole placeholder fits on a screen of 360 px.
+				className="pr-1 md:pr-2.5"
 				aria-autocomplete="list"
 				aria-expanded={listShown}
 				aria-controls={listId}
