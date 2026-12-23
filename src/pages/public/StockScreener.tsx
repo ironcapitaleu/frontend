@@ -260,9 +260,15 @@ function ScreenerResults({
 		onFiltersChange(() => EMPTY_FILTERS);
 		onStoppedFilersChange(false);
 	};
+	// If no company is active, "More" is the only button left after "Clear all".
+	const someActive = universe.some((row) => row.active);
 	const clearAllAndFocus = () => {
-		// If no company is active, "More" is the only button left after this.
-		focusFilters(universe.some((row) => row.active) ? "first" : "last");
+		focusFilters(someActive ? "first" : "last");
+		clearAll();
+	};
+	const clearAllInSheet = () => {
+		// The sheet goes with the last company. Otherwise it stays open and keeps the focus.
+		if (!someActive) focusFilters("last");
 		clearAll();
 	};
 
@@ -354,7 +360,7 @@ function ScreenerResults({
 								filters={filters}
 								activeCount={activeCount}
 								onRangeChange={filterByColumn}
-								onClearAll={clearAll}
+								onClearAll={clearAllInSheet}
 								disabled={rows === null}
 							/>
 						</div>

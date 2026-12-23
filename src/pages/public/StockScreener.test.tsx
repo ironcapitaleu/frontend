@@ -16,6 +16,7 @@ import {
 	SPARSE_SCREENER_ROW,
 } from "../../test/fixtures/screener/screener-rows";
 import screenerFile from "../../test/fixtures/screener/screener.json";
+import { startOnAScreen } from "../../test/phoneScreen";
 import { render, screen, within } from "../../test/render";
 import StockScreener from "./StockScreener";
 
@@ -346,6 +347,25 @@ describe("StockScreener", () => {
 		await user.click(await openStoppedFilerSwitch(user));
 		await user.keyboard("{Escape}");
 		await user.click(screen.getByRole("button", { name: "Clear all filters" }));
+		const result = document.activeElement?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should move the focus to More when the reader turns the phone and clears all in the sheet and no company is active", async () => {
+		const user = userEvent.setup();
+		const { turnNarrow } = startOnAScreen("wide");
+		render(<StockScreener />, { screenerSource: noActiveCompanySource });
+
+		const expectedResult = "More";
+
+		await screen.findByText(/still files with the SEC/);
+		await user.click(await openStoppedFilerSwitch(user));
+		await user.keyboard("{Escape}");
+		turnNarrow();
+		await user.click(screen.getByRole("button", { name: /^Filters/ }));
+		await user.click(await screen.findByRole("button", { name: "Clear all" }));
+		await screen.findByText(/still files with the SEC/);
 		const result = document.activeElement?.textContent;
 
 		expect(result).toBe(expectedResult);
