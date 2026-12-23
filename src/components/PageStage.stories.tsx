@@ -168,6 +168,31 @@ export const TurnsAround: Story = {
 	},
 };
 
+/** A press right after the first one, before the travel starts, turns it around too. */
+export const TurnsAroundAtOnce: Story = {
+	play: async ({ canvasElement }) => {
+		const header = within(canvasElement.querySelector("header") as HTMLElement);
+		const presses = [
+			["Screener", "/screener"],
+			["Arkadic home", "/"],
+			["Screener", "/screener"],
+		];
+
+		const expectedResult = { "/screener": true };
+
+		for (const [name, path] of presses) {
+			header.getByRole("link", { name }).click();
+			// Waits for the page only, so the next press comes before the travel starts.
+			while (!pagesOf(canvasElement)[path])
+				await new Promise((resolve) => setTimeout(resolve, 0));
+		}
+		await travelEnded(canvasElement);
+		const result = pagesOf(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** A press on the way that leads to a third page stops the travel, and the header and the footer rest. */
 export const StopsForAnotherPage: Story = {
 	play: async ({ canvasElement }) => {

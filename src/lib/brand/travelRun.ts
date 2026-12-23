@@ -69,13 +69,14 @@ export function canTravelNow(): boolean {
 
 /**
  * Moves the large mark and the search from one page to the other, and builds
- * or fades the small mark in the header. A travel that turns another one around starts at the place
- * that the other one reached.
+ * or fades the small mark in the header. A travel that turns another one around
+ * starts at the place that the other one reached.
  *
  * The motion starts after the browser drew the first state of both pages, so
  * the work of the new page takes no frame of the travel.
  *
- * @returns The running travel, or `null` when a part is not on the page.
+ * @returns The running travel, or `null` when a part is not on the page or has
+ * no width.
  */
 export function startTravel({
 	to,
@@ -83,7 +84,10 @@ export function startTravel({
 	onEnd,
 }: TravelStart): Travel | null {
 	const parts = findParts();
-	if (parts === null) return null;
+	if (parts === null) {
+		previous?.cancel();
+		return null;
+	}
 	// The table is far longer than the window, and only its first part shows.
 	parts.screenerPage.style.height = `${window.innerHeight - parts.screenerPage.getBoundingClientRect().top}px`;
 	const goal = to === "/" ? 0 : 1;
@@ -132,7 +136,11 @@ export function startTravel({
 	requestAnimationFrame(() =>
 		requestAnimationFrame(() => {
 			if (stopped) return;
-			for (const animation of [...travel, ...started]) animation.play();
+			for (const animation of [...travel, ...smallMark]) {
+				// A turn can take over motions that did not start yet. A motion that
+				// ended stays as it is, because `play` starts it again.
+				if (animation.playState === "paused") animation.play();
+			}
 		}),
 	);
 	Promise.all(
@@ -230,7 +238,14 @@ function findParts(): Parts | null {
 		footer: find("footer"),
 	};
 	// The test leaves no `null` in the parts, which the compiler cannot see.
-	return Object.values(parts).includes(null) ? null : (parts as Parts);
+	if (Object.values(parts).includes(null)) return null;
+	const complete = parts as Parts;
+	// The travel scales one mark to the size of the other.
+	return [complete.mark, complete.smallMark].some(
+		(mark) => mark.getBoundingClientRect().width === 0,
+	)
+		? null
+		: complete;
 }
 
 /** Reads where the parts rest. No animation of the travel can hold a part at that time. */
