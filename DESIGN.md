@@ -858,8 +858,10 @@ Ports"). `ScreenerSourceProvider` injects the file adapter,
 `fileScreenerSource`, and the hook `useScreenerSnapshot` reads through it. The
 page has five states:
 
-- **Loading.** The table keeps its headers over the `BrandLoader`. On a phone,
-  the `BrandLoader` stands in for the results.
+- **Loading.** The table keeps its headers over the `BrandLoader`, at the height of one step of
+  results. On a phone, the `BrandLoader` stands in for the results. The loader fades in after
+  300 ms, so a fast load shows none. A reader who returns to the page sees the rows at once,
+  because the site keeps the file until a reload.
 - **Failed.** The file did not load, or it holds a `schema_version` other than
   2, 3, or 4. One line of `muted-foreground` text and a "Try again" button replace the
   results. The page shows no table.
@@ -904,8 +906,8 @@ of it as active.
 
 The page has these regions, from top to bottom:
 
-1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy with the `as_of` date of
-   the file, and the search.
+1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy, and the search. Nothing in
+   it waits for the file, so it holds still while the file loads.
 2. **Count.** The number of matches out of the companies the screener shows, large and in mono,
    with "Clear all filters" beside it. The switch and the "Columns" button sit at the right end.
    The line below gives the number of companies that lack a value for one or more filters and meet
@@ -915,7 +917,9 @@ The page has these regions, from top to bottom:
    results, and a "Show more" button adds the next 25
    ([ADR 0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md), Amendment 1). A new
    filter or a new sort shows the first 25 again. After a press, focus moves to the first new row.
-5. **Company preview.** A side sheet that opens on a selected row.
+5. **Notes.** One quiet line below the results: the currency of the amounts, the period of the
+   flows, and the `as_of` date of the file.
+6. **Company preview.** A side sheet that opens on a selected row.
 
 **Below 768 px,** the table becomes a list. Each entry holds the name and four figures, under one
 row of column heads that sort. The four figures are those of the active filters first, then revenue,
