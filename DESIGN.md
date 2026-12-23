@@ -989,19 +989,22 @@ places, and both always agree:
   "From" and "To". The row holds revenue, revenue growth, operating margin, FCF margin, net debt,
   and the 1-year change in common shares. A filter on another column joins the row while it is set.
 - **On the distribution of a column,** by a drag across the bars. The button under the bars names
-  the range, or "Any", and opens a larger distribution with "From" and "To".
+  the range, or "Any", and opens a larger distribution with "From" and "To". While the data
+  loads, the distribution takes no drag and the button is out of use.
   A drag moves the nearer end of the range from bar to bar. An end opens at its own side of the
   scale, and stops one bar before the other end. Without a range, a drag sets the lower end, or the
   upper end for net debt and the 1-year change in common shares. A press on an end that the reader
-  typed leaves it as it is. A finger that scrolls the page from the bars sets nothing.
+  typed leaves it as it is. A finger sets a range once it moves more than 5 px
+  sideways, and more sideways than down. So a scroll of the page that starts on the bars sets
+  nothing.
 
 A range is in the unit of its field: a ratio is a fraction, and an amount is in the currency the
 company reports in. An amount compares as filed, whatever the currency. Both ends are inclusive.
 [ADR 0012](./docs/adr/0012-screener-filter-bounds.md) records why.
 
 - **A filter leaves out a company whose value is missing, and the page says so.** The line under
-  the count gives the number of companies left out this way ("Layout"). Each menu gives the
-  number of companies that do not report the figure.
+  the count gives the number of companies left out this way ("Layout"). Each menu says how many
+  companies report the figure.
 - **Amounts and share counts use a log scale, with a linear band around zero.** Net debt, free cash
   flow, net income, and equity have values on both sides of zero, so their scale is signed. Ratios
   use a linear scale. The first and the last bar

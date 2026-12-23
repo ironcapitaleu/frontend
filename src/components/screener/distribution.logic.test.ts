@@ -8,8 +8,9 @@ import {
 	dragTo,
 	endToDrag,
 	positionOf,
+	ticksOf,
 } from "./distribution.logic";
-import type { Range } from "./screener.logic";
+import { FIELD_ORDER, type Range } from "./screener.logic";
 
 const OPEN: Range = { min: null, max: null };
 
@@ -228,4 +229,17 @@ describe("dragTo", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+});
+
+describe("ticksOf", () => {
+	it.each(FIELD_ORDER)(
+		"should name values under the bars when the field is %s",
+		(field) => {
+			const expectedResult = true;
+
+			const result = ticksOf(field).length > 0;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });

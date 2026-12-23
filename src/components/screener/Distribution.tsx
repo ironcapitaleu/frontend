@@ -19,6 +19,9 @@ const MIN_BAR_SHARE = 0.03;
 /** The share of its slot that a bar fills. */
 const BAR_WIDTH = 0.8;
 
+/** How far a finger moves sideways before it drags, in px. A finger that lands can slip a little. */
+const MIN_FINGER_MOVE = 5;
+
 /** A thin upright line over the bars. Its `left` places it. */
 const LINE = "pointer-events-none absolute -translate-x-1/2";
 
@@ -72,12 +75,20 @@ export function Distribution({
 		end: RangeEnd;
 		before: Range;
 		latest: Range;
+		/** Where a finger started, until its drag starts. */
+		start: { x: number; y: number } | null;
 	} | null>(null);
 	const tallest = Math.max(1, ...all);
 
 	const drag = (event: React.PointerEvent<HTMLDivElement>) => {
 		if (dragged.current === null) return;
-		const { end, latest } = dragged.current;
+		const { end, latest, start } = dragged.current;
+		if (start !== null) {
+			const across = Math.abs(event.clientX - start.x);
+			const down = Math.abs(event.clientY - start.y);
+			if (across <= Math.max(down, MIN_FINGER_MOVE)) return;
+			dragged.current.start = null;
+		}
 		const next = dragTo(field, latest, end, pointerPosition(event));
 		if (next.min === latest.min && next.max === latest.max) return;
 		dragged.current.latest = next;
@@ -90,7 +101,7 @@ export function Distribution({
 			role="img"
 			aria-label={`Distribution of ${fieldLabel(field)}: ${count(all)} companies report it, and ${count(matching)} of them match`}
 			className={cn(
-				"relative h-11 cursor-ew-resize touch-pan-y select-none border-b border-border",
+				"relative h-[44px] cursor-ew-resize touch-pan-y select-none border-b border-border",
 				className,
 			)}
 			{...props}
@@ -98,9 +109,15 @@ export function Distribution({
 				if (event.button !== 0) return;
 				event.currentTarget.setPointerCapture(event.pointerId);
 				const end = endToDrag(field, range, pointerPosition(event));
-				dragged.current = { end, before: range, latest: range };
+				const isTouch = event.pointerType === "touch";
+				dragged.current = {
+					end,
+					before: range,
+					latest: range,
+					start: isTouch ? { x: event.clientX, y: event.clientY } : null,
+				};
 				// A finger can start a scroll of the page here, so it sets nothing yet.
-				if (event.pointerType !== "touch") drag(event);
+				if (!isTouch) drag(event);
 			}}
 			onPointerMove={drag}
 			onPointerUp={() => {

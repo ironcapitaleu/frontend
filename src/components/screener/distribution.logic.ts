@@ -51,6 +51,16 @@ const EDGES: Readonly<Record<NumericRowField, readonly number[]>> = {
 	sharesOutstanding: LOG_EDGES,
 };
 
+/** The values that the larger distribution names under its bars, by scale. */
+const TICKS = new Map<readonly number[], readonly number[]>([
+	[LOG_EDGES, [1e6, 1e8, 1e10]],
+	[SIGNED_LOG_EDGES, [-1e10, -1e8, 0, 1e8, 1e10]],
+	[SHARE_EDGES, [0.25, 0.5, 0.75]],
+	[MARGIN_EDGES, [-0.5, -0.25, 0, 0.25, 0.5]],
+	[EDGES.revenueGrowthTtm, [-0.5, 0, 0.5, 1]],
+	[EDGES.sharesChange1y, [-0.1, 0, 0.1, 0.2]],
+]);
+
 /** The fields whose first drag sets "at most", as their ready-made ranges do. */
 const MAX_FIRST: ReadonlySet<NumericRowField> = new Set<NumericRowField>([
 	"netDebt",
@@ -60,6 +70,11 @@ const MAX_FIRST: ReadonlySet<NumericRowField> = new Set<NumericRowField>([
 /** How many bars the distribution of `field` has: one between two edges, and one beyond each end. */
 export function barCount(field: NumericRowField): number {
 	return EDGES[field].length + 1;
+}
+
+/** The values to name under the bars of `field`, from low to high. */
+export function ticksOf(field: NumericRowField): readonly number[] {
+	return TICKS.get(EDGES[field]) ?? [];
 }
 
 /**
@@ -159,6 +174,7 @@ function percentEdges(from: number, to: number, step: number): number[] {
 
 /** How many of `edges` are at or below `value`, which is also the index of its bar. */
 function edgesUpTo(edges: readonly number[], value: number): number {
-	const above = edges.findIndex((edge) => edge > value);
-	return above === -1 ? edges.length : above;
+	let bar = 0;
+	while (bar < edges.length && edges[bar] <= value) bar += 1;
+	return bar;
 }

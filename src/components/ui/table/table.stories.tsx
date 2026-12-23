@@ -347,3 +347,37 @@ export const SortableHeaders: Story = {
 		await expect(result).toBe(expectedResult);
 	},
 };
+
+/** A `TableSortHead` with a small chart below its button. The header keeps the name of its column only. */
+export const SortHeadWithContent: Story = {
+	parameters: {
+		controls: { disable: true },
+	},
+	render: () => (
+		<Table>
+			<TableHeader>
+				<TableRow>
+					<TableSortHead label="Fee" direction={null} onSort={fn()}>
+						<div
+							role="img"
+							aria-label="Fees by month"
+							className="ml-auto h-6 w-24 bg-muted"
+						/>
+					</TableSortHead>
+				</TableRow>
+			</TableHeader>
+			<TableBody>
+				<TableRow>
+					<TableCell className="text-right font-monospace">$2.50</TableCell>
+				</TableRow>
+			</TableBody>
+		</Table>
+	),
+	play: async ({ canvasElement }) => {
+		const header = within(canvasElement).getByRole("columnheader");
+
+		const expectedResult = "Fee";
+
+		await expect(header).toHaveAccessibleName(expectedResult);
+	},
+};

@@ -154,7 +154,11 @@ async function resultCount(): Promise<string> {
 function tableNames(): string[] {
 	return within(screen.getByRole("table"))
 		.queryAllByRole("button")
-		.filter((button) => button.getAttribute("aria-haspopup") === "dialog")
+		.filter(
+			(button) =>
+				button.getAttribute("aria-haspopup") === "dialog" &&
+				button.closest("tbody") !== null,
+		)
 		.map((button) => button.firstElementChild?.textContent ?? "");
 }
 

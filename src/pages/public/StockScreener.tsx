@@ -22,7 +22,10 @@ import {
 	countLeftOut,
 	filterRows,
 	nextSortConfig,
+	setRange,
 	sortRows,
+	type NumericRowField,
+	type Range,
 } from "@/components/screener/screener.logic";
 import {
 	type PageStep,
@@ -71,7 +74,8 @@ export interface StockScreenerProps {
  * take the place of the results. A file without companies shows one line
  * that says so.
  *
- * The filter row above the results sets a range per figure. A line under the
+ * The filter row above the results and the heads of the table set a range per
+ * figure, and both always agree. A line under the
  * count gives the number of companies that a filter leaves out for a missing
  * value. If no company matches, the page offers to take each filter away.
  *
@@ -271,14 +275,21 @@ function ScreenerResults({
 		onStoppedFilersChange(false);
 	};
 
-	// The header follows the page, so a reader can sort from far down the list.
-	// The new order starts at its first row.
-	const sortByColumn = (field: SortField) => {
-		setSortConfig((previous) => nextSortConfig(previous, field));
+	// The header follows the page, so a reader can sort and filter from far down
+	// the list. The new results start at their first row.
+	const showFirstRow = () => {
 		const list = lists.current;
 		if (list !== null && list.getBoundingClientRect().top < 0) {
 			list.scrollIntoView({ block: "start", behavior: "instant" });
 		}
+	};
+	const sortByColumn = (field: SortField) => {
+		setSortConfig((previous) => nextSortConfig(previous, field));
+		showFirstRow();
+	};
+	const filterByColumn = (field: NumericRowField, range: Range) => {
+		onFiltersChange((previous) => setRange(previous, field, range));
+		showFirstRow();
 	};
 
 	// After "Show more", focus moves to the first new row, because the button
@@ -289,7 +300,8 @@ function ScreenerResults({
 		if (focusRequest === null || lists.current === null) return;
 		const { index } = focusRequest;
 		const layouts = [
-			lists.current.querySelector("table"),
+			// The heads hold buttons that open a dialog too, so only the body counts.
+			lists.current.querySelector("tbody"),
 			lists.current.querySelector('ul[aria-label="Companies"]'),
 		];
 		for (const layout of layouts) {
@@ -396,6 +408,9 @@ function ScreenerResults({
 							className="hidden md:block"
 							rows={shown}
 							matched={results}
+							companies={universe}
+							filters={filters}
+							onRangeChange={filterByColumn}
 							loading={rows === null}
 							sortConfig={sortConfig}
 							onSort={sortByColumn}

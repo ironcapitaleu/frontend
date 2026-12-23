@@ -184,14 +184,14 @@ export const ShowsTheCountOfTheText: Story = {
 	},
 };
 
-/** The menu says how many companies do not report the figure. */
+/** The menu says how many companies report the figure. */
 export const CountsMissingValues: Story = {
 	args: { field: "netDebt" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "1 of 7 companies do not report it.";
+		const expectedResult = "6 of 7 companies report it.";
 
 		const menu = within(await openMenu(canvasElement));
-		const result = menu.getByText(/do not report it/).textContent;
+		const result = menu.getByText(/report it/).textContent;
 
 		await expect(result).toBe(expectedResult);
 	},

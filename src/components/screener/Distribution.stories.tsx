@@ -233,3 +233,26 @@ export const TapSetsNothing: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/** A finger that moves more down than sideways scrolls the page, and sets nothing on the way. */
+export const TouchDownwardsSetsNothing: Story = {
+	play: async ({ args, canvasElement }) => {
+		const expectedResult: unknown[] = [];
+
+		const bars = within(canvasElement).getByRole("img");
+		const { right, top } = bars.getBoundingClientRect();
+		const at = (across: number, down: number) => ({
+			pointerId: 1,
+			pointerType: "touch",
+			clientX: right - 60 + across,
+			clientY: top + 10 + down,
+		});
+		fireEvent.pointerDown(bars, at(0, 0));
+		fireEvent.pointerMove(bars, at(1, 0));
+		fireEvent.pointerMove(bars, at(12, 20));
+		fireEvent.pointerCancel(bars, at(12, 20));
+		const result = (args.onRangeChange as ReturnType<typeof fn>).mock.calls;
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
