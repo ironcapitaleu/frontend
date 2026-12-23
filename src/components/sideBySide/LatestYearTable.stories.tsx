@@ -4,8 +4,8 @@ import { expect, userEvent, within } from "storybook/test";
 
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
 import { toComparisonCompany } from "@/lib/sideBySide/series";
-import { VIEWPORTS } from "@/test/financialsPanelStories";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
+import { VIEWPORTS } from "@/test/viewports";
 import { LatestYearTable } from "./LatestYearTable";
 
 /** The companies of `tickers` on the gold files, in slots 1 and on. */
@@ -87,9 +87,9 @@ export const LeavesRoomForTheFigures: Story = {
 		const label = within(canvasElement).getByRole("rowheader", {
 			name: LONG_COMPANY_NAME,
 		});
-		// The color key and the padding of the cell add 64 px to the 208 px of the name.
+		// The color key, its gap, and the padding of the cell add 38 px to the 208 px of the name.
 		const result =
-			label.getBoundingClientRect().width < (window.innerWidth * 3) / 4;
+			label.getBoundingClientRect().width < (window.innerWidth * 2) / 3;
 
 		await expect(result).toBe(expectedResult);
 	},

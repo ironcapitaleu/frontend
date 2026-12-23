@@ -100,9 +100,10 @@ const FIXED_COLUMN = "max-md:sticky max-md:left-0 max-md:z-10 bg-inherit";
  * The "Latest Fiscal Year" table of Side by Side (DESIGN.md §9, region 7).
  * One row per company, each at its own latest annual period, in the order of
  * `companies` until a header sorts the table. Each header but "Company" sorts
- * its column: descending, ascending, then off. The name links to the company page. A missing value is a dimmed `—`. Below 768 px
- * the table scrolls sideways and the company column stays in place. The rows
- * follow the focus of an outer `SeriesFocusProvider`.
+ * its column: descending, ascending, then off. The name links to the company
+ * page. A missing value is a dimmed `—`. Below 768 px the table scrolls
+ * sideways and the company column stays in place. A long company name wraps.
+ * The rows follow the focus of an outer `SeriesFocusProvider`.
  */
 export function LatestYearTable({
 	companies,
