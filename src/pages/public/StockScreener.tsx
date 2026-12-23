@@ -249,9 +249,9 @@ function ScreenerResults({
 		setStep({ count: shownCount + pageSize, rows, filters, sortConfig });
 	};
 
-	// The pressed button goes with the filter, so focus moves to the first filter
-	// button. The × of the search is no target: a second Enter on it removes the
-	// search too.
+	// The pressed button goes with the filter, so focus moves to a menu button of
+	// the filter row. The × of the search is no target: a second Enter on it
+	// removes the search too.
 	const focusFilters = (position: "first" | "last") => {
 		const buttons = [
 			...(scopeRef.current?.querySelectorAll<HTMLElement>(
