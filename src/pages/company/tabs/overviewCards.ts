@@ -70,7 +70,11 @@ interface CardSource {
 	readonly series: readonly SeriesSource[];
 	/** The amounts that the "Data" table adds under the series, such as the lines of a ratio. */
 	readonly tableAmounts?: readonly SeriesSource[];
-	/** `true` leaves out a series without a value in every period of the card. */
+	/**
+	 * `true` leaves out a series that has no value in any period of the card,
+	 * unless no series has one. A series that stands alone then gives its name to
+	 * the caption, because a chart of one series has no legend.
+	 */
 	readonly dropsEmptySeries?: boolean;
 }
 
@@ -224,7 +228,8 @@ const CARDS: readonly CardSource[] = [
  * is derived when it rests on a derived quarter of a line that it reads. The
  * annual block holds no derived quarters, so an annual value is never derived.
  * Card 1.6 ignores the switch and shows the shares at every balance sheet date.
- * Card 1.2 of a bank shows the series of {@link BANK_MARGINS} that have a value.
+ * Card 1.2 of a bank shows the series of {@link BANK_MARGINS} that have a
+ * value, or both when neither has one.
  */
 export function overviewCards(
 	file: CompanyFile,
@@ -267,28 +272,27 @@ function periodCard(
 		format: (value: number) => string,
 	): ChartSeries => toChartSeries(block, view, source, format, from);
 	const format = unit.kind === "amount" ? formatAmount : formatPercent;
+	const all = series.map((source) => toSeries(source, format));
+	const filled = all.filter(({ points }) =>
+		points.some(({ value }) => value !== null),
+	);
+	const drawn = dropsEmptySeries && filled.length > 0 ? filled : all;
+	const only = dropsEmptySeries && drawn.length === 1 ? drawn[0].name : null;
+	const shown = unit.kind === "amount" ? file.company.currency : unit.caption;
 	const when = [moment, span].filter(
 		(part) => part !== undefined && part !== "",
 	);
 	return {
 		...card,
-		caption: [
-			when.join(", "),
-			unit.kind === "amount" ? file.company.currency : unit.caption,
-		]
+		caption: [when.join(", "), only === null ? shown : `${only}, ${shown}`]
 			.filter((part) => part !== "")
 			.join(" · "),
 		note: null,
-		label: span === "" ? name : `${name}, ${span}`,
+		label: [only ?? name, span].filter((part) => part !== "").join(", "),
 		formatTick: unit.kind === "percent" ? formatPercentTick : undefined,
 		data: {
 			periods: block.periods.slice(from).map(toChartPeriod),
-			series: series
-				.map((source) => toSeries(source, format))
-				.filter(
-					({ points }) =>
-						!dropsEmptySeries || points.some(({ value }) => value !== null),
-				),
+			series: drawn,
 		},
 		tableSeries: tableAmounts.map((source) => toSeries(source, formatAmount)),
 	};

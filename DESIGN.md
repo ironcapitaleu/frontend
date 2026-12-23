@@ -1356,7 +1356,9 @@ which the app computes
 shows `PretaxIncome` with its margin in place of other income. A bank can still
 hold a `GrossProfit` or an `OperatingIncome`, and its row then shows without a
 margin. A pretax margin is empty where a line is missing or the revenue is zero.
-Card 1.2 of a bank leaves out a margin without a value in every period.
+Card 1.2 of a bank leaves out a margin that has no value in any period, unless
+neither margin has one. The caption names a margin that stands alone, such as
+`Net margin, share of revenue`, because a chart of one series has no legend.
 Card 2.2 of a bank starts with the income before tax in place of the operating
 income. Every other company, and one without a template, keeps its margins.
 

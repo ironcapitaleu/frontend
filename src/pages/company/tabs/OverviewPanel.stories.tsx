@@ -9,6 +9,9 @@ import { OverviewPanel } from "./OverviewPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const bank = parseCompanyFile(bankCompanyFile());
+const bankWithoutPretaxIncome = parseCompanyFile(
+	bankCompanyFile(["PretaxIncome"]),
+);
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 
@@ -319,4 +322,10 @@ export const BankAnnual: Story = {
 export const BankAnnualOnPhone: Story = {
 	args: { file: bank },
 	globals: { ...phone, theme: "dark" },
+};
+
+/** A bank without an income before tax at 390 px. The caption of card 1.2 names its one margin. */
+export const BankWithOneMarginOnPhone: Story = {
+	args: { file: bankWithoutPretaxIncome },
+	globals: { ...phone, theme: "light" },
 };

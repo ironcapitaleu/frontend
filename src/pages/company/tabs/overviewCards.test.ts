@@ -17,6 +17,7 @@ const bank = parseCompanyFile(bankCompanyFile());
 const bankWithoutPretaxIncome = parseCompanyFile(
 	bankCompanyFile(["PretaxIncome"]),
 );
+const bankWithoutRevenue = parseCompanyFile(bankCompanyFile(["Revenue"]));
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 const meta = parseCompanyFile(goldCompanyFiles.META);
@@ -428,11 +429,36 @@ describe("formatShares", () => {
 
 describe("card 1.2", () => {
 	it.each([
+		["one margin", bankWithoutPretaxIncome, "Net margin, share of revenue"],
+		["two margins", bank, "share of revenue"],
+	] as const)(
+		"should end the caption with the name of a margin that stands alone when the bank has %s",
+		(_name, file, expectedResult) => {
+			const result = cardOf(file, "annual", "1.2").caption.split(" · ")[1];
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should name the margin for a screen reader when it stands alone", () => {
+		const expectedResult = "Net margin, FY2014 to FY2026";
+
+		const result = cardOf(bankWithoutPretaxIncome, "annual", "1.2").label;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each([
 		["a bank", bank, ["Pretax margin", "Net margin"]],
 		[
 			"a bank without an income before tax",
 			bankWithoutPretaxIncome,
 			["Net margin"],
+		],
+		[
+			"a bank without revenue",
+			bankWithoutRevenue,
+			["Pretax margin", "Net margin"],
 		],
 		["Apple", apple, ["Gross margin", "Operating margin", "Net margin"]],
 	] as const)(
