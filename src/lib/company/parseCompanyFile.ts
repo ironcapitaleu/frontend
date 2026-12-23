@@ -102,8 +102,11 @@ const SHARE_PLACES: readonly SharePlace[] = ["company", "class", "component"];
  */
 const ANNUAL_REPORT_WINDOW_DAYS = 7;
 
-/** The gold name of each metric, by its key in {@link FinancialMetrics}. */
-const METRIC_FIELDS: Readonly<Record<keyof FinancialMetrics, string>> = {
+/** A metric that the file holds. */
+type FiledMetric = Exclude<keyof FinancialMetrics, "pretaxMargin">;
+
+/** The gold name of each metric of the file, by its key in {@link FinancialMetrics}. */
+const METRIC_FIELDS: Readonly<Record<FiledMetric, string>> = {
 	grossMargin: "gross_margin",
 	operatingMargin: "operating_margin",
 	netMargin: "net_margin",
@@ -278,7 +281,7 @@ function readBlock(
 		readBoolean,
 	);
 	const metricsObject = readObject(block.metrics, `${path}.metrics`);
-	const metric = (key: keyof FinancialMetrics) =>
+	const metric = (key: FiledMetric) =>
 		readColumn(
 			metricsObject[METRIC_FIELDS[key]],
 			`${path}.metrics.${METRIC_FIELDS[key]}`,
@@ -296,6 +299,10 @@ function readBlock(
 			grossMargin: metric("grossMargin"),
 			operatingMargin: metric("operatingMargin"),
 			netMargin: metric("netMargin"),
+			pretaxMargin: ratios(
+				lines.get("PretaxIncome") ?? noValues,
+				lines.get("Revenue") ?? noValues,
+			),
 			researchDevelopmentShare: metric("researchDevelopmentShare"),
 			freeCashFlow: metric("freeCashFlow"),
 			freeCashFlowMargin: metric("freeCashFlowMargin"),
@@ -304,6 +311,20 @@ function readBlock(
 			revenueGrowth: metric("revenueGrowth"),
 		},
 	};
+}
+
+/**
+ * Divides each entry of `numerators` by the entry of `denominators` at the same
+ * index. A missing value, or a denominator of zero, gives `null`.
+ */
+function ratios(
+	numerators: readonly Nullable<number>[],
+	denominators: readonly Nullable<number>[],
+): readonly Nullable<number>[] {
+	return numerators.map((numerator, index) => {
+		const denominator = denominators[index];
+		return numerator === null || !denominator ? null : numerator / denominator;
+	});
 }
 
 /** Reads the share counts and the share classes. */

@@ -1287,7 +1287,7 @@ On a phone:
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
 | 1.1 Revenue and Net Income | Bars, two series, both columns | `lines.Revenue`, `lines.NetIncome` |
-| 1.2 Margins | Lines: gross, operating, and net margin | `metrics.gross_margin`, `metrics.operating_margin`, `metrics.net_margin` |
+| 1.2 Margins | Lines: gross, operating, and net margin. For a bank: pretax and net margin | `metrics.gross_margin`, `metrics.operating_margin`, `metrics.net_margin`; `lines.PretaxIncome` over `lines.Revenue` |
 | 1.3 Revenue Growth | Bars, one series, the latest period in `primary` | `metrics.revenue_growth` |
 | 1.4 Free Cash Flow Against Shareholder Returns | Bars, two series | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
 | 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` |
@@ -1338,6 +1338,15 @@ it divides.
 | Income statement | `Revenue`; `CostOfRevenue`; `GrossProfit` (gross margin); `OperatingExpenses` (`ResearchDevelopment`, `SellingGeneralAdmin`, other operating expenses); `OperatingIncome` (operating margin); other income, the rest of `PretaxIncome`; `IncomeTaxExpense`; `NetIncome` (net margin); `EarningsPerShareDiluted` |
 | Balance sheet | `Assets` (`CurrentAssets` (`CashAndEquivalents`, `ShortTermInvestments`, `AccountsReceivable`, `Inventory`, other), `NonCurrentAssets` (`PropertyPlantEquipment`, `Goodwill` plus `IntangibleAssets`, other)); `Liabilities` (`CurrentLiabilities` (`AccountsPayable`, other), `NonCurrentLiabilities` (`LongTermDebt`, other)); `Equity` (`RetainedEarnings`, `AccumulatedOtherComprehensiveIncome`, common stock and other) |
 | Cash flow | `OperatingCashFlow` (`NetIncome`, `DepreciationAmortization`, `ShareBasedCompensation`, working capital and other); `InvestingCashFlow` (`CapitalExpenditures`, other investing); `FinancingCashFlow` (`ShareRepurchases`, `DividendsPaid`, other financing); `NetChangeInCash`; free cash flow, `OperatingCashFlow` minus `CapitalExpenditures` |
+
+**The margins of a bank.** Gold leaves the gross margin and the operating
+margin of a company with the template `bank` empty, because a bank reports
+neither a cost of revenue nor an operating income. For a bank, card 1.2, the
+income statement, and its CSV file show no gross margin and no operating
+margin. They show the pretax margin, `PretaxIncome` over `Revenue`, which the
+page computes. The table then shows `PretaxIncome` with its margin in place of
+other income. A pretax margin is empty where a line is missing or the revenue
+is zero. Every other company, and one without a template, keeps its margins.
 
 Each name is a line of `financials.*.lines`. An "other" row holds the rest of
 its total, with a missing part counted as zero. It stays off the table when

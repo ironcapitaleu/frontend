@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import {
@@ -187,5 +188,19 @@ describe("cellFormat", () => {
 		const result = cellFormat("EUR")("amount", 750000000);
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("statementTable of a bank", () => {
+	it("should hold the pretax margin and the net margin only when the statement is the income statement", () => {
+		const bank = parseCompanyFile(bankCompanyFile());
+
+		const expectedResult = ["pretaxMargin", "netMargin"];
+
+		const result = statementTable(bank, "income", "annual")
+			.rows.filter(({ margin }) => margin)
+			.map(({ key }) => key);
+
+		expect(result).toEqual(expectedResult);
 	});
 });

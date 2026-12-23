@@ -72,6 +72,24 @@ interface CardSource {
 	readonly tableAmounts?: readonly SeriesSource[];
 }
 
+const NET_MARGIN: SeriesSource = {
+	key: "netMargin",
+	name: "Net margin",
+	metric: "netMargin",
+	reads: ["NetIncome", "Revenue"],
+};
+
+/** The series of card 1.2 for a bank, which reports no gross profit and no operating income. */
+const BANK_MARGINS: readonly SeriesSource[] = [
+	{
+		key: "pretaxMargin",
+		name: "Pretax margin",
+		metric: "pretaxMargin",
+		reads: ["PretaxIncome", "Revenue"],
+	},
+	NET_MARGIN,
+];
+
 /** Cards 1.1 to 1.5 and 1.7, in the order and with the series of DESIGN.md §8 "Overview". */
 const CARDS: readonly CardSource[] = [
 	{
@@ -108,12 +126,7 @@ const CARDS: readonly CardSource[] = [
 				metric: "operatingMargin",
 				reads: ["OperatingIncome", "Revenue"],
 			},
-			{
-				key: "netMargin",
-				name: "Net margin",
-				metric: "netMargin",
-				reads: ["NetIncome", "Revenue"],
-			},
+			NET_MARGIN,
 		],
 	},
 	{
@@ -209,13 +222,22 @@ const CARDS: readonly CardSource[] = [
  * is derived when it rests on a derived quarter of a line that it reads. The
  * annual block holds no derived quarters, so an annual value is never derived.
  * Card 1.6 ignores the switch and shows the shares at every balance sheet date.
+ * Card 1.2 of a bank shows {@link BANK_MARGINS}.
  */
 export function overviewCards(
 	file: CompanyFile,
 	view: PeriodView,
 ): OverviewCard[] {
 	return [
-		...CARDS.map((card) => periodCard(file, view, card)),
+		...CARDS.map((card) =>
+			periodCard(
+				file,
+				view,
+				card.number === "1.2" && file.company.template === "bank"
+					? { ...card, series: BANK_MARGINS }
+					: card,
+			),
+		),
 		sharesCard(file),
 	].sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true }));
 }

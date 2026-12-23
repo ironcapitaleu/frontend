@@ -128,6 +128,24 @@ const ROWS: Readonly<Record<StatementKey, readonly RowSource[]>> = {
 	],
 };
 
+/** The margins that gold leaves empty for a bank. */
+const NOT_FOR_BANKS: readonly string[] = ["grossMargin", "operatingMargin"];
+
+/** The rows of the income statement of a bank, with the pretax margin under the income before tax. */
+const BANK_INCOME_ROWS: readonly RowSource[] = ROWS.income
+	.filter(({ key }) => !NOT_FOR_BANKS.includes(key))
+	.flatMap((row) =>
+		row.key === "PretaxIncome"
+			? [
+					row,
+					margin("pretaxMargin", "Pretax margin", "pretaxMargin", [
+						"PretaxIncome",
+						"Revenue",
+					]),
+				]
+			: [row],
+	);
+
 /** One value of a row in one period. */
 export interface StatementCell {
 	/** The value, or `null` for a missing value. */
@@ -157,7 +175,8 @@ export interface StatementTable {
 
 /**
  * Returns the table of `statement` in `view`: every period of the file,
- * newest first, and the rows of `ROWS`. "Download all periods (CSV)" saves it. A row with no
+ * newest first, and the rows of `ROWS`, or of `BANK_INCOME_ROWS` for the income
+ * statement of a bank. "Download all periods (CSV)" saves it. A row with no
  * value in any period is left out, so the table shows only what the file
  * holds. A quarterly value is derived where a line that it reads is a
  * derived quarter. An annual value is never derived.
@@ -169,7 +188,11 @@ export function statementTable(
 ): StatementTable {
 	const block = file.financials[view];
 	const newestFirst = block.periods.map((_, index) => index).reverse();
-	const rows = ROWS[statement]
+	const sources =
+		statement === "income" && file.company.template === "bank"
+			? BANK_INCOME_ROWS
+			: ROWS[statement];
+	const rows = sources
 		.map((source) => toRow(block, source, view, newestFirst))
 		.filter((row) => row.cells.some((cell) => cell.value !== null));
 	const span = periodSpan(block.periods);

@@ -90,13 +90,16 @@ export interface FinancialsBlock {
 }
 
 /**
- * The values that gold computes from the lines of each period. A ratio is a
- * fraction, so `0.25` is 25%. `gold/DESIGN.md` in `arkad` defines each one.
+ * The metrics of each period. A ratio is a fraction, so `0.25` is 25%. Gold
+ * computes each one but `pretaxMargin`, and `gold/DESIGN.md` in `arkad` defines
+ * it. For a bank, gold leaves `grossMargin` and `operatingMargin` all `null`.
  */
 export interface FinancialMetrics {
 	readonly grossMargin: readonly Nullable<number>[];
 	readonly operatingMargin: readonly Nullable<number>[];
 	readonly netMargin: readonly Nullable<number>[];
+	/** `PretaxIncome` over `Revenue`. The parser computes it, because the file has no such metric. */
+	readonly pretaxMargin: readonly Nullable<number>[];
 	readonly researchDevelopmentShare: readonly Nullable<number>[];
 	readonly freeCashFlow: readonly Nullable<number>[];
 	readonly freeCashFlowMargin: readonly Nullable<number>[];

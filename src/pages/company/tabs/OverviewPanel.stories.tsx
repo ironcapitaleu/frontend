@@ -3,10 +3,12 @@ import { expect, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { OverviewPanel } from "./OverviewPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const bank = parseCompanyFile(bankCompanyFile());
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 
@@ -292,5 +294,29 @@ export const AmazonOnPhone: Story = {
 /** Amazon by fiscal year at 390 px, in the dark theme. */
 export const AmazonOnPhoneDark: Story = {
 	args: { file: amazon },
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: a bank by fiscal year at 1280 px. Card 1.2 shows the pretax margin and no operating margin. */
+export const BankAnnual: Story = {
+	args: { file: bank },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.2 Margins",
+		});
+		await within(card).findAllByText("Pretax margin");
+
+		const expectedResult = 0;
+
+		const result = within(card).queryAllByText("Operating margin").length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A bank by fiscal year at 390 px, in the dark theme. */
+export const BankAnnualOnPhone: Story = {
+	args: { file: bank },
 	globals: { ...phone, theme: "dark" },
 };

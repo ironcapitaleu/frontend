@@ -5,6 +5,7 @@ import type {
 	FinancialsBlock,
 } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import type { StatementKey } from "./statementTable";
 import {
@@ -20,6 +21,7 @@ import {
 	spanColumns,
 	spokenCell,
 	statementColumns,
+	statementTree,
 	type TreeNode,
 	tableCaption,
 	tableUnit,
@@ -622,4 +624,45 @@ describe("shownRow", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+});
+
+describe("statementTree", () => {
+	it("should hold no gross margin and no operating margin when the company is a bank", () => {
+		const bank = parseCompanyFile(bankCompanyFile());
+		const columns = statementColumns(bank, "income", "annual");
+
+		const expectedResult = [
+			"Revenue",
+			"GrossProfit",
+			"PretaxIncome",
+			"pretaxMargin",
+			"IncomeTaxExpense",
+			"NetIncome",
+			"netMargin",
+			"EarningsPerShareDiluted",
+		];
+
+		const result = presentNodes(statementTree("income", "bank"), columns)
+			.flatMap((node) => [node, ...node.children])
+			.map(({ key }) => key);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([
+		"industrial",
+		"insurer",
+		"broker_dealer",
+		"real_estate",
+		null,
+	] as const)(
+		"should return the rows of every company when the template is %s",
+		(template) => {
+			const expectedResult = STATEMENT_TREES.income;
+
+			const result = statementTree("income", template);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });

@@ -47,9 +47,9 @@ import {
 	defaultSpan,
 	presentNodes,
 	SPAN_OPTIONS,
-	STATEMENT_TREES,
 	spanColumns,
 	statementColumns,
+	statementTree,
 } from "./statementTree";
 
 /**
@@ -102,11 +102,11 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 			),
 		[columns, period, span],
 	);
+	const { currency, tickers, cik, template } = file.company;
 	const nodes = React.useMemo(
-		() => presentNodes(STATEMENT_TREES[statement], columns),
-		[statement, columns],
+		() => presentNodes(statementTree(statement, template), columns),
+		[statement, template, columns],
 	);
-	const { currency, tickers, cik } = file.company;
 	const { title } =
 		STATEMENTS.find(({ key }) => key === statement) ?? STATEMENTS[0];
 	const ticked = React.useMemo(
@@ -145,6 +145,7 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 				number="2.1"
 				title={title}
 				statement={statement}
+				nodes={nodes}
 				view={period}
 				columns={columns}
 				shown={shown}
