@@ -230,10 +230,12 @@ function ScreenerResults({
 	);
 
 	const universe = rows ?? NO_ROWS;
-	const results = useMemo(() => {
-		const filtered = filterRows(universe, filters);
-		return sortRows(filtered, sortConfig.field, sortConfig.direction);
-	}, [universe, filters, sortConfig]);
+	// The sort runs before the filters, so a keystroke in the search sorts nothing.
+	const sorted = useMemo(
+		() => sortRows(universe, sortConfig.field, sortConfig.direction),
+		[universe, sortConfig],
+	);
+	const results = useMemo(() => filterRows(sorted, filters), [sorted, filters]);
 
 	const shown = results.slice(0, shownCount);
 	const hiddenCount = results.length - shown.length;
