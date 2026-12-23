@@ -684,7 +684,7 @@ describe("FeedbackPanel", () => {
 
 		const expectedResult = await screen.findByRole("dialog");
 
-		// The dialog takes the focus a moment after it appears.
+		// The dialog takes the focus one animation frame after it appears.
 		await waitFor(() => {
 			const result = document.activeElement;
 			expect(result).toBe(expectedResult);
