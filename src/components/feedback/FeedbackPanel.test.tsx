@@ -25,7 +25,7 @@ import {
 	FAKE_MARK_IMAGE,
 } from "../../test/fixtures/feedback/mark-camera";
 import type { MarkCamera } from "../../lib/feedback/markCapture";
-import { act, fireEvent, render, screen } from "../../test/render";
+import { act, fireEvent, render, screen, waitFor } from "../../test/render";
 import { Toaster, toast } from "../ui/sonner";
 import { MAX_CAPTURE_NOTE_LENGTH, MAX_MARKS } from "../../lib/feedback/report";
 import { FeedbackPanel } from "./FeedbackPanel";
@@ -684,9 +684,11 @@ describe("FeedbackPanel", () => {
 
 		const expectedResult = await screen.findByRole("dialog");
 
-		const result = document.activeElement;
-
-		expect(result).toBe(expectedResult);
+		// The dialog takes the focus a moment after it appears.
+		await waitFor(() => {
+			const result = document.activeElement;
+			expect(result).toBe(expectedResult);
+		});
 	});
 
 	it("should send no kind when the visitor picks one and writes no note", async () => {
