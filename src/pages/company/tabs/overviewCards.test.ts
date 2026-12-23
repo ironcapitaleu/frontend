@@ -432,7 +432,7 @@ describe("card 1.2", () => {
 		["one margin", bankWithoutPretaxIncome, "Net margin, share of revenue"],
 		["two margins", bank, "share of revenue"],
 	] as const)(
-		"should end the caption with the name of a margin that stands alone when the bank has %s",
+		"should name a margin in the caption only if it stands alone when the bank has %s",
 		(_name, file, expectedResult) => {
 			const result = cardOf(file, "annual", "1.2").caption.split(" · ")[1];
 

@@ -476,8 +476,9 @@ reasons.
 - **A legend sits above the plot** when a chart has two or more series. It is
   left-aligned, in `muted-foreground`, in the order of the series. A swatch
   mirrors its mark: a square for a bar, a short line for a line.
-- **One series takes no legend.** The card title names it. The "Derived
-  quarter" entry still shows when a derived value shows.
+- **One series takes no legend.** The card title names it. If the title is
+  general, such as "Margins", the caption names it. The "Derived quarter" entry
+  still shows when a derived value shows.
 - **Direct labels are few.** A line can carry its name and its value in the
   latest period at its end, for up to five lines whose ends lie at least
   16 px apart. A line with no value in the latest period carries no label,
@@ -1302,6 +1303,10 @@ under the chart names each split that `split_factor` shows, such as
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
 
+Card 1.2 of a bank leaves out a margin that has no value in any period, unless
+neither margin has one. The caption names a margin that stands alone, such as
+`Net margin, share of revenue`, because a chart of one series has no legend.
+
 ### Financials
 
 The statement switch (Income statement, Balance sheet, Cash flow) sits above
@@ -1356,9 +1361,7 @@ which the app computes
 shows `PretaxIncome` with its margin in place of other income. A bank can still
 hold a `GrossProfit` or an `OperatingIncome`, and its row then shows without a
 margin. A pretax margin is empty where a line is missing or the revenue is zero.
-Card 1.2 of a bank leaves out a margin that has no value in any period, unless
-neither margin has one. The caption names a margin that stands alone, such as
-`Net margin, share of revenue`, because a chart of one series has no legend.
+
 Card 2.2 of a bank starts with the income before tax in place of the operating
 income. Every other company, and one without a template, keeps its margins.
 
