@@ -1086,7 +1086,7 @@ both from one place to the other.
 - **On a phone, the menu closes first.** A press on a link in the menu closes it at once, without
   its transition. Then the travel starts.
 - **The travel replaces the build-in.** If a visit reaches the home page by the travel first, the
-  build-in counts as played. The small mark in the header builds on each travel to
+  build-in counts as played. A travel that starts during the build-in ends it first. The small mark in the header builds on each travel to
   the home page.
 - **A press on the header link to the page the visitor left turns the travel around** from the place it is at. This also holds while
   the small mark still builds.

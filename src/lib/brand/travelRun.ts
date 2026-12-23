@@ -254,7 +254,13 @@ function findParts(): Parts | null {
 function finishBuildIn(): void {
 	const home = document.querySelector('[data-page="/"]');
 	for (const animation of home?.getAnimations({ subtree: true }) ?? []) {
-		if (animation instanceof CSSAnimation) animation.finish();
+		// The ring of a focused search never ends, and `finish` throws on it.
+		if (
+			animation instanceof CSSAnimation &&
+			animation.animationName.startsWith("apex-")
+		) {
+			animation.finish();
+		}
 	}
 }
 

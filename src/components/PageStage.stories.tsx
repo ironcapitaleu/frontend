@@ -174,13 +174,19 @@ export const LandsOnTheHomePage: Story = {
 			);
 
 		await press(canvasElement, "Arkadic home");
+		const onTheWay = pagesOf(canvasElement);
 		for (const animation of document.getAnimations()) animation.finish();
 		const landed = placesAtHome();
 		await travelEnded(canvasElement);
 
-		const expectedResult = { landed: placesAtHome(), smallMark: "1" };
+		const expectedResult = {
+			onTheWay: { "/": true, "/screener": false },
+			landed: placesAtHome(),
+			smallMark: "1",
+		};
 
 		const result = {
+			onTheWay,
 			landed,
 			smallMark: getComputedStyle(
 				canvasElement.querySelector(
@@ -203,10 +209,8 @@ export const LandsOnTheHomePageOnAPhone: Story = {
 export const TurnsAround: Story = {
 	play: async ({ canvasElement }) => {
 		const field = canvasElement.querySelector("input");
-		const widthOfMark = () =>
-			(
-				canvasElement.querySelector('[data-travel="mark"]') as Element
-			).getBoundingClientRect().width;
+		const mark = canvasElement.querySelector('[data-travel="mark"]') as Element;
+		const widthOfMark = () => mark.getBoundingClientRect().width;
 
 		const expectedResult = {
 			onTheWay: { "/": true, "/screener": false },
@@ -216,7 +220,11 @@ export const TurnsAround: Story = {
 		};
 
 		await press(canvasElement, "Screener");
-		// Holds the travel in the middle, so the speed of the machine changes nothing.
+		// The travel starts after two frames, and a hold before that does not last.
+		await waitFor(() => {
+			if (mark.getAnimations()[0]?.playState !== "running")
+				throw new Error("waits");
+		});
 		for (const animation of document.getAnimations()) {
 			animation.pause();
 			animation.currentTime = 500;
@@ -237,10 +245,10 @@ export const TurnsAround: Story = {
 	},
 };
 
-/** The pages on the screen when the source got leave to read its file. */
+/** The pages on the screen when the source starts to read its file. */
 let pagesAtRead: string[] = [];
 
-/** The screener reads its file only when the travel ended, so the read takes no frame of it. */
+/** The screener reads its file only after the travel ends, so the read takes no frame of it. */
 export const ReadsTheFileAfterTheTravel: Story = {
 	render: () => (
 		<Stage
@@ -264,6 +272,32 @@ export const ReadsTheFileAfterTheTravel: Story = {
 			if (pagesAtRead.length === 0) throw new Error("waits");
 		});
 		const result = pagesAtRead;
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A change of page that leaves the focus in the search, such as the Back button, travels too. */
+export const TravelsWithAFocusedSearch: Story = {
+	play: async ({ canvasElement }) => {
+		const header = within(canvasElement.querySelector("header") as HTMLElement);
+
+		const expectedResult = {
+			onTheWay: { "/": false, "/screener": true },
+			after: { "/screener": true },
+		};
+
+		canvasElement.querySelector("input")?.focus();
+		// The ring of the search starts to move in the next frame.
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		// `click` moves no focus, as the Back button does.
+		header.getByRole("link", { name: "Screener" }).click();
+		await waitFor(() => {
+			if (!pagesOf(canvasElement)["/screener"]) throw new Error("waits");
+		});
+		const onTheWay = pagesOf(canvasElement);
+		await travelEnded(canvasElement);
+		const result = { onTheWay, after: pagesOf(canvasElement) };
 
 		await expect(result).toEqual(expectedResult);
 	},
