@@ -25,19 +25,19 @@ const neverAnsweringSource: ScreenerSource = {
 };
 
 /**
- * A source that serves 150 made-up companies, more than one step of the list.
- * The company with the largest revenue is about 40th by net debt.
+ * A source that serves 40 made-up companies, more than one step of the list.
+ * The first company by name is about 10th by net debt.
  */
 const manyCompaniesSource: ScreenerSource = {
 	load: async () => ({
 		asOf: "2026-12-04",
-		rows: Array.from({ length: 150 }, (_, index) =>
+		rows: Array.from({ length: 40 }, (_, index) =>
 			makeScreenerRow({
 				cik: String(index + 1).padStart(10, "0"),
 				ticker: `C${index + 1}`,
 				name: `Company ${index + 1}`,
 				revenueTtm: (index + 1) * 1_000_000,
-				netDebt: ((index + 110) % 150) * 1_000_000,
+				netDebt: ((40 - index + 30) % 40) * 1_000_000,
 			}),
 		),
 	}),
@@ -294,9 +294,9 @@ export const SearchAndPreview: Story = {
 };
 
 /**
- * A file with 150 companies. The list shows 100 of them and a "Show 50 more"
- * button. A press shows the other 50, the button leaves, and focus moves to
- * the first new row, the company with the 101st largest revenue.
+ * A file with 40 companies. The list shows 25 of them and a "Show 15 more"
+ * button. A press shows the other 15, the button leaves, and focus moves to
+ * the first new row, the 26th name of the alphabet.
  */
 export const ShowMore: Story = {
 	globals: { viewport: { value: "desktop", isRotated: false } },
@@ -304,10 +304,10 @@ export const ShowMore: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = { rows: 150, button: null, focus: "Company 50" };
+		const expectedResult = { rows: 40, button: null, focus: "Company 26" };
 
 		await userEvent.click(
-			await canvas.findByRole("button", { name: "Show 50 more" }),
+			await canvas.findByRole("button", { name: "Show 15 more" }),
 		);
 		const result = {
 			rows: rowButtonCount(canvas.getByRole("table")),
@@ -334,8 +334,8 @@ export const HeaderStaysInView: Story = {
 
 		const expectedResult = { scrolled: true, top: 0 };
 
-		await canvas.findByRole("button", { name: "Show 50 more" });
-		view.scrollTo({ top: 900, behavior: "instant" });
+		await canvas.findByRole("button", { name: "Show 15 more" });
+		view.scrollTo({ top: 400, behavior: "instant" });
 		const result = {
 			scrolled: view.scrollY > 0,
 			top: Math.round(
@@ -362,9 +362,9 @@ export const FocusClearsTheHeader: Story = {
 
 		const expectedResult = true;
 
-		await canvas.findByRole("button", { name: "Show 50 more" });
+		await canvas.findByRole("button", { name: "Show 15 more" });
 		const [header, body] = canvas.getAllByRole("rowgroup");
-		view.scrollTo({ top: 900, behavior: "instant" });
+		view.scrollTo({ top: 400, behavior: "instant" });
 		const covered = within(body)
 			.getAllByRole("button")
 			.find((button) => button.getBoundingClientRect().top > 0);
@@ -379,8 +379,8 @@ export const FocusClearsTheHeader: Story = {
 
 /**
  * A sort from far down the list goes back to the first row of the new order.
- * The companies that lead by revenue sit about 40 rows lower by net debt, and
- * the page does not follow them.
+ * The companies that lead by name sit about 10 rows lower by net debt, and the
+ * page does not follow them.
  */
 export const SortGoesBackToTheTop: Story = {
 	globals: { viewport: { value: "desktop", isRotated: false } },
@@ -391,8 +391,8 @@ export const SortGoesBackToTheTop: Story = {
 
 		const expectedResult = 0;
 
-		await canvas.findByRole("button", { name: "Show 50 more" });
-		view.scrollTo({ top: 900, behavior: "instant" });
+		await canvas.findByRole("button", { name: "Show 15 more" });
+		view.scrollTo({ top: 400, behavior: "instant" });
 		await userEvent.click(canvas.getByRole("button", { name: "Net debt" }));
 		// Scroll anchoring can move the page in a later frame, so the check waits for it.
 		await new Promise((resolve) => setTimeout(resolve, 200));
@@ -414,10 +414,10 @@ export const MobileShowMore: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = { cards: 150, button: null, focus: "Company 50" };
+		const expectedResult = { cards: 40, button: null, focus: "Company 26" };
 
 		await userEvent.click(
-			await canvas.findByRole("button", { name: "Show 50 more" }),
+			await canvas.findByRole("button", { name: "Show 15 more" }),
 		);
 		const result = {
 			cards: rowButtonCount(canvas.getByRole("list", { name: "Companies" })),

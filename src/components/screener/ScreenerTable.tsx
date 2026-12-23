@@ -24,11 +24,7 @@ import {
 	TABLE_MIN_WIDTH,
 } from "./ScreenerTable.logic";
 import { MISSING, MISSING_INK } from "./format";
-import {
-	median,
-	type NumericRowField,
-	type SortConfig,
-} from "./screener.logic";
+import { median, type SortConfig, type SortField } from "./screener.logic";
 
 /** The empty-state line, shared with the page's card list. */
 const NO_MATCHES = "No companies match these filters.";
@@ -49,7 +45,7 @@ interface ScreenerTableProps
 	/** The active sort. */
 	sortConfig: SortConfig;
 	/** Called when the reader activates a column header. */
-	onSort: (field: NumericRowField) => void;
+	onSort: (field: SortField) => void;
 	/** The CIK of the row whose preview is open, if any. */
 	selectedCik?: string | null;
 	/** Called with a row's CIK when the reader selects the row. */
@@ -71,9 +67,10 @@ interface ScreenerTableProps
  * stays in view while the table scrolls sideways. From 1280 px, where every
  * column fits, the header and the medians stay in view while the page scrolls.
  *
- * Each number header sorts its column and carries `aria-sort`. The sorted
- * column takes a 40% `accent` tint, except on the selected row. A row is
- * selected by a click anywhere on it, or with Enter on the company button.
+ * Each header sorts its column and carries `aria-sort`. A sorted number
+ * column takes a 40% `accent` tint, except on the selected row. The company
+ * column takes no tint, because its opaque fill covers the figures that scroll
+ * under it. A row is selected by a click anywhere on it, or with Enter on the company button.
  * The selected row carries a thin accent mark on its left edge. While
  * `loading` is set, the table is busy and its body shows the brand loader.
  */
@@ -114,9 +111,14 @@ function ScreenerTable({
 				{/* A sticky header drops the borders of a collapsed table, so shadows draw its rules. */}
 				<TableHeader className="sticky top-0 z-20 border-0 [&>tr:first-child>th]:shadow-[inset_0_2px_0_var(--color-foreground),inset_0_-1px_0_var(--color-foreground)] [&>tr:last-child>*]:shadow-[inset_0_-1px_0_var(--color-border)]">
 					<TableRow>
-						<TableHead scope="col" className={COMPANY_CELL}>
-							Company
-						</TableHead>
+						<TableSortHead
+							label="Company"
+							direction={
+								sortConfig.field === "name" ? sortConfig.direction : null
+							}
+							onSort={() => onSort("name")}
+							className={cn(COMPANY_CELL, "text-left")}
+						/>
 						{NUMBER_COLUMNS.map((column) => (
 							<TableSortHead
 								key={column.field}
