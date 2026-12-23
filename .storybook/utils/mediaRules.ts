@@ -1,6 +1,6 @@
 /**
- * Rewrites the condition of each media rule of the loaded stylesheets, for a
- * story of a medium that the test browser does not have. It returns the
+ * Rewrites the condition of each media rule of the loaded stylesheets, so a
+ * story can show styles that the test browser does not apply. It returns the
  * cleanup that restores every rule.
  */
 export function rewriteMediaRules(
@@ -30,7 +30,7 @@ export function rewriteMediaRules(
 	};
 	rewriteAll();
 	// Vite rewrites a stylesheet when the story loads new classes, which
-	// brings back its media rules, so each time they are rewritten again.
+	// brings back its media rules, so the observer rewrites them again.
 	const observer = new MutationObserver(rewriteAll);
 	observer.observe(document.head, {
 		childList: true,
@@ -43,7 +43,10 @@ export function rewriteMediaRules(
 	};
 }
 
-/** Makes the page match its touch styles. Use it as a story's `beforeEach`. */
+/**
+ * Makes the page match its touch styles. Use it as a story's `beforeEach`. It
+ * changes only the stylesheets, so `matchMedia` still reports the real pointer.
+ */
 export function emulateCoarsePointer(): () => void {
 	return rewriteMediaRules((condition) =>
 		condition.replaceAll("(pointer: coarse)", "(min-width: 0px)"),

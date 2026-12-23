@@ -329,7 +329,10 @@ export const ChipsFieldHasLargeTextOnAPhone: Story = {
 	},
 };
 
-/** The same on a touch screen wider than 768 px, such as a large phone in landscape. */
+/**
+ * Play test: on a touch screen wider than 768 px, such as a large phone in
+ * landscape, the field beside the chips has 18 px.
+ */
 export const ChipsFieldHasLargeTextOnAWideTouchScreen: Story = {
 	...ChipsFieldHasLargeTextOnAPhone,
 	...ON_A_WIDE_TOUCH_SCREEN,

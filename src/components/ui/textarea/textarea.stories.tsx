@@ -184,7 +184,10 @@ export const HasLargeTextOnAPhone: Story = {
 	},
 };
 
-/** The same on a touch screen wider than 768 px, such as a large phone in landscape. */
+/**
+ * Play test: on a touch screen wider than 768 px, such as a large phone in
+ * landscape, the text has 18 px.
+ */
 export const HasLargeTextOnAWideTouchScreen: Story = {
 	...HasLargeTextOnAPhone,
 	...ON_A_WIDE_TOUCH_SCREEN,

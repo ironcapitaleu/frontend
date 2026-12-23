@@ -108,7 +108,10 @@ export const NameHasLargeTextOnAPhone: Story = {
 	},
 };
 
-/** The same on a touch screen wider than 768 px, such as a large phone in landscape. */
+/**
+ * Play test: on a touch screen wider than 768 px, such as a large phone in
+ * landscape, the name of a mark has 18 px.
+ */
 export const NameHasLargeTextOnAWideTouchScreen: Story = {
 	...NameHasLargeTextOnAPhone,
 	...ON_A_WIDE_TOUCH_SCREEN,

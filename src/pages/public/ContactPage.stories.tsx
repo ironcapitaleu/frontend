@@ -73,7 +73,10 @@ export const SubjectHasLargeTextOnAPhone: Story = {
 	},
 };
 
-/** The same on a touch screen wider than 768 px, such as a large phone in landscape. */
+/**
+ * Play test: on a touch screen wider than 768 px, such as a large phone in
+ * landscape, the subject has 18 px.
+ */
 export const SubjectHasLargeTextOnAWideTouchScreen: Story = {
 	...SubjectHasLargeTextOnAPhone,
 	...ON_A_WIDE_TOUCH_SCREEN,
