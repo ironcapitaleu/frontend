@@ -474,7 +474,7 @@ function FilterNote({
 }) {
 	if (!hasRange) return "Choose a filter, or sort by a column.";
 	if (leftOutCount === 0) {
-		return "Every company outside the filters reports a value.";
+		return "No company is left out for a missing value.";
 	}
 	return (
 		<>
