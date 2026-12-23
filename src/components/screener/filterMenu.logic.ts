@@ -124,7 +124,7 @@ const READY_MADE_RANGES: Readonly<
 
 /** A number with an optional sign, thousands separators, and one unit letter or `%`. */
 const BOUND_TEXT =
-	/^([-−]?)((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)\s*([kmbt%]?)$/i;
+	/^([-−]?)((?:[1-9]\d{0,2}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)\s*([kmbt%]?)$/i;
 
 /** The power of ten of each unit letter of an amount. */
 const EXPONENTS: Readonly<Record<string, number>> = {
@@ -210,7 +210,7 @@ export function boundText(bound: number | null, unit: FieldUnit): string {
  * Reads the two text fields. An end that the reader did not edit keeps its
  * bound from `range`, and an empty text opens the end. An amount takes text
  * such as `1.5B`, `300M`, or `1,000,000`. A ratio takes a percentage, with or
- * without its sign, so `20` and `20%` both give `0.2`.
+ * without `%`, so `20` and `20%` both give `0.2`. Both take a minus sign.
  *
  * @param draft the text of each edited end
  * @param range the range in force

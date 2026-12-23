@@ -169,6 +169,7 @@ describe("readDraft", () => {
 		["20%", "amount"],
 		["$1B", "amount"],
 		["1,5", "amount"],
+		["0,500", "amount"],
 		["1..5", "amount"],
 		["-", "amount"],
 		["1B", "ratio"],
