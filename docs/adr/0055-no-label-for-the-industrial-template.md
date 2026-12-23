@@ -44,7 +44,8 @@ The screener is the next place that can show the template. It must use the same 
 ## Consequences
 
 - The masthead of most companies does not change.
-- A reader cannot tell `industrial` from a missing template. The company file holds the difference.
+- A reader cannot tell `industrial` from a `null` or an unknown template. The company file holds the
+  difference.
 - A new template needs a label in the app before readers see it.
 
 ## Open Questions
