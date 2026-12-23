@@ -24,7 +24,10 @@ const neverAnsweringSource: ScreenerSource = {
 	load: () => new Promise(() => {}),
 };
 
-/** A source that serves 150 made-up companies, more than one step of the list. */
+/**
+ * A source that serves 150 made-up companies, more than one step of the list.
+ * The company with the largest revenue is about 40th by net debt.
+ */
 const manyCompaniesSource: ScreenerSource = {
 	load: async () => ({
 		asOf: "2026-12-04",
@@ -34,6 +37,7 @@ const manyCompaniesSource: ScreenerSource = {
 				ticker: `C${index + 1}`,
 				name: `Company ${index + 1}`,
 				revenueTtm: (index + 1) * 1_000_000,
+				netDebt: ((index + 110) % 150) * 1_000_000,
 			}),
 		),
 	}),
@@ -373,7 +377,11 @@ export const FocusClearsTheHeader: Story = {
 	},
 };
 
-/** A sort from far down the list goes back to the first row of the new order. */
+/**
+ * A sort from far down the list goes back to the first row of the new order.
+ * The companies that lead by revenue sit about 40 rows lower by net debt, and
+ * the page does not follow them.
+ */
 export const SortGoesBackToTheTop: Story = {
 	globals: { viewport: { value: "desktop", isRotated: false } },
 	parameters: { screenerSource: manyCompaniesSource },
@@ -385,9 +393,9 @@ export const SortGoesBackToTheTop: Story = {
 
 		await canvas.findByRole("button", { name: "Show 50 more" });
 		view.scrollTo({ top: 900, behavior: "instant" });
-		await userEvent.click(
-			canvas.getByRole("button", { name: "Revenue growth" }),
-		);
+		await userEvent.click(canvas.getByRole("button", { name: "Net debt" }));
+		// The browser moves the page after a layout, in a later frame.
+		await new Promise((resolve) => setTimeout(resolve, 200));
 		const result = Math.round(
 			canvas.getByRole("table").getBoundingClientRect().top,
 		);

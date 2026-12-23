@@ -218,6 +218,9 @@ function ScreenerTable({
 											key={column.field}
 											className={cn(
 												"py-0 text-right font-monospace",
+												sortConfig.field === column.field &&
+													!isSelected &&
+													"bg-accent/40",
 												cellInk(column, row),
 											)}
 										>
