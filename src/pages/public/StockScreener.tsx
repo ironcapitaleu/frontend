@@ -180,10 +180,11 @@ export default function StockScreener({
 }
 
 /**
- * The count, the filter chips, the table or the cards, and the company
- * preview. `rows` is `null` while the data loads. With no row to show, one
- * line says that no company files now. The component stays mounted, so the
- * sort survives a trip through that line.
+ * The count, the switch, the filter chips, the table or the cards, the notes
+ * with the date of the data, and the company preview. `rows` is `null` while
+ * the data loads. With no row to show, one line says that no company files
+ * now. The component stays mounted, so the sort survives a trip through that
+ * line.
  */
 function ScreenerResults({
 	rows,

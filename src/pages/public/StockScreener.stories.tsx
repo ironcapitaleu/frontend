@@ -256,7 +256,7 @@ export const HoldsStillWhenTheFileArrives: Story = {
 	},
 };
 
-/** Below 768 px, the cards take the exact place of the loader. */
+/** Below 768 px, the cards take the place of the loader, to the nearest pixel. */
 export const MobileHoldsStillWhenTheFileArrives: Story = {
 	globals: { viewport: { value: "mobile2", isRotated: false } },
 	render: (args) => <SlowScreener {...args} />,
