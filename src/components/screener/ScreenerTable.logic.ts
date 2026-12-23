@@ -13,7 +13,7 @@ import {
 	formatRatio,
 	formatSignedRatio,
 } from "./format";
-import type { NumericRowField } from "./screener.logic";
+import { fieldLabel, type NumericRowField } from "./screener.logic";
 
 /** A sortable number column: its field, its labels, and how a cell reads. */
 export interface NumberColumn {
@@ -34,57 +34,57 @@ export interface NumberColumn {
 export const COLUMNS = {
 	revenueTtm: {
 		field: "revenueTtm",
-		label: "Revenue",
+		label: fieldLabel("revenueTtm"),
 		short: "Revenue",
 		format: formatAmount,
 	},
 	revenueGrowthTtm: {
 		field: "revenueGrowthTtm",
-		label: "Revenue growth",
+		label: fieldLabel("revenueGrowthTtm"),
 		short: "Growth",
 		format: formatSignedRatio,
 		toneOf: (value) => changeTone(value * 100),
 	},
 	grossMarginTtm: {
 		field: "grossMarginTtm",
-		label: "Gross margin",
+		label: fieldLabel("grossMarginTtm"),
 		short: "Gross margin",
 		format: formatRatio,
 	},
 	operatingMarginTtm: {
 		field: "operatingMarginTtm",
-		label: "Operating margin",
+		label: fieldLabel("operatingMarginTtm"),
 		short: "Op. margin",
 		format: formatRatio,
 	},
 	netMarginTtm: {
 		field: "netMarginTtm",
-		label: "Net margin",
+		label: fieldLabel("netMarginTtm"),
 		short: "Net margin",
 		format: formatRatio,
 	},
 	freeCashFlowTtm: {
 		field: "freeCashFlowTtm",
-		label: "Free cash flow",
+		label: fieldLabel("freeCashFlowTtm"),
 		short: "FCF",
 		format: formatAmount,
 		toneOf: changeTone,
 	},
 	freeCashFlowMarginTtm: {
 		field: "freeCashFlowMarginTtm",
-		label: "FCF margin",
+		label: fieldLabel("freeCashFlowMarginTtm"),
 		short: "FCF margin",
 		format: formatRatio,
 	},
 	netDebt: {
 		field: "netDebt",
-		label: "Net debt",
+		label: fieldLabel("netDebt"),
 		short: "Net debt",
 		format: formatAmount,
 	},
 	sharesChange1y: {
 		field: "sharesChange1y",
-		label: "Common shares, 1Y change",
+		label: fieldLabel("sharesChange1y"),
 		short: "Shares, 1Y",
 		format: formatSignedRatio,
 	},

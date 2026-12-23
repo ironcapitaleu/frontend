@@ -19,6 +19,7 @@ function blockWith(derived: Record<string, boolean[]>): FinancialsBlock {
 			grossMargin: [],
 			operatingMargin: [],
 			netMargin: [],
+			pretaxMargin: [],
 			researchDevelopmentShare: [],
 			freeCashFlow: [],
 			freeCashFlowMargin: [],

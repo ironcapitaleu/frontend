@@ -87,7 +87,10 @@ export const Open: Story = {
  */
 export const WithActiveFilters: Story = {
 	args: {
-		filters: { ...EMPTY_FILTERS, search: "msft", operatingMarginMin: 0.3 },
+		filters: {
+			search: "msft",
+			ranges: { operatingMarginTtm: { min: 0.3, max: null } },
+		},
 	},
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement.ownerDocument.body);

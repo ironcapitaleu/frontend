@@ -226,7 +226,10 @@ under test, and pass a fake gateway to arrange the auth world.
 ```ts
 it("should leave out the rows below the revenue bound when a minimum is set", () => {
   const rows = [smallRow, largeRow];
-  const filters = { ...EMPTY_FILTERS, revenueMin: 1_000_000_000 };
+  const filters = {
+    ...EMPTY_FILTERS,
+    ranges: { revenueTtm: { min: 1_000_000_000, max: null } },
+  };
 
   const expectedResult = [largeRow];
 
