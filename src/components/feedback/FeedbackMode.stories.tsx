@@ -192,6 +192,20 @@ export const FullReportRefusesADrag: Story = {
 	},
 };
 
+/** A mark too tall for a composer above or below it gets the composer beside it, so the visitor sees what they write about. */
+export const TallMarkStaysVisible: Story = {
+	args: { isTall: true },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const note = page.getByText(/A long note/);
+		await userEvent.click(note);
+		const composer = await page.findByRole("dialog", { name: "Mark 1" });
+		await expect(composer.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+			note.getBoundingClientRect().right,
+		);
+	},
+};
+
 /** A mark on an element taller than the screen opens its composer on the screen. */
 export const TallMarkKeepsNoteOnScreen: Story = {
 	args: { isTall: true },
