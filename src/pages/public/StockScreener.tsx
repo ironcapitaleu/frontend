@@ -97,7 +97,7 @@ export default function StockScreener({
 		<div className="flex-1 bg-background">
 			<div className="mx-auto flex w-full max-w-[90rem] flex-col gap-6 px-4 py-8 md:px-8">
 				<header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-					<div className="flex flex-col gap-2">
+					<div data-travel="title" className="flex flex-col gap-2">
 						<h1 className="font-classic text-5xl font-medium md:text-6xl">
 							The Screener
 						</h1>
@@ -119,6 +119,7 @@ export default function StockScreener({
 
 				<section
 					aria-label="Results"
+					data-travel="results"
 					className="flex min-w-0 flex-col gap-4 border-t border-border pt-6"
 				>
 					{state.status === "failed" ? (

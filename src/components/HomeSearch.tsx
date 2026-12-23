@@ -167,7 +167,10 @@ function HomeSearch({ onLimitTable, className }: HomeSearchProps) {
 	};
 
 	return (
-		<div className={cn("relative w-full max-w-xl text-left", className)}>
+		<div
+			data-slot="home-search"
+			className={cn("relative w-full max-w-xl text-left", className)}
+		>
 			<SearchBar
 				role="combobox"
 				aria-label={LABEL}

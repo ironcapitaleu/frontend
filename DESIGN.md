@@ -1090,7 +1090,8 @@ both from one place to the other.
   the home page.
 - **A press on the header link to the page the visitor left turns the travel around** from the place it is at. This also holds while
   the small mark still builds.
-- **It does not run** when the visitor asks for reduced motion, or on any other change of page.
+- **It does not run** when the visitor asks for reduced motion, when the header is scrolled out of
+  view, or on any other change of page.
 
 [ADR 0028](./docs/adr/0028-apex-brand-mark.md), "Amendment 3", records why the mark travels.
 

@@ -1,0 +1,193 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Link, MemoryRouter, Route, Routes } from "react-router";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import { Logo } from "@/components/ui/logo";
+import { CompanySourceProvider } from "@/contexts/CompanySourceContext";
+import { ScreenerSourceProvider } from "@/contexts/ScreenerSourceContext";
+import HomePage from "@/pages/public/HomePage";
+import StockScreener from "@/pages/public/StockScreener";
+import {
+	alwaysLoadedCompanyListSource,
+	alwaysLoadedCompanySource,
+} from "@/test/fixtures/company/always-loaded";
+import { alwaysLoadedScreenerSource } from "@/test/fixtures/screener/always-loaded";
+
+import Footer from "./Footer";
+import { PageStage } from "./PageStage";
+
+const companySource = alwaysLoadedCompanySource();
+const companyListSource = alwaysLoadedCompanyListSource();
+const screenerSource = alwaysLoadedScreenerSource();
+
+/** The frame of the site with the parts that the travel uses: the small mark, the links, the footer. */
+function Frame() {
+	return (
+		<div className="flex min-h-screen flex-col">
+			<header className="flex h-16 items-center gap-6 border-b border-border px-4">
+				<Link to="/" aria-label="Arkadic home" data-travel="small-mark">
+					<Logo size={36} motion="hover" />
+				</Link>
+				<Link to="/screener">Screener</Link>
+				<Link to="/about">About</Link>
+			</header>
+			<main className="flex flex-1 flex-col">
+				<PageStage />
+			</main>
+			<Footer onSendFeedback={() => {}} />
+		</div>
+	);
+}
+
+/**
+ * `PageStage` shows the page of the current route. Between the home page and
+ * the screener, the mark and the search travel from one page to the other.
+ * Press "Screener", then the mark in the header. A press on the way turns the
+ * travel around.
+ */
+const meta = {
+	title: "Components/PageStage",
+	component: PageStage,
+	parameters: { layout: "fullscreen" },
+	render: () => (
+		<CompanySourceProvider source={companySource} list={companyListSource}>
+			<ScreenerSourceProvider source={screenerSource}>
+				<MemoryRouter>
+					<Routes>
+						<Route element={<Frame />}>
+							<Route path="/" element={<HomePage />} />
+							<Route path="/screener" element={<StockScreener />} />
+							<Route path="/about" element={<h1>About</h1>} />
+						</Route>
+					</Routes>
+				</MemoryRouter>
+			</ScreenerSourceProvider>
+		</CompanySourceProvider>
+	),
+} satisfies Meta<typeof PageStage>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** The home page at rest. Press "Screener" to start a travel. */
+export const Playground: Story = {};
+
+function press(root: HTMLElement, name: string): Promise<void> {
+	return userEvent.click(
+		within(root.querySelector("header") as HTMLElement).getByRole("link", {
+			name,
+		}),
+	);
+}
+
+/** The pages on the screen, each with whether it takes input. */
+function pagesOf(root: HTMLElement): Record<string, boolean> {
+	return Object.fromEntries(
+		[...root.querySelectorAll<HTMLElement>("[data-page]")].map((page) => [
+			page.dataset.page,
+			!page.inert,
+		]),
+	);
+}
+
+/** Waits until the travel ended and one page is left. */
+async function travelEnded(root: HTMLElement): Promise<void> {
+	await waitFor(
+		() => {
+			if (Object.keys(pagesOf(root)).length !== 1) throw new Error("travels");
+		},
+		{ timeout: 5000 },
+	);
+}
+
+/** On the way, both pages show, and only the one the visitor goes to takes input. */
+export const TravelsToTheScreener: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			onTheWay: { "/": false, "/screener": true },
+			after: { "/screener": true },
+		};
+
+		await press(canvasElement, "Screener");
+		const onTheWay = pagesOf(canvasElement);
+		await travelEnded(canvasElement);
+		const result = { onTheWay, after: pagesOf(canvasElement) };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The place of an element, in whole pixels. */
+function placeOf(element: Element | null | undefined) {
+	const { x, y, width } = (element as Element).getBoundingClientRect();
+	return [x, y, width].map(Math.round);
+}
+
+/** The large mark and the search end on the exact places of the small mark and of the search of the screener. */
+export const LandsOnTheScreener: Story = {
+	play: async ({ canvasElement }) => {
+		await press(canvasElement, "Screener");
+		for (const animation of document.getAnimations()) animation.finish();
+		const search = '[data-slot="home-search"]';
+
+		const expectedResult = {
+			mark: placeOf(
+				canvasElement.querySelector('[data-travel="small-mark"] svg'),
+			),
+			search: placeOf(
+				canvasElement.querySelector(`[data-page="/screener"] ${search}`),
+			),
+		};
+
+		const result = {
+			mark: placeOf(canvasElement.querySelector('[data-travel="mark"]')),
+			search: placeOf(canvasElement.querySelector(`[data-page="/"] ${search}`)),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A press on the way turns the travel around, and the home page keeps its state. */
+export const TurnsAround: Story = {
+	play: async ({ canvasElement }) => {
+		const field = canvasElement.querySelector("input");
+
+		const expectedResult = { pages: { "/": true }, keepsField: true };
+
+		await press(canvasElement, "Screener");
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		await press(canvasElement, "Arkadic home");
+		await travelEnded(canvasElement);
+		const result = {
+			pages: pagesOf(canvasElement),
+			keepsField: canvasElement.querySelector("input") === field,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A press on the way that leads to a third page stops the travel, and the header and the footer rest. */
+export const StopsForAnotherPage: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = { pages: { "/about": true }, opacity: ["1", "1"] };
+
+		await press(canvasElement, "Screener");
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		await press(canvasElement, "About");
+		await waitFor(() =>
+			within(canvasElement).getByText("About", { selector: "h1" }),
+		);
+		const result = {
+			pages: pagesOf(canvasElement),
+			opacity: ['[data-travel="small-mark"] svg', "footer"].map(
+				(part) =>
+					getComputedStyle(canvasElement.querySelector(part) as Element)
+						.opacity,
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
