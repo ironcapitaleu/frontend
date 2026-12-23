@@ -21,8 +21,8 @@ bound. The choice binds card 1.8, and each later chart of returns on capital.
 
 ## Assumptions
 
-- The return on equity of the companies in the fixtures stays below 200%. The highest value is
-  175.5%, Apple in FY2022. A value above 200% in most years of one of them shows this to be false.
+- No company in the fixtures has a return on equity above 200% in most of its years. The highest
+  value is 175.5%, Apple in FY2022.
 - A return on assets seldom passes 100%. The highest value in the fixtures is 82.2%, NVIDIA in
   FY2025.
 
@@ -37,13 +37,14 @@ bound. The choice binds card 1.8, and each later chart of returns on capital.
 
 Measured on 2026-12-23 on the six gold fixtures in `src/test/fixtures/company/` at commit `d0a73e5`.
 They hold 68 values of the return on equity. The last column takes a made-up company with a return on
-equity of 5,000% and a return on assets of 10%, on the 256 px plot of the card.
+equity of 5,000% and a return on assets of 10%. The plot of the card measured 250 px in Chromium, at a
+window of 1280 px. Without a bound, the axis of that company ends at 6,000%.
 
 | Option | Values of the return on equity past the bound | Height of the return on assets of 10% |
 | ------ | --------------------------------------------- | ------------------------------------- |
-| **A, ±200% (chosen)** | 0 of 68 | About 13 px |
-| B, ±100%, as for margins | 8 of 68: Apple FY2021 to FY2026, NVIDIA FY2025 and FY2026 | About 26 px |
-| C, no bound | None | About 0.5 px |
+| **A, ±200% (chosen)** | 0 of 68 | About 12 px |
+| B, ±100%, as for margins | 8 of 68: Apple FY2021 to FY2026, NVIDIA FY2025 and FY2026 | 25 px |
+| C, no bound | None | About 0.4 px |
 
 - **A** keeps every value of the fixtures to scale, and the return on assets stays readable.
 - **B** draws six years of Apple in a row flat on the bound, so the line loses its trend.
