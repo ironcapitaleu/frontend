@@ -100,7 +100,7 @@ const berkshire = {
 	fiscalYearEndMonth: 12,
 };
 
-/** The identity of JPMorgan Chase, a bank. */
+/** The identity of JPMorgan Chase, a bank, with its common stock as the only ticker. */
 const jpmorgan = {
 	...apple,
 	name: "JPMORGAN CHASE & CO",

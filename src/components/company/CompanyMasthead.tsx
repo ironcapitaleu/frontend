@@ -27,8 +27,8 @@ const MONTHS = [
 ] as const;
 
 /**
- * The label of each industry template. `industrial` has none, because it is the
- * default of every company that no other template fits, such as Apple.
+ * The label of each industry template. `industrial` has none, because it covers
+ * most companies, from Apple to UnitedHealth, and so names no industry.
  */
 const INDUSTRY_LABELS: Readonly<Record<IndustryTemplate, string | null>> = {
 	industrial: null,
@@ -60,11 +60,12 @@ const SMALLEST_PHONE_NAME_SIZE = "text-2xl";
 
 /**
  * The masthead of the company page, the first region of every tab
- * (DESIGN.md §8 "Shared Layout"). A mono line names the tickers, the industry
- * of a bank, an insurer, a broker-dealer or a real estate company, the CIK, the
- * SIC code, the currency and the month in which the fiscal year ends. The
- * company name sits under it in `font-classic`. At the right, a mono line
- * names the date of the data and says that it comes from SEC filings.
+ * (DESIGN.md §8 "Shared Layout"). A mono line names the tickers, the industry,
+ * the CIK, the SIC code, the currency and the month in which the fiscal year
+ * ends. Only a bank, an insurer, a broker-dealer or a real estate company has an
+ * industry label. The company name sits under it in `font-classic`. At the
+ * right, a mono line names the date of the data and says that it comes from SEC
+ * filings.
  *
  * On a phone the first line shows the first ticker, the industry and the
  * currency only, and the name gets smaller when its longest word is long, so no

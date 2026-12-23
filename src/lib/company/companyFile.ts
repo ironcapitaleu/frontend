@@ -26,7 +26,7 @@ export interface CompanyFile {
 
 /**
  * The industry template of a company. It says which layout its statements
- * follow. `industrial` is the default, so it names no industry.
+ * follow. `industrial` covers most companies, so it names no industry.
  * `gold/DESIGN.md` in `arkad` defines it.
  */
 export type IndustryTemplate =

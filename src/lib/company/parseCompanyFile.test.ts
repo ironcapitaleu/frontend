@@ -745,8 +745,11 @@ describe("parseCompanyFile on a file of schema version 3", () => {
 
 describe("parseCompanyFile on a file of schema version 4", () => {
 	it.each([
-		["bank", "bank"],
 		["industrial", "industrial"],
+		["bank", "bank"],
+		["insurer", "insurer"],
+		["broker_dealer", "broker_dealer"],
+		["real_estate", "real_estate"],
 		["lender", null],
 		[null, null],
 	] as const)(
@@ -763,6 +766,28 @@ describe("parseCompanyFile on a file of schema version 4", () => {
 			const result = parseCompanyFile(fileOfVersion4).company.template;
 
 			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each([
+		["is missing", undefined],
+		["is a number", 1],
+	])(
+		"should throw InvalidCompanyFile when the template %s",
+		(_condition, template) => {
+			const file = minimalCompanyFile();
+			const fileOfVersion4 = {
+				...file,
+				schema_version: 4,
+				company: { ...file.company, template },
+				segments: { ...file.segments, segments: [] },
+			};
+
+			const expectedResult = InvalidCompanyFile;
+
+			const result = () => parseCompanyFile(fileOfVersion4);
+
+			expect(result).toThrow(expectedResult);
 		},
 	);
 

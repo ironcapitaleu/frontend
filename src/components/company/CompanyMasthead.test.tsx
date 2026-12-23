@@ -62,7 +62,7 @@ describe("industry label", () => {
 		["industrial", "AAPL · USD"],
 		[null, "AAPL · USD"],
 	] as const)(
-		"should follow the first ticker by its rule when the template is %s",
+		"should build the phone line for the template %s as %s when the company has one ticker",
 		(template, expectedResult) => {
 			const company = { ...apple, template };
 
