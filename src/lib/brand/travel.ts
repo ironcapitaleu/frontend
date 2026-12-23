@@ -50,15 +50,19 @@ const SHORTEST_SHARE = 0.45;
 /** Enough straight steps that the curve of the mark reads as a curve. */
 const STEPS = 28;
 
-/** The path that only leads to the home page, so it has no page to travel from. */
-const REDIRECT_TO_HOME = "/search";
+/**
+ * The path that only leads to the home page, so it has no page to travel from.
+ * The router also accepts a slash at the end and capital letters.
+ */
+const REDIRECT_TO_HOME = /^\/search\/*$/i;
 
 /**
  * Reports whether a change from one path to the other is a travel: one of them
- * is the home page, and the other one is another page.
+ * is the home page, and the other one is another page. The redirect from
+ * `/search` to the home page is no travel.
  */
 export function isTravel(from: string, to: string): boolean {
-	return (from === "/") !== (to === "/") && from !== REDIRECT_TO_HOME;
+	return (from === "/") !== (to === "/") && !REDIRECT_TO_HOME.test(from);
 }
 
 /**

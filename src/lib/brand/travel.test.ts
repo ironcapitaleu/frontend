@@ -36,6 +36,9 @@ describe("isTravel", () => {
 		["/companies/AAPL", "/", true],
 		["/about", "/screener", false],
 		["/search", "/", false],
+		["/search/", "/", false],
+		["/Search", "/", false],
+		["/searches", "/", true],
 	])(
 		"should answer for the change when the path goes from %s to %s",
 		(from, to, expectedResult) => {
