@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 
+import { usePageTravel } from "../contexts/PageTravelContext";
 import { useScreenerSource } from "../contexts/ScreenerSourceContext";
 import type { ScreenerSnapshot, ScreenerSource } from "../lib/screener/source";
 
@@ -47,12 +48,21 @@ interface Settled {
  * or after the component unmounted, does not change the state. The hook still
  * keeps its snapshot for the next mount.
  *
+ * If the file arrives while the mark travels between two pages, the hook reads
+ * it after the travel ends. The read then takes no frame of the travel.
+ *
  * @throws Error when used outside a `ScreenerSourceProvider`.
  */
 export function useScreenerSnapshot(): ScreenerSnapshotLoad {
 	const source = useScreenerSource();
+	const { whenStill } = usePageTravel();
 	const [attempt, setAttempt] = useState(0);
 	const [settled, setSettled] = useState<Settled | null>(null);
+
+	// The wait is no reason to load, so a new wait does not start a new load.
+	const loadFrom = useEffectEvent((from: ScreenerSource) =>
+		from.load({ beforeRead: whenStill }),
+	);
 
 	useEffect(() => {
 		// The file of an earlier mount can arrive after this render and before
@@ -70,7 +80,7 @@ export function useScreenerSnapshot(): ScreenerSnapshotLoad {
 		// Deviation from `async`/`await`: an effect callback cannot be `async`,
 		// and `.then` with two handlers leaves no rejection unhandled.
 		try {
-			source.load().then(
+			loadFrom(source).then(
 				(snapshot) => finish({ status: "loaded", snapshot }),
 				(error: unknown) => finish({ status: "failed", error }),
 			);

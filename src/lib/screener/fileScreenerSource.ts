@@ -28,7 +28,11 @@ export type FetchFile = (url: string) => Promise<FileResponse>;
 export interface FileScreenerSourceOptions {
 	/** The URL of the file. {@link SCREENER_FILE_URL} is the default. */
 	readonly url?: string;
-	/** The function that requests the file. The browser's `fetch` is the default. */
+	/**
+	 * The function that requests the file. Its promise resolves when the whole
+	 * file arrived, so `beforeRead` delays no download. The default uses the
+	 * browser's `fetch`.
+	 */
 	readonly fetchFile?: FetchFile;
 }
 
@@ -38,10 +42,11 @@ export interface FileScreenerSourceOptions {
  */
 export function fileScreenerSource({
 	url = SCREENER_FILE_URL,
-	fetchFile = (input) => fetch(input),
+	fetchFile = fetchWholeFile,
 }: FileScreenerSourceOptions = {}): ScreenerSource {
 	return {
-		load: async () => parseScreenerFile(await requestJson(url, fetchFile)),
+		load: async ({ beforeRead } = {}) =>
+			parseScreenerFile(await requestJson(url, fetchFile, beforeRead)),
 	};
 }
 
@@ -71,14 +76,25 @@ export function parseScreenerFile(json: unknown): ScreenerSnapshot {
 	return { asOf: file.as_of, rows: toRows(columns) };
 }
 
+/**
+ * Requests the file at `url` and downloads its whole body, without a parse. The
+ * browser pauses the download of a body that nothing reads.
+ */
+async function fetchWholeFile(url: string): Promise<FileResponse> {
+	const response = await fetch(url);
+	return new Response(await response.arrayBuffer(), response);
+}
+
 async function requestJson(
 	url: string,
 	fetchFile: FetchFile,
+	beforeRead?: () => Promise<void>,
 ): Promise<unknown> {
 	const response = await asRequestFailure(() => fetchFile(url));
 	if (!response.ok) {
 		throw new FailedScreenerRequest(`HTTP status ${response.status}`);
 	}
+	await beforeRead?.();
 	return asRequestFailure(() => response.json());
 }
 
