@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Link, MemoryRouter, Route, Routes } from "react-router";
+import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Logo } from "@/components/ui/logo";
@@ -41,7 +41,18 @@ function Frame() {
 	);
 }
 
-/** The site with its two pages of the travel and a third page. */
+/** A short page without the search. It names the address that it reads. */
+function AboutPage() {
+	const { pathname } = useLocation();
+	return (
+		<div className="flex flex-1 flex-col items-center justify-center">
+			<h1>About</h1>
+			<p data-testid="address">{pathname}</p>
+		</div>
+	);
+}
+
+/** The site with the home page, the screener, and a page without the search. */
 function Stage({ source }: { source: ScreenerSource }) {
 	return (
 		<CompanySourceProvider source={companySource} list={companyListSource}>
@@ -51,7 +62,7 @@ function Stage({ source }: { source: ScreenerSource }) {
 						<Route element={<Frame />}>
 							<Route path="/" element={<HomePage />} />
 							<Route path="/screener" element={<StockScreener />} />
-							<Route path="/about" element={<h1>About</h1>} />
+							<Route path="/about" element={<AboutPage />} />
 						</Route>
 					</Routes>
 				</MemoryRouter>
@@ -61,10 +72,10 @@ function Stage({ source }: { source: ScreenerSource }) {
 }
 
 /**
- * `PageStage` shows the page of the current route. Between the home page and
- * the screener, the mark and the search travel from one page to the other.
- * Press "Screener", then the mark in the header. A press on the way turns the
- * travel around.
+ * `PageStage` shows the page of the current route. The mark travels between the
+ * home page and every other page. The search travels with it to the screener,
+ * and fades on the way to a page without the search. Press "Screener" or
+ * "About", then the mark in the header. A press on the way turns the travel around.
  */
 const meta = {
 	title: "Components/PageStage",
@@ -204,6 +215,73 @@ export const LandsOnTheHomePage: Story = {
 export const LandsOnTheHomePageOnAPhone: Story = {
 	...LandsOnTheHomePage,
 	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** On the way to a page without the search, the mark lands in the header, the search is gone, and the footer stays. */
+export const TravelsToAPageWithoutTheSearch: Story = {
+	play: async ({ canvasElement }) => {
+		const heading = () =>
+			canvasElement.querySelector('[data-page="/about"] h1');
+		const opacityOf = (part: string) =>
+			getComputedStyle(canvasElement.querySelector(part) as Element).opacity;
+
+		await press(canvasElement, "About");
+		const onTheWay = pagesOf(canvasElement);
+		for (const animation of document.getAnimations()) animation.finish();
+		const landed = {
+			mark: placeOf(canvasElement.querySelector('[data-travel="mark"]')),
+			search: opacityOf('[data-page="/"] [data-slot="home-search"]'),
+			footer: placeOf(canvasElement.querySelector("footer")),
+			footerOpacity: opacityOf("footer"),
+			heading: placeOf(heading()),
+		};
+		const smallMark = placeOf(
+			canvasElement.querySelector('[data-travel="small-mark"] svg'),
+		);
+		await travelEnded(canvasElement);
+
+		const expectedResult = {
+			onTheWay: { "/": false, "/about": true },
+			landed: {
+				mark: smallMark,
+				search: "0",
+				footer: placeOf(canvasElement.querySelector("footer")),
+				footerOpacity: "1",
+				heading: placeOf(heading()),
+			},
+		};
+
+		const result = { onTheWay, landed };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The same places hold on a phone. */
+export const TravelsToAPageWithoutTheSearchOnAPhone: Story = {
+	...TravelsToAPageWithoutTheSearch,
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** On the way home, the page the visitor left still reads its own address, so it changes nothing. */
+export const KeepsTheAddressOfTheLeavingPage: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			onTheWay: { "/": true, "/about": false },
+			address: "/about",
+			after: { "/": true },
+		};
+
+		await press(canvasElement, "About");
+		await travelEnded(canvasElement);
+		await press(canvasElement, "Arkadic home");
+		const onTheWay = pagesOf(canvasElement);
+		const address = within(canvasElement).getByTestId("address").textContent;
+		await travelEnded(canvasElement);
+		const result = { onTheWay, address, after: pagesOf(canvasElement) };
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /** A press on the way turns the travel around from the place it is at, and the home page keeps its state. */

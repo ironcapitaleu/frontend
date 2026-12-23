@@ -1,7 +1,6 @@
 import {
 	between,
 	type Place,
-	type TravelPath,
 	type TravelPlaces,
 	type TravelPose,
 	travelDuration,
@@ -37,7 +36,7 @@ const BUILD_STEPS = [
 
 /** A travel that runs. */
 export interface Travel {
-	/** Where the travel is: 0 is the home page, 1 the screener. */
+	/** Where the travel is: 0 is the home page, 1 the other page. */
 	readonly progress: () => number;
 	/** Stops the travel, and puts each part back where it rests. */
 	readonly cancel: () => void;
@@ -47,8 +46,8 @@ export interface Travel {
 
 /** What {@link startTravel} needs. */
 export interface TravelStart {
-	/** The page that the travel goes to. Both pages must be on the screen. */
-	readonly to: TravelPath;
+	/** The path that the travel goes to. The home page and the other page must be on the screen. */
+	readonly to: string;
 	/** The travel that this one turns around, or `null`. */
 	readonly previous: Travel | null;
 	/** Runs once when each part arrived. It does not run after `cancel`. */
@@ -74,8 +73,9 @@ export function canTravelNow(): boolean {
 }
 
 /**
- * Moves the large mark and the search from one page to the other, and builds
- * or fades the small mark in the header. A travel that turns another one around
+ * Moves the large mark and the search between the home page and the other page
+ * on the screen, and builds or fades the small mark in the header. A page
+ * without the search fades as a whole, and the search fades with the words. A travel that turns another one around
  * starts at the place that the other one reached.
  *
  * The motion starts after the browser drew the first state of both pages, so
@@ -94,8 +94,6 @@ export function startTravel({
 		previous?.cancel();
 		return null;
 	}
-	// The table is far longer than the window, and only its first part shows.
-	parts.screenerPage.style.height = `${window.innerHeight - parts.screenerPage.getBoundingClientRect().top}px`;
 	const goal = to === "/" ? 0 : 1;
 	const from = previous?.progress() ?? 1 - goal;
 	const liftedPaths = pathTransforms(parts.smallMark);
@@ -108,6 +106,8 @@ export function startTravel({
 
 	finishBuildIn();
 	const poses = travelPoses(from, goal, measurePlaces(parts));
+	// A page can be far longer than the window, and only its first part shows.
+	parts.page.style.maxHeight = `${window.innerHeight - parts.page.getBoundingClientRect().top}px`;
 	const timing: KeyframeAnimationOptions = {
 		duration: travelDuration(from, goal, window.innerWidth < 768),
 		easing: TRAVEL_EASING,
@@ -123,11 +123,13 @@ export function startTravel({
 		mark,
 		...parts.words.map((element) => move(element, "words")),
 		move(parts.search, "search"),
-		move(parts.title, "title"),
-		move(parts.results, "results"),
+		...(parts.title === null ? [] : [move(parts.title, "title")]),
+		move(parts.content, "content"),
 		move(parts.footer, "footer"),
-		// The search of the home page travels in place of the one of the screener.
-		parts.screenerSearch.animate({ opacity: [0, 0] }, timing),
+		// The search of the home page travels in place of the one of the other page.
+		...(parts.pageSearch === null
+			? []
+			: [parts.pageSearch.animate({ opacity: [0, 0] }, timing)]),
 		// The pointer on the header lifts the small mark. The large one starts
 		// from the same shape.
 		...(from === 1
@@ -179,7 +181,7 @@ export function startTravel({
 }
 
 /**
- * Fades the small mark out on the way to the screener. On the way to the home
+ * Fades the small mark out on the way from the home page. On the way to the home
  * page it builds the mark from the steps to the roof. If a turn finds the mark
  * still in view, it fades it back.
  */
@@ -214,45 +216,49 @@ function moveSmallMark(
 	};
 }
 
-/** The elements that move, and the page that holds the table. */
+/** The elements that move, and the page that is not the home page. */
 interface Parts {
 	readonly mark: Element;
 	readonly smallMark: Element;
 	readonly words: readonly Element[];
 	readonly search: Element;
-	readonly screenerSearch: Element;
-	readonly screenerPage: HTMLElement;
-	readonly title: Element;
-	readonly results: Element;
 	readonly footer: Element;
+	readonly page: HTMLElement;
+	readonly pageSearch: Element | null;
+	readonly title: Element | null;
+	/** The results of the screener, or the whole of any other page. */
+	readonly content: Element;
 }
 
+const SEARCH = '[data-slot="home-search"]';
+
 function findParts(): Parts | null {
-	const find = (name: string) =>
-		document.querySelector(`[data-travel="${name}"]`);
-	const search = '[data-slot="home-search"]';
-	const parts = {
-		mark: find("mark"),
-		smallMark: find("small-mark")?.querySelector("svg") ?? null,
-		words: [...document.querySelectorAll('[data-travel="words"]')],
-		search: document.querySelector(`[data-page="/"] ${search}`),
-		screenerSearch: document.querySelector(`[data-page="/screener"] ${search}`),
-		screenerPage: document.querySelector<HTMLElement>(
-			'[data-page="/screener"]',
-		),
-		title: find("title"),
-		results: find("results"),
-		footer: find("footer"),
-	};
-	// The test leaves no `null` in the parts, which the compiler cannot see.
-	if (Object.values(parts).includes(null)) return null;
-	const complete = parts as Parts;
+	const find = (selector: string) => document.querySelector(selector);
+	const mark = find('[data-travel="mark"]');
+	const smallMark = find('[data-travel="small-mark"] svg');
+	const search = find(`[data-page="/"] ${SEARCH}`);
+	const footer = find('[data-travel="footer"]');
+	const page = document.querySelector<HTMLElement>(
+		'[data-page]:not([data-page="/"])',
+	);
+	if (!mark || !smallMark || !search || !footer || !page) return null;
 	// The travel scales one mark to the size of the other.
-	return [complete.mark, complete.smallMark].some(
-		(mark) => mark.getBoundingClientRect().width === 0,
+	if (
+		[mark, smallMark].some((part) => part.getBoundingClientRect().width === 0)
 	)
-		? null
-		: complete;
+		return null;
+	const results = page.querySelector('[data-travel="results"]');
+	return {
+		mark,
+		smallMark,
+		words: [...document.querySelectorAll('[data-travel="words"]')],
+		search,
+		footer,
+		page,
+		pageSearch: page.querySelector(SEARCH),
+		title: page.querySelector('[data-travel="title"]'),
+		content: results ?? page,
+	};
 }
 
 /** Ends the build-in of the home page, which holds the search away from its place. */
@@ -271,13 +277,24 @@ function finishBuildIn(): void {
 
 /** Reads where the parts rest. No animation of the travel can hold a part at that time. */
 function measurePlaces(parts: Parts): TravelPlaces {
+	const { mark, smallMark, search, pageSearch } = parts;
 	return {
-		mark: { home: placeOf(parts.mark), screener: placeOf(parts.smallMark) },
+		mark: { home: placeOf(mark), header: placeOf(smallMark) },
 		search: {
-			home: placeOf(parts.search),
-			screener: placeOf(parts.screenerSearch),
+			home: placeOf(search),
+			page: pageSearch === null ? null : placeOf(pageSearch),
 		},
+		footerDrop: measureFooterDrop(parts),
 	};
+}
+
+/** Reads how far the full height of the page pushes the footer down, or `null` if that is out of view. */
+function measureFooterDrop({ page, footer }: Parts): number | null {
+	page.style.maxHeight = "";
+	const stage = page.parentElement as Element;
+	const drop = page.offsetHeight - stage.clientHeight;
+	const top = footer.getBoundingClientRect().top + drop;
+	return top < window.innerHeight ? Math.max(0, drop) : null;
 }
 
 function placeOf(element: Element): Place {

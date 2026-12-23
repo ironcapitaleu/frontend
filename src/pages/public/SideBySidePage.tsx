@@ -87,7 +87,7 @@ const EXAMPLE_QUERY = "?companies=AAPL,MSFT,GOOGL";
  * file, so its axis does not jump.
  */
 export default function SideBySidePage() {
-	const { state, retry } = useCompanyList();
+	const { state, retry } = useCompanyList(true);
 
 	return (
 		<div className="flex-1 bg-background">

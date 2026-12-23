@@ -3,6 +3,7 @@ import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
 import { CompanySourceProvider } from "../contexts/CompanySourceContext";
+import { PageTravelContext } from "../contexts/PageTravelContext";
 import type { CompanyFile } from "../lib/company/companyFile";
 import { FailedCompanyRequest, MissingCompany } from "../lib/company/errors";
 import type { CompanySource } from "../lib/company/source";
@@ -42,6 +43,12 @@ function answeredByTest(): {
 		answer: (symbol, file) => answers.get(symbol)?.(file),
 	};
 }
+
+/** The world of a page while the mark travels: no wait ends. */
+const TRAVELING = {
+	isTraveling: true,
+	whenStill: () => new Promise<void>(() => {}),
+};
 
 describe("useCompanyFile", () => {
 	it("should return the loading state when the source has not answered yet", () => {
@@ -209,5 +216,31 @@ describe("useCompanyFile", () => {
 		const result = () => renderHook(() => useCompanyFile(Ticker.parse("AAPL")));
 
 		expect(result).toThrow(expectedResult);
+	});
+
+	it("should stay loading when the source answers during a travel", async () => {
+		const { result: hook } = renderHook(
+			() => useCompanyFile(Ticker.parse("AAPL")),
+			{
+				wrapper: ({ children }: { children: ReactNode }) =>
+					createElement(
+						PageTravelContext,
+						{ value: TRAVELING },
+						createElement(CompanySourceProvider, {
+							source: alwaysLoadedCompanySource(),
+							children,
+						}),
+					),
+			},
+		);
+
+		const expectedResult = "loading";
+
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		});
+		const result = hook.current.status;
+
+		expect(result).toBe(expectedResult);
 	});
 });

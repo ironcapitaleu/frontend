@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 
-/** What a page knows about the travel between the home page and the screener. */
+/** What a page knows about the travel between the home page and another page. */
 export interface PageTravel {
 	/** Whether the travel runs now. */
 	readonly isTraveling: boolean;

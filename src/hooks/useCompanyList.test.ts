@@ -3,6 +3,7 @@ import { act, createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
 import { CompanySourceProvider } from "../contexts/CompanySourceContext";
+import { PageTravelContext } from "../contexts/PageTravelContext";
 import type { CompanyListSource } from "../lib/company/source";
 import { alwaysLoadedCompanyListSource } from "../test/fixtures/company/always-loaded";
 import { failingOnceCompanyListSource } from "../test/fixtures/company/failing-once";
@@ -21,6 +22,12 @@ async function settled(hook: { current: { state: { status: string } } }) {
 		if (hook.current.state.status === "loading") throw new Error("loading");
 	});
 }
+
+/** The world of a page while the mark travels: no wait ends. */
+const TRAVELING = {
+	isTraveling: true,
+	whenStill: () => new Promise<void>(() => {}),
+};
 
 describe("useCompanyList", () => {
 	it("should be loading when the source has not answered", () => {
@@ -57,4 +64,31 @@ describe("useCompanyList", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it.each([
+		["wait for the travel", true, "loading"],
+		["load at once", false, "loaded"],
+	])(
+		"should %s when the source answers during a travel and afterTravel is %s",
+		async (_, afterTravel, expectedResult) => {
+			const { result: hook } = renderHook(() => useCompanyList(afterTravel), {
+				wrapper: ({ children }: { children: ReactNode }) =>
+					createElement(
+						PageTravelContext,
+						{ value: TRAVELING },
+						createElement(CompanySourceProvider, {
+							list: alwaysLoadedCompanyListSource(),
+							children,
+						}),
+					),
+			});
+
+			await act(async () => {
+				await new Promise((resolve) => setTimeout(resolve, 0));
+			});
+			const result = hook.current.state.status;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });
