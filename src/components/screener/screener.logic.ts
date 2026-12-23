@@ -80,8 +80,8 @@ const FIELDS: Readonly<Record<NumericRowField, FieldSpec>> = {
 	sharesOutstanding: { label: "Common shares outstanding", unit: "amount" },
 };
 
-/** The keys of {@link FIELDS}, in order. */
-const FIELD_ORDER = Object.keys(FIELDS) as readonly NumericRowField[];
+/** Every numeric field, in the order of the columns. */
+export const FIELD_ORDER = Object.keys(FIELDS) as readonly NumericRowField[];
 
 /** A filter state with no search and no range: the screener's default. */
 export const EMPTY_FILTERS: FilterState = { search: "", ranges: {} };
@@ -240,6 +240,25 @@ export function describeActiveFilters(
 		value: formatRange(range, FIELDS[field].unit),
 	}));
 	return [...search, ...ranges];
+}
+
+/**
+ * The active filters whose removal brings companies back, each with the number
+ * it brings back. If every company fails two filters or more, the list is empty.
+ *
+ * @param rows the companies that the screener shows, before any filter
+ * @param filters filters that no row matches
+ */
+export function waysBack(
+	rows: readonly ScreenerRow[],
+	filters: FilterState,
+): (FilterDescription & { readonly count: number })[] {
+	return describeActiveFilters(filters)
+		.map((filter) => ({
+			...filter,
+			count: filterRows(rows, clearFilter(filters, filter.field)).length,
+		}))
+		.filter((way) => way.count > 0);
 }
 
 /** The name of a numeric field, such as `Net margin`. */

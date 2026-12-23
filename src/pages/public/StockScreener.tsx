@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { CompanyPreview } from "@/components/screener/CompanyPreview";
+import { FilterRow } from "@/components/screener/FilterRow";
+import { NoMatch } from "@/components/screener/NoMatch";
 import { ScreenerResultCard } from "@/components/screener/ScreenerResultCard";
-import { NO_MATCHES, ScreenerTable } from "@/components/screener/ScreenerTable";
+import { ScreenerTable } from "@/components/screener/ScreenerTable";
 import {
 	DEFAULT_SORT,
 	EMPTY_FILTERS,
+	type FilterKey,
 	type FilterState,
 	type NumericRowField,
 	type SortConfig,
@@ -13,6 +16,7 @@ import {
 	companiesShown,
 	hasStoppedFilers,
 	describeActiveFilters,
+	countLeftOut,
 	filterRows,
 	nextSortConfig,
 	sortRows,
@@ -26,7 +30,7 @@ import {
 import SearchBar from "@/components/SearchBar";
 import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
-import { FilterChip, useFocusAfterRemove } from "@/components/ui/filter-chip";
+import { useFocusAfterRemove } from "@/components/ui/filter-chip";
 import { Label } from "@/components/ui/label";
 import {
 	Select,
@@ -62,6 +66,10 @@ export interface StockScreenerProps {
  * cards. If the file fails to load, one line and a "Try again" button
  * take the place of the results. A file without companies shows one line
  * that says so.
+ *
+ * The filter row above the results sets a range per figure. A line under the
+ * count gives the number of companies that a filter leaves out for a missing
+ * value. If no company matches, the page offers to take each filter away.
  *
  * The results cover the active companies. If some company of the file
  * stopped filing, the switch "Include companies that stopped filing" adds
@@ -141,28 +149,29 @@ export default function StockScreener({
 							The data holds no companies yet.
 						</p>
 					) : (
-						<>
-							{/* Deviation from DESIGN.md §7: the switch sits above the
-							    results, because the page has no filter rail yet. */}
-							{loadedRows !== null && hasStoppedFilers(loadedRows) && (
-								<div className="flex items-center gap-3">
-									<Switch
-										id="include-stopped-filers"
-										checked={includeStoppedFilers}
-										onCheckedChange={setIncludeStoppedFilers}
-									/>
-									<Label htmlFor="include-stopped-filers" className="text-lg">
-										Include companies that stopped filing
-									</Label>
-								</div>
-							)}
-							<ScreenerResults
-								rows={shownRows}
-								pageSize={pageSize}
-								filters={filters}
-								onFiltersChange={setFilters}
-							/>
-						</>
+						<ScreenerResults
+							rows={shownRows}
+							pageSize={pageSize}
+							filters={filters}
+							onFiltersChange={setFilters}
+							stoppedFilersSwitch={
+								loadedRows !== null && hasStoppedFilers(loadedRows) ? (
+									<div className="flex min-h-[36px] items-center gap-3 pointer-coarse:min-h-11">
+										<Switch
+											id="include-stopped-filers"
+											checked={includeStoppedFilers}
+											onCheckedChange={setIncludeStoppedFilers}
+										/>
+										<Label
+											htmlFor="include-stopped-filers"
+											className="text-base"
+										>
+											Include companies that stopped filing
+										</Label>
+									</div>
+								) : null
+							}
+						/>
 					)}
 				</section>
 			</div>
@@ -171,9 +180,9 @@ export default function StockScreener({
 }
 
 /**
- * The count, the filter chips, the table or the cards, and the company
+ * The count, the filter row, the table or the cards, and the company
  * preview. `rows` is `null` while the data loads. With no row to show, one
- * line says that no company files now. The component stays mounted, so the
+ * line says that no company files now, under the switch that adds the others. The component stays mounted, so the
  * sort survives a trip through that line.
  */
 function ScreenerResults({
@@ -181,11 +190,14 @@ function ScreenerResults({
 	filters,
 	onFiltersChange,
 	pageSize,
+	stoppedFilersSwitch,
 }: {
 	rows: readonly ScreenerRow[] | null;
 	pageSize: number;
 	filters: FilterState;
 	onFiltersChange: (update: (previous: FilterState) => FilterState) => void;
+	/** The switch that adds the companies that stopped filing, or `null` when none did. */
+	stoppedFilersSwitch: ReactNode;
 }) {
 	const [sortConfig, setSortConfig] = useState<SortConfig>(DEFAULT_SORT);
 	const [selectedCik, setSelectedCik] = useState<string | null>(null);
@@ -222,7 +234,11 @@ function ScreenerResults({
 
 	const shown = results.slice(0, shownCount);
 	const hiddenCount = results.length - shown.length;
-	const chips = describeActiveFilters(filters);
+	const hasFilter = describeActiveFilters(filters).length > 0;
+	const leftOutCount = useMemo(
+		() => countLeftOut(universe, filters),
+		[universe, filters],
+	);
 	const selectedRow = universe.find((row) => row.cik === selectedCik) ?? null;
 	const hasCompanyPage = useHasCompanyPage(selectedRow?.ticker ?? null);
 
@@ -234,6 +250,16 @@ function ScreenerResults({
 	const showMore = () => {
 		setFocusRequest({ index: shownCount });
 		setStep({ count: shownCount + pageSize, rows, filters, sortConfig });
+	};
+
+	// The pressed button goes with the filter, so focus moves to the next control.
+	const clearOne = (field: FilterKey) => {
+		removing(0);
+		onFiltersChange((previous) => clearFilter(previous, field));
+	};
+	const clearAll = () => {
+		removing(0);
+		onFiltersChange(() => EMPTY_FILTERS);
 	};
 
 	// The header follows the page, so a reader can sort from far down the list.
@@ -268,42 +294,76 @@ function ScreenerResults({
 
 	if (rows !== null && rows.length === 0) {
 		return (
-			<p className="py-12 text-lg text-muted-foreground">
-				None of these companies still files with the SEC.
-			</p>
+			<>
+				{stoppedFilersSwitch}
+				<p className="py-12 text-lg text-muted-foreground">
+					None of these companies still files with the SEC.
+				</p>
+			</>
 		);
 	}
+
+	const noMatch =
+		rows !== null && results.length === 0 ? (
+			<NoMatch
+				rows={rows}
+				filters={filters}
+				onClear={clearOne}
+				onClearAll={clearAll}
+			/>
+		) : null;
 
 	return (
 		// `contents` keeps the layout of the parent. The wrapper only gives the
 		// chips and the controls after them one scope for the focus after a removal.
 		<div ref={scopeRef} className="contents">
-			<div className="flex flex-wrap items-center gap-3">
-				{rows === null ? null : (
-					<p aria-live="polite" className="text-lg">
-						<span className="font-monospace font-medium">{results.length}</span>{" "}
-						<span className="text-muted-foreground">
-							of {rows.length} companies
-						</span>
-					</p>
-				)}
-				{chips.map((chip, index) => (
-					<FilterChip
-						key={chip.field}
-						label={chip.label}
-						value={chip.value}
-						onRemove={() => {
-							removing(index);
-							onFiltersChange((previous) => clearFilter(previous, chip.field));
-						}}
-					/>
-				))}
-				<div className="ml-auto flex items-center gap-2">
-					<MobileSortSelect
-						sortConfig={sortConfig}
-						onSortChange={setSortConfig}
-					/>
+			<div className="flex flex-col gap-1">
+				<div className="flex min-h-[36px] flex-wrap items-center gap-x-5 gap-y-2">
+					{rows === null ? null : (
+						<p aria-live="polite" className="text-left">
+							<span className="font-monospace text-[30px] leading-none font-medium tracking-tight md:text-[36px]">
+								{results.length.toLocaleString("en-US")}
+							</span>{" "}
+							<span className="text-base text-muted-foreground">
+								of {rows.length.toLocaleString("en-US")} companies
+							</span>
+						</p>
+					)}
+					{hasFilter ? (
+						<Button
+							variant="link"
+							className="h-[36px] px-0 text-base underline pointer-coarse:h-11"
+							onClick={clearAll}
+						>
+							Clear all filters
+						</Button>
+					) : null}
+					<div className="flex flex-wrap items-center gap-x-5 gap-y-2 md:ml-auto">
+						{stoppedFilersSwitch}
+						<MobileSortSelect
+							sortConfig={sortConfig}
+							onSortChange={setSortConfig}
+						/>
+					</div>
 				</div>
+				{/* The line keeps its height without text, so the first filter moves nothing. */}
+				<p
+					aria-live="polite"
+					className="min-h-[24px] text-left text-sm text-muted-foreground"
+				>
+					{rows === null ? null : (
+						<FilterNote
+							hasRange={Object.keys(filters.ranges).length > 0}
+							leftOutCount={leftOutCount}
+						/>
+					)}
+				</p>
+				<FilterRow
+					rows={rows}
+					filters={filters}
+					onFiltersChange={onFiltersChange}
+					onChipRemove={() => removing(0)}
+				/>
 			</div>
 
 			<div ref={lists} className="flex flex-col gap-4">
@@ -316,6 +376,7 @@ function ScreenerResults({
 					onSort={sortByColumn}
 					selectedCik={previewOpen ? selectedCik : null}
 					onSelect={selectRow}
+					noMatches={noMatch}
 				/>
 
 				<div className="md:hidden">
@@ -324,9 +385,7 @@ function ScreenerResults({
 							<BrandLoader label="Loading companies" />
 						</div>
 					) : results.length === 0 ? (
-						<p className="py-12 text-center text-lg text-muted-foreground">
-							{NO_MATCHES}
-						</p>
+						<div className="border-t border-border py-10">{noMatch}</div>
 					) : (
 						<ul aria-label="Companies" className="border-t border-border">
 							{shown.map((row) => (
@@ -362,6 +421,28 @@ function ScreenerResults({
 				onOpenChange={setPreviewOpen}
 			/>
 		</div>
+	);
+}
+
+/** The line under the count: what the filters leave out for a missing value, or what the reader can do. */
+function FilterNote({
+	hasRange,
+	leftOutCount,
+}: {
+	hasRange: boolean;
+	leftOutCount: number;
+}) {
+	if (!hasRange) return "Choose a filter, or sort by a column.";
+	if (leftOutCount === 0) {
+		return "Every company outside the filters reports a value.";
+	}
+	return (
+		<>
+			<span className="font-monospace">
+				{leftOutCount.toLocaleString("en-US")}
+			</span>{" "}
+			more can match, but their filings hold no value for a filter you set.
+		</>
 	);
 }
 

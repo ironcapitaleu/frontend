@@ -206,6 +206,39 @@ export const NoMatches: Story = {
 	},
 };
 
+/**
+ * The reader sets a filter in its menu. The count follows, and "Clear all
+ * filters" brings every company back.
+ */
+export const SetsAndClearsAFilter: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+
+		const expectedResult = {
+			filtered: "2 of 6 companies",
+			cleared: "6 of 6 companies",
+		};
+
+		await canvas.findByText(/of \d+ companies/);
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Operating margin" }),
+		);
+		const menu = within(await page.findByRole("dialog"));
+		await userEvent.type(menu.getByLabelText("From"), "40%{Enter}");
+		const filtered =
+			canvas.getByText(/of \d+ companies/).parentElement?.textContent;
+		await userEvent.click(
+			await canvas.findByRole("button", { name: "Clear all filters" }),
+		);
+		const cleared =
+			canvas.getByText(/of \d+ companies/).parentElement?.textContent;
+		const result = { filtered, cleared };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** A phone width: the results are cards with a sort menu. */
 export const Mobile: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
@@ -393,7 +426,11 @@ export const SortGoesBackToTheTop: Story = {
 
 		await canvas.findByRole("button", { name: "Show 50 more" });
 		view.scrollTo({ top: 900, behavior: "instant" });
-		await userEvent.click(canvas.getByRole("button", { name: "Net debt" }));
+		await userEvent.click(
+			within(canvas.getByRole("table")).getByRole("button", {
+				name: "Net debt",
+			}),
+		);
 		// The browser moves the page after a layout, in a later frame.
 		await new Promise((resolve) => setTimeout(resolve, 200));
 		const result = Math.round(

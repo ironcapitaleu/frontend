@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { ScreenerRow } from "@/lib/screener/source";
 
+import { makeScreenerRow } from "@/test/fixtures/screener/screener-rows";
+
 import {
 	clearFilter,
 	companiesShown,
@@ -20,6 +22,7 @@ import {
 	type NumericRowField,
 	type SortConfig,
 	sortRows,
+	waysBack,
 } from "./screener.logic";
 
 /** A row with every numeric field `null`, and `overrides` on top. */
@@ -668,6 +671,66 @@ describe("clearFilter", () => {
 		const expectedResult = withFilters({ search: "msft", ranges: { netDebt } });
 
 		const result = clearFilter(filters, "netMarginTtm");
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("waysBack", () => {
+	/** A large company with a low margin, and a small one with a high margin. */
+	const rows = [
+		makeScreenerRow({ revenueTtm: 200e9, operatingMarginTtm: 0.05 }),
+		makeScreenerRow({ revenueTtm: 5e9, operatingMarginTtm: 0.4 }),
+	];
+
+	it("should count the companies that each removal brings back when no row matches", () => {
+		const filters: FilterState = {
+			search: "",
+			ranges: {
+				revenueTtm: { min: 100e9, max: null },
+				operatingMarginTtm: { min: 0.3, max: null },
+			},
+		};
+
+		const expectedResult = [
+			{ field: "revenueTtm", label: "Revenue", value: "≥ 100B", count: 1 },
+			{
+				field: "operatingMarginTtm",
+				label: "Operating margin",
+				value: "≥ 30%",
+				count: 1,
+			},
+		];
+
+		const result = waysBack(rows, filters);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave a filter out when its removal brings no company back", () => {
+		const filters: FilterState = {
+			search: "",
+			ranges: {
+				revenueTtm: { min: 100e9, max: null },
+				operatingMarginTtm: { min: 0.9, max: null },
+			},
+		};
+
+		const expectedResult = ["operatingMarginTtm"];
+
+		const result = waysBack(rows, filters).map((way) => way.field);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should offer the search when only its removal brings companies back", () => {
+		const filters: FilterState = { search: "zzz", ranges: {} };
+
+		const expectedResult = [
+			{ field: "search", label: "Search", value: "zzz", count: 2 },
+		];
+
+		const result = waysBack(rows, filters);
 
 		expect(result).toEqual(expectedResult);
 	});

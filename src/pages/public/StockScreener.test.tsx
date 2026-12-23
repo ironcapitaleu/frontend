@@ -10,7 +10,11 @@ import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-m
 import { alwaysEmptyScreenerSource } from "../../test/fixtures/screener/always-empty";
 import { alwaysFailingScreenerSource } from "../../test/fixtures/screener/always-failing";
 import { alwaysLoadedScreenerSource } from "../../test/fixtures/screener/always-loaded";
-import { makeScreenerRow } from "../../test/fixtures/screener/screener-rows";
+import {
+	GOLD_SCREENER_ROWS,
+	makeScreenerRow,
+	SPARSE_SCREENER_ROW,
+} from "../../test/fixtures/screener/screener-rows";
 import screenerFile from "../../test/fixtures/screener/screener.json";
 import { render, screen, within } from "../../test/render";
 import StockScreener from "./StockScreener";
@@ -414,8 +418,47 @@ describe("StockScreener", () => {
 			"ZZZZ",
 		);
 		const result = screen.queryAllByText(
-			"No companies match these filters.",
+			"No company meets every filter.",
 		).length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say how many companies a filter leaves out when some report no value", async () => {
+		const user = userEvent.setup();
+		const rows = [...GOLD_SCREENER_ROWS, SPARSE_SCREENER_ROW];
+		render(<StockScreener />, {
+			screenerSource: { load: async () => ({ asOf: "2026-12-04", rows }) },
+		});
+
+		const expectedResult =
+			"1 more can match, but their filings hold no value for a filter you set.";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.click(screen.getByRole("button", { name: "Operating margin" }));
+		await user.click(
+			await screen.findByRole("button", { name: /^At least 0%/ }),
+		);
+		const result = screen.getByText(/more can match/).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep focus on the page when the reader takes a filter away after no company matches", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = false;
+
+		await screen.findByText(/of \d+ companies/);
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
+			"ZZZZ",
+		);
+		await user.click(
+			screen.getAllByRole("button", { name: /^Without Search/ })[0],
+		);
+		const result = document.activeElement === document.body;
 
 		expect(result).toBe(expectedResult);
 	});
