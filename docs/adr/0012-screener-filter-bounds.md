@@ -61,8 +61,8 @@ inclusive bound that drops a row without a value.
 
 ### Consequences
 
-- An active filter drops many rows. On 2026-12-22, 4,656 of the 6,140 active companies had no net
-  debt. So the page says how many companies a filter leaves out for a missing value.
+- An active filter drops many rows. On 2026-12-22, 4,656 of the 6,140 active companies reported no
+  value for net debt. So the page says how many companies a filter leaves out for a missing value.
 - The rule for amounts in another currency stays open (STA-787).
 
 ### Sources

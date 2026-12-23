@@ -69,6 +69,7 @@ function Stage({ source }: { source: ScreenerSource }) {
 const meta = {
 	title: "Components/PageStage",
 	component: PageStage,
+	// No docs page: each story is a full page, and a travel finds its parts in the whole document.
 	parameters: { layout: "fullscreen" },
 	// Each story is the first load of a visit, so the home page builds in.
 	beforeEach: () => sessionStorage.removeItem(BUILD_IN_PLAYED_KEY),
@@ -298,6 +299,58 @@ export const TravelsWithAFocusedSearch: Story = {
 		const onTheWay = pagesOf(canvasElement);
 		await travelEnded(canvasElement);
 		const result = { onTheWay, after: pagesOf(canvasElement) };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** If a sheet is open, the Back button changes the page at once, because the sheet covers the travel. */
+export const ChangesAtOnceWithAnOpenSheet: Story = {
+	play: async ({ canvasElement }) => {
+		const header = within(canvasElement.querySelector("header") as HTMLElement);
+
+		const expectedResult = { pages: { "/": true }, sheets: 0 };
+
+		await press(canvasElement, "Screener");
+		await travelEnded(canvasElement);
+		await userEvent.click(
+			(await within(canvasElement).findAllByText(/microsoft/i))[0],
+		);
+		await within(document.body).findByRole("dialog");
+		// Like the Back button, `click` reaches the page behind the sheet.
+		header.getByRole("link", { name: "Arkadic home", hidden: true }).click();
+		await waitFor(() => {
+			if (!pagesOf(canvasElement)["/"]) throw new Error("waits");
+		});
+		const result = {
+			pages: pagesOf(canvasElement),
+			sheets: document.querySelectorAll('[role="dialog"]').length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A press on the mark closes an open filter menu, and the travel runs. */
+export const TravelsWhenAPressClosesAMenu: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = { "/": true, "/screener": false };
+
+		await press(canvasElement, "Screener");
+		await travelEnded(canvasElement);
+		await within(canvasElement).findAllByText(/microsoft/i);
+		const filters = within(canvasElement).getByRole("group", {
+			name: "Filters",
+		});
+		await userEvent.click(
+			within(filters).getByRole("button", { name: "Net debt" }),
+		);
+		await within(document.body).findByRole("dialog");
+		await press(canvasElement, "Arkadic home");
+		await waitFor(() => {
+			if (!pagesOf(canvasElement)["/"]) throw new Error("waits");
+		});
+		const result = pagesOf(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
 	},

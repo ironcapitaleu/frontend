@@ -31,6 +31,24 @@ describe("travelRun", () => {
 		},
 	);
 
+	it.each([
+		["a sheet is open", '<div role="dialog" data-open></div>', false],
+		["a menu is open", '<div role="menu" data-open></div>', false],
+		["a sheet closes", '<div role="dialog" data-closed></div>', true],
+	])(
+		"should report whether a travel can run when %s",
+		(_, popup, expectedResult) => {
+			vi.spyOn(window, "matchMedia").mockReturnValue({
+				matches: false,
+			} as MediaQueryList);
+			document.body.innerHTML = popup;
+
+			const result = canTravelNow();
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
 	it("should start no travel when a mark has no width", () => {
 		// jsdom lays nothing out, so each part has a width of 0.
 		document.body.innerHTML = `

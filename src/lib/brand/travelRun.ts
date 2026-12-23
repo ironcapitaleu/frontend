@@ -57,14 +57,18 @@ export interface TravelStart {
 
 /**
  * Reports whether a travel can run now: the visitor allows motion, the browser
- * can animate an element, and the page is not scrolled. The home page fits the
- * window, so a scrolled page jumps at the end of a travel.
+ * can animate an element, the page is not scrolled, and no sheet or menu is
+ * open. The home page fits the window, so a scrolled page jumps at the end of a
+ * travel. An open sheet or menu covers the travel.
  */
 export function canTravelNow(): boolean {
 	return (
 		typeof Element.prototype.animate === "function" &&
 		!window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
-		window.scrollY <= 0
+		window.scrollY <= 0 &&
+		document.querySelector(
+			'[role="dialog"][data-open], [role="menu"][data-open]',
+		) === null
 	);
 }
 
