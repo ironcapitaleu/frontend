@@ -4,7 +4,11 @@ import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
 
 import { makeScreenerRow } from "@/test/fixtures/screener/screener-rows";
 
-import { Distribution, type DistributionProps } from "./Distribution";
+import {
+	Distribution,
+	type DistributionProps,
+	MarkedDistribution,
+} from "./Distribution";
 import { positionOf } from "./distribution.logic";
 import { EMPTY_FILTERS, filterRows, type Range } from "./screener.logic";
 
@@ -254,5 +258,30 @@ export const TouchDownwardsSetsNothing: Story = {
 		const result = (args.onRangeChange as ReturnType<typeof fn>).mock.calls;
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The grey bars with a marker at one company. They take no drag. */
+export const Marked: Story = {
+	render: ({ rows }) => (
+		<MarkedDistribution
+			field="operatingMarginTtm"
+			rows={rows}
+			marked={0.27}
+			className="w-48"
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const mark = canvasElement.querySelector(
+			'[data-slot="distribution-mark"]',
+		) as HTMLElement;
+		const plot = (mark.parentElement as HTMLElement).getBoundingClientRect();
+
+		const expectedResult = positionOf("operatingMarginTtm", 0.27);
+
+		const { left, width } = mark.getBoundingClientRect();
+		const result = (left + width / 2 - plot.left) / plot.width;
+
+		await expect(result).toBeCloseTo(expectedResult, 2);
 	},
 };

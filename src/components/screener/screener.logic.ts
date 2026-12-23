@@ -49,7 +49,7 @@ export type SortField = "name" | NumericRowField;
 /** Which field the rows are sorted by, and in which direction. */
 export type SortConfig = ColumnSort<SortField>;
 
-/** One active filter, worded for a chip or the "Why it matched" list. */
+/** One active filter, in words. */
 export interface FilterDescription {
 	readonly field: FilterKey;
 	/** The name of the filter, such as `Net margin`. */
@@ -341,7 +341,7 @@ function matchesSearch(row: ScreenerRow, query: string): boolean {
  * Whether the ticker of `row` contains `query`, in any case. A dot reads as a
  * dash, because SEC writes a share class as `BRK-B`.
  */
-export function tickerHolds(row: ScreenerRow, query: string): boolean {
+function tickerHolds(row: ScreenerRow, query: string): boolean {
 	const ticker = query.toLowerCase().replaceAll(".", "-");
 	return row.ticker?.toLowerCase().includes(ticker) ?? false;
 }

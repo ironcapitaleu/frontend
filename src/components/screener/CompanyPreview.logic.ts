@@ -1,171 +1,97 @@
-// The parts of the company preview that read the row: "Why it matched" and
-// the key figures. DESIGN.md §7, "Company preview", parts 2 and 3.
+// How one company stands against the active companies. DESIGN.md §7, "Company
+// preview", part 2.
 
 import type { ScreenerRow } from "@/lib/screener/source";
 
-import { COLUMNS, type NumberColumn } from "./ScreenerTable.logic";
 import {
-	amountFormat,
-	CHANGE_TONE_CLASS,
-	type ChangeTone,
-	formatRatio,
-	MISSING,
-	MISSING_INK,
-} from "./format";
+	cellInk,
+	cellText,
+	NUMBER_COLUMNS,
+	type NumberColumn,
+} from "./ScreenerTable.logic";
+import { amountFormat } from "./format";
 import {
 	describeActiveFilters,
-	fieldLabel,
+	fieldUnit,
 	type FilterState,
 	type NumericRowField,
-	tickerHolds,
 } from "./screener.logic";
 
-/** One cell of the key figures grid. */
-export interface KeyFigure {
+/** One figure of a company, and how it compares with the active companies. */
+export interface Standing {
 	readonly field: NumericRowField;
 	readonly label: string;
-	/** The value as the reader reads it, or {@link MISSING}. */
+	/** The value as the reader reads it, or a dash. An amount carries its currency. */
 	readonly text: string;
-	/**
-	 * The ink class of the value: dimmed for a missing value, `positive` or
-	 * `negative` for a figure whose color follows its sign, or `null` for the
-	 * `foreground` ink.
-	 */
+	/** The ink class of the value, as in the table, or `null` for `foreground`. */
 	readonly ink: string | null;
-}
-
-/** One line of "Why it matched": an active filter and the value it read. */
-export interface MatchReason {
-	/** The filter, or for a search the part of the row that holds the text. */
-	readonly label: string;
-	/** The value of the company, as the key figures write it. */
-	readonly value: string;
-	/** The range, such as `≥ 30%` or `1B to 10B`, or `contains “app”` for a search. */
-	readonly bound: string;
-}
-
-/** Writes the value of a figure for a row that reports in `currency`. */
-type FigureFormat = (value: number, currency: string) => string;
-
-/** How one key figure reads. */
-interface FigureSpec {
-	readonly field: NumericRowField;
-	readonly format: FigureFormat;
-	/** The tone of a value. Only revenue growth and free cash flow have one, as DESIGN.md §7 says. */
-	readonly toneOf?: (value: number) => ChangeTone;
-}
-
-/** Writes an amount with the symbol of its currency, such as `$478.8B`. */
-const inCurrency: FigureFormat = (value, currency) =>
-	amountFormat(currency)(value);
-
-/** Writes a share count in short form with two decimals, such as `14.53B`. */
-const COUNT_FORMAT = new Intl.NumberFormat("en-US", {
-	notation: "compact",
-	minimumFractionDigits: 2,
-	maximumFractionDigits: 2,
-});
-
-/**
- * The figure of a table column, with its tone. An amount column
- * passes `inCurrency`, because the table writes amounts without a symbol.
- */
-function fromColumn(
-	column: NumberColumn,
-	format: FigureFormat = (value) => column.format(value),
-): FigureSpec {
-	return {
-		field: column.field,
-		format,
-		toneOf: column.toneOf,
-	};
-}
-
-/** The gold columns of DESIGN.md §7, "Columns", in the order of the table. */
-const FIGURES: readonly FigureSpec[] = [
-	fromColumn(COLUMNS.revenueTtm, inCurrency),
-	fromColumn(COLUMNS.revenueGrowthTtm),
-	{ field: "netIncomeTtm", format: inCurrency },
-	fromColumn(COLUMNS.grossMarginTtm),
-	fromColumn(COLUMNS.operatingMarginTtm),
-	fromColumn(COLUMNS.netMarginTtm),
-	fromColumn(COLUMNS.freeCashFlowTtm, inCurrency),
-	fromColumn(COLUMNS.freeCashFlowMarginTtm),
-	{
-		field: "researchDevelopmentShareTtm",
-		format: formatRatio,
-	},
-	{
-		field: "cashAndInvestments",
-		format: inCurrency,
-	},
-	{ field: "longTermDebt", format: inCurrency },
-	fromColumn(COLUMNS.netDebt, inCurrency),
-	{ field: "equity", format: inCurrency },
-	{
-		field: "sharesOutstanding",
-		format: (value) => COUNT_FORMAT.format(value),
-	},
-	fromColumn(COLUMNS.sharesChange1y),
-];
-
-/**
- * The 15 key figures of `row`, in the order of the table. An amount carries
- * the symbol of the row's currency, such as `$478.8B`. Each figure takes the
- * ink of its table column: revenue growth and free cash flow take `positive`
- * or `negative` by sign, and a flat value is muted.
- * Every other figure keeps the `foreground` ink.
- */
-export function keyFigures(row: ScreenerRow): KeyFigure[] {
-	return FIGURES.map((spec) => {
-		const value = row[spec.field];
-		return {
-			field: spec.field,
-			label: fieldLabel(spec.field),
-			text: value === null ? MISSING : spec.format(value, row.currency),
-			ink: figureInk(spec, value),
-		};
-	});
+	/** The share of companies that sit lower, or why there is none. */
+	readonly note: string;
+	/** The active filter of the figure, such as `≥ 30%`, or `null`. */
+	readonly filter: string | null;
 }
 
 /**
- * One line per active filter, in the order of the filter chips. A numeric
- * filter names the value of the company and the bound. A search names the
- * ticker when the ticker holds the text, and the name otherwise. A filter
- * whose value is `null` reads {@link MISSING}. An empty list means that no
- * filter is active.
+ * One standing per default column of the table, from left to right.
+ *
+ * @param row the company of the preview
+ * @param companies the companies to compare it with
+ * @param filters the filters of the screener
  */
-export function whyItMatched(
+export function standingsOf(
 	row: ScreenerRow,
+	companies: readonly ScreenerRow[],
 	filters: FilterState,
-): MatchReason[] {
-	return describeActiveFilters(filters).map(({ field, label, value }) => {
-		if (field === "search") return searchReason(row, value);
-		const spec = FIGURES.find((figure) => figure.field === field);
-		const rowValue = row[field];
-		return {
-			label,
-			value:
-				spec === undefined || rowValue === null
-					? MISSING
-					: spec.format(rowValue, row.currency),
-			bound: value,
-		};
-	});
+): Standing[] {
+	const active = describeActiveFilters(filters);
+	return NUMBER_COLUMNS.map((column) => ({
+		field: column.field,
+		label: column.label,
+		text: valueText(column, row),
+		ink: cellInk(column, row),
+		note: standingNote(companies, column.field, row[column.field]),
+		filter: active.find(({ field }) => field === column.field)?.value ?? null,
+	}));
 }
 
-/** The search line: the part of the row that holds `query`, in any case. */
-function searchReason(row: ScreenerRow, query: string): MatchReason {
-	const inTicker = tickerHolds(row, query);
-	return {
-		label: inTicker ? "Ticker" : "Name",
-		value: inTicker && row.ticker !== null ? row.ticker : row.name,
-		bound: `contains “${query}”`,
-	};
+/**
+ * The percentage of `companies` whose `field` is below `value`, rounded down.
+ * Only the companies with a value count. Returns `null` if none has one.
+ */
+export function percentLower(
+	companies: readonly ScreenerRow[],
+	field: NumericRowField,
+	value: number,
+): number | null {
+	let reporting = 0;
+	let lower = 0;
+	for (const company of companies) {
+		const other = company[field];
+		if (other === null) continue;
+		reporting += 1;
+		if (other < value) lower += 1;
+	}
+	// The product comes first, because `0.29 * 100` is just below 29.
+	return reporting === 0 ? null : Math.floor((lower * 100) / reporting);
 }
 
-/** The ink class of a figure, or `null` for the `foreground` ink. */
-function figureInk(spec: FigureSpec, value: number | null): string | null {
-	if (value === null) return MISSING_INK;
-	return spec.toneOf ? CHANGE_TONE_CLASS[spec.toneOf(value)] : null;
+/** The value as the table writes it. An amount also carries the symbol of its currency. */
+function valueText(column: NumberColumn, row: ScreenerRow): string {
+	const value = row[column.field];
+	return value !== null && fieldUnit(column.field) === "amount"
+		? amountFormat(row.currency)(value)
+		: cellText(column, row);
+}
+
+/** The line under the name of a figure. */
+function standingNote(
+	companies: readonly ScreenerRow[],
+	field: NumericRowField,
+	value: number | null,
+): string {
+	if (value === null) return "No value";
+	const lower = percentLower(companies, field, value);
+	return lower === null
+		? "No active company reports it"
+		: `${lower}% sit lower`;
 }
