@@ -2,7 +2,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as React from "react";
 import { expect, userEvent, within } from "storybook/test";
 
-import { fontSizeOf, ON_A_PHONE } from "@/test/phoneStory";
+import {
+	fontSizeOf,
+	ON_A_PHONE,
+	ON_A_WIDE_TOUCH_SCREEN,
+} from "@/test/touchScreens";
 
 import {
 	Combobox,
@@ -323,6 +327,12 @@ export const ChipsFieldHasLargeTextOnAPhone: Story = {
 
 		await expect(result).toBe(expectedResult);
 	},
+};
+
+/** The same on a touch screen wider than 768 px, such as a large phone in landscape. */
+export const ChipsFieldHasLargeTextOnAWideTouchScreen: Story = {
+	...ChipsFieldHasLargeTextOnAPhone,
+	...ON_A_WIDE_TOUCH_SCREEN,
 };
 
 /**

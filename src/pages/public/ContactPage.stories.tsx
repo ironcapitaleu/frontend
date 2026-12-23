@@ -1,9 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { MemoryRouter } from "react-router";
+import { expect, within } from "storybook/test";
 
 import { alwaysBlockingCaptcha } from "../../test/fixtures/captcha/always-blocking";
 import { alwaysPassingCaptcha } from "../../test/fixtures/captcha/always-passing";
+import {
+	fontSizeOf,
+	ON_A_PHONE,
+	ON_A_WIDE_TOUCH_SCREEN,
+} from "../../test/touchScreens";
 import ContactPage from "./ContactPage";
 
 /**
@@ -48,4 +54,27 @@ export const ReadyToSend: Story = {
 	args: {
 		captcha: alwaysPassingCaptcha,
 	},
+};
+
+/** Play test: on a phone, the subject has 18 px, the size of the text fields around it. */
+export const SubjectHasLargeTextOnAPhone: Story = {
+	...Default,
+	...ON_A_PHONE,
+	play: async ({ canvasElement }) => {
+		const subject = await within(canvasElement).findByRole("combobox", {
+			name: /subject/i,
+		});
+
+		const expectedResult = 18;
+
+		const result = fontSizeOf(subject);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The same on a touch screen wider than 768 px, such as a large phone in landscape. */
+export const SubjectHasLargeTextOnAWideTouchScreen: Story = {
+	...SubjectHasLargeTextOnAPhone,
+	...ON_A_WIDE_TOUCH_SCREEN,
 };

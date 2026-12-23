@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, within } from "storybook/test";
 
-import { fontSizeOf } from "@/test/phoneStory";
+import { fontSizeOf } from "@/test/touchScreens";
 
 import SearchBar from "./SearchBar";
 

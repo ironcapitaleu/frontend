@@ -3,7 +3,11 @@ import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import type { DraftMark } from "@/lib/feedback/marks";
-import { fontSizeOf, ON_A_PHONE } from "@/test/phoneStory";
+import {
+	fontSizeOf,
+	ON_A_PHONE,
+	ON_A_WIDE_TOUCH_SCREEN,
+} from "@/test/touchScreens";
 
 import { MarkList } from "./MarkList";
 
@@ -102,6 +106,12 @@ export const NameHasLargeTextOnAPhone: Story = {
 
 		await expect(result).toBe(expectedResult);
 	},
+};
+
+/** The same on a touch screen wider than 768 px, such as a large phone in landscape. */
+export const NameHasLargeTextOnAWideTouchScreen: Story = {
+	...NameHasLargeTextOnAPhone,
+	...ON_A_WIDE_TOUCH_SCREEN,
 };
 
 /** The name takes the whole row, so it is cut only when the row is full. */

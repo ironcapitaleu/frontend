@@ -11,6 +11,7 @@ import {
 	alwaysLoadedCompanySource,
 } from "../../test/fixtures/company/always-loaded";
 import { clickOnLine, waitForLines } from "../../test/lineTargets";
+import { VIEWPORTS } from "../../test/viewports";
 import SideBySidePage from "./SideBySidePage";
 
 const loadedSource = alwaysLoadedCompanySource();
@@ -113,17 +114,9 @@ export const EmptyDark: Story = {
 export const ShowsTheWholePlaceholderOnAPhone: Story = {
 	parameters: {
 		...Empty.parameters,
-		viewport: {
-			options: {
-				narrow: {
-					name: "Narrow phone",
-					styles: { width: "360px", height: "800px" },
-					type: "mobile",
-				},
-			},
-		},
+		viewport: { options: VIEWPORTS },
 	},
-	globals: { viewport: { value: "narrow", isRotated: false } },
+	globals: { viewport: { value: "narrowPhone", isRotated: false } },
 	play: async ({ canvasElement }) => {
 		const field =
 			await within(canvasElement).findByRole<HTMLInputElement>("combobox");
