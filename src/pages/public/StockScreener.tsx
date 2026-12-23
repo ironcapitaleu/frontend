@@ -266,7 +266,7 @@ function ScreenerResults({
 		setStep({ count: shownCount + pageSize, rows, filters, sortConfig });
 	};
 
-	// The pressed button goes with the filter, so focus moves to the next control.
+	// The pressed button goes with the filter, so focus moves to the filter row.
 	const clearOne = (field: FilterKey) => {
 		removing(0);
 		onFiltersChange((previous) => clearFilter(previous, field));
@@ -319,21 +319,19 @@ function ScreenerResults({
 		) : null;
 
 	return (
-		// `contents` keeps the layout of the parent. The wrapper only gives the
-		// chips and the controls after them one scope for the focus after a removal.
-		<div ref={scopeRef} className="contents">
+		<>
 			<div className="flex flex-col gap-1">
 				<div className="flex min-h-[36px] flex-wrap items-center gap-x-5 gap-y-2 md:pointer-coarse:min-h-11">
 					{noneActive ? null : rows === null ? (
 						// Holds the line of the count.
-						<div aria-hidden="true" className="h-[36px] w-full md:hidden" />
+						<div aria-hidden="true" className="h-8 w-full md:hidden" />
 					) : (
 						// A fixed height, so the line does not grow when the mono font arrives.
 						<p
 							aria-live="polite"
-							className="h-[36px] text-left leading-[36px] whitespace-nowrap"
+							className="h-8 text-left leading-8 whitespace-nowrap"
 						>
-							<span className="font-monospace text-[30px] leading-none font-medium tracking-tight md:text-[36px]">
+							<span className="font-monospace text-[1.667rem] leading-none font-medium tracking-tight md:text-[2rem]">
 								{results.length.toLocaleString("en-US")}
 							</span>{" "}
 							<span className="text-base text-muted-foreground">
@@ -364,7 +362,7 @@ function ScreenerResults({
 				</div>
 				{noneActive ? null : (
 					<>
-						{/* The line keeps its height without text, so the first filter moves nothing. */}
+						{/* The line keeps its height while the file loads. */}
 						<p
 							aria-live="polite"
 							className="min-h-[24px] text-left text-sm text-muted-foreground"
@@ -376,12 +374,15 @@ function ScreenerResults({
 								/>
 							)}
 						</p>
-						<FilterRow
-							rows={rows}
-							filters={filters}
-							onFiltersChange={onFiltersChange}
-							onChipRemove={() => removing(0)}
-						/>
+						{/* The scope of the focus after a removal. */}
+						<div ref={scopeRef} className="min-w-0">
+							<FilterRow
+								rows={rows}
+								filters={filters}
+								onFiltersChange={onFiltersChange}
+								onChipRemove={() => removing(0)}
+							/>
+						</div>
 					</>
 				)}
 			</div>
@@ -460,7 +461,7 @@ function ScreenerResults({
 					/>
 				</>
 			)}
-		</div>
+		</>
 	);
 }
 
@@ -481,7 +482,7 @@ function FilterNote({
 			<span className="font-monospace">
 				{leftOutCount.toLocaleString("en-US")}
 			</span>{" "}
-			more can match, but their filings hold no value for a filter you set.
+			more {leftOutCount === 1 ? "lacks" : "lack"} a value that you filter by.
 		</>
 	);
 }

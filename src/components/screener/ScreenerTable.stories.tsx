@@ -209,7 +209,7 @@ export const Loading: Story = {
 			loader: within(canvas.getByRole("table"))
 				.getByRole("status")
 				.getAttribute("aria-label"),
-			noMatches: canvas.queryByText("No companies match these filters."),
+			noMatches: canvas.queryByText("No company meets every filter."),
 		};
 
 		await expect(result).toEqual(expectedResult);

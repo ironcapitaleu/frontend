@@ -16,10 +16,9 @@ export interface NoMatchProps {
 }
 
 /**
- * Says that no company meets every filter, and offers the ways back: one
- * button per filter whose removal brings companies back, with their number,
- * and one that clears all. If no single removal helps, only the last button
- * shows.
+ * Says that no company meets every filter, and offers the ways back. Each
+ * filter whose removal brings companies back has a button with their number.
+ * The last button clears all, and it stands alone if no single removal helps.
  */
 export function NoMatch({ rows, filters, onClear, onClearAll }: NoMatchProps) {
 	const ways = waysBack(rows, filters);

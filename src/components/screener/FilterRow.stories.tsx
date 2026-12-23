@@ -121,17 +121,41 @@ export const JoinedFieldStaysWhileOpen: Story = {
 	},
 };
 
+/** A joined field without a filter goes when the reader opens another menu. */
+export const JoinedFieldGoesWithTheNextMenu: Story = {
+	args: JoinedFieldStaysWhileOpen.args,
+	play: async ({ canvasElement }) => {
+		const expectedResult = null;
+
+		const row = within(canvasElement);
+		await userEvent.click(row.getByRole("button", { name: /^Gross margin/ }));
+		const menu = await screen.findByRole("dialog");
+		await userEvent.click(within(menu).getByRole("button", { name: "Clear" }));
+		await userEvent.keyboard("{Escape}");
+		await userEvent.click(row.getByRole("button", { name: "Revenue" }));
+		await screen.findByRole("dialog", { name: "Revenue" });
+		const result = row.queryByText("Gross margin");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** A phone width. The row stays on one line and scrolls sideways. */
 export const Mobile: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	play: async ({ canvasElement }) => {
-		const expectedResult = 1;
+		const expectedResult = { lines: 1, scrolled: true };
 
-		const tops = within(canvasElement)
+		const row = within(canvasElement).getByRole("group", { name: "Filters" });
+		const tops = within(row)
 			.getAllByRole("button")
 			.map((button) => button.getBoundingClientRect().top);
-		const result = new Set(tops).size;
+		row.scrollLeft = 200;
+		const result = {
+			lines: new Set(tops).size,
+			scrolled: row.scrollLeft > 0,
+		};
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };

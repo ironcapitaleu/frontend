@@ -62,8 +62,11 @@ export const LongLabel: Story = {
 	],
 };
 
+/** Filled with ink, for a chip that stands beside filter buttons that are on. */
+export const Inverted: Story = { args: { inverted: true } };
+
 /**
- * A wrapped row of chips, as the screener shows them. The remove targets stay
+ * A wrapped row of chips. The remove targets stay
  * inside their own chips, so a click on one chip never removes its neighbor.
  * The 12 px `gap-y-3` between rows clears the 8 px vertical reach, so keep
  * the row gap at least that wide.

@@ -39,9 +39,10 @@ const NO_ROWS: readonly ScreenerRow[] = [];
 
 /**
  * The filters of the screener, one button with a menu per field, in the order
- * of the columns. Six fields always show. Another field joins the row while
- * its filter is set. A search in force shows as a chip in front. While the
- * data loads, the buttons are out of use.
+ * of the columns. Six fields always show. Another field joins the row
+ * while its filter is set. If its filter goes, it stays until another menu
+ * opens. A search in force shows as a chip in front. While the data loads,
+ * the buttons are out of use.
  *
  * Below 768 px, the row scrolls sideways.
  */
@@ -69,6 +70,7 @@ export function FilterRow({
 				<FilterChip
 					className="h-[36px] shrink-0 pointer-coarse:h-11"
 					label="Search"
+					inverted
 					value={query}
 					onRemove={() => {
 						onChipRemove?.();

@@ -172,7 +172,7 @@ src/
 
 - Reads the latest fundamentals of each company from `screener.json` of the
   gold files
-- Search by ticker or company name, and sort by any number column
+- Search by ticker or company name, filter by a range per figure, and sort by any number column
 - A table on wider screens, and result cards on a phone
 
 ### Company Search
