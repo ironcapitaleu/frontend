@@ -649,6 +649,26 @@ describe("statementTree", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it.each([0, -10])(
+		"should return no margin when the revenue is %d",
+		(revenue) => {
+			const lines: Readonly<Record<string, number>> = {
+				Revenue: revenue,
+				PretaxIncome: -5,
+				NetIncome: -4,
+			};
+
+			const expectedResult = [null, null];
+
+			const result = statementTree("income", "bank")
+				.flatMap((node) => [node, ...node.children])
+				.filter(({ kind }) => kind === "margin")
+				.map(({ value }) => value((line) => lines[line] ?? null));
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
 	it("should hold the pretax margin and the net margin alone when the company is a bank", () => {
 		const expectedResult = ["pretaxMargin", "netMargin"];
 

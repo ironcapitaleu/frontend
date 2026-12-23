@@ -1353,6 +1353,13 @@ capital expenditure, a share repurchase, and a dividend are outflows and
 stand in parentheses
 ([ADR 0024](./docs/adr/0024-statement-tables-in-report-style.md)).
 
+**Ratios over revenue.** For every company, a ratio over revenue is empty where
+a line is missing or the revenue is not above zero. This rule covers each margin
+and the R&D share. The revenue growth is empty where the revenue a year before
+is missing, zero, or below zero
+([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md),
+Amendment 1).
+
 **The margins of a bank.** Three places show no gross margin and no operating
 margin for a company with the template `bank`: card 1.2, the income statement,
 and its CSV file. They show the pretax margin, `PretaxIncome` over `Revenue`,
@@ -1360,8 +1367,8 @@ which the app computes
 ([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md)). The table
 shows `PretaxIncome` with its margin in place of other income. A bank can still
 hold a `GrossProfit` or an `OperatingIncome`, and its row then shows without a
-margin. A pretax margin is empty where a line is missing or the revenue is zero.
-Every other company, and one without a template, keeps its margins.
+margin. Every other company, and one without a template, shows the gross margin
+and the operating margin.
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
 (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters in the quarterly view),
@@ -1454,8 +1461,9 @@ its axis, and its select. It runs from `Revenue`, minus `CostOfRevenue`, to
 `NetIncome`. The rows sit in one section with no heading. "SG&A and other" is
 the rest of gross profit after R&D and operating income, so it holds every
 other operating expense, and it lights the SG&A row of card 2.1. "Other
-income" is `PretaxIncome` minus operating income, as in card 2.1, and pretax
-income is net income plus tax when the file lacks it. "Other items" holds the
+income" is `PretaxIncome` minus operating income, as in card 2.1. The table of
+a bank has no such row. Pretax income is net income plus tax when the file
+lacks it. "Other items" holds the
 rest of net income, such as discontinued operations, the operating expenses
 when the file lacks operating income, or other income and the tax when the
 file lacks both tax and pretax income. It takes a row only when the

@@ -436,10 +436,79 @@ describe("parseCompanyFile on a made-up file", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it.each([0, -100])(
+		"should drop each ratio over revenue when the revenue is %d",
+		(revenue) => {
+			const file = minimalCompanyFile();
+			const annual = {
+				...file.financials.annual,
+				lines: { Revenue: [revenue, 120] },
+				metrics: {
+					...file.financials.annual.metrics,
+					revenue_growth: [null, null],
+				},
+			};
+			const fileWithNegativeRevenue = {
+				...file,
+				financials: { ...file.financials, annual },
+			};
+
+			const expectedResult = {
+				grossMargin: [null, 0.11],
+				operatingMargin: [null, 0.21],
+				netMargin: [null, 0.31],
+				pretaxMargin: [null, null],
+				researchDevelopmentShare: [null, 0.41],
+				freeCashFlow: [5, 6],
+				freeCashFlowMargin: [null, 0.51],
+				shareholderReturns: [7, 8],
+				cashAndInvestments: [9, 10],
+				revenueGrowth: [null, null],
+			};
+
+			const result = parseCompanyFile(fileWithNegativeRevenue).financials.annual
+				.metrics;
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each([
+		["the revenue rises from below zero", [-100, 120], -2.2, null],
+		["the revenue stays below zero", [-100, -50], -0.5, null],
+		["the revenue falls below zero", [100, -50], -1.5, -1.5],
+	] as const)(
+		"should return the revenue growth over a revenue above zero alone when %s",
+		(_condition, revenue, growth, expectedGrowth) => {
+			const file = minimalCompanyFile();
+			const annual = {
+				...file.financials.annual,
+				lines: { Revenue: revenue },
+				metrics: {
+					...file.financials.annual.metrics,
+					revenue_growth: [null, growth],
+				},
+			};
+			const fileWithGrowth = {
+				...file,
+				financials: { ...file.financials, annual },
+			};
+
+			const expectedResult = [null, expectedGrowth];
+
+			const result =
+				parseCompanyFile(fileWithGrowth).financials.annual.metrics
+					.revenueGrowth;
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
 	it.each([
 		["both lines hold a value", [25, 30], [100, 120], [0.25, 0.25]],
 		["a line lacks a value", [null, 30], [100, null], [null, null]],
 		["the revenue is zero", [25, 30], [0, 120], [null, 0.25]],
+		["the revenue is below zero", [-25, 30], [-100, 120], [null, 0.25]],
 	] as const)(
 		"should return the pretax margin of each period when %s",
 		(_condition, pretaxIncome, revenue, expectedResult) => {

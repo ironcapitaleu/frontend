@@ -298,40 +298,60 @@ function readBlock(
 		);
 	const noValues: readonly null[] = periods.map(() => null);
 	const noDerived: readonly boolean[] = periods.map(() => false);
+	const revenue = lines.get("Revenue") ?? noValues;
+	/** A ratio of gold over revenue, or `null` where the revenue is not above zero. */
+	const shareOfRevenue = (key: FiledMetric) =>
+		metric(key).map((value, index) => {
+			const base = revenue[index] ?? null;
+			return base !== null && base <= 0 ? null : value;
+		});
+	/**
+	 * The growth of gold, or `null` where the revenue a year before is below
+	 * zero. Gold finds that revenue by date, and a missing period shifts its
+	 * index. So the sign comes from `revenue * (1 + growth)`, which has the sign
+	 * of the revenue a year before. A revenue of zero shows no sign, and its
+	 * growth stays.
+	 */
+	const revenueGrowth = metric("revenueGrowth").map((growth, index) => {
+		const now = revenue[index] ?? null;
+		const overNegative =
+			growth !== null && now !== null && now * (1 + growth) < 0;
+		return overNegative ? null : growth;
+	});
 	return {
 		periods,
 		concepts: [...lines.keys()],
 		line: (concept) => lines.get(concept) ?? noValues,
 		derived: (concept) => derived.get(concept) ?? noDerived,
 		metrics: {
-			grossMargin: metric("grossMargin"),
-			operatingMargin: metric("operatingMargin"),
-			netMargin: metric("netMargin"),
-			pretaxMargin: ratios(
-				lines.get("PretaxIncome") ?? noValues,
-				lines.get("Revenue") ?? noValues,
-			),
-			researchDevelopmentShare: metric("researchDevelopmentShare"),
+			grossMargin: shareOfRevenue("grossMargin"),
+			operatingMargin: shareOfRevenue("operatingMargin"),
+			netMargin: shareOfRevenue("netMargin"),
+			pretaxMargin: ratios(lines.get("PretaxIncome") ?? noValues, revenue),
+			researchDevelopmentShare: shareOfRevenue("researchDevelopmentShare"),
 			freeCashFlow: metric("freeCashFlow"),
-			freeCashFlowMargin: metric("freeCashFlowMargin"),
+			freeCashFlowMargin: shareOfRevenue("freeCashFlowMargin"),
 			shareholderReturns: metric("shareholderReturns"),
 			cashAndInvestments: metric("cashAndInvestments"),
-			revenueGrowth: metric("revenueGrowth"),
+			revenueGrowth,
 		},
 	};
 }
 
 /**
  * Divides each entry of `numerators` by the entry of `denominators` at the same
- * index. A missing value, or a denominator of zero, gives `null`.
+ * index. A missing value, or a denominator that is not above zero, gives
+ * `null`, because a loss over a negative revenue reads as a profit.
  */
 function ratios(
 	numerators: readonly Nullable<number>[],
 	denominators: readonly Nullable<number>[],
 ): readonly Nullable<number>[] {
 	return numerators.map((numerator, index) => {
-		const denominator = denominators[index];
-		return numerator === null || !denominator ? null : numerator / denominator;
+		const denominator = denominators[index] ?? null;
+		return numerator === null || denominator === null || denominator <= 0
+			? null
+			: numerator / denominator;
 	});
 }
 
