@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type * as React from "react";
 
 import { BrandLoader } from "@/components/ui/brand-loader";
@@ -15,25 +16,38 @@ import { cn } from "@/lib/utils";
 
 import {
 	COLUMN_COUNT,
-	COLUMN_GROUPS,
 	NUMBER_COLUMNS,
 	cellInk,
 	cellText,
-	companyDetail,
+	companyNote,
 	headerName,
+	TABLE_MIN_WIDTH,
 } from "./ScreenerTable.logic";
 import { MISSING, MISSING_INK } from "./format";
-import type { NumericRowField, SortConfig } from "./screener.logic";
+import {
+	median,
+	type NumericRowField,
+	type SortConfig,
+} from "./screener.logic";
 
 /** The empty-state line, shared with the page's card list. */
 const NO_MATCHES = "No companies match these filters.";
 
+/**
+ * The company cells stay at the left edge. A border of a collapsed table does
+ * not move with a sticky cell, so a pseudo-element draws the hairline.
+ */
+const COMPANY_CELL =
+	"sticky left-0 z-10 bg-inherit px-3 max-xl:after:absolute max-xl:after:inset-y-0 max-xl:after:right-0 max-xl:after:w-px max-xl:after:bg-border";
+
 interface ScreenerTableProps
 	extends Omit<React.ComponentProps<"div">, "onSelect" | "children"> {
-	/** The rows, already filtered and sorted. */
+	/** The rows to show, already filtered and sorted. */
 	rows: readonly ScreenerRow[];
-	/** The active sort, or `null` for the input order. */
-	sortConfig: SortConfig | null;
+	/** Every row that matches, for the medians. It can hold more rows than `rows`. */
+	matched: readonly ScreenerRow[];
+	/** The active sort. */
+	sortConfig: SortConfig;
 	/** Called when the reader activates a column header. */
 	onSort: (field: NumericRowField) => void;
 	/** The CIK of the row whose preview is open, if any. */
@@ -45,23 +59,26 @@ interface ScreenerTableProps
 }
 
 /**
- * The screener's results table with the default columns of DESIGN.md §7. The
- * columns sit in groups, so the reader compares each block as a unit. The
- * company cell shows the name, then the ticker and the latest quarter end in
- * mono. Numbers are right-aligned in mono, and a missing value reads as a
- * dimmed `—`. Revenue growth and free cash flow take `positive` or `negative`
- * by sign. Every other figure keeps the `foreground` ink.
+ * The screener's results table with the default columns of DESIGN.md §7, one
+ * line per company. The company cell shows the ticker in mono, the name, and
+ * a note if the company reports in another currency or stopped filing.
+ * Numbers are right-aligned in mono, and a missing value reads as a dimmed
+ * `—`. Revenue growth and free cash flow take `positive` or `negative` by
+ * sign. Every other figure keeps the `foreground` ink.
  *
- * Each number header sorts its column (ascending, descending, off) and carries
- * `aria-sort`. The sorted column takes a 40% `accent` tint, so it stands apart
- * from both the plain and the striped rows. A row is selected by a click
- * anywhere on it, or with Enter on the company button. The selected row
- * carries a thin accent mark on its left edge. In a frame narrower than its
- * minimum width, the table scrolls sideways inside the frame. While `loading`
- * is set, the table is busy and its body shows the brand loader.
+ * Under the column names, one row holds the median of each column over
+ * `matched`. The company column stays in view while the table scrolls
+ * sideways. From 1280 px, where every column fits, the header and the medians
+ * stay in view while the page scrolls.
+ *
+ * Each number header sorts its column and carries `aria-sort`. A row is
+ * selected by a click anywhere on it, or with Enter on the company button.
+ * The selected row carries a thin accent mark on its left edge. While
+ * `loading` is set, the table is busy and its body shows the brand loader.
  */
 function ScreenerTable({
 	rows,
+	matched,
 	sortConfig,
 	onSort,
 	selectedCik = null,
@@ -70,39 +87,33 @@ function ScreenerTable({
 	className,
 	...props
 }: ScreenerTableProps) {
-	const isSorted = (field: NumericRowField) => sortConfig?.field === field;
+	const medians = useMemo(
+		() =>
+			NUMBER_COLUMNS.map((column) => ({
+				column,
+				value: median(matched.map((row) => row[column.field])),
+			})),
+		[matched],
+	);
 
 	return (
 		<div data-slot="screener-table" className={className} {...props}>
 			<Table
 				aria-busy={loading || undefined}
-				className="min-w-[960px] table-fixed text-base"
+				containerClassName="xl:overflow-visible"
+				className="table-fixed"
+				style={{ minWidth: TABLE_MIN_WIDTH }}
 			>
 				<colgroup>
-					<col style={{ width: 200 }} />
+					<col style={{ width: "21%" }} />
 					{NUMBER_COLUMNS.map((column) => (
-						<col key={column.field} style={{ width: column.width }} />
+						<col key={column.field} />
 					))}
 				</colgroup>
-				<TableHeader>
+				{/* A sticky header drops the borders of a collapsed table, so shadows draw its rules. */}
+				<TableHeader className="sticky top-0 z-20 border-0 [&>tr:first-child>th]:shadow-[inset_0_2px_0_var(--color-foreground),inset_0_-1px_0_var(--color-foreground)] [&>tr:last-child>*]:shadow-[inset_0_-1px_0_var(--color-border)]">
 					<TableRow>
-						{COLUMN_GROUPS.map((group, index) => (
-							<th
-								// biome-ignore lint/suspicious/noArrayIndexKey: the group row is positional
-								key={index}
-								colSpan={group.span}
-								scope="colgroup"
-								className={cn(
-									"px-2 pt-2.5 text-left text-xs font-medium tracking-widest text-muted-foreground uppercase first:px-4",
-									index > 0 && "border-l border-border",
-								)}
-							>
-								{group.label}
-							</th>
-						))}
-					</TableRow>
-					<TableRow>
-						<TableHead scope="col" className="px-4 text-muted-foreground">
+						<TableHead scope="col" className={COMPANY_CELL}>
 							Company
 						</TableHead>
 						{NUMBER_COLUMNS.map((column) => (
@@ -111,18 +122,33 @@ function ScreenerTable({
 								label={column.short}
 								buttonLabel={headerName(column)}
 								direction={
-									sortConfig?.field === column.field
+									sortConfig.field === column.field
 										? sortConfig.direction
 										: null
 								}
 								onSort={() => onSort(column.field)}
-								className={cn(
-									"px-1.5",
-									column.group && "border-l border-border",
-								)}
+								className="pl-0"
 							/>
 						))}
 					</TableRow>
+					{matched.length === 0 ? null : (
+						<TableRow className="h-[36px] text-muted-foreground hover:bg-background">
+							<TableHead scope="row" className={cn(COMPANY_CELL, "h-[36px]")}>
+								<span className="font-normal">Median of these companies</span>
+							</TableHead>
+							{medians.map(({ column, value }) => (
+								<TableCell
+									key={column.field}
+									className={cn(
+										"py-0 text-right font-monospace",
+										value === null && MISSING_INK,
+									)}
+								>
+									{value === null ? MISSING : column.format(value)}
+								</TableCell>
+							))}
+						</TableRow>
+					)}
 				</TableHeader>
 				<TableBody>
 					{loading ? (
@@ -139,7 +165,7 @@ function ScreenerTable({
 					) : (
 						rows.map((row) => {
 							const isSelected = row.cik === selectedCik;
-							const detail = companyDetail(row);
+							const note = companyNote(row);
 							return (
 								<TableRow
 									key={row.cik}
@@ -151,9 +177,9 @@ function ScreenerTable({
 										if (window.getSelection()?.toString()) return;
 										onSelect(row.cik);
 									}}
-									className="cursor-pointer"
+									className="h-[38px] cursor-pointer pointer-coarse:h-11"
 								>
-									<TableCell className="px-4 py-2.5">
+									<TableCell className={cn(COMPANY_CELL, "py-0")}>
 										<button
 											type="button"
 											aria-haspopup="dialog"
@@ -161,28 +187,37 @@ function ScreenerTable({
 												event.stopPropagation();
 												onSelect(row.cik);
 											}}
-											className="flex max-w-full cursor-pointer flex-col items-start gap-0.5 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+											className="-mx-2 flex h-[38px] w-[calc(100%+1rem)] px-2 scroll-mt-20 cursor-pointer items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 pointer-coarse:h-11"
 										>
-											<span className="max-w-full truncate text-lg font-medium">
+											<span
+												title={row.name}
+												className="min-w-0 truncate font-medium"
+											>
 												{row.name}
 											</span>
+											{/* The ticker stands first for the eye. The name comes first in the
+											    accessible name, because it says more to a listener. */}
 											<span
+												aria-hidden={row.ticker === null || undefined}
 												className={cn(
-													"font-monospace text-muted-foreground",
-													detail === MISSING && MISSING_INK,
+													"-order-1 w-11 shrink-0 truncate font-monospace text-xs text-muted-foreground",
+													row.ticker === null && MISSING_INK,
 												)}
 											>
-												{detail}
+												{row.ticker ?? MISSING}
 											</span>
+											{note === null ? null : (
+												<span className="shrink-0 font-monospace text-xs text-muted-foreground">
+													{note}
+												</span>
+											)}
 										</button>
 									</TableCell>
 									{NUMBER_COLUMNS.map((column) => (
 										<TableCell
 											key={column.field}
 											className={cn(
-												"px-1.5 text-right font-monospace",
-												column.group && "border-l border-border",
-												isSorted(column.field) && !isSelected && "bg-accent/40",
+												"py-0 text-right font-monospace",
 												cellInk(column, row),
 											)}
 										>

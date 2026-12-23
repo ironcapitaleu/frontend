@@ -6,6 +6,7 @@ import {
 	clearFilter,
 	companiesShown,
 	countLeftOut,
+	DEFAULT_SORT,
 	describeActiveFilters,
 	EMPTY_FILTERS,
 	type FilterDescription,
@@ -16,6 +17,8 @@ import {
 	nextSortConfig,
 	type Range,
 	setRange,
+	type NumericRowField,
+	type SortConfig,
 	sortRows,
 } from "./screener.logic";
 
@@ -461,42 +464,33 @@ describe("describeActiveFilters", () => {
 });
 
 describe("nextSortConfig", () => {
-	it("should sort ascending when the first field is activated on unsorted rows", () => {
-		const expectedResult = { field: "revenueTtm", direction: "asc" };
+	it.each([
+		{ from: DEFAULT_SORT, field: "netDebt", label: "a new field" },
+		{
+			from: { field: "revenueTtm", direction: "asc" },
+			field: "revenueTtm",
+			label: "the ascending field",
+		},
+	] satisfies { from: SortConfig; field: NumericRowField; label: string }[])(
+		"should sort descending when $label is activated",
+		({ from, field }) => {
+			const expectedResult: SortConfig = { field, direction: "desc" };
 
-		const result = nextSortConfig(null, "revenueTtm");
+			const result = nextSortConfig(from, field);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should sort ascending when the descending field is activated again", () => {
+		const expectedResult: SortConfig = {
+			field: "revenueTtm",
+			direction: "asc",
+		};
+
+		const result = nextSortConfig(DEFAULT_SORT, "revenueTtm");
 
 		expect(result).toEqual(expectedResult);
-	});
-
-	it("should sort ascending when a new field is activated", () => {
-		const previous = { field: "netDebt", direction: "desc" } as const;
-
-		const expectedResult = { field: "revenueTtm", direction: "asc" };
-
-		const result = nextSortConfig(previous, "revenueTtm");
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should sort descending when the ascending field is activated again", () => {
-		const previous = { field: "revenueTtm", direction: "asc" } as const;
-
-		const expectedResult = { field: "revenueTtm", direction: "desc" };
-
-		const result = nextSortConfig(previous, "revenueTtm");
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should remove the sort when the descending field is activated again", () => {
-		const previous = { field: "revenueTtm", direction: "desc" } as const;
-
-		const expectedResult = null;
-
-		const result = nextSortConfig(previous, "revenueTtm");
-
-		expect(result).toBe(expectedResult);
 	});
 });
 
