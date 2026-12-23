@@ -201,10 +201,11 @@ gh pr merge <N> --repo ironcapitaleu/frontend --merge
 
 **Never `--squash`, never `--rebase`.** (See invariants.)
 
-Read the SHA of the merge commit. Steps 7 and 8 use it.
+Read the SHA of the merge commit. Steps 7 and 8 use it. An empty output means that the PR is not
+merged.
 
 ```bash
-gh api repos/ironcapitaleu/frontend/pulls/<N> --jq .merge_commit_sha
+gh api repos/ironcapitaleu/frontend/pulls/<N> --jq 'select(.merged) | .merge_commit_sha'
 ```
 
 ### Step 7 — Post-merge verify
