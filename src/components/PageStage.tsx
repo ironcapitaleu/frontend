@@ -21,7 +21,7 @@ interface StagedPage {
  * During the travel, the page the visitor left takes no input and no focus. A
  * change back to that page turns the travel around from the place it is at.
  * Every other change of page is instant. So is each change under reduced motion,
- * on a scrolled page, or with an open sheet or menu.
+ * on a scrolled page, or with an open sheet, filter menu, or theme menu.
  */
 export function PageStage() {
 	const { pathname } = useLocation();
