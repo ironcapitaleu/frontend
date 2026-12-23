@@ -73,7 +73,8 @@ export interface FilterMenuProps {
  * it. The two text fields apply together, when the reader presses Enter, leaves
  * them, or presses "Show". Text that names no number gets an error line, and the
  * range stays as it was. If the menu closes with such text, the text is dropped.
- * Escape drops any text.
+ * Escape drops any text. "Show" gives the number of companies in the range.
+ * Enter and "Show" also close the menu.
  */
 export function FilterMenu({
 	field,
@@ -143,17 +144,21 @@ function RangePicker({
 	const id = React.useId();
 	const unit = fieldUnit(field);
 	const range = filters.ranges[field] ?? OPEN_RANGE;
-	const reading = readDraft(draft, range, unit);
+	const reading = React.useMemo(
+		() => readDraft(draft, range, unit),
+		[draft, range, unit],
+	);
 	const options = React.useMemo(
 		() => rangeOptions(rows, filters, field),
 		[rows, filters, field],
 	);
 	// Counts with the text of the fields, because "Show" applies it.
 	const matchCount = React.useMemo(() => {
-		const typed = readDraft(draft, filters.ranges[field] ?? OPEN_RANGE, unit);
-		const next = typed.valid ? setRange(filters, field, typed.range) : filters;
+		const next = reading.valid
+			? setRange(filters, field, reading.range)
+			: filters;
 		return filterRows(rows, next).length;
-	}, [rows, filters, field, draft, unit]);
+	}, [rows, filters, field, reading]);
 	const missingCount = React.useMemo(
 		() => countMissing(rows, field),
 		[rows, field],

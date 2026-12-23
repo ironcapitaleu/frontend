@@ -32,6 +32,13 @@ async function openMenu(canvasElement: HTMLElement): Promise<HTMLElement> {
 	return screen.findByRole("dialog");
 }
 
+/** Waits until the menu is closed. */
+async function waitForClose(): Promise<void> {
+	await waitFor(() => {
+		if (screen.queryByRole("dialog")) throw new Error("The menu is open");
+	});
+}
+
 /**
  * One filter of the screener's filter row, on the seven story companies. The
  * button names the field, and its range while a filter is set. The menu holds
@@ -136,7 +143,7 @@ export const ClearsWithTheButton: Story = {
 	},
 };
 
-/** "Show" counts the companies that the text gives, and a press applies the text. */
+/** "Show" counts the companies that the text gives. A press applies the text and closes the menu. */
 export const ShowsTheCountOfTheText: Story = {
 	play: async ({ args, canvasElement }) => {
 		const expectedResult = {
@@ -149,6 +156,7 @@ export const ShowsTheCountOfTheText: Story = {
 		const show = menu.getByRole("button", { name: /^Show/ });
 		const label = show.textContent;
 		await userEvent.click(show);
+		await waitForClose();
 		const result = {
 			label,
 			calls: (args.onRangeChange as ReturnType<typeof fn>).mock.calls,
@@ -199,6 +207,25 @@ export const AppliesOnTheWayOut: Story = {
 	},
 };
 
+/** A press outside closes the menu and drops text that names no number. */
+export const DropsOtherTextOnTheWayOut: Story = {
+	play: async ({ args, canvasElement }) => {
+		const expectedResult = { text: "", calls: 0 };
+
+		const menu = within(await openMenu(canvasElement));
+		await userEvent.type(menu.getByLabelText("From"), "large");
+		await userEvent.click(canvasElement.ownerDocument.body);
+		await waitForClose();
+		const reopened = within(await openMenu(canvasElement));
+		const result = {
+			text: reopened.getByLabelText<HTMLInputElement>("From").value,
+			calls: (args.onRangeChange as ReturnType<typeof fn>).mock.calls.length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Escape closes the menu and drops the text. */
 export const EscapeDropsTheText: Story = {
 	play: async ({ args, canvasElement }) => {
@@ -206,9 +233,7 @@ export const EscapeDropsTheText: Story = {
 
 		const menu = within(await openMenu(canvasElement));
 		await userEvent.type(menu.getByLabelText("From"), "1.5B{Escape}");
-		await waitFor(() => {
-			if (screen.queryByRole("dialog")) throw new Error("The menu is open");
-		});
+		await waitForClose();
 		const result = (args.onRangeChange as ReturnType<typeof fn>).mock.calls
 			.length;
 
@@ -235,7 +260,7 @@ export const RefusesOtherText: Story = {
 	},
 };
 
-/** The error line goes with the first new letter, and stays away while the reader types. */
+/** The first change of the text removes the error line, and the line stays away while the reader types. */
 export const DropsTheErrorOnNewText: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = null;
