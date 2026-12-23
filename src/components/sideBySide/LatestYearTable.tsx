@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link } from "react-router";
 
-import { formatInUnit } from "@/components/company/format";
+import { formatInUnit, WRAPPED_ROW_LABEL } from "@/components/company/format";
 import { MISSING, MISSING_INK } from "@/components/screener/format";
 import {
 	FADE_TRANSITION,
@@ -155,7 +155,7 @@ export function LatestYearTable({
 										className="size-2.5 shrink-0 rounded-xs"
 										style={{ backgroundColor: slotColor(slot) }}
 									/>
-									{company.name}
+									<span className={WRAPPED_ROW_LABEL}>{company.name}</span>
 								</Link>
 							</TableHead>
 							<TableCell className={cellClass("period-end")}>
