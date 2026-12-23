@@ -17,14 +17,20 @@ import type { RatioTile } from "./capitalRatios";
  */
 export function CapitalRatioStrip({ tiles }: { tiles: readonly RatioTile[] }) {
 	const explainerId = React.useId();
-	const [openLabel, setOpenLabel] = React.useState<string | null>(null);
-	// The last opened text stays in the closed panel, so it does not vanish while the panel folds.
+	const panelRef = React.useRef<HTMLDivElement>(null);
+	// A closed panel keeps its text, so the text does not vanish while the panel folds.
 	const [shownLabel, setShownLabel] = React.useState<string | null>(null);
-	const isOpen = openLabel !== null;
+	const [isOpen, setIsOpen] = React.useState(false);
 	const toggle = (label: string) => {
-		setOpenLabel(openLabel === label ? null : label);
+		setIsOpen(!isOpen || label !== shownLabel);
 		setShownLabel(label);
 	};
+	// On a phone, the panel can lie below the screen when a top "?" opens it.
+	const reveal = () => panelRef.current?.scrollIntoView({ block: "nearest" });
+	// biome-ignore lint/correctness/useExhaustiveDependencies: A swap of the text of an open panel runs no transition, so the new text reveals itself here.
+	React.useEffect(() => {
+		if (panelRef.current?.offsetHeight) reveal();
+	}, [shownLabel]);
 	return (
 		<section aria-label="Ratios" className="lg:col-span-2">
 			<dl className="grid grid-cols-2 gap-y-0 border-t-2 border-foreground lg:grid-cols-6">
@@ -34,15 +40,17 @@ export function CapitalRatioStrip({ tiles }: { tiles: readonly RatioTile[] }) {
 						className="row-span-4 grid grid-rows-subgrid gap-y-1.5 border-b border-border py-4 pr-3 even:border-l even:pl-3 lg:border-b-0 lg:[&:not(:first-child)]:border-l lg:[&:not(:first-child)]:pl-4"
 					>
 						<dt className="-mr-3 self-end text-sm text-muted-foreground">
-							{tile.label}
-							{/* Keeps the "?" on the line of the last word. */}
-							{"\u00a0"}
-							<HelpToggle
-								open={openLabel === tile.label}
-								className="-my-1 ml-0.5 inline-grid align-middle print:hidden"
-								aria-label={`What ${tile.label} shows`}
-								aria-controls={explainerId}
-								onClick={() => toggle(tile.label)}
+							<LabelWithHelp
+								label={tile.label}
+								help={
+									<HelpToggle
+										open={isOpen && shownLabel === tile.label}
+										className="-my-1 ml-1.5 inline-grid align-middle print:hidden"
+										aria-label={`What ${tile.label} shows`}
+										aria-controls={explainerId}
+										onClick={() => toggle(tile.label)}
+									/>
+								}
 							/>
 						</dt>
 						<dd
@@ -70,7 +78,9 @@ export function CapitalRatioStrip({ tiles }: { tiles: readonly RatioTile[] }) {
 				))}
 			</dl>
 			<div
+				ref={panelRef}
 				id={explainerId}
+				onTransitionEnd={() => isOpen && reveal()}
 				className={cn(
 					"grid transition-[grid-template-rows] duration-200 ease-out",
 					isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
@@ -85,6 +95,26 @@ export function CapitalRatioStrip({ tiles }: { tiles: readonly RatioTile[] }) {
 				</div>
 			</div>
 		</section>
+	);
+}
+
+/** Writes `label` with its "?", which stays on the line of the last word when the label wraps. */
+function LabelWithHelp({
+	label,
+	help,
+}: {
+	label: string;
+	help: React.ReactNode;
+}) {
+	const lastWord = label.lastIndexOf(" ") + 1;
+	return (
+		<>
+			{label.slice(0, lastWord)}
+			<span className="whitespace-nowrap">
+				{label.slice(lastWord)}
+				{help}
+			</span>
+		</>
 	);
 }
 

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
@@ -102,11 +102,15 @@ export const ClosesByPointer: Story = {
 	play: async ({ canvasElement }) => {
 		const help = helpOf(canvasElement, "Interest coverage");
 
-		const expectedResult = { text: null, filled: [] };
+		const expectedResult = {
+			first: explainerOf("Interest coverage"),
+			second: { text: null, filled: [] },
+		};
 
 		await userEvent.click(help);
+		const first = openText(canvasElement).text;
 		await userEvent.click(help);
-		const result = openText(canvasElement);
+		const result = { first, second: openText(canvasElement) };
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -133,12 +137,16 @@ export const OpensByKeyboard: Story = {
 export const ClosesByKeyboard: Story = {
 	globals: { ...phone, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = { text: null, filled: [] };
+		const expectedResult = {
+			first: explainerOf("Debt to equity"),
+			second: { text: null, filled: [] },
+		};
 
 		await userEvent.tab();
 		await userEvent.keyboard("{Enter}");
+		const first = openText(canvasElement).text;
 		await userEvent.keyboard(" ");
-		const result = openText(canvasElement);
+		const result = { first, second: openText(canvasElement) };
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -156,6 +164,83 @@ export const KeepsOneTextOpen: Story = {
 		await userEvent.click(helpOf(canvasElement, "Debt to equity"));
 		await userEvent.click(helpOf(canvasElement, "Net debt"));
 		const result = openText(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Whether the panel under the strip has unfolded and lies inside the screen. */
+function panelShows(canvasElement: HTMLElement): boolean {
+	const toggle = within(canvasElement).getAllByRole("button")[0];
+	const panel = document.getElementById(
+		toggle.getAttribute("aria-controls") ?? "",
+	);
+	const { top, bottom, height } =
+		panel?.getBoundingClientRect() ?? new DOMRect();
+	return height > 40 && top >= 0 && bottom <= window.innerHeight + 1;
+}
+
+/** Play test: at 390 px, with the strip at the bottom of the screen, the page scrolls to a text that opens and to a text that replaces it. */
+export const ScrollsToTheText: Story = {
+	globals: { ...phone, theme: "light" },
+	decorators: [
+		(Story) => (
+			<div className="py-[90vh]">
+				<Story />
+			</div>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = { opened: true, swapped: true };
+
+		const putHelpAtBottom = (label: string) => {
+			const help = helpOf(canvasElement, label);
+			help.scrollIntoView({ block: "end" });
+			return help;
+		};
+		await userEvent.click(putHelpAtBottom("Debt to equity"));
+		const opened = await waitFor(() => {
+			if (!panelShows(canvasElement)) throw new Error("The text is off screen");
+			return true;
+		});
+		await userEvent.click(putHelpAtBottom("Liabilities to assets"));
+		const swapped = await waitFor(() => {
+			if (!panelShows(canvasElement)) throw new Error("The text is off screen");
+			return true;
+		});
+		const result = { opened, swapped };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The labels whose "?" stands on a line below the last word, in a strip `width` px wide. */
+function helpsAlone(canvasElement: HTMLElement, width: number): string[] {
+	canvasElement.style.width = `${width}px`;
+	return within(canvasElement)
+		.getAllByRole("term")
+		.filter((term) => {
+			const lastWord = document.createRange();
+			const help = within(term).getByRole("button");
+			lastWord.selectNodeContents(help.previousSibling ?? term);
+			return (
+				help.getBoundingClientRect().top >
+				lastWord.getBoundingClientRect().bottom - 4
+			);
+		})
+		.map((term) => `${term.textContent} at ${width} px`);
+}
+
+/** Play test: the "?" stays on the line of the last word of its label at every width of a phone and of a small desktop. */
+export const KeepsHelpWithLastWord: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const widths = [320, 340, 360, 375, 390, 414, 430, 1040, 1100, 1180, 1280];
+
+		const expectedResult: string[] = [];
+
+		const result = widths.flatMap((width) => helpsAlone(canvasElement, width));
+		canvasElement.style.width = "";
 
 		await expect(result).toEqual(expectedResult);
 	},
