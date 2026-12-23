@@ -1,5 +1,7 @@
 import type { Meta } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
 import {
 	FINANCIALS_PANEL_META,
 	type Story,
@@ -260,3 +262,32 @@ export const CashFlowQuarterlyOnPhoneDark = statementStory(
 	"dark",
 	"phone",
 );
+
+/** The income statement of a bank at 390 px, in the dark theme. */
+export const BankIncomeOnPhoneDark: Story = {
+	args: { file: parseCompanyFile(bankCompanyFile()) },
+	globals: { ...WIDTHS.phone, theme: "dark" },
+};
+
+/** Play test: the income statement of a bank at 1280 px. The income before tax opens to its margin. */
+export const BankIncomeAnnual: Story = {
+	args: { file: parseCompanyFile(bankCompanyFile()) },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const table = within(canvasElement).getByRole("region", {
+			name: "2.1 Income Statement",
+		});
+		await userEvent.click(
+			within(table).getByRole("button", { name: "Expand all" }),
+		);
+
+		const expectedResult = ["Pretax margin", "Net margin"];
+
+		const result = within(table)
+			.getAllByRole("rowheader")
+			.map(({ textContent }) => textContent)
+			.filter((name) => name?.includes("margin"));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

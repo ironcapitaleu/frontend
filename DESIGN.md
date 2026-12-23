@@ -476,8 +476,9 @@ reasons.
 - **A legend sits above the plot** when a chart has two or more series. It is
   left-aligned, in `muted-foreground`, in the order of the series. A swatch
   mirrors its mark: a square for a bar, a short line for a line.
-- **One series takes no legend.** The card title names it. The "Derived
-  quarter" entry still shows when a derived value shows.
+- **One series takes no legend.** The card title names it. If the title is
+  general, such as "Margins", the caption names it. The "Derived quarter" entry
+  still shows when a derived value shows.
 - **Direct labels are few.** A line can carry its name and its value in the
   latest period at its end, for up to five lines whose ends lie at least
   16 px apart. A line with no value in the latest period carries no label,
@@ -1091,9 +1092,10 @@ top to bottom and then left to right.
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
 in `ironcapitaleu/arkad` (accessed 2026-12-22) defines every field of schema version 3.
-The page reads schema versions 2, 3, and 4. Version 4 adds the industry template,
-and the page does not show it. A file with another `schema_version`
-renders the failed state with no data. Each segment carries an `axis`:
+The page reads schema versions 2, 3, and 4. Version 4 adds the industry template
+of the company, which the masthead shows, and of each segment, which the page does
+not show. A file with another `schema_version` renders the failed state with no
+data. Each segment carries an `axis`:
 `business` or `geographic`. A file of version 3 or 4 can also hold the axes `product`
 and `subsegment`, and each of its segments holds a `parent_member`: the business
 segment that holds the entry, or `null`
@@ -1240,8 +1242,12 @@ stays fixed.
 
 Every tab shares these regions, from top to bottom:
 
-1. **Masthead.** A mono line with the tickers, the CIK, the SIC code, the
-   currency, and the month in which the fiscal year ends. Under it, the
+1. **Masthead.** A mono line with the tickers, the industry, the CIK, the SIC
+   code, the currency, and the month in which the fiscal year ends. The industry
+   is the label of `company.template`: `Bank`, `Insurer`, `Broker-dealer`, or
+   `Real estate`. The template `industrial` has no label
+   ([ADR 0055](./docs/adr/0055-no-label-for-the-industrial-template.md)). A
+   company without a template has none either. Under the line, the
    company name in `font-classic`. At the right, a mono line names the date
    of the data, `as_of`, and says that it comes from SEC filings. On a phone
    the name takes its size from its longest word, so a word such as
@@ -1271,7 +1277,7 @@ On a phone:
 
 - The site navigation folds into a menu button, and a "← Screener" link
   replaces the breadcrumb.
-- The masthead shows the first ticker and the currency only.
+- The masthead shows the first ticker, the industry, and the currency only.
 - The tab strip scrolls sideways. The switches stay above the cards, except
   the Annual / Quarterly switch of Financials, which stays in card 2.1.
 - The cards stack in one column, in the order of their numbers. A chart keeps
@@ -1282,7 +1288,7 @@ On a phone:
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
 | 1.1 Revenue and Net Income | Bars, two series, both columns | `lines.Revenue`, `lines.NetIncome` |
-| 1.2 Margins | Lines: gross, operating, and net margin | `metrics.gross_margin`, `metrics.operating_margin`, `metrics.net_margin` |
+| 1.2 Margins | Lines: gross, operating, and net margin. For a bank: pretax and net margin | `metrics.gross_margin`, `metrics.operating_margin`, `metrics.net_margin`; `lines.PretaxIncome` over `lines.Revenue` |
 | 1.3 Revenue Growth | Bars, one series, the latest period in `primary` | `metrics.revenue_growth` |
 | 1.4 Free Cash Flow Against Shareholder Returns | Bars, two series | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
 | 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` |
@@ -1296,6 +1302,10 @@ under the chart names each split that `split_factor` shows, such as
 "Values before the 4-for-1 split of 2020 are restated on the new basis." The
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
+
+Card 1.2 of a bank leaves out a margin that has no value in any period, unless
+neither margin has one. The caption names a margin that stands alone, such as
+`Net margin, share of revenue`, because a chart of one series has no legend.
 
 ### Financials
 
@@ -1316,6 +1326,7 @@ the cards. Each statement shows four cards.
 | Statement | Rows ticked at the start |
 | --------- | ------------------------ |
 | Income statement | `Revenue`, `OperatingIncome`, `NetIncome` |
+| Income statement of a bank | `Revenue`, `PretaxIncome`, `NetIncome` |
 | Balance sheet | `Assets`, `Liabilities`, `Equity` |
 | Cash flow | `OperatingCashFlow`, `InvestingCashFlow`, `FinancingCashFlow` |
 
@@ -1341,6 +1352,23 @@ the table too, unless a row under it has a value. A cost of the income statement
 capital expenditure, a share repurchase, and a dividend are outflows and
 stand in parentheses
 ([ADR 0024](./docs/adr/0024-statement-tables-in-report-style.md)).
+
+**Ratios over revenue.** For every company, a ratio over revenue is empty where
+a line is missing or the revenue is not above zero. This rule covers each margin
+and the R&D share. The revenue growth is empty where the revenue a year before
+is missing, zero, or below zero
+([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md),
+Amendment 1).
+
+**The margins of a bank.** Three places show no gross margin and no operating
+margin for a company with the template `bank`: card 1.2, the income statement,
+and its CSV file. They show the pretax margin, `PretaxIncome` over `Revenue`,
+which the app computes
+([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md)). The table
+shows `PretaxIncome` with its margin in place of other income. A bank can still
+hold a `GrossProfit` or an `OperatingIncome`, and its row then shows without a
+margin. Every other company, and one without a template, shows the gross margin
+and the operating margin.
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
 (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters in the quarterly view),
@@ -1390,7 +1418,8 @@ cell, since the period columns hide and the trend is a picture.
 
 "Download all periods (CSV)" saves the statement in the chosen
 period view, every period, newest first, one row per line in the order of
-`ROWS` in `src/pages/company/tabs/statementTable.ts`. A `Unit` column names
+`ROWS` in `src/pages/company/tabs/statementTable.ts`, or of `BANK_INCOME_ROWS`
+for the income statement of a bank. A `Unit` column names
 the currency, the currency per share, or `percent`. Each amount is the full
 value of the file, and a missing value is an empty cell.
 
@@ -1432,8 +1461,9 @@ its axis, and its select. It runs from `Revenue`, minus `CostOfRevenue`, to
 `NetIncome`. The rows sit in one section with no heading. "SG&A and other" is
 the rest of gross profit after R&D and operating income, so it holds every
 other operating expense, and it lights the SG&A row of card 2.1. "Other
-income" is `PretaxIncome` minus operating income, as in card 2.1, and pretax
-income is net income plus tax when the file lacks it. "Other items" holds the
+income" is `PretaxIncome` minus operating income, as in card 2.1. The table of
+a bank has no such row. Pretax income is net income plus tax when the file
+lacks it. "Other items" holds the
 rest of net income, such as discontinued operations, the operating expenses
 when the file lacks operating income, or other income and the tax when the
 file lacks both tax and pretax income. It takes a row only when the

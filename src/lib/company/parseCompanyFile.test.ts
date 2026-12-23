@@ -160,6 +160,7 @@ describe("parseCompanyFile on a made-up file", () => {
 			currency: "USD",
 			fiscalYearEndMonth: 1,
 			sic: null,
+			template: null,
 			asOf: "2026-12-04",
 		};
 
@@ -420,6 +421,7 @@ describe("parseCompanyFile on a made-up file", () => {
 			grossMargin: [0.1, 0.11],
 			operatingMargin: [0.2, 0.21],
 			netMargin: [0.3, 0.31],
+			pretaxMargin: [null, null],
 			researchDevelopmentShare: [0.4, 0.41],
 			freeCashFlow: [5, 6],
 			freeCashFlowMargin: [0.5, 0.51],
@@ -433,6 +435,100 @@ describe("parseCompanyFile on a made-up file", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it.each([0, -100])(
+		"should drop each ratio over revenue when the revenue is %d",
+		(revenue) => {
+			const file = minimalCompanyFile();
+			const annual = {
+				...file.financials.annual,
+				lines: { Revenue: [revenue, 120] },
+				metrics: {
+					...file.financials.annual.metrics,
+					revenue_growth: [null, null],
+				},
+			};
+			const fileWithNegativeRevenue = {
+				...file,
+				financials: { ...file.financials, annual },
+			};
+
+			const expectedResult = {
+				grossMargin: [null, 0.11],
+				operatingMargin: [null, 0.21],
+				netMargin: [null, 0.31],
+				pretaxMargin: [null, null],
+				researchDevelopmentShare: [null, 0.41],
+				freeCashFlow: [5, 6],
+				freeCashFlowMargin: [null, 0.51],
+				shareholderReturns: [7, 8],
+				cashAndInvestments: [9, 10],
+				revenueGrowth: [null, null],
+			};
+
+			const result = parseCompanyFile(fileWithNegativeRevenue).financials.annual
+				.metrics;
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each([
+		["the revenue rises from below zero", [-100, 120], -2.2, null],
+		["the revenue stays below zero", [-100, -50], -0.5, null],
+		["the revenue falls below zero", [100, -50], -1.5, -1.5],
+	] as const)(
+		"should return the revenue growth over a revenue above zero alone when %s",
+		(_condition, revenue, growth, expectedGrowth) => {
+			const file = minimalCompanyFile();
+			const annual = {
+				...file.financials.annual,
+				lines: { Revenue: revenue },
+				metrics: {
+					...file.financials.annual.metrics,
+					revenue_growth: [null, growth],
+				},
+			};
+			const fileWithGrowth = {
+				...file,
+				financials: { ...file.financials, annual },
+			};
+
+			const expectedResult = [null, expectedGrowth];
+
+			const result =
+				parseCompanyFile(fileWithGrowth).financials.annual.metrics
+					.revenueGrowth;
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each([
+		["both lines hold a value", [25, 30], [100, 120], [0.25, 0.25]],
+		["a line lacks a value", [null, 30], [100, null], [null, null]],
+		["the revenue is zero", [25, 30], [0, 120], [null, 0.25]],
+		["the revenue is below zero", [-25, 30], [-100, 120], [null, 0.25]],
+	] as const)(
+		"should return the pretax margin of each period when %s",
+		(_condition, pretaxIncome, revenue, expectedResult) => {
+			const file = minimalCompanyFile();
+			const annual = {
+				...file.financials.annual,
+				lines: { Revenue: revenue, PretaxIncome: pretaxIncome },
+			};
+			const fileWithPretaxIncome = {
+				...file,
+				financials: { ...file.financials, annual },
+			};
+
+			const result =
+				parseCompanyFile(fileWithPretaxIncome).financials.annual.metrics
+					.pretaxMargin;
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
 
 	it("should name the year of the annual label when a quarter ends with a year that ends in the first days of a month", () => {
 		const file = minimalCompanyFile();
@@ -717,6 +813,53 @@ describe("parseCompanyFile on a file of schema version 3", () => {
 });
 
 describe("parseCompanyFile on a file of schema version 4", () => {
+	it.each([
+		["industrial", "industrial"],
+		["bank", "bank"],
+		["insurer", "insurer"],
+		["broker_dealer", "broker_dealer"],
+		["real_estate", "real_estate"],
+		["lender", null],
+		[null, null],
+	] as const)(
+		"should read the template %s as %s when the file is of version 4",
+		(template, expectedResult) => {
+			const file = minimalCompanyFile();
+			const fileOfVersion4 = {
+				...file,
+				schema_version: 4,
+				company: { ...file.company, template, template_rule: null },
+				segments: { ...file.segments, segments: [] },
+			};
+
+			const result = parseCompanyFile(fileOfVersion4).company.template;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each([
+		["is missing", undefined],
+		["is a number", 1],
+	])(
+		"should throw InvalidCompanyFile when the template %s",
+		(_condition, template) => {
+			const file = minimalCompanyFile();
+			const fileOfVersion4 = {
+				...file,
+				schema_version: 4,
+				company: { ...file.company, template },
+				segments: { ...file.segments, segments: [] },
+			};
+
+			const expectedResult = InvalidCompanyFile;
+
+			const result = () => parseCompanyFile(fileOfVersion4);
+
+			expect(result).toThrow(expectedResult);
+		},
+	);
+
 	it("should read a part with its parent member when the file holds an industry template", () => {
 		const file = minimalCompanyFile();
 		const subsegment = {

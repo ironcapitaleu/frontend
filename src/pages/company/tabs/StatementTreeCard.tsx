@@ -35,9 +35,7 @@ import {
 	isDerived,
 	OPEN_AT_START,
 	parentKeys,
-	presentNodes,
 	SPAN_OPTIONS,
-	STATEMENT_TREES,
 	shownRow,
 	spokenCell,
 	type StatementColumn,
@@ -105,6 +103,7 @@ export function StatementTreeCard({
 	number,
 	title,
 	statement,
+	nodes,
 	view,
 	columns,
 	shown,
@@ -121,6 +120,8 @@ export function StatementTreeCard({
 	number: string;
 	title: string;
 	statement: StatementKey;
+	/** The rows of the statement that hold a value in one of `columns`. */
+	nodes: readonly TreeNode[];
 	view: PeriodView;
 	/** Every column of the view, newest first. */
 	columns: readonly StatementColumn[];
@@ -191,10 +192,6 @@ export function StatementTreeCard({
 	const option =
 		SPAN_OPTIONS[view].find(({ label }) => label === span) ??
 		SPAN_OPTIONS[view][0];
-	const nodes = React.useMemo(
-		() => presentNodes(STATEMENT_TREES[statement], columns),
-		[statement, columns],
-	);
 	const parents = parentKeys(nodes);
 	const [open, setOpen] = React.useState<ReadonlySet<string>>(
 		() => new Set(OPEN_AT_START[statement]),

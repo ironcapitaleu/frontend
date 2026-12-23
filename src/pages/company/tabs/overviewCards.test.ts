@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ShareCount } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import type { IsoDate } from "../../../lib/company/types";
+import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
 import { classesOnlyCompanyFile } from "../../../test/fixtures/company/classes-only-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import {
@@ -12,6 +13,11 @@ import {
 import { formatShares, overviewCards, splitNote } from "./overviewCards";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const bank = parseCompanyFile(bankCompanyFile());
+const bankWithoutPretaxIncome = parseCompanyFile(
+	bankCompanyFile(["PretaxIncome"]),
+);
+const bankWithoutRevenue = parseCompanyFile(bankCompanyFile(["Revenue"]));
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 const meta = parseCompanyFile(goldCompanyFiles.META);
@@ -419,4 +425,50 @@ describe("formatShares", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+});
+
+describe("card 1.2", () => {
+	it.each([
+		["one margin", bankWithoutPretaxIncome, "Net margin, share of revenue"],
+		["two margins", bank, "share of revenue"],
+	] as const)(
+		"should name a margin in the caption only if it stands alone when the bank has %s",
+		(_name, file, expectedResult) => {
+			const result = cardOf(file, "annual", "1.2").caption.split(" · ")[1];
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should name the margin for a screen reader when it stands alone", () => {
+		const expectedResult = "Net margin, FY2014 to FY2026";
+
+		const result = cardOf(bankWithoutPretaxIncome, "annual", "1.2").label;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each([
+		["a bank", bank, ["Pretax margin", "Net margin"]],
+		[
+			"a bank without an income before tax",
+			bankWithoutPretaxIncome,
+			["Net margin"],
+		],
+		[
+			"a bank without revenue",
+			bankWithoutRevenue,
+			["Pretax margin", "Net margin"],
+		],
+		["Apple", apple, ["Gross margin", "Operating margin", "Net margin"]],
+	] as const)(
+		"should show the margins that fit the company when the file is that of %s",
+		(_name, file, expectedResult) => {
+			const result = cardOf(file, "annual", "1.2").data.series.map(
+				({ name }) => name,
+			);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
 });

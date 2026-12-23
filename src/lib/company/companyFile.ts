@@ -24,6 +24,14 @@ export interface CompanyFile {
 	readonly filings: readonly FiledReport[];
 }
 
+/**
+ * The industry template of a company. It says which layout its statements
+ * follow. `industrial` covers most companies, so it names no industry.
+ * `gold/DESIGN.md` in `arkad` defines it.
+ */
+export type IndustryTemplate =
+	"industrial" | "bank" | "insurer" | "broker_dealer" | "real_estate";
+
 /** Who the company is, and the date of the data. The masthead reads it. */
 export interface CompanyProfile {
 	/** The CIK with ten digits, such as `0000320193`. */
@@ -38,6 +46,8 @@ export interface CompanyProfile {
 	readonly fiscalYearEndMonth: Nullable<number>;
 	/** The SIC code with four digits. */
 	readonly sic: Nullable<string>;
+	/** The industry template, or `null` when the file names none that the app knows. */
+	readonly template: Nullable<IndustryTemplate>;
 	/** The date of the data that the file comes from. */
 	readonly asOf: IsoDate;
 }
@@ -80,13 +90,19 @@ export interface FinancialsBlock {
 }
 
 /**
- * The values that gold computes from the lines of each period. A ratio is a
- * fraction, so `0.25` is 25%. `gold/DESIGN.md` in `arkad` defines each one.
+ * The metrics of each period. A ratio is a fraction, so `0.25` is 25%. The
+ * parser computes `pretaxMargin`. Gold computes every other metric, and
+ * `gold/DESIGN.md` in `arkad` defines them. For a bank, gold leaves
+ * `grossMargin` and `operatingMargin` all `null`. A ratio over revenue is `null`
+ * where the revenue is not above zero. `revenueGrowth` is `null` where the
+ * revenue a year before is missing or not above zero.
  */
 export interface FinancialMetrics {
 	readonly grossMargin: readonly Nullable<number>[];
 	readonly operatingMargin: readonly Nullable<number>[];
 	readonly netMargin: readonly Nullable<number>[];
+	/** `PretaxIncome` over `Revenue`. */
+	readonly pretaxMargin: readonly Nullable<number>[];
 	readonly researchDevelopmentShare: readonly Nullable<number>[];
 	readonly freeCashFlow: readonly Nullable<number>[];
 	readonly freeCashFlowMargin: readonly Nullable<number>[];
