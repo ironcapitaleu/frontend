@@ -172,6 +172,52 @@ measured on 2026-12-13 with the WCAG 2 formula.
 - The contrast figures: the WCAG 2 relative luminance of `#857F79`, `#181613`, `#FFFFFF`,
   `#1F1F1F`, and `#000000`, computed on 2026-12-13.
 
+## Amendment 3: The Mark Travels Between the Home Page and the Screener
+
+Date: 2026-12-23. Decided by the project lead in the session of 2026-12-23.
+
+### Reason
+
+The home page and the screener share the mark and the search. The lead saw a drawn motion that
+carries both from one page to the other, and called the move of the mark "absolutely stunning".
+Part 6 of the decision allows three motions only, so this one needs a place.
+
+### Decision
+
+1. **The mark has a fourth motion, the travel.** From the screener to the home page, the mark
+   leaves the header, moves down along a curve, and grows into the mark of the home page. A small
+   mark builds itself again in the header, from the steps to the roof, while the large one lands.
+   From the home page to the screener, the large mark shrinks into its place in the header.
+2. **The travel runs between these two pages only.** Any other change of page shows no travel.
+3. **It is static when the visitor asks for reduced motion.** The page changes at once.
+
+Part 6 stays for the other three motions.
+
+### Options Considered
+
+Shown to the lead on 2026-12-23 as four drawn motions.
+
+| Mark in the header during the travel | Chosen by the lead |
+| ------------------------------------ | ------------------ |
+| **It leaves, then builds itself again (chosen)** | Yes |
+| It stays, and a copy lifts out of it | No |
+| It leaves, then fades back in | No |
+| It leaves a faint mark behind | No |
+
+An earlier drawing left the header empty on the home page. The lead found it "weirder than before".
+
+### Consequences
+
+- The travel must not drop frames. In the drawing, a render on each frame made about one frame
+  in four longer than 25 ms, in a browser slowed down four times. An animation of `transform` and
+  `opacity` that the browser runs by itself had no such frame (measured 2026-12-23).
+- The header takes part in a motion of two pages, so the motion needs an owner above both.
+
+### Sources
+
+- The lead in the session of 2026-12-23: the choice of the third motion, "just make the
+  transition smooth as hell", and "Make it look natural, purposeful and confident".
+
 ## Options Considered
 
 Shown on 2026-12-12 in the prototype page
