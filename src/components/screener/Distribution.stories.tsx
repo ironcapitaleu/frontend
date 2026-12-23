@@ -201,3 +201,32 @@ export const TouchScrollKeepsRange: Story = {
 		await expect(args.onRangeChange).toHaveBeenLastCalledWith(expectedResult);
 	},
 };
+
+/** The browser takes the finger before the page shows the new range. The range is still as before. */
+export const TouchScrollBeforeTheNextRender: Story = {
+	args: { range: { min: 0.1, max: null } },
+	render: (args) => <Distribution {...args} />,
+	play: async ({ args, canvasElement }) => {
+		const expectedResult = { min: 0.1, max: null };
+
+		touch(canvasElement, "pointerCancel");
+
+		await expect(args.onRangeChange).toHaveBeenLastCalledWith(expectedResult);
+	},
+};
+
+/** A finger that taps the bars without a move sets nothing. */
+export const TapSetsNothing: Story = {
+	play: async ({ args, canvasElement }) => {
+		const bars = within(canvasElement).getByRole("img");
+		const finger = {
+			pointerId: 1,
+			pointerType: "touch",
+			clientX: bars.getBoundingClientRect().right - 40,
+		};
+		fireEvent.pointerDown(bars, finger);
+		fireEvent.pointerUp(bars, finger);
+
+		await expect(args.onRangeChange).not.toHaveBeenCalled();
+	},
+};

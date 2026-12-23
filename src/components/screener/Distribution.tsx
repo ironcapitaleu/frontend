@@ -24,7 +24,14 @@ const LINE = "pointer-events-none absolute -translate-x-1/2";
 
 /** The props of a {@link Distribution}. */
 export interface DistributionProps
-	extends Omit<React.ComponentProps<"div">, "children"> {
+	extends Omit<
+		React.ComponentProps<"div">,
+		| "children"
+		| "onPointerDown"
+		| "onPointerMove"
+		| "onPointerUp"
+		| "onPointerCancel"
+	> {
 	/** The figure the bars count. */
 	field: NumericRowField;
 	/** The companies the screener shows before any filter. */
@@ -59,14 +66,22 @@ export function Distribution({
 }: DistributionProps) {
 	const all = useMemo(() => countBars(rows, field), [rows, field]);
 	const matching = useMemo(() => countBars(matched, field), [matched, field]);
-	const dragged = useRef<{ end: RangeEnd; before: Range } | null>(null);
+	// `latest` is the range that the drag sent last. The prop can be older, because
+	// the next pointer event can come before the next render.
+	const dragged = useRef<{
+		end: RangeEnd;
+		before: Range;
+		latest: Range;
+	} | null>(null);
 	const tallest = Math.max(1, ...all);
 
 	const drag = (event: React.PointerEvent<HTMLDivElement>) => {
 		if (dragged.current === null) return;
-		const { end } = dragged.current;
-		const next = dragTo(field, range, end, pointerPosition(event));
-		if (next.min !== range.min || next.max !== range.max) onRangeChange(next);
+		const { end, latest } = dragged.current;
+		const next = dragTo(field, latest, end, pointerPosition(event));
+		if (next.min === latest.min && next.max === latest.max) return;
+		dragged.current.latest = next;
+		onRangeChange(next);
 	};
 
 	return (
@@ -83,19 +98,19 @@ export function Distribution({
 				if (event.button !== 0) return;
 				event.currentTarget.setPointerCapture(event.pointerId);
 				const end = endToDrag(field, range, pointerPosition(event));
-				dragged.current = { end, before: range };
+				dragged.current = { end, before: range, latest: range };
 				// A finger can start a scroll of the page here, so it sets nothing yet.
 				if (event.pointerType !== "touch") drag(event);
 			}}
 			onPointerMove={drag}
-			onPointerUp={(event) => {
-				drag(event);
+			onPointerUp={() => {
 				dragged.current = null;
 			}}
 			onPointerCancel={() => {
 				// The browser took the pointer for a scroll, so the drag never happened.
-				if (dragged.current !== null && dragged.current.before !== range)
-					onRangeChange(dragged.current.before);
+				const drag = dragged.current;
+				if (drag !== null && drag.latest !== drag.before)
+					onRangeChange(drag.before);
 				dragged.current = null;
 			}}
 		>

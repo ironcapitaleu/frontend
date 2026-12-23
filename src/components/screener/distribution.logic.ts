@@ -131,8 +131,10 @@ export function dragTo(
 	const edges = EDGES[field];
 	const bars = barCount(field);
 	const bound = range[end];
+	const ownSide = end === "min" ? 0 : 1;
 	if (
 		bound !== null &&
+		position !== ownSide &&
 		Math.abs(position - positionOf(field, bound)) < 0.5 / bars
 	)
 		return range;

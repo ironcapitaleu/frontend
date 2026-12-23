@@ -218,4 +218,14 @@ describe("dragTo", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should open the maximum when it is beyond the scale and the reader drags it to the right end", () => {
+		const range: Range = { min: 0.1, max: 0.6 };
+
+		const expectedResult: Range = { min: 0.1, max: null };
+
+		const result = dragTo("operatingMarginTtm", range, "max", 1);
+
+		expect(result).toEqual(expectedResult);
+	});
 });
