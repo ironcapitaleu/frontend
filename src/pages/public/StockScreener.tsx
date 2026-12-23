@@ -142,7 +142,7 @@ export default function StockScreener({
 					) : (
 						<>
 							{/* Deviation from DESIGN.md §7: the switch sits above the
-							    results, because the page has no filter rail yet. */}
+							    results, not beside the count. */}
 							{loadedRows !== null && hasStoppedFilers(loadedRows) && (
 								<div className="flex items-center gap-3">
 									<Switch
