@@ -1079,6 +1079,10 @@ both from one place to the other.
   travel starts: the table, or the loading state if the file is not here yet. The page does
   not render again until the travel ends and the small mark is complete. Rows that arrive before
   that show then. The search is the exception: it works as soon as the travel ends.
+- **Both pages share one center line.** From 768 px, the site keeps the room of the
+  scrollbar free on a page that does not scroll, so nothing moves sideways when the table replaces
+  the home page.
+- **The footer steps aside.** It fades out as the table arrives, and fades in on the way back.
 - **On a phone, the menu closes first.** A press on a link in the menu closes it at once, without
   its transition. Then the travel starts.
 - **The travel replaces the build-in.** If a visit reaches the home page by the travel first, the

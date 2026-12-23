@@ -2,9 +2,14 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode, useLayoutEffect } from "react";
 import { describe, expect, it } from "vitest";
 
+import { PageTravelContext } from "../contexts/PageTravelContext";
 import { ScreenerSourceProvider } from "../contexts/ScreenerSourceContext";
 import { FailedScreenerRequest } from "../lib/screener/errors";
-import type { ScreenerSnapshot, ScreenerSource } from "../lib/screener/source";
+import type {
+	LoadOptions,
+	ScreenerSnapshot,
+	ScreenerSource,
+} from "../lib/screener/source";
 import { alwaysFailingScreenerSource } from "../test/fixtures/screener/always-failing";
 import { alwaysLoadedScreenerSource } from "../test/fixtures/screener/always-loaded";
 import { useScreenerSnapshot } from "./useScreenerSnapshot";
@@ -239,5 +244,30 @@ describe("useScreenerSnapshot", () => {
 		const result = () => renderHook(() => useScreenerSnapshot());
 
 		expect(result).toThrow(expectedResult);
+	});
+
+	it("should give the source the wait for the end of the travel when it loads", () => {
+		const whenStill = () => Promise.resolve();
+		let given: LoadOptions | undefined;
+		const source: ScreenerSource = {
+			load: (options) => {
+				given = options;
+				return new Promise<never>(() => {});
+			},
+		};
+		renderHook(() => useScreenerSnapshot(), {
+			wrapper: ({ children }: { children: ReactNode }) =>
+				createElement(
+					PageTravelContext,
+					{ value: { isTraveling: true, whenStill } },
+					createElement(ScreenerSourceProvider, { source, children }),
+				),
+		});
+
+		const expectedResult = { beforeRead: whenStill };
+
+		const result = given;
+
+		expect(result).toEqual(expectedResult);
 	});
 });

@@ -41,7 +41,8 @@ export function fileScreenerSource({
 	fetchFile = (input) => fetch(input),
 }: FileScreenerSourceOptions = {}): ScreenerSource {
 	return {
-		load: async () => parseScreenerFile(await requestJson(url, fetchFile)),
+		load: async ({ beforeRead } = {}) =>
+			parseScreenerFile(await requestJson(url, fetchFile, beforeRead)),
 	};
 }
 
@@ -74,11 +75,13 @@ export function parseScreenerFile(json: unknown): ScreenerSnapshot {
 async function requestJson(
 	url: string,
 	fetchFile: FetchFile,
+	beforeRead?: () => Promise<void>,
 ): Promise<unknown> {
 	const response = await asRequestFailure(() => fetchFile(url));
 	if (!response.ok) {
 		throw new FailedScreenerRequest(`HTTP status ${response.status}`);
 	}
+	await beforeRead?.();
 	return asRequestFailure(() => response.json());
 }
 

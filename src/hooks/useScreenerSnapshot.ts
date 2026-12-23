@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { usePageTravel } from "../contexts/PageTravelContext";
 import { useScreenerSource } from "../contexts/ScreenerSourceContext";
 import type { ScreenerSnapshot, ScreenerSource } from "../lib/screener/source";
 
@@ -47,10 +48,14 @@ interface Settled {
  * or after the component unmounted, does not change the state. The hook still
  * keeps its snapshot for the next mount.
  *
+ * A file that arrives while the mark travels between two pages is read when
+ * the travel ended, so the read takes no frame of it.
+ *
  * @throws Error when used outside a `ScreenerSourceProvider`.
  */
 export function useScreenerSnapshot(): ScreenerSnapshotLoad {
 	const source = useScreenerSource();
+	const { whenStill } = usePageTravel();
 	const [attempt, setAttempt] = useState(0);
 	const [settled, setSettled] = useState<Settled | null>(null);
 
@@ -70,7 +75,7 @@ export function useScreenerSnapshot(): ScreenerSnapshotLoad {
 		// Deviation from `async`/`await`: an effect callback cannot be `async`,
 		// and `.then` with two handlers leaves no rejection unhandled.
 		try {
-			source.load().then(
+			source.load({ beforeRead: whenStill }).then(
 				(snapshot) => finish({ status: "loaded", snapshot }),
 				(error: unknown) => finish({ status: "failed", error }),
 			);
@@ -82,7 +87,7 @@ export function useScreenerSnapshot(): ScreenerSnapshotLoad {
 		return () => {
 			current = false;
 		};
-	}, [source, attempt]);
+	}, [source, attempt, whenStill]);
 
 	const retry = useCallback(() => setAttempt((previous) => previous + 1), []);
 	const isCurrent =

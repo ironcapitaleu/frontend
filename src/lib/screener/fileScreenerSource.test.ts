@@ -414,6 +414,34 @@ describe("fileScreenerSource", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should read the file only after the wait when given one", async () => {
+		const steps: string[] = [];
+		const source = fileScreenerSource({
+			fetchFile: async () => {
+				steps.push("request");
+				return {
+					ok: true,
+					status: 200,
+					json: async () => {
+						steps.push("read");
+						return screenerFile;
+					},
+				};
+			},
+		});
+
+		const expectedResult = ["request", "wait", "read"];
+
+		await source.load({
+			beforeRead: async () => {
+				steps.push("wait");
+			},
+		});
+		const result = steps;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should reject with a FailedScreenerRequest when the status is 404", async () => {
 		const source = fileScreenerSource({
 			fetchFile: answering(404, async () => null),

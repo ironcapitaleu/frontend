@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import HomeSearch from "@/components/HomeSearch";
+import { usePageTravel } from "@/contexts/PageTravelContext";
 import { ApexMark, Wordmark } from "@/components/ui/logo";
 import { Text } from "@/components/ui/text";
 import { claimBuildIn, sessionStorageOrNull } from "@/lib/brand/buildIn";
@@ -9,9 +10,14 @@ import { cn } from "@/lib/utils";
 /**
  * Reports whether the hero plays its build-in on this mount. It plays once per
  * visit, a visit being one tab: the first load plays it, later loads stand still.
+ * A visit that reaches the page by the travel of the mark never plays it.
  */
 function useBuildInOnce(): boolean {
-	const [due] = useState(() => claimBuildIn(sessionStorageOrNull()));
+	const { isTraveling } = usePageTravel();
+	const [due] = useState(() => {
+		const isFirst = claimBuildIn(sessionStorageOrNull());
+		return isFirst && !isTraveling;
+	});
 	return due;
 }
 
