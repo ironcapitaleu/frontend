@@ -431,7 +431,7 @@ export const SortGoesBackToTheTop: Story = {
 				name: "Net debt",
 			}),
 		);
-		// The browser moves the page after a layout, in a later frame.
+		// Scroll anchoring can move the page in a later frame, so the check waits for it.
 		await new Promise((resolve) => setTimeout(resolve, 200));
 		const result = Math.round(
 			canvas.getByRole("table").getBoundingClientRect().top,

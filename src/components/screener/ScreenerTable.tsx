@@ -70,7 +70,8 @@ interface ScreenerTableProps
  * sideways. From 1280 px, where every column fits, the header and the medians
  * stay in view while the page scrolls.
  *
- * Each number header sorts its column and carries `aria-sort`. A row is
+ * Each number header sorts its column and carries `aria-sort`. The sorted
+ * column takes a 40% `accent` tint, except on the selected row. A row is
  * selected by a click anywhere on it, or with Enter on the company button.
  * The selected row carries a thin accent mark on its left edge. While
  * `loading` is set, the table is busy and its body shows the brand loader.
@@ -141,6 +142,7 @@ function ScreenerTable({
 									key={column.field}
 									className={cn(
 										"py-0 text-right font-monospace",
+										sortConfig.field === column.field && "bg-accent/40",
 										value === null && MISSING_INK,
 									)}
 								>
