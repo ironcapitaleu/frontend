@@ -17,6 +17,7 @@ import {
 	type StatementKey,
 } from "../pages/company/tabs/statementTable";
 import { STATEMENT_TREES } from "../pages/company/tabs/statementTree";
+import { VIEWPORTS } from "./viewports";
 
 /** The gold company file of Apple. */
 export const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -34,28 +35,6 @@ export const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 export const appleWithWideChild = parseCompanyFile(
 	widenResearch(goldCompanyFiles.AAPL),
 );
-
-/**
- * The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px,
- * plus a narrow phone at 360 px.
- */
-export const VIEWPORTS = {
-	phone: {
-		name: "Phone",
-		styles: { width: "390px", height: "844px" },
-		type: "mobile",
-	},
-	narrowPhone: {
-		name: "Narrow phone",
-		styles: { width: "360px", height: "780px" },
-		type: "mobile",
-	},
-	desktop: {
-		name: "Desktop",
-		styles: { width: "1280px", height: "1024px" },
-		type: "desktop",
-	},
-} as const;
 
 /** The story globals that set a desktop or a phone width. */
 export const WIDTHS = {
