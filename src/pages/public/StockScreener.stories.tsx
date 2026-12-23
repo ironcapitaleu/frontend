@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { expect, fireEvent, userEvent, within } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import { CompanySourceProvider } from "@/contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "@/contexts/ScreenerSourceContext";
@@ -71,6 +71,12 @@ async function limitTable(canvas: ReturnType<typeof within>, text: string) {
 	await userEvent.click(
 		await canvas.findByRole("option", { name: /^Show every name with/ }),
 	);
+}
+
+/** The name and the place of the company in the open preview, such as `NVIDIA CORP, 6 of 6`. */
+function placeInPreview(page: ReturnType<typeof within>) {
+	return page.getByRole("dialog").querySelector('[aria-live="polite"]')
+		?.textContent;
 }
 
 /** The number of company rows or cards in `layout`: one button each opens the preview. */
@@ -448,6 +454,80 @@ export const SearchAndPreview: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * The reader steps through the results in the preview. The focus starts on
+ * "Next company", so Enter walks down the results. The steps follow the
+ * order of the table, and the last company leads to the first one.
+ */
+export const StepsThroughTheResults: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		const title = () =>
+			page.getByRole("dialog").querySelector("h2")?.textContent;
+
+		const expectedResult = ["NVIDIA CORP", "ALPHABET INC.", "NVIDIA CORP"];
+
+		await canvas.findByText(/of \d+ companies/);
+		await userEvent.click(
+			canvas.getByRole("button", { name: /^MICROSOFT CORP/ }),
+		);
+		const next = await page.findByRole("button", { name: "Next company" });
+		await waitFor(() => {
+			if (document.activeElement !== next) throw new Error("focus");
+		});
+		await userEvent.keyboard("{Enter}");
+		const result = [title()];
+		await userEvent.keyboard("{Enter}");
+		result.push(title());
+		await userEvent.click(
+			page.getByRole("button", { name: "Previous company" }),
+		);
+		result.push(title());
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The steps also reach the results below "Show more": the first company leads back to the 40th. */
+export const StepsPastTheFirstPage: Story = {
+	parameters: { screenerSource: manyCompaniesSource },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+
+		const expectedResult = "Company 40, 40 of 40";
+
+		await canvas.findByText(/of \d+ companies/);
+		const [first] = canvas.getAllByRole("button", { name: /^Company 1\b/ });
+		await userEvent.click(first);
+		await userEvent.click(
+			await page.findByRole("button", { name: "Previous company" }),
+		);
+		const result = placeInPreview(page);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The place counts only the companies that match the filters. */
+export const StepsThroughTheMatchesOnly: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+
+		const expectedResult = "NVIDIA CORP, 1 of 1";
+
+		await canvas.findByText(/of \d+ companies/);
+		await limitTable(canvas, "nvda");
+		await userEvent.click(canvas.getByRole("button", { name: /^NVIDIA CORP/ }));
+		await page.findByRole("dialog");
+		const result = placeInPreview(page);
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

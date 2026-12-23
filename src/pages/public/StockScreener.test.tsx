@@ -860,9 +860,8 @@ describe("StockScreener", () => {
 		});
 		const row = company.closest("tr") ?? table;
 		await user.click(within(row).getByText("5.0M"));
-		const result = (await screen.findByRole("dialog")).querySelector(
-			"p",
-		)?.textContent;
+		const dialog = await screen.findByRole("dialog");
+		const result = within(dialog).getByText(/CIK/).textContent;
 
 		expect(result).toBe(expectedResult);
 	});

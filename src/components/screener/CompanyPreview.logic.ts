@@ -75,6 +75,33 @@ export function percentLower(
 	return reporting === 0 ? null : Math.floor((lower * 100) / reporting);
 }
 
+/** The place of a company in the results, and the companies next to it. */
+export interface Place {
+	/** The place from 1, in the order of the results. */
+	readonly position: number;
+	readonly total: number;
+	/** The company before it. The first company leads to the last one. */
+	readonly previous: ScreenerRow;
+	/** The company after it. The last company leads to the first one. */
+	readonly next: ScreenerRow;
+}
+
+/** The place of the company `cik` in `results`, or `null` if they do not hold it. */
+export function placeIn(
+	results: readonly ScreenerRow[],
+	cik: string,
+): Place | null {
+	const index = results.findIndex((row) => row.cik === cik);
+	if (index === -1) return null;
+	const total = results.length;
+	return {
+		position: index + 1,
+		total,
+		previous: results[(index - 1 + total) % total],
+		next: results[(index + 1) % total],
+	};
+}
+
 /** The value as the table writes it. An amount also carries the symbol of its currency. */
 function valueText(column: NumberColumn, row: ScreenerRow): string {
 	const value = row[column.field];

@@ -46,6 +46,8 @@ describe("CompanyPreview", () => {
 			<CompanyPreview
 				row={apple}
 				companies={GOLD_SCREENER_ROWS}
+				results={GOLD_SCREENER_ROWS}
+				onStep={() => {}}
 				filters={EMPTY_FILTERS}
 				hasCompanyPage
 				open
@@ -66,6 +68,8 @@ describe("CompanyPreview", () => {
 			<CompanyPreview
 				row={null}
 				companies={GOLD_SCREENER_ROWS}
+				results={GOLD_SCREENER_ROWS}
+				onStep={() => {}}
 				filters={EMPTY_FILTERS}
 				hasCompanyPage={false}
 				open
@@ -86,6 +90,8 @@ describe("CompanyPreview", () => {
 			<CompanyPreview
 				row={apple}
 				companies={GOLD_SCREENER_ROWS}
+				results={GOLD_SCREENER_ROWS}
+				onStep={() => {}}
 				filters={EMPTY_FILTERS}
 				hasCompanyPage
 				open
@@ -107,6 +113,8 @@ describe("CompanyPreview", () => {
 			<CompanyPreview
 				row={apple}
 				companies={GOLD_SCREENER_ROWS}
+				results={GOLD_SCREENER_ROWS}
+				onStep={() => {}}
 				filters={EMPTY_FILTERS}
 				hasCompanyPage={false}
 				open
@@ -137,6 +145,8 @@ describe("CompanyPreview", () => {
 			<CompanyPreview
 				row={apple}
 				companies={GOLD_SCREENER_ROWS}
+				results={GOLD_SCREENER_ROWS}
+				onStep={() => {}}
 				filters={EMPTY_FILTERS}
 				hasCompanyPage={null}
 				open
@@ -167,6 +177,8 @@ describe("CompanyPreview", () => {
 			<CompanyPreview
 				row={row}
 				companies={[row, stopped]}
+				results={GOLD_SCREENER_ROWS}
+				onStep={() => {}}
 				filters={EMPTY_FILTERS}
 				hasCompanyPage
 				open
@@ -192,6 +204,8 @@ describe("CompanyPreview", () => {
 				<CompanyPreview
 					row={row}
 					companies={[row]}
+					results={GOLD_SCREENER_ROWS}
+					onStep={() => {}}
 					filters={EMPTY_FILTERS}
 					hasCompanyPage
 					open

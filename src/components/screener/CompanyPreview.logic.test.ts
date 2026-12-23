@@ -7,6 +7,7 @@ import {
 
 import {
 	percentLower,
+	placeIn,
 	type Standing,
 	standingsOf,
 } from "./CompanyPreview.logic";
@@ -144,6 +145,38 @@ describe("standingsOf", () => {
 		const expectedResult = "≥ 1B";
 
 		const result = revenueOf(apple, [apple], filters).filter;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("placeIn", () => {
+	const results = withRevenues(1, 2, 3);
+
+	it.each([
+		["the first company", "0", { position: 1, previous: "2", next: "1" }],
+		["a company in the middle", "1", { position: 2, previous: "0", next: "2" }],
+		["the last company", "2", { position: 3, previous: "1", next: "0" }],
+	])(
+		"should return the place and the companies beside it when given %s",
+		(_case, cik, place) => {
+			const expectedResult = { ...place, total: 3 };
+
+			const found = placeIn(results, cik);
+			const result = {
+				...found,
+				previous: found?.previous.cik,
+				next: found?.next.cik,
+			};
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should return null when the results do not hold the company", () => {
+		const expectedResult = null;
+
+		const result = placeIn(results, "9");
 
 		expect(result).toBe(expectedResult);
 	});

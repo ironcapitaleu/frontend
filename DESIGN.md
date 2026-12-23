@@ -844,8 +844,8 @@ The screener reads `screener.json` of the gold files, schema versions 2, 3, and 
 in `arkad` (accessed 2026-12-22) defines the columns of version 3. Version 4 adds the
 columns `template` and `pretax_margin_ttm`, and the page does not show them. The file holds one entry per company: the latest fundamentals and
 the metrics over the trailing twelve months (TTM). It holds no prices. The
-company preview also reads `companies/{cik}.json` of the selected row, and only
-when the preview opens.
+company preview also reads `companies/{cik}.json` of the company it shows: when it opens, at the
+first step after a rest, and when the reader rests on a company.
 
 - **A value of `null` is a missing value.** It reads as a dimmed `—`, never
   as 0.
@@ -1027,8 +1027,8 @@ company reports in. An amount compares as filed, whatever the currency. Both end
 The preview is a side sheet with these parts, from top to bottom:
 
 1. **Title.** The place of the company in the results, with buttons for the previous and the next
-   one. Then the company name in `font-classic`, and the ticker, the CIK, and the end of the TTM
-   period in mono.
+   one. The last company leads to the first one. Then the company name in `font-classic`, and the
+   ticker, the CIK, and the end of the TTM period in mono.
 2. **Against all active companies.** One line per default column: the distribution with a marker
    at this company, the share of companies that sit lower, and the value. A line with an active
    filter also names its range. This part compares with the active companies only, so the switch

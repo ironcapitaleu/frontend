@@ -1,4 +1,5 @@
-import { useId, useMemo } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { useId, useMemo, useRef } from "react";
 import { Link } from "react-router";
 
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import {
 import type { ScreenerRow } from "@/lib/screener/source";
 import { cn } from "@/lib/utils";
 
-import { type Standing, standingsOf } from "./CompanyPreview.logic";
+import { placeIn, type Standing, standingsOf } from "./CompanyPreview.logic";
 import { MarkedDistribution } from "./Distribution";
 import type { FilterState } from "./screener.logic";
 
@@ -32,6 +33,10 @@ interface CompanyPreviewProps {
 	hasCompanyPage: boolean | null;
 	/** The companies of the screener. The preview compares with the active ones only. */
 	companies: readonly ScreenerRow[];
+	/** The companies that match every filter, in the order of the table. The buttons step through them. */
+	results: readonly ScreenerRow[];
+	/** Called with the CIK of the company to preview when the reader steps. */
+	onStep: (cik: string) => void;
 	/** The filters of the screener. The line of a figure names its range. */
 	filters: FilterState;
 	open: boolean;
@@ -41,6 +46,8 @@ interface CompanyPreviewProps {
 /**
  * A side sheet that previews one company from the result list.
  *
+ * The first line names the place of the company in the results, with a button
+ * for the previous and the next one. The last company leads to the first one.
  * The name is the one serif title in the sheet (`font-classic`). Below it, a
  * mono line names the ticker, the CIK, and the end of the TTM period. "Against
  * all active companies" holds one line per default column of the table: the
@@ -54,18 +61,69 @@ function CompanyPreview({
 	row,
 	hasCompanyPage,
 	companies,
+	results,
+	onStep,
 	filters,
 	open,
 	onOpenChange,
 }: CompanyPreviewProps) {
 	const unavailableId = useId();
+	const nextButton = useRef<HTMLButtonElement>(null);
 	if (!row) return null;
+	const place = placeIn(results, row.cik);
 
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
-			<SheetContent side="right">
+			<SheetContent
+				side="right"
+				// Enter then walks down the results. Without the button, the sheet
+				// picks its first control.
+				initialFocus={() => nextButton.current}
+			>
 				<SheetBody className="flex flex-col gap-0 p-0">
-					<header className="flex flex-col gap-1 border-b border-border p-6 pr-16">
+					<header className="flex flex-col gap-1 border-b border-border p-6 pt-4">
+						{/* The line is as high as the close button beside it. */}
+						<div className="mb-1 flex min-h-9 items-center justify-between gap-3 pr-12 pointer-coarse:min-h-11">
+							{place === null ? null : (
+								<p
+									aria-live="polite"
+									aria-atomic="true"
+									className="text-left text-sm text-muted-foreground"
+								>
+									<span className="sr-only">{row.name}, </span>
+									<span className="font-monospace">
+										{place.position.toLocaleString("en-US")}
+									</span>{" "}
+									of{" "}
+									<span className="font-monospace">
+										{place.total.toLocaleString("en-US")}
+									</span>
+								</p>
+							)}
+							{place === null || place.total === 1 ? null : (
+								<div className="flex gap-2">
+									<Button
+										variant="outline"
+										size="icon-lg"
+										className="btn-tactile pointer-coarse:size-11"
+										aria-label="Previous company"
+										onClick={() => onStep(place.previous.cik)}
+									>
+										<ChevronUp aria-hidden="true" />
+									</Button>
+									<Button
+										ref={nextButton}
+										variant="outline"
+										size="icon-lg"
+										className="btn-tactile pointer-coarse:size-11"
+										aria-label="Next company"
+										onClick={() => onStep(place.next.cik)}
+									>
+										<ChevronDown aria-hidden="true" />
+									</Button>
+								</div>
+							)}
+						</div>
 						<SheetTitle className="font-classic text-4xl font-medium">
 							{row.name}
 						</SheetTitle>

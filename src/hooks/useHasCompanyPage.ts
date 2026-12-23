@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useCompanySource } from "../contexts/CompanySourceContext";
 import type { CompanySource } from "../lib/company/source";
 import { Ticker } from "../lib/domain/ticker";
+
+/** How long a reader who steps fast rests on a symbol before the hook asks for it, in ms. */
+const REST_MS = 200;
 
 /** The answer for one symbol, with the source that gave it. */
 interface Answer {
@@ -23,14 +26,19 @@ interface Answer {
  * fails or the source throws.
  *
  * The answer costs a full load: the adapter fetches and parses the whole
- * company file of the symbol, about 85 KB for a gold fixture, once for each
- * symbol the preview shows. The company page then loads the same file again.
+ * company file of the symbol, about 85 KB for a gold fixture. The company page
+ * then loads the same file again.
+ *
+ * If the last change is {@link REST_MS} or more ago, the hook asks at once for
+ * a new symbol. If not, it asks once the symbol stays for {@link REST_MS}. A
+ * fast run through many companies loads only the first step and the last one.
  *
  * @throws Error when used outside a `CompanySourceProvider`.
  */
 export function useHasCompanyPage(symbol: string | null): boolean | null {
 	const source = useCompanySource();
 	const [answer, setAnswer] = useState<Answer | null>(null);
+	const changedAt = useRef(Number.NEGATIVE_INFINITY);
 	const valid = symbol !== null && Ticker.tryParse(symbol) !== null;
 
 	useEffect(() => {
@@ -42,18 +50,26 @@ export function useHasCompanyPage(symbol: string | null): boolean | null {
 			if (current) setAnswer({ source, symbol, hasPage });
 		};
 		// Deviation from `async`/`await`: an effect callback cannot be `async`.
-		try {
-			source.load(Ticker.parse(symbol)).then(
-				() => finish(true),
-				() => finish(false),
-			);
-		} catch {
-			// A source that throws instead of rejecting is an adapter defect. The
-			// hook answers `false` and keeps the error inside the effect.
-			finish(false);
-		}
+		const ask = () => {
+			try {
+				source.load(Ticker.parse(symbol)).then(
+					() => finish(true),
+					() => finish(false),
+				);
+			} catch {
+				// A source that throws instead of rejecting is an adapter defect. The
+				// hook answers `false` and keeps the error inside the effect.
+				finish(false);
+			}
+		};
+		const now = performance.now();
+		const isFastStep = now - changedAt.current < REST_MS;
+		changedAt.current = now;
+		const timer = isFastStep ? setTimeout(ask, REST_MS) : undefined;
+		if (!isFastStep) ask();
 		return () => {
 			current = false;
+			clearTimeout(timer);
 		};
 	}, [source, symbol, valid]);
 
