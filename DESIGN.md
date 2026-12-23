@@ -1353,6 +1353,11 @@ capital expenditure, a share repurchase, and a dividend are outflows and
 stand in parentheses
 ([ADR 0024](./docs/adr/0024-statement-tables-in-report-style.md)).
 
+**Ratios over revenue.** For every company, a ratio over revenue is empty where
+a line is missing or the revenue is not above zero. This rule covers each margin
+and the R&D share. The revenue growth is empty where the revenue a year before
+is missing, zero, or below zero.
+
 **The margins of a bank.** Three places show no gross margin and no operating
 margin for a company with the template `bank`: card 1.2, the income statement,
 and its CSV file. They show the pretax margin, `PretaxIncome` over `Revenue`,
@@ -1360,9 +1365,8 @@ which the app computes
 ([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md)). The table
 shows `PretaxIncome` with its margin in place of other income. A bank can still
 hold a `GrossProfit` or an `OperatingIncome`, and its row then shows without a
-margin. A margin is empty where a line is missing or the revenue is not above
-zero, in all three places.
-Every other company, and one without a template, keeps its margins.
+margin. Every other company, and one without a template, shows the gross margin
+and the operating margin.
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
 (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters in the quarterly view),

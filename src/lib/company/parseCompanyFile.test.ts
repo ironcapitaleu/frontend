@@ -436,35 +436,69 @@ describe("parseCompanyFile on a made-up file", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should drop each ratio over revenue when the revenue is below zero", () => {
-		const file = minimalCompanyFile();
-		const annual = {
-			...file.financials.annual,
-			lines: { Revenue: [-100, 120] },
-		};
-		const fileWithNegativeRevenue = {
-			...file,
-			financials: { ...file.financials, annual },
-		};
+	it.each([0, -100])(
+		"should drop each ratio over revenue when the revenue is %d",
+		(revenue) => {
+			const file = minimalCompanyFile();
+			const annual = {
+				...file.financials.annual,
+				lines: { Revenue: [revenue, 120] },
+			};
+			const fileWithNegativeRevenue = {
+				...file,
+				financials: { ...file.financials, annual },
+			};
 
-		const expectedResult = {
-			grossMargin: [null, 0.11],
-			operatingMargin: [null, 0.21],
-			netMargin: [null, 0.31],
-			pretaxMargin: [null, null],
-			researchDevelopmentShare: [null, 0.41],
-			freeCashFlow: [5, 6],
-			freeCashFlowMargin: [null, 0.51],
-			shareholderReturns: [7, 8],
-			cashAndInvestments: [9, 10],
-			revenueGrowth: [null, 0.6],
-		};
+			const expectedResult = {
+				grossMargin: [null, 0.11],
+				operatingMargin: [null, 0.21],
+				netMargin: [null, 0.31],
+				pretaxMargin: [null, null],
+				researchDevelopmentShare: [null, 0.41],
+				freeCashFlow: [5, 6],
+				freeCashFlowMargin: [null, 0.51],
+				shareholderReturns: [7, 8],
+				cashAndInvestments: [9, 10],
+				revenueGrowth: [null, 0.6],
+			};
 
-		const result = parseCompanyFile(fileWithNegativeRevenue).financials.annual
-			.metrics;
+			const result = parseCompanyFile(fileWithNegativeRevenue).financials.annual
+				.metrics;
 
-		expect(result).toEqual(expectedResult);
-	});
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each([
+		["the revenue rises from below zero", [-100, 120], -2.2, null],
+		["the revenue stays below zero", [-100, -50], -0.5, null],
+		["the revenue falls below zero", [100, -50], -1.5, -1.5],
+	] as const)(
+		"should return the revenue growth over a revenue above zero alone when %s",
+		(_condition, revenue, growth, expectedGrowth) => {
+			const file = minimalCompanyFile();
+			const annual = {
+				...file.financials.annual,
+				lines: { Revenue: revenue },
+				metrics: {
+					...file.financials.annual.metrics,
+					revenue_growth: [null, growth],
+				},
+			};
+			const fileWithGrowth = {
+				...file,
+				financials: { ...file.financials, annual },
+			};
+
+			const expectedResult = [null, expectedGrowth];
+
+			const result =
+				parseCompanyFile(fileWithGrowth).financials.annual.metrics
+					.revenueGrowth;
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
 
 	it.each([
 		["both lines hold a value", [25, 30], [100, 120], [0.25, 0.25]],

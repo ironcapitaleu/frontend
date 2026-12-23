@@ -305,6 +305,17 @@ function readBlock(
 			const base = revenue[index] ?? null;
 			return base !== null && base <= 0 ? null : value;
 		});
+	/**
+	 * The growth of gold, or `null` where the revenue a year before is below
+	 * zero. Growth is revenue over that revenue, minus 1, so `1 + growth` and
+	 * the revenue then have opposite signs.
+	 */
+	const revenueGrowth = metric("revenueGrowth").map((growth, index) => {
+		const now = revenue[index] ?? null;
+		const overNegative =
+			growth !== null && now !== null && now * (1 + growth) < 0;
+		return overNegative ? null : growth;
+	});
 	return {
 		periods,
 		concepts: [...lines.keys()],
@@ -320,7 +331,7 @@ function readBlock(
 			freeCashFlowMargin: shareOfRevenue("freeCashFlowMargin"),
 			shareholderReturns: metric("shareholderReturns"),
 			cashAndInvestments: metric("cashAndInvestments"),
-			revenueGrowth: metric("revenueGrowth"),
+			revenueGrowth,
 		},
 	};
 }
