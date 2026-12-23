@@ -561,20 +561,27 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should offer no way to clear the search in the results when the file has not loaded yet", async () => {
-		const user = userEvent.setup();
-		render(<StockScreener />, { screenerSource: neverAnsweringSource });
+	it.each([
+		["the screener file still loads", neverAnsweringSource],
+		["the screener file did not load", alwaysFailingScreenerSource()],
+	])(
+		"should offer no entry for the table when %s",
+		async (_case, screenerSource) => {
+			const user = userEvent.setup();
+			render(<StockScreener />, { screenerSource });
 
-		const expectedResult = { clearAll: null, chip: null };
+			const expectedResult = null;
 
-		await limitTable(user, "msft");
-		const result = {
-			clearAll: screen.queryByRole("button", { name: "Clear all filters" }),
-			chip: screen.queryByRole("button", { name: "Remove Search filter" }),
-		};
+			await user.type(
+				screen.getByRole("combobox", { name: /^Search/ }),
+				"msft",
+			);
+			await screen.findByRole("option", { name: /MICROSOFT/ });
+			const result = screen.queryByRole("option", { name: /^Show every/ });
 
-		expect(result).toEqual(expectedResult);
-	});
+			expect(result).toBe(expectedResult);
+		},
+	);
 
 	it("should move focus to the first filter button when the reader clears all filters", async () => {
 		const user = userEvent.setup();

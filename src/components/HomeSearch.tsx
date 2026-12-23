@@ -52,10 +52,10 @@ export interface HomeSearchProps {
  * unless Escape or a blur closes the panel first.
  * After a failed load, the next input loads the list again.
  *
- * On the screener, the list ends with "Show every name with" and the text of
- * the query. The entry stands alone if no company matches or the list did
- * not load. It empties the field, because the filter row then shows the text. A query
- * under "ticker:" or "cik:" has no such entry.
+ * With `onLimitTable`, the list ends with "Show every name with" and the text
+ * of the query. The entry stands alone if no company matches or the list did
+ * not load, and Enter then picks it. A pick empties the field. A query with a
+ * prefix, such as `name:`, has no such entry.
  */
 function HomeSearch({ onLimitTable, className }: HomeSearchProps) {
 	const navigate = useNavigate();
@@ -75,13 +75,14 @@ function HomeSearch({ onLimitTable, className }: HomeSearchProps) {
 	const { scope, text } = scopeOf(query);
 	// A bare prefix such as `cik:` has not searched yet, so it shows no no-match line.
 	const searched = text !== "";
-	// Not while the list loads, because the matches then take the place of the entry
-	// under the pointer.
+	// The entry does not show while the list loads, because the matches then take
+	// its place under the pointer. The table compares names and tickers together,
+	// so a query with a prefix has no entry.
 	const limitsTable =
 		onLimitTable !== undefined &&
 		state.status !== "loading" &&
 		searched &&
-		(scope === "any" || scope === "name");
+		scope === "any";
 	const optionCount = matches.length + (limitsTable ? 1 : 0);
 	const listShown = panelShown && optionCount > 0;
 

@@ -332,11 +332,14 @@ function activeRanges(filters: FilterState): [NumericRowField, Range][] {
 	});
 }
 
-/** Whether the name or the ticker of `row` contains the lower-case `query`. */
+/**
+ * Whether the name or the ticker of `row` contains the lower-case `query`. A dot
+ * reads as a dash for tickers, because SEC writes a share class as `BRK-B`.
+ */
 function matchesSearch(row: ScreenerRow, query: string): boolean {
 	return (
 		row.name.toLowerCase().includes(query) ||
-		(row.ticker?.toLowerCase().includes(query) ?? false)
+		(row.ticker?.toLowerCase().includes(query.replaceAll(".", "-")) ?? false)
 	);
 }
 

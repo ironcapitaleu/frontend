@@ -338,3 +338,19 @@ export const OnTheScreenerNoMatch: Story = {
 		await expect(result).toBe(expectedResult);
 	},
 };
+
+/** The list did not load on the screener. The entry still limits the table. */
+export const OnTheScreenerFailed: Story = {
+	args: { onLimitTable: fn() },
+	parameters: { companyListSource: alwaysFailingCompanyListSource() },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "Show every name with “micro”";
+
+		await userEvent.type(canvas.getByRole("combobox"), "micro");
+		const result = (await canvas.findByRole("option")).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};

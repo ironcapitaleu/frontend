@@ -307,7 +307,6 @@ describe("HomeSearch", () => {
 	it.each([
 		["the last entry is picked", "micro{ArrowUp}{Enter}", "micro"],
 		["no company matches", "zzz{Enter}", "zzz"],
-		["the name prefix leads the query", "name:micro{ArrowUp}{Enter}", "micro"],
 	])("should limit the table when %s", async (_case, keys, text) => {
 		const onLimitTable = vi.fn();
 		const user = renderSearch(undefined, onLimitTable);
@@ -343,7 +342,7 @@ describe("HomeSearch", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it.each(["ticker:ms", "cik:320193", "name:"])(
+	it.each(["ticker:ms", "cik:320193", "name:micro"])(
 		"should offer no entry for the table when the query is %s",
 		async (query) => {
 			const user = renderSearch(undefined, vi.fn());

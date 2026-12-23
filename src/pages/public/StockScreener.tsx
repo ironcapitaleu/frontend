@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import HomeSearch from "@/components/HomeSearch";
 import { CompanyPreview } from "@/components/screener/CompanyPreview";
 import { FilterRow } from "@/components/screener/FilterRow";
 import { NoMatch } from "@/components/screener/NoMatch";
@@ -33,7 +34,6 @@ import {
 	sortId,
 	sortMenuOptions,
 } from "@/components/screener/screenerResults.logic";
-import HomeSearch from "@/components/HomeSearch";
 import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
 import { useFocusAfterRemove } from "@/components/ui/filter-chip";
@@ -119,8 +119,12 @@ export default function StockScreener({
 					</div>
 					<HomeSearch
 						className="lg:max-w-md"
-						onLimitTable={(search) =>
-							setFilters((previous) => ({ ...previous, search }))
+						// Only with a table, because the filter row shows the text above it.
+						onLimitTable={
+							shownRows !== null && shownRows.length > 0
+								? (search) =>
+										setFilters((previous) => ({ ...previous, search }))
+								: undefined
 						}
 					/>
 				</header>
