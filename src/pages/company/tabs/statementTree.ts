@@ -323,7 +323,7 @@ export const STATEMENT_TREES: Readonly<
 /**
  * The rows of the income statement of a bank. It has no gross margin and no
  * operating margin, as in gold. The income before tax and its margin stand in
- * place of "Other income", which has no operating income to start from.
+ * place of "Other income", because most banks have no operating income.
  */
 const BANK_INCOME_TREE: readonly TreeNode[] = STATEMENT_TREES.income.map(
 	(one) => {

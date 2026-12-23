@@ -340,7 +340,7 @@ describe("defaultTicks", () => {
 		["insurer", ["Revenue", "OperatingIncome", "NetIncome"]],
 		[null, ["Revenue", "OperatingIncome", "NetIncome"]],
 	] as const)(
-		"should return the first rows of the income statement when the template is %s",
+		"should return the rows that card 2.2 starts with when the template is %s",
 		(template, expectedResult) => {
 			const result = defaultTicks(template).income;
 

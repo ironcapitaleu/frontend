@@ -52,8 +52,11 @@ Insurers, broker-dealers, and real estate companies raise the same question late
 
 ## Consequences
 
-- 329 of the 940 banks have no `PretaxIncome` in any fiscal year. Their page shows the net margin
-  alone.
+- 606 of the 940 banks show both margins in the annual view. 95 have no pretax margin in any fiscal
+  year and show the net margin alone. 239 have no `Revenue`, so they show no margin.
+- Cards 2.3 and 2.4 of the income statement do not read the template
+  ([STA-932](https://linear.app/state-machine/issue/STA-932), accessed 2026-12-23).
+- The Side by Side page offers the operating margin for every company. It is empty for a bank.
 - The rule for the pretax margin exists twice: in gold for the screener, and in the app for the
   company page. A change needs both.
 

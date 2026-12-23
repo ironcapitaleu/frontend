@@ -25,9 +25,9 @@ const NOT_REPORTED = [
  * A made-up company file of a bank, of schema version 4. It takes its periods
  * and amounts from the gold file of Apple. As gold does for a bank, it leaves
  * the gross margin and the operating margin empty and keeps a value of
- * `GrossProfit`.
+ * `GrossProfit`. The file also lacks each line of `missing`.
  */
-export function bankCompanyFile() {
+export function bankCompanyFile(missing: readonly string[] = []) {
 	const file = structuredClone(goldCompanyFiles.AAPL) as FileJson;
 	return {
 		...file,
@@ -40,16 +40,18 @@ export function bankCompanyFile() {
 			template_rule: "us-gaap/template/deposits@1",
 		},
 		financials: {
-			annual: bankBlock(file.financials.annual),
-			quarterly: bankBlock(file.financials.quarterly),
+			annual: bankBlock(file.financials.annual, missing),
+			quarterly: bankBlock(file.financials.quarterly, missing),
 		},
 	};
 }
 
-function bankBlock(block: BlockJson): BlockJson {
+function bankBlock(block: BlockJson, missing: readonly string[]): BlockJson {
 	const reported = (columns: Record<string, unknown[]>) =>
 		Object.fromEntries(
-			Object.entries(columns).filter(([line]) => !NOT_REPORTED.includes(line)),
+			Object.entries(columns).filter(
+				([line]) => !NOT_REPORTED.includes(line) && !missing.includes(line),
+			),
 		);
 	return {
 		...block,

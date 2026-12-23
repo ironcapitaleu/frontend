@@ -70,6 +70,8 @@ interface CardSource {
 	readonly series: readonly SeriesSource[];
 	/** The amounts that the "Data" table adds under the series, such as the lines of a ratio. */
 	readonly tableAmounts?: readonly SeriesSource[];
+	/** `true` leaves out a series without a value in every period of the card. */
+	readonly dropsEmptySeries?: boolean;
 }
 
 const NET_MARGIN: SeriesSource = {
@@ -222,7 +224,7 @@ const CARDS: readonly CardSource[] = [
  * is derived when it rests on a derived quarter of a line that it reads. The
  * annual block holds no derived quarters, so an annual value is never derived.
  * Card 1.6 ignores the switch and shows the shares at every balance sheet date.
- * Card 1.2 of a bank shows {@link BANK_MARGINS}.
+ * Card 1.2 of a bank shows the series of {@link BANK_MARGINS} that have a value.
  */
 export function overviewCards(
 	file: CompanyFile,
@@ -234,7 +236,7 @@ export function overviewCards(
 				file,
 				view,
 				card.number === "1.2" && file.company.template === "bank"
-					? { ...card, series: BANK_MARGINS }
+					? { ...card, series: BANK_MARGINS, dropsEmptySeries: true }
 					: card,
 			),
 		),
@@ -246,7 +248,15 @@ export function overviewCards(
 function periodCard(
 	file: CompanyFile,
 	view: PeriodView,
-	{ unit, series, tableAmounts = [], name, moment, ...card }: CardSource,
+	{
+		unit,
+		series,
+		tableAmounts = [],
+		dropsEmptySeries = false,
+		name,
+		moment,
+		...card
+	}: CardSource,
 ): OverviewCard {
 	const block = file.financials[view];
 	const from = windowStart(block, view);
@@ -273,7 +283,12 @@ function periodCard(
 		formatTick: unit.kind === "percent" ? formatPercentTick : undefined,
 		data: {
 			periods: block.periods.slice(from).map(toChartPeriod),
-			series: series.map((source) => toSeries(source, format)),
+			series: series
+				.map((source) => toSeries(source, format))
+				.filter(
+					({ points }) =>
+						!dropsEmptySeries || points.some(({ value }) => value !== null),
+				),
 		},
 		tableSeries: tableAmounts.map((source) => toSeries(source, formatAmount)),
 	};

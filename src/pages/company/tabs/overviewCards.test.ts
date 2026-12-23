@@ -14,6 +14,9 @@ import { formatShares, overviewCards, splitNote } from "./overviewCards";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const bank = parseCompanyFile(bankCompanyFile());
+const bankWithoutPretaxIncome = parseCompanyFile(
+	bankCompanyFile(["PretaxIncome"]),
+);
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 const meta = parseCompanyFile(goldCompanyFiles.META);
@@ -426,6 +429,11 @@ describe("formatShares", () => {
 describe("card 1.2", () => {
 	it.each([
 		["a bank", bank, ["Pretax margin", "Net margin"]],
+		[
+			"a bank without an income before tax",
+			bankWithoutPretaxIncome,
+			["Net margin"],
+		],
 		["Apple", apple, ["Gross margin", "Operating margin", "Net margin"]],
 	] as const)(
 		"should show the margins that fit the company when the file is that of %s",
