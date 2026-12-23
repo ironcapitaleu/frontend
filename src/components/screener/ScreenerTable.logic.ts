@@ -1,5 +1,5 @@
-// The results table's columns and their groups, and how one cell reads. Kept
-// apart from the component so the column data tests on its own.
+// The results table's columns, and how one cell reads. Kept apart from the
+// component so the column data tests on its own.
 
 import type { ScreenerRow } from "@/lib/screener/source";
 

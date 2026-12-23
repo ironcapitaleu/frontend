@@ -1,0 +1,101 @@
+# ADR 0056: The Industry Template Selects the Rows, and the App Computes the Pretax Margin
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-23 |
+| Decided by | The agent of STA-923. The project lead asked in the chat to show the industry templates to readers |
+| Ticket | [STA-923](https://linear.app/state-machine/issue/STA-923), accessed 2026-12-23 |
+
+## Context
+
+From schema version 4, gold leaves the gross margin and the operating margin of a bank empty. The
+company page drew both as series without a value. A reader can take them for missing data.
+
+The company file has no pretax margin. The screener file has one, `pretax_margin_ttm`, for the
+trailing twelve months alone.
+
+The gold release of 2026-12-23 holds 940 companies with the template `bank`. In their fiscal years,
+they hold these lines:
+
+| Line | Banks with a value |
+| ---- | ------------------ |
+| `Revenue` | 701 |
+| `PretaxIncome` | 611 |
+| `OperatingIncome` | 23 |
+| `GrossProfit` | 13 |
+
+Insurers, broker-dealers, and real estate companies raise the same question later.
+
+## Assumptions
+
+- A pretax margin compares two banks better than no margin. If gold adds metrics for banks, such as
+  a net interest margin, they join these rows.
+- The rows of a template differ from the standard rows in a few places. If they differ in most, a
+  row list of its own per template is simpler.
+
+## Decision
+
+1. **The template of the company selects the rows and the series.** A template without rows of its
+   own, an unknown one, and `null` get the standard rows.
+2. **A bank shows the pretax margin in place of the gross margin and the operating margin.** The rule
+   holds even if the bank has a value in `GrossProfit` or `OperatingIncome`.
+3. **The parser computes the pretax margin of each period** as `PretaxIncome` over `Revenue`.
+
+## Amendment 1: No Ratio Over a Negative Revenue
+
+Date: 2026-12-23.
+
+### Reason
+
+Gold divides by each revenue that is not zero, so a loss over a negative revenue gives a positive
+margin. In the release of 2026-12-23, 38 banks have a period with a negative revenue and a pretax
+income. Revenue growth has the same defect, because a rise from a negative revenue shows as a fall.
+
+### Decision
+
+1. **The parser leaves a ratio over revenue empty where the revenue is not above zero.** This holds
+   for every company and for six ratios: the pretax margin, the gross, operating, net, and free
+   cash flow margins, and the R&D share.
+2. **The parser leaves the revenue growth empty where the revenue a year before is below zero.** It
+   reads the sign from `revenue * (1 + growth)`.
+
+### Consequences
+
+- The company file and the screener file keep these values until gold drops them
+  ([STA-800](https://linear.app/state-machine/issue/STA-800), accessed 2026-12-23). The screener
+  shows them until then.
+- Part 2 depends on the formula of gold, revenue over the revenue a year before, minus 1. If gold
+  changes the formula, change the parser too
+  ([metrics.sql](https://github.com/ironcapitaleu/arkad/blob/182c9a88bfaa2e60ff67e3627932a2ae359ae688/gold/sql/metrics.sql),
+  accessed 2026-12-23).
+- Part 2 does not cover a revenue that goes from below zero to exactly zero. The product is then
+  zero and shows no sign, so the growth of -100% stays.
+
+## Options Considered
+
+| Option | Why it lost |
+| ------ | ----------- |
+| **Rows by template, margin from the parser (chosen)** | |
+| Hide each series without a value, for every company | A bank keeps the net margin alone, and a gap in the data of another company hides its row too |
+| A pretax margin in the company file | It needs a new schema version, and the file already holds both lines |
+| The pretax margin for every company | A fourth line on the margin card of each company, next to the operating margin |
+
+## Consequences
+
+- 606 of the 940 banks show both margins in the annual view. 95 have no pretax margin in any fiscal
+  year and show the net margin alone. 239 show no margin: 233 of them have no fiscal year in gold,
+  and 6 have no `Revenue`.
+- Cards 2.3 and 2.4 of the income statement do not read the template
+  ([STA-932](https://linear.app/state-machine/issue/STA-932), accessed 2026-12-23).
+- The Side by Side page offers the operating margin for every company. It is empty for a bank.
+- The rule for the pretax margin exists twice: in gold for the screener, and in the app for the
+  company page. A change needs both.
+
+## Open Questions
+
+- Which rows insurers, broker-dealers, and real estate companies need.
+
+## Sources
+
+- The counts: the archive `releases/2026-12-23-a500129f-9859-4d42-ac54-3f9497cdeefa/gold.tar.gz` of
+  the gold files of development, read on 2026-12-23.

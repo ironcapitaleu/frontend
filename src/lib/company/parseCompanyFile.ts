@@ -7,6 +7,7 @@ import type {
 	FinancialMetrics,
 	FinancialsBlock,
 	FiscalPeriod,
+	IndustryTemplate,
 	ReportForm,
 	ReportPeriod,
 	SegmentAxis,
@@ -53,6 +54,14 @@ const REPORT_FORMS: readonly ReportForm[] = [
 
 const REPORT_PERIODS: readonly ReportPeriod[] = ["FY", "Q1", "Q2", "Q3", "Q4"];
 
+const INDUSTRY_TEMPLATES: readonly IndustryTemplate[] = [
+	"industrial",
+	"bank",
+	"insurer",
+	"broker_dealer",
+	"real_estate",
+];
+
 /** The segment axes of version 3 and later. */
 const ALL_SEGMENT_AXES: readonly SegmentAxis[] = [
 	"business",
@@ -93,8 +102,11 @@ const SHARE_PLACES: readonly SharePlace[] = ["company", "class", "component"];
  */
 const ANNUAL_REPORT_WINDOW_DAYS = 7;
 
-/** The gold name of each metric, by its key in {@link FinancialMetrics}. */
-const METRIC_FIELDS: Readonly<Record<keyof FinancialMetrics, string>> = {
+/** A metric that the file holds. */
+type FiledMetric = Exclude<keyof FinancialMetrics, "pretaxMargin">;
+
+/** The gold name of each metric of the file, by its key in {@link FinancialMetrics}. */
+const METRIC_FIELDS: Readonly<Record<FiledMetric, string>> = {
 	grossMargin: "gross_margin",
 	operatingMargin: "operating_margin",
 	netMargin: "net_margin",
@@ -114,8 +126,9 @@ type Labeler = (endsOn: IsoDate) => string;
  * `shares.classes` holds no share class, and a file without `share_counts`
  * holds no filed share count and no split. A file of version 3 or 4 can
  * also hold the segment axes `product` and `subsegment`, and each of its
- * segments holds a `parent_member`. The parser ignores the industry template of
- * version 4.
+ * segments holds a `parent_member`. A file of version 4 also holds the industry
+ * template of the company, which can be `null`. The parser ignores the template
+ * of a segment.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when two columns of one table differ in length.
@@ -127,7 +140,7 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 	if (!isSchemaVersion(version)) {
 		throw new UnexpectedSchemaVersion(String(version));
 	}
-	const company = readCompany(file);
+	const company = readCompany(file, version);
 	const financials = readObject(file.financials, "financials");
 	const annual = readBlock(
 		financials.annual,
@@ -221,7 +234,10 @@ function laterYearEnd(
 		: annualEnd;
 }
 
-function readCompany(file: Record<string, unknown>): CompanyProfile {
+function readCompany(
+	file: Record<string, unknown>,
+	version: SchemaVersion,
+): CompanyProfile {
 	const company = readObject(file.company, "company");
 	return {
 		cik: readString(company.cik, "company.cik"),
@@ -233,8 +249,23 @@ function readCompany(file: Record<string, unknown>): CompanyProfile {
 			"company.fiscal_year_end_month",
 		),
 		sic: nullable(readString)(company.sic, "company.sic"),
+		template: readTemplate(company.template, version),
 		asOf: readDate(file.as_of, "as_of"),
 	};
+}
+
+/**
+ * Reads the industry template. A file of an earlier version than 4 gives
+ * `null`. A template that the app does not know also gives `null`, so it hides
+ * the label and not the page.
+ */
+function readTemplate(
+	value: unknown,
+	version: SchemaVersion,
+): Nullable<IndustryTemplate> {
+	if (version < 4) return null;
+	const name = nullable(readString)(value, "company.template");
+	return INDUSTRY_TEMPLATES.find((template) => template === name) ?? null;
 }
 
 function readBlock(
@@ -258,7 +289,7 @@ function readBlock(
 		readBoolean,
 	);
 	const metricsObject = readObject(block.metrics, `${path}.metrics`);
-	const metric = (key: keyof FinancialMetrics) =>
+	const metric = (key: FiledMetric) =>
 		readColumn(
 			metricsObject[METRIC_FIELDS[key]],
 			`${path}.metrics.${METRIC_FIELDS[key]}`,
@@ -267,23 +298,61 @@ function readBlock(
 		);
 	const noValues: readonly null[] = periods.map(() => null);
 	const noDerived: readonly boolean[] = periods.map(() => false);
+	const revenue = lines.get("Revenue") ?? noValues;
+	/** A ratio of gold over revenue, or `null` where the revenue is not above zero. */
+	const shareOfRevenue = (key: FiledMetric) =>
+		metric(key).map((value, index) => {
+			const base = revenue[index] ?? null;
+			return base !== null && base <= 0 ? null : value;
+		});
+	/**
+	 * The growth of gold, or `null` where the revenue a year before is below
+	 * zero. Gold finds that revenue by date, and a missing period shifts its
+	 * index. So the sign comes from `revenue * (1 + growth)`, which has the sign
+	 * of the revenue a year before. A revenue of zero shows no sign, and its
+	 * growth stays.
+	 */
+	const revenueGrowth = metric("revenueGrowth").map((growth, index) => {
+		const now = revenue[index] ?? null;
+		const overNegative =
+			growth !== null && now !== null && now * (1 + growth) < 0;
+		return overNegative ? null : growth;
+	});
 	return {
 		periods,
 		concepts: [...lines.keys()],
 		line: (concept) => lines.get(concept) ?? noValues,
 		derived: (concept) => derived.get(concept) ?? noDerived,
 		metrics: {
-			grossMargin: metric("grossMargin"),
-			operatingMargin: metric("operatingMargin"),
-			netMargin: metric("netMargin"),
-			researchDevelopmentShare: metric("researchDevelopmentShare"),
+			grossMargin: shareOfRevenue("grossMargin"),
+			operatingMargin: shareOfRevenue("operatingMargin"),
+			netMargin: shareOfRevenue("netMargin"),
+			pretaxMargin: ratios(lines.get("PretaxIncome") ?? noValues, revenue),
+			researchDevelopmentShare: shareOfRevenue("researchDevelopmentShare"),
 			freeCashFlow: metric("freeCashFlow"),
-			freeCashFlowMargin: metric("freeCashFlowMargin"),
+			freeCashFlowMargin: shareOfRevenue("freeCashFlowMargin"),
 			shareholderReturns: metric("shareholderReturns"),
 			cashAndInvestments: metric("cashAndInvestments"),
-			revenueGrowth: metric("revenueGrowth"),
+			revenueGrowth,
 		},
 	};
+}
+
+/**
+ * Divides each entry of `numerators` by the entry of `denominators` at the same
+ * index. A missing value, or a denominator that is not above zero, gives
+ * `null`, because a loss over a negative revenue reads as a profit.
+ */
+function ratios(
+	numerators: readonly Nullable<number>[],
+	denominators: readonly Nullable<number>[],
+): readonly Nullable<number>[] {
+	return numerators.map((numerator, index) => {
+		const denominator = denominators[index] ?? null;
+		return numerator === null || denominator === null || denominator <= 0
+			? null
+			: numerator / denominator;
+	});
 }
 
 /** Reads the share counts and the share classes. */

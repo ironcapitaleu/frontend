@@ -29,9 +29,8 @@ import type { TabPanelProps } from "./index";
 import { statementCsv, statementCsvName } from "./statementCsv";
 import {
 	BRIDGE_ROWS,
-	DEFAULT_TICKS,
+	defaultTicks,
 	pinnedTotals,
-	type Ticks,
 	tickedChart,
 	tickedRows,
 	togglePin,
@@ -47,9 +46,9 @@ import {
 	defaultSpan,
 	presentNodes,
 	SPAN_OPTIONS,
-	STATEMENT_TREES,
 	spanColumns,
 	statementColumns,
+	statementTree,
 } from "./statementTree";
 
 /**
@@ -72,8 +71,9 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 	const [spans, setSpans] = React.useState<Partial<Record<PeriodView, string>>>(
 		{},
 	);
-	const [ticks, setTicks] =
-		React.useState<Readonly<Record<StatementKey, Ticks>>>(DEFAULT_TICKS);
+	const [ticks, setTicks] = React.useState(() =>
+		defaultTicks(file.company.template),
+	);
 	const [pinsByView, setPinsByView] = React.useState<
 		Readonly<Record<PeriodView, readonly string[]>>
 	>({ annual: [], quarterly: [] });
@@ -102,11 +102,11 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 			),
 		[columns, period, span],
 	);
+	const { currency, tickers, cik, template } = file.company;
 	const nodes = React.useMemo(
-		() => presentNodes(STATEMENT_TREES[statement], columns),
-		[statement, columns],
+		() => presentNodes(statementTree(statement, template), columns),
+		[statement, template, columns],
 	);
-	const { currency, tickers, cik } = file.company;
 	const { title } =
 		STATEMENTS.find(({ key }) => key === statement) ?? STATEMENTS[0];
 	const ticked = React.useMemo(
@@ -145,6 +145,7 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 				number="2.1"
 				title={title}
 				statement={statement}
+				nodes={nodes}
 				view={period}
 				columns={columns}
 				shown={shown}

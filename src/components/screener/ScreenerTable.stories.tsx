@@ -91,8 +91,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The largest revenue first, as the page opens. Amazon's free cash flow reads
- * in `negative`. The last row shows the dimmed dashes of missing figures.
+ * The names from A to Z, as the page opens. Amazon's free cash flow reads
+ * in `negative`. SPARSE FILINGS CORP shows the dimmed dashes of missing figures.
  */
 export const Default: Story = {};
 
@@ -111,7 +111,7 @@ export const HeadersNameTheirText: Story = {
 			.getAllByRole("button")
 			.filter(
 				(button) =>
-					!(button.getAttribute("aria-label") ?? "")
+					!(button.getAttribute("aria-label") ?? button.textContent ?? "")
 						.toLowerCase()
 						.includes((button.textContent ?? "").toLowerCase()),
 			)
@@ -140,13 +140,14 @@ export const MediansCoverEveryMatch: Story = {
 	},
 };
 
-/** Sorted by net debt, lowest first. The arrow in the header names the order. */
+/** Sorted by net debt, lowest first. The column takes a light tint, and the arrow names the order. */
 export const Sorted: Story = {
 	args: { sortConfig: { field: "netDebt", direction: "asc" } },
 };
 
 /**
  * Microsoft is selected, so its row carries the accent mark on its left edge.
+ * On this row, the selection fill replaces the tint of the sorted column.
  */
 export const Selected: Story = {
 	args: { selectedCik: "0000789019" },

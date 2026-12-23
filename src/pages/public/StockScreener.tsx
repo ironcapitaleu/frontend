@@ -7,8 +7,8 @@ import {
 	DEFAULT_SORT,
 	EMPTY_FILTERS,
 	type FilterState,
-	type NumericRowField,
 	type SortConfig,
+	type SortField,
 	clearFilter,
 	companiesShown,
 	hasStoppedFilers,
@@ -44,7 +44,7 @@ import type { ScreenerRow } from "@/lib/screener/source";
 const NO_ROWS: readonly ScreenerRow[] = [];
 
 /** How many results the table and the card list show at first, and add per "Show more". */
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 25;
 
 export interface StockScreenerProps {
 	/** How many results the page shows at first, and adds per "Show more". */
@@ -53,8 +53,8 @@ export interface StockScreenerProps {
 
 /**
  * The screener page. A serif masthead with the date of the data sits above
- * the search and the results, the largest revenue first. Selecting a result
- * opens the company preview.
+ * the search and the results, which open in the order of the names, A to Z.
+ * Selecting a result opens the company preview.
  *
  * The page reads `screener.json` through the source of the nearest
  * `ScreenerSourceProvider`. While the file loads, the table shows the brand
@@ -143,7 +143,7 @@ export default function StockScreener({
 					) : (
 						<>
 							{/* Deviation from DESIGN.md §7: the switch sits above the
-							    results, because the page has no filter rail yet. */}
+							    results, not beside the count. */}
 							{loadedRows !== null && hasStoppedFilers(loadedRows) && (
 								<div className="flex items-center gap-3">
 									<Switch
@@ -215,10 +215,13 @@ function ScreenerResults({
 	);
 
 	const universe = rows ?? NO_ROWS;
-	const results = useMemo(() => {
-		const filtered = filterRows(universe, filters);
-		return sortRows(filtered, sortConfig.field, sortConfig.direction);
-	}, [universe, filters, sortConfig]);
+	// The sort runs before the filters, so a keystroke in the search does not
+	// sort the rows again.
+	const sorted = useMemo(
+		() => sortRows(universe, sortConfig.field, sortConfig.direction),
+		[universe, sortConfig],
+	);
+	const results = useMemo(() => filterRows(sorted, filters), [sorted, filters]);
 
 	const shown = results.slice(0, shownCount);
 	const hiddenCount = results.length - shown.length;
@@ -238,7 +241,7 @@ function ScreenerResults({
 
 	// The header follows the page, so a reader can sort from far down the list.
 	// The new order starts at its first row.
-	const sortByColumn = (field: NumericRowField) => {
+	const sortByColumn = (field: SortField) => {
 		setSortConfig((previous) => nextSortConfig(previous, field));
 		const list = lists.current;
 		if (list !== null && list.getBoundingClientRect().top < 0) {

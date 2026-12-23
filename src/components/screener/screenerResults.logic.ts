@@ -14,6 +14,7 @@ export interface SortOption {
 
 /** The sort choices on a phone, where the table headers are not visible. */
 export const MOBILE_SORTS: readonly SortOption[] = [
+	{ label: "Name, A to Z", sort: { field: "name", direction: "asc" } },
 	{
 		label: "Revenue, highest first",
 		sort: { field: "revenueTtm", direction: "desc" },
@@ -59,6 +60,9 @@ export function sortMenuOptions(sortConfig: SortConfig): readonly SortOption[] {
 }
 
 function describeSort({ field, direction }: SortConfig): string {
+	if (field === "name") {
+		return direction === "asc" ? "Name, A to Z" : "Name, Z to A";
+	}
 	const column = NUMBER_COLUMNS.find((candidate) => candidate.field === field);
 	const name = column?.label ?? field;
 	return `${name}, ${direction === "asc" ? "lowest first" : "highest first"}`;

@@ -1,6 +1,9 @@
 import type * as React from "react";
 
-import type { CompanyProfile } from "@/lib/company/companyFile";
+import type {
+	CompanyProfile,
+	IndustryTemplate,
+} from "@/lib/company/companyFile";
 import { cn } from "@/lib/utils";
 
 /** Props for {@link CompanyMasthead}. */
@@ -24,6 +27,18 @@ const MONTHS = [
 ] as const;
 
 /**
+ * The label of each industry template. `industrial` has none, because it covers
+ * most companies, from Apple to UnitedHealth, and so names no industry.
+ */
+const INDUSTRY_LABELS: Readonly<Record<IndustryTemplate, string | null>> = {
+	industrial: null,
+	bank: "Bank",
+	insurer: "Insurer",
+	broker_dealer: "Broker-dealer",
+	real_estate: "Real estate",
+};
+
+/**
  * The look of the two mono lines. They are data, not running prose, so they
  * take neither the `65ch` limit nor the justified text of a `<p>`.
  */
@@ -45,13 +60,16 @@ const SMALLEST_PHONE_NAME_SIZE = "text-2xl";
 
 /**
  * The masthead of the company page, the first region of every tab
- * (DESIGN.md §8 "Shared Layout"). A mono line names the tickers, the CIK, the
- * SIC code, the currency and the month in which the fiscal year ends. The
- * company name sits under it in `font-classic`. At the right, a mono line
- * names the date of the data and says that it comes from SEC filings.
+ * (DESIGN.md §8 "Shared Layout"). A mono line names the tickers, the industry,
+ * the CIK, the SIC code, the currency and the month in which the fiscal year
+ * ends. Only a bank, an insurer, a broker-dealer or a real estate company has an
+ * industry label. The company name sits under it in `font-classic`. At the
+ * right, a mono line names the date of the data and says that it comes from SEC
+ * filings.
  *
- * On a phone the first line shows the first ticker and the currency only, and
- * the name gets smaller when its longest word is long, so no word breaks.
+ * On a phone the first line shows the first ticker, the industry and the
+ * currency only, and the name gets smaller when its longest word is long, so no
+ * word breaks.
  */
 function CompanyMasthead({
 	company,
@@ -102,13 +120,14 @@ function phoneNameSize(name: string): string {
  * The first line of the masthead on a desktop, such as
  * `AAPL · CIK 0000320193 · SIC 3571 · USD · Fiscal year ends in September`.
  * A company with more than one ticker lists them all, the main ticker first.
- * A missing SIC code or year end month, or an empty list of tickers, leaves
- * its part out.
+ * The industry follows the tickers, such as `JPM · Bank`. A missing industry,
+ * SIC code or year end month, or an empty list of tickers, leaves its part out.
  */
 function identityLine(company: CompanyProfile): string {
 	const month = company.fiscalYearEndMonth;
 	return [
 		company.tickers.join(", "),
+		industryLabel(company),
 		`CIK ${company.cik}`,
 		company.sic === null ? null : `SIC ${company.sic}`,
 		company.currency,
@@ -118,11 +137,16 @@ function identityLine(company: CompanyProfile): string {
 		.join(" · ");
 }
 
-/** The first line of the masthead on a phone, such as `AAPL · USD`. */
+/** The first line of the masthead on a phone, such as `AAPL · USD` or `JPM · Bank · USD`. */
 function phoneIdentityLine(company: CompanyProfile): string {
-	return [company.tickers[0], company.currency]
-		.filter((part) => part !== undefined)
+	return [company.tickers[0], industryLabel(company), company.currency]
+		.filter((part) => part !== undefined && part !== null)
 		.join(" · ");
+}
+
+/** The industry of the company, such as `Bank`, or `null` when its template names none. */
+function industryLabel({ template }: CompanyProfile): string | null {
+	return template === null ? null : INDUSTRY_LABELS[template];
 }
 
 /** The line that dates the data, such as `Data as of 2026-12-04 · from SEC filings`. */
