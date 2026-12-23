@@ -232,6 +232,17 @@ describe("whyItMatched", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should name the ticker when the search writes a share class with a dot", () => {
+		const row = makeScreenerRow({ ticker: "BRK-B" });
+		const filters = withFilters({ search: "brk.b" });
+
+		const expectedResult = "Ticker";
+
+		const result = whyItMatched(row, filters)[0].label;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should name the company when only the name holds the search text", () => {
 		const filters = withFilters({ search: "inc" });
 

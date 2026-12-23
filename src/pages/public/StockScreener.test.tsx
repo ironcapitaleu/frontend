@@ -583,6 +583,20 @@ describe("StockScreener", () => {
 		},
 	);
 
+	it("should offer no entry for the table when no company is active", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: noActiveCompanySource });
+		await screen.findByText(/still files with the SEC/);
+
+		const expectedResult = null;
+
+		await user.type(screen.getByRole("combobox", { name: /^Search/ }), "msft");
+		await screen.findByRole("option", { name: /MICROSOFT/ });
+		const result = screen.queryByRole("option", { name: /^Show every/ });
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should move focus to the first filter button when the reader clears all filters", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);

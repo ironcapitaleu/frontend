@@ -75,7 +75,7 @@ export interface StockScreenerProps {
  * that says so.
  *
  * The search opens the page of any company, as on the home page. Its last
- * entry limits the table to the names that hold the text.
+ * entry limits the table to the companies whose name or ticker holds the text.
  *
  * The filter row above the results and the heads of the table set a range per
  * figure, and both always agree. A line under the

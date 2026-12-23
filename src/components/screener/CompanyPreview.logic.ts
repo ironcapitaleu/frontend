@@ -17,6 +17,7 @@ import {
 	fieldLabel,
 	type FilterState,
 	type NumericRowField,
+	tickerHolds,
 } from "./screener.logic";
 
 /** One cell of the key figures grid. */
@@ -155,8 +156,7 @@ export function whyItMatched(
 
 /** The search line: the part of the row that holds `query`, in any case. */
 function searchReason(row: ScreenerRow, query: string): MatchReason {
-	const inTicker =
-		row.ticker?.toLowerCase().includes(query.toLowerCase()) ?? false;
+	const inTicker = tickerHolds(row, query);
 	return {
 		label: inTicker ? "Ticker" : "Name",
 		value: inTicker && row.ticker !== null ? row.ticker : row.name,

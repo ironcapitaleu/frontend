@@ -283,8 +283,8 @@ export const Failed: Story = {
 };
 
 /**
- * On the screener, the last entry limits the table to the names that hold the
- * text. The field is empty after it, because the filter row shows the text.
+ * On the screener, the last entry limits the table to the companies whose name
+ * or ticker holds the text. The field is empty after it, because the filter row shows the text.
  */
 export const OnTheScreener: Story = {
 	args: { onLimitTable: fn() },
