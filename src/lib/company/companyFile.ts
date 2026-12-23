@@ -99,7 +99,7 @@ export interface FinancialMetrics {
 	readonly grossMargin: readonly Nullable<number>[];
 	readonly operatingMargin: readonly Nullable<number>[];
 	readonly netMargin: readonly Nullable<number>[];
-	/** `PretaxIncome` over `Revenue`. The parser computes it, because the file has no such metric. */
+	/** `PretaxIncome` over `Revenue`. `null` where the revenue is not above zero. */
 	readonly pretaxMargin: readonly Nullable<number>[];
 	readonly researchDevelopmentShare: readonly Nullable<number>[];
 	readonly freeCashFlow: readonly Nullable<number>[];

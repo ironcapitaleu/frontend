@@ -440,6 +440,7 @@ describe("parseCompanyFile on a made-up file", () => {
 		["both lines hold a value", [25, 30], [100, 120], [0.25, 0.25]],
 		["a line lacks a value", [null, 30], [100, null], [null, null]],
 		["the revenue is zero", [25, 30], [0, 120], [null, 0.25]],
+		["the revenue is below zero", [-25, 30], [-100, 120], [null, 0.25]],
 	] as const)(
 		"should return the pretax margin of each period when %s",
 		(_condition, pretaxIncome, revenue, expectedResult) => {

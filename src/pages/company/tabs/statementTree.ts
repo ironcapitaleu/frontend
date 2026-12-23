@@ -144,7 +144,7 @@ function rest(
 	return { ...node(key, label, kind, reads, value), other: true };
 }
 
-/** `numerator` over `denominator`, as a fraction. */
+/** `numerator` over `denominator`, as a fraction, or `null` when `denominator` is not above zero. */
 function margin(
 	key: string,
 	label: string,
@@ -154,7 +154,7 @@ function margin(
 	return node(key, label, "margin", [numerator, denominator], (read) => {
 		const top = read(numerator);
 		const bottom = read(denominator);
-		return top === null || !bottom ? null : top / bottom;
+		return top === null || bottom === null || bottom <= 0 ? null : top / bottom;
 	});
 }
 

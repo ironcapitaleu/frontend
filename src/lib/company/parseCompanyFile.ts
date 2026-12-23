@@ -323,15 +323,18 @@ function readBlock(
 
 /**
  * Divides each entry of `numerators` by the entry of `denominators` at the same
- * index. A missing value, or a denominator of zero, gives `null`.
+ * index. A missing value, or a denominator that is not above zero, gives
+ * `null`: a loss over a negative revenue would read as a profit.
  */
 function ratios(
 	numerators: readonly Nullable<number>[],
 	denominators: readonly Nullable<number>[],
 ): readonly Nullable<number>[] {
 	return numerators.map((numerator, index) => {
-		const denominator = denominators[index];
-		return numerator === null || !denominator ? null : numerator / denominator;
+		const denominator = denominators[index] ?? null;
+		return numerator === null || denominator === null || denominator <= 0
+			? null
+			: numerator / denominator;
 	});
 }
 

@@ -1360,7 +1360,8 @@ which the app computes
 ([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md)). The table
 shows `PretaxIncome` with its margin in place of other income. A bank can still
 hold a `GrossProfit` or an `OperatingIncome`, and its row then shows without a
-margin. A pretax margin is empty where a line is missing or the revenue is zero.
+margin. A margin of the table is empty where a line is missing or the revenue is
+not above zero, and so is the pretax margin of the card and the CSV file.
 Every other company, and one without a template, keeps its margins.
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
@@ -1454,7 +1455,8 @@ its axis, and its select. It runs from `Revenue`, minus `CostOfRevenue`, to
 `NetIncome`. The rows sit in one section with no heading. "SG&A and other" is
 the rest of gross profit after R&D and operating income, so it holds every
 other operating expense, and it lights the SG&A row of card 2.1. "Other
-income" is `PretaxIncome` minus operating income, as in card 2.1, and pretax
+income" is `PretaxIncome` minus operating income, as in card 2.1, except that
+the table of a bank has no such row, and pretax
 income is net income plus tax when the file lacks it. "Other items" holds the
 rest of net income, such as discontinued operations, the operating expenses
 when the file lacks operating income, or other income and the tax when the

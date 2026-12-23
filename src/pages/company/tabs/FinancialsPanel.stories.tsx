@@ -263,6 +263,12 @@ export const CashFlowQuarterlyOnPhoneDark = statementStory(
 	"phone",
 );
 
+/** The income statement of a bank at 390 px, in the dark theme. */
+export const BankIncomeOnPhoneDark: Story = {
+	args: { file: parseCompanyFile(bankCompanyFile()) },
+	globals: { ...WIDTHS.phone, theme: "dark" },
+};
+
 /** Play test: the income statement of a bank at 1280 px. The income before tax opens to its margin. */
 export const BankIncomeAnnual: Story = {
 	args: { file: parseCompanyFile(bankCompanyFile()) },
