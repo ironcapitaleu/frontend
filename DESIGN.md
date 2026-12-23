@@ -1303,9 +1303,11 @@ A return needs a fiscal year that ends right before its own, because that year
 holds the balance at the start. So the first fiscal year of the file has no
 return, and neither has the first one after a move of the year end. The chart
 draws returns to scale between −200% and 200%, and a return past a bound draws
-on the bound as §3 says. A very small equity gives such a return. A return reads a dimmed `—` when an input is missing or
-the average balance is not above zero. A loss draws below the zero line. The
-"Data" table adds the net income, the equity, and the assets.
+on the bound as §3 says. A very small equity gives such a return.
+[ADR 0052](./docs/adr/0052-bound-the-axis-of-returns-on-capital.md) records
+why. A return reads a dimmed `—` when an input is missing or the average
+balance is not above zero. A loss draws below the zero line. The "Data" table
+adds the net income, the equity, and the assets.
 
 ### Financials
 

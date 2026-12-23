@@ -6,13 +6,11 @@ import {
 	bridgeRows,
 	Running,
 } from "./cashBridge";
+import { YEAR_DAYS } from "./chartSeries";
 import { daysBetween, QUARTER_GAP_DAYS } from "./shareCounts";
 
 /** The longest range, in quarters, whose bridge takes one row per quarter. A longer range takes one row per fiscal year. */
 export const QUARTER_ROWS = 8;
-
-/** The longest span of a fiscal year in days, with room for a year of 53 weeks. */
-const YEAR_DAYS = 380;
 
 /** The mean length of a quarter in days, to count the quarters of a step across a gap. */
 const QUARTER_DAYS = 365.25 / 4;
@@ -75,7 +73,7 @@ export function latestYearStart(counts: readonly ShareCount[]): number {
 	const last = counts.length - 1;
 	const start = counts.findIndex(
 		({ period }) =>
-			daysBetween(period.endsOn, counts[last].period.endsOn) <= YEAR_DAYS,
+			daysBetween(period.endsOn, counts[last].period.endsOn) <= YEAR_DAYS.most,
 	);
 	return Math.max(0, Math.min(start, last - 1));
 }

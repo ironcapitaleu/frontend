@@ -15,7 +15,7 @@ import type { PeriodView } from "../../../lib/company/tabs";
 /** A quarterly chart shows the latest 20 quarters, five fiscal years (DESIGN.md §8 "The period window"). */
 export const QUARTER_WINDOW = 20;
 
-/** The least and the most days of a period that covers a fiscal year. */
+/** The least and the most days of a period that covers a fiscal year, with room for a year of 53 weeks. */
 export const YEAR_DAYS = { least: 350, most: 380 } as const;
 
 /** One series of a chart: a line or a metric of the file, and the lines that its value reads. */
