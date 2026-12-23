@@ -441,7 +441,7 @@ describe("parseCompanyFile on a made-up file", () => {
 		["a line lacks a value", [null, 30], [100, null], [null, null]],
 		["the revenue is zero", [25, 30], [0, 120], [null, 0.25]],
 	] as const)(
-		"should divide the pretax income by the revenue when %s",
+		"should return the pretax margin of each period when %s",
 		(_condition, pretaxIncome, revenue, expectedResult) => {
 			const file = minimalCompanyFile();
 			const annual = {

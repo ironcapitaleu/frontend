@@ -79,7 +79,7 @@ const NET_MARGIN: SeriesSource = {
 	reads: ["NetIncome", "Revenue"],
 };
 
-/** The series of card 1.2 for a bank, which reports no gross profit and no operating income. */
+/** The series of card 1.2 for a bank. Gold leaves its gross margin and its operating margin empty. */
 const BANK_MARGINS: readonly SeriesSource[] = [
 	{
 		key: "pretaxMargin",

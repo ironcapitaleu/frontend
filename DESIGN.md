@@ -1321,6 +1321,7 @@ the cards. Each statement shows four cards.
 | Statement | Rows ticked at the start |
 | --------- | ------------------------ |
 | Income statement | `Revenue`, `OperatingIncome`, `NetIncome` |
+| Income statement of a bank | `Revenue`, `PretaxIncome`, `NetIncome` |
 | Balance sheet | `Assets`, `Liabilities`, `Equity` |
 | Cash flow | `OperatingCashFlow`, `InvestingCashFlow`, `FinancingCashFlow` |
 
@@ -1339,15 +1340,6 @@ it divides.
 | Balance sheet | `Assets` (`CurrentAssets` (`CashAndEquivalents`, `ShortTermInvestments`, `AccountsReceivable`, `Inventory`, other), `NonCurrentAssets` (`PropertyPlantEquipment`, `Goodwill` plus `IntangibleAssets`, other)); `Liabilities` (`CurrentLiabilities` (`AccountsPayable`, other), `NonCurrentLiabilities` (`LongTermDebt`, other)); `Equity` (`RetainedEarnings`, `AccumulatedOtherComprehensiveIncome`, common stock and other) |
 | Cash flow | `OperatingCashFlow` (`NetIncome`, `DepreciationAmortization`, `ShareBasedCompensation`, working capital and other); `InvestingCashFlow` (`CapitalExpenditures`, other investing); `FinancingCashFlow` (`ShareRepurchases`, `DividendsPaid`, other financing); `NetChangeInCash`; free cash flow, `OperatingCashFlow` minus `CapitalExpenditures` |
 
-**The margins of a bank.** Gold leaves the gross margin and the operating
-margin of a company with the template `bank` empty, because a bank reports
-neither a cost of revenue nor an operating income. For a bank, card 1.2, the
-income statement, and its CSV file show no gross margin and no operating
-margin. They show the pretax margin, `PretaxIncome` over `Revenue`, which the
-page computes. The table then shows `PretaxIncome` with its margin in place of
-other income. A pretax margin is empty where a line is missing or the revenue
-is zero. Every other company, and one without a template, keeps its margins.
-
 Each name is a line of `financials.*.lines`. An "other" row holds the rest of
 its total, with a missing part counted as zero. It stays off the table when
 the parts add up in every column. A row with no value in any column stays off
@@ -1355,6 +1347,17 @@ the table too, unless a row under it has a value. A cost of the income statement
 capital expenditure, a share repurchase, and a dividend are outflows and
 stand in parentheses
 ([ADR 0024](./docs/adr/0024-statement-tables-in-report-style.md)).
+
+**The margins of a bank.** Three places show no gross margin and no operating
+margin for a company with the template `bank`: card 1.2, the income statement,
+and its CSV file. They show the pretax margin, `PretaxIncome` over `Revenue`,
+which the app computes
+([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md)). The table
+shows `PretaxIncome` with its margin in place of other income. A bank can still
+hold a `GrossProfit` or an `OperatingIncome`, and its row then shows without a
+margin. A pretax margin is empty where a line is missing or the revenue is zero.
+Card 2.2 of a bank starts with the income before tax in place of the operating
+income. Every other company, and one without a template, keeps its margins.
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
 (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters in the quarterly view),
@@ -1404,7 +1407,8 @@ cell, since the period columns hide and the trend is a picture.
 
 "Download all periods (CSV)" saves the statement in the chosen
 period view, every period, newest first, one row per line in the order of
-`ROWS` in `src/pages/company/tabs/statementTable.ts`. A `Unit` column names
+`ROWS` in `src/pages/company/tabs/statementTable.ts`, or of `BANK_INCOME_ROWS`
+for the income statement of a bank. A `Unit` column names
 the currency, the currency per share, or `percent`. Each amount is the full
 value of the file, and a missing value is an empty cell.
 

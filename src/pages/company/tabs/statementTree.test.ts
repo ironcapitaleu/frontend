@@ -627,7 +627,7 @@ describe("shownRow", () => {
 });
 
 describe("statementTree", () => {
-	it("should hold no gross margin and no operating margin when the company is a bank", () => {
+	it("should show the income before tax in place of other income when the company is a bank", () => {
 		const bank = parseCompanyFile(bankCompanyFile());
 		const columns = statementColumns(bank, "income", "annual");
 
@@ -644,6 +644,17 @@ describe("statementTree", () => {
 
 		const result = presentNodes(statementTree("income", "bank"), columns)
 			.flatMap((node) => [node, ...node.children])
+			.map(({ key }) => key);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold the pretax margin and the net margin alone when the company is a bank", () => {
+		const expectedResult = ["pretaxMargin", "netMargin"];
+
+		const result = statementTree("income", "bank")
+			.flatMap((node) => [node, ...node.children])
+			.filter(({ kind }) => kind === "margin")
 			.map(({ key }) => key);
 
 		expect(result).toEqual(expectedResult);

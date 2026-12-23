@@ -192,7 +192,7 @@ describe("cellFormat", () => {
 });
 
 describe("statementTable of a bank", () => {
-	it("should hold the pretax margin and the net margin only when the statement is the income statement", () => {
+	it("should hold the pretax margin and the net margin alone when the company is a bank", () => {
 		const bank = parseCompanyFile(bankCompanyFile());
 
 		const expectedResult = ["pretaxMargin", "netMargin"];

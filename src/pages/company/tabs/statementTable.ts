@@ -31,7 +31,7 @@ export const STATEMENTS: readonly {
  */
 export type RowUnit = "amount" | "perShare" | "percent";
 
-/** One row of a statement: a line of the file, or a metric that gold computes. */
+/** One row of a statement: a line of the file, or a metric of {@link FinancialMetrics}. */
 type RowSource = {
 	readonly key: string;
 	readonly label: string;
@@ -128,23 +128,22 @@ const ROWS: Readonly<Record<StatementKey, readonly RowSource[]>> = {
 	],
 };
 
-/** The margins that gold leaves empty for a bank. */
-const NOT_FOR_BANKS: readonly string[] = ["grossMargin", "operatingMargin"];
-
-/** The rows of the income statement of a bank, with the pretax margin under the income before tax. */
-const BANK_INCOME_ROWS: readonly RowSource[] = ROWS.income
-	.filter(({ key }) => !NOT_FOR_BANKS.includes(key))
-	.flatMap((row) =>
-		row.key === "PretaxIncome"
-			? [
-					row,
-					margin("pretaxMargin", "Pretax margin", "pretaxMargin", [
-						"PretaxIncome",
-						"Revenue",
-					]),
-				]
-			: [row],
-	);
+/**
+ * The rows of the income statement of a bank, with the pretax margin under the
+ * income before tax. Gold leaves the other two margins of a bank empty, so
+ * their rows drop out.
+ */
+const BANK_INCOME_ROWS: readonly RowSource[] = ROWS.income.flatMap((row) =>
+	row.key === "PretaxIncome"
+		? [
+				row,
+				margin("pretaxMargin", "Pretax margin", "pretaxMargin", [
+					"PretaxIncome",
+					"Revenue",
+				]),
+			]
+		: [row],
+);
 
 /** One value of a row in one period. */
 export interface StatementCell {

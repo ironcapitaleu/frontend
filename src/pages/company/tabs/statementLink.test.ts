@@ -6,6 +6,7 @@ import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-fi
 import {
 	BRIDGE_ROWS,
 	DEFAULT_TICKS,
+	defaultTicks,
 	isChartable,
 	pinnedTotals,
 	tickedChart,
@@ -331,4 +332,19 @@ describe("BRIDGE_ROWS", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+});
+
+describe("defaultTicks", () => {
+	it.each([
+		["bank", ["Revenue", "PretaxIncome", "NetIncome"]],
+		["insurer", ["Revenue", "OperatingIncome", "NetIncome"]],
+		[null, ["Revenue", "OperatingIncome", "NetIncome"]],
+	] as const)(
+		"should return the first rows of the income statement when the template is %s",
+		(template, expectedResult) => {
+			const result = defaultTicks(template).income;
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
 });

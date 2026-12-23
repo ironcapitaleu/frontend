@@ -1,0 +1,67 @@
+# ADR 0056: The Industry Template Selects the Rows, and the App Computes the Pretax Margin
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-23 |
+| Decided by | The agent of STA-923. The project lead asked in the chat to show the industry templates to readers |
+| Ticket | [STA-923](https://linear.app/state-machine/issue/STA-923), accessed 2026-12-23 |
+
+## Context
+
+From schema version 4, gold leaves the gross margin and the operating margin of a bank empty. The
+company page drew both as series without a value. A reader can take them for missing data.
+
+The company file has no pretax margin. The screener file has one, `pretax_margin_ttm`, for the
+trailing twelve months alone.
+
+The gold release of 2026-12-23 holds 940 companies with the template `bank`. In their fiscal years,
+they hold these lines:
+
+| Line | Banks with a value |
+| ---- | ------------------ |
+| `Revenue` | 701 |
+| `PretaxIncome` | 611 |
+| `OperatingIncome` | 23 |
+| `GrossProfit` | 13 |
+
+Insurers, broker-dealers, and real estate companies raise the same question later.
+
+## Assumptions
+
+- A pretax margin compares two banks better than no margin. If gold adds metrics for banks, such as
+  a net interest margin, they join these rows.
+- The rows of a template differ from the standard rows in a few places. If they differ in most, a
+  row list of its own per template is simpler.
+
+## Decision
+
+1. **The template of the company selects the rows and the series.** A template without rows of its
+   own, an unknown one, and `null` get the standard rows.
+2. **A bank shows the pretax margin in place of the gross margin and the operating margin.** The rule
+   holds even if the bank has a value in `GrossProfit` or `OperatingIncome`.
+3. **The parser computes the pretax margin of each period** as `PretaxIncome` over `Revenue`.
+
+## Options Considered
+
+| Option | Why it lost |
+| ------ | ----------- |
+| **Rows by template, margin from the parser (chosen)** | |
+| Hide each series without a value, for every company | A bank keeps the net margin alone, and a gap in the data of another company hides its row too |
+| A pretax margin in the company file | It needs a new schema version, and the file already holds both lines |
+| The pretax margin for every company | A fourth line on the margin card of each company, next to the operating margin |
+
+## Consequences
+
+- 329 of the 940 banks have no `PretaxIncome` in any fiscal year. Their page shows the net margin
+  alone.
+- The rule for the pretax margin exists twice: in gold for the screener, and in the app for the
+  company page. A change needs both.
+
+## Open Questions
+
+- Which rows insurers, broker-dealers, and real estate companies need.
+
+## Sources
+
+- The counts: the archive `releases/2026-12-23-a500129f-9859-4d42-ac54-3f9497cdeefa/gold.tar.gz` of
+  the gold files of development, read on 2026-12-23.

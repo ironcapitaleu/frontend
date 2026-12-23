@@ -29,9 +29,8 @@ import type { TabPanelProps } from "./index";
 import { statementCsv, statementCsvName } from "./statementCsv";
 import {
 	BRIDGE_ROWS,
-	DEFAULT_TICKS,
+	defaultTicks,
 	pinnedTotals,
-	type Ticks,
 	tickedChart,
 	tickedRows,
 	togglePin,
@@ -72,8 +71,9 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 	const [spans, setSpans] = React.useState<Partial<Record<PeriodView, string>>>(
 		{},
 	);
-	const [ticks, setTicks] =
-		React.useState<Readonly<Record<StatementKey, Ticks>>>(DEFAULT_TICKS);
+	const [ticks, setTicks] = React.useState(() =>
+		defaultTicks(file.company.template),
+	);
 	const [pinsByView, setPinsByView] = React.useState<
 		Readonly<Record<PeriodView, readonly string[]>>
 	>({ annual: [], quarterly: [] });
