@@ -11,6 +11,8 @@ export interface MoreMenuProps {
 	stoppedFilersShown: boolean;
 	/** Called with the new state when the reader presses the switch. */
 	onStoppedFilersChange: (shown: boolean) => void;
+	/** Called when the reader opens the menu. */
+	onOpen?: () => void;
 	/** Whether the button is out of use, as while the data loads. */
 	disabled?: boolean;
 }
@@ -23,6 +25,7 @@ export interface MoreMenuProps {
 export function MoreMenu({
 	stoppedFilersShown,
 	onStoppedFilersChange,
+	onOpen,
 	disabled,
 }: MoreMenuProps) {
 	const [open, setOpen] = useState(false);
@@ -38,7 +41,10 @@ export function MoreMenu({
 			description="A company stopped filing if it filed no annual or quarterly report in the 15 months before the date of the data."
 			disabled={disabled}
 			open={open}
-			onOpenChange={setOpen}
+			onOpenChange={(next) => {
+				setOpen(next);
+				if (next) onOpen?.();
+			}}
 		>
 			<div className="flex min-h-[36px] items-center gap-3 px-4 pointer-coarse:min-h-11">
 				<Switch

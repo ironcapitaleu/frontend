@@ -321,16 +321,17 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should say that companies that stopped filing are included when the menu is closed again", async () => {
+	it("should move the focus to More when the reader clears all filters and no company is active", async () => {
 		const user = userEvent.setup();
-		render(<StockScreener />, { screenerSource: stoppedFilerSource });
+		render(<StockScreener />, { screenerSource: noActiveCompanySource });
 
-		const expectedResult = "Moreincl. stopped filing";
+		const expectedResult = "More";
 
-		await resultCount();
+		await screen.findByText(/still files with the SEC/);
 		await user.click(await openStoppedFilerSwitch(user));
 		await user.keyboard("{Escape}");
-		const result = moreButton().textContent;
+		await user.click(screen.getByRole("button", { name: "Clear all filters" }));
+		const result = document.activeElement?.textContent;
 
 		expect(result).toBe(expectedResult);
 	});

@@ -252,17 +252,21 @@ function ScreenerResults({
 	// The pressed button goes with the filter, so focus moves to the first filter
 	// button. The × of the search is no target: a second Enter on it removes the
 	// search too.
-	const focusFilters = () => {
-		scopeRef.current
-			?.querySelector<HTMLElement>('button[aria-haspopup="dialog"]')
-			?.focus();
+	const focusFilters = (position: "first" | "last") => {
+		const buttons = [
+			...(scopeRef.current?.querySelectorAll<HTMLElement>(
+				'button[aria-haspopup="dialog"]',
+			) ?? []),
+		];
+		buttons.at(position === "first" ? 0 : -1)?.focus();
 	};
 	const clearOne = (field: FilterKey) => {
-		focusFilters();
+		focusFilters("first");
 		onFiltersChange((previous) => clearFilter(previous, field));
 	};
 	const clearAll = () => {
-		focusFilters();
+		// If no company is active, "More" is the only button left after this.
+		focusFilters(universe.some((row) => row.active) ? "first" : "last");
 		onFiltersChange(() => EMPTY_FILTERS);
 		onStoppedFilersChange(false);
 	};

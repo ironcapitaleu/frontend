@@ -897,6 +897,7 @@ minus 15 months. The rule and the counts live in `arkad`
   "More" has no outline. While the switch is on, the button is inverted and reads "incl. stopped
   filing", and "Clear all filters" turns the switch off. The menu shows only when some company of
   the file stopped filing, so it never sits there with nothing to add, as with a file of version 2.
+  While the file loads, the button shows and is out of use.
 - **A row that is not active says so.** It shows "stopped" and the year of `latest_filed` after
   the name, such as "stopped 2024".
 - **The search keeps every company.** The rule applies to the table only.

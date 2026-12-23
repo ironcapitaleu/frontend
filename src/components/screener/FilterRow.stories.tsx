@@ -96,7 +96,10 @@ export const TurnsStoppedFilersOnAndOff: Story = {
 		const left = () => Math.round(stoppedFilers.getBoundingClientRect().left);
 		const leftBefore = left();
 		await userEvent.click(stoppedFilers);
-		await new Promise((resolve) => requestAnimationFrame(resolve));
+		// The menu follows its button after the first frame, so wait for the second.
+		await new Promise((resolve) =>
+			requestAnimationFrame(() => requestAnimationFrame(resolve)),
+		);
 		const moved = left() - leftBefore;
 		await userEvent.keyboard("{Escape}");
 		const on = more.textContent;
@@ -204,6 +207,25 @@ export const JoinedFieldGoesWithTheNextMenu: Story = {
 		await userEvent.keyboard("{Escape}");
 		await userEvent.click(row.getByRole("button", { name: "Revenue" }));
 		await screen.findByRole("dialog", { name: "Revenue" });
+		const result = row.queryByText("Gross margin");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** "More" counts as another menu, so the joined field without a filter goes. */
+export const JoinedFieldGoesWithMore: Story = {
+	args: JoinedFieldStaysWhileOpen.args,
+	play: async ({ canvasElement }) => {
+		const expectedResult = null;
+
+		const row = within(canvasElement);
+		await userEvent.click(row.getByRole("button", { name: /^Gross margin/ }));
+		const menu = await screen.findByRole("dialog");
+		await userEvent.click(within(menu).getByRole("button", { name: "Clear" }));
+		await userEvent.keyboard("{Escape}");
+		await userEvent.click(row.getByRole("button", { name: "More" }));
+		await screen.findByRole("switch");
 		const result = row.queryByText("Gross margin");
 
 		await expect(result).toBe(expectedResult);

@@ -117,6 +117,7 @@ export function FilterRow({
 					<MoreMenu
 						stoppedFilersShown={stoppedFilersShown}
 						onStoppedFilersChange={onStoppedFilersChange}
+						onOpen={() => setLastOpened(null)}
 						disabled={rows === null}
 					/>
 				)}

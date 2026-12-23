@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 export interface FilterPopoverProps {
 	/** The name on the button. */
 	label: string;
-	/** What the menu has set, shown on the button. `null` when nothing is set. */
+	/** What the menu has set, shown on the button. `null` when nothing is set. An empty string inverts the button and adds no text. */
 	value: ReactNode;
 	/** Whether the button drops its outline, for a menu that few readers need. */
 	quiet?: boolean;
@@ -28,8 +28,8 @@ export interface FilterPopoverProps {
 }
 
 /**
- * The button and the menu that every item of the filter row shares. The button
- * is inverted while the menu has something set.
+ * A button that opens a menu with a heading and one line of description. The
+ * button is inverted while `value` is not `null`.
  */
 export function FilterPopover({
 	label,
