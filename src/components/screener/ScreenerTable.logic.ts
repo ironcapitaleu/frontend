@@ -20,15 +20,8 @@ export interface NumberColumn {
 	readonly field: NumericRowField;
 	/** The name of the column outside the table, such as on a phone card. */
 	readonly label: string;
-	/** The column header, read under the label of its group. */
+	/** The column header. */
 	readonly short: string;
-	/**
-	 * Names the column group that starts at this column. The column draws a
-	 * hairline on its left, and the group runs until the next named column.
-	 */
-	readonly group?: string;
-	/** The column width in px, for the fixed table layout. */
-	readonly width: number;
 	readonly format: (value: number) => string;
 	/** The tone of a value. Only a column whose color follows the sign has one. */
 	readonly toneOf?: (value: number) => ChangeTone;
@@ -43,46 +36,37 @@ export const COLUMNS = {
 		field: "revenueTtm",
 		label: "Revenue",
 		short: "Revenue",
-		group: "Size and growth",
-		width: 84,
 		format: formatAmount,
 	},
 	revenueGrowthTtm: {
 		field: "revenueGrowthTtm",
 		label: "Revenue growth",
 		short: "Growth",
-		width: 76,
 		format: formatSignedRatio,
 		toneOf: (value) => changeTone(value * 100),
 	},
 	grossMarginTtm: {
 		field: "grossMarginTtm",
 		label: "Gross margin",
-		short: "Gross",
-		group: "Margins",
-		width: 72,
+		short: "Gross margin",
 		format: formatRatio,
 	},
 	operatingMarginTtm: {
 		field: "operatingMarginTtm",
 		label: "Operating margin",
-		short: "Operating",
-		width: 88,
+		short: "Op. margin",
 		format: formatRatio,
 	},
 	netMarginTtm: {
 		field: "netMarginTtm",
 		label: "Net margin",
-		short: "Net",
-		width: 68,
+		short: "Net margin",
 		format: formatRatio,
 	},
 	freeCashFlowTtm: {
 		field: "freeCashFlowTtm",
 		label: "Free cash flow",
 		short: "FCF",
-		group: "Cash flow",
-		width: 80,
 		format: formatAmount,
 		toneOf: changeTone,
 	},
@@ -90,23 +74,18 @@ export const COLUMNS = {
 		field: "freeCashFlowMarginTtm",
 		label: "FCF margin",
 		short: "FCF margin",
-		width: 96,
 		format: formatRatio,
 	},
 	netDebt: {
 		field: "netDebt",
 		label: "Net debt",
 		short: "Net debt",
-		group: "Balance sheet",
-		width: 88,
 		format: formatAmount,
 	},
 	sharesChange1y: {
 		field: "sharesChange1y",
 		label: "Common shares, 1Y change",
-		short: "1Y change",
-		group: "Common shares",
-		width: 92,
+		short: "Shares, 1Y",
 		format: formatSignedRatio,
 	},
 } as const satisfies Partial<Record<NumericRowField, NumberColumn>>;
@@ -114,8 +93,36 @@ export const COLUMNS = {
 /** The number columns of the table, from left to right. */
 export const NUMBER_COLUMNS: readonly NumberColumn[] = Object.values(COLUMNS);
 
+/** The width of the company column in px. */
+const COMPANY_WIDTH = 252;
+
+/** The width of each number column in px. The longest header and its arrow fit. */
+const NUMBER_WIDTH = 105;
+
 /**
- * The mono line under the company name: the ticker and the latest quarter
+ * The width in px below which the table scrolls sideways in its frame. It fits
+ * a page of 1280 px beside a 15 px scrollbar.
+ */
+export const TABLE_MIN_WIDTH =
+	COMPANY_WIDTH + NUMBER_COLUMNS.length * NUMBER_WIDTH;
+
+/**
+ * What sets a row apart, for the end of its company cell: the currency if it
+ * is not the US dollar, and "stopped" with the year of the latest filing if
+ * the company stopped filing. Returns `null` for any other row.
+ */
+export function companyNote(row: ScreenerRow): string | null {
+	const stopped = row.active
+		? null
+		: `stopped ${row.latestFiled?.slice(0, 4) ?? ""}`.trim();
+	const parts = [row.currency === "USD" ? null : row.currency, stopped].filter(
+		(part) => part !== null,
+	);
+	return parts.length === 0 ? null : parts.join(" · ");
+}
+
+/**
+ * The mono line under the company name on a phone card: the ticker and the latest quarter
  * end, such as `AAPL · 2026-09-26`. A row that is not active names its latest
  * filing in place of the quarter, such as `ACME · Last filed 2024-02-02`. A
  * missing part drops out, and a row without both reads {@link MISSING}.
@@ -158,36 +165,5 @@ export function headerName(column: NumberColumn): string {
 		: `${column.short}, ${column.label}`;
 }
 
-/** The columns before the number columns: the company. */
-export const LEADING_COLUMNS = 1;
-
-/** Every column in the table. */
-export const COLUMN_COUNT = LEADING_COLUMNS + NUMBER_COLUMNS.length;
-
-/** One cell of the group header row: a label and how many columns it spans. */
-export interface ColumnGroup {
-	readonly label: string;
-	readonly span: number;
-}
-
-/**
- * The group header row: a label and how many columns it spans. It derives from
- * the `group` names, so it always spans every column. The first group covers
- * the leading columns. The first number column must name a group, or it folds
- * into the unlabelled leading group.
- */
-export function columnGroups(
-	columns: readonly NumberColumn[],
-): readonly ColumnGroup[] {
-	const groups: { label: string; span: number }[] = [
-		{ label: "", span: LEADING_COLUMNS },
-	];
-	for (const column of columns) {
-		if (column.group) groups.push({ label: column.group, span: 1 });
-		else groups[groups.length - 1].span += 1;
-	}
-	return groups;
-}
-
-/** The table's group header row. */
-export const COLUMN_GROUPS = columnGroups(NUMBER_COLUMNS);
+/** Every column in the table: the company, then the numbers. */
+export const COLUMN_COUNT = 1 + NUMBER_COLUMNS.length;

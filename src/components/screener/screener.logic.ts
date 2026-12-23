@@ -208,18 +208,23 @@ export function sortRows(
 	return sortByNullable(rows, (row) => row[field], direction);
 }
 
+/** The sort of the screener when the page opens: the largest revenue first. */
+export const DEFAULT_SORT: SortConfig = {
+	field: "revenueTtm",
+	direction: "desc",
+};
+
 /**
  * The sort after the reader activates the header of `field`. A new field
- * sorts ascending, a second activation sorts descending, and a third removes
- * the sort.
+ * sorts from the largest value down, and each further activation reverses the
+ * order.
  */
 export function nextSortConfig(
-	previous: SortConfig | null,
+	previous: SortConfig,
 	field: NumericRowField,
-): SortConfig | null {
-	if (!previous || previous.field !== field) return { field, direction: "asc" };
-	if (previous.direction === "asc") return { field, direction: "desc" };
-	return null;
+): SortConfig {
+	const reversed = previous.field === field && previous.direction === "desc";
+	return { field, direction: reversed ? "asc" : "desc" };
 }
 
 /**

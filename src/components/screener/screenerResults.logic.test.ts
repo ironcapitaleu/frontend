@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { makeScreenerRow } from "@/test/fixtures/screener/screener-rows";
 
-import { EMPTY_FILTERS, type SortConfig } from "./screener.logic";
+import { DEFAULT_SORT, EMPTY_FILTERS, type SortConfig } from "./screener.logic";
 import {
 	MOBILE_SORTS,
 	type PageStep,
@@ -14,23 +14,15 @@ import {
 const ROWS = [makeScreenerRow({ cik: "0000000001" })];
 const PAGE = 10;
 
-/** A step after one "Show more" on the view with `ROWS`, no filter, and no sort. */
+/** A step after one "Show more" on the view with `ROWS`, no filter, and the default sort. */
 const SHOWN_MORE: PageStep = {
 	rows: ROWS,
 	filters: EMPTY_FILTERS,
-	sortConfig: null,
+	sortConfig: DEFAULT_SORT,
 	count: 2 * PAGE,
 };
 
 describe("sortMenuOptions", () => {
-	it("should offer the listed sorts when no sort is in force", () => {
-		const expectedResult = MOBILE_SORTS;
-
-		const result = sortMenuOptions(null);
-
-		expect(result).toBe(expectedResult);
-	});
-
 	it("should offer the listed sorts when the menu lists the sort in force", () => {
 		const expectedResult = MOBILE_SORTS;
 
@@ -68,7 +60,7 @@ describe("pageStepFor", () => {
 
 		const result = pageStepFor(
 			SHOWN_MORE,
-			{ rows: ROWS, filters: EMPTY_FILTERS, sortConfig: null },
+			{ rows: ROWS, filters: EMPTY_FILTERS, sortConfig: DEFAULT_SORT },
 			PAGE,
 		).count;
 
@@ -94,7 +86,7 @@ describe("pageStepFor", () => {
 
 		const result = pageStepFor(
 			SHOWN_MORE,
-			{ rows: [...ROWS], filters: EMPTY_FILTERS, sortConfig: null },
+			{ rows: [...ROWS], filters: EMPTY_FILTERS, sortConfig: DEFAULT_SORT },
 			PAGE,
 		).count;
 
@@ -109,7 +101,7 @@ describe("pageStepFor", () => {
 			{
 				rows: ROWS,
 				filters: { ...EMPTY_FILTERS, search: "Company" },
-				sortConfig: null,
+				sortConfig: DEFAULT_SORT,
 			},
 			PAGE,
 		).count;
@@ -133,10 +125,9 @@ describe("pageStepFor", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show one page when the sort returns to no sort after Show more", () => {
+	it("should show one page when the sort returns to the default after Show more", () => {
 		const ascending: SortConfig = { field: "revenueTtm", direction: "asc" };
-		const descending: SortConfig = { field: "revenueTtm", direction: "desc" };
-		const views: ResultsView[] = [ascending, descending, null].map(
+		const views: ResultsView[] = [ascending, DEFAULT_SORT].map(
 			(sortConfig) => ({ rows: ROWS, filters: EMPTY_FILTERS, sortConfig }),
 		);
 

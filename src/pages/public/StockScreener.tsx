@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CompanyPreview } from "@/components/screener/CompanyPreview";
 import { ScreenerResultCard } from "@/components/screener/ScreenerResultCard";
-import { ScreenerSummary } from "@/components/screener/ScreenerSummary";
 import { NO_MATCHES, ScreenerTable } from "@/components/screener/ScreenerTable";
 import {
+	DEFAULT_SORT,
 	EMPTY_FILTERS,
 	type FilterState,
 	type SortConfig,
@@ -52,7 +52,7 @@ export interface StockScreenerProps {
 
 /**
  * The screener page. A serif masthead with the date of the data sits above
- * the search and the results with their medians. Selecting a result opens the
+ * the search and the results, the largest revenue first. Selecting a result opens the
  * company preview.
  *
  * The page reads `screener.json` through the source of the nearest
@@ -170,8 +170,7 @@ export default function StockScreener({
 }
 
 /**
- * The count, the filter chips, the medians, the table or the cards, and the
- * company preview. `rows` is `null` while the data loads. With no row to
+ * The count, the filter chips, the table or the cards, and the company preview. `rows` is `null` while the data loads. With no row to
  * show, one line says that no company files now. The component stays
  * mounted, so the sort survives a trip through that line.
  */
@@ -186,7 +185,7 @@ function ScreenerResults({
 	filters: FilterState;
 	onFiltersChange: (update: (previous: FilterState) => FilterState) => void;
 }) {
-	const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
+	const [sortConfig, setSortConfig] = useState<SortConfig>(DEFAULT_SORT);
 	const [selectedCik, setSelectedCik] = useState<string | null>(null);
 	const [previewOpen, setPreviewOpen] = useState(false);
 	// A keystroke never redraws more than one page, because a new search
@@ -216,9 +215,7 @@ function ScreenerResults({
 	const universe = rows ?? NO_ROWS;
 	const results = useMemo(() => {
 		const filtered = filterRows(universe, filters);
-		return sortConfig
-			? sortRows(filtered, sortConfig.field, sortConfig.direction)
-			: filtered;
+		return sortRows(filtered, sortConfig.field, sortConfig.direction);
 	}, [universe, filters, sortConfig]);
 
 	const shown = results.slice(0, shownCount);
@@ -297,14 +294,11 @@ function ScreenerResults({
 				</div>
 			</div>
 
-			{rows === null ? null : (
-				<ScreenerSummary matched={results} universe={rows} />
-			)}
-
 			<div ref={lists} className="flex flex-col gap-4">
 				<ScreenerTable
 					className="hidden md:block"
 					rows={shown}
+					matched={results}
 					loading={rows === null}
 					sortConfig={sortConfig}
 					onSort={(field) =>
@@ -345,8 +339,9 @@ function ScreenerResults({
 				</Button>
 			) : null}
 
-			<p className="text-base text-muted-foreground">
-				Amounts are in the currency that each company reports in.
+			<p className="max-w-none text-left text-base text-muted-foreground">
+				Amounts are in the currency that each company reports in. Flows cover
+				the trailing twelve months.
 			</p>
 
 			<CompanyPreview
@@ -367,19 +362,18 @@ function MobileSortSelect({
 	sortConfig,
 	onSortChange,
 }: {
-	sortConfig: SortConfig | null;
-	onSortChange: (sort: SortConfig | null) => void;
+	sortConfig: SortConfig;
+	onSortChange: (sort: SortConfig) => void;
 }) {
 	const options = sortMenuOptions(sortConfig);
 
 	return (
 		<Select
 			value={sortId(sortConfig)}
-			onValueChange={(value) =>
-				onSortChange(
-					options.find((option) => sortId(option.sort) === value)?.sort ?? null,
-				)
-			}
+			onValueChange={(value) => {
+				const picked = options.find((option) => sortId(option.sort) === value);
+				if (picked) onSortChange(picked.sort);
+			}}
 		>
 			<SelectTrigger aria-label="Sort" className="h-11 text-lg md:hidden">
 				<SelectValue>

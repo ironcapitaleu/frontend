@@ -3,59 +3,39 @@ import { describe, expect, it } from "vitest";
 import { makeScreenerRow } from "@/test/fixtures/screener/screener-rows";
 
 import {
-	COLUMN_GROUPS,
 	COLUMNS,
-	LEADING_COLUMNS,
-	type NumberColumn,
 	cellInk,
 	cellText,
-	columnGroups,
 	companyDetail,
+	companyNote,
 	headerName,
 } from "./ScreenerTable.logic";
 
-const numberColumn = (group?: string): NumberColumn => ({
-	field: "revenueTtm",
-	label: "Revenue",
-	short: "Revenue",
-	width: 60,
-	group,
-	format: () => "",
-});
+describe("companyNote", () => {
+	it.each([
+		{ row: {}, label: "reports in dollars and files now", expected: null },
+		{ row: { currency: "EUR" }, label: "reports in euros", expected: "EUR" },
+		{
+			row: { active: false, latestFiled: "2024-02-02" },
+			label: "stopped filing",
+			expected: "stopped 2024",
+		},
+		{
+			row: { active: false, latestFiled: null },
+			label: "stopped filing on an unknown date",
+			expected: "stopped",
+		},
+		{
+			row: { active: false, latestFiled: "2014-05-15", currency: "JPY" },
+			label: "stopped filing and reports in yen",
+			expected: "JPY · stopped 2014",
+		},
+	])("should give $expected when the company $label", ({ row, expected }) => {
+		const expectedResult = expected;
 
-describe("columnGroups", () => {
-	it("should span every column when groups start at the named columns", () => {
-		const columns = [
-			numberColumn("A"),
-			numberColumn(),
-			numberColumn("B"),
-			numberColumn(),
-		];
+		const result = companyNote(makeScreenerRow(row));
 
-		const expectedResult = [
-			{ label: "", span: 1 },
-			{ label: "A", span: 2 },
-			{ label: "B", span: 2 },
-		];
-
-		const result = columnGroups(columns);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should name the five groups of DESIGN.md when the table renders the default columns", () => {
-		const expectedResult = [
-			{ label: "", span: LEADING_COLUMNS },
-			{ label: "Size and growth", span: 2 },
-			{ label: "Margins", span: 3 },
-			{ label: "Cash flow", span: 2 },
-			{ label: "Balance sheet", span: 1 },
-			{ label: "Common shares", span: 1 },
-		];
-
-		const result = COLUMN_GROUPS;
-
-		expect(result).toEqual(expectedResult);
+		expect(result).toBe(expectedResult);
 	});
 });
 

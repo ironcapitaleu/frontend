@@ -318,6 +318,34 @@ export const ShowMore: Story = {
 };
 
 /**
+ * A long list on a desktop, scrolled down. The header with the medians stays
+ * at the top of the window.
+ */
+export const HeaderStaysInView: Story = {
+	globals: { viewport: { value: "desktop", isRotated: false } },
+	parameters: { screenerSource: manyCompaniesSource },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const view = canvasElement.ownerDocument.defaultView as Window;
+
+		const expectedResult = { scrolled: true, top: 0 };
+
+		await canvas.findByRole("button", { name: "Show 50 more" });
+		view.scrollTo({ top: 900, behavior: "instant" });
+		const result = {
+			scrolled: view.scrollY > 0,
+			top: Math.round(
+				canvas
+					.getByRole("columnheader", { name: "Company" })
+					.getBoundingClientRect().top,
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
  * `ShowMore` at a phone width. The table hides, so after the press focus moves
  * to the first new card.
  */

@@ -10,11 +10,21 @@ import { cn } from "@/lib/utils";
  * takes a `stripe` fill in place of hairlines. The container scrolls sideways
  * when the table is wider than the page (DESIGN.md §6).
  */
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+	className,
+	containerClassName,
+	...props
+}: React.ComponentProps<"table"> & {
+	/**
+	 * Extra classes of the container, such as `xl:overflow-visible`. A sticky
+	 * header follows the page only while the container does not scroll.
+	 */
+	containerClassName?: string;
+}) {
 	return (
 		<div
 			data-slot="table-container"
-			className="relative w-full overflow-x-auto"
+			className={cn("relative w-full overflow-x-auto", containerClassName)}
 		>
 			<table
 				data-slot="table"
