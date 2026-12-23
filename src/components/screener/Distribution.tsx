@@ -19,6 +19,9 @@ const MIN_BAR_SHARE = 0.03;
 /** The share of its slot that a bar fills. */
 const BAR_WIDTH = 0.8;
 
+/** How far a finger moves sideways before it drags, in px. A finger that lands can slip a little. */
+const MIN_FINGER_MOVE = 5;
+
 /** A thin upright line over the bars. Its `left` places it. */
 const LINE = "pointer-events-none absolute -translate-x-1/2";
 
@@ -83,7 +86,7 @@ export function Distribution({
 		if (start !== null) {
 			const across = Math.abs(event.clientX - start.x);
 			const down = Math.abs(event.clientY - start.y);
-			if (across <= down) return;
+			if (across <= Math.max(down, MIN_FINGER_MOVE)) return;
 			dragged.current.start = null;
 		}
 		const next = dragTo(field, latest, end, pointerPosition(event));

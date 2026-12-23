@@ -248,6 +248,7 @@ export const TouchDownwardsSetsNothing: Story = {
 			clientY: top + 10 + down,
 		});
 		fireEvent.pointerDown(bars, at(0, 0));
+		fireEvent.pointerMove(bars, at(1, 0));
 		fireEvent.pointerMove(bars, at(5, 20));
 		fireEvent.pointerCancel(bars, at(5, 20));
 		const result = (args.onRangeChange as ReturnType<typeof fn>).mock.calls;
