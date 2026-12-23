@@ -66,9 +66,9 @@ interface ScreenerTableProps
  * sign. Every other figure keeps the `foreground` ink.
  *
  * Under the column names, one row holds the median of each column over
- * `matched`. The company column stays in view while the table scrolls
- * sideways. From 1280 px, where every column fits, the header and the medians
- * stay in view while the page scrolls.
+ * `matched`, in `muted-foreground` with no color by sign. The company column
+ * stays in view while the table scrolls sideways. From 1280 px, where every
+ * column fits, the header and the medians stay in view while the page scrolls.
  *
  * Each number header sorts its column and carries `aria-sort`. The sorted
  * column takes a 40% `accent` tint, except on the selected row. A row is
