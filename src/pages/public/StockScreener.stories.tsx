@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, fireEvent, userEvent, within } from "storybook/test";
 
 import { CompanySourceProvider } from "@/contexts/CompanySourceContext";
@@ -416,6 +416,32 @@ export const Tablet: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The search opens the page of a company, as on the home page. */
+export const SearchOpensACompany: Story = {
+	render: (args) => (
+		<Routes>
+			<Route path="/" element={<StockScreener {...args} />} />
+			<Route path="/companies/NVDA" element={<p>The page of NVIDIA</p>} />
+		</Routes>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "The page of NVIDIA";
+
+		await userEvent.type(
+			canvas.getByRole("combobox", { name: /^Search/ }),
+			"nvda",
+		);
+		await userEvent.click(
+			await canvas.findByRole("option", { name: /NVIDIA/ }),
+		);
+		const result = (await canvas.findByText(/^The page of/)).textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
