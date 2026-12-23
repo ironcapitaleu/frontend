@@ -24,7 +24,9 @@ export interface RatioHistory {
  * Places the bars of a ratio around a zero line. Both sides share one scale,
  * set by the largest value above zero and the lowest one below it. A side
  * with a value keeps room for a bar of {@link MIN_BAR}, so a small value next
- * to a large one of the other sign still draws.
+ * to a large one of the other sign still draws. `barBoxes` caps its floor at
+ * the room on one side of the zero line. This function reserves that room,
+ * because the floor of `barBoxes` is under 1 px on this short plot.
  */
 export function ratioHistory(values: readonly (number | null)[]): RatioHistory {
 	const present = values.filter((value) => value !== null);

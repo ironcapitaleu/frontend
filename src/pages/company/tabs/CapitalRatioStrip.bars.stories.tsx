@@ -91,20 +91,40 @@ export const DrawsBelowZero: Story = {
 	},
 };
 
-/** Play test: at 390 px, in the dark theme, the zero line shows only in a tile with a value below zero. */
+/** Play test: at 390 px, in the dark theme, a zero line reaches past the bars in each tile with a value below zero, and in no other tile. */
 export const ShowsZeroLineOnPhone: Story = {
 	globals: { ...phone, theme: "dark" },
 	play: async ({ canvasElement }) => {
 		const expectedResult = [false, true, true, true, true, true];
 
-		const result = within(canvasElement)
-			.getAllByRole("term")
-			.map(
-				(term) =>
-					term.parentElement?.querySelector("[data-slot=zero-line]") !== null,
+		const result = barsOfTiles(canvasElement).map(([firstBar]) => {
+			const line = firstBar
+				.closest("dd")
+				?.querySelector("[data-slot=zero-line]");
+			return (
+				line != null &&
+				line.getBoundingClientRect().left <
+					firstBar.getBoundingClientRect().left
 			);
+		});
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the 1 px mark of a zero stays inside the plot when no value is above zero. */
+export const KeepsZeroInsidePlot: Story = {
+	args: { tiles: [{ ...tiles[0], history: [0, -5] }] },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const [[zero]] = barsOfTiles(canvasElement);
+		const plot = zero.parentElement?.parentElement;
+
+		const expectedResult = plot?.getBoundingClientRect().top;
+
+		const result = zero.getBoundingClientRect().top;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

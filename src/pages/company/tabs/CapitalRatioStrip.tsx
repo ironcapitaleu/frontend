@@ -64,7 +64,8 @@ function HistoryBars({ values }: { values: readonly (number | null)[] }) {
 			{above < 1 && (
 				<span
 					data-slot="zero-line"
-					className="absolute inset-x-0 h-px bg-border"
+					// The line reaches past the bars, so a lone bar does not hide it.
+					className="absolute -inset-x-[3px] h-px bg-border"
 					style={{ top: percent(above) }}
 				/>
 			)}
@@ -86,7 +87,10 @@ function HistoryBars({ values }: { values: readonly (number | null)[] }) {
 								height: percent(bar.height),
 								...(bar.side === "below"
 									? { top: percent(above) }
-									: { bottom: percent(1 - above) }),
+									: {
+											// Keeps the mark of a zero inside the plot when no value is above zero.
+											bottom: `min(${percent(1 - above)}, calc(100% - 1px))`,
+										}),
 							}}
 						/>
 					)}
