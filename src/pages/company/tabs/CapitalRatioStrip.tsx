@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { MISSING, MISSING_INK } from "../../../components/screener/format";
 import type { RatioTile } from "./capitalRatios";
+import { ratioHistory } from "./ratioHistory";
 
 /**
  * The strip of ratios at the top of Capital structure (DESIGN.md §8 "Capital
@@ -51,33 +52,51 @@ export function CapitalRatioStrip({ tiles }: { tiles: readonly RatioTile[] }) {
 }
 
 /**
- * Small bars of a ratio over the fiscal years, oldest first, scaled to the
- * largest size. The last bar, the chosen year, is full, and the others fade. A value below zero
- * draws as an outline. A missing value draws no bar.
+ * Small bars of a ratio over the fiscal years, oldest first, on one scale. The
+ * last bar, the chosen year, is full, and the others fade. A value below zero
+ * draws under a hairline at zero, which shows only then. A zero draws a 1 px
+ * mark, and a missing value draws no bar.
  */
 function HistoryBars({ values }: { values: readonly (number | null)[] }) {
-	const largest = Math.max(0, ...values.map((value) => Math.abs(value ?? 0)));
+	const { above, bars } = ratioHistory(values);
 	return (
-		<div className="flex h-7 items-end gap-[3px]">
-			{values.map((value, index) => (
+		<div className="relative flex h-7 w-fit gap-[3px]">
+			{above < 1 && (
+				<span
+					data-slot="zero-line"
+					className="absolute inset-x-0 h-px bg-border"
+					style={{ top: percent(above) }}
+				/>
+			)}
+			{bars.map((bar, index) => (
 				<span
 					// biome-ignore lint/suspicious/noArrayIndexKey: The bars hold one place per fiscal year, in a fixed order.
 					key={index}
-					className={cn(
-						"w-1.5 rounded-t-[2px]",
-						value !== null && value < 0
-							? "border border-chart-1"
-							: "bg-chart-1",
-						index < values.length - 1 && "opacity-40",
+					className="relative w-1.5"
+				>
+					{bar && (
+						<span
+							data-side={bar.side}
+							className={cn(
+								"absolute inset-x-0 min-h-px bg-chart-1",
+								bar.side === "below" ? "rounded-b-[2px]" : "rounded-t-[2px]",
+								index < bars.length - 1 && "opacity-40",
+							)}
+							style={{
+								height: percent(bar.height),
+								...(bar.side === "below"
+									? { top: percent(above) }
+									: { bottom: percent(1 - above) }),
+							}}
+						/>
 					)}
-					style={{
-						height:
-							value === null || largest === 0
-								? 0
-								: `max(2px, ${(Math.abs(value) / largest) * 100}%)`,
-					}}
-				/>
+				</span>
 			))}
 		</div>
 	);
+}
+
+/** Writes a share of the plot as a CSS percentage. */
+function percent(share: number): string {
+	return `${share * 100}%`;
 }
