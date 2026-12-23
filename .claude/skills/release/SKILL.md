@@ -8,7 +8,7 @@ description: >
   work should be promoted to `main`. It runs the `dev → main` release: assess divergence,
   guard against reverting main-only config, generate a changelog, open the release PR, wait
   for checks, merge with a MERGE COMMIT (never squash), and verify the deploy.
-version: 0.1.0
+version: 0.1.1
 argument-hint: "[check|release]"
 allowed-tools: [Read, Bash, AskUserQuestion]
 ---
@@ -201,6 +201,13 @@ gh pr merge <N> --repo ironcapitaleu/frontend --merge
 
 **Never `--squash`, never `--rebase`.** (See invariants.)
 
+Read the SHA of the merge commit. Steps 7 and 8 use it. An empty output means that the PR is not
+merged.
+
+```bash
+gh api repos/ironcapitaleu/frontend/pulls/<N> --jq 'select(.merged) | .merge_commit_sha'
+```
+
 ### Step 7 — Post-merge verify
 
 ```bash
@@ -208,10 +215,17 @@ gh api repos/ironcapitaleu/frontend/compare/dev...main --jq '"behind_by(main mis
 ```
 
 - Expect **`behind_by: 0`** — main now contains all of dev. If not, investigate before declaring done.
-- Confirm the `main` **Cloudflare Pages** deploy kicked off / succeeded:
+- Wait until the **Cloudflare Pages** check of the merge commit on `main` reads `success`:
   ```bash
-  gh run list --repo ironcapitaleu/frontend --branch main --limit 5 --json workflowName,status,conclusion
+  gh api "repos/ironcapitaleu/frontend/commits/<merge commit of Step 6>/check-runs?per_page=100" \
+    --jq '.check_runs[] | select(.name == "Cloudflare Pages") | .head_sha + " " + (.conclusion // .status)'
   ```
+  An empty output means that the check does not exist yet. Poll for 20 minutes at most.
+
+  If the check does not read `success` by then, or ends with another result, do not report the
+  release as done. Until a build succeeds, `arkadic.com` keeps the last good deployment. The build
+  log is only in the Cloudflare dashboard. Post the merge commit and the last output on the release
+  PR. Ask the owner there for the log.
 - **Back-merge check:** if `main` still has commits `dev` lacks (hotfixes committed straight to
   main, etc.), note it and offer a `main → dev` sync PR so the branches don't quietly re-diverge.
 
@@ -251,6 +265,6 @@ User: "I just merged the dependabot batch into dev — ship it."
 → Step 5: wait — ci + auto-review SUCCESS.
 → Step 5b: review — `claude-auto-review` clean (no findings); proceed.
 → Step 6: `gh pr merge --merge`.
-→ Step 7: `behind_by: 0` ✅, Cloudflare Pages deploy triggered on main.
-→ Step 8: "Released 3 dependency updates to main (merge `abc1234`), deploy in progress."
+→ Step 7: `behind_by: 0` ✅, the Cloudflare Pages check of `abc1234` reads `success`.
+→ Step 8: "Released 3 dependency updates to main (merge `abc1234`), deploy succeeded."
 → Step 9: nothing to do. The daily workflow deletes `chore/deps-batch`.
