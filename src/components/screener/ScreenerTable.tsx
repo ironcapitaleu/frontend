@@ -187,7 +187,7 @@ function ScreenerTable({
 												event.stopPropagation();
 												onSelect(row.cik);
 											}}
-											className="flex h-[38px] w-full scroll-mt-20 cursor-pointer items-center gap-2.5 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:h-11"
+											className="flex h-[38px] w-full scroll-mt-20 cursor-pointer items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 pointer-coarse:h-11"
 										>
 											<span
 												title={row.name}
@@ -200,7 +200,7 @@ function ScreenerTable({
 											<span
 												aria-hidden={row.ticker === null || undefined}
 												className={cn(
-													"-order-1 w-13 shrink-0 truncate font-monospace text-xs text-muted-foreground",
+													"-order-1 w-11 shrink-0 truncate font-monospace text-xs text-muted-foreground",
 													row.ticker === null && MISSING_INK,
 												)}
 											>
