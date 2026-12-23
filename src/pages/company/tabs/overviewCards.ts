@@ -9,6 +9,7 @@ import {
 	formatPercent,
 	formatPercentTick,
 	lineSeries,
+	overAverage,
 	periodSpan,
 	QUARTER_WINDOW,
 	type SeriesSource,
@@ -203,12 +204,13 @@ const CARDS: readonly CardSource[] = [
 ];
 
 /**
- * Returns cards 1.1 to 1.7 of Overview for the view of the Annual / Quarterly
+ * Returns cards 1.1 to 1.8 of Overview for the view of the Annual / Quarterly
  * switch. The annual view shows every fiscal year of the file, and the
  * quarterly view the latest {@link QUARTER_WINDOW} quarters. A quarterly value
  * is derived when it rests on a derived quarter of a line that it reads. The
  * annual block holds no derived quarters, so an annual value is never derived.
  * Card 1.6 ignores the switch and shows the shares at every balance sheet date.
+ * Card 1.8 ignores it too and shows every fiscal year.
  */
 export function overviewCards(
 	file: CompanyFile,
@@ -217,6 +219,7 @@ export function overviewCards(
 	return [
 		...CARDS.map((card) => periodCard(file, view, card)),
 		sharesCard(file),
+		returnsCard(file),
 	].sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true }));
 }
 
@@ -298,6 +301,62 @@ function sharesCard(file: CompanyFile): OverviewCard {
 			],
 		},
 		tableSeries: [],
+	};
+}
+
+/**
+ * Draws card 1.8, the return on equity and the return on assets of each
+ * fiscal year: the net income over the average of the balance at the start
+ * and at the end of the year. The first year of the file has no return,
+ * because the file holds no balance at its start. The "Data" table adds the
+ * net income, the equity, and the assets.
+ */
+function returnsCard(file: CompanyFile): OverviewCard {
+	const { annual } = file.financials;
+	const span = periodSpan(annual.periods);
+	const name = "Return on equity and return on assets";
+	const netIncome = annual.line("NetIncome");
+	const formatAmount = amountFormat(file.company.currency);
+	const returnOn = (key: string, title: string, line: string): ChartSeries => {
+		const balance = annual.line(line);
+		return {
+			key,
+			name: title,
+			points: netIncome.map((value, year) => ({
+				value: overAverage(
+					value,
+					balance[year - 1] ?? null,
+					balance[year] ?? null,
+				),
+			})),
+			format: formatPercent,
+		};
+	};
+	return {
+		number: "1.8",
+		title: "Return on Equity and Assets",
+		caption: [
+			span === "" ? "Annual only" : `Annual only, ${span}`,
+			"net income over the average balance of the year",
+		].join(" · "),
+		note: null,
+		label: span === "" ? name : `${name}, ${span}`,
+		form: "lines",
+		span: 2,
+		emphasizesLatest: false,
+		formatTick: formatPercentTick,
+		data: {
+			periods: annual.periods.map(toChartPeriod),
+			series: [
+				returnOn("returnOnEquity", "Return on equity", "Equity"),
+				returnOn("returnOnAssets", "Return on assets", "Assets"),
+			],
+		},
+		tableSeries: [
+			lineSeries("netIncome", "Net income", "NetIncome"),
+			lineSeries("equity", "Equity", "Equity"),
+			lineSeries("assets", "Assets", "Assets"),
+		].map((source) => toChartSeries(annual, "annual", source, formatAmount)),
 	};
 }
 

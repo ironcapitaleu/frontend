@@ -96,6 +96,21 @@ export function periodSpan(periods: readonly FiscalPeriod[]): string {
 	return first === last ? first.label : `${first.label} to ${last.label}`;
 }
 
+/**
+ * Returns the `amount` of a year over the average of a balance at the
+ * `start` and the `end` of the year, or `null` when a value is missing or the
+ * average is not above zero.
+ */
+export function overAverage(
+	amount: number | null,
+	start: number | null,
+	end: number | null,
+): number | null {
+	if (amount === null || start === null || end === null) return null;
+	const average = (start + end) / 2;
+	return average > 0 ? amount / average : null;
+}
+
 /** Writes a share count in full, such as `14,532,259,000`. */
 export const FULL_COUNT = new Intl.NumberFormat("en-US");
 

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
@@ -28,7 +28,7 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Overview cards 1.1 to 1.7 on the gold company files, in the annual and the
+ * Overview cards 1.1 to 1.8 on the gold company files, in the annual and the
  * quarterly view. Each case shows in both themes at 1280 px and at 390 px.
  */
 const meta: Meta<typeof OverviewPanel> = {
@@ -80,6 +80,7 @@ export const AppleAnnual: Story = {
 			"1.5 Cash and Investments Against Long-Term Debt",
 			"1.6 Common Shares Outstanding",
 			"1.7 Research and Development",
+			"1.8 Return on Equity and Assets",
 		];
 
 		const result = within(canvasElement)
@@ -128,8 +129,8 @@ export const AppleAnnualOnPhoneDark: Story = {
 /**
  * Play test: Apple's latest 20 quarters at 1280 px, in the light theme. Cards
  * 1.1 to 1.4 and 1.7 draw derived quarters, so each of their legends names
- * "Derived quarter". The balance sheet of card 1.5 and the shares of card 1.6
- * hold no derived quarter.
+ * "Derived quarter". The balance sheet of card 1.5, the shares of card 1.6
+ * and the fiscal years of card 1.8 hold no derived quarter.
  */
 export const AppleQuarterly: Story = {
 	args: { period: "quarterly" },
@@ -280,6 +281,63 @@ export const AmazonDark: Story = {
 		)?.textContent;
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The rows of the "Data" table of card 1.8 at the fiscal year `label`, after a press on "Data". */
+async function returnsIn(canvasElement: HTMLElement, label: string) {
+	const card = within(
+		within(canvasElement).getByRole("region", {
+			name: "1.8 Return on Equity and Assets",
+		}),
+	);
+	await userEvent.click(card.getByRole("button", { name: "Data" }));
+	const column = card
+		.getAllByRole("columnheader")
+		.findIndex((header) => header.textContent === label);
+	return card
+		.getAllByRole("row")
+		.slice(1)
+		.map((row) => [
+			row.children[0].textContent,
+			row.children[column].textContent,
+		]);
+}
+
+/** Play test: Apple at 1280 px. Card 1.8 gives the returns of a year with a profit, and its table adds the inputs. */
+export const AppleReturns: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			["Return on equity", "142.3%"],
+			["Return on assets", "34.6%"],
+			["Net income", "$132.2B"],
+			["Equity", "$112.1B"],
+			["Assets", "$404.5B"],
+		];
+
+		const result = await returnsIn(canvasElement, "FY2026");
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Amazon at 390 px, in the dark theme. Card 1.8 gives returns below zero for FY2022, a year with a loss. */
+export const AmazonReturnsOfALoss: Story = {
+	args: { file: amazon },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			["Return on equity", "−1.9%"],
+			["Return on assets", "−0.6%"],
+			["Net income", "−$2.7B"],
+			["Equity", "$146.0B"],
+			["Assets", "$462.7B"],
+		];
+
+		const result = await returnsIn(canvasElement, "FY2022");
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

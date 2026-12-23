@@ -297,7 +297,7 @@ screener (§7), and Side by Side (§9). A page section adds rules for its own
 charts and never breaks these. The charts use shadcn Chart on Recharts
 (`src/components/ui/chart`). Every bar chart of one company uses
 `PeriodBarChart`, every line chart of one company uses `PeriodLineChart`, and
-every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.7 draw with
+every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.8 draw with
 them. `StatementChart`, `MiniBarChart` and card 5.6 of Capital structure do
 not follow these rules yet. A chart whose form
 Recharts cannot draw gets a ticket that compares other libraries first.
@@ -1288,6 +1288,7 @@ On a phone:
 | 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` |
 | 1.6 Common Shares Outstanding | Line, one series, at every balance sheet date | `shares.shares_outstanding`, `shares.split_factor` |
 | 1.7 Research and Development | Line, one series, as a share of revenue | `metrics.research_development_share` |
+| 1.8 Return on Equity and Assets | Lines, two series in percent, one value per fiscal year, both columns | `lines.NetIncome` over the average of `lines.Equity`, and over the average of `lines.Assets`, at the start and the end of the year |
 
 The `metrics.*` and `lines.*` fields come from `financials.annual` or
 `financials.quarterly`, as the switch says. Card 1.6 ignores the switch,
@@ -1296,6 +1297,12 @@ under the chart names each split that `split_factor` shows, such as
 "Values before the 4-for-1 split of 2020 are restated on the new basis." The
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
+
+Card 1.8 ignores the switch too. It is annual only, and its caption says so.
+The first fiscal year of the file has no return, because the file holds no
+balance at its start. A return reads a dimmed `—` when an input is missing or
+the average balance is not above zero. A loss draws below the zero line. The
+"Data" table adds the net income, the equity, and the assets.
 
 ### Financials
 

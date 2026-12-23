@@ -10,6 +10,7 @@ import {
 	amountFormat,
 	formatPercent,
 	formatPercentTick,
+	overAverage,
 	periodSpan,
 	toChartPeriod,
 } from "./chartSeries";
@@ -353,10 +354,9 @@ export function rateOnDebt(
 	start: number | null,
 	end: number | null,
 ): number | null {
-	if (interest === null || start === null || end === null || interest <= 0)
-		return null;
-	const average = (start + end) / 2;
-	return average > 0 ? interest / average : null;
+	return interest !== null && interest > 0
+		? overAverage(interest, start, end)
+		: null;
 }
 
 /**

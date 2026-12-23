@@ -65,7 +65,7 @@ describe("overviewCards", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should number and title the seven cards as DESIGN.md §8 does when the view is annual", () => {
+	it("should number and title the eight cards as DESIGN.md §8 does when the view is annual", () => {
 		const expectedResult = [
 			"1.1 Revenue and Net Income",
 			"1.2 Margins",
@@ -74,6 +74,7 @@ describe("overviewCards", () => {
 			"1.5 Cash and Investments Against Long-Term Debt",
 			"1.6 Common Shares Outstanding",
 			"1.7 Research and Development",
+			"1.8 Return on Equity and Assets",
 		];
 
 		const result = overviewCards(apple, "annual").map(
@@ -92,6 +93,7 @@ describe("overviewCards", () => {
 			["Cash and investments", "Long-term debt"],
 			["Common shares"],
 			["R&D share of revenue"],
+			["Return on equity", "Return on assets"],
 		];
 
 		const result = overviewCards(apple, "annual").map(({ data }) =>
@@ -156,7 +158,16 @@ describe("overviewCards", () => {
 	});
 
 	it("should draw the latest period of revenue growth alone in primary when the card is 1.3", () => {
-		const expectedResult = [false, false, true, false, false, false, false];
+		const expectedResult = [
+			false,
+			false,
+			true,
+			false,
+			false,
+			false,
+			false,
+			false,
+		];
 
 		const result = overviewCards(apple, "annual").map(
 			({ emphasizesLatest }) => emphasizesLatest,
@@ -360,6 +371,174 @@ describe("overviewCards", () => {
 
 		const [card] = overviewCards(file, "quarterly");
 		const result = { caption: card.caption, label: card.label };
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+/** The minimal company file with `lines` in its annual block of two fiscal years. */
+function fileWith(lines: Record<string, (number | null)[]>) {
+	const json = minimalCompanyFile();
+	return parseCompanyFile({
+		...json,
+		financials: {
+			...json.financials,
+			annual: { ...json.financials.annual, lines },
+		},
+	});
+}
+
+/** The return on equity and the return on assets of `file` in its second fiscal year. */
+function latestReturns(file: ReturnType<typeof parseCompanyFile>) {
+	return cardOf(file, "annual", "1.8").data.series.map(
+		({ points }) => points[1].value,
+	);
+}
+
+describe("overviewCards card 1.8", () => {
+	it("should divide the net income by the average balance of the year when the file has every input", () => {
+		const file = fileWith({
+			NetIncome: [10, 30],
+			Equity: [100, 200],
+			Assets: [200, 400],
+		});
+
+		const expectedResult = [0.2, 0.1];
+
+		const result = latestReturns(file);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give returns below zero when the company has a loss", () => {
+		const file = fileWith({
+			NetIncome: [10, -30],
+			Equity: [100, 200],
+			Assets: [200, 400],
+		});
+
+		const expectedResult = [-0.2, -0.1];
+
+		const result = latestReturns(file);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no return on equity when the average equity is below zero", () => {
+		const file = fileWith({
+			NetIncome: [10, 30],
+			Equity: [50, -150],
+			Assets: [200, 400],
+		});
+
+		const expectedResult = [null, 0.1];
+
+		const result = latestReturns(file);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no return on equity when the average equity is zero", () => {
+		const file = fileWith({
+			NetIncome: [10, 30],
+			Equity: [50, -50],
+			Assets: [200, 400],
+		});
+
+		const expectedResult = [null, 0.1];
+
+		const result = latestReturns(file);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no return when the net income of the year is missing", () => {
+		const file = fileWith({
+			NetIncome: [10, null],
+			Equity: [100, 200],
+			Assets: [200, 400],
+		});
+
+		const expectedResult = [null, null];
+
+		const result = latestReturns(file);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no return on assets when the assets at the start of the year are missing", () => {
+		const file = fileWith({
+			NetIncome: [10, 30],
+			Equity: [100, 200],
+			Assets: [null, 400],
+		});
+
+		const expectedResult = [0.2, null];
+
+		const result = latestReturns(file);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no return in the first fiscal year when the file has no balance before it", () => {
+		const expectedResult = [null, null];
+
+		const result = cardOf(apple, "annual", "1.8").data.series.map(
+			({ points }) => points[0].value,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep every fiscal year on card 1.8 when the view is quarterly", () => {
+		const expectedResult = cardOf(apple, "annual", "1.8").data.periods;
+
+		const result = cardOf(apple, "quarterly", "1.8").data.periods;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should say that the returns are annual only when the view is quarterly", () => {
+		const expectedResult =
+			"Annual only, FY2014 to FY2026 · net income over the average balance of the year";
+
+		const result = cardOf(apple, "quarterly", "1.8").caption;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name only the view and the measure when the file holds no fiscal years", () => {
+		const json = minimalCompanyFile();
+		const file = parseCompanyFile({
+			...json,
+			financials: {
+				...json.financials,
+				annual: {
+					period_ends: [],
+					lines: {},
+					derived: {},
+					metrics: minimalMetrics(0),
+				},
+			},
+		});
+
+		const expectedResult = {
+			caption: "Annual only · net income over the average balance of the year",
+			label: "Return on equity and return on assets",
+		};
+
+		const card = cardOf(file, "annual", "1.8");
+		const result = { caption: card.caption, label: card.label };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add the net income, the equity, and the assets to the Data table when the card is 1.8", () => {
+		const expectedResult = ["Net income", "Equity", "Assets"];
+
+		const result = cardOf(apple, "annual", "1.8").tableSeries.map(
+			({ name }) => name,
+		);
 
 		expect(result).toEqual(expectedResult);
 	});
