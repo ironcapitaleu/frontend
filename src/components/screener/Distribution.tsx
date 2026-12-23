@@ -75,7 +75,7 @@ export function Distribution({
 		end: RangeEnd;
 		before: Range;
 		latest: Range;
-		/** Where a finger started, until it moves more sideways than down. */
+		/** Where a finger started, until its drag starts. */
 		start: { x: number; y: number } | null;
 	} | null>(null);
 	const tallest = Math.max(1, ...all);

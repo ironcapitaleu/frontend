@@ -994,8 +994,9 @@ places, and both always agree:
   A drag moves the nearer end of the range from bar to bar. An end opens at its own side of the
   scale, and stops one bar before the other end. Without a range, a drag sets the lower end, or the
   upper end for net debt and the 1-year change in common shares. A press on an end that the reader
-  typed leaves it as it is. A finger sets a range once it moves more sideways than down, so a
-  scroll of the page that starts on the bars sets nothing.
+  typed leaves it as it is. A finger sets a range once it moves more than 5 px
+  sideways, and more sideways than down. So a scroll of the page that starts on the bars sets
+  nothing.
 
 A range is in the unit of its field: a ratio is a fraction, and an amount is in the currency the
 company reports in. An amount compares as filed, whatever the currency. Both ends are inclusive.
