@@ -30,7 +30,7 @@ Compared on 2026-12-05.
 | Option | What the reader sees | Dead controls |
 | ------ | -------------------- | ------------- |
 | **Show parts with data only (chosen)** | Controls that work | None |
-| Show the other parts as disabled | Four presets, ten columns, and their filters that do nothing | All of them |
+| Show the other parts as disabled | Four presets, 13 columns, and their filters that do nothing | All of them |
 | Show sample values | Figures that are not true | None |
 
 - A control that does nothing takes space from one that works.

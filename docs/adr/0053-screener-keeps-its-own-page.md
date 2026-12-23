@@ -21,7 +21,8 @@ Two versions were drawn with the real data of 2026-12-22, and the lead tried bot
 
 - Most visitors of the home page look for one company. If most of them want to screen, B is open
   again.
-- The header link is enough to find the screener. Visitor counts per page show if it is not.
+- The header link is enough to find the screener. The code counts no visits per page on 2026-12-23,
+  so only feedback can show that it is not.
 
 ## Decision
 
@@ -29,7 +30,8 @@ Two versions were drawn with the real data of 2026-12-22, and the lead tried bot
    to it under the search. The header opens it.
 2. **The search does the same job on both pages.** It covers every company of `companies.json`,
    and it opens one company. On the screener, its last entry limits the table to the names that
-   match.
+   match. It does not narrow the table while the reader types, because a field that opens a company
+   on one page and filters on the other has two meanings.
 3. **`screener.json` loads on the screener only.** A visitor who only uses the home page never
    loads it.
 
@@ -44,7 +46,7 @@ Drawn on 2026-12-22 and 2026-12-23 on the files of the gold release of 2026-12-2
 | Pages in the sitemap | No change | One fewer |
 | Redirects | None | `/screener` to the mode |
 | Load of `screener.json` (2.8 MB) | On the page | At the press of the switch |
-| Rows on a phone | One more | The switch takes one row |
+| Rows on a phone | One more result row fits | The switch takes the space of one row |
 
 - **A** keeps the home page calm and changes no address.
 - **B** works, but its switch does what the header link already does.

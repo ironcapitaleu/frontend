@@ -144,7 +144,8 @@ for reduced motion:
   the steps settle. On a touch screen the mark moves only while the finger is
   down, because a touch screen keeps the hover state after a tap.
 - **Travel,** between the home page and the screener. The mark moves from the header to its place on
-  the home page and grows, or the way back. §7 "The Travel to the Home Page" holds the rules.
+  the home page and grows, or the way back. §7 "The Travel Between the Home Page
+  and the Screener" holds the rules.
 
 ---
 
@@ -750,8 +751,8 @@ generates each new piece with its full file set.
   outline with a clear 2 px gap, so the ring reads apart from the fill on
   any surface. Buttons that act on the page carry
   `.btn-tactile`.
-- **Presets and filter chips.** Outlined in `muted-foreground` at the
-  `rounded-lg` radius, with no fill. The active preset and a pressed `FilterChipToggle`
+- **Filter chips.** Outlined in `muted-foreground` at the
+  `rounded-lg` radius, with no fill. An active filter of the screener and a pressed `FilterChipToggle`
   are inverted (`bg-foreground text-background`). A removable
   chip carries its swatch when it names a series. When its × removes a chip,
   focus moves to the × of the chip that takes its place, else to the last
@@ -759,7 +760,7 @@ generates each new piece with its full file set.
   ([ADR 0036](./docs/adr/0036-focus-after-a-chip-closes.md)).
 - **Selection and the primary action are both ink.** A control that picks
   one of a set shows the picked item inverted (`bg-foreground text-background`):
-  presets, a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
+  a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
   group frames each item in the `input` hairline, and in ink when on.
   The one exception is the kind of feedback, on a mark and in the panel. Its picked item takes the tint
   and the border of its `feedback-*` color (§3).
@@ -781,8 +782,8 @@ generates each new piece with its full file set.
   the filed name in capitals and drop its state tag, such as ` /DE/`, so the
   search, the masthead, the chips, and the screener show one name, such as
   `JPMORGAN CHASE & CO` ([ADR 0034](./docs/adr/0034-company-names-in-capitals.md)).
-- **Company search.** The home search and the search of Side by Side share
-  one listbox. The matches sit in two groups under small `muted-foreground`
+- **Company search.** The home search, the search of the screener, and the search of Side by Side
+  share one listbox. The screener adds a last entry (§7 "Search"). The matches sit in two groups under small `muted-foreground`
   labels: "Identifiers" (a ticker or the CIK) and then "Names". A hairline
   parts the groups. Every row is `text-sm` on one baseline: a mono ticker
   column of fixed width, or a dash for a company without a ticker, then the
@@ -818,8 +819,8 @@ generates each new piece with its full file set.
 > ([STA-920](https://linear.app/state-machine/issue/STA-920), accessed 2026-12-23), drawn on the
 > [design canvas](https://claude.ai/artifact/9HaiypwYJMc1v9BpJaGgum) (accessed 2026-12-23) with the
 > live files, in both themes and on a phone. The shipped page has the masthead, a search that
-> filters the table, the switch of "Companies the Screener Shows", the table with a strip of
-> medians, and the title and footer of the company preview. The build tickets of the Screener
+> filters the table, and the switch of "Companies the Screener Shows". It also has the table with a
+> strip of medians, and the preview with its title and footer. The build tickets of the Screener
 > milestone of the epic MVP Integration add the rest. Audit the live page against this section once
 > they land.
 
@@ -866,7 +867,8 @@ page has five states:
   so, and the page shows no table. The switch stays in reach.
 - **No match.** No company meets every filter. The page says so and offers one button for each
   filter that brings companies back when it goes, such as "Without Net debt ≤ 0", with their count.
-  The last button clears every filter.
+  The last button clears every filter. The table keeps its heads with the distributions, so the
+  reader can also move a range there.
 - **Loaded.** The results show the rows that "Companies the Screener Shows"
   selects: the active rows, or every row with the switch on.
 
@@ -902,9 +904,9 @@ The page has these regions, from top to bottom:
 
 1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy with the `as_of` date of
    the file, and the search.
-2. **Count.** The number of matches out of all companies, large and in mono, with "Clear all
-   filters" beside it. The switch and the "Columns" button sit at the right end. The line below
-   says how many companies a filter leaves out for a missing value.
+2. **Count.** The number of matches out of the companies the screener shows, large and in mono,
+   with "Clear all filters" beside it. The switch and the "Columns" button sit at the right end.
+   The line below gives the number of companies that meet every other filter but lack a value.
 3. **Filter row.** One button per filter, each with a menu.
 4. **Results.** The table. The first row holds the medians of the matches. The table shows 100
    results, and a "Show more" button adds the next 100
@@ -951,7 +953,8 @@ row is 38 px high.
 
 "Default" columns show until the reader changes the set in the column picker. "Picker" columns show
 once the reader turns them on. The table opens with the largest revenue first. A press on the name
-of a column sorts by it, largest first, and the next press turns the order around.
+of a column sorts by it, largest first, and the next press reverses
+the order. A missing value sorts last in both orders.
 
 **The head of a column holds its distribution.** The bars count the companies the screener shows.
 The part that matches every filter is drawn in ink over the full distribution in `muted-foreground`.
@@ -973,10 +976,11 @@ company reports in. An amount compares as filed, whatever the currency. Both end
 [ADR 0012](./docs/adr/0012-screener-filter-bounds.md) records why.
 
 - **A filter leaves out a company whose value is missing, and the page says so.** The line under
-  the count gives the number of companies that can match but lack a value. Each menu gives the
+  the count gives the number of companies left out this way ("Layout"). Each menu gives the
   number of companies that do not report the figure.
-- **Amounts use a log scale.** Net debt, free cash flow, net income, and equity have values on both
-  sides of zero, so their scale is signed. Ratios use a linear scale. The first and the last bar
+- **Amounts and share counts use a log scale, with a linear band around zero.** Net debt, free cash
+  flow, net income, and equity have values on both sides of zero, so their scale is signed. Ratios
+  use a linear scale. The first and the last bar
   hold every value beyond the scale.
 - **A ready-made range is named after its bounds,** such as "At least 20%". It is never named after
   a strategy or a judgment. The product shows facts from filings and gives no investment advice.
@@ -1010,21 +1014,25 @@ the company page owns the quarterly view. While the company file loads, each
 chart shows a skeleton of its plot. If the file fails to load, one line of
 `muted-foreground` text replaces the charts, and the rest stays.
 
-### The Travel to the Home Page
+### The Travel Between the Home Page and the Screener
 
 The screener and the home page share the mark and the search. A change between the two pages carries
-both from one place to the other, so the reader sees one product and not two pages.
+both from one place to the other.
 
 - **To the home page,** the mark leaves the header, moves along a curve, and grows into the mark of
   the home page. The name and the search arrive with it as one group. The table fades down and out.
   Then a small mark builds itself in the header, from the steps to the roof.
 - **To the screener,** the same path runs back. The small mark fades out first, then the large one
   takes its place.
-- **The pace is calm.** The travel takes 1150 ms, and 1000 ms on a phone, with
+- **Timing.** The travel takes 1150 ms, and 1000 ms on a phone, with
   `cubic-bezier(0.45, 0, 0.2, 1)`: a gentle start and a long landing. Each part of the small mark
   takes 900 ms.
-- **It never drops a frame.** Only `transform` and `opacity` move, and the width of the search. The
-  page draws the table before the travel starts, and renders nothing until it ends.
+- **It must not drop a frame.** Only `transform` and `opacity` move, with one exception: the width of
+  the search, whose change moves nothing else on the page. The page draws its first state before the
+  travel starts: the table, or the loading state if the file is not here yet. It renders nothing
+  until the travel ends, so rows that arrive during the travel show then.
+- **The travel replaces the build-in.** If a visit reaches the home page by the travel first, the
+  build-in counts as played. The small mark in the header builds on each travel.
 - **A press during the travel turns it around** from the place it is at.
 - **It does not run** when the visitor asks for reduced motion, or on any other change of page.
 
@@ -1055,7 +1063,7 @@ These parts stay off the page until their data exists.
 
 | Part | Waits for |
 | ---- | --------- |
-| The industry filter, which opens the filter row | An industry column in `screener.json`, from the SIC code of the company file. The lead approved its design with the rest |
+| The industry filter, first in the filter row | An industry column in `screener.json`, from the SIC code of the company file. The lead approved its design with the rest |
 | Market cap, P/E, P/FCF, P/cash, dividend yield, and buyback yield | Prices ([STA-281](https://linear.app/state-machine/issue/STA-281), accessed 2026-12-04) |
 | Price, 1M change, and 52-week range | Prices (STA-281) |
 | Quick ratio and current ratio | New fields in `screener.json` |
@@ -1231,7 +1239,7 @@ list them.
 
 ### Shared Layout
 
-The layout changes at the widths of the screener in §7. A desktop is 1024 px
+The layout changes at two widths. A desktop is 1024 px
 and wider. A phone is narrower than 768 px. Between the two widths, the cards
 stack in one column and the rest of the desktop layout holds. Below 1024 px,
 every table that does not fit its card scrolls sideways, and its first column
@@ -1622,7 +1630,7 @@ Cards 3.1 to 3.4 show the fiscal years from the first to the last year with a
 value on the chosen axis, and card 3.3 shows the last of them. Each figure
 header of card 3.3 sorts its column. The first press sorts descending, so the
 largest figure leads. The second press sorts ascending, and the third returns
-to the order of the charts. The screener starts ascending instead. A missing
+to the order of the charts. A missing
 figure goes last. The "Other" row sums several segments, so it stays last in
 every sort. The header and the cells of the sorted column take a 40%
 `accent` tint, and the header carries `aria-sort`. A switch of the axis or of the parts view resets the sort. Card 3.1 sets

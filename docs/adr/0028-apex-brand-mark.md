@@ -189,7 +189,9 @@ Part 6 of the decision allows three motions only, so this one needs a place.
    mark builds itself again in the header, from the steps to the roof, while the large one lands.
    From the home page to the screener, the large mark shrinks into its place in the header.
 2. **The travel runs between these two pages only.** Any other change of page shows no travel.
-3. **It is static when the visitor asks for reduced motion.** The page changes at once.
+3. **The travel replaces the build-in.** If a visit reaches the home page by the travel first, the
+   build-in counts as played. The small mark in the header builds itself on each travel.
+4. **It is static when the visitor asks for reduced motion.** The page changes at once.
 
 Part 6 stays for the other three motions.
 
@@ -209,13 +211,15 @@ An earlier drawing left the header empty on the home page. The lead found it "we
 ### Consequences
 
 - The travel must not drop frames. In the drawing, a render on each frame made about one frame
-  in four longer than 25 ms, in a browser slowed down four times. An animation of `transform` and
-  `opacity` that the browser runs by itself had no such frame (measured 2026-12-23).
+  in four longer than 25 ms, in a browser slowed down four times. An animation of `transform`,
+  `opacity`, and the width of the search that the browser runs by itself had no such frame
+  (measured 2026-12-23).
 - The header takes part in a motion of two pages, so the motion needs an owner above both.
 
 ### Sources
 
-- The lead in the session of 2026-12-23: the choice of the third motion, "just make the
+- The lead in the session of 2026-12-23: the choice of the motion in which the mark leaves and then
+  builds itself again, "just make the
   transition smooth as hell", and "Make it look natural, purposeful and confident".
 
 ## Options Considered
