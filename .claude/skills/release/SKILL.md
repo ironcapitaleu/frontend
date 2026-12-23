@@ -210,15 +210,15 @@ gh api repos/ironcapitaleu/frontend/compare/dev...main --jq '"behind_by(main mis
 - Expect **`behind_by: 0`** — main now contains all of dev. If not, investigate before declaring done.
 - Wait until the **Cloudflare Pages** check of the merge commit on `main` reads `success`:
   ```bash
-  gh api "repos/ironcapitaleu/frontend/commits/main/check-runs?per_page=100" \
+  gh api "repos/ironcapitaleu/frontend/commits/<merge commit of Step 6>/check-runs?per_page=100" \
     --jq '.check_runs[] | select(.name == "Cloudflare Pages") | .head_sha + " " + (.conclusion // .status)'
   ```
-  Make sure that the printed SHA is the merge commit of Step 6. An empty output means that the check
-  does not exist yet. Poll for 20 minutes at most.
+  An empty output means that the check does not exist yet. Poll for 20 minutes at most.
 
-  If the check fails or never appears, `arkadic.com` keeps the last good deployment. Do not report
-  the release as done. The build log is only in the Cloudflare dashboard. Post the failed commit on
-  the release PR for the owner, and ask for the log.
+  If the check does not read `success` by then, or ends with another result, do not report the
+  release as done. Until a build succeeds, `arkadic.com` keeps the last good deployment. The build
+  log is only in the Cloudflare dashboard. Post the merge commit and the last output on the release
+  PR. Ask the owner there for the log.
 - **Back-merge check:** if `main` still has commits `dev` lacks (hotfixes committed straight to
   main, etc.), note it and offer a `main → dev` sync PR so the branches don't quietly re-diverge.
 
