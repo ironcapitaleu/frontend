@@ -1097,8 +1097,9 @@ header, a link, or the Back button.
 - **The travel replaces the build-in.** If a visit reaches the home page by the travel first, the
   build-in counts as played. A travel that starts during the build-in ends it first. The small mark in the header builds on each travel to
   the home page.
-- **A press on the header link to the page the visitor left turns the travel around** from the place it is at. This also holds while
-  the small mark still builds.
+- **A press on the header link to the page the visitor left turns the travel around** from the place it is at.
+  On the way home, a link to any other page does the same. This also holds while the small mark
+  still builds.
 - **It does not run** when the visitor asks for reduced motion, when the page is scrolled, when a
   sheet, a filter menu, or the theme menu is open, or between two pages that both show the small mark in
   the header, because the mark has nowhere to go.

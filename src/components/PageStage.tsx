@@ -30,7 +30,8 @@ interface StagedPage {
  *
  * During the travel, the page the visitor left takes no input and no focus, and
  * it still reads its own address, so it neither changes nor redirects. A
- * change back to that page turns the travel around from the place it is at.
+ * change back to that page turns the travel around from the place it is at. On
+ * the way to the home page, a change to any other page does the same.
  * Every other change of page is instant. So is each change under reduced motion,
  * on a scrolled page, or with an open sheet, filter menu, or theme menu.
  */

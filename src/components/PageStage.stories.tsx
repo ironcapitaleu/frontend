@@ -464,17 +464,34 @@ export const TurnsAroundToAThirdPage: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = {
 			onTheWay: { "/": false, "/about": true },
+			startsWhereItWas: true,
 			after: { "/about": true },
 		};
 
 		await press(canvasElement, "Screener");
 		await travelEnded(canvasElement);
 		await press(canvasElement, "Arkadic home");
-		await new Promise((resolve) => setTimeout(resolve, 300));
+		const mark = canvasElement.querySelector('[data-travel="mark"]') as Element;
+		const widthOfMark = () => mark.getBoundingClientRect().width;
+		// The travel starts after two frames, and a hold before that does not last.
+		await waitFor(() => {
+			if (mark.getAnimations()[0]?.playState !== "running")
+				throw new Error("waits");
+		});
+		for (const animation of document.getAnimations()) {
+			animation.pause();
+			animation.currentTime = 500;
+		}
+		const before = widthOfMark();
 		await press(canvasElement, "About");
+		const startsWhereItWas = Math.abs(widthOfMark() - before) < 8;
 		const onTheWay = pagesOf(canvasElement);
 		await travelEnded(canvasElement);
-		const result = { onTheWay, after: pagesOf(canvasElement) };
+		const result = {
+			onTheWay,
+			startsWhereItWas,
+			after: pagesOf(canvasElement),
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},
