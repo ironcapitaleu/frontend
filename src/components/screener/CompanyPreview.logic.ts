@@ -13,7 +13,6 @@ import {
 	MISSING_INK,
 } from "./format";
 import {
-	boundRowField,
 	describeActiveFilters,
 	type FilterState,
 	type NumericRowField,
@@ -145,9 +144,8 @@ export function whyItMatched(
 ): MatchReason[] {
 	return describeActiveFilters(filters).map(({ field, label, value }) => {
 		if (field === "search") return searchReason(row, value);
-		const rowField = boundRowField(field);
-		const spec = FIGURES.find((figure) => figure.field === rowField);
-		const rowValue = row[rowField];
+		const spec = FIGURES.find((figure) => figure.field === field);
+		const rowValue = row[field];
 		return {
 			label,
 			value:

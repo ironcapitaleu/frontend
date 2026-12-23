@@ -177,7 +177,9 @@ describe("whyItMatched", () => {
 	});
 
 	it("should name the value of the company and the bound when a ratio filter is active", () => {
-		const filters = withFilters({ operatingMarginMin: 0.3 });
+		const filters = withFilters({
+			ranges: { operatingMarginTtm: { min: 0.3, max: null } },
+		});
 
 		const expectedResult: MatchReason[] = [
 			{ label: "Operating margin", value: "33.0%", bound: "≥ 30%" },
@@ -189,7 +191,9 @@ describe("whyItMatched", () => {
 	});
 
 	it("should write the value with its currency and the bound without one when an amount filter is active", () => {
-		const filters = withFilters({ netDebtMax: 20e9 });
+		const filters = withFilters({
+			ranges: { netDebt: { min: null, max: 20e9 } },
+		});
 
 		const expectedResult: MatchReason[] = [
 			{ label: "Net debt", value: "$11.5B", bound: "≤ 20B" },
@@ -202,8 +206,10 @@ describe("whyItMatched", () => {
 
 	it("should list the lines in the order of the filter chips when several filters are active", () => {
 		const filters = withFilters({
-			sharesChange1yMax: 0,
-			revenueMin: 1e9,
+			ranges: {
+				sharesChange1y: { min: null, max: 0 },
+				revenueTtm: { min: 1e9, max: null },
+			},
 			search: "aap",
 		});
 
@@ -251,7 +257,9 @@ describe("whyItMatched", () => {
 
 	it("should write a dash when the company has no value for an active filter", () => {
 		const row = makeScreenerRow();
-		const filters = withFilters({ grossMarginMin: 0.4 });
+		const filters = withFilters({
+			ranges: { grossMarginTtm: { min: 0.4, max: null } },
+		});
 
 		const expectedResult = MISSING;
 
