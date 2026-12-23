@@ -175,13 +175,15 @@ describe("Header", () => {
 		});
 
 		it.each([
-			["Screener", false],
-			["About", true],
+			["/", "Screener", false],
+			["/", "About", false],
+			["/about", "Home", false],
+			["/about", "Contact", true],
 		])(
-			"should answer whether the menu still shows when the reader just pressed %s",
-			async (name, expectedResult) => {
+			"should answer whether the menu still shows when the reader on %s just pressed %s",
+			async (path, name, expectedResult) => {
 				const user = userEvent.setup();
-				render(<Header />);
+				render(<Header />, { initialEntries: [path] });
 
 				await user.click(screen.getByRole("button", { name: "Open menu" }));
 				await user.click(

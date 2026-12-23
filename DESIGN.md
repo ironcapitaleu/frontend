@@ -143,9 +143,9 @@ for reduced motion:
 - **Hover,** where the mark is a link. The roof lifts, the pillars grow, and
   the steps settle. On a touch screen the mark moves only while the finger is
   down, because a touch screen keeps the hover state after a tap.
-- **Travel,** between the home page and the screener. The mark moves from the header to its place on
-  the home page and grows, or the way back. §7 "The Travel Between the Home Page
-  and the Screener" holds the rules.
+- **Travel,** between the home page and every other page. The mark moves from the header to its
+  place on the home page and grows, or the way back. §7 "The Travel To and From the Home Page" holds
+  the rules.
 
 ---
 
@@ -1058,17 +1058,21 @@ the company page owns the quarterly view. While the company file loads, each
 chart shows a skeleton of its plot. If the file fails to load, one line of
 `muted-foreground` text replaces the charts, and the rest stays.
 
-### The Travel Between the Home Page and the Screener
+### The Travel To and From the Home Page
 
-The screener and the home page share the mark and the search. A change between the two pages carries
-both from one place to the other.
+The home page shares the mark with the header of every other page. A change between the home page and
+another page carries the mark from one place to the other. The screener also shares the search, so
+the search travels with the mark. This holds for each way to change the page, such as the mark in the
+header, a link, or the Back button.
 
 - **To the home page,** the mark leaves the header, moves along a curve, and grows into the mark of
-  the home page. The name and the search arrive with it as one group. The table fades down and out.
+  the home page. The name and the search arrive with it as one group. The page fades down and out.
   While the large mark lands, a small mark starts to build itself in the header, from the steps to
   the roof.
-- **To the screener,** the same path runs back. The small mark fades out first, then the large one
+- **To another page,** the same path runs back. The small mark fades out first, then the large one
   takes its place.
+- **On a page without the search,** the search follows the mark and fades with the name. It fades in
+  the same way on the way home. The page moves and fades as one piece.
 - **Timing.** The travel takes 1150 ms, and 1000 ms on a phone, with
   `cubic-bezier(0.45, 0, 0.2, 1)`: a gentle start and a long landing. Each part of the small mark
   takes 900 ms, and the parts overlap. The first step starts 620 ms after the travel starts, the
@@ -1077,24 +1081,31 @@ both from one place to the other.
   build-in.
 - **It must not drop a frame.** Only `transform` and `opacity` move, with one exception: the width of
   the search, whose change moves nothing else on the page. The page draws its first state before the
-  travel starts: the table, or the loading state if the file is not here yet. The page does
-  not render again until the travel ends and the small mark is complete. Rows that arrive before
-  that show then. The search is the exception: it works as soon as the travel ends.
+  travel starts: its content, or the loading state if its data is not here yet. The page does
+  not render again until the travel ends and the small mark is complete. Data that arrives before
+  that shows then. The search is the exception: it works at once.
 - **Both pages share one center line.** From 768 px, the site keeps the room of the
   scrollbar free on a page that does not scroll, so nothing moves sideways when the table replaces
   the home page.
-- **The footer steps aside.** It fades out as the table arrives, and fades in on the way back.
+- **The footer steps aside for a long page.** It fades out as the page arrives, and fades in on the
+  way back. On a page that fits the window, it stays and moves to its place. A page that still loads
+  counts by the height of its loading state, so its footer leaves the window when the data shows.
+- **The page the visitor left keeps its address** until the travel ends, so it neither changes nor
+  redirects on the way.
 - **On a phone, the menu closes first.** A press on a link in the menu closes it at once, without
   its transition. Then the travel starts.
 - **The travel replaces the build-in.** If a visit reaches the home page by the travel first, the
   build-in counts as played. A travel that starts during the build-in ends it first. The small mark in the header builds on each travel to
   the home page.
-- **A press on the header link to the page the visitor left turns the travel around** from the place it is at. This also holds while
-  the small mark still builds.
+- **A press on the header link to the page the visitor left turns the travel around** from the place it is at.
+  On the way home, a link to any other page does the same. This also holds while the small mark
+  still builds.
 - **It does not run** when the visitor asks for reduced motion, when the page is scrolled, when a
-  sheet, a filter menu, or the theme menu is open, or on any other change of page.
+  sheet, a filter menu, or the theme menu is open, or between two pages that both show the small mark in
+  the header, because the mark has nowhere to go.
 
-[ADR 0028](./docs/adr/0028-apex-brand-mark.md), "Amendment 3", records why the mark travels.
+[ADR 0028](./docs/adr/0028-apex-brand-mark.md), "Amendment 3" and "Amendment 4", records why the mark
+travels, and between which pages.
 
 ### Rules for the screener
 

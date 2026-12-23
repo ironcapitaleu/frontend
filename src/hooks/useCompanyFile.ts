@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { useCompanySource } from "../contexts/CompanySourceContext";
+import { usePageTravel } from "../contexts/PageTravelContext";
 import type { CompanyFile } from "../lib/company/companyFile";
 import { MissingCompany } from "../lib/company/errors";
 import type { CompanySource } from "../lib/company/source";
@@ -38,16 +39,24 @@ interface Settled {
  * starts no new load. The hook ignores a result that arrives after the symbol
  * changed or after the component unmounted.
  *
+ * If the source answers while the mark travels between two pages, the state
+ * stays `loading` until the travel ends. The page then draws no charts on the way.
+ *
  * @throws Error when used outside a `CompanySourceProvider`.
  */
 export function useCompanyFile(ticker: Ticker): CompanyFileState {
 	const source = useCompanySource();
 	const symbol = ticker.value;
+	const { whenStill } = usePageTravel();
 	const [settled, setSettled] = useState<Settled | null>(null);
+
+	// The wait is no reason to load, so a new wait does not start a new load.
+	const waitForStill = useEffectEvent(() => whenStill());
 
 	useEffect(() => {
 		let current = true;
-		const finish = (state: CompanyFileState) => {
+		const finish = async (state: CompanyFileState) => {
+			await waitForStill();
 			if (current) {
 				setSettled({ source, symbol, state });
 			}
