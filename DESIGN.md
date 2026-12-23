@@ -411,7 +411,8 @@ A chart can hold values that differ by a factor of a thousand or more, such
 as the 481,584 class A shares and the 1.4 billion class B shares of
 Berkshire Hathaway. Drawn to scale, the small value is a fraction of a pixel.
 [ADR 0039](./docs/adr/0039-small-values-draw-at-a-floor.md) records why the
-chart raises such a value to a floor rather than changing its form.
+chart raises such a value to a floor rather than changing its form. The
+distribution of a screener column (§7, "Columns") has its own floor and no note.
 
 - **No value that is not zero vanishes.** A bar or a part of a stack that
   holds a value other than zero always draws a mark the reader sees.
@@ -974,7 +975,10 @@ next press on the same column reverses the order. A missing value sorts last in 
 
 **The head of a column holds its distribution.** The bars count the companies the screener shows.
 The part that matches every filter is drawn in ink over the full distribution in `muted-foreground`.
-A pointer on a row marks the value of that company in each head.
+A bar that holds a company draws at least 3% of the height, so no company vanishes. A head has no
+room for the note of §3
+([ADR 0039](./docs/adr/0039-small-values-draw-at-a-floor.md), Amendment 2).
+A pointer on a row marks the value of that company in each head with a thin `chart-1` line.
 
 ### Filters
 
@@ -986,6 +990,10 @@ places, and both always agree:
   and the 1-year change in common shares. A filter on another column joins the row while it is set.
 - **On the distribution of a column,** by a drag across the bars. The button under the bars names
   the range, or "Any", and opens a larger distribution with "From" and "To".
+  A drag moves the nearer end of the range from bar to bar. An end opens at its own side of the
+  scale, and stops one bar before the other end. Without a range, a drag sets the lower end, or the
+  upper end for net debt and the 1-year change in common shares. A press on an end that the reader
+  typed leaves it as it is. A finger that scrolls the page from the bars sets nothing.
 
 A range is in the unit of its field: a ratio is a fraction, and an amount is in the currency the
 company reports in. An amount compares as filed, whatever the currency. Both ends are inclusive.

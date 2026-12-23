@@ -69,6 +69,28 @@ as a single bar does.
 - A side without the room draws taller than its total, so the total of that side does not read
   from the axis. The note and the text say so, as for any raised mark.
 
+## Amendment 2: The Bars of a Screener Column Have No Note
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-23 |
+| Decided by | The agent of [STA-927](https://linear.app/state-machine/issue/STA-927) (accessed 2026-12-23) |
+
+**Reason.** The head of a screener column shows how the companies spread over a figure. The plot is
+44 px high and about 97 px wide. A floor of 2% is 0.9 px there, under one pixel on a screen without
+high density. A line of text under each of the nine plots makes the header of the table taller, and
+the header covers the rows while the page scrolls.
+
+**Decision.** In a distribution of the screener, a bar that holds a company draws at least 3% of the
+plot height, which is 1.3 px. No note says so. The text names how many companies report the figure
+and how many match, not the count of each bar.
+
+**Consequences.**
+
+- Every bar that holds a company shows, also in the head of a column.
+- A reader cannot tell one company in a bar from a few dozen. "From" and "To" with the count of
+  matches give the true number.
+
 ## Options Considered
 
 Measured on 2026-12-21 on the data of Berkshire Hathaway and Alphabet in dev release `61923c10`.
