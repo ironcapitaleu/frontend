@@ -140,13 +140,14 @@ export const MediansCoverEveryMatch: Story = {
 	},
 };
 
-/** Sorted by net debt, lowest first. The arrow in the header names the order. */
+/** Sorted by net debt, lowest first. The column takes a light tint, and the arrow names the order. */
 export const Sorted: Story = {
 	args: { sortConfig: { field: "netDebt", direction: "asc" } },
 };
 
 /**
  * Microsoft is selected, so its row carries the accent mark on its left edge.
+ * On this row, the selection fill replaces the tint of the sorted column.
  */
 export const Selected: Story = {
 	args: { selectedCik: "0000789019" },
