@@ -290,7 +290,7 @@ export const TravelsWithAFocusedSearch: Story = {
 		canvasElement.querySelector("input")?.focus();
 		// The ring of the search starts to move in the next frame.
 		await new Promise((resolve) => setTimeout(resolve, 100));
-		// `click` moves no focus, as the Back button does.
+		// Like the Back button, `click` moves no focus.
 		header.getByRole("link", { name: "Screener" }).click();
 		await waitFor(() => {
 			if (!pagesOf(canvasElement)["/screener"]) throw new Error("waits");
