@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { CompanySourceProvider } from "../contexts/CompanySourceContext";
 import type { CompanySource } from "../lib/company/source";
@@ -151,5 +151,31 @@ describe("useHasCompanyPage", () => {
 		const result = hook.current;
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should skip the symbols that a fast reader passes when the symbol changes several times", () => {
+		vi.useFakeTimers();
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
+		const loads: string[] = [];
+		const source: CompanySource = {
+			load: (ticker) => {
+				loads.push(ticker.value);
+				return new Promise<never>(() => {});
+			},
+		};
+		const { rerender } = renderHasCompanyPage(source, "AAPL");
+
+		const expectedResult = ["AAPL", "NVDA"];
+
+		for (const symbol of ["MSFT", "AMZN", "NVDA"]) {
+			vi.advanceTimersByTime(50);
+			rerender({ symbol });
+		}
+		vi.advanceTimersByTime(1000);
+		const result = loads;
+
+		expect(result).toEqual(expectedResult);
 	});
 });

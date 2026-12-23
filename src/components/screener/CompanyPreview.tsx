@@ -47,7 +47,7 @@ interface CompanyPreviewProps {
  * A side sheet that previews one company from the result list.
  *
  * The first line names the place of the company in the results, with a button
- * for the previous and the next one. The two ends of the results join.
+ * for the previous and the next one. The last company leads to the first one.
  * The name is the one serif title in the sheet (`font-classic`). Below it, a
  * mono line names the ticker, the CIK, and the end of the TTM period. "Against
  * all active companies" holds one line per default column of the table: the
@@ -87,6 +87,7 @@ function CompanyPreview({
 							{place === null ? null : (
 								<p
 									aria-live="polite"
+									aria-atomic="true"
 									className="text-left text-sm text-muted-foreground"
 								>
 									<span className="sr-only">{row.name}, </span>
