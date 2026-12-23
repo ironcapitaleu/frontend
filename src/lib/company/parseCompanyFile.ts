@@ -307,8 +307,10 @@ function readBlock(
 		});
 	/**
 	 * The growth of gold, or `null` where the revenue a year before is below
-	 * zero. Growth is revenue over that revenue, minus 1, so `1 + growth` and
-	 * the revenue then have opposite signs.
+	 * zero. Gold finds that revenue by date, and a missing period shifts its
+	 * index. So the sign comes from `revenue * (1 + growth)`, which has the sign
+	 * of the revenue a year before. A revenue of zero shows no sign, and its
+	 * growth stays.
 	 */
 	const revenueGrowth = metric("revenueGrowth").map((growth, index) => {
 		const now = revenue[index] ?? null;

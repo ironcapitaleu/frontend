@@ -443,6 +443,10 @@ describe("parseCompanyFile on a made-up file", () => {
 			const annual = {
 				...file.financials.annual,
 				lines: { Revenue: [revenue, 120] },
+				metrics: {
+					...file.financials.annual.metrics,
+					revenue_growth: [null, null],
+				},
 			};
 			const fileWithNegativeRevenue = {
 				...file,
@@ -459,7 +463,7 @@ describe("parseCompanyFile on a made-up file", () => {
 				freeCashFlowMargin: [null, 0.51],
 				shareholderReturns: [7, 8],
 				cashAndInvestments: [9, 10],
-				revenueGrowth: [null, 0.6],
+				revenueGrowth: [null, null],
 			};
 
 			const result = parseCompanyFile(fileWithNegativeRevenue).financials.annual

@@ -41,6 +41,32 @@ Insurers, broker-dealers, and real estate companies raise the same question late
    holds even if the bank has a value in `GrossProfit` or `OperatingIncome`.
 3. **The parser computes the pretax margin of each period** as `PretaxIncome` over `Revenue`.
 
+## Amendment 1: No Ratio Over a Negative Revenue
+
+Date: 2026-12-23.
+
+### Reason
+
+Gold divides by each revenue that is not zero, so a loss over a negative revenue gives a positive
+margin. In the release of 2026-12-23, 38 banks have a period with a negative revenue and a pretax
+income. Revenue growth has the same defect: a rise from a negative revenue shows as a fall.
+
+### Decision
+
+1. **The parser leaves a ratio over revenue empty where the revenue is not above zero.** This holds
+   for every company, for the pretax margin, and for the five ratios of gold: the gross, operating,
+   net, and free cash flow margins, and the R&D share.
+2. **The parser leaves the revenue growth empty where the revenue a year before is below zero.** It
+   reads the sign from `revenue * (1 + growth)`.
+
+### Consequences
+
+- The company file and the screener file keep these values until gold drops them
+  ([STA-800](https://linear.app/state-machine/issue/STA-800), accessed 2026-12-23). The screener
+  shows them until then.
+- Part 2 depends on the formula of gold, revenue over the revenue a year before, minus 1. If gold
+  changes the formula, change the parser too.
+
 ## Options Considered
 
 | Option | Why it lost |
