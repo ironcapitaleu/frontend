@@ -3,6 +3,7 @@ import type { ScreenerRow } from "@/lib/screener/source";
 
 import { type FilterKey, type FilterState, waysBack } from "./screener.logic";
 
+/** Props for the {@link NoMatch} component. */
 export interface NoMatchProps {
 	/** The companies that the screener shows, before any filter. */
 	rows: readonly ScreenerRow[];

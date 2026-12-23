@@ -22,6 +22,7 @@ const STANDING_FIELDS: ReadonlySet<NumericRowField> = new Set([
 	"sharesChange1y",
 ]);
 
+/** Props for the {@link FilterRow} component. */
 export interface FilterRowProps {
 	/** The companies that the screener shows, before any filter. `null` while the data loads. */
 	rows: readonly ScreenerRow[] | null;
