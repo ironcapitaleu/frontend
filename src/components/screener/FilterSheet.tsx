@@ -53,7 +53,8 @@ export interface FilterSheetProps {
  *
  * "Show" closes the sheet and names the number of companies that match. "Clear
  * all" takes every filter away and leaves the sheet open. The sheet closes when
- * the screen grows to 768 px, as after a turn of the phone.
+ * the screen grows to 768 px, as after a turn of the phone. From that width on,
+ * a press on the button opens nothing, so hide it there.
  */
 export function FilterSheet({
 	activeCount,

@@ -256,18 +256,23 @@ export const Mobile: Story = {
 
 /** The reader opens the last menu on a phone. Only the row scrolls, never the page. */
 export const MobileLastMenu: Story = {
+	// The row reaches into the side padding of the page.
+	render: (args) => (
+		<div className="px-4">
+			<StatefulFilterRow {...args} />
+		</div>
+	),
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	play: async ({ canvasElement }) => {
 		const page = canvasElement.ownerDocument.documentElement;
 
 		const expectedResult = 0;
 
-		const widthBefore = page.scrollWidth;
 		const more = within(canvasElement).getByRole("button", { name: "More" });
 		more.scrollIntoView({ inline: "center" });
 		await userEvent.click(more);
 		await screen.findByRole("dialog");
-		const result = page.scrollWidth - widthBefore;
+		const result = page.scrollWidth - page.clientWidth;
 
 		await expect(result).toBe(expectedResult);
 	},

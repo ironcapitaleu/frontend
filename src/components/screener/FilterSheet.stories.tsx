@@ -62,7 +62,8 @@ function figure(sheet: HTMLElement, name: string): HTMLElement {
 /**
  * The button "Filters" of the screener on a phone, on the seven story
  * companies. Its sheet holds the distribution of every number column. A drag
- * across the bars or the button with the range sets a filter.
+ * across the bars or the button with the range sets a filter. The button opens
+ * the sheet below 768 px only, so open a single story to try it.
  */
 const meta: Meta<typeof FilterSheet> = {
 	title: "Screener/FilterSheet",
