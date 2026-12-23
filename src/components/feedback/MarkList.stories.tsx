@@ -3,6 +3,7 @@ import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import type { DraftMark } from "@/lib/feedback/marks";
+import { fontSizeOf, ON_A_PHONE } from "@/test/phoneStory";
 
 import { MarkList } from "./MarkList";
 
@@ -85,6 +86,22 @@ export const WithMarks: Story = {};
 /** On a phone the notes wrap, and a long name stays on one line. */
 export const OnAPhone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/**
+ * Play test: on a phone, the name of a mark has 18 px, so iOS Safari does not zoom in on a tap.
+ */
+export const NameHasLargeTextOnAPhone: Story = {
+	...ON_A_PHONE,
+	play: async ({ canvasElement }) => {
+		const field = within(canvasElement).getAllByRole("textbox")[0];
+
+		const expectedResult = 18;
+
+		const result = fontSizeOf(field);
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** The name takes the whole row, so it is cut only when the row is full. */

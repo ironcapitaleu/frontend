@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, within } from "storybook/test";
 
+import { fontSizeOf } from "@/test/phoneStory";
+
 import SearchBar from "./SearchBar";
 
 /**
@@ -70,6 +72,19 @@ export const ShowsTheWholePlaceholderOnAPhone: Story = {
 		field.value = field.placeholder;
 		const result = field.scrollWidth - field.clientWidth;
 		field.value = "";
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** On a desktop, the text keeps the size that it has on a phone. */
+export const KeepsItsTextSizeOnADesktop: Story = {
+	play: async ({ canvasElement }) => {
+		const field = within(canvasElement).getByRole("searchbox");
+
+		const expectedResult = 18;
+
+		const result = fontSizeOf(field);
 
 		await expect(result).toBe(expectedResult);
 	},

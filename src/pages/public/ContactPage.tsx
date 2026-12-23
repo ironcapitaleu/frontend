@@ -248,7 +248,7 @@ function ContactForm({
 					>
 						<SelectTrigger
 							id="subject"
-							className={`w-full ${isShaking && errors.subject ? "animate-shake-invalid" : ""}`}
+							className={`w-full text-xl md:text-sm ${isShaking && errors.subject ? "animate-shake-invalid" : ""}`}
 							aria-invalid={!!errors.subject}
 							onBlur={() => handleBlur("subject")}
 						>

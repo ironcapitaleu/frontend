@@ -202,6 +202,9 @@ Two scales coexist as tokens:
 
 - A **semantic scale** (`text-xs` … `text-5xl`) tuned _small_ for dense data
   UI — note `text-base` is `12px`, not the usual `16px`.
+  **A text field is the exception on a phone:** below 768 px it has `text-xl` (18 px), because iOS
+  Safari zooms in when a reader taps a field below 16 px. From 768 px on, a field has `text-sm`. The
+  `SearchBar` keeps `text-xl` at each width.
 - A **classic point-based scale** (`text-8` … `text-72`, 1pt ≈ 1px) for
   editorial layouts where explicit sizes read better than semantic steps.
   `text-18` is the effective body size; `text-36`/`text-24` are the heading
@@ -1099,7 +1102,8 @@ header, a link, or the Back button.
   the home page.
 - **A press on the header link to the page the visitor left turns the travel around** from the place it is at.
   On the way home, a link to any other page does the same. This also holds while the small mark
-  still builds.
+  still builds. On a turn to another page than the one the visitor left, only the mark goes on from
+  its place. The page changes in one frame, and the search and the footer change with it.
 - **It does not run** when the visitor asks for reduced motion, when the page is scrolled, when a
   sheet, a filter menu, or the theme menu is open, or between two pages that both show the small mark in
   the header, because the mark has nowhere to go.

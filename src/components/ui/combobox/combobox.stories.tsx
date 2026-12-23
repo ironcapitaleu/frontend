@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as React from "react";
 import { expect, userEvent, within } from "storybook/test";
 
+import { fontSizeOf, ON_A_PHONE } from "@/test/phoneStory";
+
 import {
 	Combobox,
 	ComboboxChips,
@@ -305,6 +307,23 @@ export const MultipleSelectChips: Story = {
 // ==========================================
 // INTERACTION TESTS
 // ==========================================
+
+/**
+ * Play test: on a phone, the field beside the chips has 18 px too.
+ */
+export const ChipsFieldHasLargeTextOnAPhone: Story = {
+	...ON_A_PHONE,
+	render: MultipleSelectChips.render,
+	play: async ({ canvasElement }) => {
+		const field = within(canvasElement).getByRole("combobox");
+
+		const expectedResult = 18;
+
+		const result = fontSizeOf(field);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
 
 /**
  * Play test: typing filters the list, and clicking a match fills the input.

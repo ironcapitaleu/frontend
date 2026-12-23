@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as React from "react";
 import { expect, userEvent, within } from "storybook/test";
 
+import { fontSizeOf, ON_A_PHONE } from "@/test/phoneStory";
+
 import { Input } from "./input";
 import {
 	Field,
@@ -220,6 +222,23 @@ export const AcceptsTyping: Story = {
 
 		await userEvent.type(input, "hello");
 		const result = (input as HTMLInputElement).value;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: on a phone, the text has 18 px, so iOS Safari does not zoom in on a tap.
+ */
+export const HasLargeTextOnAPhone: Story = {
+	...ON_A_PHONE,
+	render: renderInput,
+	play: async ({ canvasElement }) => {
+		const field = within(canvasElement).getByLabelText("Input");
+
+		const expectedResult = 18;
+
+		const result = fontSizeOf(field);
 
 		await expect(result).toBe(expectedResult);
 	},
