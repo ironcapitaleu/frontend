@@ -436,6 +436,36 @@ describe("parseCompanyFile on a made-up file", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should drop each ratio over revenue when the revenue is below zero", () => {
+		const file = minimalCompanyFile();
+		const annual = {
+			...file.financials.annual,
+			lines: { Revenue: [-100, 120] },
+		};
+		const fileWithNegativeRevenue = {
+			...file,
+			financials: { ...file.financials, annual },
+		};
+
+		const expectedResult = {
+			grossMargin: [null, 0.11],
+			operatingMargin: [null, 0.21],
+			netMargin: [null, 0.31],
+			pretaxMargin: [null, null],
+			researchDevelopmentShare: [null, 0.41],
+			freeCashFlow: [5, 6],
+			freeCashFlowMargin: [null, 0.51],
+			shareholderReturns: [7, 8],
+			cashAndInvestments: [9, 10],
+			revenueGrowth: [null, 0.6],
+		};
+
+		const result = parseCompanyFile(fileWithNegativeRevenue).financials.annual
+			.metrics;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it.each([
 		["both lines hold a value", [25, 30], [100, 120], [0.25, 0.25]],
 		["a line lacks a value", [null, 30], [100, null], [null, null]],
