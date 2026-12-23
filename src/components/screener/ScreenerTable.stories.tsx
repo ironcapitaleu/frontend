@@ -91,8 +91,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The largest revenue first, as the page opens. Amazon's free cash flow reads
- * in `negative`. The last row shows the dimmed dashes of missing figures.
+ * The names from A to Z, as the page opens. Amazon's free cash flow reads
+ * in `negative`. SPARSE FILINGS CORP shows the dimmed dashes of missing figures.
  */
 export const Default: Story = {};
 
@@ -111,7 +111,7 @@ export const HeadersNameTheirText: Story = {
 			.getAllByRole("button")
 			.filter(
 				(button) =>
-					!(button.getAttribute("aria-label") ?? "")
+					!(button.getAttribute("aria-label") ?? button.textContent ?? "")
 						.toLowerCase()
 						.includes((button.textContent ?? "").toLowerCase()),
 			)

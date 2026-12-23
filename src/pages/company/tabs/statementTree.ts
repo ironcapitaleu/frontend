@@ -2,6 +2,7 @@ import type {
 	CompanyFile,
 	FinancialsBlock,
 	FiscalPeriod,
+	IndustryTemplate,
 } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
@@ -143,7 +144,7 @@ function rest(
 	return { ...node(key, label, kind, reads, value), other: true };
 }
 
-/** `numerator` over `denominator`, as a fraction. */
+/** `numerator` over `denominator`, as a fraction, or `null` when `denominator` is not above zero. */
 function margin(
 	key: string,
 	label: string,
@@ -153,7 +154,7 @@ function margin(
 	return node(key, label, "margin", [numerator, denominator], (read) => {
 		const top = read(numerator);
 		const bottom = read(denominator);
-		return top === null || !bottom ? null : top / bottom;
+		return top === null || bottom === null || bottom <= 0 ? null : top / bottom;
 	});
 }
 
@@ -318,6 +319,34 @@ export const STATEMENT_TREES: Readonly<
 		),
 	],
 };
+
+/**
+ * The rows of the income statement of a bank. It has no gross margin and no
+ * operating margin, as in gold. The income before tax and its margin stand in
+ * place of "Other income", because most banks have no operating income.
+ */
+const BANK_INCOME_TREE: readonly TreeNode[] = STATEMENT_TREES.income.map(
+	(one) => {
+		if (one.key === "otherIncome") {
+			return line("PretaxIncome", "Income before tax", "subtotal", 1, [
+				margin("pretaxMargin", "Pretax margin", "PretaxIncome", "Revenue"),
+			]);
+		}
+		return one.key === "GrossProfit" || one.key === "OperatingIncome"
+			? { ...one, children: [] }
+			: one;
+	},
+);
+
+/** Returns the rows of `statement` for a company with the industry `template`. */
+export function statementTree(
+	statement: StatementKey,
+	template: Nullable<IndustryTemplate>,
+): readonly TreeNode[] {
+	return statement === "income" && template === "bank"
+		? BANK_INCOME_TREE
+		: STATEMENT_TREES[statement];
+}
 
 /** The rows that a statement opens with: the totals of assets and liabilities. */
 export const OPEN_AT_START: Readonly<Record<StatementKey, readonly string[]>> =

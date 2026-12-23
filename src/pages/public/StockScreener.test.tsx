@@ -265,7 +265,7 @@ describe("StockScreener", () => {
 		const user = userEvent.setup();
 		render(<StockScreener />, { screenerSource: noActiveCompanySource });
 
-		const expectedResult = "ascending";
+		const expectedResult = "descending";
 
 		await screen.findByText(/still files with the SEC/);
 		await user.click(stoppedFilerSwitch());
@@ -500,10 +500,10 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show the largest revenue first when the file loads", async () => {
+	it("should show the first name of the alphabet first when the file loads", async () => {
 		render(<StockScreener />);
 
-		const expectedResult = "AMAZON COM INC";
+		const expectedResult = "ALPHABET INC.";
 
 		await screen.findByText(/of \d+ companies/);
 		const [, body] = within(screen.getByRole("table")).getAllByRole("rowgroup");
@@ -514,7 +514,7 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should sort the revenue column ascending when its header is clicked once", async () => {
+	it("should sort the revenue column descending when its header is clicked once", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);
 		await screen.findByText(/of \d+ companies/);
@@ -522,7 +522,7 @@ describe("StockScreener", () => {
 			name: "Revenue",
 		});
 
-		const expectedResult = "ascending";
+		const expectedResult = "descending";
 
 		await user.click(header);
 		const result = header.closest("th")?.getAttribute("aria-sort");
@@ -748,11 +748,11 @@ describe("StockScreener", () => {
 		await user.click(
 			await screen.findByRole("button", { name: "Show 5 more" }),
 		);
-		const revenue = within(screen.getByRole("table")).getByRole("button", {
-			name: "Revenue",
+		const company = within(screen.getByRole("table")).getByRole("button", {
+			name: "Company",
 		});
-		await user.click(revenue);
-		await user.click(revenue);
+		await user.click(company);
+		await user.click(company);
 		const result = tableRowCount();
 
 		expect(result).toBe(expectedResult);

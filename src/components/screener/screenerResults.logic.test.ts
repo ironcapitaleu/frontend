@@ -52,6 +52,16 @@ describe("sortMenuOptions", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should name the reversed name sort as Z to A when the menu does not list it", () => {
+		const expectedResult = "Name, Z to A";
+
+		const result = sortMenuOptions({ field: "name", direction: "desc" }).at(
+			-1,
+		)?.label;
+
+		expect(result).toBe(expectedResult);
+	});
 });
 
 describe("pageStepFor", () => {
