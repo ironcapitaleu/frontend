@@ -134,7 +134,10 @@ function ScreenerList({
 								return (
 									<span
 										key={column.field}
-										className={cn(value === null && MISSING_INK)}
+										className={cn(
+											"wrap-anywhere",
+											value === null && MISSING_INK,
+										)}
 									>
 										<span className="sr-only">{column.label} </span>
 										{value === null ? MISSING : column.format(value)}
@@ -239,9 +242,10 @@ function Entry({
 			</button>
 			<dl className={cn(FIGURES, "font-monospace text-xs")}>
 				{columns.map((column) => (
-					<div key={column.field}>
+					<div key={column.field} className="min-w-0">
 						<dt className="sr-only">{column.label}</dt>
-						<dd className={cn(cellInk(column, row))}>
+						{/* A margin such as `−1114166.7%` breaks, so it never runs into the next figure. */}
+						<dd className={cn("wrap-anywhere", cellInk(column, row))}>
 							{cellText(column, row)}
 						</dd>
 					</div>

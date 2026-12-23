@@ -22,6 +22,18 @@ The choice binds the table, the list on a phone, and each later part that shows 
 2. **The "Company" header sorts the names,** so a reader can return to this order after another sort.
    The sort menu on a phone offers "Name, A to Z" first.
 
+## Amendment 1: A Head Replaces the Sort Menu on a Phone
+
+Date: 2026-12-23. Decided by: the agent of
+[STA-930](https://linear.app/state-machine/issue/STA-930) (accessed 2026-12-23).
+
+- **Reason:** the results on a phone are a list under column heads that sort, so a menu repeats
+  them.
+- **Decision:** the list has a "Company" head that sorts the names, as the header of the table does.
+  This replaces the sentence on the sort menu in Decision 2. Every other part of the decision stays.
+- **Consequence:** a phone and a wide screen sort in the same way. A reader far down the list scrolls
+  up to reach "Company", because only the heads of the figures stay in view.
+
 ## Options Considered
 
 | Option | What leads the list | Compares currencies |

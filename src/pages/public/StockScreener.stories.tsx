@@ -331,7 +331,7 @@ export const MobileHoldsStillWhenTheFileArrives: Story = {
 	},
 };
 
-/** The same at 640 px. */
+/** At 640 px, the heads of the list keep their place when the companies arrive. */
 export const WidePhoneHoldsStillWhenTheFileArrives: Story = {
 	...MobileHoldsStillWhenTheFileArrives,
 	globals: { viewport: { value: "widePhone", isRotated: false } },
@@ -586,6 +586,31 @@ export const HeaderStaysInView: Story = {
 			top: Math.round(
 				canvas
 					.getByRole("columnheader", { name: "Company" })
+					.getBoundingClientRect().top,
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** On a phone, the heads of the figures stay in view while the page scrolls. */
+export const MobileHeadsStayInView: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	parameters: { screenerSource: manyCompaniesSource },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const view = canvasElement.ownerDocument.defaultView as Window;
+
+		const expectedResult = { scrolled: true, top: 0 };
+
+		await canvas.findByRole("button", { name: "Show 15 more" });
+		view.scrollTo({ top: 1200, behavior: "instant" });
+		const result = {
+			scrolled: view.scrollY > 0,
+			top: Math.round(
+				canvas
+					.getByRole("button", { name: "Op. margin, Operating margin" })
 					.getBoundingClientRect().top,
 			),
 		};

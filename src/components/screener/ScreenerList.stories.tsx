@@ -85,6 +85,41 @@ export const MissingFiguresAndNotes: Story = {
 	},
 };
 
+/** A company with almost no revenue has a very long margin. It breaks onto a second line and stays in its column. */
+export const VeryLongMargin: Story = {
+	args: {
+		rows: [{ ...SPARSE_SCREENER_ROW, operatingMarginTtm: -11_141.667 }],
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = { text: "−1114166.7%", overflow: 0 };
+
+		const figure = within(canvasElement).getByText("−1114166.7%");
+		const result = {
+			text: figure.textContent,
+			overflow: figure.scrollWidth - figure.clientWidth,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** One entry shows, and the medians still cover every company that matches. */
+export const MediansCoverEveryMatch: Story = {
+	args: {
+		rows: STORY_SCREENER_ROWS.slice(0, 1),
+		matched: STORY_SCREENER_ROWS,
+	},
+	play: async ({ canvasElement }) => {
+		const label = within(canvasElement).getByText("Median of these companies");
+
+		const expectedResult = "Revenue growth +20.1%";
+
+		const result = label.nextElementSibling?.children[1].textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** The entry whose preview is open carries the thin accent mark. */
 export const Selected: Story = {
 	args: { selectedCik: "0000320193" },
