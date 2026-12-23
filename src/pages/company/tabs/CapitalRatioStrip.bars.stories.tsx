@@ -3,6 +3,7 @@ import { expect, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { VIEWPORTS } from "../../../test/viewports";
 import { CapitalRatioStrip } from "./CapitalRatioStrip";
 import { capitalRatios } from "./capitalRatios";
 
@@ -20,20 +21,6 @@ const HISTORIES: Readonly<Record<string, readonly (number | null)[]>> = {
 const tiles = capitalRatios(parseCompanyFile(goldCompanyFiles.AAPL)).map(
 	(tile, index) => ({ ...tile, history: Object.values(HISTORIES)[index] }),
 );
-
-/** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
-const VIEWPORTS = {
-	phone: {
-		name: "Phone",
-		styles: { width: "390px", height: "844px" },
-		type: "mobile",
-	},
-	desktop: {
-		name: "Desktop",
-		styles: { width: "1280px", height: "1024px" },
-		type: "desktop",
-	},
-} as const;
 
 const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
