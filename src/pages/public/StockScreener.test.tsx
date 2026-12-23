@@ -460,13 +460,13 @@ describe("StockScreener", () => {
 	it("should show the largest revenue first when the file loads", async () => {
 		render(<StockScreener />);
 
-		const expectedResult = "descending";
+		const expectedResult = "AMAZON COM INC";
 
 		await screen.findByText(/of \d+ companies/);
-		const result = within(screen.getByRole("table"))
-			.getByRole("button", { name: "Revenue" })
-			.closest("th")
-			?.getAttribute("aria-sort");
+		const [, body] = within(screen.getByRole("table")).getAllByRole("rowgroup");
+		const result = within(body)
+			.getAllByRole("button")[0]
+			.querySelector("span")?.textContent;
 
 		expect(result).toBe(expectedResult);
 	});

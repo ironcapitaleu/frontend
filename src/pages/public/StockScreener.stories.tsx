@@ -346,6 +346,57 @@ export const HeaderStaysInView: Story = {
 };
 
 /**
+ * A company under the sticky header takes the focus. The page scrolls until
+ * the header no longer covers it (WCAG 2.4.11, Focus Not Obscured).
+ */
+export const FocusClearsTheHeader: Story = {
+	globals: { viewport: { value: "desktop", isRotated: false } },
+	parameters: { screenerSource: manyCompaniesSource },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const view = canvasElement.ownerDocument.defaultView as Window;
+
+		const expectedResult = true;
+
+		await canvas.findByRole("button", { name: "Show 50 more" });
+		const [header, body] = canvas.getAllByRole("rowgroup");
+		view.scrollTo({ top: 900, behavior: "instant" });
+		const covered = within(body)
+			.getAllByRole("button")
+			.find((button) => button.getBoundingClientRect().top > 0);
+		covered?.focus();
+		const result =
+			(covered?.getBoundingClientRect().top ?? 0) >=
+			header.getBoundingClientRect().bottom;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A sort from far down the list goes back to the first row of the new order. */
+export const SortGoesBackToTheTop: Story = {
+	globals: { viewport: { value: "desktop", isRotated: false } },
+	parameters: { screenerSource: manyCompaniesSource },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const view = canvasElement.ownerDocument.defaultView as Window;
+
+		const expectedResult = 0;
+
+		await canvas.findByRole("button", { name: "Show 50 more" });
+		view.scrollTo({ top: 900, behavior: "instant" });
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Revenue growth" }),
+		);
+		const result = Math.round(
+			canvas.getByRole("table").getBoundingClientRect().top,
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
  * `ShowMore` at a phone width. The table hides, so after the press focus moves
  * to the first new card.
  */

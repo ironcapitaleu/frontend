@@ -7,6 +7,7 @@ import {
 	DEFAULT_SORT,
 	EMPTY_FILTERS,
 	type FilterState,
+	type NumericRowField,
 	type SortConfig,
 	clearFilter,
 	companiesShown,
@@ -52,8 +53,8 @@ export interface StockScreenerProps {
 
 /**
  * The screener page. A serif masthead with the date of the data sits above
- * the search and the results, the largest revenue first. Selecting a result opens the
- * company preview.
+ * the search and the results, the largest revenue first. Selecting a result
+ * opens the company preview.
  *
  * The page reads `screener.json` through the source of the nearest
  * `ScreenerSourceProvider`. While the file loads, the table shows the brand
@@ -170,9 +171,10 @@ export default function StockScreener({
 }
 
 /**
- * The count, the filter chips, the table or the cards, and the company preview. `rows` is `null` while the data loads. With no row to
- * show, one line says that no company files now. The component stays
- * mounted, so the sort survives a trip through that line.
+ * The count, the filter chips, the table or the cards, and the company
+ * preview. `rows` is `null` while the data loads. With no row to show, one
+ * line says that no company files now. The component stays mounted, so the
+ * sort survives a trip through that line.
  */
 function ScreenerResults({
 	rows,
@@ -232,6 +234,16 @@ function ScreenerResults({
 	const showMore = () => {
 		setFocusRequest({ index: shownCount });
 		setStep({ count: shownCount + pageSize, rows, filters, sortConfig });
+	};
+
+	// The header follows the page, so a reader can sort from far down the list.
+	// The new order starts at its first row.
+	const sortByColumn = (field: NumericRowField) => {
+		setSortConfig((previous) => nextSortConfig(previous, field));
+		const list = lists.current;
+		if (list !== null && list.getBoundingClientRect().top < 0) {
+			list.scrollIntoView({ block: "start", behavior: "instant" });
+		}
 	};
 
 	// After "Show more", focus moves to the first new row, because the button
@@ -301,9 +313,7 @@ function ScreenerResults({
 					matched={results}
 					loading={rows === null}
 					sortConfig={sortConfig}
-					onSort={(field) =>
-						setSortConfig((previous) => nextSortConfig(previous, field))
-					}
+					onSort={sortByColumn}
 					selectedCik={previewOpen ? selectedCik : null}
 					onSelect={selectRow}
 				/>

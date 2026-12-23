@@ -121,6 +121,25 @@ export const HeadersNameTheirText: Story = {
 	},
 };
 
+/** One row shows, and the medians still cover every company that matches. */
+export const MediansCoverEveryMatch: Story = {
+	args: {
+		rows: STORY_SCREENER_ROWS.slice(0, 1),
+		matched: STORY_SCREENER_ROWS,
+	},
+	play: async ({ canvasElement }) => {
+		const medians = within(canvasElement).getByRole("row", {
+			name: /^Median/,
+		});
+
+		const expectedResult = "+20.1%";
+
+		const result = within(medians).getAllByRole("cell")[1].textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Sorted by net debt, lowest first. The arrow in the header names the order. */
 export const Sorted: Story = {
 	args: { sortConfig: { field: "netDebt", direction: "asc" } },

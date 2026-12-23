@@ -94,14 +94,14 @@ export const COLUMNS = {
 export const NUMBER_COLUMNS: readonly NumberColumn[] = Object.values(COLUMNS);
 
 /** The width of the company column in px. */
-const COMPANY_WIDTH = 252;
+const COMPANY_WIDTH = 248;
 
 /** The width of each number column in px. The longest header and its arrow fit. */
 const NUMBER_WIDTH = 105;
 
 /**
  * The width in px below which the table scrolls sideways in its frame. It fits
- * a page of 1280 px beside a 15 px scrollbar.
+ * a page of 1280 px beside a 15 px scrollbar: 1193 px between the margins.
  */
 export const TABLE_MIN_WIDTH =
 	COMPANY_WIDTH + NUMBER_COLUMNS.length * NUMBER_WIDTH;
@@ -122,10 +122,11 @@ export function companyNote(row: ScreenerRow): string | null {
 }
 
 /**
- * The mono line under the company name on a phone card: the ticker and the latest quarter
- * end, such as `AAPL · 2026-09-26`. A row that is not active names its latest
- * filing in place of the quarter, such as `ACME · Last filed 2024-02-02`. A
- * missing part drops out, and a row without both reads {@link MISSING}.
+ * The mono line under the company name on a phone card: the ticker and the
+ * latest quarter end, such as `AAPL · 2026-09-26`. A row that is not active
+ * names its latest filing in place of the quarter, such as
+ * `ACME · Last filed 2024-02-02`. A missing part drops out, and a row without
+ * both reads {@link MISSING}.
  */
 export function companyDetail(row: ScreenerRow): string {
 	const date =

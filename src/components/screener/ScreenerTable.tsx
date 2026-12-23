@@ -23,7 +23,7 @@ import {
 	headerName,
 	TABLE_MIN_WIDTH,
 } from "./ScreenerTable.logic";
-import { MISSING } from "./format";
+import { MISSING, MISSING_INK } from "./format";
 import {
 	median,
 	type NumericRowField,
@@ -32,6 +32,13 @@ import {
 
 /** The empty-state line, shared with the page's card list. */
 const NO_MATCHES = "No companies match these filters.";
+
+/**
+ * The company cells stay at the left edge. A border of a collapsed table does
+ * not move with a sticky cell, so a pseudo-element draws the hairline.
+ */
+const COMPANY_CELL =
+	"sticky left-0 z-10 bg-inherit px-3 max-xl:after:absolute max-xl:after:inset-y-0 max-xl:after:right-0 max-xl:after:w-px max-xl:after:bg-border";
 
 interface ScreenerTableProps
 	extends Omit<React.ComponentProps<"div">, "onSelect" | "children"> {
@@ -106,10 +113,7 @@ function ScreenerTable({
 				{/* A sticky header drops the borders of a collapsed table, so shadows draw its rules. */}
 				<TableHeader className="sticky top-0 z-20 border-0 [&>tr:first-child>th]:shadow-[inset_0_2px_0_var(--color-foreground),inset_0_-1px_0_var(--color-foreground)] [&>tr:last-child>*]:shadow-[inset_0_-1px_0_var(--color-border)]">
 					<TableRow>
-						<TableHead
-							scope="col"
-							className="sticky left-0 z-10 border-border bg-inherit px-3 max-xl:border-r"
-						>
+						<TableHead scope="col" className={COMPANY_CELL}>
 							Company
 						</TableHead>
 						{NUMBER_COLUMNS.map((column) => (
@@ -123,22 +127,22 @@ function ScreenerTable({
 										: null
 								}
 								onSort={() => onSort(column.field)}
-								className="bg-inherit pl-0"
+								className="pl-0"
 							/>
 						))}
 					</TableRow>
 					{matched.length === 0 ? null : (
-						<TableRow className="h-9 text-muted-foreground hover:bg-background">
-							<TableHead
-								scope="row"
-								className="sticky left-0 z-10 h-9 border-border bg-inherit px-3 max-xl:border-r"
-							>
+						<TableRow className="h-[36px] text-muted-foreground hover:bg-background">
+							<TableHead scope="row" className={cn(COMPANY_CELL, "h-[36px]")}>
 								<span className="font-normal">Median of these companies</span>
 							</TableHead>
 							{medians.map(({ column, value }) => (
 								<TableCell
 									key={column.field}
-									className="py-0 text-right font-monospace"
+									className={cn(
+										"py-0 text-right font-monospace",
+										value === null && MISSING_INK,
+									)}
 								>
 									{value === null ? MISSING : column.format(value)}
 								</TableCell>
@@ -173,9 +177,9 @@ function ScreenerTable({
 										if (window.getSelection()?.toString()) return;
 										onSelect(row.cik);
 									}}
-									className="h-9.5 cursor-pointer"
+									className="h-[38px] cursor-pointer pointer-coarse:h-11"
 								>
-									<TableCell className="sticky left-0 z-10 border-border bg-inherit px-3 py-0 max-xl:border-r">
+									<TableCell className={cn(COMPANY_CELL, "py-0")}>
 										<button
 											type="button"
 											aria-haspopup="dialog"
@@ -183,14 +187,23 @@ function ScreenerTable({
 												event.stopPropagation();
 												onSelect(row.cik);
 											}}
-											className="flex h-9.5 w-full cursor-pointer items-center gap-2.5 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+											className="flex h-[38px] w-full scroll-mt-20 cursor-pointer items-center gap-2.5 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:h-11"
 										>
-											<span className="min-w-0 truncate font-medium">
+											<span
+												title={row.name}
+												className="min-w-0 truncate font-medium"
+											>
 												{row.name}
 											</span>
 											{/* The ticker stands first for the eye. The name comes first in the
 											    accessible name, because it says more to a listener. */}
-											<span className="-order-1 w-13 shrink-0 truncate font-monospace text-xs text-muted-foreground">
+											<span
+												aria-hidden={row.ticker === null || undefined}
+												className={cn(
+													"-order-1 w-13 shrink-0 truncate font-monospace text-xs text-muted-foreground",
+													row.ticker === null && MISSING_INK,
+												)}
+											>
 												{row.ticker ?? MISSING}
 											</span>
 											{note === null ? null : (
