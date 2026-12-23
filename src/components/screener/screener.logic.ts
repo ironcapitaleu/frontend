@@ -55,10 +55,13 @@ export interface FilterDescription {
 	readonly value: string;
 }
 
+/** Whether a field holds an amount, or a ratio as a fraction. */
+export type FieldUnit = "amount" | "ratio";
+
 /** The name of a numeric field, and whether it holds an amount or a ratio. */
 interface FieldSpec {
 	readonly label: string;
-	readonly unit: "amount" | "ratio";
+	readonly unit: FieldUnit;
 }
 
 /** Every numeric field, in the order of DESIGN.md §7, "Columns". */
@@ -260,6 +263,11 @@ export function fieldLabel(field: NumericRowField): string {
 	return FIELDS[field].label;
 }
 
+/** Whether a numeric field holds an amount or a ratio. */
+export function fieldUnit(field: NumericRowField): FieldUnit {
+	return FIELDS[field].unit;
+}
+
 /**
  * The filters with `range` on `field`. A range with two open ends removes the
  * filter. If the minimum is above the maximum, the two ends swap. Pass both
@@ -334,7 +342,7 @@ function isWithin(value: number | null, { min, max }: Range): boolean {
  * A range with an end, in words: `≥ 20%`, `≤ 0`, `1B to 10B`, `1B` for two
  * equal ends, or `about 1B` for two different ends that read the same.
  */
-function formatRange({ min, max }: Range, unit: FieldSpec["unit"]): string {
+function formatRange({ min, max }: Range, unit: FieldUnit): string {
 	const from = min === null ? null : formatBound(min, unit);
 	const to = max === null ? null : formatBound(max, unit);
 	if (from === null) return `≤ ${to}`;
@@ -347,7 +355,7 @@ function formatRange({ min, max }: Range, unit: FieldSpec["unit"]): string {
  * A bound in short form with a true minus: `20%`, `−2%`, `1.5B`, or `−500M`.
  * A bound that rounds to 0 has no sign.
  */
-function formatBound(bound: number, unit: FieldSpec["unit"]): string {
+export function formatBound(bound: number, unit: FieldUnit): string {
 	const size =
 		unit === "ratio"
 			? `${PERCENT_FORMAT.format(Math.abs(bound) * 100)}%`
