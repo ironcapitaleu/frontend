@@ -169,7 +169,10 @@ export const KeepsOneTextOpen: Story = {
 	},
 };
 
-/** Whether the panel under the strip has unfolded and lies inside the screen. */
+/** The height in px at the bottom of the screen that the feedback button covers. */
+const FEEDBACK_BUTTON = 68;
+
+/** Whether the panel under the strip has unfolded and lies inside the screen, above the feedback button. */
 function panelShows(canvasElement: HTMLElement): boolean {
 	const toggle = within(canvasElement).getAllByRole("button")[0];
 	const panel = document.getElementById(
@@ -177,7 +180,9 @@ function panelShows(canvasElement: HTMLElement): boolean {
 	);
 	const { top, bottom, height } =
 		panel?.getBoundingClientRect() ?? new DOMRect();
-	return height > 40 && top >= 0 && bottom <= window.innerHeight + 1;
+	return (
+		height > 40 && top >= 0 && bottom <= window.innerHeight - FEEDBACK_BUTTON
+	);
 }
 
 /** Play test: at 390 px, with the strip at the bottom of the screen, the page scrolls to a text that opens and to a text that replaces it. */
@@ -214,7 +219,7 @@ export const ScrollsToTheText: Story = {
 	},
 };
 
-/** The labels whose "?" stands on a line below the last word, in a strip `width` px wide. */
+/** The labels whose "?" stands on a line below the last word, in a page `width` px wide. */
 function helpsAlone(canvasElement: HTMLElement, width: number): string[] {
 	canvasElement.style.width = `${width}px`;
 	return within(canvasElement)
@@ -231,19 +236,28 @@ function helpsAlone(canvasElement: HTMLElement, width: number): string[] {
 		.map((term) => `${term.textContent} at ${width} px`);
 }
 
-/** Play test: the "?" stays on the line of the last word of its label at every width of a phone and of a small desktop. */
-export const KeepsHelpWithLastWord: Story = {
-	globals: { ...desktop, theme: "light" },
-	play: async ({ canvasElement }) => {
-		const widths = [320, 340, 360, 375, 390, 414, 430, 1040, 1100, 1180, 1280];
-
+/** Checks that no "?" stands alone on a line in a page of each of `widths`. */
+const keepsHelpWithLastWord =
+	(widths: readonly number[]): Story["play"] =>
+	async ({ canvasElement }) => {
 		const expectedResult: string[] = [];
 
 		const result = widths.flatMap((width) => helpsAlone(canvasElement, width));
 		canvasElement.style.width = "";
 
 		await expect(result).toEqual(expectedResult);
-	},
+	};
+
+/** Play test: in two columns, the "?" stays on the line of the last word at seven phone widths. */
+export const KeepsHelpWithLastWordOnPhone: Story = {
+	globals: { ...phone, theme: "light" },
+	play: keepsHelpWithLastWord([320, 340, 360, 375, 390, 414, 430]),
+};
+
+/** Play test: in six columns, the "?" stays on the line of the last word at four desktop widths. */
+export const KeepsHelpWithLastWordOnDesktop: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: keepsHelpWithLastWord([1040, 1100, 1180, 1280]),
 };
 
 /** The open text at 1280 px, in the dark theme. */

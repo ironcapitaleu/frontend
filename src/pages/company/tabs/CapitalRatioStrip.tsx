@@ -82,7 +82,8 @@ export function CapitalRatioStrip({ tiles }: { tiles: readonly RatioTile[] }) {
 				id={explainerId}
 				onTransitionEnd={() => isOpen && reveal()}
 				className={cn(
-					"grid transition-[grid-template-rows] duration-200 ease-out",
+					// The margin keeps the text above the feedback button when the page scrolls to it.
+					"grid scroll-mb-20 transition-[grid-template-rows] duration-200 ease-out",
 					isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
 				)}
 			>
