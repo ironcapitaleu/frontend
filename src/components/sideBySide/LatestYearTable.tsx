@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link } from "react-router";
 
-import { formatInUnit } from "@/components/company/format";
+import { formatInUnit, WRAPPED_ROW_LABEL } from "@/components/company/format";
 import { MISSING, MISSING_INK } from "@/components/screener/format";
 import {
 	FADE_TRANSITION,
@@ -100,9 +100,10 @@ const FIXED_COLUMN = "max-md:sticky max-md:left-0 max-md:z-10 bg-inherit";
  * The "Latest Fiscal Year" table of Side by Side (DESIGN.md §9, region 7).
  * One row per company, each at its own latest annual period, in the order of
  * `companies` until a header sorts the table. Each header but "Company" sorts
- * its column: descending, ascending, then off. The name links to the company page. A missing value is a dimmed `—`. Below 768 px
- * the table scrolls sideways and the company column stays in place. The rows
- * follow the focus of an outer `SeriesFocusProvider`.
+ * its column: descending, ascending, then off. The name links to the company
+ * page. A missing value is a dimmed `—`. Below 768 px the table scrolls
+ * sideways and the company column stays in place. A long company name wraps.
+ * The rows follow the focus of an outer `SeriesFocusProvider`.
  */
 export function LatestYearTable({
 	companies,
@@ -155,7 +156,7 @@ export function LatestYearTable({
 										className="size-2.5 shrink-0 rounded-xs"
 										style={{ backgroundColor: slotColor(slot) }}
 									/>
-									{company.name}
+									<span className={WRAPPED_ROW_LABEL}>{company.name}</span>
 								</Link>
 							</TableHead>
 							<TableCell className={cellClass("period-end")}>
