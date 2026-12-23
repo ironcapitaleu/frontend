@@ -1,7 +1,8 @@
 version: 2
 # One group per ecosystem holds the minor and patch updates of a week. npm update PRs all change
 # `package-lock.json`, so a merge makes Dependabot rebase the others. A major update keeps a PR of
-# its own until a person decides on it. Dependabot opens no new update PR at its limit of open PRs,
+# its own until a person decides on it. Packages that move to a new major version together
+# share one PR for it. Dependabot opens no new update PR at its limit of open PRs,
 # so the limit leaves room for major updates that wait.
 updates:
   # GitHub Actions
@@ -39,3 +40,28 @@ updates:
         update-types:
           - "minor"
           - "patch"
+      storybook-major:
+        applies-to: version-updates
+        patterns:
+          - "storybook"
+          - "@storybook/*"
+        update-types:
+          - "major"
+      vitest-major:
+        applies-to: version-updates
+        patterns:
+          - "vitest"
+          - "@vitest/*"
+          - "@testing-library/jest-dom"
+        update-types:
+          - "major"
+      react-major:
+        applies-to: version-updates
+        patterns:
+          - "react"
+          - "react-dom"
+          - "react-is"
+          - "@types/react"
+          - "@types/react-dom"
+        update-types:
+          - "major"
