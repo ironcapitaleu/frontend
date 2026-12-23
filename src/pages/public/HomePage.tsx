@@ -1,9 +1,9 @@
 import { useState } from "react";
 
 import HomeSearch from "@/components/HomeSearch";
-import { usePageTravel } from "@/contexts/PageTravelContext";
 import { ApexMark, Wordmark } from "@/components/ui/logo";
 import { Text } from "@/components/ui/text";
+import { usePageTravel } from "@/contexts/PageTravelContext";
 import { claimBuildIn, sessionStorageOrNull } from "@/lib/brand/buildIn";
 import { cn } from "@/lib/utils";
 

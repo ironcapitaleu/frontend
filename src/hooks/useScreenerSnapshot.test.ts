@@ -270,4 +270,29 @@ describe("useScreenerSnapshot", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should not load again when the wait changes", () => {
+		let loads = 0;
+		const source: ScreenerSource = {
+			load: () => {
+				loads += 1;
+				return new Promise<never>(() => {});
+			},
+		};
+		const { rerender } = renderHook(() => useScreenerSnapshot(), {
+			wrapper: ({ children }: { children: ReactNode }) =>
+				createElement(
+					PageTravelContext,
+					{ value: { isTraveling: true, whenStill: () => Promise.resolve() } },
+					createElement(ScreenerSourceProvider, { source, children }),
+				),
+		});
+
+		const expectedResult = 1;
+
+		rerender();
+		const result = loads;
+
+		expect(result).toBe(expectedResult);
+	});
 });
