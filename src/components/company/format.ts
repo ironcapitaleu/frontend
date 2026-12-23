@@ -23,13 +23,15 @@ export const FIXED_COLUMN =
 export const FIXED_ROW_FILL_COLUMN =
 	"max-lg:sticky max-lg:left-0 max-lg:z-10 bg-inherit";
 
+/** The width of a row label: its text, up to a cap that leaves room for the figures. */
+export const ROW_LABEL_WIDTH = "w-max max-w-52 lg:max-w-80";
+
 /**
  * The text of a row label in a table of figures. A long name, such as the filed
  * name of a class or a segment, wraps, so the fixed first column leaves room
  * for the figures beside it.
  */
-export const WRAPPED_ROW_LABEL =
-	"block w-max max-w-52 whitespace-normal wrap-anywhere lg:max-w-80";
+export const WRAPPED_ROW_LABEL = `block ${ROW_LABEL_WIDTH} py-2 whitespace-normal wrap-anywhere`;
 
 /**
  * Writes a figure in its unit: `$212.0B` for dollars, `24.5B` for a share

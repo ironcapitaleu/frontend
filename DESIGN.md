@@ -1639,8 +1639,9 @@ revenue only per product, so cards 3.2 and 3.4 show no values, and card 3.3
 shows a dimmed `—` for the operating income and the margin. A muted note under
 each of the three says "Companies report no operating income per product."
 On the Business axis, a segment with parts (the `subsegment` entries whose
-`parent_member` names it) carries a "Parts ›" link in its row of card 3.3. The
-link opens the parts of that segment: a button "‹ Business segments" and the
+`parent_member` names it) carries a "Parts ›" link in its row of card 3.3. A
+long name in card 3.3 wraps at the widths of a "Data" table (§3 "Charts"), and
+the link then moves under it. The link opens the parts of that segment: a button "‹ Business segments" and the
 title "Parts of <segment>" replace the switch, and cards 3.1 to 3.5 show the
 parts, titled by part, such as "3.1 Revenue by Part". If no part holds an
 operating income, a muted note under cards 3.2, 3.3, and 3.4 says "The company

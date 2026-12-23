@@ -42,6 +42,7 @@ import {
 import { FlowChart, FlowTable } from "../../../components/company/FlowChart";
 import {
 	FIXED_COLUMN,
+	ROW_LABEL_WIDTH,
 	WRAPPED_ROW_LABEL,
 } from "../../../components/company/format";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
@@ -439,7 +440,12 @@ function SegmentTable({
 										scope="row"
 										className={`${FIXED_COLUMN} font-normal`}
 									>
-										<span className="flex w-max max-w-52 flex-wrap items-center gap-x-2 lg:max-w-80">
+										<span
+											className={cn(
+												ROW_LABEL_WIDTH,
+												"flex flex-wrap items-center gap-x-2",
+											)}
+										>
 											<span className={WRAPPED_ROW_LABEL}>{row.name}</span>
 											{withParts?.has(row.key) ? (
 												<Button
