@@ -55,14 +55,15 @@ const DEFINITIONS: Readonly<Record<NumericRowField, string>> = {
 	freeCashFlowTtm: "Operating cash flow less capital expenditures.",
 	freeCashFlowMarginTtm: "Free cash flow as a share of revenue.",
 	netDebt:
-		"Long-term debt less cash and investments. Below 0, the company holds more cash than debt.",
+		"Long-term debt less cash and investments, without the debt due within a year. Below 0, cash and investments exceed the long-term debt.",
 	sharesChange1y:
 		"Common shares outstanding against one year before. Below 0%, the count fell.",
 	netIncomeTtm: "Net income over the trailing twelve months.",
 	researchDevelopmentShareTtm:
 		"Research and development as a share of revenue.",
 	cashAndInvestments: "Cash and investments at the latest quarter end.",
-	longTermDebt: "Long-term debt at the latest quarter end.",
+	longTermDebt:
+		"Long-term debt at the latest quarter end, without the part due within a year.",
 	equity: "Equity at the latest quarter end.",
 	sharesOutstanding: "Common shares outstanding at the latest count.",
 };
@@ -125,13 +126,17 @@ const READY_MADE_RANGES: Readonly<
 const BOUND_TEXT =
 	/^([-−]?)((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)\s*([kmbt%]?)$/i;
 
-const MULTIPLIERS: Readonly<Record<string, number>> = {
-	"": 1,
-	k: 1e3,
-	m: 1e6,
-	b: 1e9,
-	t: 1e12,
+/** The power of ten of each unit letter of an amount. */
+const EXPONENTS: Readonly<Record<string, number>> = {
+	"": 0,
+	k: 3,
+	m: 6,
+	b: 9,
+	t: 12,
 };
+
+/** The power of ten that turns a percentage into a fraction. */
+const PERCENT_EXPONENT = -2;
 
 /** Formats an amount for a text field. It keeps the digits that a chip rounds away. */
 const AMOUNT_TEXT_FORMAT = new Intl.NumberFormat("en-US", {
@@ -174,7 +179,10 @@ export function rangeOptions(
 	}));
 }
 
-/** How many of `rows` hold no value for `field`. */
+/**
+ * How many of `rows` hold no value for `field`. The menu passes every company
+ * that the screener shows, before any filter.
+ */
 export function countMissing(
 	rows: readonly ScreenerRow[],
 	field: NumericRowField,
@@ -192,7 +200,8 @@ export function boundText(bound: number | null, unit: FieldUnit): string {
 		unit === "ratio"
 			? `${PERCENT_TEXT_FORMAT.format(Math.abs(bound) * 100)}%`
 			: AMOUNT_TEXT_FORMAT.format(Math.abs(bound));
-	return bound < 0 ? `−${size}` : size;
+	const roundsToZero = size === "0" || size === "0%";
+	return bound < 0 && !roundsToZero ? `−${size}` : size;
 }
 
 /**
@@ -233,12 +242,13 @@ function readBound(text: string, unit: FieldUnit): BoundReading {
 	const match = BOUND_TEXT.exec(text);
 	if (match === null) return { valid: false };
 	const [, sign, digits, suffix] = match;
-	const size = Number(digits.replaceAll(",", ""));
 	const letter = suffix.toLowerCase();
 	const fits =
 		unit === "ratio" ? letter === "" || letter === "%" : letter !== "%";
 	if (!fits) return { valid: false };
-	const scaled = unit === "ratio" ? size / 100 : size * MULTIPLIERS[letter];
+	const exponent = unit === "ratio" ? PERCENT_EXPONENT : EXPONENTS[letter];
+	// The parser rounds once. A product rounds twice, so `4.1B` misses 4,100,000,000.
+	const scaled = Number(`${digits.replaceAll(",", "")}e${exponent}`);
 	// `-0` compares equal to 0, but a strict check of the state tells them apart.
 	return { valid: true, bound: sign === "" || scaled === 0 ? scaled : -scaled };
 }
