@@ -75,7 +75,8 @@ function Stage({ source }: { source: ScreenerSource }) {
  * `PageStage` shows the page of the current route. The mark travels between the
  * home page and every other page. The search travels with it to the screener,
  * and fades on the way to a page without the search. Press "Screener" or
- * "About", then the mark in the header. A press on the way turns the travel around.
+ * "About", then the mark in the header. A press on the way turns the travel
+ * around, but a press from "Screener" to "About", or back, stops it.
  */
 const meta = {
 	title: "Components/PageStage",
@@ -119,6 +120,19 @@ async function travelEnded(root: HTMLElement): Promise<void> {
 		},
 		{ timeout: 5000 },
 	);
+}
+
+/** Holds a running travel at 500 ms. */
+async function holdTravel(mark: Element): Promise<void> {
+	// The travel starts after two frames, and a hold before that does not last.
+	await waitFor(() => {
+		if (mark.getAnimations()[0]?.playState !== "running")
+			throw new Error("waits");
+	});
+	for (const animation of document.getAnimations()) {
+		animation.pause();
+		animation.currentTime = 500;
+	}
 }
 
 /** On the way, both pages show, and only the one the visitor goes to takes input. */
@@ -299,15 +313,7 @@ export const TurnsAround: Story = {
 		};
 
 		await press(canvasElement, "Screener");
-		// The travel starts after two frames, and a hold before that does not last.
-		await waitFor(() => {
-			if (mark.getAnimations()[0]?.playState !== "running")
-				throw new Error("waits");
-		});
-		for (const animation of document.getAnimations()) {
-			animation.pause();
-			animation.currentTime = 500;
-		}
+		await holdTravel(mark);
 		const before = widthOfMark();
 		await press(canvasElement, "Arkadic home");
 		const startsWhereItWas = Math.abs(widthOfMark() - before) < 8;
@@ -473,15 +479,7 @@ export const TurnsAroundToAThirdPage: Story = {
 		await press(canvasElement, "Arkadic home");
 		const mark = canvasElement.querySelector('[data-travel="mark"]') as Element;
 		const widthOfMark = () => mark.getBoundingClientRect().width;
-		// The travel starts after two frames, and a hold before that does not last.
-		await waitFor(() => {
-			if (mark.getAnimations()[0]?.playState !== "running")
-				throw new Error("waits");
-		});
-		for (const animation of document.getAnimations()) {
-			animation.pause();
-			animation.currentTime = 500;
-		}
+		await holdTravel(mark);
 		const before = widthOfMark();
 		await press(canvasElement, "About");
 		const startsWhereItWas = Math.abs(widthOfMark() - before) < 8;
