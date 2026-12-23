@@ -822,8 +822,8 @@ generates each new piece with its full file set.
 > [design canvas](https://claude.ai/artifact/9HaiypwYJMc1v9BpJaGgum) (accessed 2026-12-23) with the
 > live files, in both themes and on a phone. The shipped page has the masthead, the search of
 > "Search", and the switch of "Companies the Screener Shows". It also has the table of
-> "Columns" with its default columns, their distributions, and the row of medians, and the preview with its title,
-> "Against all active companies", and its footer. The filter row with its menus, the line under
+> "Columns" with its default columns, their distributions, and the row of medians. The preview has
+> its title, "Against all active companies", and its footer. The filter row with its menus, the line under
 > the count, and the state of no match are there too. The layout below 768 px is complete.
 > The column picker and the charts of the preview are still to build. The build tickets of the
 > Screener milestone of the epic MVP Integration add them.

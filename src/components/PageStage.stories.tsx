@@ -304,7 +304,7 @@ export const TravelsWithAFocusedSearch: Story = {
 	},
 };
 
-/** With an open sheet, the page changes at once, because the sheet covers the travel. The Back button does this. */
+/** If a sheet is open, the Back button changes the page at once, because the sheet covers the travel. */
 export const ChangesAtOnceWithAnOpenSheet: Story = {
 	play: async ({ canvasElement }) => {
 		const header = within(canvasElement.querySelector("header") as HTMLElement);
@@ -326,6 +326,31 @@ export const ChangesAtOnceWithAnOpenSheet: Story = {
 			pages: pagesOf(canvasElement),
 			sheets: document.querySelectorAll('[role="dialog"]').length,
 		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A press on the mark closes an open filter menu, and the travel runs. */
+export const TravelsWhenAPressClosesAMenu: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = { "/": true, "/screener": false };
+
+		await press(canvasElement, "Screener");
+		await travelEnded(canvasElement);
+		await within(canvasElement).findAllByText(/microsoft/i);
+		const filters = within(canvasElement).getByRole("group", {
+			name: "Filters",
+		});
+		await userEvent.click(
+			within(filters).getByRole("button", { name: "Net debt" }),
+		);
+		await within(document.body).findByRole("dialog");
+		await press(canvasElement, "Arkadic home");
+		await waitFor(() => {
+			if (!pagesOf(canvasElement)["/"]) throw new Error("waits");
+		});
+		const result = pagesOf(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
 	},
