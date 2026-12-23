@@ -129,8 +129,8 @@ Cloudflare Pages. To build with the latest release of development, run
 `CF_PAGES_BRANCH=dev npm run build`.
 
 The daily run of `arkad` starts a build of `dev` only. A build of `main` takes
-the latest gold release at that time. The site keeps this data until the next
-build of `main`.
+the latest gold release at that time. `arkadic.com` keeps this data until the
+next build of `main`.
 
 If the gold files have a schema version that the commit does not read, a build
 of `main` or `dev` fails. A preview copies the fixtures instead. Before gold

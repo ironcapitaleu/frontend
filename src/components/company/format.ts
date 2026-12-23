@@ -23,8 +23,11 @@ export const FIXED_COLUMN =
 export const FIXED_ROW_FILL_COLUMN =
 	"max-lg:sticky max-lg:left-0 max-lg:z-10 bg-inherit";
 
-/** The width of a row label: its text, up to a cap that leaves room for the figures. */
-export const ROW_LABEL_WIDTH = "w-max max-w-52 lg:max-w-80";
+/**
+ * The width of a row label: its text, up to a cap that leaves room for the
+ * figures. The cap is in px, because 1 rem is 18 px on this site.
+ */
+export const ROW_LABEL_WIDTH = "w-max max-w-[208px] lg:max-w-[320px]";
 
 /**
  * The text of a row label in a table of figures. A long name, such as the filed
