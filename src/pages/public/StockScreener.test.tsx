@@ -523,6 +523,41 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should offer no way to clear the search in the results when the file has not loaded yet", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: neverAnsweringSource });
+
+		const expectedResult = { clearAll: null, chip: null };
+
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
+			"msft",
+		);
+		const result = {
+			clearAll: screen.queryByRole("button", { name: "Clear all filters" }),
+			chip: screen.queryByRole("button", { name: "Remove Search filter" }),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should move focus to the first filter button when the reader clears all filters", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = "Revenue";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search by ticker or company" }),
+			"msft",
+		);
+		await user.click(screen.getByRole("button", { name: "Clear all filters" }));
+		const result = document.activeElement?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should drop the search when its filter chip is removed", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />);

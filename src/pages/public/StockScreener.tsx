@@ -45,6 +45,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { useHasCompanyPage } from "@/hooks/useHasCompanyPage";
 import { useScreenerSnapshot } from "@/hooks/useScreenerSnapshot";
+import { cn } from "@/lib/utils";
 import type { ScreenerRow } from "@/lib/screener/source";
 
 /** The rows while the data loads. One shared array keeps the memo of the results stable. */
@@ -330,8 +331,15 @@ function ScreenerResults({
 			<div className="flex flex-col gap-1">
 				<div className="flex min-h-[36px] flex-wrap items-center gap-x-5 gap-y-2 md:pointer-coarse:min-h-11">
 					{noneActive ? null : rows === null ? (
-						// Holds the line of the count.
-						<div aria-hidden="true" className="h-8 w-full md:hidden" />
+						// Holds the line of the count, and of "Clear all filters" when a
+						// search waits for the file.
+						<div
+							aria-hidden="true"
+							className={cn(
+								"h-8 w-full md:hidden",
+								hasFilter && "h-[36px] pointer-coarse:h-11",
+							)}
+						/>
 					) : (
 						// A fixed height, so the line does not grow when the mono font arrives.
 						<p
@@ -346,7 +354,7 @@ function ScreenerResults({
 							</span>
 						</p>
 					)}
-					{hasFilter && !noneActive ? (
+					{hasFilter && rows !== null && !noneActive ? (
 						<Button
 							variant="link"
 							className="h-[36px] px-0 text-base underline pointer-coarse:h-11"

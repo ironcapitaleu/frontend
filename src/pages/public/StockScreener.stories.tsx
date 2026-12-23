@@ -312,6 +312,29 @@ export const MobileHoldsStillWhenTheFileArrives: Story = {
 	},
 };
 
+/** A reader on a phone searches before the file arrives. The filter row stays in place. */
+export const MobileSearchHoldsStillWhenTheFileArrives: Story = {
+	globals: { viewport: { value: "mobile2", isRotated: false } },
+	render: (args) => <SlowScreener {...args} />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const row = canvas.getByRole("group", { name: "Filters" });
+		const top = () => Math.round(row.getBoundingClientRect().top);
+
+		const expectedResult = { loading: true, moved: 0 };
+
+		await userEvent.type(canvas.getByRole("searchbox"), "c");
+		const loading =
+			canvas.queryByRole("status", { name: "Loading companies" }) !== null;
+		const topBefore = top();
+		await canvas.findByRole("button", { name: "Clear all filters" });
+		await canvas.findByRole("list", { name: "Companies" });
+		const result = { loading, moved: top() - topBefore };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /**
  * At 640 px, the switch and the sort menu fit on one line. The switch still
  * keeps a line of its own, so the cards do not move up when it arrives.

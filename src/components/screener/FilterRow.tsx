@@ -45,7 +45,7 @@ const NO_ROWS: readonly ScreenerRow[] = [];
  * of the columns. Six fields always show. Another field joins the row
  * while its filter is set. If its filter goes, it stays until another menu
  * opens. A search in force shows as a chip in front. While the data loads,
- * the buttons are out of use.
+ * the buttons are out of use, and no chip shows.
  *
  * Below 768 px, the row scrolls sideways.
  */
@@ -69,7 +69,7 @@ export function FilterRow({
 	return (
 		<fieldset className="-mx-4 flex min-w-0 items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
 			<legend className="sr-only">Filters</legend>
-			{query === "" ? null : (
+			{query === "" || rows === null ? null : (
 				<FilterChip
 					className="h-[36px] shrink-0 pointer-coarse:h-11"
 					label="Search"
