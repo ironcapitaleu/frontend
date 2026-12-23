@@ -27,6 +27,7 @@ import {
 	filterRows,
 	type NumericRowField,
 	type Range,
+	setRange,
 } from "./screener.logic";
 
 /** A range with two open ends, which removes the filter. */
@@ -44,6 +45,7 @@ const ENDS = [
 	{ end: "max", label: "To" },
 ] as const;
 
+/** Props for the {@link FilterMenu} component. */
 export interface FilterMenuProps {
 	/** The field that the menu filters by. */
 	field: NumericRowField;
@@ -51,7 +53,10 @@ export interface FilterMenuProps {
 	rows: readonly ScreenerRow[];
 	/** The filters in force. The counts of the menu respect the other filters. */
 	filters: FilterState;
-	/** Called with the new range of `field`. Two open ends remove the filter. */
+	/**
+	 * Called with the new range of `field`. Two open ends remove the filter. The
+	 * ends are as typed, so pass the range to `setRange`, which orders them.
+	 */
 	onRangeChange: (range: Range) => void;
 	/** Called when the reader opens the menu. */
 	onOpen?: () => void;
@@ -69,7 +74,8 @@ export interface FilterMenuProps {
  * A press on a ready-made range applies it at once, and a second press removes
  * it. The two text fields apply together, when the reader presses Enter, leaves
  * them, or presses "Show". Text that names no number gets an error line, and the
- * range stays as it was. Escape drops the text.
+ * range stays as it was. If the menu closes with such text, the text is dropped.
+ * Escape drops any text.
  */
 export function FilterMenu({
 	field,
@@ -151,10 +157,12 @@ function RangePicker({
 		() => rangeOptions(rows, filters, field),
 		[rows, filters, field],
 	);
-	const matchCount = React.useMemo(
-		() => filterRows(rows, filters).length,
-		[rows, filters],
-	);
+	// Counts with the text of the fields, because "Show" applies it.
+	const matchCount = React.useMemo(() => {
+		const typed = readDraft(draft, filters.ranges[field] ?? OPEN_RANGE, unit);
+		const next = typed.valid ? setRange(filters, field, typed.range) : filters;
+		return filterRows(rows, next).length;
+	}, [rows, filters, field, draft, unit]);
 	const missingCount = React.useMemo(
 		() => countMissing(rows, field),
 		[rows, field],
@@ -187,6 +195,9 @@ function RangePicker({
 							key={option.label}
 							type="button"
 							aria-pressed={option.active}
+							// Keeps the focus in the text field. Its blur applies the text first,
+							// and a press on a range that the text names then removes the filter.
+							onMouseDown={(event) => event.preventDefault()}
 							onClick={() => pick(option.active ? OPEN_RANGE : option.range)}
 							className="flex h-[34px] cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset aria-pressed:font-medium pointer-coarse:h-11"
 						>
@@ -233,13 +244,16 @@ function RangePicker({
 								placeholder="Any"
 								value={draft[end] ?? boundText(range[end], unit)}
 								aria-invalid={hasError && reading[end]}
-								aria-describedby={hasError ? `${id}-error` : undefined}
-								onChange={(event) =>
+								aria-describedby={
+									hasError && reading[end] ? `${id}-error` : undefined
+								}
+								onChange={(event) => {
+									setShowErrors(false);
 									setDraft((previous) => ({
 										...previous,
 										[end]: event.target.value,
-									}))
-								}
+									}));
+								}}
 								className="h-[40px] font-monospace text-foreground pointer-coarse:h-11"
 							/>
 						</div>

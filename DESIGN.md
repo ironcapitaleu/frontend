@@ -997,7 +997,9 @@ company reports in. An amount compares as filed, whatever the currency. Both end
 - **"From" and "To" read text.** An amount takes a number with an optional K, M, B, or T, such as
   `1.5B` or `1,000,000`. A ratio takes a percentage, with or without `%`, so `20` means 20%. Both
   take a minus sign. An empty field opens the end. Text that names no number, such as `1,5`, gets
-  an error line, and the range stays as it was.
+  an error line, and the range stays as it was. Both fields apply together, on Enter, on "Show", or
+  when the reader leaves them. Escape drops the text. If the menu closes with text that names no
+  number, that text is dropped too.
 - **A ready-made range is named after its bounds,** such as "At least 20%". It is never named after
   a strategy or a judgment. The product shows facts from filings and gives no investment advice.
 
