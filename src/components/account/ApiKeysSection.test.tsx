@@ -151,6 +151,33 @@ describe("ApiKeysSection", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
+	it("should say that the list loads when the user tries again", async () => {
+		const working = inMemoryApiKeys([fakeActiveKey]);
+		let loads = 0;
+		const gateway: ApiKeyGateway = {
+			...working,
+			listKeys: async () => {
+				loads += 1;
+				if (loads === 1) return working.listKeys();
+				if (loads === 2) throw new FailedApiKeyRequest();
+				return new Promise(() => {});
+			},
+		};
+		render(<ApiKeysSection gateway={gateway} />);
+		const user = userEvent.setup();
+		await user.click(
+			await screen.findByRole("button", { name: "Revoke Data export" }),
+		);
+		await user.click(screen.getByRole("button", { name: "Revoke key" }));
+
+		const expectedResult = "Loading…";
+
+		await user.click(await screen.findByRole("button", { name: "Try again" }));
+		const result = await screen.findByRole("button", { name: /Loading/ });
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
 	it("should keep the message of the failure when the failed request did revoke the key", async () => {
 		const working = inMemoryApiKeys([fakeActiveKey]);
 		const gateway: ApiKeyGateway = {
