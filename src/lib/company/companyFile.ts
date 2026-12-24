@@ -211,7 +211,11 @@ export interface Segment {
 	readonly axis: SegmentAxis;
 	/** The member as filed, such as `aapl:AmericasSegmentMember`. */
 	readonly member: string;
-	/** The name that the page prints, such as `Americas`. */
+	/**
+	 * The name that the page prints, such as `Americas`: the full name of the
+	 * file. A file without one gives its short name, which ends with `…` when
+	 * gold cut it at 24 characters.
+	 */
 	readonly name: string;
 	/**
 	 * The business segment that holds this entry, when the filing names one,

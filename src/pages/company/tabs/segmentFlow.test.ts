@@ -62,7 +62,7 @@ const files: Record<string, CompanyFile> = {
 function everyFlow(file: CompanyFile): { at: string; flow: Flow }[] {
 	const views = [
 		...segmentAxes(file.segments).map((axis) => ({ axis, parent: null })),
-		...[...segmentsWithParts(file.segments)].map((parent) => ({
+		...[...segmentsWithParts(file.segments).keys()].map((parent) => ({
 			axis: "subsegment" as const,
 			parent,
 		})),

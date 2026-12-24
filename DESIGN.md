@@ -1810,22 +1810,31 @@ geographic segments and the products when the file holds them, in that order
 ([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
 On the Product axis, the titles name a product, such as "3.1 Revenue by
 Product", and the first column of card 3.3 reads "Product". Companies report
-revenue only per product, so cards 3.2 and 3.4 show no values, and card 3.3
-shows a dimmed `—` for the operating income and the margin. A muted note under
-each of the three says "Companies report no operating income per product."
+revenue only per product, so cards 3.2 and 3.4 show no values. A muted note
+under cards 3.2, 3.3, and 3.4 says "Companies report no operating income per
+product."
+
+Card 3.3 shows a figure column only if one of its rows holds a value. So a
+company that reports no operating income per segment gets the column "Revenue"
+alone. A row without a value in a shown column has a dimmed `—`. Each segment
+shows its full name. Card 3.5 cuts a long label, and its tooltip shows the full
+name.
+
 On the Business axis, a segment with parts (the `subsegment` entries whose
-`parent_member` names it) carries a "Parts ›" link in its row of card 3.3. A
-long name in card 3.3 wraps at the widths of a "Data" table (§3 "Charts"), and
-the link then moves under it. The link opens the parts of that segment: a button "‹ Business segments" and the
-title "Parts of <segment>" replace the switch, and cards 3.1 to 3.5 show the
-parts, titled by part, such as "3.1 Revenue by Part". If no part holds an
+`parent_member` names it) carries a link in its row of card 3.3. The page calls
+a part a business line, and the link names their count, such as "4 business
+lines ›". The count covers the parts with a value in the latest fiscal year of
+the parts. A long name in card 3.3 wraps at the widths of a "Data" table (§3
+"Charts"), and the link then moves under it. The link opens the parts of that
+segment: a button "‹ Business segments" and the title "Business lines of
+<segment>" replace the switch, and cards 3.1 to 3.5 show the parts, titled by
+business line, such as "3.1 Revenue by Business Line". If no part holds an
 operating income, a muted note under cards 3.2, 3.3, and 3.4 says "The company
-reports no operating income for these parts." No card adds a part to its
-segment. The title of the parts takes the focus when the view opens, and the
-"Parts ›" link of the segment takes it back when the button returns to the
-business segments. A segment shows the link only if card 3.3 lists it: a
-segment folded into "Other", or one with no value in the latest fiscal year,
-offers no parts
+reports no operating income for these business lines." No card adds a part to
+its segment. The title of the parts takes the focus when the view opens, and the
+link of the segment takes it back when the button returns to the business
+segments. A segment shows the link only if card 3.3 lists it: a segment folded
+into "Other", or one with no value in the latest fiscal year, offers no parts
 ([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
 
 Card 3.5 spans both columns. It follows the switch and the parts view, and its

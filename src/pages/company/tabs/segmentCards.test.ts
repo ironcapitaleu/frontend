@@ -461,6 +461,23 @@ describe("segmentCards on the product axis", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should leave out the operating income and the margin of card 3.3 when no product holds one", () => {
+		const file = appleWithProducts();
+		const expectedResult = ["revenue"];
+
+		const result = segmentCards(file, "product").table.columns;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the three figure columns of card 3.3 when a segment holds an operating income", () => {
+		const expectedResult = ["revenue", "operatingIncome", "margin"];
+
+		const result = segmentCards(apple, "business").table.columns;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should head the name column of card 3.3 with Product when the axis is product", () => {
 		const file = appleWithProducts();
 
@@ -484,10 +501,27 @@ describe("segmentCards on the product axis", () => {
 });
 
 describe("segmentsWithParts", () => {
-	it("should name the parent of the parts when the file holds parts", () => {
+	it("should give the parent and the count of its parts when the file holds parts", () => {
 		const history = alphabetWithParts().segments;
 
-		const expectedResult = new Set([GOOGLE_SERVICES]);
+		const expectedResult = new Map([[GOOGLE_SERVICES, 4]]);
+
+		const result = segmentsWithParts(history);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave out a part with no value in the latest year when it counts the parts", () => {
+		const file = alphabetWithParts();
+		const history = {
+			...file.segments,
+			segments: file.segments.segments.map((segment) =>
+				segment.member === "goog:GoogleNetworkMember"
+					? { ...segment, revenue: [...segment.revenue.slice(0, -1), null] }
+					: segment,
+			),
+		};
+		const expectedResult = new Map([[GOOGLE_SERVICES, 3]]);
 
 		const result = segmentsWithParts(history);
 
@@ -495,7 +529,7 @@ describe("segmentsWithParts", () => {
 	});
 
 	it("should name no segment when the file holds no parts", () => {
-		const expectedResult = new Set<string>();
+		const expectedResult = new Map<string, number>();
 
 		const result = segmentsWithParts(alphabet.segments);
 
@@ -508,10 +542,10 @@ describe("segmentCards on the parts of a segment", () => {
 		const file = alphabetWithParts();
 
 		const expectedResult = [
-			"3.1 Revenue by Part",
-			"3.2 Operating Income by Part",
-			"3.3 Latest Fiscal Year by Part",
-			"3.4 Operating Margin by Part",
+			"3.1 Revenue by Business Line",
+			"3.2 Operating Income by Business Line",
+			"3.3 Latest Fiscal Year by Business Line",
+			"3.4 Operating Margin by Business Line",
 		];
 
 		const cards = segmentCards(file, "subsegment", GOOGLE_SERVICES);
@@ -576,7 +610,7 @@ describe("segmentsWithParts with a part without a parent", () => {
 			),
 		};
 
-		const expectedResult = new Set<string>();
+		const expectedResult = new Map<string, number>();
 
 		const result = segmentsWithParts(history);
 
