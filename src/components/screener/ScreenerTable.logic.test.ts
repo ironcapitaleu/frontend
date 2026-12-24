@@ -4,10 +4,13 @@ import { makeScreenerRow } from "@/test/fixtures/screener/screener-rows";
 
 import {
 	COLUMNS,
+	DEFAULT_COLUMNS,
 	cellInk,
 	cellText,
 	companyNote,
 	headerName,
+	tableWidths,
+	toggleColumn,
 } from "./ScreenerTable.logic";
 
 describe("companyNote", () => {
@@ -58,6 +61,66 @@ describe("headerName", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+});
+
+describe("toggleColumn", () => {
+	it("should put a column at its place in the table when it joins", () => {
+		const withoutMargins = [COLUMNS.revenueTtm, COLUMNS.netDebt];
+
+		const expectedResult = [
+			COLUMNS.revenueTtm,
+			COLUMNS.grossMarginTtm,
+			COLUMNS.netDebt,
+		];
+
+		const result = toggleColumn(withoutMargins, "grossMarginTtm");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave the column out when it shows", () => {
+		const expectedResult = [COLUMNS.netDebt];
+
+		const result = toggleColumn(
+			[COLUMNS.revenueTtm, COLUMNS.netDebt],
+			"revenueTtm",
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave no column when the last one goes", () => {
+		const expectedResult: unknown[] = [];
+
+		const result = toggleColumn([COLUMNS.equity], "equity");
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("tableWidths", () => {
+	it.each([
+		{
+			label: "the default columns",
+			count: DEFAULT_COLUMNS.length,
+			expected: 1280,
+		},
+		{
+			label: "one more column",
+			count: DEFAULT_COLUMNS.length + 1,
+			expected: 1385,
+		},
+		{ label: "no number column", count: 0, expected: 755 },
+	])(
+		"should fit a screen of $expected px when the table shows $label",
+		({ count, expected }) => {
+			const expectedResult = expected;
+
+			const result = tableWidths(count).screen;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });
 
 describe("cellText", () => {

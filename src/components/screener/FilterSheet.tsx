@@ -18,7 +18,7 @@ import { RangeButton } from "./ColumnDistribution";
 import { Distribution } from "./Distribution";
 import { DistributionTicks } from "./FilterMenu";
 import { countMissing } from "./filterMenu.logic";
-import { NUMBER_COLUMNS } from "./ScreenerTable.logic";
+import { DEFAULT_COLUMNS } from "./ScreenerTable.logic";
 import {
 	type FilterState,
 	fieldLabel,
@@ -104,7 +104,7 @@ function SheetFields({
 	// A drag draws the sheet at each bar, and the rows stay the same.
 	const figures = useMemo(
 		() =>
-			NUMBER_COLUMNS.map(({ field }) => ({
+			DEFAULT_COLUMNS.map(({ field }) => ({
 				field,
 				missingCount: countMissing(rows, field),
 			})),

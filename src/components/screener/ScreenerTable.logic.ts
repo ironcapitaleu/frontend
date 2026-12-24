@@ -28,7 +28,7 @@ export interface NumberColumn {
 }
 
 /**
- * The default columns of DESIGN.md §7, "Columns", by field. The order of the
+ * The number columns of DESIGN.md §7, "Columns", by field. The order of the
  * keys is the order of the table.
  */
 export const COLUMNS = {
@@ -88,10 +88,72 @@ export const COLUMNS = {
 		short: "Shares, 1Y",
 		format: formatSignedRatio,
 	},
-} as const satisfies Partial<Record<NumericRowField, NumberColumn>>;
+	netIncomeTtm: {
+		field: "netIncomeTtm",
+		label: fieldLabel("netIncomeTtm"),
+		short: "Net income",
+		format: formatAmount,
+	},
+	researchDevelopmentShareTtm: {
+		field: "researchDevelopmentShareTtm",
+		label: fieldLabel("researchDevelopmentShareTtm"),
+		short: "R&D share",
+		format: formatRatio,
+	},
+	cashAndInvestments: {
+		field: "cashAndInvestments",
+		label: fieldLabel("cashAndInvestments"),
+		short: "Cash & inv.",
+		format: formatAmount,
+	},
+	longTermDebt: {
+		field: "longTermDebt",
+		label: fieldLabel("longTermDebt"),
+		short: "LT debt",
+		format: formatAmount,
+	},
+	equity: {
+		field: "equity",
+		label: fieldLabel("equity"),
+		short: "Equity",
+		format: formatAmount,
+	},
+	sharesOutstanding: {
+		field: "sharesOutstanding",
+		label: fieldLabel("sharesOutstanding"),
+		short: "Shares",
+		format: formatAmount,
+	},
+} as const satisfies Record<NumericRowField, NumberColumn>;
 
-/** The number columns of the table, from left to right. */
-export const NUMBER_COLUMNS: readonly NumberColumn[] = Object.values(COLUMNS);
+/** Every number column that the table can show, from left to right. */
+export const ALL_COLUMNS: readonly NumberColumn[] = Object.values(COLUMNS);
+
+/** The number columns that show until the reader changes the set, from left to right. */
+export const DEFAULT_COLUMNS: readonly NumberColumn[] = [
+	COLUMNS.revenueTtm,
+	COLUMNS.revenueGrowthTtm,
+	COLUMNS.grossMarginTtm,
+	COLUMNS.operatingMarginTtm,
+	COLUMNS.netMarginTtm,
+	COLUMNS.freeCashFlowTtm,
+	COLUMNS.freeCashFlowMarginTtm,
+	COLUMNS.netDebt,
+	COLUMNS.sharesChange1y,
+];
+
+/**
+ * The columns after the reader turns the column of `field` on or off. A column
+ * that joins takes its place in the order of {@link ALL_COLUMNS}.
+ */
+export function toggleColumn(
+	columns: readonly NumberColumn[],
+	field: NumericRowField,
+): readonly NumberColumn[] {
+	return ALL_COLUMNS.filter(
+		(column) => columns.includes(column) !== (column.field === field),
+	);
+}
 
 /** The width of the company column in px. */
 const COMPANY_WIDTH = 248;
@@ -99,12 +161,35 @@ const COMPANY_WIDTH = 248;
 /** The width of each number column in px. The longest header and its arrow fit. */
 const NUMBER_WIDTH = 105;
 
+/** The fewest number columns that share the width. Fewer than these leave the rest to the company. */
+const LEAST_SHARED_COLUMNS = 4;
+
+/** The room beside the table in px: two page margins of 36 px and a 15 px scrollbar. */
+const PAGE_ROOM = 87;
+
+/** The widths in px and percent that the table takes for its number columns. */
+export interface TableWidths {
+	/** The width of the table in px below which it scrolls sideways in its frame. */
+	readonly table: number;
+	/** The width of the screen in px from which the whole table fits. */
+	readonly screen: number;
+	/** The share of the table in percent that one number column takes. */
+	readonly numberShare: number;
+}
+
 /**
- * The width in px below which the table scrolls sideways in its frame. It fits
- * a page of 1280 px beside a 15 px scrollbar: 1193 px between the margins.
+ * The widths of a table with `count` number columns. The nine default columns
+ * fit a screen of 1280 px.
  */
-export const TABLE_MIN_WIDTH =
-	COMPANY_WIDTH + NUMBER_COLUMNS.length * NUMBER_WIDTH;
+export function tableWidths(count: number): TableWidths {
+	const table =
+		COMPANY_WIDTH + Math.max(count, LEAST_SHARED_COLUMNS) * NUMBER_WIDTH;
+	return {
+		table,
+		screen: table + PAGE_ROOM,
+		numberShare: (NUMBER_WIDTH / table) * 100,
+	};
+}
 
 /**
  * What sets a row apart, for the end of its name: the currency if it
@@ -147,6 +232,3 @@ export function headerName(column: NumberColumn): string {
 		? column.label
 		: `${column.short}, ${column.label}`;
 }
-
-/** Every column in the table: the company, then the numbers. */
-export const COLUMN_COUNT = 1 + NUMBER_COLUMNS.length;

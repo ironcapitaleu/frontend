@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import HomeSearch from "@/components/HomeSearch";
+import { ColumnPicker } from "@/components/screener/ColumnPicker";
 import { CompanyPreview } from "@/components/screener/CompanyPreview";
 import { FilterRow } from "@/components/screener/FilterRow";
 import { FilterSheet } from "@/components/screener/FilterSheet";
 import { NoMatch } from "@/components/screener/NoMatch";
 import { ScreenerList } from "@/components/screener/ScreenerList";
 import { ScreenerTable } from "@/components/screener/ScreenerTable";
+import {
+	DEFAULT_COLUMNS,
+	toggleColumn,
+} from "@/components/screener/ScreenerTable.logic";
 import {
 	DEFAULT_SORT,
 	EMPTY_FILTERS,
@@ -73,6 +78,9 @@ export interface StockScreenerProps {
  * stopped filing, the menu "More" at the end of the filter row holds the
  * switch that adds the others. If no company is active, one line says so and
  * the menu stays in reach.
+ *
+ * The menu "Columns" beside the count sets which figures the table shows. If the
+ * reader hides the figure that sorts the table, the names sort it again.
  *
  * Below 768 px, the table turns into a list with four figures per company, and
  * the button "Filters" opens a sheet with the distribution of every figure.
@@ -187,6 +195,7 @@ function ScreenerResults({
 	onStoppedFilersChange: (shown: boolean) => void;
 }) {
 	const [sortConfig, setSortConfig] = useState<SortConfig>(DEFAULT_SORT);
+	const [columns, setColumns] = useState(DEFAULT_COLUMNS);
 	const [selectedCik, setSelectedCik] = useState<string | null>(null);
 	const [previewOpen, setPreviewOpen] = useState(false);
 	// A new search never redraws more than one page, because it starts a new step.
@@ -284,6 +293,12 @@ function ScreenerResults({
 		setSortConfig((previous) => nextSortConfig(previous, field));
 		showFirstRow();
 	};
+	const toggleColumnOf = (field: NumericRowField) => {
+		setColumns((previous) => toggleColumn(previous, field));
+		// A hidden figure must not decide the order of the rows.
+		const hides = columns.some((column) => column.field === field);
+		if (hides && sortConfig.field === field) setSortConfig(DEFAULT_SORT);
+	};
 	const filterByColumn = (field: NumericRowField, range: Range) => {
 		onFiltersChange((previous) => setRange(previous, field, range));
 		showFirstRow();
@@ -353,6 +368,11 @@ function ScreenerResults({
 								Clear all filters
 							</Button>
 						) : null}
+						<ColumnPicker
+							className="ml-auto max-md:hidden"
+							columns={columns}
+							onToggle={toggleColumnOf}
+						/>
 						<div className="ml-auto md:hidden">
 							<FilterSheet
 								rows={universe}
@@ -407,6 +427,7 @@ function ScreenerResults({
 							rows={shown}
 							matched={results}
 							companies={universe}
+							columns={columns}
 							filters={filters}
 							onRangeChange={filterByColumn}
 							loading={rows === null}
