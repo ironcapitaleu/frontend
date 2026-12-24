@@ -45,8 +45,10 @@ export interface IndustryTotal {
 	readonly pretaxIncome: Nullable<number>;
 	readonly incomeTax: Nullable<number>;
 	readonly netIncome: Nullable<number>;
-	/** Says which amount the chart computes, or `undefined` when the file holds every total. */
+	/** Says that the chart computes the income before tax, or `undefined` when it does not. */
 	readonly note?: string;
+	/** Whether the net interest income of {@link sources} is computed, because the file holds none. */
+	readonly computesNetInterest: boolean;
 }
 
 /** The nodes and links of a flow up to the revenue. */
@@ -93,6 +95,14 @@ export function revenueSourcesCard(
 	const year = years.find(({ period }) => period.endsOn === endsOn) ?? years[0];
 	if (year === undefined) return null;
 	const { period, total } = year;
+	const notes = [
+		...(total.computesNetInterest
+			? [
+					`The company file holds no net interest income for ${period.label}, so the chart subtracts the interest expense from the interest income.`,
+				]
+			: []),
+		...(total.note === undefined ? [] : [total.note]),
+	];
 	return {
 		number: "3.5",
 		title: "Revenue Flow by Source",
@@ -105,7 +115,7 @@ export function revenueSourcesCard(
 		content: {
 			kind: "flow",
 			flow: industryFlow(sourcesLeft(total, compact), total),
-			...(total.note !== undefined && { note: total.note }),
+			...(notes.length > 0 && { note: notes.join(" ") }),
 		},
 	};
 }
@@ -362,15 +372,15 @@ export function industryTotalOf(
 type Amount = (concept: string) => Nullable<number>;
 type Statement = Pick<
 	IndustryTotal,
-	"name" | "sources" | "interestExpense" | "costs"
+	"name" | "sources" | "interestExpense" | "costs" | "computesNetInterest"
 >;
 
 function bankLines(amount: Amount, revenue: number): Statement {
 	const earned = amount("OperatingInterestIncome");
 	const paid = amount("OperatingInterestExpense");
 	const hasInterest = earned !== null && paid !== null && paid > 0;
-	const net =
-		amount("NetInterestIncome") ?? (hasInterest ? earned - paid : null);
+	const filedNet = amount("NetInterestIncome");
+	const net = filedNet ?? (hasInterest ? earned - paid : null);
 	const other = amount("NoninterestIncome") ?? 0;
 	const isNear = (one: number, two: number) =>
 		Math.abs(one - two) <= revenue * MAX_ROUNDING_SHARE;
@@ -404,6 +414,7 @@ function bankLines(amount: Amount, revenue: number): Statement {
 			],
 		]),
 		interestExpense: splits && !isBeforeInterest ? paid : null,
+		computesNetInterest: filedNet === null && net !== null && !isBeforeInterest,
 		costs: held([
 			[
 				INTEREST_EXPENSE,
@@ -445,6 +456,7 @@ function insurerLines(amount: Amount): Statement {
 			],
 		]),
 		interestExpense: null,
+		computesNetInterest: false,
 		costs: held([
 			[
 				"__benefits",

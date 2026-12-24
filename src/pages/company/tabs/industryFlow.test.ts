@@ -404,6 +404,39 @@ describe("revenueSourcesCard", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it.each<[string, Lines, string]>([
+		[
+			"the interest expense is lower",
+			{ ...BANK_LINES, NetInterestIncome: null },
+			"The company file holds no net interest income for FY2025, so the chart subtracts the interest expense from the interest income.",
+		],
+		[
+			"the interest expense is higher",
+			{
+				...BANK_LINES,
+				OperatingInterestExpense: 110,
+				NetInterestIncome: null,
+				NoninterestIncome: 110,
+			},
+			"The company file holds no net interest income for FY2025, so the chart subtracts the interest expense from the interest income.",
+		],
+		[
+			"the file holds no income before tax either",
+			{ ...BANK_LINES, NetInterestIncome: null, PretaxIncome: null },
+			"The company file holds no net interest income for FY2025, so the chart subtracts the interest expense from the interest income. The company file holds no income before tax for FY2025, so the chart adds the income tax to the net income.",
+		],
+	])(
+		"should say on a phone that the chart computes the net interest income when %s",
+		(_, lines, expectedResult) => {
+			const file = withLines(bank, lines);
+
+			const content = revenueSourcesCard(file, "2025-12-31", true)?.content;
+			const result = content?.kind === "flow" && content.note;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
 	it("should show the chosen fiscal year when the file holds it", () => {
 		const expectedResult = "FY2024 · USD";
 
@@ -470,5 +503,32 @@ describe("segmentFlowCard", () => {
 		const result = content?.kind === "flow" && content.note;
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should join the note of the segments and the note of the income before tax when both apply", () => {
+		const segments = parseCompanyFile(jpmorganWithSegments);
+		const file = withLines(segments, {
+			...BANK_LINES,
+			Revenue: 180_000e6,
+			PretaxIncome: null,
+		});
+		const expectedResult = {
+			startsWithSegments: true,
+			endsWithPretax: true,
+		};
+
+		const content = segmentFlowCard(
+			file,
+			"business",
+			null,
+			"2025-12-31",
+		)?.content;
+		const note = content?.kind === "flow" ? (content.note ?? "") : "";
+		const result = {
+			startsWithSegments: note.startsWith("The segments with a revenue"),
+			endsWithPretax: note.endsWith("adds the income tax to the net income."),
+		};
+
+		expect(result).toEqual(expectedResult);
 	});
 });

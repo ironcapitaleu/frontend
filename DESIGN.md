@@ -1903,7 +1903,8 @@ with no segments shows this card under the line that says so.
 - **A missing or incomplete line:** "Other expenses" holds the costs that no line
   names. "Other income" holds the amount by which the lines exceed the revenue
   less the income before tax. With no income before tax in the file, the chart
-  adds the income tax to the net income, and a note says so. If the file lacks one
+  adds the income tax to the net income, and a note says so. A missing net interest
+  income is the interest income less the interest expense, also with a note. If the file lacks one
   of these two as well, the flow ends at the revenue.
 - **A revenue before the interest expense,** as some banks report it, starts at
   the interest income, and the interest expense is a cost.

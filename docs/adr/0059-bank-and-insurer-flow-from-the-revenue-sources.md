@@ -15,10 +15,12 @@ neither line. The chart then shows a revenue and no way to the net income.
 The gold release `fae0a591` of 2026-12-24 holds 940 banks and 217 insurers. This is what the card
 finds in their files:
 
-| Companies | No segments | Segments, but no flow in the latest year | A flow from the segments |
+| Companies | No segments | Segments, but no flow in their latest year | A flow from the segments |
 | --------- | ----------- | ---------------------------------------- | ------------------------ |
 | Banks | 713 | 53 | 174 |
 | Insurers | 110 | 17 | 90 |
+
+In 48 of the files with a flow, the segments end before the latest fiscal year.
 
 Of the 823 companies with no segments, 556 hold a revenue and one of its sources. 260 hold no annual
 period, and 7 hold no positive revenue or no source.
@@ -51,8 +53,7 @@ Their lines do not always add up. Across the 6,526 fiscal years that this chart 
 4. **Each difference between the lines gets its own node:** "Other revenue", "Other revenue losses",
    "Other income", "Other expenses", or "Other items". So the flow balances at each node.
 5. **The chart computes a missing income before tax,** and a note says so. It also computes a missing net
-   interest income. The interest income and the interest expense beside it show the sum, so it has no
-   note.
+   interest income, with its own note in the view of the sources.
 6. **A revenue before the interest expense keeps its amount.** The interest expense is then a cost.
 7. **On a phone, a bank starts at its net interest income.** The interest income adds a fifth column,
    and ADR 0048 allows four in 390 px.

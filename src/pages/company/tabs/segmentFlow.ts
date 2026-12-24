@@ -249,7 +249,7 @@ function hasGrossProfit({ revenue, costOfRevenue }: FlowTotal): boolean {
  * place of a flow. The result is `null` when no part holds a revenue in any
  * year.
  *
- * For a bank or an insurer, the flow after the revenue is that of
+ * Without a `parent`, the flow of a bank or an insurer after the revenue is that of
  * {@link industryFlow}, and `compact` changes nothing.
  */
 export function segmentFlowCard(
