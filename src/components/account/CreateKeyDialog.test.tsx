@@ -95,13 +95,17 @@ describe("CreateKeyDialog", () => {
 
 	it("should tell a screen reader that the key is copied when the user copies it", async () => {
 		const user = await submitName("Server");
+		const copy = await screen.findByRole("button", { name: "Copy key" });
+		// A screen reader hears a change only in a region that is already there.
+		const result = screen
+			.getByRole("alertdialog")
+			.querySelector("[aria-live=polite]");
 
-		const expectedResult = "polite";
+		const expectedResult = "The key is copied.";
 
-		await user.click(await screen.findByRole("button", { name: "Copy key" }));
-		const result = await screen.findByText("The key is copied.");
+		await user.click(copy);
 
-		expect(result).toHaveAttribute("aria-live", expectedResult);
+		expect(result).toHaveTextContent(expectedResult);
 	});
 
 	it("should ask the user to copy by hand when the clipboard refuses", async () => {

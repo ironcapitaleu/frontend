@@ -98,6 +98,20 @@ export const KeyShown: Story = {
 	},
 };
 
+/** The dialog keeps the second step while it fades out. */
+export const KeyStored: Story = {
+	play: async ({ canvasElement }) => {
+		const dialog = await submitName(canvasElement, "Data export");
+
+		await userEvent.click(
+			await dialog.findByRole("button", { name: "I stored the key" }),
+		);
+		const result = screen.queryByRole("textbox");
+
+		await expect(result).toBeNull();
+	},
+};
+
 /** The second step on a phone. */
 export const KeyShownOnPhone: Story = {
 	...KeyShown,

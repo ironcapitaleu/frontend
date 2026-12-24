@@ -37,8 +37,8 @@ export function CreateKeyDialog({
 	/** Creates the key. A rejection shows an error in the dialog. */
 	onCreate: (name: KeyName) => Promise<CreatedApiKey>;
 	/**
-	 * Gets the focus after a creation, because the new key can fill the account
-	 * and disable the button.
+	 * Gets the focus after a creation, and when the button is disabled as the
+	 * dialog closes. A new key can fill the account and disable the button.
 	 */
 	focusAfterCreate?: RefObject<HTMLElement | null>;
 }) {
@@ -53,7 +53,8 @@ export function CreateKeyDialog({
 	const id = useId();
 
 	const changeOpen = (next: boolean) => {
-		if (pending || created) return;
+		if (pending || (open && created)) return;
+		setCreated(null);
 		clearError();
 		setNameError(null);
 		hasCreated.current = false;
@@ -76,7 +77,6 @@ export function CreateKeyDialog({
 	const close = () => {
 		hasCreated.current = true;
 		setOpen(false);
-		setCreated(null);
 	};
 
 	const returnFocus = () => {
@@ -86,7 +86,14 @@ export function CreateKeyDialog({
 	};
 
 	return (
-		<AlertDialog open={open} onOpenChange={changeOpen}>
+		<AlertDialog
+			open={open}
+			onOpenChange={changeOpen}
+			onOpenChangeComplete={(isOpen) => {
+				// Until the dialog is gone, it shows the step that the user left.
+				if (!isOpen) setCreated(null);
+			}}
+		>
 			<AlertDialogTrigger
 				disabled={disabled}
 				render={<Button className="btn-tactile pointer-coarse:min-h-11" />}
