@@ -686,6 +686,24 @@ export const ShowMore: Story = {
 	},
 };
 
+/** Play test: on a desktop, the title starts 36 px from the edge, as on the Side by Side page. */
+export const KeepsTheWidePageMargin: Story = {
+	globals: { viewport: { value: "desktop", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const expectedResult = 36;
+
+		const title = await within(canvasElement).findByRole("heading", {
+			level: 1,
+		});
+		const result = Math.round(
+			title.getBoundingClientRect().left -
+				canvasElement.getBoundingClientRect().left,
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /**
  * A long list on a desktop, scrolled down. The header with the medians stays
  * at the top of the window.

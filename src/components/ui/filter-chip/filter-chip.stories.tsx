@@ -9,10 +9,10 @@ import { FilterChip, FilterChipToggle } from ".";
  * `rounded-lg` radius, with no fill. An `inverted` chip is filled with ink.
  *
  * The remove button is labelled "Remove {label} filter" for screen readers.
- * Its hit area is 44 by 44 px and stays inside the chip's right edge. It
+ * Its hit area is 49.5 by 49.5 px and stays inside the chip's right edge. It
  * covers the right end of the chip, so a click on a short bound such as `DE`
  * removes the filter. With no bound, a click on the tail of the label does.
- * The hit area also reaches 8 px above and below the chip, so a chip row needs
+ * The hit area also reaches 9 px above and below the chip, so a chip row needs
  * at least that much clear space above and below it.
  */
 const meta: Meta<typeof FilterChip> = {
@@ -84,7 +84,7 @@ export const InvertedFocus: Story = {
 /**
  * A wrapped row of chips. The remove targets stay
  * inside their own chips, so a click on one chip never removes its neighbor.
- * The 12 px `gap-y-3` between rows clears the 8 px vertical reach, so keep
+ * The 13.5 px `gap-y-3` between rows clears the 9 px vertical reach, so keep
  * the row gap at least that wide.
  */
 export const Row: Story = {

@@ -97,6 +97,18 @@ describe("capitalRatios", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should start each text with the name of its ratio when the file has every line", () => {
+		const file = fileWith(LINES);
+
+		const expectedResult: string[] = [];
+
+		const result = capitalRatios(file)
+			.filter(({ label, explainer }) => !explainer.startsWith(`${label} is `))
+			.map(({ label }) => label);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should divide the debt by the equity when both are tagged", () => {
 		const file = fileWith(LINES);
 

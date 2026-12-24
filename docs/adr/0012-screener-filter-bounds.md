@@ -69,6 +69,83 @@ inclusive bound that drops a row without a value.
 
 - The counts: `screener.json` of 2026-12-22, read on 2026-12-23.
 
+## Amendment 2: Amounts in Another Currency Stay as Filed
+
+Date: 2026-12-24. Decided by the project lead, in the session of 2026-12-24. Ticket:
+[STA-787](https://linear.app/state-machine/issue/STA-787) (accessed 2026-12-24).
+
+### Reason
+
+Part 3 of the decision left the rule for rows in another currency open. Amendment 1 did the same.
+The screener now shows active companies only, unless the reader asks for the others. That leaves
+few rows in another currency:
+
+| Rows | All | In another currency |
+| ---- | --- | ------------------- |
+| In the file | 15,312 | 29: CAD 14, CNY 6, EUR 4, AUD 2, HKD 1, KRW 1, GBP 1 |
+| Active | 6,140 | 5: CAD 4, EUR 1 |
+
+Only revenue and net debt have ready-made ranges in money. The bounds of revenue are 100M, 1B, 10B,
+and 100B. The bounds of net debt are 0, 1B, and 10B. The Canadian dollar can be worth 0.63
+to 1.11 US dollars, and the euro 0.14 to 1.33. At these rates, a conversion moves none of the 5
+active rows across a bound:
+
+| Active row | Currency | Revenue | Net debt | Rates in US dollars that keep its side |
+| ---------- | -------- | ------- | -------- | -------------------------------------- |
+| Canadian Pacific Kansas City | CAD | 16,007M | None | 0.625 to 6.25 |
+| Imperial Oil | CAD | 55,993M | 554M | 0.179 to 1.79 |
+| Enbridge | CAD | 89,929M | None | 0.111 to 1.11 |
+| Canopy Growth | CAD | 308.3M | −117.1M | 0.324 to 3.24 |
+| CECO Environmental | EUR | 750.0M | None | 0.133 to 1.33 |
+
+The row of CECO Environmental is probably a data error. Its company file gives a revenue of exactly
+750M for 2024 and for 2025, and no other figure. The ticket
+[STA-997](https://linear.app/state-machine/issue/STA-997) (accessed 2026-12-24) checks it against
+the filing. If the row reports in US dollars, 4 active rows stay, and the reason still holds.
+
+### Decision
+
+1. **An amount compares as filed everywhere on the screener:** in a filter, a sort, a distribution,
+   a median, and the share of companies that sit lower in the preview. This confirms part 3 of the
+   decision and closes its open question.
+2. **The page names the currency of such a row.** The table writes it after the name of the
+   company, such as `CAD`, and the preview says that its amounts are not converted.
+
+### Options
+
+- **Keep US dollar rows only in an amount filter:** it drops up to 5 companies from each
+  amount filter, also those that match after a conversion.
+- **Convert to US dollars:** it compares like with like, but the gold files hold no exchange
+  rates. It needs a source of rates in `arkad` for 5 active rows.
+- **Compare as filed, and name the currency (chosen):** it needs no new data.
+
+### Assumptions
+
+- Few active companies report in another currency. If a release of the gold files holds 60 of them,
+  about 1% of the active rows, the decision is open again.
+- No active row changes sides of a ready-made range after a conversion to US dollars. If one does,
+  such as a new row in JPY or KRW, the decision is open again.
+
+### Consequences
+
+- A bound that the reader types can still put one of the 5 rows on the wrong side. For example, a
+  revenue of at least 14B keeps Canadian Pacific Kansas City with CAD 16.0B. At a rate of 0.72,
+  that is 11.5B US dollars.
+- A reader who shows companies that stopped filing sees all 29 rows. One of them is in
+  KRW, whose unit is worth far less than a US dollar, so its amounts look far too large.
+- The page trusts the currency of the gold file. If the file gives a wrong one, the page names it.
+
+### Sources
+
+- The counts and the amounts: `https://arkadic.com/data/screener.json`, read on 2026-12-24. Its
+  `as_of` is 2026-12-23, and its SHA-256 starts with `ae5a7cff33d25b8c`. The next gold release
+  replaces the file at this address, so the table above keeps the amounts.
+- The revenue of CECO Environmental: `https://arkadic.com/data/companies/0000003197.json`, with the
+  same date, read on 2026-12-24.
+- No exchange rate was measured. The table gives the range of rates that the decision needs, and the
+  rate of 0.72 is an example.
+- The ready-made ranges: `src/components/screener/filterMenu.logic.ts` at commit `7fd7770`.
+
 ## Options Considered
 
 Counted on 2026-12-05 in `screener.json` of the gold release `2026-12-05-1fd6d414`.

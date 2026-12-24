@@ -2,13 +2,16 @@ import type {
 	ChartSeries,
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
+import type { ValueBounds } from "../../../components/company/periodChart";
 import type { CompanyFile, ShareCount } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import {
 	amountFormat,
+	balanceAtStart,
 	formatPercent,
 	formatPercentTick,
 	lineSeries,
+	overAverage,
 	periodSpan,
 	QUARTER_WINDOW,
 	type SeriesSource,
@@ -45,11 +48,20 @@ export interface OverviewCard {
 	readonly formatTick?: (value: number) => string;
 	/** `false` lets the value axis of a line chart span the values alone, without a zero. */
 	readonly holdsZero?: boolean;
+	/** The values that a line chart draws to scale. A value past them draws on the bound. */
+	readonly bounds?: ValueBounds;
 	/** The periods and the series that the chart draws. */
 	readonly data: ChartSeriesProps;
 	/** The rows that the "Data" table adds under the series of the chart, such as the lines of a ratio. */
 	readonly tableSeries: ChartSeriesProps["series"];
 }
+
+/**
+ * The returns that card 1.8 draws to scale. A return on a very small equity
+ * can pass 1,000%, and the return on assets then looks like zero. The return on
+ * equity of Apple peaks at 175%, in FY2022, so a bound of 200% keeps it to scale.
+ */
+export const RETURN_BOUNDS: ValueBounds = { low: -2, high: 2 };
 
 /** What a card shows: an amount in the currency of the file, or a ratio as a percent. */
 type CardUnit =
@@ -222,12 +234,13 @@ const CARDS: readonly CardSource[] = [
 ];
 
 /**
- * Returns cards 1.1 to 1.7 of Overview for the view of the Annual / Quarterly
+ * Returns cards 1.1 to 1.8 of Overview for the view of the Annual / Quarterly
  * switch. The annual view shows every fiscal year of the file, and the
  * quarterly view the latest {@link QUARTER_WINDOW} quarters. A quarterly value
  * is derived when it rests on a derived quarter of a line that it reads. The
  * annual block holds no derived quarters, so an annual value is never derived.
  * Card 1.6 ignores the switch and shows the shares at every balance sheet date.
+ * Card 1.8 ignores it too and shows every fiscal year.
  * Card 1.2 of a bank shows the series of {@link BANK_MARGINS} that have a
  * value, or both when neither has one.
  */
@@ -246,6 +259,7 @@ export function overviewCards(
 			),
 		),
 		sharesCard(file),
+		returnsCard(file),
 	].sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true }));
 }
 
@@ -339,6 +353,63 @@ function sharesCard(file: CompanyFile): OverviewCard {
 			],
 		},
 		tableSeries: [],
+	};
+}
+
+/**
+ * Draws card 1.8, the return on equity and the return on assets of each
+ * fiscal year. Each return is the net income over the average of the balance
+ * at the start and at the end of the year. A year with no fiscal year right
+ * before it has no return, because the annual periods hold no balance at its
+ * start. The "Data" table adds the net income, the equity, and the assets.
+ */
+function returnsCard(file: CompanyFile): OverviewCard {
+	const { annual } = file.financials;
+	const span = periodSpan(annual.periods);
+	const name = "Return on equity and return on assets";
+	const netIncome = annual.line("NetIncome");
+	const formatAmount = amountFormat(file.company.currency);
+	const returnOn = (key: string, title: string, line: string): ChartSeries => {
+		const balance = annual.line(line);
+		return {
+			key,
+			name: title,
+			points: netIncome.map((value, year) => ({
+				value: overAverage(
+					value,
+					balanceAtStart(annual.periods, balance, year),
+					balance[year] ?? null,
+				),
+			})),
+			format: formatPercent,
+		};
+	};
+	return {
+		number: "1.8",
+		title: "Return on Equity and Assets",
+		caption: [
+			span === "" ? "Annual only" : `Annual only, ${span}`,
+			"net income over the average balance of the year",
+		].join(" · "),
+		note: null,
+		label: span === "" ? name : `${name}, ${span}`,
+		form: "lines",
+		span: 2,
+		emphasizesLatest: false,
+		formatTick: formatPercentTick,
+		bounds: RETURN_BOUNDS,
+		data: {
+			periods: annual.periods.map(toChartPeriod),
+			series: [
+				returnOn("returnOnEquity", "Return on equity", "Equity"),
+				returnOn("returnOnAssets", "Return on assets", "Assets"),
+			],
+		},
+		tableSeries: [
+			lineSeries("netIncome", "Net income", "NetIncome"),
+			lineSeries("equity", "Equity", "Equity"),
+			lineSeries("assets", "Assets", "Assets"),
+		].map((source) => toChartSeries(annual, "annual", source, formatAmount)),
 	};
 }
 

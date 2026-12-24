@@ -316,6 +316,24 @@ export const SearchOpenPhoneDark: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false }, theme: "dark" },
 };
 
+/** Play test: on a desktop, the title starts 36 px from the edge, as on the screener. */
+export const KeepsTheWidePageMargin: Story = {
+	parameters: { path: "/side-by-side" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = 36;
+
+		const title = await within(canvasElement).findByRole("heading", {
+			level: 1,
+		});
+		const result = Math.round(
+			title.getBoundingClientRect().left -
+				canvasElement.getBoundingClientRect().left,
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /**
  * Play test: the open search sits in the flow of the page, so its panel ends
  * above the metric strip and covers none of it.

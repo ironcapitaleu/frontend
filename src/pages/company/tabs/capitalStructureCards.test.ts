@@ -338,6 +338,32 @@ describe("costOfDebtCard", () => {
 	});
 });
 
+describe("costOfDebtCard after a move of the year end", () => {
+	it("should give no rate when the year before ended more than a year earlier", () => {
+		const file = minimalCompanyFile();
+		const moved = parseCompanyFile({
+			...file,
+			financials: {
+				...file.financials,
+				annual: {
+					...file.financials.annual,
+					period_ends: ["2024-12-31", "2026-06-30"],
+					lines: {
+						InterestExpense: [2, 3],
+						LongTermDebtIncludingCurrentMaturities: [50, 70],
+					},
+				},
+			},
+		});
+
+		const expectedResult = null;
+
+		const result = costOfDebtCard(moved).data.series[0].points[1].value;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
 describe("rateOnDebt", () => {
 	it.each([
 		["the interest expense is missing", null, 50, 70],

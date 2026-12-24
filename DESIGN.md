@@ -201,14 +201,16 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
 Two scales coexist as tokens:
 
 - A **semantic scale** (`text-xs` … `text-5xl`) tuned _small_ for dense data
-  UI. The root has 18 px, so `text-base` (0.75 rem) renders at 13.5 px and `text-xl` (1 rem) at
+  UI. The root font size is 18 px, so `text-base` (0.75 rem) renders at 13.5 px and `text-xl` (1 rem) at
   18 px.
   **A text field is the exception on a phone and on each touch screen.** Below 768 px, or with a
   coarse pointer, it has `text-xl`. iOS Safari zooms in when a reader taps a field below 16 px.
   Otherwise a field has `text-sm`, and the name of a feedback mark has `text-base`. The
   `SearchBar` keeps `text-xl` at each width.
-- A **classic point-based scale** (`text-8` … `text-72`, 1pt ≈ 1px) for
-  editorial layouts where explicit sizes read better than semantic steps.
+  [ADR 0058](./docs/adr/0058-text-fields-have-18-px-on-touch-screens.md) records why.
+- A **classic point-based scale** (`text-8` … `text-72`) for editorial layouts where explicit
+  sizes read better than semantic steps. Each name counts from a root of 16 px, so `text-18`
+  renders at 20.25 px.
   `text-18` is the effective body size; `text-36`/`text-24` are the heading
   sizes wired into the base layer.
 
@@ -305,7 +307,7 @@ screener (§7), and Side by Side (§9). A page section adds rules for its own
 charts and never breaks these. The charts use shadcn Chart on Recharts
 (`src/components/ui/chart`). Every bar chart of one company uses
 `PeriodBarChart`, every line chart of one company uses `PeriodLineChart`, and
-every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.7 draw with
+every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.8 draw with
 them. `StatementChart`, `MiniBarChart` and card 5.6 of Capital structure do
 not follow these rules yet. A chart whose form
 Recharts cannot draw gets a ticket that compares other libraries first.
@@ -321,7 +323,7 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **A payout is a bar.** A share that can pass 100%, such as returns over
   free cash flow, reads as an amount per period.
 - **A level over time is a line.** Margins, the R&D share, other shares that
-  never pass 100%, and shares outstanding draw straight segments between the
+  never pass 100%, returns on capital, and shares outstanding draw straight segments between the
   periods. A line is never smoothed, and a single line has no area fill.
 - **Free cash flow against another amount is two lines** on Financials card
   2.3, such as free cash flow and net income on one dollar axis.
@@ -417,7 +419,9 @@ as the 481,584 class A shares and the 1.4 billion class B shares of
 Berkshire Hathaway. Drawn to scale, the small value is a fraction of a pixel.
 [ADR 0039](./docs/adr/0039-small-values-draw-at-a-floor.md) records why the
 chart raises such a value to a floor rather than changing its form. The
-distribution of a screener column (§7, "Columns") has its own floor and no note.
+distribution of a screener column (§7, "Columns") and the bars of the ratio
+strip (§8, "Capital Structure") each have their own floor, no note, and no
+figure for each bar.
 
 - **No value that is not zero vanishes.** A bar or a part of a stack that
   holds a value other than zero always draws a mark the reader sees.
@@ -626,12 +630,12 @@ The page is composed like a printed page: **rules and whitespace separate,
 boxes do not.**
 [ADR 0003](./docs/adr/0003-broadsheet-composition.md) records why.
 
-- **Radius** comes from one `--radius` base of `0.625rem` (10 px), so
+- **Radius** comes from one `--radius` base of `0.625rem` (11.25 px), so
   controls read as soft and the open page keeps its print feel. The scale
   (`--radius-sm` … `--radius-4xl`) multiplies the base, from half of it
-  (5 px) to three times it (30 px). Controls take `rounded-lg`, the base.
+  (5.63 px) to three times it (33.75 px). Controls take `rounded-lg`, the base.
   Prefer the `rounded-*` utilities over pixel radii. Pills (`rounded-full`)
-  stay for avatars and status dots only. A control 20 px tall, such as the
+  stay for avatars and status dots only. A control 22.5 px tall, such as the
   switch, reaches a pill shape at the base. The centered toast is an
   exception, a pill as wide as its text.
   [ADR 0003, Amendments 1 and 3](./docs/adr/0003-broadsheet-composition.md)
@@ -646,8 +650,10 @@ boxes do not.**
   divider of a `Section` band).
 - **Elevation is quiet.** Only floating surfaces (popovers, sheets, dialogs)
   take the `popover` fill and a shadow. Inline content never casts a shadow.
-- **Spacing.** 40 px between sections side by side, 48 px between page
-  regions, 40 px page margins on a desktop.
+- **Page margins.** A wide page, such as the screener (§7) or Side by Side (§9), fills
+  up to 90 rem. Its margins are 36 px (`md:px-8`) from 768 px up, and 18 px (`px-4`)
+  below. The header and the company page share a column of 72 rem (`max-w-6xl`) with
+  margins of 18 px, so their edges line up.
 
 ---
 
@@ -731,7 +737,7 @@ generates each new piece with its full file set.
 - **Sections.** `Card` is a section: the 2 px ink rule, the serif title
   under it, and the content aligned with the rule, with no inner padding at
   the sides. A footer sits under a hairline. Sections side by side keep
-  40 px apart.
+  45 px (`gap-10`) apart.
 - **Tables.** A 2 px ink rule above the header, a 1 px ink rule under it, and
   a 1 px ink rule closes the table. Rows alternate: every second body row
   takes the `stripe` fill, so the eye holds its row across a wide table.
@@ -743,7 +749,7 @@ generates each new piece with its full file set.
   `bg-inherit` and keeps the row's fill.
 
 - **Tabs.** Plain text on the page, with a `border` hairline under the strip.
-  Tabs sit 28 px apart, in `muted-foreground`. The active tab is
+  Tabs sit 31.5 px apart, in `muted-foreground`. The active tab is
   `foreground` ink in semibold with a 2 px `primary` underline on the
   hairline. No pill and no track fill. The `line` strip drops the hairline,
   for a strip that sits on a rule already.
@@ -942,7 +948,8 @@ the heads of the figures stay in view. The filter row scrolls sideways, and a me
 sheet from the bottom. A "Filters" button beside the count opens one sheet with every distribution. It
 names the number of filters in force. In the sheet, each figure names its range, and one line gives
 the number of companies without a value. A press on the range opens the fields "From" and "To". The sheet also
-holds "Clear all", because the line of the count has no room for it.
+holds "Clear all", because the line of the count has no room for it. If no company is left after it,
+the sheet goes, and the focus moves to "More".
 
 ### Search
 
@@ -1013,7 +1020,7 @@ places, and both always agree:
 
 A range is in the unit of its field: a ratio is a fraction, and an amount is in the currency the
 company reports in. An amount compares as filed, whatever the currency. Both ends are inclusive.
-[ADR 0012](./docs/adr/0012-screener-filter-bounds.md) records why.
+[ADR 0012](./docs/adr/0012-screener-filter-bounds.md) and its Amendment 2 record why.
 
 - **A filter leaves out a company whose value is missing, and the page says so.** The line under
   the count gives the number of companies left out this way ("Layout"). Each menu says how many
@@ -1044,7 +1051,8 @@ The preview is a side sheet with these parts, from top to bottom:
 2. **Against all active companies.** One line per default column: the distribution with a marker
    at this company, the share of companies that sit lower, and the value. A line with an active
    filter also names its range. This part compares with the active companies only, so the switch
-   does not change it.
+   does not change it. If the company does not report in US dollars, a line names the currency and
+   says that the amounts are not converted.
 3. **Charts.** Four charts of the last ten fiscal years, from
    `companies/{cik}.json`, in this order:
    - **Revenue**: bars of `lines.Revenue`. The latest year takes `primary`.
@@ -1104,7 +1112,7 @@ header, a link, or the Back button.
   the home page.
 - **A press on the header link to the page the visitor left turns the travel around** from the place it is at.
   On the way home, a link to any other page does the same. This also holds while the small mark
-  still builds. On a turn to a third page, the mark goes on from its place, and the page changes in
+  still builds. On a turn to a third page, the mark continues from its place, and the page changes in
   one frame. The name, the search, and the footer jump if their place on the new page differs.
 - **It does not run** when the visitor asks for reduced motion, when the page is scrolled, when a
   sheet, a filter menu, or the theme menu is open, or between two pages that both show the small mark in
@@ -1156,7 +1164,7 @@ These parts stay off the page until their data exists.
 > [ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md) records why
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
-> Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
+> Quarterly switch of this section. Overview draws cards 1.1 to 1.8.
 > Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
 > 3.1 to 3.5. Capital structure draws cards 5.1 to 5.6. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
@@ -1348,11 +1356,12 @@ Every tab shares these regions, from top to bottom:
    values. A card whose figure needs a definition puts a "?" after its title.
    It opens the definition under the caption, in an `accent` box, through
    the `grid-template-rows` transition.
-   **Every "?" of the app is the shared `HelpToggle`:** a 20 px circle with a
-   `muted-foreground` ring at 60% and a 44 px hit area. While its definition
-   is open, it takes `foreground` ink on `accent` in light, and on
+   **Every "?" of the app is the shared `HelpToggle`:** a 22.5 px circle with a
+   `muted-foreground` ring at 60% and a 47.5 px hit area. In the search panel,
+   the area is narrower, so it does not cover the chip beside it. While its
+   definition is open, it takes `foreground` ink on `accent` in light, and on
    `foreground` at 12% in dark, the look of a pressed chip.
-   On a desktop, the cards fill a grid of two equal columns, 40 px
+   On a desktop, the cards fill a grid of two equal columns, 45 px
    apart. A card takes one column or both.
 
 On a phone:
@@ -1376,6 +1385,7 @@ On a phone:
 | 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` |
 | 1.6 Common Shares Outstanding | Line, one series, at every balance sheet date | `shares.shares_outstanding`, `shares.split_factor` |
 | 1.7 Research and Development | Line, one series, as a share of revenue | `metrics.research_development_share` |
+| 1.8 Return on Equity and Assets | Lines, two series in percent, one value per fiscal year, both columns | `lines.NetIncome` over the average of `lines.Equity`, and over the average of `lines.Assets`, at the start and the end of the year |
 
 The `metrics.*` and `lines.*` fields come from `financials.annual` or
 `financials.quarterly`, as the switch says. Card 1.6 ignores the switch,
@@ -1384,6 +1394,19 @@ under the chart names each split that `split_factor` shows, such as
 "Values before the 4-for-1 split of 2020 are restated on the new basis." The
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
+
+Card 1.8 ignores the switch too. It is annual only, and its caption says so.
+A return needs a fiscal year that ends right before its own, because that year
+holds the balance at the start. So the first fiscal year of the file has no
+return, and neither has the first one after a move of the year end. A return
+reads a dimmed `—` when an input is missing or the average balance is not above
+zero.
+
+The chart of card 1.8 draws returns to scale between −200% and 200%, and a
+return past a bound draws on the bound as §3 says. A very small equity gives
+such a return. [ADR 0052](./docs/adr/0052-bound-the-axis-of-returns-on-capital.md)
+records why. A loss draws below the zero line. The "Data" table adds the net
+income, the equity, and the assets.
 
 Card 1.2 of a bank leaves out a margin that has no value in any period, unless
 neither margin has one. The caption names a margin that stands alone, such as
@@ -1925,6 +1948,16 @@ in `font-monospace`, small bars of up to eight fiscal years that end at the
 chosen year, with its bar full and the others at 40%, and a note. On a desktop the six tiles fill
 one row. On a phone they fill two columns.
 
+The bars of a ratio with no value below zero stand on the bottom of the plot.
+If a year is below zero, its bar hangs under a zero line, a hairline in
+`border` that reaches 3 px past the bars. Examples are a loss in interest
+coverage and a year with net cash. The bars on both sides share one scale, set by the values of that ratio, and are filled.
+A value other than zero draws at least 2.5 px, a zero draws a 1 px mark, and a
+missing value draws nothing. The plot keeps its height in every case, so the
+six tiles stay aligned. The strip carries no line on raised marks, because its
+bars show the trend and no amount
+([ADR 0039](./docs/adr/0039-small-values-draw-at-a-floor.md), Amendment 3).
+
 | Ratio | Value | Gold field |
 | ----- | ----- | ---------- |
 | Debt to equity | Debt over equity, such as `0.70×` | `lines.LongTermDebtIncludingCurrentMaturities` over `lines.Equity` |
@@ -1943,6 +1976,13 @@ zero where a negative value means nothing, reads a dimmed `—`. Its muted
 note names the input that keeps it from a value, such as "No interest
 expense for FY2026" or "Free cash flow is −$3.0B". Net debt with no cash
 line reads `—` too, because a missing cash line does not mean no cash.
+
+A "?" follows the label of each ratio. It opens one text under the strip, over
+its full width, in an `accent` box, through the `grid-template-rows`
+transition. The text starts with the name of the ratio, gives its formula, and
+says what the ratio means. One text is open at a time: the "?" of another ratio
+swaps the text, and a second press closes it. If the text lies outside the
+screen, such as below a top tile on a phone, the page scrolls until it shows.
 
 Card 5.1 shows the debt due in each of the five years after the chosen fiscal
 year end, and the debt due later. Its values are instants at that fiscal year
@@ -1988,7 +2028,8 @@ part stays opaque. Each share in the legend is of
 the whole in the hole, a negative part included, so a part keeps its share
 when the other side opens.
 Card 5.4 divides the interest expense of a fiscal year by the average debt
-at its start and its end, so the first fiscal year of the file has no rate.
+at its start and its end. So the first fiscal year of the file has no rate,
+and neither has the first one after a move of the year end.
 A "?" after the title opens what the rate counts. The interest expense
 holds the interest on the long-term debt, and also on short-term borrowings and
 finance leases. It leaves out the interest added to the cost of assets, so the

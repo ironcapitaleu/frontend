@@ -61,7 +61,7 @@ export const Playground: Story = {
 // SIZE STORIES
 // ==========================================
 
-/** The default size: a 14 px gap under the rule and 12 px between parts. */
+/** The default size: a 15.75 px gap under the rule and 13.5 px between parts. */
 export const Default: Story = {
 	args: {
 		size: "default",
@@ -193,7 +193,7 @@ export const MultipleContentSections: Story = {
 	),
 };
 
-/** Both sizes side by side, 40 px apart, as sections sit on a page. */
+/** Both sizes side by side, 45 px apart, as sections sit on a page. */
 export const SizeComparison: Story = {
 	parameters: {
 		controls: { disable: true },
