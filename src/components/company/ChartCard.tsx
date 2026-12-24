@@ -27,7 +27,7 @@ import { FIXED_ROW_FILL_COLUMN, WRAPPED_ROW_LABEL } from "./format";
 export interface ChartPeriod {
 	/** The label on the axis and in the table, such as `FY2025` or `Q3 FY2025`. */
 	readonly label: string;
-	/** The last day of the period as an ISO date, such as `2025-09-27`. It sets the order. */
+	/** The last day of the period as an ISO date, such as `2025-09-27`. It sets the order and the place on the axis, so each period of a chart has its own. */
 	readonly end: string;
 	/** The months that the tooltip names, such as `After Sep 2031`, for a period with no last day. Left out, the tooltip counts the months back from `end`. */
 	readonly months?: string;

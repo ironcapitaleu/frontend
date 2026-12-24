@@ -82,7 +82,7 @@ const COMPACT = new Intl.NumberFormat("en-US", {
 /** One period of the plot: its place oldest first, its end date and label, and one value per series. */
 interface BarRow {
 	readonly index: number;
-	/** The category of the period axis. Two periods can share a label, but not an end date. */
+	/** The category of the period axis. */
 	readonly end: string;
 	readonly label: string;
 	readonly values: readonly (number | null)[];
@@ -790,6 +790,8 @@ function SlotProbe({
 		const first = Number(scale(firstEnd));
 		const slotWidth =
 			secondEnd === undefined ? area.width : Number(scale(secondEnd)) - first;
+		// `NaN` never equals itself, so a stored `NaN` renders the chart without end.
+		if (!Number.isFinite(first) || !Number.isFinite(slotWidth)) return;
 		onMeasure({
 			firstSlot: first,
 			slotWidth,

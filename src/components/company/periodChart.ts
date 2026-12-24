@@ -261,12 +261,12 @@ export const PERIOD_INTERVAL = "equidistantPreserveEnd";
 export const PERIOD_GAP = 16;
 
 /**
- * Returns the end dates of the periods that the axis prints a label for. The
- * axis places a period by its end date, because two periods can share a label:
- * two share counts of one quarter are both `Q4 FY2019`. A quarterly axis
- * prints one label per fiscal year, at the latest period of that year in the
- * chart. An axis of fiscal years offers every period, and the axis thins them
- * by {@link PERIOD_INTERVAL}.
+ * Returns the end dates of the periods that the axis prints a label for. Two
+ * periods can share a label, such as two share counts of one quarter, so a
+ * label names no place on the axis. A quarterly axis prints one label per
+ * fiscal year, at the latest period of that year in the chart. An axis of
+ * fiscal years offers every period, and the axis thins them by
+ * {@link PERIOD_INTERVAL}.
  */
 export function axisEnds(periods: readonly ChartPeriod[]): string[] {
 	const latestOfYear = new Map<string, string>();

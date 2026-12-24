@@ -81,7 +81,7 @@ const COMPACT = new Intl.NumberFormat("en-US", {
 
 /** One period of the plot: its end date, its label, and one value per series. */
 interface LineRow {
-	/** The category of the period axis. Two periods can share a label, but not an end date. */
+	/** The category of the period axis. */
 	readonly end: string;
 	readonly label: string;
 	readonly values: readonly (number | null)[];

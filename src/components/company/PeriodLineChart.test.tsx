@@ -126,15 +126,17 @@ describe("PeriodLineChart", () => {
 				tintsGap
 			/>,
 		);
-		const expectedResult = [
-			...container.querySelectorAll('[data-marker][data-series="0"]'),
-		]
-			.slice(0, -1)
-			.map((marker) => Number(marker.getAttribute("cx")));
+		const expectedResult = {
+			pieces: 3,
+			starts: [...container.querySelectorAll('[data-marker][data-series="0"]')]
+				.slice(0, -1)
+				.map((marker) => Number(marker.getAttribute("cx"))),
+		};
 
-		const result = [
+		const starts = [
 			...container.querySelectorAll('[data-slot="gap-tint"] path'),
 		].map((path) => Number.parseFloat(path.getAttribute("d")?.slice(1) ?? ""));
+		const result = { pieces: starts.length, starts };
 
 		expect(result).toEqual(expectedResult);
 	});
