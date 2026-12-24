@@ -111,7 +111,14 @@ This application is configured for Cloudflare Pages deployment:
 
 - Build command: `npm run build`
 - Publish directory: `dist`
-- SPA redirects are handled automatically by Cloudflare Pages for SPAs.
+- `public/_redirects` holds one rule for each route of `src/App.tsx`, so a route
+  answers with the HTML of the app and the status 200. A new route needs a rule,
+  or `src/redirects.test.ts` fails
+- The build copies `index.html` to `404.html`. Any other address answers with
+  this copy and the status 404, and the app shows its "not found" page
+  ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/),
+  accessed 2026-12-24). An unknown company answers 200, because only its symbol
+  is wrong
 - `public/robots.txt` allows every crawler and names the sitemap.
 - `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every
   `pages.dev` host. The header asks search engines to list only `arkadic.com`
