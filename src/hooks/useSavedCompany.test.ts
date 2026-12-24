@@ -176,6 +176,26 @@ describe("useSavedCompany", () => {
 		expect(result).toMatchObject(expectedResult);
 	});
 
+	it("should drop the state of the old gateway when the load of the new one still runs", async () => {
+		const { result: hook, rerender } = renderHook(
+			({ gateway }) => useSavedCompany(gateway, APPLE),
+			{ initialProps: { gateway: inMemorySavedItems([savedApple]) } },
+		);
+		await act(async () => {});
+
+		const expectedResult = { saved: false, pending: true };
+
+		rerender({
+			gateway: {
+				...inMemorySavedItems(),
+				listCompanies: () => new Promise(() => {}),
+			},
+		});
+		const result = hook.current;
+
+		expect(result).toMatchObject(expectedResult);
+	});
+
 	it("should not mark the next company as saved when the change of the previous one answers late", async () => {
 		let answer = () => {};
 		const { result: hook, rerender } = await renderLoaded({
