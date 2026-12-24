@@ -1,6 +1,6 @@
 import { waitFor } from "storybook/test";
 
-/** Returns the ticks of the value axis that start left of the chart, where it cuts them off. */
+/** Returns the ticks of the value axis that start left of the chart, so their first characters do not show. */
 export async function cutValueTicks(
 	canvasElement: HTMLElement,
 ): Promise<string[]> {

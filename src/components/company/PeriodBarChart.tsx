@@ -46,8 +46,8 @@ import {
 	stackParts,
 	type TooltipRow,
 	tooltipRows,
-	valueExtent,
 	valueAxisWidth,
+	valueExtent,
 	valueTicks,
 } from "./periodChart";
 import { type PeriodRange, type RangeSlots, rangeSlots } from "./periodRange";

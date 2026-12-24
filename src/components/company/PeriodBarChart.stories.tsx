@@ -4,8 +4,8 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import type { FinancialsBlock, FiscalPeriod } from "@/lib/company/companyFile";
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
-import { pointerAtMiddle } from "@/test/pointerAtMiddle";
 import { cutValueTicks } from "@/test/cutValueTicks";
+import { pointerAtMiddle } from "@/test/pointerAtMiddle";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
 import { formatInUnit } from "./format";

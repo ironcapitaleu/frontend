@@ -312,7 +312,7 @@ export function valueTicks(
 /** The least width of a value axis, in px. Ticks of up to five characters fit in it. */
 const MIN_VALUE_AXIS = 48;
 
-/** The width of one character of a value tick, in px: 0.6 of the 12 px of `text-xs` in mono, rounded up. */
+/** The width of one character of a value tick, in px: 0.6 of the 12 px of the mono axis text, rounded up. */
 const TICK_CHAR = 7.25;
 
 /** The room that Recharts leaves between a value tick and the plot, in px. */

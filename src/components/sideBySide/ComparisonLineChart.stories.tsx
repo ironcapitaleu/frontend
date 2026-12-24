@@ -7,6 +7,7 @@ import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
 import type { ComparisonMetric } from "@/lib/sideBySide/series";
 import { toComparisonCompany } from "@/lib/sideBySide/series";
 import type { SideBySidePeriod } from "@/lib/sideBySide/url";
+import { cutValueTicks } from "@/test/cutValueTicks";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import {
 	clickOnLine,
@@ -20,6 +21,7 @@ import { ComparisonLineChart } from "./ComparisonLineChart";
 import { type ComparisonLine, comparisonTable, dayOf } from "./comparisonChart";
 
 const usd = (value: number) => formatInUnit(value, "usd");
+const percent = (value: number) => formatInUnit(value, "percent");
 
 /** The lines of `metric` for the companies of `tickers`, in slots 1 and on. An empty ticker is a free slot. */
 function linesOf(
@@ -1008,5 +1010,28 @@ export const HoverPreview: Story = {
 			.classList.contains("opacity-25");
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a made-up margin of −120% in the first year. The value axis grows, so each tick shows in full. */
+export const LongTicks: Story = {
+	args: {
+		lines: linesOf(["AMZN"], "revenue").map((line) => ({
+			...line,
+			points: line.points.map((point, index) => ({
+				...point,
+				value: index === 0 ? -1.2 : 0.3,
+			})),
+			format: percent,
+		})),
+		label: "Operating margin, 2016 to 2025",
+		formatTick: percent,
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult: string[] = [];
+
+		const result = await cutValueTicks(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
