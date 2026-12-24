@@ -14,10 +14,11 @@ const signedIn = alwaysAuthenticatedAuth();
 /**
  * The one page for sign-in and sign-up, without a password: the provider
  * buttons, the email form, and the consent line. After the email step, the page
- * asks for the code from the mail. A signed-in visitor sees the email and a
- * sign-out button. Each story injects an auth gateway through the `gateway`
- * parameter. The decorator mirrors `Layout` (a full-height flex column), so the
- * column centers in the viewport the way it does in the running app.
+ * asks for the code from the mail. A signed-in visitor with no page to return to
+ * sees the email and a sign-out button. Each story injects an auth gateway
+ * through the `gateway` parameter. The decorator mirrors `Layout` (a full-height
+ * flex column), so the column centers in the viewport the way it does in the
+ * running app.
  */
 const meta: Meta<typeof LoginPage> = {
 	title: "Pages/LoginPage",
