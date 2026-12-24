@@ -235,7 +235,7 @@ export const NvidiaDark: Story = {
 
 /**
  * Play test: a company that stops reporting the long-term part of its debt.
- * Card 1.5 draws the total long-term debt in every fiscal year.
+ * Card 1.5 draws the total long-term debt of the seven fiscal years that have one.
  */
 export const TotalDebtOnly: Story = {
 	args: { file: totalDebt },
@@ -245,7 +245,7 @@ export const TotalDebtOnly: Story = {
 			name: "1.5 Cash and Investments Against Long-Term Debt",
 		});
 
-		const expectedResult = { named: true, bars: 13 };
+		const expectedResult = { named: true, bars: 7 };
 
 		const bars = await waitFor(() => {
 			const marks = card.querySelectorAll('[data-mark][data-series="1"]');
