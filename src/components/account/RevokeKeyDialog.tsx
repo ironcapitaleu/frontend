@@ -1,4 +1,4 @@
-import { type RefObject, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -34,34 +34,39 @@ export function RevokeKeyDialog({
 	onOpenChange: (open: boolean) => void;
 	/** Revokes the key. A rejection shows an error in the dialog. */
 	onRevoke: (id: string) => Promise<void>;
-	/** Gets the focus after a revocation, because the button of the key goes away. */
+	/**
+	 * Gets the focus after a request, because the button of a revoked key goes
+	 * away. A failed request can still have revoked the key.
+	 */
 	focusAfterRevoke: RefObject<HTMLElement | null>;
 }) {
 	const { pending, error, run, clearError } = useKeyAction();
-	const isRevoked = useRef(false);
+	const hasRequested = useRef(false);
+
+	// One dialog serves every key, so each opening starts without a request.
+	useEffect(() => {
+		if (open) hasRequested.current = false;
+	}, [open]);
 
 	const changeOpen = (next: boolean) => {
 		if (pending) return;
 		clearError();
-		// One dialog serves every key, and the same key again while the list is out
-		// of date.
-		isRevoked.current = false;
 		onOpenChange(next);
 	};
 
 	const revoke = async () => {
+		hasRequested.current = true;
 		const hasWorked = await run(async () => {
 			await onRevoke(apiKey.id);
 			return true;
 		});
 		if (!hasWorked) return;
-		isRevoked.current = true;
 		onOpenChange(false);
 		toast.success(`“${apiKey.name}” is revoked.`);
 	};
 
 	const returnFocus = () => {
-		if (!isRevoked.current && apiKey.revokedAt === null) return true;
+		if (!hasRequested.current && apiKey.revokedAt === null) return true;
 		// A returned element does not work here. Base UI moves the focus on to the
 		// first button in it, which can be the button that goes away.
 		focusAfterRevoke.current?.focus();
