@@ -164,6 +164,39 @@ describe("useApiKeys", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should keep the list when a retry after a failed later load fails", async () => {
+		const hook = await renderLoaded(
+			withLaterLoads(inMemoryApiKeys([fakeActiveKey]), async () => {
+				throw new FailedApiKeyRequest();
+			}),
+		);
+		await act(() => hook.current.create(KeyName.parse("Server")));
+
+		const expectedResult = ["Data export"];
+
+		await act(() => hook.current.retry());
+		const result = namesOf(hook.current);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should reject when a revocation fails and the load after it does not answer", async () => {
+		const failure = new FailedApiKeyRequest("HTTP status 503");
+		const hook = await renderLoaded({
+			...alwaysFailingApiKeys(failure),
+			listKeys: withLaterLoads(inMemoryApiKeys(), () => new Promise(() => {}))
+				.listKeys,
+		});
+
+		const expectedResult = failure;
+
+		const result = await act(() =>
+			hook.current.revoke("key-2").catch((error: unknown) => error),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep the list of the new gateway when a change on the old one answers late", async () => {
 		let answer = () => {};
 		const oldGateway: ApiKeyGateway = {
@@ -238,7 +271,9 @@ describe("useApiKeys", () => {
 
 		const expectedResult = failure;
 
-		const result = await change(hook.current).catch((error: unknown) => error);
+		const result = await act(() =>
+			change(hook.current).catch((error: unknown) => error),
+		);
 
 		expect(result).toBe(expectedResult);
 	});
