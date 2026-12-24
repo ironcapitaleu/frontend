@@ -97,6 +97,37 @@ function failingAfterCreation(): ApiKeyGateway {
 }
 
 /**
+ * A gateway with room for one more key. Each load after the first waits until
+ * the dialog is closed.
+ */
+function slowReloadOfFullAccount(): ApiKeyGateway {
+	const working = inMemoryApiKeys([fakeActiveKey], 2);
+	let loads = 0;
+	return {
+		...working,
+		listKeys: async () => {
+			loads += 1;
+			while (loads > 1 && screen.queryByRole("alertdialog")) {
+				await new Promise((done) => setTimeout(done, 50));
+			}
+			return working.listKeys();
+		},
+	};
+}
+
+/** Like {@link slowReloadOfFullAccount}, but the creation reports a failure. */
+function failingAfterCreation(): ApiKeyGateway {
+	const working = slowReloadOfFullAccount();
+	return {
+		...working,
+		createKey: async (name) => {
+			await working.createKey(name);
+			throw new FailedApiKeyRequest();
+		},
+	};
+}
+
+/**
  * The API keys of an account. Every key and every limit here is made up. The
  * section reads and changes the keys through the `gateway` prop.
  */
