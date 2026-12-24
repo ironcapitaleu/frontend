@@ -9,6 +9,8 @@ import { latestYear } from "./capitalStructureCards";
 /** One ratio of the strip at the top of Capital structure. */
 export interface RatioTile {
 	readonly label: string;
+	/** The formula of the ratio and what the ratio means. It starts with `label`. */
+	readonly explainer: string;
 	/**
 	 * The value at the chosen fiscal year, such as `0.09×`, or `—` when an
 	 * input is missing or the bottom of the ratio is not above zero.
@@ -59,6 +61,7 @@ export function capitalRatios(
 		const before = index > 0 ? (values[index - 1] ?? null) : null;
 		return {
 			label: spec.label,
+			explainer: spec.explainer,
 			value: value === null ? MISSING : spec.format(value),
 			note:
 				value === null
@@ -70,12 +73,16 @@ export function capitalRatios(
 	return [
 		tile({
 			label: "Debt to equity",
+			explainer:
+				"Debt to equity is the debt divided by the equity. The debt is the long-term debt with the part due within a year. The ratio says how much the company borrowed for each unit of its equity.",
 			of: (year) => ratio(debt(year), line("equity", "Equity")(year)),
 			format: (value) => `${value.toFixed(2)}×`,
 			change: (delta) => `${Math.abs(delta).toFixed(2)}×`,
 		}),
 		tile({
 			label: "Liabilities to assets",
+			explainer:
+				"Liabilities to assets is all the liabilities divided by all the assets. The ratio says what share of its assets the company owes to others.",
 			of: (year) =>
 				ratio(
 					line("liabilities", "Liabilities")(year),
@@ -86,6 +93,8 @@ export function capitalRatios(
 		}),
 		tile({
 			label: "Net debt",
+			explainer:
+				"Net debt is the debt less the cash and the short-term investments. The debt is the long-term debt with the part due within a year. The figure says how much debt is left if the company pays with all its cash and short-term investments. If these are larger than the debt, it reads as net cash.",
 			of: (year) => difference(debt(year), cash(year)),
 			format: (value) =>
 				value < 0 ? `Net cash ${money(-value)}` : money(value),
@@ -95,6 +104,8 @@ export function capitalRatios(
 		}),
 		tile({
 			label: "Interest coverage",
+			explainer:
+				"Interest coverage is the operating income divided by the interest expense. It uses the operating income, not the free cash flow. The ratio says how many times the operating income pays the interest of the year, so an operating loss gives a negative multiple.",
 			of: (year) =>
 				ratio(
 					line("operating income", "OperatingIncome")(year),
@@ -106,6 +117,8 @@ export function capitalRatios(
 		}),
 		tile({
 			label: "Current ratio",
+			explainer:
+				"Current ratio is the current assets divided by the current liabilities. The ratio says how many times the assets that turn into cash within a year cover what the company owes within a year.",
 			of: (year) =>
 				ratio(
 					line("current assets", "CurrentAssets")(year),
@@ -116,6 +129,8 @@ export function capitalRatios(
 		}),
 		tile({
 			label: "Debt over free cash flow",
+			explainer:
+				"Debt over free cash flow is the debt divided by the free cash flow of the year. The debt is the long-term debt with the part due within a year. The ratio says how many years of that free cash flow pay back the debt.",
 			of: (year) =>
 				ratio(
 					debt(year),
@@ -144,6 +159,7 @@ interface Outcome {
 /** How one ratio reads from the inputs of a fiscal year. */
 interface RatioSpec {
 	readonly label: string;
+	readonly explainer: string;
 	readonly of: (year: number) => Outcome;
 	readonly format: (value: number) => string;
 	/** Writes the size of a change, without its direction. */

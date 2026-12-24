@@ -1943,6 +1943,15 @@ in `font-monospace`, small bars of up to eight fiscal years that end at the
 chosen year, with its bar full and the others at 40%, and a note. On a desktop the six tiles fill
 one row. On a phone they fill two columns.
 
+The bars of a ratio with no value below zero stand on the bottom of the plot.
+If a year is below zero, its bar hangs under a zero line, a hairline in
+`border` that reaches 3 px past the bars. Examples are a loss in interest
+coverage and a year with net cash. The bars on both sides share one scale, set by the values of that ratio, and are filled.
+A value other than zero draws at least 2 px, a zero draws a 1 px mark, and a
+missing value draws nothing. The plot keeps its height in every case, so the
+six tiles stay aligned. The strip carries no line on raised marks, because its
+bars show the trend and no amount.
+
 | Ratio | Value | Gold field |
 | ----- | ----- | ---------- |
 | Debt to equity | Debt over equity, such as `0.70×` | `lines.LongTermDebtIncludingCurrentMaturities` over `lines.Equity` |
@@ -1961,6 +1970,13 @@ zero where a negative value means nothing, reads a dimmed `—`. Its muted
 note names the input that keeps it from a value, such as "No interest
 expense for FY2026" or "Free cash flow is −$3.0B". Net debt with no cash
 line reads `—` too, because a missing cash line does not mean no cash.
+
+A "?" follows the label of each ratio. It opens one text under the strip, over
+its full width, in an `accent` box, through the `grid-template-rows`
+transition. The text starts with the name of the ratio, gives its formula, and
+says what the ratio means. One text is open at a time: the "?" of another ratio
+swaps the text, and a second press closes it. If the text lies outside the
+screen, such as below a top tile on a phone, the page scrolls until it shows.
 
 Card 5.1 shows the debt due in each of the five years after the chosen fiscal
 year end, and the debt due later. Its values are instants at that fiscal year
