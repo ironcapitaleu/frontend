@@ -381,7 +381,7 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **Grid lines** are horizontal `border` hairlines. A chart has no vertical
   grid lines and no axis line, except the zero line, a 1 px rule in
   `foreground`.
-- **Axis text** is `muted-foreground` in mono at `text-xs`. Value ticks are
+- **Axis text** is `muted-foreground` in mono at 12 px. Value ticks are
   round numbers in a short form, such as `100B` or `25%`, with no currency
   symbol. The caption of the chart names the unit and the ISO code of the
   currency, such as `USD`. The tooltip and the "Data" table write an amount

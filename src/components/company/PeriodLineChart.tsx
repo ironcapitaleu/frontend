@@ -62,11 +62,11 @@ const ZERO_LINE = 1;
 const TOOLTIP_CLEARANCE = 12;
 /** The right margin of the plot without end labels, in px. */
 const PLOT_RIGHT = 8;
-/** The least room between the ends of two labelled lines, in px: one line of `text-xs`. */
+/** The least room between the ends of two labelled lines, in px: one line of the 12 px text. */
 const LABEL_HEIGHT = 16;
 /** The room between the plot and the end labels, in px. */
 const LABEL_GAP = 8;
-/** The width of one character of an end label, in px, a little above the average of `text-xs`. */
+/** The width of one character of an end label, in px, a little above the average of the 12 px text. */
 const LABEL_CHAR = 7;
 
 /** The farthest a line lies from the pointer for a hover to preview it, in px (DESIGN.md §3 "Focus"). */
