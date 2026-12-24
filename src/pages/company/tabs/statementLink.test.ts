@@ -354,7 +354,9 @@ describe("BRIDGE_ROWS", () => {
 		const { annual } = microsoft.financials;
 		const bridge = cashBridge(annual, "annual", annual.periods.length - 1);
 		if (bridge === null) {
-			throw new Error("Microsoft reports every line of the cash bridge");
+			throw new Error(
+				"[MissingData] Microsoft has no cash bridge in the latest fiscal year",
+			);
 		}
 		const expectedResult: string[] = [];
 

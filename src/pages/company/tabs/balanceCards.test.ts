@@ -1370,6 +1370,19 @@ describe("childrenOf", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should name the accumulated balance in full when the equity opens", () => {
+		const equity = { ...topPart("equity"), value: 60 };
+		const expectedResult = "Accumulated other comprehensive income";
+
+		const result = childrenOf(
+			equity,
+			100,
+			readerOf({ AccumulatedOtherComprehensiveIncome: 5 }),
+		)[0]?.label;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should give no children when the file names no row under the part", () => {
 		const expectedResult: StackPart[] = [];
 
