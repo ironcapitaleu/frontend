@@ -56,6 +56,11 @@ export const Mobile: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 };
 
+/** An account that revoked its only key. */
+export const NoActiveKey: Story = {
+	args: { gateway: inMemoryApiKeys([fakeRevokedKey]) },
+};
+
 /** An account with no key. */
 export const Empty: Story = { args: { gateway: inMemoryApiKeys([]) } };
 
