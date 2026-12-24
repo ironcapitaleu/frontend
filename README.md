@@ -108,7 +108,8 @@ This application is configured for Cloudflare Pages deployment:
 ### Gold Files
 
 The site serves the gold files of `arkad` at `/data/companies.json`,
-`/data/screener.json`, and `/data/companies/<cik>.json`. Before `vite build`,
+`/data/screener.json`, `/data/companies/<cik>.json`, and, if the release holds it,
+`/data/layouts.json`. Before `vite build`,
 `npm run build` runs `scripts/gold-files/fetch.mjs`, which writes the files to
 `public/data/`. Git ignores that folder. The step picks the source by
 `CF_PAGES_BRANCH`, the branch that Cloudflare Pages builds:
@@ -122,9 +123,9 @@ The site serves the gold files of `arkad` at `/data/companies.json`,
 The step reads the pointer `latest.json`, downloads the archive it names, and
 checks the SHA-256 of the archive and the schema version of the pointer and of
 each file. Company files and `screener.json` can have schema version 2, 3, or 4.
-`companies.json` must have version 2. A release can also hold `layouts.json`, the
-rows of the statements for each industry template, with version 1. The site serves
-it at `/data/layouts.json`, and no page reads it. The fixtures in `scripts/gold-files/fixtures/` are a copy of
+`companies.json` must have version 2. A release can also hold `layouts.json` with
+version 1. It lists the rows of the statements for each industry template. No page
+reads it. The fixtures in `scripts/gold-files/fixtures/` are a copy of
 `gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/count.mjs`
 counts the files of `dist/` and fails the build above 20,000 files, the limit of
 Cloudflare Pages. To build with the latest release of development, run
