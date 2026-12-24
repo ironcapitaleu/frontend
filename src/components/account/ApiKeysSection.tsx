@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useApiKeys } from "@/hooks/useApiKeys";
 import { MissingApiAccess } from "@/lib/apiKeys/errors";
 import type { ApiKeyGateway, ApiKeyList } from "@/lib/apiKeys/gateway";
+import { cn } from "@/lib/utils";
 import { ApiKeyTable, REVOKED_COLUMN } from "./ApiKeyTable";
 import { CreateKeyDialog } from "./CreateKeyDialog";
 import { RevokeKeyDialog } from "./RevokeKeyDialog";
@@ -47,7 +48,7 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 					</p>
 				) : (
 					<LoadFailure
-						text="Your API keys did not load. They still work."
+						text="Your API keys did not load. This does not change your keys."
 						onRetry={retry}
 					/>
 				)}
@@ -96,7 +97,7 @@ function KeysCard({
 		<Card>
 			<CardHeader>
 				<CardTitle>
-					<h2>API keys</h2>
+					<h2 className="font-serif text-lg font-normal">API keys</h2>
 				</CardTitle>
 				<CardDescription>
 					A key lets your code call the Arkadic API as you.
@@ -136,8 +137,7 @@ function Keys({
 			)}
 			{isFull && (
 				<p className="rounded-lg border border-foreground px-3.5 py-3 text-left text-sm">
-					You have {active.length} active keys, the most an account can hold.
-					Revoke one to create another.
+					{`You have ${active.length} active ${active.length === 1 ? "key" : "keys"}, the most an account can hold. Revoke one to create another.`}
 				</p>
 			)}
 			{active.length === 0 ? (
@@ -158,8 +158,9 @@ function Keys({
 						}}
 					/>
 					<p className="text-left text-sm text-muted-foreground">
-						{countText(active.length, list.maxActive)} To replace a key, create
-						the new one first, then revoke the old one.
+						{countText(active.length, list.maxActive)}
+						{!isFull &&
+							" To replace a key, create the new one first, then revoke the old one."}
 					</p>
 				</>
 			)}
@@ -172,23 +173,32 @@ function RevokedKeys({ keys }: { keys: ApiKeyList["keys"] }) {
 	const [isShown, setIsShown] = useState(false);
 
 	return (
-		<div className="flex flex-col items-start gap-3">
+		<div>
 			<Button
 				variant="link"
-				className="px-0 underline pointer-coarse:min-h-11"
+				className="btn-tactile px-0 underline pointer-coarse:min-h-11"
 				aria-expanded={isShown}
 				onClick={() => setIsShown(!isShown)}
 			>
 				{isShown ? "Hide" : "Show"} {keys.length} revoked{" "}
 				{keys.length === 1 ? "key" : "keys"}
 			</Button>
-			{isShown && (
-				<ApiKeyTable
-					label="Revoked API keys"
-					keys={keys}
-					lastColumn={REVOKED_COLUMN}
-				/>
-			)}
+			<div
+				className={cn(
+					"grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
+					isShown ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+				)}
+			>
+				<div className="min-w-0 overflow-hidden" inert={!isShown}>
+					<div className="pt-3">
+						<ApiKeyTable
+							label="Revoked API keys"
+							keys={keys}
+							lastColumn={REVOKED_COLUMN}
+						/>
+					</div>
+				</div>
+			</div>
 		</div>
 	);
 }
