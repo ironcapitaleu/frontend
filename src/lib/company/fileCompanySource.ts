@@ -1,5 +1,5 @@
-import { isCik } from "../domain/cik";
 import { readableName } from "./name";
+import { isCik } from "../domain/cik";
 import type { Ticker } from "../domain/ticker";
 import type { FetchFile } from "../screener/fileScreenerSource";
 import type { CompanyFile } from "./companyFile";
