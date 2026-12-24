@@ -157,6 +157,25 @@ export class InvalidCompanyList extends CompanyFailure {
 	}
 }
 
+/**
+ * Error indicating that `layouts.json`, the statement rows of each industry
+ * template, does not match its schema, or has a schema version that the app
+ * does not read.
+ */
+export class InvalidStatementLayouts extends CompanyFailure {
+	/** What is wrong, such as `layouts.bank.income_statement[2].weight is not 1 or -1`. */
+	readonly reason: string;
+
+	constructor(reason: string) {
+		super(
+			"InvalidStatementLayouts",
+			"The statement layouts do not match their schema",
+			`Reason: '${reason}'`,
+		);
+		this.reason = reason;
+	}
+}
+
 /** Names `ref` as the tables of the data model write it, such as `line revenue @ fiscalYear(1)`. */
 function refName(ref: FigureRef): string {
 	const figure = `${ref.from} ${ref.key}`;
