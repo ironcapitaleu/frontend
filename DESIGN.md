@@ -1929,6 +1929,15 @@ in `font-monospace`, small bars of up to eight fiscal years that end at the
 chosen year, with its bar full and the others at 40%, and a note. On a desktop the six tiles fill
 one row. On a phone they fill two columns.
 
+The bars of a ratio with no value below zero stand on the bottom of the plot.
+If a year is below zero, its bar hangs under a zero line, a hairline in
+`border` that reaches 3 px past the bars. Examples are a loss in interest
+coverage and a year with net cash. The bars on both sides share one scale, set by the values of that ratio, and are filled.
+A value other than zero draws at least 2 px, a zero draws a 1 px mark, and a
+missing value draws nothing. The plot keeps its height in every case, so the
+six tiles stay aligned. The strip carries no line on raised marks, because its
+bars show the trend and no amount.
+
 | Ratio | Value | Gold field |
 | ----- | ----- | ---------- |
 | Debt to equity | Debt over equity, such as `0.70×` | `lines.LongTermDebtIncludingCurrentMaturities` over `lines.Equity` |
