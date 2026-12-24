@@ -1,5 +1,5 @@
 import type { Email } from "../domain/email";
-import type { AuthFailure } from "./errors";
+import type { AuthFailure, FailedAuthRequest } from "./errors";
 
 /**
  * The authenticated user, in the app's own vocabulary — only the fields the app
@@ -41,7 +41,12 @@ export type OAuthProvider = "google" | "github";
  * without their object.
  */
 export interface AuthGateway {
-	/** Resolves the current user, or `null` when nobody is signed in. */
+	/**
+	 * Resolves the current user, or `null` when nobody is signed in. If the auth
+	 * server does not answer or reports a server error, the session stored on this
+	 * device decides. Rejects with a {@link FailedAuthRequest} if that session
+	 * cannot be read either.
+	 */
 	getCurrentUser(): Promise<AuthUser | null>;
 	/**
 	 * Subscribes to sign-in / sign-out changes; returns the unsubscribe function
@@ -65,6 +70,9 @@ export interface AuthGateway {
 		provider: OAuthProvider,
 		returnTo: string,
 	): Promise<AuthOutcome>;
-	/** Signs the current user out. */
+	/**
+	 * Signs the current user out on this device. Other devices stay signed in. An
+	 * error means that the user can still be signed in here.
+	 */
 	signOut(): Promise<AuthOutcome>;
 }
