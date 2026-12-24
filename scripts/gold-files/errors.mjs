@@ -83,3 +83,15 @@ export class ExcessiveFileCount extends GoldFilesFailure {
 		);
 	}
 }
+
+/** The sitemap of the company pages holds no address, or too many. */
+export class InvalidCompanySitemap extends GoldFilesFailure {
+	/** @param {string} reason The number of addresses, and the limits. */
+	constructor(reason) {
+		super(
+			"InvalidCompanySitemap",
+			"The sitemap of the company pages is not valid",
+			reason,
+		);
+	}
+}

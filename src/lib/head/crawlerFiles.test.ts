@@ -42,11 +42,12 @@ describe("_headers", () => {
 });
 
 describe("robots.txt", () => {
-	it("should allow every crawler and name the sitemap when a crawler reads it", () => {
+	it("should allow every crawler and name both sitemaps when a crawler reads it", () => {
 		const expectedResult = [
 			"User-agent: *",
 			"Allow: /",
 			"Sitemap: https://arkadic.com/sitemap.xml",
+			"Sitemap: https://arkadic.com/sitemap-companies.xml",
 		];
 
 		const result = robotsLines();

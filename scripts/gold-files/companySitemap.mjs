@@ -1,0 +1,69 @@
+import { Ticker } from "../../src/lib/domain/ticker.ts";
+
+import { InvalidCompanySitemap } from "./errors.mjs";
+
+/** The origin that every address of the sitemap names, on each host that serves the site. */
+const ORIGIN = "https://arkadic.com";
+
+/** The most addresses that the sitemap protocol accepts in one file. */
+export const SITEMAP_URL_LIMIT = 50_000;
+
+/**
+ * Builds the sitemap of the company pages. It lists each active company with a
+ * valid ticker, at the address that the canonical link of its page names: the
+ * one with the first valid ticker.
+ *
+ * @param {{ columns: { cik: string[], tickers: string[][] } }} companies
+ *   The content of `companies.json`.
+ * @param {{ columns: { cik: string[], active?: boolean[] } }} screener
+ *   The content of `screener.json`, which says whether a company is active. A
+ *   file without the column `active` counts every company as active, as the
+ *   screener does.
+ * @returns {{ xml: string, count: number }} The file, and its number of addresses.
+ * @throws {InvalidCompanySitemap} If the sitemap holds no address, or more than
+ *   {@link SITEMAP_URL_LIMIT}.
+ */
+export function buildCompanySitemap(companies, screener) {
+	const { cik, active } = screener.columns;
+	const activeCiks = new Set(
+		cik.filter((_, index) => active === undefined || active[index]),
+	);
+	const symbols = companies.columns.tickers
+		.filter((_, index) => activeCiks.has(companies.columns.cik[index]))
+		.map(firstValidTicker)
+		.filter((symbol) => symbol !== undefined);
+	const count = symbols.length;
+	if (count === 0 || count > SITEMAP_URL_LIMIT) {
+		throw new InvalidCompanySitemap(
+			`${count} addresses, the file needs 1 to ${SITEMAP_URL_LIMIT}`,
+		);
+	}
+	return { xml: sitemapXml(symbols), count };
+}
+
+/**
+ * @param {string[]} tickers
+ * @returns {string | undefined}
+ */
+function firstValidTicker(tickers) {
+	return tickers
+		.map((ticker) => Ticker.tryParse(ticker)?.value)
+		.find((value) => value !== undefined);
+}
+
+/**
+ * A valid ticker holds only letters, digits, `.` and `-`, so the XML needs no
+ * escape.
+ *
+ * @param {string[]} symbols
+ * @returns {string}
+ */
+function sitemapXml(symbols) {
+	const urls = symbols.map(
+		(symbol) => `  <url><loc>${ORIGIN}/companies/${symbol}</loc></url>\n`,
+	);
+	return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.join("")}</urlset>
+`;
+}

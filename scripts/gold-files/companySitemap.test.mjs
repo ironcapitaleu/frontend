@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+
+import { companyPath } from "../../src/lib/company/search";
+import { buildCompanySitemap, SITEMAP_URL_LIMIT } from "./companySitemap.mjs";
+
+/**
+ * Builds the two gold files from rows of a CIK, its tickers, and whether the
+ * company is active.
+ *
+ * @param {[string, string[], boolean][]} rows
+ */
+function goldFiles(rows) {
+	const cik = rows.map(([value]) => value);
+	return {
+		companies: {
+			columns: { cik, tickers: rows.map(([, tickers]) => tickers) },
+		},
+		// The two files can list the companies in a different order.
+		screener: {
+			columns: {
+				cik: cik.toReversed(),
+				active: rows.map(([, , active]) => active).toReversed(),
+			},
+		},
+	};
+}
+
+/** @param {[string, string[], boolean][]} rows */
+function addresses(rows) {
+	const { companies, screener } = goldFiles(rows);
+	const { xml } = buildCompanySitemap(companies, screener);
+	return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
+}
+
+describe("buildCompanySitemap", () => {
+	it("should list only active companies with a ticker when the files hold others", () => {
+		const expectedResult = ["https://arkadic.com/companies/AAPL"];
+
+		const result = addresses([
+			["0000320193", ["AAPL"], true],
+			["0000000001", ["GONE"], false],
+			["0000002034", [], true],
+		]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list every company with a ticker when the screener has no active column", () => {
+		const { companies, screener } = goldFiles([
+			["0000320193", ["AAPL"], true],
+			["0000789019", ["MSFT"], false],
+		]);
+		const { cik } = screener.columns;
+
+		const expectedResult = 2;
+
+		const result = buildCompanySitemap(companies, { columns: { cik } }).count;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the address of the company page when the first ticker is not valid", () => {
+		const listing = {
+			cik: "0001652044",
+			name: "ALPHABET INC.",
+			tickers: ["N/A", "googl", "GOOG"],
+		};
+
+		const expectedResult = [`https://arkadic.com${companyPath(listing)}`];
+
+		const result = addresses([[listing.cik, listing.tickers, true]]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([
+		["no company", 0],
+		["more companies than the protocol accepts", SITEMAP_URL_LIMIT + 1],
+	])("should throw when the files give %s", (_, count) => {
+		const { companies, screener } = goldFiles(
+			Array.from({ length: count }, (_, index) => [`${index}`, ["A"], true]),
+		);
+
+		const expectedResult = `[InvalidCompanySitemap] The sitemap of the company pages is not valid, Reason: '${count} addresses, the file needs 1 to 50000'`;
+
+		const result = () => buildCompanySitemap(companies, screener);
+
+		expect(result).toThrow(expectedResult);
+	});
+});
