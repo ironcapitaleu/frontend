@@ -605,7 +605,7 @@ export const AppleRingEquityOnPhone: Story = {
 			"Liabilities",
 			"Paid-in capital and other",
 			"Retained earnings",
-			"Other comprehensive income",
+			"Accumulated other comprehensive income",
 		];
 
 		const ring = card.querySelector<HTMLElement>("[data-slot=parts-donut]");
@@ -664,7 +664,7 @@ export const AppleRingBothSides: Story = {
 			"Other non-current liabilities",
 			"Paid-in capital and other",
 			"Retained earnings",
-			"Other comprehensive income",
+			"Accumulated other comprehensive income",
 		];
 
 		await clickEntry(canvasElement, "Liabilities");
@@ -737,7 +737,7 @@ export const AppleRingChipCloses: Story = {
 			"Liabilities",
 			"Paid-in capital and other",
 			"Retained earnings",
-			"Other comprehensive income",
+			"Accumulated other comprehensive income",
 		];
 
 		await clickEntry(canvasElement, "Liabilities");

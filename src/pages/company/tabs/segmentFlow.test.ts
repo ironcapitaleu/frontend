@@ -108,7 +108,7 @@ describe("segmentFlow", () => {
 			"Gross profit → Operating expenses: 35",
 			"Operating income → Income tax: 5",
 			"Operating income → Net income: 20",
-			"Other income → Net income: 3",
+			"Other income, net → Net income: 3",
 		];
 
 		const result = writtenLinks(
@@ -398,7 +398,7 @@ describe("segmentFlow", () => {
 
 	it.each([
 		["Other income and items", 28, 25],
-		["Other income", 28, 23],
+		["Other income, net", 28, 23],
 	])(
 		"should name the source %s when the income before tax is %d and the net income is %d",
 		(name, pretaxIncome, netIncome) => {
@@ -481,7 +481,7 @@ describe("segmentFlow", () => {
 			"an operating loss and a net loss",
 			{ operatingIncome: -15, incomeTax: 2, netIncome: -13 },
 			[
-				"Other income → Operating loss: 4",
+				"Other income, net → Operating loss: 4",
 				"Net loss → Operating loss: 11",
 				"Net loss → Income tax: 2",
 			],
@@ -489,7 +489,10 @@ describe("segmentFlow", () => {
 		[
 			"an operating loss and a net income",
 			{ operatingIncome: -15, incomeTax: 0, netIncome: 5 },
-			["Other income → Operating loss: 15", "Other income → Net income: 5"],
+			[
+				"Other income, net → Operating loss: 15",
+				"Other income, net → Net income: 5",
+			],
 		],
 	])(
 		"should lead the operating income to the net income when the year holds %s",

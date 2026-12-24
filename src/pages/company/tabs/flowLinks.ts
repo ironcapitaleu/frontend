@@ -77,17 +77,22 @@ export interface FlowTotal {
  * income, the tax, the other expenses, and the net loss.
  */
 export function netNodes(total: FlowTotal) {
-	const items = hasOtherItems(total) ? " and items" : "";
+	const hasItems = hasOtherItems(total);
 	return [
 		node("taxBenefit", "Tax benefit"),
-		node("otherIncome", `Other income${items}`),
+		node(
+			"otherIncome",
+			hasItems ? "Other income and items" : "Other income, net",
+		),
 		node("netIncome", "Net income"),
 		node("tax", "Income tax"),
 		node(
 			"otherExpenses",
 			total.incomeTax === null
 				? "Tax and other expenses"
-				: `Other expenses${items}`,
+				: hasItems
+					? "Other expenses and items"
+					: "Other expenses",
 		),
 		node("netLoss", "Net loss"),
 	] as const;
