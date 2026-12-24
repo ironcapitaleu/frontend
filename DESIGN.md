@@ -633,7 +633,7 @@ boxes do not.**
   (`--radius-sm` … `--radius-4xl`) multiplies the base, from half of it
   (5.63 px) to three times it (33.75 px). Controls take `rounded-lg`, the base.
   Prefer the `rounded-*` utilities over pixel radii. Pills (`rounded-full`)
-  stay for avatars and status dots only. A control 20 px tall, such as the
+  stay for avatars and status dots only. A control 22.5 px tall, such as the
   switch, reaches a pill shape at the base. The centered toast is an
   exception, a pill as wide as its text.
   [ADR 0003, Amendments 1 and 3](./docs/adr/0003-broadsheet-composition.md)
@@ -648,8 +648,8 @@ boxes do not.**
   divider of a `Section` band).
 - **Elevation is quiet.** Only floating surfaces (popovers, sheets, dialogs)
   take the `popover` fill and a shadow. Inline content never casts a shadow.
-- **Spacing.** 40 px between sections side by side, 48 px between page
-  regions, 40 px page margins on a desktop.
+- **Spacing.** 45 px (`gap-10`) between sections side by side, 54 px (`gap-12`)
+  between page regions, and 45 px (`px-10`) page margins on a desktop.
 
 ---
 
@@ -733,7 +733,7 @@ generates each new piece with its full file set.
 - **Sections.** `Card` is a section: the 2 px ink rule, the serif title
   under it, and the content aligned with the rule, with no inner padding at
   the sides. A footer sits under a hairline. Sections side by side keep
-  40 px apart.
+  45 px apart.
 - **Tables.** A 2 px ink rule above the header, a 1 px ink rule under it, and
   a 1 px ink rule closes the table. Rows alternate: every second body row
   takes the `stripe` fill, so the eye holds its row across a wide table.
@@ -745,7 +745,7 @@ generates each new piece with its full file set.
   `bg-inherit` and keeps the row's fill.
 
 - **Tabs.** Plain text on the page, with a `border` hairline under the strip.
-  Tabs sit 28 px apart, in `muted-foreground`. The active tab is
+  Tabs sit 31.5 px apart, in `muted-foreground`. The active tab is
   `foreground` ink in semibold with a 2 px `primary` underline on the
   hairline. No pill and no track fill. The `line` strip drops the hairline,
   for a strip that sits on a rule already.
@@ -1351,11 +1351,11 @@ Every tab shares these regions, from top to bottom:
    values. A card whose figure needs a definition puts a "?" after its title.
    It opens the definition under the caption, in an `accent` box, through
    the `grid-template-rows` transition.
-   **Every "?" of the app is the shared `HelpToggle`:** a 20 px circle with a
-   `muted-foreground` ring at 60% and a 44 px hit area. While its definition
+   **Every "?" of the app is the shared `HelpToggle`:** a 22.5 px circle with a
+   `muted-foreground` ring at 60% and a 49.5 px hit area. While its definition
    is open, it takes `foreground` ink on `accent` in light, and on
    `foreground` at 12% in dark, the look of a pressed chip.
-   On a desktop, the cards fill a grid of two equal columns, 40 px
+   On a desktop, the cards fill a grid of two equal columns, 45 px
    apart. A card takes one column or both.
 
 On a phone:

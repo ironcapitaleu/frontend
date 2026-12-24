@@ -39,7 +39,7 @@ interface FilterChipProps
  * The hit area covers the right end of the chip. A short bound such as `DE`
  * or `5` sits inside it, so a click on that bound removes the filter. With no
  * bound, a click on the tail of the label removes it. Keeping the hit area off
- * the text would need about 20 px of right padding, which leaves the X
+ * the text would need about 22.5 px of right padding, which leaves the X
  * floating in a gutter, so the text stays clickable.
  *
  * The chip does not move focus when it goes. A row of chips uses

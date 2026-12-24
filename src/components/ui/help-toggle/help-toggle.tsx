@@ -15,7 +15,7 @@ export interface HelpToggleProps
 	/** Whether the definition that the "?" controls is open. */
 	readonly open: boolean;
 	/**
-	 * The classes that grow the hit area to 44 px around the 20 px circle.
+	 * The classes that grow the hit area to 49.5 px around the 22.5 px circle.
 	 * A dense row passes its own, so the area does not cover a neighbour.
 	 */
 	readonly hitArea?: string;
@@ -23,7 +23,7 @@ export interface HelpToggleProps
 
 /**
  * The "?" that opens and closes a definition, such as what a chart counts or
- * what the search prefixes do. A 20 px circle with a muted ring, filled while
+ * what the search prefixes do. A 22.5 px circle with a muted ring, filled while
  * the definition is open. Every "?" of the app is this component. The caller
  * owns the open state, names the definition with `aria-controls`, and says
  * what the "?" explains with `aria-label`.
