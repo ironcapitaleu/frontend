@@ -906,6 +906,29 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should show a hidden column again when the reader sorts the list by it", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />);
+
+		const expectedResult = "descending";
+
+		await user.click(await screen.findByRole("button", { name: "Columns" }));
+		await user.click(
+			await screen.findByRole("menuitemcheckbox", { name: "Operating margin" }),
+		);
+		await user.keyboard("{Escape}");
+		// The table has no such head now, so this button is the one of the list.
+		await user.click(
+			screen.getByRole("button", { name: "Op. margin, Operating margin" }),
+		);
+		const result = within(screen.getByRole("table"))
+			.getByRole("button", { name: /^Op\. margin/ })
+			.closest("th")
+			?.getAttribute("aria-sort");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should show one page of rows again when the sort returns to an earlier choice after Show more", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener pageSize={PAGE} />, {

@@ -58,8 +58,7 @@ export interface OverviewCard {
 
 /**
  * The returns that card 1.8 draws to scale. A return on a very small equity
- * can pass 1,000%, and the return on assets then looks like zero. The return on
- * equity of Apple peaks at 175%, in FY2022, so a bound of 200% keeps it to scale.
+ * can pass 1,000%, and the return on assets then looks like zero.
  */
 export const RETURN_BOUNDS: ValueBounds = { low: -2, high: 2 };
 

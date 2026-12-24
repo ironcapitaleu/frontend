@@ -2,7 +2,14 @@ import { useState } from "react";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
+import {
+	expect,
+	fireEvent,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from "storybook/test";
 
 import { CompanySourceProvider } from "@/contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "@/contexts/ScreenerSourceContext";
@@ -879,6 +886,94 @@ export const MobileShowMore: Story = {
 			focus:
 				canvasElement.ownerDocument.activeElement?.firstElementChild
 					?.textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The heads of the number columns, in the order of the table. */
+function numberHeads(canvasElement: HTMLElement): (string | null)[] {
+	return within(canvasElement)
+		.getAllByRole("columnheader")
+		.slice(1)
+		.map((head) => head.querySelector("button")?.textContent ?? null);
+}
+
+/** At 1280 px, the reader turns "Net income" on. The column joins the table and scrolls into view, and the menu stays open. */
+export const TurnsAColumnOn: Story = {
+	globals: { viewport: { value: "desktop", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const expectedResult = { last: "Net income", inView: true, open: true };
+
+		const canvas = within(canvasElement);
+		await canvas.findByText(/of \d+ companies/);
+		await userEvent.click(canvas.getByRole("button", { name: "Columns" }));
+		await userEvent.click(
+			await screen.findByRole("menuitemcheckbox", { name: "Net income" }),
+		);
+		const head = await canvas.findByRole("columnheader", {
+			name: /^Net income/,
+		});
+		const frame = head.closest('[data-slot="table-container"]');
+		const right = frame?.getBoundingClientRect().right ?? 0;
+		const result = {
+			last: numberHeads(canvasElement).at(-1),
+			inView: head.getBoundingClientRect().right <= right + 1,
+			open: screen.queryByRole("menu") !== null,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The reader sorts by net margin and then hides that column. The names sort the table again. */
+export const HidesTheSortedColumn: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = { sort: "ascending", hasNetMargin: false };
+
+		const canvas = within(canvasElement);
+		await canvas.findByText(/of \d+ companies/);
+		await userEvent.click(canvas.getByRole("button", { name: "Net margin" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Columns" }));
+		await userEvent.click(
+			await screen.findByRole("menuitemcheckbox", { name: "Net margin" }),
+		);
+		const result = {
+			sort: canvas.getAllByRole("columnheader")[0].ariaSort,
+			hasNetMargin: numberHeads(canvasElement).includes("Net margin"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** On a screen of 1920 px, the reader turns every column on. The table scrolls in its frame, and the page does not. */
+export const EveryColumnOnAWideScreen: Story = {
+	globals: { viewport: { value: "wideDesktop", isRotated: false } },
+	parameters: {
+		viewport: {
+			options: {
+				wideDesktop: {
+					name: "Wide desktop",
+					styles: { width: "1920px", height: "900px" },
+				},
+			},
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = { columns: 15, pageScrolls: false };
+
+		const canvas = within(canvasElement);
+		await canvas.findByText(/of \d+ companies/);
+		await userEvent.click(canvas.getByRole("button", { name: "Columns" }));
+		for (const item of await screen.findAllByRole("menuitemcheckbox")) {
+			if (item.ariaChecked === "false") await userEvent.click(item);
+		}
+		const root = canvasElement.ownerDocument.documentElement;
+		const result = {
+			columns: numberHeads(canvasElement).length,
+			pageScrolls: root.scrollWidth > root.clientWidth,
 		};
 
 		await expect(result).toEqual(expectedResult);

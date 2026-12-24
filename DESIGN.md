@@ -836,7 +836,8 @@ generates each new piece with its full file set.
 > "Columns" with its default columns, their distributions, and the row of medians. The preview has
 > its title, "Against all active companies", and its footer. The filter row with its menus, the line under
 > the count, and the state of no match are there too. The layout below 768 px is complete.
-> The column picker and the charts of the preview are still to build. The build tickets of the
+> The menu "Columns" is there from 768 px.
+> The charts of the preview are still to build. The build tickets of the
 > Screener milestone of the epic MVP Integration add them.
 > Audit the live page against this section once they land.
 
@@ -928,7 +929,7 @@ The page has these regions, from top to bottom:
 1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy, and the search. Nothing in
    it waits for the file, so it holds still while the file loads.
 2. **Count.** The number of matches out of the companies the screener shows, large and in mono,
-   with "Clear all filters" beside it. The "Columns" button sits at the right end.
+   with "Clear all filters" beside it. From 768 px, the "Columns" button sits at the right end.
    The line below gives the number of companies that lack a value for one or more filters and meet
    all the others.
 3. **Filter row.** One button per filter, each with a menu, and the menu "More" at the end.
@@ -945,8 +946,9 @@ row of column heads that sort. A head "Company" above them sorts by name. The fo
 of the active filters first, then revenue, growth, operating margin, and FCF margin. If the results
 sort by another figure, it takes the last place. The first row holds the medians of the matches, and
 the heads of the figures stay in view. The filter row scrolls sideways, and a menu opens as a
-sheet from the bottom. A "Filters" button beside the count opens one sheet with every distribution. It
-names the number of filters in force. In the sheet, each figure names its range, and one line gives
+sheet from the bottom. A "Filters" button beside the count opens one sheet with the
+distributions of the default columns, and of each other figure that has a filter. The button names the
+number of filters in force. In the sheet, each figure names its range, and one line gives
 the number of companies without a value. A press on the range opens the fields "From" and "To". The sheet also
 holds "Clear all", because the line of the count has no room for it. If no company is left after it,
 the sheet goes, and the focus moves to "More".
@@ -985,8 +987,21 @@ row is 38 px high.
 | Equity | `equity` | Picker |
 | Common shares outstanding | `shares_outstanding` | Picker |
 
-"Default" columns show until the reader changes the set in the column picker. "Picker" columns show
-once the reader turns them on.
+"Default" columns show until the reader changes the set. "Picker" columns show once the reader turns
+them on. The menu of the "Columns" button lists every number column in the order above, with a check
+mark at each one that shows. It stays open after a press. The company column is not in the menu,
+because it always shows.
+
+- **The order of the columns is fixed.** A column that joins takes its place in the order above, and
+  the table scrolls sideways until it is in view.
+- **A hidden column does not sort.** If the reader hides the column that sorts the table, the names
+  sort it from A to Z again. If the reader sorts the phone list by a hidden column, the column shows
+  again in the table.
+- **A hidden column keeps its filter.** The filter row still shows the filter.
+- **The head stays in view if every column fits.** The default columns fit from 1280 px. Each further
+  column needs 105 px more. The page holds at most 12 number columns. On a narrower screen, or with
+  more columns, the table scrolls sideways, and its head scrolls away with the page.
+- **The choice holds until the reader leaves the page.** The preview and the phone list do not follow it.
 
 **The table opens in the order of the names, A to Z,** so the page favors no company by size or by
 result ([ADR 0057](./docs/adr/0057-screener-opens-in-alphabetical-order.md)). A press on the name of

@@ -516,6 +516,12 @@ describe("overviewCards card 1.8", () => {
 			[null, null],
 		],
 		[
+			"no return when the year before ended less than a year earlier",
+			"2025-12-31",
+			"2026-06-30",
+			[null, null],
+		],
+		[
 			"both returns when the year has 53 weeks",
 			"2022-09-24",
 			"2023-09-30",

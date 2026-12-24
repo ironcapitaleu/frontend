@@ -57,6 +57,12 @@ describe("listColumns", () => {
 			expected: ["Revenue", "Gross margin", "Net margin", "Net debt"],
 		},
 		{
+			label: "a filter is set on a figure outside the default columns",
+			fields: ["equity"],
+			sort: DEFAULT_SORT,
+			expected: ["Equity", "Revenue", "Growth", "Op. margin"],
+		},
+		{
 			label: "the list sorts by a figure outside the four",
 			fields: [],
 			sort: { field: "netDebt", direction: "desc" },

@@ -61,9 +61,10 @@ function figure(sheet: HTMLElement, name: string): HTMLElement {
 
 /**
  * The button "Filters" of the screener on a phone, on the seven story
- * companies. Its sheet holds the distribution of every number column. A drag
- * across the bars or the button with the range sets a filter. The button opens
- * the sheet below 768 px only, so open a single story to try it.
+ * companies. Its sheet holds the distributions of the default columns, and of
+ * each other figure with a filter. A drag across the bars or the button with
+ * the range sets a filter. The button opens the sheet below 768 px only, so open
+ * a single story to try it.
  */
 const meta: Meta<typeof FilterSheet> = {
 	title: "Screener/FilterSheet",
@@ -95,7 +96,7 @@ export const Default: Story = {};
 /** The data loads, so the button is out of use. */
 export const Loading: Story = { args: { rows: [], disabled: true } };
 
-/** The open sheet. Every number column has its distribution and the number of companies without a value. */
+/** The open sheet. Every default column has its distribution and the number of companies without a value. */
 export const Open: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = {
@@ -133,6 +134,30 @@ export const OpenWithFilters: Story = {
 		).textContent;
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A filter is on equity, which is not a default column. The sheet lists the figure, also after the reader takes the filter away. */
+export const FilterOutsideTheDefaults: Story = {
+	args: {
+		filters: { search: "", ranges: { equity: { min: 1_000_000, max: null } } },
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			before: "Equity, range: ≥ 1M",
+			after: "Equity, range: Any",
+		};
+
+		const sheet = await openSheet(canvasElement);
+		const range = () =>
+			within(figure(sheet, "Equity")).getByRole("button").textContent;
+		const before = range();
+		await userEvent.click(
+			within(sheet).getByRole("button", { name: "Clear all" }),
+		);
+		const result = { before, after: range() };
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

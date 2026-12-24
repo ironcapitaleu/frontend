@@ -18,7 +18,7 @@ import { RangeButton } from "./ColumnDistribution";
 import { Distribution } from "./Distribution";
 import { DistributionTicks } from "./FilterMenu";
 import { countMissing } from "./filterMenu.logic";
-import { NUMBER_COLUMNS } from "./ScreenerTable.logic";
+import { ALL_COLUMNS, DEFAULT_COLUMNS } from "./ScreenerTable.logic";
 import {
 	type FilterState,
 	fieldLabel,
@@ -47,7 +47,8 @@ export interface FilterSheetProps {
 
 /**
  * The button "Filters" and its sheet, for a phone. The sheet holds the
- * distribution of every number column. A drag across the bars sets a range at
+ * distributions of the default columns of the table, and of each other figure
+ * that has a filter as the sheet opens. A drag across the bars sets a range at
  * once, and the button beside the name opens the fields "From" and "To". Below
  * the bars, one line says how many companies report no value.
  *
@@ -101,14 +102,22 @@ function SheetFields({
 	onRangeChange,
 	onClearAll,
 }: Omit<FilterSheetProps, "activeCount" | "disabled">) {
+	// The list holds until the sheet closes, so a figure stays when its filter goes.
+	const [columns] = useState(() =>
+		ALL_COLUMNS.filter(
+			(column) =>
+				DEFAULT_COLUMNS.includes(column) ||
+				filters.ranges[column.field] !== undefined,
+		),
+	);
 	// A drag draws the sheet at each bar, and the rows stay the same.
 	const figures = useMemo(
 		() =>
-			NUMBER_COLUMNS.map(({ field }) => ({
+			columns.map(({ field }) => ({
 				field,
 				missingCount: countMissing(rows, field),
 			})),
-		[rows],
+		[columns, rows],
 	);
 
 	return (
