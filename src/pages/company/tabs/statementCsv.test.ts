@@ -1,48 +1,51 @@
 import { describe, expect, it } from "vitest";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
-import type { IsoDate } from "../../../lib/company/types";
 import appleIncomeQuarterly from "../../../test/fixtures/company/AAPL-income-quarterly.csv?raw";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { statementLayouts } from "../../../test/fixtures/company/gold-statement-layouts";
 import { statementCsv, statementCsvName } from "./statementCsv";
 import type { StatementTable } from "./statementTable";
 import { statementTable } from "./statementTable";
+import { presentNodes, statementColumns, statementTree } from "./statementTree";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 
 /** A table of one period, with a line, a margin, and an amount per share. */
 const SMALL_TABLE: StatementTable = {
-	periods: [{ endsOn: "2026-09-26" as IsoDate, label: "FY2026" }],
+	periods: ["FY2026"],
 	rows: [
 		{
 			key: "NetIncome",
 			label: "Net income",
 			unit: "amount",
-			margin: false,
-			cells: [{ value: -1500000000, derived: false }],
+			values: [-1500000000],
 		},
 		{
 			key: "netMargin",
 			label: "Net margin",
 			unit: "percent",
-			margin: true,
-			cells: [{ value: 0.479, derived: false }],
+			values: [0.479],
 		},
 		{
 			key: "EarningsPerShareDiluted",
 			label: "Diluted EPS, split-adjusted",
 			unit: "perShare",
-			margin: false,
-			cells: [{ value: null, derived: false }],
+			values: [null],
 		},
 	],
-	caption: "FY2026 · newest first",
-	hasDerived: false,
 };
 
 describe("statementCsv", () => {
 	it("should equal the expected file when the table is the quarterly income statement of Apple", () => {
-		const table = statementTable(apple, "income", "quarterly");
+		const columns = statementColumns(apple, "income", "quarterly");
+		const table = statementTable(
+			presentNodes(
+				statementTree("income", statementLayouts.industrial),
+				columns,
+			),
+			columns,
+		);
 
 		const expectedResult = appleIncomeQuarterly;
 

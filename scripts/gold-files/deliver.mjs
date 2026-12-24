@@ -32,11 +32,9 @@ export const KNOWN_SCHEMA_VERSIONS = {
 };
 
 /** The kinds that every release holds. */
-const REQUIRED_KINDS = ["companies", "company", "screener"];
-/** The kinds that a release can leave out. */
-const OPTIONAL_KINDS = ["layouts"];
+const REQUIRED_KINDS = ["companies", "company", "layouts", "screener"];
 /** The files, other than company files, that every release holds. */
-const LIST_FILES = ["companies.json", "screener.json"];
+const LIST_FILES = ["companies.json", "layouts.json", "screener.json"];
 const SERVED_PATH =
 	/^(companies\.json|screener\.json|layouts\.json|companies\/\d{10}\.json)$/;
 const ARCHIVE_PATH = /^releases\/[A-Za-z0-9._-]+\/gold\.tar\.gz$/;
@@ -163,11 +161,7 @@ async function unpackLatestRelease(fetch, targetDir, log) {
 			throw new UnexpectedArchiveDigest(pointer.sha256, digest);
 		}
 		await rm(stagingDir, { recursive: true, force: true });
-		const listFiles =
-			"layouts" in pointer.schema_versions
-				? [...LIST_FILES, "layouts.json"]
-				: LIST_FILES;
-		const files = await unpackArchive(archivePath, stagingDir, listFiles);
+		const files = await unpackArchive(archivePath, stagingDir);
 		if (files !== pointer.files) {
 			throw new InvalidArchive(
 				`The archive holds ${files} files, the pointer names ${pointer.files}`,
@@ -215,7 +209,7 @@ async function downloadToFile(fetch, url, path) {
 	return hash.digest("hex");
 }
 
-async function unpackArchive(archivePath, stagingDir, listFiles) {
+async function unpackArchive(archivePath, stagingDir) {
 	const seen = new Set();
 	try {
 		await pipeline(
@@ -235,7 +229,7 @@ async function unpackArchive(archivePath, stagingDir, listFiles) {
 			? error
 			: new InvalidArchive(error.message);
 	}
-	for (const listFile of listFiles) {
+	for (const listFile of LIST_FILES) {
 		if (!seen.has(listFile)) {
 			throw new InvalidArchive(`The archive holds no '${listFile}'`);
 		}
@@ -306,10 +300,9 @@ function parsePointer(pointer) {
 
 function checkSchemaVersions(schemaVersions) {
 	const kinds = Object.keys(schemaVersions).sort();
-	const required = kinds.filter((kind) => !OPTIONAL_KINDS.includes(kind));
-	if (required.join(",") !== REQUIRED_KINDS.join(",")) {
+	if (kinds.join(",") !== REQUIRED_KINDS.join(",")) {
 		throw new InvalidPointer(
-			`The field 'schema_versions' names the kinds '${kinds.join(", ")}', expected '${REQUIRED_KINDS.join(", ")}' and optionally '${OPTIONAL_KINDS.join(", ")}'`,
+			`The field 'schema_versions' names the kinds '${kinds.join(", ")}', expected '${REQUIRED_KINDS.join(", ")}'`,
 		);
 	}
 	for (const kind of kinds) {

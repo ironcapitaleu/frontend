@@ -123,9 +123,9 @@ The site serves the gold files of `arkad` at `/data/companies.json`,
 The step reads the pointer `latest.json`, downloads the archive it names, and
 checks the SHA-256 of the archive and the schema version of the pointer and of
 each file. Company files and `screener.json` can have schema version 2, 3, or 4.
-`companies.json` must have version 2. A release can also hold `layouts.json` with
-version 1. It lists the rows of the statements for each industry template. No page
-shows them. The fixtures in `scripts/gold-files/fixtures/` are a copy of
+`companies.json` must have version 2. `layouts.json` must have
+version 1. It lists the rows of the statements for each industry template. The
+Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a copy of
 `gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/count.mjs`
 counts the files of `dist/` and fails the build above 20,000 files, the limit of
 Cloudflare Pages. To build with the latest release of development, run
@@ -153,7 +153,7 @@ into sections. It reads schema versions 2, 3, and 4 of the company file. The com
 port, the screener preview asks it whether a company has a page, and the home
 search lists the companies of `companies.json` through it. `fileCompanySource` also reads
 `/data/layouts.json` behind the `StatementLayoutSource` port, in schema version 1.
-No page reads that port.
+The Financials tab of the company page reads that port.
 
 ### Project Structure
 

@@ -223,6 +223,7 @@ It requests `companies.json` once per source, for `load` and `list` alike.
 It requests `layouts.json` once per source too, and reads schema version 1.
 `useCompanyList` reads the list for `HomeSearch`, and
 `matchCompanies` in `src/lib/company/search.ts` picks the matches.
+`useStatementLayouts` reads the statement rows for the Financials tab.
 `useCompanyFile` reads through the source of `CompanySourceProvider` and maps
 the rejection to the same page states as `useCompany`.
 

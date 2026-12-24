@@ -23,9 +23,8 @@ import {
 	netLinks,
 	netNodes,
 	node,
-	type SegmentFlowCard,
-	totalOf,
-} from "./segmentFlow";
+} from "./flowLinks";
+import { type SegmentFlowCard, totalOf } from "./segmentFlow";
 
 /** A part with its operating income in one fiscal year, below zero for a loss. */
 export interface IncomePart {

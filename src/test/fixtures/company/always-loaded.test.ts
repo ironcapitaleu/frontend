@@ -5,6 +5,7 @@ import { Ticker } from "../../../lib/domain/ticker";
 import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
+	alwaysLoadedStatementLayoutSource,
 } from "./always-loaded";
 
 describe("alwaysLoadedCompanySource", () => {
@@ -47,6 +48,24 @@ describe("alwaysLoadedCompanyListSource", () => {
 		const expectedResult = ["AAPL", "MSFT", "AMZN", "NVDA", "META", "GOOGL"];
 
 		const result = (await source.list()).map(({ tickers }) => tickers[0]);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("alwaysLoadedStatementLayoutSource", () => {
+	it("should serve the rows of each template when it reads the layouts", async () => {
+		const source = alwaysLoadedStatementLayoutSource();
+
+		const expectedResult = [
+			"bank",
+			"broker_dealer",
+			"industrial",
+			"insurer",
+			"real_estate",
+		];
+
+		const result = Object.keys(await source.layouts()).sort();
 
 		expect(result).toEqual(expectedResult);
 	});

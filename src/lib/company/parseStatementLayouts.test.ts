@@ -236,6 +236,16 @@ describe("parseStatementLayouts", () => {
 			[otherRowWith({ children: undefined })],
 			"[0].terms[0].children is not an array",
 		],
+		[
+			"the weight of a term is zero",
+			[otherRowWith({ weight: 0 })],
+			"[0].terms[0].weight is not 1 or -1",
+		],
+		[
+			"a child of a term has no concept",
+			[otherRowWith({ children: [{ weight: 1, start: false, children: [] }] })],
+			"[0].terms[0].children[0].concept is not a text with at least one character",
+		],
 	])(
 		"should throw InvalidStatementLayouts when %s",
 		(_condition, rows, detail) => {

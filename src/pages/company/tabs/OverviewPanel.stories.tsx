@@ -360,7 +360,7 @@ export const AmazonReturnsOfALoss: Story = {
 	},
 };
 
-/** Play test: at 1280 px, a return on equity of 5,000% draws on the bound of card 1.8, and the legend names the bound. */
+/** Play test: at 1280 px, the legend of card 1.8 names the bound when a return on equity is 5,000%. */
 export const ReturnPastTheBound: Story = {
 	args: { file: smallEquity },
 	globals: { ...desktop, theme: "light" },

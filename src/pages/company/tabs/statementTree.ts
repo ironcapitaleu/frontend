@@ -4,6 +4,13 @@ import type {
 	FiscalPeriod,
 	IndustryTemplate,
 } from "../../../lib/company/companyFile";
+import type {
+	LayoutRow,
+	LayoutTerm,
+	OtherRow,
+	StatementLayout,
+	StatementLayouts,
+} from "../../../lib/company/statementLayouts";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
 import type { StatementKey } from "./statementTable";
@@ -23,10 +30,12 @@ export interface TreeNode {
 	readonly key: string;
 	readonly label: string;
 	readonly kind: TreeRowKind;
+	/** The indent of the row, from 0. A part can stand above its total, so the place in the tree does not set it. */
+	readonly depth: number;
 	/** `true` for an "Other …" row, which holds the rest of its total. */
 	readonly other: boolean;
-	/** The lines that the value reads. A derived line makes the value derived. */
-	readonly reads: readonly string[];
+	/** The lines that the value reads in one column. A derived line makes the value derived. */
+	readonly reads: (read: LineReader) => readonly string[];
 	readonly value: (read: LineReader) => Nullable<number>;
 	readonly children: readonly TreeNode[];
 }
@@ -78,282 +87,232 @@ export function defaultSpan(view: PeriodView, phone: boolean): string {
 	return SPAN_OPTIONS[view][phone ? 0 : 1].label;
 }
 
-function node(
-	key: string,
-	label: string,
-	kind: TreeRowKind,
-	reads: readonly string[],
-	value: (read: LineReader) => Nullable<number>,
-	children: readonly TreeNode[] = [],
-): TreeNode {
-	return { key, label, kind, other: false, reads, value, children };
+/** Returns the layout of a company with the industry `template`. A company without one gets the layout `industrial`. */
+export function layoutOf(
+	layouts: StatementLayouts,
+	template: Nullable<IndustryTemplate>,
+): StatementLayout {
+	return layouts[template ?? "industrial"];
 }
 
-/** A line of the file. A `sign` of `-1` shows an outflow below zero. */
-function line(
-	key: string,
-	label: string,
-	kind: TreeRowKind = "line",
-	sign: 1 | -1 = 1,
-	children: readonly TreeNode[] = [],
-): TreeNode {
-	return node(
-		key,
-		label,
-		kind,
-		[key],
-		(read) => {
-			const value = read(key);
-			return value === null ? null : sign * value;
-		},
-		children,
+/**
+ * Returns the rows of `statement` top to bottom: the rows of `layout`, each
+ * margin under the line it divides, and then the rows that the layout does not
+ * hold. These are the amounts per share of the income statement, and the free
+ * cash flow.
+ */
+export function statementTree(
+	statement: StatementKey,
+	layout: StatementLayout,
+): readonly TreeNode[] {
+	const rows = layoutTree(statement, layout[statement]);
+	if (statement === "income") {
+		return [...withMargins(rows), ...PER_SHARE_ROWS];
+	}
+	return statement === "cashFlow" ? [...rows, FREE_CASH_FLOW] : rows;
+}
+
+/**
+ * Builds the tree of `rows`. A row holds the deeper rows under it if they are
+ * its parts, so the table can close them. If they are steps to the next total,
+ * they stand beside the row and always show, at their own depth. Rows above
+ * the first total, such as the interest income of a bank, stay beside it too.
+ */
+function layoutTree(
+	statement: StatementKey,
+	rows: readonly LayoutRow[],
+): readonly TreeNode[] {
+	const tree: TreeNode[] = [];
+	let at = 0;
+	while (at < rows.length) {
+		const row = rows[at];
+		const end = rows.findIndex(
+			({ depth }, index) => index > at && depth <= row.depth,
+		);
+		const deeper = rows.slice(at + 1, end === -1 ? rows.length : end);
+		const below = layoutTree(statement, deeper);
+		const isStep = leadsToNextTotal(statement, row, deeper);
+		const partsAbove = (tree.at(-1)?.depth ?? 0) > row.depth;
+		const children = isStep ? [] : below;
+		tree.push({
+			...layoutNode(statement, row),
+			kind: rowKind(row, partsAbove || children.length > 0),
+			children,
+		});
+		if (isStep) tree.push(...below);
+		at += deeper.length + 1;
+	}
+	return tree;
+}
+
+/**
+ * Returns `true` when the rows of `deeper` lead from `row` to the next total,
+ * and are not parts of `row`. That is so under each total of the income
+ * statement, and where an "Other …" row starts from `row`, such as "Working
+ * capital and other" from the net income of the cash flow.
+ */
+function leadsToNextTotal(
+	statement: StatementKey,
+	row: LayoutRow,
+	deeper: readonly LayoutRow[],
+): boolean {
+	if (statement === "income" && row.depth === 0) return true;
+	return deeper.some(
+		(one) =>
+			one.kind === "other" &&
+			one.terms.some(({ concept, start }) => start && concept === row.concept),
 	);
 }
 
+function rowKind({ depth }: LayoutRow, isTotal: boolean): TreeRowKind {
+	if (depth === 0) return "key";
+	return isTotal ? "subtotal" : "line";
+}
+
 /**
- * The rest of `total` once its `parts` are taken out. A missing part counts
- * as zero. A `sign` of `-1` shows the rest as an outflow.
+ * Turns one row of the layout into a node without children. An outflow of the
+ * cash flow and a deduction of the balance sheet show below zero. A cost of the
+ * income statement shows as filed, above zero.
  */
-function other(
-	key: string,
-	label: string,
-	total: string,
-	parts: readonly string[],
-	sign: 1 | -1 = 1,
-): TreeNode {
+function layoutNode(statement: StatementKey, row: LayoutRow): TreeNode {
+	const sign = statement === "income" ? 1 : row.weight;
+	const signed = (value: Nullable<number>) =>
+		value === null ? null : sign * value;
+	const shared = { label: row.label, kind: "line", depth: row.depth } as const;
+	if (row.kind === "concept") {
+		return {
+			...shared,
+			key: row.concept,
+			other: false,
+			reads: () => [row.concept],
+			value: (read) => signed(read(row.concept)),
+			children: [],
+		};
+	}
 	return {
-		...node(key, label, "line", [total, ...parts], (read) => {
-			const whole = read(total);
-			if (whole === null) return null;
-			return (
-				sign * parts.reduce((rest, part) => rest - (read(part) ?? 0), whole)
-			);
-		}),
+		...shared,
+		key: `other${row.concept}`,
 		other: true,
+		reads: (read) => [row.concept, ...readTerms(row.terms, read)],
+		value: (read) => signed(restOf(row, read)),
+		children: [],
 	};
 }
 
-/** An "Other …" row whose rest `value` computes by hand. */
-function rest(
-	key: string,
-	label: string,
-	kind: TreeRowKind,
-	reads: readonly string[],
-	value: (read: LineReader) => Nullable<number>,
-): TreeNode {
-	return { ...node(key, label, kind, reads, value), other: true };
+/**
+ * Returns what the terms of `row` leave of its total, or `null` when the total
+ * or the start of the step has no value.
+ */
+function restOf(row: OtherRow, read: LineReader): Nullable<number> {
+	const total = read(row.concept);
+	const lacksStart = row.terms.some(
+		({ concept, start }) => start && read(concept) === null,
+	);
+	return total === null || lacksStart ? null : total - sumOf(row.terms, read);
 }
 
-/** `numerator` over `denominator`, as a fraction, or `null` when `denominator` is not above zero. */
-function margin(
-	key: string,
-	label: string,
-	numerator: string,
-	denominator: string,
-): TreeNode {
-	return node(key, label, "margin", [numerator, denominator], (read) => {
-		const top = read(numerator);
-		const bottom = read(denominator);
-		return top === null || bottom === null || bottom <= 0 ? null : top / bottom;
-	});
+/** Adds `terms`, each times its weight. A term without a value counts as the sum of its children, or as zero without any. */
+function sumOf(terms: readonly LayoutTerm[], read: LineReader): number {
+	return terms.reduce(
+		(sum, { concept, weight, children }) =>
+			sum + weight * (read(concept) ?? sumOf(children, read)),
+		0,
+	);
 }
 
-/** The sum of `lines`, or `null` when every line is missing. */
-function sum(key: string, label: string, lines: readonly string[]): TreeNode {
-	return node(key, label, "line", lines, (read) => {
-		const values = lines.map(read).filter((value) => value !== null);
-		return values.length === 0 ? null : values.reduce((a, b) => a + b, 0);
-	});
+/** Returns the lines that {@link sumOf} reads for `terms`: each term, or its children when it has no value. */
+function readTerms(terms: readonly LayoutTerm[], read: LineReader): string[] {
+	return terms.flatMap(({ concept, children }) =>
+		read(concept) === null ? readTerms(children, read) : [concept],
+	);
 }
 
-const OPERATING_PARTS = ["ResearchDevelopment", "SellingGeneralAdmin"];
-
-/** The rows of each statement, top to bottom, as DESIGN.md §8 "Financials" lists them. */
-export const STATEMENT_TREES: Readonly<
-	Record<StatementKey, readonly TreeNode[]>
-> = {
-	income: [
-		line("Revenue", "Total revenue", "subtotal"),
-		line("CostOfRevenue", "Cost of revenue"),
-		line("GrossProfit", "Gross profit", "subtotal", 1, [
-			margin("grossMargin", "Gross margin", "GrossProfit", "Revenue"),
-		]),
-		line("OperatingExpenses", "Operating expenses", "line", 1, [
-			line("ResearchDevelopment", "Research and development"),
-			line("SellingGeneralAdmin", "Selling, general and administrative"),
-			other(
-				"otherOperating",
-				"Other operating expenses",
-				"OperatingExpenses",
-				OPERATING_PARTS,
-			),
-		]),
-		line("OperatingIncome", "Operating income", "subtotal", 1, [
-			margin(
-				"operatingMargin",
-				"Operating margin",
-				"OperatingIncome",
-				"Revenue",
-			),
-		]),
-		other("otherIncome", "Other income", "PretaxIncome", ["OperatingIncome"]),
-		line("IncomeTaxExpense", "Income tax"),
-		line("NetIncome", "Net income", "key", 1, [
-			margin("netMargin", "Net margin", "NetIncome", "Revenue"),
-		]),
-		line("EarningsPerShareDiluted", "Diluted EPS, split-adjusted", "perShare"),
-	],
-	balance: [
-		line("Assets", "Total assets", "key", 1, [
-			line("CurrentAssets", "Current assets", "subtotal", 1, [
-				line("CashAndEquivalents", "Cash and equivalents"),
-				line("ShortTermInvestments", "Short-term investments"),
-				line("AccountsReceivable", "Accounts receivable"),
-				line("Inventory", "Inventory"),
-				other("otherCurrentAssets", "Other current assets", "CurrentAssets", [
-					"CashAndEquivalents",
-					"ShortTermInvestments",
-					"AccountsReceivable",
-					"Inventory",
-				]),
-			]),
-			line("NonCurrentAssets", "Non-current assets", "subtotal", 1, [
-				line("PropertyPlantEquipment", "Property, plant and equipment"),
-				sum("goodwillAndIntangibles", "Goodwill and intangibles", [
-					"Goodwill",
-					"IntangibleAssets",
-				]),
-				other(
-					"otherNonCurrentAssets",
-					"Other non-current assets",
-					"NonCurrentAssets",
-					["PropertyPlantEquipment", "Goodwill", "IntangibleAssets"],
-				),
-			]),
-		]),
-		line("Liabilities", "Total liabilities", "key", 1, [
-			line("CurrentLiabilities", "Current liabilities", "subtotal", 1, [
-				line("AccountsPayable", "Accounts payable"),
-				other(
-					"otherCurrentLiabilities",
-					"Other current liabilities",
-					"CurrentLiabilities",
-					["AccountsPayable"],
-				),
-			]),
-			line("NonCurrentLiabilities", "Non-current liabilities", "subtotal", 1, [
-				line("LongTermDebt", "Long-term debt"),
-				other(
-					"otherNonCurrentLiabilities",
-					"Other non-current liabilities",
-					"NonCurrentLiabilities",
-					["LongTermDebt"],
-				),
-			]),
-		]),
-		line("Equity", "Shareholders’ equity", "key", 1, [
-			line("RetainedEarnings", "Retained earnings"),
-			line("AccumulatedOtherComprehensiveIncome", "Other comprehensive income"),
-			other("otherEquity", "Common stock and other", "Equity", [
-				"RetainedEarnings",
-				"AccumulatedOtherComprehensiveIncome",
-			]),
-		]),
-	],
-	cashFlow: [
-		line("OperatingCashFlow", "Operating cash flow", "key", 1, [
-			line("NetIncome", "Net income"),
-			line("DepreciationAmortization", "Depreciation and amortization"),
-			line("ShareBasedCompensation", "Share-based compensation"),
-			other(
-				"otherOperatingCash",
-				"Working capital and other",
-				"OperatingCashFlow",
-				["NetIncome", "DepreciationAmortization", "ShareBasedCompensation"],
-			),
-		]),
-		line("InvestingCashFlow", "Investing cash flow", "key", 1, [
-			line("CapitalExpenditures", "Capital expenditures", "line", -1),
-			rest(
-				"otherInvesting",
-				"Other investing",
-				"line",
-				["InvestingCashFlow", "CapitalExpenditures"],
-				(read) => {
-					const total = read("InvestingCashFlow");
-					return total === null
-						? null
-						: total + (read("CapitalExpenditures") ?? 0);
-				},
-			),
-		]),
-		line("FinancingCashFlow", "Financing cash flow", "key", 1, [
-			line("ShareRepurchases", "Share repurchases", "line", -1),
-			line("DividendsPaid", "Dividends paid", "line", -1),
-			rest(
-				"otherFinancing",
-				"Other financing",
-				"line",
-				["FinancingCashFlow", "ShareRepurchases", "DividendsPaid"],
-				(read) => {
-					const total = read("FinancingCashFlow");
-					return total === null
-						? null
-						: total +
-								(read("ShareRepurchases") ?? 0) +
-								(read("DividendsPaid") ?? 0);
-				},
-			),
-		]),
-		line("NetChangeInCash", "Net change in cash", "subtotal"),
-		node(
-			"freeCashFlow",
-			"Free cash flow",
-			"freeCashFlow",
-			["OperatingCashFlow", "CapitalExpenditures"],
-			(read) => {
-				const operating = read("OperatingCashFlow");
-				const capex = read("CapitalExpenditures");
-				return operating === null || capex === null ? null : operating - capex;
-			},
-		),
-	],
+/** The margins over `Revenue`: the line that each divides, its key, and its label. */
+const MARGINS: Readonly<Record<string, readonly [string, string]>> = {
+	GrossProfit: ["grossMargin", "Gross margin"],
+	OperatingIncome: ["operatingMargin", "Operating margin"],
+	PretaxIncome: ["pretaxMargin", "Pretax margin"],
+	NetIncome: ["netMargin", "Net margin"],
 };
 
 /**
- * The rows of the income statement of a bank. It has no gross margin and no
- * operating margin, as in gold. The income before tax and its margin stand in
- * place of "Other income", because most banks have no operating income.
+ * Puts each margin under the row of its line. The pretax margin stands in for
+ * the operating margin, so it shows only when `rows` holds no operating income.
  */
-const BANK_INCOME_TREE: readonly TreeNode[] = STATEMENT_TREES.income.map(
-	(one) => {
-		if (one.key === "otherIncome") {
-			return line("PretaxIncome", "Income before tax", "subtotal", 1, [
-				margin("pretaxMargin", "Pretax margin", "PretaxIncome", "Revenue"),
-			]);
+function withMargins(rows: readonly TreeNode[]): readonly TreeNode[] {
+	const hasOperatingIncome = rows.some(({ key }) => key === "OperatingIncome");
+	return rows.map((row) => {
+		const margin = MARGINS[row.key];
+		if (
+			margin === undefined ||
+			(row.key === "PretaxIncome" && hasOperatingIncome)
+		) {
+			return row;
 		}
-		return one.key === "GrossProfit" || one.key === "OperatingIncome"
-			? { ...one, children: [] }
-			: one;
-	},
-);
-
-/** Returns the rows of `statement` for a company with the industry `template`. */
-export function statementTree(
-	statement: StatementKey,
-	template: Nullable<IndustryTemplate>,
-): readonly TreeNode[] {
-	return statement === "income" && template === "bank"
-		? BANK_INCOME_TREE
-		: STATEMENT_TREES[statement];
+		return { ...row, children: [marginNode(...margin, row.key)] };
+	});
 }
 
-/** The rows that a statement opens with: the totals of assets and liabilities. */
+/** `numerator` over `Revenue`, as a fraction, or `null` when the revenue is not above zero. */
+function marginNode(key: string, label: string, numerator: string): TreeNode {
+	return {
+		key,
+		label,
+		kind: "margin",
+		depth: 1,
+		other: false,
+		reads: () => [numerator, "Revenue"],
+		value: (read) => {
+			const top = read(numerator);
+			const bottom = read("Revenue");
+			return top === null || bottom === null || bottom <= 0
+				? null
+				: top / bottom;
+		},
+		children: [],
+	};
+}
+
+const PER_SHARE_ROWS: readonly TreeNode[] = [
+	perShareNode("EarningsPerShareBasic", "Basic EPS, split-adjusted"),
+	perShareNode("EarningsPerShareDiluted", "Diluted EPS, split-adjusted"),
+];
+
+function perShareNode(key: string, label: string): TreeNode {
+	return {
+		key,
+		label,
+		kind: "perShare",
+		depth: 0,
+		other: false,
+		reads: () => [key],
+		value: (read) => read(key),
+		children: [],
+	};
+}
+
+/** The operating cash flow minus the capital expenditures. */
+const FREE_CASH_FLOW: TreeNode = {
+	key: "freeCashFlow",
+	label: "Free cash flow",
+	kind: "freeCashFlow",
+	depth: 0,
+	other: false,
+	reads: () => ["OperatingCashFlow", "CapitalExpenditures"],
+	value: (read) => {
+		const operating = read("OperatingCashFlow");
+		const capex = read("CapitalExpenditures");
+		return operating === null || capex === null ? null : operating - capex;
+	},
+	children: [],
+};
+
+/** The rows that a statement opens with: the totals of the balance sheet, and the change in cash. */
 export const OPEN_AT_START: Readonly<Record<StatementKey, readonly string[]>> =
 	{
 		income: [],
-		balance: ["Assets", "Liabilities"],
-		cashFlow: [],
+		balance: ["Assets", "LiabilitiesAndEquity", "Liabilities"],
+		cashFlow: ["NetChangeInCash"],
 	};
 
 const MONTHS = new Intl.DateTimeFormat("en-US", {
@@ -366,12 +325,24 @@ function monthOf(period: FiscalPeriod): string {
 	return MONTHS.format(new Date(`${period.endsOn}T00:00:00Z`));
 }
 
+/** The line of the cash flow that states a moment: the cash at the end of the period. */
+const CASH_AT_THE_END = "CashAndRestrictedCash";
+
+/**
+ * Returns `true` if `line` of `statement` states a moment, as every line of a
+ * balance sheet does. Its values over several periods add up to nothing.
+ */
+export function statesMoment(statement: StatementKey, line: string): boolean {
+	return statement === "balance" || line === CASH_AT_THE_END;
+}
+
 /**
  * Returns every column of `statement` in `view`, newest first. The annual
  * view opens with a TTM column when the latest quarter ends after the latest
- * fiscal year. TTM sums the latest four quarters. A balance sheet states a
- * moment, so its column is the latest quarter and reads "Latest". A TTM
- * value is derived when one of its quarters is. An annual value never is.
+ * fiscal year. TTM sums the latest four quarters. A line that states a moment
+ * takes the latest quarter instead (see {@link statesMoment}). The column of a
+ * balance sheet holds only such lines, and reads "Latest". A TTM value is
+ * derived when one of its quarters is. An annual value never is.
  */
 export function statementColumns(
 	file: CompanyFile,
@@ -427,7 +398,7 @@ function trailingColumn(
 		ttm: true,
 		read: (concept) => {
 			const values = quarters.line(concept);
-			if (balance) return values[last] ?? null;
+			if (statesMoment(statement, concept)) return values[last] ?? null;
 			const four = window.map((index) => values[index] ?? null);
 			return four.includes(null)
 				? null
@@ -435,7 +406,7 @@ function trailingColumn(
 		},
 		derived: (concept) => {
 			const flags = quarters.derived(concept);
-			return balance
+			return statesMoment(statement, concept)
 				? flags[last] === true
 				: window.some((index) => flags[index] === true);
 		},
@@ -477,21 +448,14 @@ export function presentNodes(
 	});
 }
 
-/** A row that the table shows, with its depth in the tree. */
-export interface VisibleRow {
-	readonly node: TreeNode;
-	readonly depth: number;
-}
-
 /** Returns the rows of `nodes` top to bottom, with the children of each open row. */
 export function visibleRows(
 	nodes: readonly TreeNode[],
 	open: ReadonlySet<string>,
-	depth = 0,
-): VisibleRow[] {
+): TreeNode[] {
 	return nodes.flatMap((one) => [
-		{ node: one, depth },
-		...(open.has(one.key) ? visibleRows(one.children, open, depth + 1) : []),
+		one,
+		...(open.has(one.key) ? visibleRows(one.children, open) : []),
 	]);
 }
 
@@ -522,7 +486,7 @@ export function parentKeys(nodes: readonly TreeNode[]): string[] {
 
 /** Returns `true` when a value of `one` in `column` rests on a derived quarter. */
 export function isDerived(one: TreeNode, column: StatementColumn): boolean {
-	return one.reads.some((concept) => column.derived(concept));
+	return one.reads(column.read).some((concept) => column.derived(concept));
 }
 
 /** The unit of the amounts of a table, such as `USD billions`. */
@@ -560,7 +524,8 @@ export function tableUnit(
 	return { label: `${currency} ${scale.word}`, divisor: scale.divisor };
 }
 
-function allNodes(nodes: readonly TreeNode[]): TreeNode[] {
+/** Returns every row of `nodes` top to bottom, open or not. */
+export function allNodes(nodes: readonly TreeNode[]): TreeNode[] {
 	return nodes.flatMap((one) => [one, ...allNodes(one.children)]);
 }
 

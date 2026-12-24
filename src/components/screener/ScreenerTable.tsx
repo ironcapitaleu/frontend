@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type * as React from "react";
 
 import { BrandLoader } from "@/components/ui/brand-loader";
@@ -11,18 +11,19 @@ import {
 	TableRow,
 	TableSortHead,
 } from "@/components/ui/table";
+import { useMinWidth } from "@/hooks/useMinWidth";
 import type { ScreenerRow } from "@/lib/screener/source";
 import { cn } from "@/lib/utils";
 
 import { ColumnDistribution } from "./ColumnDistribution";
 import {
-	COLUMN_COUNT,
-	NUMBER_COLUMNS,
+	DEFAULT_COLUMNS,
 	cellInk,
 	cellText,
 	companyNote,
 	headerName,
-	TABLE_MIN_WIDTH,
+	type NumberColumn,
+	tableWidths,
 } from "./ScreenerTable.logic";
 import { MISSING, MISSING_INK } from "./format";
 import {
@@ -40,10 +41,11 @@ const LATE_FADE_IN =
 
 /**
  * The company cells stay at the left edge. A border of a collapsed table does
- * not move with a sticky cell, so a pseudo-element draws the hairline.
+ * not move with a sticky cell, so a pseudo-element draws the hairline while the
+ * table scrolls sideways.
  */
 const COMPANY_CELL =
-	"sticky left-0 z-10 bg-inherit px-3 max-xl:after:absolute max-xl:after:inset-y-0 max-xl:after:right-0 max-xl:after:w-px max-xl:after:bg-border";
+	"sticky left-0 z-10 bg-inherit px-3 group-data-[scrolls]/screener-table:after:absolute group-data-[scrolls]/screener-table:after:inset-y-0 group-data-[scrolls]/screener-table:after:right-0 group-data-[scrolls]/screener-table:after:w-px group-data-[scrolls]/screener-table:after:bg-border";
 
 interface ScreenerTableProps
 	extends Omit<React.ComponentProps<"div">, "onSelect" | "children"> {
@@ -53,6 +55,8 @@ interface ScreenerTableProps
 	matched: readonly ScreenerRow[];
 	/** The companies that the screener shows before any filter, for the grey bars of the distributions. */
 	companies: readonly ScreenerRow[];
+	/** The number columns to show, from left to right. */
+	columns?: readonly NumberColumn[];
 	/** The filters in force. */
 	filters: FilterState;
 	/** Called with the new range of a column. Two open ends remove its filter. */
@@ -72,11 +76,11 @@ interface ScreenerTableProps
 }
 
 /**
- * The screener's results table with the default columns of DESIGN.md §7, one
- * line per company. The company cell shows the ticker in mono, the name, and
- * a note if the company reports in another currency or stopped filing.
- * Numbers are right-aligned in mono, and a missing value reads as a dimmed
- * `—`. Revenue growth and free cash flow take `positive` or `negative` by
+ * The screener's results table, one line per company. It shows the number
+ * columns of `columns`. A column that joins scrolls into view. The company cell
+ * shows the ticker in mono, the name, and a note if the company reports in
+ * another currency or stopped filing. Numbers are right-aligned in mono, and a
+ * missing value reads as a dimmed `—`. Revenue growth and free cash flow take `positive` or `negative` by
  * sign. Every other figure keeps the `foreground` ink.
  *
  * Each number column holds its distribution under its name, and a drag across
@@ -85,8 +89,8 @@ interface ScreenerTableProps
  *
  * Under the column heads, one row holds the median of each column over
  * `matched`, in `muted-foreground` with no color by sign. The company column
- * stays in view while the table scrolls sideways. From 1280 px, where every
- * column fits, the header and the medians stay in view while the page scrolls.
+ * stays in view while the table scrolls sideways. If every column fits, the
+ * header and the medians stay in view while the page scrolls.
  *
  * Each header sorts its column and carries `aria-sort`. A sorted number
  * column takes a 40% `accent` tint, except on the selected row. The company
@@ -100,6 +104,7 @@ function ScreenerTable({
 	rows,
 	matched,
 	companies,
+	columns = DEFAULT_COLUMNS,
 	filters,
 	onRangeChange,
 	sortConfig,
@@ -115,39 +120,69 @@ function ScreenerTable({
 	const pointed = rows.find((row) => row.cik === pointedCik) ?? null;
 	const medians = useMemo(
 		() =>
-			NUMBER_COLUMNS.map((column) => ({
+			columns.map((column) => ({
 				column,
 				value: median(matched.map((row) => row[column.field])),
 			})),
-		[matched],
+		[columns, matched],
 	);
+	const widths = tableWidths(columns.length);
+	const isScreenWide = useMinWidth(widths.screen);
+	const fits = isScreenWide && widths.fitsPage;
+	const headRow = useRef<HTMLTableRowElement>(null);
+	const columnsBefore = useRef(columns);
+	useEffect(() => {
+		const joined = columns.findIndex(
+			(column) => !columnsBefore.current.includes(column),
+		);
+		columnsBefore.current = columns;
+		if (joined === -1) return;
+		// The company column stands first.
+		headRow.current?.cells[joined + 1]?.scrollIntoView({
+			block: "nearest",
+			inline: "nearest",
+			behavior: "instant",
+		});
+	}, [columns]);
 
 	return (
-		<div data-slot="screener-table" className={className} {...props}>
+		<div
+			data-slot="screener-table"
+			data-scrolls={fits ? undefined : ""}
+			className={cn("group/screener-table", className)}
+			{...props}
+		>
 			<Table
 				aria-busy={loading || undefined}
-				containerClassName="xl:overflow-visible"
+				containerClassName={fits ? "overflow-visible" : undefined}
 				className="table-fixed"
-				style={{ minWidth: TABLE_MIN_WIDTH }}
+				style={{ minWidth: widths.table }}
 			>
 				<colgroup>
-					<col style={{ width: "21%" }} />
-					{NUMBER_COLUMNS.map((column) => (
-						<col key={column.field} />
+					{/* The company takes what the numbers leave. */}
+					<col />
+					{columns.map((column) => (
+						<col
+							key={column.field}
+							style={{ width: `${widths.numberShare}%` }}
+						/>
 					))}
 				</colgroup>
 				{/* A sticky header drops the borders of a collapsed table, so shadows draw its rules. */}
 				<TableHeader className="sticky top-0 z-20 border-0 [&>tr:first-child>th]:shadow-[inset_0_2px_0_var(--color-foreground),inset_0_-1px_0_var(--color-foreground)] [&>tr:last-child>*]:shadow-[inset_0_-1px_0_var(--color-border)]">
-					<TableRow>
+					<TableRow ref={headRow}>
 						<TableSortHead
 							label="Company"
 							direction={
 								sortConfig.field === "name" ? sortConfig.direction : null
 							}
 							onSort={() => onSort("name")}
-							className={cn(COMPANY_CELL, "h-auto pt-2 text-left align-top")}
+							className={cn(
+								COMPANY_CELL,
+								"h-auto pt-2 pb-2 text-left align-top",
+							)}
 						/>
-						{NUMBER_COLUMNS.map((column) => (
+						{columns.map((column) => (
 							<TableSortHead
 								key={column.field}
 								label={column.short}
@@ -158,7 +193,8 @@ function ScreenerTable({
 										: null
 								}
 								onSort={() => onSort(column.field)}
-								className="h-auto pt-2 pb-1 pl-0 align-top"
+								// The company column covers the left 250 px, so a head stops beside it.
+								className="h-auto scroll-ml-[250px] pt-2 pb-1 pl-0 align-top"
 							>
 								<ColumnDistribution
 									field={column.field}
@@ -194,16 +230,20 @@ function ScreenerTable({
 				</TableHeader>
 				<TableBody onPointerLeave={() => setPointedCik(null)}>
 					{loading ? (
-						<LoadingRow />
+						<LoadingRow columnCount={1 + columns.length} />
 					) : rows.length === 0 ? (
 						<TableRow className="hover:bg-transparent">
-							<TableCell colSpan={COLUMN_COUNT} className="py-10 text-base">
+							<TableCell
+								colSpan={1 + columns.length}
+								className="py-10 text-base"
+							>
 								{noMatches}
 							</TableCell>
 						</TableRow>
 					) : (
 						<CompanyRows
 							rows={rows}
+							columns={columns}
 							selectedCik={selectedCik}
 							sortField={sortConfig.field}
 							onSelect={onSelect}
@@ -218,6 +258,7 @@ function ScreenerTable({
 
 interface CompanyRowsProps {
 	rows: readonly ScreenerRow[];
+	columns: readonly NumberColumn[];
 	selectedCik: string | null;
 	sortField: SortField;
 	onSelect: (cik: string) => void;
@@ -228,6 +269,7 @@ interface CompanyRowsProps {
 /** One row per company. It is memoized, so a pointer that moves to another row draws only the column heads again. */
 const CompanyRows = memo(function CompanyRows({
 	rows,
+	columns,
 	selectedCik,
 	sortField,
 	onSelect,
@@ -284,7 +326,7 @@ const CompanyRows = memo(function CompanyRows({
 						)}
 					</button>
 				</TableCell>
-				{NUMBER_COLUMNS.map((column) => (
+				{columns.map((column) => (
 					<TableCell
 						key={column.field}
 						className={cn(
@@ -306,11 +348,11 @@ const CompanyRows = memo(function CompanyRows({
  * is as high as 25 rows of 38 px, so the lines below the table move little when
  * the companies arrive.
  */
-function LoadingRow() {
+function LoadingRow({ columnCount }: { columnCount: number }) {
 	return (
 		<TableRow className="hover:bg-transparent">
 			<TableCell
-				colSpan={COLUMN_COUNT}
+				colSpan={columnCount}
 				className="h-[950px] py-16 text-center align-top"
 			>
 				<BrandLoader label="Loading companies" className={LATE_FADE_IN} />

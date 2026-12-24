@@ -183,7 +183,7 @@ export const BalanceOfPinnedPeriod: Story = {
 		const tableRow = within(
 			canvas.getByRole("region", { name: "2.1 Balance Sheet" }),
 		)
-			.getByRole("rowheader", { name: "Shareholders’ equity" })
+			.getByRole("rowheader", { name: "Total equity" })
 			.closest("tr");
 
 		const expectedResult = { header: true, caption: true, lit: true };
