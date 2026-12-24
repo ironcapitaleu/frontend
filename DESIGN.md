@@ -648,7 +648,6 @@ boxes do not.**
   divider of a `Section` band).
 - **Elevation is quiet.** Only floating surfaces (popovers, sheets, dialogs)
   take the `popover` fill and a shadow. Inline content never casts a shadow.
-- **Spacing.** 45 px (`gap-10`) between sections side by side.
 - **Page margins.** A wide page, such as the screener (§7) or Side by Side (§9), fills
   up to 90 rem. Its margins are 36 px (`md:px-8`) from 768 px up, and 18 px (`px-4`)
   below. The header and the company page share a column of 72 rem (`max-w-6xl`) with
@@ -736,7 +735,7 @@ generates each new piece with its full file set.
 - **Sections.** `Card` is a section: the 2 px ink rule, the serif title
   under it, and the content aligned with the rule, with no inner padding at
   the sides. A footer sits under a hairline. Sections side by side keep
-  45 px apart.
+  45 px (`gap-10`) apart.
 - **Tables.** A 2 px ink rule above the header, a 1 px ink rule under it, and
   a 1 px ink rule closes the table. Rows alternate: every second body row
   takes the `stripe` fill, so the eye holds its row across a wide table.
