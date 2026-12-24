@@ -65,6 +65,37 @@ function failingReload(): ApiKeyGateway {
 }
 
 /**
+ * A gateway with room for one more key. Each load after the first waits until
+ * the dialog is closed.
+ */
+function slowReloadOfFullAccount(): ApiKeyGateway {
+	const working = inMemoryApiKeys([fakeActiveKey], 2);
+	let loads = 0;
+	return {
+		...working,
+		listKeys: async () => {
+			loads += 1;
+			while (loads > 1 && screen.queryByRole("alertdialog")) {
+				await new Promise((done) => setTimeout(done, 50));
+			}
+			return working.listKeys();
+		},
+	};
+}
+
+/** Like {@link slowReloadOfFullAccount}, but the creation reports a failure. */
+function failingAfterCreation(): ApiKeyGateway {
+	const working = slowReloadOfFullAccount();
+	return {
+		...working,
+		createKey: async (name) => {
+			await working.createKey(name);
+			throw new FailedApiKeyRequest();
+		},
+	};
+}
+
+/**
  * The API keys of an account. Every key and every limit here is made up. The
  * section reads and changes the keys through the `gateway` prop.
  */
@@ -143,6 +174,68 @@ export const RevokedKeysShown: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+const askToCreate = async (canvasElement: HTMLElement) => {
+	const button = await within(canvasElement).findByRole("button", {
+		name: "Create key",
+	});
+	await userEvent.click(button);
+	return within(await screen.findByRole("alertdialog"));
+};
+
+/** The new key fills the account, and the list arrives after the dialog closes. */
+export const LastKeyCreated: Story = {
+	render: () => <WithNewGateway create={slowReloadOfFullAccount} />,
+	play: async ({ canvasElement }) => {
+		const dialog = await askToCreate(canvasElement);
+		await userEvent.type(dialog.getByRole("textbox"), "Server{Enter}");
+
+		await userEvent.click(
+			await dialog.findByRole("button", { name: "I stored the key" }),
+		);
+		await within(canvasElement).findByText(/^You have 2 active keys/);
+		const result = canvasElement.querySelector("section");
+
+		await waitFor(() => expect(result).toHaveFocus());
+	},
+};
+
+/** "Cancel" after an earlier creation puts the focus back on the button. */
+export const CanceledAfterCreation: Story = {
+	render: () => <WithNewGateway create={() => inMemoryApiKeys(activeKeys)} />,
+	play: async ({ canvasElement }) => {
+		const first = await askToCreate(canvasElement);
+		await userEvent.type(first.getByRole("textbox"), "Server{Enter}");
+		await userEvent.click(
+			await first.findByRole("button", { name: "I stored the key" }),
+		);
+		await waitFor(() => {
+			if (screen.queryByRole("alertdialog")) throw new Error("still open");
+		});
+		const second = await askToCreate(canvasElement);
+
+		await userEvent.click(second.getByRole("button", { name: "Cancel" }));
+		const result = within(canvasElement).getByText("Create key");
+
+		await waitFor(() => expect(result).toHaveFocus());
+	},
+};
+
+/** The failed request did create the last key, and the list arrives after "Cancel". */
+export const CreatedDespiteFailure: Story = {
+	render: () => <WithNewGateway create={failingAfterCreation} />,
+	play: async ({ canvasElement }) => {
+		const dialog = await askToCreate(canvasElement);
+		await userEvent.type(dialog.getByRole("textbox"), "Server{Enter}");
+		await dialog.findByRole("alert");
+
+		await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+		await within(canvasElement).findByText(/^You have 2 active keys/);
+		const result = canvasElement.querySelector("section");
+
+		await waitFor(() => expect(result).toHaveFocus());
 	},
 };
 
