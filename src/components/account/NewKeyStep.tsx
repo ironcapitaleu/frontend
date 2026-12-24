@@ -48,7 +48,7 @@ export function NewKeyStep({
 				>
 					Your new key: {name}
 				</AlertDialogTitle>
-				<AlertDialogDescription>
+				<AlertDialogDescription className="text-left">
 					<strong className="text-foreground">Copy the key now.</strong> We
 					store no copy, so this is the only time you see it.
 				</AlertDialogDescription>
