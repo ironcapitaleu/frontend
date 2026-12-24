@@ -1,4 +1,7 @@
-import type { AuthError } from "@supabase/supabase-js";
+import {
+	type AuthError,
+	isAuthRetryableFetchError,
+} from "@supabase/supabase-js";
 
 import { supabase } from "../supabase";
 import type { AuthGateway, AuthOutcome } from "./gateway";
@@ -17,7 +20,11 @@ export function supabaseAuthGateway(): AuthGateway {
 			// tampered token in storage does not resolve as a signed-in user.
 			const {
 				data: { user },
+				error,
 			} = await supabase.auth.getUser();
+			// A server that does not answer says nothing about the user. The
+			// stored session, which `onUserChange` reports, then decides.
+			if (isAuthRetryableFetchError(error)) throw toAuthFailure(error);
 			return toAuthUser(user);
 		},
 		onUserChange: (listener) => {

@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { InvalidSignInCode } from "../lib/auth/errors";
+import { FailedAuthRequest, InvalidSignInCode } from "../lib/auth/errors";
 import type { AuthGateway, AuthUser } from "../lib/auth/gateway";
 import { Email } from "../lib/domain/email";
 import { alwaysAuthenticatedAuth } from "../test/fixtures/auth/always-authenticated";
@@ -51,6 +51,26 @@ describe("useAuth", () => {
 			if (hook.current.loading) throw new Error("still loading");
 		});
 		const result = { user: hook.current.user, loading: hook.current.loading };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the user of the stored session when the lookup of the user fails", async () => {
+		const gateway: AuthGateway = {
+			...alwaysUnauthenticatedAuth(),
+			getCurrentUser: () => Promise.reject(new FailedAuthRequest()),
+			onUserChange: (listener) => {
+				listener(fakeUser);
+				return () => {};
+			},
+		};
+		const { result: hook } = await act(async () =>
+			renderHook(() => useAuth(gateway)),
+		);
+
+		const expectedResult = fakeUser;
+
+		const result = hook.current.user;
 
 		expect(result).toEqual(expectedResult);
 	});

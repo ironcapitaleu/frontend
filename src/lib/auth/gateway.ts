@@ -41,7 +41,10 @@ export type OAuthProvider = "google" | "github";
  * without their object.
  */
 export interface AuthGateway {
-	/** Resolves the current user, or `null` when nobody is signed in. */
+	/**
+	 * Resolves the current user, or `null` when nobody is signed in. Rejects when
+	 * the auth server does not answer, so nobody knows.
+	 */
 	getCurrentUser(): Promise<AuthUser | null>;
 	/**
 	 * Subscribes to sign-in / sign-out changes; returns the unsubscribe function

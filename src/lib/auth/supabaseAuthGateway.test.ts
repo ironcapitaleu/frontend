@@ -1,4 +1,8 @@
-import { AuthError, type Session } from "@supabase/supabase-js";
+import {
+	AuthError,
+	AuthRetryableFetchError,
+	type Session,
+} from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Email } from "../domain/email";
@@ -39,6 +43,19 @@ describe("supabaseAuthGateway", () => {
 			const result = await supabaseAuthGateway().getCurrentUser();
 
 			expect(result).toEqual(expectedResult);
+		});
+
+		it("should reject with FailedAuthRequest when the auth server does not answer", async () => {
+			auth.getUser.mockResolvedValue({
+				data: { user: null },
+				error: new AuthRetryableFetchError("Failed to fetch", 0),
+			});
+
+			const result = await supabaseAuthGateway()
+				.getCurrentUser()
+				.catch((error: unknown) => error);
+
+			expect(result).toBeInstanceOf(FailedAuthRequest);
 		});
 
 		it("should return null when the auth server reports no signed-in user", async () => {
