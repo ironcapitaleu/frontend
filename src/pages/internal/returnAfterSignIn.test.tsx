@@ -1,23 +1,49 @@
 import userEvent from "@testing-library/user-event";
+import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
-import App from "../../App";
+import Header from "../../components/Header";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { alwaysUnauthenticatedAuth } from "../../test/fixtures/auth/always-unauthenticated";
 import { signedOutUntilSignInAuth } from "../../test/fixtures/auth/signed-out-until-sign-in";
 import { cleanup, render, screen } from "../../test/render";
+import AccountPage from "./AccountPage";
+import AuthConfirmPage from "./AuthConfirmPage";
+import LoginPage from "./LoginPage";
 
 type User = ReturnType<typeof userEvent.setup>;
 
+/** The pages of a sign-in, and a public page with the header. */
+function SignInRoutes() {
+	return (
+		<Routes>
+			<Route path="/account/profile" element={<AccountPage />} />
+			<Route path="/login" element={<LoginPage />} />
+			<Route path="/auth/confirm" element={<AuthConfirmPage />} />
+			<Route
+				path="/sitemap"
+				element={
+					<>
+						<Header />
+						<h1>Sitemap</h1>
+					</>
+				}
+			/>
+		</Routes>
+	);
+}
+
 async function askForCode(user: User) {
-	await user.type(await screen.findByLabelText("Email"), "you@example.com");
+	await user.click(await screen.findByLabelText("Email"));
+	await user.paste("you@example.com");
 	await user.click(screen.getByRole("button", { name: "Continue with email" }));
 	await screen.findByRole("heading", { name: "Check your email" });
 }
 
 async function signInWithCode(user: User) {
 	await askForCode(user);
-	await user.type(screen.getByLabelText("Code"), "123456");
+	await user.click(screen.getByLabelText("Code"));
+	await user.paste("123456");
 	await user.click(screen.getByRole("button", { name: "Sign in" }));
 }
 
@@ -27,7 +53,7 @@ afterEach(() => localStorage.clear());
 
 describe("The return after a sign-in", () => {
 	it("should lead back to the account page when a signed-out visitor opened it and enters the code", async () => {
-		render(<App />, {
+		render(<SignInRoutes />, {
 			gateway: signedOutUntilSignInAuth(),
 			initialEntries: ["/account/profile"],
 		});
@@ -41,7 +67,7 @@ describe("The return after a sign-in", () => {
 	});
 
 	it("should lead back to the page of the header link when the visitor enters the code", async () => {
-		render(<App />, {
+		render(<SignInRoutes />, {
 			gateway: signedOutUntilSignInAuth(),
 			initialEntries: ["/sitemap"],
 		});
@@ -58,14 +84,14 @@ describe("The return after a sign-in", () => {
 	});
 
 	it("should lead back to the page when the visitor opens the link of the mail in a new tab", async () => {
-		render(<App />, {
+		render(<SignInRoutes />, {
 			gateway: alwaysUnauthenticatedAuth(),
 			initialEntries: ["/account/profile"],
 		});
 		const user = userEvent.setup();
 		await askForCode(user);
 		cleanup();
-		render(<App />, {
+		render(<SignInRoutes />, {
 			gateway: signedOutUntilSignInAuth(),
 			initialEntries: ["/auth/confirm?token_hash=abc123"],
 		});
@@ -79,14 +105,14 @@ describe("The return after a sign-in", () => {
 	});
 
 	it("should lead back to the page when the first tab removes the stored path before the visitor confirms the link of the mail", async () => {
-		render(<App />, {
+		render(<SignInRoutes />, {
 			gateway: alwaysUnauthenticatedAuth(),
 			initialEntries: ["/account/profile"],
 		});
 		const user = userEvent.setup();
 		await askForCode(user);
 		cleanup();
-		render(<App />, {
+		render(<SignInRoutes />, {
 			gateway: signedOutUntilSignInAuth(),
 			initialEntries: ["/auth/confirm?token_hash=abc123"],
 		});
@@ -104,7 +130,7 @@ describe("The return after a sign-in", () => {
 	});
 
 	it("should lead back to the page when a provider returns the visitor to the sign-in page", async () => {
-		render(<App />, {
+		render(<SignInRoutes />, {
 			gateway: alwaysUnauthenticatedAuth(),
 			initialEntries: ["/account/profile"],
 		});
@@ -113,7 +139,7 @@ describe("The return after a sign-in", () => {
 			await screen.findByRole("button", { name: "Continue with Google" }),
 		);
 		cleanup();
-		render(<App />, {
+		render(<SignInRoutes />, {
 			gateway: alwaysAuthenticatedAuth(),
 			initialEntries: ["/login"],
 		});
@@ -126,14 +152,14 @@ describe("The return after a sign-in", () => {
 	});
 
 	it("should show the signed-in state when a visitor opens the sign-in page directly after a return", async () => {
-		render(<App />, {
+		render(<SignInRoutes />, {
 			gateway: signedOutUntilSignInAuth(),
 			initialEntries: ["/account/profile"],
 		});
 		await signInWithCode(userEvent.setup());
 		await pageTitle("Account");
 		cleanup();
-		render(<App />, {
+		render(<SignInRoutes />, {
 			gateway: alwaysAuthenticatedAuth(),
 			initialEntries: ["/login"],
 		});
