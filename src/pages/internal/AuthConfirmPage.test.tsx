@@ -9,6 +9,7 @@ import {
 import type { AuthOutcome } from "../../lib/auth/gateway";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { alwaysTravelingPage } from "../../test/fixtures/travel/always-traveling";
+import { neverTravelingPage } from "../../test/fixtures/travel/never-traveling";
 import { act, render, screen } from "../../test/render";
 import AuthConfirmPage from "./AuthConfirmPage";
 
@@ -53,13 +54,7 @@ describe("AuthConfirmPage", () => {
 	});
 
 	it("should go to the sign-in page when the link is accepted", async () => {
-		render(
-			<Routes>
-				<Route path="/auth/confirm" element={<AuthConfirmPage />} />
-				<Route path="/login" element={<p>Login destination</p>} />
-			</Routes>,
-			{ gateway: alwaysAuthenticatedAuth(), initialEntries: [LINK] },
-		);
+		renderDuring(neverTravelingPage());
 		const user = userEvent.setup();
 
 		const expectedResult = "Login destination";
@@ -123,7 +118,7 @@ describe("AuthConfirmPage", () => {
 
 		const expectedResult = "Login destination";
 
-		rerender(stage({ isTraveling: false, whenStill: async () => {} }));
+		rerender(stage(neverTravelingPage()));
 		const result = await screen.findByText("Login destination");
 
 		expect(result).toHaveTextContent(expectedResult);

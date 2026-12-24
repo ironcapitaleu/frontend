@@ -12,6 +12,7 @@ import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authent
 import { alwaysUnauthenticatedAuth } from "../../test/fixtures/auth/always-unauthenticated";
 import { signedOutUntilSignInAuth } from "../../test/fixtures/auth/signed-out-until-sign-in";
 import { alwaysTravelingPage } from "../../test/fixtures/travel/always-traveling";
+import { neverTravelingPage } from "../../test/fixtures/travel/never-traveling";
 import { act, cleanup, render, screen, within } from "../../test/render";
 import AccountPage from "./AccountPage";
 import AuthConfirmPage from "./AuthConfirmPage";
@@ -159,7 +160,7 @@ describe("The return after a sign-in", () => {
 
 		const expectedResult = "Account";
 
-		rerender(stage({ isTraveling: false, whenStill: async () => {} }));
+		rerender(stage(neverTravelingPage()));
 		const result = await pageTitle("Account");
 
 		expect(result).toHaveTextContent(expectedResult);
