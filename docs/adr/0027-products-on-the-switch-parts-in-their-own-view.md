@@ -30,6 +30,20 @@ choice binds the Segments tab and its stories, and the drilled view of a later P
    carries a "Parts ›" link. The link opens a view with charts of the parts of that one segment over
    time, and a link back. No card of the Business axis adds a part to its segment.
 
+## Amendment 1: Card 3.3 Drops Empty Columns, and the Link Names the Business Lines
+
+Date: 2026-12-24. Decided by: the project owner, in the chat of
+[STA-1018](https://linear.app/state-machine/issue/STA-1018) (accessed 2026-12-24). The agent of STA-1018
+chose the words of the link.
+
+- **Reason:** in the gold release of 2026-12-24, 9,484 of 11,210 tables hold no operating income in the
+  latest fiscal year, so two of their three figure columns were empty. The owner found "Parts ›" unclear.
+- **Decision:** card 3.3 leaves out a figure column in which no row holds a value. The link names what it
+  opens, such as "4 business lines ›". This replaces "Parts ›" in Decision 2 and the dimmed `—` under
+  "Consequences". The parts keep their own view.
+- **Consequence:** the table of one axis can have fewer columns than the table of another. The titles of
+  the view say "Business Line".
+
 ## Options Considered
 
 Drawn on a canvas of options on 2026-12-09, in the look of the Apple story of Segments.
@@ -67,14 +81,3 @@ Drawn on a canvas of options on 2026-12-09, in the look of the Apple story of Se
   [STA-825 comment](https://linear.app/state-machine/issue/STA-825) (accessed 2026-12-09).
 - The canvas of options, [Segments Tab Options](https://claude.ai/artifact/5HqH8Tt2aiu1a9y5Pbqaz3)
   (accessed 2026-12-09).
-
-## Amendment 1 (2026-12-24)
-
-Decided by the project owner in the chat of
-[STA-1018](https://linear.app/state-machine/issue/STA-1018) (accessed 2026-12-24).
-
-- **Card 3.3 leaves out a figure column in which no row holds a value.** This replaces the dimmed `—` of the
-  product axis under "Consequences". In the gold release of 2026-12-24, 9,484 of 11,210 tables hold no
-  operating income in the latest fiscal year, so two of their three figure columns were empty.
-- **The link to the parts names what it opens, such as "4 business lines ›".** The owner found "Parts ›"
-  unclear. The agent of STA-1018 chose the words. The view of its own stays.

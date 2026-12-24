@@ -57,6 +57,11 @@ export const ENTRY_NOUN: Record<SegmentAxis, string> = {
 	subsegment: "Business Line",
 };
 
+/** Returns the text of the button that opens the parts of a business segment, such as `4 business lines`. */
+export function partsLink(count: number): string {
+	return count === 1 ? "1 business line" : `${count} business lines`;
+}
+
 /** The note under cards 3.2, 3.3, and 3.4 of parts that hold no operating income. */
 export const NO_PART_INCOME =
 	"The company reports no operating income for these business lines.";
@@ -250,7 +255,7 @@ export function foldParts(parts: readonly SegmentPart[]): SegmentPart[] {
  * Returns cards 3.1 to 3.4 of Segments for the segments of `axis`
  * (DESIGN.md §8 "Segments"). On the `subsegment` axis, `parent` names the
  * business segment whose parts the cards show. The titles name a product on
- * the `product` axis, a part on the `subsegment` axis, and a segment on the
+ * the `product` axis, a business line on the `subsegment` axis, and a segment on the
  * others. Cards 3.2, 3.3, and 3.4 of the products carry
  * {@link NO_PRODUCT_INCOME}, and those of parts with no operating income carry
  * {@link NO_PART_INCOME}. The charts show the fiscal years of

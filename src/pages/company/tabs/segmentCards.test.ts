@@ -13,6 +13,7 @@ import {
 	foldParts,
 	NO_PART_INCOME,
 	NO_PRODUCT_INCOME,
+	partsLink,
 	OTHER_KEY,
 	type SegmentPart,
 	segmentAxes,
@@ -538,7 +539,7 @@ describe("segmentsWithParts", () => {
 });
 
 describe("segmentCards on the parts of a segment", () => {
-	it("should name a part in each card title when the cards show the parts of a segment", () => {
+	it("should name a business line in each card title when the cards show the parts of a segment", () => {
 		const file = alphabetWithParts();
 
 		const expectedResult = [
@@ -785,5 +786,23 @@ describe("sortSegmentRows", () => {
 		const result = sortSegmentRows(rows, null).map(({ name }) => name);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("partsLink", () => {
+	it("should write the singular when a segment holds one part", () => {
+		const expectedResult = "1 business line";
+
+		const result = partsLink(1);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write the plural when a segment holds four parts", () => {
+		const expectedResult = "4 business lines";
+
+		const result = partsLink(4);
+
+		expect(result).toBe(expectedResult);
 	});
 });

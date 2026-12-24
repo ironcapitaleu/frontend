@@ -1206,7 +1206,9 @@ and `subsegment`, and each of its segments holds a `parent_member`: the business
 segment that holds the entry, or `null`
 ([STA-824](https://linear.app/state-machine/issue/STA-824), accessed 2026-12-09). Segments shows the business segments, and a
 switch above the cards shows the geographic segments and the products. The
-subsegment entries show in the view of the parts of their segment.
+subsegment entries show in the view of the parts of their segment. A segment can
+hold the key `full_name`. Its `name` has at most 24 characters, and `full_name`
+is the name before the cut.
 The object `shares` can hold `classes`: one entry per class of common shares,
 sorted by `member`, with its `name` and one count per date of
 `shares.period_ends`, or `null` where that date has no count of the class. A
@@ -1788,7 +1790,8 @@ Segments reads `segments` and is annual only.
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
 | 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the net income. A switch shows "Operating Income Flow by Segment" in its place, and for a bank or an insurer "Revenue Flow by Source" | `segments[].revenue`, `segments[].operating_income`, `financials.annual` |
 
-A segment takes its `name`. A segment that a company renamed or stopped
+A segment shows its `full_name`, or its `name` if the file holds no `full_name`.
+A segment that a company renamed or stopped
 leaves a gap, as §3 "Charts" says. The charts order the segments by their
 latest revenue: a segment that reports in a later year comes first, and the
 larger revenue of the same year comes first. A company with more than five
@@ -1817,8 +1820,7 @@ product."
 Card 3.3 shows a figure column only if one of its rows holds a value. So a
 company that reports no operating income per segment gets the column "Revenue"
 alone. A row without a value in a shown column has a dimmed `—`. Each segment
-shows its full name. Card 3.5 cuts a long label, and its tooltip shows the full
-name.
+shows its full name, and a long label of card 3.5 wraps.
 
 On the Business axis, a segment with parts (the `subsegment` entries whose
 `parent_member` names it) carries a link in its row of card 3.3. The page calls

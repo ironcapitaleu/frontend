@@ -58,6 +58,7 @@ import { operatingIncomeFlowCard } from "./operatingIncomeFlow";
 import {
 	AXIS_LABELS,
 	ENTRY_NOUN,
+	partsLink,
 	type SegmentChartCard,
 	type SegmentSort,
 	type SegmentSortField,
@@ -73,11 +74,6 @@ import { type SegmentFlowCard, segmentFlowCard } from "./segmentFlow";
 /** The line that a company with no segments shows in place of the cards. */
 export const NO_SEGMENTS =
 	"The company file holds no segments or products for this company.";
-
-/** Returns the text of the button that opens the parts of a business segment, such as `4 business lines`. */
-function partsLink(count: number): string {
-	return count === 1 ? "1 business line" : `${count} business lines`;
-}
 
 /** The text of the button that leaves the parts of a segment. */
 export const BACK_TO_SEGMENTS = "Business segments";
