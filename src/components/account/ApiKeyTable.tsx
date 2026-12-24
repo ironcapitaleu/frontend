@@ -78,7 +78,7 @@ export function ApiKeyTable({
 								{lastUsed}
 							</TableCell>
 							{lastColumn && (
-								<TableCell className="text-right font-monospace">
+								<TableCell className="text-right">
 									{lastColumn.cell(key)}
 								</TableCell>
 							)}
@@ -99,5 +99,6 @@ const DATE = `text-right ${WIDE_ONLY}`;
 /** The `lastColumn` of revoked keys: the day of the revocation in UTC. */
 export const REVOKED_COLUMN = {
 	title: "Revoked",
-	cell: ({ revokedAt }: ApiKey) => revokedAt && formatDay(revokedAt),
+	cell: ({ revokedAt }: ApiKey) =>
+		revokedAt && <span className="font-monospace">{formatDay(revokedAt)}</span>,
 };
