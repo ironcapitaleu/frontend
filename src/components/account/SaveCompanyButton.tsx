@@ -1,4 +1,5 @@
 import { BookmarkIcon } from "lucide-react";
+import { useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
@@ -8,7 +9,9 @@ import { cn } from "@/lib/utils";
 
 /** Props for {@link SaveCompanyButton}. */
 export interface SaveCompanyButtonProps {
+	/** Pass the same object on every render, because a new one starts a new load. */
 	gateway: SavedItemsGateway;
+	/** The `cik` has ten digits, such as `0000320193`. */
 	company: { cik: string; name: string };
 }
 
@@ -23,26 +26,37 @@ export function SaveCompanyButton({
 }: SaveCompanyButtonProps) {
 	const { saved, pending, change } = useSavedCompany(gateway, company.cik);
 
+	const failureToast = useRef<string | number | null>(null);
+
 	const changeAndReport = async (toSaved: boolean) => {
+		// An old "Try again" can undo a newer change.
+		if (failureToast.current !== null) toast.dismiss(failureToast.current);
 		if (await change(toSaved)) {
 			toast.success(`${company.name} is ${toSaved ? "saved" : "removed"}.`);
 			return;
 		}
-		toast.error(`${company.name} was not ${toSaved ? "saved" : "removed"}.`, {
-			action: { label: "Try again", onClick: () => changeAndReport(toSaved) },
-		});
+		failureToast.current = toast.error(
+			`${company.name} was not ${toSaved ? "saved" : "removed"}.`,
+			{
+				action: { label: "Try again", onClick: () => changeAndReport(toSaved) },
+			},
+		);
 	};
 
 	return (
 		<Button
 			variant="outline"
 			size="lg"
-			className="btn-tactile aria-disabled:opacity-50"
+			className={cn(
+				"pointer-coarse:min-h-11",
+				// .btn-tactile sits outside the Tailwind layers, so a pending button leaves it off.
+				pending ? "pointer-events-none opacity-50" : "btn-tactile",
+			)}
 			aria-label={
 				saved ? `Saved. Remove ${company.name}` : `Save ${company.name}`
 			}
 			disabled={pending}
-			// Without it, the focus is lost each time a change runs.
+			// Without this prop, the button loses the focus each time a change runs.
 			focusableWhenDisabled
 			onClick={() => changeAndReport(!saved)}
 		>

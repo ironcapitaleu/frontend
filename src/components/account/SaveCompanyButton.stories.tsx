@@ -6,43 +6,42 @@ import { Toaster } from "@/components/ui/sonner";
 import type { SavedItemsGateway } from "@/lib/savedItems/gateway";
 import { alwaysFailingSavedItems } from "../../test/fixtures/savedItems/always-failing";
 import { inMemorySavedItems } from "../../test/fixtures/savedItems/in-memory";
-import { SaveCompanyButton } from "./SaveCompanyButton";
+import {
+	SaveCompanyButton,
+	type SaveCompanyButtonProps,
+} from "./SaveCompanyButton";
 
 /** Creates the gateway on each mount, so a story that changes it can run again. */
 function WithNewGateway({
 	create,
-	name,
+	company,
 }: {
 	create: () => SavedItemsGateway;
-	name: string;
+	company: SaveCompanyButtonProps["company"];
 }) {
 	const [gateway] = useState(create);
-	return (
-		<>
-			<SaveCompanyButton
-				gateway={gateway}
-				company={{ cik: "0000320187", name }}
-			/>
-			<Toaster />
-		</>
-	);
+	return <SaveCompanyButton gateway={gateway} company={company} />;
 }
 
-const holdingTheCompany = () =>
-	inMemorySavedItems([{ cik: "0000320187", savedAt: new Date("2026-12-01") }]);
+const nike = { cik: "0000320187", name: "NIKE, Inc." };
 
-/** A gateway whose first save fails. */
-function failingOnce(): SavedItemsGateway {
-	const working = inMemorySavedItems();
-	let saves = 0;
+/** A company with its own name, because a toast of an earlier story can still be open. */
+const named = (name: string) => ({ ...nike, name });
+
+const holdingTheCompany = () =>
+	inMemorySavedItems([{ cik: nike.cik, savedAt: new Date("2026-12-01") }]);
+
+/** A gateway whose first change fails. */
+function failingOnce(working: SavedItemsGateway): SavedItemsGateway {
+	let changes = 0;
+	const next = () => {
+		changes += 1;
+		return changes === 1 ? alwaysFailingSavedItems() : working;
+	};
 	return {
 		...working,
-		saveCompany: (cik) => {
-			saves += 1;
-			return saves === 1
-				? alwaysFailingSavedItems().saveCompany(cik)
-				: working.saveCompany(cik);
-		},
+		saveCompany: (cik) => next().saveCompany(cik),
+		removeCompany: (cik) => next().removeCompany(cik),
 	};
 }
 
@@ -59,15 +58,23 @@ function savingSlowly(): SavedItemsGateway {
 }
 
 /** The button that saves a company, for a signed-in user. The saved items are sample data. */
-const meta: Meta<typeof WithNewGateway> = {
+const meta: Meta<typeof SaveCompanyButton> = {
 	title: "Components/Account/SaveCompanyButton",
-	component: WithNewGateway,
+	component: SaveCompanyButton,
 	tags: ["autodocs"],
-	args: { create: () => inMemorySavedItems(), name: "NIKE, Inc." },
+	args: { gateway: inMemorySavedItems(), company: nike },
+	decorators: [
+		(Story) => (
+			<>
+				<Story />
+				<Toaster />
+			</>
+		),
+	],
 };
 
 export default meta;
-type Story = StoryObj<typeof WithNewGateway>;
+type Story = StoryObj<typeof SaveCompanyButton>;
 
 /** Finds the button when it is ready for a press. */
 const findReady = async (canvasElement: HTMLElement, name: string) => {
@@ -78,29 +85,48 @@ const findReady = async (canvasElement: HTMLElement, name: string) => {
 	return button;
 };
 
+/** Finds the toast that starts with `text`. */
+const findToast = async (text: string) => {
+	const title = await screen.findByText((content) => content.startsWith(text));
+	const toast = title.closest<HTMLElement>("[data-sonner-toast]");
+	if (toast === null) throw new Error("no toast");
+	return toast;
+};
+
+const pressTryAgain = async (toast: HTMLElement) =>
+	userEvent.click(within(toast).getByRole("button", { name: "Try again" }));
+
 /** The company is not saved. */
 export const Default: Story = {};
 
 /** The company is saved. */
-export const Saved: Story = { args: { create: holdingTheCompany } };
+export const Saved: Story = { args: { gateway: holdingTheCompany() } };
 
 /** The first load runs, so the button waits. */
 export const Loading: Story = {
 	args: {
-		create: () => ({
+		gateway: {
 			...inMemorySavedItems(),
 			listCompanies: () => new Promise(() => {}),
-		}),
+		},
 	},
 };
 
 /** A press saves the company, and the button keeps the focus. */
 export const SavedByPress: Story = {
-	args: { create: savingSlowly, name: "Saved by press, Inc." },
-	play: async ({ canvasElement, args }) => {
-		await userEvent.click(await findReady(canvasElement, `Save ${args.name}`));
+	args: { company: named("Saved by press, Inc.") },
+	render: ({ company }) => (
+		<WithNewGateway create={savingSlowly} company={company} />
+	),
+	play: async ({ canvasElement, args: { company } }) => {
+		await userEvent.click(
+			await findReady(canvasElement, `Save ${company.name}`),
+		);
 
-		const result = await findReady(canvasElement, `Saved. Remove ${args.name}`);
+		const result = await findReady(
+			canvasElement,
+			`Saved. Remove ${company.name}`,
+		);
 
 		await expect(result).toHaveFocus();
 	},
@@ -108,46 +134,103 @@ export const SavedByPress: Story = {
 
 /** A press on a saved company removes it. */
 export const RemovedByPress: Story = {
-	args: { create: holdingTheCompany, name: "Removed by press, Inc." },
-	play: async ({ canvasElement, args }) => {
+	args: { company: named("Removed by press, Inc.") },
+	render: ({ company }) => (
+		<WithNewGateway create={holdingTheCompany} company={company} />
+	),
+	play: async ({ canvasElement, args: { company } }) => {
 		const expectedResult = "Save";
 
 		await userEvent.click(
-			await findReady(canvasElement, `Saved. Remove ${args.name}`),
+			await findReady(canvasElement, `Saved. Remove ${company.name}`),
 		);
-		const result = await findReady(canvasElement, `Save ${args.name}`);
+		const result = await findReady(canvasElement, `Save ${company.name}`);
 
-		await expect(result).toHaveTextContent(expectedResult);
+		await expect(result.textContent).toBe(expectedResult);
 	},
 };
 
 /** The save fails, so a toast offers another try. */
 export const SaveFailed: Story = {
-	args: { create: alwaysFailingSavedItems, name: "Save failed, Inc." },
-	play: async ({ canvasElement, args }) => {
-		await userEvent.click(await findReady(canvasElement, `Save ${args.name}`));
+	args: {
+		gateway: alwaysFailingSavedItems(),
+		company: named("Save failed, Inc."),
+	},
+	play: async ({ canvasElement, args: { company } }) => {
+		const expectedResult = `${company.name} was not saved.Try again`;
 
-		const result = await screen.findByText(`${args.name} was not saved.`);
+		await userEvent.click(
+			await findReady(canvasElement, `Save ${company.name}`),
+		);
+		const result = await findToast(company.name);
 
-		await expect(result).toBeInTheDocument();
+		await expect(result).toHaveTextContent(expectedResult);
 	},
 };
 
 /** "Try again" in the toast saves the company. */
 export const SavedByRetry: Story = {
-	args: { create: failingOnce, name: "Saved by retry, Inc." },
-	play: async ({ canvasElement, args }) => {
-		const expectedResult = "Saved";
-		await userEvent.click(await findReady(canvasElement, `Save ${args.name}`));
-		const failure = await screen.findByText(`${args.name} was not saved.`);
-		const toast = failure.closest<HTMLElement>("[data-sonner-toast]");
-		if (toast === null) throw new Error("no toast");
-
+	args: { company: named("Saved by retry, Inc.") },
+	render: ({ company }) => (
+		<WithNewGateway
+			create={() => failingOnce(inMemorySavedItems())}
+			company={company}
+		/>
+	),
+	play: async ({ canvasElement, args: { company } }) => {
+		const expectedResult = `${company.name} is saved.`;
 		await userEvent.click(
-			within(toast).getByRole("button", { name: "Try again" }),
+			await findReady(canvasElement, `Save ${company.name}`),
 		);
-		const result = await findReady(canvasElement, `Saved. Remove ${args.name}`);
+
+		await pressTryAgain(await findToast(`${company.name} was not saved.`));
+		const result = await findToast(`${company.name} is`);
 
 		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/** The removal fails, and "Try again" in the toast removes the company. */
+export const RemovedByRetry: Story = {
+	args: { company: named("Removed by retry, Inc.") },
+	render: ({ company }) => (
+		<WithNewGateway
+			create={() => failingOnce(holdingTheCompany())}
+			company={company}
+		/>
+	),
+	play: async ({ canvasElement, args: { company } }) => {
+		const expectedResult = `${company.name} is removed.`;
+		await userEvent.click(
+			await findReady(canvasElement, `Saved. Remove ${company.name}`),
+		);
+
+		await pressTryAgain(await findToast(`${company.name} was not removed.`));
+		const result = await findToast(`${company.name} is`);
+
+		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/** A second press closes the toast of the failed save, so its "Try again" is gone. */
+export const SavedBySecondPress: Story = {
+	args: { company: named("Saved by second press, Inc.") },
+	render: ({ company }) => (
+		<WithNewGateway
+			create={() => failingOnce(inMemorySavedItems())}
+			company={company}
+		/>
+	),
+	play: async ({ canvasElement, args: { company } }) => {
+		await userEvent.click(
+			await findReady(canvasElement, `Save ${company.name}`),
+		);
+		const failure = await findToast(`${company.name} was not saved.`);
+
+		await userEvent.click(
+			await findReady(canvasElement, `Save ${company.name}`),
+		);
+
+		await waitFor(() => expect(failure).not.toBeInTheDocument());
 	},
 };
