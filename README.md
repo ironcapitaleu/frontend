@@ -112,6 +112,11 @@ This application is configured for Cloudflare Pages deployment:
 - Build command: `npm run build`
 - Publish directory: `dist`
 - SPA redirects are handled automatically by Cloudflare Pages for SPAs.
+- `public/robots.txt` allows every crawler and names the sitemap.
+- `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every
+  `pages.dev` host. The header asks search engines to list only `arkadic.com`
+  ([Headers](https://developers.cloudflare.com/pages/configuration/headers/),
+  accessed 2026-12-24).
 
 ### Gold Files
 
