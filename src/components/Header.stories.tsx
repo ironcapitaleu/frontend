@@ -11,6 +11,10 @@ import Header from "./Header";
 
 const signedOut = alwaysUnauthenticatedAuth();
 const signedIn = alwaysAuthenticatedAuth();
+const lookingUp: AuthGateway = {
+	...signedOut,
+	getCurrentUser: () => new Promise(() => {}),
+};
 
 /**
  * The site header: the brand mark, the links, the theme picker, and the account. Each story injects
@@ -42,6 +46,12 @@ export const SignedOut: Story = {
 	globals: { viewport: { value: "desktop", isRotated: false } },
 };
 
+/** During the first lookup of the user, the room of "Sign in" stays empty. */
+export const LookingUpUser: Story = {
+	parameters: { gateway: lookingUp },
+	globals: { viewport: { value: "desktop", isRotated: false } },
+};
+
 /** Signed in, the account menu takes the place of "Sign in". */
 export const SignedIn: Story = {
 	parameters: { gateway: signedIn },
@@ -55,11 +65,18 @@ export const SignedInMobileMenu: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = "Signed in as investor@arkadic.test";
+		const expectedResult = {
+			isOpen: true,
+			account: "Signed in as investor@arkadic.test",
+		};
 
 		await userEvent.click(canvas.getByRole("button", { name: "Open menu" }));
-		const result = await canvas.findByText(/^Signed in as/);
+		const account = await canvas.findByText(/^Signed in as/);
+		const result = {
+			isOpen: account.closest("[inert]") === null,
+			account: account.textContent,
+		};
 
-		await expect(result).toHaveTextContent(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };

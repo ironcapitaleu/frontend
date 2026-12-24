@@ -1,12 +1,29 @@
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { AuthGateway, AuthUser } from "../lib/auth/gateway";
 import { alwaysAuthenticatedAuth } from "../test/fixtures/auth/always-authenticated";
 import { alwaysFailingAuth } from "../test/fixtures/auth/always-failing";
 import { fakeUser } from "../test/fixtures/auth/user";
 import { act, render, screen, within } from "../test/render";
 import Header from "./Header";
 import { Toaster, toast } from "./ui/sonner";
+
+/** A gateway with a signed-in user that reports the sign-out, as the real one does. */
+function signedInUntilSignOut(): AuthGateway {
+	let report: (user: AuthUser | null) => void = () => {};
+	return {
+		...alwaysAuthenticatedAuth(),
+		onUserChange: (listener) => {
+			report = listener;
+			return () => {};
+		},
+		signOut: async () => {
+			report(null);
+			return { error: null };
+		},
+	};
+}
 
 describe("Header", () => {
 	it("should link the brand mark to the home route", () => {
@@ -222,24 +239,42 @@ describe("Header", () => {
 			["the account menu", "Account", "menuitem"],
 			["the mobile menu", "Open menu", "button"],
 		])(
-			"should sign the user out when the user picks Sign out in %s",
+			"should show the sign-in link when the user picks Sign out in %s",
 			async (_place, opener, role) => {
-				const signOut = vi.fn(async () => ({ error: null }));
-				render(<Header />, {
-					gateway: { ...alwaysAuthenticatedAuth(), signOut },
-				});
+				render(<Header />, { gateway: signedInUntilSignOut() });
 				const user = userEvent.setup();
 
-				const expectedResult = 1;
+				const expectedResult = "/login";
 
 				await screen.findByRole("button", { name: "Account" });
 				await user.click(screen.getByRole("button", { name: opener }));
 				await user.click(await screen.findByRole(role, { name: "Sign out" }));
-				const result = signOut.mock.calls.length;
+				const mainNav = screen.getByRole("navigation", {
+					name: "Main navigation",
+				});
+				const result = await within(mainNav).findByRole("link", {
+					name: "Sign in",
+				});
 
-				expect(result).toBe(expectedResult);
+				expect(result).toHaveAttribute("href", expectedResult);
 			},
 		);
+
+		it("should close the mobile menu when the user signs out there", async () => {
+			render(<Header />, { gateway: signedInUntilSignOut() });
+			const user = userEvent.setup();
+
+			const expectedResult = "false";
+
+			await screen.findByRole("button", { name: "Account" });
+			await user.click(screen.getByRole("button", { name: "Open menu" }));
+			await user.click(screen.getByRole("button", { name: "Sign out" }));
+			const result = screen
+				.getByRole("button", { name: "Open menu" })
+				.getAttribute("aria-expanded");
+
+			expect(result).toBe(expectedResult);
+		});
 
 		it.each([
 			["succeeds", alwaysAuthenticatedAuth(), "You are signed out."],

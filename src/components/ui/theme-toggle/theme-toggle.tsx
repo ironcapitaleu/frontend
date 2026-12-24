@@ -7,6 +7,7 @@ import {
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
+	LABELED_TRIGGER_CLASS,
 } from "@/components/ui/dropdown-menu";
 import { THEME_CHOICES, type ThemeChoice } from "@/lib/theme/theme";
 import { cn } from "@/lib/utils";
@@ -58,10 +59,7 @@ export function ThemeToggle({ value, onChange, className }: ThemeToggleProps) {
 		<DropdownMenu>
 			<DropdownMenuTrigger
 				aria-label={`Theme: ${active.label}`}
-				className={cn(
-					"flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer",
-					className,
-				)}
+				className={cn(LABELED_TRIGGER_CLASS, className)}
 			>
 				<ActiveIcon size={16} aria-hidden="true" />
 				{active.label}

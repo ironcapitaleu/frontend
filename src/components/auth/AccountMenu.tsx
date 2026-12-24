@@ -8,6 +8,7 @@ import {
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
+	LABELED_TRIGGER_CLASS,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
@@ -22,20 +23,14 @@ export interface AccountMenuProps {
 }
 
 /**
- * The menu of a signed-in user: the email of the account and "Sign out". It shares the look of the
- * theme menu, so the two controls read as a pair in the header.
+ * The menu of a signed-in user: the email of the account and "Sign out".
  *
  * @param props - See {@link AccountMenuProps}.
  */
 export function AccountMenu({ email, onSignOut, className }: AccountMenuProps) {
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger
-				className={cn(
-					"flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer",
-					className,
-				)}
-			>
+			<DropdownMenuTrigger className={cn(LABELED_TRIGGER_CLASS, className)}>
 				<User size={16} aria-hidden="true" />
 				Account
 				<ChevronDown size={14} aria-hidden="true" />

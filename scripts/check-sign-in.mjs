@@ -52,7 +52,10 @@ async function run() {
 	await page.getByText(`Signed in as ${email}.`).waitFor();
 	pass("the session stays across a page reload");
 
-	await page.getByRole("button", { name: "Sign out" }).click();
+	await page
+		.getByRole("main")
+		.getByRole("button", { name: "Sign out" })
+		.click();
 	await page
 		.getByRole("heading", { name: "Sign in or create an account" })
 		.waitFor();

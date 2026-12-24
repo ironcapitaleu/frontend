@@ -4,8 +4,7 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { AccountMenu } from "./AccountMenu";
 
 /**
- * The menu of a signed-in user in the header. It names the email of the account and signs the user
- * out. The header shows the link "Sign in" in its place when nobody is signed in.
+ * The menu of a signed-in user. It names the email of the account and signs the user out.
  */
 const meta: Meta<typeof AccountMenu> = {
 	title: "Components/Account Menu",
