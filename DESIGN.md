@@ -1948,6 +1948,13 @@ note names the input that keeps it from a value, such as "No interest
 expense for FY2026" or "Free cash flow is −$3.0B". Net debt with no cash
 line reads `—` too, because a missing cash line does not mean no cash.
 
+A "?" follows the label of each ratio. It opens one text under the strip, over
+its full width, in an `accent` box, through the `grid-template-rows`
+transition. The text starts with the name of the ratio, gives its formula, and
+says what the ratio means. One text is open at a time: the "?" of another ratio
+swaps the text, and a second press closes it. If the text lies outside the
+screen, such as below a top tile on a phone, the page scrolls until it shows.
+
 Card 5.1 shows the debt due in each of the five years after the chosen fiscal
 year end, and the debt due later. Its values are instants at that fiscal year
 end, so the caption names the fiscal year and its end date. The buckets run
