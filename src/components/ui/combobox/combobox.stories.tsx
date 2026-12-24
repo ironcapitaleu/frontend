@@ -3,6 +3,12 @@ import * as React from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import {
+	fontSizeOf,
+	ON_A_PHONE,
+	ON_A_WIDE_TOUCH_SCREEN,
+} from "@/test/touchScreens";
+
+import {
 	Combobox,
 	ComboboxChips,
 	ComboboxChip,
@@ -305,6 +311,32 @@ export const MultipleSelectChips: Story = {
 // ==========================================
 // INTERACTION TESTS
 // ==========================================
+
+/**
+ * Play test: on a phone, the field beside the chips has 18 px, so iOS Safari does not zoom in on a tap.
+ */
+export const ChipsFieldHasLargeTextOnAPhone: Story = {
+	...ON_A_PHONE,
+	render: MultipleSelectChips.render,
+	play: async ({ canvasElement }) => {
+		const field = within(canvasElement).getByRole("combobox");
+
+		const expectedResult = 18;
+
+		const result = fontSizeOf(field);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: on a touch screen wider than 768 px, such as a large phone in
+ * landscape, the field beside the chips has 18 px.
+ */
+export const ChipsFieldHasLargeTextOnAWideTouchScreen: Story = {
+	...ChipsFieldHasLargeTextOnAPhone,
+	...ON_A_WIDE_TOUCH_SCREEN,
+};
 
 /**
  * Play test: typing filters the list, and clicking a match fills the input.

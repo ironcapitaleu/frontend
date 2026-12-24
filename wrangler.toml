@@ -11,7 +11,7 @@ pages_build_output_dir = "dist"
 compatibility_date = "2025-11-11"
 
 [vars]
-VITE_SUPABASE_URL = "https://fsdkhkkddthbjiakzrgz.supabase.co"
+VITE_SUPABASE_URL = "https://ajaqrydudnespyimuydg.supabase.co"
 VITE_TURNSTILE_SITE_KEY = "0x4AAAAAAGf0i_Gm29k67f8S"
 FEEDBACK_ENVIRONMENT = "development"
 

@@ -20,25 +20,26 @@ interface FilterChipProps
 	value?: string;
 	/** Called when the reader removes the filter. */
 	onRemove: () => void;
+	/** Whether the chip is filled with ink. */
+	inverted?: boolean;
 	/** The name of the remove button. It defaults to "Remove {label} filter". */
 	removeLabel?: string;
 }
 
 /**
  * A small chip that names one active filter and offers a button to remove it.
- * The screener shows one chip per active filter above the results, so the
- * reader always sees what narrows the list and undoes one criterion in one
- * click.
+ * An `inverted` chip is ink on paper flipped, for a chip that stands beside
+ * filter buttons that are on.
  *
- * The remove button is labelled "Remove {label} filter". Its hit area is 44 by
- * 44 px. It grows left over the chip and 8 px above and below it, but never
+ * The remove button is labelled "Remove {label} filter". Its hit area is 49.5
+ * by 49.5 px. It grows left over the chip and 9 px above and below it, but never
  * past the chip's right edge, so a neighboring chip keeps its own clicks.
- * Leave at least 8 px of clear space above and below a chip row.
+ * Leave at least 9 px of clear space above and below a chip row.
  *
  * The hit area covers the right end of the chip. A short bound such as `DE`
  * or `5` sits inside it, so a click on that bound removes the filter. With no
  * bound, a click on the tail of the label removes it. Keeping the hit area off
- * the text would need about 20 px of right padding, which leaves the X
+ * the text would need about 22.5 px of right padding, which leaves the X
  * floating in a gutter, so the text stays clickable.
  *
  * The chip does not move focus when it goes. A row of chips uses
@@ -53,27 +54,38 @@ function FilterChip({
 	value,
 	onRemove,
 	removeLabel,
+	inverted = false,
 	className,
 	...props
 }: FilterChipProps) {
 	return (
 		<span
 			data-slot="filter-chip"
-			className={cn(CHIP, "pr-1", className)}
+			className={cn(
+				CHIP,
+				"pr-1",
+				inverted && "border-foreground bg-foreground text-background",
+				className,
+			)}
 			{...props}
 		>
 			<span className="truncate">{label}</span>
 			{value ? <span className="shrink-0 font-monospace">{value}</span> : null}
-			{/* A raw button, not the shared Button: its smallest icon size is 24 px,
-			    which leaves 2 px above and below in the 28 px chip and swallows the
-			    right padding. .btn-tactile's lift and shadow on a 20 px icon read as
+			{/* A raw button, not the shared Button: its smallest icon size is 27 px,
+			    which leaves 2.25 px above and below in the 31.5 px chip and swallows the
+			    right padding. .btn-tactile's lift and shadow on a 22.5 px icon read as
 			    jitter. The color change is the feedback. */}
 			<button
 				type="button"
 				data-slot={CHIP_REMOVE_SLOT}
 				aria-label={removeLabel ?? `Remove ${label} filter`}
 				onClick={onRemove}
-				className="relative inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors outline-none after:absolute after:-inset-y-3 after:-right-1 after:-left-5 hover:bg-foreground/10 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+				className={cn(
+					"relative inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors outline-none after:absolute after:-inset-y-3 after:-right-1 after:-left-5 focus-visible:ring-[3px]",
+					inverted
+						? "text-background/70 hover:bg-background/20 hover:text-background focus-visible:ring-background"
+						: "text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-ring/50",
+				)}
 			>
 				<X className="size-3" aria-hidden="true" />
 			</button>

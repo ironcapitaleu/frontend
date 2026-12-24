@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import servedScreenerFile from "../../../scripts/gold-files/fixtures/screener.json?raw";
 import screenerFile from "../../test/fixtures/screener/screener.json";
@@ -386,6 +386,10 @@ describe("parseScreenerFile", () => {
 });
 
 describe("fileScreenerSource", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
 	it("should resolve the rows of the file when the request succeeds", async () => {
 		const source = fileScreenerSource({
 			fetchFile: answering(200, async () => screenerFile),
@@ -410,6 +414,63 @@ describe("fileScreenerSource", () => {
 
 		await source.load();
 		const result = requested;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should download the whole file before the wait when it uses the browser", async () => {
+		const steps: string[] = [];
+		const body = new ReadableStream(
+			{
+				pull: (controller) => {
+					steps.push("download");
+					controller.enqueue(
+						new TextEncoder().encode(JSON.stringify(screenerFile)),
+					);
+					controller.close();
+				},
+			},
+			{ highWaterMark: 0 },
+		);
+		vi.stubGlobal("fetch", async () => new Response(body));
+
+		const expectedResult = ["download", "wait"];
+
+		await fileScreenerSource().load({
+			beforeRead: async () => {
+				steps.push("wait");
+			},
+		});
+		const result = steps;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read the file only after the wait when given one", async () => {
+		const steps: string[] = [];
+		const source = fileScreenerSource({
+			fetchFile: async () => {
+				steps.push("request");
+				return {
+					ok: true,
+					status: 200,
+					json: async () => {
+						steps.push("read");
+						return screenerFile;
+					},
+				};
+			},
+		});
+
+		const expectedResult = ["request", "wait", "read"];
+
+		await source.load({
+			beforeRead: async () => {
+				await Promise.resolve();
+				steps.push("wait");
+			},
+		});
+		const result = steps;
 
 		expect(result).toEqual(expectedResult);
 	});

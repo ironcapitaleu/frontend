@@ -172,6 +172,98 @@ measured on 2026-12-13 with the WCAG 2 formula.
 - The contrast figures: the WCAG 2 relative luminance of `#857F79`, `#181613`, `#FFFFFF`,
   `#1F1F1F`, and `#000000`, computed on 2026-12-13.
 
+## Amendment 3: The Mark Travels Between the Home Page and the Screener
+
+Date: 2026-12-23. Decided by the project lead in the session of 2026-12-23.
+
+### Reason
+
+The home page and the screener share the mark and the search. The lead saw a drawn motion that
+carries both from one page to the other, and called the move of the mark "absolutely stunning".
+Part 6 of the decision allows three motions only, so this one needs a place.
+
+### Decision
+
+1. **The mark has a fourth motion, the travel.** From the screener to the home page, the mark
+   leaves the header, moves down along a curve, and grows into the mark of the home page. A small
+   mark builds itself again in the header, from the steps to the roof, while the large one lands.
+   From the home page to the screener, the large mark shrinks into its place in the header.
+2. **The travel runs between these two pages only.** Any other change of page shows no travel.
+3. **The travel replaces the build-in.** If a visit reaches the home page by the travel first, the
+   build-in counts as played. The small mark in the header builds itself on each travel to
+   the home page.
+4. **It is static when the visitor asks for reduced motion.** The page changes at once.
+
+Part 6 stays for the other three motions.
+
+### Options Considered
+
+Shown to the lead on 2026-12-23 as four drawn motions.
+
+| Mark in the header during the travel | Chosen by the lead |
+| ------------------------------------ | ------------------ |
+| **It leaves, then builds itself again (chosen)** | Yes |
+| It stays, and a copy lifts out of it | No |
+| It leaves, then fades back in | No |
+| It leaves a faint mark behind | No |
+
+An earlier drawing left the header empty on the home page. The lead found it "weirder than before".
+
+### Consequences
+
+- The travel must not drop frames. In the drawing, a render on each frame made about one frame
+  in four longer than 25 ms, in a browser slowed down four times. An animation of `transform`,
+  `opacity`, and the width of the search that the browser runs by itself had no such frame
+  (measured 2026-12-23).
+- The header takes part in a motion of two pages, so the motion needs an owner above both.
+
+### Sources
+
+- The lead in the session of 2026-12-23: the choice of the motion in which the mark leaves and then
+  builds itself again, "just make the
+  transition smooth as hell", and "Make it look natural, purposeful and confident".
+
+## Amendment 4: The Mark Travels To and From Every Page
+
+Date: 2026-12-23. Decided by the project lead in the session of 2026-12-23.
+
+### Reason
+
+Amendment 3, part 2, keeps the travel between the home page and the screener. The lead used it and
+asked why it does not run "for the whole application", from and to the other pages too. Every page
+except the home page shows the small mark in the header, so the mark has a place to travel to.
+
+### Decision
+
+1. **The travel runs between the home page and every other page.** This replaces part 2 of
+   Amendment 3. A change between two other pages shows no travel, because the mark stays in the
+   header.
+2. **Only the screener carries the search along.** On the way to any other page, the search of the
+   home page fades with the name, and on the way home it fades in.
+
+The other parts of Amendment 3 stay.
+
+### Options Considered
+
+| Pages with the travel | Chosen |
+| --------------------- | ------ |
+| **The home page and every other page (chosen)** | Yes. One rule, and the mark in the header acts the same on every page |
+| The home page and the pages with the search | No. The same press on the mark gives two results |
+| Every change of page | No. Between two other pages, the mark does not change its place |
+
+### Consequences
+
+- A page that leaves stays on the screen for the travel. It reads its own address until then, so a
+  page that cleans its URL, such as Side by Side, does not pull the visitor back.
+- A page that loads data shows it after the travel, about one second later at most on the way to it.
+- In a production build, no travel between the home page and nine other pages had a frame longer than
+  25 ms, at 1280 px and at 390 px (Chromium, measured 2026-12-23).
+
+### Sources
+
+- The lead in the session of 2026-12-23: "why does the animation only work from home page to
+  sceener and back and not for the whole application".
+
 ## Options Considered
 
 Shown on 2026-12-12 in the prototype page

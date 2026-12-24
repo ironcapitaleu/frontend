@@ -1,3 +1,5 @@
+import { rewriteMediaRules } from "./mediaRules";
+
 /**
  * Makes the page match its print styles, for a story of the printed page.
  * A browser cannot switch to print media from a script, so this flips each
@@ -6,43 +8,9 @@
  * `beforeEach`. It returns the cleanup that restores every rule.
  */
 export function emulatePrintMedia(): () => void {
-	const changed: [MediaList, string][] = [];
-	const visit = (rules: CSSRuleList) => {
-		for (const rule of Array.from(rules)) {
-			if (rule instanceof CSSMediaRule) {
-				const text = rule.media.mediaText;
-				const printed = text
-					.replace(/\bprint\b/g, "all")
-					.replace(/\bscreen\b/g, "not all");
-				if (printed !== text) {
-					changed.push([rule.media, text]);
-					rule.media.mediaText = printed;
-				}
-			}
-			if ("cssRules" in rule) visit(rule.cssRules as CSSRuleList);
-		}
-	};
-	const flip = () => {
-		for (const sheet of Array.from(document.styleSheets)) {
-			// A stylesheet from another origin hides its rules and throws here.
-			try {
-				visit(sheet.cssRules);
-			} catch {}
-		}
-	};
-	flip();
-	// Vite rewrites a stylesheet when the story loads new classes, which
-	// brings back its media rules, so each rewrite flips them again.
-	const observer = new MutationObserver(flip);
-	observer.observe(document.head, {
-		childList: true,
-		subtree: true,
-		characterData: true,
-	});
-	return () => {
-		observer.disconnect();
-		for (const [media, text] of changed) media.mediaText = text;
-	};
+	return rewriteMediaRules((condition) =>
+		condition.replace(/\bprint\b/g, "all").replace(/\bscreen\b/g, "not all"),
+	);
 }
 
 /**

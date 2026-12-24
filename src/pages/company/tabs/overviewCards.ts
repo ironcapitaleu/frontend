@@ -82,7 +82,31 @@ interface CardSource {
 	readonly series: readonly SeriesSource[];
 	/** The amounts that the "Data" table adds under the series, such as the lines of a ratio. */
 	readonly tableAmounts?: readonly SeriesSource[];
+	/**
+	 * `true` leaves out a series that has no value in any period of the card,
+	 * unless no series has one. A series that stands alone then gives its name to
+	 * the caption, because a chart of one series has no legend.
+	 */
+	readonly dropsEmptySeries?: boolean;
 }
+
+const NET_MARGIN: SeriesSource = {
+	key: "netMargin",
+	name: "Net margin",
+	metric: "netMargin",
+	reads: ["NetIncome", "Revenue"],
+};
+
+/** The series of card 1.2 for a bank. Gold leaves its gross margin and its operating margin empty. */
+const BANK_MARGINS: readonly SeriesSource[] = [
+	{
+		key: "pretaxMargin",
+		name: "Pretax margin",
+		metric: "pretaxMargin",
+		reads: ["PretaxIncome", "Revenue"],
+	},
+	NET_MARGIN,
+];
 
 /** Cards 1.1 to 1.5 and 1.7, in the order and with the series of DESIGN.md §8 "Overview". */
 const CARDS: readonly CardSource[] = [
@@ -120,12 +144,7 @@ const CARDS: readonly CardSource[] = [
 				metric: "operatingMargin",
 				reads: ["OperatingIncome", "Revenue"],
 			},
-			{
-				key: "netMargin",
-				name: "Net margin",
-				metric: "netMargin",
-				reads: ["NetIncome", "Revenue"],
-			},
+			NET_MARGIN,
 		],
 	},
 	{
@@ -222,13 +241,23 @@ const CARDS: readonly CardSource[] = [
  * annual block holds no derived quarters, so an annual value is never derived.
  * Card 1.6 ignores the switch and shows the shares at every balance sheet date.
  * Card 1.8 ignores it too and shows every fiscal year.
+ * Card 1.2 of a bank shows the series of {@link BANK_MARGINS} that have a
+ * value, or both when neither has one.
  */
 export function overviewCards(
 	file: CompanyFile,
 	view: PeriodView,
 ): OverviewCard[] {
 	return [
-		...CARDS.map((card) => periodCard(file, view, card)),
+		...CARDS.map((card) =>
+			periodCard(
+				file,
+				view,
+				card.number === "1.2" && file.company.template === "bank"
+					? { ...card, series: BANK_MARGINS, dropsEmptySeries: true }
+					: card,
+			),
+		),
 		sharesCard(file),
 		returnsCard(file),
 	].sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true }));
@@ -238,7 +267,15 @@ export function overviewCards(
 function periodCard(
 	file: CompanyFile,
 	view: PeriodView,
-	{ unit, series, tableAmounts = [], name, moment, ...card }: CardSource,
+	{
+		unit,
+		series,
+		tableAmounts = [],
+		dropsEmptySeries = false,
+		name,
+		moment,
+		...card
+	}: CardSource,
 ): OverviewCard {
 	const block = file.financials[view];
 	const from = windowStart(block, view);
@@ -249,23 +286,27 @@ function periodCard(
 		format: (value: number) => string,
 	): ChartSeries => toChartSeries(block, view, source, format, from);
 	const format = unit.kind === "amount" ? formatAmount : formatPercent;
+	const all = series.map((source) => toSeries(source, format));
+	const filled = all.filter(({ points }) =>
+		points.some(({ value }) => value !== null),
+	);
+	const drawn = dropsEmptySeries && filled.length > 0 ? filled : all;
+	const only = dropsEmptySeries && drawn.length === 1 ? drawn[0].name : null;
+	const shown = unit.kind === "amount" ? file.company.currency : unit.caption;
 	const when = [moment, span].filter(
 		(part) => part !== undefined && part !== "",
 	);
 	return {
 		...card,
-		caption: [
-			when.join(", "),
-			unit.kind === "amount" ? file.company.currency : unit.caption,
-		]
+		caption: [when.join(", "), only === null ? shown : `${only}, ${shown}`]
 			.filter((part) => part !== "")
 			.join(" · "),
 		note: null,
-		label: span === "" ? name : `${name}, ${span}`,
+		label: [only ?? name, span].filter((part) => part !== "").join(", "),
 		formatTick: unit.kind === "percent" ? formatPercentTick : undefined,
 		data: {
 			periods: block.periods.slice(from).map(toChartPeriod),
-			series: series.map((source) => toSeries(source, format)),
+			series: drawn,
 		},
 		tableSeries: tableAmounts.map((source) => toSeries(source, formatAmount)),
 	};

@@ -75,8 +75,10 @@ export const Centered: Story = {
 		const text = await page.findByText("Feedback discarded.");
 		const box = text.closest("[data-sonner-toast]")?.getBoundingClientRect();
 		const { left = 0, right = 0 } = box ?? {};
+		// The window without the room of the scrollbar, which `innerWidth` includes.
+		const pageWidth = document.documentElement.getBoundingClientRect().width;
 		await expect({
-			isCentered: Math.abs((left + right) / 2 - window.innerWidth / 2) <= 1,
+			isCentered: Math.abs((left + right) / 2 - pageWidth / 2) <= 1,
 			isNarrow: right - left < 240,
 		}).toEqual({ isCentered: true, isNarrow: true });
 	},

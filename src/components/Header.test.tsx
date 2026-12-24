@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { render, screen, within } from "../test/render";
 import Header from "./Header";
@@ -163,5 +163,39 @@ describe("Header", () => {
 			.getAttribute("aria-expanded");
 
 		expect(result).toBe(expectedResult);
+	});
+
+	describe("with motion", () => {
+		// jsdom has no Web Animations, so the header takes its motion for blocked.
+		beforeEach(() => {
+			Element.prototype.animate = vi.fn();
+		});
+		afterEach(() => {
+			Reflect.deleteProperty(Element.prototype, "animate");
+		});
+
+		it.each([
+			["/", "Screener", false],
+			["/", "About", false],
+			["/about", "Home", false],
+			["/about", "Contact", true],
+		])(
+			"should answer whether the menu still shows when the reader on %s just pressed %s",
+			async (path, name, expectedResult) => {
+				const user = userEvent.setup();
+				render(<Header />, { initialEntries: [path] });
+
+				await user.click(screen.getByRole("button", { name: "Open menu" }));
+				await user.click(
+					within(
+						screen.getByRole("navigation", { name: "Mobile navigation" }),
+					).getByRole("link", { name }),
+				);
+				const result =
+					screen.queryByRole("button", { name: "Close menu" }) !== null;
+
+				expect(result).toBe(expectedResult);
+			},
+		);
 	});
 });

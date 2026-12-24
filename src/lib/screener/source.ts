@@ -47,6 +47,15 @@ export interface ScreenerRow {
 	readonly sharesChange1y: number | null;
 }
 
+/** How a {@link ScreenerSource} loads. */
+export interface LoadOptions {
+	/**
+	 * The source waits for this promise after the file arrived, and before the
+	 * work that blocks the page. By default it does not wait.
+	 */
+	readonly beforeRead?: () => Promise<void>;
+}
+
 /** The screener data of one day: one row per company. */
 export interface ScreenerSnapshot {
 	/** The date of the data that the rows come from, such as `2026-12-04`. */
@@ -71,5 +80,5 @@ export interface ScreenerSource {
 	 * @throws UnequalColumnLengths when two columns of the file differ in length.
 	 * @throws InvalidScreenerFile when the file does not match its schema.
 	 */
-	load(): Promise<ScreenerSnapshot>;
+	load(options?: LoadOptions): Promise<ScreenerSnapshot>;
 }

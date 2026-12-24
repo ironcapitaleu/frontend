@@ -131,7 +131,7 @@ least 120 px wide.
   slide uses the mark over the name, and content slides carry the small mark
   beside the name in the top corner.
 
-**Motion.** The mark moves in three ways, and stays still when the visitor asks
+**Motion.** The mark moves in four ways, and stays still when the visitor asks
 for reduced motion:
 
 - **Build-in,** once per visit, on the home page only. The steps draw out, the
@@ -143,6 +143,9 @@ for reduced motion:
 - **Hover,** where the mark is a link. The roof lifts, the pillars grow, and
   the steps settle. On a touch screen the mark moves only while the finger is
   down, because a touch screen keeps the hover state after a tap.
+- **Travel,** between the home page and every other page. The mark moves from the header to its
+  place on the home page and grows, or the way back. §7 "The Travel To and From the Home Page" holds
+  the rules.
 
 ---
 
@@ -198,9 +201,16 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
 Two scales coexist as tokens:
 
 - A **semantic scale** (`text-xs` … `text-5xl`) tuned _small_ for dense data
-  UI — note `text-base` is `12px`, not the usual `16px`.
-- A **classic point-based scale** (`text-8` … `text-72`, 1pt ≈ 1px) for
-  editorial layouts where explicit sizes read better than semantic steps.
+  UI. The root font size is 18 px, so `text-base` (0.75 rem) renders at 13.5 px and `text-xl` (1 rem) at
+  18 px.
+  **A text field is the exception on a phone and on each touch screen.** Below 768 px, or with a
+  coarse pointer, it has `text-xl`. iOS Safari zooms in when a reader taps a field below 16 px.
+  Otherwise a field has `text-sm`, and the name of a feedback mark has `text-base`. The
+  `SearchBar` keeps `text-xl` at each width.
+  [ADR 0058](./docs/adr/0058-text-fields-have-18-px-on-touch-screens.md) records why.
+- A **classic point-based scale** (`text-8` … `text-72`) for editorial layouts where explicit
+  sizes read better than semantic steps. Each name counts from a root of 16 px, so `text-18`
+  renders at 20.25 px.
   `text-18` is the effective body size; `text-36`/`text-24` are the heading
   sizes wired into the base layer.
 
@@ -408,7 +418,8 @@ A chart can hold values that differ by a factor of a thousand or more, such
 as the 481,584 class A shares and the 1.4 billion class B shares of
 Berkshire Hathaway. Drawn to scale, the small value is a fraction of a pixel.
 [ADR 0039](./docs/adr/0039-small-values-draw-at-a-floor.md) records why the
-chart raises such a value to a floor rather than changing its form.
+chart raises such a value to a floor rather than changing its form. The
+distribution of a screener column (§7, "Columns") has its own floor and no note.
 
 - **No value that is not zero vanishes.** A bar or a part of a stack that
   holds a value other than zero always draws a mark the reader sees.
@@ -476,8 +487,9 @@ reasons.
 - **A legend sits above the plot** when a chart has two or more series. It is
   left-aligned, in `muted-foreground`, in the order of the series. A swatch
   mirrors its mark: a square for a bar, a short line for a line.
-- **One series takes no legend.** The card title names it. The "Derived
-  quarter" entry still shows when a derived value shows.
+- **One series takes no legend.** The card title names it. If the title is
+  general, such as "Margins", the caption names it. The "Derived quarter" entry
+  still shows when a derived value shows.
 - **Direct labels are few.** A line can carry its name and its value in the
   latest period at its end, for up to five lines whose ends lie at least
   16 px apart. A line with no value in the latest period carries no label,
@@ -616,12 +628,12 @@ The page is composed like a printed page: **rules and whitespace separate,
 boxes do not.**
 [ADR 0003](./docs/adr/0003-broadsheet-composition.md) records why.
 
-- **Radius** comes from one `--radius` base of `0.625rem` (10 px), so
+- **Radius** comes from one `--radius` base of `0.625rem` (11.25 px), so
   controls read as soft and the open page keeps its print feel. The scale
   (`--radius-sm` … `--radius-4xl`) multiplies the base, from half of it
-  (5 px) to three times it (30 px). Controls take `rounded-lg`, the base.
+  (5.63 px) to three times it (33.75 px). Controls take `rounded-lg`, the base.
   Prefer the `rounded-*` utilities over pixel radii. Pills (`rounded-full`)
-  stay for avatars and status dots only. A control 20 px tall, such as the
+  stay for avatars and status dots only. A control 22.5 px tall, such as the
   switch, reaches a pill shape at the base. The centered toast is an
   exception, a pill as wide as its text.
   [ADR 0003, Amendments 1 and 3](./docs/adr/0003-broadsheet-composition.md)
@@ -636,8 +648,8 @@ boxes do not.**
   divider of a `Section` band).
 - **Elevation is quiet.** Only floating surfaces (popovers, sheets, dialogs)
   take the `popover` fill and a shadow. Inline content never casts a shadow.
-- **Spacing.** 40 px between sections side by side, 48 px between page
-  regions, 40 px page margins on a desktop.
+- **Spacing.** 45 px (`gap-10`) between sections side by side, 54 px (`gap-12`)
+  between page regions, and 45 px (`px-10`) page margins on a desktop.
 
 ---
 
@@ -721,7 +733,7 @@ generates each new piece with its full file set.
 - **Sections.** `Card` is a section: the 2 px ink rule, the serif title
   under it, and the content aligned with the rule, with no inner padding at
   the sides. A footer sits under a hairline. Sections side by side keep
-  40 px apart.
+  45 px apart.
 - **Tables.** A 2 px ink rule above the header, a 1 px ink rule under it, and
   a 1 px ink rule closes the table. Rows alternate: every second body row
   takes the `stripe` fill, so the eye holds its row across a wide table.
@@ -733,7 +745,7 @@ generates each new piece with its full file set.
   `bg-inherit` and keeps the row's fill.
 
 - **Tabs.** Plain text on the page, with a `border` hairline under the strip.
-  Tabs sit 28 px apart, in `muted-foreground`. The active tab is
+  Tabs sit 31.5 px apart, in `muted-foreground`. The active tab is
   `foreground` ink in semibold with a 2 px `primary` underline on the
   hairline. No pill and no track fill. The `line` strip drops the hairline,
   for a strip that sits on a rule already.
@@ -748,8 +760,8 @@ generates each new piece with its full file set.
   outline with a clear 2 px gap, so the ring reads apart from the fill on
   any surface. Buttons that act on the page carry
   `.btn-tactile`.
-- **Presets and filter chips.** Outlined in `muted-foreground` at the
-  `rounded-lg` radius, with no fill. The active preset and a pressed `FilterChipToggle`
+- **Filter chips.** Outlined in `muted-foreground` at the
+  `rounded-lg` radius, with no fill. An active filter of the screener and a pressed `FilterChipToggle`
   are inverted (`bg-foreground text-background`). A removable
   chip carries its swatch when it names a series. When its × removes a chip,
   focus moves to the × of the chip that takes its place, else to the last
@@ -757,7 +769,7 @@ generates each new piece with its full file set.
   ([ADR 0036](./docs/adr/0036-focus-after-a-chip-closes.md)).
 - **Selection and the primary action are both ink.** A control that picks
   one of a set shows the picked item inverted (`bg-foreground text-background`):
-  presets, a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
+  a pressed `FilterChipToggle`, toggles, and toggle groups. An `outline` toggle
   group frames each item in the `input` hairline, and in ink when on.
   The one exception is the kind of feedback, on a mark and in the panel. Its picked item takes the tint
   and the border of its `feedback-*` color (§3).
@@ -779,8 +791,8 @@ generates each new piece with its full file set.
   the filed name in capitals and drop its state tag, such as ` /DE/`, so the
   search, the masthead, the chips, and the screener show one name, such as
   `JPMORGAN CHASE & CO` ([ADR 0034](./docs/adr/0034-company-names-in-capitals.md)).
-- **Company search.** The home search and the search of Side by Side share
-  one listbox. The matches sit in two groups under small `muted-foreground`
+- **Company search.** The home search, the search of the screener, and the search of Side by Side
+  share one listbox. The screener adds a last entry (§7 "Search"). The matches sit in two groups under small `muted-foreground`
   labels: "Identifiers" (a ticker or the CIK) and then "Names". A hairline
   parts the groups. Every row is `text-sm` on one baseline: a mono ticker
   column of fixed width, or a dash for a company without a ticker, then the
@@ -788,7 +800,7 @@ generates each new piece with its full file set.
   The row is `muted-foreground`, and only the part the query matched is
   `foreground` ink in medium weight (500), with no underline. The ticker column shows the
   ticker that matched, such as GOOG for "goog". A pick opens the page of the
-  company in the home search and adds the company in Side by Side. A query of
+  company in the home search and on the screener, and adds the company in Side by Side. A query of
   digits matches the start of a CIK, and a part of a name. A footer under a
   hairline holds the chips "All", "Tickers", "CIKs", and "Names", after a
   plain "Search in". A chip writes its prefix, `ticker:`, `cik:`, or `name:`,
@@ -812,21 +824,26 @@ generates each new piece with its full file set.
 
 ## 7. The Screener
 
-> **Target state.** This section records the approved design of the screener
-> on the gold files (Linear STA-699). The shipped page reads `screener.json`
-> and has the masthead, the search, the switch of "Companies the Screener
-> Shows", the results, and the title and footer of the company preview. The
-> page has no filter rail yet, so the switch sits above the results. The filter
-> rail, the presets, the column picker, and the other parts of the preview
-> wait for the build tickets of the Screener milestone of the epic MVP
-> Integration. Audit the live page against this section once they land.
+> **Target state.** This section records the screener that the lead approved on 2026-12-23
+> ([STA-920](https://linear.app/state-machine/issue/STA-920), accessed 2026-12-23), drawn on the
+> [design canvas](https://claude.ai/artifact/9HaiypwYJMc1v9BpJaGgum) (accessed 2026-12-23) with the
+> live files, in both themes and on a phone. The shipped page has the masthead, the search of
+> "Search", and the switch of "Companies the Screener Shows". It also has the table of
+> "Columns" with its default columns, their distributions, and the row of medians. The preview has
+> its title, "Against all active companies", and its footer. The filter row with its menus, the line under
+> the count, and the state of no match are there too. The layout below 768 px is complete.
+> The column picker and the charts of the preview are still to build. The build tickets of the
+> Screener milestone of the epic MVP Integration add them.
+> Audit the live page against this section once they land.
 
-The screener is the product's main working surface, so the modern pole leads.
-The masthead title is the one classical moment on the page. The company
-preview repeats it once: the company's name is its serif title, because the
-sheet speaks about one company as a whole. The reference mockup is the
-[screener design canvas](https://claude.ai/artifact/Euyw43dhj7tqEbXUexsbfB)
-(accessed 2026-12-04), drawn on the gold fixtures of six companies.
+The screener is the product's main working surface, so the modern pole leads. The masthead title
+is the one classical moment on the page. The company preview repeats it once: the company's name
+is its serif title, because the sheet speaks about one company as a whole. The line "No company
+meets every filter." is serif too, because the page speaks to the reader there.
+
+The screener is a page of its own at `/screener`, and the header opens it.
+[ADR 0053](./docs/adr/0053-screener-keeps-its-own-page.md) records why it is no mode of the home
+page.
 
 ### Data
 
@@ -835,31 +852,40 @@ The screener reads `screener.json` of the gold files, schema versions 2, 3, and 
 in `arkad` (accessed 2026-12-22) defines the columns of version 3. Version 4 adds the
 columns `template` and `pretax_margin_ttm`, and the page does not show them. The file holds one entry per company: the latest fundamentals and
 the metrics over the trailing twelve months (TTM). It holds no prices. The
-company preview also reads `companies/{cik}.json` of the selected row, and only
-when the preview opens.
+company preview also reads `companies/{cik}.json` of the company it shows: when it opens, at the
+first step after a rest, and when the reader rests on a company.
 
 - **A value of `null` is a missing value.** It reads as a dimmed `—`, never
   as 0.
-- **A column without a gold field never shows in the table.** The column
-  picker lists it, disabled, with the line "Waits for prices" or "Waits for
-  data". The filter rail lists its filter the same way.
+- **The page shows only parts with data.** A column or a filter whose field does not exist is not
+  on the page, not even disabled. [ADR 0054](./docs/adr/0054-screener-shows-only-parts-with-data.md)
+  records why, and "Waits for Data" below lists the parts.
 - **The rows carry no charts.** A chart in a row needs a history per company,
   and `screener.json` holds the latest values only. The charts live in the
   company preview.
+- **The file loads on this page only.** A visitor who stays on the home page never loads it.
 
 The `ScreenerSource` port serves the file (AGENTS.md "Dependency Injection &
 Ports"). `ScreenerSourceProvider` injects the file adapter,
 `fileScreenerSource`, and the hook `useScreenerSnapshot` reads through it. The
-page has four states:
+page has five states:
 
-- **Loading.** The table keeps its headers over the `BrandLoader`. On a phone,
-  the `BrandLoader` stands in for the result cards.
+- **Loading.** The table keeps its headers over the `BrandLoader`, at the height of one step of
+  results. On a phone, the `BrandLoader` stands below the heads of the list. The loader fades in after
+  300 ms, so a fast load shows none. A reader who returns to the page sees the rows at once,
+  because the site keeps the file until a reload.
 - **Failed.** The file did not load, or it holds a `schema_version` other than
   2, 3, or 4. One line of `muted-foreground` text and a "Try again" button replace the
   results. The page shows no table.
 - **Empty.** No row is left to show: the file lists no company, or the switch
   is off and no company is active. One line of `muted-foreground` text says
-  so, and the page shows no table. The switch stays in reach.
+  so, and the page shows no table. The switch in the menu "More"
+  stays in reach.
+- **No match.** No company meets every filter. The page says so and offers one button for each
+  filter that brings companies back when it goes, such as "Without Net debt ≤ 0", with their count.
+  The last button clears every filter. The table keeps its heads with the distributions, so the
+  reader can also move a range there. On a phone, the reader
+  moves a range in the sheet of the "Filters" button.
 - **Loaded.** The results show the rows that "Companies the Screener Shows"
   selects: the active rows, or every row with the switch on.
 
@@ -874,18 +900,16 @@ minus 15 months. The rule and the counts live in `arkad`
 `active`. The page reads `active` and never applies the rule itself.
 
 - **The screener shows the active companies by default.** The results, the
-  count, the strip of medians, and the histograms of the filter rail cover
-  only the rows where `active` is `true`.
-- **A switch adds the other companies.** The switch "Include companies that
-  stopped filing" sits at the top of the filter rail and is off by default.
-  It shows only when some company of the file stopped filing, so it never
-  sits there with nothing to add, as with a file of version 2. It shows once
-  the file loads, so the results move down by one row at that moment.
-- **A row that is not active names its latest filing.** It shows "Last filed"
-  and `latest_filed` under the name, in place of the latest quarter. A phone
-  card shows the same line under the name.
-- **The search box of the home page and the company page keep every
-  company.** The rule applies to the screener only.
+  count, the medians, and the distributions cover only the rows where `active` is `true`.
+- **A switch adds the other companies.** Few readers need them, so the switch "Include companies
+  that stopped filing" sits in the menu "More" at the end of the filter row, and is off by default.
+  "More" has no outline. While the switch is on, the button is inverted and reads "incl. stopped
+  filing", and "Clear all filters" turns the switch off. The menu shows only when some company of
+  the file stopped filing, so it never sits there with nothing to add, as with a file of version 2.
+  While the file loads, the button shows and is out of use.
+- **A row that is not active says so.** It shows "stopped" and the year of `latest_filed` after
+  the name, such as "stopped 2024".
+- **The search keeps every company.** The rule applies to the table only.
 
 `screener.json` of schema version 3 or 4 holds the columns `active` and
 `latest_filed`
@@ -897,131 +921,134 @@ of it as active.
 
 The page has these regions, from top to bottom:
 
-1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy
-   with the `as_of` date of the file, and the `SearchBar`.
-2. **Presets.** One row of preset buttons. The active preset is inverted
-   (`bg-foreground text-background`).
-3. **Filter rail and results.** On a desktop (1024 px and wider), a 256 px
-   filter rail sits left of the results. Below 1024 px, the rail moves into a
-   sheet behind a "Filters" button.
-4. **Results.** A count, removable filter chips, and the "Columns" button. A
-   strip of medians for the result set follows, then the table. Below 768 px,
-   the table becomes a list of cards with four figures each. The table and
-   the cards show 100 results, and a "Show more" button adds the next 100
-   ([ADR 0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md)).
-   A new search or a new sort shows the first 100 again. After a press, focus
-   moves to the first new row.
-5. **Company preview.** A side sheet that opens on a selected row.
+1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy, and the search. Nothing in
+   it waits for the file, so it holds still while the file loads.
+2. **Count.** The number of matches out of the companies the screener shows, large and in mono,
+   with "Clear all filters" beside it. The "Columns" button sits at the right end.
+   The line below gives the number of companies that lack a value for one or more filters and meet
+   all the others.
+3. **Filter row.** One button per filter, each with a menu, and the menu "More" at the end.
+4. **Results.** The table. The first row holds the medians of the matches. The table shows 25
+   results, and a "Show more" button adds the next 25
+   ([ADR 0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md), Amendment 1). A new
+   filter or a new sort shows the first 25 again. After a press, focus moves to the first new row.
+5. **Notes.** One quiet line below the results: the currency of the amounts, the period of the
+   flows, and the `as_of` date of the file.
+6. **Company preview.** A side sheet that opens on a selected row.
+
+**Below 768 px,** the table becomes a list. Each entry holds the name and four figures, under one
+row of column heads that sort. A head "Company" above them sorts by name. The four figures are those
+of the active filters first, then revenue, growth, operating margin, and FCF margin. If the results
+sort by another figure, it takes the last place. The first row holds the medians of the matches, and
+the heads of the figures stay in view. The filter row scrolls sideways, and a menu opens as a
+sheet from the bottom. A "Filters" button beside the count opens one sheet with every distribution. It
+names the number of filters in force. In the sheet, each figure names its range, and one line gives
+the number of companies without a value. A press on the range opens the fields "From" and "To". The sheet also
+holds "Clear all", because the line of the count has no room for it. If no company is left after it,
+the sheet goes, and the focus moves to "More".
+
+### Search
+
+The search is the search of the home page: the same field, the same matches, and the same keys. It
+covers every company of `companies.json` and opens the page of one company. On the screener, the
+last entry of the list is "Show every name with" and the text. It limits the table to the companies
+whose name or ticker holds the text, and the filter row shows this as a button that removes it. The
+entry stands alone if no company matches or the list did not load. A query with a
+prefix, such as "name:", has no such entry, and neither has a page without a loaded table.
 
 ### Columns
 
-The table groups its columns. A group shows as a small-caps label above the
-column headers, with a hairline on its left. The company column leads every
-row: the name, then the ticker and the latest quarter end, or for a row that
-is not active its latest filing, in mono.
+The company column leads every row and stays in view when the table scrolls sideways. It holds the
+ticker in mono, then the name, then the currency if the company does not report in US dollars. A
+row is 38 px high.
 
-| Group | Column | Field of `screener.json` | Shown |
-| ----- | ------ | ------------------------ | ----- |
-| Company | Name, ticker | `name`, `ticker` | Always |
-| Company | Latest quarter | `latest_quarter_end` | Always, under the name. A row that is not active shows `latest_filed` instead |
-| Size and growth | Revenue | `revenue_ttm` | Default |
-| Size and growth | Growth | `revenue_growth_ttm` | Default |
-| Size and growth | Net income | `net_income_ttm` | Picker |
-| Margins | Gross | `gross_margin_ttm` | Default |
-| Margins | Operating | `operating_margin_ttm` | Default |
-| Margins | Net | `net_margin_ttm` | Default |
-| Margins | R&D share | `research_development_share_ttm` | Picker |
-| Cash flow | Free cash flow | `free_cash_flow_ttm` | Default |
-| Cash flow | FCF margin | `free_cash_flow_margin_ttm` | Default |
-| Balance sheet | Cash and investments | `cash_and_investments` | Picker |
-| Balance sheet | Long-term debt | `long_term_debt` | Picker |
-| Balance sheet | Net debt | `net_debt` | Default |
-| Balance sheet | Equity | `equity` | Picker |
-| Common shares | Common shares outstanding | `shares_outstanding` | Picker |
-| Common shares | Common shares, 1Y change | `shares_change_1y` | Default |
+| Column | Field of `screener.json` | Shown |
+| ------ | ------------------------ | ----- |
+| Ticker, name | `ticker`, `name` | Always |
+| Revenue | `revenue_ttm` | Default |
+| Growth | `revenue_growth_ttm` | Default |
+| Gross margin | `gross_margin_ttm` | Default |
+| Operating margin | `operating_margin_ttm` | Default |
+| Net margin | `net_margin_ttm` | Default |
+| Free cash flow | `free_cash_flow_ttm` | Default |
+| FCF margin | `free_cash_flow_margin_ttm` | Default |
+| Net debt | `net_debt` | Default |
+| Common shares, 1Y change | `shares_change_1y` | Default |
+| Net income | `net_income_ttm` | Picker |
+| R&D share | `research_development_share_ttm` | Picker |
+| Cash and investments | `cash_and_investments` | Picker |
+| Long-term debt | `long_term_debt` | Picker |
+| Equity | `equity` | Picker |
+| Common shares outstanding | `shares_outstanding` | Picker |
 
-"Default" columns show until the reader changes the set in the column
-picker. "Picker" columns show once the reader turns them on.
+"Default" columns show until the reader changes the set in the column picker. "Picker" columns show
+once the reader turns them on.
 
-These columns wait for data. The picker lists them, disabled, in their own
-groups:
+**The table opens in the order of the names, A to Z,** so the page favors no company by size or by
+result ([ADR 0057](./docs/adr/0057-screener-opens-in-alphabetical-order.md)). A press on the name of
+a number column sorts by it, largest first. A press on "Company" sorts the names from A to Z. The
+next press on the same column reverses the order. A missing value sorts last in both orders.
 
-| Group | Column | Waits for |
-| ----- | ------ | --------- |
-| Valuation | Market cap, P/E, P/FCF, P/cash | Prices ([STA-281](https://linear.app/state-machine/issue/STA-281), accessed 2026-12-04) |
-| Shareholder yield | Dividend yield, buyback yield | Prices (STA-281) |
-| Price | Price, 1M change, 52-week range | Prices (STA-281) |
-| Balance sheet | Quick ratio, current ratio | New fields in `screener.json` |
-| Company | Sector, country | New fields in `screener.json`: the SIC code and the country |
-
-On a phone, each card shows four fixed figures: revenue, growth, operating
-margin, and free cash flow.
+**The head of a column holds its distribution.** The bars count the companies the screener shows.
+The part that matches every filter is drawn in ink over the full distribution in `muted-foreground`.
+A bar that holds a company draws at least 3% of the height, so no company vanishes. A head has no
+room for the note of §3
+([ADR 0039](./docs/adr/0039-small-values-draw-at-a-floor.md), Amendment 2).
+A pointer on a row marks the value of that company in each head with a thin `chart-1` line.
 
 ### Filters
 
-The filter rail holds one section per column group, in the order of the
-table. Each numeric filter is a `DistributionSlider` over the values of the
-companies the screener shows. A filter excludes a company whose value is missing. Revenue and net
-debt span a wide range, so their sliders use a signed log scale, with a linear
-band around zero: the thumb and the bars share one axis, and each bar covers
-an equal span of values on it. STA-730 adds this mode to `DistributionSlider`.
-The other sliders use a linear scale.
+A filter is a range with two ends, and each end can stay open. The reader sets the same range in two
+places, and both always agree:
 
-| Filter | Field of `screener.json` | Bound |
-| ------ | ------------------------ | ----- |
-| Search | `name`, `ticker` | Text |
-| Revenue | `revenue_ttm` | Minimum |
-| Revenue growth | `revenue_growth_ttm` | Minimum |
-| Gross margin | `gross_margin_ttm` | Minimum |
-| Operating margin | `operating_margin_ttm` | Minimum |
-| Net margin | `net_margin_ttm` | Minimum |
-| FCF margin | `free_cash_flow_margin_ttm` | Minimum |
-| Net debt | `net_debt` | Maximum |
-| Common shares, 1Y change | `shares_change_1y` | Maximum |
+- **In the filter row,** from a menu of ready-made ranges with the count of each, or in the fields
+  "From" and "To". The row holds revenue, revenue growth, operating margin, FCF margin, net debt,
+  and the 1-year change in common shares. A filter on another column joins the row while it is set.
+- **On the distribution of a column,** by a drag across the bars. The button under the bars names
+  the range, or "Any", and opens a larger distribution with "From" and "To". While the data
+  loads, the distribution takes no drag and the button is out of use.
+  A drag moves the nearer end of the range from bar to bar. An end opens at its own side of the
+  scale, and stops one bar before the other end. Without a range, a drag sets the lower end, or the
+  upper end for net debt and the 1-year change in common shares. A press on an end that the reader
+  typed leaves it as it is. A finger sets a range once it moves more than 5 px
+  sideways, and more sideways than down. So a scroll of the page that starts on the bars sets
+  nothing.
 
-A bound is in the unit of its field: a ratio is a fraction, and an amount is
-in the currency the company reports in. An amount bound compares the amount
-as filed, whatever the currency.
+A range is in the unit of its field: a ratio is a fraction, and an amount is in the currency the
+company reports in. An amount compares as filed, whatever the currency. Both ends are inclusive.
 [ADR 0012](./docs/adr/0012-screener-filter-bounds.md) records why.
 
-The strip of medians shows the median growth, operating margin, FCF margin,
-net debt, and 1-year change in common shares of the result set.
-
-### Presets
-
-A preset is named after its filters, never after a strategy or a judgment.
-The product shows facts from filings and gives no investment advice.
-
-| Preset | Filter | State |
-| ------ | ------ | ----- |
-| Revenue growth ≥ 20% | `revenue_growth_ttm` ≥ 0.20 | Active |
-| Operating margin ≥ 30% | `operating_margin_ttm` ≥ 0.30 | Active |
-| FCF margin ≥ 15% | `free_cash_flow_margin_ttm` ≥ 0.15 | Active |
-| Common shares, 1Y change ≤ 0% | `shares_change_1y` ≤ 0 | Active |
-| P/E ≤ 12 and P/FCF ≤ 12 | P/E, P/FCF | Disabled, waits for prices |
-| P/E ≤ 20 and dividend yield ≥ 2% | P/E, dividend yield | Disabled, waits for prices |
-| Quick ratio ≥ 1 and current ratio ≥ 1.5 | Quick ratio, current ratio | Disabled, waits for data |
-| Within 20% of the 52-week low, down ≥ 3% in a month | 52-week low, 1M change | Disabled, waits for prices |
-
-A disabled preset is outlined in a dashed `border` with `muted-foreground`
-text and the line "Waits for prices" or "Waits for data", as its row says. It
-turns active when its fields exist.
+- **A filter leaves out a company whose value is missing, and the page says so.** The line under
+  the count gives the number of companies left out this way ("Layout"). Each menu says how many
+  companies report the figure.
+- **Amounts and share counts use a log scale, with a linear band around zero.** Net debt, free cash
+  flow, net income, and equity have values on both sides of zero, so their scale is signed. Ratios
+  use a linear scale. The first and the last bar
+  hold every value beyond the scale.
+- **A menu says in one or two short sentences what its figure measures.** The text names what the
+  figure leaves out, such as the debt due within a year.
+- **"From" and "To" read text.** An amount takes a number with an optional K, M, B, or T, such as
+  `1.5B` or `1,000,000`. A ratio takes a percentage, with or without `%`, so `20` means 20%. Both
+  take a minus sign. An empty field opens the end. Text that names no number, such as `1,5`, gets
+  an error line, and the range stays as it was. Both fields apply together, on Enter, on "Show", or
+  when the reader leaves them. Escape drops the text. If the menu closes with text that names no
+  number, that text is dropped too.
+- **A ready-made range is named after its bounds,** such as "At least 20%". It is never named after
+  a strategy or a judgment. The product shows facts from filings and gives no investment advice.
 
 ### Company preview
 
 The preview is a side sheet with these parts, from top to bottom:
 
-1. **Title.** The company name in `font-classic`, then the ticker, the CIK,
-   and the end of the TTM period in mono.
-2. **Why it matched.** One line per active filter, with the value of the
-   company and the bound, such as "Operating margin 33.0%, filter ≥ 30%". A
-   search names the ticker or the name that holds the text. With no active
-   filter, the part does not show.
-3. **Key figures.** Every gold column of the table, in a three-column grid.
-   A flow reads over the TTM period, and a balance at the latest quarter end.
-   The 1-year change in common shares is `shares_change_1y` as `gold/DESIGN.md`
-   defines it.
-4. **Charts.** Four charts of the last ten fiscal years, from
+1. **Title.** The place of the company in the results, with buttons for the previous and the next
+   one. The last company leads to the first one. Then the company name in `font-classic`, and the
+   ticker, the CIK, and the end of the TTM period in mono.
+   The close button of the sheet sits in the top right corner.
+2. **Against all active companies.** One line per default column: the distribution with a marker
+   at this company, the share of companies that sit lower, and the value. A line with an active
+   filter also names its range. This part compares with the active companies only, so the switch
+   does not change it.
+3. **Charts.** Four charts of the last ten fiscal years, from
    `companies/{cik}.json`, in this order:
    - **Revenue**: bars of `lines.Revenue`. The latest year takes `primary`.
    - **Margins**: lines of `metrics.gross_margin`, `metrics.operating_margin`,
@@ -1032,35 +1059,94 @@ The preview is a side sheet with these parts, from top to bottom:
      the balance sheet date within 45 days of each fiscal year end. A muted
      note under the chart names each split that
      `shares.split_factor` shows, as card 1.6 of §8 does.
-5. **Footer.** "Open company page" as the inverted primary action, and
-   "Close".
+4. **Footer.** "Open company page" as the inverted primary action.
 
 The charts follow the shared chart rules of §3. They show fiscal years only:
 the company page owns the quarterly view. While the company file loads, each
 chart shows a skeleton of its plot. If the file fails to load, one line of
-`muted-foreground` text replaces the charts, and the key figures stay.
+`muted-foreground` text replaces the charts, and the rest stays.
+
+### The Travel To and From the Home Page
+
+The home page shares the mark with the header of every other page. A change between the home page and
+another page carries the mark from one place to the other. The screener also shares the search, so
+the search travels with the mark. This holds for each way to change the page, such as the mark in the
+header, a link, or the Back button.
+
+- **To the home page,** the mark leaves the header, moves along a curve, and grows into the mark of
+  the home page. The name and the search arrive with it as one group. The page fades down and out.
+  While the large mark lands, a small mark starts to build itself in the header, from the steps to
+  the roof.
+- **To another page,** the same path runs back. The small mark fades out first, then the large one
+  takes its place.
+- **On a page without the search,** the search follows the mark and fades with the name. It fades in
+  the same way on the way home. The page moves and fades as one piece.
+- **Timing.** The travel takes 1150 ms, and 1000 ms on a phone, with
+  `cubic-bezier(0.45, 0, 0.2, 1)`: a gentle start and a long landing. Each part of the small mark
+  takes 900 ms, and the parts overlap. The first step starts 620 ms after the travel starts, the
+  roof starts last at 1160 ms, and the small mark is complete at 2060 ms. The times of the small mark
+  are the same on a phone. The roof comes down with `transform` and `opacity`, without the `clip-path` of the
+  build-in.
+- **It must not drop a frame.** Only `transform` and `opacity` move, with one exception: the width of
+  the search, whose change moves nothing else on the page. The page draws its first state before the
+  travel starts: its content, or the loading state if its data is not here yet. The page does
+  not render again until the travel ends and the small mark is complete. Data that arrives before
+  that shows then. The search is the exception: it works at once.
+- **Both pages share one center line.** From 768 px, the site keeps the room of the
+  scrollbar free on a page that does not scroll, so nothing moves sideways when the table replaces
+  the home page.
+- **The footer steps aside for a long page.** It fades out as the page arrives, and fades in on the
+  way back. On a page that fits the window, it stays and moves to its place. A page that still loads
+  counts by the height of its loading state, so its footer leaves the window when the data shows.
+- **The page the visitor left keeps its address** until the travel ends, so it neither changes nor
+  redirects on the way.
+- **On a phone, the menu closes first.** A press on a link in the menu closes it at once, without
+  its transition. Then the travel starts.
+- **The travel replaces the build-in.** If a visit reaches the home page by the travel first, the
+  build-in counts as played. A travel that starts during the build-in ends it first. The small mark in the header builds on each travel to
+  the home page.
+- **A press on the header link to the page the visitor left turns the travel around** from the place it is at.
+  On the way home, a link to any other page does the same. This also holds while the small mark
+  still builds. On a turn to a third page, the mark continues from its place, and the page changes in
+  one frame. The name, the search, and the footer jump if their place on the new page differs.
+- **It does not run** when the visitor asks for reduced motion, when the page is scrolled, when a
+  sheet, a filter menu, or the theme menu is open, or between two pages that both show the small mark in
+  the header, because the mark has nowhere to go.
+
+[ADR 0028](./docs/adr/0028-apex-brand-mark.md), "Amendment 3" and "Amendment 4", records why the mark
+travels, and between which pages.
 
 ### Rules for the screener
 
-- **The accent is the ink, in three places.** The selected part of each filter
-  histogram, the thin mark on the selected row, and the latest bar of the
-  preview's revenue chart use `primary`.
+- **The accent is the ink.** The part of a distribution that matches, the thin mark on the
+  selected row, and the latest bar of the preview's revenue chart use `primary`. An active filter
+  is inverted, as §6 says.
 - **Numbers are mono and right-aligned.** A missing value is a dimmed `—`.
 - **Gains and losses use `positive` and `negative`.** Only revenue growth and
   free cash flow take them, by the sign of the value. The 1-year change in
   shares and net debt stay in `foreground` ink with their sign, because
-  a color on them reads as a judgment. The strip of medians and the phone
-  cards follow the same rule. A flat value (0.0%) is neutral.
+  a color on them reads as a judgment. The medians stay in `muted-foreground`. A flat value (0.0%)
+  is neutral.
   Never use raw Tailwind colors such as `emerald-500`. No CI gate
   checks this rule yet. STA-210 adds one.
-- **Flags are outlined, not colored.** A flag, such as "Near Low" once
-  prices exist (STA-281), uses the outline badge in `foreground` ink. It stands out by its border.
-- **Rules separate, shadows float.** The table and the summary strip follow
-  the table rules of §6. Only the preview sheet casts a shadow.
+- **Rules separate, shadows float.** The table follows
+  the table rules of §6. Only the menus, the search list, and the preview sheet cast a shadow.
 - **The preview never links to a missing page.** For a company without a
   company page, the footer shows the "Open company page" button disabled, with
   "Company page coming soon" below it in `muted-foreground`. §8 names the
   source of that answer.
+
+### Waits for Data
+
+These parts stay off the page until their data exists.
+
+| Part | Waits for |
+| ---- | --------- |
+| The industry filter, first in the filter row | An industry column in `screener.json`, from the SIC code of the company file. The lead approved its design with the rest |
+| Market cap, P/E, P/FCF, P/cash, dividend yield, and buyback yield | Prices ([STA-281](https://linear.app/state-machine/issue/STA-281), accessed 2026-12-04) |
+| Price, 1M change, and 52-week range | Prices (STA-281) |
+| Quick ratio and current ratio | New fields in `screener.json` |
+| The country filter | A country column in `screener.json` |
 
 ---
 
@@ -1091,9 +1177,10 @@ top to bottom and then left to right.
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
 in `ironcapitaleu/arkad` (accessed 2026-12-22) defines every field of schema version 3.
-The page reads schema versions 2, 3, and 4. Version 4 adds the industry template,
-and the page does not show it. A file with another `schema_version`
-renders the failed state with no data. Each segment carries an `axis`:
+The page reads schema versions 2, 3, and 4. Version 4 adds the industry template
+of the company, which the masthead shows, and of each segment, which the page does
+not show. A file with another `schema_version` renders the failed state with no
+data. Each segment carries an `axis`:
 `business` or `geographic`. A file of version 3 or 4 can also hold the axes `product`
 and `subsegment`, and each of its segments holds a `parent_member`: the business
 segment that holds the entry, or `null`
@@ -1232,7 +1319,7 @@ list them.
 
 ### Shared Layout
 
-The layout changes at the widths of the screener in §7. A desktop is 1024 px
+The layout changes at two widths. A desktop is 1024 px
 and wider. A phone is narrower than 768 px. Between the two widths, the cards
 stack in one column and the rest of the desktop layout holds. Below 1024 px,
 every table that does not fit its card scrolls sideways, and its first column
@@ -1240,8 +1327,12 @@ stays fixed.
 
 Every tab shares these regions, from top to bottom:
 
-1. **Masthead.** A mono line with the tickers, the CIK, the SIC code, the
-   currency, and the month in which the fiscal year ends. Under it, the
+1. **Masthead.** A mono line with the tickers, the industry, the CIK, the SIC
+   code, the currency, and the month in which the fiscal year ends. The industry
+   is the label of `company.template`: `Bank`, `Insurer`, `Broker-dealer`, or
+   `Real estate`. The template `industrial` has no label
+   ([ADR 0055](./docs/adr/0055-no-label-for-the-industrial-template.md)). A
+   company without a template has none either. Under the line, the
    company name in `font-classic`. At the right, a mono line names the date
    of the data, `as_of`, and says that it comes from SEC filings. On a phone
    the name takes its size from its longest word, so a word such as
@@ -1260,18 +1351,19 @@ Every tab shares these regions, from top to bottom:
    values. A card whose figure needs a definition puts a "?" after its title.
    It opens the definition under the caption, in an `accent` box, through
    the `grid-template-rows` transition.
-   **Every "?" of the app is the shared `HelpToggle`:** a 20 px circle with a
-   `muted-foreground` ring at 60% and a 44 px hit area. While its definition
-   is open, it takes `foreground` ink on `accent` in light, and on
+   **Every "?" of the app is the shared `HelpToggle`:** a 22.5 px circle with a
+   `muted-foreground` ring at 60% and a 47.5 px hit area. In the search panel,
+   the area is narrower, so it does not cover the chip beside it. While its
+   definition is open, it takes `foreground` ink on `accent` in light, and on
    `foreground` at 12% in dark, the look of a pressed chip.
-   On a desktop, the cards fill a grid of two equal columns, 40 px
+   On a desktop, the cards fill a grid of two equal columns, 45 px
    apart. A card takes one column or both.
 
 On a phone:
 
 - The site navigation folds into a menu button, and a "← Screener" link
   replaces the breadcrumb.
-- The masthead shows the first ticker and the currency only.
+- The masthead shows the first ticker, the industry, and the currency only.
 - The tab strip scrolls sideways. The switches stay above the cards, except
   the Annual / Quarterly switch of Financials, which stays in card 2.1.
 - The cards stack in one column, in the order of their numbers. A chart keeps
@@ -1282,7 +1374,7 @@ On a phone:
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
 | 1.1 Revenue and Net Income | Bars, two series, both columns | `lines.Revenue`, `lines.NetIncome` |
-| 1.2 Margins | Lines: gross, operating, and net margin | `metrics.gross_margin`, `metrics.operating_margin`, `metrics.net_margin` |
+| 1.2 Margins | Lines: gross, operating, and net margin. For a bank: pretax and net margin | `metrics.gross_margin`, `metrics.operating_margin`, `metrics.net_margin`; `lines.PretaxIncome` over `lines.Revenue` |
 | 1.3 Revenue Growth | Bars, one series, the latest period in `primary` | `metrics.revenue_growth` |
 | 1.4 Free Cash Flow Against Shareholder Returns | Bars, two series | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
 | 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` |
@@ -1309,6 +1401,10 @@ why. A return reads a dimmed `—` when an input is missing or the average
 balance is not above zero. A loss draws below the zero line. The "Data" table
 adds the net income, the equity, and the assets.
 
+Card 1.2 of a bank leaves out a margin that has no value in any period, unless
+neither margin has one. The caption names a margin that stands alone, such as
+`Net margin, share of revenue`, because a chart of one series has no legend.
+
 ### Financials
 
 The statement switch (Income statement, Balance sheet, Cash flow) sits above
@@ -1328,6 +1424,7 @@ the cards. Each statement shows four cards.
 | Statement | Rows ticked at the start |
 | --------- | ------------------------ |
 | Income statement | `Revenue`, `OperatingIncome`, `NetIncome` |
+| Income statement of a bank | `Revenue`, `PretaxIncome`, `NetIncome` |
 | Balance sheet | `Assets`, `Liabilities`, `Equity` |
 | Cash flow | `OperatingCashFlow`, `InvestingCashFlow`, `FinancingCashFlow` |
 
@@ -1353,6 +1450,23 @@ the table too, unless a row under it has a value. A cost of the income statement
 capital expenditure, a share repurchase, and a dividend are outflows and
 stand in parentheses
 ([ADR 0024](./docs/adr/0024-statement-tables-in-report-style.md)).
+
+**Ratios over revenue.** For every company, a ratio over revenue is empty where
+a line is missing or the revenue is not above zero. This rule covers each margin
+and the R&D share. The revenue growth is empty where the revenue a year before
+is missing, zero, or below zero
+([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md),
+Amendment 1).
+
+**The margins of a bank.** Three places show no gross margin and no operating
+margin for a company with the template `bank`: card 1.2, the income statement,
+and its CSV file. They show the pretax margin, `PretaxIncome` over `Revenue`,
+which the app computes
+([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md)). The table
+shows `PretaxIncome` with its margin in place of other income. A bank can still
+hold a `GrossProfit` or an `OperatingIncome`, and its row then shows without a
+margin. Every other company, and one without a template, shows the gross margin
+and the operating margin.
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
 (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters in the quarterly view),
@@ -1402,7 +1516,8 @@ cell, since the period columns hide and the trend is a picture.
 
 "Download all periods (CSV)" saves the statement in the chosen
 period view, every period, newest first, one row per line in the order of
-`ROWS` in `src/pages/company/tabs/statementTable.ts`. A `Unit` column names
+`ROWS` in `src/pages/company/tabs/statementTable.ts`, or of `BANK_INCOME_ROWS`
+for the income statement of a bank. A `Unit` column names
 the currency, the currency per share, or `percent`. Each amount is the full
 value of the file, and a missing value is an empty cell.
 
@@ -1444,8 +1559,9 @@ its axis, and its select. It runs from `Revenue`, minus `CostOfRevenue`, to
 `NetIncome`. The rows sit in one section with no heading. "SG&A and other" is
 the rest of gross profit after R&D and operating income, so it holds every
 other operating expense, and it lights the SG&A row of card 2.1. "Other
-income" is `PretaxIncome` minus operating income, as in card 2.1, and pretax
-income is net income plus tax when the file lacks it. "Other items" holds the
+income" is `PretaxIncome` minus operating income, as in card 2.1. The table of
+a bank has no such row. Pretax income is net income plus tax when the file
+lacks it. "Other items" holds the
 rest of net income, such as discontinued operations, the operating expenses
 when the file lacks operating income, or other income and the tax when the
 file lacks both tax and pretax income. It takes a row only when the
@@ -1635,7 +1751,7 @@ Cards 3.1 to 3.4 show the fiscal years from the first to the last year with a
 value on the chosen axis, and card 3.3 shows the last of them. Each figure
 header of card 3.3 sorts its column. The first press sorts descending, so the
 largest figure leads. The second press sorts ascending, and the third returns
-to the order of the charts. The screener starts ascending instead. A missing
+to the order of the charts. A missing
 figure goes last. The "Other" row sums several segments, so it stays last in
 every sort. The header and the cells of the sorted column take a 40%
 `accent` tint, and the header carries `aria-sort`. A switch of the axis or of the parts view resets the sort. Card 3.1 sets

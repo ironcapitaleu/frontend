@@ -107,6 +107,8 @@ export function CompanySearch({
 				role="combobox"
 				aria-label={LABEL}
 				placeholder={LABEL}
+				// The whole placeholder fits on a screen of 360 px.
+				className="pr-1 md:pr-2.5"
 				aria-autocomplete="list"
 				aria-expanded={listShown}
 				aria-controls={listId}
@@ -139,7 +141,7 @@ export function CompanySearch({
 				{panelShown && !listShown && searched ? (
 					<p
 						role="status"
-						className="px-3 py-2.5 text-sm text-muted-foreground"
+						className="px-4 py-2.5 text-sm text-muted-foreground"
 					>
 						No company to add matches “{query.trim()}”.
 					</p>

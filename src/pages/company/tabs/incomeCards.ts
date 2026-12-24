@@ -25,7 +25,7 @@ export interface IncomeParts {
 	/** Gross profit minus R&D and operating income: SG&A and the other operating expenses. */
 	readonly sgaAndOther: Nullable<number>;
 	readonly operatingIncome: Nullable<number>;
-	/** Pretax income minus operating income, such as interest, as row `otherIncome` of card 2.1 states it. */
+	/** Pretax income minus operating income, such as interest, as row `otherIncome` of card 2.1 states it. The table of a bank has no such row. */
 	readonly otherIncome: Nullable<number>;
 	readonly incomeTax: Nullable<number>;
 	/**
@@ -101,7 +101,8 @@ export function incomeParts(read: LineReader): IncomeParts | null {
  * holds the rest, and takes a row only when the rest is not zero. A part that
  * the file lacks takes no row, and so does a total that it lacks. The key of
  * each row is the key of its row in card 2.1, and "SG&A and other" lights
- * the row of SG&A.
+ * the row of SG&A. The table of a bank has no row of other income, so the
+ * key `otherIncome` lights no row there.
  */
 export function incomeBridge(
 	block: FinancialsBlock,

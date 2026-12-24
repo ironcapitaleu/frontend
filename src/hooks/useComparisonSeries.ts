@@ -4,11 +4,13 @@ import {
 	type SetStateAction,
 	useCallback,
 	useEffect,
+	useEffectEvent,
 	useRef,
 	useState,
 } from "react";
 
 import { useCompanySource } from "../contexts/CompanySourceContext";
+import { usePageTravel } from "../contexts/PageTravelContext";
 import { MissingCompany } from "../lib/company/errors";
 import type { CompanySource } from "../lib/company/source";
 import { InvalidTicker, Ticker } from "../lib/domain/ticker";
@@ -83,6 +85,9 @@ interface Outcomes {
  * gives `failed`, such as a failed fetch or a company file with an unknown
  * `schema_version`.
  *
+ * If a company arrives while the mark travels between two pages, its slot stays
+ * `loading` until the travel ends.
+ *
  * @param tickers - The ticker of each slot, in slot order. `null` is a free slot.
  * @throws Error when used outside a `CompanySourceProvider`.
  */
@@ -90,6 +95,7 @@ export function useComparisonSeries(
 	tickers: readonly (string | null)[],
 ): ComparisonSeries {
 	const source = useCompanySource();
+	const { whenStill } = usePageTravel();
 	const symbols = tickers.map((ticker) =>
 		ticker === null ? null : toSymbol(ticker),
 	);
@@ -100,6 +106,9 @@ export function useComparisonSeries(
 	});
 	const loads = useRef<Loads>({ source, tokens: new Map() });
 
+	// The wait is no reason to load, so a new wait does not start a new load.
+	const waitForStill = useEffectEvent(() => whenStill());
+
 	useEffect(() => {
 		if (loads.current.source !== source) {
 			loads.current = { source, tokens: new Map() };
@@ -107,20 +116,23 @@ export function useComparisonSeries(
 		const wanted = JSON.parse(symbolsKey) as (string | null)[];
 		for (const symbol of wanted) {
 			if (symbol !== null && !loads.current.tokens.has(symbol)) {
-				startLoad(loads, symbol, setOutcomes);
+				startLoad(loads, symbol, setOutcomes, waitForStill);
 			}
 		}
 	}, [source, symbolsKey]);
 
-	const retry = useCallback((ticker: string) => {
-		const symbol = toSymbol(ticker);
-		setOutcomes((previous) => {
-			const bySymbol = new Map(previous.bySymbol);
-			bySymbol.delete(symbol);
-			return { source: previous.source, bySymbol };
-		});
-		startLoad(loads, symbol, setOutcomes);
-	}, []);
+	const retry = useCallback(
+		(ticker: string) => {
+			const symbol = toSymbol(ticker);
+			setOutcomes((previous) => {
+				const bySymbol = new Map(previous.bySymbol);
+				bySymbol.delete(symbol);
+				return { source: previous.source, bySymbol };
+			});
+			startLoad(loads, symbol, setOutcomes, whenStill);
+		},
+		[whenStill],
+	);
 
 	const bySymbol =
 		outcomes.source === source ? outcomes.bySymbol : new Map<string, Outcome>();
@@ -133,16 +145,21 @@ export function useComparisonSeries(
 	return { ...series, retry };
 }
 
-/** Starts a load of `symbol` through the source of `loads`, under a new token. */
+/**
+ * Starts a load of `symbol` through the source of `loads`, under a new token.
+ * Its outcome waits for `whenStill`.
+ */
 function startLoad(
 	loads: MutableRefObject<Loads>,
 	symbol: string,
 	setOutcomes: Dispatch<SetStateAction<Outcomes>>,
+	whenStill: () => Promise<void>,
 ): void {
 	const { source, tokens } = loads.current;
 	const token = {};
 	tokens.set(symbol, token);
-	loadCompany(source, symbol).then((outcome) => {
+	loadCompany(source, symbol).then(async (outcome) => {
+		await whenStill();
 		if (loads.current.tokens.get(symbol) === token) {
 			setOutcomes((previous) => ({
 				source,

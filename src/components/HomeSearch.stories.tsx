@@ -1,6 +1,6 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { CompanySourceProvider } from "@/contexts/CompanySourceContext";
 import type { CompanyListSource } from "@/lib/company/source";
@@ -38,7 +38,7 @@ const withSource: Decorator = (Story, { parameters }) => (
 );
 
 /**
- * The search of the home page. It finds a company in `companies.json` by
+ * The search of the home page and of the screener. It finds a company in `companies.json` by
  * ticker, by CIK, or by name, and opens its company page. The matches sit in
  * two groups, "Identifiers" and then "Names", eight at most. Each row is grey,
  * and the part the query matched is ink. The arrow keys move through the matches,
@@ -279,5 +279,78 @@ export const Failed: Story = {
 		await expect(await canvas.findByRole("status")).toHaveTextContent(
 			"The company list did not load. Type to try again.",
 		);
+	},
+};
+
+/**
+ * On the screener, the last entry limits the table to the companies whose name
+ * or ticker holds the text. The field is empty after it, because the filter row shows the text.
+ */
+export const OnTheScreener: Story = {
+	args: { onLimitTable: fn() },
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const field = canvas.getByRole("combobox");
+
+		const expectedResult = {
+			last: "Show every name with “micro”",
+			calls: [["micro"]],
+		};
+
+		await userEvent.type(field, "micro");
+		await canvas.findByRole("option", { name: /MICROSOFT/ });
+		const last = canvas.getAllByRole("option").at(-1)?.textContent;
+		await userEvent.keyboard("{ArrowUp}{Enter}");
+		const calls = (args.onLimitTable as ReturnType<typeof fn>).mock.calls;
+
+		await expect({ last, calls }).toEqual(expectedResult);
+	},
+};
+
+/** The entry of the screener with the matches above it. */
+export const OnTheScreenerOpen: Story = {
+	args: { onLimitTable: fn() },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = 2;
+
+		await userEvent.type(canvas.getByRole("combobox"), "micro");
+		await canvas.findByRole("option", { name: /MICROSOFT/ });
+		const result = canvas.getAllByRole("option").length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** No company matches on the screener. The entry stands alone under the line that says so. */
+export const OnTheScreenerNoMatch: Story = {
+	args: { onLimitTable: fn() },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = 1;
+
+		await userEvent.type(canvas.getByRole("combobox"), "zzz");
+		await canvas.findByText("No company matches “zzz”.");
+		const result = canvas.getAllByRole("option").length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The list did not load on the screener. The entry still limits the table. */
+export const OnTheScreenerFailed: Story = {
+	args: { onLimitTable: fn() },
+	parameters: { companyListSource: alwaysFailingCompanyListSource() },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "Show every name with “micro”";
+
+		await userEvent.type(canvas.getByRole("combobox"), "micro");
+		const result = (await canvas.findByRole("option")).textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };

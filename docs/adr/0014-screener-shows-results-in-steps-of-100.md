@@ -26,6 +26,20 @@ columns to them, such as the column picker (STA-734) and the filter rail (STA-73
 3. **A change of the search or the sort shows the first 100 results again.** The step belongs to
    one search and one sort, so a keystroke never draws more than 100 rows.
 
+## Amendment 1: Steps of 25
+
+Date: 2026-12-23. Decided by: the project lead, who said that 100 companies at once are far too many.
+The agent of [STA-926](https://linear.app/state-machine/issue/STA-926) (accessed 2026-12-23) chose
+the number 25.
+
+- **Reason:** a row of the table is 38 px high, so 100 rows take 3,800 px, more than four screens of
+  900 px. 25 rows take 950 px, about one screen. A reader who wants more companies presses "Show
+  more", and a reader who looks for some of them sorts or filters.
+- **Decision:** the first step and each further step hold 25 results. This replaces the number 100
+  in Decisions 1 and 3. Every other part of the decision stays.
+- **Consequence:** a reader who scans a long list presses the button four times as often. A new
+  search or a new sort draws 25 rows, fewer than the 100 rows of the measurement below.
+
 ## Options Considered
 
 Measured on 2026-12-05 in headless Chromium through `vitest --project storybook`, on commit

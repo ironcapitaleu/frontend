@@ -3,6 +3,7 @@ import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
 import { CompanySourceProvider } from "../contexts/CompanySourceContext";
+import { PageTravelContext } from "../contexts/PageTravelContext";
 import type { CompanyFile } from "../lib/company/companyFile";
 import { FailedCompanyRequest, MissingCompany } from "../lib/company/errors";
 import type { CompanySource } from "../lib/company/source";
@@ -10,6 +11,7 @@ import { Ticker } from "../lib/domain/ticker";
 import { alwaysFailingCompanySource } from "../test/fixtures/company/always-failing";
 import { alwaysLoadedCompanySource } from "../test/fixtures/company/always-loaded";
 import { alwaysMissingCompanySource } from "../test/fixtures/company/always-missing";
+import { alwaysTravelingPage } from "../test/fixtures/travel/always-traveling";
 import { useCompanyFile } from "./useCompanyFile";
 
 /** Renders `useCompanyFile` inside a `CompanySourceProvider` that holds `source`. */
@@ -209,5 +211,31 @@ describe("useCompanyFile", () => {
 		const result = () => renderHook(() => useCompanyFile(Ticker.parse("AAPL")));
 
 		expect(result).toThrow(expectedResult);
+	});
+
+	it("should stay loading when the source answers during a travel", async () => {
+		const { result: hook } = renderHook(
+			() => useCompanyFile(Ticker.parse("AAPL")),
+			{
+				wrapper: ({ children }: { children: ReactNode }) =>
+					createElement(
+						PageTravelContext,
+						{ value: alwaysTravelingPage() },
+						createElement(CompanySourceProvider, {
+							source: alwaysLoadedCompanySource(),
+							children,
+						}),
+					),
+			},
+		);
+
+		const expectedResult = "loading";
+
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		});
+		const result = hook.current.status;
+
+		expect(result).toBe(expectedResult);
 	});
 });

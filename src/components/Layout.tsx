@@ -1,9 +1,10 @@
 import { type ReactNode, useState } from "react";
-import { Outlet, useLocation } from "react-router";
+import { useLocation } from "react-router";
 
 import { FeedbackPanel } from "./feedback/FeedbackPanel.tsx";
 import Footer from "./Footer.tsx";
 import Header from "./Header.tsx";
+import { PageStage } from "./PageStage.tsx";
 import { RouteErrorBoundary } from "./status/RouteErrorBoundary.tsx";
 import { Toaster } from "./ui/sonner";
 
@@ -31,7 +32,7 @@ const Layout = ({ errorFallback }: LayoutProps) => {
 			<Header />
 			<main className="flex-1 flex flex-col">
 				<RouteErrorBoundary path={pathname} fallback={errorFallback}>
-					<Outlet />
+					<PageStage />
 				</RouteErrorBoundary>
 			</main>
 			<Footer onSendFeedback={() => setIsFeedbackOpen(true)} />

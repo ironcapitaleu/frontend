@@ -2,6 +2,7 @@ import type {
 	ChartSeries,
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
+import type { IndustryTemplate } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
 import type { StatementKey } from "./statementTable";
 import {
@@ -26,6 +27,19 @@ export const DEFAULT_TICKS: Readonly<Record<StatementKey, Ticks>> = {
 	balance: ["Assets", "Liabilities", "Equity"],
 	cashFlow: ["OperatingCashFlow", "InvestingCashFlow", "FinancingCashFlow"],
 };
+
+/**
+ * Returns the rows that card 2.2 charts at the start for a company with the
+ * industry `template`. A bank starts with its income before tax, because most
+ * banks have no operating income.
+ */
+export function defaultTicks(
+	template: Nullable<IndustryTemplate>,
+): Readonly<Record<StatementKey, Ticks>> {
+	return template === "bank"
+		? { ...DEFAULT_TICKS, income: ["Revenue", "PretaxIncome", "NetIncome"] }
+		: DEFAULT_TICKS;
+}
 
 /** A margin and an amount per share take no tick, since card 2.2 charts amounts. */
 const UNCHARTED: ReadonlySet<TreeRowKind> = new Set(["margin", "perShare"]);

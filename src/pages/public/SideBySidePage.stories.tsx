@@ -11,6 +11,7 @@ import {
 	alwaysLoadedCompanySource,
 } from "../../test/fixtures/company/always-loaded";
 import { clickOnLine, waitForLines } from "../../test/lineTargets";
+import { VIEWPORTS } from "../../test/viewports";
 import SideBySidePage from "./SideBySidePage";
 
 const loadedSource = alwaysLoadedCompanySource();
@@ -103,6 +104,32 @@ export const Empty: Story = {
 export const EmptyDark: Story = {
 	...Empty,
 	globals: { ...desktop, theme: "dark" },
+};
+
+/**
+ * Play test: on a screen of 360 px, the whole placeholder of the search fits.
+ * The play function writes the text as the value, because the browser measures
+ * only a value.
+ */
+export const ShowsTheWholePlaceholderOnAPhone: Story = {
+	parameters: {
+		...Empty.parameters,
+		viewport: { options: VIEWPORTS },
+	},
+	globals: { viewport: { value: "narrowPhone", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const field =
+			await within(canvasElement).findByRole<HTMLInputElement>("combobox");
+
+		const expectedResult = 0;
+
+		await document.fonts.ready;
+		field.value = field.placeholder;
+		const result = field.scrollWidth - field.clientWidth;
+		field.value = "";
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** The company files have not arrived: the chips read "Loading" and the chart shows its grid lines. */

@@ -1,27 +1,46 @@
 import { useState } from "react";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
 
 import {
 	STOPPED_FILER_SCREENER_ROW,
 	STORY_SCREENER_ROWS,
+	makeScreenerRow,
 } from "@/test/fixtures/screener/screener-rows";
 
 import { ScreenerTable } from "./ScreenerTable";
-import { type SortConfig, nextSortConfig, sortRows } from "./screener.logic";
+import {
+	DEFAULT_SORT,
+	EMPTY_FILTERS,
+	filterRows,
+	nextSortConfig,
+	setRange,
+	type SortConfig,
+	sortRows,
+} from "./screener.logic";
+
+/** A made-up company that reports in euros. */
+const EURO_ROW = makeScreenerRow({
+	cik: "0000000042",
+	ticker: "EURO",
+	name: "EURO WORKS SE",
+	currency: "EUR",
+	revenueTtm: 52_000_000_000,
+});
 
 /**
- * The screener's results table with the default columns of DESIGN.md §7, in
- * five groups. The company cell shows the name, then the ticker and the latest
- * quarter end in mono. Numbers are right-aligned in mono, and a missing value
- * reads as a dimmed dash. Growth and free cash flow take `positive` or
+ * The screener's results table with the default columns of DESIGN.md §7, one
+ * line per company: the ticker in mono, the name, and a note if the company
+ * reports in another currency or stopped filing. The first row holds the
+ * median of each column. Numbers are right-aligned in mono, and a missing
+ * value reads as a dimmed dash. Growth and free cash flow take `positive` or
  * `negative` by sign.
  *
  * The stories run on the six gold fixture companies and one company with
  * missing figures. Each story keeps the sort and the selection in state, so
- * the headers and rows respond as they do on the page. `onSort` and
- * `onSelect` also reach the Actions panel.
+ * the headers and rows respond as they do on the page. It keeps the ranges of
+ * the columns too. The callbacks also reach the Actions panel.
  */
 const meta: Meta<typeof ScreenerTable> = {
 	title: "Screener/ScreenerTable",
@@ -32,13 +51,21 @@ const meta: Meta<typeof ScreenerTable> = {
 	},
 	args: {
 		rows: STORY_SCREENER_ROWS,
-		sortConfig: null,
+		matched: STORY_SCREENER_ROWS,
+		companies: STORY_SCREENER_ROWS,
+		filters: EMPTY_FILTERS,
+		onRangeChange: fn(),
+		sortConfig: DEFAULT_SORT,
 		selectedCik: null,
 		onSort: fn(),
 		onSelect: fn(),
 	},
 	argTypes: {
 		rows: { control: { disable: true } },
+		matched: { control: { disable: true } },
+		companies: { control: { disable: true } },
+		filters: { control: { disable: true } },
+		onRangeChange: { control: { disable: true } },
 		sortConfig: { control: { disable: true } },
 		// The render wrapper reads it once on mount, so a control does nothing.
 		selectedCik: { control: { disable: true } },
@@ -47,17 +74,24 @@ const meta: Meta<typeof ScreenerTable> = {
 		className: { control: { disable: true } },
 	},
 	render: function Render(args) {
-		const [sortConfig, setSortConfig] = useState<SortConfig | null>(
-			args.sortConfig,
-		);
+		const [sortConfig, setSortConfig] = useState<SortConfig>(args.sortConfig);
 		const [selected, setSelected] = useState(args.selectedCik ?? null);
-		const rows = sortConfig
-			? sortRows(args.rows, sortConfig.field, sortConfig.direction)
-			: args.rows;
+		const [filters, setFilters] = useState(args.filters);
+		const rows = sortRows(
+			filterRows(args.rows, filters),
+			sortConfig.field,
+			sortConfig.direction,
+		);
 		return (
 			<ScreenerTable
 				{...args}
 				rows={rows}
+				matched={filterRows(args.matched, filters)}
+				filters={filters}
+				onRangeChange={(field, range) => {
+					setFilters((previous) => setRange(previous, field, range));
+					args.onRangeChange(field, range);
+				}}
 				sortConfig={sortConfig}
 				selectedCik={selected}
 				onSort={(field) => {
@@ -77,8 +111,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The rows in input order. Amazon's free cash flow reads in `negative`. The
- * last row shows the dimmed dashes of missing figures.
+ * The names from A to Z, as the page opens. Amazon's free cash flow reads
+ * in `negative`. SPARSE FILINGS CORP shows the dimmed dashes of missing figures.
  */
 export const Default: Story = {};
 
@@ -97,7 +131,7 @@ export const HeadersNameTheirText: Story = {
 			.getAllByRole("button")
 			.filter(
 				(button) =>
-					!(button.getAttribute("aria-label") ?? "")
+					!(button.getAttribute("aria-label") ?? button.textContent ?? "")
 						.toLowerCase()
 						.includes((button.textContent ?? "").toLowerCase()),
 			)
@@ -107,15 +141,33 @@ export const HeadersNameTheirText: Story = {
 	},
 };
 
-/** Sorted by revenue, highest first. The column takes a light tint. */
+/** One row shows, and the medians still cover every company that matches. */
+export const MediansCoverEveryMatch: Story = {
+	args: {
+		rows: STORY_SCREENER_ROWS.slice(0, 1),
+		matched: STORY_SCREENER_ROWS,
+	},
+	play: async ({ canvasElement }) => {
+		const medians = within(canvasElement).getByRole("row", {
+			name: /^Median/,
+		});
+
+		const expectedResult = "+20.1%";
+
+		const result = within(medians).getAllByRole("cell")[1].textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Sorted by net debt, lowest first. The column takes a light tint, and the arrow names the order. */
 export const Sorted: Story = {
-	args: { sortConfig: { field: "revenueTtm", direction: "desc" } },
+	args: { sortConfig: { field: "netDebt", direction: "asc" } },
 };
 
 /**
  * Microsoft is selected, so its row carries the accent mark on its left edge.
- * The list is sorted by operating margin too, and on the selected row the
- * selection tint wins over the sorted column's tint.
+ * On this row, the selection fill replaces the tint of the sorted column.
  */
 export const Selected: Story = {
 	args: {
@@ -124,15 +176,35 @@ export const Selected: Story = {
 	},
 };
 
-/** The last row is a company that stopped filing. It names its latest filing in place of the quarter end. */
+/** A company that stopped filing names the year of its latest filing after its name. */
 export const WithStoppedFiler: Story = {
-	args: { rows: [...STORY_SCREENER_ROWS, STOPPED_FILER_SCREENER_ROW] },
+	args: {
+		rows: [...STORY_SCREENER_ROWS, STOPPED_FILER_SCREENER_ROW],
+		matched: [...STORY_SCREENER_ROWS, STOPPED_FILER_SCREENER_ROW],
+	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = "GONE · Last filed 2024-02-02";
+		const expectedResult = "stopped 2024";
 
-		const result = canvas.getByText(/Last filed/).textContent;
+		const result = canvas.getByText(/^stopped/).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A company that reports in another currency than the US dollar names it after its name. */
+export const WithForeignCurrency: Story = {
+	args: {
+		rows: [...STORY_SCREENER_ROWS, EURO_ROW],
+		matched: [...STORY_SCREENER_ROWS, EURO_ROW],
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = true;
+
+		const result = canvas.queryByText("EUR") !== null;
 
 		await expect(result).toBe(expectedResult);
 	},
@@ -140,12 +212,12 @@ export const WithStoppedFiler: Story = {
 
 /** No row passes the filters. The table keeps its headers and says so. */
 export const Empty: Story = {
-	args: { rows: [] },
+	args: { rows: [], matched: [] },
 };
 
 /** The rows are still loading. The table keeps its headers over the brand loader. */
 export const Loading: Story = {
-	args: { rows: [], loading: true },
+	args: { rows: [], matched: [], loading: true },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
@@ -160,7 +232,7 @@ export const Loading: Story = {
 			loader: within(canvas.getByRole("table"))
 				.getByRole("status")
 				.getAttribute("aria-label"),
-			noMatches: canvas.queryByText("No companies match these filters."),
+			noMatches: canvas.queryByText("No company meets every filter."),
 		};
 
 		await expect(result).toEqual(expectedResult);
@@ -168,16 +240,37 @@ export const Loading: Story = {
 };
 
 /**
- * A tablet width, where the page shows the table and not the cards. The frame
+ * A tablet width, where the page shows the table and not the list. The frame
  * is narrower than the table's minimum width, so the table scrolls sideways
- * inside it and the page itself never scrolls sideways.
+ * inside it and the page itself never scrolls sideways. The company column
+ * stays at the left edge of the frame.
  */
 export const Tablet: Story = {
 	globals: { viewport: { value: "tablet", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const table = within(canvasElement).getByRole("table");
+		const frame = table.parentElement as HTMLElement;
+		const company = within(table).getByRole("columnheader", {
+			name: "Company",
+		});
+
+		const expectedResult = { scrolled: true, distanceFromFrame: 0 };
+
+		frame.scrollLeft = 200;
+		const result = {
+			scrolled: frame.scrollLeft > 0,
+			distanceFromFrame: Math.round(
+				company.getBoundingClientRect().left -
+					frame.getBoundingClientRect().left,
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /**
- * Two clicks on the Growth header sort the column from the highest growth
+ * One click on the Growth header sorts the column from the highest growth
  * down. The row without a growth figure sorts last.
  */
 export const SortsByColumn: Story = {
@@ -192,9 +285,13 @@ export const SortsByColumn: Story = {
 		};
 
 		await userEvent.click(header);
-		await userEvent.click(header);
 		const names = canvas
-			.getAllByRole("button", { name: / · / })
+			.getAllByRole("button")
+			.filter(
+				(button) =>
+					button.getAttribute("aria-haspopup") === "dialog" &&
+					button.closest("tbody") !== null,
+			)
 			.map((button) => button.querySelector("span")?.textContent);
 		const result = {
 			sort: header.closest("th")?.getAttribute("aria-sort"),
@@ -236,5 +333,137 @@ export const SelectsByRowClick: Story = {
 		const result = (args.onSelect as ReturnType<typeof fn>).mock.lastCall?.[0];
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A drag across the bars of a column sets its range, and the button under the bars names it. */
+export const DragFiltersByColumn: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const bars = canvas.getByRole("img", {
+			name: /^Distribution of Operating margin/,
+		});
+
+		const expectedResult = "Operating margin, range: ≥ 25%";
+
+		const { left, width, top } = bars.getBoundingClientRect();
+		const at = (share: number) => ({
+			pointerId: 1,
+			clientX: left + width * share,
+			clientY: top + 10,
+		});
+		fireEvent.pointerDown(bars, at(0.4));
+		fireEvent.pointerMove(bars, at(0.73));
+		fireEvent.pointerUp(bars, at(0.73));
+		const result = (
+			await canvas.findByRole("button", { name: /^Operating margin, range: ≥/ })
+		).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The pointer on a row marks the value of that company in each distribution. NVIDIA has the highest operating margin, and Amazon the lowest. */
+export const PointerMarksTheCompany: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const marks = () => [
+			...canvasElement.querySelectorAll<HTMLElement>(
+				'[data-slot="distribution-mark"]',
+			),
+		];
+
+		const expectedResult = { before: 0, on: 9, higher: true };
+
+		const before = marks().length;
+		await userEvent.hover(canvas.getByRole("button", { name: /AMAZON/ }));
+		const amazon = Number.parseFloat(marks()[3].style.left);
+		await userEvent.hover(canvas.getByRole("button", { name: /NVIDIA/ }));
+		const nvidia = Number.parseFloat(marks()[3].style.left);
+		const result = { before, on: marks().length, higher: nvidia > amazon };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * The button under the bars opens the larger distribution. The fields "From"
+ * and "To" set the range with the keyboard.
+ */
+export const KeyboardSetsTheRange: Story = {
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+
+		const expectedResult = ["operatingMarginTtm", { min: 0.4, max: null }];
+
+		canvas
+			.getByRole("button", { name: "Operating margin, range: Any" })
+			.focus();
+		await userEvent.keyboard("{Enter}");
+		(await page.findByRole("textbox", { name: "From" })).focus();
+		await userEvent.keyboard("40{Enter}");
+		const result = (args.onRangeChange as ReturnType<typeof fn>).mock.lastCall;
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The larger distribution names values under its bars, and how many companies report the figure. */
+export const LargerDistribution: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+
+		const expectedResult = {
+			bars: 1,
+			lowestValue: 1,
+			coverage: "6 of 7 companies report it.",
+		};
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Net debt, range: Any" }),
+		);
+		const menu = within(await page.findByRole("dialog"));
+		const result = {
+			bars: menu.queryAllByRole("img", { name: /^Distribution of Net debt/ })
+				.length,
+			lowestValue: menu.queryAllByText("−10B").length,
+			coverage: menu.getByText(/report it/).textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** While the rows load, the distributions take no pointer and the buttons under them are out of use. */
+export const LoadingTakesNoDrag: Story = {
+	args: { rows: [], matched: [], companies: [], loading: true },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = { pointer: "none", disabled: true };
+
+		const result = {
+			pointer: getComputedStyle(
+				canvas.getByRole("img", { name: /^Distribution of Net debt/ }),
+			).pointerEvents,
+			disabled: canvas.getByRole<HTMLButtonElement>("button", {
+				name: "Net debt, range: Any",
+			}).disabled,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The name of a column header is the name of its column only, because a screen reader reads it with each cell. */
+export const HeaderNameLeavesOutTheBars: Story = {
+	play: async ({ canvasElement }) => {
+		const header = within(canvasElement).getAllByRole("columnheader")[1];
+
+		const expectedResult = "Revenue";
+
+		await expect(header).toHaveAccessibleName(expectedResult);
 	},
 };
