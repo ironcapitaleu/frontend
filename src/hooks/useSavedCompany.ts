@@ -22,7 +22,8 @@ interface Known {
  * a failure, `saved` keeps its value. While `pending` is `true`, `change` sends
  * no request and resolves `false`.
  *
- * The hook ignores a load that answers after the unmount or after `cik` changed.
+ * The hook ignores a load that answers after the unmount, or after
+ * `gateway` or `cik` changed.
  */
 export function useSavedCompany(gateway: SavedItemsGateway, cik: string) {
 	const [held, setHeld] = useState<Known | null>(null);
@@ -45,7 +46,7 @@ export function useSavedCompany(gateway: SavedItemsGateway, cik: string) {
 	}, [gateway, cik]);
 
 	const change = async (saved: boolean): Promise<boolean> => {
-		// An older list can answer after the change and hide it.
+		// An older list or an earlier change can answer last and hide this change.
 		if (known === null || known.changing) return false;
 		// The answer can arrive when the hook already serves another company.
 		const update = (part: Partial<Known>) =>

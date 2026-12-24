@@ -1,7 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { SavedItemsGateway } from "../lib/savedItems/gateway";
+import type {
+	SavedCompany,
+	SavedItemsGateway,
+} from "../lib/savedItems/gateway";
 import { alwaysFailingSavedItems } from "../test/fixtures/savedItems/always-failing";
 import { inMemorySavedItems } from "../test/fixtures/savedItems/in-memory";
 import { useSavedCompany } from "./useSavedCompany";
@@ -107,18 +110,34 @@ describe("useSavedCompany", () => {
 		},
 	);
 
-	it("should store nothing when a change starts during the first load", async () => {
+	it("should refuse a change when the first load still runs", async () => {
 		const gateway = inMemorySavedItems();
 		const { result: hook } = renderHook(() => useSavedCompany(gateway, APPLE));
 
-		const expectedResult = false;
+		const expectedResult = { worked: false, stored: false };
 
-		await act(async () => {
-			await hook.current.change(true);
+		const worked = await act(() => hook.current.change(true));
+		const result = { worked, stored: await holdsApple(gateway) };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should refuse a second change when the first one still runs", async () => {
+		const gateway: SavedItemsGateway = {
+			...inMemorySavedItems([savedApple]),
+			saveCompany: () => new Promise(() => {}),
+		};
+		const { result: hook } = await renderLoaded(gateway);
+		act(() => {
+			hook.current.change(true);
 		});
-		const result = await holdsApple(gateway);
 
-		expect(result).toBe(expectedResult);
+		const expectedResult = { worked: false, stored: true };
+
+		const worked = await act(() => hook.current.change(false));
+		const result = { worked, stored: await holdsApple(gateway) };
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should keep the state when a change fails", async () => {
@@ -132,6 +151,26 @@ describe("useSavedCompany", () => {
 		await act(async () => {
 			await hook.current.change(false);
 		});
+		const result = hook.current;
+
+		expect(result).toMatchObject(expectedResult);
+	});
+
+	it("should keep the state of the company when the load of the previous one answers late", async () => {
+		const answers: ((companies: SavedCompany[]) => void)[] = [];
+		const { result: hook, rerender } = await renderLoaded({
+			...inMemorySavedItems(),
+			listCompanies: () =>
+				new Promise((resolve) => {
+					answers.push(resolve);
+				}),
+		});
+		rerender({ cik: NIKE });
+		await act(async () => answers[1]([savedNike]));
+
+		const expectedResult = { saved: true, pending: false };
+
+		await act(async () => answers[0]([]));
 		const result = hook.current;
 
 		expect(result).toMatchObject(expectedResult);
