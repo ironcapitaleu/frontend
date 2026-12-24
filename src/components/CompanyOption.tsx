@@ -327,7 +327,7 @@ export function CompanySearchHint({
 						{chip.label}
 					</button>
 				))}
-				{/* The hit area of the "?" grows 13.5 px on three sides and 2.25 px towards "Names", so it never covers that chip. */}
+				{/* The hit area of the "?" grows 12.5 px on three sides and 1.25 px towards "Names", so it never covers that chip. */}
 				<HelpToggle
 					open={legendOpen}
 					hitArea="after:-inset-y-3 after:-right-3 after:-left-0.5"

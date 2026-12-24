@@ -1954,7 +1954,8 @@ coverage and a year with net cash. The bars on both sides share one scale, set b
 A value other than zero draws at least 2.5 px, a zero draws a 1 px mark, and a
 missing value draws nothing. The plot keeps its height in every case, so the
 six tiles stay aligned. The strip carries no line on raised marks, because its
-bars show the trend and no amount.
+bars show the trend and no amount
+([ADR 0039](./docs/adr/0039-small-values-draw-at-a-floor.md), Amendment 3).
 
 | Ratio | Value | Gold field |
 | ----- | ----- | ---------- |
