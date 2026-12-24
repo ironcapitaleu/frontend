@@ -1,12 +1,13 @@
 import type { Meta } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
-import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
 import {
 	FINANCIALS_PANEL_META,
 	type Story,
 	WIDTHS,
+	firstRowsStory,
+	jpmorgan,
 	statementStory,
+	travelers,
 } from "../../../test/financialsPanelStories";
 import { FinancialsPanel } from "./FinancialsPanel";
 
@@ -263,31 +264,43 @@ export const CashFlowQuarterlyOnPhoneDark = statementStory(
 	"phone",
 );
 
-/** The income statement of a bank at 390 px, in the dark theme. */
+/** Play test: the income statement of JPMorgan starts with its interest income. */
+export const BankIncomeAnnual = firstRowsStory(jpmorgan, [
+	"Interest income",
+	"Interest expense",
+	"Net interest income",
+	"Noninterest income",
+	"Net revenue",
+	"Provision for credit losses",
+	"Noninterest expense",
+	"Income before tax",
+	"Income tax",
+	"Net income",
+]);
+
+/** The income statement of JPMorgan at 390 px, in the dark theme. */
 export const BankIncomeOnPhoneDark: Story = {
-	args: { file: parseCompanyFile(bankCompanyFile()) },
+	args: { file: jpmorgan },
 	globals: { ...WIDTHS.phone, theme: "dark" },
 };
 
-/** Play test: the income statement of a bank at 1280 px. The income before tax opens to its margin. */
-export const BankIncomeAnnual: Story = {
-	args: { file: parseCompanyFile(bankCompanyFile()) },
-	globals: { ...WIDTHS.desktop, theme: "light" },
-	play: async ({ canvasElement }) => {
-		const table = within(canvasElement).getByRole("region", {
-			name: "2.1 Income Statement",
-		});
-		await userEvent.click(
-			within(table).getByRole("button", { name: "Expand all" }),
-		);
+/**
+ * Play test: the income statement of Travelers starts with its premiums and
+ * its investment income, above the revenue.
+ */
+export const InsurerIncomeAnnual = firstRowsStory(travelers, [
+	"Premiums earned",
+	"Net investment income",
+	"Other revenue",
+	"Total revenue",
+	"Benefits, losses and expenses",
+	"Income before tax",
+	"Income tax",
+	"Net income",
+]);
 
-		const expectedResult = ["Pretax margin", "Net margin"];
-
-		const result = within(table)
-			.getAllByRole("rowheader")
-			.map(({ textContent }) => textContent)
-			.filter((name) => name?.includes("margin"));
-
-		await expect(result).toEqual(expectedResult);
-	},
+/** The income statement of Travelers at 390 px, in the dark theme. */
+export const InsurerIncomeOnPhoneDark: Story = {
+	args: { file: travelers },
+	globals: { ...WIDTHS.phone, theme: "dark" },
 };

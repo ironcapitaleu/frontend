@@ -7,15 +7,18 @@ import {
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { seriesColor } from "../../../components/company/periodChart";
+import { BrandLoader } from "../../../components/ui/brand-loader";
 import {
 	ToggleGroup,
 	ToggleGroupItem,
 } from "../../../components/ui/toggle-group";
 import { usePhone } from "../../../hooks/usePhone";
+import { useStatementLayouts } from "../../../hooks/useStatementLayouts";
 import type {
 	CompanyFile,
 	FinancialsBlock,
 } from "../../../lib/company/companyFile";
+import type { StatementLayouts } from "../../../lib/company/statementLayouts";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { saveCsvFile } from "../../../lib/saveCsvFile";
 import { ChangeInAYearCard, OwnsAndOwesCard } from "./BalanceCards";
@@ -44,6 +47,7 @@ import {
 import { type PhoneShows, StatementTreeCard } from "./StatementTreeCard";
 import {
 	defaultSpan,
+	layoutOf,
 	presentNodes,
 	SPAN_OPTIONS,
 	spanColumns,
@@ -52,7 +56,32 @@ import {
 } from "./statementTree";
 
 /**
- * The panel of Financials (DESIGN.md §8 "Financials"). The statement switch
+ * The panel of Financials (DESIGN.md §8 "Financials"). It loads the statement
+ * layouts, and then draws {@link FinancialsCards}. If the layouts do not load,
+ * or do not match their schema, it says that the statements did not load.
+ */
+export function FinancialsPanel(props: TabPanelProps) {
+	const state = useStatementLayouts();
+	if (state.status === "loading") {
+		return (
+			<div className="flex justify-center py-16">
+				<BrandLoader label="Loading statements" />
+			</div>
+		);
+	}
+	if (state.status === "failed") {
+		return (
+			<p role="alert" className="py-16 text-center text-muted-foreground">
+				The statements did not load. Something went wrong on our side. Try again
+				in a moment.
+			</p>
+		);
+	}
+	return <FinancialsCards {...props} layouts={state.layouts} />;
+}
+
+/**
+ * The cards of Financials for loaded `layouts`. The statement switch
  * sits above the cards. Card 2.1 shows the statement as a table whose totals
  * roll up their lines, with the Annual / Quarterly switch, the span chips,
  * and the "Download all periods (CSV)" button. Card 2.2 charts the rows
@@ -64,16 +93,21 @@ import {
  * period, the pointer lights a period in every card, and Escape clears the
  * pin.
  */
-export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
+export function FinancialsCards({
+	file,
+	period,
+	periodSwitch,
+	layouts,
+}: TabPanelProps & { readonly layouts: StatementLayouts }) {
 	const phone = usePhone();
+	const { currency, tickers, cik, template } = file.company;
+	const layout = layoutOf(layouts, template);
 	const [statement, setStatement] = React.useState<StatementKey>("income");
 	const [shows, setShows] = React.useState<PhoneShows>("figures");
 	const [spans, setSpans] = React.useState<Partial<Record<PeriodView, string>>>(
 		{},
 	);
-	const [ticks, setTicks] = React.useState(() =>
-		defaultTicks(file.company.template),
-	);
+	const [ticks, setTicks] = React.useState(() => defaultTicks(layout));
 	const [pinsByView, setPinsByView] = React.useState<
 		Readonly<Record<PeriodView, readonly string[]>>
 	>({ annual: [], quarterly: [] });
@@ -84,10 +118,6 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 		setPinsByView({ ...pinsByView, [period]: next });
 	const pin = (end: string, additive: boolean) =>
 		setPins(togglePin(pins, end, additive));
-	const table = React.useMemo(
-		() => statementTable(file, statement, period),
-		[file, statement, period],
-	);
 	const columns = React.useMemo(
 		() => statementColumns(file, statement, period),
 		[file, statement, period],
@@ -102,10 +132,9 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 			),
 		[columns, period, span],
 	);
-	const { currency, tickers, cik, template } = file.company;
 	const nodes = React.useMemo(
-		() => presentNodes(statementTree(statement, template), columns),
-		[statement, template, columns],
+		() => presentNodes(statementTree(statement, layout), columns),
+		[statement, layout, columns],
 	);
 	const { title } =
 		STATEMENTS.find(({ key }) => key === statement) ?? STATEMENTS[0];
@@ -124,7 +153,7 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 	const download = () =>
 		saveCsvFile(
 			statementCsvName(tickers[0] ?? cik, statement, period),
-			statementCsv(table, currency),
+			statementCsv(statementTable(nodes, columns), currency),
 		);
 	return (
 		// Escape bubbles here from any control of the tab. Each control keeps its own keyboard path.
@@ -156,7 +185,7 @@ export function FinancialsPanel({ file, period, periodSwitch }: TabPanelProps) {
 				onShows={setShows}
 				currency={currency}
 				onDownload={download}
-				downloadDisabled={table.rows.length === 0}
+				downloadDisabled={nodes.length === 0}
 				link={{
 					slots,
 					onTick: (key) =>

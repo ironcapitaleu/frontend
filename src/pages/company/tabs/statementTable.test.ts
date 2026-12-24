@@ -1,124 +1,111 @@
 import { describe, expect, it } from "vitest";
 
+import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
-import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
+import type { PeriodView } from "../../../lib/company/tabs";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { statementLayouts } from "../../../test/fixtures/company/gold-statement-layouts";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import { type StatementKey, statementTable } from "./statementTable";
 import {
-	cellFormat,
-	type StatementCell,
-	statementTable,
-} from "./statementTable";
+	layoutOf,
+	presentNodes,
+	statementColumns,
+	statementTree,
+} from "./statementTree";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const microsoft = parseCompanyFile(goldCompanyFiles.MSFT);
 
-/** The cell of `key` in the newest period of `table`. */
-function newestCell(
-	table: ReturnType<typeof statementTable>,
-	key: string,
-): StatementCell | undefined {
-	return table.rows.find((row) => row.key === key)?.cells[0];
+/** The table of `statement`, built as the panel builds it. */
+function tableOf(file: CompanyFile, statement: StatementKey, view: PeriodView) {
+	const columns = statementColumns(file, statement, view);
+	const layout = layoutOf(statementLayouts, file.company.template);
+	return statementTable(
+		presentNodes(statementTree(statement, layout), columns),
+		columns,
+	);
 }
 
 describe("statementTable", () => {
-	it("should list the rows of DESIGN.md §8 in order when the statement is the income statement", () => {
+	it("should list every row of the table, open or not, when the statement is the income statement", () => {
 		const expectedResult = [
-			"Revenue",
+			"Total revenue",
 			"Cost of revenue",
 			"Gross profit",
 			"Gross margin",
-			"Research and development",
+			"Operating expenses",
 			"Selling, general and administrative",
+			"Research and development",
 			"Operating income",
 			"Operating margin",
+			"Interest expense",
+			"Other income",
 			"Income before tax",
 			"Income tax",
 			"Net income",
 			"Net margin",
+			"Attributable to the parent",
+			"Other comprehensive income",
+			"Comprehensive income",
 			"Basic EPS, split-adjusted",
 			"Diluted EPS, split-adjusted",
 		];
 
-		const result = statementTable(apple, "income", "annual").rows.map(
+		const result = tableOf(apple, "income", "annual").rows.map(
 			({ label }) => label,
 		);
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should mark only the margin rows when the statement is the income statement", () => {
-		const expectedResult = ["grossMargin", "operatingMargin", "netMargin"];
+	it("should read each row in its unit when the rows differ in unit", () => {
+		const expectedResult = {
+			Revenue: "amount",
+			netMargin: "percent",
+			EarningsPerShareDiluted: "perShare",
+		};
 
-		const result = statementTable(apple, "income", "annual")
-			.rows.filter(({ margin }) => margin)
-			.map(({ key }) => key);
+		const result = Object.fromEntries(
+			tableOf(apple, "income", "annual")
+				.rows.filter(({ key }) => key in expectedResult)
+				.map(({ key, unit }) => [key, unit]),
+		);
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should list free cash flow after capital expenditures when the statement is the cash flow", () => {
-		const expectedResult = ["CapitalExpenditures", "freeCashFlow"];
+	it("should end with the free cash flow when the statement is the cash flow", () => {
+		const expectedResult = "freeCashFlow";
 
-		const keys = statementTable(apple, "cashFlow", "annual").rows.map(
-			({ key }) => key,
+		const result = tableOf(apple, "cashFlow", "annual").rows.at(-1)?.key;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show an outflow below zero when the row is the capital expenditures", () => {
+		const expectedResult = true;
+
+		const row = tableOf(apple, "cashFlow", "annual").rows.find(
+			({ key }) => key === "CapitalExpenditures",
 		);
-		const result = keys.slice(4, 6);
+		const result = (row?.values[0] ?? 0) < 0;
 
-		expect(result).toEqual(expectedResult);
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should put the newest quarter first when the view is quarterly", () => {
 		const expectedResult = ["Q4 FY2026", "Q3 FY2026"];
 
-		const result = statementTable(apple, "income", "quarterly")
-			.periods.slice(0, 2)
-			.map(({ label }) => label);
+		const result = tableOf(apple, "income", "quarterly").periods.slice(0, 2);
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should name every period and the order when the view is quarterly", () => {
-		const expectedResult = "Q2 FY2014 to Q4 FY2026 · newest first";
+	it("should leave out the trailing twelve months when the columns hold them", () => {
+		const expectedResult = "FY2026";
 
-		const result = statementTable(apple, "income", "quarterly").caption;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should mark the revenue as derived when the quarter is a derived fourth quarter", () => {
-		const table = statementTable(apple, "income", "quarterly");
-
-		const expectedResult = { value: 114477000000, derived: true };
-
-		const result = newestCell(table, "Revenue");
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should mark the net margin as derived when its revenue is a derived quarter", () => {
-		const table = statementTable(apple, "income", "quarterly");
-
-		const expectedResult = true;
-
-		const result = newestCell(table, "netMargin")?.derived;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should give a missing cell that is not derived when a derived quarter has no value per share", () => {
-		const table = statementTable(apple, "income", "quarterly");
-
-		const expectedResult = { value: null, derived: false };
-
-		const result = newestCell(table, "EarningsPerShareDiluted");
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should hold no derived cell when the view is annual", () => {
-		const expectedResult = false;
-
-		const result = statementTable(apple, "income", "annual").hasDerived;
+		const result = tableOf(microsoft, "income", "annual").periods[0];
 
 		expect(result).toBe(expectedResult);
 	});
@@ -126,80 +113,9 @@ describe("statementTable", () => {
 	it("should leave out a row with no value in any period when the file lacks the line", () => {
 		const file = parseCompanyFile(minimalCompanyFile());
 
-		const expectedResult = [
-			"Revenue",
-			"grossMargin",
-			"operatingMargin",
-			"netMargin",
-		];
+		const expectedResult = ["Revenue"];
 
-		const result = statementTable(file, "income", "annual").rows.map(
-			({ key }) => key,
-		);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should give no caption when the view has no period", () => {
-		const raw = minimalCompanyFile();
-		const file = parseCompanyFile({
-			...raw,
-			financials: {
-				...raw.financials,
-				quarterly: {
-					period_ends: [],
-					lines: {},
-					derived: {},
-					metrics: Object.fromEntries(
-						Object.keys(raw.financials.annual.metrics).map((key) => [key, []]),
-					),
-				},
-			},
-		});
-
-		const expectedResult = "";
-
-		const result = statementTable(file, "income", "quarterly").caption;
-
-		expect(result).toBe(expectedResult);
-	});
-});
-
-describe("cellFormat", () => {
-	it("should write each unit in its form when the currency is the dollar", () => {
-		const format = cellFormat("USD");
-
-		const expectedResult = ["$114.5B", "−$34.8B", "$2.02", "−$0.40", "47.9%"];
-
-		const result = [
-			format("amount", 114477000000),
-			format("amount", -34800000000),
-			format("perShare", 2.02),
-			format("perShare", -0.4),
-			format("percent", 0.4789),
-		];
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should write the symbol of the currency when the currency is the euro", () => {
-		const expectedResult = "€750.0M";
-
-		const result = cellFormat("EUR")("amount", 750000000);
-
-		expect(result).toBe(expectedResult);
-	});
-});
-
-describe("statementTable of a bank", () => {
-	it("should hold the pretax margin and the net margin alone when the company is a bank", () => {
-		const bank = parseCompanyFile(bankCompanyFile());
-
-		const expectedResult = ["pretaxMargin", "netMargin"];
-
-		const result = statementTable(bank, "income", "annual")
-			.rows.filter(({ margin }) => margin)
-			.map(({ key }) => key);
+		const result = tableOf(file, "income", "annual").rows.map(({ key }) => key);
 
 		expect(result).toEqual(expectedResult);
 	});

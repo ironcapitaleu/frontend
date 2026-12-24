@@ -3,7 +3,10 @@ import { useLocation, useNavigationType } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import App from "../../App";
-import { alwaysFailingCompanySource } from "../../test/fixtures/company/always-failing";
+import {
+	alwaysFailingCompanySource,
+	alwaysFailingStatementLayoutSource,
+} from "../../test/fixtures/company/always-failing";
 import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
 import { render, screen, within } from "../../test/render";
 
@@ -187,6 +190,19 @@ describe("CompanyPage", () => {
 		).querySelector('[data-slot="card-description"]')?.textContent;
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should show that the statements did not load when layouts.json has an unknown version", async () => {
+		render(<App />, {
+			statementLayoutSource: alwaysFailingStatementLayoutSource(),
+			initialEntries: ["/companies/AAPL/financials"],
+		});
+
+		const expectedResult = /^The statements did not load/;
+
+		const result = await screen.findByRole("alert");
+
+		expect(result).toHaveTextContent(expectedResult);
 	});
 
 	it("should show no period switch when the tab is Segments", async () => {

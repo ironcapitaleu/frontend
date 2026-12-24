@@ -12,7 +12,11 @@
  * The file enters as text and leaves `JSON.parse` as `unknown`, as it does
  * from a fetch.
  */
+import { parseStatementLayouts } from "../../../lib/company/parseStatementLayouts";
 import layouts from "../../../../scripts/gold-files/fixtures/layouts.json?raw";
 
 /** The parsed `layouts.json`. */
 export const goldStatementLayouts: unknown = JSON.parse(layouts);
+
+/** The layouts of `layouts.json` in the types of the app. */
+export const statementLayouts = parseStatementLayouts(goldStatementLayouts);

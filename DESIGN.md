@@ -1225,7 +1225,8 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 The `StatementLayoutSource` port serves the rows of the three statements for each
 industry template, from `layouts.json` of schema version 1. `fileCompanySource`
 implements it, and requests the file once per page load. `parseStatementLayouts`
-checks every row, and rejects any other schema version. No page reads the port.
+checks every row, and rejects any other schema version. The Financials tab
+reads the port.
 [ADR 0056](docs/adr/0056-statement-rows-by-industry-template.md), Amendment 2, records
 why gold holds the rows.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md),
@@ -1440,31 +1441,46 @@ the cards. Each statement shows four cards.
 | Statement | Rows ticked at the start |
 | --------- | ------------------------ |
 | Income statement | `Revenue`, `OperatingIncome`, `NetIncome` |
-| Income statement of a bank | `Revenue`, `PretaxIncome`, `NetIncome` |
+| Income statement of a bank or an insurer | `Revenue`, `PretaxIncome`, `NetIncome` |
 | Balance sheet | `Assets`, `Liabilities`, `Equity` |
 | Cash flow | `OperatingCashFlow`, `InvestingCashFlow`, `FinancingCashFlow` |
 
-**The statement table.** Card 2.1 shows the statement as rows that roll up
-into their totals, in the order of the table below. A total with rows under it
-carries a chevron with `aria-expanded`. "Expand all" opens every total, and
-then reads "Collapse all". The balance sheet opens with total assets and
-total liabilities open. A row indents one step per level. A key total draws a
-rule above itself in the ink of the text, a subtotal reads in medium weight,
-and free cash flow reads in semibold. A margin is a muted row under the line
-it divides.
+**The statement table.** Card 2.1 shows the statement as rows. The industry
+template of the company selects them: `company.template` names one of the five
+layouts of `layouts.json`, and a company without a template gets the layout
+`industrial`. The layout gives the order, the label, and the indent of each row
+([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md),
+Amendments 2 and 3). So a bank starts with its interest income, and an insurer
+with its premiums earned, above the revenue. If the layouts do not load, or have
+an unknown schema version, the tab says that the statements did not load.
 
-| Statement | Rows, top to bottom, children indented |
-| --------- | -------------------------------------- |
-| Income statement | `Revenue`; `CostOfRevenue`; `GrossProfit` (gross margin); `OperatingExpenses` (`ResearchDevelopment`, `SellingGeneralAdmin`, other operating expenses); `OperatingIncome` (operating margin); other income, the rest of `PretaxIncome`; `IncomeTaxExpense`; `NetIncome` (net margin); `EarningsPerShareDiluted` |
-| Balance sheet | `Assets` (`CurrentAssets` (`CashAndEquivalents`, `ShortTermInvestments`, `AccountsReceivable`, `Inventory`, other), `NonCurrentAssets` (`PropertyPlantEquipment`, `Goodwill` plus `IntangibleAssets`, other)); `Liabilities` (`CurrentLiabilities` (`AccountsPayable`, other), `NonCurrentLiabilities` (`LongTermDebt`, other)); `Equity` (`RetainedEarnings`, `AccumulatedOtherComprehensiveIncome`, common stock and other) |
-| Cash flow | `OperatingCashFlow` (`NetIncome`, `DepreciationAmortization`, `ShareBasedCompensation`, working capital and other); `InvestingCashFlow` (`CapitalExpenditures`, other investing); `FinancingCashFlow` (`ShareRepurchases`, `DividendsPaid`, other financing); `NetChangeInCash`; free cash flow, `OperatingCashFlow` minus `CapitalExpenditures` |
+The app adds only these rows to the layout:
 
-Each name is a line of `financials.*.lines`. An "other" row holds the rest of
-its total, with a missing part counted as zero. It stays off the table when
-the parts add up in every column. A row with no value in any column stays off
-the table too, unless a row under it has a value. A cost of the income statement reads above zero, as in an annual report. A
-capital expenditure, a share repurchase, and a dividend are outflows and
-stand in parentheses
+| Statement | Rows that the app adds |
+| --------- | ---------------------- |
+| Income statement | The gross, operating, and net margin, each under the line it divides. If the layout has no `OperatingIncome`, as for a bank and an insurer, the pretax margin under `PretaxIncome` stands in for the operating margin. At the end, basic and diluted EPS |
+| Cash flow | At the end, free cash flow, `OperatingCashFlow` minus `CapitalExpenditures` |
+
+A total closes over its parts, such as the operating expenses, and carries a
+chevron with `aria-expanded`. "Expand all" opens every total, and then reads
+"Collapse all". A row that is a step to the next total always shows, beside
+that total and at its own indent. Such rows are the interest income of a bank,
+the income tax, and the adjustments between the net income and the operating
+cash flow. The balance sheet opens with total assets, total liabilities and
+equity, and total liabilities open. The cash flow opens with the net change in
+cash open. A row indents one step per level, 16 px, or 6 px on a phone. A key
+total draws a rule above itself in the ink of the text, a subtotal reads in
+medium weight, and free cash flow reads in semibold. A margin is a muted row
+under the line it divides.
+
+An "other" row holds the rest of its total. A missing part counts as the sum of
+its own parts, or else as zero. If the total that the row starts from is
+missing, such as the net income in the cash flow, the row has no value. It
+stays off the table when it is zero in every column. A row with no value in any
+column of the view stays off the table too, unless a row under it has a value.
+A cost of the income statement reads above zero, as in an annual report. On the
+other two statements a row that reduces its total, such as a capital
+expenditure, a dividend, or the treasury stock, stands in parentheses
 ([ADR 0024](./docs/adr/0024-statement-tables-in-report-style.md)).
 
 **Ratios over revenue.** For every company, a ratio over revenue is empty where
@@ -1474,15 +1490,10 @@ is missing, zero, or below zero
 ([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md),
 Amendment 1).
 
-**The margins of a bank.** Three places show no gross margin and no operating
-margin for a company with the template `bank`: card 1.2, the income statement,
-and its CSV file. They show the pretax margin, `PretaxIncome` over `Revenue`,
-which the app computes
-([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md)). The table
-shows `PretaxIncome` with its margin in place of other income. A bank can still
-hold a `GrossProfit` or an `OperatingIncome`, and its row then shows without a
-margin. Every other company, and one without a template, shows the gross margin
-and the operating margin.
+**The margins of a bank.** Card 1.2 shows no gross margin and no operating
+margin for a company with the template `bank`. It shows the pretax margin,
+`PretaxIncome` over `Revenue`, which the app computes
+([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md)).
 
 The toolbar of the card holds the Annual / Quarterly switch, the span chips
 (3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters in the quarterly view),
@@ -1502,14 +1513,15 @@ a phone with the shortest span. The columns run from the oldest period on the le
 newest on the right, like the charts, and the table opens scrolled to the newest period. In the
 annual view, a TTM column comes last when the latest quarter ends after the
 latest fiscal year ([ADR 0021](./docs/adr/0021-open-the-annual-table-with-ttm.md)).
-It sums the latest four quarters. On the balance sheet it reads "Latest" and
+It sums the latest four quarters. The cash at the end of the period is a balance,
+so it takes the latest quarter. On the balance sheet the column reads "Latest" and
 holds the latest quarter. A rule divides it from the fiscal years. Each
 column header names its period and the month it ends.
 
 A cell shows the amount in the unit of the caption, such as `346.4` under
 "USD billions". The unit is billions when the largest amount of the columns
 reaches a billion, then millions, then thousands. A margin reads as a percent,
-and diluted EPS takes two decimals. A negative value stands in parentheses, such as `(32.9)`, and a screen reader
+and an amount per share takes two decimals. A negative value stands in parentheses, such as `(32.9)`, and a screen reader
 hears "minus" instead. A value that rounds to zero reads without
 parentheses, such as `0.0`. A cell not in parentheses, and a period header,
 keep the room of a closing parenthesis, so the digits of a column line up. Rows
@@ -1530,17 +1542,17 @@ On a phone the trend is 96 px wide, so that it fits beside the line names.
 In Trends a screen reader hears each shown period and its figure in the trend
 cell, since the period columns hide and the trend is a picture.
 
-"Download all periods (CSV)" saves the statement in the chosen
-period view, every period, newest first, one row per line in the order of
-`ROWS` in `src/pages/company/tabs/statementTable.ts`, or of `BANK_INCOME_ROWS`
-for the income statement of a bank. A `Unit` column names
-the currency, the currency per share, or `percent`. Each amount is the full
-value of the file, and a missing value is an empty cell.
+"Download all periods (CSV)" saves the statement in the chosen period view,
+every period but TTM, newest first. It holds each row of the table, open or
+not, with the same label, order, and sign. A `Unit` column names the currency,
+the currency per share, or `percent`. Each amount is the full value of the
+file, a percent takes at most four decimals, and a missing value is an empty
+cell.
 
 **The link of the cards.** The table and the charts read as one view.
 
 - **Ticks.** A row of amounts carries a tick box with `aria-pressed`. A margin
-  and diluted EPS take none. Up to three rows tick at once. With three ticked,
+  and an amount per share take none. Up to three rows tick at once. With three ticked,
   the other boxes turn `aria-disabled` and fade until a row is unticked. Card 2.2 charts the ticked rows as bars over the fiscal years
   or quarters of the table, without TTM, and its title names them. The
   ticked rows take `chart-1`, `chart-2`, and `chart-3` in the order of the
@@ -1559,7 +1571,8 @@ value of the file, and a missing value is an empty cell.
   carry a `primary` rule at the left, and card 2.2 draws a `stripe` band
   behind its bars. With two or more pinned, a table under the chart states
   the change of each ticked row from the oldest pinned period to the newest,
-  and their sum. A balance sheet states a moment, so it shows no sum. Each
+  and their sum. A balance states a moment, so the balance sheet and the cash at
+  the end of the cash flow show no sum. Each
   period view keeps its pin.
 - **Light.** The pointer on a header, a cell, or a bar lights its period: its
   column fills with `accent`, and the bars of the other periods fade. The
@@ -1575,8 +1588,9 @@ its axis, and its select. It runs from `Revenue`, minus `CostOfRevenue`, to
 `NetIncome`. The rows sit in one section with no heading. "SG&A and other" is
 the rest of gross profit after R&D and operating income, so it holds every
 other operating expense, and it lights the SG&A row of card 2.1. "Other
-income" is `PretaxIncome` minus operating income, as in card 2.1. The table of
-a bank has no such row. Pretax income is net income plus tax when the file
+income" is `PretaxIncome` minus operating income. It lights the row "Other
+income" of card 2.1, which leaves out the interest expense where the company
+reports one. Pretax income is net income plus tax when the file
 lacks it. "Other items" holds the
 rest of net income, such as discontinued operations, the operating expenses
 when the file lacks operating income, or other income and the tax when the

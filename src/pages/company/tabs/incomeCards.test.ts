@@ -122,7 +122,7 @@ describe("incomeBridge", () => {
 			"ResearchDevelopment",
 			"SellingGeneralAdmin",
 			"OperatingIncome",
-			"otherIncome",
+			"otherPretaxIncome",
 			"IncomeTaxExpense",
 			"NetIncome",
 		];
@@ -213,7 +213,7 @@ describe("incomeBridge", () => {
 			"Revenue",
 			"SellingGeneralAdmin",
 			"OperatingIncome",
-			"otherIncome",
+			"otherPretaxIncome",
 			"IncomeTaxExpense",
 			"NetIncome",
 		];

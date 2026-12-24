@@ -6,12 +6,14 @@ import {
 	type Story,
 	WIDTHS,
 	WidenNewestOnFirstDraw,
+	apple,
 	appleWithWideChild,
 	hitsAboveAndBelow,
 	incomeColumnsShown,
 	incomeShowsSwitch,
 	incomeSwitchBox,
 	incomeTable,
+	jpmorgan,
 	lastPeriodHead,
 	lastPeriodInView,
 	newestCell,
@@ -20,6 +22,7 @@ import {
 	scrollAndSettle,
 	spokenPeriods,
 	statementTableOf,
+	trendsFitStory,
 } from "../../../test/financialsPanelStories";
 import { FinancialsPanel } from "./FinancialsPanel";
 
@@ -751,28 +754,13 @@ export const TapBarInTrendsOnPhone: Story = {
  * long line names leave the least room, and the trends still fit the card
  * with no sideways scroll.
  */
-export const TrendsFitOnPhone: Story = {
-	globals: { ...WIDTHS.phone, theme: "light" },
-	play: async ({ canvasElement }) => {
-		await userEvent.click(
-			within(canvasElement).getByRole("button", { name: "Cash flow" }),
-		);
-		const card = within(
-			within(canvasElement).getByRole("region", { name: "2.1 Cash Flow" }),
-		);
-		await userEvent.click(card.getByRole("button", { name: "Expand all" }));
-		await userEvent.click(card.getByRole("button", { name: "Trends" }));
-		const container = card
-			.getByRole("table")
-			.closest('[data-slot="table-container"]') as HTMLElement;
+export const TrendsFitOnPhone = trendsFitStory(apple, "Cash flow");
 
-		const expectedResult = true;
-
-		const result = container.scrollWidth <= container.clientWidth;
-
-		await expect(result).toBe(expectedResult);
-	},
-};
+/**
+ * Play test: the balance sheet of JPMorgan at 390 px, with every line open. It
+ * holds the deepest rows, and the trends still fit the card.
+ */
+export const DeepTrendsFitOnPhone = trendsFitStory(jpmorgan, "Balance sheet");
 
 /**
  * Play test: Apple's income statement at 1280 px. The table shows the periods

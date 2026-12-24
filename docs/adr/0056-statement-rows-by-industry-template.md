@@ -97,6 +97,39 @@ it.
 - [STA-1005](https://linear.app/state-machine/issue/STA-1005), accessed 2026-12-24, moves the
   Financials tab to these rows.
 
+## Amendment 3: The Financials Tab Follows the Layout
+
+Date: 2026-12-24. Decided by the agent of STA-1005.
+
+### Reason
+
+The layout gives each row an indent. In a bank, the interest income stands above the net interest
+income that it adds up to. In the cash flow, the adjustments follow the net income, and all of them
+add up to the operating cash flow. If each row closed over the deeper rows below it, the net income
+would hide the steps to the next total.
+
+### Decision
+
+1. **The layout replaces the row lists of the app, for the table and for the CSV file.** The app
+   adds the margins, the amounts per share, and the free cash flow. Never add another row.
+2. **A row closes only over its own parts.** A row that is a step to the next total always shows.
+   In the income statement, every row right below a key total is such a step. In the cash flow, so
+   is every row right below a total that an "other" row starts from.
+3. **A layout without operating income shows the pretax margin.** This replaces part 2 of the
+   decision for the Financials tab, so an insurer gets the pretax margin too. Card 1.2 still reads
+   the template.
+4. **A row that reduces its total stands below zero on the balance sheet and in the cash flow.**
+   The CSV file has the same sign as the table. A cost of the income statement stays above zero.
+5. **The Financials tab shows an error if the layouts do not load.** A second list of rows as a
+   reserve can differ from gold.
+
+### Consequences
+
+- The site needs a gold release that holds `layouts.json`.
+- A reader of an older CSV file finds other labels, more rows, and outflows below zero.
+- Cards 2.3 and 2.4 keep their own lines
+  ([STA-932](https://linear.app/state-machine/issue/STA-932), accessed 2026-12-24).
+
 ## Options Considered
 
 | Option | Why it lost |

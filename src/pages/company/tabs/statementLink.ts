@@ -2,12 +2,14 @@ import type {
 	ChartSeries,
 	ChartSeriesProps,
 } from "../../../components/company/ChartCard";
-import type { IndustryTemplate } from "../../../lib/company/companyFile";
+import type { StatementLayout } from "../../../lib/company/statementLayouts";
 import type { Nullable } from "../../../lib/company/types";
 import type { StatementKey } from "./statementTable";
 import {
+	allNodes,
 	isDerived,
 	type StatementColumn,
+	statesMoment,
 	type TreeNode,
 	type TreeRowKind,
 } from "./statementTree";
@@ -29,16 +31,16 @@ export const DEFAULT_TICKS: Readonly<Record<StatementKey, Ticks>> = {
 };
 
 /**
- * Returns the rows that card 2.2 charts at the start for a company with the
- * industry `template`. A bank starts with its income before tax, because most
- * banks have no operating income.
+ * Returns the rows that card 2.2 charts at the start for `layout`. The income
+ * before tax stands in for the operating income when the layout has no row of
+ * it, as for a bank.
  */
 export function defaultTicks(
-	template: Nullable<IndustryTemplate>,
+	layout: StatementLayout,
 ): Readonly<Record<StatementKey, Ticks>> {
-	return template === "bank"
-		? { ...DEFAULT_TICKS, income: ["Revenue", "PretaxIncome", "NetIncome"] }
-		: DEFAULT_TICKS;
+	return layout.income.some(({ concept }) => concept === "OperatingIncome")
+		? DEFAULT_TICKS
+		: { ...DEFAULT_TICKS, income: ["Revenue", "PretaxIncome", "NetIncome"] };
 }
 
 /** A margin and an amount per share take no tick, since card 2.2 charts amounts. */
@@ -137,14 +139,14 @@ export interface PinnedTotal {
 	readonly name: string;
 	/** The newest pinned value minus the oldest, or `null` when one is missing. */
 	readonly change: Nullable<number>;
-	/** The sum of the pinned values, or `null` when one is missing or the statement states a moment. */
+	/** The sum of the pinned values, or `null` when one is missing or the row states a moment. */
 	readonly sum: Nullable<number>;
 }
 
 /**
  * Returns the change and the sum of each series of `data` over the pinned
- * periods, or `[]` when fewer than two of them are periods of `data`. A
- * balance sheet states a moment, so its amounts take no sum.
+ * periods, or `[]` when fewer than two of them are periods of `data`. A row
+ * that states a moment takes no sum, as on the balance sheet.
  */
 export function pinnedTotals(
 	data: ChartSeriesProps,
@@ -167,7 +169,7 @@ export function pinnedTotals(
 			name,
 			change: first === null || last === null ? null : last - first,
 			sum:
-				complete && statement !== "balance"
+				complete && !statesMoment(statement, key)
 					? values.reduce<number>((total, value) => total + (value ?? 0), 0)
 					: null,
 		};
@@ -179,17 +181,13 @@ export const BRIDGE_ROWS: Readonly<Record<string, string>> = {
 	netIncome: "NetIncome",
 	depreciation: "DepreciationAmortization",
 	shareBasedCompensation: "ShareBasedCompensation",
-	workingCapital: "otherOperatingCash",
+	workingCapital: "otherOperatingCashFlow",
 	operatingCashFlow: "OperatingCashFlow",
 	capitalExpenditures: "CapitalExpenditures",
 	freeCashFlow: "freeCashFlow",
-	otherInvesting: "otherInvesting",
+	otherInvesting: "otherInvestingCashFlow",
 	shareRepurchases: "ShareRepurchases",
 	dividendsPaid: "DividendsPaid",
-	otherFinancing: "otherFinancing",
+	otherFinancing: "otherFinancingCashFlow",
 	netChange: "NetChangeInCash",
 };
-
-function allNodes(nodes: readonly TreeNode[]): TreeNode[] {
-	return nodes.flatMap((one) => [one, ...allNodes(one.children)]);
-}

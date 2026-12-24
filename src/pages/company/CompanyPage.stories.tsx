@@ -5,7 +5,10 @@ import { expect, within } from "storybook/test";
 import { CompanySourceProvider } from "../../contexts/CompanySourceContext";
 import type { CompanySource } from "../../lib/company/source";
 import { alwaysFailingCompanySource } from "../../test/fixtures/company/always-failing";
-import { alwaysLoadedCompanySource } from "../../test/fixtures/company/always-loaded";
+import {
+	alwaysLoadedCompanySource,
+	alwaysLoadedStatementLayoutSource,
+} from "../../test/fixtures/company/always-loaded";
 import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
 import CompanyPage from "./CompanyPage";
 
@@ -40,7 +43,10 @@ const meta: Meta<typeof CompanyPage> = {
 	},
 	decorators: [
 		(Story, { parameters }) => (
-			<CompanySourceProvider source={parameters.companySource}>
+			<CompanySourceProvider
+				source={parameters.companySource}
+				layouts={alwaysLoadedStatementLayoutSource()}
+			>
 				<MemoryRouter initialEntries={[parameters.path]}>
 					<div className="min-h-screen flex flex-col">
 						<Routes>
