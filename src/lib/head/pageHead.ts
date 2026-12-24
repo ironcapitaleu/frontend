@@ -1,5 +1,6 @@
 import { matchPath } from "react-router";
 
+import { PROFILE_PATH } from "../account/paths";
 import { pageTicker } from "../company/search";
 import type { CompanyListing } from "../company/source";
 import { findTab, tabPath } from "../company/tabs";
@@ -68,9 +69,10 @@ export const PUBLIC_PAGE_TEXTS: Readonly<Record<string, PageTexts>> = {
 };
 
 /** The title of each page that a visitor can open and a search engine must not list, by path. */
-const PRIVATE_PAGE_TITLES: Readonly<Record<string, string>> = {
+export const PRIVATE_PAGE_TITLES: Readonly<Record<string, string>> = {
 	"/login": "Sign In | Arkadic",
 	"/auth/confirm": "Confirm Your Email | Arkadic",
+	[PROFILE_PATH]: "Account | Arkadic",
 };
 
 /** What each tab of the company page shows, for its title and its description. */
@@ -137,9 +139,9 @@ export function pageHead(pathname: string): PageHead {
  * Returns the head of a company page.
  *
  * Every ticker of a company, and its CIK, lead to the same canonical address:
- * the one with the first valid ticker, or the CIK if it has none. While the list is `null`, because it loads
- * or failed to load, the title names the symbol and the head has no canonical
- * address.
+ * the one with the first valid ticker, or the CIK if it has none. While the
+ * list is `null`, because it loads or failed to load, the title names the
+ * symbol and the head has no canonical address.
  */
 export function companyHead(
 	symbol: string,

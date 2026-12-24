@@ -6,6 +6,7 @@ import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import { totalDebtCompanyFile } from "../../../test/fixtures/company/total-debt-company-file";
 import { OverviewPanel } from "./OverviewPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -15,6 +16,7 @@ const bankWithoutPretaxIncome = parseCompanyFile(
 );
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+const totalDebt = parseCompanyFile(totalDebtCompanyFile());
 
 const example = minimalCompanyFile();
 /** A made-up company with a very small equity, so its return on equity is 5,000%. */
@@ -229,6 +231,40 @@ export const NvidiaDark: Story = {
 
 		await expect(result).toEqual(expectedResult);
 	},
+};
+
+/**
+ * Play test: a company that stops reporting the long-term part of its debt.
+ * Card 1.5 draws the total long-term debt of the seven fiscal years that have one.
+ */
+export const TotalDebtOnly: Story = {
+	args: { file: totalDebt },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.5 Cash and Investments Against Long-Term Debt",
+		});
+
+		const expectedResult = { named: true, bars: 7 };
+
+		const bars = await waitFor(() => {
+			const marks = card.querySelectorAll('[data-mark][data-series="1"]');
+			if (marks.length === 0) throw new Error("No debt bar has drawn yet");
+			return marks.length;
+		});
+		const result = {
+			named: within(card).queryAllByText("Total long-term debt").length > 0,
+			bars,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The total long-term debt at 390 px, in the dark theme. */
+export const TotalDebtOnlyOnPhoneDark: Story = {
+	args: { file: totalDebt },
+	globals: { ...phone, theme: "dark" },
 };
 
 /** NVIDIA by fiscal year at 390 px, in the light theme. */

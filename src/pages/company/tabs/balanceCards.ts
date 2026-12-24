@@ -2,6 +2,7 @@ import type { FinancialsBlock } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
 import { SIDE_HUES } from "./balanceSideHues";
+import { debtLine } from "./debtLine";
 
 /** Reads the value of a line in one period, or `null` when the period lacks it. */
 type LineReader = (line: string) => Nullable<number>;
@@ -1132,9 +1133,12 @@ export interface YearChange {
 	readonly row: string;
 }
 
-/** The lines of card 2.4: each reads one or more lines of the file, summed. */
-const CHANGE_LINES: readonly (readonly [string, string, readonly string[]])[] =
-	[
+/** The lines of card 2.4 for `block`: each reads one or more lines of the file, summed. */
+function changeLines(
+	block: FinancialsBlock,
+): readonly (readonly [string, string, readonly string[]])[] {
+	const debt = debtLine(block);
+	return [
 		[
 			"cash",
 			"Cash and investments",
@@ -1148,9 +1152,10 @@ const CHANGE_LINES: readonly (readonly [string, string, readonly string[]])[] =
 			["Goodwill", "IntangibleAssets"],
 		],
 		["payables", "Accounts payable", ["AccountsPayable"]],
-		["debt", "Long-term debt", ["LongTermDebt"]],
+		["debt", debt.name, [debt.line]],
 		["equity", "Shareholders’ equity", ["Equity"]],
 	];
+}
 
 /**
  * Returns the index of the period a year before the period at `index`: the
@@ -1180,14 +1185,16 @@ export function changeInAYear(
 		(at: number): LineReader =>
 		(line) =>
 			block.line(line)[at] ?? null;
-	return CHANGE_LINES.map(([key, label, lines]) => {
+	return changeLines(block).map(([key, label, lines]) => {
 		const now = sumOfLines(lines, readAt(index));
 		const then = sumOfLines(lines, readAt(before));
 		return {
 			key,
 			label,
 			change: now === null || then === null ? null : now - then,
-			row: firstHeld(lines, readAt(index)),
+			// The table has no row for the total debt, so the debt names the row of
+			// its long-term part, which lights if the table shows it.
+			row: key === "debt" ? "LongTermDebt" : firstHeld(lines, readAt(index)),
 		};
 	});
 }

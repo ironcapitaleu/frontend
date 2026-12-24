@@ -2,9 +2,13 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 
+import { AccountMenu } from "./auth/AccountMenu";
 import { Logo } from "./ui/logo";
 import { ThemeToggle } from "./ui/theme-toggle";
+import { useAuthContext } from "../contexts/AuthContext";
 import { useThemeContext } from "../contexts/ThemeContext";
+import { useSignOut } from "../hooks/useSignOut";
+import { PROFILE_PATH } from "../lib/account/paths";
 import { isTravel } from "../lib/brand/travel";
 import { canTravelNow } from "../lib/brand/travelRun";
 
@@ -14,19 +18,33 @@ const NAV_LINKS = [
 	{ label: "Side by Side", to: "/side-by-side" },
 	{ label: "About", to: "/about" },
 	{ label: "Contact", to: "/contact" },
-	{ label: "Sign in", to: "/login" },
 ] as const;
 
+const SIGN_IN_LINK = { label: "Sign in", to: "/login" } as const;
+
+const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
+	`block px-6 py-4 text-sm transition-colors ${
+		isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+	}`;
+
 /**
- * The site header: the brand mark, the links, and the theme picker. Below 768 px the links and the
- * theme picker fold into a menu under the header. The "Close menu" button, a link, or a tap outside
- * the header closes the menu.
+ * The site header: the brand mark, the links, the theme picker, and the account. Signed out, the
+ * account is the link "Sign in". Signed in, it is the {@link AccountMenu}. While the first lookup
+ * of the user runs, the header shows neither and keeps the room of the link, so a signed-in user
+ * never sees "Sign in" flash.
+ *
+ * Below 768 px the links, the account, and the theme picker fold into a menu under the header. The
+ * "Close menu" button, a link, "Sign out", or a tap outside the header closes the menu.
  */
 function Header() {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 	const [closesAtOnce, setClosesAtOnce] = useState(false);
 	const { pathname } = useLocation();
 	const { choice, setChoice } = useThemeContext();
+	const { user, loading } = useAuthContext();
+	const { signOut } = useSignOut();
+	const isSignedOut = !loading && user === null;
+	const links = isSignedOut ? [...NAV_LINKS, SIGN_IN_LINK] : NAV_LINKS;
 	const header = useRef<HTMLElement>(null);
 
 	useEffect(() => {
@@ -76,6 +94,11 @@ function Header() {
 		else setTimeout(() => setIsMenuOpen(false), 300);
 	};
 
+	const signOutFromMenu = () => {
+		setIsMenuOpen(false);
+		signOut();
+	};
+
 	return (
 		<header ref={header} className="border-b border-border print:hidden">
 			<div className="max-w-6xl mx-auto px-4">
@@ -95,7 +118,7 @@ function Header() {
 					<div className="flex items-center gap-6">
 						{/* Desktop nav */}
 						<ul className="hidden md:flex items-center gap-6 list-none m-0 p-0">
-							{NAV_LINKS.map(({ label, to }) => (
+							{links.map(({ label, to }) => (
 								<li key={to}>
 									<NavLink
 										to={to}
@@ -109,6 +132,11 @@ function Header() {
 									</NavLink>
 								</li>
 							))}
+							{loading && (
+								<li aria-hidden="true" className="invisible text-sm">
+									{SIGN_IN_LINK.label}
+								</li>
+							)}
 						</ul>
 
 						{/* Desktop theme toggle */}
@@ -117,6 +145,15 @@ function Header() {
 							onChange={setChoice}
 							className="hidden md:flex"
 						/>
+
+						{/* Desktop account menu */}
+						{user && (
+							<AccountMenu
+								email={user.email}
+								onSignOut={signOut}
+								className="hidden md:flex"
+							/>
+						)}
 
 						{/* Hamburger button */}
 						<button
@@ -145,24 +182,42 @@ function Header() {
 			>
 				<div className="overflow-hidden">
 					<ul className="flex flex-col list-none m-0 p-0">
-						{NAV_LINKS.map(({ label, to }) => (
+						{links.map(({ label, to }) => (
 							<li key={to}>
 								<NavLink
 									to={to}
 									onClick={() => followMenuLink(to)}
-									className={({ isActive }) =>
-										`block px-6 py-4 text-sm transition-colors ${
-											isActive
-												? "text-foreground"
-												: "text-muted-foreground hover:text-foreground"
-										}`
-									}
+									className={mobileLinkClass}
 								>
 									{label}
 								</NavLink>
 							</li>
 						))}
 					</ul>
+					{user && (
+						<div className="border-t border-border">
+							{user.email && (
+								<p className="px-6 pt-4 text-sm text-muted-foreground break-all">
+									Signed in as{" "}
+									<span className="text-foreground">{user.email}</span>
+								</p>
+							)}
+							<NavLink
+								to={PROFILE_PATH}
+								onClick={() => followMenuLink(PROFILE_PATH)}
+								className={mobileLinkClass}
+							>
+								Profile
+							</NavLink>
+							<button
+								type="button"
+								onClick={signOutFromMenu}
+								className="block w-full px-6 py-4 text-left text-sm text-muted-foreground hover:text-foreground transition-colors"
+							>
+								Sign out
+							</button>
+						</div>
+					)}
 					<div className="flex items-center justify-between px-6 py-4 border-t border-border">
 						<span className="text-sm text-muted-foreground">Theme</span>
 						<ThemeToggle value={choice} onChange={setChoice} />

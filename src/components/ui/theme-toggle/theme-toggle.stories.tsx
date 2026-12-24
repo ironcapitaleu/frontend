@@ -7,8 +7,7 @@ import type { ThemeChoice } from "@/lib/theme/theme";
 import { ThemeToggle } from "./theme-toggle";
 
 /**
- * A stateful wrapper so the control behaves like it does in the header: the
- * trigger and the checked item follow the selection.
+ * A stateful wrapper, so the trigger and the checked item follow the selection.
  */
 function ThemeToggleStory({ initial }: { initial: ThemeChoice }) {
 	const [choice, setChoice] = useState<ThemeChoice>(initial);
@@ -22,8 +21,8 @@ function ThemeToggleStory({ initial }: { initial: ThemeChoice }) {
  * operating system preference. The trigger names the active
  * choice, so the control reads clearly before it is opened.
  *
- * It is controlled: the header wires it to the theme source, so the checked
- * item reflects the active choice and each pick persists it.
+ * It is controlled: the checked item follows `value`, and each pick calls
+ * `onChange`.
  */
 const meta: Meta<typeof ThemeToggleStory> = {
 	title: "Components/Theme Toggle",

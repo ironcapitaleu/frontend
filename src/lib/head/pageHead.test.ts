@@ -1,10 +1,14 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { SITEMAP_MEMBERS } from "../../pages/public/sitemap";
+import { PROFILE_PATH } from "../account/paths";
 import type { CompanyListing } from "../company/source";
 import {
 	companyAddress,
 	companyHead,
+	PRIVATE_PAGE_TITLES,
 	PUBLIC_PAGE_TEXTS,
 	pageHead,
 } from "./pageHead";
@@ -20,6 +24,22 @@ const NO_TICKER: CompanyListing = {
 	tickers: [],
 };
 const LISTINGS = [ALPHABET, NO_TICKER];
+
+/**
+ * The fixed addresses of the route table in `src/App.tsx` that show a page.
+ * A route that only redirects has no head of its own.
+ */
+function routePaths(): string[] {
+	const source = readFileSync("src/App.tsx", "utf8");
+	return [
+		...source.matchAll(
+			/<Route\s+path=(?:"([^"]+)"|\{PROFILE_PATH\})\s+element=\{<(\w+)/g,
+		),
+	]
+		.filter(([, , element]) => element !== "Navigate")
+		.map(([, path]) => path ?? PROFILE_PATH)
+		.filter((path) => path !== "*" && !path.includes(":"));
+}
 
 describe("pageHead", () => {
 	it("should have texts for exactly the pages of the sitemap", () => {
@@ -40,6 +60,19 @@ describe("pageHead", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should have a title for exactly the routes of the app when the home page is left out", () => {
+		const expectedResult = routePaths().sort();
+
+		const result = [
+			...Object.keys(PUBLIC_PAGE_TEXTS),
+			...Object.keys(PRIVATE_PAGE_TITLES),
+		]
+			.filter((path) => path !== "/")
+			.sort();
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should name the canonical origin when the path is the home page", () => {
 		const expectedResult = "https://arkadic.com/";
 
@@ -56,16 +89,19 @@ describe("pageHead", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it.each(["/login", "/auth/confirm", "/no-such-page", "/constructor"])(
-		"should hide the page from search engines when the path is %s",
-		(path) => {
-			const expectedResult = false;
+	it.each([
+		"/login",
+		"/auth/confirm",
+		"/account",
+		"/no-such-page",
+		"/constructor",
+	])("should hide the page from search engines when the path is %s", (path) => {
+		const expectedResult = false;
 
-			const result = pageHead(path).indexable;
+		const result = pageHead(path).indexable;
 
-			expect(result).toBe(expectedResult);
-		},
-	);
+		expect(result).toBe(expectedResult);
+	});
 });
 
 describe("companyAddress", () => {
