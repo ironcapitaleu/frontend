@@ -419,7 +419,9 @@ as the 481,584 class A shares and the 1.4 billion class B shares of
 Berkshire Hathaway. Drawn to scale, the small value is a fraction of a pixel.
 [ADR 0039](./docs/adr/0039-small-values-draw-at-a-floor.md) records why the
 chart raises such a value to a floor rather than changing its form. The
-distribution of a screener column (§7, "Columns") has its own floor and no note.
+distribution of a screener column (§7, "Columns") and the bars of the ratio
+strip (§8, "Capital Structure") each have their own floor, no note, and no
+figure for each bar.
 
 - **No value that is not zero vanishes.** A bar or a part of a stack that
   holds a value other than zero always draws a mark the reader sees.
@@ -1950,10 +1952,11 @@ The bars of a ratio with no value below zero stand on the bottom of the plot.
 If a year is below zero, its bar hangs under a zero line, a hairline in
 `border` that reaches 3 px past the bars. Examples are a loss in interest
 coverage and a year with net cash. The bars on both sides share one scale, set by the values of that ratio, and are filled.
-A value other than zero draws at least 2 px, a zero draws a 1 px mark, and a
+A value other than zero draws at least 2.5 px, a zero draws a 1 px mark, and a
 missing value draws nothing. The plot keeps its height in every case, so the
 six tiles stay aligned. The strip carries no line on raised marks, because its
-bars show the trend and no amount.
+bars show the trend and no amount
+([ADR 0039](./docs/adr/0039-small-values-draw-at-a-floor.md), Amendment 3).
 
 | Ratio | Value | Gold field |
 | ----- | ----- | ---------- |

@@ -91,6 +91,30 @@ and how many match, not the count of each bar.
 - A reader cannot tell one company in a bar from a few dozen. "From" and "To" with the count of
   matches give the true number.
 
+## Amendment 3: The Bars of the Ratio Strip Have No Note
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-24 |
+| Decided by | The agent of [STA-911](https://linear.app/state-machine/issue/STA-911) (accessed 2026-12-24) |
+
+**Reason.** The strip of six ratios on the Capital structure tab shows small bars for up to eight
+fiscal years. The plot is 31.5 px high. A floor of 2% is 0.6 px there, under one pixel on a screen
+without high density. A ratio of zero draws a mark of 1 px in the same plot, so the floor must be
+clearly taller than 1 px. The bars show the trend of a ratio and no amount, so the strip has no note
+on raised bars. Only the ratio of the chosen year has a figure.
+
+**Decision.** In the ratio strip, a value other than zero draws at least 8% of the plot height,
+which is 2.5 px. No note says so. If a ratio has values on both sides of the zero line, each side
+keeps room for one such bar.
+
+**Consequences.**
+
+- Every value other than zero shows, also a small one next to a large one of the other sign.
+- A reader cannot read the size of a small earlier value from its bar. If the reader chooses that
+  year, the tile gives its figure. The year switch offers the latest five fiscal years, so the
+  strip gives no figure for an older bar.
+
 ## Options Considered
 
 Measured on 2026-12-21 on the data of Berkshire Hathaway and Alphabet in dev release `61923c10`.

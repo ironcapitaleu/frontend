@@ -115,7 +115,7 @@ export const KeepsZeroInsidePlot: Story = {
 	},
 };
 
-/** Play test: at 1280 px, in the dark theme, every bar of a value other than zero is at least 2 px tall. A bar of zero is 1 px. */
+/** Play test: at 1280 px, in the dark theme, every bar of a value other than zero is at least 2.5 px tall. A bar of zero is 1 px. */
 export const DrawsEveryValue: Story = {
 	globals: { ...desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
@@ -128,7 +128,7 @@ export const DrawsEveryValue: Story = {
 		const result = barsOfTiles(canvasElement).map((bars) =>
 			bars.map((bar) => {
 				const { height } = bar.getBoundingClientRect();
-				if (height >= 2) return "visible";
+				if (height >= 2.5) return "visible";
 				return height === 1 ? "zero" : `${height} px`;
 			}),
 		);
