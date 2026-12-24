@@ -27,12 +27,16 @@ export const DEV_BUCKET_URL =
 export const KNOWN_SCHEMA_VERSIONS = {
 	companies: [2],
 	company: [2, 3, 4],
+	layouts: [1],
 	screener: [2, 3, 4],
 };
 
-const FILE_KINDS = ["companies", "company", "screener"];
+/** The kinds that every release holds. */
+const REQUIRED_KINDS = ["companies", "company", "screener"];
+/** The kinds that a release can leave out. */
+const OPTIONAL_KINDS = ["layouts"];
 const SERVED_PATH =
-	/^(companies\.json|screener\.json|companies\/\d{10}\.json)$/;
+	/^(companies\.json|screener\.json|layouts\.json|companies\/\d{10}\.json)$/;
 const ARCHIVE_PATH = /^releases\/[A-Za-z0-9._-]+\/gold\.tar\.gz$/;
 const POINTER_TIMEOUT_MS = 30_000;
 const ARCHIVE_TIMEOUT_MS = 600_000;
@@ -262,6 +266,9 @@ function kindOf(path) {
 	if (path === "screener.json") {
 		return "screener";
 	}
+	if (path === "layouts.json") {
+		return "layouts";
+	}
 	return "company";
 }
 
@@ -293,12 +300,13 @@ function parsePointer(pointer) {
 
 function checkSchemaVersions(schemaVersions) {
 	const kinds = Object.keys(schemaVersions).sort();
-	if (kinds.join(",") !== FILE_KINDS.join(",")) {
+	const required = kinds.filter((kind) => !OPTIONAL_KINDS.includes(kind));
+	if (required.join(",") !== REQUIRED_KINDS.join(",")) {
 		throw new InvalidPointer(
-			`The field 'schema_versions' names the kinds '${kinds.join(", ")}', expected '${FILE_KINDS.join(", ")}'`,
+			`The field 'schema_versions' names the kinds '${kinds.join(", ")}', expected '${REQUIRED_KINDS.join(", ")}' and optionally '${OPTIONAL_KINDS.join(", ")}'`,
 		);
 	}
-	for (const kind of FILE_KINDS) {
+	for (const kind of kinds) {
 		if (!KNOWN_SCHEMA_VERSIONS[kind].includes(schemaVersions[kind])) {
 			throw new UnexpectedSchemaVersion(
 				`The kind '${kind}' has the schema version ${schemaVersions[kind]}`,
