@@ -12,11 +12,11 @@ describe("The API key failures", () => {
 	it.each([
 		[
 			new FailedApiKeyRequest("HTTP status 503"),
-			"[FailedApiKeyRequest] The request about the API keys could not be completed, Reason: 'HTTP status 503'",
+			"[FailedApiKeyRequest] The request about the API keys did not complete, Reason: 'HTTP status 503'",
 		],
 		[
 			new FailedApiKeyRequest(),
-			"[FailedApiKeyRequest] The request about the API keys could not be completed",
+			"[FailedApiKeyRequest] The request about the API keys did not complete",
 		],
 		[
 			new MissingApiAccess(),
@@ -57,6 +57,16 @@ describe("toApiKeyFailure", () => {
 		const expectedResult = new FailedApiKeyRequest("Failed to fetch").message;
 
 		const result = toApiKeyFailure(new TypeError("Failed to fetch")).message;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the value as the cause when the value is another error", () => {
+		const thrown = new TypeError("Failed to fetch");
+
+		const expectedResult = thrown;
+
+		const result = toApiKeyFailure(thrown).cause;
 
 		expect(result).toBe(expectedResult);
 	});

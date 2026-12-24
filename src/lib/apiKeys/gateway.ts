@@ -43,10 +43,7 @@ export interface ApiKeyList {
  * vocabulary.
  *
  * Every method rejects with an {@link ApiKeyFailure}. {@link MissingApiAccess}
- * says that the plan has no API calls. The test fakes implement the same
- * interface.
- *
- * A method must not depend on `this`.
+ * says that the plan has no API calls.
  */
 export interface ApiKeyGateway {
 	/** Resolves the keys of the account. */

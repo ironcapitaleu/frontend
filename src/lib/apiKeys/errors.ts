@@ -20,8 +20,8 @@ export abstract class ApiKeyFailure extends Error {
 }
 
 /**
- * A request about the API keys could not be completed, for example because the
- * API did not answer, or because the sign-in expired.
+ * Error indicating that a request about the API keys did not complete, for
+ * example because the API did not answer, or because the sign-in expired.
  */
 export class FailedApiKeyRequest extends ApiKeyFailure {
 	/**
@@ -31,28 +31,28 @@ export class FailedApiKeyRequest extends ApiKeyFailure {
 	constructor(reason: string | null = null, cause?: unknown) {
 		super(
 			"FailedApiKeyRequest",
-			"The request about the API keys could not be completed",
+			"The request about the API keys did not complete",
 			reason,
 			cause,
 		);
 	}
 }
 
-/** The plan of the account has no API calls, so the account can hold no key. */
+/** Error indicating that the plan of the account has no API calls. */
 export class MissingApiAccess extends ApiKeyFailure {
 	constructor() {
 		super("MissingApiAccess", "The plan of the account has no API calls");
 	}
 }
 
-/** The account holds as many active keys as it can. */
+/** Error indicating that the account holds as many active keys as it can. */
 export class ExceededKeyLimit extends ApiKeyFailure {
 	constructor() {
 		super("ExceededKeyLimit", "The account can hold no more active API keys");
 	}
 }
 
-/** The account has no key with the given ID. */
+/** Error indicating that the account has no key with the given ID. */
 export class UnknownApiKey extends ApiKeyFailure {
 	constructor() {
 		super("UnknownApiKey", "The account has no API key with this ID");

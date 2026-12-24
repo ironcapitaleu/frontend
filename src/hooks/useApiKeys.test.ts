@@ -17,6 +17,21 @@ type Hook = ReturnType<typeof useApiKeys>;
 const namesOf = ({ state }: Hook) =>
 	state.status === "ready" ? state.list.keys.map(({ name }) => name) : null;
 
+/** Answers the first load as `gateway` does, and each later one with `later`. */
+function withLaterLoads(
+	gateway: ApiKeyGateway,
+	later: ApiKeyGateway["listKeys"],
+): ApiKeyGateway {
+	let loads = 0;
+	return {
+		...gateway,
+		listKeys: () => {
+			loads += 1;
+			return loads === 1 ? gateway.listKeys() : later();
+		},
+	};
+}
+
 async function renderLoaded(gateway: ApiKeyGateway) {
 	const { result } = renderHook(() => useApiKeys(gateway));
 	await waitFor(() => {
@@ -42,6 +57,7 @@ describe("useApiKeys", () => {
 		const expectedResult = {
 			status: "ready",
 			list: { keys: [fakeActiveKey, fakeRevokedKey], maxActive: 5 },
+			reloadFailure: null,
 		};
 
 		const hook = await renderLoaded(
@@ -94,17 +110,83 @@ describe("useApiKeys", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should return the full key when the load after the creation fails", async () => {
-		const hook = await renderLoaded({
-			...alwaysFailingApiKeys(),
-			createKey: inMemoryApiKeys().createKey,
-		});
+	it("should return the full key when the load after the creation does not answer", async () => {
+		const hook = await renderLoaded(
+			withLaterLoads(inMemoryApiKeys(), () => new Promise(() => {})),
+		);
 
 		const expectedResult = { name: "Server", secret: FAKE_SECRET };
 
 		const result = await act(() =>
 			hook.current.create(KeyName.parse("Server")),
 		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the list and hold the failure when a later load fails", async () => {
+		const failure = new FailedApiKeyRequest("HTTP status 503");
+		const hook = await renderLoaded(
+			withLaterLoads(inMemoryApiKeys([fakeActiveKey]), async () => {
+				throw failure;
+			}),
+		);
+
+		const expectedResult = {
+			status: "ready",
+			list: { keys: [fakeActiveKey], maxActive: null },
+			reloadFailure: failure,
+		};
+
+		await act(() => hook.current.create(KeyName.parse("Server")));
+		const result = hook.current.state;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([
+		["create", (hook: Hook) => hook.create(KeyName.parse("Server"))],
+		["revoke", (hook: Hook) => hook.revoke("key-2")],
+	])("should load the list again when %s fails", async (_, change) => {
+		const hook = await renderLoaded({
+			...alwaysFailingApiKeys(),
+			listKeys: withLaterLoads(inMemoryApiKeys([fakeActiveKey]), async () => ({
+				keys: [fakeRevokedKey],
+				maxActive: null,
+			})).listKeys,
+		});
+
+		const expectedResult = ["First test"];
+
+		await act(() => change(hook.current).catch(() => {}));
+		const result = namesOf(hook.current);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the list of the new gateway when a change on the old one answers late", async () => {
+		let answer = () => {};
+		const oldGateway: ApiKeyGateway = {
+			...inMemoryApiKeys([fakeRevokedKey]),
+			revokeKey: () =>
+				new Promise((resolve) => {
+					answer = resolve;
+				}),
+		};
+		const { result: hook, rerender } = renderHook(useApiKeys, {
+			initialProps: oldGateway,
+		});
+		await act(async () => {});
+		act(() => {
+			hook.current.revoke("key-1");
+		});
+		rerender(inMemoryApiKeys([fakeActiveKey]));
+		await act(async () => {});
+
+		const expectedResult = ["Data export"];
+
+		await act(async () => answer());
+		const result = namesOf(hook.current);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -120,6 +202,7 @@ describe("useApiKeys", () => {
 				],
 				maxActive: null,
 			},
+			reloadFailure: null,
 		};
 
 		await act(() => hook.current.revoke(fakeActiveKey.id));

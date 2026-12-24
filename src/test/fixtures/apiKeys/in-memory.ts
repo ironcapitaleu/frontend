@@ -15,6 +15,7 @@ export function inMemoryApiKeys(
 	maxActive: number | null = null,
 ): ApiKeyGateway {
 	let held = keys;
+	let createdCount = 0;
 	return {
 		listKeys: async () => ({ keys: held, maxActive }),
 		createKey: async (name) => {
@@ -22,8 +23,9 @@ export function inMemoryApiKeys(
 			if (maxActive !== null && active.length >= maxActive) {
 				throw new ExceededKeyLimit();
 			}
+			createdCount += 1;
 			const created: ApiKey = {
-				id: `key-${held.length + 1}`,
+				id: `created-key-${createdCount}`,
 				name: name.value,
 				prefix: "ak_live_SAMP",
 				createdAt: new Date("2026-12-24T12:00:00Z"),
