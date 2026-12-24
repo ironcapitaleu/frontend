@@ -11,14 +11,19 @@ interface Known {
 }
 
 /**
- * Tells whether the account saved the company `cik`, and changes it. Pass the
- * same gateway object on every render, because a new one starts a new load.
+ * Tells whether the account saved the company `cik`, and saves or removes that
+ * company. Pass the same gateway object on every render, because a new one starts
+ * a new load.
  *
  * `pending` is `true` during the first load and during a change. If the load
  * fails, the company counts as not saved, because a second save does no harm.
  *
  * `change` saves or removes the company and resolves whether that worked. After
- * a failure, `saved` keeps its value.
+ * a failure, `saved` keeps its value. While `pending` is `true`, `change` sends
+ * no request and resolves `false`.
+ *
+ * The hook ignores a load that answers after the unmount, or after
+ * `gateway` or `cik` changed.
  */
 export function useSavedCompany(gateway: SavedItemsGateway, cik: string) {
 	const [held, setHeld] = useState<Known | null>(null);
@@ -41,6 +46,8 @@ export function useSavedCompany(gateway: SavedItemsGateway, cik: string) {
 	}, [gateway, cik]);
 
 	const change = async (saved: boolean): Promise<boolean> => {
+		// An older list or an earlier change can answer last and hide this change.
+		if (known === null || known.changing) return false;
 		// The answer can arrive when the hook already serves another company.
 		const update = (part: Partial<Known>) =>
 			setHeld((latest) =>
