@@ -35,8 +35,8 @@ export function RevokeKeyDialog({
 	/** Revokes the key. A rejection shows an error in the dialog. */
 	onRevoke: (id: string) => Promise<void>;
 	/**
-	 * Gets the focus after a request, because the button of a revoked key goes
-	 * away. A failed request can still have revoked the key.
+	 * Gets the focus after a request, and when the key is revoked as the dialog
+	 * closes. The button of a revoked key goes away, also after a failed request.
 	 */
 	focusAfterRevoke: RefObject<HTMLElement | null>;
 }) {
