@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { AuthErrorAlert } from "@/components/auth/AuthErrorAlert";
@@ -6,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { Text, TextLink } from "@/components/ui/text";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { usePageTravel } from "../../contexts/PageTravelContext";
 import { useAuthAction } from "../../hooks/useAuthAction";
 import { useReturnPath } from "../../hooks/useReturnPath";
 
@@ -24,10 +26,22 @@ export default function AuthConfirmPage() {
 	const { verifySignInLink } = useAuthContext();
 	const { pending, error, run } = useAuthAction();
 	const { returnPath } = useReturnPath();
+	const { isTraveling } = usePageTravel();
+	const isOpen = useRef(true);
 	const navigate = useNavigate();
 
+	useEffect(() => {
+		isOpen.current = !isTraveling;
+		return () => {
+			isOpen.current = false;
+		};
+	}, [isTraveling]);
+
 	const confirm = async () => {
-		if (tokenHash && (await run(() => verifySignInLink(tokenHash)))) {
+		if (!tokenHash) return;
+		const isSignedIn = await run(() => verifySignInLink(tokenHash));
+		// A visitor who left the page before the answer stays where they are.
+		if (isSignedIn && isOpen.current) {
 			// The tab where the sign-in started signs in at the same moment and removes
 			// the stored path, so this tab carries the path it read when it opened.
 			navigate("/login", { replace: true, state: { returnPath } });

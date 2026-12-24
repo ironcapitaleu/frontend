@@ -55,14 +55,14 @@ function ReturnStep({ to, onReturn }: { to: string; onReturn: () => void }) {
 	const navigate = useNavigate();
 	const { isTraveling } = usePageTravel();
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: The step returns once, when it mounts
+	// biome-ignore lint/correctness/useExhaustiveDependencies: Only the end of a travel runs the step again, not a new callback
 	useEffect(() => {
 		// A page that the visitor left stays mounted during the travel to the home
 		// page. A return from it would pull the visitor off the home page.
 		if (isTraveling) return;
 		onReturn();
 		navigate(to, { replace: true });
-	}, []);
+	}, [isTraveling]);
 
 	return null;
 }

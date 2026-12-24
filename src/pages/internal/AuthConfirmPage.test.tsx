@@ -1,9 +1,10 @@
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router";
+import { Link, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 
+import type { AuthOutcome } from "../../lib/auth/gateway";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
-import { render, screen } from "../../test/render";
+import { act, render, screen } from "../../test/render";
 import AuthConfirmPage from "./AuthConfirmPage";
 
 const LINK = "/auth/confirm?token_hash=abc123&type=email";
@@ -45,6 +46,38 @@ describe("AuthConfirmPage", () => {
 
 		await user.click(screen.getByRole("button", { name: "Sign in" }));
 		const result = await screen.findByText("Login destination");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should leave the visitor on the next page when the answer arrives after they left", async () => {
+		let answer = (_: AuthOutcome) => {};
+		render(
+			<Routes>
+				<Route path="/auth/confirm" element={<AuthConfirmPage />} />
+				<Route path="/login" element={<Link to="/next">Leave</Link>} />
+				<Route path="/next" element={<h1>Next page</h1>} />
+			</Routes>,
+			{
+				gateway: {
+					...alwaysAuthenticatedAuth(),
+					verifySignInLink: () =>
+						new Promise((resolve) => {
+							answer = resolve;
+						}),
+				},
+				initialEntries: [LINK],
+			},
+		);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Sign in" }));
+		await user.click(screen.getByRole("link", { name: "sign-in page" }));
+		await user.click(screen.getByRole("link", { name: "Leave" }));
+
+		const expectedResult = "Next page";
+
+		await act(async () => answer({ error: null }));
+		const result = screen.queryByRole("heading");
 
 		expect(result).toHaveTextContent(expectedResult);
 	});

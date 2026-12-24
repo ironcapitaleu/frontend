@@ -3,7 +3,10 @@ import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
 import Header from "../../components/Header";
-import { PageTravelContext } from "../../contexts/PageTravelContext";
+import {
+	type PageTravel,
+	PageTravelContext,
+} from "../../contexts/PageTravelContext";
 import { storeReturnPath } from "../../lib/auth/returnPath";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { alwaysUnauthenticatedAuth } from "../../test/fixtures/auth/always-unauthenticated";
@@ -139,6 +142,27 @@ describe("The return after a sign-in", () => {
 		const result = screen.queryByRole("heading", { name: "Account" });
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should lead back to the page when the travel to the sign-in page ends", async () => {
+		storeReturnPath(localStorage, "/account/profile", Date.now());
+		const stage = (travel: PageTravel) => (
+			<PageTravelContext.Provider value={travel}>
+				<SignInRoutes />
+			</PageTravelContext.Provider>
+		);
+		const { rerender } = render(stage(alwaysTravelingPage()), {
+			gateway: alwaysAuthenticatedAuth(),
+			initialEntries: ["/login"],
+		});
+		await act(async () => {});
+
+		const expectedResult = "Account";
+
+		rerender(stage({ isTraveling: false, whenStill: async () => {} }));
+		const result = await pageTitle("Account");
+
+		expect(result).toHaveTextContent(expectedResult);
 	});
 
 	it("should lead back to the page when the visitor opens the link of the mail in a new tab", async () => {
