@@ -29,7 +29,11 @@ export function parseReturnPath(value: unknown): string | null {
 	const base = "https://site.invalid";
 	const url = URL.canParse(value, base) ? new URL(value, base) : null;
 	if (url === null || url.origin !== base) return null;
-	if (SIGN_IN_PAGES.some((page) => url.pathname.startsWith(page))) return null;
+	// The router ignores the case of a path.
+	const page = url.pathname.toLowerCase();
+	if (SIGN_IN_PAGES.some((prefix) => page.startsWith(prefix))) return null;
+	// The URL drops the dot of `/.//host`, and `//host` names another site.
+	if (page.startsWith("//")) return null;
 	return url.pathname + url.search + url.hash;
 }
 

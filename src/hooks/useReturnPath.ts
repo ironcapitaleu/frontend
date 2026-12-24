@@ -13,8 +13,8 @@ import {
  * when the component mounts.
  *
  * The link to the sign-in page names the path in the router state. A provider and
- * the link of the mail open the app again without that state, so `keep` stores
- * the path before, and `forget` removes it after the return.
+ * the link of the mail open the app again without that state. Call `keep` before
+ * the visitor leaves the app, and `forget` when the visitor returns.
  */
 export function useReturnPath() {
 	const { state } = useLocation();

@@ -9,6 +9,7 @@ import { Heading } from "@/components/ui/heading";
 import { Input } from "@/components/ui/input";
 import { Text, TextLink } from "@/components/ui/text";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { usePageTravel } from "../../contexts/PageTravelContext";
 import { useAuthAction } from "../../hooks/useAuthAction";
 import { useReturnPath } from "../../hooks/useReturnPath";
 import type { OAuthProvider } from "../../lib/auth/gateway";
@@ -52,9 +53,13 @@ export default function LoginPage() {
 /** Leads to the page `to` and shows nothing. Calls `onReturn` on the way. */
 function ReturnStep({ to, onReturn }: { to: string; onReturn: () => void }) {
 	const navigate = useNavigate();
+	const { isTraveling } = usePageTravel();
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: The step returns once, when it mounts
 	useEffect(() => {
+		// A page that the visitor left stays mounted during the travel to the home
+		// page. A return from it would pull the visitor off the home page.
+		if (isTraveling) return;
 		onReturn();
 		navigate(to, { replace: true });
 	}, []);

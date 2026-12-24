@@ -3,10 +3,13 @@ import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
 import Header from "../../components/Header";
+import { PageTravelContext } from "../../contexts/PageTravelContext";
+import { storeReturnPath } from "../../lib/auth/returnPath";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { alwaysUnauthenticatedAuth } from "../../test/fixtures/auth/always-unauthenticated";
 import { signedOutUntilSignInAuth } from "../../test/fixtures/auth/signed-out-until-sign-in";
-import { cleanup, render, screen } from "../../test/render";
+import { alwaysTravelingPage } from "../../test/fixtures/travel/always-traveling";
+import { act, cleanup, render, screen, within } from "../../test/render";
 import AccountPage from "./AccountPage";
 import AuthConfirmPage from "./AuthConfirmPage";
 import LoginPage from "./LoginPage";
@@ -81,6 +84,61 @@ describe("The return after a sign-in", () => {
 		const result = await pageTitle("Sitemap");
 
 		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should lead back to the page of the header link when an older path is stored", async () => {
+		storeReturnPath(localStorage, "/account/profile", Date.now());
+		render(<SignInRoutes />, {
+			gateway: signedOutUntilSignInAuth(),
+			initialEntries: ["/sitemap"],
+		});
+		const user = userEvent.setup();
+
+		const expectedResult = "Sitemap";
+
+		const [link] = await screen.findAllByRole("link", { name: "Sign in" });
+		await user.click(link);
+		await signInWithCode(user);
+		const result = await pageTitle("Sitemap");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should lead back to the page when the visitor follows the link of the mobile menu", async () => {
+		render(<SignInRoutes />, {
+			gateway: signedOutUntilSignInAuth(),
+			initialEntries: ["/sitemap"],
+		});
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Open menu" }));
+		const menu = screen.getByRole("navigation", { name: "Mobile navigation" });
+
+		const expectedResult = "Sitemap";
+
+		await user.click(
+			await within(menu).findByRole("link", { name: "Sign in" }),
+		);
+		await signInWithCode(user);
+		const result = await pageTitle("Sitemap");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should not leave for the stored page when the sign-in finishes during the travel to the home page", async () => {
+		storeReturnPath(localStorage, "/account/profile", Date.now());
+
+		const expectedResult = null;
+
+		render(
+			<PageTravelContext.Provider value={alwaysTravelingPage()}>
+				<SignInRoutes />
+			</PageTravelContext.Provider>,
+			{ gateway: alwaysAuthenticatedAuth(), initialEntries: ["/login"] },
+		);
+		await act(async () => {});
+		const result = screen.queryByRole("heading", { name: "Account" });
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should lead back to the page when the visitor opens the link of the mail in a new tab", async () => {
