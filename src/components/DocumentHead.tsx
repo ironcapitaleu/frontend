@@ -14,7 +14,8 @@ import { companyAddress, companyHead, pageHead } from "../lib/head/pageHead";
  * cannot set its own title without a conflict.
  *
  * Only a company address loads the list of companies, which holds the name.
- * The company page needs the same list, so this costs no request.
+ * The page of a valid address needs the same list, so this costs no request
+ * there.
  */
 export function DocumentHead() {
 	const { pathname } = useLocation();

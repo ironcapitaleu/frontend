@@ -25,20 +25,25 @@ const NO_TICKER: CompanyListing = {
 };
 const LISTINGS = [ALPHABET, NO_TICKER];
 
+/** The path constants that `src/App.tsx` uses, by name. */
+const PATH_CONSTANTS: Readonly<Record<string, string>> = { PROFILE_PATH };
+
 /**
- * The fixed addresses of the route table in `src/App.tsx` that show a page.
- * A route that only redirects has no head of its own.
+ * The fixed addresses of the route table in `src/App.tsx` that show a page. A
+ * route that only redirects has no head of its own. A constant that
+ * `PATH_CONSTANTS` lacks stays in the list as its name, so the test fails and
+ * names it.
  */
 function routePaths(): string[] {
 	const source = readFileSync("src/App.tsx", "utf8");
 	return [
 		...source.matchAll(
-			/<Route\s+path=(?:"([^"]+)"|\{PROFILE_PATH\})\s+element=\{<(\w+)/g,
+			/<Route\s+path=(?:"([^"]+)"|\{(\w+)\})\s+element=\{\s*<(\w+)/g,
 		),
 	]
-		.filter(([, , element]) => element !== "Navigate")
-		.map(([, path]) => path ?? PROFILE_PATH)
-		.filter((path) => path !== "*" && !path.includes(":"));
+		.filter(([, , , element]) => element !== "Navigate")
+		.map(([, path, name]) => path ?? PATH_CONSTANTS[name] ?? `{${name}}`)
+		.filter((path) => path !== "*" && !path.startsWith("/companies/:symbol"));
 }
 
 describe("pageHead", () => {
@@ -60,15 +65,13 @@ describe("pageHead", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should have a title for exactly the routes of the app when the home page is left out", () => {
+	it("should have a title for exactly the routes of the app when the paths come from the route table", () => {
 		const expectedResult = routePaths().sort();
 
 		const result = [
 			...Object.keys(PUBLIC_PAGE_TEXTS),
 			...Object.keys(PRIVATE_PAGE_TITLES),
-		]
-			.filter((path) => path !== "/")
-			.sort();
+		].sort();
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -92,7 +95,7 @@ describe("pageHead", () => {
 	it.each([
 		"/login",
 		"/auth/confirm",
-		"/account",
+		PROFILE_PATH,
 		"/no-such-page",
 		"/constructor",
 	])("should hide the page from search engines when the path is %s", (path) => {
@@ -156,6 +159,30 @@ describe("companyHead", () => {
 			"OLD MILL CORP (CIK 0000002034) SEC Filings | Arkadic";
 
 		const result = companyHead("0000002034", "filings", LISTINGS).title;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should not repeat the SEC filings when the tab lists the filings", () => {
+		const expectedResult =
+			"The SEC filings of ALPHABET INC. (GOOGL) that Arkadic reads.";
+
+		const result = companyHead("GOOGL", "filings", LISTINGS).description;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the last company when two companies list one ticker", () => {
+		const other: CompanyListing = {
+			cik: "0000000099",
+			name: "OTHER CORP",
+			tickers: ["GOOGL"],
+		};
+
+		const expectedResult =
+			"OTHER CORP (GOOGL) Financials and SEC Filings | Arkadic";
+
+		const result = companyHead("GOOGL", undefined, [...LISTINGS, other]).title;
 
 		expect(result).toBe(expectedResult);
 	});
