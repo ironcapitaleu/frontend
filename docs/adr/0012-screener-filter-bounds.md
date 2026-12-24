@@ -69,6 +69,60 @@ inclusive bound that drops a row without a value.
 
 - The counts: `screener.json` of 2026-12-22, read on 2026-12-23.
 
+## Amendment 2: Amounts in Another Currency Stay as Filed
+
+Date: 2026-12-24. Decided by the project lead, in the session of 2026-12-24. Ticket:
+[STA-787](https://linear.app/state-machine/issue/STA-787) (accessed 2026-12-24).
+
+### Reason
+
+Part 3 of the decision left the rule for rows in another currency open. Amendment 1 did the same.
+The screener now shows active companies only, unless the reader asks for the others. That leaves
+few rows in another currency:
+
+| Rows | All | In another currency |
+| ---- | --- | ------------------- |
+| In the file | 15,312 | 29: CAD 14, CNY 6, EUR 4, AUD 2, HKD 1, KRW 1, GBP 1 |
+| Active | 6,140 | 5: CAD 4, EUR 1 |
+
+The ready-made ranges of an amount end at 100M, 1B, 10B, and 100B. None of the 5 active rows
+changes sides of one of these bounds if its amounts are converted to US dollars, as long as the
+Canadian dollar is worth between 0.63 and 1 US dollar, and the euro between 1 and 1.33. The first row
+to change sides is Canadian Pacific Kansas City, with a revenue of CAD 16.0B against the bound of 10B.
+
+### Decision
+
+1. **An amount compares as filed, in a filter, in a sort, and in a distribution.** This confirms
+   part 3 of the decision and closes its open question.
+2. **The page names the currency of such a row.** The table writes it after the name of the
+   company, such as `CAD`, and the preview says that its amounts are not converted.
+
+### Options
+
+- **Keep US dollar rows only in an amount filter:** it drops 5 companies from each amount filter,
+  and the reader does not expect that.
+- **Convert to US dollars:** it is exact, but the gold files hold no exchange rates. It needs a
+  source of rates in `arkad` for 5 active rows.
+- **Compare as filed, and name the currency (chosen):** it needs no new data.
+
+### Assumptions
+
+- Few active companies report in another currency. If a release of the gold files holds 60 of them,
+  about 1% of the active rows, the decision is open again.
+
+### Consequences
+
+- A bound that the reader types can still put one of the 5 rows on the wrong side. For example, a
+  revenue of at least 14B keeps Canadian Pacific Kansas City with CAD 16.0B.
+- A reader who shows companies that stopped filing sees all 29 rows, and the KRW row differs from US
+  dollars by a factor of about a thousand.
+
+### Sources
+
+- The counts and the amounts: `https://arkadic.com/data/screener.json` with the date 2026-12-23, read
+  on 2026-12-24.
+- The ready-made ranges: `src/components/screener/filterMenu.logic.ts` on 2026-12-24.
+
 ## Options Considered
 
 Counted on 2026-12-05 in `screener.json` of the gold release `2026-12-05-1fd6d414`.

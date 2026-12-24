@@ -1016,7 +1016,7 @@ places, and both always agree:
 
 A range is in the unit of its field: a ratio is a fraction, and an amount is in the currency the
 company reports in. An amount compares as filed, whatever the currency. Both ends are inclusive.
-[ADR 0012](./docs/adr/0012-screener-filter-bounds.md) records why.
+[ADR 0012](./docs/adr/0012-screener-filter-bounds.md) and its Amendment 2 record why.
 
 - **A filter leaves out a company whose value is missing, and the page says so.** The line under
   the count gives the number of companies left out this way ("Layout"). Each menu says how many
