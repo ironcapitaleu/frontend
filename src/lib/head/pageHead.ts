@@ -117,19 +117,13 @@ const PAGE_NOT_FOUND = hiddenHead("Page Not Found | Arkadic");
 export function companyAddress(
 	pathname: string,
 ): { readonly symbol: string; readonly segment: string | undefined } | null {
-	const params = matchPath("/companies/:symbol/:tab?", pathname)?.params;
+	const params = matchPath(
+		"/companies/:symbol/:tab?",
+		decodedPath(pathname),
+	)?.params;
 	return params?.symbol === undefined
 		? null
-		: { symbol: decoded(params.symbol), segment: params.tab };
-}
-
-/** Returns the text without percent-encoding, as the router does, or as it is if it is malformed. */
-function decoded(text: string): string {
-	try {
-		return decodeURIComponent(text);
-	} catch {
-		return text;
-	}
+		: { symbol: params.symbol, segment: params.tab };
 }
 
 /**
@@ -138,7 +132,7 @@ function decoded(text: string): string {
  * slash at the end.
  */
 export function pageHead(pathname: string): PageHead {
-	const path = pathname.toLowerCase().replace(/\/+$/, "") || "/";
+	const path = decodedPath(pathname).toLowerCase().replace(/\/+$/, "") || "/";
 	if (Object.hasOwn(PUBLIC_PAGE_TEXTS, path)) {
 		return {
 			...PUBLIC_PAGE_TEXTS[path],
@@ -208,4 +202,19 @@ function fromFilings(shows: string): (company: string) => string {
 /** A head that asks search engines not to list the page. */
 function hiddenHead(title: string): PageHead {
 	return { title, description: null, canonical: null, indexable: false };
+}
+
+/**
+ * Returns the path as the router matches it: without percent-encoding, except
+ * for an encoded slash, or unchanged if it is malformed.
+ */
+function decodedPath(pathname: string): string {
+	try {
+		return pathname
+			.split("/")
+			.map((part) => decodeURIComponent(part).replaceAll("/", "%2F"))
+			.join("/");
+	} catch {
+		return pathname;
+	}
 }

@@ -84,13 +84,16 @@ describe("pageHead", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should give the canonical path when the path has capitals and a slash at the end", () => {
-		const expectedResult = "https://arkadic.com/about";
+	it.each(["/About/", "/%61bout"])(
+		"should give the canonical path when the path is %s",
+		(path) => {
+			const expectedResult = "https://arkadic.com/about";
 
-		const result = pageHead("/About/").canonical;
+			const result = pageHead(path).canonical;
 
-		expect(result).toBe(expectedResult);
-	});
+			expect(result).toBe(expectedResult);
+		},
+	);
 
 	it.each([
 		"/login",
@@ -117,12 +120,14 @@ describe("companyAddress", () => {
 	});
 
 	it.each([
-		["/companies/%41APL", "AAPL"],
-		["/companies/%", "%"],
+		["/companies/%41APL", { symbol: "AAPL", segment: undefined }],
+		["/companies/AAPL/%66inancials", { symbol: "AAPL", segment: "financials" }],
+		["/companies/A%2FB", { symbol: "A/B", segment: undefined }],
+		["/companies/%", { symbol: "%", segment: undefined }],
 	])(
-		"should return the symbol as the router reads it when the path is %s",
-		(path, symbol) => {
-			const expectedResult = { symbol, segment: undefined };
+		"should read the address as the router does when the path is %s",
+		(path, expectedAddress) => {
+			const expectedResult = expectedAddress;
 
 			const result = companyAddress(path);
 
