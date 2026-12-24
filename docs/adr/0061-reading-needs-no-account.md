@@ -12,10 +12,6 @@ A visitor can sign in, but no page depends on the sign-in. The account area adds
 keys, and plans. The company pages, the screener, and the "Save" button need one answer to the
 question what needs a sign-in.
 
-## Assumptions
-
-- The company pages and the screener stay free to read.
-
 ## Decision
 
 1. **Every public page stays open to a signed-out visitor.** Only an action that stores something for
@@ -35,7 +31,7 @@ it for later.
 ## Consequences
 
 - A page or a chart never checks the sign-in before it shows its data.
-- "Save" works for a signed-out visitor too: it leads to the sign-in.
+- A signed-out visitor who clicks "Save" goes to the sign-in page.
 
 ## Open Questions
 

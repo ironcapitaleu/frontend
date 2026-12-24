@@ -3,7 +3,7 @@
 | Field | Value |
 | ----- | ----- |
 | Date | 2026-12-24 |
-| Decided by | The project owner approved the drawn screens. The agent of STA-1021 chose the paths, the redirects, and the folder |
+| Decided by | The project owner approved the drawn screens. The agent of STA-1021 chose the four parts of the decision |
 | Ticket | [STA-1021](https://linear.app/state-machine/issue/STA-1021), accessed 2026-12-24 |
 
 ## Context
