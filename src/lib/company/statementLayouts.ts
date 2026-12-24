@@ -23,7 +23,11 @@ export type LayoutRow = ConceptRow | OtherRow;
 interface RowBase {
 	/** The label that the page prints, such as `Net revenue`. */
 	readonly label: string;
-	/** The indent. A row on a level above `0` is a part of a total, which can stand above or below it. */
+	/**
+	 * The indent. A row on a level above `0` is a part of a total, which can
+	 * stand above or below it. The depth does not name that total: in the cash
+	 * flow, `NetIncome` has the depth of its total, `OperatingCashFlow`.
+	 */
 	readonly depth: number;
 	/** `1` if the row adds to its total, or `-1` if it reduces it, such as a cost. */
 	readonly weight: Weight;
