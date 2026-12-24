@@ -946,8 +946,9 @@ row of column heads that sort. A head "Company" above them sorts by name. The fo
 of the active filters first, then revenue, growth, operating margin, and FCF margin. If the results
 sort by another figure, it takes the last place. The first row holds the medians of the matches, and
 the heads of the figures stay in view. The filter row scrolls sideways, and a menu opens as a
-sheet from the bottom. A "Filters" button beside the count opens one sheet with every distribution. It
-names the number of filters in force. In the sheet, each figure names its range, and one line gives
+sheet from the bottom. A "Filters" button beside the count opens one sheet with the
+distributions of the default columns, and of each other figure that has a filter. The button names the
+number of filters in force. In the sheet, each figure names its range, and one line gives
 the number of companies without a value. A press on the range opens the fields "From" and "To". The sheet also
 holds "Clear all", because the line of the count has no room for it. If no company is left after it,
 the sheet goes, and the focus moves to "More".

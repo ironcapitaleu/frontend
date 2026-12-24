@@ -159,12 +159,6 @@ export function toggleColumn(
 	);
 }
 
-/** The width of the company column in px. */
-const COMPANY_WIDTH = 248;
-
-/** The width of each number column in px. The longest header and its arrow fit. */
-const NUMBER_WIDTH = 105;
-
 /**
  * The columns after the phone list sorts by `field`. A hidden column joins, so
  * the table shows the column that sorts it once the screen is wide again.
@@ -177,6 +171,12 @@ export function showSortedColumn(
 		(column) => columns.includes(column) || column.field === field,
 	);
 }
+
+/** The width of the company column in px. */
+const COMPANY_WIDTH = 248;
+
+/** The width of each number column in px. The longest header and its arrow fit. */
+const NUMBER_WIDTH = 105;
 
 /** The fewest number columns that share the width. Fewer than these leave the rest to the company. */
 const LEAST_SHARED_COLUMNS = 4;
@@ -191,7 +191,7 @@ const WIDEST_TABLE = 1548;
 export interface TableWidths {
 	/** The width of the table in px below which it scrolls sideways in its frame. */
 	readonly table: number;
-	/** The width of the screen in px from which the table takes no more than the screen. */
+	/** The width of the screen in px that holds the table, two page margins, and a scrollbar. */
 	readonly screen: number;
 	/** `false` if the table is wider than the page gets on any screen. */
 	readonly fitsPage: boolean;
