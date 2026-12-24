@@ -58,7 +58,8 @@ export interface LayoutTerm {
 	/**
 	 * `true` for the total that the row starts from, such as `PretaxIncome` in
 	 * the other row of `NetIncome`. If the company file has no value for this
-	 * term, the other row has no value. Some other rows have no start term.
+	 * term, the other row has no value. Not every {@link OtherRow} has a
+	 * start term.
 	 */
 	readonly start: boolean;
 	/** The parts that stand in for the term if it has no value. */
