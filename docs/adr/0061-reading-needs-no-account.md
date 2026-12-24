@@ -30,7 +30,7 @@ it for later.
 
 ## Consequences
 
-- A page or a chart never checks the sign-in before it shows its data.
+- A public page or a chart on it never checks the sign-in before it shows its data.
 - A signed-out visitor who clicks "Save" goes to the sign-in page.
 
 ## Open Questions
