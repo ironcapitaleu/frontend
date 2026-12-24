@@ -97,10 +97,18 @@ const pressTryAgain = async (toast: HTMLElement) =>
 	userEvent.click(within(toast).getByRole("button", { name: "Try again" }));
 
 /** The company is not saved. */
-export const Default: Story = {};
+export const Default: Story = {
+	render: ({ company }) => (
+		<WithNewGateway create={() => inMemorySavedItems()} company={company} />
+	),
+};
 
 /** The company is saved. */
-export const Saved: Story = { args: { gateway: holdingTheCompany() } };
+export const Saved: Story = {
+	render: ({ company }) => (
+		<WithNewGateway create={holdingTheCompany} company={company} />
+	),
+};
 
 /** The first load runs, so the button waits. */
 export const Loading: Story = {
@@ -212,16 +220,22 @@ export const RemovedByRetry: Story = {
 	},
 };
 
-/** A second press closes the toast of the failed save, so its "Try again" is gone. */
-export const SavedBySecondPress: Story = {
-	args: { company: named("Saved by second press, Inc.") },
+/** A new change closes the toast of the failed save when it starts, so its "Try again" is gone. */
+export const FailureClosedByNewChange: Story = {
+	args: { company: named("Failure closed, Inc.") },
 	render: ({ company }) => (
 		<WithNewGateway
-			create={() => failingOnce(inMemorySavedItems())}
+			create={() =>
+				failingOnce({
+					...inMemorySavedItems(),
+					saveCompany: () => new Promise(() => {}),
+				})
+			}
 			company={company}
 		/>
 	),
 	play: async ({ canvasElement, args: { company } }) => {
+		const expectedResult = false;
 		await userEvent.click(
 			await findReady(canvasElement, `Save ${company.name}`),
 		);
@@ -231,6 +245,6 @@ export const SavedBySecondPress: Story = {
 			await findReady(canvasElement, `Save ${company.name}`),
 		);
 
-		await waitFor(() => expect(failure).not.toBeInTheDocument());
+		await waitFor(() => expect(failure.isConnected).toBe(expectedResult));
 	},
 };
