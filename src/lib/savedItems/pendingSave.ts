@@ -1,3 +1,4 @@
+import { isCik } from "../domain/cik";
 import { type RecentStorage, readRecent, storeRecent } from "../recentStorage";
 
 /** The local storage key of the company to save after a sign-in. */
@@ -30,7 +31,5 @@ export function readPendingSave(
 	const stored = readRecent(storage, PENDING_SAVE_KEY, now);
 	if (typeof stored !== "object" || stored === null) return null;
 	const { cik, name } = stored as Partial<PendingSave>;
-	return typeof cik === "string" && typeof name === "string"
-		? { cik, name }
-		: null;
+	return isCik(cik) && typeof name === "string" ? { cik, name } : null;
 }

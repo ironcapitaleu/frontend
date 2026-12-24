@@ -16,7 +16,7 @@ afterEach(() => {
 
 describe("storeRecent", () => {
 	it("should drop the earlier value when the new write fails", () => {
-		const fullStorage: RecentStorage = {
+		const alwaysFullStorage: RecentStorage = {
 			getItem: (key) => localStorage.getItem(key),
 			removeItem: (key) => localStorage.removeItem(key),
 			setItem: () => {
@@ -27,7 +27,7 @@ describe("storeRecent", () => {
 
 		const expectedResult = null;
 
-		storeRecent(fullStorage, KEY, "new", 0);
+		storeRecent(alwaysFullStorage, KEY, "new", 0);
 		const result = readRecent(localStorage, KEY, 0);
 
 		expect(result).toBe(expectedResult);

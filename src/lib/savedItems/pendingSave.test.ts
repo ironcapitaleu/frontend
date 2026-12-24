@@ -46,6 +46,7 @@ describe("readPendingSave", () => {
 	it.each([
 		["a text", "NIKE"],
 		["a company without a CIK", { name: nike.name }],
+		["a company with a short CIK", { ...nike, cik: "320187" }],
 		["a company without a name", { cik: nike.cik }],
 	])("should return null when the storage holds %s", (_, value) => {
 		storeRecent(localStorage, PENDING_SAVE_KEY, value, 0);

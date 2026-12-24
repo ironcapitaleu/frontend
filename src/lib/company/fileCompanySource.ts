@@ -1,3 +1,4 @@
+import { isCik } from "../domain/cik";
 import { readableName } from "./name";
 import type { Ticker } from "../domain/ticker";
 import type { FetchFile } from "../screener/fileScreenerSource";
@@ -195,10 +196,6 @@ function readObject(value: unknown, label: string): Record<string, unknown> {
 		throw new InvalidCompanyList(`${label} is not an object`);
 	}
 	return value as Record<string, unknown>;
-}
-
-function isCik(entry: unknown): entry is string {
-	return typeof entry === "string" && /^[0-9]{10}$/.test(entry);
 }
 
 function isText(entry: unknown): entry is string {
