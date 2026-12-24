@@ -22,7 +22,7 @@ export function supabaseAuthGateway(): AuthGateway {
 				data: { user },
 				error,
 			} = await supabase.auth.getUser();
-			// A server that fails to answer says nothing about the user, so the
+			// No answer or a server error says nothing about the user, so the
 			// stored session decides. With an expired token, Supabase cannot read
 			// the session without the server, and the lookup fails.
 			if (isAuthRetryableFetchError(error)) return storedUser();

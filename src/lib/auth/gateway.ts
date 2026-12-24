@@ -43,8 +43,9 @@ export type OAuthProvider = "google" | "github";
 export interface AuthGateway {
 	/**
 	 * Resolves the current user, or `null` when nobody is signed in. If the auth
-	 * server fails to answer, the session stored on this device decides. Rejects
-	 * with a {@link FailedAuthRequest} if that session cannot be read either.
+	 * server does not answer or reports a server error, the session stored on this
+	 * device decides. Rejects with a {@link FailedAuthRequest} if that session
+	 * cannot be read either.
 	 */
 	getCurrentUser(): Promise<AuthUser | null>;
 	/**
