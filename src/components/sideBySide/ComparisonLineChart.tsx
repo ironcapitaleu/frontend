@@ -10,6 +10,7 @@ import {
 	YAxis,
 } from "recharts";
 
+import { valueAxisWidth } from "@/components/company/periodChart";
 import {
 	ChartContainer,
 	FADE_TRANSITION,
@@ -385,7 +386,7 @@ export function ComparisonLineChart({
 							tickLine={false}
 							tickFormatter={formatTick}
 							tick={AXIS_TEXT}
-							width={48}
+							width={valueAxisWidth(valueAxis.map(formatTick))}
 						/>
 						{scale === "linear" && (
 							<ReferenceLine y={0} stroke="var(--foreground)" strokeWidth={1} />

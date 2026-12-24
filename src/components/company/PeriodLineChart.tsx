@@ -50,6 +50,7 @@ import {
 	type TooltipRow,
 	tooltipRows,
 	type ValueBounds,
+	valueAxisWidth,
 	valueTicks,
 	withinBounds,
 } from "./periodChart";
@@ -378,7 +379,7 @@ export function PeriodLineChart({
 							interval={0}
 							tickFormatter={formatTick}
 							tick={AXIS_TEXT}
-							width={48}
+							width={valueAxisWidth(ticks.map(formatTick))}
 						/>
 						{low <= 0 && high >= 0 && (
 							<ReferenceLine

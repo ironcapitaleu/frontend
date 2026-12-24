@@ -47,6 +47,7 @@ import {
 	type TooltipRow,
 	tooltipRows,
 	valueExtent,
+	valueAxisWidth,
 	valueTicks,
 } from "./periodChart";
 import { type PeriodRange, type RangeSlots, rangeSlots } from "./periodRange";
@@ -544,7 +545,7 @@ export function PeriodBarChart({
 							interval={0}
 							tickFormatter={formatTick}
 							tick={AXIS_TEXT}
-							width={48}
+							width={valueAxisWidth(ticks.map(formatTick))}
 						/>
 						<Tooltip
 							isAnimationActive={false}
