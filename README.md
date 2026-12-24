@@ -111,14 +111,15 @@ This application is configured for Cloudflare Pages deployment:
 
 - Build command: `npm run build`
 - Publish directory: `dist`
-- `public/_redirects` holds one rule for each route of `src/App.tsx`, so a route
-  answers with the HTML of the app and the status 200. A new route needs a rule,
-  or `src/redirects.test.ts` fails
+- `public/_redirects` holds two rules for each route of `src/App.tsx`. The route
+  answers with the HTML of the app and the status 200, and the same address with
+  a slash at the end leads to it. `src/redirects.test.ts` fails if a route has no
+  rules
 - The build copies `index.html` to `404.html`. Any other address answers with
   this copy and the status 404, and the app shows its "not found" page
   ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/),
-  accessed 2026-12-24). An unknown company answers 200, because only its symbol
-  is wrong
+  accessed 2026-12-24). The address of an unknown company still answers 200.
+  [ADR 0065](./docs/adr/0065-one-redirect-rule-per-route.md) says why
 - `public/robots.txt` allows every crawler and names the sitemap.
 - `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every
   `pages.dev` host. The header asks search engines to list only `arkadic.com`
