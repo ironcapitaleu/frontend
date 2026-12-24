@@ -114,7 +114,7 @@ This application is configured for Cloudflare Pages deployment:
 ### Gold Files
 
 The site serves the gold files of `arkad` at `/data/companies.json`,
-`/data/screener.json`, `/data/companies/<cik>.json`, and, if the release holds it,
+`/data/screener.json`, `/data/companies/<cik>.json`, and
 `/data/layouts.json`. Before `vite build`,
 `npm run build` runs `scripts/gold-files/fetch.mjs`, which writes the files to
 `public/data/`. Git ignores that folder. The step picks the source by

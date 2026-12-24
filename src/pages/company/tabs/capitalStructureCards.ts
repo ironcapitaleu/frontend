@@ -15,6 +15,7 @@ import {
 	periodSpan,
 	toChartPeriod,
 } from "./chartSeries";
+import { TOTAL_DEBT } from "./debtLine";
 
 /**
  * Returns the line that card 5.1 shows when the fiscal year at `year` has no
@@ -312,7 +313,7 @@ export function costOfDebtCard(file: CompanyFile): CapitalCard {
 	const span = periodSpan(annual.periods);
 	const name = "Cost of debt";
 	const interest = annual.line("InterestExpense");
-	const debt = annual.line("LongTermDebtIncludingCurrentMaturities");
+	const debt = annual.line(TOTAL_DEBT.line);
 	const amount = amountFormat(file.company.currency);
 	return {
 		number: "5.4",
@@ -341,12 +342,7 @@ export function costOfDebtCard(file: CompanyFile): CapitalCard {
 		},
 		tableSeries: [
 			amountSeries("interestExpense", "Interest expense", interest, amount),
-			amountSeries(
-				"longTermDebtIncludingCurrentMaturities",
-				"Long-term debt with current maturities",
-				debt,
-				amount,
-			),
+			amountSeries(TOTAL_DEBT.key, TOTAL_DEBT.name, debt, amount),
 		],
 	};
 }
