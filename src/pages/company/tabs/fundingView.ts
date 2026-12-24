@@ -143,7 +143,7 @@ const LEVELS: Readonly<
 			},
 			{
 				key: "otherComprehensiveIncome",
-				name: "Other comprehensive income",
+				name: "Accumulated other comprehensive income",
 				values: (line) => line("AccumulatedOtherComprehensiveIncome"),
 			},
 		],
