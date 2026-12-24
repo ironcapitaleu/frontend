@@ -67,7 +67,7 @@ export interface AuthGateway {
 	): Promise<AuthOutcome>;
 	/**
 	 * Signs the current user out on this device. Other devices stay signed in. An
-	 * error means that the user is still signed in here.
+	 * error means that the user can still be signed in here.
 	 */
 	signOut(): Promise<AuthOutcome>;
 }
