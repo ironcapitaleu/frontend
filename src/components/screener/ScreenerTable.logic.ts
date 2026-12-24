@@ -13,7 +13,11 @@ import {
 	formatRatio,
 	formatSignedRatio,
 } from "./format";
-import { fieldLabel, type NumericRowField } from "./screener.logic";
+import {
+	fieldLabel,
+	type NumericRowField,
+	type SortField,
+} from "./screener.logic";
 
 /** A sortable number column: its field, its labels, and how a cell reads. */
 export interface NumberColumn {
@@ -161,18 +165,36 @@ const COMPANY_WIDTH = 248;
 /** The width of each number column in px. The longest header and its arrow fit. */
 const NUMBER_WIDTH = 105;
 
+/**
+ * The columns after the phone list sorts by `field`. A hidden column joins, so
+ * the table shows the column that sorts it once the screen is wide again.
+ */
+export function showSortedColumn(
+	columns: readonly NumberColumn[],
+	field: SortField,
+): readonly NumberColumn[] {
+	return ALL_COLUMNS.filter(
+		(column) => columns.includes(column) || column.field === field,
+	);
+}
+
 /** The fewest number columns that share the width. Fewer than these leave the rest to the company. */
 const LEAST_SHARED_COLUMNS = 4;
 
 /** The room beside the table in px: two page margins of 36 px and a 15 px scrollbar. */
 const PAGE_ROOM = 87;
 
+/** The widest table in px that the page holds: its cap of 90rem without two margins of 36 px. */
+const WIDEST_TABLE = 1548;
+
 /** The widths in px and percent that the table takes for its number columns. */
 export interface TableWidths {
 	/** The width of the table in px below which it scrolls sideways in its frame. */
 	readonly table: number;
-	/** The width of the screen in px from which the whole table fits. */
+	/** The width of the screen in px from which the table takes no more than the screen. */
 	readonly screen: number;
+	/** `false` if the table is wider than the page gets on any screen. */
+	readonly fitsPage: boolean;
 	/** The share of the table in percent that one number column takes. */
 	readonly numberShare: number;
 }
@@ -187,6 +209,7 @@ export function tableWidths(count: number): TableWidths {
 	return {
 		table,
 		screen: table + PAGE_ROOM,
+		fitsPage: table <= WIDEST_TABLE,
 		numberShare: (NUMBER_WIDTH / table) * 100,
 	};
 }

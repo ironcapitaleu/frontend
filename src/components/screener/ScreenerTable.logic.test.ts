@@ -9,6 +9,7 @@ import {
 	cellText,
 	companyNote,
 	headerName,
+	showSortedColumn,
 	tableWidths,
 	toggleColumn,
 } from "./ScreenerTable.logic";
@@ -98,7 +99,42 @@ describe("toggleColumn", () => {
 	});
 });
 
+describe("showSortedColumn", () => {
+	it.each([
+		{
+			label: "the list sorts by a hidden column",
+			field: "netDebt" as const,
+			expected: [COLUMNS.revenueTtm, COLUMNS.netDebt],
+		},
+		{
+			label: "the list sorts by the name",
+			field: "name" as const,
+			expected: [COLUMNS.revenueTtm],
+		},
+	])("should show the sorted column when $label", ({ field, expected }) => {
+		const expectedResult = expected;
+
+		const result = showSortedColumn([COLUMNS.revenueTtm], field);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
 describe("tableWidths", () => {
+	it.each([
+		{ count: 12, expected: true },
+		{ count: 13, expected: false },
+	])(
+		"should say $expected for a fit in the page when the table has $count columns",
+		({ count, expected }) => {
+			const expectedResult = expected;
+
+			const result = tableWidths(count).fitsPage;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
 	it.each([
 		{
 			label: "the default columns",

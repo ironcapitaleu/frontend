@@ -55,7 +55,7 @@ interface ScreenerTableProps
 	matched: readonly ScreenerRow[];
 	/** The companies that the screener shows before any filter, for the grey bars of the distributions. */
 	companies: readonly ScreenerRow[];
-	/** The number columns to show, from left to right. It defaults to the default columns. */
+	/** The number columns to show, from left to right. */
 	columns?: readonly NumberColumn[];
 	/** The filters in force. */
 	filters: FilterState;
@@ -90,8 +90,7 @@ interface ScreenerTableProps
  * Under the column heads, one row holds the median of each column over
  * `matched`, in `muted-foreground` with no color by sign. The company column
  * stays in view while the table scrolls sideways. If every column fits, the
- * header and the medians stay in view while the page scrolls. The default
- * columns fit from 1280 px, and each further column needs 105 px more.
+ * header and the medians stay in view while the page scrolls.
  *
  * Each header sorts its column and carries `aria-sort`. A sorted number
  * column takes a 40% `accent` tint, except on the selected row. The company
@@ -128,7 +127,8 @@ function ScreenerTable({
 		[columns, matched],
 	);
 	const widths = tableWidths(columns.length);
-	const fits = useMinWidth(widths.screen);
+	const isScreenWide = useMinWidth(widths.screen);
+	const fits = isScreenWide && widths.fitsPage;
 	const headRow = useRef<HTMLTableRowElement>(null);
 	const columnsBefore = useRef(columns);
 	useEffect(() => {

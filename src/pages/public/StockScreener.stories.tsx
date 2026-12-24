@@ -947,3 +947,35 @@ export const HidesTheSortedColumn: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/** On a screen of 1920 px, the reader turns every column on. The table scrolls in its frame, and the page does not. */
+export const EveryColumnOnAWideScreen: Story = {
+	globals: { viewport: { value: "wideDesktop", isRotated: false } },
+	parameters: {
+		viewport: {
+			options: {
+				wideDesktop: {
+					name: "Wide desktop",
+					styles: { width: "1920px", height: "900px" },
+				},
+			},
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = { columns: 15, pageScrolls: false };
+
+		const canvas = within(canvasElement);
+		await canvas.findByText(/of \d+ companies/);
+		await userEvent.click(canvas.getByRole("button", { name: "Columns" }));
+		for (const item of await screen.findAllByRole("menuitemcheckbox")) {
+			if (item.ariaChecked === "false") await userEvent.click(item);
+		}
+		const root = canvasElement.ownerDocument.documentElement;
+		const result = {
+			columns: numberHeads(canvasElement).length,
+			pageScrolls: root.scrollWidth > root.clientWidth,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

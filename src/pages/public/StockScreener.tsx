@@ -10,6 +10,7 @@ import { ScreenerList } from "@/components/screener/ScreenerList";
 import { ScreenerTable } from "@/components/screener/ScreenerTable";
 import {
 	DEFAULT_COLUMNS,
+	showSortedColumn,
 	toggleColumn,
 } from "@/components/screener/ScreenerTable.logic";
 import {
@@ -291,6 +292,7 @@ function ScreenerResults({
 	};
 	const sortByColumn = (field: SortField) => {
 		setSortConfig((previous) => nextSortConfig(previous, field));
+		setColumns((previous) => showSortedColumn(previous, field));
 		showFirstRow();
 	};
 	const toggleColumnOf = (field: NumericRowField) => {

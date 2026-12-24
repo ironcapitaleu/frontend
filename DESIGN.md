@@ -994,11 +994,12 @@ because it always shows.
 - **The order of the columns is fixed.** A column that joins takes its place in the order above, and
   the table scrolls sideways until it is in view.
 - **A hidden column does not sort.** If the reader hides the column that sorts the table, the names
-  sort it from A to Z again.
+  sort it from A to Z again. If the reader sorts the phone list by a hidden column, the column shows
+  again in the table.
 - **A hidden column keeps its filter.** The filter row still shows the filter.
 - **The head stays in view if every column fits.** The default columns fit from 1280 px. Each further
-  column needs 105 px more. On a narrower screen, the table scrolls sideways, and its head scrolls away
-  with the page.
+  column needs 105 px more. The page holds at most 12 number columns. On a narrower screen, or with
+  more columns, the table scrolls sideways, and its head scrolls away with the page.
 - **The choice holds until the reader leaves the page.** The preview and the phone list do not follow it.
 
 **The table opens in the order of the names, A to Z,** so the page favors no company by size or by
