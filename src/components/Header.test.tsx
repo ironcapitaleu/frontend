@@ -1,8 +1,12 @@
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { render, screen, within } from "../test/render";
+import { alwaysAuthenticatedAuth } from "../test/fixtures/auth/always-authenticated";
+import { alwaysFailingAuth } from "../test/fixtures/auth/always-failing";
+import { fakeUser } from "../test/fixtures/auth/user";
+import { act, render, screen, within } from "../test/render";
 import Header from "./Header";
+import { Toaster, toast } from "./ui/sonner";
 
 describe("Header", () => {
 	it("should link the brand mark to the home route", () => {
@@ -163,6 +167,110 @@ describe("Header", () => {
 			.getAttribute("aria-expanded");
 
 		expect(result).toBe(expectedResult);
+	});
+
+	describe("account", () => {
+		afterEach(() => {
+			act(() => toast.dismiss());
+		});
+
+		it("should link to the sign-in page when the visitor is signed out", async () => {
+			render(<Header />);
+
+			const expectedResult = "/login";
+
+			const mainNav = screen.getByRole("navigation", {
+				name: "Main navigation",
+			});
+			const result = await within(mainNav).findByRole("link", {
+				name: "Sign in",
+			});
+
+			expect(result).toHaveAttribute("href", expectedResult);
+		});
+
+		it("should show neither the link nor the menu when the first lookup of the user runs", () => {
+			render(<Header />, {
+				gateway: {
+					...alwaysAuthenticatedAuth(),
+					getCurrentUser: () => new Promise(() => {}),
+				},
+			});
+
+			const expectedResult = [null, null];
+
+			const result = [
+				screen.queryByRole("link", { name: "Sign in" }),
+				screen.queryByRole("button", { name: "Account" }),
+			];
+
+			expect(result).toEqual(expectedResult);
+		});
+
+		it("should show no sign-in link when the user is signed in", async () => {
+			render(<Header />, { gateway: alwaysAuthenticatedAuth() });
+
+			const expectedResult = null;
+
+			await screen.findByRole("button", { name: "Account" });
+			const result = screen.queryByRole("link", { name: "Sign in" });
+
+			expect(result).toBe(expectedResult);
+		});
+
+		it.each([
+			["the account menu", "Account", "menuitem"],
+			["the mobile menu", "Open menu", "button"],
+		])(
+			"should sign the user out when the user picks Sign out in %s",
+			async (_place, opener, role) => {
+				const signOut = vi.fn(async () => ({ error: null }));
+				render(<Header />, {
+					gateway: { ...alwaysAuthenticatedAuth(), signOut },
+				});
+				const user = userEvent.setup();
+
+				const expectedResult = 1;
+
+				await screen.findByRole("button", { name: "Account" });
+				await user.click(screen.getByRole("button", { name: opener }));
+				await user.click(await screen.findByRole(role, { name: "Sign out" }));
+				const result = signOut.mock.calls.length;
+
+				expect(result).toBe(expectedResult);
+			},
+		);
+
+		it.each([
+			["succeeds", alwaysAuthenticatedAuth(), "You are signed out."],
+			[
+				"fails",
+				{ ...alwaysFailingAuth(), getCurrentUser: async () => fakeUser },
+				"The sign-out did not work. Try again.",
+			],
+		])(
+			"should report the outcome when the sign-out %s",
+			async (_outcome, gateway, expectedResult) => {
+				render(
+					<>
+						<Header />
+						<Toaster />
+					</>,
+					{ gateway },
+				);
+				const user = userEvent.setup();
+
+				await user.click(
+					await screen.findByRole("button", { name: "Account" }),
+				);
+				await user.click(
+					await screen.findByRole("menuitem", { name: "Sign out" }),
+				);
+				const result = await screen.findByText(expectedResult);
+
+				expect(result).toBeInTheDocument();
+			},
+		);
 	});
 
 	describe("with motion", () => {
