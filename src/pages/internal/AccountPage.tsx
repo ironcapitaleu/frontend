@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { Heading } from "@/components/ui/heading";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { usePageTravel } from "../../contexts/PageTravelContext";
 import { useSignOut } from "../../hooks/useSignOut";
 
 /**
@@ -21,8 +22,13 @@ import { useSignOut } from "../../hooks/useSignOut";
  */
 export default function AccountPage() {
 	const { user, loading } = useAuthContext();
+	const { isTraveling } = usePageTravel();
 
-	if (!loading && user === null) return <Navigate to="/login" replace />;
+	// A page that the visitor left stays mounted during the travel to the home
+	// page. A redirect from it would pull the visitor off the home page.
+	if (!loading && user === null && !isTraveling) {
+		return <Navigate to="/login" replace />;
+	}
 
 	return (
 		<div className="w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-9">
@@ -42,18 +48,20 @@ function Profile({ email }: { email: string | null }) {
 			{email && (
 				<Card>
 					<CardHeader>
-						<CardTitle role="heading" aria-level={2}>
-							Email
+						<CardTitle>
+							<h2 className="font-serif text-lg font-normal">Email</h2>
 						</CardTitle>
-						<CardDescription>We send your sign-in codes here.</CardDescription>
+						<CardDescription>
+							If you sign in by email, we send the code here.
+						</CardDescription>
 					</CardHeader>
 					<CardContent className="text-base break-all">{email}</CardContent>
 				</Card>
 			)}
 			<Card>
 				<CardHeader>
-					<CardTitle role="heading" aria-level={2}>
-						Session
+					<CardTitle>
+						<h2 className="font-serif text-lg font-normal">Session</h2>
 					</CardTitle>
 				</CardHeader>
 				<CardContent>

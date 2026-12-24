@@ -5,8 +5,8 @@ import { useAuthAction } from "./useAuthAction";
 /**
  * Signs the current user out and reports the outcome in a toast.
  *
- * A call while a sign-out still runs does nothing. `pending` says whether one
- * runs.
+ * Each component that calls this hook has its own `pending`. While it is `true`,
+ * a further call from that component does nothing.
  */
 export function useSignOut() {
 	const { signOut } = useAuthContext();

@@ -1,11 +1,15 @@
 import userEvent from "@testing-library/user-event";
+import { Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import App from "../../App";
+import { PageTravelContext } from "../../contexts/PageTravelContext";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { signedInUntilSignOutAuth } from "../../test/fixtures/auth/signed-in-until-sign-out";
 import { fakeUser } from "../../test/fixtures/auth/user";
+import { alwaysTravelingPage } from "../../test/fixtures/travel/always-traveling";
 import { render, screen, within } from "../../test/render";
+import AccountPage from "./AccountPage";
 
 const SIGN_IN_TITLE = "Sign in or create an account";
 
@@ -67,6 +71,27 @@ describe("AccountPage", () => {
 
 		const expectedResult = "Account";
 
+		const result = screen.getByRole("heading", { level: 1 });
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should not redirect when the user signs out during the travel to the home page", async () => {
+		render(
+			<PageTravelContext.Provider value={alwaysTravelingPage()}>
+				<Routes>
+					<Route path="/" element={<AccountPage />} />
+					<Route path="/login" element={<h1>Login destination</h1>} />
+				</Routes>
+			</PageTravelContext.Provider>,
+			{ gateway: signedInUntilSignOutAuth() },
+		);
+
+		const expectedResult = "Account";
+
+		await userEvent
+			.setup()
+			.click(await screen.findByRole("button", { name: "Sign out" }));
 		const result = screen.getByRole("heading", { level: 1 });
 
 		expect(result).toHaveTextContent(expectedResult);
