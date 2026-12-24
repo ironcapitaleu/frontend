@@ -371,6 +371,21 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should keep the focus on Clear all when the reader clears all in the sheet and a company is active", async () => {
+		const user = userEvent.setup();
+		startOnAScreen("narrow");
+		render(<StockScreener />, { screenerSource: stoppedFilerSource });
+
+		const expectedResult = "Clear all";
+
+		await resultCount();
+		await user.click(screen.getByRole("button", { name: /^Filters/ }));
+		await user.click(await screen.findByRole("button", { name: "Clear all" }));
+		const result = document.activeElement?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should leave the companies that stopped filing out again when the reader clears all filters", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />, { screenerSource: stoppedFilerSource });

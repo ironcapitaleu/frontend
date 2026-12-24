@@ -24,8 +24,9 @@ the name of a feedback mark, the subject select of the contact page, and each la
 
 ## Decision
 
-1. **A text field has `text-xl`, 18 px, below 768 px and with a coarse pointer.** The second
-   condition covers a phone in landscape, which can be wider than 768 px.
+1. **A text field has `text-xl`, 18 px, below 768 px, and also at each width with a coarse
+   pointer.** One of the two conditions is enough. The second one covers a phone in landscape,
+   which can be wider than 768 px.
 2. **With a mouse from 768 px on, a field keeps its own size.** For most fields this is `text-sm`.
 
 ## Options Considered

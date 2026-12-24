@@ -161,7 +161,7 @@
 
 	/* Define the classic typographic scale. Each name counts from a root of 16px, so the text renders one eighth larger. */
 	--text-8: 0.5rem; /* 9px */
-	--text-9: 0.5625rem; /* 10.12px */
+	--text-9: 0.5625rem; /* 10.13px */
 	--text-10: 0.625rem; /* 11.25px */
 	--text-11: 0.6875rem; /* 12.38px */
 	--text-12: 0.75rem; /* 13.5px */

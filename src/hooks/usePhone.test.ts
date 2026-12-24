@@ -1,26 +1,13 @@
 import { renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { PHONE_QUERY, usePhone } from "./usePhone";
+import { startOnAScreen } from "@/test/phoneScreen";
 
-const stubMatchMedia = window.matchMedia;
-
-/** Makes `window.matchMedia` match `PHONE_QUERY` only when `phone` is true. */
-function screenIs(phone: boolean): void {
-	window.matchMedia = (query: string) =>
-		({
-			...stubMatchMedia(query),
-			matches: phone && query === PHONE_QUERY,
-		}) as MediaQueryList;
-}
+import { usePhone } from "./usePhone";
 
 describe("usePhone", () => {
-	afterEach(() => {
-		window.matchMedia = stubMatchMedia;
-	});
-
 	it("should be true when the screen is narrower than 768 px", () => {
-		screenIs(true);
+		startOnAScreen("narrow");
 
 		const expectedResult = true;
 
@@ -30,7 +17,7 @@ describe("usePhone", () => {
 	});
 
 	it("should be false when the screen is 768 px or wider", () => {
-		screenIs(false);
+		startOnAScreen("wide");
 
 		const expectedResult = false;
 

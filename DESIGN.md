@@ -628,10 +628,10 @@ The page is composed like a printed page: **rules and whitespace separate,
 boxes do not.**
 [ADR 0003](./docs/adr/0003-broadsheet-composition.md) records why.
 
-- **Radius** comes from one `--radius` base of `0.625rem` (10 px), so
+- **Radius** comes from one `--radius` base of `0.625rem` (11.25 px), so
   controls read as soft and the open page keeps its print feel. The scale
   (`--radius-sm` … `--radius-4xl`) multiplies the base, from half of it
-  (5 px) to three times it (30 px). Controls take `rounded-lg`, the base.
+  (5.63 px) to three times it (33.75 px). Controls take `rounded-lg`, the base.
   Prefer the `rounded-*` utilities over pixel radii. Pills (`rounded-full`)
   stay for avatars and status dots only. A control 20 px tall, such as the
   switch, reaches a pill shape at the base. The centered toast is an
