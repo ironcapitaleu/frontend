@@ -437,6 +437,20 @@ describe("revenueSourcesCard", () => {
 		},
 	);
 
+	it("should add no note when the revenue is before the interest expense and the file holds no net interest income", () => {
+		const file = withLines(bank, {
+			...BANK_LINES,
+			Revenue: 140,
+			NetInterestIncome: null,
+		});
+		const expectedResult = undefined;
+
+		const content = revenueSourcesCard(file, null)?.content;
+		const result = content?.kind === "flow" ? content.note : "no flow";
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should show the chosen fiscal year when the file holds it", () => {
 		const expectedResult = "FY2024 · USD";
 
