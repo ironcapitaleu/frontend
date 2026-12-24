@@ -140,6 +140,22 @@ describe("filterRows", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should compare an amount as filed when a company reports in another currency", () => {
+		const rows = [
+			makeRow("dollars", { revenueTtm: 9e9 }),
+			makeRow("canadian", { currency: "CAD", revenueTtm: 11e9 }),
+		];
+		const filters = withFilters({
+			ranges: { revenueTtm: { min: 10e9, max: null } },
+		});
+
+		const expectedResult = ["canadian"];
+
+		const result = ciks(filterRows(rows, filters));
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it.each([
 		{ search: "company 1", label: "the name", expected: ["1"] },
 		{ search: "t2", label: "the ticker in another case", expected: ["2"] },

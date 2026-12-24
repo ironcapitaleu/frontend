@@ -1016,7 +1016,7 @@ places, and both always agree:
 
 A range is in the unit of its field: a ratio is a fraction, and an amount is in the currency the
 company reports in. An amount compares as filed, whatever the currency. Both ends are inclusive.
-[ADR 0012](./docs/adr/0012-screener-filter-bounds.md) records why.
+[ADR 0012](./docs/adr/0012-screener-filter-bounds.md) and its Amendment 2 record why.
 
 - **A filter leaves out a company whose value is missing, and the page says so.** The line under
   the count gives the number of companies left out this way ("Layout"). Each menu says how many
@@ -1047,7 +1047,8 @@ The preview is a side sheet with these parts, from top to bottom:
 2. **Against all active companies.** One line per default column: the distribution with a marker
    at this company, the share of companies that sit lower, and the value. A line with an active
    filter also names its range. This part compares with the active companies only, so the switch
-   does not change it.
+   does not change it. If the company does not report in US dollars, a line names the currency and
+   says that the amounts are not converted.
 3. **Charts.** Four charts of the last ten fiscal years, from
    `companies/{cik}.json`, in this order:
    - **Revenue**: bars of `lines.Revenue`. The latest year takes `primary`.
