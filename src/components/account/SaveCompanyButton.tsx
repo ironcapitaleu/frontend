@@ -1,10 +1,13 @@
-import { BookmarkIcon } from "lucide-react";
+import { useEffect } from "react";
 
-import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { useSavedCompany } from "@/hooks/useSavedCompany";
 import type { SavedItemsGateway } from "@/lib/savedItems/gateway";
-import { cn } from "@/lib/utils";
+import {
+	readPendingSave,
+	storePendingSave,
+} from "@/lib/savedItems/pendingSave";
+import { SaveButton } from "./SaveButton";
 
 /** Props for {@link SaveCompanyButton}. */
 export interface SaveCompanyButtonProps {
@@ -16,6 +19,9 @@ export interface SaveCompanyButtonProps {
  * The button that saves a company to the account of the signed-in user, and
  * removes a saved one. It reads "Save" or "Saved", and a toast reports each
  * change. The toast of a failure offers "Try again".
+ *
+ * If the user asked for this save before the sign-in, the button saves the
+ * company by itself as soon as it knows the saved items.
  */
 export function SaveCompanyButton({
 	gateway,
@@ -33,24 +39,19 @@ export function SaveCompanyButton({
 		});
 	};
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: Only the end of a load runs the save, not a new callback
+	useEffect(() => {
+		if (pending || readPendingSave()?.cik !== company.cik) return;
+		storePendingSave(null);
+		changeAndReport(true);
+	}, [pending, company.cik]);
+
 	return (
-		<Button
-			variant="outline"
-			size="lg"
-			className="btn-tactile aria-disabled:opacity-50"
-			aria-label={
-				saved ? `Saved. Remove ${company.name}` : `Save ${company.name}`
-			}
+		<SaveButton
+			name={company.name}
+			saved={saved}
 			disabled={pending}
-			// Without it, the focus is lost each time a change runs.
-			focusableWhenDisabled
 			onClick={() => changeAndReport(!saved)}
-		>
-			<BookmarkIcon
-				data-icon="inline-start"
-				className={cn(saved && "fill-current")}
-			/>
-			{saved ? "Saved" : "Save"}
-		</Button>
+		/>
 	);
 }
