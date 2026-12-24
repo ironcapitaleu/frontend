@@ -120,7 +120,16 @@ export function companyAddress(
 	const params = matchPath("/companies/:symbol/:tab?", pathname)?.params;
 	return params?.symbol === undefined
 		? null
-		: { symbol: params.symbol, segment: params.tab };
+		: { symbol: decoded(params.symbol), segment: params.tab };
+}
+
+/** Returns the text without percent-encoding, as the router does, or as it is if it is malformed. */
+function decoded(text: string): string {
+	try {
+		return decodeURIComponent(text);
+	} catch {
+		return text;
+	}
 }
 
 /**

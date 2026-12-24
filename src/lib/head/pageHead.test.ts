@@ -47,7 +47,7 @@ function routePaths(): string[] {
 }
 
 describe("pageHead", () => {
-	it("should have texts for exactly the pages of the sitemap", () => {
+	it("should have texts for exactly the pages of the sitemap when the paths are compared", () => {
 		const expectedResult = SITEMAP_MEMBERS.map(({ path }) => path).sort();
 
 		const result = Object.keys(PUBLIC_PAGE_TEXTS).sort();
@@ -115,6 +115,20 @@ describe("companyAddress", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it.each([
+		["/companies/%41APL", "AAPL"],
+		["/companies/%", "%"],
+	])(
+		"should return the symbol as the router reads it when the path is %s",
+		(path, symbol) => {
+			const expectedResult = { symbol, segment: undefined };
+
+			const result = companyAddress(path);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
 
 	it.each(["/", "/companies", "/companies/AAPL/financials/more"])(
 		"should return null when the path is %s",

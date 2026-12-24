@@ -26,8 +26,8 @@ A company page has several addresses. Each of its tickers and its CIK open the s
 
 1. **One component in the frame of the page writes the head.** It reads the address of the visitor.
    A page never sets its own title.
-2. **One table holds the texts of all fixed pages, and one function builds the head of a company
-   page.** A test compares the table with the route table.
+2. **One module holds the texts of all fixed pages, and one function builds the head of a company
+   page.** A test compares the module with the route table.
 3. **Every address of a company names one canonical address on `https://arkadic.com`.** It uses the
    first valid ticker, or the CIK if there is none. It leaves out the query.
 4. **A private page and an address without a page carry `noindex`.**
@@ -36,18 +36,18 @@ A company page has several addresses. Each of its tickers and its CIK open the s
 
 | Option | Heads during the travel of the logo | Check that every route has a title |
 | ------ | ----------------------------------- | ---------------------------------- |
-| **One component in the frame (chosen)** | One | A unit test reads one table |
+| **One component in the frame (chosen)** | One | A unit test reads one module |
 | A `<title>` element in each page | Two `<title>` elements in the document | Each page needs its own test |
 | A library for the head | Not measured | Each page needs its own test |
 
 - With a `<title>` in each page, the order of the two elements decides the title. That order does
   not follow the address if the visitor turns back during the travel.
 - The chosen option needs no rule for which of two pages wins, and it adds no dependency.
-- A function without React builds the head, so code outside the browser can use it too.
+- A plain function builds the head, so code outside the browser can use it too.
 
 ## Consequences
 
-- A new page needs an entry in the table, or a test fails.
+- A new page needs an entry in the module, or a test fails.
 - Search engines store the canonical addresses. A change of the company address needs a redirect.
 - The head exists only after JavaScript runs. A crawler that runs no JavaScript gets the title
   "Arkadic" of the HTML file.
