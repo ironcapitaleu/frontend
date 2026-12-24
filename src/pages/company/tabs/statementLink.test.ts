@@ -353,9 +353,12 @@ describe("BRIDGE_ROWS", () => {
 	it("should name a row for each row of the cash bridge when the company is Microsoft", () => {
 		const { annual } = microsoft.financials;
 		const bridge = cashBridge(annual, "annual", annual.periods.length - 1);
+		if (bridge === null) {
+			throw new Error("Microsoft reports every line of the cash bridge");
+		}
 		const expectedResult: string[] = [];
 
-		const result = (bridge === null ? [] : bridgeRows(bridge))
+		const result = bridgeRows(bridge)
 			.map(({ key }) => key)
 			.filter((key) => !(key in BRIDGE_ROWS));
 

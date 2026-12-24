@@ -359,8 +359,12 @@ export const DownloadWithoutFiscalYear: Story = {
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Balance sheet" }),
 		);
-		const result = canvas.getByRole("button", { name: /^Download/ });
+		const button = canvas.getByRole("button", { name: /^Download/ });
 
-		await expect(result).toBeDisabled();
+		const expectedResult = { disabled: true };
+
+		const result = { disabled: button.hasAttribute("disabled") };
+
+		await expect(result).toEqual(expectedResult);
 	},
 };

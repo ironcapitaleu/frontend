@@ -234,7 +234,7 @@ const OPENS_INTO: Readonly<Record<string, Opening>> = {
 			named("RetainedEarnings", "Retained earnings"),
 			named(
 				"AccumulatedOtherComprehensiveIncome",
-				"Other comprehensive income",
+				"Accumulated other comprehensive income",
 			),
 		],
 		rest: {
