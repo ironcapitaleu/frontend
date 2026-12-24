@@ -519,6 +519,7 @@ export function PeriodBarChart({
 							onMeasure={(geometry) => {
 								slots.current = geometry;
 								setBands((current) =>
+									geometry !== null &&
 									current?.firstSlot === geometry.firstSlot &&
 									current.slotWidth === geometry.slotWidth &&
 									current.plotTop === geometry.plotTop &&
@@ -781,7 +782,8 @@ function SlotProbe({
 }: {
 	firstEnd: string | undefined;
 	secondEnd: string | undefined;
-	onMeasure: (geometry: SlotGeometry) => void;
+	/** Gets the slots, or `null` when the scale gives no place, such as for a repeated end date. */
+	onMeasure: (geometry: SlotGeometry | null) => void;
 }) {
 	const scale = useXAxisScale();
 	const area = usePlotArea();
@@ -790,14 +792,18 @@ function SlotProbe({
 		const first = Number(scale(firstEnd));
 		const slotWidth =
 			secondEnd === undefined ? area.width : Number(scale(secondEnd)) - first;
+		const measured = Number.isFinite(first) && Number.isFinite(slotWidth);
 		// `NaN` never equals itself, so a stored `NaN` renders the chart without end.
-		if (!Number.isFinite(first) || !Number.isFinite(slotWidth)) return;
-		onMeasure({
-			firstSlot: first,
-			slotWidth,
-			plotTop: area.y,
-			plotHeight: area.height,
-		});
+		onMeasure(
+			measured
+				? {
+						firstSlot: first,
+						slotWidth,
+						plotTop: area.y,
+						plotHeight: area.height,
+					}
+				: null,
+		);
 	});
 	return null;
 }
