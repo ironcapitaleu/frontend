@@ -7,8 +7,8 @@ import {
 } from "../lib/apiKeys/errors";
 
 /**
- * Runs one change of the API keys at a time and holds its pending flag and the
- * message of its failure. `run` resolves the result, or `null` when the change
+ * Runs a change of the API keys and holds its pending flag and the message of
+ * its failure. `run` resolves the result, or `null` when the change
  * failed. `clearError` removes the message, for example when a dialog closes.
  */
 export function useKeyAction() {
