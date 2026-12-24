@@ -15,3 +15,4 @@ export {
 	DropdownMenuSubTrigger,
 	DropdownMenuSubContent,
 } from "./dropdown-menu";
+export { LABELED_TRIGGER_CLASS } from "./triggerClass";
