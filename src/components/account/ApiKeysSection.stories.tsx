@@ -29,6 +29,10 @@ const fullAccount = Array.from({ length: 10 }, (_, index) => ({
 	name: `Server ${index + 1}`,
 }));
 
+function allKeys(): ApiKeyGateway {
+	return inMemoryApiKeys([...activeKeys, fakeRevokedKey]);
+}
+
 /** Creates the gateway on each mount, so a story that changes it can run again. */
 function WithNewGateway({ create }: { create: () => ApiKeyGateway }) {
 	const [gateway] = useState(create);
@@ -47,7 +51,7 @@ function failingAfterRevocation(): ApiKeyGateway {
 	};
 }
 
-/** A gateway whose first load works and whose later loads fail. */
+/** A gateway whose second load fails. */
 function failingReload(): ApiKeyGateway {
 	const working = inMemoryApiKeys(activeKeys);
 	let loads = 0;
@@ -55,7 +59,7 @@ function failingReload(): ApiKeyGateway {
 		...working,
 		listKeys: () => {
 			loads += 1;
-			return (loads > 1 ? alwaysFailingApiKeys() : working).listKeys();
+			return (loads === 2 ? alwaysFailingApiKeys() : working).listKeys();
 		},
 	};
 }
@@ -68,7 +72,7 @@ const meta: Meta<typeof ApiKeysSection> = {
 	title: "Components/Account/ApiKeysSection",
 	component: ApiKeysSection,
 	tags: ["autodocs"],
-	args: { gateway: inMemoryApiKeys([...activeKeys, fakeRevokedKey]) },
+	args: { gateway: allKeys() },
 	decorators: [
 		(Story) => (
 			<div className="max-w-3xl">
@@ -83,10 +87,13 @@ export default meta;
 type Story = StoryObj<typeof ApiKeysSection>;
 
 /** Two active keys and one revoked key. */
-export const Default: Story = {};
+export const Default: Story = {
+	render: () => <WithNewGateway create={allKeys} />,
+};
 
 /** On a phone, the first characters and the last use stand under the name. */
 export const Mobile: Story = {
+	render: () => <WithNewGateway create={allKeys} />,
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 };
 
@@ -153,6 +160,7 @@ const askToRevoke = async (
 
 /** The dialog asks before a revocation. */
 export const RevokeAsked: Story = {
+	render: () => <WithNewGateway create={allKeys} />,
 	play: async ({ canvasElement }) => {
 		const expectedResult = "Revoke “Data export”?";
 
@@ -212,7 +220,9 @@ export const CanceledAfterRevocation: Story = {
 	play: async ({ canvasElement }) => {
 		const first = within(await askToRevoke(canvasElement));
 		await userEvent.click(first.getByRole("button", { name: "Revoke key" }));
-		await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+		await waitFor(() => {
+			if (screen.queryByRole("alertdialog")) throw new Error("still open");
+		});
 		const second = within(
 			await askToRevoke(canvasElement, "Research notebook"),
 		);
@@ -253,6 +263,26 @@ export const ReloadFailed: Story = {
 		const result = await within(canvasElement).findByRole("alert");
 
 		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/** The load works after "Try again", and the focus is on the section. */
+export const ReloadRetried: Story = {
+	render: () => <WithNewGateway create={failingReload} />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const dialog = within(await askToRevoke(canvasElement));
+		await userEvent.click(dialog.getByRole("button", { name: "Revoke key" }));
+		await canvas.findByRole("alert");
+		await waitFor(() => {
+			if (screen.queryByRole("alertdialog")) throw new Error("still open");
+		});
+
+		await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
+		await canvas.findByText("Show 1 revoked key");
+		const result = canvasElement.querySelector("section");
+
+		await expect(result).toHaveFocus();
 	},
 };
 

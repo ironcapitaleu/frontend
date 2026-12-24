@@ -65,16 +65,31 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 	);
 }
 
-function LoadFailure({ text, onRetry }: { text: string; onRetry: () => void }) {
+function LoadFailure({
+	text,
+	onRetry,
+}: {
+	text: string;
+	onRetry: () => Promise<void>;
+}) {
+	const [pending, setPending] = useState(false);
+
+	const tryAgain = async () => {
+		setPending(true);
+		await onRetry();
+		setPending(false);
+	};
+
 	return (
 		<div role="alert" className="flex flex-col items-start gap-4">
 			<p className="text-left text-base">{text}</p>
 			<Button
 				variant="outline"
 				className="btn-tactile pointer-coarse:min-h-11"
-				onClick={onRetry}
+				disabled={pending}
+				onClick={tryAgain}
 			>
-				Try again
+				{pending ? "Loading…" : "Try again"}
 			</Button>
 		</div>
 	);
@@ -105,7 +120,7 @@ function Keys({
 	list: ApiKeyList;
 	/** The last load failed, so the list can miss a change. */
 	isOutdated: boolean;
-	onRetry: () => void;
+	onRetry: () => Promise<void>;
 	onRevoke: (id: string) => Promise<void>;
 }) {
 	const active = keys.filter((key) => key.revokedAt === null);
@@ -120,6 +135,12 @@ function Keys({
 		setIsAsking(true);
 	};
 
+	const tryAgain = () => {
+		// After a load that works, the notice goes away with its button.
+		section.current?.focus();
+		return onRetry();
+	};
+
 	return (
 		<section
 			ref={section}
@@ -130,7 +151,7 @@ function Keys({
 			{isOutdated && (
 				<LoadFailure
 					text="This list can be out of date, because the last load failed."
-					onRetry={onRetry}
+					onRetry={tryAgain}
 				/>
 			)}
 			{isFull && (

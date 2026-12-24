@@ -43,7 +43,8 @@ export function RevokeKeyDialog({
 	const changeOpen = (next: boolean) => {
 		if (pending) return;
 		clearError();
-		// One dialog serves every key, so the result of the last one must not stay.
+		// One dialog serves every key, and the same key again while the list is out
+		// of date.
 		isRevoked.current = false;
 		onOpenChange(next);
 	};
