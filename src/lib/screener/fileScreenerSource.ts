@@ -1,6 +1,6 @@
-import { isCik } from "../domain/cik";
 import { readableName } from "../company/name";
 import { GOLD_FILES_URL } from "../company/fileCompanySource";
+import { isCik } from "../domain/cik";
 import {
 	FailedScreenerRequest,
 	InvalidScreenerFile,
