@@ -12,8 +12,6 @@
 /sitemap / 200
 /screener / 200
 /side-by-side / 200
-/companies/:symbol / 200
-/companies/:symbol/:tab / 200
 
 # A slash at the end leads to the address without it.
 /search/ /search 301
@@ -27,5 +25,3 @@
 /sitemap/ /sitemap 301
 /screener/ /screener 301
 /side-by-side/ /side-by-side 301
-/companies/:symbol/ /companies/:symbol 301
-/companies/:symbol/:tab/ /companies/:symbol/:tab 301
