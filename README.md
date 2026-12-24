@@ -76,6 +76,12 @@ with GitHub, or with an email. The email gets one mail with a 6-digit code and a
 link to `/auth/confirm`. The same form signs in a known email and creates the
 account for a new email.
 
+A signed-in user finds the account page at `/account/profile`. A signed-out
+visitor who opens it goes to `/login`.
+[ADR 0061](./docs/adr/0061-reading-needs-no-account.md) says what needs a
+sign-in, and [ADR 0062](./docs/adr/0062-account-area-under-account.md) says where
+a screen of the account lives.
+
 The backend repository `arkad` runs Supabase locally, with a mail viewer. Its
 README section "Local Supabase Stack" starts the stack. Then:
 
@@ -108,7 +114,7 @@ This application is configured for Cloudflare Pages deployment:
 ### Gold Files
 
 The site serves the gold files of `arkad` at `/data/companies.json`,
-`/data/screener.json`, `/data/companies/<cik>.json`, and, if the release holds it,
+`/data/screener.json`, `/data/companies/<cik>.json`, and
 `/data/layouts.json`. Before `vite build`,
 `npm run build` runs `scripts/gold-files/fetch.mjs`, which writes the files to
 `public/data/`. Git ignores that folder. The step picks the source by
