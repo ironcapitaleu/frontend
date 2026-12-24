@@ -15,7 +15,7 @@ export interface HelpToggleProps
 	/** Whether the definition that the "?" controls is open. */
 	readonly open: boolean;
 	/**
-	 * The classes that grow the hit area to 49.5 px around the 22.5 px circle.
+	 * The classes that grow the hit area to 47.5 px around the 22.5 px circle.
 	 * A dense row passes its own, so the area does not cover a neighbour.
 	 */
 	readonly hitArea?: string;

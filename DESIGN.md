@@ -1352,7 +1352,7 @@ Every tab shares these regions, from top to bottom:
    It opens the definition under the caption, in an `accent` box, through
    the `grid-template-rows` transition.
    **Every "?" of the app is the shared `HelpToggle`:** a 22.5 px circle with a
-   `muted-foreground` ring at 60% and a 49.5 px hit area. While its definition
+   `muted-foreground` ring at 60% and a 47.5 px hit area. While its definition
    is open, it takes `foreground` ink on `accent` in light, and on
    `foreground` at 12% in dark, the look of a pressed chip.
    On a desktop, the cards fill a grid of two equal columns, 45 px
