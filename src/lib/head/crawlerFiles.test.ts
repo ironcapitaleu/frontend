@@ -1,0 +1,56 @@
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+/** The rules of `public/_headers`: each URL pattern with its header lines. */
+function headerRules(): Record<string, string[]> {
+	const rules: Record<string, string[]> = {};
+	let pattern = "";
+	for (const line of readFileSync("public/_headers", "utf8").split("\n")) {
+		if (line.trim() === "" || line.startsWith("#")) continue;
+		if (/^\s/.test(line)) {
+			rules[pattern].push(line.trim());
+		} else {
+			pattern = line.trim();
+			rules[pattern] ??= [];
+		}
+	}
+	return rules;
+}
+
+/** The lines of `public/robots.txt` without comments and empty lines. */
+function robotsLines(): string[] {
+	return readFileSync("public/robots.txt", "utf8")
+		.split("\n")
+		.filter((line) => line !== "" && !line.startsWith("#"));
+}
+
+describe("_headers", () => {
+	it("should hide only the development site and the deployments on pages.dev when a search engine reads the header", () => {
+		const noindex = ["X-Robots-Tag: noindex"];
+
+		const expectedResult = {
+			"https://arkadic.dev/*": noindex,
+			"https://:project.pages.dev/*": noindex,
+			"https://:version.:project.pages.dev/*": noindex,
+		};
+
+		const result = headerRules();
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("robots.txt", () => {
+	it("should allow every crawler and name the sitemap when a crawler reads it", () => {
+		const expectedResult = [
+			"User-agent: *",
+			"Allow: /",
+			"Sitemap: https://arkadic.com/sitemap.xml",
+		];
+
+		const result = robotsLines();
+
+		expect(result).toEqual(expectedResult);
+	});
+});
