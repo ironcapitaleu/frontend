@@ -17,6 +17,7 @@ const neverAnsweringSource: CompanySource = {
 	load: () => new Promise(() => {}),
 };
 const loadedSource = alwaysLoadedCompanySource();
+const loadedLayouts = alwaysLoadedStatementLayoutSource();
 const missingSource = alwaysMissingCompanySource();
 const failingSource = alwaysFailingCompanySource();
 
@@ -45,7 +46,7 @@ const meta: Meta<typeof CompanyPage> = {
 		(Story, { parameters }) => (
 			<CompanySourceProvider
 				source={parameters.companySource}
-				layouts={alwaysLoadedStatementLayoutSource()}
+				layouts={loadedLayouts}
 			>
 				<MemoryRouter initialEntries={[parameters.path]}>
 					<div className="min-h-screen flex flex-col">

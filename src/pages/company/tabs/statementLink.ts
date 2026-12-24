@@ -189,5 +189,6 @@ export const BRIDGE_ROWS: Readonly<Record<string, string>> = {
 	shareRepurchases: "ShareRepurchases",
 	dividendsPaid: "DividendsPaid",
 	otherFinancing: "otherFinancingCashFlow",
+	exchangeRate: "ExchangeRateEffect",
 	netChange: "NetChangeInCash",
 };

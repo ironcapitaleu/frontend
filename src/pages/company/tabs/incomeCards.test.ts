@@ -194,7 +194,7 @@ describe("incomeBridge", () => {
 			"CostOfRevenue",
 			"GrossProfit",
 			"IncomeTaxExpense",
-			"otherItems",
+			"otherNetIncome",
 			"NetIncome",
 		];
 

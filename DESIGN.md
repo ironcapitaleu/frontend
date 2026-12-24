@@ -1544,7 +1544,8 @@ cell, since the period columns hide and the trend is a picture.
 
 "Download all periods (CSV)" saves the statement in the chosen period view,
 every period but TTM, newest first. It holds each row of the table, open or
-not, with the same label, order, and sign. A `Unit` column names the currency,
+not, with the same label, order, and sign. A row with a value only in
+TTM stays off. Without another period, the button is `disabled`. A `Unit` column names the currency,
 the currency per share, or `percent`. Each amount is the full value of the
 file, a percent takes at most four decimals, and a missing value is an empty
 cell.
@@ -1595,7 +1596,7 @@ lacks it. "Other items" holds the
 rest of net income, such as discontinued operations, the operating expenses
 when the file lacks operating income, or other income and the tax when the
 file lacks both tax and pretax income. It takes a row only when the
-rest is not zero. Gross profit and cost of revenue each fill in from the
+rest is not zero. It lights the row "Other items after tax" of card 2.1. Gross profit and cost of revenue each fill in from the
 other. A line that the file lacks takes no row.
 Without revenue or net income, the card says that the file lacks a line of the
 bridge. Card 2.4, "Cost Structure", draws cost of revenue, R&D, and SG&A and
@@ -1613,9 +1614,9 @@ The select in its header pins its period alone. Three sections name their roll-u
   `ShareBasedCompensation`, plus "Working capital and other", the rest of
   `OperatingCashFlow`. Then the total.
 - **Investing**: minus `CapitalExpenditures`, then free cash flow, then the
-  rest of `InvestingCashFlow` as "Other investing".
+  rest of `InvestingCashFlow` as "All other investing".
 - **Financing**: minus `ShareRepurchases` and `DividendsPaid`, then the rest
-  of `FinancingCashFlow` as "Other financing".
+  of `FinancingCashFlow` as "All other financing".
 
 Then `ExchangeRateEffect` when it is not zero, and the net change in cash, the
 sum of the roll-ups and the exchange rate effect. The color of a bar says what
@@ -1697,10 +1698,11 @@ header.
   part draws at 40% and gray, so its hue never reads as the tint of the
   lit part. The pointer between the columns, or off the columns and the
   table, clears it.
-- **A click opens a part into its parts.** A click on a part puts its rows
-  of the balance sheet table of card 2.1 in its place, and a click on one of
-  them folds it back. The last row, "Other …", holds the rest of the part, so
-  the rows add up to it. A part opens only when the file holds one of its
+- **A click opens a part into its parts.** A click on a part puts its named
+  lines in its place, and a click on one of them folds it back. The last row,
+  such as "All other current liabilities", holds the rest of the part, so the
+  rows add up to it. Card 2.3 names fewer lines than card 2.1, so this row can
+  hold more than "Other current liabilities" of card 2.1. A part opens only when the file holds one of its
   named rows and no row is below zero. Its rows take the tint of the part,
   each 15 points less than the row above it, down to 20%. The pointer on one
   of the rows lights its row in card 2.1, or the nearest row above it that

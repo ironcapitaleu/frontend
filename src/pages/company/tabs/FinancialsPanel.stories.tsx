@@ -9,7 +9,17 @@ import {
 	statementStory,
 	travelers,
 } from "../../../test/financialsPanelStories";
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
+import type { StatementLayoutSource } from "../../../lib/company/source";
+import { alwaysFailingStatementLayoutSource } from "../../../test/fixtures/company/always-failing";
 import { FinancialsPanel } from "./FinancialsPanel";
+
+const failingLayouts = alwaysFailingStatementLayoutSource();
+
+/** A source that never answers, so the panel stays in its loading state. */
+const neverAnsweringLayouts: StatementLayoutSource = {
+	layouts: () => new Promise(() => {}),
+};
 
 /**
  * The Financials panel on the gold company file of Apple: the statement
@@ -303,4 +313,24 @@ export const InsurerIncomeAnnual = firstRowsStory(travelers, [
 export const InsurerIncomeOnPhoneDark: Story = {
 	args: { file: travelers },
 	globals: { ...WIDTHS.phone, theme: "dark" },
+};
+
+/** The panel at 1280 px, in the light theme, when the layouts do not load. */
+export const LayoutsFailed: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	render: (args) => (
+		<CompanySourceProvider layouts={failingLayouts}>
+			<FinancialsPanel {...args} />
+		</CompanySourceProvider>
+	),
+};
+
+/** The panel at 390 px, in the dark theme, while the layouts load. */
+export const LayoutsLoadingOnPhoneDark: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	render: (args) => (
+		<CompanySourceProvider layouts={neverAnsweringLayouts}>
+			<FinancialsPanel {...args} />
+		</CompanySourceProvider>
+	),
 };

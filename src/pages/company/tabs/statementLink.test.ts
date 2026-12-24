@@ -4,6 +4,7 @@ import type { ChartSeriesProps } from "../../../components/company/ChartCard";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { statementLayouts } from "../../../test/fixtures/company/gold-statement-layouts";
+import { cashBridge } from "./cashBridge";
 import {
 	BRIDGE_ROWS,
 	DEFAULT_TICKS,
@@ -345,6 +346,20 @@ describe("BRIDGE_ROWS", () => {
 		const expectedResult: string[] = [];
 
 		const result = Object.values(BRIDGE_ROWS).filter((key) => !keys.has(key));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name a row for each row of the cash bridge when the company is Microsoft", () => {
+		const { annual } = microsoft.financials;
+		const bridge = cashBridge(annual, "annual", annual.periods.length - 1);
+		const expectedResult: string[] = [];
+
+		const result = (bridge?.sections ?? [])
+			.flatMap(({ rows }) => rows)
+			.concat(bridge?.closing ?? [])
+			.map(({ key }) => key)
+			.filter((key) => !(key in BRIDGE_ROWS));
 
 		expect(result).toEqual(expectedResult);
 	});

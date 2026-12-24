@@ -119,4 +119,21 @@ describe("statementTable", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should hold no row when the company has quarters and no fiscal year", () => {
+		const { annual } = apple.financials;
+		const file: CompanyFile = {
+			...apple,
+			financials: {
+				...apple.financials,
+				annual: { ...annual, periods: [], line: () => [] },
+			},
+		};
+
+		const expectedResult: unknown[] = [];
+
+		const result = tableOf(file, "balance", "annual").rows;
+
+		expect(result).toEqual(expectedResult);
+	});
 });

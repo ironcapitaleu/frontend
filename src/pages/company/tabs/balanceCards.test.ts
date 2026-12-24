@@ -1293,6 +1293,16 @@ describe("changeInAYear", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should light the row of the intangible assets when Apple reports no goodwill", () => {
+		const expectedResult = "IntangibleAssets";
+
+		const result = changeInAYear(annual, "annual", latest).find(
+			({ key }) => key === "intangible",
+		)?.row;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should give no rows when the period is the first of the file", () => {
 		const expectedResult: unknown[] = [];
 
@@ -1331,6 +1341,19 @@ describe("childrenOf", () => {
 		const result = childrenOf(current, 100, read).map(({ parent }) => parent);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should light the row of the intangible assets when the file lacks goodwill", () => {
+		const nonCurrent = { ...topPart("nonCurrent"), value: 60 };
+		const expectedResult = "IntangibleAssets";
+
+		const result = childrenOf(
+			nonCurrent,
+			100,
+			readerOf({ IntangibleAssets: 25 }),
+		)[0]?.row;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should give no children when the file names no row under the part", () => {

@@ -166,18 +166,21 @@ interface OpenedPart {
 	readonly label: string;
 	/** The lines of the file that the part sums. */
 	readonly lines: readonly string[];
-	/** The key of the row of card 2.1 that the part lights. */
-	readonly row: string;
 }
 
 /** The parts that a part of card 2.3 opens into: its named lines, and the rest. */
 interface Opening {
 	readonly named: readonly OpenedPart[];
-	readonly rest: Omit<OpenedPart, "lines">;
+	readonly rest: {
+		readonly key: string;
+		readonly label: string;
+		/** The key of the row of card 2.1 that the rest lights. */
+		readonly row: string;
+	};
 }
 
 function named(key: string, label: string): OpenedPart {
-	return { key, label, lines: [key], row: key };
+	return { key, label, lines: [key] };
 }
 
 /** What each part of card 2.3 opens into. */
@@ -191,7 +194,7 @@ const OPENS_INTO: Readonly<Record<string, Opening>> = {
 		],
 		rest: {
 			key: "otherCurrentAssets",
-			label: "Other current assets",
+			label: "All other current assets",
 			row: "otherCurrentAssets",
 		},
 	},
@@ -202,12 +205,11 @@ const OPENS_INTO: Readonly<Record<string, Opening>> = {
 				key: "goodwillAndIntangibles",
 				label: "Goodwill and intangibles",
 				lines: ["Goodwill", "IntangibleAssets"],
-				row: "Goodwill",
 			},
 		],
 		rest: {
 			key: "otherNonCurrentAssets",
-			label: "Other non-current assets",
+			label: "All other non-current assets",
 			row: "otherNonCurrentAssets",
 		},
 	},
@@ -215,7 +217,7 @@ const OPENS_INTO: Readonly<Record<string, Opening>> = {
 		named: [named("AccountsPayable", "Accounts payable")],
 		rest: {
 			key: "otherCurrentLiabilities",
-			label: "Other current liabilities",
+			label: "All other current liabilities",
 			row: "otherCurrentLiabilities",
 		},
 	},
@@ -223,7 +225,7 @@ const OPENS_INTO: Readonly<Record<string, Opening>> = {
 		named: [named("LongTermDebt", "Long-term debt")],
 		rest: {
 			key: "otherNonCurrentLiabilities",
-			label: "Other non-current liabilities",
+			label: "All other non-current liabilities",
 			row: "otherNonCurrentLiabilities",
 		},
 	},
@@ -258,8 +260,8 @@ function withChildren(whole: Stack, read: LineReader): Stack {
 /**
  * Returns the parts that `part` opens into. The last one holds the rest of
  * the part, so the children always add up to the part as the card draws it. It
- * can differ from the "Other …" row of card 2.1, which has more named rows
- * beside it. Returns `[]` when the file holds none of the named lines, or when
+ * is named "All other …", since it can hold more than the "Other …" row of
+ * card 2.1, which has more named rows beside it. Returns `[]` when the file holds none of the named lines, or when
  * a child is below zero, since a part opens only into parts that stack.
  */
 export function childrenOf(
@@ -271,7 +273,9 @@ export function childrenOf(
 	if (opening === undefined) return [];
 	const held = opening.named.flatMap((child) => {
 		const value = sumOfLines(child.lines, read);
-		return value === null ? [] : [{ ...child, value }];
+		return value === null
+			? []
+			: [{ ...child, value, row: firstHeld(child.lines, read) }];
 	});
 	if (held.length === 0) return [];
 	const restValue = held.reduce((left, { value }) => left - value, part.value);
@@ -289,6 +293,14 @@ export function childrenOf(
 		parent: part.key,
 		shade,
 	}));
+}
+
+/**
+ * Returns the row of card 2.1 that a sum of `lines` lights: the first line
+ * with a value, or the first line when every line is missing.
+ */
+function firstHeld(lines: readonly string[], read: LineReader): string {
+	return lines.find((line) => read(line) !== null) ?? lines[0];
 }
 
 /** Returns the sum of `lines`, or `null` when every line is missing. */
@@ -1121,35 +1133,24 @@ export interface YearChange {
 }
 
 /** The lines of card 2.4: each reads one or more lines of the file, summed. */
-const CHANGE_LINES: readonly (readonly [
-	string,
-	string,
-	readonly string[],
-	string,
-])[] = [
+const CHANGE_LINES: readonly (readonly [string, string, readonly string[]])[] =
 	[
-		"cash",
-		"Cash and investments",
-		["CashAndEquivalents", "ShortTermInvestments"],
-		"CashAndEquivalents",
-	],
-	["receivables", "Receivables", ["AccountsReceivable"], "AccountsReceivable"],
-	[
-		"property",
-		"Property, plant and equipment",
-		["PropertyPlantEquipment"],
-		"PropertyPlantEquipment",
-	],
-	[
-		"intangible",
-		"Goodwill and intangibles",
-		["Goodwill", "IntangibleAssets"],
-		"Goodwill",
-	],
-	["payables", "Accounts payable", ["AccountsPayable"], "AccountsPayable"],
-	["debt", "Long-term debt", ["LongTermDebt"], "LongTermDebt"],
-	["equity", "Shareholders’ equity", ["Equity"], "Equity"],
-];
+		[
+			"cash",
+			"Cash and investments",
+			["CashAndEquivalents", "ShortTermInvestments"],
+		],
+		["receivables", "Receivables", ["AccountsReceivable"]],
+		["property", "Property, plant and equipment", ["PropertyPlantEquipment"]],
+		[
+			"intangible",
+			"Goodwill and intangibles",
+			["Goodwill", "IntangibleAssets"],
+		],
+		["payables", "Accounts payable", ["AccountsPayable"]],
+		["debt", "Long-term debt", ["LongTermDebt"]],
+		["equity", "Shareholders’ equity", ["Equity"]],
+	];
 
 /**
  * Returns the index of the period a year before the period at `index`: the
@@ -1175,20 +1176,18 @@ export function changeInAYear(
 ): YearChange[] {
 	const before = yearBefore(view, index);
 	if (before === null) return [];
-	const valueAt = (lines: readonly string[], at: number) => {
-		const values = lines.map((line) => block.line(line)[at] ?? null);
-		return values.every((value) => value === null)
-			? null
-			: values.reduce<number>((sum, value) => sum + (value ?? 0), 0);
-	};
-	return CHANGE_LINES.map(([key, label, lines, row]) => {
-		const now = valueAt(lines, index);
-		const then = valueAt(lines, before);
+	const readAt =
+		(at: number): LineReader =>
+		(line) =>
+			block.line(line)[at] ?? null;
+	return CHANGE_LINES.map(([key, label, lines]) => {
+		const now = sumOfLines(lines, readAt(index));
+		const then = sumOfLines(lines, readAt(before));
 		return {
 			key,
 			label,
 			change: now === null || then === null ? null : now - then,
-			row,
+			row: firstHeld(lines, readAt(index)),
 		};
 	});
 }

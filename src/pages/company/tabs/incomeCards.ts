@@ -128,7 +128,7 @@ export function incomeBridge(
 		...step("otherPretaxIncome", "Other income", parts.otherIncome),
 		...step("IncomeTaxExpense", "Income tax", minus(parts.incomeTax)),
 		...step(
-			"otherItems",
+			"otherNetIncome",
 			"Other items",
 			roundsToZero(parts.otherItems, parts.revenue) ? null : parts.otherItems,
 		),

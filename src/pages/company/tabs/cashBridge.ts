@@ -149,7 +149,7 @@ export function cashBridge(
 						]),
 				steps.step(
 					"otherInvesting",
-					"Other investing",
+					"All other investing",
 					"investing",
 					investing + (capex ?? 0),
 				),
@@ -170,7 +170,7 @@ export function cashBridge(
 					],
 					["dividendsPaid", "Dividends paid", negate(at("DividendsPaid"))],
 				],
-				["otherFinancing", "Other financing"],
+				["otherFinancing", "All other financing"],
 			),
 		},
 	];

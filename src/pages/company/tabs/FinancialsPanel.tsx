@@ -150,10 +150,14 @@ export function FinancialsCards({
 		() => tickedChart(ticked, shown, amountFormat(currency)),
 		[ticked, shown, currency],
 	);
+	const csvTable = React.useMemo(
+		() => statementTable(nodes, columns),
+		[nodes, columns],
+	);
 	const download = () =>
 		saveCsvFile(
 			statementCsvName(tickers[0] ?? cik, statement, period),
-			statementCsv(statementTable(nodes, columns), currency),
+			statementCsv(csvTable, currency),
 		);
 	return (
 		// Escape bubbles here from any control of the tab. Each control keeps its own keyboard path.
@@ -185,7 +189,7 @@ export function FinancialsCards({
 				onShows={setShows}
 				currency={currency}
 				onDownload={download}
-				downloadDisabled={nodes.length === 0}
+				downloadDisabled={csvTable.rows.length === 0}
 				link={{
 					slots,
 					onTick: (key) =>

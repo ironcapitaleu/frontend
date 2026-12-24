@@ -123,7 +123,7 @@ The site serves the gold files of `arkad` at `/data/companies.json`,
 The step reads the pointer `latest.json`, downloads the archive it names, and
 checks the SHA-256 of the archive and the schema version of the pointer and of
 each file. Company files and `screener.json` can have schema version 2, 3, or 4.
-`companies.json` must have version 2. A release can also hold `layouts.json` with
+`companies.json` must have version 2. `layouts.json` must have
 version 1. It lists the rows of the statements for each industry template. The
 Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a copy of
 `gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/count.mjs`

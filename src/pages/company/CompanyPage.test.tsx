@@ -192,7 +192,7 @@ describe("CompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show that the statements did not load when layouts.json has an unknown version", async () => {
+	it("should show that the statements did not load when the layouts do not load", async () => {
 		render(<App />, {
 			statementLayoutSource: alwaysFailingStatementLayoutSource(),
 			initialEntries: ["/companies/AAPL/financials"],

@@ -1,6 +1,7 @@
 import type { Nullable } from "../../../lib/company/types";
 import {
 	allNodes,
+	presentNodes,
 	type StatementColumn,
 	type TreeNode,
 	type TreeRowKind,
@@ -45,7 +46,8 @@ export interface StatementTable {
  * Returns the table that "Download all periods (CSV)" saves: every row of
  * `nodes`, open or not, over the periods of `columns`. So the file holds the
  * rows and the values of card 2.1. The TTM column stays off, since its months
- * overlap the fiscal years.
+ * overlap the fiscal years, and a row with a value only there stays off too.
+ * Without a period, the table has no rows.
  */
 export function statementTable(
 	nodes: readonly TreeNode[],
@@ -54,7 +56,7 @@ export function statementTable(
 	const periods = columns.filter(({ ttm }) => !ttm);
 	return {
 		periods: periods.map(({ label }) => label),
-		rows: allNodes(nodes).map((node) => ({
+		rows: allNodes(presentNodes(nodes, periods)).map((node) => ({
 			key: node.key,
 			label: node.label,
 			unit: unitOf(node.kind),
