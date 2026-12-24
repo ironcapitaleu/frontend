@@ -1,6 +1,7 @@
 // The first step of `npm run build`: puts the gold files into `public/data/`,
-// so the site serves `/data/companies.json`, `/data/screener.json`, and
-// `/data/companies/<cik>.json`.
+// so the site serves `/data/companies.json`, `/data/screener.json`,
+// `/data/companies/<cik>.json`, and, if the release holds it,
+// `/data/layouts.json`.
 //
 // The step picks its source by `CF_PAGES_BRANCH`, the branch that Cloudflare
 // Pages builds. `deliver.mjs` holds the rules. A local or CI build has no

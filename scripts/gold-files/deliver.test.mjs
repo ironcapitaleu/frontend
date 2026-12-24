@@ -264,6 +264,98 @@ describe("deliverGoldFiles", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should deliver the statement layouts when the dev release holds them", async () => {
+		const entries = [
+			...goodEntries(),
+			{ path: "layouts.json", bytes: goldFile(1) },
+		];
+		const routes = releaseRoutes(entries, (pointer) => ({
+			...pointer,
+			schema_versions: { companies: 2, company: 2, layouts: 1, screener: 2 },
+		}));
+		const targetDir = await makeTargetDir();
+
+		const expectedResult = [
+			"companies.json",
+			"companies/0000320193.json",
+			"layouts.json",
+			"screener.json",
+		];
+
+		await deliver("dev", fakeFetch(routes), targetDir);
+		const result = await listFiles(targetDir);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should fail the build when the dev pointer names an unknown version of the layouts", async () => {
+		const routes = releaseRoutes(goodEntries(), (pointer) => ({
+			...pointer,
+			schema_versions: { companies: 2, company: 2, layouts: 2, screener: 2 },
+		}));
+		const targetDir = await makeTargetDir();
+
+		const expectedResult =
+			"[UnexpectedSchemaVersion] The gold files have a schema version the frontend does not read, Reason: 'The kind 'layouts' has the schema version 2'";
+
+		const result = await failureOf(
+			deliver("dev", fakeFetch(routes), targetDir),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fail the build when the dev pointer names an unknown kind", async () => {
+		const routes = releaseRoutes(goodEntries(), (pointer) => ({
+			...pointer,
+			schema_versions: { companies: 2, company: 2, prices: 1, screener: 2 },
+		}));
+		const targetDir = await makeTargetDir();
+
+		const expectedResult =
+			"[InvalidPointer] The pointer latest.json is not valid, Reason: 'The field 'schema_versions' names the kinds 'companies, company, prices, screener', expected 'companies, company, screener' and optionally 'layouts''";
+
+		const result = await failureOf(
+			deliver("dev", fakeFetch(routes), targetDir),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fail the build when the dev pointer names the layouts and the archive holds none", async () => {
+		const routes = releaseRoutes(goodEntries(), (pointer) => ({
+			...pointer,
+			schema_versions: { companies: 2, company: 2, layouts: 1, screener: 2 },
+		}));
+		const targetDir = await makeTargetDir();
+
+		const expectedResult =
+			"[InvalidArchive] The archive is not valid, Reason: 'The archive holds no 'layouts.json''";
+
+		const result = await failureOf(
+			deliver("dev", fakeFetch(routes), targetDir),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fail the build when the dev pointer lacks a required kind", async () => {
+		const routes = releaseRoutes(goodEntries(), (pointer) => ({
+			...pointer,
+			schema_versions: { companies: 2, screener: 2 },
+		}));
+		const targetDir = await makeTargetDir();
+
+		const expectedResult =
+			"[InvalidPointer] The pointer latest.json is not valid, Reason: 'The field 'schema_versions' names the kinds 'companies, screener', expected 'companies, company, screener' and optionally 'layouts''";
+
+		const result = await failureOf(
+			deliver("dev", fakeFetch(routes), targetDir),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should fail the build when a screener file has schema version 5", async () => {
 		const entries = [
 			{ path: "companies.json", bytes: goldFile(2) },
