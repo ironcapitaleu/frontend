@@ -1,16 +1,25 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { MemoryRouter } from "react-router";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { AccountMenu } from "./AccountMenu";
 
 /**
- * The menu of a signed-in user. It names the email of the account and signs the user out.
+ * The menu of a signed-in user. It names the email of the account, links to the
+ * profile, and signs the user out.
  */
 const meta: Meta<typeof AccountMenu> = {
 	title: "Components/Account Menu",
 	component: AccountMenu,
 	tags: ["autodocs"],
 	parameters: { layout: "centered" },
+	decorators: [
+		(Story) => (
+			<MemoryRouter>
+				<Story />
+			</MemoryRouter>
+		),
+	],
 	args: { email: "investor@arkadic.test", onSignOut: fn() },
 };
 
@@ -53,11 +62,11 @@ export const LongEmail: Story = {
 	},
 };
 
-/** An account without an email shows "Sign out" alone. */
+/** An account without an email shows no email line. */
 export const NoEmail: Story = {
 	args: { email: null },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "Sign out";
+		const expectedResult = "ProfileSign out";
 
 		const result = (await openMenu(canvasElement)).textContent;
 

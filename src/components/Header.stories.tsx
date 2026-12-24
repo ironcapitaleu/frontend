@@ -58,7 +58,7 @@ export const SignedIn: Story = {
 	globals: { viewport: { value: "desktop", isRotated: false } },
 };
 
-/** On a phone, the open menu shows the email and "Sign out" above the theme. */
+/** On a phone, the open menu shows the email, "Profile", and "Sign out" above the theme. */
 export const SignedInMobileMenu: Story = {
 	parameters: { gateway: signedIn },
 	globals: { viewport: { value: "mobile1", isRotated: false } },
@@ -68,6 +68,7 @@ export const SignedInMobileMenu: Story = {
 		const expectedResult = {
 			isOpen: true,
 			account: "Signed in as investor@arkadic.test",
+			profile: "/account/profile",
 		};
 
 		await userEvent.click(canvas.getByRole("button", { name: "Open menu" }));
@@ -75,6 +76,9 @@ export const SignedInMobileMenu: Story = {
 		const result = {
 			isOpen: account.closest("[inert]") === null,
 			account: account.textContent,
+			profile: canvas
+				.getByRole("link", { name: "Profile" })
+				.getAttribute("href"),
 		};
 
 		await expect(result).toEqual(expectedResult);
