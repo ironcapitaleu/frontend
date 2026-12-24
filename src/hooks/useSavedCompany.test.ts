@@ -9,6 +9,11 @@ import { useSavedCompany } from "./useSavedCompany";
 const APPLE = "0000320193";
 const NIKE = "0000320187";
 const savedApple = { cik: APPLE, savedAt: new Date("2026-12-01") };
+const savedNike = { cik: NIKE, savedAt: new Date("2026-12-02") };
+
+/** Tells whether the account behind `gateway` holds Apple. */
+const holdsApple = async (gateway: SavedItemsGateway) =>
+	(await gateway.listCompanies()).some(({ cik }) => cik === APPLE);
 
 /** Renders the hook and waits for the first load. */
 async function renderLoaded(gateway: SavedItemsGateway) {
@@ -33,8 +38,12 @@ describe("useSavedCompany", () => {
 	});
 
 	it.each([
-		["the list holds the company", inMemorySavedItems([savedApple]), true],
-		["the list misses the company", inMemorySavedItems(), false],
+		[
+			"the list holds the company",
+			inMemorySavedItems([savedNike, savedApple]),
+			true,
+		],
+		["the list misses the company", inMemorySavedItems([savedNike]), false],
 		["the load fails", alwaysFailingSavedItems(), false],
 	])(
 		"should tell whether the company is saved when %s",
@@ -52,22 +61,65 @@ describe("useSavedCompany", () => {
 		["saved", [], true],
 		["removed", [savedApple], false],
 	])(
-		"should hold the new state when the company is %s",
+		"should hold and store the new state when the company is %s",
 		async (_, companies, saved) => {
-			const { result: hook } = await renderLoaded(
-				inMemorySavedItems(companies),
-			);
+			const gateway = inMemorySavedItems(companies);
+			const { result: hook } = await renderLoaded(gateway);
 
-			const expectedResult = { saved, pending: false };
+			const expectedResult = { saved, pending: false, stored: saved };
 
 			await act(async () => {
 				await hook.current.change(saved);
 			});
-			const result = hook.current;
+			const result = { ...hook.current, stored: await holdsApple(gateway) };
 
 			expect(result).toMatchObject(expectedResult);
 		},
 	);
+
+	it("should be pending when a change runs", async () => {
+		const { result: hook } = await renderLoaded({
+			...inMemorySavedItems(),
+			saveCompany: () => new Promise(() => {}),
+		});
+
+		const expectedResult = true;
+
+		act(() => {
+			hook.current.change(true);
+		});
+		const result = hook.current.pending;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each([
+		["works", inMemorySavedItems(), true],
+		["fails", alwaysFailingSavedItems(), false],
+	])(
+		"should resolve whether the change worked when it %s",
+		async (_, gateway, expectedResult) => {
+			const { result: hook } = await renderLoaded(gateway);
+
+			const result = await act(() => hook.current.change(true));
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should store nothing when a change starts during the first load", async () => {
+		const gateway = inMemorySavedItems();
+		const { result: hook } = renderHook(() => useSavedCompany(gateway, APPLE));
+
+		const expectedResult = false;
+
+		await act(async () => {
+			await hook.current.change(true);
+		});
+		const result = await holdsApple(gateway);
+
+		expect(result).toBe(expectedResult);
+	});
 
 	it("should keep the state when a change fails", async () => {
 		const { result: hook } = await renderLoaded({
@@ -85,7 +137,7 @@ describe("useSavedCompany", () => {
 		expect(result).toMatchObject(expectedResult);
 	});
 
-	it("should not mark the next company as saved when the change of the last one answers late", async () => {
+	it("should not mark the next company as saved when the change of the previous one answers late", async () => {
 		let answer = () => {};
 		const { result: hook, rerender } = await renderLoaded({
 			...inMemorySavedItems(),
