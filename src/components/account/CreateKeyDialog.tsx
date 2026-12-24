@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, type RefObject, useId, useState } from "react";
 
 import {
 	AlertDialog,
@@ -30,11 +30,14 @@ import { NewKeyStep } from "./NewKeyStep";
 export function CreateKeyDialog({
 	disabled,
 	onCreate,
+	focusWhenDisabled,
 }: {
 	/** Set it when the account can hold no more active keys. */
 	disabled?: boolean;
 	/** Creates the key. A rejection shows an error in the dialog. */
 	onCreate: (name: KeyName) => Promise<CreatedApiKey>;
+	/** Gets the focus when the dialog closes and the button is disabled. */
+	focusWhenDisabled?: RefObject<HTMLElement | null>;
 }) {
 	const [open, setOpen] = useState(false);
 	const [created, setCreated] = useState<CreatedApiKey | null>(null);
@@ -67,6 +70,12 @@ export function CreateKeyDialog({
 		setCreated(null);
 	};
 
+	const returnFocus = () => {
+		if (!disabled) return true;
+		focusWhenDisabled?.current?.focus();
+		return false;
+	};
+
 	return (
 		<AlertDialog open={open} onOpenChange={changeOpen}>
 			<AlertDialogTrigger
@@ -75,7 +84,10 @@ export function CreateKeyDialog({
 			>
 				Create key
 			</AlertDialogTrigger>
-			<AlertDialogContent className="max-w-[calc(100%-2rem)] data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-lg">
+			<AlertDialogContent
+				finalFocus={returnFocus}
+				className="max-w-[calc(100%-2rem)] data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-lg"
+			>
 				{created ? (
 					<NewKeyStep created={created} onStored={close} />
 				) : (

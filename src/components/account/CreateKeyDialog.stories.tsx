@@ -49,6 +49,18 @@ export const NameAsked: Story = {
 	},
 };
 
+/** The creation runs, so nothing closes the dialog. */
+export const Creating: Story = {
+	args: { onCreate: () => new Promise(() => {}) },
+	play: async ({ canvasElement }) => {
+		const dialog = await submitName(canvasElement, "Data export");
+
+		const result = await dialog.findByRole("button", { name: "Creating…" });
+
+		await expect(result).toBeDisabled();
+	},
+};
+
 /** The creation did not work. */
 export const CreationFailed: Story = {
 	args: { onCreate: alwaysFailingApiKeys().createKey },

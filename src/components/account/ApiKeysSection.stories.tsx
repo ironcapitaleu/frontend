@@ -146,6 +146,28 @@ export const RevokedKeysShown: Story = {
 	},
 };
 
+/** The new key fills the account, so the focus is on the section. */
+export const LastKeyCreated: Story = {
+	render: () => (
+		<WithNewGateway create={() => inMemoryApiKeys([fakeActiveKey], 2)} />
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			await canvas.findByRole("button", { name: "Create key" }),
+		);
+		const dialog = within(await screen.findByRole("alertdialog"));
+		await userEvent.type(dialog.getByRole("textbox"), "Server{Enter}");
+
+		await userEvent.click(
+			await dialog.findByRole("button", { name: "I stored the key" }),
+		);
+		const result = canvasElement.querySelector("section");
+
+		await waitFor(() => expect(result).toHaveFocus());
+	},
+};
+
 const askToRevoke = async (
 	canvasElement: HTMLElement,
 	name = "Data export",

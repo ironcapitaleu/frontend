@@ -68,7 +68,13 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 	return (
 		<KeysCard
 			section={section}
-			action={<CreateKeyDialog disabled={isFull} onCreate={create} />}
+			action={
+				<CreateKeyDialog
+					disabled={isFull}
+					onCreate={create}
+					focusWhenDisabled={section}
+				/>
+			}
 		>
 			<Keys
 				list={list}
