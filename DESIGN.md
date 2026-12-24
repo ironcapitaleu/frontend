@@ -1585,11 +1585,11 @@ cell.
 Income", is a bridge in the form of the cash bridge below, with its colors,
 its axis, and its select. It runs from `Revenue`, minus `CostOfRevenue`, to
 `GrossProfit`, minus `ResearchDevelopment` and "SG&A and other", to
-`OperatingIncome`, plus "Other income", minus `IncomeTaxExpense`, to
+`OperatingIncome`, plus "Other income, net", minus `IncomeTaxExpense`, to
 `NetIncome`. The rows sit in one section with no heading. "SG&A and other" is
 the rest of gross profit after R&D and operating income, so it holds every
 other operating expense, and it lights the SG&A row of card 2.1. "Other
-income" is `PretaxIncome` minus operating income. It lights the row "Other
+income, net" is `PretaxIncome` minus operating income. It lights the row "Other
 income" of card 2.1, which leaves out the interest expense where the company
 reports one. Pretax income is net income plus tax when the file
 lacks it. "Other items" holds the

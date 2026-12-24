@@ -4,7 +4,7 @@ import type { ChartSeriesProps } from "../../../components/company/ChartCard";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { statementLayouts } from "../../../test/fixtures/company/gold-statement-layouts";
-import { cashBridge } from "./cashBridge";
+import { bridgeRows, cashBridge } from "./cashBridge";
 import {
 	BRIDGE_ROWS,
 	DEFAULT_TICKS,
@@ -355,9 +355,7 @@ describe("BRIDGE_ROWS", () => {
 		const bridge = cashBridge(annual, "annual", annual.periods.length - 1);
 		const expectedResult: string[] = [];
 
-		const result = (bridge?.sections ?? [])
-			.flatMap(({ rows }) => rows)
-			.concat(bridge?.closing ?? [])
+		const result = (bridge === null ? [] : bridgeRows(bridge))
 			.map(({ key }) => key)
 			.filter((key) => !(key in BRIDGE_ROWS));
 

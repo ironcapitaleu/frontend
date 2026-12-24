@@ -1356,6 +1356,20 @@ describe("childrenOf", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should light the total equity when the pointer is on the rest of the equity", () => {
+		const equity = { ...topPart("equity"), value: 60 };
+		const expectedResult = { label: "All other equity", row: "Equity" };
+
+		const { label, row } = childrenOf(
+			equity,
+			100,
+			readerOf({ RetainedEarnings: 25 }),
+		)[1];
+		const result = { label, row };
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should give no children when the file names no row under the part", () => {
 		const expectedResult: StackPart[] = [];
 

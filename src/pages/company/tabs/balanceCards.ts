@@ -239,8 +239,8 @@ const OPENS_INTO: Readonly<Record<string, Opening>> = {
 		],
 		rest: {
 			key: "otherEquity",
-			label: "Common stock and other",
-			row: "otherEquityAttributableToParent",
+			label: "All other equity",
+			row: "Equity",
 		},
 	},
 };

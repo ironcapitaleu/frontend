@@ -1,18 +1,30 @@
 import type { Meta } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
+
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
+import type { CompanyFile } from "../../../lib/company/companyFile";
+import type { StatementLayoutSource } from "../../../lib/company/source";
 import {
 	FINANCIALS_PANEL_META,
 	type Story,
 	WIDTHS,
+	apple,
 	firstRowsStory,
 	jpmorgan,
 	statementStory,
 	travelers,
 } from "../../../test/financialsPanelStories";
-import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
-import type { StatementLayoutSource } from "../../../lib/company/source";
 import { alwaysFailingStatementLayoutSource } from "../../../test/fixtures/company/always-failing";
 import { FinancialsPanel } from "./FinancialsPanel";
+
+/** Apple's file as a new company has it: quarters, and no fiscal year. */
+const quartersOnly: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: { ...apple.financials.annual, periods: [], line: () => [] },
+	},
+};
 
 const failingLayouts = alwaysFailingStatementLayoutSource();
 
@@ -333,4 +345,22 @@ export const LayoutsLoadingOnPhoneDark: Story = {
 			<FinancialsPanel {...args} />
 		</CompanySourceProvider>
 	),
+};
+
+/**
+ * Play test: the balance sheet of a company without a fiscal year disables
+ * the download, since only the latest quarter has values.
+ */
+export const DownloadWithoutFiscalYear: Story = {
+	args: { file: quartersOnly },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Balance sheet" }),
+		);
+		const result = canvas.getByRole("button", { name: /^Download/ });
+
+		await expect(result).toBeDisabled();
+	},
 };
