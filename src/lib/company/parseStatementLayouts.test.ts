@@ -98,6 +98,77 @@ describe("parseStatementLayouts", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should keep each statement of each template in its own place when the file holds all of them", () => {
+		const rowsNamed = (template: string) => ({
+			income_statement: [rowWith({ label: `${template} income` })],
+			balance_sheet: [rowWith({ label: `${template} balance` })],
+			cash_flow: [rowWith({ label: `${template} cash flow` })],
+		});
+		const file = {
+			schema_version: 1,
+			layouts: {
+				industrial: rowsNamed("industrial"),
+				bank: rowsNamed("bank"),
+				insurer: rowsNamed("insurer"),
+				broker_dealer: rowsNamed("broker_dealer"),
+				real_estate: rowsNamed("real_estate"),
+			},
+		};
+
+		const expectedResult = {
+			industrial: [
+				"industrial income",
+				"industrial balance",
+				"industrial cash flow",
+			],
+			bank: ["bank income", "bank balance", "bank cash flow"],
+			insurer: ["insurer income", "insurer balance", "insurer cash flow"],
+			broker_dealer: [
+				"broker_dealer income",
+				"broker_dealer balance",
+				"broker_dealer cash flow",
+			],
+			real_estate: [
+				"real_estate income",
+				"real_estate balance",
+				"real_estate cash flow",
+			],
+		};
+
+		const result = Object.fromEntries(
+			Object.entries(parseStatementLayouts(file)).map(([template, layout]) => [
+				template,
+				[
+					layout.income[0].label,
+					layout.balance[0].label,
+					layout.cashFlow[0].label,
+				],
+			]),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave out a template when the app does not know it", () => {
+		const file = fileWith([rowWith()]) as { layouts: object };
+		const withUtility = {
+			...file,
+			layouts: { ...file.layouts, utility: "any value" },
+		};
+
+		const expectedResult = [
+			"industrial",
+			"bank",
+			"insurer",
+			"broker_dealer",
+			"real_estate",
+		];
+
+		const result = Object.keys(parseStatementLayouts(withUtility));
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it.each([
 		["the file is no object", [], "the file is not an object"],
 		["the version is 2", { schema_version: 2 }, "schema_version is not 1"],
@@ -128,9 +199,13 @@ describe("parseStatementLayouts", () => {
 		[
 			"the concept is a number",
 			[rowWith({ concept: 1 })],
-			"[0].concept is not a text",
+			"[0].concept is not a text with at least one character",
 		],
-		["the label is empty", [rowWith({ label: "" })], "[0].label is not a text"],
+		[
+			"the label is empty",
+			[rowWith({ label: "" })],
+			"[0].label is not a text with at least one character",
+		],
 		[
 			"the depth is negative",
 			[rowWith({ depth: -1 })],

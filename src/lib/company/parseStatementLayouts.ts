@@ -109,7 +109,9 @@ function readFilledList<T>(
 
 function readName(value: unknown, path: string): string {
 	if (typeof value !== "string" || value === "") {
-		throw new InvalidStatementLayouts(`${path} is not a text`);
+		throw new InvalidStatementLayouts(
+			`${path} is not a text with at least one character`,
+		);
 	}
 	return value;
 }

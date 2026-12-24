@@ -5,7 +5,7 @@
  * five industry templates.
  *
  * - Source: `gold/fixtures/layouts.json` in `ironcapitaleu/arkad`, commit
- *   `9c2d947d7d7b5b3a6700ebfc6c7a65fc4fca96df`.
+ *   `9c2d947d7d7b5b3a6700ebfc6c7a65fc4fca96df` of ironcapitaleu/arkad#1040.
  * - Copied on 2026-12-24 into the gold fixtures of the build, so a local build
  *   serves the same file that the tests read.
  *

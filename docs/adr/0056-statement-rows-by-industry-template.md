@@ -71,6 +71,31 @@ income. Revenue growth has the same defect, because a rise from a negative reven
 - Part 2 does not cover a revenue that goes from below zero to exactly zero. The product is then
   zero and shows no sign, so the growth of -100% stays.
 
+## Amendment 2: Gold Holds the Statement Rows
+
+Date: 2026-12-24.
+
+### Reason
+
+This ADR left open which rows insurers, broker-dealers, and real estate companies need. The roll-up
+of the lines lives in the `xbrl` crate of `arkad`. A second list of rows in the app can differ from
+it.
+
+### Decision
+
+1. **`layouts.json` of gold holds the rows of the three statements for each template.** ADR 0154 of
+   `arkad`
+   ([Gold Publishes the Lines of a Template](https://github.com/ironcapitaleu/arkad/blob/main/docs/adr/0154-gold-publishes-the-lines-of-a-template.md),
+   accessed 2026-12-24) records the decision for gold.
+2. **The app reads the rows through `StatementLayoutSource`.** Never add a list of statement rows for
+   a template to the app.
+
+### Consequences
+
+- The margins stay in the app, because the file does not hold them.
+- [STA-1005](https://linear.app/state-machine/issue/STA-1005), accessed 2026-12-24, moves the
+  Financials tab to these rows.
+
 ## Options Considered
 
 | Option | Why it lost |

@@ -56,8 +56,9 @@ export interface LayoutTerm {
 	readonly concept: string;
 	readonly weight: Weight;
 	/**
-	 * `true` for the value that the step starts from, such as `PretaxIncome` for
-	 * the step to `NetIncome`. Without it, the other row has no value.
+	 * `true` for the total that the row starts from, such as `PretaxIncome` in
+	 * the other row of `NetIncome`. If the file has no value for this term, the
+	 * other row has no value. An other row can have no such term.
 	 */
 	readonly start: boolean;
 	/** The parts that stand in for the term if it has no value. */
