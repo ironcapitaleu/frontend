@@ -1,17 +1,10 @@
+import { type RecentStorage, readRecent, storeRecent } from "../recentStorage";
+
 /** The local storage key of the page to return to after a sign-in. */
 export const RETURN_PATH_KEY = "arkadic-return-path";
 
-/** How long a stored return path is valid: one hour, in milliseconds. */
-const LIFETIME_MS = 60 * 60 * 1000;
-
 /** The pages of the sign-in itself. A return to them leads nowhere. */
 const SIGN_IN_PAGES = ["/login", "/auth/"];
-
-/** The part of `Storage` that the return path needs. */
-export type ReturnPathStorage = Pick<
-	Storage,
-	"getItem" | "setItem" | "removeItem"
->;
 
 /** The router state that a link to the sign-in page carries. */
 export interface SignInState {
@@ -64,40 +57,17 @@ export function returnPathOfState(state: unknown): string | null {
  * link of the mail. `null` removes the stored path.
  */
 export function storeReturnPath(
-	storage: ReturnPathStorage | null,
+	storage: RecentStorage | null,
 	path: string | null,
 	now: number,
 ): void {
-	try {
-		if (path === null) storage?.removeItem(RETURN_PATH_KEY);
-		else storage?.setItem(RETURN_PATH_KEY, JSON.stringify({ path, at: now }));
-	} catch {
-		// A full or blocked storage only loses the way back, not the sign-in.
-	}
+	storeRecent(storage, RETURN_PATH_KEY, path, now);
 }
 
-/** Returns the stored path, or `null` if there is none or it is too old. */
+/** Returns the stored path, or `null` if there is none or it is an hour old. */
 export function readReturnPath(
-	storage: ReturnPathStorage | null,
+	storage: RecentStorage | null,
 	now: number,
 ): string | null {
-	try {
-		const stored = JSON.parse(storage?.getItem(RETURN_PATH_KEY) ?? "null");
-		if (stored === null || !(now - stored.at < LIFETIME_MS)) return null;
-		return parseReturnPath(stored.path);
-	} catch {
-		return null;
-	}
-}
-
-/**
- * Returns the local storage of the window, or `null` where reading it throws,
- * as it does when the browser blocks storage.
- */
-export function localStorageOrNull(): ReturnPathStorage | null {
-	try {
-		return window.localStorage;
-	} catch {
-		return null;
-	}
+	return parseReturnPath(readRecent(storage, RETURN_PATH_KEY, now));
 }
