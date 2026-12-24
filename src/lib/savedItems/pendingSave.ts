@@ -1,10 +1,11 @@
-import { localStorageOrNull, readRecent, storeRecent } from "../recentStorage";
+import { type RecentStorage, readRecent, storeRecent } from "../recentStorage";
 
 /** The local storage key of the company to save after a sign-in. */
 export const PENDING_SAVE_KEY = "arkadic-pending-save";
 
 /** A company that a signed-out visitor asked to save. */
 export interface PendingSave {
+	/** The CIK with ten digits, such as `0000320193`. */
 	cik: string;
 	name: string;
 }
@@ -13,13 +14,20 @@ export interface PendingSave {
  * Keeps `company` for one hour, so the save survives a sign-in that leaves the
  * app. It replaces an earlier one, and `null` removes it.
  */
-export function storePendingSave(company: PendingSave | null): void {
-	storeRecent(localStorageOrNull(), PENDING_SAVE_KEY, company, Date.now());
+export function storePendingSave(
+	storage: RecentStorage | null,
+	company: PendingSave | null,
+	now: number,
+): void {
+	storeRecent(storage, PENDING_SAVE_KEY, company, now);
 }
 
 /** Returns the company to save after the sign-in, or `null` if there is none. */
-export function readPendingSave(): PendingSave | null {
-	const stored = readRecent(localStorageOrNull(), PENDING_SAVE_KEY, Date.now());
+export function readPendingSave(
+	storage: RecentStorage | null,
+	now: number,
+): PendingSave | null {
+	const stored = readRecent(storage, PENDING_SAVE_KEY, now);
 	if (typeof stored !== "object" || stored === null) return null;
 	const { cik, name } = stored as Partial<PendingSave>;
 	return typeof cik === "string" && typeof name === "string"
