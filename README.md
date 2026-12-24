@@ -77,10 +77,12 @@ link to `/auth/confirm`. The same form signs in a known email and creates the
 account for a new email.
 
 A signed-in user finds the account page at `/account/profile`. A signed-out
-visitor who opens it goes to `/login`.
+visitor who opens it goes to `/login` and returns after the sign-in.
 [ADR 0061](./docs/adr/0061-reading-needs-no-account.md) says what needs a
-sign-in, and [ADR 0062](./docs/adr/0062-account-area-under-account.md) says where
-a screen of the account lives.
+sign-in, [ADR 0062](./docs/adr/0062-account-area-under-account.md) says where a
+screen of the account lives, and
+[ADR 0063](./docs/adr/0063-return-path-in-the-router-state.md) says how a visitor
+returns.
 
 The backend repository `arkad` runs Supabase locally, with a mail viewer. Its
 README section "Local Supabase Stack" starts the stack. Then:
