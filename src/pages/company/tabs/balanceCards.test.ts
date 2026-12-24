@@ -1293,8 +1293,9 @@ describe("changeInAYear", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should state the change of the total long-term debt and light the row of the long-term debt when the file holds no long-term part", () => {
+	it("should state the change of the total long-term debt and name the row of the long-term debt when the long-term part ends before the total", () => {
 		const block = blockOf({
+			LongTermDebt: [40, null],
 			LongTermDebtIncludingCurrentMaturities: [45, 55],
 		});
 		const expectedResult = {

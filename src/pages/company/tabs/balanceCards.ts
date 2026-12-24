@@ -1192,8 +1192,8 @@ export function changeInAYear(
 			key,
 			label,
 			change: now === null || then === null ? null : now - then,
-			// The table has no row for the total debt, so the debt lights the row of
-			// its long-term part.
+			// The table has no row for the total debt, so the debt names the row of
+			// its long-term part, which lights if the table shows it.
 			row: key === "debt" ? "LongTermDebt" : firstHeld(lines, readAt(index)),
 		};
 	});

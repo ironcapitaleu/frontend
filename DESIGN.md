@@ -1783,8 +1783,8 @@ header.
   shrank, on one scale for the card. A missing change reads `—`. Without a
   period a year before, the card says so.
 - The pointer on a row of either card fills the row of its line in card 2.1.
-  Card 2.1 has no row for the total long-term debt, so that line fills the row
-  of the long-term debt.
+  The total long-term debt has no row of its own, so it fills the row of the
+  long-term debt. If the table has no such row, it fills none.
 
 ### Segments
 

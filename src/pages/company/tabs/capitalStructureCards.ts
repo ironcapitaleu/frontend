@@ -313,7 +313,7 @@ export function costOfDebtCard(file: CompanyFile): CapitalCard {
 	const span = periodSpan(annual.periods);
 	const name = "Cost of debt";
 	const interest = annual.line("InterestExpense");
-	const debt = annual.line("LongTermDebtIncludingCurrentMaturities");
+	const debt = annual.line(TOTAL_DEBT.line);
 	const amount = amountFormat(file.company.currency);
 	return {
 		number: "5.4",

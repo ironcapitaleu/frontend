@@ -13,7 +13,7 @@ one year. `LongTermDebtIncludingCurrentMaturities` is the total with the part du
 Three cards read only `LongTermDebt`: Overview 1.5, "Free Cash Flow vs Debt", and "Change in a Year".
 
 Many companies file only the total. Coca-Cola files no long-term part after its fiscal year 2023, and
-Tesla, AT&T, and JPMorgan Chase have no current one. The three cards then showed no debt for them.
+Tesla, AT&T, and JPMorgan Chase have no current one. The three cards then showed no current debt for them.
 
 The choice binds each chart that draws the debt on its own. It does not bind a chart that splits a
 balance sheet into parts, such as cards 2.3, 5.2, and 5.3. The total holds a current part, so it is
