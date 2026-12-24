@@ -29,7 +29,7 @@ const LOADING: ApiKeysState = { status: "loading" };
  * Loads the API keys from `gateway`, and loads them again after each change,
  * also after a change that failed. During a later load, and after one that
  * fails, `state` keeps the list it has. Pass the same gateway object on every
- * render, because a new one starts a new load.
+ * render, because a new one drops the list and starts a new load.
  *
  * `create` and `revoke` reject with an {@link ApiKeyFailure}. A key that no
  * longer exists counts as revoked. `create` resolves before the new list arrives,

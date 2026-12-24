@@ -197,6 +197,37 @@ describe("useApiKeys", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should be loading when a retry runs after a failed first load", async () => {
+		const hook = await renderLoaded(
+			withLaterLoads(alwaysFailingApiKeys(), () => new Promise(() => {})),
+		);
+
+		const expectedResult = { status: "loading" };
+
+		act(() => {
+			hook.current.retry();
+		});
+		const result = hook.current.state;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should drop the list of the old gateway when the load of the new one fails", async () => {
+		const failure = new FailedApiKeyRequest("HTTP status 503");
+		const { result: hook, rerender } = renderHook(useApiKeys, {
+			initialProps: inMemoryApiKeys([fakeActiveKey]),
+		});
+		await act(async () => {});
+
+		const expectedResult = { status: "failed", failure };
+
+		rerender(alwaysFailingApiKeys(failure));
+		await act(async () => {});
+		const result = hook.current.state;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should keep the list of the new gateway when a change on the old one answers late", async () => {
 		let answer = () => {};
 		const oldGateway: ApiKeyGateway = {
