@@ -39,9 +39,24 @@ function WithNewGateway({ create }: { create: () => ApiKeyGateway }) {
 	return <ApiKeysSection gateway={gateway} />;
 }
 
+/** Makes each load after the first wait until the dialog is closed. */
+function withSlowReload(working: ApiKeyGateway): ApiKeyGateway {
+	let loads = 0;
+	return {
+		...working,
+		listKeys: async () => {
+			loads += 1;
+			while (loads > 1 && screen.queryByRole("alertdialog")) {
+				await new Promise((done) => setTimeout(done, 50));
+			}
+			return working.listKeys();
+		},
+	};
+}
+
 /** A gateway that revokes the key and then reports a failure. */
 function failingAfterRevocation(): ApiKeyGateway {
-	const working = inMemoryApiKeys(activeKeys);
+	const working = withSlowReload(inMemoryApiKeys(activeKeys));
 	return {
 		...working,
 		revokeKey: async (id) => {
@@ -64,23 +79,9 @@ function failingReload(): ApiKeyGateway {
 	};
 }
 
-/**
- * A gateway with room for one more key. Each load after the first waits until
- * the dialog is closed.
- */
+/** A gateway with room for one more key. */
 function slowReloadOfFullAccount(): ApiKeyGateway {
-	const working = inMemoryApiKeys([fakeActiveKey], 2);
-	let loads = 0;
-	return {
-		...working,
-		listKeys: async () => {
-			loads += 1;
-			while (loads > 1 && screen.queryByRole("alertdialog")) {
-				await new Promise((done) => setTimeout(done, 50));
-			}
-			return working.listKeys();
-		},
-	};
+	return withSlowReload(inMemoryApiKeys([fakeActiveKey], 2));
 }
 
 /** Like {@link slowReloadOfFullAccount}, but the creation reports a failure. */
@@ -329,15 +330,16 @@ export const CanceledAfterRevocation: Story = {
 	},
 };
 
-/** The failed request did revoke the key, so "Cancel" puts the focus on the section. */
+/** The failed request did revoke the key, and the list arrives after "Cancel". */
 export const RevokedDespiteFailure: Story = {
 	render: () => <WithNewGateway create={failingAfterRevocation} />,
 	play: async ({ canvasElement }) => {
 		const dialog = within(await askToRevoke(canvasElement));
 		await userEvent.click(dialog.getByRole("button", { name: "Revoke key" }));
-		await within(canvasElement).findByText("Show 1 revoked key");
+		await dialog.findByRole("alert");
 
 		await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+		await within(canvasElement).findByText("Show 1 revoked key");
 		const result = canvasElement.querySelector("section");
 
 		await waitFor(() => expect(result).toHaveFocus());
