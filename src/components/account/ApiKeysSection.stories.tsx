@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { useState } from "react";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
-import { MissingApiAccess } from "@/lib/apiKeys/errors";
-import type { ApiKey } from "@/lib/apiKeys/gateway";
+import { Toaster } from "@/components/ui/sonner";
+import { FailedApiKeyRequest, MissingApiAccess } from "@/lib/apiKeys/errors";
+import type { ApiKey, ApiKeyGateway } from "@/lib/apiKeys/gateway";
 import { alwaysFailingApiKeys } from "../../test/fixtures/apiKeys/always-failing";
 import { inMemoryApiKeys } from "../../test/fixtures/apiKeys/in-memory";
 import {
@@ -27,19 +29,55 @@ const fullAccount = Array.from({ length: 10 }, (_, index) => ({
 	name: `Server ${index + 1}`,
 }));
 
+function allKeys(): ApiKeyGateway {
+	return inMemoryApiKeys([...activeKeys, fakeRevokedKey]);
+}
+
+/** Creates the gateway on each mount, so a story that changes it can run again. */
+function WithNewGateway({ create }: { create: () => ApiKeyGateway }) {
+	const [gateway] = useState(create);
+	return <ApiKeysSection gateway={gateway} />;
+}
+
+/** A gateway that revokes the key and then reports a failure. */
+function failingAfterRevocation(): ApiKeyGateway {
+	const working = inMemoryApiKeys(activeKeys);
+	return {
+		...working,
+		revokeKey: async (id) => {
+			await working.revokeKey(id);
+			throw new FailedApiKeyRequest();
+		},
+	};
+}
+
+/** A gateway whose second load fails. */
+function failingReload(): ApiKeyGateway {
+	const working = inMemoryApiKeys(activeKeys);
+	let loads = 0;
+	return {
+		...working,
+		listKeys: () => {
+			loads += 1;
+			return (loads === 2 ? alwaysFailingApiKeys() : working).listKeys();
+		},
+	};
+}
+
 /**
  * The API keys of an account. Every key and every limit here is made up. The
- * section reads the keys through the `gateway` prop.
+ * section reads and changes the keys through the `gateway` prop.
  */
 const meta: Meta<typeof ApiKeysSection> = {
 	title: "Components/Account/ApiKeysSection",
 	component: ApiKeysSection,
 	tags: ["autodocs"],
-	args: { gateway: inMemoryApiKeys([...activeKeys, fakeRevokedKey]) },
+	args: { gateway: allKeys() },
 	decorators: [
 		(Story) => (
 			<div className="max-w-3xl">
 				<Story />
+				<Toaster />
 			</div>
 		),
 	],
@@ -49,10 +87,13 @@ export default meta;
 type Story = StoryObj<typeof ApiKeysSection>;
 
 /** Two active keys and one revoked key. */
-export const Default: Story = {};
+export const Default: Story = {
+	render: () => <WithNewGateway create={allKeys} />,
+};
 
 /** On a phone, the first characters and the last use stand under the name. */
 export const Mobile: Story = {
+	render: () => <WithNewGateway create={allKeys} />,
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 };
 
@@ -102,5 +143,165 @@ export const RevokedKeysShown: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+const askToRevoke = async (
+	canvasElement: HTMLElement,
+	name = "Data export",
+) => {
+	await userEvent.click(
+		await within(canvasElement).findByRole("button", {
+			name: `Revoke ${name}`,
+		}),
+	);
+	return screen.findByRole("alertdialog");
+};
+
+/** The dialog asks before a revocation. */
+export const RevokeAsked: Story = {
+	render: () => <WithNewGateway create={allKeys} />,
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Revoke “Data export”?";
+
+		const result = await askToRevoke(canvasElement);
+
+		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/** The revocation runs, so nothing closes the dialog. */
+export const Revoking: Story = {
+	args: {
+		gateway: {
+			...inMemoryApiKeys(activeKeys),
+			revokeKey: () => new Promise(() => {}),
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const dialog = within(await askToRevoke(canvasElement));
+
+		await userEvent.click(dialog.getByRole("button", { name: "Revoke key" }));
+		const result = await dialog.findByRole("button", { name: "Revoking…" });
+
+		await expect(result).toBeDisabled();
+	},
+};
+
+/** The key is revoked, and the focus is on the section. */
+export const Revoked: Story = {
+	render: () => <WithNewGateway create={() => inMemoryApiKeys(activeKeys)} />,
+	play: async ({ canvasElement }) => {
+		const dialog = within(await askToRevoke(canvasElement));
+
+		await userEvent.click(dialog.getByRole("button", { name: "Revoke key" }));
+		await within(canvasElement).findByText("Show 1 revoked key");
+		const result = canvasElement.querySelector("section");
+
+		await waitFor(() => expect(result).toHaveFocus());
+	},
+};
+
+/** "Cancel" puts the focus back on the button of the key. */
+export const RevokeCanceled: Story = {
+	play: async ({ canvasElement }) => {
+		const dialog = within(await askToRevoke(canvasElement));
+
+		await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+		const result = within(canvasElement).getByLabelText("Revoke Data export");
+
+		await waitFor(() => expect(result).toHaveFocus());
+	},
+};
+
+/** "Cancel" after an earlier revocation also puts the focus back on the button. */
+export const CanceledAfterRevocation: Story = {
+	render: () => <WithNewGateway create={() => inMemoryApiKeys(activeKeys)} />,
+	play: async ({ canvasElement }) => {
+		const first = within(await askToRevoke(canvasElement));
+		await userEvent.click(first.getByRole("button", { name: "Revoke key" }));
+		await waitFor(() => {
+			if (screen.queryByRole("alertdialog")) throw new Error("still open");
+		});
+		const second = within(
+			await askToRevoke(canvasElement, "Research notebook"),
+		);
+
+		await userEvent.click(second.getByRole("button", { name: "Cancel" }));
+		const result = within(canvasElement).getByLabelText(
+			"Revoke Research notebook",
+		);
+
+		await waitFor(() => expect(result).toHaveFocus());
+	},
+};
+
+/** The failed request did revoke the key, so "Cancel" puts the focus on the section. */
+export const RevokedDespiteFailure: Story = {
+	render: () => <WithNewGateway create={failingAfterRevocation} />,
+	play: async ({ canvasElement }) => {
+		const dialog = within(await askToRevoke(canvasElement));
+		await userEvent.click(dialog.getByRole("button", { name: "Revoke key" }));
+		await within(canvasElement).findByText("Show 1 revoked key");
+
+		await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+		const result = canvasElement.querySelector("section");
+
+		await waitFor(() => expect(result).toHaveFocus());
+	},
+};
+
+/** The load after a revocation failed, so the list can be out of date. */
+export const ReloadFailed: Story = {
+	render: () => <WithNewGateway create={failingReload} />,
+	play: async ({ canvasElement }) => {
+		const dialog = within(await askToRevoke(canvasElement));
+
+		const expectedResult = "This list can be out of date";
+
+		await userEvent.click(dialog.getByRole("button", { name: "Revoke key" }));
+		const result = await within(canvasElement).findByRole("alert");
+
+		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/** The load works after "Try again", and the focus is on the section. */
+export const ReloadRetried: Story = {
+	render: () => <WithNewGateway create={failingReload} />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const dialog = within(await askToRevoke(canvasElement));
+		await userEvent.click(dialog.getByRole("button", { name: "Revoke key" }));
+		await canvas.findByRole("alert");
+		await waitFor(() => {
+			if (screen.queryByRole("alertdialog")) throw new Error("still open");
+		});
+
+		await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
+		await canvas.findByText("Show 1 revoked key");
+		const result = canvasElement.querySelector("section");
+
+		await expect(result).toHaveFocus();
+	},
+};
+
+/** The revocation did not work, so the dialog stays open and says so. */
+export const RevokeFailed: Story = {
+	args: {
+		gateway: {
+			...inMemoryApiKeys(activeKeys),
+			revokeKey: alwaysFailingApiKeys().revokeKey,
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const dialog = within(await askToRevoke(canvasElement));
+
+		const expectedResult = "The request did not work. Try again.";
+
+		await userEvent.click(dialog.getByRole("button", { name: "Revoke key" }));
+		const result = await dialog.findByRole("alert");
+
+		await expect(result).toHaveTextContent(expectedResult);
 	},
 };

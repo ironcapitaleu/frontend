@@ -32,8 +32,8 @@ const LOADING: ApiKeysState = { status: "loading" };
  * render, because a new one drops the list and starts a new load.
  *
  * `create` and `revoke` reject with an {@link ApiKeyFailure}. A key that no
- * longer exists counts as revoked. `create` resolves before the new list arrives,
- * and `revoke` resolves after it. `retry` loads the list after a failure.
+ * longer exists counts as revoked. Both resolve before the new list arrives.
+ * `retry` loads the list after a failure.
  *
  * The hook ignores a load that answers after the unmount.
  */
@@ -101,13 +101,11 @@ export function useApiKeys(gateway: ApiKeyGateway) {
 		try {
 			await gateway.revokeKey(id);
 		} catch (error) {
-			if (!(error instanceof UnknownApiKey)) {
-				// Without `await`, the caller gets the failure at once.
-				load();
-				throw toApiKeyFailure(error);
-			}
+			if (!(error instanceof UnknownApiKey)) throw toApiKeyFailure(error);
+		} finally {
+			// Without `await`, the caller learns the result at once, as in `create`.
+			load();
 		}
-		await load();
 	};
 
 	return { state, retry, create, revoke };
