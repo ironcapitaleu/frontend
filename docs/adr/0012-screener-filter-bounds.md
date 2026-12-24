@@ -140,6 +140,8 @@ the filing. If the row reports in US dollars, 4 active rows stay, and the reason
 - The counts and the amounts: `https://arkadic.com/data/screener.json`, read on 2026-12-24. Its
   `as_of` is 2026-12-23, and its SHA-256 starts with `ae5a7cff33d25b8c`. The next gold release
   replaces the file at this address, so the table above keeps the amounts.
+- The revenue of CECO Environmental: `https://arkadic.com/data/companies/0000003197.json`, with the
+  same date, read on 2026-12-24.
 - No exchange rate was measured. The table gives the range of rates that the decision needs, and the
   rate of 0.72 is an example.
 - The ready-made ranges: `src/components/screener/filterMenu.logic.ts` at commit `7fd7770`.
