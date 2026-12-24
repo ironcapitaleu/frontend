@@ -40,6 +40,17 @@ describe("ApiKeysSection", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
+	it("should not say to create the new key first when the account is full", async () => {
+		render(<ApiKeysSection gateway={inMemoryApiKeys([fakeActiveKey], 1)} />);
+
+		const expectedResult = null;
+
+		await screen.findByRole("table", { name: "Active API keys" });
+		const result = screen.queryByText(/To replace a key/);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should not say that the account is full when only a revoked key fills the limit", async () => {
 		render(
 			<ApiKeysSection

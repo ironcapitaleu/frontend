@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -156,6 +156,7 @@ function Keys({
 
 function RevokedKeys({ keys }: { keys: ApiKeyList["keys"] }) {
 	const [isShown, setIsShown] = useState(false);
+	const panelId = useId();
 
 	return (
 		<div>
@@ -163,12 +164,14 @@ function RevokedKeys({ keys }: { keys: ApiKeyList["keys"] }) {
 				variant="link"
 				className="btn-tactile px-0 underline pointer-coarse:min-h-11"
 				aria-expanded={isShown}
+				aria-controls={panelId}
 				onClick={() => setIsShown(!isShown)}
 			>
 				{isShown ? "Hide" : "Show"} {keys.length} revoked{" "}
 				{keys.length === 1 ? "key" : "keys"}
 			</Button>
 			<div
+				id={panelId}
 				className={cn(
 					"grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
 					isShown ? "grid-rows-[1fr]" : "grid-rows-[0fr]",

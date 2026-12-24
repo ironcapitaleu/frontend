@@ -91,14 +91,19 @@ export const RevokedKeysShown: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = "5 Oct 2026";
+		const expectedResult = { isOpen: true, showsDay: true };
 
 		await userEvent.click(
 			await canvas.findByRole("button", { name: "Show 1 revoked key" }),
 		);
-		const result = canvas.getByRole("table", { name: "Revoked API keys" });
+		const table = canvas.getByRole("table", { name: "Revoked API keys" });
+		const result = {
+			// A role query also finds a table inside an inert element.
+			isOpen: table.closest("[inert]") === null,
+			showsDay: table.textContent?.includes("5 Oct 2026"),
+		};
 
-		await expect(result).toHaveTextContent(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
