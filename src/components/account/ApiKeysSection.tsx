@@ -72,7 +72,7 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 				<CreateKeyDialog
 					disabled={isFull}
 					onCreate={create}
-					focusWhenDisabled={section}
+					focusAfterCreate={section}
 				/>
 			}
 		>

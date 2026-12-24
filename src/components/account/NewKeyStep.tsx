@@ -76,6 +76,9 @@ export function NewKeyStep({
 					Download .env file
 				</Button>
 			</div>
+			<span aria-live="polite" className="sr-only">
+				{copy === "done" && "The key is copied."}
+			</span>
 			{copy === "failed" && (
 				<Alert variant="destructive">
 					<AlertDescription>

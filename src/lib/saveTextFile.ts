@@ -1,7 +1,4 @@
-/**
- * Saves `parts` as the text file `name` through the download of the browser.
- * `type` is the media type of the file.
- */
+/** Saves `parts` as the text file `name` through the download of the browser. */
 export function saveTextFile(
 	name: string,
 	parts: string[],

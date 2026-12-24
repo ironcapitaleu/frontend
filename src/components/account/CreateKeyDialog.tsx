@@ -1,4 +1,4 @@
-import { type FormEvent, type RefObject, useId, useState } from "react";
+import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
 
 import {
 	AlertDialog,
@@ -30,25 +30,33 @@ import { NewKeyStep } from "./NewKeyStep";
 export function CreateKeyDialog({
 	disabled,
 	onCreate,
-	focusWhenDisabled,
+	focusAfterCreate,
 }: {
 	/** Set it when the account can hold no more active keys. */
 	disabled?: boolean;
 	/** Creates the key. A rejection shows an error in the dialog. */
 	onCreate: (name: KeyName) => Promise<CreatedApiKey>;
-	/** Gets the focus when the dialog closes and the button is disabled. */
-	focusWhenDisabled?: RefObject<HTMLElement | null>;
+	/**
+	 * Gets the focus after a creation, because the new key can fill the account
+	 * and disable the button.
+	 */
+	focusAfterCreate?: RefObject<HTMLElement | null>;
 }) {
 	const [open, setOpen] = useState(false);
 	const [created, setCreated] = useState<CreatedApiKey | null>(null);
 	const [nameError, setNameError] = useState<string | null>(null);
-	const { pending, error, run, clearError } = useKeyAction();
+	const { pending, error, run, clearError } = useKeyAction(
+		// A failed request can still have created a key, and nobody saw that key.
+		"The request did not work. Before you try again, close this dialog and look for the new key in the list. If it is there, revoke it.",
+	);
+	const hasCreated = useRef(false);
 	const id = useId();
 
 	const changeOpen = (next: boolean) => {
 		if (pending || created) return;
 		clearError();
 		setNameError(null);
+		hasCreated.current = false;
 		setOpen(next);
 	};
 
@@ -66,13 +74,14 @@ export function CreateKeyDialog({
 	};
 
 	const close = () => {
+		hasCreated.current = true;
 		setOpen(false);
 		setCreated(null);
 	};
 
 	const returnFocus = () => {
-		if (!disabled) return true;
-		focusWhenDisabled?.current?.focus();
+		if (!focusAfterCreate || !(hasCreated.current || disabled)) return true;
+		focusAfterCreate.current?.focus();
 		return false;
 	};
 

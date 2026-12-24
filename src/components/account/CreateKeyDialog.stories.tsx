@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, spyOn, userEvent, within } from "storybook/test";
 
 import { alwaysFailingApiKeys } from "../../test/fixtures/apiKeys/always-failing";
 import { inMemoryApiKeys } from "../../test/fixtures/apiKeys/in-memory";
@@ -49,6 +49,18 @@ export const NameAsked: Story = {
 	},
 };
 
+/** The name is empty, so the field shows an error. */
+export const NameRefused: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Enter a name of 1 to 100 characters.";
+
+		const dialog = await submitName(canvasElement, "");
+		const result = await dialog.findByRole("alert");
+
+		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
 /** The creation runs, so nothing closes the dialog. */
 export const Creating: Story = {
 	args: { onCreate: () => new Promise(() => {}) },
@@ -65,7 +77,7 @@ export const Creating: Story = {
 export const CreationFailed: Story = {
 	args: { onCreate: alwaysFailingApiKeys().createKey },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "The request did not work. Try again.";
+		const expectedResult = "look for the new key in the list";
 
 		const dialog = await submitName(canvasElement, "Data export");
 		const result = await dialog.findByRole("alert");
@@ -90,4 +102,56 @@ export const KeyShown: Story = {
 export const KeyShownOnPhone: Story = {
 	...KeyShown,
 	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** The browser refuses the clipboard, so the user copies the key by hand. */
+export const CopyFailed: Story = {
+	beforeEach: () => {
+		const refused = spyOn(navigator.clipboard, "writeText").mockRejectedValue(
+			new Error("denied"),
+		);
+		return () => refused.mockRestore();
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = "The copy did not work.";
+
+		const dialog = await submitName(canvasElement, "Data export");
+		await userEvent.click(
+			await dialog.findByRole("button", { name: "Copy key" }),
+		);
+		const result = await dialog.findByRole("alert");
+
+		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/** On a short screen, such as a laptop at 200% zoom, the dialog scrolls. */
+export const CopyFailedOnShortScreen: Story = {
+	...CopyFailed,
+	parameters: {
+		viewport: {
+			options: {
+				short: {
+					name: "Short screen",
+					styles: { width: "640px", height: "320px" },
+				},
+			},
+		},
+	},
+	globals: { viewport: { value: "short", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const dialog = await submitName(canvasElement, "Data export ".repeat(8));
+		await userEvent.click(
+			await dialog.findByRole("button", { name: "Copy key" }),
+		);
+		await dialog.findByRole("alert");
+
+		const button = await dialog.findByRole("button", {
+			name: "I stored the key",
+		});
+		button.scrollIntoView({ block: "end" });
+		const result = button.getBoundingClientRect().bottom;
+
+		await expect(result).toBeLessThanOrEqual(window.innerHeight);
+	},
 };

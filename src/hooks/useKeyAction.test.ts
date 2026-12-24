@@ -39,6 +39,19 @@ describe("useKeyAction", () => {
 		},
 	);
 
+	it("should hold the message of the caller when the result is unknown", async () => {
+		const { result: hook } = renderHook(() => useKeyAction("Look first."));
+
+		const expectedResult = "Look first.";
+
+		await act(async () => {
+			await hook.current.run(() => Promise.reject(new FailedApiKeyRequest()));
+		});
+		const result = hook.current.error;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should hold no message when the caller clears it", async () => {
 		const { result: hook } = renderHook(() => useKeyAction());
 		await act(async () => {

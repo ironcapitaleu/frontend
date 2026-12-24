@@ -93,6 +93,17 @@ describe("CreateKeyDialog", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should tell a screen reader that the key is copied when the user copies it", async () => {
+		const user = await submitName("Server");
+
+		const expectedResult = "polite";
+
+		await user.click(await screen.findByRole("button", { name: "Copy key" }));
+		const result = await screen.findByText("The key is copied.");
+
+		expect(result).toHaveAttribute("aria-live", expectedResult);
+	});
+
 	it("should ask the user to copy by hand when the clipboard refuses", async () => {
 		const user = await submitName("Server");
 		vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
@@ -108,23 +119,31 @@ describe("CreateKeyDialog", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should save the key as a variable when the user downloads the file", async () => {
+	it("should save the key as a variable in arkadic.env when the user downloads the file", async () => {
 		const files: Blob[] = [];
 		URL.createObjectURL = (file) => {
 			files.push(file as Blob);
 			return "blob:key";
 		};
 		URL.revokeObjectURL = () => {};
-		vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue();
+		const names: string[] = [];
+		vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+			this: HTMLAnchorElement,
+		) {
+			names.push(this.download);
+		});
 		const user = await submitName("Server");
 
-		const expectedResult = `ARKADIC_API_KEY=${FAKE_SECRET}\n`;
+		const expectedResult = {
+			name: "arkadic.env",
+			text: `ARKADIC_API_KEY=${FAKE_SECRET}\n`,
+		};
 
 		await user.click(
 			await screen.findByRole("button", { name: "Download .env file" }),
 		);
-		const result = await files[0].text();
+		const result = { name: names[0], text: await files[0].text() };
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 });

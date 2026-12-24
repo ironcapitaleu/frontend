@@ -64,6 +64,20 @@ function failingReload(): ApiKeyGateway {
 	};
 }
 
+/** A gateway with room for one more key. Each load after the first is slow. */
+function slowReloadOfFullAccount(): ApiKeyGateway {
+	const working = inMemoryApiKeys([fakeActiveKey], 2);
+	let loads = 0;
+	return {
+		...working,
+		listKeys: async () => {
+			loads += 1;
+			if (loads > 1) await new Promise((done) => setTimeout(done, 500));
+			return working.listKeys();
+		},
+	};
+}
+
 /**
  * The API keys of an account. Every key and every limit here is made up. The
  * section reads and changes the keys through the `gateway` prop.
@@ -146,11 +160,9 @@ export const RevokedKeysShown: Story = {
 	},
 };
 
-/** The new key fills the account, so the focus is on the section. */
+/** The new key fills the account, and the list arrives after the dialog closes. */
 export const LastKeyCreated: Story = {
-	render: () => (
-		<WithNewGateway create={() => inMemoryApiKeys([fakeActiveKey], 2)} />
-	),
+	render: () => <WithNewGateway create={slowReloadOfFullAccount} />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(
@@ -162,6 +174,7 @@ export const LastKeyCreated: Story = {
 		await userEvent.click(
 			await dialog.findByRole("button", { name: "I stored the key" }),
 		);
+		await canvas.findByText(/^You have 2 active keys/);
 		const result = canvasElement.querySelector("section");
 
 		await waitFor(() => expect(result).toHaveFocus());
