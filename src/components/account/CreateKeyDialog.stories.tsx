@@ -52,7 +52,8 @@ export const NameAsked: Story = {
 
 		const result = dialog.getByRole("textbox", { name: "Name" });
 
-		await expect(result).toHaveFocus();
+		// The dialog moves the focus one frame after it opens.
+		await waitFor(() => expect(result).toHaveFocus());
 	},
 };
 
