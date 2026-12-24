@@ -9,6 +9,7 @@ import { useAuthContext } from "../contexts/AuthContext";
 import { useThemeContext } from "../contexts/ThemeContext";
 import { useSignOut } from "../hooks/useSignOut";
 import { PROFILE_PATH } from "../lib/account/paths";
+import { type SignInState, signInState } from "../lib/auth/returnPath";
 import { isTravel } from "../lib/brand/travel";
 import { canTravelNow } from "../lib/brand/travelRun";
 
@@ -22,6 +23,13 @@ const NAV_LINKS = [
 
 const SIGN_IN_LINK = { label: "Sign in", to: "/login" } as const;
 
+interface HeaderLink {
+	label: string;
+	to: string;
+	/** The router state that the link carries. */
+	state?: SignInState | null;
+}
+
 const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
 	`block px-6 py-4 text-sm transition-colors ${
 		isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
@@ -31,7 +39,7 @@ const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
  * The site header: the brand mark, the links, the theme picker, and the account. Signed out, the
  * account is the link "Sign in". Signed in, it is the {@link AccountMenu}. While the first lookup
  * of the user runs, the header shows neither and keeps the room of the link, so a signed-in user
- * never sees "Sign in" flash.
+ * never sees "Sign in" flash. "Sign in" carries the current page, so the visitor returns to it.
  *
  * Below 768 px the links, the account, and the theme picker fold into a menu under the header. The
  * "Close menu" button, a link, "Sign out", or a tap outside the header closes the menu.
@@ -39,12 +47,15 @@ const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
 function Header() {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 	const [closesAtOnce, setClosesAtOnce] = useState(false);
-	const { pathname } = useLocation();
+	const location = useLocation();
+	const { pathname } = location;
 	const { choice, setChoice } = useThemeContext();
 	const { user, loading } = useAuthContext();
 	const { signOut } = useSignOut();
 	const isSignedOut = !loading && user === null;
-	const links = isSignedOut ? [...NAV_LINKS, SIGN_IN_LINK] : NAV_LINKS;
+	const links: readonly HeaderLink[] = isSignedOut
+		? [...NAV_LINKS, { ...SIGN_IN_LINK, state: signInState(location) }]
+		: NAV_LINKS;
 	const header = useRef<HTMLElement>(null);
 
 	useEffect(() => {
@@ -118,10 +129,11 @@ function Header() {
 					<div className="flex items-center gap-6">
 						{/* Desktop nav */}
 						<ul className="hidden md:flex items-center gap-6 list-none m-0 p-0">
-							{links.map(({ label, to }) => (
+							{links.map(({ label, to, state }) => (
 								<li key={to}>
 									<NavLink
 										to={to}
+										state={state}
 										className={({ isActive }) =>
 											isActive
 												? "text-sm text-foreground transition-colors"
@@ -182,10 +194,11 @@ function Header() {
 			>
 				<div className="overflow-hidden">
 					<ul className="flex flex-col list-none m-0 p-0">
-						{links.map(({ label, to }) => (
+						{links.map(({ label, to, state }) => (
 							<li key={to}>
 								<NavLink
 									to={to}
+									state={state}
 									onClick={() => followMenuLink(to)}
 									className={mobileLinkClass}
 								>

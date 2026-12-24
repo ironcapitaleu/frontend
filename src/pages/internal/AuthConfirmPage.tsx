@@ -1,4 +1,5 @@
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useState } from "react";
+import { Link, Navigate, useSearchParams } from "react-router";
 
 import { AuthErrorAlert } from "@/components/auth/AuthErrorAlert";
 import { AuthPanel } from "@/components/auth/AuthPanel";
@@ -6,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { Text, TextLink } from "@/components/ui/text";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { usePageTravel } from "../../contexts/PageTravelContext";
 import { useAuthAction } from "../../hooks/useAuthAction";
+import { useReturnPath } from "../../hooks/useReturnPath";
 
 /**
  * The page that the link in the sign-in mail opens, at
@@ -14,20 +17,31 @@ import { useAuthAction } from "../../hooks/useAuthAction";
  *
  * Why a button? A mail scanner opens every link in a mail. The page checks the
  * token hash only after the visitor clicks, so a scanner uses up nothing. After
- * the sign-in, the page goes to `/login`, which shows the signed-in state.
+ * the sign-in, the page goes to `/login`, which leads back to the page where the
+ * sign-in started.
  */
 export default function AuthConfirmPage() {
 	const [searchParams] = useSearchParams();
 	const tokenHash = searchParams.get("token_hash");
 	const { verifySignInLink } = useAuthContext();
 	const { pending, error, run } = useAuthAction();
-	const navigate = useNavigate();
+	const { returnPath } = useReturnPath();
+	const { isTraveling } = usePageTravel();
+	const [isSignedIn, setIsSignedIn] = useState(false);
 
 	const confirm = async () => {
 		if (tokenHash && (await run(() => verifySignInLink(tokenHash)))) {
-			navigate("/login", { replace: true });
+			setIsSignedIn(true);
 		}
 	};
+
+	// A page that the visitor left stays mounted during the travel to the home
+	// page. A redirect from it pulls the visitor off the home page.
+	if (isSignedIn && !isTraveling) {
+		// The tab where the sign-in started signs in at the same moment and removes
+		// the stored path, so this tab carries the path it read when it opened.
+		return <Navigate to="/login" replace state={{ returnPath }} />;
+	}
 
 	return (
 		<AuthPanel>

@@ -1,0 +1,54 @@
+# ADR 0063: The Router State Carries the Page to Return to After a Sign-In
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-24 |
+| Decided by | The agent of STA-1024 |
+| Ticket | [STA-1024](https://linear.app/state-machine/issue/STA-1024), accessed 2026-12-24 |
+
+## Context
+
+A sign-in ends on `/login`. The header link, the account pages, and later the "Save" button need a
+way back to the page where the visitor was. A sign-in with a code stays in the app. A provider and
+the link of the mail leave it: a provider opens `/login` again, and the link opens `/auth/confirm`,
+often in a new tab.
+
+## Assumptions
+
+- A visitor finishes a sign-in within one hour.
+- A visitor opens the link of the mail in the browser that asked for it. In another browser, the
+  sign-in works and ends on `/login`.
+
+## Decision
+
+1. **Each link to `/login` from a page outside the sign-in names that page in the router state.** The
+   address stays `/login`.
+2. **The sign-in page stores the path in the local storage before the visitor leaves it.** The path
+   is valid for one hour, and the return removes it. The page of the mail link reads the path when it
+   opens, because the first tab signs in at the same moment and removes it.
+3. **Both sources accept only a path of this site**, and never a page of the sign-in.
+
+## Options Considered
+
+| Option | Another site can set the target | Extra addresses for one page | Entries in the redirect list of Supabase |
+| ------ | ------------------------------- | ---------------------------- | ---------------------------------------- |
+| **Router state and local storage (chosen)** | No | None | `/login`, as today |
+| A parameter, such as `/login?next=/screener` | Yes, through a link | One per page | A pattern for the parameter |
+| Local storage alone | No | None | `/login`, as today |
+
+- A parameter lets a foreign link choose where the sign-in ends, so only the check of the path
+  protects the visitor.
+- With local storage alone, a direct visit of `/login` cannot differ from a visit through a link.
+
+## Consequences
+
+- A new entry point, such as "Save", passes `signInState(location)` as the state of its link.
+- A visitor who leaves the sign-in half done and opens `/login` directly within the hour still
+  returns to the first page.
+- A browser that blocks storage loses the way back for a provider and for the link of the mail. The
+  sign-in itself works.
+
+## Sources
+
+- The sign-in flow: `src/pages/internal/LoginPage.tsx` and `src/pages/internal/AuthConfirmPage.tsx`
+  at commit `16962cb`.
