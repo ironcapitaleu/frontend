@@ -12,7 +12,7 @@ function headerRules(): Record<string, string[]> {
 			rules[pattern].push(line.trim());
 		} else {
 			pattern = line.trim();
-			rules[pattern] = [];
+			rules[pattern] ??= [];
 		}
 	}
 	return rules;
