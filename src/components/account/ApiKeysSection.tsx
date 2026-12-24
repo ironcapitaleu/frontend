@@ -13,16 +13,20 @@ import { useApiKeys } from "@/hooks/useApiKeys";
 import { MissingApiAccess } from "@/lib/apiKeys/errors";
 import type { ApiKeyGateway, ApiKeyList } from "@/lib/apiKeys/gateway";
 import { ApiKeyTable, REVOKED_COLUMN } from "./ApiKeyTable";
+import { RevokeKeyDialog } from "./RevokeKeyDialog";
 
 /**
- * The API keys of the signed-in account: the active keys, and the revoked keys
- * behind a button.
+ * The API keys of the signed-in account: the active keys with "Revoke", and the
+ * revoked keys behind a button.
+ *
+ * After a change whose new load fails, the section says that the list is not up
+ * to date.
  *
  * Pass the same `gateway` object on every render, because a new one starts a new
  * load.
  */
 export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
-	const { state, retry } = useApiKeys(gateway);
+	const { state, retry, revoke } = useApiKeys(gateway);
 
 	if (state.status === "loading") {
 		return (
@@ -40,26 +44,38 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 						key.
 					</p>
 				) : (
-					<div role="alert" className="flex flex-col items-start gap-4">
-						<p className="text-left text-base">
-							Your API keys did not load. They still work.
-						</p>
-						<Button
-							variant="outline"
-							className="btn-tactile pointer-coarse:min-h-11"
-							onClick={retry}
-						>
-							Try again
-						</Button>
-					</div>
+					<LoadFailure
+						text="Your API keys did not load. They still work."
+						onRetry={retry}
+					/>
 				)}
 			</KeysCard>
 		);
 	}
 	return (
 		<KeysCard>
-			<Keys list={state.list} />
+			<Keys
+				list={state.list}
+				isOutdated={state.reloadFailure !== null}
+				onRetry={retry}
+				onRevoke={revoke}
+			/>
 		</KeysCard>
+	);
+}
+
+function LoadFailure({ text, onRetry }: { text: string; onRetry: () => void }) {
+	return (
+		<div role="alert" className="flex flex-col items-start gap-4">
+			<p className="text-left text-base">{text}</p>
+			<Button
+				variant="outline"
+				className="btn-tactile pointer-coarse:min-h-11"
+				onClick={onRetry}
+			>
+				Try again
+			</Button>
+		</div>
 	);
 }
 
@@ -79,13 +95,30 @@ function KeysCard({ children }: { children: ReactNode }) {
 	);
 }
 
-function Keys({ list: { keys, maxActive } }: { list: ApiKeyList }) {
+function Keys({
+	list: { keys, maxActive },
+	isOutdated,
+	onRetry,
+	onRevoke,
+}: {
+	list: ApiKeyList;
+	/** The last load failed, so the list can miss a change. */
+	isOutdated: boolean;
+	onRetry: () => void;
+	onRevoke: (id: string) => Promise<void>;
+}) {
 	const active = keys.filter((key) => key.revokedAt === null);
 	const revoked = keys.filter((key) => key.revokedAt !== null);
 	const isFull = maxActive !== null && active.length >= maxActive;
 
 	return (
 		<div className="flex flex-col gap-4">
+			{isOutdated && (
+				<LoadFailure
+					text="This list is not up to date, because the last load failed."
+					onRetry={onRetry}
+				/>
+			)}
 			{isFull && (
 				<p className="rounded-lg border border-foreground px-3.5 py-3 text-left text-sm">
 					You have {active.length} active keys, the most an account can hold.
@@ -99,7 +132,16 @@ function Keys({ list: { keys, maxActive } }: { list: ApiKeyList }) {
 				</p>
 			) : (
 				<>
-					<ApiKeyTable label="Active API keys" keys={active} />
+					<ApiKeyTable
+						label="Active API keys"
+						keys={active}
+						lastColumn={{
+							title: <span className="sr-only">Action</span>,
+							cell: (key) => (
+								<RevokeKeyDialog apiKey={key} onRevoke={onRevoke} />
+							),
+						}}
+					/>
 					<p className="text-left text-sm text-muted-foreground">
 						{countText(active.length, maxActive)} To replace a key, create the
 						new one first, then revoke the old one.

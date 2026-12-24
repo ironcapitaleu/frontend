@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 
+import { Toaster } from "@/components/ui/sonner";
 import { MissingApiAccess } from "@/lib/apiKeys/errors";
 import type { ApiKey } from "@/lib/apiKeys/gateway";
 import { alwaysFailingApiKeys } from "../../test/fixtures/apiKeys/always-failing";
@@ -29,7 +30,7 @@ const fullAccount = Array.from({ length: 10 }, (_, index) => ({
 
 /**
  * The API keys of an account. Every key and every limit here is made up. The
- * section reads the keys through the `gateway` prop.
+ * section reads and changes the keys through the `gateway` prop.
  */
 const meta: Meta<typeof ApiKeysSection> = {
 	title: "Components/Account/ApiKeysSection",
@@ -40,6 +41,7 @@ const meta: Meta<typeof ApiKeysSection> = {
 		(Story) => (
 			<div className="max-w-3xl">
 				<Story />
+				<Toaster />
 			</div>
 		),
 	],
@@ -90,6 +92,46 @@ export const RevokedKeysShown: Story = {
 			await canvas.findByRole("button", { name: "Show 1 revoked key" }),
 		);
 		const result = canvas.getByRole("table", { name: "Revoked API keys" });
+
+		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+const askToRevoke = async (canvasElement: HTMLElement) => {
+	await userEvent.click(
+		await within(canvasElement).findByRole("button", {
+			name: "Revoke Data export",
+		}),
+	);
+	return screen.findByRole("alertdialog");
+};
+
+/** The dialog asks before a revocation. */
+export const RevokeAsked: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Revoke “Data export”?";
+
+		const result = await askToRevoke(canvasElement);
+
+		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/** The revocation did not work, so the dialog stays open and says so. */
+export const RevokeFailed: Story = {
+	args: {
+		gateway: {
+			...inMemoryApiKeys(activeKeys),
+			revokeKey: alwaysFailingApiKeys().revokeKey,
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const dialog = within(await askToRevoke(canvasElement));
+
+		const expectedResult = "The request did not work. Try again.";
+
+		await userEvent.click(dialog.getByRole("button", { name: "Revoke key" }));
+		const result = await dialog.findByRole("alert");
 
 		await expect(result).toHaveTextContent(expectedResult);
 	},
