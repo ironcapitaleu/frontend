@@ -7,6 +7,7 @@ import { Heading } from "@/components/ui/heading";
 import { Text, TextLink } from "@/components/ui/text";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { useAuthAction } from "../../hooks/useAuthAction";
+import { useReturnPath } from "../../hooks/useReturnPath";
 
 /**
  * The page that the link in the sign-in mail opens, at
@@ -22,11 +23,14 @@ export default function AuthConfirmPage() {
 	const tokenHash = searchParams.get("token_hash");
 	const { verifySignInLink } = useAuthContext();
 	const { pending, error, run } = useAuthAction();
+	const { returnPath } = useReturnPath();
 	const navigate = useNavigate();
 
 	const confirm = async () => {
 		if (tokenHash && (await run(() => verifySignInLink(tokenHash)))) {
-			navigate("/login", { replace: true });
+			// The tab where the sign-in started signs in at the same moment and removes
+			// the stored path, so this tab carries the path it read when it opened.
+			navigate("/login", { replace: true, state: { returnPath } });
 		}
 	};
 

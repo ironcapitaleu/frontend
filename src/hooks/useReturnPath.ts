@@ -9,11 +9,12 @@ import {
 } from "../lib/auth/returnPath";
 
 /**
- * The page to return to after a sign-in, for the sign-in page.
+ * The page to return to after a sign-in. The hook reads the stored path once,
+ * when the component mounts.
  *
- * The link to the sign-in page names it in the router state. A provider and the
- * link of the mail open the page again without that state, so `keep` stores the
- * path before, and `forget` removes it after the return.
+ * The link to the sign-in page names the path in the router state. A provider and
+ * the link of the mail open the app again without that state, so `keep` stores
+ * the path before, and `forget` removes it after the return.
  */
 export function useReturnPath() {
 	const { state } = useLocation();

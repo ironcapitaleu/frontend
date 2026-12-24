@@ -24,7 +24,8 @@ often in a new tab.
 1. **Each link to `/login` names the current page in the router state.** The address stays
    `/login`.
 2. **The sign-in page stores the path in the local storage before the visitor leaves it.** The path
-   is valid for one hour, and the return removes it.
+   is valid for one hour, and the return removes it. The page of the mail link reads the path when it
+   opens, because the first tab signs in at the same moment and removes it.
 3. **Both sources accept only a path of this site**, and never a page of the sign-in.
 
 ## Options Considered
@@ -50,4 +51,4 @@ often in a new tab.
 ## Sources
 
 - The sign-in flow: `src/pages/internal/LoginPage.tsx` and `src/pages/internal/AuthConfirmPage.tsx`
-  at commit `229abab`.
+  at commit `16962cb`.

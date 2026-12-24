@@ -78,6 +78,31 @@ describe("The return after a sign-in", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
+	it("should lead back to the page when the first tab removes the stored path before the visitor confirms the link of the mail", async () => {
+		render(<App />, {
+			gateway: alwaysUnauthenticatedAuth(),
+			initialEntries: ["/account/profile"],
+		});
+		const user = userEvent.setup();
+		await askForCode(user);
+		cleanup();
+		render(<App />, {
+			gateway: signedOutUntilSignInAuth(),
+			initialEntries: ["/auth/confirm?token_hash=abc123"],
+		});
+		const confirmButton = await screen.findByRole("button", {
+			name: "Sign in",
+		});
+		localStorage.clear();
+
+		const expectedResult = "Account";
+
+		await user.click(confirmButton);
+		const result = await pageTitle("Account");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
 	it("should lead back to the page when a provider returns the visitor to the sign-in page", async () => {
 		render(<App />, {
 			gateway: alwaysUnauthenticatedAuth(),
