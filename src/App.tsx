@@ -1,20 +1,20 @@
 import { Navigate, Route, Routes } from "react-router";
 
 import Layout from "./components/Layout";
+import { PROFILE_PATH } from "./lib/account/paths";
 import CompanyPage from "./pages/company/CompanyPage";
-import ErrorPage from "./pages/internal/ErrorPage";
 import AccountPage from "./pages/internal/AccountPage";
-import AboutPage from "./pages/public/AboutPage";
 import AuthConfirmPage from "./pages/internal/AuthConfirmPage";
-import ContactPage from "./pages/public/ContactPage";
-import HomePage from "./pages/public/HomePage";
+import ErrorPage from "./pages/internal/ErrorPage";
 import LoginPage from "./pages/internal/LoginPage";
 import NotFoundPage from "./pages/internal/NotFoundPage";
+import AboutPage from "./pages/public/AboutPage";
+import ContactPage from "./pages/public/ContactPage";
+import HomePage from "./pages/public/HomePage";
 import PrivacyPage from "./pages/public/PrivacyPage";
 import SideBySidePage from "./pages/public/SideBySidePage";
 import SitemapPage from "./pages/public/SitemapPage";
 import StockScreener from "./pages/public/StockScreener";
-import { PROFILE_PATH } from "./lib/account/paths";
 
 /**
  * The application's route table.

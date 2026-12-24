@@ -21,12 +21,12 @@ const NAV_LINKS = [
 	{ label: "Contact", to: "/contact" },
 ] as const;
 
+const SIGN_IN_LINK = { label: "Sign in", to: "/login" } as const;
+
 const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
 	`block px-6 py-4 text-sm transition-colors ${
 		isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
 	}`;
-
-const SIGN_IN_LINK = { label: "Sign in", to: "/login" } as const;
 
 /**
  * The site header: the brand mark, the links, the theme picker, and the account. Signed out, the
