@@ -23,7 +23,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-/** Share counts at three dates. The first two periods share a label. */
+/** A chart of three share counts that end on `ends`. The first two periods share a label. */
 function chartOf(ends: readonly string[]) {
 	const labels = ["Q4 FY2019", "Q4 FY2019", "Q1 FY2020"];
 	return (
