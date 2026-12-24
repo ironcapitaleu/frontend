@@ -16,6 +16,7 @@ import {
 	toChartPeriod,
 	windowStart,
 } from "./chartSeries";
+import { debtLine } from "./debtLine";
 
 /** A comparison of card 2.4. */
 export type ComparisonKey = "netIncome" | "capex" | "debt" | "margin" | "sbc";
@@ -71,6 +72,8 @@ export function fcfComparisons(
 		amount,
 	);
 	const fourQuarters = view === "quarterly" ? latestFour(block) : null;
+	const debt = debtLine(block);
+	const debtInProse = debt.name.toLowerCase();
 	const percent = (ratio: number) => formatInUnit(ratio, "percent");
 	const comparisons: FcfComparison[] = [
 		{
@@ -123,7 +126,7 @@ export function fcfComparisons(
 			key: "debt",
 			label: "Debt",
 			title: "Debt",
-			question: "How many years of free cash flow repay the long-term debt?",
+			question: `How many years of free cash flow repay the ${debtInProse}?`,
 			unit: null,
 			data: series.data([
 				fourQuarters === null
@@ -137,22 +140,22 @@ export function fcfComparisons(
 							fourQuarters.derived,
 						),
 				series.of(
-					"longTermDebt",
-					"Long-term debt",
-					block.line("LongTermDebt"),
-					["LongTermDebt"],
+					debt.key,
+					debt.name,
+					block.line(debt.line),
+					[debt.line],
 					amount,
 				),
 			]),
 			ratios: series.ratios(
-				block.line("LongTermDebt"),
+				block.line(debt.line),
 				fourQuarters?.values ?? block.metrics.freeCashFlow,
 			),
 			formatRatio: (ratio) => `${ratio.toFixed(1)} years`,
 			ratioMeaning:
 				fourQuarters === null
-					? "of free cash flow repay the long-term debt"
-					: "of free cash flow, at the rate of the latest four quarters, repay the long-term debt",
+					? `of free cash flow repay the ${debtInProse}`
+					: `of free cash flow, at the rate of the latest four quarters, repay the ${debtInProse}`,
 		},
 		{
 			key: "margin",

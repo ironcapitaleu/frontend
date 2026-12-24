@@ -1293,6 +1293,20 @@ describe("changeInAYear", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should state the change of the total long-term debt when the file holds no long-term part", () => {
+		const block = blockOf({
+			LongTermDebtIncludingCurrentMaturities: [45, 55],
+		});
+		const expectedResult = { label: "Total long-term debt", change: 10 };
+
+		const row = changeInAYear(block, "annual", 1).find(
+			({ key }) => key === "debt",
+		);
+		const result = { label: row?.label, change: row?.change };
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should light the row of the intangible assets when Apple reports no goodwill", () => {
 		const expectedResult = "IntangibleAssets";
 

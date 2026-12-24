@@ -5,6 +5,7 @@ import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { totalDebtCompanyFile } from "../../../test/fixtures/company/total-debt-company-file";
 import {
 	type ComparisonKey,
 	type FcfComparison,
@@ -12,6 +13,7 @@ import {
 } from "./fcfComparison";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const totalDebt = parseCompanyFile(totalDebtCompanyFile());
 
 /** The comparison `key` of `file` in `view`. */
 function comparison(
@@ -77,9 +79,14 @@ describe("fcfComparisons", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should leave out the debt when the file reports no long-term debt", () => {
-		const file = withLine(apple, "annual", "LongTermDebt", (values) =>
-			values.map(() => null),
+	it("should leave out the debt when the file reports neither the long-term part nor the total", () => {
+		const file = [
+			"LongTermDebt",
+			"LongTermDebtIncludingCurrentMaturities",
+		].reduce(
+			(changed, line) =>
+				withLine(changed, "annual", line, (values) => values.map(() => null)),
+			apple,
 		);
 
 		const expectedResult = false;
@@ -89,6 +96,25 @@ describe("fcfComparisons", () => {
 		);
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should set free cash flow against the total long-term debt when the long-term part ends early", () => {
+		const expectedResult = {
+			name: "Total long-term debt",
+			question:
+				"How many years of free cash flow repay the total long-term debt?",
+			ratio: "0.6 years",
+		};
+
+		const debt = comparison(totalDebt, "annual", "debt");
+		const ratio = debt?.ratios.at(-1) ?? null;
+		const result = {
+			name: debt?.data.series[1].name,
+			question: debt?.question,
+			ratio: ratio === null ? null : debt?.formatRatio(ratio),
+		};
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should write the free cash flow over net income as a percent when the comparison is net income", () => {

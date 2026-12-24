@@ -1407,7 +1407,7 @@ On a phone:
 | 1.2 Margins | Lines: gross, operating, and net margin. For a bank: pretax and net margin | `metrics.gross_margin`, `metrics.operating_margin`, `metrics.net_margin`; `lines.PretaxIncome` over `lines.Revenue` |
 | 1.3 Revenue Growth | Bars, one series, the latest period in `primary` | `metrics.revenue_growth` |
 | 1.4 Free Cash Flow Against Shareholder Returns | Bars, two series | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
-| 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` |
+| 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` or the total (see "The debt line") |
 | 1.6 Common Shares Outstanding | Line, one series, at every balance sheet date | `shares.shares_outstanding`, `shares.split_factor` |
 | 1.7 Research and Development | Line, one series, as a share of revenue | `metrics.research_development_share` |
 | 1.8 Return on Equity and Assets | Lines, two series in percent, one value per fiscal year, both columns | `lines.NetIncome` over the average of `lines.Equity`, and over the average of `lines.Assets`, at the start and the end of the year |
@@ -1419,6 +1419,14 @@ under the chart names each split that `split_factor` shows, such as
 "Values before the 4-for-1 split of 2020 are restated on the new basis." The
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
+
+**The debt line.** Card 1.5 and both cards 2.4 of Financials draw
+`lines.LongTermDebt`, the long-term debt without the part due within a year.
+If `lines.LongTermDebtIncludingCurrentMaturities` has a value for a later
+period, the card draws that line for every period and names it "Total
+long-term debt". So one card never mixes a total with a part
+([ADR 0060](./docs/adr/0060-one-debt-line-per-chart.md)). Cards 2.3, 5.2, and
+5.3 split a balance sheet into its parts, so they keep `lines.LongTermDebt`.
 
 Card 1.8 ignores the switch too. It is annual only, and its caption says so.
 A return needs a fiscal year that ends right before its own, because that year
