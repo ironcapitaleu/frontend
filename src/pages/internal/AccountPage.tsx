@@ -27,7 +27,7 @@ export default function AccountPage() {
 	const { isTraveling } = usePageTravel();
 
 	// A page that the visitor left stays mounted during the travel to the home
-	// page. A redirect from it would pull the visitor off the home page.
+	// page. A redirect from it pulls the visitor off the home page.
 	if (!loading && user === null && !isTraveling) {
 		return <Navigate to="/login" replace state={signInState(location)} />;
 	}

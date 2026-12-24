@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useState } from "react";
+import { Link, Navigate, useSearchParams } from "react-router";
 
 import { AuthErrorAlert } from "@/components/auth/AuthErrorAlert";
 import { AuthPanel } from "@/components/auth/AuthPanel";
@@ -27,26 +27,21 @@ export default function AuthConfirmPage() {
 	const { pending, error, run } = useAuthAction();
 	const { returnPath } = useReturnPath();
 	const { isTraveling } = usePageTravel();
-	const isOpen = useRef(true);
-	const navigate = useNavigate();
-
-	useEffect(() => {
-		isOpen.current = !isTraveling;
-		return () => {
-			isOpen.current = false;
-		};
-	}, [isTraveling]);
+	const [isSignedIn, setIsSignedIn] = useState(false);
 
 	const confirm = async () => {
-		if (!tokenHash) return;
-		const isSignedIn = await run(() => verifySignInLink(tokenHash));
-		// A visitor who left the page before the answer stays where they are.
-		if (isSignedIn && isOpen.current) {
-			// The tab where the sign-in started signs in at the same moment and removes
-			// the stored path, so this tab carries the path it read when it opened.
-			navigate("/login", { replace: true, state: { returnPath } });
+		if (tokenHash && (await run(() => verifySignInLink(tokenHash)))) {
+			setIsSignedIn(true);
 		}
 	};
+
+	// A page that the visitor left stays mounted during the travel to the home
+	// page. A redirect from it pulls the visitor off the home page.
+	if (isSignedIn && !isTraveling) {
+		// The tab where the sign-in started signs in at the same moment and removes
+		// the stored path, so this tab carries the path it read when it opened.
+		return <Navigate to="/login" replace state={{ returnPath }} />;
+	}
 
 	return (
 		<AuthPanel>
