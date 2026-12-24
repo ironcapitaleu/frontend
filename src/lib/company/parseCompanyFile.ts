@@ -492,7 +492,10 @@ function readSegments(value: unknown, version: SchemaVersion): SegmentsHistory {
 				return {
 					axis: readOneOf(SEGMENT_AXES[version])(segment.axis, `${path}.axis`),
 					member: readString(segment.member, `${path}.member`),
-					name: readString(segment.name, `${path}.name`),
+					name:
+						segment.full_name === undefined
+							? readString(segment.name, `${path}.name`)
+							: readString(segment.full_name, `${path}.full_name`),
 					parentMember:
 						version === 2
 							? null

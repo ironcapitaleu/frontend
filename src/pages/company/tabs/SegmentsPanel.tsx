@@ -58,6 +58,7 @@ import { operatingIncomeFlowCard } from "./operatingIncomeFlow";
 import {
 	AXIS_LABELS,
 	ENTRY_NOUN,
+	partsLink,
 	type SegmentChartCard,
 	type SegmentSort,
 	type SegmentSortField,
@@ -73,9 +74,6 @@ import { type SegmentFlowCard, segmentFlowCard } from "./segmentFlow";
 /** The line that a company with no segments shows in place of the cards. */
 export const NO_SEGMENTS =
 	"The company file holds no segments or products for this company.";
-
-/** The text of the button that opens the parts of a business segment. */
-const PARTS_LINK = "Parts";
 
 /** The text of the button that leaves the parts of a segment. */
 export const BACK_TO_SEGMENTS = "Business segments";
@@ -110,8 +108,8 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 			? segmentCards(file, axis)
 			: segmentCards(file, "subsegment", parent);
 	}, [file, axis, parent]);
-	// The back button unmounts on the click, so the focus moves to the "Parts"
-	// button of the segment that the reader left.
+	// The back button unmounts on the click, so the focus moves to the button of
+	// the segment that the reader left.
 	React.useEffect(() => {
 		if (parent !== null || leftParts.current === null) return;
 		panelRef.current
@@ -190,7 +188,7 @@ function PartsHeader({ name, onBack }: { name: string; onBack: () => void }) {
 				ref={headingRef}
 				tabIndex={-1}
 				className="font-serif text-xl font-normal outline-none"
-			>{`Parts of ${name}`}</h2>
+			>{`Business lines of ${name}`}</h2>
 		</div>
 	);
 }
@@ -446,7 +444,7 @@ function openingMeasure(
 /**
  * Card 3.3: a table of the latest fiscal year, one row per segment, product,
  * or part, and the muted note of the card under it. A row of a segment in
- * `withParts` carries a "Parts" button that calls `onOpenParts` with its
+ * `withParts` carries a button that names the count of its parts and calls `onOpenParts` with its
  * member. Each figure header sorts its column: descending, ascending, then
  * off, and it carries `aria-sort`. A card that is a table has no "Data" button
  * (DESIGN.md §8).
@@ -457,7 +455,7 @@ function SegmentTable({
 	onOpenParts,
 }: {
 	card: SegmentTableCard;
-	withParts: ReadonlySet<string> | null;
+	withParts: ReadonlyMap<string, number> | null;
 	onOpenParts: (member: string) => void;
 }) {
 	const titleId = React.useId();
@@ -484,10 +482,10 @@ function SegmentTable({
 								<TableHead scope="col" className={FIXED_COLUMN}>
 									{card.rowHeading}
 								</TableHead>
-								{SORT_COLUMNS.map(({ field, label }) => (
+								{card.columns.map((field) => (
 									<TableSortHead
 										key={field}
-										label={label}
+										label={COLUMN_LABELS[field]}
 										direction={sort?.field === field ? sort.direction : null}
 										onSort={() => setSort(nextColumnSort(sort, field))}
 									/>
@@ -495,45 +493,46 @@ function SegmentTable({
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{sortSegmentRows(card.rows, sort).map((row) => (
-								<TableRow key={row.key}>
-									<TableHead
-										scope="row"
-										className={`${FIXED_COLUMN} font-normal`}
-									>
-										<span
-											className={cn(
-												ROW_LABEL_WIDTH,
-												"flex flex-wrap items-center gap-x-2",
-											)}
+							{sortSegmentRows(card.rows, sort).map((row) => {
+								const parts = withParts?.get(row.key);
+								return (
+									<TableRow key={row.key}>
+										<TableHead
+											scope="row"
+											className={`${FIXED_COLUMN} font-normal`}
 										>
-											<span className={WRAPPED_ROW_LABEL}>{row.name}</span>
-											{withParts?.has(row.key) ? (
-												<Button
-													variant="link"
-													size="sm"
-													className="btn-tactile h-auto px-0 py-2 pointer-coarse:min-h-11 pointer-coarse:px-2"
-													data-parts-member={row.key}
-													aria-label={`Parts of ${row.name}`}
-													onClick={() => onOpenParts(row.key)}
-												>
-													{PARTS_LINK}
-													<ChevronRight aria-hidden="true" />
-												</Button>
-											) : null}
-										</span>
-									</TableHead>
-									<Figure
-										text={row.revenue}
-										sorted={sort?.field === "revenue"}
-									/>
-									<Figure
-										text={row.operatingIncome}
-										sorted={sort?.field === "operatingIncome"}
-									/>
-									<Figure text={row.margin} sorted={sort?.field === "margin"} />
-								</TableRow>
-							))}
+											<span
+												className={cn(
+													ROW_LABEL_WIDTH,
+													"flex flex-wrap items-center gap-x-2",
+												)}
+											>
+												<span className={WRAPPED_ROW_LABEL}>{row.name}</span>
+												{parts !== undefined ? (
+													<Button
+														variant="link"
+														size="sm"
+														className="btn-tactile h-auto px-0 py-2 pointer-coarse:min-h-11 pointer-coarse:px-2"
+														data-parts-member={row.key}
+														aria-label={`${partsLink(parts)} of ${row.name}`}
+														onClick={() => onOpenParts(row.key)}
+													>
+														{partsLink(parts)}
+														<ChevronRight aria-hidden="true" />
+													</Button>
+												) : null}
+											</span>
+										</TableHead>
+										{card.columns.map((field) => (
+											<Figure
+												key={field}
+												text={row[field]}
+												sorted={sort?.field === field}
+											/>
+										))}
+									</TableRow>
+								);
+							})}
 						</TableBody>
 					</Table>
 				)}
@@ -543,15 +542,12 @@ function SegmentTable({
 	);
 }
 
-/** The figure columns of card 3.3, in their order. */
-const SORT_COLUMNS: readonly {
-	readonly field: SegmentSortField;
-	readonly label: string;
-}[] = [
-	{ field: "revenue", label: "Revenue" },
-	{ field: "operatingIncome", label: "Operating income" },
-	{ field: "margin", label: "Operating margin" },
-];
+/** The header of each figure column of card 3.3. */
+const COLUMN_LABELS: Readonly<Record<SegmentSortField, string>> = {
+	revenue: "Revenue",
+	operatingIncome: "Operating income",
+	margin: "Operating margin",
+};
 
 /**
  * A figure cell: mono and right-aligned, or a dimmed `—` when the figure is

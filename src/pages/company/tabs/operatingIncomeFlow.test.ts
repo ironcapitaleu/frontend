@@ -5,6 +5,7 @@ import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { unbalancedNodes, writtenLinks } from "../../../test/flowText";
+import { FLOW_KEYS } from "./flowLinks";
 import {
 	type IncomePart,
 	operatingIncomeFlow,
@@ -28,6 +29,7 @@ function flowOf(
 	parts: Record<string, number>,
 	operatingIncome: number,
 	net: { incomeTax?: number; netIncome?: number } = {},
+	noun = "Segment",
 ): Flow {
 	return operatingIncomeFlow(
 		Object.entries(parts).map(([name, income]) => part(name, income)),
@@ -42,7 +44,7 @@ function flowOf(
 			pretaxIncome: null,
 			netIncome: net.netIncome ?? null,
 		},
-		"Segment",
+		noun,
 	);
 }
 
@@ -177,6 +179,16 @@ describe("operatingIncomeFlow", () => {
 			expect(result).toEqual(expectedResult);
 		},
 	);
+
+	it("should write the profit node in sentence case when the noun has two words", () => {
+		const expectedResult = "Business line profit";
+
+		const result = flowOf({ Ads: 20 }, 20, {}, "Business Line").nodes.find(
+			({ key }) => key === FLOW_KEYS.profit,
+		)?.name;
+
+		expect(result).toBe(expectedResult);
+	});
 
 	it("should draw the loss of a segment in the color of a loss when another segment pays for it", () => {
 		const expectedResult = "var(--negative)";
