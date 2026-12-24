@@ -16,7 +16,7 @@ const LONG_TERM_PART: DebtLine = {
 };
 
 /** The long-term debt with the part due within a year. */
-const TOTAL: DebtLine = {
+export const TOTAL_DEBT: DebtLine = {
 	key: "totalLongTermDebt",
 	name: "Total long-term debt",
 	line: "LongTermDebtIncludingCurrentMaturities",
@@ -26,12 +26,12 @@ const TOTAL: DebtLine = {
  * Returns the debt line for every period of `block`. It is the long-term debt
  * without the part due within a year, unless the total has a value for a later
  * period. Many companies report only the total, or stop reporting the split.
- * A chart reads one line for all its periods, so its bars never compare a
+ * A chart reads one line for all its periods, so its values never compare a
  * total with a part.
  */
 export function debtLine(block: FinancialsBlock): DebtLine {
-	return latestValue(block, TOTAL) > latestValue(block, LONG_TERM_PART)
-		? TOTAL
+	return latestValue(block, TOTAL_DEBT) > latestValue(block, LONG_TERM_PART)
+		? TOTAL_DEBT
 		: LONG_TERM_PART;
 }
 

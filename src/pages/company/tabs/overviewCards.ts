@@ -108,7 +108,10 @@ const BANK_MARGINS: readonly SeriesSource[] = [
 	NET_MARGIN,
 ];
 
-/** Cards 1.1 to 1.5 and 1.7, in the order and with the series of DESIGN.md §8 "Overview". */
+/**
+ * Cards 1.1 to 1.5 and 1.7, in the order and with the series of DESIGN.md §8
+ * "Overview". {@link withFileSeries} adds the debt of card 1.5.
+ */
 const CARDS: readonly CardSource[] = [
 	{
 		number: "1.1",

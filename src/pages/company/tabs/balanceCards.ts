@@ -1192,7 +1192,9 @@ export function changeInAYear(
 			key,
 			label,
 			change: now === null || then === null ? null : now - then,
-			row: firstHeld(lines, readAt(index)),
+			// The table has no row for the total debt, so the debt lights the row of
+			// its long-term part.
+			row: key === "debt" ? "LongTermDebt" : firstHeld(lines, readAt(index)),
 		};
 	});
 }

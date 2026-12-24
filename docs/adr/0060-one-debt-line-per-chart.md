@@ -34,8 +34,8 @@ no part of the non-current liabilities.
 ## Options Considered
 
 Measured on 2026-12-24 in the gold files of 2026-12-24 on arkadic.com. The sample is 300 active
-companies with an empty `long_term_debt` in `screener.json`, with those that report in USD sorted by
-equity, largest first.
+companies that report in USD and have an empty `long_term_debt` in `screener.json`. They are the ones
+with the largest equity.
 
 | Option | Annual views that reach the latest debt value of the file | One quantity per chart |
 | ------ | --------------------------------------------------------- | ---------------------- |
@@ -51,7 +51,13 @@ equity, largest first.
 
 ## Consequences
 
-- The three cards show a debt for Coca-Cola, Tesla, AT&T, and JPMorgan Chase.
+- The three cards show a debt for Coca-Cola, Tesla, and AT&T. For JPMorgan Chase, Overview 1.5 and
+  "Change in a Year" show it. "Free Cash Flow vs Debt" stays off, because the file of this bank holds
+  no free cash flow.
+- If a company files the total only in its 10-K and the part in its 10-Qs, the quarterly chart draws
+  the total after a 10-K and the part after the next 10-Q. Its name changes with it.
+- The rule also binds a company with a `long_term_debt` in the screener. The sample leaves these out,
+  so the number of their views that draw the total is not known.
 - A debt of two companies is not the same quantity if one chart shows the part and the other the
   total. The name of the series is the only sign.
 - If the total has few values, the chart loses history. This holds for 3 of the 600 views, such as

@@ -1420,7 +1420,7 @@ under the chart names each split that `split_factor` shows, such as
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
 
-**The debt line.** Card 1.5 and both cards 2.4 of Financials draw
+**The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw
 `lines.LongTermDebt`, the long-term debt without the part due within a year.
 If `lines.LongTermDebtIncludingCurrentMaturities` has a value for a later
 period, the card draws that line for every period and names it "Total
@@ -1783,6 +1783,8 @@ header.
   shrank, on one scale for the card. A missing change reads `—`. Without a
   period a year before, the card says so.
 - The pointer on a row of either card fills the row of its line in card 2.1.
+  Card 2.1 has no row for the total long-term debt, so that line fills the row
+  of the long-term debt.
 
 ### Segments
 
