@@ -7,13 +7,16 @@ import {
 	PAPER_VIEWPORTS,
 } from "../../../.storybook/utils/printMedia";
 import Layout from "../../components/Layout";
+import { AuthProvider } from "../../contexts/AuthContext";
 import { CompanyGatewayProvider } from "../../contexts/CompanyGatewayContext";
 import { ThemeProvider } from "../../contexts/ThemeContext";
 import { useCompany } from "../../hooks/useCompany";
 import { sampleCompanyGateway } from "../../lib/company/sampleCompanyGateway";
 import { Ticker } from "../../lib/domain/ticker";
+import { alwaysUnauthenticatedAuth } from "../../test/fixtures/auth/always-unauthenticated";
 import { PrintSummary, usePrintSections } from "./PrintSummary";
 
+const signedOut = alwaysUnauthenticatedAuth();
 const gateway = sampleCompanyGateway();
 const MERIDIAN = Ticker.parse("MRDN");
 
@@ -62,15 +65,17 @@ const meta: Meta<typeof PrintSummary> = {
 	decorators: [
 		(Story) => (
 			<ThemeProvider>
-				<CompanyGatewayProvider gateway={gateway}>
-					<MemoryRouter initialEntries={["/companies/MRDN"]}>
-						<Routes>
-							<Route element={<Layout errorFallback={() => null} />}>
-								<Route path="/companies/:symbol" element={<Story />} />
-							</Route>
-						</Routes>
-					</MemoryRouter>
-				</CompanyGatewayProvider>
+				<AuthProvider gateway={signedOut}>
+					<CompanyGatewayProvider gateway={gateway}>
+						<MemoryRouter initialEntries={["/companies/MRDN"]}>
+							<Routes>
+								<Route element={<Layout errorFallback={() => null} />}>
+									<Route path="/companies/:symbol" element={<Story />} />
+								</Route>
+							</Routes>
+						</MemoryRouter>
+					</CompanyGatewayProvider>
+				</AuthProvider>
 			</ThemeProvider>
 		),
 	],
