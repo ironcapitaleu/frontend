@@ -85,42 +85,55 @@ few rows in another currency:
 | In the file | 15,312 | 29: CAD 14, CNY 6, EUR 4, AUD 2, HKD 1, KRW 1, GBP 1 |
 | Active | 6,140 | 5: CAD 4, EUR 1 |
 
-The ready-made ranges of an amount end at 100M, 1B, 10B, and 100B. None of the 5 active rows
-changes sides of one of these bounds if its amounts are converted to US dollars, as long as the
-Canadian dollar is worth between 0.63 and 1 US dollar, and the euro between 1 and 1.33. The first row
-to change sides is Canadian Pacific Kansas City, with a revenue of CAD 16.0B against the bound of 10B.
+Only revenue and net debt have ready-made ranges in money. Their bounds are 0, 100M, 1B, 10B, and
+100B. The Canadian dollar can be worth 0.63 to 1.11 US dollars, and the euro 0.14 to 1.33. At these
+rates, a conversion moves none of the 5 active rows across a bound:
+
+| Active row | Currency | Revenue | Net debt | Rates in US dollars that keep its side |
+| ---------- | -------- | ------- | -------- | -------------------------------------- |
+| Canadian Pacific Kansas City | CAD | 16,007M | None | 0.625 to 6.25 |
+| Imperial Oil | CAD | 55,993M | 554M | 0.179 to 1.79 |
+| Enbridge | CAD | 89,929M | None | 0.111 to 1.11 |
+| Canopy Growth | CAD | 308.3M | −117.1M | 0.324 to 3.24 |
+| CECO Environmental | EUR | 750.0M | None | 0.133 to 1.33 |
 
 ### Decision
 
-1. **An amount compares as filed, in a filter, in a sort, and in a distribution.** This confirms
-   part 3 of the decision and closes its open question.
+1. **An amount compares as filed everywhere on the screener:** in a filter, a sort, a distribution,
+   a median, and the share of companies that sit lower in the preview. This confirms part 3 of the
+   decision and closes its open question.
 2. **The page names the currency of such a row.** The table writes it after the name of the
    company, such as `CAD`, and the preview says that its amounts are not converted.
 
 ### Options
 
-- **Keep US dollar rows only in an amount filter:** it drops 5 companies from each amount filter,
-  and the reader does not expect that.
-- **Convert to US dollars:** it is exact, but the gold files hold no exchange rates. It needs a
-  source of rates in `arkad` for 5 active rows.
+- **Keep US dollar rows only in an amount filter:** it drops up to 5 companies from each
+  amount filter, also those that match after a conversion.
+- **Convert to US dollars:** it compares like with like, but the gold files hold no exchange
+  rates. It needs a source of rates in `arkad` for 5 active rows.
 - **Compare as filed, and name the currency (chosen):** it needs no new data.
 
 ### Assumptions
 
 - Few active companies report in another currency. If a release of the gold files holds 60 of them,
   about 1% of the active rows, the decision is open again.
+- No active row changes sides of a ready-made range after a conversion to US dollars. If one does,
+  such as a new row in JPY or KRW, the decision is open again.
 
 ### Consequences
 
 - A bound that the reader types can still put one of the 5 rows on the wrong side. For example, a
-  revenue of at least 14B keeps Canadian Pacific Kansas City with CAD 16.0B.
-- A reader who shows companies that stopped filing sees all 29 rows, and the KRW row differs from US
-  dollars by a factor of about a thousand.
+  revenue of at least 14B keeps Canadian Pacific Kansas City with CAD 16.0B. At a rate of 0.72,
+  that is 11.5B US dollars.
+- A reader who shows companies that stopped filing sees all 29 rows. One of them is in
+  KRW, whose unit is worth far less than a US dollar, so its amounts look far too large.
 
 ### Sources
 
-- The counts and the amounts: `https://arkadic.com/data/screener.json` with the date 2026-12-23, read
-  on 2026-12-24.
+- The counts and the amounts: `https://arkadic.com/data/screener.json`, read on 2026-12-24. Its
+  `as_of` is 2026-12-23, and its SHA-256 starts with `ae5a7cff33d25b8c`. The next gold release
+  replaces the file at this address, so the table above keeps the amounts.
+- The rate of 0.72 is an example, not a measured rate.
 - The ready-made ranges: `src/components/screener/filterMenu.logic.ts` on 2026-12-24.
 
 ## Options Considered

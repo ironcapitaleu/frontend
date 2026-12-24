@@ -1047,7 +1047,8 @@ The preview is a side sheet with these parts, from top to bottom:
 2. **Against all active companies.** One line per default column: the distribution with a marker
    at this company, the share of companies that sit lower, and the value. A line with an active
    filter also names its range. This part compares with the active companies only, so the switch
-   does not change it.
+   does not change it. If the company does not report in US dollars, a line names the currency and
+   says that the amounts are not converted.
 3. **Charts.** Four charts of the last ten fiscal years, from
    `companies/{cik}.json`, in this order:
    - **Revenue**: bars of `lines.Revenue`. The latest year takes `primary`.
