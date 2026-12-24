@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { ChartSeries } from "./ChartCard";
 import {
-	axisLabels,
+	axisEnds,
+	axisEndText,
 	axisLabelText,
 	endLabelsFit,
 	flooredValues,
@@ -225,21 +226,21 @@ describe("axisLabelText", () => {
 	});
 });
 
-describe("axisLabels", () => {
-	it("should print every label when the periods are fiscal years", () => {
+describe("axisEnds", () => {
+	it("should return every end date when the periods are fiscal years", () => {
 		const periods = [
 			{ label: "FY2024", end: "2024-09-28" },
 			{ label: "FY2025", end: "2025-09-27" },
 		];
 
-		const expectedResult = ["FY2024", "FY2025"];
+		const expectedResult = ["2024-09-28", "2025-09-27"];
 
-		const result = axisLabels(periods);
+		const result = axisEnds(periods);
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should print the latest quarter of each fiscal year when the periods are quarters", () => {
+	it("should return the latest quarter of each fiscal year when the periods are quarters", () => {
 		const periods = [
 			{ label: "Q3 FY2024", end: "2024-06-29" },
 			{ label: "Q4 FY2024", end: "2024-09-28" },
@@ -247,11 +248,48 @@ describe("axisLabels", () => {
 			{ label: "Q2 FY2025", end: "2025-03-29" },
 		];
 
-		const expectedResult = ["Q4 FY2024", "Q2 FY2025"];
+		const expectedResult = ["2024-09-28", "2025-03-29"];
 
-		const result = axisLabels(periods);
+		const result = axisEnds(periods);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return the later date when two periods share the label of a quarter", () => {
+		const periods = [
+			{ label: "Q3 FY2019", end: "2019-09-30" },
+			{ label: "Q4 FY2019", end: "2019-10-25" },
+			{ label: "Q4 FY2019", end: "2019-12-31" },
+		];
+
+		const expectedResult = ["2019-12-31"];
+
+		const result = axisEnds(periods);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("axisEndText", () => {
+	const periods = [
+		{ label: "Q4 FY2019", end: "2019-12-31" },
+		{ label: "Q1 FY2020", end: "2020-03-31" },
+	];
+
+	it("should print the fiscal year of the period when a period has the end date", () => {
+		const expectedResult = "FY20";
+
+		const result = axisEndText(periods, "2020-03-31");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should print nothing when no period has the end date", () => {
+		const expectedResult = "";
+
+		const result = axisEndText(periods, "2021-03-31");
+
+		expect(result).toBe(expectedResult);
 	});
 });
 

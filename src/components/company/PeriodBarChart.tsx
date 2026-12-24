@@ -27,8 +27,8 @@ import { cn } from "@/lib/utils";
 import type { ChartSeriesProps } from "./ChartCard";
 import { PeriodTooltip } from "./PeriodTooltip";
 import {
-	axisLabels,
-	axisLabelText,
+	axisEnds,
+	axisEndText,
 	type BarBox,
 	type PickedBar,
 	flooredValues,
@@ -79,9 +79,11 @@ const COMPACT = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 1,
 });
 
-/** One period of the plot: its place oldest first, its label, and one value per series. */
+/** One period of the plot: its place oldest first, its end date and label, and one value per series. */
 interface BarRow {
 	readonly index: number;
+	/** The category of the period axis. Two periods can share a label, but not an end date. */
+	readonly end: string;
 	readonly label: string;
 	readonly values: readonly (number | null)[];
 	/** The values that draw the bars, each mark at least its floor (DESIGN.md §3 "Values of very different sizes"). */
@@ -236,6 +238,7 @@ export function PeriodBarChart({
 		(): BarRow[] =>
 			periods.map((period, index) => ({
 				index,
+				end: period.end,
 				label: period.label,
 				values: values[index],
 				drawn: floored[index].values,
@@ -271,7 +274,7 @@ export function PeriodBarChart({
 	const keyboardPeriod = React.useRef<number | null>(null);
 	const [hovered, setHovered] = React.useState<HoveredBar | null>(null);
 	const dataKey = JSON.stringify([
-		periods.map(({ label }) => label),
+		periods.map(({ end }) => end),
 		series.map(({ key }) => key),
 		layout,
 	]);
@@ -511,8 +514,8 @@ export function PeriodBarChart({
 					>
 						<CartesianGrid vertical={false} stroke="var(--border)" />
 						<SlotProbe
-							firstLabel={rows[0]?.label}
-							secondLabel={rows[1]?.label}
+							firstEnd={rows[0]?.end}
+							secondEnd={rows[1]?.end}
 							onMeasure={(geometry) => {
 								slots.current = geometry;
 								setBands((current) =>
@@ -526,15 +529,15 @@ export function PeriodBarChart({
 							}}
 						/>
 						<XAxis
-							dataKey="label"
-							ticks={axisLabels(periods)}
+							dataKey="end"
+							ticks={axisEnds(periods)}
 							interval={PERIOD_INTERVAL}
 							minTickGap={PERIOD_GAP}
 							axisLine={false}
 							tickLine={false}
 							tickMargin={8}
 							tick={AXIS_TEXT}
-							tickFormatter={axisLabelText}
+							tickFormatter={(end: string) => axisEndText(periods, end)}
 						/>
 						<YAxis
 							axisLine={false}
@@ -772,23 +775,21 @@ function seriesCenter(
  * renders nothing. Recharts gives its scales only to the children of a chart.
  */
 function SlotProbe({
-	firstLabel,
-	secondLabel,
+	firstEnd,
+	secondEnd,
 	onMeasure,
 }: {
-	firstLabel: string | undefined;
-	secondLabel: string | undefined;
+	firstEnd: string | undefined;
+	secondEnd: string | undefined;
 	onMeasure: (geometry: SlotGeometry) => void;
 }) {
 	const scale = useXAxisScale();
 	const area = usePlotArea();
 	React.useEffect(() => {
-		if (!scale || !area || firstLabel === undefined) return;
-		const first = Number(scale(firstLabel));
+		if (!scale || !area || firstEnd === undefined) return;
+		const first = Number(scale(firstEnd));
 		const slotWidth =
-			secondLabel === undefined
-				? area.width
-				: Number(scale(secondLabel)) - first;
+			secondEnd === undefined ? area.width : Number(scale(secondEnd)) - first;
 		onMeasure({
 			firstSlot: first,
 			slotWidth,

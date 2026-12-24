@@ -261,21 +261,30 @@ export const PERIOD_INTERVAL = "equidistantPreserveEnd";
 export const PERIOD_GAP = 16;
 
 /**
- * Returns the period labels that the axis prints. A quarterly axis prints one
- * label per fiscal year, at the latest quarter of that year in the chart. An
- * axis of fiscal years offers every label, and the axis thins them by
- * {@link PERIOD_INTERVAL}.
+ * Returns the end dates of the periods that the axis prints a label for. The
+ * axis places a period by its end date, because two periods can share a label:
+ * two share counts of one quarter are both `Q4 FY2019`. A quarterly axis
+ * prints one label per fiscal year, at the latest period of that year in the
+ * chart. An axis of fiscal years offers every period, and the axis thins them
+ * by {@link PERIOD_INTERVAL}.
  */
-export function axisLabels(periods: readonly ChartPeriod[]): string[] {
-	const quarters = periods.map(({ label }) => QUARTER_LABEL.exec(label));
-	if (quarters.some((match) => match === null)) {
-		return periods.map(({ label }) => label);
-	}
+export function axisEnds(periods: readonly ChartPeriod[]): string[] {
 	const latestOfYear = new Map<string, string>();
-	for (const match of quarters) {
-		if (match !== null) latestOfYear.set(match[1], match[0]);
+	for (const { label, end } of periods) {
+		const quarter = QUARTER_LABEL.exec(label);
+		if (quarter === null) return periods.map((period) => period.end);
+		latestOfYear.set(quarter[1], end);
 	}
 	return [...latestOfYear.values()];
+}
+
+/** Returns the text that the axis prints for the period that ends on `end` (see {@link axisLabelText}). */
+export function axisEndText(
+	periods: readonly ChartPeriod[],
+	end: string,
+): string {
+	const period = periods.find((one) => one.end === end);
+	return period === undefined ? "" : axisLabelText(period.label);
 }
 
 /** The steps of a value axis, before the power of ten: 1, 2, and 5. */
