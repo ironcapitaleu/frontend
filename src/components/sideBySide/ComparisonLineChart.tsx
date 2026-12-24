@@ -64,7 +64,7 @@ const HINT_CLASS =
 /** The room between the tooltip and the edge of the plot, in px. */
 const TOOLTIP_INSET = 8;
 
-/** Axis text is mono at `text-xs`. ChartContainer sets the `muted-foreground` fill. */
+/** Axis text is mono at 12 px. ChartContainer sets the `muted-foreground` fill. */
 const AXIS_TEXT = { fontFamily: "var(--font-monospace)", fontSize: 12 };
 
 /**

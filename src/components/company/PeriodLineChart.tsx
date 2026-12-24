@@ -72,7 +72,7 @@ const LABEL_CHAR = 7;
 /** The farthest a line lies from the pointer for a hover to preview it, in px (DESIGN.md §3 "Focus"). */
 const HOVER_REACH = 12;
 
-/** Axis text is mono at `text-xs`. ChartContainer sets the `muted-foreground` fill. */
+/** Axis text is mono at 12 px. ChartContainer sets the `muted-foreground` fill. */
 const AXIS_TEXT = { fontFamily: "var(--font-monospace)", fontSize: 12 };
 
 const COMPACT = new Intl.NumberFormat("en-US", {
