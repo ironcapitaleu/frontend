@@ -10,6 +10,7 @@ import { supabaseAuthGateway } from "./supabaseAuthGateway";
 // module directly (the interim seam TESTING.md allows for vendor-coupled code)
 // and asserts the port output the adapter maps the vendor result onto.
 const auth = vi.hoisted(() => ({
+	getSession: vi.fn(),
 	getUser: vi.fn(),
 	onAuthStateChange: vi.fn(),
 	signInWithOAuth: vi.fn(),
@@ -169,9 +170,52 @@ describe("supabaseAuthGateway", () => {
 			expect(result).toBe(expectedResult);
 		});
 
-		it("should map the vendor error to FailedAuthRequest when sign-out is rejected", async () => {
+		it("should keep the other devices signed in when the user signs out", async () => {
+			auth.signOut.mockResolvedValue({ error: null });
+
+			const expectedArgs = { scope: "local" };
+
+			await supabaseAuthGateway().signOut();
+
+			expect(auth.signOut).toHaveBeenCalledWith(expectedArgs);
+		});
+
+		it("should resolve a null error when the server call fails but the session of this device is gone", async () => {
+			auth.signOut.mockResolvedValue({
+				error: new AuthError("Service down", 503, "unexpected_failure"),
+			});
+			auth.getSession.mockResolvedValue({
+				data: { session: null },
+				error: null,
+			});
+
+			const expectedResult = null;
+
+			const result = (await supabaseAuthGateway().signOut()).error;
+
+			expect(result).toBe(expectedResult);
+		});
+
+		it("should map the vendor error to FailedAuthRequest when the sign-out fails and the session stays", async () => {
 			auth.signOut.mockResolvedValue({
 				error: new AuthError("Service down", 503, "over_request_rate_limit"),
+			});
+			auth.getSession.mockResolvedValue({
+				data: { session: { access_token: "token" } },
+				error: null,
+			});
+
+			const result = (await supabaseAuthGateway().signOut()).error;
+
+			expect(result).toBeInstanceOf(FailedAuthRequest);
+		});
+
+		it("should map the vendor error to FailedAuthRequest when the sign-out fails and the session cannot be read", async () => {
+			const vendorError = new AuthError("Down", 503, "unexpected_failure");
+			auth.signOut.mockResolvedValue({ error: vendorError });
+			auth.getSession.mockResolvedValue({
+				data: { session: null },
+				error: vendorError,
 			});
 
 			const result = (await supabaseAuthGateway().signOut()).error;
