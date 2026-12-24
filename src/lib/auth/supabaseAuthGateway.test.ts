@@ -14,6 +14,7 @@ import { supabaseAuthGateway } from "./supabaseAuthGateway";
 // module directly (the interim seam TESTING.md allows for vendor-coupled code)
 // and asserts the port output the adapter maps the vendor result onto.
 const auth = vi.hoisted(() => ({
+	getSession: vi.fn(),
 	getUser: vi.fn(),
 	onAuthStateChange: vi.fn(),
 	signInWithOAuth: vi.fn(),
@@ -45,17 +46,54 @@ describe("supabaseAuthGateway", () => {
 			expect(result).toEqual(expectedResult);
 		});
 
-		it("should reject with FailedAuthRequest when the auth server does not answer", async () => {
+		it("should return the user of the stored session when the auth server does not answer", async () => {
 			auth.getUser.mockResolvedValue({
 				data: { user: null },
 				error: new AuthRetryableFetchError("Failed to fetch", 0),
 			});
+			auth.getSession.mockResolvedValue({
+				data: {
+					session: { user: { id: "user-1", email: "investor@arkadic.test" } },
+				},
+				error: null,
+			});
+
+			const expectedResult = { id: "user-1", email: "investor@arkadic.test" };
+
+			const result = await supabaseAuthGateway().getCurrentUser();
+
+			expect(result).toEqual(expectedResult);
+		});
+
+		it("should reject with FailedAuthRequest when neither the auth server answers nor the session can be read", async () => {
+			const error = new AuthRetryableFetchError("Failed to fetch", 0);
+			auth.getUser.mockResolvedValue({ data: { user: null }, error });
+			auth.getSession.mockResolvedValue({ data: { session: null }, error });
 
 			const result = await supabaseAuthGateway()
 				.getCurrentUser()
-				.catch((error: unknown) => error);
+				.catch((failure: unknown) => failure);
 
 			expect(result).toBeInstanceOf(FailedAuthRequest);
+		});
+
+		it("should return null when the auth server rejects the token", async () => {
+			auth.getUser.mockResolvedValue({
+				data: { user: null },
+				error: new AuthError("invalid JWT", 403, "bad_jwt"),
+			});
+			auth.getSession.mockResolvedValue({
+				data: {
+					session: { user: { id: "user-1", email: "investor@arkadic.test" } },
+				},
+				error: null,
+			});
+
+			const expectedResult = null;
+
+			const result = await supabaseAuthGateway().getCurrentUser();
+
+			expect(result).toBe(expectedResult);
 		});
 
 		it("should return null when the auth server reports no signed-in user", async () => {

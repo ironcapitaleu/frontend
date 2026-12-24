@@ -1,5 +1,5 @@
 import type { Email } from "../domain/email";
-import type { AuthFailure } from "./errors";
+import type { AuthFailure, FailedAuthRequest } from "./errors";
 
 /**
  * The authenticated user, in the app's own vocabulary — only the fields the app
@@ -42,8 +42,9 @@ export type OAuthProvider = "google" | "github";
  */
 export interface AuthGateway {
 	/**
-	 * Resolves the current user, or `null` when nobody is signed in. Rejects when
-	 * the auth server does not answer, so nobody knows.
+	 * Resolves the current user, or `null` when nobody is signed in. If the auth
+	 * server fails to answer, the session stored on this device decides. Rejects
+	 * with a {@link FailedAuthRequest} if that session cannot be read either.
 	 */
 	getCurrentUser(): Promise<AuthUser | null>;
 	/**

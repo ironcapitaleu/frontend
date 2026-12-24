@@ -4,7 +4,7 @@ import {
 } from "@supabase/supabase-js";
 
 import { supabase } from "../supabase";
-import type { AuthGateway, AuthOutcome } from "./gateway";
+import type { AuthGateway, AuthOutcome, AuthUser } from "./gateway";
 import { toAuthFailure, toAuthUser } from "./mappers";
 
 /**
@@ -22,9 +22,10 @@ export function supabaseAuthGateway(): AuthGateway {
 				data: { user },
 				error,
 			} = await supabase.auth.getUser();
-			// A server that does not answer says nothing about the user. The
-			// stored session, which `onUserChange` reports, then decides.
-			if (isAuthRetryableFetchError(error)) throw toAuthFailure(error);
+			// A server that fails to answer says nothing about the user, so the
+			// stored session decides. With an expired token, Supabase cannot read
+			// the session without the server, and the lookup fails.
+			if (isAuthRetryableFetchError(error)) return storedUser();
 			return toAuthUser(user);
 		},
 		onUserChange: (listener) => {
@@ -69,6 +70,12 @@ export function supabaseAuthGateway(): AuthGateway {
 			return toAuthOutcome(error);
 		},
 	};
+}
+
+async function storedUser(): Promise<AuthUser | null> {
+	const { data, error } = await supabase.auth.getSession();
+	if (error) throw toAuthFailure(error);
+	return toAuthUser(data.session?.user ?? null);
 }
 
 function toAuthOutcome(error: AuthError | null): AuthOutcome {
