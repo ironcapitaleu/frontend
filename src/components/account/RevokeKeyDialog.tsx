@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type RefObject, useRef } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -10,59 +10,64 @@ import {
 	AlertDialogFooter,
 	AlertDialogHeader,
 	AlertDialogTitle,
-	AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
+import { useKeyAction } from "@/hooks/useKeyAction";
 import type { ApiKey } from "@/lib/apiKeys/gateway";
-import { useKeyAction } from "./useKeyAction";
 
 /**
- * The button "Revoke" of one API key, and the dialog that asks before the
- * revocation. The dialog stays open while the revocation runs and after a
- * failure.
+ * The dialog that asks before the revocation of one API key. It stays open while
+ * the revocation runs and after a failure.
+ *
+ * Render it outside the row of the key. A failed request can still have revoked
+ * the key, and then the row goes away while the dialog shows the failure.
  */
 export function RevokeKeyDialog({
 	apiKey,
+	open,
+	onOpenChange,
 	onRevoke,
+	focusAfterRevoke,
 }: {
 	apiKey: ApiKey;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
 	/** Revokes the key. A rejection shows an error in the dialog. */
 	onRevoke: (id: string) => Promise<void>;
+	/** Gets the focus after a revocation, because the button of the key goes away. */
+	focusAfterRevoke: RefObject<HTMLElement | null>;
 }) {
-	const [open, setOpen] = useState(false);
-	const { pending, error, run, showError } = useKeyAction();
+	const { pending, error, run, clearError } = useKeyAction();
+	const isRevoked = useRef(false);
 
 	const changeOpen = (next: boolean) => {
 		if (pending) return;
-		showError(null);
-		setOpen(next);
+		clearError();
+		onOpenChange(next);
 	};
 
 	const revoke = async () => {
-		const isRevoked = await run(async () => {
+		const hasWorked = await run(async () => {
 			await onRevoke(apiKey.id);
 			return true;
 		});
-		if (!isRevoked) return;
-		setOpen(false);
+		if (!hasWorked) return;
+		isRevoked.current = true;
+		onOpenChange(false);
 		toast.success(`“${apiKey.name}” is revoked.`);
+	};
+
+	const returnFocus = () => {
+		if (!isRevoked.current && apiKey.revokedAt === null) return true;
+		// A returned element does not work here. Base UI moves the focus on to the
+		// first button in it, which can be the button that goes away.
+		focusAfterRevoke.current?.focus();
+		return false;
 	};
 
 	return (
 		<AlertDialog open={open} onOpenChange={changeOpen}>
-			<AlertDialogTrigger
-				render={
-					<Button
-						variant="outline"
-						className="btn-tactile pointer-coarse:min-h-11"
-						aria-label={`Revoke ${apiKey.name}`}
-					/>
-				}
-			>
-				Revoke
-			</AlertDialogTrigger>
-			<AlertDialogContent>
+			<AlertDialogContent finalFocus={returnFocus}>
 				<AlertDialogHeader className="place-items-start text-left">
 					<AlertDialogTitle className="font-serif text-xl font-normal wrap-anywhere">
 						Revoke “{apiKey.name}”?
@@ -91,7 +96,7 @@ export function RevokeKeyDialog({
 						disabled={pending}
 						onClick={revoke}
 					>
-						Revoke key
+						{pending ? "Revoking…" : "Revoke key"}
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

@@ -1,6 +1,7 @@
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
+import { Toaster } from "@/components/ui/sonner";
 import {
 	FailedApiKeyRequest,
 	MissingApiAccess,
@@ -93,7 +94,7 @@ describe("ApiKeysSection", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should say that the list is not up to date when the load after a revocation fails", async () => {
+	it("should say that the list can be out of date when the load after a revocation fails", async () => {
 		const working = inMemoryApiKeys([fakeActiveKey]);
 		let loads = 0;
 		const gateway: ApiKeyGateway = {
@@ -110,10 +111,66 @@ describe("ApiKeysSection", () => {
 			await screen.findByRole("button", { name: "Revoke Data export" }),
 		);
 
-		const expectedResult = "This list is not up to date";
+		const expectedResult = "This list can be out of date";
 
 		await user.click(screen.getByRole("button", { name: "Revoke key" }));
 		const result = await screen.findByText(/^This list/);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should confirm the revocation when the new list does not arrive", async () => {
+		const working = inMemoryApiKeys([
+			{ ...fakeActiveKey, name: "Nightly job" },
+		]);
+		let loads = 0;
+		const gateway: ApiKeyGateway = {
+			...working,
+			listKeys: () => {
+				loads += 1;
+				return loads > 1 ? new Promise(() => {}) : working.listKeys();
+			},
+		};
+		render(
+			<>
+				<ApiKeysSection gateway={gateway} />
+				<Toaster />
+			</>,
+		);
+		const user = userEvent.setup();
+		await user.click(
+			await screen.findByRole("button", { name: "Revoke Nightly job" }),
+		);
+
+		const expectedResult = "“Nightly job” is revoked.";
+
+		await user.click(screen.getByRole("button", { name: "Revoke key" }));
+		// Sonner also shows the toasts of earlier tests, so the name is unique.
+		const result = await screen.findByText(/“Nightly job” is/);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should keep the message of the failure when the failed request did revoke the key", async () => {
+		const working = inMemoryApiKeys([fakeActiveKey]);
+		const gateway: ApiKeyGateway = {
+			...working,
+			revokeKey: async (id) => {
+				await working.revokeKey(id);
+				throw new FailedApiKeyRequest();
+			},
+		};
+		render(<ApiKeysSection gateway={gateway} />);
+		const user = userEvent.setup();
+		await user.click(
+			await screen.findByRole("button", { name: "Revoke Data export" }),
+		);
+
+		const expectedResult = "The request did not work. Try again.";
+
+		await user.click(screen.getByRole("button", { name: "Revoke key" }));
+		await screen.findByText("Show 1 revoked key");
+		const result = screen.getByRole("alert");
 
 		expect(result).toHaveTextContent(expectedResult);
 	});
