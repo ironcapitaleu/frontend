@@ -1,0 +1,72 @@
+import { Navigate } from "react-router";
+
+import { Button } from "@/components/ui/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@/components/ui/card";
+import { Heading } from "@/components/ui/heading";
+import { useAuthContext } from "../../contexts/AuthContext";
+import { useSignOut } from "../../hooks/useSignOut";
+
+/**
+ * The account page of a signed-in user, at `/account/profile`: the email of the
+ * account and "Sign out".
+ *
+ * A signed-out visitor goes to the sign-in page. While the first lookup of the
+ * user runs, the page shows its title alone.
+ */
+export default function AccountPage() {
+	const { user, loading } = useAuthContext();
+
+	if (!loading && user === null) return <Navigate to="/login" replace />;
+
+	return (
+		<div className="w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-9">
+			<Heading level={1} variant="hero" className="text-4xl md:text-5xl">
+				Account
+			</Heading>
+			{user && <Profile email={user.email} />}
+		</div>
+	);
+}
+
+function Profile({ email }: { email: string | null }) {
+	const { pending, signOut } = useSignOut();
+
+	return (
+		<div className="max-w-3xl flex flex-col gap-12">
+			{email && (
+				<Card>
+					<CardHeader>
+						<CardTitle role="heading" aria-level={2}>
+							Email
+						</CardTitle>
+						<CardDescription>We send your sign-in codes here.</CardDescription>
+					</CardHeader>
+					<CardContent className="text-base break-all">{email}</CardContent>
+				</Card>
+			)}
+			<Card>
+				<CardHeader>
+					<CardTitle role="heading" aria-level={2}>
+						Session
+					</CardTitle>
+				</CardHeader>
+				<CardContent>
+					<Button
+						variant="outline"
+						className="btn-tactile"
+						disabled={pending}
+						onClick={signOut}
+					>
+						Sign out
+					</Button>
+				</CardContent>
+			</Card>
+		</div>
+	);
+}

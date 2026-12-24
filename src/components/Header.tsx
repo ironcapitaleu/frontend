@@ -4,11 +4,11 @@ import { Link, NavLink, useLocation } from "react-router";
 
 import { AccountMenu } from "./auth/AccountMenu";
 import { Logo } from "./ui/logo";
-import { toast } from "./ui/sonner";
 import { ThemeToggle } from "./ui/theme-toggle";
 import { useAuthContext } from "../contexts/AuthContext";
 import { useThemeContext } from "../contexts/ThemeContext";
-import { useAuthAction } from "../hooks/useAuthAction";
+import { useSignOut } from "../hooks/useSignOut";
+import { PROFILE_PATH } from "../lib/account/paths";
 import { isTravel } from "../lib/brand/travel";
 import { canTravelNow } from "../lib/brand/travelRun";
 
@@ -19,6 +19,11 @@ const NAV_LINKS = [
 	{ label: "About", to: "/about" },
 	{ label: "Contact", to: "/contact" },
 ] as const;
+
+const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
+	`block px-6 py-4 text-sm transition-colors ${
+		isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+	}`;
 
 const SIGN_IN_LINK = { label: "Sign in", to: "/login" } as const;
 
@@ -36,8 +41,8 @@ function Header() {
 	const [closesAtOnce, setClosesAtOnce] = useState(false);
 	const { pathname } = useLocation();
 	const { choice, setChoice } = useThemeContext();
-	const { user, loading, signOut } = useAuthContext();
-	const { pending: isSigningOut, run } = useAuthAction();
+	const { user, loading } = useAuthContext();
+	const { signOut } = useSignOut();
 	const isSignedOut = !loading && user === null;
 	const links = isSignedOut ? [...NAV_LINKS, SIGN_IN_LINK] : NAV_LINKS;
 	const header = useRef<HTMLElement>(null);
@@ -89,11 +94,9 @@ function Header() {
 		else setTimeout(() => setIsMenuOpen(false), 300);
 	};
 
-	const signOutAndReport = async () => {
+	const signOutFromMenu = () => {
 		setIsMenuOpen(false);
-		if (isSigningOut) return;
-		if (await run(signOut)) toast.success("You are signed out.");
-		else toast.error("The sign-out did not work. Try again.");
+		signOut();
 	};
 
 	return (
@@ -147,7 +150,7 @@ function Header() {
 						{user && (
 							<AccountMenu
 								email={user.email}
-								onSignOut={signOutAndReport}
+								onSignOut={signOut}
 								className="hidden md:flex"
 							/>
 						)}
@@ -184,13 +187,7 @@ function Header() {
 								<NavLink
 									to={to}
 									onClick={() => followMenuLink(to)}
-									className={({ isActive }) =>
-										`block px-6 py-4 text-sm transition-colors ${
-											isActive
-												? "text-foreground"
-												: "text-muted-foreground hover:text-foreground"
-										}`
-									}
+									className={mobileLinkClass}
 								>
 									{label}
 								</NavLink>
@@ -205,9 +202,16 @@ function Header() {
 									<span className="text-foreground">{user.email}</span>
 								</p>
 							)}
+							<NavLink
+								to={PROFILE_PATH}
+								onClick={() => followMenuLink(PROFILE_PATH)}
+								className={mobileLinkClass}
+							>
+								Profile
+							</NavLink>
 							<button
 								type="button"
-								onClick={signOutAndReport}
+								onClick={signOutFromMenu}
 								className="block w-full px-6 py-4 text-left text-sm text-muted-foreground hover:text-foreground transition-colors"
 							>
 								Sign out

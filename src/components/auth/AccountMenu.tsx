@@ -1,4 +1,5 @@
 import { ChevronDown, User } from "lucide-react";
+import { Link } from "react-router";
 
 import {
 	DropdownMenu,
@@ -10,6 +11,7 @@ import {
 	DropdownMenuTrigger,
 	LABELED_TRIGGER_CLASS,
 } from "@/components/ui/dropdown-menu";
+import { PROFILE_PATH } from "@/lib/account/paths";
 import { cn } from "@/lib/utils";
 
 /** The props of {@link AccountMenu}. */
@@ -23,7 +25,7 @@ export interface AccountMenuProps {
 }
 
 /**
- * The menu of a signed-in user: the email of the account and "Sign out".
+ * The menu of a signed-in user: the email of the account, the link to the profile, and "Sign out".
  *
  * @param props - See {@link AccountMenuProps}.
  */
@@ -48,6 +50,10 @@ export function AccountMenu({ email, onSignOut, className }: AccountMenuProps) {
 							<DropdownMenuSeparator />
 						</>
 					)}
+					<DropdownMenuItem render={<Link to={PROFILE_PATH} />}>
+						Profile
+					</DropdownMenuItem>
+					<DropdownMenuSeparator />
 					<DropdownMenuItem onClick={onSignOut}>Sign out</DropdownMenuItem>
 				</DropdownMenuGroup>
 			</DropdownMenuContent>
