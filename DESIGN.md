@@ -1771,7 +1771,7 @@ Segments reads `segments` and is annual only.
 | 3.2 Operating Income by Segment | Bars side by side, one per segment, losses below the zero line | `segments[].operating_income` |
 | 3.3 Latest Fiscal Year by Segment | A table: revenue, operating income, operating margin | `segments[].revenue`, `segments[].operating_income` |
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
-| 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the net income. A switch shows "Operating Income Flow by Segment" in its place | `segments[].revenue`, `segments[].operating_income`, `financials.annual` |
+| 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the net income. A switch shows "Operating Income Flow by Segment" in its place, and for a bank or an insurer "Revenue Flow by Source" | `segments[].revenue`, `segments[].operating_income`, `financials.annual` |
 
 A segment takes its `name`. A segment that a company renamed or stopped
 leaves a gap, as §3 "Charts" says. The charts order the segments by their
@@ -1827,7 +1827,8 @@ operating expenses and the operating income. The operating expenses split into
 R&D and SG&A. The page has no separate flow of the income statement
 ([ADR 0051](./docs/adr/0051-split-operating-expenses-in-the-segment-flow.md)).
 The operating income pays the income tax, other income joins it, and the flow
-ends at the net income. "Other income and items" and "Other expenses and items"
+ends at the net income. "Other income, net" is the net income plus the tax less
+the operating income, so it includes the interest expense. "Other income and items" and "Other expenses and items"
 also hold what card 2.3 calls "Other items". On a phone, the revenue splits into
 the costs, the expenses, and the operating income at once.
 
@@ -1876,6 +1877,34 @@ holds a revenue, the card shows this flow with no switch.
   the segment profit does not cover.
 - **A share** is a share of the segment profit.
 - **A year in which no segment earns** shows the reason in place of the chart.
+
+For a bank or an insurer, card 3.5 follows the income statement of the industry
+([ADR 0059](./docs/adr/0059-bank-and-insurer-flow-from-the-revenue-sources.md)).
+A switch, "Segments" and "Revenue sources", selects the left side of the chart.
+The right side is the same for both. The card opens with the segments. If the
+latest fiscal year has fewer than two, it opens with the revenue sources. A file
+with no segments shows this card under the line that says so.
+
+- **A bank:** the interest income pays the interest expense, and the rest is the
+  net interest income. It joins the noninterest income into the net revenue. The
+  net revenue pays the provision for credit losses and the noninterest expense,
+  and the rest is the income before tax. On a phone, the flow starts at the net
+  interest income.
+- **An insurer:** the premiums earned, the net investment income, and "Other
+  revenue" join into the total revenue. It pays the benefits, losses and
+  expenses, and the rest is the income before tax.
+- **The end:** the income before tax pays the income tax, and the rest is the net
+  income. "Other items" holds what is left, such as discontinued operations.
+- **An amount below zero changes its side.** A negative provision is a green
+  source "Release of credit losses". A source below zero, such as "Net
+  investment loss", takes flow from the other sources. A loss before tax and a
+  net loss are red sources, as for the other companies.
+- **A missing or incomplete line:** "Other expenses" holds the costs that no line
+  names. "Other income" holds the amount by which the lines exceed the revenue
+  less the income before tax. With no income before tax in the file, the chart
+  adds the income tax to the net income, and a note says so.
+- **A revenue before the interest expense,** as some banks report it, starts at
+  the interest income, and the interest expense is a cost.
 
 ### Shareholder Returns
 

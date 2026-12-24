@@ -53,9 +53,11 @@ import type {
 	SegmentAxis,
 } from "../../../lib/company/companyFile";
 import type { TabPanelProps } from "./index";
+import { revenueSourcesCard } from "./industryFlow";
 import { operatingIncomeFlowCard } from "./operatingIncomeFlow";
 import {
 	AXIS_LABELS,
+	ENTRY_NOUN,
 	type SegmentChartCard,
 	type SegmentSort,
 	type SegmentSortField,
@@ -66,7 +68,7 @@ import {
 	type SwitchAxis,
 	segmentsWithParts,
 } from "./segmentCards";
-import { segmentFlowCard } from "./segmentFlow";
+import { type SegmentFlowCard, segmentFlowCard } from "./segmentFlow";
 
 /** The line that a company with no segments shows in place of the cards. */
 export const NO_SEGMENTS =
@@ -84,7 +86,8 @@ export const BACK_TO_SEGMENTS = "Business segments";
  * segments first. When the file also holds geographic segments or products, a
  * switch above the cards shows them. On a desktop the cards fill two columns, and
  * below 1024 px they stack in the order of their numbers. A company with no
- * segments shows one line that says so.
+ * segments shows one line that says so. A bank or an insurer shows card 3.5
+ * under that line, because its flow starts at the revenue sources.
  */
 export function SegmentsPanel({ file }: TabPanelProps) {
 	const axes = React.useMemo(() => segmentAxes(file.segments), [file]);
@@ -120,9 +123,12 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 	}, [parent]);
 	if (axis === undefined || cards === null) {
 		return (
-			<Text font="sans" size="lg" className="text-left text-muted-foreground">
-				{NO_SEGMENTS}
-			</Text>
+			<div className="flex flex-col gap-6">
+				<Text font="sans" size="lg" className="text-left text-muted-foreground">
+					{NO_SEGMENTS}
+				</Text>
+				<SegmentFlow file={file} axis={null} parent={null} />
+			</div>
 		);
 	}
 	const [revenue, operatingIncome] = cards.charts;
@@ -261,18 +267,16 @@ function SegmentChart({ card }: { card: SegmentChartCard }) {
 	);
 }
 
-/** What card 3.5 can show, in the order of its switch. */
-const FLOW_MEASURES = [
-	{ key: "revenue", label: "Revenue" },
-	{ key: "operatingIncome", label: "Operating income" },
-] as const;
-
-type FlowMeasure = (typeof FLOW_MEASURES)[number]["key"];
+/** What card 3.5 can show: the flow from the revenue sources, from the revenue of the parts, or from their operating income. */
+type FlowMeasure = "sources" | "revenue" | "operatingIncome";
 
 /**
  * Card 3.5: the flow of the parts through the revenue to the net income
  * in one fiscal year. When two parts hold an operating income, a switch above
- * the chart shows the flow of the operating income in its place. The picker
+ * the chart shows the flow of the operating income in its place. For a bank or
+ * an insurer, the switch also shows the flow from the revenue sources. The card
+ * opens with that flow when the latest fiscal year has no flow from two parts,
+ * or when `axis` is `null` because the file holds no segments. The picker
  * lists the years newest first. The chosen year and the chosen flow stay when
  * the axis changes, while the axis holds them. A year with no flow shows the
  * reason and keeps the picker, and has no "Data" button.
@@ -283,25 +287,26 @@ function SegmentFlow({
 	parent,
 }: {
 	file: CompanyFile;
-	axis: SegmentAxis;
+	axis: SegmentAxis | null;
 	parent: string | null;
 }) {
 	const phone = usePhone();
 	const [chosen, setChosen] = React.useState<string | null>(null);
-	const [measure, setMeasure] = React.useState<FlowMeasure>("revenue");
-	const revenueCard = React.useMemo(
-		() => segmentFlowCard(file, axis, parent, chosen, phone),
+	const [picked, setPicked] = React.useState<FlowMeasure | null>(null);
+	const flows = React.useMemo(
+		() => flowsOf(file, axis, parent, chosen, phone),
 		[file, axis, parent, chosen, phone],
 	);
-	const incomeCard = React.useMemo(
-		() => operatingIncomeFlowCard(file, axis, parent, chosen),
-		[file, axis, parent, chosen],
+	const opening = React.useMemo(
+		() => openingMeasure(file, axis, parent),
+		[file, axis, parent],
 	);
-	const showsIncome =
-		incomeCard !== null &&
-		(measure === "operatingIncome" || revenueCard === null);
-	const card = showsIncome ? incomeCard : revenueCard;
-	if (card === null) return null;
+	const shown =
+		flows.find(({ measure }) => measure === picked) ??
+		flows.find(({ measure }) => measure === opening) ??
+		flows[0];
+	if (shown === undefined) return null;
+	const { card } = shown;
 	const { content, year } = card;
 	const flow = content.kind === "flow" && {
 		flow: content.flow,
@@ -319,23 +324,22 @@ function SegmentFlow({
 			note={content.kind === "flow" ? content.note : undefined}
 			className="min-w-0 lg:col-span-2"
 			lead={
-				revenueCard &&
-				incomeCard && (
+				flows.length > 1 && (
 					<ToggleGroup
 						aria-label="Flow of"
 						variant="outline"
 						size="sm"
 						className="mb-4"
-						value={[showsIncome ? "operatingIncome" : "revenue"]}
+						value={[shown.measure]}
 						onValueChange={(next) => {
-							const picked = FLOW_MEASURES.find(({ key }) => key === next[0]);
-							if (picked) setMeasure(picked.key);
+							const one = flows.find(({ measure }) => measure === next[0]);
+							if (one) setPicked(one.measure);
 						}}
 					>
-						{FLOW_MEASURES.map(({ key, label }) => (
+						{flows.map(({ measure, label }) => (
 							<ToggleGroupItem
-								key={key}
-								value={key}
+								key={measure}
+								value={measure}
 								className="btn-tactile max-md:h-11"
 							>
 								{label}
@@ -380,6 +384,59 @@ function SegmentFlow({
 			}
 		/>
 	);
+}
+
+/** Returns the flows that card 3.5 can show, in the order of its switch. */
+function flowsOf(
+	file: CompanyFile,
+	axis: SegmentAxis | null,
+	parent: string | null,
+	endsOn: string | null,
+	compact: boolean,
+): { measure: FlowMeasure; label: string; card: SegmentFlowCard }[] {
+	const sources =
+		parent === null ? revenueSourcesCard(file, endsOn, compact) : null;
+	const revenue = axis && segmentFlowCard(file, axis, parent, endsOn, compact);
+	const income = axis && operatingIncomeFlowCard(file, axis, parent, endsOn);
+	return [
+		...(revenue
+			? [
+					{
+						measure: "revenue" as const,
+						label: sources && axis ? `${ENTRY_NOUN[axis]}s` : "Revenue",
+						card: revenue,
+					},
+				]
+			: []),
+		...(sources
+			? [
+					{
+						measure: "sources" as const,
+						label: "Revenue sources",
+						card: sources,
+					},
+				]
+			: []),
+		...(income
+			? [
+					{
+						measure: "operatingIncome" as const,
+						label: "Operating income",
+						card: income,
+					},
+				]
+			: []),
+	];
+}
+
+/** Returns the flow that card 3.5 opens with: that of the parts when the latest fiscal year draws one, or else the revenue sources. */
+function openingMeasure(
+	file: CompanyFile,
+	axis: SegmentAxis | null,
+	parent: string | null,
+): FlowMeasure {
+	const latest = axis && segmentFlowCard(file, axis, parent, null);
+	return latest?.content.kind === "flow" ? "revenue" : "sources";
 }
 
 /**

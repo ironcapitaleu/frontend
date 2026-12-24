@@ -29,6 +29,12 @@ import {
 	UNASSIGNED_NAME,
 } from "./flowLinks";
 import {
+	hasRevenueSources,
+	industryFlow,
+	industryTotalOf,
+	segmentsLeft,
+} from "./industryFlow";
+import {
 	AXIS_LABELS,
 	ENTRY_NOUN,
 	partsOf,
@@ -276,6 +282,10 @@ export function segmentFlowCard(
 				)
 			: folded;
 	const total = totalOf(file, parent, period);
+	const industry =
+		parent === null && hasRevenueSources(file)
+			? industryTotalOf(file, period)
+			: null;
 	const noun = ENTRY_NOUN[axis];
 	const currency = file.company.currency;
 	return {
@@ -314,7 +324,10 @@ export function segmentFlowCard(
 		const missing = total.revenue - sum;
 		return {
 			kind: "flow",
-			flow: segmentFlow(drawn, total, compact),
+			flow:
+				industry === null
+					? segmentFlow(drawn, total, compact)
+					: industryFlow(segmentsLeft(drawn, industry.revenue), industry),
 			...(isGap(missing, total.revenue) && {
 				note: `The ${noun.toLowerCase()}s with a revenue above zero add up to ${format(missing)} less than the revenue of ${format(total.revenue)}. "${UNASSIGNED_NAME}" holds the difference. The file can miss a ${noun.toLowerCase()} in this year, the company can book this revenue outside its ${noun.toLowerCase()}s, or the amounts are rounded.`,
 			}),
