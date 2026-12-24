@@ -184,7 +184,10 @@ describe("supabaseAuthGateway", () => {
 			auth.signOut.mockResolvedValue({
 				error: new AuthError("Service down", 503, "unexpected_failure"),
 			});
-			auth.getSession.mockResolvedValue({ data: { session: null } });
+			auth.getSession.mockResolvedValue({
+				data: { session: null },
+				error: null,
+			});
 
 			const expectedResult = null;
 
@@ -199,6 +202,20 @@ describe("supabaseAuthGateway", () => {
 			});
 			auth.getSession.mockResolvedValue({
 				data: { session: { access_token: "token" } },
+				error: null,
+			});
+
+			const result = (await supabaseAuthGateway().signOut()).error;
+
+			expect(result).toBeInstanceOf(FailedAuthRequest);
+		});
+
+		it("should map the vendor error to FailedAuthRequest when the sign-out fails and the session cannot be read", async () => {
+			const vendorError = new AuthError("Down", 503, "unexpected_failure");
+			auth.signOut.mockResolvedValue({ error: vendorError });
+			auth.getSession.mockResolvedValue({
+				data: { session: null },
+				error: vendorError,
 			});
 
 			const result = (await supabaseAuthGateway().signOut()).error;

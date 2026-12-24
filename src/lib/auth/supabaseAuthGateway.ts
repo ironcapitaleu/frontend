@@ -63,8 +63,10 @@ export function supabaseAuthGateway(): AuthGateway {
 			if (error === null) return { error: null };
 			// Supabase removes the session of this device before it calls the server.
 			// A failed call then leaves nobody signed in here, so it is no error.
-			const { data } = await supabase.auth.getSession();
-			return toAuthOutcome(data.session ? error : null);
+			// If the session cannot be read, the error stays.
+			const { data, error: sessionError } = await supabase.auth.getSession();
+			const isSignedOutHere = data.session === null && sessionError === null;
+			return toAuthOutcome(isSignedOutHere ? null : error);
 		},
 	};
 }
