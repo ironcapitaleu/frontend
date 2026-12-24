@@ -1393,13 +1393,15 @@ under the chart names each split that `split_factor` shows, such as
 Card 1.8 ignores the switch too. It is annual only, and its caption says so.
 A return needs a fiscal year that ends right before its own, because that year
 holds the balance at the start. So the first fiscal year of the file has no
-return, and neither has the first one after a move of the year end. The chart
-draws returns to scale between −200% and 200%, and a return past a bound draws
-on the bound as §3 says. A very small equity gives such a return.
-[ADR 0052](./docs/adr/0052-bound-the-axis-of-returns-on-capital.md) records
-why. A return reads a dimmed `—` when an input is missing or the average
-balance is not above zero. A loss draws below the zero line. The "Data" table
-adds the net income, the equity, and the assets.
+return, and neither has the first one after a move of the year end. A return
+reads a dimmed `—` when an input is missing or the average balance is not above
+zero.
+
+The chart of card 1.8 draws returns to scale between −200% and 200%, and a
+return past a bound draws on the bound as §3 says. A very small equity gives
+such a return. [ADR 0052](./docs/adr/0052-bound-the-axis-of-returns-on-capital.md)
+records why. A loss draws below the zero line. The "Data" table adds the net
+income, the equity, and the assets.
 
 Card 1.2 of a bank leaves out a margin that has no value in any period, unless
 neither margin has one. The caption names a margin that stands alone, such as
