@@ -1,14 +1,37 @@
 import type { Meta } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
-import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
+
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
+import type { CompanyFile } from "../../../lib/company/companyFile";
+import type { StatementLayoutSource } from "../../../lib/company/source";
 import {
 	FINANCIALS_PANEL_META,
 	type Story,
 	WIDTHS,
+	apple,
+	firstRowsStory,
+	jpmorgan,
 	statementStory,
+	travelers,
 } from "../../../test/financialsPanelStories";
+import { alwaysFailingStatementLayoutSource } from "../../../test/fixtures/company/always-failing";
 import { FinancialsPanel } from "./FinancialsPanel";
+
+/** Apple's file as a new company has it: quarters, and no fiscal year. */
+const quartersOnly: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: { ...apple.financials.annual, periods: [], line: () => [] },
+	},
+};
+
+const failingLayouts = alwaysFailingStatementLayoutSource();
+
+/** A source that never answers, so the panel stays in its loading state. */
+const neverAnsweringLayouts: StatementLayoutSource = {
+	layouts: () => new Promise(() => {}),
+};
 
 /**
  * The Financials panel on the gold company file of Apple: the statement
@@ -263,30 +286,84 @@ export const CashFlowQuarterlyOnPhoneDark = statementStory(
 	"phone",
 );
 
-/** The income statement of a bank at 390 px, in the dark theme. */
+/** Play test: the income statement of JPMorgan starts with its interest income. */
+export const BankIncomeAnnual = firstRowsStory(jpmorgan, [
+	"Interest income",
+	"Interest expense",
+	"Net interest income",
+	"Noninterest income",
+	"Net revenue",
+	"Provision for credit losses",
+	"Noninterest expense",
+	"Income before tax",
+	"Income tax",
+	"Net income",
+]);
+
+/** The income statement of JPMorgan at 390 px, in the dark theme. */
 export const BankIncomeOnPhoneDark: Story = {
-	args: { file: parseCompanyFile(bankCompanyFile()) },
+	args: { file: jpmorgan },
 	globals: { ...WIDTHS.phone, theme: "dark" },
 };
 
-/** Play test: the income statement of a bank at 1280 px. The income before tax opens to its margin. */
-export const BankIncomeAnnual: Story = {
-	args: { file: parseCompanyFile(bankCompanyFile()) },
+/**
+ * Play test: the income statement of Travelers starts with its premiums and
+ * its investment income, above the revenue.
+ */
+export const InsurerIncomeAnnual = firstRowsStory(travelers, [
+	"Premiums earned",
+	"Net investment income",
+	"Other revenue",
+	"Total revenue",
+	"Benefits, losses and expenses",
+	"Income before tax",
+	"Income tax",
+	"Net income",
+]);
+
+/** The income statement of Travelers at 390 px, in the dark theme. */
+export const InsurerIncomeOnPhoneDark: Story = {
+	args: { file: travelers },
+	globals: { ...WIDTHS.phone, theme: "dark" },
+};
+
+/** The panel at 1280 px, in the light theme, when the layouts do not load. */
+export const LayoutsFailed: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	render: (args) => (
+		<CompanySourceProvider layouts={failingLayouts}>
+			<FinancialsPanel {...args} />
+		</CompanySourceProvider>
+	),
+};
+
+/** The panel at 390 px, in the dark theme, while the layouts load. */
+export const LayoutsLoadingOnPhoneDark: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	render: (args) => (
+		<CompanySourceProvider layouts={neverAnsweringLayouts}>
+			<FinancialsPanel {...args} />
+		</CompanySourceProvider>
+	),
+};
+
+/**
+ * Play test: the balance sheet of a company without a fiscal year disables
+ * the download, since only the latest quarter has values.
+ */
+export const DownloadWithoutFiscalYear: Story = {
+	args: { file: quartersOnly },
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const table = within(canvasElement).getByRole("region", {
-			name: "2.1 Income Statement",
-		});
+		const canvas = within(canvasElement);
 		await userEvent.click(
-			within(table).getByRole("button", { name: "Expand all" }),
+			canvas.getByRole("button", { name: "Balance sheet" }),
 		);
+		const button = canvas.getByRole("button", { name: /^Download/ });
 
-		const expectedResult = ["Pretax margin", "Net margin"];
+		const expectedResult = { disabled: true };
 
-		const result = within(table)
-			.getAllByRole("rowheader")
-			.map(({ textContent }) => textContent)
-			.filter((name) => name?.includes("margin"));
+		const result = { disabled: button.hasAttribute("disabled") };
 
 		await expect(result).toEqual(expectedResult);
 	},

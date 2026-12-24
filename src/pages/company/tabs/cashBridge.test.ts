@@ -103,10 +103,10 @@ describe("cashBridge", () => {
 			"Operating cash flow",
 			"Capital expenditures",
 			"Free cash flow",
-			"Other investing",
+			"All other investing",
 			"Share repurchases",
 			"Dividends paid",
-			"Other financing",
+			"All other financing",
 			"Net change in cash",
 		];
 
@@ -159,7 +159,7 @@ describe("cashBridge", () => {
 	it("should hold the rest of financing cash flow in other financing when the file reports repurchases and dividends", () => {
 		const expectedResult = -25335000000;
 
-		const result = amountOf(latestYear(apple), "Other financing");
+		const result = amountOf(latestYear(apple), "All other financing");
 
 		expect(result).toBe(expectedResult);
 	});
@@ -464,7 +464,7 @@ describe("cutEnds", () => {
 		const expectedResult = { low: false, high: true };
 
 		const result = cutEnds(
-			rowOf(bridge, "Other investing"),
+			rowOf(bridge, "All other investing"),
 			bridgeAxis(bridge),
 		);
 

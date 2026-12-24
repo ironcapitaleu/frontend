@@ -59,6 +59,10 @@ const FIRST_COLUMN =
 /** From 768 px the trend column stays at the right edge while the periods scroll. */
 const TREND_COLUMN = "md:sticky md:right-0 md:z-10 bg-inherit";
 
+/** The indent of a line name, one step per level. A phone takes a smaller step, so the longest word of a deep row fits beside the trend. */
+const INDENT =
+	"pl-[calc(var(--depth)*1rem)] max-md:pl-[calc(var(--depth)*0.375rem)]";
+
 /** What a phone shows beside the line names: the figures or the trends. */
 export type PhoneShows = "figures" | "trends";
 
@@ -218,7 +222,7 @@ export function StatementTreeCard({
 		.filter(({ ttm }) => !ttm)
 		.slice(0, TREND_PERIODS[view])
 		.reverse();
-	const hasDerived = rows.some(({ node }) =>
+	const hasDerived = rows.some((node) =>
 		shown.some((column) => isDerived(node, column)),
 	);
 	return (
@@ -300,11 +304,10 @@ export function StatementTreeCard({
 							</TableRow>
 						</TableHeader>
 						<TableBody onMouseLeave={() => link.onLight(null)}>
-							{rows.map(({ node, depth }) => (
+							{rows.map((node) => (
 								<StatementTreeRow
 									key={node.key}
 									node={node}
-									depth={depth}
 									open={open.has(node.key)}
 									onToggle={() => toggle(node.key)}
 									columns={ordered}
@@ -643,7 +646,6 @@ function TickBox({
  */
 function StatementTreeRow({
 	node,
-	depth,
 	open,
 	onToggle,
 	columns,
@@ -653,7 +655,6 @@ function StatementTreeRow({
 	link,
 }: {
 	node: TreeNode;
-	depth: number;
 	open: boolean;
 	onToggle: () => void;
 	columns: readonly StatementColumn[];
@@ -688,8 +689,8 @@ function StatementTreeRow({
 				)}
 			>
 				<span
-					className="flex items-center gap-1"
-					style={{ paddingLeft: `${depth}rem` }}
+					className={cn("flex items-center gap-1 max-md:gap-0", INDENT)}
+					style={{ "--depth": node.depth } as React.CSSProperties}
 				>
 					{isChartable(node.kind) ? (
 						<TickBox
