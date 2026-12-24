@@ -44,6 +44,23 @@ describe("Layout", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
+	it("should set the title of the document when the frame shows a page", () => {
+		render(
+			<Routes>
+				<Route element={<Layout errorFallback={() => null} />}>
+					<Route path="/about" element={<p>Routed page body</p>} />
+				</Route>
+			</Routes>,
+			{ initialEntries: ["/about"] },
+		);
+
+		const expectedResult = "About | Arkadic";
+
+		const result = document.title;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should render the footer copyright alongside the routed page", () => {
 		render(
 			<Routes>

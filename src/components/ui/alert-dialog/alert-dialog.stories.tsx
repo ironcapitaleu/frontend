@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import {
 	AlertDialog,
 	AlertDialogTrigger,
@@ -199,6 +199,38 @@ export const OpensOnTrigger: Story = {
 		const result = await body.findByRole("heading", { name: expectedResult });
 
 		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/**
+ * Play test: a dialog that is taller than the screen scrolls, so its last button stays in reach.
+ */
+export const ScrollsOnShortScreen: Story = {
+	parameters: {
+		controls: { disable: true },
+		// The story mounts open. Inline, its dialog covers the docs page.
+		docs: { story: { inline: false, iframeHeight: 320 } },
+		viewport: {
+			options: {
+				short: {
+					name: "Short screen",
+					styles: { width: "640px", height: "320px" },
+				},
+			},
+		},
+	},
+	globals: { viewport: { value: "short", isRotated: false } },
+	render: renderDialog,
+	args: {
+		defaultOpen: true,
+		alertDescription: "This action cannot be undone. ".repeat(30),
+	},
+	play: async () => {
+		const button = await screen.findByRole("button", { name: "Continue" });
+		button.scrollIntoView({ block: "end" });
+		const result = button.getBoundingClientRect().bottom;
+
+		await expect(result).toBeLessThanOrEqual(window.innerHeight);
 	},
 };
 

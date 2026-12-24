@@ -1281,6 +1281,12 @@ way. Any other unknown tab renders the no-such-tab state, which links to
 Overview. Company pages are routes with a parameter, so the sitemap does not
 list them.
 
+The title of the document names the company, its first ticker, and the content
+of the tab. A company without a ticker shows its CIK there. Every ticker of a
+company has the same canonical link. `src/lib/head/pageHead.ts` holds the titles
+and descriptions of all pages, and one component writes them
+([ADR 0064](docs/adr/0064-one-component-writes-the-head.md)).
+
 ### Rules for the Company Page
 
 - **Fundamentals only.** The page shows past facts from filings. It never
