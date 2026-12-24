@@ -19,7 +19,7 @@ export type ApiKeysState =
 	| {
 			status: "ready";
 			list: ApiKeyList;
-			/** Why the last load failed, or `null` if `list` is up to date. */
+			/** Why the last finished load failed, or `null` if it succeeded. */
 			reloadFailure: ApiKeyFailure | null;
 	  };
 
@@ -68,18 +68,22 @@ export function useApiKeys(gateway: ApiKeyGateway) {
 	}, [gateway]);
 
 	const retry = useCallback(() => {
-		if (gateway === activeGateway.current) setState(LOADING);
+		if (gateway === activeGateway.current) {
+			setState((held) => (held.status === "ready" ? held : LOADING));
+		}
 		return load();
 	}, [gateway, load]);
 
 	useEffect(() => {
 		activeGateway.current = gateway;
-		retry();
+		// A new gateway can belong to another account, so its load drops the old list.
+		setState(LOADING);
+		load();
 		return () => {
 			activeGateway.current = null;
 			latestLoad.current += 1;
 		};
-	}, [gateway, retry]);
+	}, [gateway, load]);
 
 	const create = async (name: KeyName): Promise<CreatedApiKey> => {
 		try {
@@ -97,10 +101,13 @@ export function useApiKeys(gateway: ApiKeyGateway) {
 		try {
 			await gateway.revokeKey(id);
 		} catch (error) {
-			if (!(error instanceof UnknownApiKey)) throw toApiKeyFailure(error);
-		} finally {
-			await load();
+			if (!(error instanceof UnknownApiKey)) {
+				// Without `await`, the caller gets the failure at once.
+				load();
+				throw toApiKeyFailure(error);
+			}
 		}
+		await load();
 	};
 
 	return { state, retry, create, revoke };
