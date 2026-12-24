@@ -1,4 +1,4 @@
-import { Ticker } from "../../src/lib/domain/ticker.ts";
+import { pageTicker } from "../../src/lib/company/search.ts";
 
 import { InvalidCompanySitemap } from "./errors.mjs";
 
@@ -10,15 +10,14 @@ export const SITEMAP_URL_LIMIT = 50_000;
 
 /**
  * Builds the sitemap of the company pages. It lists each active company with a
- * valid ticker, at the address that the canonical link of its page names: the
- * one with the first valid ticker.
+ * valid ticker, at the address that `companyPath` of the app returns for it.
  *
  * @param {{ columns: { cik: string[], tickers: string[][] } }} companies
  *   The content of `companies.json`.
- * @param {{ columns: { cik: string[], active?: boolean[] } }} screener
+ * @param {{ schema_version: number, columns: { cik: string[], active?: boolean[] } }} screener
  *   The content of `screener.json`, which says whether a company is active. A
- *   file without the column `active` counts every company as active, as the
- *   screener does.
+ *   file of schema version 2 has no column `active`, and every company counts
+ *   as active there, as in the screener.
  * @returns {{ xml: string, count: number }} The file, and its number of addresses.
  * @throws {InvalidCompanySitemap} If the sitemap holds no address, or more than
  *   {@link SITEMAP_URL_LIMIT}.
@@ -26,12 +25,12 @@ export const SITEMAP_URL_LIMIT = 50_000;
 export function buildCompanySitemap(companies, screener) {
 	const { cik, active } = screener.columns;
 	const activeCiks = new Set(
-		cik.filter((_, index) => active === undefined || active[index]),
+		cik.filter((_, index) => screener.schema_version === 2 || active[index]),
 	);
 	const symbols = companies.columns.tickers
 		.filter((_, index) => activeCiks.has(companies.columns.cik[index]))
-		.map(firstValidTicker)
-		.filter((symbol) => symbol !== undefined);
+		.map((tickers) => pageTicker({ tickers }))
+		.filter((symbol) => symbol !== null);
 	const count = symbols.length;
 	if (count === 0 || count > SITEMAP_URL_LIMIT) {
 		throw new InvalidCompanySitemap(
@@ -39,16 +38,6 @@ export function buildCompanySitemap(companies, screener) {
 		);
 	}
 	return { xml: sitemapXml(symbols), count };
-}
-
-/**
- * @param {string[]} tickers
- * @returns {string | undefined}
- */
-function firstValidTicker(tickers) {
-	return tickers
-		.map((ticker) => Ticker.tryParse(ticker)?.value)
-		.find((value) => value !== undefined);
 }
 
 /**

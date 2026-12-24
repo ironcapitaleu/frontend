@@ -17,12 +17,23 @@ function goldFiles(rows) {
 		},
 		// The two files can list the companies in a different order.
 		screener: {
+			schema_version: 4,
 			columns: {
 				cik: cik.toReversed(),
 				active: rows.map(([, , active]) => active).toReversed(),
 			},
 		},
 	};
+}
+
+/**
+ * Builds rows of active companies that have a ticker.
+ *
+ * @param {number} count
+ * @returns {[string, string[], boolean][]}
+ */
+function rowsWithTicker(count) {
+	return Array.from({ length: count }, (_, index) => [`${index}`, ["A"], true]);
 }
 
 /** @param {[string, string[], boolean][]} rows */
@@ -45,7 +56,7 @@ describe("buildCompanySitemap", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should list every company with a ticker when the screener has no active column", () => {
+	it("should list every company with a ticker when the screener file has schema version 2", () => {
 		const { companies, screener } = goldFiles([
 			["0000320193", ["AAPL"], true],
 			["0000789019", ["MSFT"], false],
@@ -54,7 +65,10 @@ describe("buildCompanySitemap", () => {
 
 		const expectedResult = 2;
 
-		const result = buildCompanySitemap(companies, { columns: { cik } }).count;
+		const result = buildCompanySitemap(companies, {
+			schema_version: 2,
+			columns: { cik },
+		}).count;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -73,13 +87,23 @@ describe("buildCompanySitemap", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should list every address when the files give as many as the protocol accepts", () => {
+		const { companies, screener } = goldFiles(
+			rowsWithTicker(SITEMAP_URL_LIMIT),
+		);
+
+		const expectedResult = SITEMAP_URL_LIMIT;
+
+		const result = buildCompanySitemap(companies, screener).count;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it.each([
 		["no company", 0],
 		["more companies than the protocol accepts", SITEMAP_URL_LIMIT + 1],
 	])("should throw when the files give %s", (_, count) => {
-		const { companies, screener } = goldFiles(
-			Array.from({ length: count }, (_, index) => [`${index}`, ["A"], true]),
-		);
+		const { companies, screener } = goldFiles(rowsWithTicker(count));
 
 		const expectedResult = `[InvalidCompanySitemap] The sitemap of the company pages is not valid, Reason: '${count} addresses, the file needs 1 to 50000'`;
 
