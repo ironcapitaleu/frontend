@@ -74,7 +74,7 @@ export function operatingIncomeFlow(
 		[
 			...earning,
 			node("incomeOutside", `Income outside the ${plural(noun)}`),
-			node("profit", `${noun} profit`),
+			node("profit", `${noun[0]}${noun.slice(1).toLowerCase()} profit`),
 			taxBenefit,
 			otherIncome,
 			node("operatingIncome", "Operating income"),
