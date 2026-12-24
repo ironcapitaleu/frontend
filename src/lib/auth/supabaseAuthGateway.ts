@@ -58,8 +58,13 @@ export function supabaseAuthGateway(): AuthGateway {
 			return toAuthOutcome(error);
 		},
 		signOut: async () => {
-			const { error } = await supabase.auth.signOut();
-			return toAuthOutcome(error);
+			// Without the scope, Supabase signs the user out on every device.
+			const { error } = await supabase.auth.signOut({ scope: "local" });
+			if (error === null) return { error: null };
+			// Supabase removes the session of this device before it calls the server.
+			// A failed call then leaves nobody signed in here, so it is no error.
+			const { data } = await supabase.auth.getSession();
+			return toAuthOutcome(data.session ? error : null);
 		},
 	};
 }
