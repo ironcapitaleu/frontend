@@ -27,12 +27,18 @@ export const DEV_BUCKET_URL =
 export const KNOWN_SCHEMA_VERSIONS = {
 	companies: [2],
 	company: [2, 3, 4],
+	layouts: [1],
 	screener: [2, 3, 4],
 };
 
-const FILE_KINDS = ["companies", "company", "screener"];
+/** The kinds that every release holds. */
+const REQUIRED_KINDS = ["companies", "company", "screener"];
+/** The kinds that a release can leave out. */
+const OPTIONAL_KINDS = ["layouts"];
+/** The files, other than company files, that every release holds. */
+const LIST_FILES = ["companies.json", "screener.json"];
 const SERVED_PATH =
-	/^(companies\.json|screener\.json|companies\/\d{10}\.json)$/;
+	/^(companies\.json|screener\.json|layouts\.json|companies\/\d{10}\.json)$/;
 const ARCHIVE_PATH = /^releases\/[A-Za-z0-9._-]+\/gold\.tar\.gz$/;
 const POINTER_TIMEOUT_MS = 30_000;
 const ARCHIVE_TIMEOUT_MS = 600_000;
@@ -157,7 +163,11 @@ async function unpackLatestRelease(fetch, targetDir, log) {
 			throw new UnexpectedArchiveDigest(pointer.sha256, digest);
 		}
 		await rm(stagingDir, { recursive: true, force: true });
-		const files = await unpackArchive(archivePath, stagingDir);
+		const listFiles =
+			"layouts" in pointer.schema_versions
+				? [...LIST_FILES, "layouts.json"]
+				: LIST_FILES;
+		const files = await unpackArchive(archivePath, stagingDir, listFiles);
 		if (files !== pointer.files) {
 			throw new InvalidArchive(
 				`The archive holds ${files} files, the pointer names ${pointer.files}`,
@@ -205,7 +215,7 @@ async function downloadToFile(fetch, url, path) {
 	return hash.digest("hex");
 }
 
-async function unpackArchive(archivePath, stagingDir) {
+async function unpackArchive(archivePath, stagingDir, listFiles) {
 	const seen = new Set();
 	try {
 		await pipeline(
@@ -225,7 +235,7 @@ async function unpackArchive(archivePath, stagingDir) {
 			? error
 			: new InvalidArchive(error.message);
 	}
-	for (const listFile of ["companies.json", "screener.json"]) {
+	for (const listFile of listFiles) {
 		if (!seen.has(listFile)) {
 			throw new InvalidArchive(`The archive holds no '${listFile}'`);
 		}
@@ -262,6 +272,9 @@ function kindOf(path) {
 	if (path === "screener.json") {
 		return "screener";
 	}
+	if (path === "layouts.json") {
+		return "layouts";
+	}
 	return "company";
 }
 
@@ -293,12 +306,13 @@ function parsePointer(pointer) {
 
 function checkSchemaVersions(schemaVersions) {
 	const kinds = Object.keys(schemaVersions).sort();
-	if (kinds.join(",") !== FILE_KINDS.join(",")) {
+	const required = kinds.filter((kind) => !OPTIONAL_KINDS.includes(kind));
+	if (required.join(",") !== REQUIRED_KINDS.join(",")) {
 		throw new InvalidPointer(
-			`The field 'schema_versions' names the kinds '${kinds.join(", ")}', expected '${FILE_KINDS.join(", ")}'`,
+			`The field 'schema_versions' names the kinds '${kinds.join(", ")}', expected '${REQUIRED_KINDS.join(", ")}' and optionally '${OPTIONAL_KINDS.join(", ")}'`,
 		);
 	}
-	for (const kind of FILE_KINDS) {
+	for (const kind of kinds) {
 		if (!KNOWN_SCHEMA_VERSIONS[kind].includes(schemaVersions[kind])) {
 			throw new UnexpectedSchemaVersion(
 				`The kind '${kind}' has the schema version ${schemaVersions[kind]}`,
