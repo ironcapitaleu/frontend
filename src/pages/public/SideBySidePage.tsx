@@ -91,7 +91,7 @@ export default function SideBySidePage() {
 
 	return (
 		<div className="flex-1 bg-background">
-			<div className="mx-auto flex w-full max-w-[90rem] flex-col gap-8 px-4 py-8 md:px-10">
+			<div className="mx-auto flex w-full max-w-[90rem] flex-col gap-8 px-4 py-8 md:px-8">
 				<header className="flex flex-col gap-1.5">
 					<h1 className="font-classic text-5xl font-medium">Side by Side</h1>
 					<p className="max-w-[65ch] text-left text-sm text-muted-foreground">

@@ -648,8 +648,11 @@ boxes do not.**
   divider of a `Section` band).
 - **Elevation is quiet.** Only floating surfaces (popovers, sheets, dialogs)
   take the `popover` fill and a shadow. Inline content never casts a shadow.
-- **Spacing.** 45 px (`gap-10`) between sections side by side, 54 px (`gap-12`)
-  between page regions, and 45 px (`px-10`) page margins on a desktop.
+- **Spacing.** 45 px (`gap-10`) between sections side by side.
+- **Page margins.** A wide page, such as the screener (§7) or Side by Side (§9), fills
+  up to 90 rem. Its margins are 36 px (`md:px-8`) from 768 px up, and 18 px (`px-4`)
+  below. The header and the company page share a column of 72 rem (`max-w-6xl`) with
+  margins of 18 px, so their edges line up.
 
 ---
 
