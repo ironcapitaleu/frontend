@@ -1,0 +1,130 @@
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { ExceededKeyLimit } from "../../lib/apiKeys/errors";
+import type { ApiKeyGateway } from "../../lib/apiKeys/gateway";
+import { alwaysFailingApiKeys } from "../../test/fixtures/apiKeys/always-failing";
+import {
+	FAKE_SECRET,
+	inMemoryApiKeys,
+} from "../../test/fixtures/apiKeys/in-memory";
+import { render, screen } from "../../test/render";
+import { CreateKeyDialog } from "./CreateKeyDialog";
+
+async function submitName(
+	name: string,
+	{ createKey }: ApiKeyGateway = inMemoryApiKeys(),
+) {
+	render(<CreateKeyDialog onCreate={createKey} />);
+	const user = userEvent.setup();
+	await user.click(screen.getByRole("button", { name: "Create key" }));
+	if (name) {
+		await user.click(screen.getByRole("textbox"));
+		await user.paste(name);
+	}
+	await user.click(screen.getByRole("button", { name: "Create key" }));
+	return user;
+}
+
+describe("CreateKeyDialog", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it.each([
+		["an empty name", "", "Enter a name of 1 to 100 characters."],
+		["a long name", "a".repeat(101), "Enter a name of 1 to 100 characters."],
+	])(
+		"should ask for a valid name when the user enters %s",
+		async (_, name, text) => {
+			const expectedResult = text;
+
+			await submitName(name);
+			const result = screen.getByRole("alert");
+
+			expect(result).toHaveTextContent(expectedResult);
+		},
+	);
+
+	it("should say that the account is full when the backend refuses another key", async () => {
+		const expectedResult =
+			"Your account can hold no more active keys. Revoke one to create another.";
+
+		await submitName("Server", alwaysFailingApiKeys(new ExceededKeyLimit()));
+		const result = await screen.findByRole("alert");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should keep the full key on the screen when the user presses Escape", async () => {
+		const user = await submitName("Server");
+		await screen.findByText(FAKE_SECRET);
+
+		const expectedResult = FAKE_SECRET;
+
+		await user.keyboard("{Escape}");
+		const result = screen.getByRole("alertdialog");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should ask for a name again when the dialog opens after a stored key", async () => {
+		const user = await submitName("Server");
+		await user.click(
+			await screen.findByRole("button", { name: "I stored the key" }),
+		);
+
+		const expectedResult = "Create an API key";
+
+		await user.click(await screen.findByRole("button", { name: "Create key" }));
+		const result = screen.getByRole("alertdialog");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should put the full key on the clipboard when the user copies it", async () => {
+		const user = await submitName("Server");
+
+		const expectedResult = FAKE_SECRET;
+
+		await user.click(await screen.findByRole("button", { name: "Copy key" }));
+		const result = await navigator.clipboard.readText();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should ask the user to copy by hand when the clipboard refuses", async () => {
+		const user = await submitName("Server");
+		vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
+			new Error("denied"),
+		);
+
+		const expectedResult =
+			"The copy did not work. Select the key and copy it yourself.";
+
+		await user.click(await screen.findByRole("button", { name: "Copy key" }));
+		const result = await screen.findByRole("alert");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should save the key as a variable when the user downloads the file", async () => {
+		const files: Blob[] = [];
+		URL.createObjectURL = (file) => {
+			files.push(file as Blob);
+			return "blob:key";
+		};
+		URL.revokeObjectURL = () => {};
+		vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue();
+		const user = await submitName("Server");
+
+		const expectedResult = `ARKADIC_API_KEY=${FAKE_SECRET}\n`;
+
+		await user.click(
+			await screen.findByRole("button", { name: "Download .env file" }),
+		);
+		const result = await files[0].text();
+
+		expect(result).toBe(expectedResult);
+	});
+});

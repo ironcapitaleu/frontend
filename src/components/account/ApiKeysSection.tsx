@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
+	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
@@ -13,11 +14,12 @@ import { useApiKeys } from "@/hooks/useApiKeys";
 import { MissingApiAccess } from "@/lib/apiKeys/errors";
 import type { ApiKeyGateway, ApiKeyList } from "@/lib/apiKeys/gateway";
 import { ApiKeyTable, REVOKED_COLUMN } from "./ApiKeyTable";
+import { CreateKeyDialog } from "./CreateKeyDialog";
 import { RevokeKeyDialog } from "./RevokeKeyDialog";
 
 /**
- * The API keys of the signed-in account: the active keys with "Revoke", and the
- * revoked keys behind a button.
+ * The API keys of the signed-in account: "Create key", the active keys with
+ * "Revoke", and the revoked keys behind a button.
  *
  * After a change whose new load fails, the section says that the list is not up
  * to date.
@@ -26,7 +28,7 @@ import { RevokeKeyDialog } from "./RevokeKeyDialog";
  * load.
  */
 export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
-	const { state, retry, revoke } = useApiKeys(gateway);
+	const { state, retry, create, revoke } = useApiKeys(gateway);
 
 	if (state.status === "loading") {
 		return (
@@ -52,11 +54,15 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 			</KeysCard>
 		);
 	}
+	const { list, reloadFailure } = state;
+	const isFull =
+		list.maxActive !== null && activeOf(list).length >= list.maxActive;
 	return (
-		<KeysCard>
+		<KeysCard action={<CreateKeyDialog disabled={isFull} onCreate={create} />}>
 			<Keys
-				list={state.list}
-				isOutdated={state.reloadFailure !== null}
+				list={list}
+				isFull={isFull}
+				isOutdated={reloadFailure !== null}
 				onRetry={retry}
 				onRevoke={revoke}
 			/>
@@ -79,7 +85,13 @@ function LoadFailure({ text, onRetry }: { text: string; onRetry: () => void }) {
 	);
 }
 
-function KeysCard({ children }: { children: ReactNode }) {
+function KeysCard({
+	action,
+	children,
+}: {
+	action?: ReactNode;
+	children: ReactNode;
+}) {
 	return (
 		<Card>
 			<CardHeader>
@@ -89,6 +101,7 @@ function KeysCard({ children }: { children: ReactNode }) {
 				<CardDescription>
 					A key lets your code call the Arkadic API as you.
 				</CardDescription>
+				{action && <CardAction>{action}</CardAction>}
 			</CardHeader>
 			<CardContent>{children}</CardContent>
 		</Card>
@@ -96,20 +109,22 @@ function KeysCard({ children }: { children: ReactNode }) {
 }
 
 function Keys({
-	list: { keys, maxActive },
+	list,
+	isFull,
 	isOutdated,
 	onRetry,
 	onRevoke,
 }: {
 	list: ApiKeyList;
+	/** The account can hold no more active keys. */
+	isFull: boolean;
 	/** The last load failed, so the list can miss a change. */
 	isOutdated: boolean;
 	onRetry: () => void;
 	onRevoke: (id: string) => Promise<void>;
 }) {
-	const active = keys.filter((key) => key.revokedAt === null);
-	const revoked = keys.filter((key) => key.revokedAt !== null);
-	const isFull = maxActive !== null && active.length >= maxActive;
+	const active = activeOf(list);
+	const revoked = list.keys.filter((key) => key.revokedAt !== null);
 
 	return (
 		<div className="flex flex-col gap-4">
@@ -143,8 +158,8 @@ function Keys({
 						}}
 					/>
 					<p className="text-left text-sm text-muted-foreground">
-						{countText(active.length, maxActive)} To replace a key, create the
-						new one first, then revoke the old one.
+						{countText(active.length, list.maxActive)} To replace a key, create
+						the new one first, then revoke the old one.
 					</p>
 				</>
 			)}
@@ -189,6 +204,10 @@ function LoadingRows() {
 			))}
 		</div>
 	);
+}
+
+function activeOf({ keys }: ApiKeyList) {
+	return keys.filter((key) => key.revokedAt === null);
 }
 
 function countText(active: number, maxActive: number | null): string {

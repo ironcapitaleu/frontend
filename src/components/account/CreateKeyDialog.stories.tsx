@@ -1,0 +1,81 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, screen, userEvent, within } from "storybook/test";
+
+import { alwaysFailingApiKeys } from "../../test/fixtures/apiKeys/always-failing";
+import { inMemoryApiKeys } from "../../test/fixtures/apiKeys/in-memory";
+import { CreateKeyDialog } from "./CreateKeyDialog";
+
+/**
+ * The dialog that creates an API key and shows the full key once. The key here
+ * is made up.
+ */
+const meta: Meta<typeof CreateKeyDialog> = {
+	title: "Components/Account/CreateKeyDialog",
+	component: CreateKeyDialog,
+	tags: ["autodocs"],
+	args: { onCreate: inMemoryApiKeys().createKey },
+};
+
+export default meta;
+type Story = StoryObj<typeof CreateKeyDialog>;
+
+const open = async (canvasElement: HTMLElement) => {
+	await userEvent.click(
+		within(canvasElement).getByRole("button", { name: "Create key" }),
+	);
+	return within(await screen.findByRole("alertdialog"));
+};
+
+const submitName = async (canvasElement: HTMLElement, name: string) => {
+	const dialog = await open(canvasElement);
+	await userEvent.type(dialog.getByRole("textbox"), `${name}{Enter}`);
+	return dialog;
+};
+
+/** The button of an account that can hold another key. */
+export const Default: Story = {};
+
+/** The button of an account that can hold no more active keys. */
+export const Disabled: Story = { args: { disabled: true } };
+
+/** The first step asks for a name, and the field has the focus. */
+export const NameAsked: Story = {
+	play: async ({ canvasElement }) => {
+		const dialog = await open(canvasElement);
+
+		const result = dialog.getByRole("textbox", { name: "Name" });
+
+		await expect(result).toHaveFocus();
+	},
+};
+
+/** The creation did not work. */
+export const CreationFailed: Story = {
+	args: { onCreate: alwaysFailingApiKeys().createKey },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "The request did not work. Try again.";
+
+		const dialog = await submitName(canvasElement, "Data export");
+		const result = await dialog.findByRole("alert");
+
+		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/** The second step shows the full key once. */
+export const KeyShown: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Your new key: Data export";
+
+		const dialog = await submitName(canvasElement, "Data export");
+		const result = await dialog.findByRole("heading", { name: /^Your new/ });
+
+		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/** The second step on a phone. */
+export const KeyShownOnPhone: Story = {
+	...KeyShown,
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
