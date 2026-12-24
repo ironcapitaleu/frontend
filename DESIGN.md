@@ -307,7 +307,7 @@ screener (§7), and Side by Side (§9). A page section adds rules for its own
 charts and never breaks these. The charts use shadcn Chart on Recharts
 (`src/components/ui/chart`). Every bar chart of one company uses
 `PeriodBarChart`, every line chart of one company uses `PeriodLineChart`, and
-every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.7 draw with
+every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.8 draw with
 them. `StatementChart`, `MiniBarChart` and card 5.6 of Capital structure do
 not follow these rules yet. A chart whose form
 Recharts cannot draw gets a ticket that compares other libraries first.
@@ -323,7 +323,7 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **A payout is a bar.** A share that can pass 100%, such as returns over
   free cash flow, reads as an amount per period.
 - **A level over time is a line.** Margins, the R&D share, other shares that
-  never pass 100%, and shares outstanding draw straight segments between the
+  never pass 100%, returns on capital, and shares outstanding draw straight segments between the
   periods. A line is never smoothed, and a single line has no area fill.
 - **Free cash flow against another amount is two lines** on Financials card
   2.3, such as free cash flow and net income on one dollar axis.
@@ -1159,7 +1159,7 @@ These parts stay off the page until their data exists.
 > [ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md) records why
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
-> Quarterly switch of this section. Overview draws cards 1.1 to 1.7.
+> Quarterly switch of this section. Overview draws cards 1.1 to 1.8.
 > Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
 > 3.1 to 3.5. Capital structure draws cards 5.1 to 5.6. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
@@ -1380,6 +1380,7 @@ On a phone:
 | 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` |
 | 1.6 Common Shares Outstanding | Line, one series, at every balance sheet date | `shares.shares_outstanding`, `shares.split_factor` |
 | 1.7 Research and Development | Line, one series, as a share of revenue | `metrics.research_development_share` |
+| 1.8 Return on Equity and Assets | Lines, two series in percent, one value per fiscal year, both columns | `lines.NetIncome` over the average of `lines.Equity`, and over the average of `lines.Assets`, at the start and the end of the year |
 
 The `metrics.*` and `lines.*` fields come from `financials.annual` or
 `financials.quarterly`, as the switch says. Card 1.6 ignores the switch,
@@ -1388,6 +1389,19 @@ under the chart names each split that `split_factor` shows, such as
 "Values before the 4-for-1 split of 2020 are restated on the new basis." The
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
+
+Card 1.8 ignores the switch too. It is annual only, and its caption says so.
+A return needs a fiscal year that ends right before its own, because that year
+holds the balance at the start. So the first fiscal year of the file has no
+return, and neither has the first one after a move of the year end. A return
+reads a dimmed `—` when an input is missing or the average balance is not above
+zero.
+
+The chart of card 1.8 draws returns to scale between −200% and 200%, and a
+return past a bound draws on the bound as §3 says. A very small equity gives
+such a return. [ADR 0052](./docs/adr/0052-bound-the-axis-of-returns-on-capital.md)
+records why. A loss draws below the zero line. The "Data" table adds the net
+income, the equity, and the assets.
 
 Card 1.2 of a bank leaves out a margin that has no value in any period, unless
 neither margin has one. The caption names a margin that stands alone, such as
@@ -2008,7 +2022,8 @@ part stays opaque. Each share in the legend is of
 the whole in the hole, a negative part included, so a part keeps its share
 when the other side opens.
 Card 5.4 divides the interest expense of a fiscal year by the average debt
-at its start and its end, so the first fiscal year of the file has no rate.
+at its start and its end. So the first fiscal year of the file has no rate,
+and neither has the first one after a move of the year end.
 A "?" after the title opens what the rate counts. The interest expense
 holds the interest on the long-term debt, and also on short-term borrowings and
 finance leases. It leaves out the interest added to the cost of assets, so the

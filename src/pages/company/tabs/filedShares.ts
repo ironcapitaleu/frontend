@@ -10,7 +10,7 @@ import type {
 import { formatDate } from "../../../lib/company/dates";
 import { daysBetween } from "../../../lib/company/periodLabels";
 import type { Nullable } from "../../../lib/company/types";
-import { FULL_COUNT, toChartPeriod } from "./chartSeries";
+import { FULL_COUNT, toChartPeriod, YEAR_DAYS } from "./chartSeries";
 import { splitRatio } from "./overviewCards";
 
 /** The fiscal years that card 5.6 draws, the latest ones. */
@@ -18,9 +18,6 @@ const SHOWN_YEARS = 6;
 
 /** The rows of a group that show before the reader opens the rest. */
 const SHOWN_ROWS = 5;
-
-/** The least and the most days of a period that covers a fiscal year. */
-const YEAR_DAYS = { least: 350, most: 380 } as const;
 
 /** The concepts that a group reads, each with the words for its shares. */
 type Concepts = Readonly<Record<string, string>>;

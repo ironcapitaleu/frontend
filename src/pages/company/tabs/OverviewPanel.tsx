@@ -8,10 +8,11 @@ import type { TabPanelProps } from "./index";
 import { type OverviewCard, overviewCards } from "./overviewCards";
 
 /**
- * The panel of Overview (DESIGN.md §8 "Overview"): cards 1.1 to 1.7 on the
+ * The panel of Overview (DESIGN.md §8 "Overview"): cards 1.1 to 1.8 on the
  * company file, in the view of the Annual / Quarterly switch above them. Card
- * 1.6 shows every balance sheet date in either view. On
- * a desktop the cards fill two columns, and card 1.1 takes both. Below
+ * 1.6 shows every balance sheet date in either view, and card 1.8 every fiscal
+ * year. On a desktop the cards fill two columns, and cards 1.1 and 1.8 take
+ * both. Below
  * 1024 px they stack in the order of their numbers.
  */
 export function OverviewPanel({ file, period, periodSwitch }: TabPanelProps) {
@@ -52,6 +53,7 @@ function OverviewChart({ card }: { card: OverviewCard }) {
 			label={card.label}
 			holdsZero={card.holdsZero}
 			formatTick={card.formatTick}
+			bounds={card.bounds}
 		/>
 	) : (
 		<PeriodBarChart
