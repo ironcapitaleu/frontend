@@ -14,7 +14,8 @@ import { useAuthAction } from "../../hooks/useAuthAction";
  *
  * Why a button? A mail scanner opens every link in a mail. The page checks the
  * token hash only after the visitor clicks, so a scanner uses up nothing. After
- * the sign-in, the page goes to `/login`, which shows the signed-in state.
+ * the sign-in, the page goes to `/login`, which leads back to the page where the
+ * sign-in started.
  */
 export default function AuthConfirmPage() {
 	const [searchParams] = useSearchParams();

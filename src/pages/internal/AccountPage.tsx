@@ -1,4 +1,4 @@
-import { Navigate } from "react-router";
+import { Navigate, useLocation } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -11,18 +11,22 @@ import {
 import { Heading } from "@/components/ui/heading";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { useSignOut } from "../../hooks/useSignOut";
+import { signInState } from "../../lib/auth/returnPath";
 
 /**
  * The account page of a signed-in user, at `/account/profile`: the email of the
  * account and "Sign out".
  *
- * A signed-out visitor goes to the sign-in page. While the first lookup of the
+ * A signed-out visitor goes to the sign-in page and returns after the sign-in. While the first lookup of the
  * user runs, the page shows its title alone.
  */
 export default function AccountPage() {
 	const { user, loading } = useAuthContext();
+	const location = useLocation();
 
-	if (!loading && user === null) return <Navigate to="/login" replace />;
+	if (!loading && user === null) {
+		return <Navigate to="/login" replace state={signInState(location)} />;
+	}
 
 	return (
 		<div className="w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-9">

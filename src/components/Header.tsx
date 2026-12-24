@@ -9,6 +9,7 @@ import { useAuthContext } from "../contexts/AuthContext";
 import { useThemeContext } from "../contexts/ThemeContext";
 import { useSignOut } from "../hooks/useSignOut";
 import { PROFILE_PATH } from "../lib/account/paths";
+import { signInState } from "../lib/auth/returnPath";
 import { isTravel } from "../lib/brand/travel";
 import { canTravelNow } from "../lib/brand/travelRun";
 
@@ -31,7 +32,7 @@ const SIGN_IN_LINK = { label: "Sign in", to: "/login" } as const;
  * The site header: the brand mark, the links, the theme picker, and the account. Signed out, the
  * account is the link "Sign in". Signed in, it is the {@link AccountMenu}. While the first lookup
  * of the user runs, the header shows neither and keeps the room of the link, so a signed-in user
- * never sees "Sign in" flash.
+ * never sees "Sign in" flash. "Sign in" carries the current page, so the visitor returns to it.
  *
  * Below 768 px the links, the account, and the theme picker fold into a menu under the header. The
  * "Close menu" button, a link, "Sign out", or a tap outside the header closes the menu.
@@ -39,7 +40,8 @@ const SIGN_IN_LINK = { label: "Sign in", to: "/login" } as const;
 function Header() {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 	const [closesAtOnce, setClosesAtOnce] = useState(false);
-	const { pathname } = useLocation();
+	const location = useLocation();
+	const { pathname } = location;
 	const { choice, setChoice } = useThemeContext();
 	const { user, loading } = useAuthContext();
 	const { signOut } = useSignOut();
@@ -122,6 +124,9 @@ function Header() {
 								<li key={to}>
 									<NavLink
 										to={to}
+										state={
+											to === SIGN_IN_LINK.to ? signInState(location) : null
+										}
 										className={({ isActive }) =>
 											isActive
 												? "text-sm text-foreground transition-colors"
@@ -186,6 +191,7 @@ function Header() {
 							<li key={to}>
 								<NavLink
 									to={to}
+									state={to === SIGN_IN_LINK.to ? signInState(location) : null}
 									onClick={() => followMenuLink(to)}
 									className={mobileLinkClass}
 								>
