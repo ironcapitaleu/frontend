@@ -84,7 +84,7 @@ export interface StockScreenerProps {
  * reader hides the figure that sorts the table, the names sort it again.
  *
  * Below 768 px, the table turns into a list with four figures per company, and
- * the button "Filters" opens a sheet with the distributions.
+ * the button "Filters" opens a sheet that sets the filters.
  * The layout is recorded in DESIGN.md §7.
  */
 export default function StockScreener({
