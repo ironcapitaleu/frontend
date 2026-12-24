@@ -15,7 +15,7 @@ company.
 
 ## Assumptions
 
-- Each company of the app has one CIK of ten digits, and the CIK stays the same.
+- Each company of the app has one CIK of ten digits. A new ticker or a new name does not change it.
 
 ## Decision
 
@@ -37,6 +37,8 @@ company.
 - The list of saved companies reads each name, ticker, and figure from the files of the app.
 - A company that leaves these files has a CIK in the list and nothing else. The list needs a text for
   this case.
+- If a company continues under a new registrant with a new CIK, the record keeps the old CIK. The user
+  saves the company again.
 - The app can repeat a change after a failure without a check.
 
 ## Sources
