@@ -1,0 +1,98 @@
+import userEvent from "@testing-library/user-event";
+import { Link } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { alwaysLoadedCompanyListSource } from "../test/fixtures/company/always-loaded";
+import { render, screen, waitFor } from "../test/render";
+import { DocumentHead } from "./DocumentHead";
+
+const APPLE_TITLE = "APPLE INC. (AAPL) Financials and SEC Filings | Arkadic";
+
+function renderAt(
+	path: string,
+	companyListSource = alwaysLoadedCompanyListSource(),
+) {
+	return render(
+		<>
+			<DocumentHead />
+			<Link to="/no-such-page">Broken link</Link>
+		</>,
+		{ initialEntries: [path], companyListSource },
+	);
+}
+
+async function titleIs(title: string) {
+	await waitFor(() => {
+		if (document.title !== title) throw new Error(document.title);
+	});
+}
+
+/** The parts of the head that `DocumentHead` writes, next to the title. */
+function headParts() {
+	const read = (selector: string, attribute: string) =>
+		document.head.querySelector(selector)?.getAttribute(attribute) ?? null;
+	return {
+		description: read('meta[name="description"]', "content"),
+		canonical: read('link[rel="canonical"]', "href"),
+		robots: read('meta[name="robots"]', "content"),
+	};
+}
+
+describe("DocumentHead", () => {
+	afterEach(() => {
+		document.head.replaceChildren();
+	});
+
+	it("should name the company in the title when the address is a company page", async () => {
+		renderAt("/companies/AAPL");
+
+		const expectedResult = APPLE_TITLE;
+
+		await titleIs(expectedResult);
+		const result = document.title;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write the description and the canonical link when the page has them", () => {
+		renderAt("/contact");
+
+		const expectedResult = {
+			description: "Send a message to Arkadic.",
+			canonical: "https://arkadic.com/contact",
+			robots: null,
+		};
+
+		const result = headParts();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep nothing of the company when the visitor opens an unknown address", async () => {
+		renderAt("/companies/AAPL");
+		await titleIs(APPLE_TITLE);
+		const user = userEvent.setup();
+
+		const expectedResult = {
+			description: null,
+			canonical: null,
+			robots: "noindex",
+		};
+
+		await user.click(screen.getByRole("link", { name: "Broken link" }));
+		const result = headParts();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should not load the list of companies when the address is not a company page", () => {
+		const list = vi.fn(alwaysLoadedCompanyListSource().list);
+		renderAt("/about", { list });
+
+		const expectedResult = 0;
+
+		const result = list.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+});

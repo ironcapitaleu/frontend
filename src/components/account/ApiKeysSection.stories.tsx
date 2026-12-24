@@ -39,9 +39,24 @@ function WithNewGateway({ create }: { create: () => ApiKeyGateway }) {
 	return <ApiKeysSection gateway={gateway} />;
 }
 
+/** Makes each load after the first wait until the dialog is closed. */
+function withSlowReload(working: ApiKeyGateway): ApiKeyGateway {
+	let loads = 0;
+	return {
+		...working,
+		listKeys: async () => {
+			loads += 1;
+			while (loads > 1 && screen.queryByRole("alertdialog")) {
+				await new Promise((done) => setTimeout(done, 50));
+			}
+			return working.listKeys();
+		},
+	};
+}
+
 /** A gateway that revokes the key and then reports a failure. */
 function failingAfterRevocation(): ApiKeyGateway {
-	const working = inMemoryApiKeys(activeKeys);
+	const working = withSlowReload(inMemoryApiKeys(activeKeys));
 	return {
 		...working,
 		revokeKey: async (id) => {
@@ -60,6 +75,23 @@ function failingReload(): ApiKeyGateway {
 		listKeys: () => {
 			loads += 1;
 			return (loads === 2 ? alwaysFailingApiKeys() : working).listKeys();
+		},
+	};
+}
+
+/** A gateway with room for one more key. */
+function slowReloadOfFullAccount(): ApiKeyGateway {
+	return withSlowReload(inMemoryApiKeys([fakeActiveKey], 2));
+}
+
+/** Like {@link slowReloadOfFullAccount}, but the creation reports a failure. */
+function failingAfterCreation(): ApiKeyGateway {
+	const working = slowReloadOfFullAccount();
+	return {
+		...working,
+		createKey: async (name) => {
+			await working.createKey(name);
+			throw new FailedApiKeyRequest();
 		},
 	};
 }
@@ -143,6 +175,68 @@ export const RevokedKeysShown: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+const askToCreate = async (canvasElement: HTMLElement) => {
+	const button = await within(canvasElement).findByRole("button", {
+		name: "Create key",
+	});
+	await userEvent.click(button);
+	return within(await screen.findByRole("alertdialog"));
+};
+
+/** The new key fills the account, and the list arrives after the dialog closes. */
+export const LastKeyCreated: Story = {
+	render: () => <WithNewGateway create={slowReloadOfFullAccount} />,
+	play: async ({ canvasElement }) => {
+		const dialog = await askToCreate(canvasElement);
+		await userEvent.type(dialog.getByRole("textbox"), "Server{Enter}");
+
+		await userEvent.click(
+			await dialog.findByRole("button", { name: "I stored the key" }),
+		);
+		await within(canvasElement).findByText(/^You have 2 active keys/);
+		const result = canvasElement.querySelector("section");
+
+		await waitFor(() => expect(result).toHaveFocus());
+	},
+};
+
+/** "Cancel" after an earlier creation puts the focus back on the button. */
+export const CanceledAfterCreation: Story = {
+	render: () => <WithNewGateway create={() => inMemoryApiKeys(activeKeys)} />,
+	play: async ({ canvasElement }) => {
+		const first = await askToCreate(canvasElement);
+		await userEvent.type(first.getByRole("textbox"), "Server{Enter}");
+		await userEvent.click(
+			await first.findByRole("button", { name: "I stored the key" }),
+		);
+		await waitFor(() => {
+			if (screen.queryByRole("alertdialog")) throw new Error("still open");
+		});
+		const second = await askToCreate(canvasElement);
+
+		await userEvent.click(second.getByRole("button", { name: "Cancel" }));
+		const result = within(canvasElement).getByText("Create key");
+
+		await waitFor(() => expect(result).toHaveFocus());
+	},
+};
+
+/** The failed request did create the last key, and the list arrives after "Cancel". */
+export const CreatedDespiteFailure: Story = {
+	render: () => <WithNewGateway create={failingAfterCreation} />,
+	play: async ({ canvasElement }) => {
+		const dialog = await askToCreate(canvasElement);
+		await userEvent.type(dialog.getByRole("textbox"), "Server{Enter}");
+		await dialog.findByRole("alert");
+
+		await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+		await within(canvasElement).findByText(/^You have 2 active keys/);
+		const result = canvasElement.querySelector("section");
+
+		await waitFor(() => expect(result).toHaveFocus());
 	},
 };
 
@@ -236,15 +330,16 @@ export const CanceledAfterRevocation: Story = {
 	},
 };
 
-/** The failed request did revoke the key, so "Cancel" puts the focus on the section. */
+/** The failed request did revoke the key, and the list arrives after "Cancel". */
 export const RevokedDespiteFailure: Story = {
 	render: () => <WithNewGateway create={failingAfterRevocation} />,
 	play: async ({ canvasElement }) => {
 		const dialog = within(await askToRevoke(canvasElement));
 		await userEvent.click(dialog.getByRole("button", { name: "Revoke key" }));
-		await within(canvasElement).findByText("Show 1 revoked key");
+		await dialog.findByRole("alert");
 
 		await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+		await within(canvasElement).findByText("Show 1 revoked key");
 		const result = canvasElement.querySelector("section");
 
 		await waitFor(() => expect(result).toHaveFocus());

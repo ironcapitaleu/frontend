@@ -3,6 +3,7 @@ import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
+	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
@@ -14,11 +15,12 @@ import { MissingApiAccess } from "@/lib/apiKeys/errors";
 import type { ApiKey, ApiKeyGateway, ApiKeyList } from "@/lib/apiKeys/gateway";
 import { cn } from "@/lib/utils";
 import { ApiKeyTable, REVOKED_COLUMN } from "./ApiKeyTable";
+import { CreateKeyDialog } from "./CreateKeyDialog";
 import { RevokeKeyDialog } from "./RevokeKeyDialog";
 
 /**
- * The API keys of the signed-in account: the active keys with "Revoke", and the
- * revoked keys behind a button.
+ * The API keys of the signed-in account: "Create key", the active keys with
+ * "Revoke", and the revoked keys behind a button.
  *
  * If the load after a change fails, the section says that the list can be out of
  * date.
@@ -27,7 +29,7 @@ import { RevokeKeyDialog } from "./RevokeKeyDialog";
  * load.
  */
 export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
-	const { state, retry, revoke } = useApiKeys(gateway);
+	const { state, retry, create, revoke } = useApiKeys(gateway);
 	const section = useRef<HTMLElement>(null);
 
 	const tryAgain = () => {
@@ -60,11 +62,24 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 			</KeysCard>
 		);
 	}
+	const { list, reloadFailure } = state;
+	const isFull =
+		list.maxActive !== null && activeOf(list).length >= list.maxActive;
 	return (
-		<KeysCard section={section}>
+		<KeysCard
+			section={section}
+			action={
+				<CreateKeyDialog
+					disabled={isFull}
+					onCreate={create}
+					focusAfterCreate={section}
+				/>
+			}
+		>
 			<Keys
-				list={state.list}
-				isOutdated={state.reloadFailure !== null}
+				list={list}
+				isFull={isFull}
+				isOutdated={reloadFailure !== null}
 				onRetry={tryAgain}
 				onRevoke={revoke}
 				section={section}
@@ -105,10 +120,12 @@ function LoadFailure({
 
 function KeysCard({
 	section,
+	action,
 	children,
 }: {
 	/** Takes the focus when the button that had it goes away. */
 	section: RefObject<HTMLElement | null>;
+	action?: ReactNode;
 	children: ReactNode;
 }) {
 	return (
@@ -120,6 +137,7 @@ function KeysCard({
 				<CardDescription>
 					A key lets your code call the Arkadic API as you.
 				</CardDescription>
+				{action && <CardAction>{action}</CardAction>}
 			</CardHeader>
 			<CardContent>
 				<section
@@ -136,22 +154,24 @@ function KeysCard({
 }
 
 function Keys({
-	list: { keys, maxActive },
+	list,
+	isFull,
 	isOutdated,
 	onRetry,
 	onRevoke,
 	section,
 }: {
 	list: ApiKeyList;
+	/** The account can hold no more active keys. */
+	isFull: boolean;
 	/** The last load failed, so the list can miss a change. */
 	isOutdated: boolean;
 	onRetry: () => Promise<void>;
 	onRevoke: (id: string) => Promise<void>;
 	section: RefObject<HTMLElement | null>;
 }) {
-	const active = keys.filter((key) => key.revokedAt === null);
-	const revoked = keys.filter((key) => key.revokedAt !== null);
-	const isFull = maxActive !== null && active.length >= maxActive;
+	const active = activeOf(list);
+	const revoked = list.keys.filter((key) => key.revokedAt !== null);
 	const [asked, setAsked] = useState<ApiKey | null>(null);
 	const [isAsking, setIsAsking] = useState(false);
 
@@ -199,7 +219,7 @@ function Keys({
 						}}
 					/>
 					<p className="text-left text-sm text-muted-foreground">
-						{countText(active.length, maxActive)}
+						{countText(active.length, list.maxActive)}
 						{!isFull &&
 							" To replace a key, create the new one first, then revoke the old one."}
 					</p>
@@ -209,7 +229,7 @@ function Keys({
 			{asked && (
 				<RevokeKeyDialog
 					// The list can hold a newer state of the key than the click.
-					apiKey={keys.find((key) => key.id === asked.id) ?? asked}
+					apiKey={list.keys.find((key) => key.id === asked.id) ?? asked}
 					open={isAsking}
 					onOpenChange={setIsAsking}
 					onRevoke={onRevoke}
@@ -268,6 +288,10 @@ function LoadingRows() {
 			))}
 		</div>
 	);
+}
+
+function activeOf({ keys }: ApiKeyList) {
+	return keys.filter((key) => key.revokedAt === null);
 }
 
 function countText(active: number, maxActive: number | null): string {

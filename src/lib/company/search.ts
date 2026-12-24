@@ -182,7 +182,8 @@ export function pageTicker(
 	return null;
 }
 
-function pageSymbol(listing: CompanyListing): string {
+/** The symbol in the address of a company page: its page ticker, or its CIK if it has none. */
+export function pageSymbol(listing: CompanyListing): string {
 	return pageTicker(listing) ?? listing.cik;
 }
 

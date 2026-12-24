@@ -7,11 +7,12 @@
 // module makes the registry below the single source of truth, and sitemap.test.ts
 // locks the other sources to it.
 //
-// How a page joins the sitemap: add its module to SITEMAP_MEMBERS and add its
-// URL to public/sitemap.xml. A page that must NOT appear in the sitemap (an
+// How a page joins the sitemap: add its module to SITEMAP_MEMBERS, add its URL
+// to public/sitemap.xml, and add its title and description to PUBLIC_PAGE_TEXTS
+// in src/lib/head/pageHead.ts. A page that must NOT appear in the sitemap (an
 // auth-only page, or the catch-all 404) belongs in src/pages/internal/, a
-// sibling of src/pages/public/ that discovery does not scan. Forgetting either
-// step fails the test, so the sitemap cannot drift out of sync in silence.
+// sibling of src/pages/public/ that discovery does not scan. Forgetting a step
+// fails a test, so the sitemap cannot drift out of sync in silence.
 
 export interface SitemapMember {
 	/** The page module's file name without extension, e.g. "AboutPage". */
