@@ -372,9 +372,11 @@ animation stutters. The doctrine for defending against them:
   component actually responds to.
 - Test at the component's **own** breakpoints (where its layout genuinely
   changes), not a fixed device list.
-- In jsdom, `window.matchMedia` is stubbed (see `src/test/setup.ts`). Logic
-  that branches on a media query can be unit-tested by configuring that stub —
-  but layout produced by CSS breakpoints cannot, and belongs in layer 2.
+- In jsdom, `window.matchMedia` is stubbed (see `src/test/setup.ts`). A unit
+  test can configure that stub to test logic that branches on a media query.
+  For the width of a phone, use `startOnAScreen` of `src/test/phoneScreen.ts`.
+  A unit test cannot check layout that CSS breakpoints produce. That belongs
+  in layer 2.
 
 ### 4.2 Motion
 

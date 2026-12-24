@@ -31,15 +31,15 @@ interface FilterChipProps
  * An `inverted` chip is ink on paper flipped, for a chip that stands beside
  * filter buttons that are on.
  *
- * The remove button is labelled "Remove {label} filter". Its hit area is 44 by
- * 44 px. It grows left over the chip and 8 px above and below it, but never
+ * The remove button is labelled "Remove {label} filter". Its hit area is 49.5
+ * by 49.5 px. It grows left over the chip and 9 px above and below it, but never
  * past the chip's right edge, so a neighboring chip keeps its own clicks.
- * Leave at least 8 px of clear space above and below a chip row.
+ * Leave at least 9 px of clear space above and below a chip row.
  *
  * The hit area covers the right end of the chip. A short bound such as `DE`
  * or `5` sits inside it, so a click on that bound removes the filter. With no
  * bound, a click on the tail of the label removes it. Keeping the hit area off
- * the text would need about 20 px of right padding, which leaves the X
+ * the text would need about 22.5 px of right padding, which leaves the X
  * floating in a gutter, so the text stays clickable.
  *
  * The chip does not move focus when it goes. A row of chips uses
@@ -71,9 +71,9 @@ function FilterChip({
 		>
 			<span className="truncate">{label}</span>
 			{value ? <span className="shrink-0 font-monospace">{value}</span> : null}
-			{/* A raw button, not the shared Button: its smallest icon size is 24 px,
-			    which leaves 2 px above and below in the 28 px chip and swallows the
-			    right padding. .btn-tactile's lift and shadow on a 20 px icon read as
+			{/* A raw button, not the shared Button: its smallest icon size is 27 px,
+			    which leaves 2.25 px above and below in the 31.5 px chip and swallows the
+			    right padding. .btn-tactile's lift and shadow on a 22.5 px icon read as
 			    jitter. The color change is the feedback. */}
 			<button
 				type="button"
