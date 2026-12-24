@@ -1222,6 +1222,13 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
 
+The `StatementLayoutSource` port serves the rows of the three statements for each
+industry template, from `layouts.json` of schema version 1. `fileCompanySource`
+implements it, and requests the file once per page load. `parseStatementLayouts`
+checks every row, and rejects any other schema version. No page reads the port.
+[`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md),
+"Statement Layouts", in `ironcapitaleu/arkad` (accessed 2026-12-24) defines the file.
+
 A ticker that `Ticker.parse` rejects, or that `companies.json` does not list,
 renders the missing state. A company has a page when `companies.json`
 lists it. The URL names the company by its first ticker, or by its CIK of ten

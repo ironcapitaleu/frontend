@@ -125,7 +125,7 @@ checks the SHA-256 of the archive and the schema version of the pointer and of
 each file. Company files and `screener.json` can have schema version 2, 3, or 4.
 `companies.json` must have version 2. A release can also hold `layouts.json` with
 version 1. It lists the rows of the statements for each industry template. No page
-reads it. The fixtures in `scripts/gold-files/fixtures/` are a copy of
+shows them. The fixtures in `scripts/gold-files/fixtures/` are a copy of
 `gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/count.mjs`
 counts the files of `dist/` and fails the build above 20,000 files, the limit of
 Cloudflare Pages. To build with the latest release of development, run
@@ -135,9 +135,10 @@ The daily run of `arkad` starts a build of `dev` only. A build of `main` takes
 the latest gold release at that time. `arkadic.com` keeps this data until the
 next build of `main`.
 
-If the gold files have a schema version that the commit does not read, a build
-of `main` or `dev` fails. A preview copies the fixtures instead. Before gold
-writes a new version, release the parsers for it to `main`. ADR 0109 of `arkad`,
+If the gold files have a schema version or a kind of file that the commit does
+not know, a build of `main` or `dev` fails. A preview copies the fixtures
+instead. Before gold writes a new version or a new kind, release the support for
+it to `main`. ADR 0109 of `arkad`,
 Amendment 2, records why `main` reads the bucket of development.
 
 `fileScreenerSource` in `src/lib/screener/` reads `/data/screener.json` behind

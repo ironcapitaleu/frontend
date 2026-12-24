@@ -27,6 +27,7 @@ const FIXTURE_PATHS = [
 	"companies/0001045810.json",
 	"companies/0001326801.json",
 	"companies/0001652044.json",
+	"layouts.json",
 	"screener.json",
 ];
 
@@ -553,7 +554,7 @@ describe("deliverGoldFiles", () => {
 	it("should copy the fixtures without a download when no branch is set", async () => {
 		const targetDir = await makeTargetDir();
 
-		const expectedResult = { source: "fixtures", files: 8 };
+		const expectedResult = { source: "fixtures", files: 9 };
 
 		const result = await deliver(undefined, unreachableFetch, targetDir);
 

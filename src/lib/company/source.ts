@@ -1,5 +1,6 @@
 import type { Ticker } from "../domain/ticker";
 import type { CompanyFile } from "./companyFile";
+import type { StatementLayouts } from "./statementLayouts";
 
 /**
  * The app's port for the company file of one company, in the app's own types.
@@ -48,4 +49,18 @@ export interface CompanyListSource {
 	 * @throws InvalidCompanyList when `companies.json` does not match its schema.
 	 */
 	list(): Promise<readonly CompanyListing[]>;
+}
+
+/**
+ * The app's port for the statement rows of each industry template. The file
+ * adapter (`fileCompanySource`) reads `layouts.json`.
+ */
+export interface StatementLayoutSource {
+	/**
+	 * Resolves the rows of the three statements for every template.
+	 *
+	 * @throws FailedCompanyRequest when the file did not load.
+	 * @throws InvalidStatementLayouts when `layouts.json` does not match its schema.
+	 */
+	layouts(): Promise<StatementLayouts>;
 }
