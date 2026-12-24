@@ -67,7 +67,7 @@ export function RevokeKeyDialog({
 					<AlertDialogTitle className="font-serif text-xl font-normal wrap-anywhere">
 						Revoke “{apiKey.name}”?
 					</AlertDialogTitle>
-					<AlertDialogDescription>
+					<AlertDialogDescription className="text-left">
 						Code that uses{" "}
 						<span className="font-monospace">{apiKey.prefix}…</span> stops
 						working within 60 seconds. You cannot undo this.
