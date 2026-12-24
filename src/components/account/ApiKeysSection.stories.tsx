@@ -83,9 +83,9 @@ function slowReloadOfFullAccount(): ApiKeyGateway {
 	};
 }
 
-/** A gateway that creates the last key and then reports a failure. */
+/** Like {@link slowReloadOfFullAccount}, but the creation reports a failure. */
 function failingAfterCreation(): ApiKeyGateway {
-	const working = inMemoryApiKeys([fakeActiveKey], 2);
+	const working = slowReloadOfFullAccount();
 	return {
 		...working,
 		createKey: async (name) => {
@@ -223,15 +223,16 @@ export const CanceledAfterCreation: Story = {
 	},
 };
 
-/** The failed request did create the last key, so "Cancel" puts the focus on the section. */
+/** The failed request did create the last key, and the list arrives after "Cancel". */
 export const CreatedDespiteFailure: Story = {
 	render: () => <WithNewGateway create={failingAfterCreation} />,
 	play: async ({ canvasElement }) => {
 		const dialog = await askToCreate(canvasElement);
 		await userEvent.type(dialog.getByRole("textbox"), "Server{Enter}");
-		await within(canvasElement).findByText(/^You have 2 active keys/);
+		await dialog.findByRole("alert");
 
 		await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+		await within(canvasElement).findByText(/^You have 2 active keys/);
 		const result = canvasElement.querySelector("section");
 
 		await waitFor(() => expect(result).toHaveFocus());

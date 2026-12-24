@@ -1,4 +1,5 @@
 import userEvent from "@testing-library/user-event";
+import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ExceededKeyLimit } from "../../lib/apiKeys/errors";
@@ -8,7 +9,7 @@ import {
 	FAKE_SECRET,
 	inMemoryApiKeys,
 } from "../../test/fixtures/apiKeys/in-memory";
-import { render, screen } from "../../test/render";
+import { render, screen, waitFor } from "../../test/render";
 import { CreateKeyDialog } from "./CreateKeyDialog";
 
 async function submitName(
@@ -80,6 +81,33 @@ describe("CreateKeyDialog", () => {
 		const result = screen.getByRole("alertdialog");
 
 		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should focus the given element when the button is disabled while the dialog is open", async () => {
+		const target = createRef<HTMLElement>();
+		const dialog = (disabled: boolean) => (
+			<section ref={target} tabIndex={-1} aria-label="API keys">
+				<CreateKeyDialog
+					disabled={disabled}
+					onCreate={inMemoryApiKeys().createKey}
+					focusAfterCreate={target}
+				/>
+			</section>
+		);
+		const { rerender } = render(dialog(false));
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Create key" }));
+		rerender(dialog(true));
+
+		const expectedResult = "API keys";
+
+		await user.click(screen.getByRole("button", { name: "Cancel" }));
+		await waitFor(() => {
+			if (screen.queryByRole("alertdialog")) throw new Error("still open");
+		});
+		const result = document.activeElement;
+
+		expect(result).toHaveAccessibleName(expectedResult);
 	});
 
 	it("should put the full key on the clipboard when the user copies it", async () => {

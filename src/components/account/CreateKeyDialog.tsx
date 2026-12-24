@@ -37,8 +37,9 @@ export function CreateKeyDialog({
 	/** Creates the key. A rejection shows an error in the dialog. */
 	onCreate: (name: KeyName) => Promise<CreatedApiKey>;
 	/**
-	 * Gets the focus after a creation, and when the button is disabled as the
-	 * dialog closes. A new key can fill the account and disable the button.
+	 * Gets the focus after a request, and when the button is disabled as the
+	 * dialog closes. A new key can fill the account and disable the button, also
+	 * after a failed request.
 	 */
 	focusAfterCreate?: RefObject<HTMLElement | null>;
 }) {
@@ -49,7 +50,7 @@ export function CreateKeyDialog({
 		// A failed request can still have created a key, and nobody saw that key.
 		"The request did not work. Before you try again, close this dialog and look for the new key in the list. If it is there, revoke it.",
 	);
-	const hasCreated = useRef(false);
+	const hasRequested = useRef(false);
 	const id = useId();
 
 	const changeOpen = (next: boolean) => {
@@ -57,7 +58,7 @@ export function CreateKeyDialog({
 		setCreated(null);
 		clearError();
 		setNameError(null);
-		hasCreated.current = false;
+		if (next) hasRequested.current = false;
 		setOpen(next);
 	};
 
@@ -71,16 +72,16 @@ export function CreateKeyDialog({
 			return;
 		}
 		setNameError(null);
+		hasRequested.current = true;
 		setCreated(await run(() => onCreate(name)));
 	};
 
 	const close = () => {
-		hasCreated.current = true;
 		setOpen(false);
 	};
 
 	const returnFocus = () => {
-		if (!focusAfterCreate || !(hasCreated.current || disabled)) return true;
+		if (!focusAfterCreate || !(hasRequested.current || disabled)) return true;
 		focusAfterCreate.current?.focus();
 		return false;
 	};
