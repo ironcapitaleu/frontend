@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, spyOn, userEvent, within } from "storybook/test";
+import {
+	expect,
+	screen,
+	spyOn,
+	userEvent,
+	waitFor,
+	within,
+} from "storybook/test";
 
 import { alwaysFailingApiKeys } from "../../test/fixtures/apiKeys/always-failing";
 import { inMemoryApiKeys } from "../../test/fixtures/apiKeys/in-memory";
@@ -101,14 +108,26 @@ export const KeyShown: Story = {
 /** The dialog keeps the second step while it fades out. */
 export const KeyStored: Story = {
 	play: async ({ canvasElement }) => {
+		let hasShownForm = false;
+		const observer = new MutationObserver(() => {
+			if (screen.queryByRole("textbox")) hasShownForm = true;
+		});
 		const dialog = await submitName(canvasElement, "Data export");
+		const stored = await dialog.findByRole("button", {
+			name: "I stored the key",
+		});
 
-		await userEvent.click(
-			await dialog.findByRole("button", { name: "I stored the key" }),
-		);
-		const result = screen.queryByRole("textbox");
+		const expectedResult = false;
 
-		await expect(result).toBeNull();
+		observer.observe(document.body, { childList: true, subtree: true });
+		await userEvent.click(stored);
+		await waitFor(() => {
+			if (screen.queryByRole("alertdialog")) throw new Error("still open");
+		});
+		observer.disconnect();
+		const result = hasShownForm;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

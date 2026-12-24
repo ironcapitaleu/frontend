@@ -208,6 +208,8 @@ export const OpensOnTrigger: Story = {
 export const ScrollsOnShortScreen: Story = {
 	parameters: {
 		controls: { disable: true },
+		// The story mounts open. Inline, its dialog covers the docs page.
+		docs: { story: { inline: false, iframeHeight: 320 } },
 		viewport: {
 			options: {
 				short: {
