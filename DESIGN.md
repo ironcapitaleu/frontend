@@ -420,7 +420,8 @@ Berkshire Hathaway. Drawn to scale, the small value is a fraction of a pixel.
 [ADR 0039](./docs/adr/0039-small-values-draw-at-a-floor.md) records why the
 chart raises such a value to a floor rather than changing its form. The
 distribution of a screener column (§7, "Columns") and the bars of the ratio
-strip (§8, "Capital Structure") each have their own floor and no note.
+strip (§8, "Capital Structure") each have their own floor, no note, and no
+figure for each bar.
 
 - **No value that is not zero vanishes.** A bar or a part of a stack that
   holds a value other than zero always draws a mark the reader sees.
