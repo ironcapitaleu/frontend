@@ -18,8 +18,8 @@ import { signInState } from "../../lib/auth/returnPath";
  * The account page of a signed-in user, at `/account/profile`: the email of the
  * account and "Sign out".
  *
- * A signed-out visitor goes to the sign-in page and returns after the sign-in. While the first lookup of the
- * user runs, the page shows its title alone.
+ * A signed-out visitor goes to the sign-in page and returns after the sign-in.
+ * While the first lookup of the user runs, the page shows its title alone.
  */
 export default function AccountPage() {
 	const { user, loading } = useAuthContext();
