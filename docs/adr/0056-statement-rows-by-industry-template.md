@@ -85,7 +85,7 @@ it.
 
 1. **`layouts.json` of gold holds the rows of the three statements for each template.** ADR 0154 of
    `arkad`
-   ([Gold Publishes the Lines of a Template](https://github.com/ironcapitaleu/arkad/blob/main/docs/adr/0154-gold-publishes-the-lines-of-a-template.md),
+   ([Gold Publishes the Lines of a Template](https://github.com/ironcapitaleu/arkad/blob/06e8b14bd36a255a0f2e11133817cf323a038c71/docs/adr/0154-gold-publishes-the-lines-of-a-template.md),
    accessed 2026-12-24) records the decision for gold.
 2. **The app reads the rows through `StatementLayoutSource`.** Never add a list of statement rows for
    a template to the app.
@@ -93,6 +93,7 @@ it.
 ### Consequences
 
 - The margins stay in the app, because the file does not hold them.
+- A company without a template, or with an unknown one, gets the rows of `industrial`.
 - [STA-1005](https://linear.app/state-machine/issue/STA-1005), accessed 2026-12-24, moves the
   Financials tab to these rows.
 

@@ -151,7 +151,7 @@ The screener page reads the port.
 ticker or a CIK to a CIK through `companies.json` and parses the company file
 into sections. It reads schema versions 2, 3, and 4 of the company file. The company page reads the
 port, the screener preview asks it whether a company has a page, and the home
-search lists the companies of `companies.json` through it. It also reads
+search lists the companies of `companies.json` through it. `fileCompanySource` also reads
 `/data/layouts.json` behind the `StatementLayoutSource` port, in schema version 1.
 No page reads that port.
 

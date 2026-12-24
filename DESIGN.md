@@ -1226,6 +1226,8 @@ The `StatementLayoutSource` port serves the rows of the three statements for eac
 industry template, from `layouts.json` of schema version 1. `fileCompanySource`
 implements it, and requests the file once per page load. `parseStatementLayouts`
 checks every row, and rejects any other schema version. No page reads the port.
+[ADR 0056](docs/adr/0056-statement-rows-by-industry-template.md), Amendment 2, records
+why gold holds the rows.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md),
 "Statement Layouts", in `ironcapitaleu/arkad` (accessed 2026-12-24) defines the file.
 

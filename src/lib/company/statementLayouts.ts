@@ -57,8 +57,8 @@ export interface LayoutTerm {
 	readonly weight: Weight;
 	/**
 	 * `true` for the total that the row starts from, such as `PretaxIncome` in
-	 * the other row of `NetIncome`. If the file has no value for this term, the
-	 * other row has no value. An other row can have no such term.
+	 * the other row of `NetIncome`. If the company file has no value for this
+	 * term, the other row has no value. Some other rows have no start term.
 	 */
 	readonly start: boolean;
 	/** The parts that stand in for the term if it has no value. */
