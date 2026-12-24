@@ -86,8 +86,9 @@ few rows in another currency:
 | Active | 6,140 | 5: CAD 4, EUR 1 |
 
 Only revenue and net debt have ready-made ranges in money. The bounds of revenue are 100M, 1B, 10B,
-and 100B. The bounds of net debt are 0, 1B, and 10B. The Canadian dollar can be worth 0.63 to 1.11 US dollars, and the euro 0.14 to 1.33. At these
-rates, a conversion moves none of the 5 active rows across a bound:
+and 100B. The bounds of net debt are 0, 1B, and 10B. The Canadian dollar can be worth 0.63
+to 1.11 US dollars, and the euro 0.14 to 1.33. At these rates, a conversion moves none of the 5
+active rows across a bound:
 
 | Active row | Currency | Revenue | Net debt | Rates in US dollars that keep its side |
 | ---------- | -------- | ------- | -------- | -------------------------------------- |
@@ -132,7 +133,6 @@ the filing. If the row reports in US dollars, 4 active rows stay, and the reason
   that is 11.5B US dollars.
 - A reader who shows companies that stopped filing sees all 29 rows. One of them is in
   KRW, whose unit is worth far less than a US dollar, so its amounts look far too large.
-
 - The page trusts the currency of the gold file. If the file gives a wrong one, the page names it.
 
 ### Sources
