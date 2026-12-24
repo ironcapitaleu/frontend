@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Toaster } from "@/components/ui/sonner";
 import type { SavedItemsGateway } from "@/lib/savedItems/gateway";
@@ -195,6 +195,44 @@ export const SavedByRetry: Story = {
 		const result = await findToast(`${company.name} is`);
 
 		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+const countSave = fn();
+
+/** A double-click on "Try again" sends one request. */
+export const SavedByDoubleClick: Story = {
+	args: { company: named("Saved by double-click, Inc.") },
+	render: ({ company }) => (
+		<WithNewGateway
+			create={() => {
+				const working = inMemorySavedItems();
+				return failingOnce({
+					...working,
+					saveCompany: async (cik) => {
+						countSave();
+						return working.saveCompany(cik);
+					},
+				});
+			}}
+			company={company}
+		/>
+	),
+	play: async ({ canvasElement, args: { company } }) => {
+		countSave.mockClear();
+		const expectedResult = 1;
+		await userEvent.click(
+			await findReady(canvasElement, `Save ${company.name}`),
+		);
+		const failure = await findToast(`${company.name} was not saved.`);
+
+		await userEvent.dblClick(
+			within(failure).getByRole("button", { name: "Try again" }),
+		);
+		await findReady(canvasElement, `Saved. Remove ${company.name}`);
+		const result = countSave.mock.calls.length;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

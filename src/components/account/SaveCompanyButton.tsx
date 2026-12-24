@@ -31,6 +31,7 @@ export function SaveCompanyButton({
 	const changeAndReport = async (toSaved: boolean) => {
 		// An old "Try again" can undo a newer change.
 		if (failureToast.current !== null) toast.dismiss(failureToast.current);
+		failureToast.current = null;
 		if (await change(toSaved)) {
 			toast.success(`${company.name} is ${toSaved ? "saved" : "removed"}.`);
 			return;
@@ -38,7 +39,13 @@ export function SaveCompanyButton({
 		failureToast.current = toast.error(
 			`${company.name} was not ${toSaved ? "saved" : "removed"}.`,
 			{
-				action: { label: "Try again", onClick: () => changeAndReport(toSaved) },
+				action: {
+					label: "Try again",
+					onClick: () => {
+						// A closing toast still takes a click for a moment.
+						if (failureToast.current !== null) changeAndReport(toSaved);
+					},
+				},
 			},
 		);
 	};
