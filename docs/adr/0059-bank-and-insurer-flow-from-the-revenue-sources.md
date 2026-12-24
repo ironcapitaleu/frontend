@@ -20,18 +20,18 @@ finds in their files:
 | Banks | 713 | 53 | 174 |
 | Insurers | 110 | 17 | 90 |
 
-Of the 823 companies with no segments, 555 hold a revenue and one of its sources. 260 hold no annual
-period, and 8 hold no positive revenue or no source.
+Of the 823 companies with no segments, 556 hold a revenue and one of its sources. 260 hold no annual
+period, and 7 hold no positive revenue or no source.
 
-Their lines do not always add up. Across the 6,512 fiscal years that this chart can draw:
+Their lines do not always add up. Across the 6,526 fiscal years that this chart can draw:
 
 | Case | Fiscal years |
 | ---- | ------------ |
-| The file holds no income before tax, but the net income and the income tax | 1,014 |
-| The bank releases a part of its allowance, so the provision is below zero | 715 |
-| The year ends with a loss before tax | 506 |
+| The file holds no income before tax, but the net income and the income tax | 1,015 |
+| The bank releases a part of its allowance, so the provision is below zero | 717 |
+| The year ends with a loss before tax | 507 |
 | The named costs hold more than the revenue less the income before tax | 322 |
-| The named costs hold less than that | 301 |
+| The named costs hold less than that | 314 |
 | The named sources hold more than the revenue | 285 |
 
 ## Assumptions
@@ -50,7 +50,9 @@ Their lines do not always add up. Across the 6,512 fiscal years that this chart 
 3. **A company with no segments shows the card.** It is the only card of the tab then.
 4. **Each difference between the lines gets its own node:** "Other revenue", "Other revenue losses",
    "Other income", "Other expenses", or "Other items". So the flow balances at each node.
-5. **The chart computes a missing income before tax,** and a note says so.
+5. **The chart computes a missing income before tax,** and a note says so. It also computes a missing net
+   interest income. The interest income and the interest expense beside it show the sum, so it has no
+   note.
 6. **A revenue before the interest expense keeps its amount.** The interest expense is then a cost.
 7. **On a phone, a bank starts at its net interest income.** The interest income adds a fifth column,
    and ADR 0048 allows four in 390 px.
@@ -67,7 +69,7 @@ Their lines do not always add up. Across the 6,512 fiscal years that this chart 
 
 ## Consequences
 
-- 555 banks and insurers without segments show a chart on the Segments tab. The other 268 show only
+- 556 banks and insurers without segments show a chart on the Segments tab. The other 267 show only
   the line that says so.
 - A wrong line in the file shows as a large "Other" node. The chart does not hide it.
 - The right side reads its lines by name, not from `layouts.json`, because a layout does not say

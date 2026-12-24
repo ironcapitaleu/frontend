@@ -1880,9 +1880,10 @@ holds a revenue, the card shows this flow with no switch.
 
 For a bank or an insurer, card 3.5 follows the income statement of the industry
 ([ADR 0059](./docs/adr/0059-bank-and-insurer-flow-from-the-revenue-sources.md)).
-A switch, "Segments" and "Revenue sources", selects the left side of the chart.
+A switch, "Segments" and "Sources", selects the left side of the chart.
 The right side is the same for both. The card opens with the segments. If the
-latest fiscal year has fewer than two, it opens with the revenue sources. A file
+latest fiscal year of the company has fewer than two, it opens with the revenue
+sources. A file
 with no segments shows this card under the line that says so.
 
 - **A bank:** the interest income pays the interest expense, and the rest is the
@@ -1902,7 +1903,8 @@ with no segments shows this card under the line that says so.
 - **A missing or incomplete line:** "Other expenses" holds the costs that no line
   names. "Other income" holds the amount by which the lines exceed the revenue
   less the income before tax. With no income before tax in the file, the chart
-  adds the income tax to the net income, and a note says so.
+  adds the income tax to the net income, and a note says so. If the file lacks one
+  of these two as well, the flow ends at the revenue.
 - **A revenue before the interest expense,** as some banks report it, starts at
   the interest income, and the interest expense is a cost.
 

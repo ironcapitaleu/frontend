@@ -248,6 +248,9 @@ function hasGrossProfit({ revenue, costOfRevenue }: FlowTotal): boolean {
  * than two parts, or without the revenue they add up to, gives the reason in
  * place of a flow. The result is `null` when no part holds a revenue in any
  * year.
+ *
+ * For a bank or an insurer, the flow after the revenue is that of
+ * {@link industryFlow}, and `compact` changes nothing.
  */
 export function segmentFlowCard(
 	file: CompanyFile,
@@ -322,18 +325,26 @@ export function segmentFlowCard(
 		const sum = drawnSum(drawn);
 		const format = amountFormat(currency);
 		const missing = total.revenue - sum;
+		const notes = [
+			...(isGap(missing, total.revenue)
+				? [
+						`The ${noun.toLowerCase()}s with a revenue above zero add up to ${format(missing)} less than the revenue of ${format(total.revenue)}. "${UNASSIGNED_NAME}" holds the difference. The file can miss a ${noun.toLowerCase()} in this year, the company can book this revenue outside its ${noun.toLowerCase()}s, or the amounts are rounded.`,
+					]
+				: []),
+			...(isGap(-missing, total.revenue)
+				? [
+						`The ${noun.toLowerCase()}s with a revenue above zero add up to ${format(-missing)} more than the revenue of ${format(total.revenue)}. "${BALANCE_NAME}" takes the difference from each in proportion to its revenue. The difference comes from ${noun.toLowerCase()}s that overlap, sales between them, amounts that the company books outside them, or rounding.`,
+					]
+				: []),
+			...(industry?.note === undefined ? [] : [industry.note]),
+		];
 		return {
 			kind: "flow",
 			flow:
 				industry === null
 					? segmentFlow(drawn, total, compact)
 					: industryFlow(segmentsLeft(drawn, industry.revenue), industry),
-			...(isGap(missing, total.revenue) && {
-				note: `The ${noun.toLowerCase()}s with a revenue above zero add up to ${format(missing)} less than the revenue of ${format(total.revenue)}. "${UNASSIGNED_NAME}" holds the difference. The file can miss a ${noun.toLowerCase()} in this year, the company can book this revenue outside its ${noun.toLowerCase()}s, or the amounts are rounded.`,
-			}),
-			...(isGap(sum - total.revenue, total.revenue) && {
-				note: `The ${noun.toLowerCase()}s with a revenue above zero add up to ${format(sum - total.revenue)} more than the revenue of ${format(total.revenue)}. "${BALANCE_NAME}" takes the difference from each in proportion to its revenue. The difference comes from ${noun.toLowerCase()}s that overlap, sales between them, amounts that the company books outside them, or rounding.`,
-			}),
+			...(notes.length > 0 && { note: notes.join(" ") }),
 		};
 	}
 }

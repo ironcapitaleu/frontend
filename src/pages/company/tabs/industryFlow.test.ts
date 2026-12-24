@@ -146,11 +146,22 @@ describe("revenueSourcesCard", () => {
 		[
 			"the bank releases a part of its allowance",
 			bank,
-			{ ...BANK_LINES, ProvisionForCreditLosses: -10, PretaxIncome: 60 },
+			{
+				...BANK_LINES,
+				ProvisionForCreditLosses: -10,
+				PretaxIncome: 60,
+				NetIncome: 50,
+			},
 			[
+				"Interest income → Net interest income: 60",
+				"Interest income → Interest expense: 40",
+				"Net interest income → Net revenue: 60",
+				"Noninterest income → Net revenue: 40",
 				"Release of credit losses → Income before tax: 10",
 				"Net revenue → Income before tax: 50",
 				"Net revenue → Noninterest expense: 50",
+				"Income before tax → Income tax: 10",
+				"Income before tax → Net income: 50",
 			],
 		],
 		[
@@ -164,6 +175,10 @@ describe("revenueSourcesCard", () => {
 				NetIncome: -15,
 			},
 			[
+				"Interest income → Net interest income: 60",
+				"Interest income → Interest expense: 40",
+				"Net interest income → Net revenue: 60",
+				"Noninterest income → Net revenue: 40",
 				"Net revenue → Provision for credit losses: 70",
 				"Net revenue → Noninterest expense: 30",
 				"Loss before tax → Noninterest expense: 20",
@@ -176,9 +191,31 @@ describe("revenueSourcesCard", () => {
 			bank,
 			{ ...BANK_LINES, ProvisionForCreditLosses: null },
 			[
+				"Interest income → Net interest income: 60",
+				"Interest income → Interest expense: 40",
+				"Net interest income → Net revenue: 60",
+				"Noninterest income → Net revenue: 40",
 				"Net revenue → Income before tax: 40",
 				"Net revenue → Noninterest expense: 50",
 				"Net revenue → Other expenses: 10",
+				"Income before tax → Income tax: 10",
+				"Income before tax → Net income: 30",
+			],
+		],
+		[
+			"the file holds no net interest income",
+			bank,
+			{ ...BANK_LINES, NetInterestIncome: null },
+			[
+				"Interest income → Net interest income: 60",
+				"Interest income → Interest expense: 40",
+				"Net interest income → Net revenue: 60",
+				"Noninterest income → Net revenue: 40",
+				"Net revenue → Income before tax: 40",
+				"Net revenue → Provision for credit losses: 10",
+				"Net revenue → Noninterest expense: 50",
+				"Income before tax → Income tax: 10",
+				"Income before tax → Net income: 30",
 			],
 		],
 		[
@@ -186,12 +223,17 @@ describe("revenueSourcesCard", () => {
 			bank,
 			{ ...BANK_LINES, PretaxIncome: 45 },
 			[
+				"Interest income → Net interest income: 60",
+				"Interest income → Interest expense: 40",
+				"Net interest income → Net revenue: 60",
+				"Noninterest income → Net revenue: 40",
 				"Other income → Income before tax: 5",
 				"Net revenue → Income before tax: 40",
 				"Net revenue → Provision for credit losses: 10",
 				"Net revenue → Noninterest expense: 50",
 				"Income before tax → Income tax: 10",
 				"Income before tax → Other items: 5",
+				"Income before tax → Net income: 30",
 			],
 		],
 		[
@@ -201,7 +243,12 @@ describe("revenueSourcesCard", () => {
 			[
 				"Interest income → Total revenue: 100",
 				"Noninterest income → Total revenue: 40",
+				"Total revenue → Income before tax: 40",
 				"Total revenue → Interest expense: 40",
+				"Total revenue → Provision for credit losses: 10",
+				"Total revenue → Noninterest expense: 50",
+				"Income before tax → Income tax: 10",
+				"Income before tax → Net income: 30",
 			],
 		],
 		[
@@ -216,6 +263,11 @@ describe("revenueSourcesCard", () => {
 			[
 				"Noninterest income → Net revenue: 100",
 				"Noninterest income → Net interest cost: 10",
+				"Net revenue → Income before tax: 40",
+				"Net revenue → Provision for credit losses: 10",
+				"Net revenue → Noninterest expense: 50",
+				"Income before tax → Income tax: 10",
+				"Income before tax → Net income: 30",
 			],
 		],
 		[
@@ -225,6 +277,10 @@ describe("revenueSourcesCard", () => {
 			[
 				"Premiums earned → Total revenue: 100",
 				"Premiums earned → Net investment loss: 10",
+				"Total revenue → Income before tax: 30",
+				"Total revenue → Benefits, losses and expenses: 70",
+				"Income before tax → Income tax: 10",
+				"Income before tax → Net income: 20",
 			],
 		],
 		[
@@ -235,13 +291,25 @@ describe("revenueSourcesCard", () => {
 				"Premiums earned → Total revenue: 95",
 				"Net investment income → Total revenue: 5",
 				"Net investment income → Other revenue losses: 10",
+				"Total revenue → Income before tax: 30",
+				"Total revenue → Benefits, losses and expenses: 70",
+				"Income before tax → Income tax: 10",
+				"Income before tax → Net income: 20",
 			],
 		],
 		[
 			"the file holds no cost of the insurer",
 			insurer,
 			{ ...INSURER_LINES, BenefitsLossesAndExpenses: null },
-			["Total revenue → Costs and expenses: 70"],
+			[
+				"Premiums earned → Total revenue: 80",
+				"Net investment income → Total revenue: 15",
+				"Other revenue → Total revenue: 5",
+				"Total revenue → Income before tax: 30",
+				"Total revenue → Costs and expenses: 70",
+				"Income before tax → Income tax: 10",
+				"Income before tax → Net income: 20",
+			],
 		],
 		[
 			"the file holds no income before tax and no income tax",
@@ -254,13 +322,11 @@ describe("revenueSourcesCard", () => {
 			],
 		],
 	])(
-		"should draw the links of the case when %s",
+		"should draw exactly the links of the case when %s",
 		(_, company, lines, expectedResult) => {
 			const file = withLines(company, lines);
 
-			const result = linksOf(revenueSourcesCard(file, null)).filter((link) =>
-				expectedResult.includes(link),
-			);
+			const result = linksOf(revenueSourcesCard(file, null));
 
 			expect(result).toEqual(expectedResult);
 		},
@@ -383,5 +449,26 @@ describe("segmentFlowCard", () => {
 		);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should say that the chart computes the income before tax when the file of the bank holds none", () => {
+		const segments = parseCompanyFile(jpmorganWithSegments);
+		const file = withLines(segments, {
+			...BANK_LINES,
+			Revenue: 178_556e6,
+			PretaxIncome: null,
+		});
+		const expectedResult =
+			"The company file holds no income before tax for FY2025, so the chart adds the income tax to the net income.";
+
+		const content = segmentFlowCard(
+			file,
+			"business",
+			null,
+			"2025-12-31",
+		)?.content;
+		const result = content?.kind === "flow" && content.note;
+
+		expect(result).toBe(expectedResult);
 	});
 });

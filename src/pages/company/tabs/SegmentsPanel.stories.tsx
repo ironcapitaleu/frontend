@@ -1142,13 +1142,32 @@ export const BankDark: Story = {
 
 /** Play test: the same bank at 390 px, in the light theme. The flow starts at the net interest income. */
 export const BankOnPhone: Story = {
-	...Bank,
+	args: { file: bank },
 	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult = {
+			first: "Net interest income",
+			overlaps: [],
+			clipped: [],
+		};
+
+		const labels = {
+			overlaps: overlappingLabels(card),
+			clipped: clippedLabels(card),
+		};
+		await userEvent.click(within(card).getByRole("button", { name: "Data" }));
+		const result = { first: flowTable(card)[0]?.[0], ...labels };
+		await userEvent.click(within(card).getByRole("button", { name: "Chart" }));
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /** Play test: the same bank at 390 px, in the dark theme. */
 export const BankOnPhoneDark: Story = {
-	...Bank,
+	...BankOnPhone,
 	globals: { ...phone, theme: "dark" },
 };
 
@@ -1213,7 +1232,7 @@ export const BankWithSegments: Story = {
 
 		const opened = title(await flowCard(canvasElement));
 		await userEvent.click(
-			within(canvasElement).getByRole("button", { name: "Revenue sources" }),
+			within(canvasElement).getByRole("button", { name: "Sources" }),
 		);
 		const result = [opened, title(await flowCard(canvasElement))];
 
@@ -1239,7 +1258,7 @@ export const BankWithOneSegment: Story = {
 
 		const expectedResult = {
 			title: "3.5 Revenue Flow by Source",
-			options: ["Segments", "Revenue sources"],
+			options: ["Segments", "Sources"],
 		};
 
 		const result = {
@@ -1247,6 +1266,76 @@ export const BankWithOneSegment: Story = {
 			options: within(within(card).getByRole("group", { name: "Flow of" }))
 				.getAllByRole("button")
 				.map((button) => button.textContent),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The same bank with segments that end one fiscal year before its statements. */
+const bankWithOldSegments: CompanyFile = {
+	...bankWithSegments,
+	segments: {
+		...bankWithSegments.segments,
+		fiscalYears: bankWithSegments.segments.fiscalYears.slice(0, -1),
+		segments: bankWithSegments.segments.segments.map((one) => ({
+			...one,
+			revenue: one.revenue.slice(0, -1),
+			operatingIncome: one.operatingIncome.slice(0, -1),
+		})),
+	},
+};
+
+/** Play test: a bank whose segments end in FY2024 at 1280 px. Card 3.5 opens with the revenue sources of FY2025. */
+export const BankWithOldSegments: Story = {
+	args: { file: bankWithOldSegments },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult = "Revenue flow by source, FY2025";
+
+		const result = within(card)
+			.queryByRole("application", { name: /^Revenue flow/ })
+			?.getAttribute("aria-label");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The same bank with an operating income for each segment, so that the switch of card 3.5 has three options. */
+const bankWithSegmentIncome: CompanyFile = {
+	...bankWithSegments,
+	segments: {
+		...bankWithSegments.segments,
+		segments: bankWithSegments.segments.segments.map((one) => ({
+			...one,
+			operatingIncome: one.revenue.map((value) => (value ?? 0) / 4),
+		})),
+	},
+};
+
+/** Play test: a bank with three flows at 390 px. The switch shows all three options inside the card. */
+export const BankWithThreeFlowsOnPhone: Story = {
+	args: { file: bankWithSegmentIncome },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await flowCard(canvasElement);
+
+		const expectedResult = {
+			options: ["Segments", "Sources", "Operating income"],
+			outside: [],
+		};
+
+		const options = within(
+			within(card).getByRole("group", { name: "Flow of" }),
+		).getAllByRole("button");
+		const edge = card.getBoundingClientRect().right;
+		const result = {
+			options: options.map((option) => option.textContent),
+			outside: options
+				.filter((option) => option.getBoundingClientRect().right > edge + 1)
+				.map((option) => option.textContent),
 		};
 
 		await expect(result).toEqual(expectedResult);

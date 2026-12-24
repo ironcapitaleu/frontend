@@ -70,6 +70,46 @@ const REVENUE_LOSSES = "__revenueLosses";
 const OTHER_GAINS = "__otherGains";
 const OTHER_COSTS = "__otherCosts";
 
+/**
+ * Returns card 3.5 with the flow from the revenue sources, in the fiscal year
+ * that ends on `endsOn`, or in the latest year with a source when `endsOn` is
+ * `null` or no such year. The result is `null` for a company that is no bank
+ * and no insurer, and when no year holds a revenue and one of its sources.
+ */
+export function revenueSourcesCard(
+	file: CompanyFile,
+	endsOn: Nullable<string>,
+	compact = false,
+): SegmentFlowCard | null {
+	if (!hasRevenueSources(file)) return null;
+	const years = file.financials.annual.periods
+		.flatMap((period) => {
+			const total = industryTotalOf(file, period);
+			return total !== null && total.sources.length > 0
+				? [{ period, total }]
+				: [];
+		})
+		.reverse();
+	const year = years.find(({ period }) => period.endsOn === endsOn) ?? years[0];
+	if (year === undefined) return null;
+	const { period, total } = year;
+	return {
+		number: "3.5",
+		title: "Revenue Flow by Source",
+		caption: `${period.label} · ${file.company.currency}`,
+		label: `Revenue flow by source, ${period.label}`,
+		years: years.map((one) => one.period),
+		year: toChartPeriod(period),
+		whole: total.revenue,
+		wholeName: "revenue",
+		content: {
+			kind: "flow",
+			flow: industryFlow(sourcesLeft(total, compact), total),
+			...(total.note !== undefined && { note: total.note }),
+		},
+	};
+}
+
 /** Whether card 3.5 can show the revenue sources of the company, because its template is a bank or an insurer. */
 export function hasRevenueSources({ company }: CompanyFile): boolean {
 	return company.template === "bank" || company.template === "insurer";
@@ -97,7 +137,8 @@ export function industryFlow(left: LeftSide, total: IndustryTotal): Flow {
 		total.incomeTax === null ? "Income tax and other items" : "Other items";
 	const netLoss = node("netLoss", "Net loss");
 	return buildFlow(
-		// Within a column, the nodes draw in this order. No two links cross.
+		// Within a column, the nodes draw in this order. The links of
+		// the revenue sources never cross.
 		[
 			...left.before,
 			...costs
@@ -130,24 +171,24 @@ export function industryFlow(left: LeftSide, total: IndustryTotal): Flow {
 		],
 		[
 			...left.links,
-			...costLinks(total),
+			...costLinks(),
 			...netLinks({ ...total, operatingIncome: pretaxIncome }),
 		],
 	);
 
-	function costLinks({ costs: lines }: IndustryTotal): Flow["links"] {
+	function costLinks(): Flow["links"] {
 		if (pretaxIncome === null) return [];
-		const rest = revenue - sumOf(lines) - pretaxIncome;
+		const rest = revenue - sumOf(costs) - pretaxIncome;
 		return allocate(
 			[
-				...lines.map(({ key, value }) => [key, -value] as const),
+				...costs.map(({ key, value }) => [key, -value] as const),
 				[OTHER_GAINS, -rest],
 				[FLOW_KEYS.revenue, revenue],
 				[FLOW_KEYS.operatingLoss, -pretaxIncome],
 			],
 			[
 				[FLOW_KEYS.operatingIncome, pretaxIncome],
-				...lines.map(({ key, value }) => [key, value] as const),
+				...costs.map(({ key, value }) => [key, value] as const),
 				[OTHER_COSTS, rest],
 			],
 			revenue,
@@ -283,6 +324,8 @@ export function sourcesLeft(total: IndustryTotal, compact = false): LeftSide {
  *
  * - Some banks report a revenue before the interest expense. The interest
  *   income is then the source, and the interest expense is a cost.
+ * - When the file lacks the net interest income, it is the interest income less
+ *   the interest expense.
  * - When the file lacks the income before tax, it is the net income plus the
  *   income tax, and the note says so.
  */
@@ -325,14 +368,15 @@ type Statement = Pick<
 function bankLines(amount: Amount, revenue: number): Statement {
 	const earned = amount("OperatingInterestIncome");
 	const paid = amount("OperatingInterestExpense");
-	const net = amount("NetInterestIncome");
+	const hasInterest = earned !== null && paid !== null && paid > 0;
+	const net =
+		amount("NetInterestIncome") ?? (hasInterest ? earned - paid : null);
 	const other = amount("NoninterestIncome") ?? 0;
 	const isNear = (one: number, two: number) =>
 		Math.abs(one - two) <= revenue * MAX_ROUNDING_SHARE;
-	const hasInterest = earned !== null && paid !== null && paid > 0;
 	const isBeforeInterest =
 		hasInterest &&
-		!isNear(revenue, (net ?? earned - paid) + other) &&
+		!isNear(revenue, (net ?? 0) + other) &&
 		isNear(revenue, earned + other);
 	const splits =
 		hasInterest && net !== null && net > 0 && isNear(earned - paid, net);
@@ -423,44 +467,4 @@ function held(
 
 function sumOf(lines: readonly SignedLine[]): number {
 	return lines.reduce((sum, { value }) => sum + value, 0);
-}
-
-/**
- * Returns card 3.5 with the flow from the revenue sources, in the fiscal year
- * that ends on `endsOn`, or in the latest year with a source when `endsOn` is
- * `null` or no such year. The result is `null` for a company that is no bank
- * and no insurer, and when no year holds a revenue and one of its sources.
- */
-export function revenueSourcesCard(
-	file: CompanyFile,
-	endsOn: Nullable<string>,
-	compact = false,
-): SegmentFlowCard | null {
-	if (!hasRevenueSources(file)) return null;
-	const years = file.financials.annual.periods
-		.flatMap((period) => {
-			const total = industryTotalOf(file, period);
-			return total !== null && total.sources.length > 0
-				? [{ period, total }]
-				: [];
-		})
-		.reverse();
-	const year = years.find(({ period }) => period.endsOn === endsOn) ?? years[0];
-	if (year === undefined) return null;
-	const { period, total } = year;
-	return {
-		number: "3.5",
-		title: "Revenue Flow by Source",
-		caption: `${period.label} · ${file.company.currency}`,
-		label: `Revenue flow by source, ${period.label}`,
-		years: years.map((one) => one.period),
-		year: toChartPeriod(period),
-		whole: total.revenue,
-		wholeName: "revenue",
-		content: {
-			kind: "flow",
-			flow: industryFlow(sourcesLeft(total, compact), total),
-			...(total.note !== undefined && { note: total.note }),
-		},
-	};
 }

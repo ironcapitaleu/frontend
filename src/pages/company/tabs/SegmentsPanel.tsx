@@ -412,7 +412,7 @@ function flowsOf(
 			? [
 					{
 						measure: "sources" as const,
-						label: "Revenue sources",
+						label: "Sources",
 						card: sources,
 					},
 				]
@@ -436,7 +436,11 @@ function openingMeasure(
 	parent: string | null,
 ): FlowMeasure {
 	const latest = axis && segmentFlowCard(file, axis, parent, null);
-	return latest?.content.kind === "flow" ? "revenue" : "sources";
+	if (latest?.content.kind !== "flow") return "sources";
+	const sources = parent === null ? revenueSourcesCard(file, null) : null;
+	return sources !== null && sources.year.end > latest.year.end
+		? "sources"
+		: "revenue";
 }
 
 /**
