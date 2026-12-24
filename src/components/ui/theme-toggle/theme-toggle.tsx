@@ -47,7 +47,7 @@ export interface ThemeToggleProps {
  * A pick closes the menu.
  *
  * It is controlled: the checked item reads from `value` and every pick calls
- * `onChange`, so the header wires it to the theme source.
+ * `onChange`.
  *
  * @param props - See {@link ThemeToggleProps}.
  */

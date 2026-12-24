@@ -1,29 +1,13 @@
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { AuthGateway, AuthUser } from "../lib/auth/gateway";
 import { alwaysAuthenticatedAuth } from "../test/fixtures/auth/always-authenticated";
 import { alwaysFailingAuth } from "../test/fixtures/auth/always-failing";
+import { signedInUntilSignOutAuth } from "../test/fixtures/auth/signed-in-until-sign-out";
 import { fakeUser } from "../test/fixtures/auth/user";
 import { act, render, screen, within } from "../test/render";
 import Header from "./Header";
 import { Toaster, toast } from "./ui/sonner";
-
-/** A gateway with a signed-in user that reports the sign-out, as the real one does. */
-function signedInUntilSignOut(): AuthGateway {
-	let report: (user: AuthUser | null) => void = () => {};
-	return {
-		...alwaysAuthenticatedAuth(),
-		onUserChange: (listener) => {
-			report = listener;
-			return () => {};
-		},
-		signOut: async () => {
-			report(null);
-			return { error: null };
-		},
-	};
-}
 
 describe("Header", () => {
 	it("should link the brand mark to the home route", () => {
@@ -241,7 +225,7 @@ describe("Header", () => {
 		])(
 			"should show the sign-in link when the user picks Sign out in %s",
 			async (_place, opener, role) => {
-				render(<Header />, { gateway: signedInUntilSignOut() });
+				render(<Header />, { gateway: signedInUntilSignOutAuth() });
 				const user = userEvent.setup();
 
 				const expectedResult = "/login";
@@ -261,7 +245,7 @@ describe("Header", () => {
 		);
 
 		it("should close the mobile menu when the user signs out there", async () => {
-			render(<Header />, { gateway: signedInUntilSignOut() });
+			render(<Header />, { gateway: signedInUntilSignOutAuth() });
 			const user = userEvent.setup();
 
 			const expectedResult = "false";

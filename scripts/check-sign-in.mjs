@@ -52,6 +52,7 @@ async function run() {
 	await page.getByText(`Signed in as ${email}.`).waitFor();
 	pass("the session stays across a page reload");
 
+	// The mobile menu of the header holds a second "Sign out" button.
 	await page
 		.getByRole("main")
 		.getByRole("button", { name: "Sign out" })
