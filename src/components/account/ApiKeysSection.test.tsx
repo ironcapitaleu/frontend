@@ -151,7 +151,7 @@ describe("ApiKeysSection", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should say that the list loads when the user tries again", async () => {
+	it("should disable the button when the user tries again", async () => {
 		const working = inMemoryApiKeys([fakeActiveKey]);
 		let loads = 0;
 		const gateway: ApiKeyGateway = {
@@ -170,12 +170,13 @@ describe("ApiKeysSection", () => {
 		);
 		await user.click(screen.getByRole("button", { name: "Revoke key" }));
 
-		const expectedResult = "Loading…";
+		const expectedResult = true;
 
 		await user.click(await screen.findByRole("button", { name: "Try again" }));
-		const result = await screen.findByRole("button", { name: /Loading/ });
+		const button = await screen.findByRole("button", { name: "Loading…" });
+		const result = button.hasAttribute("disabled");
 
-		expect(result).toHaveTextContent(expectedResult);
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should keep the message of the failure when the failed request did revoke the key", async () => {
@@ -243,5 +244,18 @@ describe("ApiKeysSection", () => {
 		const result = await screen.findByRole("table");
 
 		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should put the focus on the section when the user tries again after a failed load", async () => {
+		render(<ApiKeysSection gateway={alwaysFailingApiKeys()} />);
+
+		const expectedResult = "API keys";
+
+		await userEvent
+			.setup()
+			.click(await screen.findByRole("button", { name: "Try again" }));
+		const result = document.activeElement;
+
+		expect(result).toHaveAccessibleName(expectedResult);
 	});
 });

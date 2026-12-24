@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -28,17 +28,24 @@ import { RevokeKeyDialog } from "./RevokeKeyDialog";
  */
 export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 	const { state, retry, revoke } = useApiKeys(gateway);
+	const section = useRef<HTMLElement>(null);
+
+	const tryAgain = () => {
+		// The button goes away when the load starts or works.
+		section.current?.focus();
+		return retry();
+	};
 
 	if (state.status === "loading") {
 		return (
-			<KeysCard>
+			<KeysCard section={section}>
 				<LoadingRows />
 			</KeysCard>
 		);
 	}
 	if (state.status === "failed") {
 		return (
-			<KeysCard>
+			<KeysCard section={section}>
 				{state.failure instanceof MissingApiAccess ? (
 					<p className="text-left text-base">
 						Your plan has no API calls. Choose a plan with API calls to create a
@@ -47,19 +54,20 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 				) : (
 					<LoadFailure
 						text="Your API keys did not load. This does not change your keys."
-						onRetry={retry}
+						onRetry={tryAgain}
 					/>
 				)}
 			</KeysCard>
 		);
 	}
 	return (
-		<KeysCard>
+		<KeysCard section={section}>
 			<Keys
 				list={state.list}
 				isOutdated={state.reloadFailure !== null}
-				onRetry={retry}
+				onRetry={tryAgain}
 				onRevoke={revoke}
+				section={section}
 			/>
 		</KeysCard>
 	);
@@ -95,7 +103,14 @@ function LoadFailure({
 	);
 }
 
-function KeysCard({ children }: { children: ReactNode }) {
+function KeysCard({
+	section,
+	children,
+}: {
+	/** Takes the focus when the button that had it goes away. */
+	section: RefObject<HTMLElement | null>;
+	children: ReactNode;
+}) {
 	return (
 		<Card>
 			<CardHeader>
@@ -106,7 +121,16 @@ function KeysCard({ children }: { children: ReactNode }) {
 					A key lets your code call the Arkadic API as you.
 				</CardDescription>
 			</CardHeader>
-			<CardContent>{children}</CardContent>
+			<CardContent>
+				<section
+					ref={section}
+					tabIndex={-1}
+					aria-label="API keys"
+					className="outline-none"
+				>
+					{children}
+				</section>
+			</CardContent>
 		</Card>
 	);
 }
@@ -116,17 +140,18 @@ function Keys({
 	isOutdated,
 	onRetry,
 	onRevoke,
+	section,
 }: {
 	list: ApiKeyList;
 	/** The last load failed, so the list can miss a change. */
 	isOutdated: boolean;
 	onRetry: () => Promise<void>;
 	onRevoke: (id: string) => Promise<void>;
+	section: RefObject<HTMLElement | null>;
 }) {
 	const active = keys.filter((key) => key.revokedAt === null);
 	const revoked = keys.filter((key) => key.revokedAt !== null);
 	const isFull = maxActive !== null && active.length >= maxActive;
-	const section = useRef<HTMLElement>(null);
 	const [asked, setAsked] = useState<ApiKey | null>(null);
 	const [isAsking, setIsAsking] = useState(false);
 
@@ -135,23 +160,12 @@ function Keys({
 		setIsAsking(true);
 	};
 
-	const tryAgain = () => {
-		// After a load that works, the notice goes away with its button.
-		section.current?.focus();
-		return onRetry();
-	};
-
 	return (
-		<section
-			ref={section}
-			tabIndex={-1}
-			aria-label="API keys"
-			className="flex flex-col gap-4 outline-none"
-		>
+		<div className="flex flex-col gap-4">
 			{isOutdated && (
 				<LoadFailure
 					text="This list can be out of date, because the last load failed."
-					onRetry={tryAgain}
+					onRetry={onRetry}
 				/>
 			)}
 			{isFull && (
@@ -202,7 +216,7 @@ function Keys({
 					focusAfterRevoke={section}
 				/>
 			)}
-		</section>
+		</div>
 	);
 }
 
