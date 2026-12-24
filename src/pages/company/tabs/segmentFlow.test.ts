@@ -14,16 +14,18 @@ import {
 	unbalancedNodes,
 	writtenLinks,
 } from "../../../test/flowText";
-import { segmentAxes, segmentsWithParts } from "./segmentCards";
 import {
 	BALANCE_NAME,
 	FLOW_KEYS,
 	type FlowPart,
 	type FlowTotal,
+	UNASSIGNED_NAME,
+} from "./flowLinks";
+import { segmentAxes, segmentsWithParts } from "./segmentCards";
+import {
 	type SegmentFlowCard,
 	segmentFlow,
 	segmentFlowCard,
-	UNASSIGNED_NAME,
 } from "./segmentFlow";
 
 function part(name: string, revenue: number | null): FlowPart {
