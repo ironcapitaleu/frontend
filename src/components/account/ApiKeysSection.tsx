@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +12,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApiKeys } from "@/hooks/useApiKeys";
 import { MissingApiAccess } from "@/lib/apiKeys/errors";
-import type { ApiKeyGateway, ApiKeyList } from "@/lib/apiKeys/gateway";
+import type { ApiKey, ApiKeyGateway, ApiKeyList } from "@/lib/apiKeys/gateway";
 import { cn } from "@/lib/utils";
 import { ApiKeyTable, REVOKED_COLUMN } from "./ApiKeyTable";
 import { CreateKeyDialog } from "./CreateKeyDialog";
@@ -22,8 +22,8 @@ import { RevokeKeyDialog } from "./RevokeKeyDialog";
  * The API keys of the signed-in account: "Create key", the active keys with
  * "Revoke", and the revoked keys behind a button.
  *
- * After a change whose new load fails, the section says that the list is not up
- * to date.
+ * If the load after a change fails, the section says that the list can be out of
+ * date.
  *
  * Pass the same `gateway` object on every render, because a new one starts a new
  * load.
@@ -126,12 +126,25 @@ function Keys({
 }) {
 	const active = activeOf(list);
 	const revoked = list.keys.filter((key) => key.revokedAt !== null);
+	const section = useRef<HTMLElement>(null);
+	const [asked, setAsked] = useState<ApiKey | null>(null);
+	const [isAsking, setIsAsking] = useState(false);
+
+	const askToRevoke = (key: ApiKey) => {
+		setAsked(key);
+		setIsAsking(true);
+	};
 
 	return (
-		<div className="flex flex-col gap-4">
+		<section
+			ref={section}
+			tabIndex={-1}
+			aria-label="API keys"
+			className="flex flex-col gap-4 outline-none"
+		>
 			{isOutdated && (
 				<LoadFailure
-					text="This list is not up to date, because the last load failed."
+					text="This list can be out of date, because the last load failed."
 					onRetry={onRetry}
 				/>
 			)}
@@ -153,7 +166,15 @@ function Keys({
 						lastColumn={{
 							title: <span className="sr-only">Action</span>,
 							cell: (key) => (
-								<RevokeKeyDialog apiKey={key} onRevoke={onRevoke} />
+								<Button
+									variant="outline"
+									className="btn-tactile pointer-coarse:min-h-11"
+									aria-label={`Revoke ${key.name}`}
+									aria-haspopup="dialog"
+									onClick={() => askToRevoke(key)}
+								>
+									Revoke
+								</Button>
 							),
 						}}
 					/>
@@ -165,7 +186,17 @@ function Keys({
 				</>
 			)}
 			{revoked.length > 0 && <RevokedKeys keys={revoked} />}
-		</div>
+			{asked && (
+				<RevokeKeyDialog
+					// The list can hold a newer state of the key than the click.
+					apiKey={list.keys.find((key) => key.id === asked.id) ?? asked}
+					open={isAsking}
+					onOpenChange={setIsAsking}
+					onRevoke={onRevoke}
+					focusAfterRevoke={section}
+				/>
+			)}
+		</section>
 	);
 }
 

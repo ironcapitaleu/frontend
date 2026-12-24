@@ -4,11 +4,12 @@ import {
 	ExceededKeyLimit,
 	MissingApiAccess,
 	toApiKeyFailure,
-} from "@/lib/apiKeys/errors";
+} from "../lib/apiKeys/errors";
 
 /**
- * Runs a change of the API keys and holds its pending flag and the message of
- * its failure. `run` resolves the result, or `null` when the change failed.
+ * Runs one change of the API keys at a time and holds its pending flag and the
+ * message of its failure. `run` resolves the result, or `null` when the change
+ * failed. `clearError` removes the message, for example when a dialog closes.
  */
 export function useKeyAction() {
 	const [pending, setPending] = useState(false);
@@ -27,7 +28,7 @@ export function useKeyAction() {
 		}
 	};
 
-	return { pending, error, run, showError: setError };
+	return { pending, error, run, clearError: () => setError(null) };
 }
 
 function messageOf(error: unknown): string {
@@ -35,8 +36,6 @@ function messageOf(error: unknown): string {
 	if (failure instanceof ExceededKeyLimit) {
 		return "Your account can hold no more active keys. Revoke one to create another.";
 	}
-	if (failure instanceof MissingApiAccess) {
-		return "Your plan has no API calls.";
-	}
+	if (failure instanceof MissingApiAccess) return "Your plan has no API calls.";
 	return "The request did not work. Try again.";
 }

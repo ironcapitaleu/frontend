@@ -17,10 +17,10 @@ import {
 	FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useKeyAction } from "@/hooks/useKeyAction";
 import type { CreatedApiKey } from "@/lib/apiKeys/gateway";
 import { KEY_NAME_MAX_LENGTH, KeyName } from "@/lib/apiKeys/keyName";
 import { NewKeyStep } from "./NewKeyStep";
-import { useKeyAction } from "./useKeyAction";
 
 /**
  * The button "Create key" and its dialog. The dialog asks for a name, creates
@@ -39,12 +39,12 @@ export function CreateKeyDialog({
 	const [open, setOpen] = useState(false);
 	const [created, setCreated] = useState<CreatedApiKey | null>(null);
 	const [nameError, setNameError] = useState<string | null>(null);
-	const { pending, error, run, showError } = useKeyAction();
+	const { pending, error, run, clearError } = useKeyAction();
 	const id = useId();
 
 	const changeOpen = (next: boolean) => {
 		if (pending || created) return;
-		showError(null);
+		clearError();
 		setNameError(null);
 		setOpen(next);
 	};
@@ -54,7 +54,7 @@ export function CreateKeyDialog({
 		const input = new FormData(event.currentTarget).get("name");
 		const name = KeyName.tryParse(String(input));
 		if (name === null) {
-			showError(null);
+			clearError();
 			setNameError(`Enter a name of 1 to ${KEY_NAME_MAX_LENGTH} characters.`);
 			return;
 		}
@@ -112,7 +112,7 @@ export function CreateKeyDialog({
 								className="btn-tactile pointer-coarse:min-h-11"
 								disabled={pending}
 							>
-								Create key
+								{pending ? "Creating…" : "Create key"}
 							</Button>
 						</AlertDialogFooter>
 					</form>
