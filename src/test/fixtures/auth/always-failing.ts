@@ -17,5 +17,6 @@ export function alwaysFailingAuth(): AuthGateway {
 		verifySignInLink: failure,
 		signInWithProvider: failure,
 		signOut: failure,
+		signOutEverywhere: failure,
 	};
 }
