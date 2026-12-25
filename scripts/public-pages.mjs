@@ -12,34 +12,17 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 
-import { createServer } from "vite";
-
+import { withAppModules } from "./appModules.mjs";
 import { log } from "./gold-files/log.mjs";
 
 const OUTPUT_DIR = "dist";
 
-/** Renders the public pages. Vite loads the module, because it reads TypeScript and `import.meta.glob`. */
-async function renderPages(appHtml) {
-	const vite = await createServer({
-		mode: "production",
-		appType: "custom",
-		logLevel: "error",
-		// Without `watch: null`, Vite watches every file of the project, with all data files.
-		server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-	});
-	try {
-		const { publicPages } = await vite.ssrLoadModule(
-			"/src/lib/head/server/publicPages.tsx",
-		);
-		return publicPages(appHtml);
-	} finally {
-		await vite.close();
-	}
-}
-
 try {
 	const appHtml = await readFile(`${OUTPUT_DIR}/index.html`, "utf8");
-	const pages = await renderPages(appHtml);
+	const pages = await withAppModules(
+		["/src/lib/head/server/publicPages.tsx"],
+		({ publicPages }) => publicPages(appHtml),
+	);
 	const files = [
 		["/app", appHtml],
 		["/404", appHtml],

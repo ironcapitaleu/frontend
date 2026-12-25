@@ -101,8 +101,8 @@ three colors, the way a club has a home, an away and a third kit:
 - **The mark over the name,** without its steps: the name takes the place of
   the base.
 - **The mark beside the name,** with its steps. The chart watermark uses it.
-  The header shows the mark alone at every width. The home hero, the sign-in
-  panel, and the emails name the brand.
+  The header shows the mark without the name at every width. The home hero,
+  the sign-in panel, and the emails name the brand.
 
 The name is Arkadic in `font-classic` (Playfair Display), weight 500, as typed:
 a capital A, lower case after it, and no added letter spacing. It takes the ink
@@ -663,9 +663,10 @@ boxes do not.**
   (5.63 px) to three times it (33.75 px). Controls take `rounded-lg`, the base.
   Prefer the `rounded-*` utilities over pixel radii. Pills (`rounded-full`)
   stay for avatars and status dots only. A control 22.5 px tall, such as the
-  switch, reaches a pill shape at the base. The centered toast is an
-  exception, a pill as wide as its text.
-  [ADR 0003, Amendments 1 and 3](./docs/adr/0003-broadsheet-composition.md)
+  switch, reaches a pill shape at the base. Two exceptions are pills: the
+  centered toast, as wide as its text, and the `AlphaTag` beside the mark in
+  the header.
+  [ADR 0003, Amendments 1, 3, and 5](./docs/adr/0003-broadsheet-composition.md)
   record why.
 - **Rules, not boxes.** A section (`Card`) opens with a 2 px rule in
   `foreground` ink, with its serif title under the rule. A section has no fill
@@ -1318,8 +1319,9 @@ spelling redirects, with `replace`, to the tab's own URL. The URLs of the tabs
 that wait for data (see "Waits for Data" below) redirect to Overview the same
 way. Any other unknown tab renders the no-such-tab state, which links to
 Overview. Company pages are routes with a parameter, so `public/sitemap.xml`
-does not list them. The build writes the Overview address of each active
-company with a ticker to `sitemap-companies.xml`.
+does not list them. For each active company with a ticker, the build writes the
+Overview address and the address of each tab with figures of its own to
+`sitemap-companies.xml`.
 
 The title of the document names the company, its first ticker, and the content
 of the tab. A company without a ticker shows its CIK there. Every ticker of a
@@ -1340,8 +1342,8 @@ most: the revenue by segment, by region, and by product, and the operating incom
 region. Financials, Shareholder returns, and Capital structure show one table each. A tab without
 figures shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure
 or a line without any value is left out. A single missing year reads a dimmed `—`. The summary
-serves crawlers and AI agents. A visitor with JavaScript never sees it: the page opens with its
-loader.
+serves crawlers and AI agents. Under the masthead, links lead to the six tabs. A visitor with
+JavaScript never sees the summary: the page opens with its loader.
 
 ### Rules for the Company Page
 

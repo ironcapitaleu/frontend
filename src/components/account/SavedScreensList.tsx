@@ -1,13 +1,12 @@
 import { Link } from "react-router";
 
-import { Button } from "@/components/ui/button";
 import type { SavedScreen } from "@/lib/savedItems/gateway";
 import {
 	countScreenCompanies,
 	describeScreen,
 } from "@/lib/savedItems/screenSummary";
 import type { ScreenerRow } from "@/lib/screener/source";
-import { cn } from "@/lib/utils";
+import { PendingButton } from "./PendingButton";
 
 /**
  * A list of saved screens. Each one shows its name, its filters in words, the number
@@ -37,17 +36,10 @@ export function SavedScreensList({
 		<ul aria-label="Saved screens" className="border-t border-border">
 			{screens.map((screen) => {
 				const { id, name, settings } = screen;
-				const isRemoving = removing.has(id);
 				const button = {
 					variant: "link",
-					className: cn(
-						"px-0 underline pointer-coarse:min-h-11",
-						// .btn-tactile sits outside the Tailwind layers, so a disabled button leaves it off.
-						isRemoving ? "pointer-events-none opacity-50" : "btn-tactile",
-					),
-					disabled: isRemoving,
-					// Without this prop, the button loses the focus when the removal starts.
-					focusableWhenDisabled: true,
+					className: "px-0 underline",
+					disabled: removing.has(id),
 				} as const;
 				return (
 					<li
@@ -76,20 +68,20 @@ export function SavedScreensList({
 							{settings !== null && rows !== null && (
 								<CompanyCount count={countScreenCompanies(settings, rows)} />
 							)}
-							<Button
+							<PendingButton
 								{...button}
 								aria-label={`Rename ${name}`}
 								onClick={() => onRename(screen)}
 							>
 								Rename
-							</Button>
-							<Button
+							</PendingButton>
+							<PendingButton
 								{...button}
 								aria-label={`Delete ${name}`}
 								onClick={(event) => onDelete(screen, event.currentTarget)}
 							>
 								Delete
-							</Button>
+							</PendingButton>
 						</div>
 					</li>
 				);

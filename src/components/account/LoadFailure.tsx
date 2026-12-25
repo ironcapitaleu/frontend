@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { PendingButton } from "./PendingButton";
 
 /** Says that a load failed, with "Try again" below the text. */
 export function LoadFailure({
@@ -22,14 +22,9 @@ export function LoadFailure({
 	return (
 		<div role="alert" className="flex flex-col items-start gap-4">
 			<p className="text-left text-base">{text}</p>
-			<Button
-				variant="outline"
-				className="btn-tactile pointer-coarse:min-h-11"
-				disabled={pending}
-				onClick={tryAgain}
-			>
+			<PendingButton variant="outline" disabled={pending} onClick={tryAgain}>
 				{pending ? "Loading…" : "Try again"}
-			</Button>
+			</PendingButton>
 		</div>
 	);
 }

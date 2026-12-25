@@ -170,11 +170,11 @@ describe("ApiKeysSection", () => {
 		);
 		await user.click(screen.getByRole("button", { name: "Revoke key" }));
 
-		const expectedResult = true;
+		const expectedResult = "true";
 
 		await user.click(await screen.findByRole("button", { name: "Try again" }));
 		const button = await screen.findByRole("button", { name: "Loading…" });
-		const result = button.hasAttribute("disabled");
+		const result = button.getAttribute("aria-disabled");
 
 		expect(result).toBe(expectedResult);
 	});

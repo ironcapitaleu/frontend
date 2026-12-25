@@ -11,7 +11,6 @@ import {
 	MISSING_INK,
 } from "@/components/screener/format";
 import { companyNote } from "@/components/screener/ScreenerTable.logic";
-import { Button } from "@/components/ui/button";
 import {
 	Table,
 	TableBody,
@@ -29,6 +28,7 @@ import {
 } from "@/lib/savedItems/companyEntries";
 import type { ScreenerRow } from "@/lib/screener/source";
 import { cn } from "@/lib/utils";
+import { PendingButton } from "./PendingButton";
 
 /**
  * A table of saved companies with their figures of the last twelve months, the
@@ -87,24 +87,16 @@ export function SavedCompaniesTable({
 								</TableCell>
 							))}
 							<TableCell className="text-right">
-								<Button
+								<PendingButton
 									variant="ghost"
-									className={cn(
-										"max-sm:size-11 pointer-coarse:min-h-11",
-										// .btn-tactile sits outside the Tailwind layers, so a disabled button leaves it off.
-										removing.has(cik)
-											? "pointer-events-none opacity-50"
-											: "btn-tactile",
-									)}
+									className="max-sm:size-11"
 									aria-label={`Remove ${entryName(entry)}`}
 									disabled={removing.has(cik)}
-									// Without this prop, the button loses the focus when the removal starts.
-									focusableWhenDisabled
 									onClick={(event) => onRemove(entry, event.currentTarget)}
 								>
 									<X aria-hidden className="sm:hidden" />
 									<span className="max-sm:hidden">Remove</span>
-								</Button>
+								</PendingButton>
 							</TableCell>
 						</TableRow>
 					);
