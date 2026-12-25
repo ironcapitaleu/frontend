@@ -25,7 +25,7 @@ export default function AuthConfirmPage() {
 	const tokenHash = searchParams.get("token_hash");
 	const { verifySignInLink } = useAuthContext();
 	const { pending, error, run } = useAuthAction();
-	const { returnPath } = useSignInReturn();
+	const { returnPath, saving } = useSignInReturn();
 	const { isTraveling } = usePageTravel();
 	const [isSignedIn, setIsSignedIn] = useState(false);
 
@@ -39,8 +39,8 @@ export default function AuthConfirmPage() {
 	// page. A redirect from it pulls the visitor off the home page.
 	if (isSignedIn && !isTraveling) {
 		// The tab where the sign-in started signs in at the same moment and removes
-		// the stored path, so this tab carries the path it read when it opened.
-		return <Navigate to="/login" replace state={{ returnPath }} />;
+		// the stored values, so this tab carries what it read when it opened.
+		return <Navigate to="/login" replace state={{ returnPath, saving }} />;
 	}
 
 	return (
