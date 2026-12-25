@@ -10,7 +10,7 @@
 
 /**
  * Base class for auth failures. Subclasses supply their bracketed name and a
- * high-level description; callers may pass a `reason` with vendor detail.
+ * high-level description; callers may pass a `reason` with more detail.
  */
 export abstract class AuthFailure extends Error {
 	/** The vendor message or a text of the adapter, or `null` if the failure carries none. Pages show it to the visitor. */

@@ -18,8 +18,8 @@ dialog that changes the email, and the settings of the Supabase project.
 
 ## Assumptions
 
-- Some users change the email because they can no longer read the old address. This is false if
-  the project gets no such request in the first year after the release.
+- Some users change the email because they can no longer read the old address. A sign that
+  this is false: in the first year after the release, no notice to an old address bounces.
 - Supabase can send a notice to the old address after the change. The notice is off until someone
   turns it on. This is false if a test change on the hosted project sends no notice.
 
@@ -53,8 +53,8 @@ Read on 2026-12-25 in the Supabase documentation and in the source of its server
 - The email change must not go live before three things are in place: both settings, and a mail
   template for the change that shows the 6-digit code. If `double_confirm_changes` is on, each
   change ends in an error. If the template shows no code, the user has nothing to type.
-- A Google or GitHub account that is linked before the change still signs in after it, also if its
-  address is the old one. The change moves only the sign-in mail.
+- A Google or GitHub account that is linked before the change still signs in after it, even if
+  its address is the old one. The change moves only the sign-in mail.
 
 ## Open Questions
 
@@ -70,8 +70,9 @@ Read on 2026-12-25 in the Supabase documentation and in the source of its server
   accessed 2026-12-25): the notification "Email address changed", which a project must turn on.
 - ([Supabase Auth, `internal/api/verify.go`](https://github.com/supabase/auth/blob/513f51435e080d9c41b2844ff1ed007a2b198192/internal/api/verify.go),
   accessed 2026-12-25): `emailChangeVerify` returns no user after the first of two confirmations.
-  After a full change, it updates only the email identity of the user, and then sends the notice to
-  the old address.
+  After a full change, it updates the email identity of the user, or creates one if the user has
+  none, such as a user who signed up with Google. It changes no other identity. Then it sends the
+  notice to the old address.
 - `node_modules/@supabase/auth-js/dist/module/lib/fetch.js`, version 2.120.1: the comment in
   `_sessionResponse` says that the first confirmation of a secure email change returns no user and
   no session.
