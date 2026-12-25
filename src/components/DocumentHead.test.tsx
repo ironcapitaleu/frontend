@@ -16,6 +16,7 @@ function renderAt(
 		<>
 			<DocumentHead />
 			<Link to="/no-such-page">Broken link</Link>
+			<Link to="/companies/MSFT">Microsoft</Link>
 		</>,
 		{ initialEntries: [path], companyListSource },
 	);
@@ -37,6 +38,18 @@ function headParts() {
 		robots: read('meta[name="robots"]', "content"),
 	};
 }
+
+/** Puts the head that the host writes for Apple into the document, with `title`. */
+function serveAppleHead(title = APPLE_TITLE) {
+	document.title = title;
+	document.head.insertAdjacentHTML(
+		"beforeend",
+		`<meta property="og:title" content="${title}"><link rel="canonical" href="https://arkadic.com/companies/AAPL">`,
+	);
+}
+
+/** A list of companies that never loads. */
+const pendingListSource = { list: () => new Promise<never>(() => {}) };
 
 describe("DocumentHead", () => {
 	afterEach(() => {
@@ -83,6 +96,47 @@ describe("DocumentHead", () => {
 		const result = headParts();
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the head of the host when the list of companies has not loaded", () => {
+		serveAppleHead();
+		renderAt("/companies/AAPL", pendingListSource);
+
+		const expectedResult = {
+			title: APPLE_TITLE,
+			canonical: "https://arkadic.com/companies/AAPL",
+		};
+
+		const result = {
+			title: document.title,
+			canonical: headParts().canonical,
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the head of the host when the name of the company has spaces in a row", () => {
+		serveAppleHead("APPLE     INC. (AAPL) | Arkadic");
+		renderAt("/companies/AAPL", pendingListSource);
+
+		const expectedResult = "https://arkadic.com/companies/AAPL";
+
+		const result = headParts().canonical;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should replace the head of the host when the visitor opens another company before the list loads", async () => {
+		serveAppleHead();
+		renderAt("/companies/AAPL", pendingListSource);
+		const user = userEvent.setup();
+
+		const expectedResult = "MSFT | Arkadic";
+
+		await user.click(screen.getByRole("link", { name: "Microsoft" }));
+		const result = document.title;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should not load the list of companies when the address is not a company page", () => {
