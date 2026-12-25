@@ -15,7 +15,10 @@ import {
  */
 export const SAMPLE_YEARS = 5;
 
-/** The word that names one entry of an axis in the title of its table. */
+/**
+ * The word that names one entry of an axis in the title of its table. `ENTRY_NOUN` of the app calls a
+ * region a segment too, so two tables would share one title.
+ */
 const AXIS_NOUN: Readonly<Record<SwitchAxis, string>> = {
 	business: "segment",
 	geographic: "region",
