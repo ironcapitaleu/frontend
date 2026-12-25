@@ -3,7 +3,7 @@ import { log } from "../../log/log";
 import { companyAddress, companyHead } from "../pageHead";
 import { FailedAssetRequest } from "./errors";
 import { withPageHead } from "./headHtml";
-import { type ListingShard, shardOf } from "./listingShard";
+import { type ListingShard, shardOf, shardPath } from "./listingShard";
 
 /** What the function of the company pages gets from its host. */
 export interface CompanyPageHost {
@@ -68,10 +68,7 @@ async function findListing(symbol: string, host: CompanyPageHost) {
 	if (ticker === null) {
 		return null;
 	}
-	const file = await loadFile(
-		`/data/listings/${shardOf(ticker.value)}.json`,
-		host,
-	);
+	const file = await loadFile(shardPath(shardOf(ticker.value)), host);
 	const shard = (await file.json()) as ListingShard;
 	return Object.hasOwn(shard, ticker.value) ? shard[ticker.value] : null;
 }

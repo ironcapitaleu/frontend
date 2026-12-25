@@ -62,6 +62,8 @@ companies. The prototype of the function had 64 lookup files.
   setting "Fail open" of the project serves the static files in place of an error page. It is not
   checked for this project.
 - A failure shows only in the log of the function, as `company_page_failure`.
+- The function shares the daily requests of the project with the feedback function (ADR 0040), and
+  a crawler that reads every tab of every company sends one request for each.
 - Until the app has the list of companies, it keeps the head that the function wrote.
 - The dev server does not run the function, so `npm run dev` shows the page without the head in its
   HTML.

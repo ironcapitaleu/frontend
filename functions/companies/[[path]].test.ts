@@ -47,6 +47,23 @@ describe("onRequest", () => {
 		},
 	);
 
+	// The rules of `public/_headers` depend on the host, such as `noindex` on arkadic.dev.
+	it("should ask for the static files on the host of the request when it reads a page", async () => {
+		const hosts = new Set<string>();
+
+		const expectedResult = ["arkadic.dev"];
+
+		await send("GET", async ({ host, pathname }) => {
+			hosts.add(host);
+			return pathname === "/"
+				? new Response("<head><title>Arkadic</title></head>")
+				: Response.json({});
+		});
+		const result = [...hosts];
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should answer as before when the request does not read a page", async () => {
 		const expectedResult = "as before";
 
