@@ -125,11 +125,11 @@ This application is configured for Cloudflare Pages deployment:
   It also writes the component `CompanySummary` into the body: the name, the key figures of the
   last fiscal year, and the newest filings. A crawler reads both without JavaScript, and a visitor
   with JavaScript never sees the summary. An unknown company or tab answers 404. If the head
-  fails, the page opens without both parts. If only the summary fails, the page keeps its head.
+  fails, the page opens without either part. If only the summary fails, the page keeps its head.
   Both failures write a line `company_page_failure` to the log.
   Above the CPU limit of Cloudflare, the visitor gets Error 1102, and the log has no such line.
   Set the project to "Fail open" under Settings > Runtime. Above the daily requests of Cloudflare,
-  the page then opens without both parts
+  the page then opens without either part
   ([Routing](https://developers.cloudflare.com/pages/functions/routing/), accessed 2026-12-25).
   [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) says why. `npm run dev`
   does not run the function. Use `npm run build && npx wrangler pages dev`
