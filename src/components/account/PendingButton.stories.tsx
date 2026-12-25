@@ -51,14 +51,24 @@ export const KeepsFocus: Story = {
 	},
 };
 
+const onPress = fn();
+
 /** While the button is off, Enter does nothing, although the button has the focus. */
 export const EnterIgnoredWhilePending: Story = {
-	args: { disabled: true, onClick: fn() },
-	play: async ({ args, canvas }) => {
-		canvas.getByRole("button", { name: "Remove" }).focus();
+	args: { disabled: true, onClick: onPress },
+	play: async ({ canvas }) => {
+		onPress.mockClear();
+		const button = canvas.getByRole("button", { name: "Remove" });
 
+		const expectedResult = { hasFocus: true, presses: 0 };
+
+		button.focus();
 		await userEvent.keyboard("{Enter}");
+		const result = {
+			hasFocus: document.activeElement === button,
+			presses: onPress.mock.calls.length,
+		};
 
-		await expect(args.onClick).not.toHaveBeenCalled();
+		await expect(result).toEqual(expectedResult);
 	},
 };

@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
+import { failSlowly } from "../../test/failSlowly";
 import { alwaysDeletingAccount } from "../../test/fixtures/account/always-deleting";
 import { alwaysFailingAccount } from "../../test/fixtures/account/always-failing";
-import { failSlowly } from "../../test/failSlowly";
 import { DeleteAccount } from "./DeleteAccount";
 
 const EMAIL = "ada@example.com";
