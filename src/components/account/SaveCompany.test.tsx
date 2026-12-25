@@ -12,6 +12,7 @@ import { signedOutUntilSignInAuth } from "../../test/fixtures/auth/signed-out-un
 import { alwaysFailingSavedItems } from "../../test/fixtures/savedItems/always-failing";
 import { inMemorySavedItems } from "../../test/fixtures/savedItems/in-memory";
 import { render, screen, waitFor } from "../../test/render";
+import { Toaster } from "../ui/sonner";
 import { SaveCompany } from "./SaveCompany";
 
 const nike = { cik: "0000320187", name: "NIKE, Inc." };
@@ -93,10 +94,15 @@ describe("SaveCompany", () => {
 
 	it("should drop the pending save when the save after the sign-in fails", async () => {
 		storePendingSave(localStorage, nike, Date.now());
-		render(<SaveCompany gateway={alwaysFailingSavedItems()} company={nike} />, {
-			gateway: alwaysAuthenticatedAuth(),
-		});
-		await findReadyButton();
+		render(
+			<>
+				<SaveCompany gateway={alwaysFailingSavedItems()} company={nike} />
+				<Toaster />
+			</>,
+			{ gateway: alwaysAuthenticatedAuth() },
+		);
+		// The button is ready before the save runs, so the wait is for its failure.
+		await screen.findByText("NIKE, Inc. was not saved.");
 
 		const expectedResult = null;
 
