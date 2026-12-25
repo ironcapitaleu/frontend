@@ -38,8 +38,12 @@ export const FewFigures: Story = {
 	globals: { ...desktop, theme: "light" },
 };
 
-/** A document with the class `js`, as a browser with JavaScript has it. The summary is hidden. */
+/**
+ * A document with the class `js`, as a browser with JavaScript has it. The summary is hidden. The
+ * test removes the class at its end, so the catalog leaves this story out.
+ */
 export const HiddenWithJavaScript: Story = {
+	tags: ["!dev", "!autodocs"],
 	play: async ({ canvasElement }) => {
 		const summary = canvasElement.querySelector("main") as HTMLElement;
 
