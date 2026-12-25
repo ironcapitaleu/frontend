@@ -1,8 +1,9 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CompanySourceProvider } from "../../contexts/CompanySourceContext";
+import { PageTravelContext } from "../../contexts/PageTravelContext";
 import type {
 	CompanySource,
 	StatementLayoutSource,
@@ -13,6 +14,7 @@ import {
 	alwaysLoadedStatementLayoutSource,
 } from "../../test/fixtures/company/always-loaded";
 import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
+import { alwaysTravelingPage } from "../../test/fixtures/travel/always-traveling";
 import {
 	hitsAboveAndBelow,
 	pinnedHeaders,
@@ -35,8 +37,7 @@ const phone = { viewport: { value: "mobile1", isRotated: false } };
 /**
  * The company page shell on the gold fixtures: the masthead, the tab strip,
  * the Annual / Quarterly switch and the empty panel of each tab. Each story
- * sets the source and the URL in its `parameters`, and `visitedPaths` holds the
- * pages the visitor opened before. The decorator mounts the
+ * sets the source and the URL in its `parameters`. The decorator mounts the
  * page on the two company routes, like `App`, and mirrors `Layout` (a
  * full-height flex column) so the centered states sit as in the running app.
  * Apple shows each tab at 1280 px in the light theme, and NVIDIA shows each
@@ -50,7 +51,6 @@ const meta: Meta<typeof CompanyPage> = {
 		layout: "fullscreen",
 		companySource: loadedSource,
 		path: "/companies/AAPL",
-		visitedPaths: [],
 		statementLayouts: loadedLayouts,
 	},
 	decorators: [
@@ -59,9 +59,7 @@ const meta: Meta<typeof CompanyPage> = {
 				source={parameters.companySource}
 				layouts={parameters.statementLayouts}
 			>
-				<MemoryRouter
-					initialEntries={[...parameters.visitedPaths, parameters.path]}
-				>
+				<MemoryRouter initialEntries={[parameters.path]}>
 					<div className="min-h-screen flex flex-col">
 						<Routes>
 							<Route path="/companies/:symbol" element={<Story />} />
@@ -366,6 +364,14 @@ const neverAnsweringLayouts: StatementLayoutSource = {
 	layouts: () => new Promise(() => {}),
 };
 
+/** Holds the room of the footer, so a state that fills only the free space is shorter than the window. */
+const withFooterRoom: Decorator = (Story) => (
+	<>
+		<Story />
+		<div className="h-32 shrink-0" />
+	</>
+);
+
 /** Returns whether the loading state is at least as tall as the window. */
 function loadingFillsTheWindow(canvasElement: HTMLElement): boolean {
 	const state = within(canvasElement).getByRole("status").parentElement;
@@ -376,11 +382,12 @@ function loadingFillsTheWindow(canvasElement: HTMLElement): boolean {
 }
 
 /**
- * The company file is still loading on the first page of a visit. The state is as tall as the window,
+ * The company file is still loading, and no mark travels. The state is as tall as the window,
  * so the footer of the site starts below it and does not jump when the company shows.
  */
 export const Loading: Story = {
 	parameters: { companySource: neverAnsweringSource },
+	decorators: [withFooterRoom],
 	play: async ({ canvasElement }) => {
 		const expectedResult = true;
 
@@ -390,24 +397,24 @@ export const Loading: Story = {
 	},
 };
 
-/** The first page of a visit, still loading, at 320 px in the dark theme. */
+/** The company file is still loading, at 320 px in the dark theme. */
 export const LoadingOnPhone: Story = {
 	...Loading,
 	globals: { ...phone, theme: "dark" },
 };
 
 /**
- * The company file is still loading after a change of page inside the app. The state fills only the
- * free space, so the travel of the mark measures the footer where the visitor sees it.
+ * The company file is still loading while the mark travels from the home page. The state fills only the
+ * free space, so the travel measures the footer where the visitor sees it.
  */
-export const LoadingAfterAnotherPage: Story = {
-	parameters: { companySource: neverAnsweringSource, visitedPaths: ["/"] },
+export const LoadingWhileTraveling: Story = {
+	parameters: { companySource: neverAnsweringSource },
 	decorators: [
+		withFooterRoom,
 		(Story) => (
-			<>
+			<PageTravelContext value={alwaysTravelingPage()}>
 				<Story />
-				<div className="h-32 shrink-0" />
-			</>
+			</PageTravelContext>
 		),
 	],
 	play: async ({ canvasElement }) => {
@@ -428,7 +435,7 @@ export const LoadingStatements: Story = {
 		path: "/companies/AAPL/financials",
 		statementLayouts: neverAnsweringLayouts,
 	},
-	globals: phone,
+	globals: desktop,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await canvas.findByRole("status", { name: "Loading statements" });

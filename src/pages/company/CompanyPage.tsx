@@ -1,11 +1,5 @@
-import type { ReactNode } from "react";
-import {
-	Link,
-	Navigate,
-	useLocation,
-	useParams,
-	useSearchParams,
-} from "react-router";
+import { type ReactNode, useState } from "react";
+import { Link, Navigate, useParams, useSearchParams } from "react-router";
 
 import { CompanyMasthead } from "@/components/company/CompanyMasthead";
 import { CompanyTabs } from "@/components/company/CompanyTabs";
@@ -15,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
+import { usePageTravel } from "../../contexts/PageTravelContext";
 import { useCompanyFile } from "../../hooks/useCompanyFile";
 import type { CompanyFile } from "../../lib/company/companyFile";
 import { companyRoute } from "../../lib/company/companyRoute";
@@ -25,9 +20,6 @@ import {
 } from "../../lib/company/tabs";
 import type { Ticker } from "../../lib/domain/ticker";
 import { TAB_PANELS } from "./tabs";
-
-/** The key that the router gives to the address a visit starts at. */
-const FIRST_LOCATION_KEY = "default";
 
 /**
  * The company page at `/companies/:symbol` and `/companies/:symbol/:tab`.
@@ -148,18 +140,19 @@ function LoadedCompany({
 /**
  * The mark in the middle of the page while the company file loads.
  *
- * On the first page of a visit, the state is as tall as the window, so the footer starts below it and
- * the company does not push the footer away when it shows. The padding keeps the mark in the middle of
- * the visible part. After a change of page inside the app, the state fills only the free space,
- * because the travel of the mark measures the footer against it.
+ * The state is as tall as the window, so the footer starts below it and the company does not push the
+ * footer away when it shows. The padding keeps the mark in the middle of the visible part. On a page
+ * that the mark travels to, the state fills only the free space, because the travel measures the footer
+ * against it. The state keeps that height after the travel, so the mark stays where it landed.
  */
 function LoadingCompanyState() {
-	const isFirstPage = useLocation().key === FIRST_LOCATION_KEY;
+	const { isTraveling } = usePageTravel();
+	const [cameByTravel] = useState(isTraveling);
 	return (
 		<div
 			className={cn(
 				"flex-1 flex items-center justify-center px-4",
-				isFirstPage && "min-h-svh pb-48",
+				!cameByTravel && "min-h-svh pb-48",
 			)}
 		>
 			<BrandLoader label="Loading company" />
