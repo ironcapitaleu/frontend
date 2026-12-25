@@ -32,6 +32,18 @@ const smallEquity = parseCompanyFile({
 	},
 });
 
+/** A made-up company without goodwill and intangible assets. */
+const withoutGoodwill = parseCompanyFile({
+	...example,
+	financials: {
+		...example.financials,
+		annual: {
+			...example.financials.annual,
+			lines: { NetIncome: [40, 50], Equity: [200, 240], Assets: [500, 500] },
+		},
+	},
+});
+
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
 const VIEWPORTS = {
 	phone: {
@@ -419,9 +431,15 @@ export const ReturnPastTheBound: Story = {
 	},
 };
 
+/** A company without goodwill and intangible assets at 1280 px. In card 1.8, the return on tangible equity covers the return on equity. */
+export const ReturnsWithoutGoodwill: Story = {
+	args: { file: withoutGoodwill },
+	globals: { ...desktop, theme: "light" },
+};
+
 /**
  * Play test: Meta at 390 px, in the light theme. A press on "Return on
- * tangible equity" in the legend of card 1.8 picks its line.
+ * tangible equity" in the legend of card 1.8 focuses its line.
  */
 export const PicksTheReturnOnTangibleEquity: Story = {
 	args: { file: metaPlatforms },

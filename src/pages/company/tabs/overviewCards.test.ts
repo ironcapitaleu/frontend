@@ -423,6 +423,7 @@ function fileWith(
 				...json.financials.annual,
 				period_ends: periodEnds,
 				lines,
+				metrics: minimalMetrics(periodEnds.length),
 			},
 		},
 	});
@@ -619,6 +620,41 @@ describe("overviewCards card 1.8", () => {
 			"Tangible equity is the equity less goodwill and intangible assets. The company file has no goodwill for FY2018 to FY2026, and no intangible assets for FY2018 to FY2024. The return counts a missing value as zero.";
 
 		const result = cardOf(apple, "annual", "1.8").note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name each run of years apart when goodwill is missing in years that do not touch", () => {
+		const file = fileWith(
+			{
+				NetIncome: [10, 10, 10, 10, 10],
+				Equity: [100, 100, 100, null, 100],
+				Goodwill: [null, 10, null, null, 10],
+				IntangibleAssets: [5, 5, 5, 5, 5],
+			},
+			["2022-01-30", "2023-01-29", "2024-01-28", "2025-01-26", "2026-01-25"],
+		);
+
+		const expectedResult =
+			"Tangible equity is the equity less goodwill and intangible assets. The company file has no goodwill for FY2022 and FY2024. The return counts a missing value as zero.";
+
+		const result = cardOf(file, "annual", "1.8").note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the years without a return when goodwill is above the equity", () => {
+		const file = fileWith({
+			NetIncome: [10, 30],
+			Equity: [100, 200],
+			Goodwill: [150, 250],
+			IntangibleAssets: [5, 5],
+		});
+
+		const expectedResult =
+			"Tangible equity is the equity less goodwill and intangible assets. The return has no value for FY2026, because the average tangible equity is not above zero.";
+
+		const result = cardOf(file, "annual", "1.8").note;
 
 		expect(result).toBe(expectedResult);
 	});
