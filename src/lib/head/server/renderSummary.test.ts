@@ -1,5 +1,7 @@
 // @vitest-environment node
 
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
@@ -53,5 +55,15 @@ describe("renderSummary", () => {
 		};
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	// Wrangler reads only `tsconfig.json` when it bundles the function. Vitest does not use that
+	// file, so the other tests pass without the setting.
+	it("should compile without a React import when Wrangler reads tsconfig.json", () => {
+		const expectedResult = /^\s*"jsx": "react-jsx"/m;
+
+		const result = readFileSync("tsconfig.json", "utf8");
+
+		expect(result).toMatch(expectedResult);
 	});
 });
