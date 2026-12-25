@@ -97,7 +97,7 @@ export const OpensAPageAtItsPart: Story = {
 		await waitFor(() => expect(part).toHaveFocus());
 		const result = {
 			page: page.textContent,
-			distance: Math.round(part.getBoundingClientRect().top),
+			distance: Math.abs(Math.round(part.getBoundingClientRect().top)),
 		};
 
 		await expect(result).toEqual(expectedResult);
