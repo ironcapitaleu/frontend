@@ -22,15 +22,18 @@ const SECTION_TITLE = "border-t-2 border-foreground pt-3 text-24";
  * facts. The component uses no hook and no context, because the function renders it once to text.
  */
 function CompanySummary({ file, tab }: { file: CompanyFile; tab: TabKey }) {
-	const figures = tabFiguresOf(file, tab);
+	const tables = tabFiguresOf(file, tab);
 	return (
 		<main className="[.js_&]:hidden w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
 			<CompanyMasthead company={file.company} />
-			{figures === null ? (
-				<Overview file={file} />
-			) : (
-				<FiguresTable figures={figures} currency={file.company.currency} />
-			)}
+			{tables.length === 0 && <Overview file={file} />}
+			{tables.map((figures) => (
+				<FiguresTable
+					key={figures.title}
+					figures={figures}
+					currency={file.company.currency}
+				/>
+			))}
 		</main>
 	);
 }
@@ -48,7 +51,7 @@ function Overview({ file }: { file: CompanyFile }) {
 	);
 }
 
-/** The main figures of a tab, one row per line and one column per fiscal year. */
+/** One table of the main figures, one row per line and one column per fiscal year. */
 function FiguresTable({
 	figures: { title, years, rows },
 	currency,

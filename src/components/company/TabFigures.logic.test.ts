@@ -8,10 +8,17 @@ import { SAMPLE_YEARS, tabFiguresOf } from "./TabFigures.logic";
 
 const APPLE = parseCompanyFile(goldCompanyFiles.AAPL);
 
+/** Apple reports no operating income per region. */
+const SEGMENT_TITLES = [
+	"Revenue by segment",
+	"Operating income by segment",
+	"Revenue by region",
+];
+
 /** The first row of the table of `tab` for `file`: its name and its last value. */
 function firstRowOf(tab: TabKey, file = APPLE) {
-	const row = tabFiguresOf(file, tab)?.rows[0];
-	return [row?.name, row?.values.at(-1)];
+	const row = tabFiguresOf(file, tab)[0].rows[0];
+	return [row.name, row.values.at(-1)];
 }
 
 describe("tabFiguresOf", () => {
@@ -39,7 +46,9 @@ describe("tabFiguresOf", () => {
 		(tab) => {
 			const expectedResult = ["FY2022", "FY2023", "FY2024", "FY2025", "FY2026"];
 
-			const result = tabFiguresOf(APPLE, tab)?.years.map(({ label }) => label);
+			const result = tabFiguresOf(APPLE, tab)[0].years.map(
+				({ label }) => label,
+			);
 
 			expect(result).toEqual(expectedResult);
 		},
@@ -48,7 +57,7 @@ describe("tabFiguresOf", () => {
 	it("should give each row one value per fiscal year when the history is longer", () => {
 		const expectedResult = [SAMPLE_YEARS];
 
-		const lengths = tabFiguresOf(APPLE, "financials")?.rows.map(
+		const lengths = tabFiguresOf(APPLE, "financials")[0].rows.map(
 			({ values }) => values.length,
 		);
 		const result = [...new Set(lengths)];
@@ -57,27 +66,35 @@ describe("tabFiguresOf", () => {
 	});
 
 	it.each(["overview", "filings"] as const)(
-		"should return null when the tab is %s",
+		"should return no table when the tab is %s",
 		(tab) => {
-			const expectedResult = null;
+			const expectedResult: unknown[] = [];
 
 			const result = tabFiguresOf(APPLE, tab);
 
-			expect(result).toBe(expectedResult);
+			expect(result).toEqual(expectedResult);
 		},
 	);
 
-	it("should return null when the company reports no segment", () => {
+	it("should return no table when the company reports no segment", () => {
 		const file = {
 			...APPLE,
 			segments: { ...APPLE.segments, segments: [] },
 		};
 
-		const expectedResult = null;
+		const expectedResult: unknown[] = [];
 
 		const result = tabFiguresOf(file, "segments");
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show revenue and operating income for each way to split when the tab is Segments", () => {
+		const expectedResult = SEGMENT_TITLES;
+
+		const result = tabFiguresOf(APPLE, "segments").map(({ title }) => title);
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should leave a line out when it has no value in these years", () => {
@@ -86,7 +103,7 @@ describe("tabFiguresOf", () => {
 		const result = tabFiguresOf(
 			parseCompanyFile(minimalCompanyFile()),
 			"financials",
-		)?.rows.map(({ name }) => name);
+		)[0].rows.map(({ name }) => name);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -97,7 +114,7 @@ describe("tabFiguresOf", () => {
 		const result = tabFiguresOf(
 			parseCompanyFile(goldCompanyFiles.GOOGL),
 			"shareholderReturns",
-		)?.rows[0].values[0];
+		)[0].rows[0].values[0];
 
 		expect(result).toBe(expectedResult);
 	});

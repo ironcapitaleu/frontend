@@ -39,7 +39,7 @@ ticket adds. A **sample** is a small part of the figures that a visitor sees in 
 
 | Option | Each tab has its own text | What a copier gets from the HTML |
 | ------ | ------------------------- | -------------------------------- |
-| **Five years of the main lines, rounded (chosen)** | Yes | Seven lines of the statements at most |
+| **Five years of the main lines, rounded (chosen)** | Yes | Seven lines of the statements, and the revenue and operating income of the parts |
 | Every line and every year | Yes | The data set, already in tables |
 | Key figures of one year, as before | No | Four figures |
 
