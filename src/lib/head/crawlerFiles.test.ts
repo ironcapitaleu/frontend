@@ -59,7 +59,7 @@ describe("_headers", () => {
 });
 
 describe("robots.txt", () => {
-	it("should refuse only the six names for AI training and name both sitemaps when a crawler reads it", () => {
+	it("should refuse only the names for AI training and for SEO data and name both sitemaps when a crawler reads it", () => {
 		const expectedResult = [
 			"User-agent: GPTBot",
 			"User-agent: ClaudeBot",
@@ -67,6 +67,11 @@ describe("robots.txt", () => {
 			"User-agent: meta-externalagent",
 			"User-agent: Applebot-Extended",
 			"User-agent: Bytespider",
+			"Disallow: /",
+			"User-agent: AhrefsBot",
+			"User-agent: SemrushBot",
+			"User-agent: MJ12bot",
+			"User-agent: DotBot",
 			"Disallow: /",
 			"User-agent: *",
 			"Allow: /",
