@@ -1,12 +1,12 @@
 import { Link } from "react-router";
 
+import { PendingButton } from "@/components/ui/pending-button";
 import type { SavedScreen } from "@/lib/savedItems/gateway";
 import {
 	countScreenCompanies,
 	describeScreen,
 } from "@/lib/savedItems/screenSummary";
 import type { ScreenerRow } from "@/lib/screener/source";
-import { PendingButton } from "./PendingButton";
 
 /**
  * A list of saved screens. Each one shows its name, its filters in words, the number

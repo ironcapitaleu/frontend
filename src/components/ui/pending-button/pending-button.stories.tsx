@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent } from "storybook/test";
+import { expect, fn, userEvent } from "storybook/test";
 
-import { PendingButton } from "./PendingButton";
+import { PendingButton } from "./pending-button";
 
 /** A button that turns off while its request runs, and keeps the focus. */
 const meta: Meta<typeof PendingButton> = {
-	title: "Components/Account/PendingButton",
+	title: "Components/PendingButton",
 	component: PendingButton,
 	tags: ["autodocs"],
 	args: { variant: "outline", children: "Remove" },
@@ -45,6 +45,28 @@ export const KeepsFocus: Story = {
 		const result = {
 			hasFocus: document.activeElement === button,
 			isOff: button.getAttribute("aria-disabled"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+const onPress = fn();
+
+/** While the button is off, Enter does nothing, although the button has the focus. */
+export const EnterIgnoredWhilePending: Story = {
+	args: { disabled: true, onClick: onPress },
+	play: async ({ canvas }) => {
+		onPress.mockClear();
+		const button = canvas.getByRole("button", { name: "Remove" });
+
+		const expectedResult = { hasFocus: true, presses: 0 };
+
+		button.focus();
+		await userEvent.keyboard("{Enter}");
+		const result = {
+			hasFocus: document.activeElement === button,
+			presses: onPress.mock.calls.length,
 		};
 
 		await expect(result).toEqual(expectedResult);

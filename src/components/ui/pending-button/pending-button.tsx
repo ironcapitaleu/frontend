@@ -15,6 +15,9 @@ export interface PendingButtonProps
  *
  * Pass `disabled` while the request runs. For a button that no request turns off, use
  * `Button`.
+ *
+ * If something else also turns the button off, pass `focusableWhenDisabled` only while
+ * the request runs. Tab then skips the button at other times.
  */
 export function PendingButton({
 	className,
