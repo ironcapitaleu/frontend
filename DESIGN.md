@@ -408,11 +408,13 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **Grid lines** are horizontal `border` hairlines. A chart has no vertical
   grid lines and no axis line, except the zero line, a 1 px rule in
   `foreground`.
-- **Axis text** is `muted-foreground` in mono at `text-xs`. Value ticks are
+- **Axis text** is `muted-foreground` in mono at 12 px. Value ticks are
   round numbers in a short form, such as `100B` or `25%`, with no currency
   symbol. The caption of the chart names the unit and the ISO code of the
   currency, such as `USD`. The tooltip and the "Data" table write an amount
-  with the symbol of that currency, such as `$416.2B` or `€750.0M`.
+  with the symbol of that currency, such as `$416.2B` or `€750.0M`. The value
+  axis is 48 px wide, and wider only if a longer tick, such as `1000000%`,
+  needs the room.
 - **Period labels** on the axis of a chart of one company name the fiscal
   year with two digits, such as `FY25`. A quarterly axis prints one label per
   fiscal year, at the latest quarter of that year in the chart. When the

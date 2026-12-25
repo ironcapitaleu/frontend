@@ -4,6 +4,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import type { FinancialsBlock, FiscalPeriod } from "@/lib/company/companyFile";
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
+import { cutValueTicks } from "@/test/cutValueTicks";
 import { pointerAtMiddle } from "@/test/pointerAtMiddle";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
@@ -1150,6 +1151,30 @@ export const RangeByKeyboard: Story = {
 
 			await expect(result).toBe(expectedResult);
 		});
+	},
+};
+
+/** Play test: a made-up change of 11,800%. The value axis grows, so each tick shows in full. */
+export const LongTicks: Story = {
+	args: {
+		periods: STACKED_LOSS.periods,
+		series: [
+			{
+				key: "change",
+				name: "Change",
+				points: [0.1, 118, -0.5, 0.2].map((value) => ({ value })),
+				format: percent,
+			},
+		],
+		label: "Change by fiscal year, FY2022 to FY2025",
+		formatTick: (value) => `${Math.round(value * 100)}%`,
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult: string[] = [];
+
+		const result = await cutValueTicks(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

@@ -5,6 +5,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { FinancialsBlock, FiscalPeriod } from "@/lib/company/companyFile";
 import type { Nullable } from "@/lib/company/types";
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
+import { cutValueTicks } from "@/test/cutValueTicks";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import { DRAWN_LINE } from "@/test/lineTargets";
 import type { ChartPeriod, ChartSeries, ChartSeriesProps } from "./ChartCard";
@@ -1123,4 +1124,35 @@ export const TintedGapWithReadout: Story = {
 
 		await expect(result).toBe(expectedResult);
 	},
+};
+
+/**
+ * Play test: made-up costs of up to 9,800 times the revenue. The value axis
+ * grows, so ticks such as `1000000%` show in full.
+ */
+export const LongTicks: Story = {
+	args: {
+		periods: [2023, 2024, 2025].map((year) => ({
+			label: `FY${year}`,
+			end: `${year}-12-31`,
+		})),
+		series: [
+			percentSeries("costShare", "Costs", [12, 640, 9800]),
+			percentSeries("researchShare", "R&D", [4, 210, 2400]),
+		],
+		label: "Costs as a share of revenue, FY2023 to FY2025",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult: string[] = [];
+
+		const result = await cutValueTicks(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Ticks above 100,000% in the light theme. */
+export const LongTicksLight: Story = {
+	...LongTicks,
+	globals: { theme: "light" },
 };

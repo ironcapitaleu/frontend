@@ -318,6 +318,25 @@ export function valueTicks(
 	);
 }
 
+/** The least width of a value axis, in px. Ticks of up to five characters fit in it. */
+const MIN_VALUE_AXIS = 48;
+
+/** The width of one character of a value tick, in px: 0.6 of the 12 px of the mono axis text, rounded up. */
+const TICK_CHAR = 7.25;
+
+/** The room that Recharts leaves between a value tick and the plot, in px. */
+const TICK_GAP = 8;
+
+/**
+ * Returns the width of a value axis that shows each of its written `ticks` in
+ * full, in px. Short ticks take 48 px, so the plots of most charts start at
+ * the same place.
+ */
+export function valueAxisWidth(ticks: readonly string[]): number {
+	const longest = Math.max(0, ...ticks.map((tick) => tick.length));
+	return Math.max(MIN_VALUE_AXIS, Math.ceil(longest * TICK_CHAR + TICK_GAP));
+}
+
 /** The lowest and the highest value that a chart draws to scale. */
 export interface ValueBounds {
 	readonly low: number;
