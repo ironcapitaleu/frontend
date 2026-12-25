@@ -82,8 +82,8 @@ keep an old image in its cache, so a new image needs a new file name. A chat sho
 ([ADR 0067](0067-one-redirect-rule-per-route.md), Amendment 2). It uses `pageHead`, as the
 component does, so the two cannot name different things.
 
-**Consequences.** Only a private page and an address without a page still get their head from
-JavaScript alone. If the function of the company pages fails, a company page does too. A chat shows
+**Consequences.** Only a private page and an unknown address outside `/companies/` still get their
+head from JavaScript alone. If the function of the company pages fails, a company page does too. A chat shows
 the title "Arkadic" for these pages only.
 
 ## Options Considered
