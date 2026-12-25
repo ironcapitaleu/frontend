@@ -18,7 +18,8 @@ const ESCAPES: Readonly<Record<string, string>> = {
 
 /**
  * Returns `html`, the text of `index.html`, with `head` in its `<head>`: the title, the
- * description, the canonical link, the robots rule, and the tags of the link preview.
+ * description, the canonical link, the robots rule, and the tags of the link preview that belong to
+ * the page. `index.html` holds the tags that every page shares, such as the image.
  *
  * @throws MissingHtmlPlace when `html` has no title or no end of the head.
  */
@@ -61,12 +62,9 @@ function headTags({
 			? ""
 			: `<link rel="canonical" href="${escapeHtml(canonical)}">`,
 		meta("name", "robots", indexable ? null : "noindex"),
-		meta("property", "og:site_name", "Arkadic"),
-		meta("property", "og:type", "website"),
 		meta("property", "og:title", title),
 		meta("property", "og:description", description),
 		meta("property", "og:url", canonical),
-		meta("name", "twitter:card", "summary"),
 	].join("");
 }
 

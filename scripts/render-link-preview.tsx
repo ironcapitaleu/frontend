@@ -1,0 +1,50 @@
+// Draws the image of the link preview as a PNG: the mark over the name, ink on paper.
+//
+// Run `npm run brand:link-preview`. It writes `public/link-preview.png`, 1200 by 630 px, the size
+// that chats and social networks show without a crop. The image shows no figure, so it never goes
+// out of date.
+
+import { readFileSync, writeFileSync } from "node:fs";
+
+import { chromium } from "playwright";
+
+import {
+	APEX_UPPER_PARTS,
+	APEX_UPPER_VIEW_BOX,
+} from "../src/components/ui/logo/geometry";
+
+const OUTPUT = "public/link-preview.png";
+const FONT =
+	"node_modules/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2";
+const SIZE = { width: 1200, height: 630 };
+
+/** `--background` and `--foreground` of the light theme in `src/index.css`. */
+const PAPER = "oklch(0.975 0.004 85)";
+const INK = "oklch(0.2 0.006 70)";
+
+/** The width of the mark. The gap and the name keep the proportions of the stacked `Logo`. */
+const MARK_WIDTH = 330;
+const GAP = Math.round(MARK_WIDTH * 0.14);
+const NAME_SIZE = Math.round(MARK_WIDTH * 0.3);
+
+const { x, y, width, height } = APEX_UPPER_VIEW_BOX;
+const paths = APEX_UPPER_PARTS.map(({ d }) => `<path d="${d}"/>`).join("");
+const font = readFileSync(FONT).toString("base64");
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: SIZE });
+await page.setContent(`
+<style>
+	@font-face { font-family: Name; font-weight: 400 900; src: url(data:font/woff2;base64,${font}); }
+	body {
+		margin: 0; height: 100vh; display: flex; flex-direction: column; align-items: center;
+		justify-content: center; gap: ${GAP}px; background: ${PAPER}; color: ${INK};
+	}
+	span { font: 500 ${NAME_SIZE}px/1 Name; }
+</style>
+<svg viewBox="${x} ${y} ${width} ${height}" width="${MARK_WIDTH}" fill="currentColor">${paths}</svg>
+<span>Arkadic</span>`);
+await page.evaluate(() => document.fonts.ready);
+writeFileSync(OUTPUT, await page.screenshot());
+await browser.close();
+console.log(OUTPUT);

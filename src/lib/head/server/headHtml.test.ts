@@ -22,12 +22,9 @@ describe("withPageHead", () => {
 			`<html><head><title>${title}</title>`,
 			'<meta name="description" content="Revenue of AT&amp;T.">',
 			'<link rel="canonical" href="https://arkadic.com/companies/T">',
-			'<meta property="og:site_name" content="Arkadic">',
-			'<meta property="og:type" content="website">',
 			`<meta property="og:title" content="${title}">`,
 			'<meta property="og:description" content="Revenue of AT&amp;T.">',
 			'<meta property="og:url" content="https://arkadic.com/companies/T">',
-			'<meta name="twitter:card" content="summary">',
 			"</head><body></body></html>",
 		].join("");
 
@@ -47,10 +44,7 @@ describe("withPageHead", () => {
 		const expectedResult = [
 			"<html><head><title>Company Not Found | Arkadic</title>",
 			'<meta name="robots" content="noindex">',
-			'<meta property="og:site_name" content="Arkadic">',
-			'<meta property="og:type" content="website">',
 			'<meta property="og:title" content="Company Not Found | Arkadic">',
-			'<meta name="twitter:card" content="summary">',
 			"</head><body></body></html>",
 		].join("");
 
@@ -99,5 +93,24 @@ describe("withSummary", () => {
 		const result = () => withSummary("<body></body>", "<p></p>");
 
 		expect(result).toThrow(expectedResult);
+	});
+});
+
+describe("index.html", () => {
+	it("should name an image that the site serves when a link preview reads the page", () => {
+		const html = readFileSync("index.html", "utf8");
+
+		const expectedResult = { width: 1200, height: 630 };
+
+		const [, name] =
+			html.match(/og:image" content="https:\/\/arkadic\.com\/([^"]+)"/) ?? [];
+		const png = readFileSync(`public/${name}`);
+		// A PNG holds its width and its height at these two offsets.
+		const result = {
+			width: png.readUInt32BE(16),
+			height: png.readUInt32BE(20),
+		};
+
+		expect(result).toEqual(expectedResult);
 	});
 });
