@@ -38,7 +38,7 @@ interface RenderOptions {
 	/** The screener data to arrange. Defaults to a source that serves the six gold fixtures. */
 	screenerSource?: ScreenerSource;
 	/** Initial router history entries; defaults to the home route. */
-	initialEntries?: string[];
+	initialEntries?: (string | { pathname: string; state: unknown })[];
 }
 
 /**

@@ -60,7 +60,8 @@ export function SaveCompanyButton({
 	useEffect(() => {
 		const storage = localStorageOrNull();
 		const asked = readPendingSave(storage, Date.now());
-		if (pending || asked?.cik !== company.cik) return;
+		if (pending || asked === null || !("cik" in asked)) return;
+		if (asked.cik !== company.cik) return;
 		storePendingSave(storage, null, Date.now());
 		changeAndReport(true);
 	}, [pending, company.cik]);
