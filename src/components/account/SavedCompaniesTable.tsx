@@ -157,7 +157,7 @@ function PhoneFigures({ row }: { row: ScreenerRow }) {
 			)}
 			<div>
 				Revenue <span className="font-monospace">{revenue.text}</span> · Growth{" "}
-				<span className="font-monospace">{growth.text}</span>
+				<span className={cn("font-monospace", growth.ink)}>{growth.text}</span>
 			</div>
 		</div>
 	);

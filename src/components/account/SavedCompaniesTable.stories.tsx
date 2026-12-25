@@ -34,27 +34,51 @@ type Story = StoryObj<typeof SavedCompaniesTable>;
 /** Six companies, the newest filing first. */
 export const Default: Story = {};
 
-/** The first company stopped filing, and its net loss is far above its revenue. */
-const withExtremes = [
-	{
-		...entries[0],
-		row: {
-			...DATED_SCREENER_ROWS[0],
-			active: false,
-			latestFiled: "2024-02-02",
-			netMarginTtm: -11_141.667,
-		},
-	},
-	...entries.slice(1),
-];
+/** One company stopped filing, and its net loss is far above its revenue. */
+const withExtremes = savedCompanyEntries(
+	fakeSavedCompanies,
+	DATED_SCREENER_ROWS.map((row, index) =>
+		index === 0
+			? {
+					...row,
+					active: false,
+					latestFiled: "2024-02-02",
+					netMarginTtm: -11_141.667,
+				}
+			: row,
+	),
+);
 
-/** On a tablet, a long name wraps and each figure keeps one line. */
+/**
+ * A screen of 640 px leaves 608 px for the table. There, a long name wraps and each
+ * figure stays inside its column.
+ */
 export const Tablet: Story = {
 	args: { entries: withExtremes },
 	globals: { viewport: { value: "tablet", isRotated: false } },
+	decorators: [
+		(Story) => (
+			<div className="w-[608px]">
+				<Story />
+			</div>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult: string[] = [];
+
+		const result = within(canvasElement)
+			.getAllByRole("cell")
+			.filter((cell) => cell.scrollWidth > cell.clientWidth)
+			.map((cell) => cell.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
-/** On a phone, the ticker, the revenue, and the growth stand under the name. */
+/**
+ * On a phone, the ticker, the revenue, and the growth stand under the name. A mark says
+ * that a company stopped filing.
+ */
 export const Mobile: Story = {
 	args: { entries: withExtremes },
 	globals: { viewport: { value: "mobile1", isRotated: false } },
