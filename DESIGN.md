@@ -632,8 +632,8 @@ brand colors:
 
 - A black band (`#0D0D0D`) with the white logo: the mark beside the name Arkadic.
 - A white body with a Playfair title at 26px, Inter text at 14px, and a note at 12px.
-- The 6-digit sign-in code in a monospace face at 30px, on a field of the page color.
-- One ink button (`#181613`) with white text, at a contrast above 4.5:1.
+- An optional 6-digit code in a monospace face at 30px, on a field of the page color.
+- An optional ink button (`#181613`) with white text, at a contrast above 4.5:1.
 - A footer at 11px, signed with the small ink mark.
 
 Email apps do not show SVG or gradients, so the logo and the mark are PNG files in
