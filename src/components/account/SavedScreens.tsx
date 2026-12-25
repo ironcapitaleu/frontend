@@ -7,12 +7,12 @@ import {
 	CardContent,
 	CardDescription,
 	CardHeader,
-	CardTitle,
 } from "@/components/ui/card";
 import { useSavedScreens } from "@/hooks/useSavedScreens";
 import type { ScreenerSnapshotLoad } from "@/hooks/useScreenerSnapshot";
 import { useUndoableRemoval } from "@/hooks/useUndoableRemoval";
 import type { SavedItemsGateway, SavedScreen } from "@/lib/savedItems/gateway";
+import { AccountCardTitle } from "./AccountCardTitle";
 import { LoadFailure } from "./LoadFailure";
 import { LoadingRows } from "./LoadingRows";
 import { RenameScreenDialog } from "./RenameScreenDialog";
@@ -71,9 +71,7 @@ export function SavedScreens({
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>
-					<h2 className="font-serif text-xl font-normal">Screens</h2>
-				</CardTitle>
+				<AccountCardTitle>Screens</AccountCardTitle>
 				<CardDescription>
 					Each screen runs on the latest data of the screener.
 				</CardDescription>

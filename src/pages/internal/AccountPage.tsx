@@ -1,12 +1,12 @@
 import { Navigate, useLocation } from "react-router";
 
+import { AccountCardTitle } from "@/components/account/AccountCardTitle";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
-	CardTitle,
 } from "@/components/ui/card";
 import { Heading } from "@/components/ui/heading";
 import { useAuthContext } from "../../contexts/AuthContext";
@@ -50,9 +50,7 @@ function Profile({ email }: { email: string | null }) {
 			{email && (
 				<Card>
 					<CardHeader>
-						<CardTitle>
-							<h2 className="font-serif text-xl font-normal">Email</h2>
-						</CardTitle>
+						<AccountCardTitle>Email</AccountCardTitle>
 						<CardDescription>
 							If you sign in by email, we send the code here.
 						</CardDescription>
@@ -62,9 +60,7 @@ function Profile({ email }: { email: string | null }) {
 			)}
 			<Card>
 				<CardHeader>
-					<CardTitle>
-						<h2 className="font-serif text-xl font-normal">Sessions</h2>
-					</CardTitle>
+					<AccountCardTitle>Sessions</AccountCardTitle>
 				</CardHeader>
 				<CardContent className="flex flex-wrap gap-3">
 					<Button

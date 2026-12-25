@@ -1,7 +1,8 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { AccountCardTitle } from "./AccountCardTitle";
 import {
 	DeleteAccountDialog,
 	type DeleteAccountDialogProps,
@@ -16,9 +17,7 @@ export function DeleteAccount(
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>
-					<h2 className="font-serif text-xl font-normal">Delete account</h2>
-				</CardTitle>
+				<AccountCardTitle>Delete account</AccountCardTitle>
 			</CardHeader>
 			<CardContent className="flex flex-col items-start gap-4">
 				<p className="text-left text-base">
