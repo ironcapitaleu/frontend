@@ -31,3 +31,6 @@ export const Default: Story = {
 		await expect(result).toHaveAccessibleName(expectedResult);
 	},
 };
+
+/** A short list holds the place of two rows. */
+export const TwoRows: Story = { args: { count: 2 } };
