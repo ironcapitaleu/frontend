@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FailedSavedItemsRequest } from "./errors";
+import { FailedSavedItemsRequest, UnknownSavedScreen } from "./errors";
 
 describe("FailedSavedItemsRequest", () => {
 	it.each([
@@ -16,6 +16,17 @@ describe("FailedSavedItemsRequest", () => {
 		],
 	])("should use the display format when %s", (_, reason, expectedResult) => {
 		const result = new FailedSavedItemsRequest(reason).message;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("UnknownSavedScreen", () => {
+	it("should use the display format when it is created", () => {
+		const expectedResult =
+			"[UnknownSavedScreen] The account has no saved screen with this ID";
+
+		const result = new UnknownSavedScreen().message;
 
 		expect(result).toBe(expectedResult);
 	});
