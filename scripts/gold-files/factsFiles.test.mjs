@@ -13,16 +13,25 @@ const WITHOUT_VALUES = "0000320193";
 const WITHOUT_SECTION = "0000789019";
 const MALFORMED = "0001018724";
 
+/** Returns the values of a section, and rejects a section without a list of facts, as the parser of the page does. */
+function parseOrigins({ values, facts }) {
+	if (!Array.isArray(facts)) throw new TypeError("facts is no list");
+	return values;
+}
+
 /** Runs the step on five small company files in a new folder, and returns the folder and the counts. */
 async function run() {
 	const dir = await mkdtemp(join(tmpdir(), "facts-files-test-"));
 	await mkdir(join(dir, "companies"));
 	const files = {
-		[SNOWFLAKE]: { schema_version: 4, provenance: { values: [1] } },
-		[NEIGHBOR]: { schema_version: 4, provenance: { values: [2] } },
-		[WITHOUT_VALUES]: { schema_version: 4, provenance: { values: [] } },
+		[SNOWFLAKE]: { schema_version: 4, provenance: { values: [1], facts: [] } },
+		[NEIGHBOR]: { schema_version: 4, provenance: { values: [2], facts: [] } },
+		[WITHOUT_VALUES]: {
+			schema_version: 4,
+			provenance: { values: [], facts: [] },
+		},
 		[WITHOUT_SECTION]: { schema_version: 4 },
-		[MALFORMED]: { schema_version: 4, provenance: null },
+		[MALFORMED]: { schema_version: 4, provenance: { values: [3] } },
 	};
 	for (const [cik, file] of Object.entries(files)) {
 		await writeFile(
@@ -30,7 +39,7 @@ async function run() {
 			JSON.stringify(file),
 		);
 	}
-	return { dir, counts: await writeFactsFiles(dir) };
+	return { dir, counts: await writeFactsFiles(dir, parseOrigins) };
 }
 
 const readJson = async (...path) =>
@@ -41,8 +50,8 @@ describe("writeFactsFiles", () => {
 		const { dir } = await run();
 
 		const expectedResult = {
-			[SNOWFLAKE]: { values: [1] },
-			[NEIGHBOR]: { values: [2] },
+			[SNOWFLAKE]: { values: [1], facts: [] },
+			[NEIGHBOR]: { values: [2], facts: [] },
 		};
 
 		const result = await readJson(dir, "facts", "147.json");
@@ -67,10 +76,13 @@ describe("writeFactsFiles", () => {
 		},
 	);
 
-	it("should leave the company file as it is when its section is malformed", async () => {
+	it("should leave the company file as it is when the parser rejects its section", async () => {
 		const { dir } = await run();
 
-		const expectedResult = { schema_version: 4, provenance: null };
+		const expectedResult = {
+			schema_version: 4,
+			provenance: { values: [3] },
+		};
 
 		const result = await readJson(dir, "companies", `${MALFORMED}.json`);
 

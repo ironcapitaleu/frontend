@@ -14,14 +14,18 @@ const PARALLEL_FILES = 16;
  * Moves the filed facts, the section `provenance` of each company file, into the facts files, so a
  * page downloads them only when a reader opens them. A company file with facts then holds
  * `provenance_path`, the path of its facts file. Each facts file holds the sections of its
- * companies by CIK. If a section names no value, the step drops it. A malformed section stays in its
- * company file, so the page rejects that company and the build goes on.
+ * companies by CIK. If a section names no value, the step drops it.
+ *
+ * A section that `parseOrigins` rejects stays in its company file. So the step that writes the sitemap
+ * also rejects the file: it logs the company, or fails the build if no file is readable.
  *
  * @param {string} dataDir The folder of the gold files, such as `public/data`.
+ * @param {(section: unknown) => readonly unknown[]} parseOrigins The parser of the page. It returns one
+ *   entry per value, and throws if the section is malformed.
  * @returns {Promise<{ files: number, companies: number }>} The number of facts files, and the
  *   number of companies in them.
  */
-export async function writeFactsFiles(dataDir) {
+export async function writeFactsFiles(dataDir, parseOrigins) {
 	const names = await readdir(join(dataDir, "companies"));
 	const groups = Map.groupBy(
 		names.map((name) => name.replace(".json", "")),
@@ -33,7 +37,7 @@ export async function writeFactsFiles(dataDir) {
 	// The workers share one iterator, so each group goes to one worker.
 	const work = async () => {
 		for (const [path, ciks] of groups) {
-			const sections = await takeSections(dataDir, path, ciks);
+			const sections = await takeSections(dataDir, path, ciks, parseOrigins);
 			const companies = Object.keys(sections).length;
 			if (companies === 0) continue;
 			await writeFile(join(dataDir, path), JSON.stringify(sections));
@@ -51,17 +55,28 @@ export function factsPath(cik) {
 }
 
 /** Takes `provenance` out of the files of the companies, and returns the sections with a value by CIK. */
-async function takeSections(dataDir, factsFile, ciks) {
+async function takeSections(dataDir, factsFile, ciks, parseOrigins) {
 	const sections = {};
 	for (const cik of ciks) {
 		const path = join(dataDir, "companies", `${cik}.json`);
 		const { provenance, ...file } = JSON.parse(await readFile(path, "utf8"));
-		if (!Array.isArray(provenance?.values)) continue;
-		if (provenance.values.length > 0) {
+		if (provenance === undefined) continue;
+		const values = countValues(provenance, parseOrigins);
+		if (values === undefined) continue;
+		if (values > 0) {
 			sections[cik] = provenance;
 			file.provenance_path = factsFile;
 		}
 		await writeFile(path, JSON.stringify(file));
 	}
 	return sections;
+}
+
+/** Returns the number of values that the section names, or `undefined` if the parser rejects it. */
+function countValues(section, parseOrigins) {
+	try {
+		return parseOrigins(section).length;
+	} catch {
+		return undefined;
+	}
 }

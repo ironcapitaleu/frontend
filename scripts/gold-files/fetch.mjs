@@ -13,6 +13,7 @@
 
 import { fileURLToPath } from "node:url";
 
+import { withAppModules } from "../appModules.mjs";
 import { deliverGoldFiles } from "./deliver.mjs";
 import { writeFactsFiles } from "./factsFiles.mjs";
 import { log } from "./log.mjs";
@@ -32,7 +33,10 @@ try {
 		target: TARGET_DIR,
 		...result,
 	});
-	const facts = await writeFactsFiles(TARGET_DIR);
+	const facts = await withAppModules(
+		["/src/lib/company/parseCompanyFile.ts"],
+		({ parseValueOrigins }) => writeFactsFiles(TARGET_DIR, parseValueOrigins),
+	);
 	log("info", "facts_files_written", "Moved the filed facts to their files", {
 		target: TARGET_DIR,
 		...facts,
