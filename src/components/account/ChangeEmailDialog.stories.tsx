@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
-import { InvalidSignInCode } from "../../lib/auth/errors";
+import { FailedAuthRequest, InvalidSignInCode } from "../../lib/auth/errors";
 import { ChangeEmailDialog } from "./ChangeEmailDialog";
 
 const succeed = async () => ({ error: null });
@@ -74,6 +74,23 @@ export const EmailRefused: Story = {
 	},
 };
 
+/** The mail cannot be sent. The address is fine, so the field is not marked. */
+export const SendingFailed: Story = {
+	args: {
+		onSendCode: async () => ({
+			error: new FailedAuthRequest("Auth service unavailable"),
+		}),
+	},
+	play: async ({ canvasElement }) => {
+		const dialog = await submitEmail(canvasElement, "ada.new@example.com");
+		await dialog.findByText("Auth service unavailable");
+
+		const result = dialog.getByRole("textbox", { name: "New email" });
+
+		await expect(result).toBeValid();
+	},
+};
+
 /** While the mail is sent, "Cancel" is turned off. */
 export const Sending: Story = {
 	args: { onSendCode: () => new Promise(() => {}) },
@@ -111,7 +128,7 @@ export const Mobile: Story = {
 	},
 };
 
-/** The code is wrong or too old. */
+/** The code is wrong or too old, so the field is marked. */
 export const CodeRefused: Story = {
 	args: {
 		onConfirm: async () => ({
@@ -119,12 +136,12 @@ export const CodeRefused: Story = {
 		}),
 	},
 	play: async ({ canvasElement }) => {
-		const expectedResult = "Token has expired or is invalid";
-
 		const dialog = await submitCode(canvasElement, "123456");
-		const result = await dialog.findByRole("alert");
+		await dialog.findByText("Token has expired or is invalid");
 
-		await expect(result).toHaveTextContent(expectedResult);
+		const result = dialog.getByRole("textbox", { name: "Code" });
+
+		await expect(result).toBeInvalid();
 	},
 };
 

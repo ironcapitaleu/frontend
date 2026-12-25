@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useAuthAction } from "@/hooks/useAuthAction";
+import { InvalidSignInCode } from "@/lib/auth/errors";
 import type { AuthOutcome } from "@/lib/auth/gateway";
 import { parseSignInCode } from "@/lib/auth/signInCode";
 import { Email } from "@/lib/domain/email";
@@ -40,6 +41,7 @@ export function ChangeEmailDialog({
 	const [open, setOpen] = useState(false);
 	const [opening, setOpening] = useState(0);
 	const [sentTo, setSentTo] = useState<Email | null>(null);
+	const [invalid, setInvalid] = useState(false);
 	const codeField = useRef<HTMLInputElement>(null);
 	const { pending, error, run, showError } = useAuthAction();
 
@@ -55,36 +57,49 @@ export function ChangeEmailDialog({
 			setOpening(opening + 1);
 			setSentTo(null);
 			showError(null);
+			setInvalid(false);
 		}
 		setOpen(next);
+	};
+
+	/** Shows `message` as an error of the text in the field. */
+	const refuse = (message: string) => {
+		showError(message);
+		setInvalid(true);
 	};
 
 	const sendCode = async (input: string) => {
 		const email = Email.tryParse(input);
 		if (email === null) {
-			showError("Enter a valid email address.");
+			refuse("Enter a valid email address.");
 			return;
 		}
 		if (Email.tryParse(currentEmail)?.equals(email)) {
-			showError("This is already your email address.");
+			refuse("This is already your email address.");
 			return;
 		}
+		setInvalid(false);
 		if (await run(() => onSendCode(email))) setSentTo(email);
 	};
 
 	const confirm = async (email: Email, input: string) => {
 		const code = parseSignInCode(input);
 		if (code === null) {
-			showError("Enter the 6-digit code from the mail.");
+			refuse("Enter the 6-digit code from the mail.");
 			return;
 		}
-		if (await run(() => onConfirm(email, code))) {
+		const isChanged = await run(async () => {
+			const outcome = await onConfirm(email, code);
+			setInvalid(outcome.error instanceof InvalidSignInCode);
+			return outcome;
+		});
+		if (isChanged) {
 			setOpen(false);
 			onChanged(email);
 		}
 	};
 
-	const state = { open, pending, error, invalid: error !== null };
+	const state = { open, pending, error, invalid };
 
 	return (
 		<AlertDialog open={open} onOpenChange={changeOpen}>
