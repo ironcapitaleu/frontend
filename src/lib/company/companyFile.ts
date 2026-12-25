@@ -23,12 +23,18 @@ export interface CompanyFile {
 	readonly shareSplits: readonly ShareSplit[];
 	readonly segments: SegmentsHistory;
 	readonly filings: readonly FiledReport[];
-	/**
-	 * The filed facts behind the values of `financials`. A value without an entry
-	 * has no known origin. Empty when the file holds none.
-	 */
-	readonly origins: readonly ValueOrigin[];
+	readonly facts: CompanyFacts;
 }
+
+/**
+ * Where the filed facts behind the values of `financials` are. A value without an
+ * origin has no known facts.
+ */
+export type CompanyFacts =
+	/** The company file holds the origins. The list is empty when it names no facts. */
+	| { readonly kind: "included"; readonly origins: readonly ValueOrigin[] }
+	/** A facts file holds the origins of several companies, at `path` under the folder of the gold files. */
+	| { readonly kind: "separate"; readonly path: string };
 
 /**
  * The industry template of a company. It says which layout its statements

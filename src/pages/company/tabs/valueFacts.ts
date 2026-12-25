@@ -85,10 +85,12 @@ interface SignedFact {
  * Returns the filed facts and the calculation behind the value of `figure` in
  * the period of `view` that ends on `endsOn`, or `null` when the figure has no
  * value there. A line without a value is left out, because the figure counts
- * it as zero. A line without an origin in the file has the origin `null`.
+ * it as zero. A line without an entry in `known`, the origins of the company,
+ * has the origin `null`.
  */
 export function valueFacts(
 	file: CompanyFile,
+	known: readonly ValueOrigin[],
 	view: PeriodView,
 	figure: FactsFigure,
 	endsOn: string,
@@ -103,7 +105,7 @@ export function valueFacts(
 		({ name, concept, operator }): PartRow[] => {
 			const partValue = block.line(concept)[index] ?? null;
 			if (partValue === null) return [];
-			const origin = file.origins.find(
+			const origin = known.find(
 				(entry) =>
 					entry.concept === concept &&
 					entry.view === view &&

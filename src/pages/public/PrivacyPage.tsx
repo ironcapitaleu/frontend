@@ -12,7 +12,7 @@ function HeroSection() {
 					Privacy Policy
 				</Heading>
 				<Text font="sans" size="sm">
-					Last updated: 22 December 2026
+					Last updated: 25 December 2026
 				</Text>
 			</Container>
 		</Section>
@@ -44,9 +44,10 @@ function DataWeCollectSection() {
 			<Container className="flex flex-col gap-6">
 				<Heading variant="section">Data We Collect</Heading>
 				<Text>
-					When you submit our{" "}
-					<TextLink render={<Link to="/contact" />}>contact form</TextLink>, we
-					collect the following personal data:
+					Our <TextLink render={<Link to="/contact" />}>contact form</TextLink>{" "}
+					takes no messages at the moment. Everything this policy says about the
+					form applies from the day it takes messages. From that day, we collect
+					the following personal data from it:
 				</Text>
 				<Text render={<ul />} className="list-disc pl-5 flex flex-col gap-2">
 					<li>

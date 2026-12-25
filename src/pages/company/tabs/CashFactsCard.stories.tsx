@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import * as React from "react";
 import {
 	expect,
 	fireEvent,
@@ -8,8 +9,11 @@ import {
 	within,
 } from "storybook/test";
 
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
+import type { ValueOriginSource } from "../../../lib/company/source";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { failingOnceValueOriginSource } from "../../../test/fixtures/company/failing-once";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
 import { CashFactsCard } from "./CashFactsCard";
 import { overviewCards } from "./overviewCards";
@@ -71,9 +75,11 @@ const meta: Meta<typeof CashFactsCard> = {
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
-			<div className="p-4">
-				<Story />
-			</div>
+			<CompanySourceProvider>
+				<div className="p-4">
+					<Story />
+				</div>
+			</CompanySourceProvider>
 		),
 	],
 };
@@ -180,9 +186,80 @@ export const WithoutKnownFacts: Story = {
 		const expectedResult = 1;
 
 		const dialog = await clickBar(canvasElement, 1, 1);
-		const result = within(dialog).getAllByText(
-			"The filed facts behind this value are not in our data.",
+		const result = (
+			await within(dialog).findAllByText(
+				"The filed facts behind this value are not in our data.",
+			)
 		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The CIKs that the page asked facts for. */
+const requested: string[] = [];
+const recordingOrigins: ValueOriginSource = {
+	origins: async ({ company }) => {
+		requested.push(company.cik);
+		return [];
+	},
+};
+
+/** Play test: the card asks for the facts on the first click, not before, and not again on a second click. */
+export const LoadsOnTheFirstClick: Story = {
+	globals: { ...desktop, theme: "light" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={recordingOrigins}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	beforeEach: () => {
+		requested.length = 0;
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = { before: 0, after: 1 };
+
+		const before = requested.length;
+		await clickBar(canvasElement, 0, 0);
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => {
+			if (screen.queryByRole("dialog")) throw new Error("Still open");
+		});
+		await clickBar(canvasElement, 0, 0);
+		const result = { before, after: requested.length };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: after a failed load, "Try again" shows the filed facts. The focus
+ * moves to the part that loads, because the button goes away.
+ */
+export const LoadsAfterARetry: Story = {
+	globals: { ...desktop, theme: "light" },
+	decorators: [
+		(Story) => {
+			const [origins] = React.useState(failingOnceValueOriginSource);
+			return (
+				<CompanySourceProvider origins={origins}>
+					<Story />
+				</CompanySourceProvider>
+			);
+		},
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Facts and calculation";
+
+		const dialog = await clickBar(canvasElement, 0, 1);
+		await userEvent.click(
+			await within(dialog).findByRole("button", { name: "Try again" }),
+		);
+		// Only the origins of the value give this text.
+		await within(dialog).findByText("Operating cash flow as filed");
+		const result = document.activeElement?.getAttribute("aria-label");
 
 		await expect(result).toBe(expectedResult);
 	},

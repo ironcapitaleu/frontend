@@ -8,13 +8,14 @@ import {
 	InvalidCompanyList,
 	MissingCompany,
 } from "./errors";
-import { parseCompanyFile } from "./parseCompanyFile";
+import { parseCompanyFile, parseFactsFile } from "./parseCompanyFile";
 import { parseStatementLayouts } from "./parseStatementLayouts";
 import type {
 	CompanyListSource,
 	CompanyListing,
 	CompanySource,
 	StatementLayoutSource,
+	ValueOriginSource,
 } from "./source";
 
 /** The path under which the site serves the gold files. */
@@ -25,18 +26,19 @@ const SCHEMA_VERSION = 2;
 
 /** Where {@link fileCompanySource} reads the files, and how. */
 export interface FileCompanySourceOptions {
-	/** The URL that holds `companies.json`, `layouts.json`, and `companies/`. {@link GOLD_FILES_URL} is the default. */
+	/** The URL that holds `companies.json`, `layouts.json`, `companies/`, and the facts files. {@link GOLD_FILES_URL} is the default. */
 	readonly baseUrl?: string;
 	/** The function that requests a file. The browser's `fetch` is the default. */
 	readonly fetchFile?: FetchFile;
 }
 
 /**
- * The {@link CompanySource}, {@link CompanyListSource}, and
- * {@link StatementLayoutSource} that read the gold files. It lists the
+ * The {@link CompanySource}, {@link CompanyListSource},
+ * {@link StatementLayoutSource}, and {@link ValueOriginSource} that read the gold files. It lists the
  * companies of `companies.json`, and loads a company by resolving its ticker or
  * its CIK to a CIK there, then reading `companies/{cik}.json`. It reads the
- * statement rows from `layouts.json`.
+ * statement rows from `layouts.json`, and the origins of values from the
+ * company file or from the facts file that it names.
  *
  * One source requests `companies.json` once and `layouts.json` once, and keeps
  * each for every later load. It also keeps the last company file, so the page and
@@ -49,7 +51,8 @@ export function fileCompanySource({
 	fetchFile = (input) => fetch(input),
 }: FileCompanySourceOptions = {}): CompanySource &
 	CompanyListSource &
-	StatementLayoutSource {
+	StatementLayoutSource &
+	ValueOriginSource {
 	const loadCompanyList = keptOnSuccess(async () =>
 		readListedFile(await requestJson(`${baseUrl}/companies.json`, fetchFile)),
 	);
@@ -83,6 +86,13 @@ export function fileCompanySource({
 			return loadCompany(cik);
 		},
 		layouts: loadLayouts,
+		origins: async ({ company, facts }) =>
+			facts.kind === "included"
+				? facts.origins
+				: parseFactsFile(
+						await requestJson(`${baseUrl}/${facts.path}`, fetchFile),
+						company.cik,
+					),
 	};
 }
 

@@ -1,5 +1,6 @@
 import { readableName } from "./name";
 import type {
+	CompanyFacts,
 	CompanyFile,
 	CompanyProfile,
 	FiledFact,
@@ -139,12 +140,12 @@ type Labeler = (endsOn: IsoDate) => string;
  * Parses a company file, `companies/{cik}.json` of schema version 2, 3, or 4, into
  * its sections. It keeps every `null` as `null`. A file without
  * `shares.classes` holds no share class, and a file without `share_counts`
- * holds no filed share count and no split. A file without `provenance` holds no
- * origin of a value. A file of version 3 or 4 can
+ * holds no filed share count and no split. A file of version 3 or 4 can
  * also hold the segment axes `product` and `subsegment`, and each of its
  * segments holds a `parent_member`. A file of version 4 also holds the industry
  * template of the company, which can be `null`. The parser ignores the template
- * of a segment.
+ * of a segment. The filed facts are in `provenance`, or in the file that
+ * `provenance_path` names. A file with neither key holds no facts.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when two columns of one table differ in length.
@@ -184,7 +185,7 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 		...readShareCounts(file.share_counts),
 		segments: readSegments(file.segments, version),
 		filings,
-		origins: readOrigins(file.provenance),
+		facts: readFactsPlace(file),
 	};
 }
 
@@ -569,13 +570,45 @@ function readFilings(value: unknown): readonly FiledReport[] {
 	}));
 }
 
+/** Reads where the filed facts are. `provenance_path` wins over `provenance`. */
+function readFactsPlace(file: Record<string, unknown>): CompanyFacts {
+	if (file.provenance_path !== undefined) {
+		const path = readString(file.provenance_path, "provenance_path");
+		return { kind: "separate", path };
+	}
+	return {
+		kind: "included",
+		origins:
+			file.provenance === undefined ? [] : parseValueOrigins(file.provenance),
+	};
+}
+
 /**
- * Reads `provenance`, and puts the rules and the facts that an entry names in
- * place of their keys and positions. A file can leave the section out.
+ * Parses a facts file into the origins of the company `cik`. The file holds the
+ * section `provenance` of several companies, each under its CIK.
+ *
+ * @throws InvalidCompanyFile when the file does not hold the company, or when
+ * {@link parseValueOrigins} rejects its section.
+ * @throws UnequalColumnLengths when two columns of `facts` differ in length.
  */
-function readOrigins(value: unknown): readonly ValueOrigin[] {
-	if (value === undefined) return [];
-	const section = readObject(value, "provenance");
+export function parseFactsFile(
+	json: unknown,
+	cik: string,
+): readonly ValueOrigin[] {
+	return parseValueOrigins(readObject(json, "facts file")[cik]);
+}
+
+/**
+ * Parses the section `provenance` of a company, as gold writes it, into the
+ * origin of each value. It puts the rules and the facts that an entry names in
+ * place of their keys and positions.
+ *
+ * @throws InvalidCompanyFile when a field is missing or has the wrong type, or
+ * when an origin names a rule or a fact that the section does not hold.
+ * @throws UnequalColumnLengths when two columns of `facts` differ in length.
+ */
+export function parseValueOrigins(json: unknown): readonly ValueOrigin[] {
+	const section = readObject(json, "provenance");
 	const rules = new Map(
 		readArray(section.rules, "provenance.rules", (entry, path) => {
 			const rule = readObject(entry, path);

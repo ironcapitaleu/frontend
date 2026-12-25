@@ -39,6 +39,18 @@ describe("App", () => {
 		expect(result).toHaveAccessibleName(expectedResult);
 	});
 
+	// The privacy policy says that the form takes no messages. If this test fails, update the policy.
+	it("should keep the contact form disabled when the contact page loads", async () => {
+		render(<App />, { initialEntries: ["/contact"] });
+
+		const expectedResult = true;
+
+		const message = await screen.findByRole("textbox", { name: "Message" });
+		const result = message.matches(":disabled");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should open the AAPL company page when the reader follows the screener preview link", async () => {
 		const user = userEvent.setup();
 		render(<App />, { initialEntries: ["/screener"] });

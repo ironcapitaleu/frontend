@@ -1,15 +1,20 @@
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { MissingCompany } from "../../../lib/company/errors";
 import { parseCompanyListings } from "../../../lib/company/fileCompanySource";
-import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import {
+	parseCompanyFile,
+	parseValueOrigins,
+} from "../../../lib/company/parseCompanyFile";
 import type {
 	CompanyListSource,
 	CompanySource,
 	StatementLayoutSource,
+	ValueOriginSource,
 } from "../../../lib/company/source";
 import { goldCompanyFiles } from "./gold-company-files";
 import { goldCompanyList } from "./gold-company-list";
 import { statementLayouts } from "./gold-statement-layouts";
+import { provenanceCompanyFile } from "./provenance-company-file";
 
 /**
  * A {@link CompanySource} fake that serves the six company files of
@@ -52,4 +57,14 @@ export function alwaysLoadedCompanyListSource(): CompanyListSource {
  */
 export function alwaysLoadedStatementLayoutSource(): StatementLayoutSource {
 	return { layouts: async () => statementLayouts };
+}
+
+/**
+ * A {@link ValueOriginSource} fake that serves the origins of
+ * `provenance-company-file.ts` for every company. Use it to arrange a view with
+ * known facts.
+ */
+export function alwaysLoadedValueOriginSource(): ValueOriginSource {
+	const origins = parseValueOrigins(provenanceCompanyFile().provenance);
+	return { origins: async () => origins };
 }
