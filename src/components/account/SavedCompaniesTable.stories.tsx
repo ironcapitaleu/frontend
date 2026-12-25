@@ -34,8 +34,29 @@ type Story = StoryObj<typeof SavedCompaniesTable>;
 /** Six companies, the newest filing first. */
 export const Default: Story = {};
 
+/** The first company stopped filing, and its net loss is far above its revenue. */
+const withExtremes = [
+	{
+		...entries[0],
+		row: {
+			...DATED_SCREENER_ROWS[0],
+			active: false,
+			latestFiled: "2024-02-02",
+			netMarginTtm: -11_141.667,
+		},
+	},
+	...entries.slice(1),
+];
+
+/** On a tablet, a long name wraps and each figure keeps one line. */
+export const Tablet: Story = {
+	args: { entries: withExtremes },
+	globals: { viewport: { value: "tablet", isRotated: false } },
+};
+
 /** On a phone, the ticker, the revenue, and the growth stand under the name. */
 export const Mobile: Story = {
+	args: { entries: withExtremes },
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 };
 
@@ -50,11 +71,31 @@ export const CompanyWithoutFigures: Story = {
 			},
 		],
 	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Remove CIK 0000000009";
+
+		const result = within(canvasElement).getAllByRole("button")[1];
+
+		await expect(result).toHaveAccessibleName(expectedResult);
+	},
 };
 
 /** The removal of the first company runs, so its button is off. */
 export const Removing: Story = {
 	args: { removing: new Set([entries[0].company.cik]) },
+	play: async ({ canvasElement }) => {
+		const expectedResult = { isOff: "true", opacity: "0.5" };
+
+		const button = within(canvasElement).getByRole("button", {
+			name: "Remove APPLE INC.",
+		});
+		const result = {
+			isOff: button.getAttribute("aria-disabled"),
+			opacity: getComputedStyle(button).opacity,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /** "Remove" passes the entry of its row. */

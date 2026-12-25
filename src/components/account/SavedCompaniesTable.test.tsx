@@ -55,6 +55,26 @@ describe("SavedCompaniesTable", () => {
 	});
 
 	it.each([
+		["the ticker", {}, "ACMERevenue $1.3B · Growth —"],
+		[
+			"the ticker and the year of the last filing",
+			{ active: false, latestFiled: "2024-02-02" },
+			"ACME · stopped 2024Revenue $1.3B · Growth —",
+		],
+		["no ticker", { ticker: null }, "Revenue $1.3B · Growth —"],
+	])(
+		"should write the phone lines when the company has %s",
+		(_, row, lines) => {
+			const expectedResult = lines;
+
+			renderCompany({ revenueTtm: 1_250_000_000, ...row });
+			const result = screen.getByRole("link").nextElementSibling?.textContent;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each([
 		["ACME", "/companies/ACME"],
 		[null, "/companies/0000000001"],
 	])(

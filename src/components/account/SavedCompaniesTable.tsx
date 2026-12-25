@@ -10,6 +10,7 @@ import {
 	MISSING,
 	MISSING_INK,
 } from "@/components/screener/format";
+import { companyNote } from "@/components/screener/ScreenerTable.logic";
 import { Button } from "@/components/ui/button";
 import {
 	Table,
@@ -32,11 +33,10 @@ import { cn } from "@/lib/utils";
 /**
  * A table of saved companies with their figures of the last twelve months, the
  * date of the latest filing, and "Remove". The name leads to the company page. A
- * missing figure reads as a dimmed `—`. A company without a row shows its CIK and
- * no link.
+ * missing figure reads as `—`. A company without a row shows its CIK and no link.
  *
- * Below 640 px, the ticker, the revenue, and the growth stand under the name, and
- * the other figures do not show.
+ * Below 640 px, the ticker, the note of `companyNote`, the revenue, and the growth
+ * stand under the name, and the other figures do not show.
  */
 export function SavedCompaniesTable({
 	entries,
@@ -50,12 +50,10 @@ export function SavedCompaniesTable({
 	onRemove: (entry: SavedCompanyEntry, button: HTMLElement) => void;
 }) {
 	return (
-		<Table aria-label="Saved companies" className="sm:table-fixed">
+		<Table aria-label="Saved companies">
 			<TableHeader>
 				<TableRow>
-					<TableHead scope="col" className="sm:w-[36%]">
-						Company
-					</TableHead>
+					<TableHead scope="col">Company</TableHead>
 					{["Revenue", "Growth", "Net margin", "Latest filing"].map((title) => (
 						<TableHead key={title} scope="col" className={FIGURE}>
 							{title}
@@ -77,15 +75,7 @@ export function SavedCompaniesTable({
 								className="py-2 whitespace-normal wrap-anywhere"
 							>
 								<CompanyName entry={entry} />
-								{entry.row && (
-									<div className="font-monospace text-xs font-normal text-muted-foreground sm:hidden">
-										{[
-											entry.row.ticker ?? MISSING,
-											figures.revenue.text,
-											figures.growth.text,
-										].join(" · ")}
-									</div>
-								)}
+								{entry.row && <PhoneFigures row={entry.row} />}
 							</TableHead>
 							{Object.entries(figures).map(([key, { text, ink }]) => (
 								<TableCell
@@ -133,7 +123,7 @@ function CompanyName({ entry }: { entry: SavedCompanyEntry }) {
 			<>
 				<span className="font-monospace">{entryName(entry)}</span>
 				<div className="text-xs font-normal text-muted-foreground">
-					We have no figures of this company today.
+					We have no figures for this company today.
 				</div>
 			</>
 		);
@@ -153,6 +143,23 @@ function CompanyName({ entry }: { entry: SavedCompanyEntry }) {
 				</span>
 			)}
 		</Link>
+	);
+}
+
+/** The lines under the name on a phone, which has no room for the columns. */
+function PhoneFigures({ row }: { row: ScreenerRow }) {
+	const { revenue, growth } = figuresOf(row);
+	const marks = [row.ticker, companyNote(row)].filter((mark) => mark !== null);
+	return (
+		<div className="text-xs font-normal text-muted-foreground sm:hidden">
+			{marks.length > 0 && (
+				<div className="font-monospace">{marks.join(" · ")}</div>
+			)}
+			<div>
+				Revenue <span className="font-monospace">{revenue.text}</span> · Growth{" "}
+				<span className="font-monospace">{growth.text}</span>
+			</div>
+		</div>
 	);
 }
 
