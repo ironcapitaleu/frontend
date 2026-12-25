@@ -1209,7 +1209,7 @@ top to bottom and then left to right.
 
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `ironcapitaleu/arkad` (accessed 2026-12-22) defines every field of schema version 3.
+in `ironcapitaleu/arkad` (accessed 2026-12-25) defines every field.
 The page reads schema versions 2, 3, and 4. Version 4 adds the industry template
 of the company, which the masthead shows, and of each segment, which the page does
 not show. A file with another `schema_version` renders the failed state with no
@@ -1235,6 +1235,11 @@ names each stock split. Two counts can hold the same share, such as Class A
 and "Class A and Class B", so a sum of counts can be wrong. A file without the section holds no
 filed count and no split.
 
+A file of version 4 can hold the section `provenance`: the filed facts and the
+rules behind each value of the operating cash flow and the capital
+expenditures. A file without the section, or a value without an entry in it,
+has no known origin.
+
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). The company page reads it. The file adapter, `fileCompanySource`,
 resolves the ticker of the URL to a CIK through `companies.json`, which it
@@ -1251,6 +1256,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Filed share counts | `share_counts` | Overview, Shareholder returns, Capital structure |
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
+| Origins | `provenance` | No card yet |
 
 The `StatementLayoutSource` port serves the rows of the three statements for each
 industry template, from `layouts.json` of schema version 1. `fileCompanySource`
