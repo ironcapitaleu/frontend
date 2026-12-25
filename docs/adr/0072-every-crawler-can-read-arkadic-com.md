@@ -85,14 +85,15 @@ the decision.
 the Google Search index to the model at prompt time)". If the file refuses `Google-Extended`, Gemini finds
 fewer facts on the site.
 
-**Rule for a name that serves training and a product:** it stays out if the company searches with
-another name, as Meta does. It stays allowed if an AI search needs it, as Gemini does.
+**Rule for a name that serves training and a product.** If an AI search needs the name, it stays
+allowed, as Gemini needs `Google-Extended`. If no AI search needs the name, it stays out. Meta AI
+searches with `Meta-WebIndexer`, so `meta-externalagent` stays out.
 
 **Consequences.**
 
 - The block covers six names only. A crawler for training with another name stays allowed.
 - `Amazonbot` is on the list of Cloudflare too. It stays allowed. The owner was not asked about it,
-  and the agent did not check whether a search needs it.
+  and the agent did not check whether a search needs it. The owner decides.
 - The products of Meta can show less of the site, because `meta-externalagent` also serves them.
 - Reports disagree on whether `Bytespider` obeys the file.
 - Google can still train its models with the pages, because `Google-Extended` stays allowed.
@@ -122,8 +123,8 @@ another name, as Meta does. It stays allowed if an AI search needs it, as Gemini
 - Apple: a site opts out of training through `Applebot-Extended`, and `Applebot` serves search
   ([About Applebot](https://support.apple.com/en-us/119829), as an excerpt in a web search, for the
   same reason).
-- `Bytespider`: Fortune reported in 2024 that it ignores `robots.txt`. Others report that it stops
-  after it reads a changed file ([ppc.land](https://ppc.land/bytespider/), as an excerpt in a web search).
+- `Bytespider`: Fortune reported in 2024 that it ignores `robots.txt`. ppc.land writes
+  that others report the opposite, and names nobody in the excerpt ([ppc.land](https://ppc.land/bytespider/), as an excerpt in a web search).
 - Cloudflare: its list of names for training, and the rules that the setting adds
   ([robots.txt setting](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/)).
 
