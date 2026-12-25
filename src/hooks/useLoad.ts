@@ -11,12 +11,12 @@ interface Held<State> {
  * Runs `load` and returns the state it resolves to. `state` is `null` until then.
  *
  * Pass the same `load` function on every render, for example with `useCallback`,
- * because a new one starts a new load. `load` must turn a failure into a state,
- * because the hook handles no rejection.
+ * because a new one starts a new load. `load` must turn a failure into a state. If
+ * `load` rejects, `state` stays `null`.
  *
  * `retry` starts a new load, also after one that succeeded. A new load returns
- * `state` to `null`. `update` changes the state of the last load that ended. It does
- * nothing before the first load ends, or if it comes from a render with an old `load`.
+ * `state` to `null`. `update` changes the state that the current `load` ended with. It
+ * does nothing before that load ends, or if it comes from a render with an old `load`.
  *
  * The hook ignores an answer that arrives after the unmount, or for an old `load` or
  * an old attempt.

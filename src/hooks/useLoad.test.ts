@@ -95,6 +95,23 @@ describe("useLoad", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should hold the state when the wait ends", async () => {
+		let endWait = () => {};
+		const wait = new Promise<void>((resolve) => {
+			endWait = resolve;
+		});
+		const { result: hook } = await renderLoad({
+			load: pears,
+			whenReady: () => wait,
+		});
+		const expectedResult = "pears";
+
+		await act(async () => endWait());
+		const result = hook.current.state;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should load once when only the wait changes", async () => {
 		const load = vi.fn(pears);
 		const { rerender } = await renderLoad({ load, whenReady: async () => {} });
