@@ -255,7 +255,7 @@ function RangeReadout({
 			</span>
 			{change === null ? (
 				<>
-					<span className="font-monospace text-3xl">
+					<span className="font-sans-serif text-3xl tabular-nums">
 						{count === null ? "—" : formatInUnit(count, "shares")}
 					</span>
 					<span className="text-muted-foreground">

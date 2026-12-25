@@ -158,6 +158,7 @@ says why. "Deployment" above says how most parts work.
 | Status 404 for an address without a page | `404.html` from `scripts/public-pages.mjs`, `functions/companies/[[path]].ts` | [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md) |
 | Address of a company page | `src/lib/company/search.ts` | [ADR 0018](./docs/adr/0018-company-page-by-cik.md) |
 | Lists of the pages | `public/sitemap.xml`, `scripts/gold-files/sitemap.mjs` | None |
+| Notice to Bing about changed pages, every three hours | `.github/workflows/index-now.yaml`, `scripts/index-now/` | [ADR 0074](./docs/adr/0074-a-scheduled-job-tells-indexnow.md) |
 | Which crawlers can read the site | `public/robots.txt` | [ADR 0072](./docs/adr/0072-every-crawler-can-read-arkadic-com.md) |
 | Which host belongs in search | `public/_headers` | [ADR 0073](./docs/adr/0073-only-arkadic-com-belongs-in-search.md) |
 
@@ -203,8 +204,14 @@ Cloudflare Pages. It also fails the build if `dist/app.html`, `dist/404.html`, o
 `CF_PAGES_BRANCH=dev npm run build`.
 
 The daily run of `arkad` starts a build of `dev` only. A build of `main` takes
-the latest gold release at that time. `arkadic.com` keeps this data until the
-next build of `main`.
+the latest gold release at that time. The workflow
+`.github/workflows/production-data.yaml` compares the date of the data on both
+sites three times a day. If arkadic.dev is newer, it starts a build of `main`
+and waits for the new data on arkadic.com. It needs the deploy hook of `main` in
+the GitHub secret `PRODUCTION_DEPLOY_HOOK_URL`
+([ADR 0075](./docs/adr/0075-a-scheduled-job-updates-the-data-of-arkadic-com.md)).
+After a rollback in Cloudflare Pages, turn this workflow off until `main` holds
+the fix. Otherwise the next build puts the bad commit back.
 
 If the gold files have a schema version or a kind of file that the commit does
 not know, a build of `main` or `dev` fails. A preview copies the fixtures
