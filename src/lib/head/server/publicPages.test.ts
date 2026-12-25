@@ -27,7 +27,7 @@ describe("publicPages", () => {
 
 	it.each([
 		["/", "Research businesses."],
-		["/about", "Timeless Principles"],
+		["/about", "From the report to the figure"],
 		["/contact", "Get in touch"],
 		["/privacy", "Who We Are"],
 		["/screener", "Amounts are in the currency that each company reports in."],

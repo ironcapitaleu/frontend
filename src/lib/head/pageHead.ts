@@ -41,7 +41,7 @@ export const PUBLIC_PAGE_TEXTS: Readonly<Record<string, PageTexts>> = {
 	"/about": {
 		title: "About | Arkadic",
 		description:
-			"The principles behind Arkadic, and how we think about businesses and security analysis.",
+			"The facts about a company, with their sources. How a figure comes from a report, and what is still missing.",
 	},
 	"/contact": {
 		title: "Contact | Arkadic",

@@ -4,11 +4,9 @@ import { MemoryRouter } from "react-router";
 import AboutPage from "./AboutPage";
 
 /**
- * The About page: the product's classical voice, stated in stacked sections
- * (the opening statement, then Timeless Principles, Security Analysis, and Our
- * Method). It holds no state and takes no props, so its single meaningful state
- * is the rendered document — captured here for the visual (Layer 2) record.
- * Wrapped in a `MemoryRouter` for parity with the app's provider tree.
+ * The About page: the opening statement, one real figure with the filed values behind it, how a
+ * figure comes from a report, the tools, what Arkadic leaves to the reader, what is still missing,
+ * and who makes it. It holds no state and takes no props. A router backs its links.
  */
 const meta: Meta<typeof AboutPage> = {
 	title: "Pages/AboutPage",

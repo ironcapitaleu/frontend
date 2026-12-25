@@ -61,8 +61,10 @@ crisp, fast tool.
 example company, such as in a hint, a legend, a placeholder, or an empty state,
 it names Berkshire Hathaway: the ticker `brk-b`, as SEC writes it, the CIK
 `1067983`, or the name `berkshire`. Each example is written as a person types
-it into the search. [ADR 0032](./docs/adr/0032-berkshire-hathaway-house-example.md)
-records why.
+it into the search. One place names another company: the worked example of the
+About page takes a real figure of Apple back to its report.
+[ADR 0032](./docs/adr/0032-berkshire-hathaway-house-example.md)
+and its Amendment 1 record why.
 
 ### The brand mark
 
@@ -192,10 +194,11 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
 - **Playfair Display (`font-classic`) is the brand voice — use it when we speak
   about who we are and what we believe.** This is the classical pole doing its
   job: statements of principle and values. It is used most deliberately on the
-  About page (our philosophy and method) and belongs on hero statements and
-  section headings across About, Privacy, Sitemap, Contact, and Login. Example
-  from `AboutPage.tsx`:
-  `className="font-classic text-5xl md:text-7xl font-medium leading-tight"`.
+  About page and belongs on hero statements and section headings across About,
+  Privacy, Sitemap, Contact, and Login. An example is the statement at the top of
+  `AboutPage.tsx`: a `Heading` with the variant `hero` (`font-classic text-5xl
+  font-medium`), at `text-60` from 768 px. The facts and the running text of the
+  About page are in `font-sans-serif`.
   Reserve it for voice — don't sprinkle it on working UI, where it dilutes the
   contrast that makes the classical moments feel significant.
   The title of a working page, such as Account, and the title of an error state
