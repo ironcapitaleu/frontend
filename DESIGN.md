@@ -527,7 +527,7 @@ reasons.
   the series name in `muted-foreground`, and a short line in the series color.
   A missing value reads "no value". A derived value adds "derived". A quiet line
   under the rows, in `muted-foreground` at the size of a row, names the period
-  and its months, such as `Q3 FY2025 · Apr – Jun 2025`.
+  and its months, such as `Q3 FY2025 · Apr – Jun 2025`, or the day and its weekday.
 - **The tooltip is a floating surface.** It takes the `popover` fill and the
   shadow of §4. It never covers the period under the pointer.
 - **A keyboard reaches every value.** The plot is one tab stop. Focus shows

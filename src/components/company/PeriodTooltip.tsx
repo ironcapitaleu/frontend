@@ -2,7 +2,7 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 import type { ChartPeriod } from "./ChartCard";
-import { periodMonths, type TooltipRow } from "./periodChart";
+import { periodDetail, type TooltipRow } from "./periodChart";
 
 /** Props for {@link PeriodTooltip}. */
 export interface PeriodTooltipProps extends React.ComponentProps<"div"> {
@@ -21,7 +21,8 @@ export interface PeriodTooltipProps extends React.ComponentProps<"div"> {
  * fades. A missing value reads "no value", and a derived value adds
  * "derived". A row with a detail adds it after the value in
  * `muted-foreground`. A quiet line under the rows names the period and its months, such as
- * `FY2025 · Oct 2024 – Sep 2025`.
+ * `FY2025 · Oct 2024 – Sep 2025`. If the period has a `detail`, the line shows that
+ * text in place of the months.
  * `PeriodBarChart` and `PeriodLineChart` show it.
  */
 export function PeriodTooltip({
@@ -57,7 +58,7 @@ export function PeriodTooltip({
 				))}
 			</dl>
 			<div className="text-muted-foreground">
-				{period.label} · {periodMonths(period)}
+				{period.label} · {periodDetail(period)}
 			</div>
 		</div>
 	);

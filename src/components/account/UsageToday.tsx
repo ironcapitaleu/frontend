@@ -33,7 +33,7 @@ export function UsageToday({
 		<Card>
 			<CardHeader>
 				<CardTitle>
-					<h2 className="font-serif text-lg font-normal">Today</h2>
+					<h2 className="font-serif text-xl font-normal">Today</h2>
 				</CardTitle>
 			</CardHeader>
 			<CardContent className="flex flex-col items-start gap-4">
