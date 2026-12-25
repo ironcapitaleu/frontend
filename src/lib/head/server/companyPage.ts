@@ -35,7 +35,7 @@ export async function answerCompanyPage(
 	}
 	try {
 		const [page, listing] = await Promise.all([
-			loadFile("/", host),
+			loadFile("/app", host),
 			findListing(address.symbol, host),
 		]);
 		const head = companyHead(

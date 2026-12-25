@@ -68,6 +68,24 @@ replaces the title, and adds the description and the address.
 keep an old image in its cache, so a new image needs a new file name. A chat shows the title
 "Arkadic" for every page other than a company page.
 
+## Amendment 3: The Build Also Writes the Head of a Public Page
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | The agent of STA-1044, as part of the readable public pages that the owner approved in the chat |
+| Ticket | [STA-1044](https://linear.app/state-machine/issue/STA-1044), accessed 2026-12-25 |
+
+**Reason.** Without JavaScript, every public page had the title "Arkadic" and no description.
+
+**Decision.** The build writes the head and the link preview of each public page into its file
+([ADR 0067](0067-one-redirect-rule-per-route.md), Amendment 2). It uses `pageHead`, as the
+component does, so the two cannot name different things.
+
+**Consequences.** Only a private page and an unknown address outside `/companies/` still get their
+head from JavaScript alone. If the function of the company pages fails, a company page does too. A chat shows
+the title "Arkadic" for these pages only.
+
 ## Options Considered
 
 | Option | Heads during the travel of the logo | Check that every route has a title |

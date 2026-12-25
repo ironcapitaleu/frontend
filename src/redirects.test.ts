@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { SITEMAP_MEMBERS } from "./pages/public/sitemap";
 import { appRoutes } from "./test/routeTable";
 
 /** The rules of `public/_redirects`, without comments and empty lines. */
@@ -12,14 +13,17 @@ function redirectRules(): string[] {
 }
 
 describe("_redirects", () => {
-	it("should hold the two rules of each route when the routes come from the route table", () => {
+	it("should hold the rules of each route when the routes come from the route table", () => {
 		const paths = appRoutes()
 			.map(({ path }) => path)
-			// Pages serves `index.html` at the home page without a rule.
 			.filter((path) => path !== "/");
+		// The build writes a file for each public page, and a rule wins over the file.
+		const publicPaths = SITEMAP_MEMBERS.map(({ path }) => path);
 
 		const expectedResult = [
-			...paths.map((path) => `${path} / 200`),
+			...paths
+				.filter((path) => !publicPaths.includes(path))
+				.map((path) => `${path} /app 200`),
 			...paths.map((path) => `${path}/ ${path} 301`),
 		].sort();
 
