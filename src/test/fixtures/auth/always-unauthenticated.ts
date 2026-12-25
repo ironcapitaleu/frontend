@@ -26,5 +26,14 @@ export function alwaysUnauthenticatedAuth(): AuthGateway {
 		confirmEmailChange: async () => ({
 			error: new InvalidSignInCode("Token has expired or is invalid"),
 		}),
+		getProviderConnections: async () => {
+			throw new FailedAuthRequest("Auth session missing!");
+		},
+		connectProvider: async () => ({
+			error: new FailedAuthRequest("Auth session missing!"),
+		}),
+		disconnectProvider: async () => ({
+			error: new FailedAuthRequest("Auth session missing!"),
+		}),
 	};
 }
