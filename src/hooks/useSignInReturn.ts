@@ -49,9 +49,12 @@ export function useSignInReturn() {
 			storePendingSave(localStorageOrNull(), saving, Date.now());
 		},
 		forget: () => {
-			storeReturnPath(localStorageOrNull(), null, Date.now());
-			if (saving !== null && "screen" in saving) {
-				storePendingSave(localStorageOrNull(), null, Date.now());
+			const storage = localStorageOrNull();
+			storeReturnPath(storage, null, Date.now());
+			// Another tab can store a company after this tab read its own item.
+			const kept = readPendingSave(storage, Date.now());
+			if (kept !== null && "screen" in kept) {
+				storePendingSave(storage, null, Date.now());
 			}
 		},
 	};

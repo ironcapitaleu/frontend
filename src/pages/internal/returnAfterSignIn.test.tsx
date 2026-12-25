@@ -15,6 +15,7 @@ import {
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { alwaysUnauthenticatedAuth } from "../../test/fixtures/auth/always-unauthenticated";
 import { signedOutUntilSignInAuth } from "../../test/fixtures/auth/signed-out-until-sign-in";
+import { fakeScreenSettings } from "../../test/fixtures/savedItems/settings";
 import { alwaysTravelingPage } from "../../test/fixtures/travel/always-traveling";
 import { alwaysStillPage } from "../../test/fixtures/travel/always-still";
 import { act, cleanup, render, screen, within } from "../../test/render";
@@ -273,6 +274,24 @@ describe("The return after a sign-in", () => {
 		const result = readPendingSave(localStorage, Date.now());
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the company of another tab when this tab returns with a screen", async () => {
+		storePendingSave(localStorage, nike, Date.now());
+		const saving = { screen: fakeScreenSettings };
+		render(<SignInRoutes />, {
+			gateway: alwaysAuthenticatedAuth(),
+			initialEntries: [
+				{ pathname: "/login", state: { returnPath: "/sitemap", saving } },
+			],
+		});
+		await pageTitle("Sitemap");
+
+		const expectedResult = nike;
+
+		const result = readPendingSave(localStorage, Date.now());
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should keep the pending save when the visitor tries again after a provider", async () => {

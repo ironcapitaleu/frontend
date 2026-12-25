@@ -184,10 +184,11 @@ describe("SaveScreen", () => {
 		});
 		await screen.findByRole("textbox", { name: "Name" });
 
-		const expectedResult = "null";
+		const expectedResult = /^null$/;
 
-		const result = screen.getByTestId("router-state").textContent;
+		const result = screen.getByTestId("router-state");
 
-		expect(result).toBe(expectedResult);
+		// The router can apply the new state after the dialog opens.
+		await waitFor(() => expect(result).toHaveTextContent(expectedResult));
 	});
 });

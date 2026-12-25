@@ -59,7 +59,8 @@ no company removes a stored company at that moment.
 
 **Reason:** The screener keeps its filters in the page only, so a sign-in loses them. A screen also
 needs a name, so the page cannot save it alone. Any tab can save a company, because the save goes to
-the account. Only the tab in front of the visitor can ask for a name.
+the account. The visitor enters the name of a screen, so its settings must reach the tab in front of
+the visitor.
 
 **Decision:** `saving` holds a company or the settings of a screen
 ([ADR 0066](0066-a-saved-screen-is-its-settings.md)). The tab that finishes the sign-in hands a

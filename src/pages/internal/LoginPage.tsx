@@ -66,7 +66,7 @@ function promiseOf(saving: PendingSave): string {
 
 /**
  * Leads to the page `to` and shows nothing. Calls `onReturn` on the way. The
- * router state carries a screen in `saving`, so only this tab opens it.
+ * router state carries a screen in `saving`, so no other tab can take it.
  */
 function ReturnStep({
 	to,
