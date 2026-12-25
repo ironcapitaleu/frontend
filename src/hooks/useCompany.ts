@@ -68,12 +68,11 @@ const LOADING = { status: "loading" } as const;
  * - `loaded` with the section in `data`, after `completeSections` completed it.
  * - `missing` with the `MissingCompany` error, when `getMasthead` knows no
  *   company for the ticker.
- * - `failed` with the error, for every other error of the gateway, and if
- *   `completeSections` throws. This includes a gateway method that throws
- *   instead of rejecting. A section
- *   other than `masthead` never gives `missing`. If that section rejects with
- *   `MissingCompany`, the state is `failed`. The page reads the missing state
- *   from the `masthead` load alone.
+ * - `failed` with the error, for every other error of the gateway, also if a
+ *   gateway method throws instead of rejecting. If `completeSections` throws,
+ *   the state is `failed` too. A section other than `masthead` never gives
+ *   `missing`. If that section rejects with `MissingCompany`, the state is
+ *   `failed`. The page reads the missing state from the `masthead` load alone.
  *
  * The hook ties each load to the symbol in `ticker.value`. When the symbol or
  * the section changes, the state returns to `loading` and the hook calls the
