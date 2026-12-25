@@ -1,27 +1,13 @@
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { FailedSavedItemsRequest } from "../../lib/savedItems/errors";
-import type { NewScreen } from "../../lib/savedItems/gateway";
 import type { ScreenSettings } from "../../lib/savedItems/screenSettings";
+import { alwaysFailingSavedItems } from "../../test/fixtures/savedItems/always-failing";
 import { inMemorySavedItems } from "../../test/fixtures/savedItems/in-memory";
+import { losingFirstAnswerSavedItems } from "../../test/fixtures/savedItems/losing-first-answer";
 import { fakeScreenSettings } from "../../test/fixtures/savedItems/settings";
 import { render, screen, waitFor } from "../../test/render";
 import { SaveScreenDialog } from "./SaveScreenDialog";
-
-/** Saved items where the answer of the first save gets lost. */
-function losingTheFirstAnswer() {
-	const gateway = inMemorySavedItems();
-	let calls = 0;
-	return {
-		...gateway,
-		saveScreen: async (saved: NewScreen) => {
-			await gateway.saveScreen(saved);
-			calls += 1;
-			if (calls === 1) throw new FailedSavedItemsRequest("timeout");
-		},
-	};
-}
 
 const open = async (
 	gateway = inMemorySavedItems(),
@@ -58,7 +44,7 @@ describe("SaveScreenDialog", () => {
 	});
 
 	it("should hold one screen with the last name when the answer of the first try got lost", async () => {
-		const gateway = losingTheFirstAnswer();
+		const gateway = losingFirstAnswerSavedItems();
 		const { user, field } = await open(gateway);
 		await user.type(field, "Old{Enter}");
 		await screen.findByRole("alert");
@@ -71,6 +57,18 @@ describe("SaveScreenDialog", () => {
 		const result = (await gateway.listScreens()).map(({ name }) => name);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the name field valid when the save fails", async () => {
+		const { user, field } = await open(alwaysFailingSavedItems());
+
+		const expectedResult = "false";
+
+		await user.type(field, "Profitable{Enter}");
+		await screen.findByRole("alert");
+		const result = field;
+
+		expect(result).toHaveAttribute("aria-invalid", expectedResult);
 	});
 
 	it("should hold two screens when the user opens the dialog twice", async () => {

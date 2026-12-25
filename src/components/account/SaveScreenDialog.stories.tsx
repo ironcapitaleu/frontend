@@ -101,7 +101,7 @@ export const SaveFailed: Story = {
 		const expectedResult = "Growing and profitable";
 
 		const dialog = await submitName(canvasElement, expectedResult);
-		await dialog.findByText("The screen was not saved. Try again.");
+		await dialog.findByText("The request did not work. Try again.");
 		const result = dialog.getByRole("textbox");
 
 		await expect(result).toHaveValue(expectedResult);
@@ -111,9 +111,13 @@ export const SaveFailed: Story = {
 /** The screen is saved, and the dialog closes. */
 export const Saved: Story = {
 	play: async ({ canvasElement }) => {
-		const expectedResult = "Screen saved";
+		// Toasts outlive a story, so no other story uses this name.
+		const expectedResult = "Banks with little debt is saved.";
 
-		await submitName(canvasElement, "Growing and profitable");
+		await submitName(canvasElement, "Banks with little debt");
+		await waitFor(() => {
+			if (screen.queryByRole("alertdialog")) throw new Error("still open");
+		});
 		const result = await screen.findByText(expectedResult);
 
 		await expect(result).toHaveTextContent(expectedResult);

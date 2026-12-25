@@ -23,7 +23,7 @@ import {
 	clearFilter,
 	companiesShown,
 	hasStoppedFilers,
-	describeActiveFilters,
+	countActiveFilters,
 	countLeftOut,
 	filterRows,
 	nextSortConfig,
@@ -232,8 +232,7 @@ function ScreenerResults({
 
 	const shown = results.slice(0, shownCount);
 	const hiddenCount = results.length - shown.length;
-	const activeCount =
-		describeActiveFilters(filters).length + (stoppedFilersShown ? 1 : 0);
+	const activeCount = countActiveFilters(filters, stoppedFilersShown === true);
 	const leftOutCount = useMemo(
 		() => countLeftOut(universe, filters),
 		[universe, filters],
