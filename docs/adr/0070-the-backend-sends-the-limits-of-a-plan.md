@@ -42,7 +42,7 @@ Read from the code on 2026-12-25.
 
 - A screen cannot show a limit before its request answers.
 - Each new limit on a screen needs a field in the answer of the backend.
-- A signed-in user still sees the limits of the own plan.
+- A signed-in user still sees the limits of their plan.
 
 ## Open Questions
 

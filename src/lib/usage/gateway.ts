@@ -18,9 +18,9 @@ export interface ApiUsage {
 	 */
 	readonly days: readonly DayUsage[];
 	/**
-	 * The most calls that the account can make in one day in UTC, with the calls
-	 * it made already, or `null` if its plan has no API calls. The backend sends the
-	 * number.
+	 * The most calls that the account can make in one day in UTC, or `null` if its
+	 * plan has no API calls. The calls of today count toward it. The backend sends
+	 * the number.
 	 */
 	readonly dailyLimit: number | null;
 	/** When the count of today starts again at 0. */
@@ -33,7 +33,8 @@ export interface ApiUsage {
  */
 export interface UsageGateway {
 	/**
-	 * Resolves the calls of the last 30 days. Rejects with a
+	 * Resolves the calls of the last 30 days. A plan without API calls also
+	 * resolves, with `dailyLimit` as `null`. Rejects with a
 	 * {@link FailedUsageRequest} when the request does not complete.
 	 */
 	readUsage(): Promise<ApiUsage>;
