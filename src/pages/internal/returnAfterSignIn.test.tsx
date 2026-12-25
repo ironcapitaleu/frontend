@@ -8,6 +8,10 @@ import {
 	PageTravelContext,
 } from "../../contexts/PageTravelContext";
 import { storeReturnPath } from "../../lib/auth/returnPath";
+import {
+	readPendingSave,
+	storePendingSave,
+} from "../../lib/savedItems/pendingSave";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { alwaysUnauthenticatedAuth } from "../../test/fixtures/auth/always-unauthenticated";
 import { signedOutUntilSignInAuth } from "../../test/fixtures/auth/signed-out-until-sign-in";
@@ -17,6 +21,8 @@ import { act, cleanup, render, screen, within } from "../../test/render";
 import AccountPage from "./AccountPage";
 import AuthConfirmPage from "./AuthConfirmPage";
 import LoginPage from "./LoginPage";
+
+const nike = { cik: "0000320187", name: "NIKE, Inc." };
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -252,5 +258,32 @@ describe("The return after a sign-in", () => {
 		const result = await pageTitle("You are signed in");
 
 		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should drop an older pending save when the visitor signs in from the header", async () => {
+		storePendingSave(localStorage, nike, Date.now());
+		render(<SignInRoutes />, { initialEntries: ["/sitemap"] });
+		const user = userEvent.setup();
+
+		const expectedResult = null;
+
+		const [link] = await screen.findAllByRole("link", { name: "Sign in" });
+		await user.click(link);
+		await askForCode(user);
+		const result = readPendingSave(localStorage, Date.now());
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the pending save when the visitor tries again after a provider", async () => {
+		storePendingSave(localStorage, nike, Date.now());
+		render(<SignInRoutes />, { initialEntries: ["/login"] });
+
+		const expectedResult = nike;
+
+		await askForCode(userEvent.setup());
+		const result = readPendingSave(localStorage, Date.now());
+
+		expect(result).toEqual(expectedResult);
 	});
 });
