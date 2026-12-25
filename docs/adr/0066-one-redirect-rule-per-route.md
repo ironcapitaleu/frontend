@@ -1,4 +1,4 @@
-# ADR 0065: Each Route Has a Rule in `_redirects`, and Any Other Address Answers 404
+# ADR 0066: Each Route Has a Rule in `_redirects`, and Any Other Address Answers 404
 
 | Field | Value |
 | ----- | ----- |
@@ -15,7 +15,9 @@ A search engine can then index an address that has no page. The choice binds eve
 
 ## Assumptions
 
-- The app has few routes. On 2026-12-24 it has 13 with a path, other than the home page.
+- The number of rules stays far below the limits that the Redirects page of Pages names. On
+  2026-12-24 the app has 13 routes other than the home page, two of them with a placeholder. A
+  route takes two rules.
 - Pages accepts rules with a placeholder, such as `/companies/:symbol`.
 
 ## Decision
@@ -30,7 +32,8 @@ A search engine can then index an address that has no page. The choice binds eve
 
 ## Options Considered
 
-Run on 2026-12-24 with `wrangler pages dev` on the build of commit `ac00ac8`.
+Run with `wrangler pages dev` on 2026-12-24, on the build of commit `ac00ac8` plus the files of the
+option. The function ran on the company pages only, in the prototype of STA-1037.
 
 | Option | Unknown address | Unknown company | Runs code for each page |
 | ------ | --------------- | --------------- | ----------------------- |
@@ -46,6 +49,8 @@ Run on 2026-12-24 with `wrangler pages dev` on the build of commit `ac00ac8`.
 - A route without a rule answers 404, although the app shows its page. A test compares the rules
   with the route table.
 - The rules read capitals, and the router does not. `/About` shows the page with the status 404.
+- `/404` answers 200, because Pages serves the file `404.html` there. The page carries `noindex`.
+- The last step of the build fails if `dist/404.html` is missing.
 - A missing file under `/data/` or `/assets/` answers 404 instead of the HTML of the app.
 
 ## Open Questions

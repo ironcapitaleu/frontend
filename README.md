@@ -119,7 +119,7 @@ This application is configured for Cloudflare Pages deployment:
   this copy and the status 404, and the app shows its "not found" page
   ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/),
   accessed 2026-12-24). The address of an unknown company still answers 200.
-  [ADR 0065](./docs/adr/0065-one-redirect-rule-per-route.md) says why
+  [ADR 0066](./docs/adr/0066-one-redirect-rule-per-route.md) says why
 - `public/robots.txt` allows every crawler and names the sitemap.
 - `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every
   `pages.dev` host. The header asks search engines to list only `arkadic.com`
