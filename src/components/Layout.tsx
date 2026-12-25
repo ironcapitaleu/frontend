@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { useLocation } from "react-router";
 
 import { DocumentHead } from "./DocumentHead.tsx";
@@ -8,6 +8,7 @@ import Header from "./Header.tsx";
 import { PageStage } from "./PageStage.tsx";
 import { RouteErrorBoundary } from "./status/RouteErrorBoundary.tsx";
 import { Toaster } from "./ui/sonner";
+import { SendFeedbackContext } from "../contexts/SendFeedbackContext";
 
 /** The props of {@link Layout}. */
 export interface LayoutProps {
@@ -18,7 +19,8 @@ export interface LayoutProps {
 /**
  * The frame of every page: the head of the document, the header, the page, the footer, the feedback
  * panel, the Feedback button, and the toasts. A page that throws while it renders gives way to
- * `errorFallback`, and the header and footer stay. The footer link opens the feedback panel. The
+ * `errorFallback`, and the header and footer stay. The footer link and each
+ * "Send feedback" button of a page open the feedback panel. The
  * round Feedback button in the bottom right corner starts feedback mode, where the visitor marks
  * values on the page, or opens a started report again. It hides while the mode or the panel is
  * open, and the frame keeps room under the footer for it.
@@ -27,6 +29,7 @@ const Layout = ({ errorFallback }: LayoutProps) => {
 	const { pathname } = useLocation();
 	const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 	const [isMarking, setIsMarking] = useState(false);
+	const openFeedback = useCallback(() => setIsFeedbackOpen(true), []);
 
 	return (
 		<div className="min-h-screen flex flex-col pb-16 print:pb-0">
@@ -34,10 +37,12 @@ const Layout = ({ errorFallback }: LayoutProps) => {
 			<Header />
 			<main className="flex-1 flex flex-col">
 				<RouteErrorBoundary path={pathname} fallback={errorFallback}>
-					<PageStage />
+					<SendFeedbackContext value={openFeedback}>
+						<PageStage />
+					</SendFeedbackContext>
 				</RouteErrorBoundary>
 			</main>
-			<Footer onSendFeedback={() => setIsFeedbackOpen(true)} />
+			<Footer onSendFeedback={openFeedback} />
 			<FeedbackPanel
 				open={isFeedbackOpen}
 				onOpenChange={setIsFeedbackOpen}
