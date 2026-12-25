@@ -21,8 +21,8 @@ const classesOnly = parseCompanyFile(
 const oneClassOnly = parseCompanyFile(
 	classesOnlyCompanyFile({ "Class A": [560, 550, 540, 520] }),
 );
-/** The same company with fewer than one million shares, so the count shows each digit. */
-const fewShares = parseCompanyFile(
+/** The same company with a count from 1,000 to one million shares, so the count has a comma. */
+const countWithAComma = parseCompanyFile(
 	classesOnlyCompanyFile({ "Class A": [519_000, 518_000, 517_000, 515_835] }),
 );
 const LONG_CLASS_NAME =
@@ -287,7 +287,7 @@ export const PicksAClass: Story = {
 
 /** Play test: the comma of a count below one million is narrower than a digit, so it does not split the number. */
 export const LatestCountWithANarrowComma: Story = {
-	args: { file: fewShares },
+	args: { file: countWithAComma },
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		await document.fonts.ready;
