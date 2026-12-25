@@ -9,7 +9,7 @@ import {
 	FailedAuthRequest,
 	InvalidSignInCode,
 } from "./errors";
-import type { AuthUser } from "./gateway";
+import type { AuthUser, OAuthProvider, ProviderConnection } from "./gateway";
 
 /**
  * Maps the vendor `User` down to the app's {@link AuthUser}.
@@ -23,6 +23,51 @@ export function toAuthUser(user: User | null): AuthUser | null {
 		return null;
 	}
 	return { id: user.id, email: user.email ?? null };
+}
+
+const OAUTH_PROVIDERS: readonly string[] = [
+	"google",
+	"github",
+] satisfies OAuthProvider[];
+
+/**
+ * Maps the identities of the vendor `User` to the app's {@link ProviderConnection}s.
+ * An identity of another kind, such as the email, is not in the result.
+ *
+ * Supabase refuses to remove the last identity. If no identity that stays holds the
+ * email of the user, it replaces this email with the email of another identity. The
+ * sign-in codes then go to that address, so such a connection is not removable.
+ */
+export function toProviderConnections(user: User): ProviderConnection[] {
+	const identities = (user.identities ?? []).map((identity) => ({
+		id: identity.identity_id,
+		provider: identity.provider,
+		email: toEmail(identity.identity_data?.email),
+	}));
+	const userEmail = toEmail(user.email);
+
+	return identities
+		.filter((identity) => isOAuthIdentity(identity))
+		.map((connection) => ({
+			...connection,
+			removable: identities.some(
+				(other) =>
+					other.id !== connection.id &&
+					other.email !== null &&
+					other.email === userEmail,
+			),
+		}));
+}
+
+function isOAuthIdentity<T extends { provider: string }>(
+	identity: T,
+): identity is T & { provider: OAuthProvider } {
+	return OAUTH_PROVIDERS.includes(identity.provider);
+}
+
+/** Supabase compares emails in lower case, but keeps the spelling of the provider. */
+function toEmail(value: unknown): string | null {
+	return typeof value === "string" && value !== "" ? value.toLowerCase() : null;
 }
 
 /**
