@@ -1,9 +1,8 @@
 // Draws the icon that a search engine shows beside a result: the mark with its
 // steps in stone, on a clear background.
 //
-// Run `npm run brand:search-icon`. It writes `public/search-icon.png`, 192 by 192 px, the size that
-// `index.html` states. Google does not read an SVG icon, and its page can be light or dark, so the
-// mark takes stone. A browser takes `public/icon.svg`.
+// Run `npm run brand:search-icon`. It writes `public/search-icon.png`, 96 by 96 px, the size that
+// `index.html` states. The page of a search engine can be light or dark, so the mark takes stone.
 
 import { writeFileSync } from "node:fs";
 
@@ -17,7 +16,7 @@ import {
 import { EMAIL_COLORS } from "../src/emails/EmailFrame";
 
 const OUTPUT = "public/search-icon.png";
-const SIZE = 192;
+const SIZE = 96;
 
 const { x, y, width, height } = APEX_VIEW_BOX;
 const paths = [...APEX_UPPER_PARTS, ...APEX_STEP_PARTS]
