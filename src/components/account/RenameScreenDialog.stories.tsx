@@ -5,6 +5,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import type { RenameResult } from "@/hooks/useSavedScreens";
+import { inMemorySavedItems } from "@/test/fixtures/savedItems/in-memory";
 import { fakeSavedScreen } from "@/test/fixtures/savedItems/screens";
 import { RenameScreenDialog } from "./RenameScreenDialog";
 
@@ -56,7 +57,13 @@ const submit = async (dialog: ReturnType<typeof within>, name: string) => {
 	await userEvent.type(input, `${name}{Enter}`);
 };
 
-/** The field holds the name of today. */
+/** Waits until the dialog has left the page. */
+const dialogGone = () =>
+	waitFor(() => {
+		if (screen.queryByRole("alertdialog")) throw new Error("still open");
+	});
+
+/** The field holds the current name. */
 export const Open: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = fakeSavedScreen.name;
@@ -68,15 +75,61 @@ export const Open: Story = {
 	},
 };
 
+/** The dialog on a phone. */
+export const OpenOnPhone: Story = {
+	...Open,
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+const gateway = inMemorySavedItems([], [fakeSavedScreen]);
+
 /** The rename works, so the dialog closes and a toast shows the new name. */
 export const Renamed: Story = {
+	args: {
+		onRename: async ({ id }, name) => {
+			await gateway.renameScreen(id, name);
+			return "renamed";
+		},
+	},
 	play: async ({ canvasElement }) => {
-		const expectedResult = "The screen is now called “High margins”.";
+		const expectedResult = {
+			toast: "The screen is now called “High margins”.",
+			saved: ["High margins"],
+		};
 
 		await submit(await openDialog(canvasElement), "  High margins ");
-		const result = await screen.findByText(/^The screen is now called/);
+		const toast = await screen.findByText(/^The screen is now called/);
+		await dialogGone();
+		const result = {
+			toast: toast.textContent,
+			saved: (await gateway.listScreens()).map(({ name }) => name),
+		};
 
-		await expect(result).toHaveTextContent(expectedResult);
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+const countRename = answering("renamed");
+
+/** A second Enter, while the dialog closes, sends no second request. */
+export const RenamedByDoubleEnter: Story = {
+	args: {
+		screen: { ...fakeSavedScreen, name: "Large banks" },
+		onRename: countRename,
+	},
+	play: async ({ canvasElement }) => {
+		countRename.mockClear();
+		const expectedResult = 1;
+		const dialog = await openDialog(canvasElement);
+		const { form } = dialog.getByRole<HTMLInputElement>("textbox");
+
+		await submit(dialog, "Cheap insurers");
+		await screen.findByText("The screen is now called “Cheap insurers”.");
+		form?.requestSubmit();
+		await dialogGone();
+		const result = countRename.mock.calls.length;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

@@ -22,8 +22,8 @@ import type { SavedScreen } from "@/lib/savedItems/gateway";
  * text of the user and shows an error. If the screen is gone, the dialog closes
  * and a toast says so.
  *
- * Render it outside the row of the screen, because the row of a screen that is gone
- * goes away.
+ * Render it outside the row of the screen. If the screen is gone, the list removes
+ * that row.
  */
 export function RenameScreenDialog({
 	screen,
@@ -35,6 +35,7 @@ export function RenameScreenDialog({
 	screen: SavedScreen;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	/** Sends the new name. It resolves `failed` for a failed request and never rejects. */
 	onRename: (screen: SavedScreen, name: ItemName) => Promise<RenameResult>;
 	/** Gets the focus when the screen is gone, because its button goes away. */
 	focusAfterGone: RefObject<HTMLElement | null>;
@@ -58,6 +59,8 @@ export function RenameScreenDialog({
 
 	const rename = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
+		// A closing dialog still takes a press of Enter for a moment.
+		if (!open || pending) return;
 		clearErrors();
 		const input = new FormData(event.currentTarget).get("name");
 		const name = ItemName.tryParse(String(input));
