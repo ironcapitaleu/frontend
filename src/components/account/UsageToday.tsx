@@ -68,7 +68,7 @@ function Count({ calls, dailyLimit }: { calls: number; dailyLimit: number }) {
 	return (
 		<>
 			<p className="text-left text-lg text-muted-foreground">
-				<span className="font-monospace text-4xl text-foreground">
+				<span className="font-sans-serif text-4xl text-foreground tabular-nums">
 					{NUMBER.format(calls)}
 				</span>{" "}
 				{limitText}

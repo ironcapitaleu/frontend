@@ -202,9 +202,11 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   measure cap on running prose.
 - **Numbers and tickers** in the screener/tables should use `font-monospace`
   for column alignment.
-- **The large company count above the screener table** is in `font-sans-serif`
-  with `tabular-nums`. It stands alone, so it needs no column alignment. In
-  the mono face, its comma is as wide as a digit and splits the number.
+- **A large count that stands alone** is in `font-sans-serif`, such as the
+  company count above the screener table and the API calls on Account. It needs
+  no column alignment, and in the mono face its comma is as wide as a digit and
+  splits the number. `tabular-nums` keeps the digits at one width while the
+  count changes.
 
 ### Type scales
 
@@ -941,7 +943,7 @@ The page has these regions, from top to bottom:
 
 1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy, and the search. Nothing in
    it waits for the file, so it holds still while the file loads.
-2. **Count.** The number of matches out of the companies the screener shows, large and in mono,
+2. **Count.** The number of matches out of the companies the screener shows, large and in Inter (§2),
    with "Clear all filters" beside it. From 768 px, the "Columns" button sits at the right end.
    The line below gives the number of companies that lack a value for one or more filters and meet
    all the others.

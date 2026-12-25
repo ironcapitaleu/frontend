@@ -57,6 +57,20 @@ export const OneCall: Story = {
 	},
 };
 
+/** Calls with a comma are in Inter, so the comma sits close to its digits. */
+export const ManyCallsInInter: Story = {
+	args: { usage: { ...withCallsToday(1_234), dailyLimit: 5_000 } },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Inter Variable";
+
+		const result = getComputedStyle(
+			within(canvasElement).getByText("1,234"),
+		).fontFamily;
+
+		await expect(result).toContain(expectedResult);
+	},
+};
+
 /** The account used every call of today. */
 export const NoCallsLeft: Story = {
 	args: { usage: withCallsToday(1234) },

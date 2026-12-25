@@ -442,6 +442,20 @@ export const MobileFilterSheet: Story = {
 	},
 };
 
+/** A count with a comma is in Inter, so the comma sits close to its digits. */
+export const LongCountInInter: Story = {
+	globals: { viewport: { value: "desktop", isRotated: false } },
+	parameters: { screenerSource: fullSizeSource },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Inter Variable";
+
+		const count = await within(canvasElement).findByText(/^\d,\d{3}$/);
+		const result = getComputedStyle(count).fontFamily;
+
+		await expect(result).toContain(expectedResult);
+	},
+};
+
 /** The narrowest phone with a count as long as that of the live file. The page is no wider than the screen. */
 export const NarrowPhoneWithALongCount: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
