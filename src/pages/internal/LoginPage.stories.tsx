@@ -56,7 +56,12 @@ export const Mobile: Story = {
 
 /** The email step for a visitor who asked to save a company. */
 export const NamesWhatItSaves: Story = {
-	parameters: { state: { returnPath: "/companies/NKE", saving: "NIKE, Inc." } },
+	parameters: {
+		state: {
+			returnPath: "/companies/NKE",
+			saving: { cik: "0000320187", name: "NIKE, Inc." },
+		},
+	},
 };
 
 /** The code step after the visitor submits an email. */

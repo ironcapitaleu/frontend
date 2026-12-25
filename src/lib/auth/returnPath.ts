@@ -1,4 +1,5 @@
 import { type RecentStorage, readRecent, storeRecent } from "../recentStorage";
+import { type PendingSave, parsePendingSave } from "../savedItems/pendingSave";
 
 /** The local storage key of the page to return to after a sign-in. */
 export const RETURN_PATH_KEY = "arkadic-return-path";
@@ -9,8 +10,8 @@ const SIGN_IN_PAGES = ["/login", "/auth/"];
 /** The router state that a link to the sign-in page carries. */
 export interface SignInState {
 	returnPath: string;
-	/** The name of the company that the site saves after the sign-in. */
-	saving?: string;
+	/** The company that the visitor asked to save. */
+	saving?: PendingSave;
 }
 
 /**
@@ -34,7 +35,7 @@ export function parseReturnPath(value: unknown): string | null {
 
 /**
  * Returns the router state for a link from `location` to the sign-in page. On the
- * sign-in page itself, it keeps the path that `location` already carries.
+ * sign-in page itself, it keeps the state that `location` already carries.
  */
 export function signInState(location: {
 	pathname: string;
@@ -42,10 +43,14 @@ export function signInState(location: {
 	hash: string;
 	state?: unknown;
 }): SignInState | null {
-	const returnPath =
-		parseReturnPath(location.pathname + location.search + location.hash) ??
-		returnPathOfState(location.state);
-	return returnPath === null ? null : { returnPath };
+	const here = parseReturnPath(
+		location.pathname + location.search + location.hash,
+	);
+	if (here !== null) return { returnPath: here };
+	const returnPath = returnPathOfState(location.state);
+	if (returnPath === null) return null;
+	const saving = savingOfState(location.state);
+	return saving === null ? { returnPath } : { returnPath, saving };
 }
 
 /** Returns the return path in the router state `state`, or `null`. */
@@ -54,11 +59,10 @@ export function returnPathOfState(state: unknown): string | null {
 	return parseReturnPath((state as Partial<SignInState>).returnPath);
 }
 
-/** Returns the name of the company to save in the router state `state`, or `null`. */
-export function savingOfState(state: unknown): string | null {
+/** Returns the company to save in the router state `state`, or `null`. */
+export function savingOfState(state: unknown): PendingSave | null {
 	if (typeof state !== "object" || state === null) return null;
-	const { saving } = state as Partial<SignInState>;
-	return typeof saving === "string" ? saving : null;
+	return parsePendingSave((state as Partial<SignInState>).saving);
 }
 
 /**

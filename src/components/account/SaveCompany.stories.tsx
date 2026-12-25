@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { MemoryRouter } from "react-router";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
@@ -13,10 +14,21 @@ import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authent
 import { alwaysUnauthenticatedAuth } from "../../test/fixtures/auth/always-unauthenticated";
 import { inMemorySavedItems } from "../../test/fixtures/savedItems/in-memory";
 import { SaveCompany } from "./SaveCompany";
+import type { SaveCompanyButtonProps } from "./SaveCompanyButton";
 
 const nike = { cik: "0000320187", name: "NIKE, Inc." };
 const signedOut = alwaysUnauthenticatedAuth();
 const signedIn = alwaysAuthenticatedAuth();
+const lookingUpTheUser: AuthGateway = {
+	...signedOut,
+	getCurrentUser: () => new Promise(() => {}),
+};
+
+/** Creates the gateway on mount, so a second run starts with no saved company. */
+function WithNewGateway({ company }: Pick<SaveCompanyButtonProps, "company">) {
+	const [gateway] = useState(() => inMemorySavedItems());
+	return <SaveCompany gateway={gateway} company={company} />;
+}
 
 /**
  * The "Save" button of a company for any visitor. Each story injects an auth
@@ -59,6 +71,11 @@ const ask = async (canvasElement: HTMLElement) => {
 /** The button of a signed-out visitor. */
 export const SignedOut: Story = {};
 
+/** The lookup of the user runs, so the button waits. */
+export const Loading: Story = {
+	parameters: { gateway: lookingUpTheUser },
+};
+
 /** A press asks the signed-out visitor to sign in. */
 export const SignInAsked: Story = {
 	play: async ({ canvasElement }) => {
@@ -92,6 +109,7 @@ export const Declined: Story = {
 /** The visitor is back from the sign-in, so the button saves the company by itself. */
 export const SavedAfterSignIn: Story = {
 	parameters: { gateway: signedIn },
+	render: ({ company }) => <WithNewGateway company={company} />,
 	beforeEach: () => storePendingSave(localStorage, nike, Date.now()),
 	play: async ({ canvasElement }) => {
 		const expectedResult = "Saved";

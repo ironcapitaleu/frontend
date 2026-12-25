@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useId, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { AuthErrorAlert } from "@/components/auth/AuthErrorAlert";
 import { AuthPanel } from "@/components/auth/AuthPanel";
@@ -13,7 +13,6 @@ import { usePageTravel } from "../../contexts/PageTravelContext";
 import { useAuthAction } from "../../hooks/useAuthAction";
 import { useReturnPath } from "../../hooks/useReturnPath";
 import type { OAuthProvider } from "../../lib/auth/gateway";
-import { savingOfState } from "../../lib/auth/returnPath";
 import { parseSignInCode } from "../../lib/auth/signInCode";
 import { Email } from "../../lib/domain/email";
 
@@ -28,13 +27,13 @@ const PROVIDERS: { id: OAuthProvider; label: string }[] = [
  * A known email signs in and a new email creates the account, through the same
  * form. After the email step, the page asks for the 6-digit code from the mail.
  * After the sign-in, the visitor returns to the page they came from. If the
- * router state names a company to save, the first step says so. A signed-in
+ * visitor asked to save a company, the first step names it. A signed-in
  * visitor who opens the page directly sees the email and a sign-out button.
  * While the first lookup of the user runs, the page shows no step.
  */
 export default function LoginPage() {
 	const { user, loading } = useAuthContext();
-	const { returnPath, keep, forget } = useReturnPath();
+	const { returnPath, saving, keep, forget } = useReturnPath();
 	const [sentTo, setSentTo] = useState<Email | null>(null);
 
 	return (
@@ -46,7 +45,7 @@ export default function LoginPage() {
 			) : sentTo ? (
 				<CodeStep email={sentTo} onExit={() => setSentTo(null)} />
 			) : (
-				<EmailStep onSent={setSentTo} onStart={keep} />
+				<EmailStep saving={saving?.name} onSent={setSentTo} onStart={keep} />
 			)}
 		</AuthPanel>
 	);
@@ -69,17 +68,21 @@ function ReturnStep({ to, onReturn }: { to: string; onReturn: () => void }) {
 	return null;
 }
 
-/** Offers the ways to sign in. Calls `onStart` before each of them. */
+/**
+ * Offers the ways to sign in. Calls `onStart` before each of them. `saving` names
+ * the company that the site saves after the sign-in.
+ */
 function EmailStep({
+	saving,
 	onSent,
 	onStart,
 }: {
+	saving?: string;
 	onSent: (email: Email) => void;
 	onStart: () => void;
 }) {
 	const { sendSignInCode, signInWithProvider } = useAuthContext();
 	const { pending, error, run, showError } = useAuthAction();
-	const saving = savingOfState(useLocation().state);
 	const [input, setInput] = useState("");
 	const inputId = useId();
 

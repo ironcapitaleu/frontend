@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /** Props for {@link SaveButton}. */
-export interface SaveButtonProps extends ComponentProps<typeof Button> {
+export interface SaveButtonProps
+	extends Omit<ComponentProps<typeof Button>, "className"> {
 	/** The name of the item, for a screen reader. */
 	name: string;
 	saved?: boolean;
