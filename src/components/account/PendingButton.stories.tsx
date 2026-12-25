@@ -1,0 +1,45 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, userEvent } from "storybook/test";
+
+import { PendingButton } from "./PendingButton";
+
+/** A button that turns off while its request runs, and keeps the focus. */
+const meta: Meta<typeof PendingButton> = {
+	title: "Components/Account/PendingButton",
+	component: PendingButton,
+	tags: ["autodocs"],
+	args: { variant: "outline", children: "Remove" },
+};
+
+export default meta;
+type Story = StoryObj<typeof PendingButton>;
+
+/** The button is ready. */
+export const Default: Story = {};
+
+/** The request runs, and the button is off. */
+export const Pending: Story = { args: { disabled: true } };
+
+/** The button turns off on a press and still has the focus. */
+export const KeepsFocus: Story = {
+	render: function Render(args) {
+		const [pending, setPending] = useState(false);
+		return (
+			<PendingButton
+				{...args}
+				disabled={pending}
+				onClick={() => setPending(true)}
+			/>
+		);
+	},
+	play: async ({ canvas }) => {
+		const button = canvas.getByRole("button", { name: "Remove" });
+		await userEvent.click(button);
+		// The browser takes the focus from a button that is off in the next frame.
+		await new Promise((done) => requestAnimationFrame(() => done(null)));
+		await new Promise((done) => setTimeout(done, 100));
+
+		await expect(button).toHaveFocus();
+	},
+};
