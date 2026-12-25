@@ -5,7 +5,7 @@ import { render, screen } from "../../test/render";
 import { AlertDialog, AlertDialogContent } from "../ui/alert-dialog";
 import { NameForm } from "./NameForm";
 
-/** The form in a dialog that stays, as it does while it closes. */
+/** The form in a dialog that stays on the page, like a dialog that still closes. */
 const formInDialog = (open: boolean) => (
 	<AlertDialog open>
 		<AlertDialogContent>
@@ -23,8 +23,9 @@ const formInDialog = (open: boolean) => (
 
 describe("NameForm", () => {
 	it("should drop the error of the name when the dialog opens again while it closes", async () => {
+		const user = userEvent.setup();
 		const { rerender } = render(formInDialog(true));
-		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		await user.click(screen.getByRole("button", { name: "Save" }));
 		const field = screen.getByRole("textbox", { name: "Name" });
 
 		const expectedResult = "";

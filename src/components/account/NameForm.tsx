@@ -25,11 +25,14 @@ export interface NameFormProps {
 	hint?: string;
 	/** The text in the field at the start. */
 	defaultName?: string;
-	/** Whether the dialog around the form is open. */
+	/** Whether the dialog around the form is open. A closed form ignores a submit. */
 	open: boolean;
 	/** Whether the request runs. Both buttons are then off. */
 	pending: boolean;
-	/** The error of the last request. An error of the name hides it. */
+	/**
+	 * The error of the last request. An error of the name hides it. Clear it when
+	 * the next request starts.
+	 */
 	requestError: string | null;
 	/** Gets each valid name. The form keeps an invalid one and says why. */
 	onSubmit: (name: ItemName) => void;
@@ -64,7 +67,7 @@ export function NameForm({
 	const submit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		// A closing dialog still takes a press of Enter for a moment.
-		if (!open || pending) return;
+		if (!open) return;
 		const input = new FormData(event.currentTarget).get("name");
 		const name = ItemName.tryParse(String(input));
 		if (name === null) {
