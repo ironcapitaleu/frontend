@@ -160,13 +160,18 @@ function Band({
 	id?: string;
 	children: ReactNode;
 }) {
+	const titleId = id === undefined ? undefined : `${id}-title`;
+
 	return (
 		<section
 			id={id}
+			aria-labelledby={titleId}
 			tabIndex={id === undefined ? undefined : -1}
 			className="grid outline-none gap-6 border-t-2 border-foreground pt-8 pb-14 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-14 lg:pt-9 lg:pb-18"
 		>
-			<Heading className="text-3xl leading-tight text-balance">{title}</Heading>
+			<Heading id={titleId} className="text-3xl leading-tight text-balance">
+				{title}
+			</Heading>
 			<div className="flex min-w-0 flex-col gap-5">{children}</div>
 		</section>
 	);
