@@ -376,19 +376,22 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   zero. A negative part in a stack still draws below the zero line.
   [ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md)
   records why.
-- **The parts of one whole at one date can also be a ring,** beside the bars
-  of the same parts over time, such as Capital structure card 5.3. The whole
-  stands in the hole, and a legend lists each part, its value and its share
-  of that whole. A ring with no whole given takes the shares of the ring, and a
-  whole that is missing for the date gives no shares. A part at or below zero draws no slice, and its swatch in the
-  legend is hollow. The pointer on a slice or a legend row reads that part:
-  its slice moves 6 px out of the ring, the others fade to 40%, and the hole
-  names the part, its value and its share. On a touch screen the first tap
-  reads a part. A second tap opens it, if the part opens. A click or a tap on
-  a part that does not open pins it, and a second click unpins it. Several
-  parts can be pinned at once, as the chips of Side by Side focus several
-  companies. The pinned parts stay lit and the others stay faded. The hole
-  names one pinned part, or the count, the sum and the share of several.
+- **The parts of one whole at one date can also be a ring,** beside the bars of
+  the same parts over time, such as Capital structure card 5.3. The whole
+  stands in the hole, and a legend lists each part, its value and its share of
+  that whole. A ring with no whole given takes the shares of the ring, and a
+  whole that is missing for the date gives no shares. A part with no value or a
+  value of zero draws nothing, and the legend leaves it out. A part below zero
+  draws no slice either, but it changes the whole, so the legend lists it with
+  a hollow swatch. If the listed parts do not add up to the whole, a line under
+  the legend names the parts with no value. The pointer on a slice or a legend
+  row reads that part: its slice moves 6 px out of the ring, the others fade to
+  40%, and the hole names the part, its value and its share. On a touch screen
+  the first tap reads a part. A second tap opens it, if the part opens. A click
+  or a tap on a part that does not open pins it, and a second click unpins it.
+  Several parts can be pinned at once, as the chips of Side by Side focus
+  several companies. The pinned parts stay lit and the others stay faded. The
+  hole names one pinned part, or the count, the sum and the share of several.
   When several pins hold every part that does not open, no part is pinned.
   [ADR 0022](./docs/adr/0022-parts-of-one-date-as-a-ring.md) records why.
 
@@ -519,6 +522,14 @@ reasons.
 - **A legend sits above the plot** when a chart has two or more series. It is
   left-aligned, in `muted-foreground`, in the order of the series. A swatch
   mirrors its mark: a square for a bar, a short line for a line.
+- **A legend names only what the chart draws.** A series with no value in the
+  periods of the chart has no legend entry, no tooltip row, and no bar slot.
+  The other series keep their colors. If one of several series remains, the
+  legend names it, and the entry focuses nothing. A reported zero draws a mark,
+  so its series stays. The "Data" table keeps every series, and a series with
+  no value reads `—` there.
+  [ADR 0082](./docs/adr/0082-a-legend-names-only-what-the-chart-draws.md)
+  records why.
 - **One series takes no legend.** The card title names it. If the title is
   general, such as "Margins", the caption names it. The "Derived quarter" entry
   still shows when a derived value shows.
@@ -528,8 +539,8 @@ reasons.
   so a label never sits beside a period the line does not reach. The labels
   show only when they take at most a third of the chart width. A
   chart card in one column of a desktop, about 540 px wide, shows them, and
-  a phone does not. The legend still names every line of a chart of two or
-  more. A chart never prints a number on every bar.
+  a phone does not. The legend still names every drawn line of a chart
+  of two or more. A chart never prints a number on every bar.
 
 **Tooltip.**
 
@@ -575,7 +586,8 @@ a card gets its own `focus` or `onFocusChange`. A hover on an entry in one such
 card then fades the other series in every card.
 
 - **Each legend entry is a toggle button** with `aria-pressed`. A click,
-  `Enter`, or `Space` changes the focus.
+  `Enter`, or `Space` changes the focus. If one of several series remains, its
+  entry is plain text.
 - **The first click focuses one series.** Each later click adds a series to the
   focus or takes it out. A focus that holds no series, or every series, clears
   itself.
@@ -612,8 +624,8 @@ card then fades the other series in every card.
   keyboard user leaves a focus without a pointer.
 - **The fade takes 150 ms** on `opacity` alone. With `prefers-reduced-motion`,
   it takes none.
-- **The tooltip and the "Data" table keep every series.** The rows of a faded
-  series take `muted-foreground`.
+- **The tooltip keeps every drawn series, and the "Data" table every series.**
+  The rows of a faded series take `muted-foreground`.
 - **The focus holds for that card** until the page reloads. Side by Side (§9)
   keeps it in the URL instead.
 
@@ -2205,7 +2217,9 @@ draws no chart.
 Cards 5.2 and 5.3 open on the total: the liabilities and the equity. On
 card 5.2 a switch above the chart, or a click on a bar of a side, shows the
 parts of that side. Card 5.3 has no switch: a click on the slice or the
-legend entry of a side shows its parts. The parts of the liabilities are the
+legend entry of a side shows its parts. A side with parts but no
+total, or a total of zero, has neither, so a button under the ring, such as
+"Show the parts of liabilities", opens it. The parts of the liabilities are the
 accounts payable, the debt due within a year, the other current liabilities,
 the long-term debt, and the other non-current liabilities. The parts of the
 equity are the paid-in capital and other, the retained earnings, and the

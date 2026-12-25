@@ -44,6 +44,13 @@ function row(name: string): HTMLElement {
 	return screen.getByRole("button", { name: new RegExp(`^${name}`) });
 }
 
+/** The names in the legend, in its order. */
+function legendNames(): (string | null)[] {
+	return [...document.querySelectorAll('[data-part="name"]')].map(
+		(name) => name.textContent,
+	);
+}
+
 /** The text in the hole of the ring. */
 function hole(): string | null | undefined {
 	return document.querySelector('[data-slot="donut-hole"]')?.textContent;
@@ -195,24 +202,6 @@ describe("PartsDonut", () => {
 		const expectedResult = "Cash$10020.0%";
 
 		await userEvent.hover(row("Cash"));
-		const result = hole();
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should sum only the values that are there when a pinned part has no value", async () => {
-		renderDonut({
-			parts: [
-				...FOUR_PARTS,
-				{ key: "gap", name: "Gap", value: null, color: "grey" },
-			],
-		});
-
-		const expectedResult = "2 parts$6012.0%";
-
-		await userEvent.click(row("Debt"));
-		await userEvent.click(row("Gap"));
-		leave(row("Gap"));
 		const result = hole();
 
 		expect(result).toBe(expectedResult);
@@ -397,21 +386,115 @@ describe("PartsDonut", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should write a dash in the hole when the pinned part has no value", async () => {
+	it("should list no part without a value or with a value of zero", () => {
 		renderDonut({
 			parts: [
 				...PARTS,
 				{ key: "gap", name: "Gap", value: null, color: "grey" },
+				{ key: "zero", name: "Zero", value: 0, color: "grey" },
+				{ key: "loss", name: "Loss", value: -20, color: "grey" },
 			],
 		});
-		const gap = row("Gap");
 
-		const expectedResult = "Gap—";
+		const expectedResult = ["Liabilities", "Debt", "Other", "Loss"];
 
-		await userEvent.click(gap);
-		leave(gap);
-		const result = hole();
+		const result = legendNames();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give the place among all parts when the reader opens a part after an empty part", async () => {
+		const onPartClick = vi.fn();
+		renderDonut({
+			parts: [
+				{ key: "gap", name: "Gap", value: null, color: "grey" },
+				...PARTS,
+			],
+			onPartClick,
+		});
+
+		const expectedResult = 1;
+
+		await userEvent.click(row("Liabilities"));
+		const result = onPartClick.mock.calls[0]?.[0];
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should name every part when no part has a value", () => {
+		const { container } = renderDonut({
+			parts: [
+				{ key: "gap", name: "Gap", value: null, color: "grey" },
+				{ key: "hole", name: "Hole", value: null, color: "grey" },
+			],
+		});
+
+		const expectedResult = "The company file holds no value for: Gap, Hole.";
+
+		const result = container.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say the file holds no values when the donut gets no part", () => {
+		const { container } = renderDonut({ parts: [] });
+
+		const expectedResult = "The company file holds no values for this chart.";
+
+		const result = container.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the missing part when the other parts are zero", () => {
+		const { container } = renderDonut({
+			parts: [
+				{ key: "zero", name: "Zero", value: 0, color: "grey" },
+				{ key: "gap", name: "Gap", value: null, color: "grey" },
+			],
+		});
+
+		const expectedResult =
+			"The company file holds no value for: Gap. Every other part is zero.";
+
+		const result = container.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say every part is zero when no part has another value", () => {
+		const { container } = renderDonut({
+			parts: [{ key: "zero", name: "Zero", value: 0, color: "grey" }],
+		});
+
+		const expectedResult = "Every part of this chart is zero.";
+
+		const result = container.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each<[string, number | null | undefined, boolean]>([
+		["the parts miss some of the whole", 1000, true],
+		["the whole is missing", null, true],
+		["no whole is given", undefined, true],
+		["the other parts add up to the whole", 400, false],
+	])(
+		"should tell whether to name a missing part when %s",
+		(_, whole, expectedResult) => {
+			renderDonut({
+				parts: [
+					...PARTS,
+					{ key: "gap", name: "Gap", value: null, color: "grey" },
+				],
+				whole,
+			});
+
+			const result =
+				screen.queryByText("The company file holds no value for: Gap.") !==
+				null;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });

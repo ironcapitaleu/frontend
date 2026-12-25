@@ -145,6 +145,19 @@ const STACKED_LOSS: ChartSeriesProps = {
 	],
 };
 
+/** Made-up parts of a whole: the second part has no value in any period. */
+const EMPTY_PART: ChartSeriesProps = {
+	periods: STACKED_LOSS.periods,
+	series: ["Insurance", "Pilot", "Railroad"].map((name, index) => ({
+		key: name,
+		name,
+		points: STACKED_LOSS.periods.map(() => ({
+			value: index === 1 ? null : 20e9 - index * 5e9,
+		})),
+		format: usd,
+	})),
+};
+
 /** A count of shares, written in full. */
 const shares = (value: number) => value.toLocaleString("en-US");
 
@@ -1213,5 +1226,13 @@ export const TwoPeriodsWithOneLabel: Story = {
 
 			await expect(result).toEqual(expectedResult);
 		});
+	},
+};
+
+/** The middle part has no value, so the legend leaves it out. The third part keeps the third color. */
+export const PartWithNoValue: Story = {
+	args: {
+		...EMPTY_PART,
+		label: "Operating income by segment, FY2022 to FY2025",
 	},
 };
