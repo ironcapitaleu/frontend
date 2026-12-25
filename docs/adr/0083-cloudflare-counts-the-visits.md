@@ -54,9 +54,9 @@ Kingdom, and Switzerland. The owner did not compare it. See "Open Questions".
 ## Open Questions
 
 - Does the setting of arkadic.com leave out visitors from Europe? The owner reads it in the dashboard.
-  Cloudflare turns the analytics on for free customers with these visitors left out. If the setting
-  is on, the statistics miss these visitors, and the policy names data that the script does not record
-  for them.
+  Cloudflare turns the analytics on for free customers with these visitors left out. If arkadic.com
+  leaves them out, the statistics miss these visitors, and the policy names data that the script does
+  not record for them.
 - Does the text hold for a lawyer, also for the transfer of the data abroad? No lawyer has read it.
 - Do accounts put a secret into an address? Cloudflare states that it does not log query strings.
   Check this before `/auth/confirm` opens in production.
