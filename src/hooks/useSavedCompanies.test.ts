@@ -79,6 +79,18 @@ describe("useSavedCompanies", () => {
 		expect(result).toMatchObject(expectedResult);
 	});
 
+	it("should be loading when a retry runs after a failure", async () => {
+		const { result: hook } = await renderLoaded(alwaysFailingSavedItems());
+
+		const expectedResult = { status: "loading" };
+
+		act(() => hook.current.retry());
+		const result = hook.current.state;
+		await act(async () => {});
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should drop the company from the list and the account when it is removed", async () => {
 		const gateway = inMemorySavedItems([nike, apple]);
 		const { result: hook } = await renderLoaded(gateway);
@@ -115,6 +127,28 @@ describe("useSavedCompanies", () => {
 			hook.current.remove(nike);
 			hook.current.remove(apple);
 		});
+		const result = hook.current.state;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should still name a removal that runs when another one ends", async () => {
+		const { result: hook } = await renderLoaded({
+			...inMemorySavedItems([nike, apple]),
+			removeCompany: (cik) =>
+				cik === nike.cik ? Promise.resolve() : new Promise(() => {}),
+		});
+		act(() => {
+			hook.current.remove(apple);
+		});
+
+		const expectedResult = {
+			status: "ready",
+			companies: [apple],
+			removing: new Set([apple.cik]),
+		};
+
+		await act(() => hook.current.remove(nike));
 		const result = hook.current.state;
 
 		expect(result).toEqual(expectedResult);

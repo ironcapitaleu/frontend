@@ -10,8 +10,8 @@ export interface SavedCompanyEntry {
 
 /**
  * Finds the figures of each saved company in `rows`, and puts the newest filing
- * first. Companies with the same filing date, or without one, stand by the date
- * of the save, the newest first.
+ * first. If companies have the same filing date, or none, the newest save comes
+ * first.
  */
 export function savedCompanyEntries(
 	companies: readonly SavedCompany[],
@@ -27,7 +27,10 @@ export function savedCompanyEntries(
 		);
 }
 
-/** The date of the latest filing. An empty text sorts after every date. */
+/**
+ * The date of the latest filing, or an empty text without one. The descending
+ * order puts an empty text last.
+ */
 const filedOf = ({ row }: SavedCompanyEntry) => row?.latestFiled ?? "";
 
 /** The name of the company, or its CIK, such as `CIK 0000320193`, without a row. */

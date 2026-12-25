@@ -2,6 +2,7 @@
 // The function runs on Workers, so its tests use the Response of Node, not jsdom.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { answerCompanyPage, type CompanyPageHost } from "./companyPage";
 import { LISTING_SHARDS, shardOf } from "./listingShard";
 
@@ -12,7 +13,8 @@ const APPLE = {
 };
 
 const FILES: Readonly<Record<string, string>> = {
-	"/": "<head><title>Arkadic</title></head>",
+	"/": '<head><title>Arkadic</title></head><div id="root"></div>',
+	"/data/companies/0000320193.json": JSON.stringify(goldCompanyFiles.AAPL),
 	...Object.fromEntries(
 		Array.from({ length: LISTING_SHARDS }, (_, index) => [
 			`/data/listings/${index}.json`,
@@ -86,6 +88,69 @@ describe("answerCompanyPage", () => {
 		};
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([
+		["the name", "APPLE INC.</h1>"],
+		["the revenue", "$478.8B"],
+		[
+			"a link to a filing",
+			"https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+		],
+	])(
+		"should hold %s in the body when the company is known",
+		async (_, text) => {
+			const expectedResult = text;
+
+			const response = await answerCompanyPage(
+				"/companies/AAPL",
+				hostOf(FILES),
+			);
+			const result = await response.text();
+
+			expect(result).toContain(expectedResult);
+		},
+	);
+
+	it.each([
+		["does not load", undefined],
+		["does not match its schema", "{}"],
+	])(
+		"should keep the head and the empty body when the company file %s",
+		async (_, text) => {
+			vi.spyOn(console, "error").mockImplementation(() => {});
+			const { "/data/companies/0000320193.json": _file, ...rest } = FILES;
+			const files =
+				text === undefined
+					? rest
+					: { ...rest, "/data/companies/0000320193.json": text };
+
+			const expectedResult = { title: true, emptyBody: true };
+
+			const response = await answerCompanyPage(
+				"/companies/AAPL",
+				hostOf(files),
+			);
+			const html = await response.text();
+			const result = {
+				title: html.includes("<title>APPLE INC. (AAPL)"),
+				emptyBody: html.includes('<div id="root"></div>'),
+			};
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should keep the body empty when the tab is unknown", async () => {
+		const expectedResult = '<div id="root"></div>';
+
+		const response = await answerCompanyPage(
+			"/companies/AAPL/nope",
+			hostOf(FILES),
+		);
+		const result = await response.text();
+
+		expect(result).toContain(expectedResult);
 	});
 
 	it.each([

@@ -107,9 +107,9 @@ export const Failed: Story = { args: { gateway: alwaysFailingSavedItems() } };
 export const Removed: Story = {
 	render: () => <WithNewGateway create={allCompanies} />,
 	play: async ({ canvasElement }) => {
-		await pressRemove(canvasElement, "Alphabet Inc.");
+		await pressRemove(canvasElement, "ALPHABET INC.");
 
-		await findToast("Alphabet Inc. is removed.");
+		await findToast("ALPHABET INC. is removed.");
 		const result = within(canvasElement).getByRole("region", {
 			name: "Saved companies",
 		});
