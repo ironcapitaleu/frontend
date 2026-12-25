@@ -1,10 +1,10 @@
+import type { ItemName } from "../domain/itemName";
 import type {
 	ApiKeyFailure,
 	ExceededKeyLimit,
 	MissingApiAccess,
 	UnknownApiKey,
 } from "./errors";
-import type { KeyName } from "./keyName";
 
 /** An API key of the account, without the secret. */
 export interface ApiKey {
@@ -53,7 +53,7 @@ export interface ApiKeyGateway {
 	 * Rejects with {@link ExceededKeyLimit} when the account can hold no more
 	 * active keys.
 	 */
-	createKey(name: KeyName): Promise<CreatedApiKey>;
+	createKey(name: ItemName): Promise<CreatedApiKey>;
 	/**
 	 * Revokes the key `id` for good. The API can accept the key for 60 more
 	 * seconds. Rejects with {@link UnknownApiKey} when the account has no key with
