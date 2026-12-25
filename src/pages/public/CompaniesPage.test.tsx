@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CompanyListing } from "../../lib/company/source";
 import { failingOnceCompanyListSource } from "../../test/fixtures/company/failing-once";
-import { render, screen } from "../../test/render";
+import { render, screen, waitFor } from "../../test/render";
 import CompaniesPage from "./CompaniesPage";
 
 const LISTINGS: readonly CompanyListing[] = [
@@ -60,6 +60,18 @@ describe("CompaniesPage", () => {
 
 		const expectedResult = await screen.findByRole("heading", { name: "M" });
 
+		// React moves the focus in an effect, which can run after the heading shows.
+		await waitFor(() => expect(document.activeElement).toBe(expectedResult));
+	});
+
+	it("should leave the focus on the letter when the press opens a new tab", async () => {
+		const user = userEvent.setup();
+		render(<CompaniesPage listings={LISTINGS} />);
+
+		const expectedResult = screen.getByRole("link", { name: "A" });
+
+		await user.keyboard("{Control>}");
+		await user.click(expectedResult);
 		const result = document.activeElement;
 
 		expect(result).toBe(expectedResult);

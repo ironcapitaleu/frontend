@@ -9,6 +9,7 @@ import { PageStage } from "./PageStage.tsx";
 import { RouteErrorBoundary } from "./status/RouteErrorBoundary.tsx";
 import { Toaster } from "./ui/sonner";
 import { SendFeedbackContext } from "../contexts/SendFeedbackContext";
+import { useScrollToTop } from "../hooks/useScrollToTop";
 
 /** The props of {@link Layout}. */
 export interface LayoutProps {
@@ -19,7 +20,7 @@ export interface LayoutProps {
 /**
  * The frame of every page: the head of the document, the header, the page, the footer, the feedback
  * panel, the Feedback button, and the toasts. A page that throws while it renders gives way to
- * `errorFallback`, and the header and footer stay. The footer link, the note of the Alpha tag,
+ * `errorFallback`, and the header and footer stay. A link to another page opens it at its top. The footer link, the note of the Alpha tag,
  * and each "Send feedback" button of a page open the feedback panel. The
  * round Feedback button in the bottom right corner starts feedback mode, where the visitor marks
  * values on the page, or opens a started report again. It hides while the mode or the panel is
@@ -30,6 +31,7 @@ const Layout = ({ errorFallback }: LayoutProps) => {
 	const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 	const [isMarking, setIsMarking] = useState(false);
 	const openFeedback = useCallback(() => setIsFeedbackOpen(true), []);
+	useScrollToTop();
 
 	return (
 		<div className="min-h-screen flex flex-col pb-16 print:pb-0">

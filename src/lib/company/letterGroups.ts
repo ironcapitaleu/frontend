@@ -1,6 +1,6 @@
 import type { CompanyListing } from "./source";
 
-/** The companies whose names start with one letter, or with a digit. */
+/** The companies whose names start with one letter, or with any other character. */
 export interface LetterGroup {
 	/** The letter in upper case, or `0–9`. */
 	readonly label: string;
@@ -16,8 +16,8 @@ const DIGITS = { label: "0–9", id: "0-9" };
 const NAME_ORDER = new Intl.Collator("en");
 
 /**
- * Groups `listings` by the first letter of the name, from A to Z. The names that start with a digit
- * come last. A letter without a company has no group.
+ * Groups `listings` by the first letter of the name, from A to Z. The names that start with any
+ * other character come last. A letter without a company has no group.
  */
 export function letterGroups(
 	listings: readonly CompanyListing[],

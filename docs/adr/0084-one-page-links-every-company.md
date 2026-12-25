@@ -12,7 +12,7 @@ A crawler finds a page through a link or through a sitemap. On 2026-12-25, no pu
 to a company page in the HTML that the build writes. Only `sitemap-companies.xml` named the
 company pages. The choice sets a public address, and it adds a file that the build must write.
 
-The data of the companies is the product, so the page must not give it away.
+The data of the companies is the product, so the page must not publish it.
 
 ## Assumptions
 

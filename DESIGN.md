@@ -724,6 +724,9 @@ Follow the collapse/expand and mobile-nav conventions in AGENTS.md — animate
 height via `grid-template-rows` (`0fr` → `1fr`), never `display` toggles or the
 `max-height` trick.
 
+A link to another page opens it at its top, without a scroll motion. Back and Forward return to the
+place that the visitor left, and a change of the company tab keeps the place.
+
 > **Exploratory, not canonical:** `.animate-glow-once` and the `.glow-nav*`
 > utilities (the `GlowNavBar`) were brought in to explore an effect and do **not**
 > represent the current design language — the heavy "glow" look pulls toward the
