@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { FailedApiKeyRequest, UnknownApiKey } from "../lib/apiKeys/errors";
 import type { ApiKeyGateway, ApiKeyList } from "../lib/apiKeys/gateway";
-import { KeyName } from "../lib/apiKeys/keyName";
+import { ItemName } from "../lib/domain/itemName";
 import { alwaysFailingApiKeys } from "../test/fixtures/apiKeys/always-failing";
 import {
 	FAKE_SECRET,
@@ -104,7 +104,7 @@ describe("useApiKeys", () => {
 
 		const expectedResult = ["Server", "Data export"];
 
-		await act(() => hook.current.create(KeyName.parse("Server")));
+		await act(() => hook.current.create(ItemName.parse("Server")));
 		const result = namesOf(hook.current);
 
 		expect(result).toEqual(expectedResult);
@@ -118,7 +118,7 @@ describe("useApiKeys", () => {
 		const expectedResult = { name: "Server", secret: FAKE_SECRET };
 
 		const result = await act(() =>
-			hook.current.create(KeyName.parse("Server")),
+			hook.current.create(ItemName.parse("Server")),
 		);
 
 		expect(result).toEqual(expectedResult);
@@ -138,14 +138,14 @@ describe("useApiKeys", () => {
 			reloadFailure: failure,
 		};
 
-		await act(() => hook.current.create(KeyName.parse("Server")));
+		await act(() => hook.current.create(ItemName.parse("Server")));
 		const result = hook.current.state;
 
 		expect(result).toEqual(expectedResult);
 	});
 
 	it.each([
-		["create", (hook: Hook) => hook.create(KeyName.parse("Server"))],
+		["create", (hook: Hook) => hook.create(ItemName.parse("Server"))],
 		["revoke", (hook: Hook) => hook.revoke("key-2")],
 	])("should load the list again when %s fails", async (_, change) => {
 		const hook = await renderLoaded({
@@ -170,7 +170,7 @@ describe("useApiKeys", () => {
 				throw new FailedApiKeyRequest();
 			}),
 		);
-		await act(() => hook.current.create(KeyName.parse("Server")));
+		await act(() => hook.current.create(ItemName.parse("Server")));
 
 		const expectedResult = ["Data export"];
 
@@ -294,7 +294,7 @@ describe("useApiKeys", () => {
 	});
 
 	it.each([
-		["create", (hook: Hook) => hook.create(KeyName.parse("Server"))],
+		["create", (hook: Hook) => hook.create(ItemName.parse("Server"))],
 		["revoke", (hook: Hook) => hook.revoke("key-1")],
 	])("should reject with the failure when %s fails", async (_, change) => {
 		const failure = new FailedApiKeyRequest("HTTP status 503");
