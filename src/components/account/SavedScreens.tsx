@@ -72,7 +72,7 @@ export function SavedScreens({
 		<Card>
 			<CardHeader>
 				<CardTitle>
-					<h2 className="font-serif text-lg font-normal">Screens</h2>
+					<h2 className="font-serif text-xl font-normal">Screens</h2>
 				</CardTitle>
 				<CardDescription>
 					Each screen runs on the latest data of the screener.

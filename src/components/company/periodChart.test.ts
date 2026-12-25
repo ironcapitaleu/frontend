@@ -14,7 +14,7 @@ import {
 	offScale,
 	oldestFirst,
 	type PickInput,
-	periodMonths,
+	periodDetail,
 	pickBar,
 	restingMarkers,
 	seriesColor,
@@ -435,11 +435,11 @@ describe("pickBar", () => {
 	});
 });
 
-describe("periodMonths", () => {
+describe("periodDetail", () => {
 	it("should span three months when the label names a quarter", () => {
 		const expectedResult = "Jan – Mar 2025";
 
-		const result = periodMonths({ label: "Q2 FY2025", end: "2025-03-29" });
+		const result = periodDetail({ label: "Q2 FY2025", end: "2025-03-29" });
 
 		expect(result).toBe(expectedResult);
 	});
@@ -447,18 +447,18 @@ describe("periodMonths", () => {
 	it("should span twelve months when the label names a fiscal year", () => {
 		const expectedResult = "Oct 2024 – Sep 2025";
 
-		const result = periodMonths({ label: "FY2025", end: "2025-09-27" });
+		const result = periodDetail({ label: "FY2025", end: "2025-09-27" });
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep the months of the period when the period names them", () => {
+	it("should keep the detail of the period when the period has one", () => {
 		const expectedResult = "After Sep 2031";
 
-		const result = periodMonths({
+		const result = periodDetail({
 			label: "Later",
 			end: "9999-12-31",
-			months: "After Sep 2031",
+			detail: "After Sep 2031",
 		});
 
 		expect(result).toBe(expectedResult);

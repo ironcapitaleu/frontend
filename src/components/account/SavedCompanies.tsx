@@ -100,7 +100,7 @@ function CompaniesCard({
 		<Card>
 			<CardHeader>
 				<CardTitle>
-					<h2 className="font-serif text-lg font-normal">Companies</h2>
+					<h2 className="font-serif text-xl font-normal">Companies</h2>
 				</CardTitle>
 				<CardDescription>
 					Newest filing first. The figures cover the last twelve months.
