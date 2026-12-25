@@ -203,11 +203,10 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
 - **Numbers and tickers** in the screener/tables should use `font-monospace`
   for column alignment.
 - **A large count that stands alone** is in `font-sans-serif`, such as the
-  company count above the screener table and the API calls on Account. It needs
-  no column alignment, and in the mono face its comma is as wide as a digit and
-  splits the number. `tabular-nums` keeps the digits at one width while the
-  count changes. A count in short form, such as `24.5B`, has no comma and stays
-  in mono.
+  company count above the screener table, the API calls on Account, and the latest
+  share count of card 4.1 on a company page. It needs no column alignment, and in
+  the mono face its comma is as wide as a digit and splits the number.
+  `tabular-nums` keeps the digits at one width while the count changes.
 
 ### Type scales
 
@@ -2012,7 +2011,7 @@ line marks each end. The bars outside the range fade, and so do the changes
 outside it. A line above the bars states the change in large mono figures, in
 the color of its sign: the percent, the shares, and the range, such as
 `−11.5%  −1.9B shares  Q4 FY2021 → Q4 FY2026`. Without a range it states the
-latest count. A click on the plot, a click outside it, or `Escape` clears the
+latest count in Inter (§2). A click on the plot, a click outside it, or `Escape` clears the
 range. Only a chart of levels takes a range, and a chart that pins periods
 takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
 
