@@ -137,15 +137,17 @@ function VisitData() {
 				className="list-disc pl-5 flex flex-col gap-2"
 			>
 				<li>
-					the address of the page, without the part after a question mark, and
-					the website that led you to it
+					the address of the page and of the first page you opened, without the
+					part after a question mark
 				</li>
+				<li>the page that led you here</li>
 				<li>your country</li>
 				<li>your browser, your operating system, and your type of device</li>
 				<li>
 					how fast the page loaded and reacted to you, how much its layout
 					moved, and which parts of the page caused a delay or a movement
 				</li>
+				<li>how much memory the page used in your browser</li>
 			</Text>
 		</>
 	);
@@ -292,9 +294,10 @@ function ThirdPartyProcessorsSection() {
 							to count the visits to this website. Your browser loads a script
 							from Cloudflare and sends the data of each page view to
 							Cloudflare. Cloudflare receives your IP address with these
-							requests, as every server does. According to Cloudflare, the
-							analytics use no cookies and no local storage, and do not identify
-							you by your IP address or your browser. See the{" "}
+							requests, as every server does. According to Cloudflare, it does
+							not store the address, and the script stores nothing on your
+							device and reads no cookies. Cloudflare can process the data in
+							another country. See the{" "}
 							<TextLink
 								href="https://www.cloudflare.com/privacypolicy/"
 								target="_blank"

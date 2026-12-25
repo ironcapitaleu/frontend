@@ -59,10 +59,12 @@ describe("PrivacyPage", () => {
 		render(<PrivacyPage />);
 
 		const expectedResult = [
-			"the address of the page, without the part after a question mark, and the website that led you to it",
+			"the address of the page and of the first page you opened, without the part after a question mark",
+			"the page that led you here",
 			"your country",
 			"your browser, your operating system, and your type of device",
 			"how fast the page loaded and reacted to you, how much its layout moved, and which parts of the page caused a delay or a movement",
+			"how much memory the page used in your browser",
 		];
 
 		const list = screen.getByRole("list", { name: "Data of a page view" });
