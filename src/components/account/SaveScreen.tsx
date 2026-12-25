@@ -1,5 +1,5 @@
-import { Button } from "@/components/ui/button";
 import { useAuthContext } from "@/contexts/AuthContext";
+import { SaveScreenButton } from "./SaveScreenButton";
 import {
 	SaveScreenDialog,
 	type SaveScreenDialogProps,
@@ -16,20 +16,10 @@ export function SaveScreen(props: SaveScreenDialogProps) {
 	const { user, loading } = useAuthContext();
 
 	if (user) return <SaveScreenDialog {...props} />;
-	const button = (
-		<Button
-			variant="outline"
-			size="lg"
-			className="btn-tactile pointer-coarse:min-h-11"
-			disabled={loading}
-		>
-			Save screen
-		</Button>
-	);
-	if (loading) return button;
+	if (loading) return <SaveScreenButton disabled />;
 	return (
 		<SignInToSave
-			button={button}
+			button={<SaveScreenButton />}
 			title="Save this screen"
 			saving={{ screen: props.settings }}
 		>

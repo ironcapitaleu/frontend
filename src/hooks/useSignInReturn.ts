@@ -23,8 +23,9 @@ import {
  * The link to the sign-in page names the path in the router state, and the item
  * that the visitor asked to save. A provider and the link of the mail open the app
  * again without that state. Call `keep` before the visitor leaves the app, and
- * `forget` when the visitor returns. `forget` leaves the item, because the page
- * that the visitor returns to saves it.
+ * `forget` when the visitor returns. `forget` removes a stored screen, because the
+ * caller hands it to the page in the router state. It leaves a stored company,
+ * because the page that the visitor returns to reads it there and saves it.
  */
 export function useSignInReturn() {
 	const { state } = useLocation();
@@ -47,6 +48,11 @@ export function useSignInReturn() {
 			storeReturnPath(localStorageOrNull(), returnPath, Date.now());
 			storePendingSave(localStorageOrNull(), saving, Date.now());
 		},
-		forget: () => storeReturnPath(localStorageOrNull(), null, Date.now()),
+		forget: () => {
+			storeReturnPath(localStorageOrNull(), null, Date.now());
+			if (saving !== null && "screen" in saving) {
+				storePendingSave(localStorageOrNull(), null, Date.now());
+			}
+		},
 	};
 }

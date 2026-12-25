@@ -4,10 +4,6 @@ import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { AuthProvider } from "@/contexts/AuthContext";
 import type { AuthGateway } from "@/lib/auth/gateway";
-import {
-	PENDING_SAVE_KEY,
-	storePendingSave,
-} from "@/lib/savedItems/pendingSave";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { alwaysUnauthenticatedAuth } from "../../test/fixtures/auth/always-unauthenticated";
 import { inMemorySavedItems } from "../../test/fixtures/savedItems/in-memory";
@@ -22,7 +18,8 @@ const lookingUpTheUser: AuthGateway = {
 
 /**
  * The "Save screen" button for any visitor. Each story injects an auth gateway
- * through the `gateway` parameter. The settings are sample data.
+ * through the `gateway` parameter, and the router state through `state`. The
+ * settings are sample data.
  */
 const meta: Meta<typeof SaveScreen> = {
 	title: "Components/Account/SaveScreen",
@@ -34,11 +31,12 @@ const meta: Meta<typeof SaveScreen> = {
 		settings: fakeScreenSettings,
 		onRestore: fn(),
 	},
-	beforeEach: () => () => localStorage.removeItem(PENDING_SAVE_KEY),
 	decorators: [
 		(Story, { parameters }) => (
 			<AuthProvider gateway={parameters.gateway as AuthGateway}>
-				<MemoryRouter>
+				<MemoryRouter
+					initialEntries={[{ pathname: "/screener", state: parameters.state }]}
+				>
 					<Story />
 				</MemoryRouter>
 			</AuthProvider>
@@ -80,9 +78,10 @@ export const SignInAskedOnPhone: Story = {
 
 /** The visitor is back from the sign-in, so the page asks for a name by itself. */
 export const NameAskedAfterSignIn: Story = {
-	parameters: { gateway: alwaysAuthenticatedAuth() },
-	beforeEach: () =>
-		storePendingSave(localStorage, { screen: fakeScreenSettings }, Date.now()),
+	parameters: {
+		gateway: alwaysAuthenticatedAuth(),
+		state: { saving: { screen: fakeScreenSettings } },
+	},
 	play: async () => {
 		const expectedResult = "Save this screen";
 

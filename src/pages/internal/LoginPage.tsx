@@ -40,7 +40,7 @@ export default function LoginPage() {
 	return (
 		<AuthPanel>
 			{loading ? null : user && returnPath ? (
-				<ReturnStep to={returnPath} onReturn={forget} />
+				<ReturnStep to={returnPath} saving={saving} onReturn={forget} />
 			) : user ? (
 				<SignedInStep email={user.email} />
 			) : sentTo ? (
@@ -64,8 +64,19 @@ function promiseOf(saving: PendingSave): string {
 		: `Then we save ${saving.name} and bring you back to its page.`;
 }
 
-/** Leads to the page `to` and shows nothing. Calls `onReturn` on the way. */
-function ReturnStep({ to, onReturn }: { to: string; onReturn: () => void }) {
+/**
+ * Leads to the page `to` and shows nothing. Calls `onReturn` on the way. The
+ * router state carries a screen in `saving`, so only this tab opens it.
+ */
+function ReturnStep({
+	to,
+	saving,
+	onReturn,
+}: {
+	to: string;
+	saving: PendingSave | null;
+	onReturn: () => void;
+}) {
 	const navigate = useNavigate();
 	const { isTraveling } = usePageTravel();
 
@@ -75,7 +86,8 @@ function ReturnStep({ to, onReturn }: { to: string; onReturn: () => void }) {
 		// page. A return from it pulls the visitor off the home page.
 		if (isTraveling) return;
 		onReturn();
-		navigate(to, { replace: true });
+		const state = saving && "screen" in saving ? { saving } : null;
+		navigate(to, { replace: true, state });
 	}, [isTraveling]);
 
 	return null;

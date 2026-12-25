@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { MemoryRouter } from "react-router";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Toaster } from "@/components/ui/sonner";
@@ -19,10 +20,10 @@ const meta: Meta<typeof SaveScreenDialog> = {
 	},
 	decorators: [
 		(Story) => (
-			<>
+			<MemoryRouter>
 				<Story />
 				<Toaster />
-			</>
+			</MemoryRouter>
 		),
 	],
 };

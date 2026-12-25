@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useId, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 
 import { countActiveFilters } from "@/components/screener/screener.logic";
 import {
@@ -19,14 +20,11 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/sonner";
+import { savingOfState } from "@/lib/auth/returnPath";
 import { ITEM_NAME_MAX_LENGTH, ItemName } from "@/lib/domain/itemName";
-import { localStorageOrNull } from "@/lib/recentStorage";
 import type { SavedItemsGateway } from "@/lib/savedItems/gateway";
-import {
-	readPendingSave,
-	storePendingSave,
-} from "@/lib/savedItems/pendingSave";
 import type { ScreenSettings } from "@/lib/savedItems/screenSettings";
+import { SaveScreenButton } from "./SaveScreenButton";
 
 /** Props for {@link SaveScreenDialog}. */
 export interface SaveScreenDialogProps {
@@ -41,8 +39,9 @@ export interface SaveScreenDialogProps {
  * for a name and saves the screen. If the save fails, the dialog stays open with
  * the name and shows an error. While the save runs, nothing closes the dialog.
  *
- * If the user asked for a save before the sign-in, the component calls
- * `onRestore` with those settings and opens the dialog by itself.
+ * If the user asked for a save before the sign-in, the router state carries the
+ * settings. The component then calls `onRestore` with them and opens the dialog
+ * by itself.
  */
 export function SaveScreenDialog({
 	gateway,
@@ -55,6 +54,8 @@ export function SaveScreenDialog({
 	const [nameError, setNameError] = useState<string | null>(null);
 	const [saveError, setSaveError] = useState<string | null>(null);
 	const id = useId();
+	const location = useLocation();
+	const navigate = useNavigate();
 
 	const clearErrors = () => {
 		setNameError(null);
@@ -71,10 +72,10 @@ export function SaveScreenDialog({
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: Only the return from the sign-in opens the dialog, not a new callback
 	useEffect(() => {
-		const storage = localStorageOrNull();
-		const asked = readPendingSave(storage, Date.now());
+		const asked = savingOfState(location.state);
 		if (asked === null || !("screen" in asked)) return;
-		storePendingSave(storage, null, Date.now());
+		// A reload keeps the router state, and must not open the dialog again.
+		navigate(location, { replace: true, state: null });
 		onRestore(asked.screen);
 		changeOpen(true);
 	}, []);
@@ -102,17 +103,7 @@ export function SaveScreenDialog({
 
 	return (
 		<AlertDialog open={open} onOpenChange={changeOpen}>
-			<AlertDialogTrigger
-				render={
-					<Button
-						variant="outline"
-						size="lg"
-						className="btn-tactile pointer-coarse:min-h-11"
-					/>
-				}
-			>
-				Save screen
-			</AlertDialogTrigger>
+			<AlertDialogTrigger render={<SaveScreenButton />} />
 			<AlertDialogContent>
 				<form onSubmit={save} noValidate className="grid gap-4">
 					<AlertDialogHeader className="place-items-start text-left">
