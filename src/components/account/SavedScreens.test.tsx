@@ -1,6 +1,7 @@
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { useScreenerSnapshot } from "../../hooks/useScreenerSnapshot";
 import type { SavedItemsGateway } from "../../lib/savedItems/gateway";
 import type { ScreenerSource } from "../../lib/screener/source";
 import { inMemorySavedItems } from "../../test/fixtures/savedItems/in-memory";
@@ -11,6 +12,11 @@ import { render, screen, waitFor } from "../../test/render";
 import { Toaster } from "../ui/sonner";
 import { SavedScreens } from "./SavedScreens";
 
+/** The section with a load of its own. */
+function Section({ gateway }: { gateway: SavedItemsGateway }) {
+	return <SavedScreens gateway={gateway} figures={useScreenerSnapshot()} />;
+}
+
 const renderSection = (
 	saved: typeof fakeSavedScreen,
 	change: Partial<SavedItemsGateway> = {},
@@ -19,7 +25,7 @@ const renderSection = (
 	const gateway = { ...inMemorySavedItems([], [saved]), ...change };
 	render(
 		<>
-			<SavedScreens gateway={gateway} />
+			<Section gateway={gateway} />
 			<Toaster />
 		</>,
 		{ screenerSource },
