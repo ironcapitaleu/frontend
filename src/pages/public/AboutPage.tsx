@@ -174,7 +174,7 @@ function Band({
 	);
 }
 
-/** The opening sentence of a section, in the brand voice. */
+/** A statement that opens a section, in the brand voice. */
 function Lead({ children }: { children: ReactNode }) {
 	return (
 		<Text
