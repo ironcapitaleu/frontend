@@ -2,8 +2,7 @@
 // its steps, paper on dark.
 //
 // Run `npm run brand:link-preview`. It writes `public/link-preview.png`, 1200 by 630 px, the size
-// that chats and social networks show without a crop. The image shows no figure, so it never goes
-// out of date.
+// that `index.html` states. The image shows no figure, so it never goes out of date.
 
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -13,6 +12,8 @@ import {
 	APEX_STEP_PARTS,
 	APEX_UPPER_PARTS,
 	APEX_VIEW_BOX,
+	INLINE_GAP_SCALE,
+	INLINE_NAME_SCALE,
 } from "../src/components/ui/logo/geometry";
 
 const OUTPUT = "public/link-preview.png";
@@ -26,8 +27,8 @@ const FOREGROUND = "oklch(0.967 0 0)";
 
 /** The width of the mark. The gap and the name keep the proportions of the inline `Logo`. */
 const MARK_WIDTH = 270;
-const GAP = Math.round(MARK_WIDTH * 0.3);
-const NAME_SIZE = Math.round(MARK_WIDTH * 0.62);
+const GAP = Math.round(MARK_WIDTH * INLINE_GAP_SCALE);
+const NAME_SIZE = Math.round(MARK_WIDTH * INLINE_NAME_SCALE);
 
 const { x, y, width, height } = APEX_VIEW_BOX;
 const paths = [...APEX_UPPER_PARTS, ...APEX_STEP_PARTS]

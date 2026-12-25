@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { PageHead } from "../pageHead";
 import { withPageHead, withSummary } from "./headHtml";
 
-const HTML = "<html><head><title>Arkadic</title></head><body></body></html>";
+const HTML =
+	'<html><head><title>Arkadic</title><meta property="og:title" content="Arkadic" /></head><body></body></html>';
 
 const HEAD: PageHead = {
 	title: 'AT&T "A" $& <CO> | Arkadic',
@@ -20,9 +21,9 @@ describe("withPageHead", () => {
 
 		const expectedResult = [
 			`<html><head><title>${title}</title>`,
+			`<meta property="og:title" content="${title}">`,
 			'<meta name="description" content="Revenue of AT&amp;T.">',
 			'<link rel="canonical" href="https://arkadic.com/companies/T">',
-			`<meta property="og:title" content="${title}">`,
 			'<meta property="og:description" content="Revenue of AT&amp;T.">',
 			'<meta property="og:url" content="https://arkadic.com/companies/T">',
 			"</head><body></body></html>",
@@ -43,8 +44,8 @@ describe("withPageHead", () => {
 
 		const expectedResult = [
 			"<html><head><title>Company Not Found | Arkadic</title>",
-			'<meta name="robots" content="noindex">',
 			'<meta property="og:title" content="Company Not Found | Arkadic">',
+			'<meta name="robots" content="noindex">',
 			"</head><body></body></html>",
 		].join("");
 
@@ -65,7 +66,12 @@ describe("withPageHead", () => {
 
 	it.each([
 		["title", "<head></head>", "<title>"],
-		["end of the head", "<title>Arkadic</title>", "</head>"],
+		["title of the link preview", "<title>Arkadic</title></head>", "og:title"],
+		[
+			"end of the head",
+			'<title>Arkadic</title><meta property="og:title" content="Arkadic" />',
+			"</head>",
+		],
 	])("should throw when the HTML has no %s", (_, html, marker) => {
 		const expectedResult = `[MissingHtmlPlace] The HTML of the app has no place for a part of a page, Reason: '${marker}'`;
 
@@ -97,13 +103,33 @@ describe("withSummary", () => {
 });
 
 describe("index.html", () => {
-	it("should name an image that the site serves when a link preview reads the page", () => {
-		const html = readFileSync("index.html", "utf8");
+	/** The content of the meta tag `name` in `index.html`. */
+	const contentOf = (name: string) =>
+		readFileSync("index.html", "utf8").match(
+			new RegExp(`="${name}" content="([^"]+)"`),
+		)?.[1];
 
-		const expectedResult = { width: 1200, height: 630 };
+	it.each([
+		["og:title", "Arkadic"],
+		["og:site_name", "Arkadic"],
+		["og:type", "website"],
+		["twitter:card", "summary_large_image"],
+	])(
+		"should hold the tag %s when a link preview reads the page",
+		(name, expectedResult) => {
+			const result = contentOf(name);
 
-		const [, name] =
-			html.match(/og:image" content="https:\/\/arkadic\.com\/([^"]+)"/) ?? [];
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should name an image of the stated size when a link preview reads the page", () => {
+		const expectedResult = {
+			width: Number(contentOf("og:image:width")),
+			height: Number(contentOf("og:image:height")),
+		};
+
+		const name = contentOf("og:image")?.replace("https://arkadic.com/", "");
 		const png = readFileSync(`public/${name}`);
 		// A PNG holds its width and its height at these two offsets.
 		const result = {
