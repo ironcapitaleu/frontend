@@ -37,15 +37,15 @@ const EXAMPLE = {
 const STEPS = [
 	{
 		title: "The company files a report",
-		text: "Public companies in the United States file their reports with the SEC, the market regulator. Anyone can read them.",
+		text: "Companies listed in the United States report their accounts to the SEC, the market regulator. The reports are public.",
 	},
 	{
-		title: "We read the values as filed",
-		text: "Companies use different names for the same thing. We bring them under one name, so you can compare them.",
+		title: "We keep the values as filed",
+		text: "Companies use different names for the same account. We place each account under one common name, so that one company compares with another.",
 	},
 	{
 		title: "We calculate with a fixed formula",
-		text: "Free cash flow, for example, is always operating cash flow minus capital expenditures. If one of the two is missing, we show no free cash flow. We do not guess it.",
+		text: "Free cash flow, for example, is operating cash flow minus capital expenditures. If one of the two is missing, we show no free cash flow. We do not estimate it.",
 	},
 ] as const;
 
@@ -54,25 +54,25 @@ const TOOLS = [
 	{
 		name: "Company pages",
 		to: "/",
-		text: "Search for a company. Then follow its revenue, profit, cash, debt, and share count over the years, and open its filings.",
+		text: "Search for a company. Its page shows revenue, profit, cash, debt, and share count over the years, with the list of filings.",
 	},
 	{
 		name: "Screener",
 		to: "/screener",
-		text: "Find companies by size, growth, margins, and more.",
+		text: "Companies selected by size, growth, margins, and other measures.",
 	},
 	{
 		name: "Side by Side",
 		to: "/side-by-side",
-		text: "Put companies on one chart and compare them.",
+		text: "Several companies compared on one chart.",
 	},
 ] as const;
 
 const MISSING = [
 	"Only free cash flow opens its own source so far. For the other figures, the Filings tab of each company lists its reports.",
 	"Some companies have gaps in their figures.",
-	"There are no share prices, so there is no P/E ratio.",
-	"You find only companies that report to the SEC.",
+	"Share prices are not included, and so there is no P/E ratio.",
+	"The companies are those that report to the SEC.",
 ] as const;
 
 /** The About page: what Arkadic gives, how a figure comes from a report, and what is missing. */
@@ -82,17 +82,17 @@ function AboutPage() {
 	return (
 		<Container width="wide" className="px-4">
 			<Statement />
-			<Band title="See for yourself">
-				<Copy>
-					Each fact on Arkadic starts in a report that the company filed. Here
-					is one figure, taken back to its report.
-				</Copy>
+			<Band title="One figure, traced">
+				<Lead>
+					Every figure begins in a report that the company filed. Here is one,
+					traced to its source.
+				</Lead>
 				<Receipt />
 			</Band>
 			<Band title="From the report to the figure">
 				<Steps />
 			</Band>
-			<Band title="What you can do here">
+			<Band title="What Arkadic offers">
 				<Tools />
 			</Band>
 			<Band title="What we leave to you">
@@ -111,17 +111,17 @@ function AboutPage() {
 				<Missing />
 			</Band>
 			<Band title="Who we are">
-				<Copy>
-					Arkadic is made in Zürich, Switzerland, for people who want to
-					understand a business before they own a part of it.
-				</Copy>
-				<Copy>
+				<Lead>
 					A security is not a blinking number on a screen. It is a claim on a
 					real business, with real economics, real risks, and a real future.
-				</Copy>
+				</Lead>
 				<Copy>
 					We want to make it easy for you to look at the facts, and decide for
 					yourself.
+				</Copy>
+				<Copy>
+					Arkadic is made in Zürich, Switzerland, for people who want to
+					understand a business before they own a part of it.
 				</Copy>
 			</Band>
 		</Container>
@@ -139,12 +139,9 @@ function Statement() {
 				Every successful investment begins with a deep understanding of the
 				business.
 			</Heading>
-			<Text
-				font="sans"
-				className="max-w-[34em] text-center text-xl leading-relaxed text-balance md:text-18 md:leading-relaxed"
-			>
-				Arkadic gives you the facts about a company, with their sources. You can
-				check them, and you make your own decision.
+			<Text className="max-w-[30em] text-center text-xl leading-normal text-balance md:text-2xl md:leading-normal">
+				Arkadic presents the financial record of public companies, drawn from
+				their own filings. The judgement is yours.
 			</Text>
 		</div>
 	);
@@ -169,6 +166,18 @@ function Band({
 			<Heading className="text-3xl leading-tight text-balance">{title}</Heading>
 			<div className="flex min-w-0 flex-col gap-5">{children}</div>
 		</section>
+	);
+}
+
+/** The opening sentence of a section, in the brand voice. */
+function Lead({ children }: { children: ReactNode }) {
+	return (
+		<Text
+			tone="foreground"
+			className="max-w-[26em] text-left text-xl leading-normal text-pretty md:text-2xl md:leading-normal"
+		>
+			{children}
+		</Text>
 	);
 }
 
@@ -275,9 +284,7 @@ function Missing() {
 
 	return (
 		<>
-			<Copy>
-				Arkadic is in alpha. This is what we work on, or do not have yet:
-			</Copy>
+			<Copy>Arkadic is in alpha, and its coverage is not complete.</Copy>
 			<ul className="m-0 list-none p-0">
 				{MISSING.map((item) => (
 					<li
