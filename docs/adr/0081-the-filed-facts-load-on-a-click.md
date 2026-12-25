@@ -29,6 +29,7 @@ them.
 - Requests for static files are free and have no limit
   ([Pricing](https://developers.cloudflare.com/pages/functions/pricing/), accessed 2026-12-25).
 - The release holds 15,312 company files, and the site has about 100 other files.
+- Fewer than one in five page loads opens the facts. No measurement exists yet.
 
 ## Decision
 
@@ -36,8 +37,8 @@ them.
 2. **`CompanyFile.facts` says where the facts are.** They are in the section `provenance` of the
    company file, or in a facts file that the key `provenance_path` names. The page reads both.
 3. **A facts file is a static file of the site, and several companies share it.** It holds the
-   section `provenance` of each company under its CIK of ten digits, such as `0001640147`. `provenance_path` is a path under `/data/`,
-   such as `facts/147.json`.
+   section `provenance` of each company under its CIK of ten digits, such as `0001640147`.
+   `provenance_path` is a path under `/data/`, such as `facts/147.json`.
 4. **The build writes 2,000 facts files.** The number of the file is the CIK modulo 2,000, so a
    company keeps its file from release to release.
 
@@ -73,7 +74,7 @@ owner does not accept that risk before the launch.
 - A facts file keeps its name, and its content changes with each release. If a page is open during a
   deployment, its values come from the old release and its facts from the new one. They can differ
   until the reader reloads the page. After a change of the number of files, the facts of such a page
-  do not load.
+  can fail to load.
 - A move to R2 later changes only the build and the value of `provenance_path`, if the files keep
   their shape.
 
