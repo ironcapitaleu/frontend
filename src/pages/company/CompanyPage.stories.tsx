@@ -1,15 +1,22 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { type ReactNode, useState } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CompanySourceProvider } from "../../contexts/CompanySourceContext";
-import type { CompanySource } from "../../lib/company/source";
+import { PageTravelContext } from "../../contexts/PageTravelContext";
+import type {
+	CompanySource,
+	StatementLayoutSource,
+} from "../../lib/company/source";
 import { alwaysFailingCompanySource } from "../../test/fixtures/company/always-failing";
 import {
 	alwaysLoadedCompanySource,
 	alwaysLoadedStatementLayoutSource,
 } from "../../test/fixtures/company/always-loaded";
 import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
+import { alwaysStillPage } from "../../test/fixtures/travel/always-still";
+import { alwaysTravelingPage } from "../../test/fixtures/travel/always-traveling";
 import {
 	hitsAboveAndBelow,
 	pinnedHeaders,
@@ -46,12 +53,13 @@ const meta: Meta<typeof CompanyPage> = {
 		layout: "fullscreen",
 		companySource: loadedSource,
 		path: "/companies/AAPL",
+		statementLayouts: loadedLayouts,
 	},
 	decorators: [
 		(Story, { parameters }) => (
 			<CompanySourceProvider
 				source={parameters.companySource}
-				layouts={loadedLayouts}
+				layouts={parameters.statementLayouts}
 			>
 				<MemoryRouter initialEntries={[parameters.path]}>
 					<div className="min-h-screen flex flex-col">
@@ -353,9 +361,139 @@ export const NvidiaOverview: Story = {
 	globals: { ...desktop, theme: "light" },
 };
 
-/** The company file is still loading. */
+/** A source that never answers, so Financials stays in its loading state. */
+const neverAnsweringLayouts: StatementLayoutSource = {
+	layouts: () => new Promise(() => {}),
+};
+
+/** Holds the room of the footer, so a state that fills only the free space is shorter than the window. */
+const withFooterRoom: Decorator = (Story) => (
+	<>
+		<Story />
+		<div className="h-32 shrink-0" />
+	</>
+);
+
+/** Returns whether the loading state is at least as tall as the window. */
+function loadingFillsTheWindow(canvasElement: HTMLElement): boolean {
+	const state = within(canvasElement).getByRole("status").parentElement;
+	return (
+		(state?.getBoundingClientRect().height ?? 0) >=
+		document.documentElement.clientHeight
+	);
+}
+
+/**
+ * The company file is still loading, and no mark travels. The state is as tall as the window,
+ * so the footer of the site starts below it and does not jump when the company shows.
+ */
 export const Loading: Story = {
 	parameters: { companySource: neverAnsweringSource },
+	decorators: [withFooterRoom],
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const result = loadingFillsTheWindow(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The company file is still loading, at 320 px in the dark theme. */
+export const LoadingOnPhone: Story = {
+	...Loading,
+	globals: { ...phone, theme: "dark" },
+};
+
+/**
+ * The company file is still loading while the mark travels from the home page. The state fills only the
+ * free space, so the travel measures the footer where the visitor sees it.
+ */
+export const LoadingWhileTraveling: Story = {
+	parameters: { companySource: neverAnsweringSource },
+	decorators: [
+		withFooterRoom,
+		(Story) => (
+			<PageTravelContext value={alwaysTravelingPage()}>
+				<Story />
+			</PageTravelContext>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = false;
+
+		const result = loadingFillsTheWindow(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Starts with a running travel, and ends it on a press. */
+function EndingTravel({ children }: { children: ReactNode }) {
+	const [travel, setTravel] = useState(alwaysTravelingPage);
+	return (
+		<PageTravelContext value={travel}>
+			<button type="button" onClick={() => setTravel(alwaysStillPage())}>
+				End the travel
+			</button>
+			{children}
+		</PageTravelContext>
+	);
+}
+
+/**
+ * The company file is still loading after the travel of the mark ends. The state keeps its height, so
+ * the mark stays where it landed.
+ */
+export const LoadingAfterTravel: Story = {
+	parameters: { companySource: neverAnsweringSource },
+	decorators: [
+		withFooterRoom,
+		(Story) => (
+			<EndingTravel>
+				<Story />
+			</EndingTravel>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const end = within(canvasElement).getByRole("button", {
+			name: "End the travel",
+		});
+
+		const expectedResult = false;
+
+		await userEvent.click(end);
+		const result = loadingFillsTheWindow(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * The company is there, and the statements of Financials still load. The page stays as tall as the
+ * window, so the footer of the site does not show for a moment and jump away.
+ */
+export const LoadingStatements: Story = {
+	parameters: {
+		path: "/companies/AAPL/financials",
+		statementLayouts: neverAnsweringLayouts,
+	},
+	globals: desktop,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await canvas.findByRole("status", { name: "Loading statements" });
+		const page = canvas.getByRole("region", {
+			name: "Financials",
+		}).parentElement;
+
+		const expectedResult = true;
+
+		const result =
+			(page?.getBoundingClientRect().height ?? 0) >=
+			document.documentElement.clientHeight;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** `companies.json` does not list the ticker. */
