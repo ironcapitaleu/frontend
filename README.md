@@ -203,8 +203,14 @@ Cloudflare Pages. It also fails the build if `dist/app.html`, `dist/404.html`, o
 `CF_PAGES_BRANCH=dev npm run build`.
 
 The daily run of `arkad` starts a build of `dev` only. A build of `main` takes
-the latest gold release at that time. `arkadic.com` keeps this data until the
-next build of `main`.
+the latest gold release at that time. The workflow
+`.github/workflows/production-data.yaml` compares the date of the data on both
+sites three times a day. If arkadic.dev is newer, it starts a build of `main`
+and waits for the new data on arkadic.com. It needs the deploy hook of `main` in
+the GitHub secret `PRODUCTION_DEPLOY_HOOK_URL`
+([ADR 0075](./docs/adr/0075-a-scheduled-job-updates-the-data-of-arkadic-com.md)).
+After a rollback in Cloudflare Pages, turn this workflow off until `main` holds
+the fix. Otherwise the next build puts the bad commit back.
 
 If the gold files have a schema version or a kind of file that the commit does
 not know, a build of `main` or `dev` fails. A preview copies the fixtures
