@@ -65,12 +65,25 @@ export const VeryDifferentDays: Story = {
 	},
 };
 
-/** One call in 30 days. */
+/** One call in 30 days. The value axis names whole calls only. */
 export const OneCall: Story = {
 	args: {
 		days: fakeUsage.days.map(({ day }, index) => ({
 			day,
 			calls: index === 20 ? 1 : 0,
 		})),
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["0", "1"];
+
+		await waitFor(() => {
+			const ticks = canvasElement.querySelectorAll(
+				".recharts-yAxis-tick-labels text",
+			);
+			const result = [...ticks]
+				.map((tick) => tick.textContent)
+				.filter((text) => text !== "");
+			expect(result).toEqual(expectedResult);
+		});
 	},
 };

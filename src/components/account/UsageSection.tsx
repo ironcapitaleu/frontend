@@ -9,8 +9,8 @@ import { UsageToday } from "./UsageToday";
 
 /**
  * The API calls of the signed-in account at the time of the load: today against the
- * limit, and the last 30 days as a chart if they have a call. If they do not load, the
- * section says so and offers "Try again".
+ * limit, and a chart of the last 30 days. An account with no call in those days gets
+ * no chart. If the load fails, the section says so and offers "Try again".
  *
  * Pass the same `gateway` object on every render, because a new one starts a new
  * load.

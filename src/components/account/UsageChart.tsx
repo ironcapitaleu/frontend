@@ -54,7 +54,7 @@ function toChart(days: readonly DayUsage[]): ChartSeriesProps {
 			return {
 				label: DAY.format(date),
 				end: day,
-				months: WEEKDAY.format(date),
+				detail: WEEKDAY.format(date),
 			};
 		}),
 		series: [

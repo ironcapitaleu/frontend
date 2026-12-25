@@ -189,14 +189,14 @@ function raiseToFloor(
 }
 
 /**
- * Names the months that a period covers, such as `Oct 2024 – Sep 2025` for a
- * fiscal year or `Oct – Dec 2024` for a quarter. A label such as `Q1 FY2025`
- * marks a quarter, and any other label a year. A period that names its
- * `months` keeps them.
+ * Writes the text after the label of a period. It is the `detail` of the period,
+ * if there is one. Otherwise it names the months that the period covers, such as
+ * `Oct 2024 – Sep 2025` for a fiscal year or `Oct – Dec 2024` for a quarter. A
+ * label such as `Q1 FY2025` marks a quarter, and any other label a year.
  */
-export function periodMonths({ label, end, months }: ChartPeriod): string {
+export function periodDetail({ label, end, detail }: ChartPeriod): string {
 	return (
-		months ?? monthSpan(end as IsoDate, QUARTER_LABEL.test(label) ? 3 : 12)
+		detail ?? monthSpan(end as IsoDate, QUARTER_LABEL.test(label) ? 3 : 12)
 	);
 }
 

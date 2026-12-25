@@ -29,8 +29,8 @@ export interface ChartPeriod {
 	readonly label: string;
 	/** The last day of the period as an ISO date, such as `2025-09-27`. It sets the order and the place on the axis, so no two periods of a chart share it. */
 	readonly end: string;
-	/** The months that the tooltip names, such as `After Sep 2031`, for a period with no last day. Left out, the tooltip counts the months back from `end`. */
-	readonly months?: string;
+	/** The text that the tooltip shows after the label, such as `After Sep 2031`. Left out, the tooltip counts the months back from `end`. */
+	readonly detail?: string;
 }
 
 /** The value of one series in one period. */
