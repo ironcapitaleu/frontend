@@ -85,7 +85,7 @@ describe("ContactPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should leave no timer when it goes away right after an invalid submit", () => {
+	it("should leave no timer when it goes away right after two invalid submits", () => {
 		const { unmount } = render(<ContactPage captcha={alwaysPassingCaptcha} />);
 		vi.useFakeTimers();
 		onTestFinished(() => {
