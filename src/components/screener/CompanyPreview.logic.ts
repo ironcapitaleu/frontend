@@ -6,7 +6,7 @@ import type { ScreenerRow } from "@/lib/screener/source";
 import {
 	cellInk,
 	cellText,
-	NUMBER_COLUMNS,
+	DEFAULT_COLUMNS,
 	type NumberColumn,
 } from "./ScreenerTable.logic";
 import { amountFormat } from "./format";
@@ -44,7 +44,7 @@ export function standingsOf(
 	filters: FilterState,
 ): Standing[] {
 	const active = describeActiveFilters(filters);
-	return NUMBER_COLUMNS.map((column) => ({
+	return DEFAULT_COLUMNS.map((column) => ({
 		field: column.field,
 		label: column.label,
 		text: valueText(column, row),

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { goldCompanyFiles } from "../../test/fixtures/company/gold-company-files";
 import { goldCompanyList } from "../../test/fixtures/company/gold-company-list";
+import { goldStatementLayouts } from "../../test/fixtures/company/gold-statement-layouts";
 import servedCompanyList from "../../../scripts/gold-files/fixtures/companies.json?raw";
 import { Ticker } from "../domain/ticker";
 import type { FetchFile } from "../screener/fileScreenerSource";
@@ -21,6 +22,7 @@ import {
 /** The fixture files by the URL under {@link GOLD_FILES_URL} where the site serves each. */
 const servedFiles: ReadonlyMap<string, unknown> = new Map([
 	[`${GOLD_FILES_URL}/companies.json`, goldCompanyList],
+	[`${GOLD_FILES_URL}/layouts.json`, goldStatementLayouts],
 	[`${GOLD_FILES_URL}/companies/0000320193.json`, goldCompanyFiles.AAPL],
 	[`${GOLD_FILES_URL}/companies/0001652044.json`, goldCompanyFiles.GOOGL],
 ]);
@@ -485,5 +487,42 @@ describe("fileCompanySource list", () => {
 		).length;
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("fileCompanySource layouts", () => {
+	it("should give the first row of a bank when it reads layouts.json", async () => {
+		const source = fileCompanySource({ fetchFile: servingFixtures() });
+
+		const expectedResult = "Interest income";
+
+		const result = (await source.layouts()).bank.income[0].label;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should request layouts.json once when it reads the layouts twice", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFixtures(requested) });
+
+		const expectedResult = ["/data/layouts.json"];
+
+		await source.layouts();
+		await source.layouts();
+		const result = requested;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should reject with FailedCompanyRequest when layouts.json is missing", async () => {
+		const source = fileCompanySource({
+			fetchFile: failingAt(`${GOLD_FILES_URL}/layouts.json`, 404),
+		});
+
+		const expectedResult = new FailedCompanyRequest("HTTP status 404");
+
+		const result = source.layouts();
+
+		await expect(result).rejects.toThrow(expectedResult);
 	});
 });

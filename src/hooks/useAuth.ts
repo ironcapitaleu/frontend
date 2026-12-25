@@ -39,8 +39,8 @@ export function useAuth(gateway: AuthGateway): AuthState {
 				setLoading(false);
 			})
 			.catch(() => {
-				// Gateway unreachable — treat as signed-out and unblock the app
-				// rather than leaving it stuck on the loading state forever.
+				// The gateway cannot tell who the user is. Show the app as signed
+				// out instead of loading forever.
 				setLoading(false);
 			});
 

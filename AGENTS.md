@@ -469,7 +469,10 @@ against it. Correct sitemap data matters for SEO and for readers who navigate th
 site by it.
 
 **To add a public page:** put its module at the top level of `src/pages/public/`,
-add an entry to `SITEMAP_MEMBERS`, and add its URL to `public/sitemap.xml`.
+add an entry to `SITEMAP_MEMBERS`, add its URL to `public/sitemap.xml`, and add its
+title and description to `PUBLIC_PAGE_TEXTS` in `src/lib/head/pageHead.ts`. A page in
+`src/pages/internal/` needs a title in `PRIVATE_PAGE_TITLES` of the same file. A page never
+sets its own title ([ADR 0064](docs/adr/0064-one-component-writes-the-head.md)).
 
 **For a page that must NOT appear in the sitemap** (an auth-only page, or the
 catch-all 404): put it in `src/pages/internal/`. Discovery is scoped to
@@ -834,9 +837,9 @@ Every user-facing change is measured against [DESIGN.md](./DESIGN.md):
   theme the app ships, not just the one it was built in)
 - **Values of very different sizes** — for a change to a chart, check it with data whose largest
   and smallest values differ by a factor of a thousand, such as the share classes of Berkshire
-  Hathaway. Every value other than zero draws a visible mark, a raised mark carries its note, and
-  the text keeps the true value (DESIGN.md §3 "Values of very different sizes",
-  [ADR 0039](docs/adr/0039-small-values-draw-at-a-floor.md))
+  Hathaway. Every value other than zero draws a visible mark. Unless DESIGN.md §3 "Values of very
+  different sizes" names the chart as an exception, a raised mark carries its note and the text
+  keeps the true value ([ADR 0039](docs/adr/0039-small-values-draw-at-a-floor.md))
 - New reusable components ship **Storybook stories** for their meaningful states
 
 ### Testing Review

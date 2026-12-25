@@ -1293,6 +1293,39 @@ describe("changeInAYear", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should state the change of the total long-term debt and name the row of the long-term debt when the long-term part ends before the total", () => {
+		const block = blockOf({
+			LongTermDebt: [40, null],
+			LongTermDebtIncludingCurrentMaturities: [45, 55],
+		});
+		const expectedResult = {
+			label: "Total long-term debt",
+			change: 10,
+			row: "LongTermDebt",
+		};
+
+		const row = changeInAYear(block, "annual", 1).find(
+			({ key }) => key === "debt",
+		);
+		const result = {
+			label: row?.label,
+			change: row?.change,
+			row: row?.row,
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should light the row of the intangible assets when Apple reports no goodwill", () => {
+		const expectedResult = "IntangibleAssets";
+
+		const result = changeInAYear(annual, "annual", latest).find(
+			({ key }) => key === "intangible",
+		)?.row;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should give no rows when the period is the first of the file", () => {
 		const expectedResult: unknown[] = [];
 
@@ -1331,6 +1364,46 @@ describe("childrenOf", () => {
 		const result = childrenOf(current, 100, read).map(({ parent }) => parent);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should light the row of the intangible assets when the file lacks goodwill", () => {
+		const nonCurrent = { ...topPart("nonCurrent"), value: 60 };
+		const expectedResult = "IntangibleAssets";
+
+		const result = childrenOf(
+			nonCurrent,
+			100,
+			readerOf({ IntangibleAssets: 25 }),
+		)[0]?.row;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should light the total equity when the pointer is on the rest of the equity", () => {
+		const equity = { ...topPart("equity"), value: 60 };
+		const expectedResult = { label: "All other equity", row: "Equity" };
+
+		const { label, row } = childrenOf(
+			equity,
+			100,
+			readerOf({ RetainedEarnings: 25 }),
+		)[1];
+		const result = { label, row };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the accumulated balance in full when the equity opens", () => {
+		const equity = { ...topPart("equity"), value: 60 };
+		const expectedResult = "Accumulated other comprehensive income";
+
+		const result = childrenOf(
+			equity,
+			100,
+			readerOf({ AccumulatedOtherComprehensiveIncome: 5 }),
+		)[0]?.label;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should give no children when the file names no row under the part", () => {

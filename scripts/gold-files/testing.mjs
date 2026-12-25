@@ -77,7 +77,7 @@ export function sha256(bytes) {
  */
 export function pointerFor(archive, files) {
 	return {
-		schema_versions: { companies: 2, company: 2, screener: 2 },
+		schema_versions: { companies: 2, company: 2, layouts: 1, screener: 2 },
 		as_of: "2026-12-04",
 		build_id: "run_1",
 		archive: ARCHIVE,

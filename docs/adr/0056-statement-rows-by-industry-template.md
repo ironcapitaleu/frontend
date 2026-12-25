@@ -71,6 +71,65 @@ income. Revenue growth has the same defect, because a rise from a negative reven
 - Part 2 does not cover a revenue that goes from below zero to exactly zero. The product is then
   zero and shows no sign, so the growth of -100% stays.
 
+## Amendment 2: Gold Holds the Statement Rows
+
+Date: 2026-12-24.
+
+### Reason
+
+This ADR left open which rows insurers, broker-dealers, and real estate companies need. The roll-up
+of the lines lives in the `xbrl` crate of `arkad`. A second list of rows in the app can differ from
+it.
+
+### Decision
+
+1. **`layouts.json` of gold holds the rows of the three statements for each template.** ADR 0154 of
+   `arkad`
+   ([Gold Publishes the Lines of a Template](https://github.com/ironcapitaleu/arkad/blob/06e8b14bd36a255a0f2e11133817cf323a038c71/docs/adr/0154-gold-publishes-the-lines-of-a-template.md),
+   accessed 2026-12-24) records the decision for gold.
+2. **The app reads the rows through `StatementLayoutSource`.** Never add a list of statement rows for
+   a template to the app.
+
+### Consequences
+
+- The margins stay in the app, because the file does not hold them.
+- A company without a template, or with an unknown one, gets the rows of `industrial`.
+- [STA-1005](https://linear.app/state-machine/issue/STA-1005), accessed 2026-12-24, moves the
+  Financials tab to these rows.
+
+## Amendment 3: The Financials Tab Follows the Layout
+
+Date: 2026-12-24. Decided by the agent of STA-1005.
+
+### Reason
+
+The layout gives each row an indent. In a bank, the interest income stands above the net interest
+income that it adds up to. In the cash flow, the adjustments follow the net income, and all of them
+add up to the operating cash flow. If each row closed over the deeper rows below it, the net income
+would hide the steps to the next total.
+
+### Decision
+
+1. **The layout replaces the row lists of the app, for the table and for the CSV file.** The app
+   adds the margins, the amounts per share, and the free cash flow. Never add another row.
+2. **A row closes only over its own parts.** A row that is a step to the next total always shows.
+   In the income statement, every row right below a key total is such a step. In the cash flow, so
+   is every row right below a total that an "other" row starts from.
+3. **A layout without operating income shows the pretax margin.** This replaces part 2 of the
+   decision for the Financials tab, so an insurer gets the pretax margin too. Card 1.2 still reads
+   the template.
+4. **A row that reduces its total stands below zero on the balance sheet and in the cash flow.**
+   The CSV file has the same sign as the table. A cost of the income statement stays above zero.
+5. **The Financials tab shows an error if the layouts do not load.** A second list of rows as a
+   reserve can differ from gold.
+
+### Consequences
+
+- The site needs a gold release that holds `layouts.json`.
+- A reader of an older CSV file finds other labels, more rows, and outflows below zero.
+- Cards 2.3 and 2.4 keep their own lines
+  ([STA-932](https://linear.app/state-machine/issue/STA-932), accessed 2026-12-24).
+
 ## Options Considered
 
 | Option | Why it lost |

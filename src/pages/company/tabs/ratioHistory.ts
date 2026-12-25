@@ -1,6 +1,6 @@
 /**
- * The least height of a bar as a share of the plot: about 2 px of the 32 px
- * plot of the strip. A value other than zero never draws lower.
+ * The least height of a bar as a share of the plot: about 2.5 px of the
+ * 31.5 px plot of the strip. A value other than zero never draws lower.
  */
 export const MIN_BAR = 0.08;
 
@@ -24,9 +24,7 @@ export interface RatioHistory {
  * Places the bars of a ratio around a zero line. Both sides share one scale,
  * set by the largest value above zero and the lowest one below it. A side
  * with a value keeps room for a bar of {@link MIN_BAR}, so a small value next
- * to a large one of the other sign still draws. `barBoxes` reserves no room.
- * It caps its floor at the room on that side, so such a value can draw under
- * 1 px there.
+ * to a large one of the other sign still draws.
  */
 export function ratioHistory(values: readonly (number | null)[]): RatioHistory {
 	const present = values.filter((value) => value !== null);

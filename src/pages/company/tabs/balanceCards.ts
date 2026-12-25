@@ -2,7 +2,7 @@ import type { FinancialsBlock } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
 import { SIDE_HUES } from "./balanceSideHues";
-import { STATEMENT_TREES, type TreeNode } from "./statementTree";
+import { debtLine } from "./debtLine";
 
 /** Reads the value of a line in one period, or `null` when the period lacks it. */
 type LineReader = (line: string) => Nullable<number>;
@@ -161,13 +161,89 @@ function totalLiabilitiesOf(
 		: currentLiabilities + nonCurrent;
 }
 
-/** The row of the balance sheet tree that each part of card 2.3 opens into. */
-const OPENS_INTO: Readonly<Record<string, string>> = {
-	current: "CurrentAssets",
-	nonCurrent: "NonCurrentAssets",
-	currentLiabilities: "CurrentLiabilities",
-	nonCurrentLiabilities: "NonCurrentLiabilities",
-	equity: "Equity",
+/** One part that a part of card 2.3 opens into. */
+interface OpenedPart {
+	readonly key: string;
+	readonly label: string;
+	/** The lines of the file that the part sums. */
+	readonly lines: readonly string[];
+}
+
+/** The parts that a part of card 2.3 opens into: its named lines, and the rest. */
+interface Opening {
+	readonly named: readonly OpenedPart[];
+	readonly rest: {
+		readonly key: string;
+		readonly label: string;
+		/** The key of the row of card 2.1 that the rest lights. */
+		readonly row: string;
+	};
+}
+
+function named(key: string, label: string): OpenedPart {
+	return { key, label, lines: [key] };
+}
+
+/** What each part of card 2.3 opens into. */
+const OPENS_INTO: Readonly<Record<string, Opening>> = {
+	current: {
+		named: [
+			named("CashAndEquivalents", "Cash and equivalents"),
+			named("ShortTermInvestments", "Short-term investments"),
+			named("AccountsReceivable", "Accounts receivable"),
+			named("Inventory", "Inventory"),
+		],
+		rest: {
+			key: "otherCurrentAssets",
+			label: "All other current assets",
+			row: "otherCurrentAssets",
+		},
+	},
+	nonCurrent: {
+		named: [
+			named("PropertyPlantEquipment", "Property, plant and equipment"),
+			{
+				key: "goodwillAndIntangibles",
+				label: "Goodwill and intangibles",
+				lines: ["Goodwill", "IntangibleAssets"],
+			},
+		],
+		rest: {
+			key: "otherNonCurrentAssets",
+			label: "All other non-current assets",
+			row: "otherNonCurrentAssets",
+		},
+	},
+	currentLiabilities: {
+		named: [named("AccountsPayable", "Accounts payable")],
+		rest: {
+			key: "otherCurrentLiabilities",
+			label: "All other current liabilities",
+			row: "otherCurrentLiabilities",
+		},
+	},
+	nonCurrentLiabilities: {
+		named: [named("LongTermDebt", "Long-term debt")],
+		rest: {
+			key: "otherNonCurrentLiabilities",
+			label: "All other non-current liabilities",
+			row: "otherNonCurrentLiabilities",
+		},
+	},
+	equity: {
+		named: [
+			named("RetainedEarnings", "Retained earnings"),
+			named(
+				"AccumulatedOtherComprehensiveIncome",
+				"Accumulated other comprehensive income",
+			),
+		],
+		rest: {
+			key: "otherEquity",
+			label: "All other equity",
+			row: "Equity",
+		},
+	},
 };
 
 /** Gives each part of a stacking whole the parts that it opens into. */
@@ -183,55 +259,58 @@ function withChildren(whole: Stack, read: LineReader): Stack {
 }
 
 /**
- * Returns the parts of `part` from the rows under it in the balance sheet
- * tree of card 2.1. The "Other …" row holds the rest of the part, so the
- * children always add up to the part as the card draws it. If the line of
- * the part in the file does not match the part, the "Other …" row of card
- * 2.1 differs from this one. If the file lacks that line, card 2.1 shows no
- * "Other …" row, and the pointer on this one lights no row there. Returns
- * `[]` when the file holds none of the named rows, or when a child is below
- * zero, since a part opens only into parts that stack.
+ * Returns the parts that `part` opens into. The last one holds the rest of
+ * the part, so the children always add up to the part as the card draws it. It
+ * is named "All other …", since it can hold more than the "Other …" row of
+ * card 2.1, which has more named rows beside it. Returns `[]` when the file holds none of the named lines, or when
+ * a child is below zero, since a part opens only into parts that stack.
  */
 export function childrenOf(
 	part: StackPart,
 	total: number,
 	read: LineReader,
 ): StackPart[] {
-	const node = findNode(STATEMENT_TREES.balance, OPENS_INTO[part.key] ?? "");
-	if (node === null) return [];
-	const named = node.children
-		.filter((child) => !child.other)
-		.map((child) => [child, child.value(read)] as const)
-		.filter((entry): entry is readonly [TreeNode, number] => entry[1] !== null);
-	if (named.length === 0) return [];
-	const restValue = named.reduce((left, [, value]) => left - value, part.value);
-	const sources = [
-		...named.map(([child, value]) => [child.key, child.label, value] as const),
-		...node.children
-			.filter((child) => child.other)
-			.map((child) => [child.key, child.label, restValue] as const),
-	].filter(([, , value]) => value !== 0);
-	if (sources.some(([, , value]) => value < 0)) return [];
-	return sources.map(([key, label, value], shade) => ({
+	const opening = OPENS_INTO[part.key];
+	if (opening === undefined) return [];
+	const held = opening.named.flatMap((child) => {
+		const value = sumOfLines(child.lines, read);
+		return value === null
+			? []
+			: [{ ...child, value, row: firstHeld(child.lines, read) }];
+	});
+	if (held.length === 0) return [];
+	const restValue = held.reduce((left, { value }) => left - value, part.value);
+	const sources = [...held, { ...opening.rest, value: restValue }].filter(
+		({ value }) => value !== 0,
+	);
+	if (sources.some(({ value }) => value < 0)) return [];
+	return sources.map(({ key, label, value, row }, shade) => ({
 		key,
 		label,
 		value,
 		share: value / total,
-		row: key,
+		row,
 		children: [],
 		parent: part.key,
 		shade,
 	}));
 }
 
-/** Returns the node of `nodes` or of the rows under them whose key is `key`, or `null`. */
-function findNode(nodes: readonly TreeNode[], key: string): Nullable<TreeNode> {
-	for (const one of nodes) {
-		if (one.key === key) return one;
-		const found = findNode(one.children, key);
-		if (found !== null) return found;
-	}
-	return null;
+/**
+ * Returns the row of card 2.1 that a sum of `lines` lights: the first line
+ * with a value, or the first line when every line is missing.
+ */
+function firstHeld(lines: readonly string[], read: LineReader): string {
+	return lines.find((line) => read(line) !== null) ?? lines[0];
+}
+
+/** Returns the sum of `lines`, or `null` when every line is missing. */
+function sumOfLines(
+	lines: readonly string[],
+	read: LineReader,
+): Nullable<number> {
+	const values = lines.map(read).filter((value) => value !== null);
+	return values.length === 0 ? null : values.reduce((a, b) => a + b, 0);
 }
 
 /**
@@ -1054,36 +1133,29 @@ export interface YearChange {
 	readonly row: string;
 }
 
-/** The lines of card 2.4: each reads one or more lines of the file, summed. */
-const CHANGE_LINES: readonly (readonly [
-	string,
-	string,
-	readonly string[],
-	string,
-])[] = [
-	[
-		"cash",
-		"Cash and investments",
-		["CashAndEquivalents", "ShortTermInvestments"],
-		"CashAndEquivalents",
-	],
-	["receivables", "Receivables", ["AccountsReceivable"], "AccountsReceivable"],
-	[
-		"property",
-		"Property, plant and equipment",
-		["PropertyPlantEquipment"],
-		"PropertyPlantEquipment",
-	],
-	[
-		"intangible",
-		"Goodwill and intangibles",
-		["Goodwill", "IntangibleAssets"],
-		"goodwillAndIntangibles",
-	],
-	["payables", "Accounts payable", ["AccountsPayable"], "AccountsPayable"],
-	["debt", "Long-term debt", ["LongTermDebt"], "LongTermDebt"],
-	["equity", "Shareholders’ equity", ["Equity"], "Equity"],
-];
+/** The lines of card 2.4 for `block`: each reads one or more lines of the file, summed. */
+function changeLines(
+	block: FinancialsBlock,
+): readonly (readonly [string, string, readonly string[]])[] {
+	const debt = debtLine(block);
+	return [
+		[
+			"cash",
+			"Cash and investments",
+			["CashAndEquivalents", "ShortTermInvestments"],
+		],
+		["receivables", "Receivables", ["AccountsReceivable"]],
+		["property", "Property, plant and equipment", ["PropertyPlantEquipment"]],
+		[
+			"intangible",
+			"Goodwill and intangibles",
+			["Goodwill", "IntangibleAssets"],
+		],
+		["payables", "Accounts payable", ["AccountsPayable"]],
+		["debt", debt.name, [debt.line]],
+		["equity", "Shareholders’ equity", ["Equity"]],
+	];
+}
 
 /**
  * Returns the index of the period a year before the period at `index`: the
@@ -1109,20 +1181,20 @@ export function changeInAYear(
 ): YearChange[] {
 	const before = yearBefore(view, index);
 	if (before === null) return [];
-	const valueAt = (lines: readonly string[], at: number) => {
-		const values = lines.map((line) => block.line(line)[at] ?? null);
-		return values.every((value) => value === null)
-			? null
-			: values.reduce<number>((sum, value) => sum + (value ?? 0), 0);
-	};
-	return CHANGE_LINES.map(([key, label, lines, row]) => {
-		const now = valueAt(lines, index);
-		const then = valueAt(lines, before);
+	const readAt =
+		(at: number): LineReader =>
+		(line) =>
+			block.line(line)[at] ?? null;
+	return changeLines(block).map(([key, label, lines]) => {
+		const now = sumOfLines(lines, readAt(index));
+		const then = sumOfLines(lines, readAt(before));
 		return {
 			key,
 			label,
 			change: now === null || then === null ? null : now - then,
-			row,
+			// The table has no row for the total debt, so the debt names the row of
+			// its long-term part, which lights if the table shows it.
+			row: key === "debt" ? "LongTermDebt" : firstHeld(lines, readAt(index)),
 		};
 	});
 }

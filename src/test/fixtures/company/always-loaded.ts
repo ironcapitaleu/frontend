@@ -5,9 +5,11 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import type {
 	CompanyListSource,
 	CompanySource,
+	StatementLayoutSource,
 } from "../../../lib/company/source";
 import { goldCompanyFiles } from "./gold-company-files";
 import { goldCompanyList } from "./gold-company-list";
+import { statementLayouts } from "./gold-statement-layouts";
 
 /**
  * A {@link CompanySource} fake that serves the six company files of
@@ -41,4 +43,13 @@ export function alwaysLoadedCompanySource(): CompanySource {
 export function alwaysLoadedCompanyListSource(): CompanyListSource {
 	const listings = parseCompanyListings(goldCompanyList);
 	return { list: async () => listings };
+}
+
+/**
+ * A {@link StatementLayoutSource} fake that serves the rows of
+ * `gold-statement-layouts.ts`. Use it to arrange the loaded state of the
+ * statements.
+ */
+export function alwaysLoadedStatementLayoutSource(): StatementLayoutSource {
+	return { layouts: async () => statementLayouts };
 }

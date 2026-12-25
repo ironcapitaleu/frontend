@@ -76,6 +76,14 @@ with GitHub, or with an email. The email gets one mail with a 6-digit code and a
 link to `/auth/confirm`. The same form signs in a known email and creates the
 account for a new email.
 
+A signed-in user finds the account page at `/account/profile`. A signed-out
+visitor who opens it goes to `/login` and returns after the sign-in.
+[ADR 0061](./docs/adr/0061-reading-needs-no-account.md) says what needs a
+sign-in, [ADR 0062](./docs/adr/0062-account-area-under-account.md) says where a
+screen of the account lives, and
+[ADR 0063](./docs/adr/0063-return-path-in-the-router-state.md) says how a visitor
+returns.
+
 The backend repository `arkad` runs Supabase locally, with a mail viewer. Its
 README section "Local Supabase Stack" starts the stack. Then:
 
@@ -104,11 +112,17 @@ This application is configured for Cloudflare Pages deployment:
 - Build command: `npm run build`
 - Publish directory: `dist`
 - SPA redirects are handled automatically by Cloudflare Pages for SPAs.
+- `public/robots.txt` allows every crawler and names the sitemap.
+- `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every
+  `pages.dev` host. The header asks search engines to list only `arkadic.com`
+  ([Headers](https://developers.cloudflare.com/pages/configuration/headers/),
+  accessed 2026-12-24).
 
 ### Gold Files
 
 The site serves the gold files of `arkad` at `/data/companies.json`,
-`/data/screener.json`, and `/data/companies/<cik>.json`. Before `vite build`,
+`/data/screener.json`, `/data/companies/<cik>.json`, and
+`/data/layouts.json`. Before `vite build`,
 `npm run build` runs `scripts/gold-files/fetch.mjs`, which writes the files to
 `public/data/`. Git ignores that folder. The step picks the source by
 `CF_PAGES_BRANCH`, the branch that Cloudflare Pages builds:
@@ -122,7 +136,9 @@ The site serves the gold files of `arkad` at `/data/companies.json`,
 The step reads the pointer `latest.json`, downloads the archive it names, and
 checks the SHA-256 of the archive and the schema version of the pointer and of
 each file. Company files and `screener.json` can have schema version 2, 3, or 4.
-`companies.json` must have version 2. The fixtures in `scripts/gold-files/fixtures/` are a copy of
+`companies.json` must have version 2. `layouts.json` must have
+version 1. It lists the rows of the statements for each industry template. The
+Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a copy of
 `gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/count.mjs`
 counts the files of `dist/` and fails the build above 20,000 files, the limit of
 Cloudflare Pages. To build with the latest release of development, run
@@ -132,9 +148,10 @@ The daily run of `arkad` starts a build of `dev` only. A build of `main` takes
 the latest gold release at that time. `arkadic.com` keeps this data until the
 next build of `main`.
 
-If the gold files have a schema version that the commit does not read, a build
-of `main` or `dev` fails. A preview copies the fixtures instead. Before gold
-writes a new version, release the parsers for it to `main`. ADR 0109 of `arkad`,
+If the gold files have a schema version or a kind of file that the commit does
+not know, a build of `main` or `dev` fails. A preview copies the fixtures
+instead. Before gold writes a new version or a new kind, release the support for
+it to `main`. ADR 0109 of `arkad`,
 Amendment 2, records why `main` reads the bucket of development.
 
 `fileScreenerSource` in `src/lib/screener/` reads `/data/screener.json` behind
@@ -147,7 +164,9 @@ The screener page reads the port.
 ticker or a CIK to a CIK through `companies.json` and parses the company file
 into sections. It reads schema versions 2, 3, and 4 of the company file. The company page reads the
 port, the screener preview asks it whether a company has a page, and the home
-search lists the companies of `companies.json` through it.
+search lists the companies of `companies.json` through it. `fileCompanySource` also reads
+`/data/layouts.json` behind the `StatementLayoutSource` port, in schema version 1.
+The Financials tab of the company page reads that port.
 
 ### Project Structure
 

@@ -1,0 +1,277 @@
+{
+	"company": {
+		"cik": "0000019617",
+		"name": "JPMORGAN CHASE & CO",
+		"tickers": [
+			"JPM",
+			"JPM-PC",
+			"VYLD",
+			"AMJB",
+			"JPM-PD",
+			"JPM-PJ",
+			"JPM-PK",
+			"JPM-PL",
+			"JPM-PM"
+		],
+		"currency": "USD",
+		"fiscal_year_end_month": 12,
+		"sic": "6021",
+		"template": "bank",
+		"template_rule": "us-gaap/template/deposits@1"
+	},
+	"schema_version": 4,
+	"as_of": "2026-12-24",
+	"financials": {
+		"annual": {
+			"period_ends": ["2023-12-31", "2024-12-31", "2025-12-31"],
+			"lines": {
+				"AccumulatedOtherComprehensiveIncome": [
+					-10443000000, -12456000000, -4290000000
+				],
+				"Acquisitions": [9920000000, 2362000000, 0],
+				"AdditionalPaidInCapital": [90128000000, 90911000000, 91114000000],
+				"Assets": [3875393000000, 4002814000000, 4424900000000],
+				"AvailableForSaleSecurities": [
+					201704000000, 406852000000, 507198000000
+				],
+				"CashAndDueFromBanks": [29066000000, 23372000000, 21742000000],
+				"CashAndEquivalents": [624151000000, 469317000000, 343338000000],
+				"CashAndRestrictedCash": [624151000000, 469317000000, 343338000000],
+				"CompensationExpense": [46465000000, 51357000000, 54487000000],
+				"ComprehensiveIncome": [56450000000, 56458000000, 65214000000],
+				"DebtIssued": [null, 7439000000, 9422000000],
+				"DebtRepaid": [1934000000, null, null],
+				"Deposits": [2400688000000, 2406032000000, 2559320000000],
+				"DepositsChange": [-32196000000, 3299000000, 153168000000],
+				"DividendsPaid": [13463000000, 14783000000, 16625000000],
+				"EarningsPerShareBasic": [16.25, 19.79, 20.05],
+				"EarningsPerShareDiluted": [16.23, 19.75, 20.02],
+				"Equity": [327878000000, 344758000000, 362438000000],
+				"EquityAttributableToParent": [
+					327878000000, 344758000000, 362438000000
+				],
+				"ExchangeRateEffect": [1871000000, -12866000000, 17835000000],
+				"FinancingCashFlow": [-25571000000, 63447000000, 269533000000],
+				"Goodwill": [52634000000, 52565000000, 52731000000],
+				"HeldToMaturitySecurities": [369848000000, 274468000000, 270134000000],
+				"IncomeTaxExpense": [12060000000, 16610000000, 15547000000],
+				"IntangibleAssets": [3200000000, 2900000000, 2600000000],
+				"InterestBearingDepositsInBanks": [
+					595085000000, 445945000000, 321596000000
+				],
+				"InvestingCashFlow": [67643000000, -163403000000, -265565000000],
+				"InvestmentProceeds": [215234000000, 242487000000, 233500000000],
+				"InvestmentPurchases": [119640000000, 357421000000, 314204000000],
+				"Liabilities": [3547515000000, 3658056000000, 4062462000000],
+				"LiabilitiesAndEquity": [3875393000000, 4002814000000, 4424900000000],
+				"LoansNet": [1301286000000, 1323643000000, 1467664000000],
+				"NetChangeInCash": [56917000000, -154834000000, -125979000000],
+				"NetIncome": [49552000000, 58471000000, 57048000000],
+				"NetIncomeAttributableToParent": [
+					49552000000, 58471000000, 57048000000
+				],
+				"NetInterestIncome": [89267000000, 92583000000, 95443000000],
+				"NoninterestExpense": [87172000000, 91797000000, 95640000000],
+				"NoninterestIncome": [68837000000, 84973000000, 87004000000],
+				"OccupancyExpense": [4590000000, 5026000000, 5461000000],
+				"OperatingCashFlow": [12974000000, -42012000000, -147782000000],
+				"OperatingInterestExpense": [81321000000, 101350000000, 97898000000],
+				"OperatingInterestIncome": [170588000000, 193933000000, 193341000000],
+				"OperatingLeaseAssets": [8431000000, 8494000000, 8901000000],
+				"OtherComprehensiveIncome": [6898000000, -2013000000, 8166000000],
+				"PretaxIncome": [61612000000, 75081000000, 72595000000],
+				"ProvisionForCreditLosses": [9320000000, 10678000000, 14212000000],
+				"RetainedEarnings": [332901000000, 376166000000, 416055000000],
+				"Revenue": [158104000000, 177556000000, 182447000000],
+				"ShareBasedCompensation": [3117000000, 3504000000, 3614000000],
+				"ShareRepurchases": [9824000000, 18830000000, 31591000000],
+				"ShortTermDebt": [44712000000, 52893000000, 64776000000],
+				"TreasuryStock": [116217000000, 134018000000, 164591000000]
+			},
+			"derived": {},
+			"metrics": {
+				"gross_margin": [null, null, null],
+				"operating_margin": [null, null, null],
+				"net_margin": [0.313414, 0.32931, 0.312683],
+				"research_development_share": [null, null, null],
+				"free_cash_flow": [null, null, null],
+				"free_cash_flow_margin": [null, null, null],
+				"shareholder_returns": [23287000000, 33613000000, 48216000000],
+				"cash_and_investments": [624151000000, 469317000000, 343338000000],
+				"revenue_growth": [0.228517, 0.123033, 0.027546]
+			}
+		},
+		"quarterly": {
+			"period_ends": ["2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"],
+			"lines": {
+				"AccumulatedOtherComprehensiveIncome": [
+					-4290000000, -6689000000, -7693000000, -19820000000
+				],
+				"Acquisitions": [0, null, null, null],
+				"AdditionalPaidInCapital": [
+					91114000000, 90087000000, 90559000000, 90893000000
+				],
+				"Assets": [4424900000000, 4900475000000, 5015069000000, 5091545000000],
+				"AvailableForSaleSecurities": [
+					507198000000, 549037000000, 536048000000, 547191000000
+				],
+				"CashAndDueFromBanks": [
+					21742000000, 22039000000, 24720000000, 21259000000
+				],
+				"CashAndEquivalents": [
+					343338000000, 312142000000, 309811000000, 326271000000
+				],
+				"CashAndRestrictedCash": [
+					343338000000, 312142000000, 309811000000, 326271000000
+				],
+				"CompensationExpense": [
+					13118000000, 15339000000, 15159000000, 14772000000
+				],
+				"ComprehensiveIncome": [
+					14613000000, 14095000000, 20151000000, 3178000000
+				],
+				"DebtIssued": [-4743000000, 3438000000, 3516000000, -1578000000],
+				"Deposits": [
+					2559320000000, 2675520000000, 2713700000000, 2780793000000
+				],
+				"DepositsChange": [13614000000, 120390000000, 29005000000, 73532000000],
+				"DividendsPaid": [4417000000, 4374000000, 4342000000, 4322000000],
+				"EarningsPerShareBasic": [null, 5.95, 7.71, 5.58],
+				"EarningsPerShareDiluted": [null, 5.94, 7.7, 5.57],
+				"Equity": [362438000000, 364038000000, 374598000000, 372368000000],
+				"EquityAttributableToParent": [
+					362438000000, 364038000000, 374598000000, 372368000000
+				],
+				"ExchangeRateEffect": [
+					-3147000000, -2343000000, -2243000000, 940000000
+				],
+				"FinancingCashFlow": [
+					-123557000000, 400677000000, 18802000000, 72466000000
+				],
+				"Goodwill": [52731000000, 52706000000, 52711000000, 52717000000],
+				"HeldToMaturitySecurities": [
+					270134000000, 272142000000, 268474000000, 274564000000
+				],
+				"IncomeTaxExpense": [4135000000, 3985000000, 6361000000, 4829000000],
+				"IntangibleAssets": [2600000000, null, null, null],
+				"InterestBearingDepositsInBanks": [
+					321596000000, 290103000000, 285091000000, 305012000000
+				],
+				"InvestingCashFlow": [
+					46882000000, -217769000000, 6393000000, -90107000000
+				],
+				"InvestmentProceeds": [
+					60483000000, 71688000000, 89747000000, 52950000000
+				],
+				"InvestmentPurchases": [
+					52237000000, 120614000000, 74517000000, 87720000000
+				],
+				"Liabilities": [
+					4062462000000, 4536437000000, 4640471000000, 4719177000000
+				],
+				"LiabilitiesAndEquity": [
+					4424900000000, 4900475000000, 5015069000000, 5091545000000
+				],
+				"LoansNet": [
+					1467664000000, 1477592000000, 1516310000000, 1558369000000
+				],
+				"NetChangeInCash": [
+					39902000000, -31196000000, -2331000000, 16460000000
+				],
+				"NetIncome": [13025000000, 16494000000, 21155000000, 15305000000],
+				"NetIncomeAttributableToParent": [
+					13025000000, 16494000000, 21155000000, 15305000000
+				],
+				"NetInterestIncome": [
+					24995000000, 25366000000, 25511000000, 27036000000
+				],
+				"NoninterestExpense": [
+					23983000000, 26850000000, 27316000000, 27295000000
+				],
+				"NoninterestIncome": [
+					20803000000, 24470000000, 31836000000, 23136000000
+				],
+				"OccupancyExpense": [1475000000, 1447000000, 1482000000, 1525000000],
+				"OperatingCashFlow": [
+					119724000000, -211761000000, -25283000000, 33161000000
+				],
+				"OperatingInterestExpense": [
+					23813000000, 23825000000, 25113000000, 26020000000
+				],
+				"OperatingInterestIncome": [
+					48808000000, 49191000000, 50624000000, 53056000000
+				],
+				"OperatingLeaseAssets": [
+					8901000000, 8887000000, 9054000000, 9028000000
+				],
+				"OtherComprehensiveIncome": [
+					1588000000, -2399000000, -1004000000, -12127000000
+				],
+				"PretaxIncome": [17160000000, 20479000000, 27516000000, 20134000000],
+				"ProvisionForCreditLosses": [
+					4655000000, 2507000000, 2515000000, 2743000000
+				],
+				"RetainedEarnings": [
+					416055000000, 428206000000, 445020000000, 455587000000
+				],
+				"Revenue": [45798000000, 49836000000, 57347000000, 50172000000],
+				"ShareBasedCompensation": [
+					692000000, 1173000000, 1167000000, 1106000000
+				],
+				"ShareRepurchases": [8264000000, 8325000000, 6788000000, 1109000000],
+				"ShortTermDebt": [64776000000, 68048000000, 72430000000, 71339000000],
+				"TreasuryStock": [
+					164591000000, 171716000000, 178433000000, 179437000000
+				]
+			},
+			"derived": {
+				"Acquisitions": [true, false, false, false],
+				"CompensationExpense": [true, false, false, false],
+				"ComprehensiveIncome": [true, false, false, false],
+				"DebtChange": [false, false, false, false],
+				"DebtIssued": [true, false, true, true],
+				"DebtRepaid": [false, false, false, false],
+				"DepositsChange": [true, false, true, true],
+				"DividendsPaid": [true, false, true, true],
+				"ExchangeRateEffect": [true, false, true, true],
+				"FinancingCashFlow": [true, false, true, true],
+				"IncomeTaxExpense": [true, false, false, false],
+				"InvestingCashFlow": [true, false, true, true],
+				"InvestmentProceeds": [true, false, true, true],
+				"InvestmentPurchases": [true, false, true, true],
+				"LoansOriginatedNet": [false, false, false, false],
+				"NetChangeInCash": [true, false, true, true],
+				"NetIncome": [true, false, false, false],
+				"NetIncomeAttributableToParent": [true, false, false, false],
+				"NetInterestIncome": [true, false, false, false],
+				"NoninterestExpense": [true, false, false, false],
+				"NoninterestIncome": [true, false, false, false],
+				"OccupancyExpense": [true, false, false, false],
+				"OperatingCashFlow": [true, false, true, true],
+				"OperatingInterestExpense": [true, false, false, false],
+				"OperatingInterestIncome": [true, false, false, false],
+				"OtherComprehensiveIncome": [true, false, false, false],
+				"PretaxIncome": [true, false, false, false],
+				"ProvisionForCreditLosses": [true, false, false, false],
+				"Revenue": [true, false, false, false],
+				"ShareBasedCompensation": [true, false, false, false],
+				"ShareRepurchases": [true, false, true, true]
+			},
+			"metrics": {
+				"gross_margin": [null, null, null, null],
+				"operating_margin": [null, null, null, null],
+				"net_margin": [0.284401, 0.330966, 0.368895, 0.305051],
+				"research_development_share": [null, null, null, null],
+				"free_cash_flow": [null, null, null, null],
+				"free_cash_flow_margin": [null, null, null, null],
+				"shareholder_returns": [
+					12681000000, 12699000000, 11130000000, 5431000000
+				],
+				"cash_and_investments": [
+					343338000000, 312142000000, 309811000000, 326271000000
+				],
+				"revenue_growth": [0.070847, 0.09989, 0.276875, 0.080664]
+			}
+		}
+	}
+}

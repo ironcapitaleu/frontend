@@ -4,11 +4,7 @@
 import type { ScreenerRow } from "@/lib/screener/source";
 
 import type { FilterState, SortConfig } from "./screener.logic";
-import {
-	COLUMNS,
-	NUMBER_COLUMNS,
-	type NumberColumn,
-} from "./ScreenerTable.logic";
+import { ALL_COLUMNS, COLUMNS, type NumberColumn } from "./ScreenerTable.logic";
 
 /** How many figures one entry of the list holds. */
 const LIST_COLUMN_COUNT = 4;
@@ -31,14 +27,14 @@ export function listColumns(
 	filters: FilterState,
 	sortConfig: SortConfig,
 ): readonly NumberColumn[] {
-	const filtered = NUMBER_COLUMNS.filter(
+	const filtered = ALL_COLUMNS.filter(
 		({ field }) => filters.ranges[field] !== undefined,
 	);
 	const columns = [...new Set([...filtered, ...LIST_DEFAULTS])].slice(
 		0,
 		LIST_COLUMN_COUNT,
 	);
-	const sorted = NUMBER_COLUMNS.find(({ field }) => field === sortConfig.field);
+	const sorted = ALL_COLUMNS.find(({ field }) => field === sortConfig.field);
 	return sorted === undefined || columns.includes(sorted)
 		? columns
 		: [...columns.slice(0, -1), sorted];

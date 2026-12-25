@@ -21,19 +21,18 @@ export function statementCsvName(
 }
 
 /**
- * Returns `table` as CSV, with the rows and the periods of the page, newest
- * first. A `Unit` column names the unit of each row, such as `USD`,
- * `USD per share`, or `percent`. An amount is the full value as filed, with
- * a plain minus and no separators, so a spreadsheet reads it as a number. A
- * ratio is a percent, so `0.479` is `47.9`. A missing value is an empty cell.
+ * Returns `table` as CSV, with its rows and its periods, newest first. A `Unit` column names the unit of each row, such as `USD`,
+ * `USD per share`, or `percent`. An amount is the full value of the
+ * file, with the sign of card 2.1, a plain minus, and no separators, so a spreadsheet reads it as a number. A
+ * ratio is a percent with four decimals at most, so `0.479` is `47.9`. A missing value is an empty cell.
  * Lines end with CRLF (RFC 4180).
  */
 export function statementCsv(table: StatementTable, currency: string): string {
-	const header = ["Line", "Unit", ...table.periods.map(({ label }) => label)];
+	const header = ["Line", "Unit", ...table.periods];
 	const rows = table.rows.map((row) => [
 		row.label,
 		unitName(row.unit, currency),
-		...row.cells.map(({ value }) =>
+		...row.values.map((value) =>
 			value === null ? "" : csvNumber(row.unit, value),
 		),
 	]);
@@ -49,10 +48,7 @@ function unitName(unit: RowUnit, currency: string): string {
 }
 
 function csvNumber(unit: RowUnit, value: number): string {
-	// Rounds away the float error of `value * 100`, such as 47.900000000000006.
-	return String(
-		unit === "percent" ? Number((value * 100).toPrecision(12)) : value,
-	);
+	return String(unit === "percent" ? Number((value * 100).toFixed(4)) : value);
 }
 
 /** Quotes a field that holds a comma, a quote, or a line break (RFC 4180). */

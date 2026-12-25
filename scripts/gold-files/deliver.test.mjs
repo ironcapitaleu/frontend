@@ -27,12 +27,14 @@ const FIXTURE_PATHS = [
 	"companies/0001045810.json",
 	"companies/0001326801.json",
 	"companies/0001652044.json",
+	"layouts.json",
 	"screener.json",
 ];
 
 function goodEntries() {
 	return [
 		{ path: "companies.json", bytes: goldFile(2) },
+		{ path: "layouts.json", bytes: goldFile(1) },
 		{ path: "screener.json", bytes: goldFile(2) },
 		{ path: "companies/0000320193.json", bytes: goldFile(2) },
 	];
@@ -110,7 +112,7 @@ describe("deliverGoldFiles", () => {
 		const fetch = fakeFetch(releaseRoutes(goodEntries()));
 		const targetDir = await makeTargetDir();
 
-		const expectedResult = { source: "bucket", files: 3 };
+		const expectedResult = { source: "bucket", files: 4 };
 
 		const result = await deliver("dev", fetch, targetDir);
 
@@ -124,6 +126,7 @@ describe("deliverGoldFiles", () => {
 		const expectedResult = [
 			"companies.json",
 			"companies/0000320193.json",
+			"layouts.json",
 			"screener.json",
 		];
 
@@ -142,6 +145,7 @@ describe("deliverGoldFiles", () => {
 		const expectedResult = [
 			"companies.json",
 			"companies/0000320193.json",
+			"layouts.json",
 			"screener.json",
 		];
 
@@ -178,7 +182,7 @@ describe("deliverGoldFiles", () => {
 	it("should fail the build when the dev pointer names an unknown schema version", async () => {
 		const routes = releaseRoutes(goodEntries(), (pointer) => ({
 			...pointer,
-			schema_versions: { companies: 2, company: 5, screener: 2 },
+			schema_versions: { companies: 2, company: 5, layouts: 1, screener: 2 },
 		}));
 		const targetDir = await makeTargetDir();
 
@@ -199,7 +203,7 @@ describe("deliverGoldFiles", () => {
 		];
 		const routes = releaseRoutes(entries, (pointer) => ({
 			...pointer,
-			schema_versions: { companies: 2, company: 3, screener: 2 },
+			schema_versions: { companies: 2, company: 3, layouts: 1, screener: 2 },
 		}));
 		const targetDir = await makeTargetDir();
 
@@ -207,6 +211,7 @@ describe("deliverGoldFiles", () => {
 			"companies.json",
 			"companies/0000320193.json",
 			"companies/0000789019.json",
+			"layouts.json",
 			"screener.json",
 		];
 
@@ -219,18 +224,20 @@ describe("deliverGoldFiles", () => {
 	it("should deliver the dev files when the screener file has schema version 3", async () => {
 		const entries = [
 			{ path: "companies.json", bytes: goldFile(2) },
+			{ path: "layouts.json", bytes: goldFile(1) },
 			{ path: "screener.json", bytes: goldFile(3) },
 			{ path: "companies/0000320193.json", bytes: goldFile(2) },
 		];
 		const routes = releaseRoutes(entries, (pointer) => ({
 			...pointer,
-			schema_versions: { companies: 2, company: 2, screener: 3 },
+			schema_versions: { companies: 2, company: 2, layouts: 1, screener: 3 },
 		}));
 		const targetDir = await makeTargetDir();
 
 		const expectedResult = [
 			"companies.json",
 			"companies/0000320193.json",
+			"layouts.json",
 			"screener.json",
 		];
 
@@ -243,18 +250,20 @@ describe("deliverGoldFiles", () => {
 	it("should deliver the dev files when the company and screener files have schema version 4", async () => {
 		const entries = [
 			{ path: "companies.json", bytes: goldFile(2) },
+			{ path: "layouts.json", bytes: goldFile(1) },
 			{ path: "screener.json", bytes: goldFile(4) },
 			{ path: "companies/0000320193.json", bytes: goldFile(4) },
 		];
 		const routes = releaseRoutes(entries, (pointer) => ({
 			...pointer,
-			schema_versions: { companies: 2, company: 4, screener: 4 },
+			schema_versions: { companies: 2, company: 4, layouts: 1, screener: 4 },
 		}));
 		const targetDir = await makeTargetDir();
 
 		const expectedResult = [
 			"companies.json",
 			"companies/0000320193.json",
+			"layouts.json",
 			"screener.json",
 		];
 
@@ -264,9 +273,83 @@ describe("deliverGoldFiles", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should fail the build when the dev pointer names an unknown version of the layouts", async () => {
+		const routes = releaseRoutes(goodEntries(), (pointer) => ({
+			...pointer,
+			schema_versions: { companies: 2, company: 2, layouts: 2, screener: 2 },
+		}));
+		const targetDir = await makeTargetDir();
+
+		const expectedResult =
+			"[UnexpectedSchemaVersion] The gold files have a schema version the frontend does not read, Reason: 'The kind 'layouts' has the schema version 2'";
+
+		const result = await failureOf(
+			deliver("dev", fakeFetch(routes), targetDir),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fail the build when the dev pointer names an unknown kind", async () => {
+		const routes = releaseRoutes(goodEntries(), (pointer) => ({
+			...pointer,
+			schema_versions: {
+				companies: 2,
+				company: 2,
+				layouts: 1,
+				prices: 1,
+				screener: 2,
+			},
+		}));
+		const targetDir = await makeTargetDir();
+
+		const expectedResult =
+			"[InvalidPointer] The pointer latest.json is not valid, Reason: 'The field 'schema_versions' names the kinds 'companies, company, layouts, prices, screener', expected 'companies, company, layouts, screener''";
+
+		const result = await failureOf(
+			deliver("dev", fakeFetch(routes), targetDir),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fail the build when the dev pointer names the layouts and the archive holds none", async () => {
+		const routes = releaseRoutes(
+			goodEntries().filter(({ path }) => path !== "layouts.json"),
+		);
+		const targetDir = await makeTargetDir();
+
+		const expectedResult =
+			"[InvalidArchive] The archive is not valid, Reason: 'The archive holds no 'layouts.json''";
+
+		const result = await failureOf(
+			deliver("dev", fakeFetch(routes), targetDir),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fail the build when the dev pointer lacks a required kind", async () => {
+		const routes = releaseRoutes(goodEntries(), (pointer) => ({
+			...pointer,
+			schema_versions: { companies: 2, company: 2, screener: 2 },
+		}));
+		const targetDir = await makeTargetDir();
+
+		const expectedResult =
+			"[InvalidPointer] The pointer latest.json is not valid, Reason: 'The field 'schema_versions' names the kinds 'companies, company, screener', expected 'companies, company, layouts, screener''";
+
+		const result = await failureOf(
+			deliver("dev", fakeFetch(routes), targetDir),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should fail the build when a screener file has schema version 5", async () => {
 		const entries = [
 			{ path: "companies.json", bytes: goldFile(2) },
+			{ path: "layouts.json", bytes: goldFile(1) },
 			{ path: "screener.json", bytes: goldFile(5) },
 			{ path: "companies/0000320193.json", bytes: goldFile(2) },
 		];
@@ -355,12 +438,12 @@ describe("deliverGoldFiles", () => {
 	it("should fail the build when the dev pointer names more files than the archive holds", async () => {
 		const routes = releaseRoutes(goodEntries(), (pointer) => ({
 			...pointer,
-			files: 4,
+			files: 5,
 		}));
 		const targetDir = await makeTargetDir();
 
 		const expectedResult =
-			"[InvalidArchive] The archive is not valid, Reason: 'The archive holds 3 files, the pointer names 4'";
+			"[InvalidArchive] The archive is not valid, Reason: 'The archive holds 4 files, the pointer names 5'";
 
 		const result = await failureOf(
 			deliver("dev", fakeFetch(routes), targetDir),
@@ -437,7 +520,7 @@ describe("deliverGoldFiles", () => {
 		const fetch = fakeFetch(releaseRoutes(goodEntries()));
 		const targetDir = await makeTargetDir();
 
-		const expectedResult = { source: "bucket", files: 3 };
+		const expectedResult = { source: "bucket", files: 4 };
 
 		const result = await deliver("feat/gold-files-in-build", fetch, targetDir);
 
@@ -461,7 +544,7 @@ describe("deliverGoldFiles", () => {
 	it("should copy the fixtures without a download when no branch is set", async () => {
 		const targetDir = await makeTargetDir();
 
-		const expectedResult = { source: "fixtures", files: 8 };
+		const expectedResult = { source: "fixtures", files: 9 };
 
 		const result = await deliver(undefined, unreachableFetch, targetDir);
 

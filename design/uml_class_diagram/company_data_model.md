@@ -157,7 +157,8 @@ STA-224 writes the errors in `src/lib/company/errors.ts`, on the model of
 ([ADR 0005](../../docs/adr/0005-company-page-on-the-company-file.md)).
 The `CompanyListSource` port has `list`, which returns one `CompanyListing`
 per company of `companies.json`, for the home search and the Side by Side
-page.
+page. The `StatementLayoutSource` port has `layouts`, which returns the rows of
+the three statements for each industry template, from `layouts.json`.
 
 ```mermaid
 classDiagram
@@ -168,6 +169,10 @@ classDiagram
     class CompanyListSource {
         <<interface>>
         +list() Promise~CompanyListing[]~
+    }
+    class StatementLayoutSource {
+        <<interface>>
+        +layouts() Promise~StatementLayouts~
     }
     class CompanyListing {
         +cik: string
@@ -182,6 +187,9 @@ classDiagram
     class InvalidCompanyList {
         +reason: string
     }
+    class InvalidStatementLayouts {
+        +reason: string
+    }
     class UnexpectedSchemaVersion {
         +version: string
     }
@@ -193,6 +201,7 @@ classDiagram
     }
     CompanySource <|.. fileCompanySource
     CompanyListSource <|.. fileCompanySource
+    StatementLayoutSource <|.. fileCompanySource
     CompanySource ..> Ticker : takes
     CompanyListSource ..> CompanyListing : lists
     CompanySource ..> MissingCompany : rejects with
@@ -201,6 +210,8 @@ classDiagram
     CompanySource ..> UnexpectedSchemaVersion : rejects with
     CompanySource ..> InvalidCompanyFile : rejects with
     CompanySource ..> UnequalColumnLengths : rejects with
+    StatementLayoutSource ..> FailedCompanyRequest : rejects with
+    StatementLayoutSource ..> InvalidStatementLayouts : rejects with
 ```
 
 `fileCompanySource` resolves the ticker or the CIK to a CIK through
@@ -209,8 +220,10 @@ classDiagram
 `companies.json` is at schema version 2. The company file is at schema version 2,
 3, or 4. The source rejects any other version.
 It requests `companies.json` once per source, for `load` and `list` alike.
+It requests `layouts.json` once per source too, and reads schema version 1.
 `useCompanyList` reads the list for `HomeSearch`, and
 `matchCompanies` in `src/lib/company/search.ts` picks the matches.
+`useStatementLayouts` reads the statement rows for the Financials tab.
 `useCompanyFile` reads through the source of `CompanySourceProvider` and maps
 the rejection to the same page states as `useCompany`.
 

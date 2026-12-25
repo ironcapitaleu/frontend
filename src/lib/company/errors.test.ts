@@ -4,6 +4,7 @@ import { Ticker } from "../domain/ticker";
 import {
 	FailedCompanyRequest,
 	InvalidCompanyList,
+	InvalidStatementLayouts,
 	MissingCompany,
 	MissingGuardInput,
 } from "./errors";
@@ -105,6 +106,19 @@ describe("InvalidCompanyList", () => {
 
 		const expectedResult =
 			"[InvalidCompanyList] The company list does not match its schema, Reason: 'columns is not an object'";
+
+		const result = failure.message;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("InvalidStatementLayouts", () => {
+	it("should name the reason in a reason tail when constructed with a reason", () => {
+		const failure = new InvalidStatementLayouts("schema_version is not 1");
+
+		const expectedResult =
+			"[InvalidStatementLayouts] The statement layouts do not match their schema, Reason: 'schema_version is not 1'";
 
 		const result = failure.message;
 
