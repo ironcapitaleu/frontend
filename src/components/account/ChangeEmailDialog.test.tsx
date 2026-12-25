@@ -2,7 +2,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { FALLBACK_AUTH_ERROR } from "../../hooks/useAuthAction";
-import { InvalidSignInCode } from "../../lib/auth/errors";
+import { FailedAuthRequest, InvalidSignInCode } from "../../lib/auth/errors";
 import { render, screen, waitFor } from "../../test/render";
 import {
 	ChangeEmailDialog,
@@ -88,6 +88,19 @@ describe("ChangeEmailDialog", () => {
 		await enterCode("12345");
 		await enterCode("6");
 		await screen.findByText(FALLBACK_AUTH_ERROR);
+		const result = screen.getByRole("textbox", { name: "Code" });
+
+		expect(result).toHaveAttribute("aria-invalid", expectedResult);
+	});
+
+	it("should leave the code field unmarked when the service fails", async () => {
+		const expectedResult = "false";
+
+		const { enterCode } = await sendTo("ada.new@example.com", async () => ({
+			error: new FailedAuthRequest("Auth service unavailable"),
+		}));
+		await enterCode("123456");
+		await screen.findByText("Auth service unavailable");
 		const result = screen.getByRole("textbox", { name: "Code" });
 
 		expect(result).toHaveAttribute("aria-invalid", expectedResult);
