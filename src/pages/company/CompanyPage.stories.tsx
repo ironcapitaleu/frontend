@@ -167,6 +167,23 @@ export const MissingOnPhone: Story = {
 	globals: phone,
 };
 
+/** A title that wraps on a phone has room between its lines. */
+export const WrappedTitleHasRoom: Story = {
+	parameters: { companySource: missingSource },
+	globals: phone,
+	play: async ({ canvasElement }) => {
+		const expectedResult = 1.25;
+
+		const title = await within(canvasElement).findByRole("heading", {
+			level: 1,
+		});
+		const { lineHeight, fontSize } = getComputedStyle(title);
+		const result = Number.parseFloat(lineHeight) / Number.parseFloat(fontSize);
+
+		await expect(result).toBeCloseTo(expectedResult);
+	},
+};
+
 /** The symbol is not a valid ticker, so the page shows the missing state without a load. */
 export const InvalidSymbol: Story = {
 	parameters: { path: "/companies/AA..PL" },
