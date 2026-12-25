@@ -1,5 +1,5 @@
 import type { Ticker } from "../domain/ticker";
-import type { CompanyFile } from "./companyFile";
+import type { CompanyFile, ValueOrigin } from "./companyFile";
 import type { StatementLayouts } from "./statementLayouts";
 
 /**
@@ -49,6 +49,23 @@ export interface CompanyListSource {
 	 * @throws InvalidCompanyList when `companies.json` does not match its schema.
 	 */
 	list(): Promise<readonly CompanyListing[]>;
+}
+
+/**
+ * The app's port for the origins of the values of one company: the filed facts
+ * and the rules behind them. They are apart from the company file, because a
+ * page needs them only when a reader opens the facts of a value. The file
+ * adapter (`fileCompanySource`) reads `facts/{n}.json`.
+ */
+export interface ValueOriginSource {
+	/**
+	 * Resolves the origins of the company with the CIK of ten digits. The list
+	 * is empty for a company whose facts are not known.
+	 *
+	 * @throws FailedCompanyRequest when the file did not load.
+	 * @throws InvalidCompanyFile when the entry of the company does not match its schema.
+	 */
+	origins(cik: string): Promise<readonly ValueOrigin[]>;
 }
 
 /**

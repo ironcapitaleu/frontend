@@ -6,6 +6,7 @@ import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
 	alwaysLoadedStatementLayoutSource,
+	alwaysLoadedValueOriginSource,
 } from "./always-loaded";
 
 describe("alwaysLoadedCompanySource", () => {
@@ -68,5 +69,17 @@ describe("alwaysLoadedStatementLayoutSource", () => {
 		const result = Object.keys(await source.layouts()).sort();
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("alwaysLoadedValueOriginSource", () => {
+	it("should serve the origins of the fixture when asked for any company", async () => {
+		const source = alwaysLoadedValueOriginSource();
+
+		const expectedResult = 4;
+
+		const result = (await source.origins("0000320193")).length;
+
+		expect(result).toBe(expectedResult);
 	});
 });

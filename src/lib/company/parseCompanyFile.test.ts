@@ -22,7 +22,7 @@ import {
 	UnequalColumnLengths,
 	UnexpectedSchemaVersion,
 } from "./errors";
-import { parseCompanyFile } from "./parseCompanyFile";
+import { parseCompanyFile, parseValueOrigins } from "./parseCompanyFile";
 
 /** The company files that the build serves under `/data/companies/`, as text, by path. */
 const servedCompanyFiles = import.meta.glob<string>(
@@ -1227,7 +1227,7 @@ const fiscalYear2026 = {
 	accessionNumber: "0001640147-26-000008",
 };
 
-describe("parseCompanyFile on the origins of values", () => {
+describe("parseValueOrigins", () => {
 	it("should join the rules and the facts of a value when the file names them", () => {
 		const file = provenanceCompanyFile();
 
@@ -1264,7 +1264,7 @@ describe("parseCompanyFile on the origins of values", () => {
 			],
 		} as unknown as ValueOrigin;
 
-		const result = parseCompanyFile(file).origins[0];
+		const result = parseValueOrigins(file.provenance)[0];
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -1274,19 +1274,9 @@ describe("parseCompanyFile on the origins of values", () => {
 
 		const expectedResult = [440788000];
 
-		const result = parseCompanyFile(file).origins[3]?.subtract.map(
+		const result = parseValueOrigins(file.provenance)[3]?.subtract.map(
 			({ value }) => value,
 		);
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it("should hold no origin when the file has no provenance", () => {
-		const file = minimalCompanyFile();
-
-		const expectedResult: ValueOrigin[] = [];
-
-		const result = parseCompanyFile(file).origins;
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -1297,7 +1287,7 @@ describe("parseCompanyFile on the origins of values", () => {
 
 		const expectedResult = null;
 
-		const result = parseCompanyFile(file).origins[2]?.add[0]?.startsOn;
+		const result = parseValueOrigins(file.provenance)[2]?.add[0]?.startsOn;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -1315,7 +1305,7 @@ describe("parseCompanyFile on the origins of values", () => {
 			const file = provenanceCompanyFile();
 			file.provenance.values[0].left_out[0].reason = reason;
 
-			const result = parseCompanyFile(file).origins[0]?.leftOut[0]?.reason;
+			const result = parseValueOrigins(file.provenance)[0]?.leftOut[0]?.reason;
 
 			expect(result).toBe(expectedResult);
 		},
@@ -1333,7 +1323,7 @@ describe("parseCompanyFile on the origins of values", () => {
 
 			const expectedResult = InvalidCompanyFile;
 
-			const result = () => parseCompanyFile(file);
+			const result = () => parseValueOrigins(file.provenance);
 
 			expect(result).toThrow(expectedResult);
 		},
@@ -1345,7 +1335,7 @@ describe("parseCompanyFile on the origins of values", () => {
 
 		const expectedResult = InvalidCompanyFile;
 
-		const result = () => parseCompanyFile(file);
+		const result = () => parseValueOrigins(file.provenance);
 
 		expect(result).toThrow(expectedResult);
 	});
@@ -1356,7 +1346,7 @@ describe("parseCompanyFile on the origins of values", () => {
 
 		const expectedResult = UnequalColumnLengths;
 
-		const result = () => parseCompanyFile(file);
+		const result = () => parseValueOrigins(file.provenance);
 
 		expect(result).toThrow(expectedResult);
 	});

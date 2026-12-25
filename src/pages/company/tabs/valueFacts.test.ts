@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import {
+	parseCompanyFile,
+	parseValueOrigins,
+} from "../../../lib/company/parseCompanyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
 import { CASH_FIGURES, elementWords, valueFacts } from "./valueFacts";
@@ -17,7 +20,8 @@ function factsOf(
 	figure = FREE_CASH_FLOW,
 	endsOn = "2026-01-31",
 ) {
-	return valueFacts(parseCompanyFile(file), view, figure, endsOn);
+	const origins = parseValueOrigins(file.provenance);
+	return valueFacts(parseCompanyFile(file), origins, view, figure, endsOn);
 }
 
 describe("valueFacts", () => {

@@ -23,11 +23,6 @@ export interface CompanyFile {
 	readonly shareSplits: readonly ShareSplit[];
 	readonly segments: SegmentsHistory;
 	readonly filings: readonly FiledReport[];
-	/**
-	 * The filed facts behind the values of `financials`. A value without an entry
-	 * has no known origin. Empty when the file holds none.
-	 */
-	readonly origins: readonly ValueOrigin[];
 }
 
 /**

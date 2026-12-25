@@ -139,8 +139,7 @@ type Labeler = (endsOn: IsoDate) => string;
  * Parses a company file, `companies/{cik}.json` of schema version 2, 3, or 4, into
  * its sections. It keeps every `null` as `null`. A file without
  * `shares.classes` holds no share class, and a file without `share_counts`
- * holds no filed share count and no split. A file without `provenance` holds no
- * origin of a value. A file of version 3 or 4 can
+ * holds no filed share count and no split. A file of version 3 or 4 can
  * also hold the segment axes `product` and `subsegment`, and each of its
  * segments holds a `parent_member`. A file of version 4 also holds the industry
  * template of the company, which can be `null`. The parser ignores the template
@@ -148,8 +147,7 @@ type Labeler = (endsOn: IsoDate) => string;
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when two columns of one table differ in length.
- * @throws InvalidCompanyFile when a field is missing or has the wrong type, or
- * when an origin names a rule or a fact that the file does not hold.
+ * @throws InvalidCompanyFile when a field is missing or has the wrong type.
  */
 export function parseCompanyFile(json: unknown): CompanyFile {
 	const file = readObject(json, "file");
@@ -184,7 +182,6 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 		...readShareCounts(file.share_counts),
 		segments: readSegments(file.segments, version),
 		filings,
-		origins: readOrigins(file.provenance),
 	};
 }
 
@@ -570,12 +567,15 @@ function readFilings(value: unknown): readonly FiledReport[] {
 }
 
 /**
- * Reads `provenance`, and puts the rules and the facts that an entry names in
- * place of their keys and positions. A file can leave the section out.
+ * Parses the section `provenance` of a company, as gold writes it, into the
+ * origin of each value. It puts the rules and the facts that an entry names in
+ * place of their keys and positions.
+ *
+ * @throws InvalidCompanyFile when a field is missing or has the wrong type, or
+ * when an origin names a rule or a fact that the section does not hold.
  */
-function readOrigins(value: unknown): readonly ValueOrigin[] {
-	if (value === undefined) return [];
-	const section = readObject(value, "provenance");
+export function parseValueOrigins(json: unknown): readonly ValueOrigin[] {
+	const section = readObject(json, "provenance");
 	const rules = new Map(
 		readArray(section.rules, "provenance.rules", (entry, path) => {
 			const rule = readObject(entry, path);

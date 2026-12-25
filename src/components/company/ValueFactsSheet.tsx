@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import * as React from "react";
 
+import { LoadFailure } from "@/components/account/LoadFailure";
 import {
 	Select,
 	SelectContent,
@@ -15,6 +16,7 @@ import {
 	SheetDescription,
 	SheetTitle,
 } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import { usePhone } from "@/hooks/usePhone";
 
 /** The sign of an amount in a calculation. */
@@ -93,6 +95,10 @@ export interface FactsChoice {
 export interface ValueFactsSheetProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	/** The state of the load of the facts. The value shows in each state. */
+	status: "loading" | "loaded" | "failed";
+	/** Starts the load again after it failed. */
+	onRetry: () => void;
 	/** The facts of the chosen value, or `null` when the figure has no value in the period. */
 	facts: ValueFacts | null;
 	/** The figures that the reader can choose, in the order of the legend. */
@@ -110,7 +116,8 @@ export interface ValueFactsSheetProps {
  * value"). It keeps two parts apart. "Filed facts" lists what the company
  * filed, each with a link to its filing on SEC EDGAR. "Our calculation" says
  * how the value comes from these facts, and names each fact that does not
- * count with the reason. A value without known facts says so. The selects
+ * count with the reason. While the facts load, placeholders stand in for both
+ * parts. A failed load says so and offers "Try again". A value without known facts says so. The selects
  * change the value in place, so the keyboard reaches each value of the chart.
  * The view is a sheet at the right, and at the bottom on a phone. Use it for a
  * value of a chart. For the source of one claim, use `SourceCard`, which lists
@@ -119,6 +126,8 @@ export interface ValueFactsSheetProps {
 export function ValueFactsSheet({
 	open,
 	onOpenChange,
+	status,
+	onRetry,
 	facts,
 	figures,
 	figure,
@@ -162,7 +171,14 @@ export function ValueFactsSheet({
 							/>
 						</div>
 					</header>
-					{facts && (
+					{facts && status === "loading" && <LoadingFacts />}
+					{facts && status === "failed" && (
+						<LoadFailure
+							text="The filed facts did not load."
+							onRetry={onRetry}
+						/>
+					)}
+					{facts && status === "loaded" && (
 						<>
 							<FiledFacts facts={facts.facts} />
 							<Calculation parts={facts.parts} value={facts.value} />
@@ -171,6 +187,18 @@ export function ValueFactsSheet({
 				</SheetBody>
 			</SheetContent>
 		</Sheet>
+	);
+}
+
+function LoadingFacts() {
+	return (
+		<div role="status" className="flex flex-col gap-3">
+			<span className="sr-only">Loading the filed facts</span>
+			{["w-32", "w-full", "w-full", "w-2/3"].map((width, index) => (
+				// biome-ignore lint/suspicious/noArrayIndexKey: the rows never change
+				<Skeleton key={index} className={`h-5 ${width}`} />
+			))}
+		</div>
 	);
 }
 

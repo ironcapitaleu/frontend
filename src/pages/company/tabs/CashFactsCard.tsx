@@ -4,10 +4,16 @@ import { CardNote, ChartCard } from "../../../components/company/ChartCard";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { ValueFactsSheet } from "../../../components/company/ValueFactsSheet";
 import { Button } from "../../../components/ui/button";
-import type { CompanyFile } from "../../../lib/company/companyFile";
+import { useValueOrigins } from "../../../hooks/useValueOrigins";
+import type {
+	CompanyFile,
+	ValueOrigin,
+} from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { OverviewCard } from "./overviewCards";
 import { CASH_FIGURES, valueFacts } from "./valueFacts";
+
+const NO_ORIGINS: readonly ValueOrigin[] = [];
 
 /**
  * Card 1.4 of Overview: free cash flow against shareholder returns, whose
@@ -16,7 +22,7 @@ import { CASH_FIGURES, valueFacts } from "./valueFacts";
  * the latest free cash flow, or of the latest repurchases and dividends when
  * the company has no free cash flow. The selects of the view reach each other
  * value, so the keyboard opens every value too. A chart without a value has no
- * "Facts" button.
+ * "Facts" button. The card loads the facts when the view opens for the first time.
  */
 export function CashFactsCard({
 	card,
@@ -28,6 +34,8 @@ export function CashFactsCard({
 	view: PeriodView;
 }) {
 	const [open, setOpen] = React.useState(false);
+	const [wanted, setWanted] = React.useState(false);
+	const { state, retry } = useValueOrigins(file.company.cik, wanted);
 	const [figureKey, setFigureKey] = React.useState(CASH_FIGURES[0].key);
 	const [chosenEnd, setChosenEnd] = React.useState<string | null>(null);
 	const { periods, series } = card.data;
@@ -53,6 +61,7 @@ export function CashFactsCard({
 	const show = (key: string, periodEnd: string | null) => {
 		setFigureKey(key);
 		setChosenEnd(periodEnd);
+		setWanted(true);
 		setOpen(true);
 	};
 	return (
@@ -102,7 +111,15 @@ export function CashFactsCard({
 				<ValueFactsSheet
 					open={open}
 					onOpenChange={setOpen}
-					facts={valueFacts(file, view, figure, end)}
+					status={state.status}
+					onRetry={retry}
+					facts={valueFacts(
+						file,
+						state.status === "loaded" ? state.origins : NO_ORIGINS,
+						view,
+						figure,
+						end,
+					)}
 					figures={CASH_FIGURES.map(({ key, name }) => ({ key, label: name }))}
 					figure={figure.key}
 					onFigure={setFigureKey}

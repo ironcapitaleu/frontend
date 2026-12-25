@@ -6,6 +6,7 @@ import type {
 	CompanyListSource,
 	CompanySource,
 	StatementLayoutSource,
+	ValueOriginSource,
 } from "../../../lib/company/source";
 
 /**
@@ -44,6 +45,19 @@ export function alwaysFailingStatementLayoutSource(): StatementLayoutSource {
 	return {
 		layouts: async () => {
 			throw new InvalidStatementLayouts("schema_version is not 1");
+		},
+	};
+}
+
+/**
+ * A {@link ValueOriginSource} fake where no facts file loads. `origins` rejects
+ * with {@link FailedCompanyRequest}. Use it to arrange the failed state of the
+ * filed facts.
+ */
+export function alwaysFailingValueOriginSource(): ValueOriginSource {
+	return {
+		origins: async () => {
+			throw new FailedCompanyRequest();
 		},
 	};
 }
