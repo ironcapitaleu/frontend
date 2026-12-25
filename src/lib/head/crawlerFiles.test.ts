@@ -35,7 +35,24 @@ describe("_headers", () => {
 			"https://:version.:project.pages.dev/*": noindex,
 		};
 
-		const result = headerRules();
+		const result = Object.fromEntries(
+			Object.entries(headerRules()).filter(([, lines]) =>
+				lines.some((line) => /^x-robots-tag:/i.test(line)),
+			),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should let other websites read only the font of the emails when a browser asks for a file", () => {
+		const expectedResult = [
+			["/*", ["! Access-Control-Allow-Origin"]],
+			["/email/playfair-display.woff2", ["Access-Control-Allow-Origin: *"]],
+		];
+
+		const result = Object.entries(headerRules()).filter(([, lines]) =>
+			lines.some((line) => /access-control-allow-origin/i.test(line)),
+		);
 
 		expect(result).toEqual(expectedResult);
 	});
