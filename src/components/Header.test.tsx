@@ -262,6 +262,16 @@ describe("Header", () => {
 			expect(result).toEqual(expectedResult);
 		});
 
+		it("should show no sign-in link when the site has no accounts", () => {
+			render(<Header />, { hasAccounts: false });
+
+			const expectedResult: HTMLElement[] = [];
+
+			const result = screen.queryAllByText("Sign in");
+
+			expect(result).toEqual(expectedResult);
+		});
+
 		it("should show no sign-in link when the user is signed in", async () => {
 			render(<Header />, { gateway: alwaysAuthenticatedAuth() });
 

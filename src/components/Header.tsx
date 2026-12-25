@@ -41,7 +41,7 @@ const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
  * Signed out, the account is the link "Sign in". Signed in, it is the {@link AccountMenu}. While the
  * first lookup of the user runs, the header shows neither and keeps the room of the link, so a
  * signed-in user never sees "Sign in" flash. "Sign in" carries the current page, so the visitor
- * returns to it.
+ * returns to it. If the site has no accounts, the header shows no account.
  *
  * Below 768 px the links, the account, and the theme picker fold into a menu under the header. The
  * "Close menu" button, a link, "Sign out", or a tap outside the header closes the menu.
@@ -52,10 +52,10 @@ function Header() {
 	const location = useLocation();
 	const { pathname } = location;
 	const { choice, setChoice } = useThemeContext();
-	const { user, loading } = useAuthContext();
+	const { user, loading, hasAccounts } = useAuthContext();
 	const { signOut } = useSignOut();
-	const isSignedOut = !loading && user === null;
-	const links: readonly HeaderLink[] = isSignedOut
+	const canSignIn = hasAccounts && !loading && user === null;
+	const links: readonly HeaderLink[] = canSignIn
 		? [...NAV_LINKS, { ...SIGN_IN_LINK, state: signInState(location) }]
 		: NAV_LINKS;
 	const header = useRef<HTMLElement>(null);
