@@ -6,7 +6,7 @@ import {
 import { supabase } from "../supabase";
 import { FailedAuthRequest } from "./errors";
 import type { AuthGateway, AuthOutcome, AuthUser } from "./gateway";
-import { toAuthFailure, toAuthUser } from "./mappers";
+import { toAuthFailure, toAuthUser, toProviderConnections } from "./mappers";
 
 /**
  * The real {@link AuthGateway} adapter — the only place the Supabase auth client
@@ -106,6 +106,36 @@ export function supabaseAuthGateway(): AuthGateway {
 				};
 			}
 			return { error: null };
+		},
+		getProviderConnections: async () => {
+			const { data, error } = await supabase.auth.getUser();
+			if (error) throw toAuthFailure(error);
+			return toProviderConnections(data.user);
+		},
+		connectProvider: async (provider, returnTo) => {
+			const { error } = await supabase.auth.linkIdentity({
+				provider,
+				options: { redirectTo: returnTo },
+			});
+			return toAuthOutcome(error);
+		},
+		disconnectProvider: async (id) => {
+			// Supabase checks only that one identity stays, so check the email here.
+			const { data, error: userError } = await supabase.auth.getUser();
+			if (userError) return toAuthOutcome(userError);
+			const identity = data.user.identities?.find(
+				(candidate) => candidate.identity_id === id,
+			);
+			const isRemovable = toProviderConnections(data.user).some(
+				(connection) => connection.id === id && connection.removable,
+			);
+			if (identity === undefined || !isRemovable) {
+				return {
+					error: new FailedAuthRequest("This account cannot be disconnected."),
+				};
+			}
+			const { error } = await supabase.auth.unlinkIdentity(identity);
+			return toAuthOutcome(error);
 		},
 	};
 }
