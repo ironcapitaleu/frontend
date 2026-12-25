@@ -1,8 +1,8 @@
 import { BookmarkIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 
+import { PendingButton } from "@/components/ui/pending-button";
 import { cn } from "@/lib/utils";
-import { PendingButton } from "./PendingButton";
 
 /** Props for {@link SaveButton}. */
 export interface SaveButtonProps

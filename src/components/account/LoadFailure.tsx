@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { PendingButton } from "./PendingButton";
+import { PendingButton } from "@/components/ui/pending-button";
 
 /** Says that a load failed, with "Try again" below the text. */
 export function LoadFailure({
