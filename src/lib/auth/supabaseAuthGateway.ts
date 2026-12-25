@@ -100,7 +100,12 @@ export function supabaseAuthGateway(): AuthGateway {
 			if (error) return toAuthOutcome(error);
 			// If the project also asks the old address to confirm, Supabase accepts
 			// the code but returns no user. The account then keeps its old email.
-			return { error: data.user === null ? new FailedAuthRequest() : null };
+			if (data.user === null) {
+				return {
+					error: new FailedAuthRequest("Your old address must confirm too."),
+				};
+			}
+			return { error: null };
 		},
 	};
 }

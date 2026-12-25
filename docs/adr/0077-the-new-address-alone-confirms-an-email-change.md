@@ -8,9 +8,9 @@
 
 ## Context
 
-A signed-in user can change the email of the account. The email is the way to sign in, because the
-app has no password: each sign-in mail goes to it. The approved design has two steps. The user
-types the new address, and then types the 6-digit code from the mail sent there.
+A signed-in user can change the email of the account. The app has no password. A user signs in with
+a code or link from a mail to this email, or with Google or GitHub. The approved design has two
+steps. The user types the new address, and then types the 6-digit code from the mail sent there.
 
 Supabase Auth has a setting for this change, `double_confirm_changes`. If it is on, both the old and
 the new address must confirm. It is on by default. The choice binds the `AuthGateway` port, the
@@ -18,9 +18,10 @@ dialog that changes the email, and the settings of the Supabase project.
 
 ## Assumptions
 
-- Some users change the email because they can no longer read the old address.
+- Some users change the email because they can no longer read the old address. This is false if
+  the project gets no such request in the first year after the release.
 - Supabase can send a notice to the old address after the change. The notice is off until someone
-  turns it on.
+  turns it on. This is false if a test change on the hosted project sends no notice.
 
 ## Decision
 
@@ -34,7 +35,7 @@ dialog that changes the email, and the settings of the Supabase project.
 
 ## Options Considered
 
-Read on 2026-12-25 in the Supabase documentation.
+Read on 2026-12-25 in the Supabase documentation and in the source of its server.
 
 | Option | Codes the user types | Works without the old address | A stranger at an open session can take the account |
 | ------ | -------------------- | ----------------------------- | -------------------------------------------------- |
@@ -49,9 +50,11 @@ Read on 2026-12-25 in the Supabase documentation.
 
 - A person who uses an open session of someone else can move the account to another address. The
   notice tells the owner of the account, but it does not undo the change.
-- The email change must not go live before both settings are in place. With the default settings,
-  each change ends in an error.
-- The Supabase project needs a mail template for the change that shows the 6-digit code.
+- The email change must not go live before three things are in place: both settings, and a mail
+  template for the change that shows the 6-digit code. If `double_confirm_changes` is on, each
+  change ends in an error. If the template shows no code, the user has nothing to type.
+- A Google or GitHub account that is linked before the change still signs in after it, also if its
+  address is the old one. The change moves only the sign-in mail.
 
 ## Open Questions
 
@@ -65,6 +68,10 @@ Read on 2026-12-25 in the Supabase documentation.
   its effect.
 - ([Supabase: Email Templates](https://supabase.com/docs/guides/auth/auth-email-templates),
   accessed 2026-12-25): the notification "Email address changed", which a project must turn on.
+- ([Supabase Auth, `internal/api/verify.go`](https://github.com/supabase/auth/blob/513f51435e080d9c41b2844ff1ed007a2b198192/internal/api/verify.go),
+  accessed 2026-12-25): `emailChangeVerify` returns no user after the first of two confirmations.
+  After a full change, it updates only the email identity of the user, and then sends the notice to
+  the old address.
 - `node_modules/@supabase/auth-js/dist/module/lib/fetch.js`, version 2.120.1: the comment in
   `_sessionResponse` says that the first confirmation of a secure email change returns no user and
   no session.

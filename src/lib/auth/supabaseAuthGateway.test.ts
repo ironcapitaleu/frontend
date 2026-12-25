@@ -327,6 +327,17 @@ describe("supabaseAuthGateway", () => {
 			expect(auth.updateUser).toHaveBeenCalledWith(expectedArgs);
 		});
 
+		it("should report no error when Supabase accepts the new email", async () => {
+			auth.updateUser.mockResolvedValue({ error: null });
+			const newEmail = Email.parse("new@example.com");
+
+			const expectedResult = { error: null };
+
+			const result = await supabaseAuthGateway().sendEmailChangeCode(newEmail);
+
+			expect(result).toEqual(expectedResult);
+		});
+
 		it("should report a failure when another account has the email", async () => {
 			auth.updateUser.mockResolvedValue({
 				error: new AuthError(
@@ -396,11 +407,15 @@ describe("supabaseAuthGateway", () => {
 			auth.verifyOtp.mockResolvedValue({ data: { user: null }, error: null });
 			const newEmail = Email.parse("new@example.com");
 
+			const expectedResult = new FailedAuthRequest(
+				"Your old address must confirm too.",
+			);
+
 			const result = (
 				await supabaseAuthGateway().confirmEmailChange(newEmail, "123456")
 			).error;
 
-			expect(result).toBeInstanceOf(FailedAuthRequest);
+			expect(result).toEqual(expectedResult);
 		});
 	});
 

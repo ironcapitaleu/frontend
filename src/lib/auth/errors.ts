@@ -13,7 +13,7 @@
  * high-level description; callers may pass a `reason` with vendor detail.
  */
 export abstract class AuthFailure extends Error {
-	/** The vendor message, or `null` if the failure carries none. Pages show it to the visitor. */
+	/** The vendor message or a text of the adapter, or `null` if the failure carries none. Pages show it to the visitor. */
 	readonly reason: string | null;
 
 	protected constructor(name: string, description: string, reason?: string) {
@@ -30,11 +30,7 @@ export abstract class AuthFailure extends Error {
 /** The code or link of a sign-in mail, or the code of an email change, is wrong, used, or expired. */
 export class InvalidSignInCode extends AuthFailure {
 	constructor(reason?: string) {
-		super(
-			"InvalidSignInCode",
-			"The sign-in code or link was not accepted",
-			reason,
-		);
+		super("InvalidSignInCode", "The code or link was not accepted", reason);
 	}
 }
 

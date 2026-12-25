@@ -49,8 +49,8 @@ export interface AuthGateway {
 	 */
 	getCurrentUser(): Promise<AuthUser | null>;
 	/**
-	 * Subscribes to sign-in / sign-out changes; returns the unsubscribe function
-	 * to run on teardown.
+	 * Subscribes to each sign-in, sign-out, and change of the email. Returns the
+	 * unsubscribe function to run on teardown.
 	 */
 	onUserChange(listener: (user: AuthUser | null) => void): () => void;
 	/**
@@ -84,7 +84,8 @@ export interface AuthGateway {
 	/**
 	 * Sends a mail with a 6-digit code to `newEmail`, the address that the current
 	 * user wants. The account keeps its email until {@link confirmEmailChange}
-	 * succeeds. Reports an error if another account has the address.
+	 * succeeds. Reports an error if another account has the address. If `newEmail` is
+	 * the current email, reports a success, but sends no mail.
 	 */
 	sendEmailChangeCode(newEmail: Email): Promise<AuthOutcome>;
 	/**
