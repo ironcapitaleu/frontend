@@ -62,15 +62,20 @@ export const EmailAsked: Story = {
 	},
 };
 
-/** The text is no email address, so the field says so. */
+/** The text is no email address, so the field is marked. */
 export const EmailRefused: Story = {
 	play: async ({ canvasElement }) => {
-		const expectedResult = "Enter a valid email address.";
+		const expectedResult = "true";
 
 		const dialog = await submitEmail(canvasElement, "ada");
-		const result = await dialog.findByRole("alert");
+		await dialog.findByText("Enter a valid email address.");
+		// `toBeInvalid` also passes without the mark, because the browser checks an
+		// email field itself.
+		const result = dialog
+			.getByRole("textbox", { name: "New email" })
+			.getAttribute("aria-invalid");
 
-		await expect(result).toHaveTextContent(expectedResult);
+		await expect(result).toBe(expectedResult);
 	},
 };
 

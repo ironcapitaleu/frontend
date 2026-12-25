@@ -44,8 +44,8 @@ export interface FieldFormProps {
 }
 
 /**
- * The content of a dialog that asks for one text: the title, the field with its
- * error, "Cancel", and the submit button.
+ * The content of a dialog that asks for one text: the title, an optional
+ * description, the field with its error, "Cancel", and the submit button.
  *
  * Render it inside the content of an `AlertDialog`. For a name, use `NameForm`,
  * which also checks the text.
@@ -64,6 +64,15 @@ export function FieldForm({
 	onSubmit,
 }: FieldFormProps) {
 	const id = useId();
+	// The focus can be in the field already when the description appears, so a
+	// screen reader gets the description through the field.
+	const describedBy = [
+		description && `${id}-description`,
+		hint && `${id}-hint`,
+		`${id}-error`,
+	]
+		.filter(Boolean)
+		.join(" ");
 
 	const submit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -79,7 +88,10 @@ export function FieldForm({
 					{title}
 				</AlertDialogTitle>
 				{description && (
-					<AlertDialogDescription className="text-left wrap-anywhere">
+					<AlertDialogDescription
+						id={`${id}-description`}
+						className="text-left wrap-anywhere"
+					>
 						{description}
 					</AlertDialogDescription>
 				)}
@@ -91,7 +103,7 @@ export function FieldForm({
 					id={id}
 					name="text"
 					aria-invalid={invalid}
-					aria-describedby={hint ? `${id}-hint ${id}-error` : `${id}-error`}
+					aria-describedby={describedBy}
 				/>
 				{hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
 				<FieldError id={`${id}-error`}>{error}</FieldError>

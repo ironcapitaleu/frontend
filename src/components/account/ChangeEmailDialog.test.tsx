@@ -1,15 +1,18 @@
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { FALLBACK_AUTH_ERROR } from "../../hooks/useAuthAction";
 import { InvalidSignInCode } from "../../lib/auth/errors";
-import type { AuthOutcome } from "../../lib/auth/gateway";
 import { render, screen, waitFor } from "../../test/render";
-import { ChangeEmailDialog } from "./ChangeEmailDialog";
+import {
+	ChangeEmailDialog,
+	type ChangeEmailDialogProps,
+} from "./ChangeEmailDialog";
 
 /** Renders the button with spies that succeed, opens the dialog, and sends `email`. */
 async function sendTo(
 	email: string,
-	confirm: () => Promise<AuthOutcome> = async () => ({ error: null }),
+	confirm: ChangeEmailDialogProps["onConfirm"] = async () => ({ error: null }),
 ) {
 	const user = userEvent.setup();
 	const onConfirm = vi.fn(confirm);
@@ -60,9 +63,7 @@ describe("ChangeEmailDialog", () => {
 
 		const { enterCode, onConfirm } = await sendTo("ada.new@example.com");
 		await enterCode("123 456");
-		const [[email, code]] = onConfirm.mock.calls as unknown as [
-			[{ value: string }, string],
-		];
+		const [[email, code]] = onConfirm.mock.calls;
 		const result = [email.value, code];
 
 		expect(result).toEqual(expectedResult);
@@ -76,6 +77,18 @@ describe("ChangeEmailDialog", () => {
 		const result = onConfirm.mock.calls.length;
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should unmark the code field when the next request throws", async () => {
+		const { enterCode } = await sendTo("ada.new@example.com", async () => {
+			throw new Error("offline");
+		});
+		await enterCode("12345");
+		await enterCode("6");
+		await screen.findByText(FALLBACK_AUTH_ERROR);
+		const result = screen.getByRole("textbox", { name: "Code" });
+
+		expect(result).toBeValid();
 	});
 
 	it("should report no change when the code is refused", async () => {

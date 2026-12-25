@@ -88,6 +88,7 @@ export function ChangeEmailDialog({
 			refuse("Enter the 6-digit code from the mail.");
 			return;
 		}
+		setInvalid(false);
 		const isChanged = await run(async () => {
 			const outcome = await onConfirm(email, code);
 			setInvalid(outcome.error instanceof InvalidSignInCode);
@@ -119,7 +120,7 @@ export function ChangeEmailDialog({
 						key="code"
 						{...state}
 						title="Check your email"
-						description={`Enter the 6-digit code we sent to ${sentTo.value}. Your old address works until then.`}
+						description={`Enter the 6-digit code we sent to ${sentTo.value}. Your old address works until you enter the code.`}
 						label="Code"
 						input={{
 							ref: codeField,
