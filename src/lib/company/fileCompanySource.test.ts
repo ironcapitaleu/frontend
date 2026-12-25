@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import { goldCompanyFiles } from "../../test/fixtures/company/gold-company-files";
 import { goldCompanyList } from "../../test/fixtures/company/gold-company-list";
 import { goldStatementLayouts } from "../../test/fixtures/company/gold-statement-layouts";
+import { provenanceCompanyFile } from "../../test/fixtures/company/provenance-company-file";
 import servedCompanyList from "../../../scripts/gold-files/fixtures/companies.json?raw";
 import { Ticker } from "../domain/ticker";
 import type { FetchFile } from "../screener/fileScreenerSource";
 import {
 	FailedCompanyRequest,
+	InvalidCompanyFile,
 	InvalidCompanyList,
 	MissingCompany,
 	UnexpectedSchemaVersion,
@@ -18,6 +20,7 @@ import {
 	parseCompanyList,
 	parseCompanyListings,
 } from "./fileCompanySource";
+import { parseCompanyFile, parseValueOrigins } from "./parseCompanyFile";
 
 /** The fixture files by the URL under {@link GOLD_FILES_URL} where the site serves each. */
 const servedFiles: ReadonlyMap<string, unknown> = new Map([
@@ -55,6 +58,87 @@ function listWith(change: (file: Record<string, unknown>) => void): unknown {
 	change(file);
 	return file;
 }
+
+describe("fileCompanySource on the origins of values", () => {
+	const FACTS_PATH = "facts/147.json";
+	const { provenance, ...withoutFacts } = provenanceCompanyFile();
+	const separate = parseCompanyFile({
+		...withoutFacts,
+		provenance_path: FACTS_PATH,
+	});
+
+	/** A facts file with the company and a second one without facts. */
+	const factsFile = {
+		"0000000147": { ...provenance, values: [] },
+		[separate.company.cik]: provenance,
+	};
+
+	/** A {@link FetchFile} that serves `body` with `status`, and records each URL. */
+	function servingFacts(
+		requested: string[] = [],
+		status = 200,
+		body: unknown = factsFile,
+	): FetchFile {
+		return async (url) => {
+			requested.push(url);
+			return { ok: status === 200, status, json: async () => body };
+		};
+	}
+
+	it("should resolve the origins of the company when the facts file holds two companies", async () => {
+		const source = fileCompanySource({ fetchFile: servingFacts() });
+
+		const expectedResult = parseValueOrigins(provenance);
+
+		const result = await source.origins(separate);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should request the path under the base URL when the company file names one", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFacts(requested) });
+
+		const expectedResult = [`${GOLD_FILES_URL}/${FACTS_PATH}`];
+
+		await source.origins(separate);
+		const result = requested;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should request nothing when the company file includes the facts", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFacts(requested) });
+
+		const expectedResult: string[] = [];
+
+		await source.origins(parseCompanyFile(provenanceCompanyFile()));
+		const result = requested;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should reject with InvalidCompanyFile when the facts file does not hold the company", async () => {
+		const source = fileCompanySource({ fetchFile: servingFacts([], 200, {}) });
+
+		const expectedResult = new InvalidCompanyFile("provenance", "an object");
+
+		const result = source.origins(separate);
+
+		await expect(result).rejects.toEqual(expectedResult);
+	});
+
+	it("should reject with FailedCompanyRequest when the facts file is missing", async () => {
+		const source = fileCompanySource({ fetchFile: servingFacts([], 404) });
+
+		const expectedResult = new FailedCompanyRequest("HTTP status 404");
+
+		const result = source.origins(separate);
+
+		await expect(result).rejects.toEqual(expectedResult);
+	});
+});
 
 describe("fileCompanySource", () => {
 	it("should resolve the company file of the CIK that companies.json lists when loaded with a main ticker", async () => {
