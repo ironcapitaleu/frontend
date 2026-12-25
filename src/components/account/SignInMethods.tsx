@@ -7,6 +7,7 @@ import {
 	CardDescription,
 	CardHeader,
 } from "@/components/ui/card";
+import { PendingButton } from "@/components/ui/pending-button";
 import { toast } from "@/components/ui/sonner";
 import { useAuthAction } from "@/hooks/useAuthAction";
 import {
@@ -17,7 +18,6 @@ import type { OAuthProvider, ProviderConnection } from "@/lib/auth/gateway";
 import { AccountCardTitle } from "./AccountCardTitle";
 import { LoadFailure } from "./LoadFailure";
 import { LoadingRows } from "./LoadingRows";
-import { PendingButton } from "./PendingButton";
 
 const PROVIDERS: { id: OAuthProvider; name: string }[] = [
 	{ id: "google", name: "Google" },
