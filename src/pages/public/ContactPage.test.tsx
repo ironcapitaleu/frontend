@@ -7,6 +7,9 @@ import { alwaysPassingCaptcha } from "../../test/fixtures/captcha/always-passing
 import { fireEvent, render, screen } from "../../test/render";
 import ContactPage from "./ContactPage";
 
+/** Shows a text, so a test can tell whether the form renders its captcha. */
+const VisibleCaptcha: CaptchaWidget = () => <span>captcha</span>;
+
 /** Delivers every message. */
 const deliver = async (): Promise<void> => {};
 
@@ -90,7 +93,6 @@ describe("ContactPage", () => {
 	});
 
 	it("should render no captcha when no action delivers a message", () => {
-		const VisibleCaptcha: CaptchaWidget = () => <span>captcha</span>;
 		render(<ContactPage captcha={VisibleCaptcha} />);
 
 		const expectedResult = null;
