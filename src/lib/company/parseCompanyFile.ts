@@ -110,6 +110,7 @@ const LEFT_OUT_REASONS: readonly LeftOutReason[] = [
 	"not_capital_expenditure",
 	"part_of_operating_cash_flow",
 	"covers_other_flows",
+	"other_element_counts",
 ];
 
 /**
