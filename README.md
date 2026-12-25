@@ -112,7 +112,8 @@ This application is configured for Cloudflare Pages deployment:
 - Build command: `npm run build`
 - Publish directory: `dist`
 - SPA redirects are handled automatically by Cloudflare Pages for SPAs.
-- `public/robots.txt` allows every crawler and names the sitemap.
+- `public/robots.txt` allows every crawler and names both sitemaps: `sitemap.xml` with
+  the fixed pages, and `sitemap-companies.xml` with the company pages.
 - `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every
   `pages.dev` host. The header asks search engines to list only `arkadic.com`
   ([Headers](https://developers.cloudflare.com/pages/configuration/headers/),
@@ -139,7 +140,14 @@ each file. Company files and `screener.json` can have schema version 2, 3, or 4.
 `companies.json` must have version 2. `layouts.json` must have
 version 1. It lists the rows of the statements for each industry template. The
 Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a copy of
-`gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/count.mjs`
+`gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/sitemap.mjs` writes
+`dist/sitemap-companies.xml`. The file lists each active company with a ticker, at the
+address with its first valid ticker. The step fails the build in these cases:
+
+- The file holds no address, or more than 50,000.
+- `screener.json` has a schema version later than 2 and no column `active`.
+
+Then `scripts/gold-files/count.mjs`
 counts the files of `dist/` and fails the build above 20,000 files, the limit of
 Cloudflare Pages. To build with the latest release of development, run
 `CF_PAGES_BRANCH=dev npm run build`.
