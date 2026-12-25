@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import type { PageHead } from "../pageHead";
-import { withPageHead, withSummary } from "./headHtml";
+import { withPageHead, withStructuredData, withSummary } from "./headHtml";
 
 const HTML =
 	'<html><head><title>Arkadic</title><meta property="og:title" content="Arkadic" /></head><body></body></html>';
@@ -76,6 +76,28 @@ describe("withPageHead", () => {
 		const expectedResult = `[MissingHtmlPlace] The HTML of the app has no place for a part of a page, Reason: '${marker}'`;
 
 		const result = () => withPageHead(html, HEAD);
+
+		expect(result).toThrow(expectedResult);
+	});
+});
+
+describe("withStructuredData", () => {
+	it("should keep a name inside the script when the name has HTML", () => {
+		const expectedResult =
+			'<head><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Corporation","name":"$& \\u003c/script>"}]}</script></head>';
+
+		const result = withStructuredData("<head></head>", [
+			{ "@type": "Corporation", name: "$& </script>" },
+		]);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should throw when the HTML has no end of the head", () => {
+		const expectedResult =
+			"[MissingHtmlPlace] The HTML of the app has no place for a part of a page, Reason: '</head>'";
+
+		const result = () => withStructuredData("<head>", []);
 
 		expect(result).toThrow(expectedResult);
 	});

@@ -75,6 +75,29 @@ describe("answerCompanyPage", () => {
 		expect(result).toContain(expectedResult);
 	});
 
+	it.each([
+		["a known company", "/companies/AAPL", true],
+		["an unknown tab", "/companies/AAPL/nope", false],
+		["an unknown company", "/companies/ZZZZ", false],
+	])(
+		"should hold structured data only for a page that exists when the address names %s",
+		async (_, path, expectedResult) => {
+			const response = await answerCompanyPage(path, hostOf(FILES));
+			const result = (await response.text()).includes("application/ld+json");
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should name the ticker in the structured data when the company is known", async () => {
+		const expectedResult = '"propertyID":"ticker","value":"AAPL"';
+
+		const response = await answerCompanyPage("/companies/AAPL", hostOf(FILES));
+		const result = await response.text();
+
+		expect(result).toContain(expectedResult);
+	});
+
 	it("should keep the headers of the app without its ETag and length when it writes a head", async () => {
 		const expectedResult = { etag: null, length: null, robots: "noindex" };
 
@@ -117,7 +140,7 @@ describe("answerCompanyPage", () => {
 		["does not load", undefined],
 		["does not match its schema", "{}"],
 	])(
-		"should keep the head and the empty body when the company file %s",
+		"should keep the head, the structured data, and the empty body when the company file %s",
 		async (_, text) => {
 			vi.spyOn(console, "error").mockImplementation(() => {});
 			const { "/data/companies/0000320193.json": _file, ...rest } = FILES;
@@ -126,7 +149,11 @@ describe("answerCompanyPage", () => {
 					? rest
 					: { ...rest, "/data/companies/0000320193.json": text };
 
-			const expectedResult = { title: true, emptyBody: true };
+			const expectedResult = {
+				title: true,
+				structuredData: true,
+				emptyBody: true,
+			};
 
 			const response = await answerCompanyPage(
 				"/companies/AAPL",
@@ -135,6 +162,7 @@ describe("answerCompanyPage", () => {
 			const html = await response.text();
 			const result = {
 				title: html.includes("<title>APPLE INC. (AAPL)"),
+				structuredData: html.includes("application/ld+json"),
 				emptyBody: html.includes('<div id="root"></div>'),
 			};
 
