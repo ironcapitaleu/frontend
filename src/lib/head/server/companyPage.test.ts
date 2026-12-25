@@ -170,6 +170,18 @@ describe("answerCompanyPage", () => {
 		},
 	);
 
+	it("should hold the figures of the tab in the body when the address names a tab", async () => {
+		const expectedResult = "Greater China";
+
+		const response = await answerCompanyPage(
+			"/companies/AAPL/segments",
+			hostOf(FILES),
+		);
+		const result = await response.text();
+
+		expect(result).toContain(expectedResult);
+	});
+
 	it("should keep the body empty when the tab is unknown", async () => {
 		const expectedResult = '<div id="root"></div>';
 
