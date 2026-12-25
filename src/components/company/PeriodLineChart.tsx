@@ -35,8 +35,8 @@ import { cn } from "@/lib/utils";
 import type { ChartSeries, ChartSeriesProps } from "./ChartCard";
 import { PeriodTooltip } from "./PeriodTooltip";
 import {
-	axisLabels,
-	axisLabelText,
+	axisEnds,
+	axisEndText,
 	endLabelsFit,
 	hasDerived,
 	nearestLine,
@@ -79,8 +79,10 @@ const COMPACT = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 1,
 });
 
-/** One period of the plot: its label and one value per series. */
+/** One period of the plot: its end date, its label, and one value per series. */
 interface LineRow {
+	/** The category of the period axis. */
+	readonly end: string;
 	readonly label: string;
 	readonly values: readonly (number | null)[];
 }
@@ -172,6 +174,7 @@ export function PeriodLineChart({
 	const rows = React.useMemo(
 		(): LineRow[] =>
 			periods.map((period, index) => ({
+				end: period.end,
 				label: period.label,
 				values: series.map(({ points }) => {
 					const value = points[index].value;
@@ -360,15 +363,15 @@ export function PeriodLineChart({
 					>
 						<CartesianGrid vertical={false} stroke="var(--border)" />
 						<XAxis
-							dataKey="label"
-							ticks={axisLabels(periods)}
+							dataKey="end"
+							ticks={axisEnds(periods)}
 							interval={PERIOD_INTERVAL}
 							minTickGap={PERIOD_GAP}
 							axisLine={false}
 							tickLine={false}
 							tickMargin={8}
 							tick={AXIS_TEXT}
-							tickFormatter={axisLabelText}
+							tickFormatter={(end: string) => axisEndText(periods, end)}
 						/>
 						<YAxis
 							axisLine={false}
@@ -401,7 +404,7 @@ export function PeriodLineChart({
 						/>
 						{tintsGap && series.length > 1 && (
 							<GapTint
-								labels={rows.map(({ label }) => label)}
+								ends={rows.map(({ end }) => end)}
 								pieces={gapPieces(
 									rows.map(({ values }) => values[0] ?? null),
 									rows.map(({ values }) => values[1] ?? null),
@@ -487,7 +490,7 @@ export function PeriodLineChart({
 							);
 						})}
 						<LinePlaceProbe
-							labels={rows.map(({ label }) => label)}
+							ends={rows.map(({ end }) => end)}
 							onMeasure={(measured) => {
 								places.current = measured;
 							}}
@@ -572,12 +575,12 @@ export function gapPieces(
  * lines. A piece fades with the line on top of it.
  */
 function GapTint({
-	labels,
+	ends,
 	pieces,
 	colors,
 	faded,
 }: {
-	labels: readonly string[];
+	ends: readonly string[];
 	pieces: readonly GapPiece[];
 	colors: readonly [string, string];
 	/** For each of the two lines, `true` when the legend focus fades it. */
@@ -588,9 +591,9 @@ function GapTint({
 	if (!xScale || !yScale) return null;
 	const xOf = (index: number) => {
 		const low = Math.floor(index);
-		const from = Number(xScale(labels[low]));
+		const from = Number(xScale(ends[low]));
 		if (index === low) return from;
-		const to = Number(xScale(labels[low + 1]));
+		const to = Number(xScale(ends[low + 1]));
 		return from + (index - low) * (to - from);
 	};
 	return (
@@ -803,10 +806,10 @@ interface LinePlaces {
  * children of a chart.
  */
 function LinePlaceProbe({
-	labels,
+	ends,
 	onMeasure,
 }: {
-	labels: readonly string[];
+	ends: readonly string[];
 	onMeasure: (places: LinePlaces) => void;
 }) {
 	const xScale = useXAxisScale();
@@ -814,7 +817,7 @@ function LinePlaceProbe({
 	React.useEffect(() => {
 		if (!xScale || !yScale) return;
 		onMeasure({
-			xs: labels.map((label) => Number(xScale(label))),
+			xs: ends.map((end) => Number(xScale(end))),
 			yOf: (value) => Number(yScale(value)),
 		});
 	});
