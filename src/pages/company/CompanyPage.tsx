@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router";
+import {
+	Link,
+	Navigate,
+	useLocation,
+	useParams,
+	useSearchParams,
+} from "react-router";
 
 import { CompanyMasthead } from "@/components/company/CompanyMasthead";
 import { CompanyTabs } from "@/components/company/CompanyTabs";
@@ -19,6 +25,9 @@ import {
 } from "../../lib/company/tabs";
 import type { Ticker } from "../../lib/domain/ticker";
 import { TAB_PANELS } from "./tabs";
+
+/** The key that the router gives to the address a visit starts at. */
+const FIRST_LOCATION_KEY = "default";
 
 /**
  * The company page at `/companies/:symbol` and `/companies/:symbol/:tab`.
@@ -66,11 +75,7 @@ function CompanyContent({
 
 	switch (state.status) {
 		case "loading":
-			return (
-				<div className="flex-1 flex items-center justify-center px-4">
-					<BrandLoader label="Loading company" />
-				</div>
-			);
+			return <LoadingCompanyState />;
 		case "missing":
 			return <MissingCompanyState />;
 		case "failed":
@@ -96,6 +101,8 @@ function CompanyContent({
  * strip, and the panel of the tab. On a tab with the period switch, the
  * switch sits above the cards and stays at the top of the window while the
  * reader scrolls them. A tab without it passes the annual view to its panel.
+ * The page is at least as tall as the window, so the footer stays below it while
+ * a panel, such as Financials, still loads.
  */
 function LoadedCompany({
 	ticker,
@@ -113,7 +120,7 @@ function LoadedCompany({
 	const view = tab.hasPeriodSwitch ? period : "annual";
 	const changePeriod = (next: PeriodView) => setSearch(periodQuery(next));
 	return (
-		<div className="w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
+		<div className="w-full min-h-svh max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
 			<div className="flex flex-col">
 				<CompanyMasthead company={file.company} />
 				<CompanyTabs symbol={ticker.value} activeTab={tab.key} period={view} />
@@ -134,6 +141,28 @@ function LoadedCompany({
 					<Panel tab={tab} file={file} period={view} />
 				</div>
 			</section>
+		</div>
+	);
+}
+
+/**
+ * The mark in the middle of the page while the company file loads.
+ *
+ * On the first page of a visit, the state is as tall as the window, so the footer starts below it and
+ * the company does not push the footer away when it shows. The padding keeps the mark in the middle of
+ * the visible part. After a change of page inside the app, the state fills only the free space,
+ * because the travel of the mark measures the footer against it.
+ */
+function LoadingCompanyState() {
+	const isFirstPage = useLocation().key === FIRST_LOCATION_KEY;
+	return (
+		<div
+			className={cn(
+				"flex-1 flex items-center justify-center px-4",
+				isFirstPage && "min-h-svh pb-48",
+			)}
+		>
+			<BrandLoader label="Loading company" />
 		</div>
 	);
 }

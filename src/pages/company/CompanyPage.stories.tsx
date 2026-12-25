@@ -3,7 +3,10 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CompanySourceProvider } from "../../contexts/CompanySourceContext";
-import type { CompanySource } from "../../lib/company/source";
+import type {
+	CompanySource,
+	StatementLayoutSource,
+} from "../../lib/company/source";
 import { alwaysFailingCompanySource } from "../../test/fixtures/company/always-failing";
 import {
 	alwaysLoadedCompanySource,
@@ -32,7 +35,8 @@ const phone = { viewport: { value: "mobile1", isRotated: false } };
 /**
  * The company page shell on the gold fixtures: the masthead, the tab strip,
  * the Annual / Quarterly switch and the empty panel of each tab. Each story
- * sets the source and the URL in its `parameters`. The decorator mounts the
+ * sets the source and the URL in its `parameters`, and `visitedPaths` holds the
+ * pages the visitor opened before. The decorator mounts the
  * page on the two company routes, like `App`, and mirrors `Layout` (a
  * full-height flex column) so the centered states sit as in the running app.
  * Apple shows each tab at 1280 px in the light theme, and NVIDIA shows each
@@ -46,14 +50,18 @@ const meta: Meta<typeof CompanyPage> = {
 		layout: "fullscreen",
 		companySource: loadedSource,
 		path: "/companies/AAPL",
+		visitedPaths: [],
+		statementLayouts: loadedLayouts,
 	},
 	decorators: [
 		(Story, { parameters }) => (
 			<CompanySourceProvider
 				source={parameters.companySource}
-				layouts={loadedLayouts}
+				layouts={parameters.statementLayouts}
 			>
-				<MemoryRouter initialEntries={[parameters.path]}>
+				<MemoryRouter
+					initialEntries={[...parameters.visitedPaths, parameters.path]}
+				>
 					<div className="min-h-screen flex flex-col">
 						<Routes>
 							<Route path="/companies/:symbol" element={<Story />} />
@@ -353,9 +361,89 @@ export const NvidiaOverview: Story = {
 	globals: { ...desktop, theme: "light" },
 };
 
-/** The company file is still loading. */
+/** A source that never answers, so Financials stays in its loading state. */
+const neverAnsweringLayouts: StatementLayoutSource = {
+	layouts: () => new Promise(() => {}),
+};
+
+/** Returns whether the loading state is at least as tall as the window. */
+function loadingFillsTheWindow(canvasElement: HTMLElement): boolean {
+	const state = within(canvasElement).getByRole("status").parentElement;
+	return (
+		(state?.getBoundingClientRect().height ?? 0) >=
+		document.documentElement.clientHeight
+	);
+}
+
+/**
+ * The company file is still loading on the first page of a visit. The state is as tall as the window,
+ * so the footer of the site starts below it and does not jump when the company shows.
+ */
 export const Loading: Story = {
 	parameters: { companySource: neverAnsweringSource },
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const result = loadingFillsTheWindow(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The first page of a visit, still loading, at 320 px in the dark theme. */
+export const LoadingOnPhone: Story = {
+	...Loading,
+	globals: { ...phone, theme: "dark" },
+};
+
+/**
+ * The company file is still loading after a change of page inside the app. The state fills only the
+ * free space, so the travel of the mark measures the footer where the visitor sees it.
+ */
+export const LoadingAfterAnotherPage: Story = {
+	parameters: { companySource: neverAnsweringSource, visitedPaths: ["/"] },
+	decorators: [
+		(Story) => (
+			<>
+				<Story />
+				<div className="h-32 shrink-0" />
+			</>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = false;
+
+		const result = loadingFillsTheWindow(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * The company is there, and the statements of Financials still load. The page stays as tall as the
+ * window, so the footer of the site does not show for a moment and jump away.
+ */
+export const LoadingStatements: Story = {
+	parameters: {
+		path: "/companies/AAPL/financials",
+		statementLayouts: neverAnsweringLayouts,
+	},
+	globals: phone,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await canvas.findByRole("status", { name: "Loading statements" });
+		const page = canvas.getByRole("region", {
+			name: "Financials",
+		}).parentElement;
+
+		const expectedResult = true;
+
+		const result =
+			(page?.getBoundingClientRect().height ?? 0) >=
+			document.documentElement.clientHeight;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** `companies.json` does not list the ticker. */
