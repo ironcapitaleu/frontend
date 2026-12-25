@@ -241,16 +241,31 @@ export const KeepsFocus: Story = {
 	},
 };
 
-/** A message names the provider and the address of the account. */
+/** The message names the account that is gone, also if Google has another one. */
 export const ReportsAddress: Story = {
-	...Default,
+	render: (args) => (
+		<WithNewGateway
+			{...args}
+			create={() =>
+				inMemoryConnections([
+					fakeGoogleConnection,
+					{
+						...fakeGoogleConnection,
+						id: "google-2",
+						email: "second@arkadic.test",
+					},
+				])
+			}
+		/>
+	),
 	play: async ({ canvas }) => {
 		await userEvent.click(
-			await canvas.findByRole("button", { name: /Disconnect Google/ }),
+			await canvas.findByRole("button", {
+				name: "Disconnect Google, second@arkadic.test",
+			}),
 		);
-		// An earlier story can leave the same message in the toaster.
-		const [message] = await screen.findAllByText(
-			"The Google account investor@arkadic.test is disconnected.",
+		const message = await screen.findByText(
+			"The Google account second@arkadic.test is disconnected.",
 		);
 
 		await waitFor(() => expect(message).toBeVisible());
@@ -382,5 +397,25 @@ export const Connects: Story = {
 		);
 
 		await expect(connectProvider).toHaveBeenCalledWith(...expectedArgs);
+	},
+};
+
+/** A failed "Connect" shows its reason. */
+export const ConnectFails: Story = {
+	args: {
+		gateway: {
+			...inMemoryConnections(),
+			connectProvider: async () => ({ error: new FailedAuthRequest() }),
+		},
+	},
+	play: async ({ canvas }) => {
+		const expectedResult = "The sign-in service did not answer. Try again.";
+
+		await userEvent.click(
+			await canvas.findByRole("button", { name: "Connect GitHub" }),
+		);
+		const result = await canvas.findByRole("alert");
+
+		await expect(result).toHaveTextContent(expectedResult);
 	},
 };
