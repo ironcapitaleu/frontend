@@ -547,7 +547,7 @@ export const ZeroParts: Story = {
 	},
 };
 
-/** No part has a value, so one line says so in place of the ring. */
+/** No part has a value, so one line names the parts in place of the ring. */
 export const NoValues: Story = {
 	args: {
 		total: "—",

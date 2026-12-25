@@ -421,10 +421,23 @@ describe("PartsDonut", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should say the file holds no values when no part has a value", () => {
+	it("should name every part when no part has a value", () => {
 		const { container } = renderDonut({
-			parts: [{ key: "gap", name: "Gap", value: null, color: "grey" }],
+			parts: [
+				{ key: "gap", name: "Gap", value: null, color: "grey" },
+				{ key: "hole", name: "Hole", value: null, color: "grey" },
+			],
 		});
+
+		const expectedResult = "The company file holds no value for: Gap, Hole.";
+
+		const result = container.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say the file holds no values when the donut gets no part", () => {
+		const { container } = renderDonut({ parts: [] });
 
 		const expectedResult = "The company file holds no values for this chart.";
 

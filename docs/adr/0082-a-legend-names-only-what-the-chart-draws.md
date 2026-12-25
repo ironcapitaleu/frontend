@@ -55,8 +55,8 @@ series with values.
 - A chart can show fewer series for one company than for another.
 - The card "Cash and Investments Against Long-Term Debt" draws the cash alone if the file holds no debt.
   Its title still names the debt.
-- A side of Capital structure card 5.3 with parts but no total has no legend entry to click. A button
-  under the ring opens it. In the same gold release, 138 of 11,762 company files with annual periods
+- A side of Capital structure card 5.3 with parts but no total, or a total of zero, has no legend
+  entry to click. A button under the ring opens it. In the same gold release, 138 of 11,762 company files with annual periods
   have a year with parts of the liabilities and no total of them.
 - If every part of a ring has a value and the parts still do not add up to the whole, the ring shows
   no line.
@@ -75,5 +75,8 @@ series with values.
   by name and read every sixth one, from the first, plus `0001067983.json`. Parse each file with
   `parseCompanyFile` and call the functions for each level and each segment axis. Count a file if a
   chart of two or more series has a series whose points are all `null` and another with a value.
+- The count of 138 reads `lines` of the annual block of every company file with annual periods. It
+  counts a file if a period has no `Liabilities` and has a value of `AccountsPayable`,
+  `LongTermDebt`, `CurrentLiabilities`, or `NonCurrentLiabilities`.
 - The gold release `releases/2026-12-25-00219107-9277-4495-bcb9-eab23a680f8f/gold.tar.gz`, read
   2026-12-25.

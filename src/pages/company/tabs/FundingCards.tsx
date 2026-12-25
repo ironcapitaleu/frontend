@@ -80,8 +80,9 @@ export function FundingBarsCard({
  * ring, at the fiscal year at `year`. A slice or a legend entry of a side
  * opens its parts, and both sides can be open at once, so the parts of the
  * liabilities stand next to the equity. Each open side shows a chip above
- * the ring whose × closes it. A side with parts but no total has no slice
- * and no legend entry, so a button under the ring opens it.
+ * the ring whose × closes it. A side with parts but no
+ * total, or a total of zero, has no slice and no legend entry, so a button
+ * under the ring opens it.
  */
 export function FundingDonutCard({
 	file,
@@ -144,7 +145,7 @@ export function FundingDonutCard({
 							key={side}
 							variant="outline"
 							size="sm"
-							className="btn-tactile justify-self-start"
+							className="btn-tactile justify-self-start pointer-coarse:min-h-11"
 							onClick={() => setOpened((sides) => openSide(sides, side))}
 						>
 							{`Show the parts of ${LEVEL_NAMES[side].toLowerCase()}`}

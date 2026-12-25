@@ -318,10 +318,14 @@ function missingNames(
 
 /** The line in place of the ring, for parts that are each zero or missing. */
 function emptyText(parts: readonly DonutPart[]): string {
-	const missing = parts.filter(({ value }) => value === null);
-	if (missing.length === parts.length) return NO_VALUES;
+	if (parts.length === 0) return NO_VALUES;
+	const missing = parts.flatMap(({ name, value }) =>
+		value === null ? [name] : [],
+	);
 	if (missing.length === 0) return "Every part of this chart is zero.";
-	return `${missingLine(missing.map(({ name }) => name))} Every other part is zero.`;
+	return missing.length === parts.length
+		? missingLine(missing)
+		: `${missingLine(missing)} Every other part is zero.`;
 }
 
 /** The line that names the parts with no value. */

@@ -376,6 +376,18 @@ describe("sidesWithoutTotal", () => {
 		["the side is open", LINES, ["liabilities"], []],
 		["the side has a total", SHEET, [], []],
 		["the side has no part", { Equity: [50, 60] }, [], []],
+		[
+			"the side has a total of zero",
+			{ Equity: [50, 0], RetainedEarnings: [5, -30] },
+			[],
+			["equity"],
+		],
+		[
+			"every part of the side is zero",
+			{ Equity: [50, 60], AccountsPayable: [10, 0] },
+			[],
+			[],
+		],
 	])(
 		"should tell which sides need a button when %s",
 		(_, lines, opened, expectedResult) => {

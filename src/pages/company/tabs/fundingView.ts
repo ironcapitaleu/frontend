@@ -230,9 +230,9 @@ export function fundingRing(
 }
 
 /**
- * Returns the closed sides that have no value at `year` while a part of them
- * has one, in the order of the ring. Such a side has no slice and no legend
- * entry, so card 5.3 opens it with a button.
+ * Returns the closed sides that the ring at `year` leaves out while it can
+ * list a part of them, in the order of the ring. The ring leaves out a side
+ * with no total or a total of zero, so card 5.3 opens it with a button.
  */
 export function sidesWithoutTotal(
 	file: CompanyFile,
@@ -240,13 +240,13 @@ export function sidesWithoutTotal(
 	year: number,
 ): FundingSide[] {
 	const total = fundingView(file, "total");
-	const holds = ({ points }: FundingPart) =>
-		(points[year]?.value ?? null) !== null;
+	const isListed = ({ points }: FundingPart) =>
+		(points[year]?.value ?? 0) !== 0;
 	return FUNDING_SIDES.filter(
 		(side) =>
 			!opened.includes(side) &&
-			!total.series.some((part) => part.key === side && holds(part)) &&
-			fundingView(file, side).series.some(holds),
+			!total.series.some((part) => part.key === side && isListed(part)) &&
+			fundingView(file, side).series.some(isListed),
 	);
 }
 

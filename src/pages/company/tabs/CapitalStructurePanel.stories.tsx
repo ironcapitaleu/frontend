@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
+import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
@@ -30,6 +31,20 @@ const LADDER_LABELS = [
 ];
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+/** Apple without its total liabilities, so card 5.3 opens their parts with a button. */
+const withoutLiabilities: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) =>
+				concept === "Liabilities"
+					? apple.financials.annual.periods.map(() => null)
+					: apple.financials.annual.line(concept),
+		},
+	},
+};
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 /** A made-up company with three share classes, one of them without a count on one date. */
@@ -1282,4 +1297,42 @@ export const FiledSharesTapOnPhone: Story = {
 
 		await expect(result).toBe(expectedResult);
 	},
+};
+
+/**
+ * Play test: Apple at 390 px, without its total liabilities. The button under
+ * the ring of card 5.3 opens their parts.
+ */
+export const RingWithoutLiabilitiesOnPhone: Story = {
+	args: { file: withoutLiabilities },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.3 Liabilities and Equity in One Year",
+		});
+
+		const expectedResult = [
+			"Accounts payable",
+			"Debt due within a year",
+			"Other current liabilities",
+			"Long-term debt",
+			"Other non-current liabilities",
+			"Equity",
+		];
+
+		await userEvent.click(
+			within(card).getByRole("button", {
+				name: "Show the parts of liabilities",
+			}),
+		);
+		const result = ringNames(card);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The same file at 1280 px in the dark theme, with the button under the ring. */
+export const RingWithoutLiabilitiesDark: Story = {
+	args: { file: withoutLiabilities },
+	globals: { ...desktop, theme: "dark" },
 };
