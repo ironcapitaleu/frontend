@@ -25,6 +25,16 @@ describe("publicPages", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should name the site only on the home page when the pages come from the sitemap", () => {
+		const expectedResult = ["/"];
+
+		const result = publicPages(APP_HTML)
+			.filter(({ html }) => html.includes('"@type":"WebSite"'))
+			.map(({ path }) => path);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it.each([
 		["/", "Research businesses."],
 		["/about", "Timeless Principles"],

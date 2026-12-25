@@ -152,6 +152,7 @@ says why. "Deployment" above says how most parts work.
 | ---- | ------ | -------- |
 | Title, description, and canonical link of each page, and `noindex` for a page that stays out of search | `src/lib/head/pageHead.ts` | [ADR 0064](./docs/adr/0064-one-component-writes-the-head.md) |
 | Link preview | `index.html`, `src/lib/head/server/headHtml.ts` | [ADR 0064](./docs/adr/0064-one-component-writes-the-head.md), Amendments 1 to 3 |
+| Structured data (schema.org) of the home page and the company pages | `src/lib/head/server/structuredData.ts` | None |
 | Text of the public pages, written by the build | `scripts/public-pages.mjs` | [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md), Amendment 2 |
 | Text of the company pages, written for each request | `functions/companies/[[path]].ts` | [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) |
 | Status 404 for an address without a page | `404.html` from `scripts/public-pages.mjs`, `functions/companies/[[path]].ts` | [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md) |

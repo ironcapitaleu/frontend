@@ -75,6 +75,20 @@ describe("answerCompanyPage", () => {
 		expect(result).toContain(expectedResult);
 	});
 
+	it.each([
+		["a known company", "/companies/AAPL", true],
+		["an unknown tab", "/companies/AAPL/nope", false],
+		["an unknown company", "/companies/ZZZZ", false],
+	])(
+		"should hold structured data only for a page that exists when the address names %s",
+		async (_, path, expectedResult) => {
+			const response = await answerCompanyPage(path, hostOf(FILES));
+			const result = (await response.text()).includes('"tickerSymbol":"AAPL"');
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
 	it("should keep the headers of the app without its ETag and length when it writes a head", async () => {
 		const expectedResult = { etag: null, length: null, robots: "noindex" };
 
