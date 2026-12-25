@@ -28,9 +28,12 @@ export function inMemorySavedItems(
 		},
 		listScreens: async () => heldScreens,
 		saveScreen: async ({ id, name, settings }) => {
-			if (heldScreens.some((screen) => screen.id === id)) return;
-			const saved = { id, name: name.value, settings, savedAt: SAVED_AT };
-			heldScreens = [saved, ...heldScreens];
+			const change = { name: name.value, settings };
+			heldScreens = heldScreens.some((screen) => screen.id === id)
+				? heldScreens.map((screen) =>
+						screen.id === id ? { ...screen, ...change } : screen,
+					)
+				: [{ id, ...change, savedAt: SAVED_AT }, ...heldScreens];
 		},
 		renameScreen: async (id, name) => {
 			if (!heldScreens.some((screen) => screen.id === id)) {

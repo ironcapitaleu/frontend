@@ -12,8 +12,8 @@ export interface SavedCompany {
 /** A screen that the account saves. */
 export interface NewScreen {
 	/**
-	 * A UUID that the app creates for each new screen. A repeated save has the same
-	 * ID, so it creates no second screen.
+	 * A UUID that the app creates for each new screen. A second try has the same ID,
+	 * so it creates no second screen.
 	 */
 	id: string;
 	name: ItemName;
@@ -46,8 +46,8 @@ export interface SavedItemsGateway {
 	/** Resolves the saved screens, the newest save first. */
 	listScreens(): Promise<readonly SavedScreen[]>;
 	/**
-	 * Saves `screen`. Two screens can have the same name. A screen with an ID that is
-	 * saved already stays as it is.
+	 * Saves `screen`. Two screens can have the same name. If a screen with this ID is
+	 * saved already, it gets the new name and settings and keeps its date.
 	 */
 	saveScreen(screen: NewScreen): Promise<void>;
 	/** Changes the name of the screen `id`. Rejects when it is not saved. */

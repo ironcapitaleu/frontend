@@ -31,12 +31,12 @@ describe("inMemorySavedItems", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should keep the first screen when a save repeats its ID", async () => {
+	it("should hold one screen with the new name when a save repeats its ID", async () => {
 		const gateway = inMemorySavedItems();
 		await gateway.saveScreen(screen("1", "Profitable"));
 		await gateway.saveScreen(screen("1", "Growing"));
 
-		const expectedResult = ["Profitable"];
+		const expectedResult = ["Growing"];
 
 		const result = await namesOf(gateway);
 
