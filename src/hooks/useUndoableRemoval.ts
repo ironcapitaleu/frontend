@@ -4,7 +4,11 @@ import { toast } from "../components/ui/sonner";
 
 /** The list that {@link useUndoableRemoval} changes, and how its toasts name an item. */
 export interface UndoableList<Item> {
-	/** Takes the focus when the button that had it goes away. */
+	/**
+	 * Takes the focus when the button that had it goes away, so it needs
+	 * `tabIndex={-1}`. Render it in every state of the list, because without it a
+	 * toast has no button.
+	 */
 	section: RefObject<HTMLElement | null>;
 	idOf: (item: Item) => string;
 	/** The name of the item at the start of a toast. */
@@ -16,7 +20,7 @@ export interface UndoableList<Item> {
 }
 
 /**
- * Removes an item of a list and reports the end in a toast. The toast of a removal
+ * Removes an item from a list and reports the result in a toast. The toast of a removal
  * offers "Undo", and the toast of a failure offers "Try again". Each button acts
  * once, and only while its toast is the newest one of the item. The toasts with a
  * button close when the component unmounts.
