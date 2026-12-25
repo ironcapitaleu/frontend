@@ -1,7 +1,7 @@
 /** The most characters that the name of an item can have. */
 export const ITEM_NAME_MAX_LENGTH = 100;
 
-/** Why a item name was rejected, with one variant per invariant. */
+/** Why an item name was rejected, with one variant per invariant. */
 export type InvalidItemNameReason = "empty" | "too-long";
 
 /**
@@ -24,9 +24,8 @@ export class InvalidItemName extends Error {
 
 /**
  * The name that an account holder gives an item, such as an API key or a saved
- * screen, trimmed and 1 to
- * {@link ITEM_NAME_MAX_LENGTH} characters long. Compare two names with
- * {@link ItemName.equals}, never with `===`.
+ * screen. It is trimmed and 1 to {@link ITEM_NAME_MAX_LENGTH} characters long.
+ * Compare two names with {@link ItemName.equals}, never with `===`.
  */
 export class ItemName {
 	private readonly _value: string;
