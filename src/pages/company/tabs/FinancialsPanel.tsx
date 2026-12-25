@@ -32,10 +32,10 @@ import { cashBridge } from "./cashBridge";
 import { amountFormat, formatPercentTick, windowStart } from "./chartSeries";
 import { type ComparisonKey, fcfComparisons } from "./fcfComparison";
 import { costShares, incomeBridge } from "./incomeCards";
+import type { TabPanelProps } from "./index";
 import { isBankOrInsurer } from "./industryFlow";
 import { layoutCostShares } from "./layoutCosts";
 import { layoutBridge } from "./layoutIncome";
-import type { TabPanelProps } from "./index";
 import { statementCsv, statementCsvName } from "./statementCsv";
 import {
 	BRIDGE_ROWS,
