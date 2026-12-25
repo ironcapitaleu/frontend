@@ -113,8 +113,8 @@ export interface ValueFactsSheetProps {
  * count with the reason. A value without known facts says so. The selects
  * change the value in place, so the keyboard reaches each value of the chart.
  * The view is a sheet at the right, and at the bottom on a phone. Use it for a
- * value of a chart, with every filed fact and each fact that does not count.
- * `SourceCard` shows the source of one claim, and at most ten of its inputs.
+ * value of a chart. For the source of one claim, use `SourceCard`, which lists
+ * at most ten inputs.
  */
 export function ValueFactsSheet({
 	open,

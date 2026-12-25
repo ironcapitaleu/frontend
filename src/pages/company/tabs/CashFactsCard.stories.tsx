@@ -1,0 +1,148 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import {
+	expect,
+	fireEvent,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from "storybook/test";
+
+import type { PeriodView } from "../../../lib/company/tabs";
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
+import { CashFactsCard } from "./CashFactsCard";
+import { overviewCards } from "./overviewCards";
+
+const file = parseCompanyFile(provenanceCompanyFile());
+
+function cardOf(view: PeriodView) {
+	const card = overviewCards(file, view).find(({ number }) => number === "1.4");
+	if (card === undefined) throw new Error("Overview has no card 1.4");
+	return { file, view, card };
+}
+
+/** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
+const VIEWPORTS = {
+	phone: {
+		name: "Phone",
+		styles: { width: "390px", height: "844px" },
+		type: "mobile",
+	},
+	desktop: {
+		name: "Desktop",
+		styles: { width: "1280px", height: "1024px" },
+		type: "desktop",
+	},
+} as const;
+
+const desktop = { viewport: { value: "desktop", isRotated: false } };
+const phone = { viewport: { value: "phone", isRotated: false } };
+
+/**
+ * Card 1.4 of Overview on the cash flow of Snowflake. FY2026 and its fourth
+ * quarter name their filed facts. FY2025 and the third quarter do not.
+ */
+const meta: Meta<typeof CashFactsCard> = {
+	title: "Pages/CompanyPage/CashFactsCard",
+	component: CashFactsCard,
+	tags: ["autodocs"],
+	args: cardOf("annual"),
+	parameters: { viewport: { options: VIEWPORTS } },
+	decorators: [
+		(Story) => (
+			<div className="p-4">
+				<Story />
+			</div>
+		),
+	],
+};
+
+export default meta;
+type Story = StoryObj<typeof CashFactsCard>;
+
+/** Opens the view with a click on the bar of a series in a period, both counted from 0. */
+async function clickBar(
+	canvasElement: HTMLElement,
+	series: number,
+	period: number,
+) {
+	const bar = await waitFor(() => {
+		const mark = canvasElement.querySelector(
+			`[data-mark][data-series="${series}"][data-period="${period}"]`,
+		);
+		if (!mark) throw new Error("The bar has not drawn yet");
+		return mark;
+	});
+	const { left, top, width, height } = bar.getBoundingClientRect();
+	fireEvent.click(bar, {
+		clientX: left + width / 2,
+		clientY: top + height / 2,
+	});
+	return screen.findByRole("dialog");
+}
+
+/** Waits until the option `name` of an open select has the focus. */
+function focusOf(name: string) {
+	return waitFor(() => {
+		if (screen.getByRole("option", { name }) !== document.activeElement) {
+			throw new Error(`The option ${name} has no focus`);
+		}
+	});
+}
+
+/** Play test: a click on the bar of FY2026 opens its filed facts. */
+export const OpenedByABar: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Free cash flow, FY2026";
+
+		const dialog = await clickBar(canvasElement, 0, 1);
+		const result = within(dialog).getByRole("heading", {
+			level: 2,
+		}).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: at 390 px in the dark theme, the keyboard opens the view and picks another period. */
+export const OpenedByKeyboardOnPhoneDark: Story = {
+	args: cardOf("quarterly"),
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Free cash flow, Q3 FY2026";
+
+		within(canvasElement).getByRole("button", { name: "Facts" }).focus();
+		await userEvent.keyboard("{Enter}");
+		const dialog = await screen.findByRole("dialog");
+		within(dialog).getByRole("combobox", { name: "Period" }).focus();
+		await userEvent.keyboard("{Enter}");
+		await focusOf("Q4 FY2026");
+		await userEvent.keyboard("{ArrowDown}");
+		await focusOf("Q3 FY2026");
+		await userEvent.keyboard("{Enter}");
+		const result = await waitFor(() => {
+			const title = within(dialog).getByRole("heading", { level: 2 });
+			if (!title.textContent?.includes("Q3")) throw new Error("Not yet");
+			return title.textContent;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a value without known facts says so. */
+export const WithoutKnownFacts: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = 1;
+
+		const dialog = await clickBar(canvasElement, 1, 1);
+		const result = within(dialog).getAllByText(
+			"The filed facts behind this value are not in our data.",
+		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};

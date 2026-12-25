@@ -1269,7 +1269,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Filed share counts | `share_counts` | Overview, Shareholder returns, Capital structure |
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
-| Origins | `provenance` | No card |
+| Origins | `provenance` | Overview |
 
 The `StatementLayoutSource` port serves the rows of the three statements for each
 industry template, from `layouts.json` of schema version 1. `fileCompanySource`
@@ -1453,7 +1453,7 @@ On a phone:
 ### The Filed Facts of a Value
 
 `ValueFactsSheet` shows what a value rests on, so that a user can check it at the
-SEC. No card opens it. It is a sheet at the right, and at the bottom on a phone.
+SEC. It is a sheet at the right, and at the bottom on a phone.
 It keeps two parts apart, each under the 2 px rule of §4:
 
 - **Filed facts** lists each fact as the company filed it: the element in words
@@ -1488,6 +1488,12 @@ under the chart names each split that `split_factor` shows, such as
 "Values before the 4-for-1 split of 2020 are restated on the new basis." The
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
+
+**The filed facts.** A click or a tap on a bar of card 1.4 opens "The Filed
+Facts of a Value" for the value of the bar. The "Facts" button beside "Data" opens
+it for the latest free cash flow, and the selects of the view reach every other
+value. The company file names the facts of the free cash flow only, so the
+repurchases and dividends say that their facts are not known.
 
 **The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw
 `lines.LongTermDebt`, the long-term debt without the part due within a year.
