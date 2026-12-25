@@ -29,3 +29,7 @@ export function savedCompanyEntries(
 
 /** The date of the latest filing. An empty text sorts after every date. */
 const filedOf = ({ row }: SavedCompanyEntry) => row?.latestFiled ?? "";
+
+/** The name of the company, or its CIK, such as `CIK 0000320193`, without a row. */
+export const entryName = ({ company, row }: SavedCompanyEntry) =>
+	row?.name ?? `CIK ${company.cik}`;
