@@ -9,6 +9,7 @@ import { Ticker } from "../domain/ticker";
 import type { FetchFile } from "../screener/fileScreenerSource";
 import {
 	FailedCompanyRequest,
+	InvalidCompanyFile,
 	InvalidCompanyList,
 	MissingCompany,
 	UnexpectedSchemaVersion,
@@ -59,22 +60,32 @@ function listWith(change: (file: Record<string, unknown>) => void): unknown {
 }
 
 describe("fileCompanySource on the origins of values", () => {
-	const FACTS_PATH = "facts/0001640147/3f2a.json";
+	const FACTS_PATH = "facts/147.json";
 	const { provenance, ...withoutFacts } = provenanceCompanyFile();
 	const separate = parseCompanyFile({
 		...withoutFacts,
 		provenance_path: FACTS_PATH,
 	});
 
-	/** A {@link FetchFile} that serves the facts file with `status`, and records each URL. */
-	function servingFacts(requested: string[] = [], status = 200): FetchFile {
+	/** A facts file with the company and a second one without facts. */
+	const factsFile = {
+		"0000000147": { ...provenance, values: [] },
+		[separate.company.cik]: provenance,
+	};
+
+	/** A {@link FetchFile} that serves `body` with `status`, and records each URL. */
+	function servingFacts(
+		requested: string[] = [],
+		status = 200,
+		body: unknown = factsFile,
+	): FetchFile {
 		return async (url) => {
 			requested.push(url);
-			return { ok: status === 200, status, json: async () => provenance };
+			return { ok: status === 200, status, json: async () => body };
 		};
 	}
 
-	it("should resolve the origins of the facts file when the company file names one", async () => {
+	it("should resolve the origins of the company when the facts file holds two companies", async () => {
 		const source = fileCompanySource({ fetchFile: servingFacts() });
 
 		const expectedResult = parseValueOrigins(provenance);
@@ -106,6 +117,16 @@ describe("fileCompanySource on the origins of values", () => {
 		const result = requested;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should reject with InvalidCompanyFile when the facts file does not hold the company", async () => {
+		const source = fileCompanySource({ fetchFile: servingFacts([], 200, {}) });
+
+		const expectedResult = new InvalidCompanyFile("provenance", "an object");
+
+		const result = source.origins(separate);
+
+		await expect(result).rejects.toEqual(expectedResult);
 	});
 
 	it("should reject with FailedCompanyRequest when the facts file is missing", async () => {

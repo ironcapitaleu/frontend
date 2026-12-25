@@ -1257,7 +1257,8 @@ A file of version 4 can hold the section `provenance`: the filed facts and the
 rules behind each value of the operating cash flow and the capital
 expenditures. A file without the section, or a value without an entry in it,
 has no known origin. In place of the section, the file can hold `provenance_path`,
-the path of a file with the same content. The `ValueOriginSource` port serves the
+the path of a facts file. That file holds the section of several companies, each
+under its CIK. The `ValueOriginSource` port serves the
 origins from either place, and the page asks it only after a reader opens the facts
 ([ADR 0081](./docs/adr/0081-the-filed-facts-load-on-a-click.md)).
 

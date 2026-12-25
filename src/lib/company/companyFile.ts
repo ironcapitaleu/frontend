@@ -33,7 +33,7 @@ export interface CompanyFile {
 export type CompanyFacts =
 	/** The company file holds the origins. The list is empty when it names no facts. */
 	| { readonly kind: "included"; readonly origins: readonly ValueOrigin[] }
-	/** A file of its own holds the origins, at `path` under the folder of the gold files. */
+	/** A facts file holds the origins of several companies, at `path` under the folder of the gold files. */
 	| { readonly kind: "separate"; readonly path: string };
 
 /**

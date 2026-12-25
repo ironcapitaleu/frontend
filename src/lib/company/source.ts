@@ -54,7 +54,7 @@ export interface CompanyListSource {
 /**
  * The app's port for the origins of the values of one company: the filed facts
  * and the rules behind them. A page needs them only when a reader opens the
- * facts of a value, so they can be in a file of their own. The file adapter
+ * facts of a value, so they can be in a separate facts file. The file adapter
  * (`fileCompanySource`) reads them from the place that `CompanyFile.facts` names.
  */
 export interface ValueOriginSource {
@@ -63,7 +63,8 @@ export interface ValueOriginSource {
 	 * company whose facts are not known.
 	 *
 	 * @throws FailedCompanyRequest when the facts file did not load.
-	 * @throws InvalidCompanyFile when the facts file does not match its schema.
+	 * @throws InvalidCompanyFile when the facts file does not match its schema or does
+	 * not hold the company.
 	 * @throws UnequalColumnLengths when two columns of the facts file differ in length.
 	 */
 	origins(file: CompanyFile): Promise<readonly ValueOrigin[]>;

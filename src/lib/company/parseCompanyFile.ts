@@ -584,6 +584,21 @@ function readFactsPlace(file: Record<string, unknown>): CompanyFacts {
 }
 
 /**
+ * Parses a facts file into the origins of the company `cik`. The file holds the
+ * section `provenance` of several companies, each under its CIK.
+ *
+ * @throws InvalidCompanyFile when the file does not hold the company, or when
+ * {@link parseValueOrigins} rejects its section.
+ * @throws UnequalColumnLengths when two columns of `facts` differ in length.
+ */
+export function parseFactsFile(
+	json: unknown,
+	cik: string,
+): readonly ValueOrigin[] {
+	return parseValueOrigins(readObject(json, "facts file")[cik]);
+}
+
+/**
  * Parses the section `provenance` of a company, as gold writes it, into the
  * origin of each value. It puts the rules and the facts that an entry names in
  * place of their keys and positions.

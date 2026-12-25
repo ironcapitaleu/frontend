@@ -1252,7 +1252,7 @@ describe("parseCompanyFile on the place of the facts", () => {
 	});
 
 	it("should name the facts file when the file has a path and the facts", () => {
-		const path = "facts/0001640147/3f2a.json";
+		const path = "facts/147.json";
 		const file = { ...provenanceCompanyFile(), provenance_path: path };
 
 		const expectedResult = { kind: "separate", path };

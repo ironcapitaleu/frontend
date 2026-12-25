@@ -8,7 +8,7 @@ import {
 	InvalidCompanyList,
 	MissingCompany,
 } from "./errors";
-import { parseCompanyFile, parseValueOrigins } from "./parseCompanyFile";
+import { parseCompanyFile, parseFactsFile } from "./parseCompanyFile";
 import { parseStatementLayouts } from "./parseStatementLayouts";
 import type {
 	CompanyListSource,
@@ -38,7 +38,7 @@ export interface FileCompanySourceOptions {
  * companies of `companies.json`, and loads a company by resolving its ticker or
  * its CIK to a CIK there, then reading `companies/{cik}.json`. It reads the
  * statement rows from `layouts.json`, and the origins of values from the
- * company file or from the file that it names.
+ * company file or from the facts file that it names.
  *
  * One source requests `companies.json` once and `layouts.json` once, and keeps
  * each for every later load. A failed request keeps nothing, so the next load
@@ -72,11 +72,12 @@ export function fileCompanySource({
 			);
 		},
 		layouts: loadLayouts,
-		origins: async ({ facts }) =>
+		origins: async ({ company, facts }) =>
 			facts.kind === "included"
 				? facts.origins
-				: parseValueOrigins(
+				: parseFactsFile(
 						await requestJson(`${baseUrl}/${facts.path}`, fetchFile),
+						company.cik,
 					),
 	};
 }
