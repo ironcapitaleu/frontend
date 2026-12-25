@@ -16,7 +16,7 @@ const signedIn = alwaysAuthenticatedAuth();
  * buttons, the email form, and the consent line. After the email step, the page
  * asks for the code from the mail. A signed-in visitor with no page to return to
  * sees the email and a sign-out button. Each story injects an auth gateway
- * through the `gateway` parameter. The decorator mirrors `Layout` (a full-height
+ * through the `gateway` parameter, and the router state through `state`. The decorator mirrors `Layout` (a full-height
  * flex column), so the column centers in the viewport the way it does in the
  * running app.
  */
@@ -31,7 +31,9 @@ const meta: Meta<typeof LoginPage> = {
 	decorators: [
 		(Story, { parameters }) => (
 			<AuthProvider gateway={parameters.gateway as AuthGateway}>
-				<MemoryRouter>
+				<MemoryRouter
+					initialEntries={[{ pathname: "/login", state: parameters.state }]}
+				>
 					<div className="min-h-screen flex flex-col">
 						<Story />
 					</div>
@@ -50,6 +52,11 @@ export const Default: Story = {};
 /** The signed-out email step at a phone width. */
 export const Mobile: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** The email step for a visitor who asked to save a company. */
+export const NamesWhatItSaves: Story = {
+	parameters: { state: { returnPath: "/companies/NKE", saving: "NIKE, Inc." } },
 };
 
 /** The code step after the visitor submits an email. */

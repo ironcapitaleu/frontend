@@ -62,7 +62,7 @@ function SignInToSave({ company }: Pick<SaveCompanyButtonProps, "company">) {
 					</AlertDialogCancel>
 					<Link
 						to="/login"
-						state={signInState(location)}
+						state={{ ...signInState(location), saving: company.name }}
 						className={cn(
 							buttonVariants(),
 							"btn-tactile pointer-coarse:min-h-11",

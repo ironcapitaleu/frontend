@@ -36,6 +36,19 @@ describe("LoginPage", () => {
 		expect(result).toHaveAttribute("href", expectedResult);
 	});
 
+	it("should name no company when the visitor asked for no save", async () => {
+		render(<LoginPage />);
+		await screen.findByRole("heading", {
+			name: "Sign in or create an account",
+		});
+
+		const expectedResult = null;
+
+		const result = screen.queryByText(/^Then we save/);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should show the check-your-email step with the address when the sign-in mail is sent", async () => {
 		render(<LoginPage />);
 		const user = userEvent.setup();

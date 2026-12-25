@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useId, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import { AuthErrorAlert } from "@/components/auth/AuthErrorAlert";
 import { AuthPanel } from "@/components/auth/AuthPanel";
@@ -13,6 +13,7 @@ import { usePageTravel } from "../../contexts/PageTravelContext";
 import { useAuthAction } from "../../hooks/useAuthAction";
 import { useReturnPath } from "../../hooks/useReturnPath";
 import type { OAuthProvider } from "../../lib/auth/gateway";
+import { savingOfState } from "../../lib/auth/returnPath";
 import { parseSignInCode } from "../../lib/auth/signInCode";
 import { Email } from "../../lib/domain/email";
 
@@ -26,7 +27,8 @@ const PROVIDERS: { id: OAuthProvider; label: string }[] = [
  *
  * A known email signs in and a new email creates the account, through the same
  * form. After the email step, the page asks for the 6-digit code from the mail.
- * After the sign-in, the visitor returns to the page they came from. A signed-in
+ * After the sign-in, the visitor returns to the page they came from. If the
+ * router state names a company to save, the first step says so. A signed-in
  * visitor who opens the page directly sees the email and a sign-out button.
  * While the first lookup of the user runs, the page shows no step.
  */
@@ -77,6 +79,7 @@ function EmailStep({
 }) {
 	const { sendSignInCode, signInWithProvider } = useAuthContext();
 	const { pending, error, run, showError } = useAuthAction();
+	const saving = savingOfState(useLocation().state);
 	const [input, setInput] = useState("");
 	const inputId = useId();
 
@@ -95,9 +98,16 @@ function EmailStep({
 
 	return (
 		<>
-			<Heading level={1} variant="section" className="text-center">
-				Sign in or create an account
-			</Heading>
+			<div className="flex flex-col gap-2">
+				<Heading level={1} variant="section" className="text-center">
+					Sign in or create an account
+				</Heading>
+				{saving && (
+					<Text font="sans" size="lg" className="text-center wrap-anywhere">
+						Then we save {saving} and bring you back to its page.
+					</Text>
+				)}
+			</div>
 			<div className="flex flex-col gap-3">
 				{PROVIDERS.map((provider) => (
 					<Button

@@ -9,6 +9,8 @@ const SIGN_IN_PAGES = ["/login", "/auth/"];
 /** The router state that a link to the sign-in page carries. */
 export interface SignInState {
 	returnPath: string;
+	/** The name of the company that the site saves after the sign-in. */
+	saving?: string;
 }
 
 /**
@@ -50,6 +52,13 @@ export function signInState(location: {
 export function returnPathOfState(state: unknown): string | null {
 	if (typeof state !== "object" || state === null) return null;
 	return parseReturnPath((state as Partial<SignInState>).returnPath);
+}
+
+/** Returns the name of the company to save in the router state `state`, or `null`. */
+export function savingOfState(state: unknown): string | null {
+	if (typeof state !== "object" || state === null) return null;
+	const { saving } = state as Partial<SignInState>;
+	return typeof saving === "string" ? saving : null;
 }
 
 /**

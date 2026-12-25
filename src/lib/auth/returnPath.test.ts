@@ -6,6 +6,7 @@ import {
 	RETURN_PATH_KEY,
 	readReturnPath,
 	returnPathOfState,
+	savingOfState,
 	signInState,
 	storeReturnPath,
 } from "./returnPath";
@@ -157,6 +158,31 @@ describe("readReturnPath", () => {
 		const expectedResult = null;
 
 		const result = readReturnPath(alwaysThrowingStorage, 0);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("savingOfState", () => {
+	it("should return the company name when the state holds one", () => {
+		const state = { returnPath: "/companies/NKE", saving: "NIKE, Inc." };
+
+		const expectedResult = "NIKE, Inc.";
+
+		const result = savingOfState(state);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each([
+		null,
+		"NIKE, Inc.",
+		{ returnPath: "/companies/NKE" },
+		{ returnPath: "/companies/NKE", saving: 7 },
+	])("should return null when the state is %j", (state) => {
+		const expectedResult = null;
+
+		const result = savingOfState(state);
 
 		expect(result).toBe(expectedResult);
 	});
