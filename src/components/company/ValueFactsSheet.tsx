@@ -55,7 +55,7 @@ export interface PartRow {
 			readonly formula: string;
 			readonly reason: string;
 		}[];
-		/** One step per period. A derived quarter has two. */
+		/** One step for each period that the line adds or subtracts. */
 		readonly steps: readonly StepRow[];
 		readonly leftOut: readonly LeftOutRow[];
 	} | null;

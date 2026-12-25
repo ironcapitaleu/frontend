@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { ChartCard } from "../../../components/company/ChartCard";
+import { CardNote, ChartCard } from "../../../components/company/ChartCard";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { ValueFactsSheet } from "../../../components/company/ValueFactsSheet";
 import { Button } from "../../../components/ui/button";
@@ -13,9 +13,10 @@ import { CASH_FIGURES, valueFacts } from "./valueFacts";
  * Card 1.4 of Overview: free cash flow against shareholder returns, whose
  * values open their filed facts in a {@link ValueFactsSheet}. A click or a tap
  * on a bar opens the view of its value. The "Facts" button opens the view of
- * the latest free cash flow, and its selects reach each other value, so the
- * keyboard opens every value too. A chart without a value has no "Facts"
- * button.
+ * the latest free cash flow, or of the latest repurchases and dividends when
+ * the company has no free cash flow. The selects of the view reach each other
+ * value, so the keyboard opens every value too. A chart without a value has no
+ * "Facts" button.
  */
 export function CashFactsCard({
 	card,
@@ -41,6 +42,14 @@ export function CashFactsCard({
 	// The other period view has other periods, so a choice can be missing.
 	const end =
 		choices.find(({ key }) => key === chosenEnd)?.key ?? choices[0]?.key;
+	// A bank has no free cash flow, so the first figure with a value opens.
+	const latest = series
+		.map(({ key, points }) => ({
+			key,
+			end: periods.filter((_, index) => points[index].value !== null).at(-1)
+				?.end,
+		}))
+		.find((value) => value.end !== undefined);
 	const show = (key: string, periodEnd: string | null) => {
 		setFigureKey(key);
 		setChosenEnd(periodEnd);
@@ -52,37 +61,41 @@ export function CashFactsCard({
 				number={card.number}
 				title={card.title}
 				caption={card.caption}
-				note={
-					end !== undefined && (
-						<span className="print:hidden">
-							Click or tap a bar to see the filed facts behind its value.
-						</span>
-					)
-				}
 				data={card.data}
 				className="min-w-0"
 				actions={
-					end !== undefined && (
+					latest !== undefined && (
 						<Button
 							variant="outline"
 							size="sm"
 							className="btn-tactile print:hidden"
 							aria-haspopup="dialog"
-							onClick={() => show(CASH_FIGURES[0].key, null)}
+							onClick={() => show(latest.key, latest.end ?? null)}
 						>
 							Facts
 						</Button>
 					)
 				}
 				chart={
-					<PeriodBarChart
-						periods={periods}
-						series={series}
-						label={card.label}
-						onBarClick={(bar) =>
-							show(series[bar.series].key, periods[bar.period].end)
-						}
-					/>
+					<>
+						<PeriodBarChart
+							periods={periods}
+							series={series}
+							label={card.label}
+							onBarClick={(bar) =>
+								show(series[bar.series].key, periods[bar.period].end)
+							}
+						/>
+						{end !== undefined && (
+							<CardNote
+								note={
+									<span className="print:hidden">
+										Click or tap a bar to see the filed facts behind its value.
+									</span>
+								}
+							/>
+						)}
+					</>
 				}
 			/>
 			{end !== undefined && (

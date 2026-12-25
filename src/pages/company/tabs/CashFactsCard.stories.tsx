@@ -14,12 +14,32 @@ import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance
 import { CashFactsCard } from "./CashFactsCard";
 import { overviewCards } from "./overviewCards";
 
-const file = parseCompanyFile(provenanceCompanyFile());
+const snowflake = parseCompanyFile(provenanceCompanyFile());
 
-function cardOf(view: PeriodView) {
+function cardOf(view: PeriodView, file = snowflake) {
 	const card = overviewCards(file, view).find(({ number }) => number === "1.4");
 	if (card === undefined) throw new Error("Overview has no card 1.4");
 	return { file, view, card };
+}
+
+/** The file of Snowflake without a free cash flow, and with `returns` as its shareholder returns. */
+function withoutFreeCashFlow(returns: readonly (number | null)[]) {
+	const { financials } = snowflake;
+	const freeCashFlow = [null, null];
+	return {
+		...snowflake,
+		financials: {
+			...financials,
+			annual: {
+				...financials.annual,
+				metrics: {
+					...financials.annual.metrics,
+					freeCashFlow,
+					shareholderReturns: returns,
+				},
+			},
+		},
+	};
 }
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
@@ -91,13 +111,13 @@ function focusOf(name: string) {
 	});
 }
 
-/** Play test: a click on the bar of FY2026 opens its filed facts. */
+/** Play test: a click on the bar of FY2025 opens the view of that year, not of the latest one. */
 export const OpenedByABar: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "Free cash flow, FY2026";
+		const expectedResult = "Free cash flow, FY2025";
 
-		const dialog = await clickBar(canvasElement, 0, 1);
+		const dialog = await clickBar(canvasElement, 0, 0);
 		const result = within(dialog).getByRole("heading", {
 			level: 2,
 		}).textContent;
@@ -142,6 +162,40 @@ export const WithoutKnownFacts: Story = {
 		const result = within(dialog).getAllByText(
 			"The filed facts behind this value are not in our data.",
 		).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: "Facts" opens the shareholder returns of a company without a free cash flow, such as a bank. */
+export const WithoutFreeCashFlow: Story = {
+	args: cardOf("annual", withoutFreeCashFlow([1932333000, null])),
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Repurchases and dividends, FY2025";
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Facts" }),
+		);
+		const result = within(await screen.findByRole("dialog")).getByRole(
+			"heading",
+			{ level: 2 },
+		).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a chart without a value has no "Facts" button. */
+export const WithoutValues: Story = {
+	args: cardOf("annual", withoutFreeCashFlow([null, null])),
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = null;
+
+		const result = within(canvasElement).queryByRole("button", {
+			name: "Facts",
+		});
 
 		await expect(result).toBe(expectedResult);
 	},

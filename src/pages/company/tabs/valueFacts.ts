@@ -138,11 +138,11 @@ export function valueFacts(
 }
 
 /**
- * Splits the calculation of a line into one step per period end, the latest
- * first. A value from one period has one step. A derived quarter has two: the
- * longer period, and the shorter one that it subtracts. A step whose facts are
- * all subtracted carries the minus itself, and so does a later step that
- * subtracts a fact and adds another.
+ * Splits the calculation of a line into one step for each period, the latest
+ * first. A derived quarter has one step for each period that it adds or
+ * subtracts, such as the full year and the first nine months. A step whose
+ * facts are all subtracted carries the minus itself, and so does a later step
+ * that subtracts a fact and adds another.
  */
 function steps(
 	{ add, subtract }: ValueOrigin,
@@ -152,11 +152,12 @@ function steps(
 		...add.map((fact) => ({ fact, sign: 1 as const })),
 		...subtract.map((fact) => ({ fact, sign: -1 as const })),
 	];
-	const ends = [...new Set(signed.map(({ fact }) => fact.endsOn))]
-		.sort()
-		.reverse();
-	return ends.map((end, step) => {
-		const facts = signed.filter(({ fact }) => fact.endsOn === end);
+	const periods = [...new Set(signed.map(({ fact }) => periodText(fact)))]
+		.map((period) => signed.filter(({ fact }) => periodText(fact) === period))
+		.sort(([{ fact: first }], [{ fact: second }]) =>
+			second.endsOn.localeCompare(first.endsOn),
+		);
+	return periods.map((facts, step) => {
 		const subtracted = facts.filter(({ sign }) => sign === -1).length;
 		const isMinus = subtracted === facts.length || (step > 0 && subtracted > 0);
 		const direction = isMinus ? -1 : 1;

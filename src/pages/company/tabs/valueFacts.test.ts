@@ -160,6 +160,23 @@ describe("valueFacts", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should give one step to each period when two periods end on the same day", () => {
+		const file = provenanceCompanyFile();
+		file.provenance.facts.period_end[4] = "2026-01-31";
+		file.provenance.facts.period_start[4] = "2025-11-01";
+
+		const expectedResult = [
+			["+", YEAR, "$1,221,942,000"],
+			["−", "1 Nov 2025 to 31 Jan 2026", "$440,788,000"],
+		];
+
+		const result = factsOf(file, "quarterly")?.parts[0]?.origin?.steps.map(
+			({ operator, period, value }) => [operator, period, value],
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should write a true minus when the shorter period of a quarter is below zero", () => {
 		const file = provenanceCompanyFile();
 		file.provenance.facts.value[4] = -5000;

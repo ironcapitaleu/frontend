@@ -1460,8 +1460,8 @@ It keeps two parts apart, each under the 2 px rule of §4:
   and as filed, the amount, the period, and a link to the filing.
 - **Our calculation** adds the lines of the value up to its result. For each line
   it shows the formula, the reason of the formula, the facts that count, and the
-  facts that do not count with the reason. A derived quarter shows the two values
-  that it comes from.
+  facts that do not count with the reason. A derived quarter shows each period
+  that it adds or subtracts.
 
 Amounts print in full, such as `$1,221,942,000`, so that they match the filing. A
 value or a line whose facts are not known says so. The view opens with the title
@@ -1491,8 +1491,9 @@ under the chart names each split that `split_factor` shows, such as
 
 **The filed facts.** A click or a tap on a bar of card 1.4 opens "The Filed
 Facts of a Value" for the value of the bar. The "Facts" button beside "Data" opens
-it for the latest free cash flow, and the selects of the view reach every other
-value. The company file names the facts of the free cash flow only, so the
+it for the latest free cash flow, or for the latest repurchases and dividends if
+the company has no free cash flow, such as a bank. The selects of the view reach
+every other value. The company file names the facts of the free cash flow only, so the
 repurchases and dividends say that their facts are not known.
 
 **The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw
