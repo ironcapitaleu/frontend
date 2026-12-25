@@ -19,6 +19,12 @@ const source: ScreenerSource = {
 	load: async () => ({ asOf: "2026-10-30", rows: DATED_SCREENER_ROWS }),
 };
 
+const failingSource: ScreenerSource = {
+	load: async () => {
+		throw new Error("offline");
+	},
+};
+
 const allCompanies = () => inMemorySavedItems(fakeSavedCompanies);
 
 /** Creates the gateway on each mount, so a story that changes it can run again. */
@@ -93,6 +99,22 @@ export const Loading: Story = {
 /** The companies did not load. */
 export const Failed: Story = { args: { gateway: alwaysFailingSavedItems() } };
 
+/** The companies loaded, but their figures did not. */
+export const FiguresFailed: Story = {
+	render: () => (
+		<ScreenerSourceProvider source={failingSource}>
+			<WithNewGateway create={allCompanies} />
+		</ScreenerSourceProvider>
+	),
+	play: async ({ canvasElement }) => {
+		const expectedResult = "The figures of your saved companies did not load.";
+
+		const result = await within(canvasElement).findByRole("alert");
+
+		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
 /** "Remove" takes the company off the list, and the focus goes to the list. */
 export const Removed: Story = {
 	render: () => <WithNewGateway create={allCompanies} />,
@@ -122,6 +144,32 @@ export const Restored: Story = {
 		const result = within(canvasElement).getAllByRole("row")[2];
 
 		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/** In a list taller than its frame, a removal does not move the other rows. */
+export const RemovedFromLongList: Story = {
+	render: () => (
+		<div className="h-64 overflow-y-auto" data-testid="frame">
+			<WithNewGateway create={allCompanies} />
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const button = await canvas.findByRole("button", {
+			name: "Remove META PLATFORMS, INC.",
+		});
+		const frame = canvas.getByTestId("frame");
+		// The top of the list shows. Only then does the focus scroll by default.
+		frame.scrollTop = 20;
+
+		const expectedResult = frame.scrollTop;
+
+		button.click();
+		await findToast("META PLATFORMS, INC. is removed.");
+		const result = frame.scrollTop;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
