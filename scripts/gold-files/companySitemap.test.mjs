@@ -4,10 +4,10 @@ import { companyPath } from "../../src/lib/company/search";
 import { buildCompanySitemap, SITEMAP_URL_LIMIT } from "./companySitemap.mjs";
 
 /**
- * Builds the two gold files from rows of a CIK, its tickers, and whether the
- * company is active.
+ * Builds the two gold files from rows of a CIK, its tickers, whether the company
+ * is active, and the filing date of its newest report.
  *
- * @param {[string, string[], boolean][]} rows
+ * @param {[string, string[], boolean, string?][]} rows
  */
 function goldFiles(rows) {
 	const cik = rows.map(([value]) => value);
@@ -21,6 +21,9 @@ function goldFiles(rows) {
 			columns: {
 				cik: cik.toReversed(),
 				active: rows.map(([, , active]) => active).toReversed(),
+				latest_filed: rows
+					.map(([, , , filed]) => filed ?? "2026-10-30")
+					.toReversed(),
 			},
 		},
 	};
@@ -73,18 +76,55 @@ describe("buildCompanySitemap", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should throw when a screener file of schema version 4 has no column active", () => {
+	it("should give each address the filing date of its own company when the files list the companies in a different order", () => {
+		const { companies, screener } = goldFiles([
+			["0000320193", ["AAPL"], true, "2026-11-03"],
+			["0000789019", ["MSFT"], true, "2026-10-28"],
+			["0000000001", ["GONE"], false, "2024-02-02"],
+		]);
+
+		const expectedResult = [
+			"<loc>https://arkadic.com/companies/AAPL</loc><lastmod>2026-11-03</lastmod>",
+			"<loc>https://arkadic.com/companies/MSFT</loc><lastmod>2026-10-28</lastmod>",
+		];
+
+		const { xml } = buildCompanySitemap(companies, screener);
+		const result = [...xml.matchAll(/<url>(.*)<\/url>/g)].map(
+			([, entry]) => entry,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give an address no date when the screener file has schema version 2", () => {
 		const { companies, screener } = goldFiles([["0000320193", ["AAPL"], true]]);
 		const { cik } = screener.columns;
 
-		const expectedResult =
-			"[InvalidCompanySitemap] The sitemap of the company pages is not valid, Reason: 'screener.json has no column active'";
+		const expectedResult = false;
 
-		const result = () =>
-			buildCompanySitemap(companies, { schema_version: 4, columns: { cik } });
+		const result = buildCompanySitemap(companies, {
+			schema_version: 2,
+			columns: { cik },
+		}).xml.includes("lastmod");
 
-		expect(result).toThrow(expectedResult);
+		expect(result).toBe(expectedResult);
 	});
+
+	it.each(["active", "latest_filed"])(
+		"should throw when a screener file of schema version 4 has no column %s",
+		(column) => {
+			const { companies, screener } = goldFiles([
+				["0000320193", ["AAPL"], true],
+			]);
+			delete screener.columns[column];
+
+			const expectedResult = `[InvalidCompanySitemap] The sitemap of the company pages is not valid, Reason: 'screener.json has no column ${column}'`;
+
+			const result = () => buildCompanySitemap(companies, screener);
+
+			expect(result).toThrow(expectedResult);
+		},
+	);
 
 	it("should name the address of the company page when the first ticker is not valid", () => {
 		const listing = {
