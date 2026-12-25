@@ -138,10 +138,17 @@ function returnsTitle(file: CompanyFile | null): string {
 		: `${LIST.format(returns)} History`;
 }
 
-/** The title says "Debt" and not "Total Debt", because these lines leave out the short-term borrowings. */
+/**
+ * The title says "Long-Term Debt" and not "Total Debt", because both lines leave
+ * out the short-term borrowings. The second line also leaves out the part of the
+ * long-term debt that is due within a year, so it is no total.
+ */
 function capitalTitle(file: CompanyFile | null): string {
-	return hasLine(file, TOTAL_DEBT.line) || hasLine(file, "LongTermDebt")
-		? "Debt and Capital Structure"
+	if (hasLine(file, TOTAL_DEBT.line)) {
+		return "Total Long-Term Debt and Capital Structure";
+	}
+	return hasLine(file, "LongTermDebt")
+		? "Long-Term Debt and Capital Structure"
 		: "Capital Structure";
 }
 

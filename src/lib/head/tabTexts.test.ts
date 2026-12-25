@@ -206,12 +206,12 @@ describe("tabTexts", () => {
 		[
 			"its long-term debt with the part due within a year",
 			{ LongTermDebtIncludingCurrentMaturities: 5, LongTermDebt: 4 },
-			"Debt and Capital Structure",
+			"Total Long-Term Debt and Capital Structure",
 		],
 		[
 			"only the part due after a year",
 			{ LongTermDebt: 4 },
-			"Debt and Capital Structure",
+			"Long-Term Debt and Capital Structure",
 		],
 	])(
 		"should name the debt when the company reports %s",
