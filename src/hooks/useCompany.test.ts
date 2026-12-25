@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { CompanyGatewayProvider } from "../contexts/CompanyGatewayContext";
 import { FailedCompanyRequest, MissingCompany } from "../lib/company/errors";
 import type { CompanyGateway } from "../lib/company/gateway";
-import type { MastheadSection } from "../lib/company/types";
+import type { FinancialsSection, MastheadSection } from "../lib/company/types";
 import { Ticker } from "../lib/domain/ticker";
 import { alwaysFailingCompanyGateway } from "../test/fixtures/companies/always-failing";
 import { alwaysFoundCompanyGateway } from "../test/fixtures/companies/always-found";
@@ -53,6 +53,23 @@ describe("useCompany", () => {
 		const result = hook.current;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return the failed state when the hook cannot complete the section", async () => {
+		const { result: hook } = renderCompany(
+			{
+				...alwaysFoundCompanyGateway(),
+				getFinancials: async () => ({}) as FinancialsSection,
+			},
+			{ ticker: Ticker.parse("MRDN"), section: "financials" },
+		);
+
+		const expectedResult = "failed";
+
+		await settled(hook);
+		const result = hook.current.status;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should return the masthead of the requested ticker when the gateway finds the company", async () => {

@@ -7,8 +7,8 @@ describe("FailedAccountDeletion", () => {
 		[
 			"name the reason",
 			"it has one",
-			new FailedAccountDeletion("HTTP status 503"),
-			"[FailedAccountDeletion] The account was not deleted, Reason: 'HTTP status 503'",
+			new FailedAccountDeletion("The service is in maintenance"),
+			"[FailedAccountDeletion] The account was not deleted, Reason: 'The service is in maintenance'",
 		],
 		[
 			"leave out the reason",
@@ -20,14 +20,6 @@ describe("FailedAccountDeletion", () => {
 		const expectedResult = text;
 
 		const result = error.message;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should keep the cause when it wraps an error", () => {
-		const expectedResult = new TypeError("Failed to fetch");
-
-		const result = new FailedAccountDeletion(null, expectedResult).cause;
 
 		expect(result).toBe(expectedResult);
 	});

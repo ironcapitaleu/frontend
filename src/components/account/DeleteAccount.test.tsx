@@ -6,6 +6,8 @@ import { alwaysFailingAccount } from "../../test/fixtures/account/always-failing
 import { render, screen, waitFor } from "../../test/render";
 import { DeleteAccount } from "./DeleteAccount";
 
+const EMAIL = "ada@example.com";
+
 /** Renders the card with `gateway`, opens the dialog, and types `phrase` and Enter. */
 async function confirmWith(phrase: string, gateway = alwaysDeletingAccount()) {
 	const user = userEvent.setup();
@@ -13,7 +15,7 @@ async function confirmWith(phrase: string, gateway = alwaysDeletingAccount()) {
 	const onDeleted = vi.fn();
 	render(
 		<DeleteAccount
-			email="ada@example.com"
+			email={EMAIL}
 			gateway={{ deleteAccount }}
 			onDeleted={onDeleted}
 		/>,
@@ -48,10 +50,7 @@ describe("DeleteAccount", () => {
 	it("should not report a deletion when the request fails", async () => {
 		const expectedResult = 0;
 
-		const { onDeleted } = await confirmWith(
-			"ada@example.com",
-			alwaysFailingAccount(),
-		);
+		const { onDeleted } = await confirmWith(EMAIL, alwaysFailingAccount());
 		await screen.findByRole("alert");
 		const result = onDeleted.mock.calls.length;
 
@@ -62,7 +61,7 @@ describe("DeleteAccount", () => {
 		const expectedResult = 2;
 
 		const { user, deleteAccount } = await confirmWith(
-			"ada@example.com",
+			EMAIL,
 			alwaysFailingAccount(),
 		);
 		await screen.findByRole("alert");
@@ -73,9 +72,9 @@ describe("DeleteAccount", () => {
 	});
 
 	it("should keep the dialog as it is when the user presses Escape during the request", async () => {
-		const expectedResult = "ada@example.com";
+		const expectedResult = EMAIL;
 
-		const { user } = await confirmWith("ada@example.com", {
+		const { user } = await confirmWith(EMAIL, {
 			deleteAccount: () => new Promise(() => {}),
 		});
 		await user.keyboard("{Escape}");
@@ -95,5 +94,20 @@ describe("DeleteAccount", () => {
 		const result = (await screen.findByRole("textbox")) as HTMLInputElement;
 
 		expect(result.value).toBe(expectedResult);
+	});
+
+	it("should hide the old failure when the dialog opens again", async () => {
+		const expectedResult = null;
+
+		const { user } = await confirmWith(EMAIL, alwaysFailingAccount());
+		await screen.findByRole("alert");
+		await user.click(screen.getByRole("button", { name: "Keep account" }));
+		await user.click(
+			await screen.findByRole("button", { name: "Delete account" }),
+		);
+		await screen.findByRole("textbox");
+		const result = screen.queryByRole("alert");
+
+		expect(result).toBe(expectedResult);
 	});
 });

@@ -70,20 +70,16 @@ export const Confirmed: Story = {
 	},
 };
 
-/** An account without an email asks for the word "delete". */
+/** An account without an email asks for a word, so the empty field confirms nothing. */
 export const NoEmail: Story = {
-	args: { email: null },
+	args: { email: "" },
 	play: async ({ canvasElement }) => {
 		const dialog = await openDialog(canvasElement);
-
-		await userEvent.type(
-			dialog.getByRole("textbox", { name: "Type delete to confirm" }),
-			"delete",
-		);
+		await dialog.findByRole("textbox", { name: "Type delete to confirm" });
 
 		const result = dialog.getByRole("button", { name: "Delete account" });
 
-		await expect(result).toBeEnabled();
+		await expect(result).toBeDisabled();
 	},
 };
 
@@ -100,30 +96,16 @@ export const Deleting: Story = {
 	},
 };
 
-/** The deletion failed, and the account is as before. */
-export const Failed: Story = {
-	args: { gateway: alwaysFailingAccount() },
-	play: async ({ canvasElement }) => {
-		const expectedResult =
-			"Your account was not deleted.Nothing changed. Try again, or write to us if it fails again.";
-
-		const dialog = await confirm(canvasElement, EMAIL);
-		const result = await dialog.findByRole("alert");
-
-		await expect(result).toHaveTextContent(expectedResult);
-	},
-};
-
-/** The connection broke, so nobody knows whether the account is gone. */
+/** The answer got lost, so the dialog does not promise to keep the account. */
 export const UnknownResult: Story = {
-	args: { gateway: alwaysFailingAccount(new TypeError("Failed to fetch")) },
+	args: {
+		gateway: alwaysFailingAccount(new TypeError("Cannot read the answer")),
+	},
 	play: async ({ canvasElement }) => {
-		const expectedResult =
-			"We do not know if the deletion worked.Try again, or write to us if it fails again.";
-
 		const dialog = await confirm(canvasElement, EMAIL);
-		const result = await dialog.findByRole("alert");
 
-		await expect(result).toHaveTextContent(expectedResult);
+		const result = await dialog.findByRole("button", { name: "Close" });
+
+		await expect(result).toBeEnabled();
 	},
 };

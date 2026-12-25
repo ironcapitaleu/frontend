@@ -9,6 +9,11 @@ import { alwaysFailingStatementLayoutSource } from "../test/fixtures/company/alw
 import { alwaysLoadedStatementLayoutSource } from "../test/fixtures/company/always-loaded";
 import { useStatementLayouts } from "./useStatementLayouts";
 
+/** A call that throws instead of rejecting. */
+const throwing = (): never => {
+	throw new TypeError("Cannot read the answer");
+};
+
 function renderLayouts(layouts: StatementLayoutSource) {
 	return renderHook(() => useStatementLayouts(), {
 		wrapper: ({ children }: { children: ReactNode }) =>
@@ -48,6 +53,7 @@ describe("useStatementLayouts", () => {
 	it.each([
 		["loaded", "serves the layouts", alwaysLoadedStatementLayoutSource()],
 		["failed", "rejects the file", alwaysFailingStatementLayoutSource()],
+		["failed", "throws instead of rejecting", { layouts: throwing }],
 	])("should be %s when the source %s", async (status, _, source) => {
 		const hook = renderLayouts(source);
 

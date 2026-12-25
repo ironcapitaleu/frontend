@@ -6,7 +6,7 @@ import type { AccountGateway } from "../../../lib/account/gateway";
  * error of another class to arrange an unknown result.
  */
 export function alwaysFailingAccount(
-	error: Error = new FailedAccountDeletion("HTTP status 503"),
+	error: Error = new FailedAccountDeletion("The service is in maintenance"),
 ): AccountGateway {
 	return {
 		deleteAccount: async () => {

@@ -20,6 +20,11 @@ const failingChanges = (): SavedItemsGateway => ({
 	listCompanies: async () => [nike, apple],
 });
 
+/** A call that throws instead of rejecting. */
+const throwing = (): never => {
+	throw new TypeError("Cannot read the answer");
+};
+
 /** Renders the hook and waits for the first load. */
 async function renderLoaded(first: SavedItemsGateway) {
 	const view = renderHook(({ gateway }) => useSavedCompanies(gateway), {
@@ -50,6 +55,12 @@ describe("useSavedCompanies", () => {
 			{ status: "ready", items: [nike, apple], removing: NONE },
 		],
 		["failed", "fails", alwaysFailingSavedItems(), { status: "failed" }],
+		[
+			"failed",
+			"throws instead of rejecting",
+			{ ...alwaysFailingSavedItems(), listCompanies: throwing },
+			{ status: "failed" },
+		],
 	])(
 		"should be %s when the load %s",
 		async (_, __, gateway, expectedResult) => {

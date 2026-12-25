@@ -6,10 +6,11 @@ export interface AccountGateway {
 	 * Deletes the account for good, with its saved items. Its API keys stop working
 	 * within 60 seconds, a paid plan ends at once, and every device is signed out.
 	 *
-	 * Rejects with a {@link FailedAccountDeletion} only if nothing changed, so the
-	 * backend deletes everything or nothing. Any other rejection, such as a lost
-	 * connection, says nothing about the result. A second call for an account that is
-	 * already gone resolves.
+	 * Rejects with a {@link FailedAccountDeletion} only if the backend says that no step
+	 * of the deletion took effect, in this call or in an earlier one. Any other rejection
+	 * leaves the result unknown: an answer got lost, or the backend stopped before the
+	 * end. A second call then does the steps that are left. It resolves if the account is
+	 * already gone.
 	 */
 	deleteAccount(): Promise<void>;
 }

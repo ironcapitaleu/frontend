@@ -2,28 +2,16 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { AccountGateway } from "@/lib/account/gateway";
-import { DeleteAccountDialog } from "./DeleteAccountDialog";
+import {
+	DeleteAccountDialog,
+	type DeleteAccountDialogProps,
+} from "./DeleteAccountDialog";
 
 /** The card that deletes the account, after a dialog that asks for a confirmation. */
-export function DeleteAccount({
-	email,
-	gateway,
-	onDeleted,
-}: {
-	/** The email that the user types to confirm, or `null` for an account without one. */
-	email: string | null;
-	gateway: AccountGateway;
-	/** Called once the account is gone. Drop the session of this device here. */
-	onDeleted: () => void;
-}) {
+export function DeleteAccount(
+	props: Omit<DeleteAccountDialogProps, "open" | "onOpenChange">,
+) {
 	const [open, setOpen] = useState(false);
-
-	const remove = async () => {
-		await gateway.deleteAccount();
-		setOpen(false);
-		onDeleted();
-	};
 
 	return (
 		<Card>
@@ -40,17 +28,13 @@ export function DeleteAccount({
 				<Button
 					variant="destructive"
 					className="btn-tactile pointer-coarse:min-h-11"
+					aria-haspopup="dialog"
 					onClick={() => setOpen(true)}
 				>
 					Delete account
 				</Button>
 			</CardContent>
-			<DeleteAccountDialog
-				email={email}
-				open={open}
-				onOpenChange={setOpen}
-				onDelete={remove}
-			/>
+			<DeleteAccountDialog {...props} open={open} onOpenChange={setOpen} />
 		</Card>
 	);
 }
