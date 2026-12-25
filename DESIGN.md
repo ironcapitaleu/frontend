@@ -182,7 +182,7 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   about who we are and what we believe.** This is the classical pole doing its
   job: statements of principle and values. It is used most deliberately on the
   About page (our philosophy and method) and belongs on hero statements and
-  section headings across About, Privacy, Sitemap, Contact, and Login. Example
+  section headings across About, Privacy, Sitemap, Contact, Login, and Account. Example
   from `AboutPage.tsx`:
   `className="font-classic text-5xl md:text-7xl font-medium leading-tight"`.
   Reserve it for voice — don't sprinkle it on working UI, where it dilutes the

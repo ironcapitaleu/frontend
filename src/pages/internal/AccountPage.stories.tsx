@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
+import { expect, within } from "storybook/test";
 
 import { AuthProvider } from "../../contexts/AuthContext";
 import type { AuthGateway } from "../../lib/auth/gateway";
@@ -41,6 +42,22 @@ type Story = StoryObj<typeof AccountPage>;
 
 /** The profile of a signed-in user. */
 export const Default: Story = {};
+
+/** The title has the display face of the brand, as the other page titles do. */
+export const TitleInBrandFont: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Playfair Display Variable";
+
+		const title = await within(canvasElement).findByRole("heading", {
+			level: 1,
+		});
+		const result = getComputedStyle(title)
+			.fontFamily.split(",")[0]
+			.replaceAll('"', "");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
 
 /** The profile at a phone width. */
 export const Mobile: Story = {
