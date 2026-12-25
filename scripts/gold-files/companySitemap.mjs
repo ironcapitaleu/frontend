@@ -20,12 +20,18 @@ export const SITEMAP_URL_LIMIT = 50_000;
  *   as active there, as in the screener.
  * @returns {{ xml: string, count: number }} The file, and its number of addresses.
  * @throws {InvalidCompanySitemap} If the sitemap holds no address, or more than
- *   {@link SITEMAP_URL_LIMIT}.
+ *   {@link SITEMAP_URL_LIMIT}, or if a screener file of a later schema version
+ *   has no column `active`.
  */
 export function buildCompanySitemap(companies, screener) {
 	const { cik, active } = screener.columns;
+	const everyCompanyIsActive = screener.schema_version === 2;
+	if (!everyCompanyIsActive && active === undefined) {
+		throw new InvalidCompanySitemap("screener.json has no column active");
+	}
+
 	const activeCiks = new Set(
-		cik.filter((_, index) => screener.schema_version === 2 || active[index]),
+		cik.filter((_, index) => everyCompanyIsActive || active[index]),
 	);
 	const symbols = companies.columns.tickers
 		.filter((_, index) => activeCiks.has(companies.columns.cik[index]))

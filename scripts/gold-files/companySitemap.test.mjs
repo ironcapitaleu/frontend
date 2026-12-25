@@ -73,6 +73,19 @@ describe("buildCompanySitemap", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should throw when a screener file of schema version 4 has no column active", () => {
+		const { companies, screener } = goldFiles([["0000320193", ["AAPL"], true]]);
+		const { cik } = screener.columns;
+
+		const expectedResult =
+			"[InvalidCompanySitemap] The sitemap of the company pages is not valid, Reason: 'screener.json has no column active'";
+
+		const result = () =>
+			buildCompanySitemap(companies, { schema_version: 4, columns: { cik } });
+
+		expect(result).toThrow(expectedResult);
+	});
+
 	it("should name the address of the company page when the first ticker is not valid", () => {
 		const listing = {
 			cik: "0001652044",
