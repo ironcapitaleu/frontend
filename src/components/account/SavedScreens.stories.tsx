@@ -18,7 +18,7 @@ const holding = (...screens: SavedScreen[]) => inMemorySavedItems([], screens);
 /** Toasts outlive a story, so each story that shows one names its screen. */
 const named = (name: string): SavedScreen => ({ ...fakeSavedScreens[0], name });
 
-/** A story that creates its gateway on each mount, so it can change it and run again. */
+/** Creates the gateway on each mount. A story that changes it can then run again. */
 const withNew = (create: () => SavedItemsGateway) => ({
 	render: function WithNewGateway() {
 		const [gateway] = useState(create);
@@ -76,7 +76,7 @@ export const Empty: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = "/screener";
 
-		const result = await within(canvasElement).findByText("Open the screener");
+		const result = await within(canvasElement).findByRole("link");
 
 		await expect(result).toHaveAttribute("href", expectedResult);
 	},

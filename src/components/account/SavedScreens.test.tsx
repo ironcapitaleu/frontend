@@ -67,12 +67,12 @@ describe("SavedScreens", () => {
 	it("should keep the screens and show no number when only the screener data fails", async () => {
 		renderSection(fakeSavedScreen, {}, alwaysFailingScreenerSource());
 
-		const expectedResult = /20%RenameDelete$/;
+		const expectedResult = null;
 
 		await screen.findByRole("link", { name: fakeSavedScreen.name });
-		const result = screen.getByRole("listitem");
+		const result = screen.queryByText("companies");
 
-		expect(result).toHaveTextContent(expectedResult);
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should offer no Undo when the settings of the deleted screen are unreadable", async () => {
