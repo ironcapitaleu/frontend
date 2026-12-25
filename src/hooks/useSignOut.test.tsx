@@ -1,8 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { toast } from "../components/ui/sonner";
 import { AuthProvider, useAuthContext } from "../contexts/AuthContext";
 import type { AuthGateway } from "../lib/auth/gateway";
+import { alwaysFailingAuth } from "../test/fixtures/auth/always-failing";
 import { signedInUntilSignOutAuth } from "../test/fixtures/auth/signed-in-until-sign-out";
 import { fakeUser } from "../test/fixtures/auth/user";
 import { useSignOut } from "./useSignOut";
@@ -48,4 +50,23 @@ describe("useSignOut", () => {
 			expect(result).toEqual(expectedResult);
 		},
 	);
+
+	it("should keep the message for 10 seconds when the sign-out fails", async () => {
+		const gateway = alwaysFailingAuth();
+		const { result: hook } = await act(async () =>
+			renderHook(() => useSignOut(), {
+				wrapper: ({ children }) => (
+					<AuthProvider gateway={gateway}>{children}</AuthProvider>
+				),
+			}),
+		);
+
+		const expectedResult = 10_000;
+
+		await act(() => hook.current.signOutEverywhere());
+		const [shown] = toast.getToasts();
+		const result = "duration" in shown ? shown.duration : null;
+
+		expect(result).toBe(expectedResult);
+	});
 });

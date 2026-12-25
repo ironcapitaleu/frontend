@@ -20,7 +20,8 @@ export function useSignOut() {
 	) => {
 		if (pending) return;
 		if (await run(action)) toast.success(success);
-		else toast.error(failure);
+		// The page can change with the failure, so the message stays longer than usual.
+		else toast.error(failure, { duration: 10_000 });
 	};
 
 	return {
