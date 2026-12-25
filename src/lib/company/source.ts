@@ -36,7 +36,7 @@ export interface CompanyListing {
 	readonly tickers: readonly string[];
 }
 
-/** A company of the list, with the name that search engines get. */
+/** A company of the list, with its name in the filed case. */
 export interface FiledListing extends CompanyListing {
 	/** The name in the form of `untaggedName`, such as `AppLovin Corp`. */
 	readonly filedName: string;

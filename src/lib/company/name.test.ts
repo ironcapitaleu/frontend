@@ -72,7 +72,7 @@ describe("untaggedName", () => {
 		],
 		["filed with a slash inside", "Quad/Graphics, Inc.", "Quad/Graphics, Inc."],
 	])(
-		"should keep the case of the company when the name is %s",
+		"should keep the filed case and drop a state tag when the name is %s",
 		(_, filedName, expectedResult) => {
 			const result = untaggedName(filedName);
 

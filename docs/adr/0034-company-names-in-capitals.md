@@ -40,13 +40,14 @@ proposal "Write names normally" for search results, with `Apple Inc.` in place o
 
 **Decision.** The title and the description of the document, the structured data, and the summary in
 the HTML of a company page show the filed name without its state tag. The case stays as filed, so a
-name filed in capitals, such as `NVIDIA CORP`, stays in capitals. Every visible part of a page keeps
+name filed in capitals, such as `NVIDIA CORP`, stays in capitals. Every other part of a page keeps
 the readable name in capitals.
 
 **Consequences.** 3,302 of the 5,182 companies in the sitemap get a name in mixed case, 64%, counted
 on 2026-12-25 with `listedCompanies` and `untaggedName` over the gold files of 2026-12-24. The title
-in the browser tab shows the filed name, and the masthead shows capitals. No rule guesses the case of
-a name.
+in the browser tab shows the filed name, and the masthead of the app shows capitals. A visitor
+without JavaScript sees the filed name in the masthead of the summary. No rule guesses the case of a
+name.
 
 ## Options Considered
 

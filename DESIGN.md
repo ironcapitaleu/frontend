@@ -1342,7 +1342,7 @@ Overview address and the address of each tab with figures of its own to
 
 The title of the document names the company, its first ticker, and the content
 of the tab. The name keeps the case of the filing, such as `Apple Inc.`, while the
-masthead shows capitals. The title names only what the company reports, so "Region" stands in the
+masthead of the app shows capitals. The title names only what the company reports, so "Region" stands in the
 title of Segments only if the company reports its revenue by region. Without the
 company file, or without a figure for the tab, it names the tab in general words.
 `src/lib/head/tabTexts.ts` holds these rules. A company without a ticker shows its

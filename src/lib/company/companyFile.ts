@@ -50,7 +50,7 @@ export interface CompanyProfile {
 	readonly cik: string;
 	/** The name in the form of `readableName`, such as `APPLOVIN CORP` for the filed `AppLovin Corp`. */
 	readonly name: string;
-	/** The name in the form of `untaggedName`, such as `AppLovin Corp`, for search engines. */
+	/** The name in the form of `untaggedName`, such as `AppLovin Corp`. */
 	readonly filedName: string;
 	/** The tickers of the company, the main ticker first. */
 	readonly tickers: readonly string[];

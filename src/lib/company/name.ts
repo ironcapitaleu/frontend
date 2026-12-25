@@ -12,8 +12,7 @@ export function readableName(filedName: string): string {
 }
 
 /**
- * The name of a company as search engines get it: the name as filed with the SEC, without the state
- * tag at its end, such as `Apple Inc.` or `NVIDIA CORP`.
+ * The name of a company as filed with the SEC, without the state tag at its end, such as `Apple Inc.` or `NVIDIA CORP`.
  *
  * The case stays as the company filed it. Capitals do not show how a company writes its name, so a
  * rule that changes their case turns `3M CO` or `PNC` into a wrong name.
