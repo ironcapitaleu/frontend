@@ -1290,7 +1290,10 @@ The title of the document names the company, its first ticker, and the content
 of the tab. A company without a ticker shows its CIK there. Every ticker of a
 company has the same canonical link. `src/lib/head/pageHead.ts` holds the titles
 and descriptions of all pages, and one component writes them
-([ADR 0064](docs/adr/0064-one-component-writes-the-head.md)).
+([ADR 0064](docs/adr/0064-one-component-writes-the-head.md)). For a company page,
+a function of the host also writes them into the HTML, so a link preview shows the
+company ([ADR 0069](docs/adr/0069-a-function-answers-the-company-pages.md)). An
+unknown company or tab answers with the status 404.
 
 ### Rules for the Company Page
 

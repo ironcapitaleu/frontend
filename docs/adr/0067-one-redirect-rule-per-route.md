@@ -30,6 +30,25 @@ A search engine can then index an address that has no page. The choice binds eve
    route has its own rule for that. One rule for all addresses can send a visitor to another host,
    because an address can start with two slashes.
 
+## Amendment 1: A Function Answers the Company Pages
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | The owner, in the chat |
+| Ticket | [STA-1040](https://linear.app/state-machine/issue/STA-1040), accessed 2026-12-25 |
+
+**Reason.** The owner chose a function for readable company pages
+([ADR 0069](0069-a-function-answers-the-company-pages.md)). The function reads the list of
+companies, so it can tell an unknown company from a known one.
+
+**Decision.** The function answers `/companies/:symbol` and `/companies/:symbol/:tab`. An unknown
+company or tab answers 404. The rules of these two routes stay. The rules with a slash at the end
+still lead to the route without it. The rules with the status 200 serve the page if the function
+fails. All other routes stay as decided above.
+
+**Consequences.** If the function fails, an unknown company answers 200 again.
+
 ## Options Considered
 
 Run with `wrangler pages dev` on 2026-12-24, on the build of commit `ac00ac8` plus the files of the

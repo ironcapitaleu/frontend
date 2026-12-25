@@ -28,3 +28,15 @@ describe("_redirects", () => {
 		expect(result).toEqual(expectedResult);
 	});
 });
+
+describe("_routes.json", () => {
+	it("should send the company pages to the function when Pages reads the file", () => {
+		const expectedResult = ["/api/*", "/companies/*"];
+
+		const result = JSON.parse(
+			readFileSync("public/_routes.json", "utf8"),
+		).include;
+
+		expect(result).toEqual(expectedResult);
+	});
+});

@@ -118,8 +118,18 @@ This application is configured for Cloudflare Pages deployment:
 - The build copies `index.html` to `404.html`. Any other address answers with
   this copy and the status 404, and the app shows its "not found" page
   ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/),
-  accessed 2026-12-24). The address of an unknown company still answers 200.
-  [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md) says why
+  accessed 2026-12-24). [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md)
+  says why
+- `functions/companies/[[path]].ts` answers the company pages. It adds the title, the
+  description, the canonical link, and the link preview of the company to the HTML of the app. A
+  crawler reads them without JavaScript. An unknown company or tab answers 404. If the
+  function throws an error, it logs `company_page_failure` and the page opens without these tags.
+  Above the CPU limit of Cloudflare, the visitor gets Error 1102, and the log has no such line.
+  Set the project to "Fail open" under Settings > Runtime. Above the daily requests of Cloudflare,
+  the page then opens without these tags
+  ([Routing](https://developers.cloudflare.com/pages/functions/routing/), accessed 2026-12-25).
+  [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) says why. `npm run dev`
+  does not run the function. Use `npm run build && npx wrangler pages dev`
 - `public/robots.txt` allows every crawler and names both sitemaps: `sitemap.xml` with
   the fixed pages, and `sitemap-companies.xml` with the company pages.
 - `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every
@@ -155,7 +165,9 @@ address with its first valid ticker. The step fails the build in these cases:
 - The file holds no address, or more than 50,000.
 - `screener.json` has a schema version later than 2 and no column `active`.
 
-Then `scripts/gold-files/count.mjs`
+Then `scripts/gold-files/listings.mjs` splits `companies.json` into the small files
+`dist/data/listings/<n>.json`, so the function of the company pages finds a company without the
+whole list. Last, `scripts/gold-files/count.mjs`
 counts the files of `dist/` and fails the build above 20,000 files, the limit of
 Cloudflare Pages. It also fails the build if `dist/404.html` is missing. To build with the latest release of development, run
 `CF_PAGES_BRANCH=dev npm run build`.
