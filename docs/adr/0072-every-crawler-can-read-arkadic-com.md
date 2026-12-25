@@ -138,13 +138,14 @@ searches with `Meta-WebIndexer`, so `meta-externalagent` stays out.
 
 **Reason.** On 2026-12-25 the owner saw a jump of the visitors of arkadic.com in Cloudflare. Of ten
 lines in a sample of the log, nine came from addresses on the list of Ahrefs. Ahrefs sells data about
-websites, and so do Semrush, Majestic, and Moz. Google and Bing collect pages with their own crawlers.
-A competitor can read in their data which pages of the site exist and who
-links to them. Each company page that they open also sends a request to the function of the company
-pages.
+websites, and so do Semrush, Majestic, and Moz. A competitor can read in the data of these four
+companies which pages of the site exist and who links to them. Each company page that their crawlers
+open also sends a request to the function of the company pages. Google and Bing collect pages with
+their own crawlers, so the block does not affect them.
 
 The agent recommended the block without naming one cost: `AhrefsBot` also fills the index of Yep, a search
 engine of Ahrefs. The review of the PR found this after the owner decided, and the agent then told the owner.
+The agent kept the block, because one line in `robots.txt` reverses it.
 
 **Decision.** `robots.txt` also refuses four names. Every other crawler stays allowed, except the six
 names of Amendment 2.
@@ -160,7 +161,8 @@ names of Amendment 2.
 
 - The tools of these companies show less about arkadic.com, also to the owner. Google Search Console and
   Bing Webmaster Tools show the searches of the site without them.
-- Yep can lose the pages of arkadic.com, and with them any visitor that it sends. The agent found no
+- Yep can lose pages of arkadic.com, and with them visitors that it sends. Its second crawler, `YepBot`,
+  stays allowed. The agent found no
   figure for its share of searches ([ADR 0073](0073-only-arkadic-com-belongs-in-search.md),
   Amendment 2, covers the other hosts).
 - The four companies still learn about the site from the links on other websites.
@@ -174,7 +176,7 @@ names of Amendment 2.
 
 - Ahrefs: its crawlers follow `robots.txt` ([Ahrefs Bots](https://ahrefs.com/robot/site-audit)), and the
   [list of its addresses](https://help.ahrefs.com/getting-started-with-ahrefs/ahrefs-explained/what-is-the-list-of-your-ip-ranges).
-- Yep: `AhrefsBot` is the primary source of its data ([YepBot](https://yep.com/yepbot/)).
+- Yep: `AhrefsBot` is the primary source of its data, and `YepBot` is its second crawler ([YepBot](https://yep.com/yepbot/)).
 - Semrush: the names of its crawlers, and the rule for `SemrushBot`
   ([SemrushBot](https://semrush.com/bot.html)).
 - Majestic: `MJ12bot` follows `robots.txt` ([About MJ12Bot](https://mj12bot.com/)).

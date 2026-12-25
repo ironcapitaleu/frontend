@@ -10,7 +10,7 @@ User-agent: Bytespider
 Disallow: /
 
 # These four names belong to companies that sell SEO data, so they stay out too. `AhrefsBot` also
-# collects pages for the small search engine Yep.
+# collects pages for the small search engine Yep. `YepBot`, the other crawler of Yep, stays allowed.
 User-agent: AhrefsBot
 User-agent: SemrushBot
 User-agent: MJ12bot
@@ -19,7 +19,7 @@ Disallow: /
 
 # Every other crawler can read every page. arkadic.dev and the preview deployments serve this file
 # too. They stay out of search through the `noindex` header in `_headers`. A search engine sees that
-# header only if it can read the page, so this file blocks no search engine except Yep.
+# header only if it can read the page, so this file shuts no search engine out completely.
 User-agent: *
 Allow: /
 
