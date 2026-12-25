@@ -1,7 +1,4 @@
-import { Link } from "react-router";
-
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { TextLink } from "@/components/ui/text";
 import { FailedAccountDeletion } from "@/lib/account/errors";
 
 /**
@@ -20,8 +17,7 @@ export function DeletionFailure({ error }: { error: unknown }) {
 					: "We do not know if the deletion worked."}
 			</AlertTitle>
 			<AlertDescription>
-				{isUnchanged && "Nothing changed. "}Try again. If it fails again,{" "}
-				<TextLink render={<Link to="/contact" />}>write to us</TextLink>.
+				{isUnchanged && "Nothing changed. "}Try again later.
 			</AlertDescription>
 		</Alert>
 	);

@@ -47,7 +47,7 @@ type Story = StoryObj<typeof ContactPage>;
 export const Disabled: Story = {};
 
 /** The contact form before the captcha passes, so the submit button is disabled. */
-export const Default: Story = {
+export const WaitingForCaptcha: Story = {
 	args: {
 		captcha: alwaysBlockingCaptcha,
 		sendMessage: deliver,

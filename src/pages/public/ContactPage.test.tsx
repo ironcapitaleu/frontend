@@ -1,6 +1,7 @@
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
+import type { CaptchaWidget } from "../../lib/captcha/captcha";
 import { alwaysBlockingCaptcha } from "../../test/fixtures/captcha/always-blocking";
 import { alwaysPassingCaptcha } from "../../test/fixtures/captcha/always-passing";
 import { fireEvent, render, screen } from "../../test/render";
@@ -86,6 +87,17 @@ describe("ContactPage", () => {
 		const result = controls.map((control) => control.matches(":disabled"));
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should render no captcha when no action delivers a message", () => {
+		const VisibleCaptcha: CaptchaWidget = () => <span>captcha</span>;
+		render(<ContactPage captcha={VisibleCaptcha} />);
+
+		const expectedResult = null;
+
+		const result = screen.queryByText("captcha");
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should say that it takes no messages when no action delivers a message", () => {

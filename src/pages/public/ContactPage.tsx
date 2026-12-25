@@ -72,7 +72,8 @@ export interface ContactPageProps {
 	 */
 	sendMessage?: (message: ContactMessage) => Promise<void>;
 	/**
-	 * The captcha widget that gates the submit button. Defaults to Cloudflare
+	 * The captcha widget that gates the submit button. It renders only with
+	 * `sendMessage`. Defaults to Cloudflare
 	 * Turnstile. A test or a story injects a fake from
 	 * `src/test/fixtures/captcha/`, so it needs no network. The port arrives as
 	 * a prop, like `sendMessage`, because this form is its only consumer, so a
@@ -147,7 +148,7 @@ function ContactForm({
 			// TODO: [SECURITY] The gateway behind `sendMessage` must send
 			//   `captchaToken` in the payload and verify it server-side via POST
 			//   https://challenges.cloudflare.com/turnstile/v0/siteverify with the
-			//   secret key — client-side token presence alone is NOT sufficient.
+			//   secret key. A token in the browser alone proves nothing.
 			await sendMessage({
 				...contactMessageFields(form),
 				captchaToken,
@@ -175,7 +176,8 @@ function ContactForm({
 			<form onSubmit={handleSubmit} noValidate>
 				<fieldset
 					disabled={!sendMessage}
-					className="flex min-w-0 flex-col gap-5"
+					data-disabled={sendMessage ? undefined : ""}
+					className="group flex min-w-0 flex-col gap-5"
 				>
 					<div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
 						<div className="flex flex-col gap-2">
@@ -307,7 +309,7 @@ function ContactForm({
 						<div className="flex flex-col gap-1">
 							<label
 								htmlFor="privacyConsent"
-								className="text-sm text-muted-foreground cursor-pointer leading-snug"
+								className="text-sm text-muted-foreground cursor-pointer leading-snug group-data-[disabled]:cursor-not-allowed group-data-[disabled]:opacity-50"
 							>
 								I have read and accept the{" "}
 								<TextLink render={<Link to="/privacy" />}>
