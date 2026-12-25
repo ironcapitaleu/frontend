@@ -7,12 +7,12 @@ import {
 	CardContent,
 	CardDescription,
 	CardHeader,
-	CardTitle,
 } from "@/components/ui/card";
 import { useApiKeys } from "@/hooks/useApiKeys";
 import { MissingApiAccess } from "@/lib/apiKeys/errors";
 import type { ApiKey, ApiKeyGateway, ApiKeyList } from "@/lib/apiKeys/gateway";
 import { cn } from "@/lib/utils";
+import { AccountCardTitle } from "./AccountCardTitle";
 import { ApiKeyTable, REVOKED_COLUMN } from "./ApiKeyTable";
 import { CreateKeyDialog } from "./CreateKeyDialog";
 import { LoadFailure } from "./LoadFailure";
@@ -102,9 +102,7 @@ function KeysCard({
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>
-					<h2 className="font-serif text-xl font-normal">API keys</h2>
-				</CardTitle>
+				<AccountCardTitle>API keys</AccountCardTitle>
 				<CardDescription>
 					A key lets your code call the Arkadic API as you.
 				</CardDescription>
