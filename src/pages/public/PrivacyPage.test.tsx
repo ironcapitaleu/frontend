@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { render, screen } from "../../test/render";
+import { render, screen, within } from "../../test/render";
 import PrivacyPage from "./PrivacyPage";
 
 describe("PrivacyPage", () => {
@@ -55,13 +55,42 @@ describe("PrivacyPage", () => {
 		expect(result).toHaveAttribute("href", expectedResult);
 	});
 
-	it("should say what the visit statistics record when listing the collected data", () => {
+	it("should list what a page view records when listing the collected data", () => {
+		render(<PrivacyPage />);
+
+		const expectedResult = [
+			"the address of the page, without the part after a question mark, and the website that led you to it",
+			"your country",
+			"your browser, your operating system, and your type of device",
+			"how fast the page loaded and reacted to you, how much its layout moved, and which parts of the page caused a delay or a movement",
+		];
+
+		const list = screen.getByRole("list", { name: "Data of a page view" });
+		const result = within(list)
+			.getAllByRole("listitem")
+			.map((item) => item.textContent);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the legal basis of the visit statistics when stating the purposes", () => {
 		render(<PrivacyPage />);
 
 		const expectedResult =
-			"We also count the visits to this website. For each page view, Cloudflare Web Analytics records the address of the page, the website that led you to it, your country, your browser, operating system and type of device, and how fast the page loaded.";
+			"We count visits to learn which pages people use and how fast they load. The legal basis is our legitimate interest in improving this website (Art. 6(1)(f) GDPR and nDSG Art. 31).";
 
-		const result = screen.getByText(/^We also count the visits/);
+		const result = screen.getByText(/^We count visits to learn/);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should say how long the visit statistics stay visible when stating the retention", () => {
+		render(<PrivacyPage />);
+
+		const expectedResult =
+			"We can see the visit statistics of the last 6 months.";
+
+		const result = screen.getByText(/^We can see the visit statistics/);
 
 		expect(result).toHaveTextContent(expectedResult);
 	});

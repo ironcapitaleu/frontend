@@ -68,12 +68,7 @@ function DataWeCollectSection() {
 					</li>
 				</Text>
 				<FeedbackReportData />
-				<Text>
-					We also count the visits to this website. For each page view,
-					Cloudflare Web Analytics records the address of the page, the website
-					that led you to it, your country, your browser, operating system and
-					type of device, and how fast the page loaded.
-				</Text>
+				<VisitData />
 				<Text>
 					We collect no other personal data through this website unless you
 					explicitly provide it.
@@ -124,6 +119,33 @@ function FeedbackReportData() {
 				reports one visitor sends, we keep a counter under a keyed hash of your
 				IP address. The counter does not hold the address, and it expires one
 				day after your last report.
+			</Text>
+		</>
+	);
+}
+
+/** What Cloudflare Web Analytics records. A setting of the Cloudflare dashboard adds its script. */
+function VisitData() {
+	return (
+		<>
+			<Text>
+				We also count the visits to this website. For each page view, Cloudflare
+				Web Analytics records the following data:
+			</Text>
+			<Text
+				render={<ul aria-label="Data of a page view" />}
+				className="list-disc pl-5 flex flex-col gap-2"
+			>
+				<li>
+					the address of the page, without the part after a question mark, and
+					the website that led you to it
+				</li>
+				<li>your country</li>
+				<li>your browser, your operating system, and your type of device</li>
+				<li>
+					how fast the page loaded and reacted to you, how much its layout
+					moved, and which parts of the page caused a delay or a movement
+				</li>
 			</Text>
 		</>
 	);
@@ -269,8 +291,10 @@ function ThirdPartyProcessorsSection() {
 							</TextLink>{" "}
 							to count the visits to this website. Your browser loads a script
 							from Cloudflare and sends the data of each page view to
-							Cloudflare. As with every request on the internet, Cloudflare
-							receives your IP address. See the{" "}
+							Cloudflare. Cloudflare receives your IP address with these
+							requests, as every server does. According to Cloudflare, the
+							analytics use no cookies and no local storage, and do not identify
+							you by your IP address or your browser. See the{" "}
 							<TextLink
 								href="https://www.cloudflare.com/privacypolicy/"
 								target="_blank"
@@ -310,7 +334,6 @@ function RetentionSection() {
 				<Text>
 					We can see the visit statistics of the last{" "}
 					<strong className="text-foreground font-medium">6 months</strong>.
-					Cloudflare stores them according to its own policy.
 				</Text>
 			</Container>
 		</Section>
