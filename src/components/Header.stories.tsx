@@ -17,8 +17,8 @@ const lookingUp: AuthGateway = {
 };
 
 /**
- * The site header: the brand mark, the links, the theme picker, and the account. Each story injects
- * an auth gateway through the `gateway` parameter.
+ * The site header: the brand mark, the tag "Alpha", the links, the theme picker, and the account.
+ * Each story injects an auth gateway through the `gateway` parameter.
  */
 const meta: Meta<typeof Header> = {
 	title: "Components/Header",

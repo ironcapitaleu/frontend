@@ -1,22 +1,23 @@
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "../App";
-import { render, screen, waitFor } from "../test/render";
+import { render, screen, waitFor, within } from "../test/render";
 
 describe("AlphaTag", () => {
 	const scrolledTo: string[] = [];
 
 	beforeEach(() => {
 		scrolledTo.length = 0;
-		// jsdom has no layout, so it has no `scrollIntoView`.
-		Element.prototype.scrollIntoView = function scrollIntoView() {
-			scrolledTo.push(this.id);
-		};
+		vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(
+			function scrollIntoView(this: Element) {
+				scrolledTo.push(this.id);
+			},
+		);
 	});
 
 	afterEach(() => {
-		Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+		vi.restoreAllMocks();
 	});
 
 	const openNote = async () => {
@@ -54,16 +55,21 @@ describe("AlphaTag", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should close the note when the visitor follows its link", async () => {
+	it("should close the note and move the focus to the section when the visitor follows its link", async () => {
 		render(<App />, { initialEntries: ["/contact"] });
 		const user = await openNote();
+
+		const expectedResult = { noteIsOpen: false, focusIsOn: "missing" };
 
 		await user.click(
 			await screen.findByRole("link", { name: "What is still missing" }),
 		);
 
 		await waitFor(() =>
-			expect(screen.queryByText("Arkadic is in alpha")).toBeNull(),
+			expect({
+				noteIsOpen: screen.queryByText("Arkadic is in alpha") !== null,
+				focusIsOn: document.activeElement?.id,
+			}).toEqual(expectedResult),
 		);
 	});
 
@@ -75,9 +81,7 @@ describe("AlphaTag", () => {
 
 		const note = await screen.findByRole("dialog");
 		await user.click(
-			Array.from(note.querySelectorAll("button")).find(
-				(button) => button.textContent === "Send feedback",
-			) as HTMLButtonElement,
+			within(note).getByRole("button", { name: "Send feedback" }),
 		);
 		const result = await screen.findByRole("dialog", { name: expectedResult });
 

@@ -101,8 +101,8 @@ three colors, the way a club has a home, an away and a third kit:
 - **The mark over the name,** without its steps: the name takes the place of
   the base.
 - **The mark beside the name,** with its steps. The chart watermark uses it.
-  The header shows the mark without the name at every width. The home hero, the sign-in
-  panel, and the emails name the brand.
+  The header shows the mark without the name at every width. The home hero,
+  the sign-in panel, and the emails name the brand.
 
 The name is Arkadic in `font-classic` (Playfair Display), weight 500, as typed:
 a capital A, lower case after it, and no added letter spacing. It takes the ink

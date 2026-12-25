@@ -36,14 +36,12 @@ const Layout = ({ errorFallback }: LayoutProps) => {
 			<DocumentHead />
 			<SendFeedbackContext value={openFeedback}>
 				<Header />
-			</SendFeedbackContext>
-			<main className="flex-1 flex flex-col">
-				<RouteErrorBoundary path={pathname} fallback={errorFallback}>
-					<SendFeedbackContext value={openFeedback}>
+				<main className="flex-1 flex flex-col">
+					<RouteErrorBoundary path={pathname} fallback={errorFallback}>
 						<PageStage />
-					</SendFeedbackContext>
-				</RouteErrorBoundary>
-			</main>
+					</RouteErrorBoundary>
+				</main>
+			</SendFeedbackContext>
 			<Footer onSendFeedback={openFeedback} />
 			<FeedbackPanel
 				open={isFeedbackOpen}

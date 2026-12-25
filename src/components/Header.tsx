@@ -37,10 +37,11 @@ const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
 	}`;
 
 /**
- * The site header: the brand mark, the tag "Alpha", the links, the theme picker, and the account. Signed out, the
- * account is the link "Sign in". Signed in, it is the {@link AccountMenu}. While the first lookup
- * of the user runs, the header shows neither and keeps the room of the link, so a signed-in user
- * never sees "Sign in" flash. "Sign in" carries the current page, so the visitor returns to it.
+ * The site header: the brand mark, the tag "Alpha", the links, the theme picker, and the account.
+ * Signed out, the account is the link "Sign in". Signed in, it is the {@link AccountMenu}. While the
+ * first lookup of the user runs, the header shows neither and keeps the room of the link, so a
+ * signed-in user never sees "Sign in" flash. "Sign in" carries the current page, so the visitor
+ * returns to it.
  *
  * Below 768 px the links, the account, and the theme picker fold into a menu under the header. The
  * "Close menu" button, a link, "Sign out", or a tap outside the header closes the menu.
