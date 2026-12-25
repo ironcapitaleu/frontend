@@ -1256,7 +1256,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Filed share counts | `share_counts` | Overview, Shareholder returns, Capital structure |
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
-| Origins | `provenance` | No card yet |
+| Origins | `provenance` | No card |
 
 The `StatementLayoutSource` port serves the rows of the three statements for each
 industry template, from `layouts.json` of schema version 1. `fileCompanySource`

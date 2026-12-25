@@ -308,15 +308,15 @@ export interface LeftOutFact {
 	readonly reason: Nullable<LeftOutReason>;
 }
 
-/**
- * Why a fact does not count: its amount is zero, a counted fact already holds
- * its amount, it buys intangible or crypto assets, it covers only a part of
- * the operating cash flow, or it also covers investing and financing cash
- * flows.
- */
+/** Why a filed fact does not count. */
 export type LeftOutReason =
+	/** Its amount is zero. */
 	| "zero"
+	/** A counted fact already holds its amount. */
 	| "part_of_counted_fact"
+	/** It buys intangible or crypto assets. */
 	| "not_capital_expenditure"
+	/** It covers only a part of the operating cash flow. */
 	| "part_of_operating_cash_flow"
+	/** It also covers investing and financing cash flows. */
 	| "covers_other_flows";

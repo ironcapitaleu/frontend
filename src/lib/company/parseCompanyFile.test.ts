@@ -1302,16 +1302,24 @@ describe("parseCompanyFile on the origins of values", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should give null when the app does not know the reason of a left out fact", () => {
-		const file = provenanceCompanyFile();
-		file.provenance.values[0].left_out[0].reason = "a_later_reason";
+	it.each([
+		["zero", "zero"],
+		["part_of_counted_fact", "part_of_counted_fact"],
+		["not_capital_expenditure", "not_capital_expenditure"],
+		["part_of_operating_cash_flow", "part_of_operating_cash_flow"],
+		["covers_other_flows", "covers_other_flows"],
+		["a_later_reason", null],
+	] as const)(
+		"should read the reason %s as %s when a fact does not count",
+		(reason, expectedResult) => {
+			const file = provenanceCompanyFile();
+			file.provenance.values[0].left_out[0].reason = reason;
 
-		const expectedResult = null;
+			const result = parseCompanyFile(file).origins[0]?.leftOut[0]?.reason;
 
-		const result = parseCompanyFile(file).origins[0]?.leftOut[0]?.reason;
-
-		expect(result).toBe(expectedResult);
-	});
+			expect(result).toBe(expectedResult);
+		},
+	);
 
 	it.each([
 		{ what: "is past the end of the facts", position: 7 },

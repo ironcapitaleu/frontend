@@ -148,7 +148,8 @@ type Labeler = (endsOn: IsoDate) => string;
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when two columns of one table differ in length.
- * @throws InvalidCompanyFile when a field is missing or has the wrong type.
+ * @throws InvalidCompanyFile when a field is missing or has the wrong type, or
+ * when an origin names a rule or a fact that the file does not hold.
  */
 export function parseCompanyFile(json: unknown): CompanyFile {
 	const file = readObject(json, "file");

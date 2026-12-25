@@ -18,7 +18,7 @@ const FACTS: readonly (readonly [string, number, string, string, string])[] = [
 	[INTANGIBLES, 1311000, "2025-02-01", "2025-10-31", TEN_Q],
 ];
 
-/** The entries of `values`. A test can add an entry with another shape. */
+/** The entries of `values`. */
 function values() {
 	return [
 		{
