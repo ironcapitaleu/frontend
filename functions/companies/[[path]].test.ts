@@ -13,6 +13,10 @@ function send(method: string, serve: (url: URL) => Promise<Response>) {
 	});
 }
 
+/** The parts of `index.html` that the function needs. */
+const APP_HTML =
+	'<head><title>Arkadic</title><meta property="og:title" content="Arkadic" /></head>';
+
 describe("onRequest", () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
@@ -37,9 +41,7 @@ describe("onRequest", () => {
 			const expectedResult = 404;
 
 			const response = await send(method, async ({ pathname }) =>
-				pathname === "/"
-					? new Response("<head><title>Arkadic</title></head>")
-					: Response.json({}),
+				pathname === "/" ? new Response(APP_HTML) : Response.json({}),
 			);
 			const result = response.status;
 
@@ -55,9 +57,7 @@ describe("onRequest", () => {
 
 		await send("GET", async ({ host, pathname }) => {
 			hosts.add(host);
-			return pathname === "/"
-				? new Response("<head><title>Arkadic</title></head>")
-				: Response.json({});
+			return pathname === "/" ? new Response(APP_HTML) : Response.json({});
 		});
 		const result = [...hosts];
 

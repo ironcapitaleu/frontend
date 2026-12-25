@@ -8,6 +8,7 @@
 		"scripts/export-emails.tsx",
 		"scripts/export-signature.tsx",
 		"scripts/render-email-mark.tsx",
+		"scripts/render-link-preview.tsx",
 		"src/emails"
 	],
 	"exclude": ["src/emails/**/*.stories.tsx", "src/emails/**/*.test.tsx"]
