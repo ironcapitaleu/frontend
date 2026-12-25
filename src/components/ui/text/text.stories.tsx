@@ -79,8 +79,8 @@ export const Links: Story = {
 		<div className="flex flex-col gap-4">
 			<Text>
 				You can reach us at{" "}
-				<TextLink href="mailto:contact@ironcapital.eu">
-					contact@ironcapital.eu
+				<TextLink href="mailto:contact@arkadic.com">
+					contact@arkadic.com
 				</TextLink>
 				.
 			</Text>
