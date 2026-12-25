@@ -156,7 +156,11 @@ function PhoneFigures({ row }: { row: ScreenerRow }) {
 				<div className="font-monospace">{marks.join(" · ")}</div>
 			)}
 			<div>
-				Revenue <span className="font-monospace">{revenue.text}</span> · Growth{" "}
+				Revenue{" "}
+				<span className={cn("font-monospace", revenue.ink)}>
+					{revenue.text}
+				</span>{" "}
+				· Growth{" "}
 				<span className={cn("font-monospace", growth.ink)}>{growth.text}</span>
 			</div>
 		</div>

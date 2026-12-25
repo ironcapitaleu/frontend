@@ -64,12 +64,17 @@ export const Tablet: Story = {
 		),
 	],
 	play: async ({ canvasElement }) => {
-		const expectedResult: string[] = [];
+		const expectedResult = { cellsTooNarrow: [], tableFits: true };
 
-		const result = within(canvasElement)
-			.getAllByRole("cell")
-			.filter((cell) => cell.scrollWidth > cell.clientWidth)
-			.map((cell) => cell.textContent);
+		const canvas = within(canvasElement);
+		const table = canvas.getByRole("table");
+		const result = {
+			cellsTooNarrow: canvas
+				.getAllByRole("cell")
+				.filter((cell) => cell.scrollWidth > cell.clientWidth)
+				.map((cell) => cell.textContent),
+			tableFits: table.offsetWidth <= (table.parentElement?.clientWidth ?? 0),
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},
