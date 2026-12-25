@@ -69,6 +69,17 @@ describe("SaveCompany", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
+	it("should name the company on the sign-in page when the visitor asked for a save", async () => {
+		await leaveForSignIn();
+
+		const expectedResult =
+			"Then we save NIKE, Inc. and bring you back to its page.";
+
+		const result = await screen.findByText(/^Then we save/);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
 	it("should keep no pending save when the visitor only opens the sign-in page", async () => {
 		await leaveForSignIn();
 		await screen.findByLabelText("Email");
