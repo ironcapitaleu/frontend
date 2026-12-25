@@ -2,16 +2,11 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-<<<<<<< HEAD
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import { parseCompanyFile } from "../../company/parseCompanyFile";
 import type { PageHead } from "../pageHead";
 import { withPageHead, withSummary } from "./headHtml";
 import { renderSummary } from "./renderSummary";
-=======
-import type { PageHead } from "../pageHead";
-import { withPageHead } from "./headHtml";
->>>>>>> origin/dev
 
 const HTML = "<html><head><title>Arkadic</title></head><body></body></html>";
 
@@ -81,18 +76,13 @@ describe("withPageHead", () => {
 		["title", "<head></head>", "<title>"],
 		["end of the head", "<title>Arkadic</title>", "</head>"],
 	])("should throw when the HTML has no %s", (_, html, marker) => {
-<<<<<<< HEAD
 		const expectedResult = `[MissingHtmlPlace] The HTML of the app has no place for a part of a page, Reason: '${marker}'`;
-=======
-		const expectedResult = `[MissingHeadMarker] The HTML of the app has no place for the head of a page, Reason: '${marker}'`;
->>>>>>> origin/dev
 
 		const result = () => withPageHead(html, HEAD);
 
 		expect(result).toThrow(expectedResult);
 	});
 });
-<<<<<<< HEAD
 
 describe("withSummary", () => {
 	it("should find its place when the HTML is the index.html of the app", () => {
@@ -130,5 +120,3 @@ describe("the summary of a company page", () => {
 		expect(result).toEqual(expectedResult);
 	});
 });
-=======
->>>>>>> origin/dev
