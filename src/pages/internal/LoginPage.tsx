@@ -11,7 +11,7 @@ import { Text, TextLink } from "@/components/ui/text";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { usePageTravel } from "../../contexts/PageTravelContext";
 import { useAuthAction } from "../../hooks/useAuthAction";
-import { useReturnPath } from "../../hooks/useReturnPath";
+import { useSignInReturn } from "../../hooks/useSignInReturn";
 import type { OAuthProvider } from "../../lib/auth/gateway";
 import { parseSignInCode } from "../../lib/auth/signInCode";
 import { Email } from "../../lib/domain/email";
@@ -33,7 +33,7 @@ const PROVIDERS: { id: OAuthProvider; label: string }[] = [
  */
 export default function LoginPage() {
 	const { user, loading } = useAuthContext();
-	const { returnPath, saving, keep, forget } = useReturnPath();
+	const { returnPath, saving, keep, forget } = useSignInReturn();
 	const [sentTo, setSentTo] = useState<Email | null>(null);
 
 	return (

@@ -9,7 +9,7 @@ import { Text, TextLink } from "@/components/ui/text";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { usePageTravel } from "../../contexts/PageTravelContext";
 import { useAuthAction } from "../../hooks/useAuthAction";
-import { useReturnPath } from "../../hooks/useReturnPath";
+import { useSignInReturn } from "../../hooks/useSignInReturn";
 
 /**
  * The page that the link in the sign-in mail opens, at
@@ -25,7 +25,7 @@ export default function AuthConfirmPage() {
 	const tokenHash = searchParams.get("token_hash");
 	const { verifySignInLink } = useAuthContext();
 	const { pending, error, run } = useAuthAction();
-	const { returnPath } = useReturnPath();
+	const { returnPath } = useSignInReturn();
 	const { isTraveling } = usePageTravel();
 	const [isSignedIn, setIsSignedIn] = useState(false);
 
