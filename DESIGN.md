@@ -1770,11 +1770,14 @@ page leaves out card 2.4, and card 2.3 takes the full width.
 For a bank and an insurer, card 2.4 draws the costs of the layout that card 2.3
 subtracts (ADR 0056, Amendment 5). The parts of a cost take its place, such as
 the salaries and the occupancy of a bank, and one more line holds the rest of
-the cost. A part takes a line if more than half of the periods of the cost hold
-it. A part of fewer periods stays in the rest. If no part takes a line, the cost
-itself does. The rest has no share in a period that lacks a drawn part, because
-it holds that part too. Card 2.1 counts the missing part as zero there, so its
-rest shows a value.
+the cost. A part takes a line if more than half of the periods with the cost or
+a part hold it. A part of fewer periods stays in the rest. If the file holds no
+total, there is no rest, so each part takes a line. If no part takes a line, the
+cost itself does. The window of a desktop decides this, so a phone draws the
+same lines. The rest differs from the rest of card 2.1 in two cases. In a period
+that lacks a drawn part, card 2.4 shows no rest, and card 2.1 counts the part as
+zero. In a period with a part of too few periods, card 2.1 shows that part in
+its own row, so its rest is smaller.
 
 **The cash bridge.** Card 2.3 runs from net income to the net change in cash
 for one period: the newest pinned period that its select lists, or else the

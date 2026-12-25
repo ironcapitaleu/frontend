@@ -16,6 +16,9 @@ import { roundsToZero } from "./incomeCards";
 import { isRevenueBeforeInterest } from "./industryFlow";
 import { conceptRow, type CostRow, costRows } from "./layoutIncome";
 
+/** Reads the values of a line over the periods of a window. */
+type AmountsOf = (concept: string) => readonly Nullable<number>[];
+
 /** One line of card 2.4: its amounts over the window, and the lines of the file behind them. */
 interface CostLine {
 	readonly key: string;
@@ -29,9 +32,8 @@ interface CostLine {
  * as a share of revenue, as lines over the periods of the window of `view`.
  *
  * - The parts of a cost take its place, and one more line holds the rest of
- *   it. A part takes a line when most periods of the cost hold it, so a part
- *   of a few periods stays in the rest. When no part takes a line, the cost
- *   itself does.
+ *   it. {@link drawnParts} selects the parts. When it selects none, the cost
+ *   itself takes the line.
  * - A share is `null` where the line is missing or the revenue is not above
  *   zero. A line with no share in the window is left out.
  */
@@ -42,14 +44,21 @@ export function layoutCostShares(
 	phone = false,
 ): ChartSeriesProps {
 	const from = windowStart(block, view, phone);
-	const amountsOf = (concept: string) =>
-		block.periods
-			.slice(from)
-			.map((_, at) => block.line(concept)[from + at] ?? null);
+	const amountsFrom =
+		(start: number): AmountsOf =>
+		(concept) =>
+			block.periods
+				.slice(start)
+				.map((_, at) => block.line(concept)[start + at] ?? null);
+	const amountsOf = amountsFrom(from);
+	// The window of a desktop selects the parts, so each screen splits a cost the same way.
+	const selectFrom = amountsFrom(windowStart(block, view));
 	const revenues = amountsOf("Revenue");
 	const lines: CostLine[] = [
 		...interestLine(block, rows, from),
-		...costRows(rows).flatMap((cost) => costLines(cost, amountsOf)),
+		...costRows(rows).flatMap((cost) =>
+			costLines(cost, drawnParts(cost, selectFrom), amountsOf),
+		),
 	];
 	const series: ChartSeries[] = lines.map(({ key, name, amounts, reads }) => {
 		const derived =
@@ -72,10 +81,33 @@ export function layoutCostShares(
 	};
 }
 
-/** Returns the lines of one cost: its parts and the rest of it, or the cost itself. */
+/**
+ * Returns the parts of a cost that take a line. A part takes one when more
+ * than half of the periods with the cost or a part hold it. Without a total,
+ * no rest can hold a part, so each part with a value takes a line.
+ */
+function drawnParts(
+	{ row, parts }: CostRow,
+	amountsOf: AmountsOf,
+): ConceptRow[] {
+	const whole = amountsOf(row.concept);
+	const all = [whole, ...parts.map(({ concept }) => amountsOf(concept))];
+	const held = whole.flatMap((_, at) =>
+		all.some((amounts) => amounts[at] !== null) ? [at] : [],
+	);
+	const hasTotal = whole.some((amount) => amount !== null);
+	return parts.filter(({ concept }) => {
+		const amounts = amountsOf(concept);
+		const count = held.filter((at) => amounts[at] !== null).length;
+		return hasTotal ? count > held.length / 2 : count > 0;
+	});
+}
+
+/** Returns the lines of one cost: the parts `drawn` and the rest of it, or the cost itself when `drawn` is empty. */
 function costLines(
-	{ row, parts, rest }: CostRow,
-	amountsOf: (concept: string) => readonly Nullable<number>[],
+	{ row, rest }: CostRow,
+	drawn: readonly ConceptRow[],
+	amountsOf: AmountsOf,
 ): CostLine[] {
 	const line = ({ concept, label }: ConceptRow): CostLine => ({
 		key: concept,
@@ -84,16 +116,7 @@ function costLines(
 		reads: [concept],
 	});
 	const whole = line(row);
-	const candidates = parts.map(line);
-	const held = whole.amounts.flatMap((_, at) =>
-		[whole, ...candidates].some(({ amounts }) => amounts[at] !== null)
-			? [at]
-			: [],
-	);
-	const filed = candidates.filter(
-		({ amounts }) =>
-			held.filter((at) => amounts[at] !== null).length > held.length / 2,
-	);
+	const filed = drawn.map(line);
 	if (filed.length === 0) return [whole];
 	// Without one of the parts, the rest holds that part too, so it takes no value.
 	const left = whole.amounts.map((amount, at) => {

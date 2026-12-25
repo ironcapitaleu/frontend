@@ -178,13 +178,18 @@ insurer file none of them, so the card was empty.
 
 1. **For a bank and an insurer, card 2.4 draws the costs that card 2.3 subtracts, split into their
    parts.** One more line holds the rest of a cost.
-2. **A part takes a line if more than half of the periods in which the file holds the cost or a part
-   hold it.** A part of fewer periods stays in the rest. If no part takes a line, the cost itself does.
-   With a line for each part, 24 companies have no rest in most fiscal years. With a line only for a
-   part without a gap, 18 companies lose a part that one or two years lack.
-3. **The rest has no share in a period that lacks a drawn part**, because it holds that part too. The
-   table of card 2.1 counts the missing part as zero, so its rest shows a value there.
-4. **The page leaves out card 2.4 when no cost has a share**, for every template.
+2. **A part takes a line if most periods hold it.** Count the periods in which the file holds the cost
+   or a part. A part takes a line if more than half of them hold it. A part of fewer periods stays in
+   the rest. If no part takes a line, the cost itself does. With a line for each part, 24 companies have
+   no rest in most fiscal years. With a line only for a part without a gap, 18 companies lose a part
+   that one or two years lack.
+3. **If the file holds no total, each part takes a line**, because no rest can hold it.
+4. **The window of a desktop decides which parts take a line**, on a phone too. A phone shows fewer
+   periods, so its own window can split the same cost in another way.
+5. **The rest has no share in a period that lacks a drawn part**, because it holds that part too. The
+   table of card 2.1 counts the missing part as zero, so its rest shows a value there. The table also
+   gives a part of too few periods its own row, so its rest is smaller in those periods.
+6. **The page leaves out card 2.4 when no cost has a share**, for every template.
 
 ### Consequences
 

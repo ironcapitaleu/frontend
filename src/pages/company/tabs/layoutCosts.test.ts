@@ -209,6 +209,59 @@ describe("layoutCostShares", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should draw a part of a single period when an insurer files no total", () => {
+		const lines = {
+			Revenue: [100, 100, 100],
+			PolicyholderBenefitsAndClaims: [60, 60, 60],
+			PolicyAcquisitionCostAmortization: [null, null, 15],
+		};
+		const expectedResult = [
+			["Benefits and claims", [0.6, 0.6, 0.6]],
+			["Amortization of policy acquisition costs", [null, null, 0.15]],
+		];
+
+		const result = sharesOf("insurer", lines);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should count only the periods with a cost when the first periods hold none", () => {
+		const lines = {
+			Revenue: [100, 100, 100, 100, 100],
+			NoninterestExpense: [null, null, null, 50, 50],
+			CompensationExpense: [null, null, null, 50, 50],
+		};
+		const expectedResult = [
+			["Salaries and benefits", [null, null, null, 0.5, 0.5]],
+		];
+
+		const result = sharesOf("bank", lines);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep a part in the rest on a phone when a desktop keeps it there", () => {
+		const block = blockOf(annual, {
+			Revenue: [100, 100, 100, 100, 100, 100],
+			NoninterestExpense: [50, 50, 50, 50, 50, 50],
+			CompensationExpense: [30, 30, 30, 30, 30, 30],
+			OccupancyExpense: [null, null, null, 10, 10, 10],
+		});
+		const expectedResult = [
+			"Salaries and benefits",
+			"Other noninterest expense",
+		];
+
+		const result = layoutCostShares(
+			block,
+			statementLayouts.bank.income,
+			"annual",
+			true,
+		).series.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should draw the parts when an insurer files no total of its costs", () => {
 		const lines = {
 			Revenue: [100],
