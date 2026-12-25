@@ -14,5 +14,6 @@ export function alwaysAuthenticatedAuth(): AuthGateway {
 		verifySignInLink: async () => ({ error: null }),
 		signInWithProvider: async () => ({ error: null }),
 		signOut: async () => ({ error: null }),
+		signOutEverywhere: async () => ({ error: null }),
 	};
 }

@@ -456,6 +456,7 @@ another. `FakeInnerClient` conforms to `InnerClient` — it never has to imitate
      verifySignInLink(tokenHash: string): Promise<AuthOutcome>;
      signInWithProvider(provider: OAuthProvider, returnTo: string): Promise<AuthOutcome>;
      signOut(): Promise<AuthOutcome>;
+     signOutEverywhere(): Promise<AuthOutcome>;
    }
    ```
 
@@ -488,6 +489,7 @@ another. `FakeInnerClient` conforms to `InnerClient` — it never has to imitate
        }),
        signInWithProvider: async () => ({ error: null }),
        signOut: async () => ({ error: null }),
+       signOutEverywhere: async () => ({ error: null }),
      };
    }
    ```

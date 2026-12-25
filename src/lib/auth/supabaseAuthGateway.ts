@@ -76,6 +76,14 @@ export function supabaseAuthGateway(): AuthGateway {
 			const isSignedOutHere = data.session === null && sessionError === null;
 			return toAuthOutcome(isSignedOutHere ? null : error);
 		},
+		signOutEverywhere: async () => {
+			// If the server rejects the session of this device, Supabase reports a
+			// success, although the other devices stay signed in. So check it first.
+			const { error: userError } = await supabase.auth.getUser();
+			if (userError) return toAuthOutcome(userError);
+			const { error } = await supabase.auth.signOut({ scope: "global" });
+			return toAuthOutcome(error);
+		},
 	};
 }
 
