@@ -1,5 +1,6 @@
 import type { PageHead } from "../pageHead";
 import { MissingHtmlPlace } from "./errors";
+import type { Thing } from "./structuredData";
 
 /** The title of the built `index.html`, before the head of a page takes its place. */
 const TITLE = /<title>[^<]*<\/title>/;
@@ -55,6 +56,31 @@ export function withSummary(html: string, summary: string): string {
 		throw new MissingHtmlPlace(EMPTY_ROOT);
 	}
 	return html.replace(EMPTY_ROOT, () => `<div id="root">${summary}</div>`);
+}
+
+/**
+ * Returns `html` with `things` in its `<head>` as JSON-LD, the format in which a search engine reads
+ * schema.org. A browser shows nothing of it.
+ *
+ * @throws MissingHtmlPlace when `html` has no end of the head.
+ */
+export function withStructuredData(
+	html: string,
+	things: readonly Thing[],
+): string {
+	if (!html.includes(HEAD_END)) {
+		throw new MissingHtmlPlace(HEAD_END);
+	}
+	const json = JSON.stringify({
+		"@context": "https://schema.org",
+		"@graph": things,
+	});
+	// A `<` of a company name must not end the script element.
+	const safeJson = json.replaceAll("<", "\\u003c");
+	return html.replace(
+		HEAD_END,
+		() => `<script type="application/ld+json">${safeJson}</script>${HEAD_END}`,
+	);
 }
 
 /** The tags of `head` other than its two titles. A part that `head` does not have gives no tag. */

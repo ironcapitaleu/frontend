@@ -4,8 +4,8 @@ import type { PageHead } from "./pageHead";
  * Writes `head` into the `<head>` of the document: the title, the description,
  * the canonical link, and the robots rule. A part that `head` does not have
  * leaves the document, so none of these four remains from the page before. The
- * tags of the link preview stay as the host wrote them, because a link preview
- * reads the HTML and not the document.
+ * tags of the link preview and the structured data stay as the host wrote them,
+ * because their readers load the HTML of each address.
  */
 export function applyPageHead(head: PageHead): void {
 	document.title = head.title;
