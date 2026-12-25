@@ -9,6 +9,7 @@ A modern React + Vite application for Arkadic's investment partnership website (
   app craft (elegant motion, an accent spark); see [DESIGN.md](./DESIGN.md)
 - **Stock Screener** - Filter and sort companies by the fundamentals of their filings
 - **Company Search** - Find a company by name, ticker, or CIK from the home page or the screener
+- **Companies from A to Z** - Browse each active company with a ticker at `/companies`
 - **Responsive Design** - Optimized for all device sizes
 - **TypeScript** - Full type safety and better developer experience
 
@@ -291,6 +292,11 @@ src/
 ```
 
 ## Detailed Feature Overview
+
+### Companies from A to Z
+
+- Links each active company with a ticker at `/companies`, by the first letter of its name
+- Shows the ticker and the name, and no figure
 
 ### Stock Screener
 

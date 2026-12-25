@@ -43,16 +43,17 @@ export interface FiledListing extends CompanyListing {
 }
 
 /**
- * The app's port for the list of every company that has a company file. The
- * file adapter (`fileCompanySource`) reads `companies.json`. Test fakes
+ * The app's port for a list of companies. The provider holds two: every company
+ * that has a company file, and only the active companies with a ticker. The file
+ * adapter (`fileCompanySource`) reads each list from its own file. Test fakes
  * (`always{Behaviour}CompanyListSource`) implement the same interface.
  */
 export interface CompanyListSource {
 	/**
-	 * Resolves every company, in the order of the list.
+	 * Resolves every company of the list, in its order.
 	 *
 	 * @throws FailedCompanyRequest when the file did not load.
-	 * @throws InvalidCompanyList when `companies.json` does not match its schema.
+	 * @throws InvalidCompanyList when the file does not match its schema.
 	 */
 	list(): Promise<readonly FiledListing[]>;
 }

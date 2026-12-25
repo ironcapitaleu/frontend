@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "react-router";
 
 import { BrandLoader } from "@/components/ui/brand-loader";
@@ -33,7 +34,8 @@ function CompaniesPage({ listings }: CompaniesPageProps) {
 						Companies from A to Z
 					</Heading>
 					<Text className="max-w-[65ch] text-left">
-						Each active company with a ticker that files reports with the SEC.
+						Each active company that has a ticker and files reports with the
+						SEC.
 					</Text>
 				</Container>
 			</Section>
@@ -79,7 +81,7 @@ function LoadedCompanies() {
 
 /** The row of letters, and one section for each. */
 function CompanyIndex({ listings }: { listings: readonly CompanyListing[] }) {
-	const groups = letterGroups(listings);
+	const groups = useMemo(() => letterGroups(listings), [listings]);
 	useScrollToHash();
 
 	return (

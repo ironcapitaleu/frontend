@@ -1,7 +1,8 @@
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import type { CompanyListing } from "../../lib/company/source";
-import { alwaysFailingCompanyListSource } from "../../test/fixtures/company/always-failing";
+import { failingOnceCompanyListSource } from "../../test/fixtures/company/failing-once";
 import { render, screen } from "../../test/render";
 import CompaniesPage from "./CompaniesPage";
 
@@ -58,15 +59,17 @@ describe("CompaniesPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should offer to load again when the list fails", async () => {
+	it("should show the companies when Retry is pressed after a failed load", async () => {
+		const user = userEvent.setup();
 		render(<CompaniesPage />, {
-			companyListSource: alwaysFailingCompanyListSource(),
+			companyListSource: failingOnceCompanyListSource(),
 		});
 
-		const expectedResult = "Retry";
+		const expectedResult = "/companies/AAPL";
 
-		const result = await screen.findByRole("button");
+		await user.click(await screen.findByRole("button", { name: "Retry" }));
+		const result = await screen.findByRole("link", { name: /^AAPL APPLE/ });
 
-		expect(result).toHaveTextContent(expectedResult);
+		expect(result).toHaveAttribute("href", expectedResult);
 	});
 });

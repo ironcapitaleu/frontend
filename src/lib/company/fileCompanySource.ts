@@ -40,12 +40,12 @@ export interface FileCompanySourceOptions {
 /**
  * The {@link CompanySource}, {@link CompanyListSource},
  * {@link StatementLayoutSource}, and {@link ValueOriginSource} that read the gold files. It lists the
- * companies of `companies.json`, and loads a company by resolving its ticker or
+ * companies of `listFile`, and loads a company by resolving its ticker or
  * its CIK to a CIK there, then reading `companies/{cik}.json`. It reads the
  * statement rows from `layouts.json`, and the origins of values from the
  * company file or from the facts file that it names.
  *
- * One source requests `companies.json` once and `layouts.json` once, and keeps
+ * One source requests `listFile` once and `layouts.json` once, and keeps
  * each for every later load. It also keeps the last company file, so the page and
  * the head of the document share one request. A failed request keeps nothing, so
  * the next load asks again.

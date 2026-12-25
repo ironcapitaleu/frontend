@@ -66,7 +66,7 @@ export const PUBLIC_PAGE_TEXTS: Readonly<Record<string, PageTexts>> = {
 	"/companies": {
 		title: "Companies from A to Z | Arkadic",
 		description:
-			"Each active company with a ticker that files reports with the SEC, by name, with a link to its page.",
+			"Each active company that has a ticker and files reports with the SEC, by name, with a link to its page.",
 	},
 	"/sitemap": {
 		title: "Sitemap | Arkadic",

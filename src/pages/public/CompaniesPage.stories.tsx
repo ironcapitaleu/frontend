@@ -38,9 +38,19 @@ type Story = StoryObj<typeof CompaniesPage>;
 /** The row of letters and the section of each letter. */
 export const Default: Story = {};
 
-/** The links in one column on a phone, and the letters in several rows. */
+/** The links in one column on a phone, and the letters in several rows. Nothing scrolls sideways. */
 export const Phone: Story = {
-	globals: { viewport: { value: "phone", isRotated: false } },
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvas, canvasElement }) => {
+		await canvas.findByRole("heading", { name: "M" });
+		const page = canvasElement.ownerDocument.documentElement;
+
+		const expectedResult = 0;
+
+		const result = page.scrollWidth - page.clientWidth;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** A press on a letter moves the focus to its section. */

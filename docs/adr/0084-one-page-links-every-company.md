@@ -41,7 +41,7 @@ Measured on 2026-12-25 on the output of
 | ------------------------------ | --- | ---------- | ----------------------------- |
 | **A file of its own (chosen)** | 239 KB | 79 KB | Yes |
 | `companies.json` | 682 KB | 202 KB | No |
-| `companies.json` and `screener.json` | 3.8 MB | Not measured | Yes |
+| `companies.json` and `screener.json` | 3.8 MB | 975 KB | Yes |
 
 The HTML of the page has 404 KB, and 82 KB compressed.
 

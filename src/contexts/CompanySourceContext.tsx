@@ -44,11 +44,11 @@ const defaultListedSource: CompanyListSource = fileCompanySource({
 });
 
 /**
- * Gives its subtree one {@link CompanySource}, one
+ * Gives its subtree one {@link CompanySource}, two of
  * {@link CompanyListSource}, one {@link StatementLayoutSource}, and one
  * {@link ValueOriginSource}. `useCompanyFile` reads the company file through
  * the source, and `useHasCompanyPage` asks it whether a company has a page.
- * `useCompanyList` reads the list of companies through the list source, and
+ * `useCompanyList` reads the list of every company through the first list source, and
  * `useStatementLayouts` reads the statement rows through the layout source.
  * `useValueOrigins` reads the filed facts through the origin source. With `listedOnly`,
  * `useCompanyList` reads the second list source, which holds the active companies with a ticker.

@@ -28,7 +28,9 @@ export function letterGroups(
 	)) {
 		const first = listing.name.charAt(0).toUpperCase();
 		const label = /[A-Z]/.test(first) ? first : DIGITS.label;
-		byLetter.set(label, [...(byLetter.get(label) ?? []), listing]);
+		const group = byLetter.get(label);
+		if (group === undefined) byLetter.set(label, [listing]);
+		else group.push(listing);
 	}
 	const digits = byLetter.get(DIGITS.label);
 	byLetter.delete(DIGITS.label);
