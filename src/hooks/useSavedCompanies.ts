@@ -11,6 +11,7 @@ export type SavedCompaniesState =
 	| { readonly status: "failed" }
 	| {
 			readonly status: "ready";
+			/** The saved companies. A restored company is the last one. */
 			readonly companies: readonly SavedCompany[];
 			/** The CIK of each company whose removal runs. */
 			readonly removing: ReadonlySet<string>;
