@@ -4,28 +4,45 @@ import { useLocation } from "react-router";
 import {
 	readReturnPath,
 	returnPathOfState,
+	savingOfState,
 	storeReturnPath,
 } from "../lib/auth/returnPath";
 import { localStorageOrNull } from "../lib/recentStorage";
+import {
+	readPendingSave,
+	storePendingSave,
+} from "../lib/savedItems/pendingSave";
 
 /**
- * The page to return to after a sign-in. The hook reads the stored path once,
+ * The page to return to after a sign-in. The hook reads the stored values once,
  * when the component mounts.
  *
- * The link to the sign-in page names the path in the router state. A provider and
- * the link of the mail open the app again without that state. Call `keep` before
- * the visitor leaves the app, and `forget` when the visitor returns.
+ * The link to the sign-in page names the path in the router state, and the company
+ * that the visitor asked to save. A provider and the link of the mail open the app
+ * again without that state. Call `keep` before the visitor leaves the app, and
+ * `forget` when the visitor returns. `forget` leaves the company, because the page
+ * that the visitor returns to saves it.
  */
 export function useReturnPath() {
 	const { state } = useLocation();
 	const [stored] = useState(() =>
 		readReturnPath(localStorageOrNull(), Date.now()),
 	);
-	const returnPath = returnPathOfState(state) ?? stored;
+	const [storedSave] = useState(() =>
+		readPendingSave(localStorageOrNull(), Date.now()),
+	);
+	const linkedPath = returnPathOfState(state);
+	const returnPath = linkedPath ?? stored;
+	// A link without a company starts a new sign-in, so it drops an older company.
+	// If the company stays stored, the next person on this browser gets it.
+	const saving = linkedPath === null ? storedSave : savingOfState(state);
 
 	return {
 		returnPath,
-		keep: () => storeReturnPath(localStorageOrNull(), returnPath, Date.now()),
+		keep: () => {
+			storeReturnPath(localStorageOrNull(), returnPath, Date.now());
+			storePendingSave(localStorageOrNull(), saving, Date.now());
+		},
 		forget: () => storeReturnPath(localStorageOrNull(), null, Date.now()),
 	};
 }

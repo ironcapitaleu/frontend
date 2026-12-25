@@ -9,6 +9,7 @@ import {
 import LoginPage from "../../pages/internal/LoginPage";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { signedOutUntilSignInAuth } from "../../test/fixtures/auth/signed-out-until-sign-in";
+import { alwaysFailingSavedItems } from "../../test/fixtures/savedItems/always-failing";
 import { inMemorySavedItems } from "../../test/fixtures/savedItems/in-memory";
 import { render, screen, waitFor } from "../../test/render";
 import { SaveCompany } from "./SaveCompany";
@@ -44,14 +45,14 @@ async function leaveForSignIn() {
 	await user.click(
 		await screen.findByRole("link", { name: "Sign in or create an account" }),
 	);
-	return { savedItems, user };
+	return user;
 }
 
 afterEach(() => localStorage.clear());
 
 describe("SaveCompany", () => {
 	it("should save the company when the visitor signs in and comes back", async () => {
-		const { user } = await leaveForSignIn();
+		const user = await leaveForSignIn();
 
 		const expectedResult = "Saved";
 
@@ -68,20 +69,21 @@ describe("SaveCompany", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should save nothing when the visitor only opens the sign-in page", async () => {
-		const { savedItems } = await leaveForSignIn();
+	it("should keep no pending save when the visitor only opens the sign-in page", async () => {
+		await leaveForSignIn();
+		await screen.findByLabelText("Email");
 
-		const expectedResult: unknown[] = [];
+		const expectedResult = null;
 
-		const result = await savedItems.listCompanies();
+		const result = readPendingSave(localStorage, Date.now());
 
-		expect(result).toEqual(expectedResult);
+		expect(result).toBe(expectedResult);
 	});
 
-	it("should drop the pending save when the visitor comes back without a sign-in", async () => {
+	it("should drop the pending save when the save after the sign-in fails", async () => {
 		storePendingSave(localStorage, nike, Date.now());
-		render(<SaveCompany gateway={inMemorySavedItems()} company={nike} />, {
-			gateway: signedOutUntilSignInAuth(),
+		render(<SaveCompany gateway={alwaysFailingSavedItems()} company={nike} />, {
+			gateway: alwaysAuthenticatedAuth(),
 		});
 		await findReadyButton();
 
