@@ -1,7 +1,10 @@
 import { MISSING, MISSING_INK } from "@/components/screener/format";
-import type { CompanyFile } from "@/lib/company/companyFile";
+import type { CompanyFile, CompanyProfile } from "@/lib/company/companyFile";
 import { formatDate } from "@/lib/company/dates";
+import { pageSymbol } from "@/lib/company/search";
+import { COMPANY_TABS, tabPath } from "@/lib/company/tabs";
 import type { TabKey } from "@/lib/company/types";
+import { cn } from "@/lib/utils";
 import { filingRows } from "@/pages/company/tabs/filingsTable";
 import { CompanyMasthead } from "./CompanyMasthead";
 import { type LastYear, lastYearOf } from "./CompanySummary.logic";
@@ -11,6 +14,10 @@ import { type TabFigures, tabFiguresOf } from "./TabFigures.logic";
 const FILING_COUNT = 5;
 
 const SECTION_TITLE = "border-t-2 border-foreground pt-3 text-24";
+
+/** A link that is at least 44 px high on a phone. */
+const LINK =
+	"inline-flex min-h-11 items-center underline underline-offset-4 hover:text-primary md:min-h-0";
 
 /**
  * The look of `Table`, written once per table and not once per cell. The function renders this HTML
@@ -27,10 +34,10 @@ const TABLE = [
 ].join(" ");
 
 /**
- * One tab of the company page for a reader without JavaScript, such as a crawler: the masthead, and
- * the main figures of the tab over the last fiscal years. Overview, Filings, and a tab without
- * figures show the key figures of the last fiscal year and the links to the newest SEC filings. The
- * function of the company pages writes it into the HTML.
+ * One tab of the company page for a reader without JavaScript, such as a crawler. It shows the
+ * masthead, the links to the tabs, and the main figures of the last fiscal years. Overview, Filings,
+ * and a tab without figures show the key figures of the last fiscal year and the links to the newest
+ * SEC filings. The function of the company pages writes it into the HTML.
  *
  * A visitor with JavaScript never sees it. A script in `index.html` puts the class `js` on the
  * document before the first paint, and the class hides the summary. The app then shows the same
@@ -41,6 +48,7 @@ function CompanySummary({ file, tab }: { file: CompanyFile; tab: TabKey }) {
 	return (
 		<main className="[.js_&]:hidden w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
 			<CompanyMasthead company={file.company} />
+			<TabLinks company={file.company} current={tab} />
 			{tables.length === 0 && <Overview file={file} />}
 			{tables.map((figures) => (
 				<FiguresTable
@@ -50,6 +58,34 @@ function CompanySummary({ file, tab }: { file: CompanyFile; tab: TabKey }) {
 				/>
 			))}
 		</main>
+	);
+}
+
+/** The links to the six tabs, as in the tab strip of the app. A crawler finds the tabs through them. */
+function TabLinks({
+	company,
+	current,
+}: {
+	company: CompanyProfile;
+	current: TabKey;
+}) {
+	const symbol = pageSymbol(company);
+	return (
+		<nav aria-label="Company sections">
+			<ul className="m-0 flex list-none flex-wrap gap-x-6 p-0">
+				{COMPANY_TABS.map((tab) => (
+					<li key={tab.key}>
+						<a
+							href={tabPath(symbol, tab)}
+							aria-current={tab.key === current ? "page" : undefined}
+							className={cn(LINK, "aria-[current=page]:font-medium")}
+						>
+							{tab.label}
+						</a>
+					</li>
+				))}
+			</ul>
+		</nav>
 	);
 }
 
@@ -166,10 +202,7 @@ function NewestFilings({ file: { company, filings } }: { file: CompanyFile }) {
 								{edgarUrl === null ? (
 									label
 								) : (
-									<a
-										href={edgarUrl}
-										className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-primary md:min-h-0"
-									>
+									<a href={edgarUrl} className={LINK}>
 										{label}
 									</a>
 								)}

@@ -1319,8 +1319,9 @@ spelling redirects, with `replace`, to the tab's own URL. The URLs of the tabs
 that wait for data (see "Waits for Data" below) redirect to Overview the same
 way. Any other unknown tab renders the no-such-tab state, which links to
 Overview. Company pages are routes with a parameter, so `public/sitemap.xml`
-does not list them. The build writes the Overview address of each active
-company with a ticker to `sitemap-companies.xml`.
+does not list them. For each active company with a ticker, the build writes the
+Overview address and the address of each tab with figures of its own to
+`sitemap-companies.xml`.
 
 The title of the document names the company, its first ticker, and the content
 of the tab. A company without a ticker shows its CIK there. Every ticker of a
@@ -1341,8 +1342,8 @@ most: the revenue by segment, by region, and by product, and the operating incom
 region. Financials, Shareholder returns, and Capital structure show one table each. A tab without
 figures shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure
 or a line without any value is left out. A single missing year reads a dimmed `—`. The summary
-serves crawlers and AI agents. A visitor with JavaScript never sees it: the page opens with its
-loader.
+serves crawlers and AI agents. Under the masthead, links lead to the six tabs. A visitor with
+JavaScript never sees the summary: the page opens with its loader.
 
 ### Rules for the Company Page
 

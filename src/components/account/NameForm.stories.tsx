@@ -82,8 +82,8 @@ export const Pending: Story = {
 
 		await findField();
 		const result = screen
-			.getAllByRole<HTMLButtonElement>("button")
-			.filter((button) => button.disabled)
+			.getAllByRole("button")
+			.filter((button) => button.matches(":disabled, [aria-disabled=true]"))
 			.map((button) => button.textContent);
 
 		await expect(result).toEqual(expectedResult);

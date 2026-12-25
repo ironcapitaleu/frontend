@@ -98,7 +98,7 @@ export const Creating: Story = {
 
 		const result = await dialog.findByRole("button", { name: "Creating…" });
 
-		await expect(result).toBeDisabled();
+		await expect(result).toHaveAttribute("aria-disabled", "true");
 	},
 };
 

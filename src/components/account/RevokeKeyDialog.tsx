@@ -3,7 +3,6 @@ import { type RefObject, useEffect, useRef } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
 	AlertDialog,
-	AlertDialogAction,
 	AlertDialogCancel,
 	AlertDialogContent,
 	AlertDialogDescription,
@@ -14,6 +13,7 @@ import {
 import { toast } from "@/components/ui/sonner";
 import { useKeyAction } from "@/hooks/useKeyAction";
 import type { ApiKey } from "@/lib/apiKeys/gateway";
+import { PendingButton } from "./PendingButton";
 
 /**
  * The dialog that asks before the revocation of one API key. It stays open while
@@ -100,14 +100,13 @@ export function RevokeKeyDialog({
 					>
 						Cancel
 					</AlertDialogCancel>
-					<AlertDialogAction
+					<PendingButton
 						variant="destructive"
-						className="btn-tactile pointer-coarse:min-h-11"
 						disabled={pending}
 						onClick={revoke}
 					>
 						{pending ? "Revoking…" : "Revoke key"}
-					</AlertDialogAction>
+					</PendingButton>
 				</AlertDialogFooter>
 			</AlertDialogContent>
 		</AlertDialog>

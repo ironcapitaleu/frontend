@@ -1,7 +1,7 @@
 import { Navigate, useLocation } from "react-router";
 
 import { AccountCardTitle } from "@/components/account/AccountCardTitle";
-import { Button } from "@/components/ui/button";
+import { PendingButton } from "@/components/account/PendingButton";
 import {
 	Card,
 	CardContent,
@@ -63,22 +63,16 @@ function Profile({ email }: { email: string | null }) {
 					<AccountCardTitle>Sessions</AccountCardTitle>
 				</CardHeader>
 				<CardContent className="flex flex-wrap gap-3">
-					<Button
-						variant="outline"
-						className="btn-tactile pointer-coarse:min-h-11"
-						disabled={pending}
-						onClick={signOut}
-					>
+					<PendingButton variant="outline" disabled={pending} onClick={signOut}>
 						Sign out
-					</Button>
-					<Button
+					</PendingButton>
+					<PendingButton
 						variant="outline"
-						className="btn-tactile pointer-coarse:min-h-11"
 						disabled={pending}
 						onClick={signOutEverywhere}
 					>
 						Sign out on all devices
-					</Button>
+					</PendingButton>
 				</CardContent>
 			</Card>
 		</div>

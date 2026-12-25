@@ -1,5 +1,6 @@
 import { amountFormat, MISSING } from "@/components/screener/format";
 import type { CompanyFile, FiscalPeriod } from "@/lib/company/companyFile";
+import { COMPANY_TABS, type CompanyTab } from "@/lib/company/tabs";
 import type { Nullable, TabKey } from "@/lib/company/types";
 import { TOTAL_DEBT } from "@/pages/company/tabs/debtLine";
 import {
@@ -75,6 +76,11 @@ export function tabFiguresOf(
 		case "filings":
 			return [];
 	}
+}
+
+/** Returns the tabs whose HTML shows their own figures. Overview and Filings are never among them. */
+export function tabsWithFigures(file: CompanyFile): readonly CompanyTab[] {
+	return COMPANY_TABS.filter(({ key }) => tabFiguresOf(file, key).length > 0);
 }
 
 function financialRows({ financials }: CompanyFile): FiledRow[] {
