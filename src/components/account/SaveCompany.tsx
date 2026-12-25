@@ -52,8 +52,8 @@ function SignInToSave({ company }: Pick<SaveCompanyButtonProps, "company">) {
 						Save this company
 					</AlertDialogTitle>
 					<AlertDialogDescription className="text-left wrap-anywhere">
-						Sign in to save {company.name}. An account is free, and you come
-						back to this page.
+						To save {company.name}, sign in first. An account is free, and you
+						come back to this page.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>

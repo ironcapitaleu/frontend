@@ -62,10 +62,10 @@ export const SignedOut: Story = {};
 /** A press asks the signed-out visitor to sign in. */
 export const SignInAsked: Story = {
 	play: async ({ canvasElement }) => {
-		const expectedResult = "Sign in to save NIKE, Inc.";
+		const expectedResult = "To save NIKE, Inc., sign in first.";
 
 		const dialog = await ask(canvasElement);
-		const result = dialog.getByText(/^Sign in to save/);
+		const result = dialog.getByText(/sign in first/);
 
 		await expect(result).toHaveTextContent(expectedResult);
 	},
