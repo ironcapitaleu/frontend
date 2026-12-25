@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { goldCompanyFiles } from "../../test/fixtures/company/gold-company-files";
 import { goldCompanyList } from "../../test/fixtures/company/gold-company-list";
 import { goldStatementLayouts } from "../../test/fixtures/company/gold-statement-layouts";
+import { provenanceCompanyFile } from "../../test/fixtures/company/provenance-company-file";
 import servedCompanyList from "../../../scripts/gold-files/fixtures/companies.json?raw";
 import { Ticker } from "../domain/ticker";
 import type { FetchFile } from "../screener/fileScreenerSource";
@@ -18,6 +19,7 @@ import {
 	parseCompanyList,
 	parseCompanyListings,
 } from "./fileCompanySource";
+import { parseCompanyFile, parseValueOrigins } from "./parseCompanyFile";
 
 /** The fixture files by the URL under {@link GOLD_FILES_URL} where the site serves each. */
 const servedFiles: ReadonlyMap<string, unknown> = new Map([
@@ -55,6 +57,67 @@ function listWith(change: (file: Record<string, unknown>) => void): unknown {
 	change(file);
 	return file;
 }
+
+describe("fileCompanySource on the origins of values", () => {
+	const FACTS_PATH = "facts/0001640147/3f2a.json";
+	const { provenance, ...withoutFacts } = provenanceCompanyFile();
+	const separate = parseCompanyFile({
+		...withoutFacts,
+		provenance_path: FACTS_PATH,
+	});
+
+	/** A {@link FetchFile} that serves the facts file with `status`, and records each URL. */
+	function servingFacts(requested: string[] = [], status = 200): FetchFile {
+		return async (url) => {
+			requested.push(url);
+			return { ok: status === 200, status, json: async () => provenance };
+		};
+	}
+
+	it("should resolve the origins of the facts file when the company file names one", async () => {
+		const source = fileCompanySource({ fetchFile: servingFacts() });
+
+		const expectedResult = parseValueOrigins(provenance);
+
+		const result = await source.origins(separate);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should request the path under the base URL when the company file names one", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFacts(requested) });
+
+		const expectedResult = [`${GOLD_FILES_URL}/${FACTS_PATH}`];
+
+		await source.origins(separate);
+		const result = requested;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should request nothing when the company file includes the facts", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFacts(requested) });
+
+		const expectedResult: string[] = [];
+
+		await source.origins(parseCompanyFile(provenanceCompanyFile()));
+		const result = requested;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should reject with FailedCompanyRequest when the facts file is missing", async () => {
+		const source = fileCompanySource({ fetchFile: servingFacts([], 404) });
+
+		const expectedResult = new FailedCompanyRequest("HTTP status 404");
+
+		const result = source.origins(separate);
+
+		await expect(result).rejects.toEqual(expectedResult);
+	});
+});
 
 describe("fileCompanySource", () => {
 	it("should resolve the company file of the CIK that companies.json lists when loaded with a main ticker", async () => {

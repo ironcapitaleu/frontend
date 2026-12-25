@@ -219,6 +219,8 @@ const meta: Meta<typeof ValueFactsSheet> = {
 	args: {
 		open: true,
 		onOpenChange: fn(),
+		status: "loaded",
+		onRetry: fn(),
 		facts: fiscalYear,
 		figures: [
 			{ key: "freeCashFlow", label: "Free cash flow" },
@@ -270,6 +272,27 @@ export const FiscalYear: Story = {
 /** A fiscal year at 390 px, in the dark theme. */
 export const FiscalYearOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
+};
+
+/** While the facts load, the value shows, and placeholders stand in for the facts. */
+export const Loading: Story = {
+	args: { status: "loading" },
+	globals: { ...phone, theme: "light" },
+};
+
+/** Play test: after a failed load, "Try again" asks for the facts again. */
+export const Failed: Story = {
+	args: { status: "failed", onRetry: fn() },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ args }) => {
+		const expectedResult = 1;
+
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Try again" }),
+		);
+
+		await expect(args.onRetry).toHaveBeenCalledTimes(expectedResult);
+	},
 };
 
 /** Play test: each line of a derived quarter subtracts the value of the nine months. */

@@ -3,16 +3,18 @@ import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
 import { CompanySourceProvider } from "../contexts/CompanySourceContext";
+import { parseCompanyFile } from "../lib/company/parseCompanyFile";
 import type { ValueOriginSource } from "../lib/company/source";
 import { alwaysFailingValueOriginSource } from "../test/fixtures/company/always-failing";
 import { alwaysLoadedValueOriginSource } from "../test/fixtures/company/always-loaded";
 import { failingOnceValueOriginSource } from "../test/fixtures/company/failing-once";
+import { minimalCompanyFile } from "../test/fixtures/company/minimal-company-file";
 import { useValueOrigins } from "./useValueOrigins";
 
-const CIK = "0001640147";
+const FILE = parseCompanyFile(minimalCompanyFile());
 
 function renderOrigins(origins: ValueOriginSource, wanted = true) {
-	return renderHook(() => useValueOrigins(CIK, wanted), {
+	return renderHook(() => useValueOrigins(FILE, wanted), {
 		wrapper: ({ children }: { children: ReactNode }) =>
 			createElement(CompanySourceProvider, { origins, children }),
 	}).result;
@@ -51,15 +53,15 @@ describe("useValueOrigins", () => {
 	});
 
 	it("should ask for nothing when the origins are not wanted", async () => {
-		const requested: string[] = [];
+		const requested: unknown[] = [];
 		const source: ValueOriginSource = {
-			origins: async (cik) => {
-				requested.push(cik);
+			origins: async (file) => {
+				requested.push(file);
 				return [];
 			},
 		};
 
-		const expectedResult: string[] = [];
+		const expectedResult: unknown[] = [];
 
 		renderOrigins(source, false);
 		await act(async () => {});

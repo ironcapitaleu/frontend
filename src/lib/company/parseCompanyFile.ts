@@ -1,5 +1,6 @@
 import { readableName } from "./name";
 import type {
+	CompanyFacts,
 	CompanyFile,
 	CompanyProfile,
 	FiledFact,
@@ -143,11 +144,13 @@ type Labeler = (endsOn: IsoDate) => string;
  * also hold the segment axes `product` and `subsegment`, and each of its
  * segments holds a `parent_member`. A file of version 4 also holds the industry
  * template of the company, which can be `null`. The parser ignores the template
- * of a segment.
+ * of a segment. The filed facts are in `provenance`, or in the file that
+ * `provenance_path` names. A file with neither key holds no facts.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when two columns of one table differ in length.
- * @throws InvalidCompanyFile when a field is missing or has the wrong type.
+ * @throws InvalidCompanyFile when a field is missing or has the wrong type, or
+ * when an origin names a rule or a fact that the file does not hold.
  */
 export function parseCompanyFile(json: unknown): CompanyFile {
 	const file = readObject(json, "file");
@@ -182,6 +185,7 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 		...readShareCounts(file.share_counts),
 		segments: readSegments(file.segments, version),
 		filings,
+		facts: readFactsPlace(file),
 	};
 }
 
@@ -564,6 +568,19 @@ function readFilings(value: unknown): readonly FiledReport[] {
 		fiscalYear: fiscalYears[index],
 		fiscalPeriod: fiscalPeriods[index],
 	}));
+}
+
+/** Reads where the filed facts are. The build of the site writes `provenance_path`. */
+function readFactsPlace(file: Record<string, unknown>): CompanyFacts {
+	if (file.provenance_path !== undefined) {
+		const path = readString(file.provenance_path, "provenance_path");
+		return { kind: "separate", path };
+	}
+	return {
+		kind: "included",
+		origins:
+			file.provenance === undefined ? [] : parseValueOrigins(file.provenance),
+	};
 }
 
 /**

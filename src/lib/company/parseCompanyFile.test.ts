@@ -1227,6 +1227,42 @@ const fiscalYear2026 = {
 	accessionNumber: "0001640147-26-000008",
 };
 
+describe("parseCompanyFile on the place of the facts", () => {
+	it("should hold no origin when the file names no facts", () => {
+		const file = minimalCompanyFile();
+
+		const expectedResult = { kind: "included", origins: [] };
+
+		const result = parseCompanyFile(file).facts;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold the origins when the file has the section provenance", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = {
+			kind: "included",
+			origins: parseValueOrigins(file.provenance),
+		};
+
+		const result = parseCompanyFile(file).facts;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the facts file when the file has a path", () => {
+		const path = "facts/0001640147/3f2a.json";
+		const file = { ...minimalCompanyFile(), provenance_path: path };
+
+		const expectedResult = { kind: "separate", path };
+
+		const result = parseCompanyFile(file).facts;
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
 describe("parseValueOrigins", () => {
 	it("should join the rules and the facts of a value when the file names them", () => {
 		const file = provenanceCompanyFile();

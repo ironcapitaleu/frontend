@@ -8,7 +8,6 @@ import {
 	InvalidCompanyList,
 	MissingCompany,
 } from "./errors";
-import { factsFileIndex, factsFilePath } from "./factsFile";
 import { parseCompanyFile, parseValueOrigins } from "./parseCompanyFile";
 import { parseStatementLayouts } from "./parseStatementLayouts";
 import type {
@@ -27,7 +26,7 @@ const SCHEMA_VERSION = 2;
 
 /** Where {@link fileCompanySource} reads the files, and how. */
 export interface FileCompanySourceOptions {
-	/** The URL that holds `companies.json`, `layouts.json`, `companies/`, and `facts/`. {@link GOLD_FILES_URL} is the default. */
+	/** The URL that holds `companies.json`, `layouts.json`, `companies/`, and the facts files. {@link GOLD_FILES_URL} is the default. */
 	readonly baseUrl?: string;
 	/** The function that requests a file. The browser's `fetch` is the default. */
 	readonly fetchFile?: FetchFile;
@@ -38,8 +37,8 @@ export interface FileCompanySourceOptions {
  * {@link StatementLayoutSource}, and {@link ValueOriginSource} that read the gold files. It lists the
  * companies of `companies.json`, and loads a company by resolving its ticker or
  * its CIK to a CIK there, then reading `companies/{cik}.json`. It reads the
- * statement rows from `layouts.json`, and the origins of values from the file of
- * `facts/` that holds the company.
+ * statement rows from `layouts.json`, and the origins of values from the
+ * company file or from the file that it names.
  *
  * One source requests `companies.json` once and `layouts.json` once, and keeps
  * each for every later load. A failed request keeps nothing, so the next load
@@ -73,12 +72,12 @@ export function fileCompanySource({
 			);
 		},
 		layouts: loadLayouts,
-		origins: async (cik) => {
-			const path = factsFilePath(factsFileIndex(cik));
-			const companies = await requestJson(`${baseUrl}/${path}`, fetchFile);
-			const section = readObject(companies, path)[cik];
-			return section === undefined ? [] : parseValueOrigins(section);
-		},
+		origins: async ({ facts }) =>
+			facts.kind === "included"
+				? facts.origins
+				: parseValueOrigins(
+						await requestJson(`${baseUrl}/${facts.path}`, fetchFile),
+					),
 	};
 }
 

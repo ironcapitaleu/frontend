@@ -35,7 +35,7 @@ export function CashFactsCard({
 }) {
 	const [open, setOpen] = React.useState(false);
 	const [wanted, setWanted] = React.useState(false);
-	const { state, retry } = useValueOrigins(file.company.cik, wanted);
+	const { state, retry } = useValueOrigins(file, wanted);
 	const [figureKey, setFigureKey] = React.useState(CASH_FIGURES[0].key);
 	const [chosenEnd, setChosenEnd] = React.useState<string | null>(null);
 	const { periods, series } = card.data;

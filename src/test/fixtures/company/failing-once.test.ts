@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { minimalCompanyFile } from "./minimal-company-file";
 
 import { FailedCompanyRequest } from "../../../lib/company/errors";
 import {
 	failingOnceCompanyListSource,
 	failingOnceValueOriginSource,
 } from "./failing-once";
+
+/** The company to ask for. The fakes answer the same for every company. */
+const FILE = parseCompanyFile(minimalCompanyFile());
 
 describe("failingOnceCompanyListSource", () => {
 	it("should reject with FailedCompanyRequest when asked for the list the first time", async () => {
@@ -35,18 +40,18 @@ describe("failingOnceValueOriginSource", () => {
 
 		const expectedResult = new FailedCompanyRequest();
 
-		const result = source.origins("0001640147");
+		const result = source.origins(FILE);
 
 		await expect(result).rejects.toEqual(expectedResult);
 	});
 
 	it("should serve the origins of the fixture when asked a second time", async () => {
 		const source = failingOnceValueOriginSource();
-		await source.origins("0001640147").catch(() => null);
+		await source.origins(FILE).catch(() => null);
 
 		const expectedResult = 4;
 
-		const result = (await source.origins("0001640147")).length;
+		const result = (await source.origins(FILE)).length;
 
 		expect(result).toBe(expectedResult);
 	});

@@ -8,6 +8,8 @@ import {
 	within,
 } from "storybook/test";
 
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
+import type { ValueOriginSource } from "../../../lib/company/source";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
@@ -71,9 +73,11 @@ const meta: Meta<typeof CashFactsCard> = {
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
-			<div className="p-4">
-				<Story />
-			</div>
+			<CompanySourceProvider>
+				<div className="p-4">
+					<Story />
+				</div>
+			</CompanySourceProvider>
 		),
 	],
 };
@@ -180,11 +184,51 @@ export const WithoutKnownFacts: Story = {
 		const expectedResult = 1;
 
 		const dialog = await clickBar(canvasElement, 1, 1);
-		const result = within(dialog).getAllByText(
-			"The filed facts behind this value are not in our data.",
+		const result = (
+			await within(dialog).findAllByText(
+				"The filed facts behind this value are not in our data.",
+			)
 		).length;
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The CIKs that the page asked facts for. */
+const requested: string[] = [];
+const recordingOrigins: ValueOriginSource = {
+	origins: async ({ company }) => {
+		requested.push(company.cik);
+		return [];
+	},
+};
+
+/** Play test: the card asks for the facts on the first click, not before, and not again on a second click. */
+export const LoadsOnTheFirstClick: Story = {
+	globals: { ...desktop, theme: "light" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={recordingOrigins}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	beforeEach: () => {
+		requested.length = 0;
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = { before: 0, after: 1 };
+
+		const before = requested.length;
+		await clickBar(canvasElement, 0, 0);
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => {
+			if (screen.queryByRole("dialog")) throw new Error("Still open");
+		});
+		await clickBar(canvasElement, 0, 0);
+		const result = { before, after: requested.length };
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

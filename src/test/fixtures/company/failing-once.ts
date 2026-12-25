@@ -38,9 +38,9 @@ export function failingOnceValueOriginSource(): ValueOriginSource {
 	const loaded = alwaysLoadedValueOriginSource();
 	let calls = 0;
 	return {
-		origins: (cik) => {
+		origins: (file) => {
 			calls += 1;
-			return calls === 1 ? failing.origins(cik) : loaded.origins(cik);
+			return calls === 1 ? failing.origins(file) : loaded.origins(file);
 		},
 	};
 }

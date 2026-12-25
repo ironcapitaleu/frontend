@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { minimalCompanyFile } from "./minimal-company-file";
 
 import { MissingCompany } from "../../../lib/company/errors";
 import { Ticker } from "../../../lib/domain/ticker";
@@ -8,6 +10,9 @@ import {
 	alwaysLoadedStatementLayoutSource,
 	alwaysLoadedValueOriginSource,
 } from "./always-loaded";
+
+/** The company to ask for. The fakes answer the same for every company. */
+const FILE = parseCompanyFile(minimalCompanyFile());
 
 describe("alwaysLoadedCompanySource", () => {
 	it("should resolve the company of the main ticker when loaded with a fixture ticker", async () => {
@@ -78,7 +83,7 @@ describe("alwaysLoadedValueOriginSource", () => {
 
 		const expectedResult = 4;
 
-		const result = (await source.origins("0000320193")).length;
+		const result = (await source.origins(FILE)).length;
 
 		expect(result).toBe(expectedResult);
 	});

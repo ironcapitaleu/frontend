@@ -53,19 +53,19 @@ export interface CompanyListSource {
 
 /**
  * The app's port for the origins of the values of one company: the filed facts
- * and the rules behind them. They are apart from the company file, because a
- * page needs them only when a reader opens the facts of a value. The file
- * adapter (`fileCompanySource`) reads `facts/{n}.json`.
+ * and the rules behind them. A page needs them only when a reader opens the
+ * facts of a value, so they can be in a file of their own. The file adapter
+ * (`fileCompanySource`) reads them from the place that `CompanyFile.facts` names.
  */
 export interface ValueOriginSource {
 	/**
-	 * Resolves the origins of the company with the CIK of ten digits. The list
-	 * is empty for a company whose facts are not known.
+	 * Resolves the origins of the company of `file`. The list is empty for a
+	 * company whose facts are not known.
 	 *
-	 * @throws FailedCompanyRequest when the file did not load.
-	 * @throws InvalidCompanyFile when the entry of the company does not match its schema.
+	 * @throws FailedCompanyRequest when the facts file did not load.
+	 * @throws InvalidCompanyFile when the facts file does not match its schema.
 	 */
-	origins(cik: string): Promise<readonly ValueOrigin[]>;
+	origins(file: CompanyFile): Promise<readonly ValueOrigin[]>;
 }
 
 /**

@@ -1,7 +1,6 @@
 // The first step of `npm run build`: puts the gold files into `public/data/`,
 // so the site serves `/data/companies.json`, `/data/screener.json`,
-// `/data/companies/<cik>.json`, and `/data/layouts.json`. Then it moves the
-// filed facts out of the company files into `/data/facts/<n>.json`.
+// `/data/companies/<cik>.json`, and `/data/layouts.json`.
 //
 // The step picks its source by `CF_PAGES_BRANCH`, the branch that Cloudflare
 // Pages builds. `deliver.mjs` holds the rules. A local or CI build has no
@@ -14,7 +13,6 @@
 import { fileURLToPath } from "node:url";
 
 import { deliverGoldFiles } from "./deliver.mjs";
-import { splitFacts } from "./factsFiles.mjs";
 import { log } from "./log.mjs";
 
 const TARGET_DIR = "public/data";
@@ -31,11 +29,6 @@ try {
 	log("info", "gold_files_delivered", "Put the gold files into the site", {
 		target: TARGET_DIR,
 		...result,
-	});
-	const facts = await splitFacts(TARGET_DIR);
-	log("info", "facts_files_written", "Moved the filed facts to their files", {
-		target: TARGET_DIR,
-		...facts,
 	});
 } catch (error) {
 	log(

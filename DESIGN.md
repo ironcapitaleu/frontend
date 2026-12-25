@@ -1255,7 +1255,10 @@ filed count and no split.
 A file of version 4 can hold the section `provenance`: the filed facts and the
 rules behind each value of the operating cash flow and the capital
 expenditures. A file without the section, or a value without an entry in it,
-has no known origin.
+has no known origin. In place of the section, the file can hold `provenance_path`,
+the path of a file with the same content. The `ValueOriginSource` port serves the
+origins from either place, and the page asks it only after a reader opens the facts
+([ADR 0081](./docs/adr/0081-the-filed-facts-load-on-a-click.md)).
 
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). The company page reads it. The file adapter, `fileCompanySource`,
@@ -1273,7 +1276,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Filed share counts | `share_counts` | Overview, Shareholder returns, Capital structure |
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
-| Origins | `provenance` | Overview |
+| Facts | `provenance` or `provenance_path` | Overview |
 
 The `StatementLayoutSource` port serves the rows of the three statements for each
 industry template, from `layouts.json` of schema version 1. `fileCompanySource`
@@ -1475,7 +1478,9 @@ It keeps two parts apart, each under the 2 px rule of §4:
 
 Amounts print in full, such as `$1,221,942,000`, so that they match the filing. A
 value or a line whose facts are not known says so. The view opens with the title
-and the value, and two selects change the figure and the period in place.
+and the value, and two selects change the figure and the period in place. While
+the facts load, placeholders stand in for both parts. If the load fails, the view
+says so and offers "Try again".
 [ADR 0078](./docs/adr/0078-filed-facts-in-a-side-view.md) records why.
 
 ### Overview

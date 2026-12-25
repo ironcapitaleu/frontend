@@ -117,7 +117,8 @@ export interface ValueFactsSheetProps {
  * filed, each with a link to its filing on SEC EDGAR. "Our calculation" says
  * how the value comes from these facts, and names each fact that does not
  * count with the reason. While the facts load, placeholders stand in for both
- * parts. A failed load says so and offers "Try again". A value without known facts says so. The selects
+ * parts. A failed load says so and offers "Try again". A value without
+ * known facts says so. The selects
  * change the value in place, so the keyboard reaches each value of the chart.
  * The view is a sheet at the right, and at the bottom on a phone. Use it for a
  * value of a chart. For the source of one claim, use `SourceCard`, which lists
