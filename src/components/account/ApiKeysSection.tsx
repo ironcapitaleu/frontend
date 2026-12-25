@@ -9,7 +9,6 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useApiKeys } from "@/hooks/useApiKeys";
 import { MissingApiAccess } from "@/lib/apiKeys/errors";
 import type { ApiKey, ApiKeyGateway, ApiKeyList } from "@/lib/apiKeys/gateway";
@@ -17,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { ApiKeyTable, REVOKED_COLUMN } from "./ApiKeyTable";
 import { CreateKeyDialog } from "./CreateKeyDialog";
 import { LoadFailure } from "./LoadFailure";
+import { LoadingRows } from "./LoadingRows";
 import { RevokeKeyDialog } from "./RevokeKeyDialog";
 
 /**
@@ -42,7 +42,7 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 	if (state.status === "loading") {
 		return (
 			<KeysCard section={section}>
-				<LoadingRows />
+				<LoadingRows label="Loading the API keys" />
 			</KeysCard>
 		);
 	}
@@ -244,19 +244,6 @@ function RevokedKeys({ keys }: { keys: ApiKeyList["keys"] }) {
 					</div>
 				</div>
 			</div>
-		</div>
-	);
-}
-
-function LoadingRows() {
-	return (
-		<div role="status" aria-label="Loading the API keys">
-			{["w-2/3", "w-1/2", "w-3/5"].map((width) => (
-				<div key={width} className="flex h-14 items-center justify-between">
-					<Skeleton className={`h-4 ${width}`} />
-					<Skeleton className="h-8 w-18" />
-				</div>
-			))}
 		</div>
 	);
 }
