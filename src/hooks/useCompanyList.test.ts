@@ -47,6 +47,22 @@ describe("useCompanyList", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should be failed when the source throws instead of rejecting", async () => {
+		const list: CompanyListSource = {
+			list: () => {
+				throw new TypeError("Cannot read the answer");
+			},
+		};
+		const { result: hook } = renderCompanyList(list);
+
+		const expectedResult = "failed";
+
+		await settled(hook);
+		const result = hook.current.state.status;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should load again when retry is called after a failure", async () => {
 		const { result: hook } = renderCompanyList(failingOnceCompanyListSource());
 		await settled(hook);

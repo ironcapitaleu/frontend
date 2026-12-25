@@ -11,6 +11,11 @@ const LOADING = { status: "loading" };
 const FAILED = { status: "failed" };
 const READY = { status: "ready", usage: fakeUsage };
 
+/** A call that throws instead of rejecting. */
+const throwing = (): never => {
+	throw new TypeError("Cannot read the answer");
+};
+
 /** Runs the hook and waits for the answers that are there at once. */
 async function renderSettled(gateway: UsageGateway) {
 	const hook = renderHook((held: UsageGateway) => useApiUsage(held), {
@@ -39,6 +44,12 @@ describe("useApiUsage", () => {
 		],
 		["hold the usage", "the load succeeds", alwaysLoadedUsage(), READY],
 		["be failed", "the load fails", alwaysFailingUsage(), FAILED],
+		[
+			"be failed",
+			"the gateway throws instead of rejecting",
+			{ readUsage: throwing },
+			FAILED,
+		],
 	])("should %s when %s", async (_, __, gateway, state) => {
 		const expectedResult = state;
 

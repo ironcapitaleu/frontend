@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 
 import type { SavedItemsGateway } from "../lib/savedItems/gateway";
+import { useLoad } from "./useLoad";
 
 /** What is known about the saved items of one kind. */
 export type SavedListState<Item> =
@@ -22,13 +23,6 @@ export interface SavedListCalls<Item> {
 	list(gateway: SavedItemsGateway): Promise<readonly Item[]>;
 	save(gateway: SavedItemsGateway, item: Item): Promise<void>;
 	remove(gateway: SavedItemsGateway, id: string): Promise<void>;
-}
-
-/** The state of one load, with the gateway and the attempt that started it. */
-interface Held<Item> {
-	readonly gateway: SavedItemsGateway;
-	readonly attempt: number;
-	readonly state: SavedListState<Item>;
 }
 
 const LOADING = { status: "loading" } as const;
@@ -53,30 +47,20 @@ export function useSavedList<Item extends { readonly savedAt: Date }>(
 	gateway: SavedItemsGateway,
 	calls: SavedListCalls<Item>,
 ) {
-	const [attempt, setAttempt] = useState(0);
-	const [held, setHeld] = useState<Held<Item> | null>(null);
+	const load = useCallback(async (): Promise<SavedListState<Item>> => {
+		try {
+			const items = await calls.list(gateway);
+			return { status: "ready", items, removing: new Set() };
+		} catch {
+			return { status: "failed" };
+		}
+	}, [gateway, calls]);
 
-	useEffect(() => {
-		let ignored = false;
-		const hold = (state: SavedListState<Item>) => {
-			if (!ignored) setHeld({ gateway, attempt, state });
-		};
-		calls.list(gateway).then(
-			(items) => hold({ status: "ready", items, removing: new Set() }),
-			() => hold({ status: "failed" }),
-		);
-		return () => {
-			ignored = true;
-		};
-	}, [gateway, calls, attempt]);
-
-	const retry = useCallback(() => setAttempt((previous) => previous + 1), []);
+	const { state, retry, update: updateState } = useLoad(load);
 
 	const change = (next: (ready: Ready<Item>) => Partial<Ready<Item>>) =>
-		setHeld((latest) =>
-			latest?.gateway === gateway && latest.state.status === "ready"
-				? { ...latest, state: { ...latest.state, ...next(latest.state) } }
-				: latest,
+		updateState((latest) =>
+			latest.status === "ready" ? { ...latest, ...next(latest) } : latest,
 		);
 
 	const update = (next: (items: readonly Item[]) => readonly Item[]) =>
@@ -106,9 +90,7 @@ export function useSavedList<Item extends { readonly savedAt: Date }>(
 		return worked;
 	};
 
-	const isCurrent = held?.gateway === gateway && held.attempt === attempt;
-	const state: SavedListState<Item> = isCurrent ? held.state : LOADING;
-	return { state, retry, remove, restore, update };
+	return { state: state ?? LOADING, retry, remove, restore, update };
 }
 
 const newestFirst = <Item extends { readonly savedAt: Date }>(
