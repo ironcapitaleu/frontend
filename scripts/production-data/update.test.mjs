@@ -69,6 +69,17 @@ describe("updateProductionData", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should request nothing when no hook is set", async () => {
+		const { fetch, calls } = fakeSites({ production: [OLD] });
+
+		const expectedResult = { started: false, date: null, builds: 0, checks: 0 };
+
+		const update = await updateProductionData("", fetch, doNotWait);
+		const result = { ...update, ...calls };
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should read again when arkadic.com does not answer one check", async () => {
 		const { fetch, calls } = fakeSites({ production: [OLD, null, NEW] });
 
@@ -176,7 +187,7 @@ describe("updateProductionData", () => {
 	});
 
 	it.each([
-		["is empty", ""],
+		["is no address", "not set"],
 		["has another host", "https://example.com/deploy_hooks/0a1b"],
 	])(
 		"should throw without the address when the hook %s",
