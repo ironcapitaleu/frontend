@@ -17,7 +17,8 @@ and the user tries again. The first save can have worked.
 
 ## Assumptions
 
-- The app keeps the ID from the first try until the save succeeds or the user closes the dialog.
+- The app keeps the ID from the first try until the save succeeds, the user closes the dialog, or
+  the user leaves the page.
 
 ## Decision
 
@@ -40,9 +41,8 @@ and the user tries again. The first save can have worked.
   changes a screen of another account.
 - The endpoint that saves a screen can be a `PUT` on the ID.
 - `saveScreen` can also change the settings of a saved screen later, without a new method.
-
-- If the user closes the dialog after a lost answer and saves again, the app creates a new ID. The
-  account can then hold the screen twice, and the user removes one.
+- If the user closes the dialog or leaves the page after a lost answer and saves again, the app
+  creates a new ID. The account can then hold the screen twice, and the user removes one.
 
 ## Sources
 
