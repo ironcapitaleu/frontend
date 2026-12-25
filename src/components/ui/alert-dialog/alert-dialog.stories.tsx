@@ -258,7 +258,7 @@ export const NarrowPhone: Story = {
 		const expectedResult = 16;
 
 		const dialog = await screen.findByRole("alertdialog");
-		// The animation at the start scales the dialog down.
+		// The dialog grows while it opens, so its left edge moves until the animation ends.
 		await Promise.all(
 			dialog.getAnimations().map((animation) => animation.finished),
 		);
