@@ -1,20 +1,11 @@
-import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 
-import {
-	AlertDialog,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { AlertDialog, AlertDialogContent } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/sonner";
 import type { RenameResult } from "@/hooks/useSavedScreens";
-import { ITEM_NAME_MAX_LENGTH, ItemName } from "@/lib/domain/itemName";
+import type { ItemName } from "@/lib/domain/itemName";
 import type { SavedScreen } from "@/lib/savedItems/gateway";
+import { NameForm } from "./NameForm";
 
 /**
  * The dialog that asks for the new name of a saved screen. While the request runs,
@@ -41,33 +32,17 @@ export function RenameScreenDialog({
 	focusAfterGone: RefObject<HTMLElement | null>;
 }) {
 	const [pending, setPending] = useState(false);
-	const [nameError, setNameError] = useState<string | null>(null);
 	const [requestError, setRequestError] = useState<string | null>(null);
 	const isGone = useRef(false);
-	const id = useId();
-
-	const clearErrors = () => {
-		setNameError(null);
-		setRequestError(null);
-	};
 
 	const changeOpen = (next: boolean) => {
 		if (pending) return;
-		clearErrors();
+		setRequestError(null);
 		onOpenChange(next);
 	};
 
-	const rename = async (event: FormEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		// A closing dialog still takes a press of Enter for a moment.
-		if (!open || pending) return;
-		clearErrors();
-		const input = new FormData(event.currentTarget).get("name");
-		const name = ItemName.tryParse(String(input));
-		if (name === null) {
-			setNameError(`Enter a name of 1 to ${ITEM_NAME_MAX_LENGTH} characters.`);
-			return;
-		}
+	const rename = async (name: ItemName) => {
+		setRequestError(null);
 		setPending(true);
 		const result = await onRename(screen, name);
 		setPending(false);
@@ -93,42 +68,15 @@ export function RenameScreenDialog({
 	return (
 		<AlertDialog open={open} onOpenChange={changeOpen}>
 			<AlertDialogContent finalFocus={returnFocus}>
-				<form onSubmit={rename} noValidate className="grid gap-4">
-					<AlertDialogHeader className="place-items-start text-left">
-						<AlertDialogTitle className="font-serif text-xl font-normal">
-							Rename this screen
-						</AlertDialogTitle>
-					</AlertDialogHeader>
-					<Field>
-						<FieldLabel htmlFor={id}>Name</FieldLabel>
-						<Input
-							id={id}
-							name="name"
-							autoComplete="off"
-							defaultValue={screen.name}
-							aria-invalid={nameError !== null}
-							aria-describedby={`${id}-error`}
-						/>
-						<FieldError id={`${id}-error`}>
-							{nameError ?? requestError}
-						</FieldError>
-					</Field>
-					<AlertDialogFooter>
-						<AlertDialogCancel
-							className="btn-tactile pointer-coarse:min-h-11"
-							disabled={pending}
-						>
-							Cancel
-						</AlertDialogCancel>
-						<Button
-							type="submit"
-							className="btn-tactile pointer-coarse:min-h-11"
-							disabled={pending}
-						>
-							{pending ? "Renaming…" : "Rename"}
-						</Button>
-					</AlertDialogFooter>
-				</form>
+				<NameForm
+					title="Rename this screen"
+					submitLabel={{ idle: "Rename", pending: "Renaming…" }}
+					defaultName={screen.name}
+					open={open}
+					pending={pending}
+					requestError={requestError}
+					onSubmit={rename}
+				/>
 			</AlertDialogContent>
 		</AlertDialog>
 	);
