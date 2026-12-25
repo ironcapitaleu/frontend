@@ -126,6 +126,26 @@ describe("updateProductionData", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should name the old data when a later check reads it after a failed read", async () => {
+		const { fetch: fetchSites } = fakeSites({ production: [OLD] });
+		let reads = 0;
+		const fetch = async (url, init) => {
+			if (url === PRODUCTION_FILE) {
+				reads += 1;
+				if (reads === 2) return new Response("", { status: 503 });
+			}
+			return fetchSites(url, init);
+		};
+
+		const expectedResult = `[MissingUpdate] arkadic.com did not get the new data, Reason: '${OLD} instead of ${NEW}'`;
+
+		const result = await updateProductionData(HOOK, fetch, doNotWait).catch(
+			(error) => error.message,
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should give each request a time limit when a build starts", async () => {
 		const { fetch: fetchSites } = fakeSites({ production: [OLD, NEW] });
 		const limited = [];
@@ -216,7 +236,7 @@ describe("updateProductionData", () => {
 		async (_, answerHook, reason) => {
 			const { fetch } = fakeSites({ production: [OLD], answerHook });
 
-			const expectedResult = `[FailedDeployHookCall] The deploy hook started no build, Reason: '${reason}'`;
+			const expectedResult = `[FailedDeployHookCall] The deploy hook confirmed no build, Reason: '${reason}'`;
 
 			const result = await updateProductionData(HOOK, fetch, doNotWait).catch(
 				(error) => error.message,

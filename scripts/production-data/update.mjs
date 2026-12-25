@@ -31,7 +31,7 @@ const DEPLOY_HOOK =
  *   started, and the date of the data that arkadic.com serves now.
  * @throws {MissingDataDate} If a site does not serve the date of its data.
  * @throws {InvalidDeployHook} If `hookUrl` is no deploy hook of Cloudflare Pages.
- * @throws {FailedDeployHookCall} If the hook starts no build.
+ * @throws {FailedDeployHookCall} If the hook confirms no build.
  * @throws {MissingUpdate} If arkadic.com serves the old data after the last check.
  */
 export async function updateProductionData(hookUrl, fetch, wait) {

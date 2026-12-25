@@ -23,11 +23,11 @@ export class InvalidDeployHook extends ProductionDataFailure {
 	}
 }
 
-/** The deploy hook did not start a build. The message never holds the address of the hook. */
+/** The deploy hook did not confirm a build. The message never holds the address of the hook. */
 export class FailedDeployHookCall extends ProductionDataFailure {
 	/** @param {string} reason The HTTP status or the kind of failure. */
 	constructor(reason) {
-		super("FailedDeployHookCall", "The deploy hook started no build", reason);
+		super("FailedDeployHookCall", "The deploy hook confirmed no build", reason);
 	}
 }
 
