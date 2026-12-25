@@ -67,7 +67,6 @@ describe("_headers", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
-
 });
 
 describe("robots.txt", () => {
