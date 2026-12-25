@@ -124,8 +124,8 @@ This application is configured for Cloudflare Pages deployment:
   description, the canonical link, and the link preview of the company to the HTML of the app. A
   crawler reads them without JavaScript. An unknown company or tab answers 404. If the
   function fails, it logs `company_page_failure` and the page opens without these tags.
-  A limit of Cloudflare, such as the daily requests, stops the function before it can do that. So
-  the setting Settings > Runtime of the Pages project must be "Fail open"
+  Set the project to "Fail open" under Settings > Runtime. Above the daily requests of Cloudflare,
+  the page then opens without these tags
   ([Routing](https://developers.cloudflare.com/pages/functions/routing/), accessed 2026-12-25).
   [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) says why. `npm run dev`
   does not run the function. Use `npm run build && npx wrangler pages dev`
