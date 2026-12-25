@@ -209,9 +209,10 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   measure cap on running prose.
 - **Numbers and tickers** in the screener/tables should use `font-monospace`
   for column alignment.
-- **A large count that stands alone** is in `font-sans-serif`, such as the
-  company count above the screener table, the API calls on Account, and the latest
-  share count of card 4.1 on a company page. It needs no column alignment, and in
+- **A large number that stands alone** is in `font-sans-serif`, such as the
+  company count above the screener table, the API calls on Account, the latest
+  share count of card 4.1 on a company page, and the amount at the top of
+  `ValueFactsSheet`. It needs no column alignment, and in
   the mono face its comma is as wide as a digit and splits the number.
   `tabular-nums` keeps the digits at one width while the count changes.
 
@@ -1449,6 +1450,24 @@ On a phone:
 - The cards stack in one column, in the order of their numbers. A chart keeps
   every period and fits the width of the card.
 
+### The Filed Facts of a Value
+
+`ValueFactsSheet` shows what a value rests on, so that a user can check it at the
+SEC. No card opens it. It is a sheet at the right, and at the bottom on a phone.
+It keeps two parts apart, each under the 2 px rule of §4:
+
+- **Filed facts** lists each fact as the company filed it: the element in words
+  and as filed, the amount, the period, and a link to the filing.
+- **Our calculation** adds the lines of the value up to its result. For each line
+  it shows the formula, the reason of the formula, the facts that count, and the
+  facts that do not count with the reason. A derived quarter shows the two values
+  that it comes from.
+
+Amounts print in full, such as `$1,221,942,000`, so that they match the filing. A
+value or a line whose facts are not known says so. The view opens with the title
+and the value, and two selects change the figure and the period in place.
+[ADR 0078](./docs/adr/0078-filed-facts-in-a-side-view.md) records why.
+
 ### Overview
 
 | Card | Form and series | Gold field |
@@ -2572,7 +2591,7 @@ desktop and fewer on a narrow window.
 - Style with **semantic tokens**, never raw colors — keep dark mode working.
 - **Playfair (`font-classic`)** for statements of principle, brand display, and
   page titles; serif base headings otherwise; **Inter** for UI and for a
-  large count that stands alone; **Roboto Mono** for other numbers.
+  large number that stands alone; **Roboto Mono** for other numbers.
 - Keep running prose in a **justified, `65ch`, 1.6-leading** column.
 - Buttons get **`.btn-tactile`**; animate height with **`grid-template-rows`**.
 - Reach for a **shadcn/ui primitive** first; add a **Storybook story** for new
