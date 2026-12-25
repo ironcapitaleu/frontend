@@ -223,6 +223,38 @@ describe("PeriodLineChart", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should leave a line out of the legend when it has no value", () => {
+		const empty = seriesOf(
+			"Operating margin",
+			FIVE_YEARS.map(() => ({ value: null })),
+		);
+
+		const expectedResult = ["Gross margin", "Net margin"];
+
+		const result = [
+			...renderChart([GROSS, empty, NET]).querySelectorAll("li"),
+		].map((entry) => entry.textContent);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the color of a line when a line before it has no value", () => {
+		const empty = seriesOf(
+			"Operating margin",
+			FIVE_YEARS.map(() => ({ value: null })),
+		);
+
+		const expectedResult = ["var(--chart-1)", "var(--chart-3)"];
+
+		const result = [
+			...renderChart([GROSS, empty, NET]).querySelectorAll<HTMLElement>(
+				"li span",
+			),
+		].map((swatch) => swatch.style.backgroundColor);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should start the value axis near the values when the axis need not hold zero", () => {
 		const series = [
 			seriesOf(

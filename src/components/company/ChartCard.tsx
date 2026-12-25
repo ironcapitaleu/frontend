@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { MISSING, MISSING_INK } from "../screener/format";
 import { FIXED_ROW_FILL_COLUMN, WRAPPED_ROW_LABEL } from "./format";
+import { hasValue } from "./periodChart";
 
 /** One period of a chart, such as a fiscal year or a quarter. */
 export interface ChartPeriod {
@@ -253,7 +254,7 @@ export function ChartCard({
 			<CardContent id={contentId}>
 				{lead}
 				<SeriesFocusProvider
-					keys={data.series.map(({ key }) => key)}
+					keys={data.series.filter(hasValue).map(({ key }) => key)}
 					focus={focus}
 					onFocusChange={onFocusChange}
 				>
@@ -342,6 +343,15 @@ function ChartDataTable({
 	labelledBy: string;
 }) {
 	const focus = useSeriesFocus(table.rows.map(({ key }) => key));
+	// A card that holds its own focus leaves out a series with no value, so the
+	// focus does not know its key. Its row fades while a focus holds, unless the
+	// focus or the preview of an outer provider names it.
+	const fades = ({ key, cells }: DataRow) =>
+		focus.isFaded(key) ||
+		(focus.focus.length > 0 &&
+			!focus.focus.includes(key) &&
+			focus.preview !== key &&
+			cells.every(({ kind }) => kind === "missing"));
 	return (
 		<Table aria-labelledby={labelledBy}>
 			<TableHeader>
@@ -364,15 +374,15 @@ function ChartDataTable({
 				{table.rows.map((row) => (
 					<TableRow
 						key={row.key}
-						data-faded={focus.isFaded(row.key) || undefined}
-						className={cn(focus.isFaded(row.key) && "text-muted-foreground")}
+						data-faded={fades(row) || undefined}
+						className={cn(fades(row) && "text-muted-foreground")}
 					>
 						<TableHead
 							scope="row"
 							className={cn(
 								FIXED_ROW_FILL_COLUMN,
 								"font-normal",
-								focus.isFaded(row.key) && "text-muted-foreground",
+								fades(row) && "text-muted-foreground",
 							)}
 						>
 							<span className={WRAPPED_ROW_LABEL}>{row.name}</span>
