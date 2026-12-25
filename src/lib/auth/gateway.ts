@@ -22,6 +22,21 @@ export interface AuthOutcome {
 /** An OAuth provider that a visitor can sign in with. */
 export type OAuthProvider = "google" | "github";
 
+/** An account at an OAuth provider that signs the current user in. */
+export interface ProviderConnection {
+	/** Identifies the connection for {@link AuthGateway.disconnectProvider}. */
+	id: string;
+	provider: OAuthProvider;
+	/** The email of the account at the provider, or `null` if it gave none. */
+	email: string | null;
+	/**
+	 * Whether the user can disconnect the account. `true` only if another identity of the
+	 * user, such as another connected account, holds the email of the user. Without one,
+	 * the user loses this email.
+	 */
+	removable: boolean;
+}
+
 /**
  * The app's port for authentication: what the app needs from an auth backend,
  * in the app's own vocabulary, with the vendor concealed. Neither Supabase nor
@@ -94,4 +109,25 @@ export interface AuthGateway {
 	 * {@link onUserChange} get the user with the new email.
 	 */
 	confirmEmailChange(newEmail: Email, code: string): Promise<AuthOutcome>;
+	/**
+	 * Lists the provider accounts that sign the current user in. The mail with the
+	 * code always works, so it is not in the list. Rejects with a
+	 * {@link FailedAuthRequest} if the auth server does not give the list.
+	 */
+	getProviderConnections(): Promise<ProviderConnection[]>;
+	/**
+	 * Sends the browser to `provider` to connect an account there to the current
+	 * user. The provider returns the user to the URL `returnTo`. A success means only
+	 * that the browser leaves for the provider. If the connection fails there, for
+	 * example because the account belongs to another user, `returnTo` carries the error.
+	 */
+	connectProvider(
+		provider: OAuthProvider,
+		returnTo: string,
+	): Promise<AuthOutcome>;
+	/**
+	 * Disconnects the account with the `id` of a {@link ProviderConnection}. Reports
+	 * an error if the connection is gone or not removable.
+	 */
+	disconnectProvider(id: string): Promise<AuthOutcome>;
 }
