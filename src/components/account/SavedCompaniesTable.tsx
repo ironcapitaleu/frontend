@@ -98,9 +98,16 @@ export function SavedCompaniesTable({
 							<TableCell className="text-right">
 								<Button
 									variant="ghost"
-									className="btn-tactile max-sm:size-11 pointer-coarse:min-h-11"
+									className={cn(
+										"max-sm:size-11 pointer-coarse:min-h-11",
+										// .btn-tactile sits outside the Tailwind layers, so a disabled button leaves it off.
+										removing.has(cik)
+											? "pointer-events-none opacity-50"
+											: "btn-tactile",
+									)}
 									aria-label={`Remove ${entryName(entry)}`}
 									disabled={removing.has(cik)}
+									// Without this prop, the button loses the focus when the removal starts.
 									focusableWhenDisabled
 									onClick={(event) => onRemove(entry, event.currentTarget)}
 								>
