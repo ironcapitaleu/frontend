@@ -18,8 +18,7 @@ that it holds.
 ## Assumptions
 
 - `lastmod` in the sitemap moves with each new report of a company.
-- GitHub keeps a cache that a job reads every three hours. It deletes a cache that no job read for
-  seven days.
+- GitHub keeps a cache that a job reads every three hours.
 
 ## Decision
 
@@ -42,11 +41,15 @@ that it holds.
 
 - IndexNow says that only the owner and the search engines know the key. We accept that others can
   read it. With it, a person can send notices for pages of arkadic.com, but cannot change a page or
-  read data. Many false notices can make IndexNow refuse ours with status 429. A new key ends that.
+  read data. Many false notices can make IndexNow refuse ours with status 429. A new
+  key in the repository does not end that, because everyone can read it too. A key outside the
+  repository does.
 - If GitHub loses the cache, the next notice names every page once.
 - A change to the text or the layout of a page sends no notice, because `lastmod` stays the same.
 - A page that leaves the sitemap sends no notice.
-- Status 200 says only that IndexNow received the addresses. It promises no entry in a search engine.
+- Status 200 says only that IndexNow received the addresses. Status 202 says that it received them and
+  did not check the key yet. The job reads the key file on arkadic.com before each notice, so no notice
+  goes out before the key is live. No status promises an entry in a search engine.
 
 ## Open Questions
 

@@ -17,12 +17,13 @@ try {
 	const previousXml = existsSync(stateFile)
 		? await readFile(stateFile, "utf8")
 		: "";
-	const { xml, count } = await sendNotice(previousXml, fetch);
-	if (count > 0) {
+	const { xml, sent, compared } = await sendNotice(previousXml, fetch);
+	if (sent > 0) {
 		await writeFile(stateFile, xml);
 	}
 	log("info", "index_now_notice", "Compared the pages with the last notice", {
-		addresses: count,
+		sent,
+		compared,
 	});
 } catch (error) {
 	log("error", "index_now_failed", "Failed to send the notice", {

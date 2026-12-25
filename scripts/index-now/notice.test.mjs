@@ -2,8 +2,15 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { ADDRESS_LIMIT, ENDPOINT, KEY, sendNotice } from "./notice.mjs";
+import {
+	ADDRESS_LIMIT,
+	ENDPOINT,
+	KEY,
+	KEY_ADDRESS,
+	sendNotice,
+} from "./notice.mjs";
 
+const FIXED_SITEMAP = "https://arkadic.com/sitemap.xml";
 const COMPANY_SITEMAP = "https://arkadic.com/sitemap-companies.xml";
 
 /** @param {string} symbol @param {string} date */
@@ -12,19 +19,21 @@ function entry(symbol, date) {
 }
 
 /**
- * Serves a sitemap of company pages and an empty sitemap of the fixed pages, and
- * keeps each notice.
+ * Serves a sitemap of company pages and one of the fixed pages, and keeps each
+ * notice.
  *
  * @param {string} xml
  * @param {Record<string, number>} [statuses] The status of an address that does not answer 200.
+ * @param {string} [fixedXml] The sitemap of the fixed pages.
  */
-function fakeSite(xml, statuses = {}) {
+function fakeSite(xml, statuses = {}, fixedXml = "") {
+	const bodies = { [COMPANY_SITEMAP]: xml, [FIXED_SITEMAP]: fixedXml };
 	const notices = [];
 	const fetch = async (url, init) => {
-		if (url === ENDPOINT) notices.push(JSON.parse(init.body));
-		return new Response(url === COMPANY_SITEMAP ? xml : "", {
-			status: statuses[url] ?? 200,
-		});
+		if (url === ENDPOINT && init.method === "POST") {
+			notices.push(JSON.parse(init.body));
+		}
+		return new Response(bodies[url] ?? "", { status: statuses[url] ?? 200 });
 	};
 	return { fetch, notices };
 }
@@ -49,6 +58,21 @@ describe("sendNotice", () => {
 
 		await sendNotice(same + entry("MSFT", "2026-07-29"), fetch);
 		const result = notices;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name a fixed page when its entry spans several lines and has no date", async () => {
+		const { fetch, notices } = fakeSite(
+			"",
+			{},
+			"<url>\n  <loc>https://arkadic.com/about</loc>\n</url>",
+		);
+
+		const expectedResult = ["https://arkadic.com/about"];
+
+		await sendNotice("", fetch);
+		const result = notices.flatMap(({ urlList }) => urlList);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -82,6 +106,7 @@ describe("sendNotice", () => {
 
 	it.each([
 		["a sitemap", COMPANY_SITEMAP, 404],
+		["the key file", KEY_ADDRESS, 404],
 		["IndexNow", ENDPOINT, 429],
 	])("should throw when %s answers with an error", async (_, url, status) => {
 		const { fetch } = fakeSite(entry("AAPL", "2026-11-03"), { [url]: status });
@@ -92,10 +117,22 @@ describe("sendNotice", () => {
 
 		await expect(result).rejects.toThrow(expectedResult);
 	});
+
+	it("should name the address in the error when the network fails", async () => {
+		const fetch = async () => {
+			throw new Error("fetch failed");
+		};
+
+		const expectedResult = `[FailedNoticeRequest] The request to '${FIXED_SITEMAP}' failed, Reason: 'fetch failed'`;
+
+		const result = sendNotice("", fetch);
+
+		await expect(result).rejects.toThrow(expectedResult);
+	});
 });
 
 describe("KEY", () => {
-	it("should equal the text of its file when a search engine checks the site", () => {
+	it("should equal the text of its file when the build serves `public/`", () => {
 		const expectedResult = KEY;
 
 		const result = readFileSync(`public/${KEY}.txt`, "utf8");
