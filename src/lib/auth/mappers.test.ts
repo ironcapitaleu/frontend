@@ -91,8 +91,11 @@ describe("toProviderConnections", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should map a missing email to null when the provider gave none", () => {
-		const user = makeUser({ identities: [makeIdentity("github")] });
+	it.each([
+		{ situation: "the provider gave none", email: undefined },
+		{ situation: "the provider gave an empty one", email: "" },
+	])("should map the email to null when $situation", ({ email }) => {
+		const user = makeUser({ identities: [makeIdentity("github", email)] });
 
 		const expectedResult = null;
 

@@ -1,4 +1,4 @@
-# ADR 0079: An Account That Holds the Email Stays Connected
+# ADR 0079: The Only Account That Holds the Email Stays Connected
 
 | Field | Value |
 | ----- | ----- |
@@ -55,7 +55,8 @@ Read on 2026-12-25 in the source of the Supabase server.
 
 ## Open Questions
 
-- None.
+- Does the hosted project replace the email as the source says? One disconnection on it, before a
+  page uses the port, answers this. If the email stays, the decision is open again.
 
 ## Sources
 
