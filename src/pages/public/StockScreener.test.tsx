@@ -2,11 +2,13 @@ import userEvent from "@testing-library/user-event";
 import { Link, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 
+import { SavedScreensList } from "../../components/account/SavedScreensList";
 import type { CompanySource } from "../../lib/company/source";
 import { fileScreenerSource } from "../../lib/screener/fileScreenerSource";
 import type { ScreenerSource } from "../../lib/screener/source";
 import { alwaysLoadedCompanySource } from "../../test/fixtures/company/always-loaded";
 import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
+import { fakeSavedScreen } from "../../test/fixtures/savedItems/screens";
 import { fakeScreenSettings } from "../../test/fixtures/savedItems/settings";
 import { alwaysEmptyScreenerSource } from "../../test/fixtures/screener/always-empty";
 import { alwaysFailingScreenerSource } from "../../test/fixtures/screener/always-failing";
@@ -1089,6 +1091,34 @@ describe("StockScreener", () => {
 		const expectedResult = "1 of 6 companies";
 
 		await user.click(screen.getByRole("link", { name: "Plain" }));
+		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the companies that the list counted when the reader opens a saved screen", async () => {
+		const user = userEvent.setup();
+		render(
+			<Routes>
+				<Route
+					path="/"
+					element={
+						<SavedScreensList
+							screens={[fakeSavedScreen]}
+							rows={GOLD_SCREENER_ROWS}
+							removing={new Set()}
+							onRename={() => {}}
+							onDelete={() => {}}
+						/>
+					}
+				/>
+				<Route path="/screener" element={<StockScreener />} />
+			</Routes>,
+		);
+
+		const expectedResult = "5 of 6 companies";
+
+		await user.click(screen.getByRole("link", { name: fakeSavedScreen.name }));
 		const result = await resultCount();
 
 		expect(result).toBe(expectedResult);
