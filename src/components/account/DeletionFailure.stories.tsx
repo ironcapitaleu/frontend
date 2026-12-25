@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MemoryRouter } from "react-router";
 import { expect, within } from "storybook/test";
 
 import { FailedAccountDeletion } from "@/lib/account/errors";
@@ -10,13 +9,6 @@ const meta: Meta<typeof DeletionFailure> = {
 	title: "Components/Account/DeletionFailure",
 	component: DeletionFailure,
 	tags: ["autodocs"],
-	decorators: [
-		(Story) => (
-			<MemoryRouter>
-				<Story />
-			</MemoryRouter>
-		),
-	],
 };
 
 export default meta;
@@ -27,7 +19,7 @@ export const Unchanged: Story = {
 	args: { error: new FailedAccountDeletion("The service is in maintenance") },
 	play: async ({ canvasElement }) => {
 		const expectedResult =
-			"Your account was not deleted.Nothing changed. Try again. If it fails again, write to us.";
+			"Your account was not deleted.Nothing changed. Try again later.";
 
 		const result = within(canvasElement).getByRole("alert");
 
@@ -40,25 +32,10 @@ export const UnknownResult: Story = {
 	args: { error: new TypeError("Cannot read the answer") },
 	play: async ({ canvasElement }) => {
 		const expectedResult =
-			"We do not know if the deletion worked.Try again. If it fails again, write to us.";
+			"We do not know if the deletion worked.Try again later.";
 
 		const result = within(canvasElement).getByRole("alert");
 
 		await expect(result).toHaveTextContent(expectedResult);
-	},
-};
-
-/** The link leads to the contact page. */
-export const ContactLink: Story = {
-	args: { error: new FailedAccountDeletion() },
-	play: async ({ canvasElement }) => {
-		const expectedResult = "/contact";
-
-		const link = within(canvasElement).getByRole("link", {
-			name: "write to us",
-		});
-		const result = link.getAttribute("href");
-
-		await expect(result).toBe(expectedResult);
 	},
 };
