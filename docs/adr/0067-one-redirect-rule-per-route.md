@@ -1,4 +1,4 @@
-# ADR 0066: Each Route Has a Rule in `_redirects`, and Any Other Address Answers 404
+# ADR 0067: Each Route Has a Rule in `_redirects`, and Any Other Address Answers 404
 
 | Field | Value |
 | ----- | ----- |
