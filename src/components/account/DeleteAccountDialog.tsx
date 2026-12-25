@@ -45,7 +45,14 @@ export function DeleteAccountDialog({
 	const [typed, setTyped] = useState("");
 	const [pending, setPending] = useState(false);
 	const [failure, setFailure] = useState<{ error: unknown } | null>(null);
+	const [wasOpen, setWasOpen] = useState(open);
 	const id = useId();
+
+	// The reset waits for the next opening, so a closing dialog keeps its message.
+	if (open !== wasOpen) {
+		setWasOpen(open);
+		if (open) setFailure(null);
+	}
 
 	// An empty email must not match the empty field.
 	const phrase = email || "delete";
@@ -76,12 +83,7 @@ export function DeleteAccountDialog({
 	};
 
 	return (
-		<AlertDialog
-			open={open}
-			onOpenChange={() => !pending && close()}
-			// Until the dialog is gone, it shows the message that the user left.
-			onOpenChangeComplete={(isOpen) => !isOpen && setFailure(null)}
-		>
+		<AlertDialog open={open} onOpenChange={() => !pending && close()}>
 			<AlertDialogContent>
 				<form onSubmit={submit} noValidate className="grid gap-4">
 					<AlertDialogHeader className="place-items-start text-left">

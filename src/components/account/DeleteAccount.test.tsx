@@ -93,19 +93,4 @@ describe("DeleteAccount", () => {
 
 		expect(result.value).toBe(expectedResult);
 	});
-
-	it("should hide the old failure when the dialog opens again", async () => {
-		const expectedResult = null;
-
-		const { user } = await confirmWith(EMAIL, alwaysFailingAccount());
-		await screen.findByRole("alert");
-		await user.click(screen.getByRole("button", { name: "Keep account" }));
-		await user.click(
-			await screen.findByRole("button", { name: "Delete account" }),
-		);
-		await screen.findByRole("textbox");
-		const result = screen.queryByRole("alert");
-
-		expect(result).toBe(expectedResult);
-	});
 });

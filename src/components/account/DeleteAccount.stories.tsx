@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
-import { expect, fn, screen, userEvent, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { alwaysDeletingAccount } from "../../test/fixtures/account/always-deleting";
 import { alwaysFailingAccount } from "../../test/fixtures/account/always-failing";
@@ -103,6 +103,52 @@ export const UnknownResult: Story = {
 		const dialog = await confirm(canvasElement, EMAIL);
 
 		const result = await dialog.findByRole("button", { name: "Close" });
+
+		await expect(result).toBeEnabled();
+	},
+};
+
+/** The dialog keeps the word "Close" until it is gone. */
+export const UnknownResultClosed: Story = {
+	args: UnknownResult.args,
+	play: async ({ canvasElement }) => {
+		const labels = new Set<string | null>();
+		const dialog = await confirm(canvasElement, EMAIL);
+		const button = await dialog.findByRole("button", { name: "Close" });
+		const observer = new MutationObserver(() => labels.add(button.textContent));
+		observer.observe(document.body, {
+			attributes: true,
+			childList: true,
+			subtree: true,
+		});
+
+		const expectedResult = ["Close"];
+
+		await userEvent.click(button);
+		await waitFor(() => {
+			if (screen.queryByRole("alertdialog")) throw new Error("still open");
+		});
+		observer.disconnect();
+		const result = [...labels];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A dialog that opens again while it fades out starts without the old message. */
+export const OpenedAgain: Story = {
+	args: UnknownResult.args,
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("button");
+		const dialog = await confirm(canvasElement, EMAIL);
+		const button = await dialog.findByRole("button", { name: "Close" });
+		button.click();
+		await waitFor(() => {
+			if (button.closest("[data-open]")) throw new Error("still open");
+		});
+		card.click();
+
+		const result = await screen.findByRole("button", { name: "Keep account" });
 
 		await expect(result).toBeEnabled();
 	},
