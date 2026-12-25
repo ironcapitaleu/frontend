@@ -131,6 +131,10 @@ least 120 px wide.
   slide uses the mark over the name, and content slides carry the small mark
   beside the name in the top corner.
 
+- **Search result:** `public/search-icon.png` shows the mark alone, with its
+  steps, in stone on a clear background, 192 by 192 px. Google does not read an
+  SVG icon. `npm run brand:search-icon` draws it from the shape of the mark.
+
 - **Link preview:** `public/link-preview.png` shows the mark beside the name,
   with its steps, paper on dark, 1200 by 630 px. It shows no figure.
   `npm run brand:link-preview` draws it from the shape of the mark.

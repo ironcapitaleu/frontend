@@ -55,3 +55,24 @@ describe("robots.txt", () => {
 		expect(result).toEqual(expectedResult);
 	});
 });
+
+describe("index.html", () => {
+	// Google does not read an SVG icon, and it asks for more than 48 by 48 px.
+	it("should name a PNG icon of 192 by 192 px when a search engine reads it", () => {
+		const html = readFileSync("index.html", "utf8");
+		const href = /<link rel="icon" type="image\/png" [^>]*href="([^"]+)"/.exec(
+			html,
+		)?.[1];
+
+		const expectedResult = { width: 192, height: 192 };
+
+		// The header of a PNG holds the width at byte 16 and the height at byte 20.
+		const png = readFileSync(`public${href}`);
+		const result = {
+			width: png.readUInt32BE(16),
+			height: png.readUInt32BE(20),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+});
