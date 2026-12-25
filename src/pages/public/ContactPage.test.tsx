@@ -70,14 +70,22 @@ describe("ContactPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show no form when no action delivers a message", () => {
+	it("should disable every control when no action delivers a message", () => {
 		render(<ContactPage captcha={alwaysPassingCaptcha} />);
+		const controls = [
+			screen.getByLabelText("Full Name"),
+			screen.getByLabelText("Email"),
+			screen.getByRole("combobox"),
+			screen.getByLabelText("Message"),
+			screen.getByLabelText(/i have read and accept/i),
+			submitButton(),
+		];
 
-		const expectedResult = null;
+		const expectedResult = controls.map(() => true);
 
-		const result = screen.queryByRole("button", { name: /send message/i });
+		const result = controls.map((control) => control.matches(":disabled"));
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should say that it takes no messages when no action delivers a message", () => {
