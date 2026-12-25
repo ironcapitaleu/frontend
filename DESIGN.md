@@ -132,7 +132,7 @@ least 120 px wide.
   beside the name in the top corner.
 
 - **Link preview:** `public/link-preview.png` shows the mark beside the name,
-  with its steps, ink on paper, 1200 by 630 px. It shows no figure.
+  with its steps, paper on dark, 1200 by 630 px. It shows no figure.
   `npm run brand:link-preview` draws it from the shape of the mark.
 
 **Motion.** The mark moves in four ways, and stays still when the visitor asks
