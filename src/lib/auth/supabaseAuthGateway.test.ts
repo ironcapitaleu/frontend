@@ -16,15 +16,38 @@ import { supabaseAuthGateway } from "./supabaseAuthGateway";
 const auth = vi.hoisted(() => ({
 	getSession: vi.fn(),
 	getUser: vi.fn(),
+	linkIdentity: vi.fn(),
 	onAuthStateChange: vi.fn(),
 	signInWithOAuth: vi.fn(),
 	signInWithOtp: vi.fn(),
 	signOut: vi.fn(),
+	unlinkIdentity: vi.fn(),
 	updateUser: vi.fn(),
 	verifyOtp: vi.fn(),
 }));
 
 vi.mock("../supabase", () => ({ supabase: { auth } }));
+
+const EMAIL_IDENTITY = {
+	identity_id: "email-1",
+	provider: "email",
+	identity_data: { email: "investor@arkadic.test" },
+};
+const GOOGLE_IDENTITY = {
+	identity_id: "google-1",
+	provider: "google",
+	identity_data: { email: "investor@arkadic.test" },
+};
+
+/** Lets the auth server answer with a user who has these `identities`. */
+function answerWithIdentities(identities: unknown[]) {
+	auth.getUser.mockResolvedValue({
+		data: {
+			user: { id: "user-1", email: "investor@arkadic.test", identities },
+		},
+		error: null,
+	});
+}
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -413,6 +436,176 @@ describe("supabaseAuthGateway", () => {
 
 			const result = (
 				await supabaseAuthGateway().confirmEmailChange(newEmail, "123456")
+			).error;
+
+			expect(result).toEqual(expectedResult);
+		});
+	});
+
+	describe("getProviderConnections", () => {
+		it("should list the provider accounts when the auth server answers", async () => {
+			answerWithIdentities([EMAIL_IDENTITY, GOOGLE_IDENTITY]);
+
+			const expectedResult = [
+				{
+					id: "google-1",
+					provider: "google",
+					email: "investor@arkadic.test",
+					removable: true,
+				},
+			];
+
+			const result = await supabaseAuthGateway().getProviderConnections();
+
+			expect(result).toEqual(expectedResult);
+		});
+
+		it("should reject with a FailedAuthRequest when the auth server does not answer", async () => {
+			auth.getUser.mockResolvedValue({
+				data: { user: null },
+				error: new AuthRetryableFetchError("Failed to fetch", 0),
+			});
+
+			const expectedResult = new FailedAuthRequest();
+
+			const result = supabaseAuthGateway().getProviderConnections();
+
+			await expect(result).rejects.toEqual(expectedResult);
+		});
+	});
+
+	describe("connectProvider", () => {
+		it("should forward the provider and the return URL when connecting", async () => {
+			auth.linkIdentity.mockResolvedValue({ error: null });
+
+			const expectedArgs = {
+				provider: "github",
+				options: { redirectTo: "https://arkadic.test/account" },
+			};
+
+			await supabaseAuthGateway().connectProvider(
+				"github",
+				"https://arkadic.test/account",
+			);
+
+			expect(auth.linkIdentity).toHaveBeenCalledWith(expectedArgs);
+		});
+
+		it("should report a failure when the auth server does not allow the connection", async () => {
+			auth.linkIdentity.mockResolvedValue({
+				error: new AuthError("Manual linking is disabled", 404),
+			});
+
+			const expectedResult = new FailedAuthRequest(
+				"Manual linking is disabled",
+			);
+
+			const result = (
+				await supabaseAuthGateway().connectProvider(
+					"github",
+					"https://arkadic.test/account",
+				)
+			).error;
+
+			expect(result).toEqual(expectedResult);
+		});
+	});
+
+	describe("disconnectProvider", () => {
+		it("should remove the identity with the id when it is removable", async () => {
+			answerWithIdentities([EMAIL_IDENTITY, GOOGLE_IDENTITY]);
+			auth.unlinkIdentity.mockResolvedValue({ error: null });
+
+			const expectedResult = [[GOOGLE_IDENTITY]];
+
+			await supabaseAuthGateway().disconnectProvider("google-1");
+			const result = auth.unlinkIdentity.mock.calls;
+
+			expect(result).toEqual(expectedResult);
+		});
+
+		it("should return no error when the auth server removed the identity", async () => {
+			answerWithIdentities([EMAIL_IDENTITY, GOOGLE_IDENTITY]);
+			auth.unlinkIdentity.mockResolvedValue({ error: null });
+
+			const expectedResult = { error: null };
+
+			const result = await supabaseAuthGateway().disconnectProvider("google-1");
+
+			expect(result).toEqual(expectedResult);
+		});
+
+		it("should report a failure when the auth server keeps the identity", async () => {
+			answerWithIdentities([EMAIL_IDENTITY, GOOGLE_IDENTITY]);
+			auth.unlinkIdentity.mockResolvedValue({
+				error: new AuthError("Database error deleting identity", 500),
+			});
+
+			const expectedResult = new FailedAuthRequest(
+				"Database error deleting identity",
+			);
+
+			const result = (
+				await supabaseAuthGateway().disconnectProvider("google-1")
+			).error;
+
+			expect(result).toEqual(expectedResult);
+		});
+
+		it("should report a failure when the auth server does not confirm the user", async () => {
+			auth.getUser.mockResolvedValue({
+				data: { user: null },
+				error: new AuthRetryableFetchError("Failed to fetch", 0),
+			});
+
+			const expectedResult = new FailedAuthRequest();
+
+			const result = (
+				await supabaseAuthGateway().disconnectProvider("google-1")
+			).error;
+
+			expect(result).toEqual(expectedResult);
+		});
+
+		it.each([
+			{
+				situation: "it is the last identity",
+				id: "google-1",
+				identities: [GOOGLE_IDENTITY],
+			},
+			{
+				situation: "the id is unknown",
+				id: "google-1",
+				identities: [EMAIL_IDENTITY],
+			},
+			{
+				situation: "the id is the email identity",
+				id: "email-1",
+				identities: [EMAIL_IDENTITY, GOOGLE_IDENTITY],
+			},
+		])(
+			"should not ask the auth server to remove the account when $situation",
+			async ({ id, identities }) => {
+				answerWithIdentities(identities);
+
+				const expectedResult = 0;
+
+				await supabaseAuthGateway().disconnectProvider(id);
+				const result = auth.unlinkIdentity.mock.calls.length;
+
+				expect(result).toBe(expectedResult);
+			},
+		);
+
+		it("should report a failure when the account is not removable", async () => {
+			answerWithIdentities([GOOGLE_IDENTITY]);
+
+			const expectedResult = new FailedAuthRequest(
+				"This account cannot be disconnected.",
+			);
+
+			const result = (
+				await supabaseAuthGateway().disconnectProvider("google-1")
 			).error;
 
 			expect(result).toEqual(expectedResult);

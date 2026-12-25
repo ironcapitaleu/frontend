@@ -459,6 +459,9 @@ another. `FakeInnerClient` conforms to `InnerClient` — it never has to imitate
      signOutEverywhere(): Promise<AuthOutcome>;
      sendEmailChangeCode(newEmail: Email): Promise<AuthOutcome>;
      confirmEmailChange(newEmail: Email, code: string): Promise<AuthOutcome>;
+     getProviderConnections(): Promise<ProviderConnection[]>;
+     connectProvider(provider: OAuthProvider, returnTo: string): Promise<AuthOutcome>;
+     disconnectProvider(id: string): Promise<AuthOutcome>;
    }
    ```
 
@@ -497,6 +500,15 @@ another. `FakeInnerClient` conforms to `InnerClient` — it never has to imitate
        }),
        confirmEmailChange: async () => ({
          error: new InvalidSignInCode("Token has expired or is invalid"),
+       }),
+       getProviderConnections: async () => {
+         throw new FailedAuthRequest("Auth session missing!");
+       },
+       connectProvider: async () => ({
+         error: new FailedAuthRequest("Auth session missing!"),
+       }),
+       disconnectProvider: async () => ({
+         error: new FailedAuthRequest("Auth session missing!"),
        }),
      };
    }
