@@ -39,8 +39,9 @@ export interface FileCompanySourceOptions {
  * statement rows from `layouts.json`.
  *
  * One source requests `companies.json` once and `layouts.json` once, and keeps
- * each for every later load. A failed request keeps nothing, so the next load
- * asks again.
+ * each for every later load. It also keeps the last company file, so the page and
+ * the head of the document share one request. A failed request keeps nothing, so
+ * the next load asks again.
  * Create one source per page load, at module scope.
  */
 export function fileCompanySource({
@@ -57,6 +58,21 @@ export function fileCompanySource({
 			await requestJson(`${baseUrl}/layouts.json`, fetchFile),
 		),
 	);
+	let lastCompany: { cik: string; load: () => Promise<CompanyFile> } | null =
+		null;
+	const loadCompany = (cik: string): Promise<CompanyFile> => {
+		if (lastCompany?.cik !== cik) {
+			lastCompany = {
+				cik,
+				load: keptOnSuccess(async () =>
+					parseCompanyFile(
+						await requestJson(`${baseUrl}/companies/${cik}.json`, fetchFile),
+					),
+				),
+			};
+		}
+		return lastCompany.load();
+	};
 	return {
 		list: async () => (await loadCompanyList()).listings,
 		load: async (ticker: Ticker): Promise<CompanyFile> => {
@@ -64,9 +80,7 @@ export function fileCompanySource({
 			if (cik === undefined) {
 				throw new MissingCompany(ticker);
 			}
-			return parseCompanyFile(
-				await requestJson(`${baseUrl}/companies/${cik}.json`, fetchFile),
-			);
+			return loadCompany(cik);
 		},
 		layouts: loadLayouts,
 	};
