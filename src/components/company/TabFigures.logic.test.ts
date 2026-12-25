@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+
+import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
+import type { TabKey } from "@/lib/company/types";
+import { appleWithProducts } from "@/test/fixtures/company/apple-with-products";
+import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
+import { minimalCompanyFile } from "@/test/fixtures/company/minimal-company-file";
+import { SAMPLE_YEARS, tabFiguresOf } from "./TabFigures.logic";
+
+const APPLE = parseCompanyFile(goldCompanyFiles.AAPL);
+
+/** Apple reports no operating income per region. */
+const SEGMENT_TITLES = [
+	"Revenue by segment",
+	"Operating income by segment",
+	"Revenue by region",
+];
+
+/** The first row of the first table of `tab` for Apple: its name and its last value. */
+function firstRowOf(tab: TabKey) {
+	const row = tabFiguresOf(APPLE, tab)[0].rows[0];
+	return [row.name, row.values.at(-1)];
+}
+
+describe("tabFiguresOf", () => {
+	it.each([
+		["financials", ["Revenue", "$478.8B"]],
+		["segments", ["Americas", "$198.1B"]],
+		["shareholderReturns", ["Dividends paid", "$15.7B"]],
+		["capitalStructure", ["Total long-term debt", "$78.1B"]],
+	] as const)(
+		"should start with the main line of the tab when the tab is %s",
+		(tab, expectedResult) => {
+			const result = firstRowOf(tab);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each([
+		"financials",
+		"segments",
+		"shareholderReturns",
+		"capitalStructure",
+	] as const)(
+		"should show the last five fiscal years and no more when %s has a longer history",
+		(tab) => {
+			const expectedResult = ["FY2022", "FY2023", "FY2024", "FY2025", "FY2026"];
+
+			const result = tabFiguresOf(APPLE, tab)[0].years.map(
+				({ label }) => label,
+			);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should give each row one value per fiscal year when the history is longer", () => {
+		const expectedResult = [SAMPLE_YEARS];
+
+		const lengths = tabFiguresOf(APPLE, "financials")[0].rows.map(
+			({ values }) => values.length,
+		);
+		const result = [...new Set(lengths)];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each(["overview", "filings"] as const)(
+		"should return no table when the tab is %s",
+		(tab) => {
+			const expectedResult: unknown[] = [];
+
+			const result = tabFiguresOf(APPLE, tab);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should return no table when the company reports no segment", () => {
+		const file = {
+			...APPLE,
+			segments: { ...APPLE.segments, segments: [] },
+		};
+
+		const expectedResult: unknown[] = [];
+
+		const result = tabFiguresOf(file, "segments");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave out the operating income by region when the company reports none", () => {
+		const expectedResult = SEGMENT_TITLES;
+
+		const result = tabFiguresOf(APPLE, "segments").map(({ title }) => title);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add the revenue by product when the company reports products", () => {
+		const expectedResult = [...SEGMENT_TITLES, "Revenue by product"];
+
+		const result = tabFiguresOf(appleWithProducts(), "segments").map(
+			({ title }) => title,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave a line out when it has no value in these years", () => {
+		const expectedResult = ["Revenue", "Free cash flow"];
+
+		const result = tabFiguresOf(
+			parseCompanyFile(minimalCompanyFile()),
+			"financials",
+		)[0].rows.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should print a dash when one of the years has no value", () => {
+		const expectedResult = "—";
+
+		const result = tabFiguresOf(
+			parseCompanyFile(goldCompanyFiles.GOOGL),
+			"shareholderReturns",
+		)[0].rows[0].values[0];
+
+		expect(result).toBe(expectedResult);
+	});
+});
