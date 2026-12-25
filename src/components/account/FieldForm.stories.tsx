@@ -36,7 +36,7 @@ const meta: Meta<typeof FieldForm> = {
 export default meta;
 type Story = StoryObj<typeof FieldForm>;
 
-/** The form hands over the text as the user typed it. */
+/** `onSubmit` gets the text as the user typed it. */
 export const Default: Story = {
 	play: async ({ args }) => {
 		const expectedResult = "Oslo ";
