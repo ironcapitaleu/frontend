@@ -5,7 +5,10 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
-import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import {
+	minimalCompanyFile,
+	minimalMetrics,
+} from "../../../test/fixtures/company/minimal-company-file";
 import { totalDebtCompanyFile } from "../../../test/fixtures/company/total-debt-company-file";
 import { OverviewPanel } from "./OverviewPanel";
 
@@ -39,7 +42,13 @@ const withoutGoodwill = parseCompanyFile({
 		...example.financials,
 		annual: {
 			...example.financials.annual,
-			lines: { NetIncome: [40, 50], Equity: [200, 240], Assets: [500, 500] },
+			period_ends: ["2023-01-29", "2024-01-28", "2025-01-26", "2026-01-25"],
+			lines: {
+				NetIncome: [30, 35, 40, 50],
+				Equity: [150, 180, 200, 240],
+				Assets: [400, 450, 500, 500],
+			},
+			metrics: minimalMetrics(4),
 		},
 	},
 });

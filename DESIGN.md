@@ -1482,7 +1482,8 @@ Tangible equity is `lines.Equity` less `lines.Goodwill` and
 `lines.IntangibleAssets`. Goodwill or intangible assets that the file does not
 hold count as zero, so a company without them still has the line. A year whose
 average tangible equity is not above zero has no value, such as when goodwill is
-above the equity. The note under the chart names both kinds of years
+above the equity. The note under the chart names the years with a missing line,
+and the years that have a return on equity but none on tangible equity
 ([ADR 0076](./docs/adr/0076-missing-goodwill-counts-as-zero.md)).
 
 The chart of card 1.8 draws returns to scale between −200% and 200%, and a

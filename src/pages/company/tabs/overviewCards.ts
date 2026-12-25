@@ -380,9 +380,9 @@ function sharesCard(file: CompanyFile): OverviewCard {
  * each fiscal year. Each return is the net income over the average of the
  * balance at the start and at the end of the year. A year with no fiscal year
  * right before it has no return, because the annual periods hold no balance at
- * its start. The note says what tangible equity is, and names the years with a
- * missing line or without a return. The "Data" table adds the net income and
- * each balance.
+ * its start. The note says what tangible equity is. It names the years with a
+ * missing line, and the years with a return on equity but none on tangible
+ * equity. The "Data" table adds the net income and each balance.
  */
 function returnsCard(file: CompanyFile): OverviewCard {
 	const { annual } = file.financials;

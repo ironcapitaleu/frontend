@@ -25,7 +25,7 @@ The owner wants the line on every company page, in the legend, where the reader 
 
 1. **Goodwill or intangible assets that the file does not hold count as zero** in the tangible equity.
 2. **The note under the chart names each such year** and the missing line. It also says what tangible equity
-   is, and it names each year without a return because of decision 3.
+   is, and it names each year that has a return on equity but no return on tangible equity.
 3. **A missing equity or net income still gives no value**, and neither does an average that is not above zero.
 
 ## Options Considered
@@ -47,7 +47,9 @@ Read on 2026-12-25 from the fixtures in `src/test/fixtures/company/`.
   names both.
 - The end labels need 16 px between two lines. If the two returns on equity end closer than that, the card shows
   no end label, also for the return on assets. The legend still names each line.
-- A company with goodwill above its equity in every year has a legend entry without a line. The note says why.
+- A company with goodwill above its equity in every year has a legend entry without a line. The note says why
+  if the return on equity has a value. If the equity itself is missing or not above zero, neither return has a
+  value, and the note does not name the year.
 - The rule holds only for the tangible equity. A missing capital expenditure still gives no free cash flow.
 
 ## Open Questions
