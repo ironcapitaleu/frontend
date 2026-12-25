@@ -11,9 +11,9 @@ import {
 
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { ValueOriginSource } from "../../../lib/company/source";
-import { failingOnceValueOriginSource } from "../../../test/fixtures/company/failing-once";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { failingOnceValueOriginSource } from "../../../test/fixtures/company/failing-once";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
 import { CashFactsCard } from "./CashFactsCard";
 import { overviewCards } from "./overviewCards";
@@ -253,11 +253,12 @@ export const LoadsAfterARetry: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = "Facts and calculation";
 
-		const dialog = await clickBar(canvasElement, 0, 0);
+		const dialog = await clickBar(canvasElement, 0, 1);
 		await userEvent.click(
 			await within(dialog).findByRole("button", { name: "Try again" }),
 		);
-		await within(dialog).findByRole("heading", { name: "Filed facts" });
+		// Only the origins of the value give this text.
+		await within(dialog).findByText("Operating cash flow as filed");
 		const result = document.activeElement?.getAttribute("aria-label");
 
 		await expect(result).toBe(expectedResult);

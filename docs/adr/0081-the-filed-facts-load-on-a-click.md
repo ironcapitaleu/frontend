@@ -32,6 +32,9 @@ has 15,312 company files, so a second file per company does not fit there.
   not, each build uploads more files than it must.
 - The free tier of R2 holds 10 GB, 1 million writes, and 10 million reads per month
   ([Pricing](https://developers.cloudflare.com/r2/pricing/), accessed 2026-12-25).
+- Pages Functions accept 100,000 requests per day on the free plan
+  ([Pricing](https://developers.cloudflare.com/pages/functions/pricing/), accessed 2026-12-25). The
+  other functions of the site use the same quota.
 
 ## Decision
 
@@ -40,8 +43,8 @@ has 15,312 company files, so a second file per company does not fit there.
    company file, or in a file of their own that the key `provenance_path` names. The page reads both.
 3. **The files of their own go to R2, one per company.** The name of a file comes from its content,
    so a build uploads only the files that changed, and an older deployment still finds its facts.
-   The site serves them under `/data/`: a Pages Function reads the file from R2. So
-   `provenance_path` is a path, never a full URL, and the bucket stays private.
+   The site serves them under `/data/facts/`. A Pages Function answers only that folder and reads the
+   file from R2. So `provenance_path` is a path, never a full URL, and the bucket stays private.
 4. **A build without access to R2 leaves the facts in the company file.** So a local build, a CI
    build, and a deployment without a bucket show the same facts.
 
