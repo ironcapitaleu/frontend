@@ -115,11 +115,20 @@ export const NoApiCalls: Story = {
 		now: new Date("2026-12-25T02:00:00Z"),
 	},
 	play: async ({ canvasElement }) => {
-		const expectedResult = "Your plan has no API calls.";
+		const canvas = within(canvasElement);
+		const expectedResult = {
+			text: "Your plan has no API calls.",
+			plans: "/account/billing",
+		};
 
-		const result = canvasElement;
+		const result = {
+			text: canvas.getByText(/no API calls/).textContent,
+			plans: canvas
+				.getByRole("link", { name: "See plans" })
+				.getAttribute("href"),
+		};
 
-		await expect(result).toHaveTextContent(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
