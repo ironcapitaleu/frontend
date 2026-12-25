@@ -20,9 +20,9 @@ const ESCAPES: Readonly<Record<string, string>> = {
 };
 
 /**
- * Returns `html`, the text of `index.html`, with `head` in its `<head>`: the title, the
- * description, the canonical link, the robots rule, and the tags of the link preview that belong to
- * the page. `index.html` holds the tags that every page shares, such as the image.
+ * Returns `html`, the text of `index.html`, with `head` in its `<head>`. It writes the title, the
+ * description, the canonical link, the robots rule, and the link preview tags of the page.
+ * `index.html` holds the tags that every page shares, such as the image.
  *
  * @throws MissingHtmlPlace when `html` has no title, no title of the link preview, or no end of
  * the head.

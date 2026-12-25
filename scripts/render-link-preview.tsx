@@ -3,6 +3,9 @@
 //
 // Run `npm run brand:link-preview`. It writes `public/link-preview.png`, 1200 by 630 px, the size
 // that `index.html` states. The image shows no figure, so it never goes out of date.
+//
+// A network can keep an old image in its cache. If the image changes, give it a new name here and
+// in `index.html`.
 
 import { readFileSync, writeFileSync } from "node:fs";
 
