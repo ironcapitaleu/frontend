@@ -29,6 +29,8 @@ import { alwaysLoadedScreenerSource } from "./fixtures/screener/always-loaded";
 interface RenderOptions {
 	/** The auth world to arrange; defaults to signed-out. */
 	gateway?: AuthGateway;
+	/** Whether the site has accounts. Defaults to `true`. */
+	hasAccounts?: boolean;
 	/** The company data world to arrange; defaults to a gateway that finds every company. */
 	companyGateway?: CompanyGateway;
 	/** The company files to arrange; defaults to a source that serves the six gold fixtures. */
@@ -56,7 +58,7 @@ interface RenderOptions {
  * `MemoryRouter` — so unit and integration tests exercise theme, auth, company
  * data, screener data and routing exactly as production does.
  *
- * Pass `gateway` to arrange the auth world, `companyGateway` to arrange the
+ * Pass `gateway` and `hasAccounts` to arrange the auth world, `companyGateway` to arrange the
  * sample company data, `companySource` to arrange the company files,
  * `companyListSource` to arrange the list of companies,
  * `statementLayoutSource` to arrange the statement rows, `valueOriginSource` to
@@ -69,6 +71,7 @@ export function render(
 	ui: ReactElement,
 	{
 		gateway = alwaysUnauthenticatedAuth(),
+		hasAccounts = true,
 		companyGateway = alwaysFoundCompanyGateway(),
 		companySource = alwaysLoadedCompanySource(),
 		companyListSource = alwaysLoadedCompanyListSource(),
@@ -82,6 +85,7 @@ export function render(
 		wrapper: ({ children }) => (
 			<AppProviders
 				gateway={gateway}
+				hasAccounts={hasAccounts}
 				companyGateway={companyGateway}
 				companySource={companySource}
 				companyListSource={companyListSource}
@@ -102,6 +106,7 @@ interface AppProvidersProps extends Required<RenderOptions> {
 
 function AppProviders({
 	gateway,
+	hasAccounts,
 	companyGateway,
 	companySource,
 	companyListSource,
@@ -113,7 +118,7 @@ function AppProviders({
 }: AppProvidersProps) {
 	return (
 		<ThemeProvider>
-			<AuthProvider gateway={gateway}>
+			<AuthProvider gateway={gateway} hasAccounts={hasAccounts}>
 				<CompanyGatewayProvider gateway={companyGateway}>
 					<CompanySourceProvider
 						source={companySource}

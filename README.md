@@ -94,6 +94,10 @@ README section "Local Supabase Stack" starts the stack. Then:
    the mail points to this address.
 4. Open <http://127.0.0.1:3000/login>. Read the mail at <http://127.0.0.1:54324>.
 
+`VITE_ACCOUNTS=off` builds the site without accounts: no "Sign in", and the
+sign-in and account pages lead to the home page. `wrangler.toml` sets it for
+production.
+
 Google and GitHub need OAuth apps in the Supabase config. Without them, only
 their buttons fail.
 
