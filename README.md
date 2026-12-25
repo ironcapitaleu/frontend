@@ -143,6 +143,23 @@ This application is configured for Cloudflare Pages deployment:
   ([Headers](https://developers.cloudflare.com/pages/configuration/headers/),
   accessed 2026-12-24).
 
+### Search Engines and AI Tools
+
+This table names each part that a search engine or an AI tool reads, its source, and the ADR that
+says why. "Deployment" above says how most parts work.
+
+| Part | Source | Decision |
+| ---- | ------ | -------- |
+| Title, description, and canonical link of each page, and `noindex` for a page that stays out of search | `src/lib/head/pageHead.ts` | [ADR 0064](./docs/adr/0064-one-component-writes-the-head.md) |
+| Link preview | `index.html`, `src/lib/head/server/headHtml.ts` | [ADR 0064](./docs/adr/0064-one-component-writes-the-head.md), Amendments 1 to 3 |
+| Text of the public pages, written by the build | `scripts/public-pages.mjs` | [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md), Amendment 2 |
+| Text of the company pages, written for each request | `functions/companies/[[path]].ts` | [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) |
+| Status 404 for an address without a page | `404.html` from `scripts/public-pages.mjs`, `functions/companies/[[path]].ts` | [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md) |
+| Address of a company page | `src/lib/company/search.ts` | [ADR 0018](./docs/adr/0018-company-page-by-cik.md) |
+| Lists of the pages | `public/sitemap.xml`, `scripts/gold-files/sitemap.mjs` | None |
+| Which crawlers can read the site | `public/robots.txt` | [ADR 0072](./docs/adr/0072-every-crawler-can-read-arkadic-com.md) |
+| Which host belongs in search | `public/_headers` | [ADR 0073](./docs/adr/0073-only-arkadic-com-belongs-in-search.md) |
+
 ### Gold Files
 
 The site serves the gold files of `arkad` at `/data/companies.json`,

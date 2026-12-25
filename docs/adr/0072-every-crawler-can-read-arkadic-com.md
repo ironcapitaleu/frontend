@@ -1,0 +1,92 @@
+# ADR 0072: Every Crawler Can Read arkadic.com
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | The owner, in the chat: AI crawlers can read the site. The agent of STA-1034, within its task: no file for AI crawlers only |
+| Ticket | [STA-1034](https://linear.app/state-machine/issue/STA-1034), accessed 2026-12-25 |
+
+## Context
+
+The company wants search engines and AI tools to find arkadic.com and to name it as a source. A
+site can refuse a crawler in `robots.txt`. The company data is the product. So free reading by AI
+crawlers is a business choice, not only a technical one.
+
+Commit `50a12ab` added a `robots.txt` that allows every crawler on 2026-12-24, before the owner
+decided. The owner confirmed it on 2026-12-25, before the file reached arkadic.com.
+
+The choice binds `public/robots.txt`, every public page, and the data files under `/data/`.
+
+In this document, a **crawler** is a program that reads pages for a search engine or an AI tool.
+
+## Assumptions
+
+- A visitor from a search engine or an AI tool is worth more than the text that a crawler takes.
+  False if a tool that copies the pages takes more visitors than it sends.
+- No setting of the Cloudflare zone stops an AI crawler. False if the firewall refuses one, or if
+  `https://arkadic.com/robots.txt` differs from the file in the repository.
+- No large AI crawler needs `llms.txt`. False if the documentation of one asks for the file.
+
+## Decision
+
+1. **`robots.txt` allows every crawler on every address.** This includes the crawlers that collect
+   text to train AI models.
+2. **Every crawler gets the HTML that a visitor gets.** No page looks at who asks.
+3. **The site has no `llms.txt`.** The HTML and the two sitemaps serve every crawler.
+
+## Options Considered
+
+| Option | Search engines list the site | AI tools can cite the site | AI models can train on the pages |
+| ------ | ---------------------------- | -------------------------- | -------------------------------- |
+| **Allow every crawler (chosen)** | Yes | Yes | Yes |
+| Block only the crawlers for training, such as `GPTBot` | Yes | Yes | Not by crawlers that obey the file |
+| Block every AI crawler | Yes | Less | Not by crawlers that obey the file |
+
+- The owner allowed AI crawlers and made no exception for training. The second option stays
+  possible, because OpenAI uses one name for search and another for training.
+- An `llms.txt` is one more copy of the content that can go out of date. Google Search ignores the
+  file.
+
+## Consequences
+
+- An AI tool can answer a question about a company with the figures of the site, and the person never opens the
+  site.
+- The rule also covers the files under `/data/`. A crawler can download the figures of every company
+  as JSON, without a page. The owner knew this before the decision. A block in `robots.txt` does not
+  protect the files, because anyone can download them without a login.
+- Each crawler adds requests to the function of the company pages. One crawl of every tab of every
+  company sends 91,872 requests ([ADR 0069](0069-a-function-answers-the-company-pages.md)). Above
+  the daily requests of Cloudflare, the pages lose their text or answer with an error.
+- arkadic.dev and `pages.dev` serve the same `robots.txt`. A block in it also hides the header
+  `noindex` on these hosts from that crawler
+  ([ADR 0073](0073-only-arkadic-com-belongs-in-search.md)).
+- A change of `robots.txt` stops later visits only. It does not remove text that a crawler already
+  took.
+- On 2026-12-25, `curl https://arkadic.com/robots.txt` returned the text of `public/robots.txt`.
+- On the same day, `curl -A "Mozilla/5.0 (compatible; <name>)" https://arkadic.com/about` answered
+  200 for `GPTBot`, `OAI-SearchBot`, `ChatGPT-User`, `ClaudeBot`, `PerplexityBot`, and `Googlebot`.
+  The requests came from the machine of the agent. So they do not prove that the firewall lets the real
+  crawlers in.
+- The API of the company is not part of this decision.
+
+## Open Questions
+
+- Do the crawlers for training, or the files under `/data/`, need a limit? The owner decides.
+- Does a firewall rule of the Cloudflare zone block an AI crawler? Only the owner can see the rules.
+
+## Sources
+
+- The files under `/data/`: the agent told the owner in the chat on 2026-12-25 at 01:01 UTC that "your
+  data is already public", and named the company files and `screener.json`.
+- The answer of the owner in the chat on 2026-12-25 at 01:02 UTC. Question: "Do we allow AI crawlers?" Answer:
+  "I also will allow 2) ai crawlers and robo.txt and all that".
+- `public/robots.txt` at commit `50a12ab`. It reached `main` with release `258d364` on 2026-12-25 at
+  02:34 UTC.
+- The names of the crawlers of OpenAI: `OAI-SearchBot` for search and `GPTBot` for training
+  ([Overview of OpenAI Crawlers](https://developers.openai.com/api/docs/bots), accessed 2026-12-25,
+  as an excerpt in a web search, because the network of the agent blocks the page).
+- `llms.txt`: "Google Search itself doesn't use them"
+  ([AI features and your website](https://developers.google.com/search/docs/appearance/ai-features),
+  accessed 2026-12-25).
+- How the pages get their text: [ADR 0067](0067-one-redirect-rule-per-route.md), Amendment 2, and
+  [ADR 0069](0069-a-function-answers-the-company-pages.md).
