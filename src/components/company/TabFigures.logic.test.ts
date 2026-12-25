@@ -90,7 +90,7 @@ describe("tabFiguresOf", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should show revenue and operating income for each way to split when the tab is Segments", () => {
+	it("should leave out the operating income by region when the company reports none", () => {
 		const expectedResult = SEGMENT_TITLES;
 
 		const result = tabFiguresOf(APPLE, "segments").map(({ title }) => title);
