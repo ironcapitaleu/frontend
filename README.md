@@ -142,8 +142,8 @@ This application is configured for Cloudflare Pages deployment:
   `pages.dev` host. The header asks search engines to list only `arkadic.com`
   ([Headers](https://developers.cloudflare.com/pages/configuration/headers/),
   accessed 2026-12-25).
-  The file also removes `Access-Control-Allow-Origin` from the files under `/data/`, so a browser
-  refuses them to other websites. A program that is no browser can still load them.
+  The file also removes `Access-Control-Allow-Origin` from every answer, so a browser does not let
+  other websites read the pages and the data files. A script on a server can still download them.
 
 ### Search Engines and AI Tools
 
@@ -161,6 +161,7 @@ says why. "Deployment" above says how most parts work.
 | Lists of the pages | `public/sitemap.xml`, `scripts/gold-files/sitemap.mjs` | None |
 | Notice to Bing about changed pages, every three hours | `.github/workflows/index-now.yaml`, `scripts/index-now/` | [ADR 0074](./docs/adr/0074-a-scheduled-job-tells-indexnow.md) |
 | Which crawlers can read the site | `public/robots.txt` | [ADR 0072](./docs/adr/0072-every-crawler-can-read-arkadic-com.md) |
+| Which websites can read the files in a browser | `public/_headers` | [ADR 0072](./docs/adr/0072-every-crawler-can-read-arkadic-com.md), Amendment 1 |
 | Which host belongs in search | `public/_headers` | [ADR 0073](./docs/adr/0073-only-arkadic-com-belongs-in-search.md) |
 
 ### Gold Files

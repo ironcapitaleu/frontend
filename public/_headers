@@ -12,8 +12,8 @@ https://:project.pages.dev/*
 https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex
 
-# Cloudflare Pages lets every website load every file. This rule takes that away for the data, so a
-# browser gives the files only to pages of the same host. It does not stop a program that is no
-# browser.
-/data/*
+# Cloudflare Pages lets every website read every file in a browser. This rule takes that away, so a
+# browser gives the files only to pages of the same origin. The company pages copy it through `/app`.
+# It does not stop a script on a server.
+/*
   ! Access-Control-Allow-Origin

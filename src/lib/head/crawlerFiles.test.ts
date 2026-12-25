@@ -37,17 +37,17 @@ describe("_headers", () => {
 
 		const result = Object.fromEntries(
 			Object.entries(headerRules()).filter(([, lines]) =>
-				lines.some((line) => line.startsWith("X-Robots-Tag")),
+				lines.some((line) => /^x-robots-tag:/i.test(line)),
 			),
 		);
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should take the data files away from other websites when a browser asks for them", () => {
+	it("should keep other websites from reading any file when a browser asks for it", () => {
 		const expectedResult = ["! Access-Control-Allow-Origin"];
 
-		const result = headerRules()["/data/*"];
+		const result = headerRules()["/*"];
 
 		expect(result).toEqual(expectedResult);
 	});
