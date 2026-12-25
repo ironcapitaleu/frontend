@@ -111,12 +111,15 @@ This application is configured for Cloudflare Pages deployment:
 
 - Build command: `npm run build`
 - Publish directory: `dist`
-- `public/_redirects` holds two rules for each route of `src/App.tsx` other than `/`. The route
-  answers with the HTML of the app and the status 200, and the same address with
-  a slash at the end leads to it. `src/redirects.test.ts` fails if a route has no
-  rules
-- The build copies `index.html` to `404.html`. Any other address answers with
-  this copy and the status 404, and the app shows its "not found" page
+- `scripts/public-pages.mjs`, a step of the build, writes a file for each page of the sitemap, such
+  as `about.html`. The file holds the title and the text of the page, so a crawler reads both without
+  JavaScript. A visitor with JavaScript never sees this copy of the text. `npm run dev` does not
+  write the files
+- `public/_redirects` holds the rules of every other route of `src/App.tsx`. The route answers with
+  `app.html`, the HTML of the app without the text of a page, and the status 200. Each address with a
+  slash at the end leads to the one without it. `src/redirects.test.ts` fails if a route has no rules
+- The build also writes `404.html`, the same HTML as `app.html`. Any other address answers with
+  this file and the status 404, and the app shows its "not found" page
   ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/),
   accessed 2026-12-24). [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md)
   says why

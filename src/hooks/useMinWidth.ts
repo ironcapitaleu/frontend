@@ -17,5 +17,6 @@ export function useMinWidth(width: number): boolean {
 	return useSyncExternalStore(
 		subscribe,
 		() => window.matchMedia(query).matches,
+		() => false,
 	);
 }

@@ -474,8 +474,9 @@ title and description to `PUBLIC_PAGE_TEXTS` in `src/lib/head/pageHead.ts`. A pa
 `src/pages/internal/` needs a title in `PRIVATE_PAGE_TITLES` of the same file. A page never
 sets its own title ([ADR 0064](docs/adr/0064-one-component-writes-the-head.md)).
 
-**Every route of `src/App.tsx` other than `/` needs its two rules in `public/_redirects`**, or
-it answers 404 ([ADR 0067](docs/adr/0067-one-redirect-rule-per-route.md)). `src/redirects.test.ts` checks it.
+**Every route of `src/App.tsx` other than `/` needs its rules in `public/_redirects`**, or it
+answers 404. A public page needs only the rule for the slash at the end, because the build writes its
+HTML file ([ADR 0067](docs/adr/0067-one-redirect-rule-per-route.md)). `src/redirects.test.ts` checks it.
 
 **For a page that must NOT appear in the sitemap** (an auth-only page, or the
 catch-all 404): put it in `src/pages/internal/`. Discovery is scoped to

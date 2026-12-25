@@ -49,6 +49,36 @@ fails. All other routes stay as decided above.
 
 **Consequences.** If the function fails, an unknown company answers 200 again.
 
+## Amendment 2: The Build Writes a File for Each Public Page
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | The owner, in the chat: readable text on the home page and the other public pages. The agent of STA-1044, within its task: files from the build |
+| Ticket | [STA-1044](https://linear.app/state-machine/issue/STA-1044), accessed 2026-12-25 |
+
+**Reason.** A reader without JavaScript got the title "Arkadic" and an empty body on every public
+page.
+
+**Decision.** The build writes one HTML file for each page of the sitemap, with its head and the
+text of its component before any data loads. A public page has no rule with the status 200, because
+a rule wins over a file. Every other route, and the function of the company pages, use `app.html`, a
+copy of the HTML without the text of a page. `index.html` holds the text of the home page, so no
+other route can use it.
+
+**Options.** A function can write the same text, as on the company pages. But the text changes only
+with a build, and a file needs no code for each request.
+
+**Consequences.**
+
+- Every reader gets the same HTML. The class `js` hides the text from a visitor with JavaScript.
+- Without JavaScript, every control of a page is off, so the contact form cannot send a message as
+  part of the address.
+- The screener and the comparison hold their texts, but no company, because their data loads in the
+  browser.
+- A component of a public page must render without a browser. If it does not, the build fails.
+- `/app` answers 200, as `/404` does. The app shows its "not found" page there, with `noindex`.
+
 ## Options Considered
 
 Run with `wrangler pages dev` on 2026-12-24, on the build of commit `ac00ac8` plus the files of the
