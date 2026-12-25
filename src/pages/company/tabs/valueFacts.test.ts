@@ -66,6 +66,17 @@ describe("valueFacts", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should give no steps when the file names a rule and no facts for a line", () => {
+		const file = provenanceCompanyFile();
+		file.provenance.values[0].add = [];
+
+		const expectedResult: unknown[] = [];
+
+		const result = factsOf(file)?.parts[1]?.origin?.steps;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should name the accession number when the file does not list the filing", () => {
 		const file = provenanceCompanyFile();
 		file.provenance.facts.accession_number[0] = "0001640147-26-000099";

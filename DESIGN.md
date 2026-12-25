@@ -1505,7 +1505,7 @@ It keeps two parts apart, each under the 2 px rule of §4:
   it shows the formula, the reason of the formula, the facts that count, and the
   facts that do not count with the reason. A derived quarter shows each period
   that it adds or subtracts. A line that the filing does not report shows "None
-  reported" and the reason, without facts.
+  reported" and the reason, and no facts that count.
 
 Amounts print in full, such as `$1,221,942,000`, so that they match the filing. A
 value or a line whose facts are not known says so. The view opens with the title
