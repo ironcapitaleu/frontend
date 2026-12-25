@@ -1334,6 +1334,7 @@ describe("parseValueOrigins", () => {
 		["not_capital_expenditure", "not_capital_expenditure"],
 		["part_of_operating_cash_flow", "part_of_operating_cash_flow"],
 		["covers_other_flows", "covers_other_flows"],
+		["other_element_counts", "other_element_counts"],
 		["a_later_reason", null],
 	] as const)(
 		"should read the reason %s as %s when a fact does not count",
