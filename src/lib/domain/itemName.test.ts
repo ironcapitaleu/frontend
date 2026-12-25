@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { type InvalidKeyName, KeyName } from "./keyName";
+import { type InvalidItemName, ItemName } from "./itemName";
 
 const messageOf = (raw: string) => {
 	try {
-		return KeyName.parse(raw).value;
+		return ItemName.parse(raw).value;
 	} catch (error) {
-		return (error as InvalidKeyName).message;
+		return (error as InvalidItemName).message;
 	}
 };
 
-describe("KeyName", () => {
+describe("ItemName", () => {
 	it.each([
 		["Data export", "Data export"],
 		["  Data export  ", "Data export"],
@@ -19,14 +19,14 @@ describe("KeyName", () => {
 	])("should hold the trimmed name when the input is %j", (raw, expected) => {
 		const expectedResult = expected;
 
-		const result = KeyName.parse(raw).value;
+		const result = ItemName.parse(raw).value;
 
 		expect(result).toBe(expectedResult);
 	});
 
 	it("should name the reason when the input is only whitespace", () => {
 		const expectedResult =
-			"[InvalidKeyName] Not a valid key name, Reason: 'empty', Input: '  '";
+			"[InvalidItemName] Not a valid item name, Reason: 'empty', Input: '  '";
 
 		const result = messageOf("  ");
 
@@ -36,7 +36,7 @@ describe("KeyName", () => {
 	it("should name the reason when the input has 101 characters", () => {
 		const raw = "x".repeat(101);
 
-		const expectedResult = `[InvalidKeyName] Not a valid key name, Reason: 'too-long', Input: '${raw}'`;
+		const expectedResult = `[InvalidItemName] Not a valid item name, Reason: 'too-long', Input: '${raw}'`;
 
 		const result = messageOf(raw);
 
@@ -46,7 +46,7 @@ describe("KeyName", () => {
 	it("should return null from tryParse when the input is empty", () => {
 		const expectedResult = null;
 
-		const result = KeyName.tryParse("");
+		const result = ItemName.tryParse("");
 
 		expect(result).toBe(expectedResult);
 	});
@@ -54,18 +54,18 @@ describe("KeyName", () => {
 	it("should equal another name when the trimmed values match", () => {
 		const expectedResult = true;
 
-		const result = KeyName.parse("Server ").equals(KeyName.parse("Server"));
+		const result = ItemName.parse("Server ").equals(ItemName.parse("Server"));
 
 		expect(result).toBe(expectedResult);
 	});
 
 	it.each([
 		["String", String],
-		["JSON.stringify", (name: KeyName) => JSON.parse(JSON.stringify(name))],
+		["JSON.stringify", (name: ItemName) => JSON.parse(JSON.stringify(name))],
 	])("should become the plain name when %s reads it", (_, write) => {
 		const expectedResult = "Server";
 
-		const result = write(KeyName.parse("Server"));
+		const result = write(ItemName.parse("Server"));
 
 		expect(result).toBe(expectedResult);
 	});

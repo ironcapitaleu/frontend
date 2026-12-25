@@ -18,3 +18,11 @@ export class FailedSavedItemsRequest extends Error {
 		this.name = "FailedSavedItemsRequest";
 	}
 }
+
+/** Error indicating that the account has no saved screen with the given ID. */
+export class UnknownSavedScreen extends Error {
+	constructor() {
+		super("[UnknownSavedScreen] The account has no saved screen with this ID");
+		this.name = "UnknownSavedScreen";
+	}
+}
