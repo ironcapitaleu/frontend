@@ -81,7 +81,7 @@ export function CreateKeyDialog({
 			</AlertDialogTrigger>
 			<AlertDialogContent
 				finalFocus={returnFocus}
-				className="max-w-[calc(100%-2rem)] data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-lg"
+				className="max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-lg"
 			>
 				{created ? (
 					<NewKeyStep created={created} onStored={close} />

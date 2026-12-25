@@ -114,7 +114,7 @@ export function ChangeEmailDialog({
 			>
 				Change
 			</AlertDialogTrigger>
-			<AlertDialogContent className="max-w-[calc(100%-2rem)] data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-lg">
+			<AlertDialogContent className="max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-lg">
 				{sentTo ? (
 					<FieldForm
 						key="code"
