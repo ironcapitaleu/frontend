@@ -109,31 +109,27 @@ export const Renamed: Story = {
 	},
 };
 
-const countRename = answering("renamed");
+const requests = answering("renamed");
 
 /** A second Enter, while the dialog closes, sends no second request. */
 export const RenamedByDoubleEnter: Story = {
-	args: {
-		screen: { ...fakeSavedScreen, name: "Large banks" },
-		onRename: countRename,
-	},
+	args: { onRename: requests },
 	play: async ({ canvasElement }) => {
-		countRename.mockClear();
-		const expectedResult = 1;
+		requests.mockClear();
+		const expectedResult = { formOnPage: true, requests: 1 };
 		const dialog = await openDialog(canvasElement);
 		const { form } = dialog.getByRole<HTMLInputElement>("textbox");
 
 		await submit(dialog, "Cheap insurers");
 		await screen.findByText("The screen is now called “Cheap insurers”.");
+		const formOnPage = form?.isConnected;
 		form?.requestSubmit();
 		await dialogGone();
-		const result = countRename.mock.calls.length;
+		const result = { formOnPage, requests: requests.mock.calls.length };
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
-
-const requests = answering("renamed");
 
 /** An empty name shows an error, and the dialog sends no request. */
 export const EmptyName: Story = {
